@@ -20,6 +20,8 @@
 
 use super::FactoryObjectAdvice;
 use crate::analyser::state::Analyser;
+use crate::command_binding::ir_facts::MethodInventoryBinding;
+use crate::command_binding::ir_facts::ModuleBinding;
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::collections::HashSet;
 use tcl_core_types::BodyFrameId;
@@ -30,9 +32,9 @@ impl Analyser {
     fn nominal_object_result(
         &self,
         word: &tcl_source::words::WordExpr,
-        parent: Option<&crate::ir::CommandTokens>,
+        parent: Option<&crate::command_binding::ir::CommandTokens>,
         registry: tcl_registry::facts::FactView<'_>,
-        module: &crate::ir::Module,
+        module: &crate::command_binding::ir::Module,
     ) -> (bool, Option<BodyFrameId>) {
         let Some(commands) =
             crate::value_shapes::command_substitution_tokens(word, parent, self.lexer_config())
@@ -47,9 +49,9 @@ impl Analyser {
 
     pub(super) fn nominal_tokens_object_result(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         registry: tcl_registry::facts::FactView<'_>,
-        module: &crate::ir::Module,
+        module: &crate::command_binding::ir::Module,
     ) -> (bool, Option<BodyFrameId>) {
         use crate::registry_invocation::registry_invocation_assistance_in_context;
         let context = self.analysis_context();
@@ -60,7 +62,7 @@ impl Analyser {
                     .iter()
                     .any(|shape| shape.nominal_return_type == Some(tcl_registry::TclType::Object))
             });
-        let Some(binding) = &tokens.source_binding else {
+        let Some(binding) = &tokens.facts.source_binding else {
             return (object_metadata, None);
         };
         let dispatcher_name = binding.nominal_definition_name_result(registry).is_some();
@@ -228,9 +230,9 @@ struct FactoryMaps {
 
 /// Conditional original return syntax supplies no completion or returned value.
 pub(super) fn original_source_return_operand<'a>(
-    module: &crate::ir::Module,
+    module: &crate::command_binding::ir::Module,
     registry: tcl_registry::facts::FactView<'_>,
-    tokens: &'a crate::ir::CommandTokens,
+    tokens: &'a crate::command_binding::ir::CommandTokens,
 ) -> Option<&'a tcl_source::words::WordExpr> {
     let source = crate::registry_invocation::source_structure::original_registry_words_for_module(
         module, registry, tokens,
@@ -269,11 +271,11 @@ struct FactoryBodyFacts {
 fn collect_factory_body_facts(
     qname: BodyFrameId,
     fu: &crate::compilation_unit::FunctionUnit,
-    module: &crate::ir::Module,
+    module: &crate::command_binding::ir::Module,
     context: &tcl_registry::model::ContextRegistry,
     nominal_result: &impl Fn(
         &tcl_source::words::WordExpr,
-        Option<&crate::ir::CommandTokens>,
+        Option<&crate::command_binding::ir::CommandTokens>,
     ) -> (bool, Option<BodyFrameId>),
     returned_callees: &mut FxHashMap<BodyFrameId, FxHashSet<BodyFrameId>>,
     config: tcl_lexer::LexerConfig,
@@ -285,7 +287,7 @@ fn collect_factory_body_facts(
     for block in fu.cfg.blocks.values() {
         for stmt in &block.statements {
             let assignments = match stmt {
-                crate::ir::Statement::AssignValue {
+                crate::command_binding::ir::Statement::AssignValue {
                     name,
                     value,
                     tokens,
@@ -337,7 +339,7 @@ fn collect_factory_body_facts(
                 }
             }
         }
-        if let Some(crate::cfg::Terminator::Return {
+        if let Some(crate::command_binding::cfg::Terminator::Return {
             value_word, tokens, ..
         }) = &block.terminator
         {
@@ -369,10 +371,10 @@ fn collect_factory_body_facts(
 fn seed_factory_maps(
     qname: BodyFrameId,
     fu: &crate::compilation_unit::FunctionUnit,
-    module: &crate::ir::Module,
+    module: &crate::command_binding::ir::Module,
     nominal_result: &impl Fn(
         &tcl_source::words::WordExpr,
-        Option<&crate::ir::CommandTokens>,
+        Option<&crate::command_binding::ir::CommandTokens>,
     ) -> (bool, Option<BodyFrameId>),
     maps: &mut FactoryMaps,
     config: tcl_lexer::LexerConfig,

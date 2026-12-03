@@ -44,7 +44,7 @@ pub(super) use procedures::{parse_var_list_names, proc_body_namespace};
 /// registry is picked up here with no lowering change.
 #[derive(Clone, Copy)]
 pub(super) struct DefinerCall {
-    pub(super) definition_scope: Option<crate::ir::ProcedureId>,
+    pub(super) definition_scope: Option<crate::command_binding::ir::ProcedureId>,
     descriptor: tcl_registry::CanonicalCommandDescriptorKey<'static>,
     /// The definer's member grammar (registry data).
     pub(super) grammar: &'static tcl_registry::definer::DefinitionBodyGrammar,

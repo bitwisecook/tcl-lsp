@@ -24,7 +24,7 @@ mod foreach_lists;
 mod lattice;
 mod value_solver;
 
-use crate::cfg::{Block, BlockId, Function, Terminator};
+use crate::command_binding::cfg::{Block, BlockId, Function, Terminator};
 use crate::expr_ast::ExprNode;
 
 /// Intern `name` and insert a fresh block; returns its [`BlockId`].
@@ -58,7 +58,7 @@ fn literal(text: &str) -> ExprNode {
 
 // Driver.
 
-use crate::ir::Statement;
+use crate::command_binding::ir::Statement;
 use crate::ssa::{SsaBlock, SsaStatement};
 use tcl_lexer::Span;
 

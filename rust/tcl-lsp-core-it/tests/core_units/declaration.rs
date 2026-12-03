@@ -598,7 +598,7 @@ fn original_scope_roles(
     identities: &tcl_compiler::realm::CommandBindingRealm,
     registry: &CommandRegistry,
 ) -> Option<tcl_compiler::registry_invocation::OriginalDeclarationAssistance> {
-    let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+    let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(source),
         config,
         command,

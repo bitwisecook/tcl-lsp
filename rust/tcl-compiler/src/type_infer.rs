@@ -46,9 +46,10 @@ use std::collections::HashSet;
 use tcl_dialect::NumberSyntax;
 use tcl_registry::TclType;
 
-use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
+use crate::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
+use crate::command_binding::ir::Statement;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::expr_ast::ExprNode;
-use crate::ir::Statement;
 use crate::sccp::SccpResult;
 use crate::ssa::{SsaFunction, Symbol, ValueKey};
 #[cfg(test)]
@@ -181,7 +182,7 @@ fn original_scope_alias_call(
     if metadata.is_standalone()
         && tokens
             .as_ref()
-            .is_none_or(|tokens| tokens.source_binding.is_none())
+            .is_none_or(|tokens| tokens.facts.source_binding.is_none())
     {
         return Some(crate::var_scoping::is_scope_alias_call(
             registry,
@@ -194,11 +195,11 @@ fn original_scope_alias_call(
     // this frame; they never link a local to another frame's cell.
     if matches!(
         tokens.synthetic,
-        Some(crate::ir::SyntheticMarker::IterationBindings(_))
+        Some(crate::command_binding::ir::SyntheticMarker::IterationBindings(_))
     ) {
         return Some(false);
     }
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let purpose = binding.original_invocation_source_purpose(tokens, metadata, registry)?;
     let selected = match purpose {
         crate::command_binding::OriginalInvocationSourcePurpose::Logical => {
@@ -247,7 +248,7 @@ struct WordTypingCtx<'a, S: std::hash::BuildHasher> {
     preparations: &'a [crate::command_binding::SourceExpressionPreparation],
     /// Reached math-function dispatches of the same source inventory.
     math: &'a [crate::command_binding::SourceMathInvocation],
-    tokens: Option<&'a crate::ir::CommandTokens>,
+    tokens: Option<&'a crate::command_binding::ir::CommandTokens>,
     source: crate::ssa::SsaSourceView<'a>,
     uses: &'a HashMap<Symbol, u32>,
     /// The definitions of the statement being typed, when one is: a name it
@@ -392,7 +393,10 @@ impl<S: std::hash::BuildHasher> WordTypingCtx<'_, S> {
         self.values.get(&(symbol, *self.uses.get(&symbol)?))
     }
 
-    fn with_tokens<'b>(&'b self, tokens: &'b crate::ir::CommandTokens) -> WordTypingCtx<'b, S> {
+    fn with_tokens<'b>(
+        &'b self,
+        tokens: &'b crate::command_binding::ir::CommandTokens,
+    ) -> WordTypingCtx<'b, S> {
         WordTypingCtx {
             preparations: self.preparations,
             math: self.math,
@@ -597,8 +601,8 @@ pub fn propagate_types_with_metadata_context<S: std::hash::BuildHasher>(
     // Every nested query borrows the same complete source availability and
     // lexical policy; neither is reconstructed from the registry profile.
     let ctx = StatementTypingCtx {
-        preparations: &cfg.expression_preparations,
-        math: &cfg.implicit_math_invocations,
+        preparations: &cfg.facts.expression_preparations,
+        math: &cfg.facts.implicit_math_invocations,
         ssa,
         context: Some(context),
         config: metadata.config,
@@ -1040,8 +1044,8 @@ pub(crate) fn infer_function_return_type_with_results<S: std::hash::BuildHasher>
                     continue;
                 };
                 let context = WordTypingCtx {
-                    preparations: &cfg.expression_preparations,
-                    math: &cfg.implicit_math_invocations,
+                    preparations: &cfg.facts.expression_preparations,
+                    math: &cfg.facts.implicit_math_invocations,
                     tokens: tokens.as_deref(),
                     source: crate::ssa::SsaSourceView::at_terminator(ssa, *bn),
                     uses: &ssa_block.exit_versions,

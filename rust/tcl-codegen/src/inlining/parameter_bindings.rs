@@ -19,7 +19,7 @@
 //! The statements that bind a spliced body's parameters: positional words, declared defaults and verbatim-splice safety.
 
 use std::collections::HashMap;
-use tcl_compiler::ir::{CommandTokens, Procedure, Statement};
+use tcl_compiler::command_binding::ir::{CommandTokens, Procedure, Statement};
 use tcl_lexer::{LexerConfig, Span};
 use tcl_syntax::word_rules::WordValueRules;
 

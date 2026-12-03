@@ -142,7 +142,7 @@ fn source_model_store_facts(
     hosted: bool,
     registry: tcl_registry::facts::FactView<'_>,
     metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
 ) -> Option<InvocationFacts> {
     let facts = if hosted {
         crate::registry_invocation::original_hosted_scalar_store_facts(registry, metadata, tokens)?
@@ -164,7 +164,7 @@ impl super::SourceInvocationBinding {
     /// contents-provenance, input and observer checks remain in the store owner.
     pub(crate) fn original_conditional_logical_scalar_store(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<crate::variable_bindings::ConditionalLogicalScalarStore> {
@@ -181,7 +181,7 @@ impl super::SourceInvocationBinding {
     /// receipt does not prove a Native store, completed handler or Normal exit.
     pub(crate) fn conditional_logical_scalar_store(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         before: &crate::var_resolve::ResolveContext,
         metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
         registry: tcl_registry::facts::FactView<'_>,

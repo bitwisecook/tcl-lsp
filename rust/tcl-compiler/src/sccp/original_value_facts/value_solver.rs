@@ -29,7 +29,7 @@ use super::{
     BranchFold, MathDependencies, SolvedValueFacts, SolverPurpose, StatementInputs, StoreInputs,
     TerminatorInputs, ValueFactInputs,
 };
-use crate::cfg::{BlockId, Function as CfgFunction};
+use crate::command_binding::cfg::{BlockId, Function as CfgFunction};
 use crate::expr_ast::ExprNode;
 use crate::ssa::{SsaFunction, SsaSourceView, ValueKey};
 use std::collections::{HashMap, HashSet};
@@ -145,7 +145,7 @@ fn solve_value_facts_once(
     let required_math_invocations = MathDependencies::for_parameters(purpose, param_constants);
     let reference_config =
         crate::value_transfer::LatticeDriver::new(trace, folds, policy, escaping)
-            .with_cfg_metadata(&cfg.metadata_context)
+            .with_cfg_metadata(&cfg.facts.metadata_context)
             .source_reference_lexer_config();
     let store_inputs = StoreInputs {
         reference_config,
@@ -247,7 +247,7 @@ fn finish_value_facts(
             reference_config: crate::value_transfer::LatticeDriver::new(
                 trace, folds, policy, escaping,
             )
-            .with_cfg_metadata(&cfg.metadata_context)
+            .with_cfg_metadata(&cfg.facts.metadata_context)
             .source_reference_lexer_config(),
         },
     );
@@ -256,7 +256,7 @@ fn finish_value_facts(
     // metadata. They never borrow execution-SCCP's option values or results.
     let template_plans = if purpose == SolverPurpose::SemanticAnalysis {
         let driver = crate::value_transfer::LatticeDriver::new(trace, folds, policy, escaping)
-            .with_cfg_metadata(&cfg.metadata_context);
+            .with_cfg_metadata(&cfg.facts.metadata_context);
         let mut plans = Vec::new();
         for &id in order {
             if executable_blocks.contains(&id)

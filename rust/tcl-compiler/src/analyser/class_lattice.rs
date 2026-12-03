@@ -68,6 +68,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use crate::analyser::class_hierarchy::{ClassHierarchy, build_class_hierarchy};
 use crate::analyser::state::VarCommandSite;
 use crate::analyser::types::ClassDef;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 
 /// Why an object→class binding (or a dispatch) collapsed to ⊤.
@@ -485,7 +486,7 @@ fn collect_assign_kinds<S: std::hash::BuildHasher + Clone>(
 /// index alone cannot promote an unknown invocation into a known class.
 fn classify_bound_rhs<S: std::hash::BuildHasher + Clone>(
     word: &tcl_source::words::WordExpr,
-    parent: Option<&crate::ir::CommandTokens>,
+    parent: Option<&crate::command_binding::ir::CommandTokens>,
     registry: tcl_registry::facts::FactView<'_>,
     index: &HashMap<String, ClassDef, S>,
     config: tcl_lexer::LexerConfig,
@@ -494,9 +495,7 @@ fn classify_bound_rhs<S: std::hash::BuildHasher + Clone>(
     use tcl_source::words::WordExpr;
     use tcl_source::words::WordPart;
     if let Some(commands) = crate::value_shapes::command_substitution_tokens(word, parent, config) {
-        if let Some(binding) = commands
-            .last()
-            .and_then(|tokens| tokens.source_binding.as_ref())
+        if let Some(binding) = commands.last().and_then(|tokens| tokens.source_binding())
             && let Some(class) = binding.proved_construction_result(registry).or_else(|| {
                 let candidates = binding.class_factory_candidates(registry);
                 let first = candidates.first()?;
@@ -543,7 +542,7 @@ fn classify_bound_rhs<S: std::hash::BuildHasher + Clone>(
 
 /// Original written receiver syntax, independent of entered object identity.
 fn original_objdefine_receiver(
-    statement: &crate::ir::Statement,
+    statement: &crate::command_binding::ir::Statement,
     invocation: &crate::registry_invocation::source_structure::OriginalRegistryWords,
 ) -> Option<String> {
     let tokens = statement.tokens()?;
@@ -554,8 +553,8 @@ fn original_objdefine_receiver(
     };
     let written_argument = written.checked_sub(1)?;
     let word = tokens.words().get(*written)?;
-    let (crate::ir::Statement::Call { args, .. } | crate::ir::Statement::Barrier { args, .. }) =
-        statement
+    let (crate::command_binding::ir::Statement::Call { args, .. }
+    | crate::command_binding::ir::Statement::Barrier { args, .. }) = statement
     else {
         return None;
     };
@@ -563,8 +562,7 @@ fn original_objdefine_receiver(
         return None;
     }
     let config = tokens
-        .source_binding
-        .as_ref()?
+        .source_binding()?
         .original_lexer_config_for_tokens(tokens)?;
     let (reference, source) = word.sole_variable_substitution()?;
     (source.provenance == tcl_source::words::Provenance::Source).then_some(())?;

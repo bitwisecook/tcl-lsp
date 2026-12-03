@@ -489,12 +489,12 @@ impl<'p> ScanCtx<'p, '_> {
             .then(|| bindings.selected_source(executed))
             .flatten();
         let bindings = selected.as_ref().unwrap_or(bindings);
-        let mut tokens = crate::ir::CommandTokens::from_segmented(
+        let mut tokens = crate::command_binding::ir::CommandTokens::from_segmented(
             &tcl_lexer::SourceMap::new(source),
             self.config,
             command,
         );
-        crate::lattice_rebase::rebase_command_tokens(
+        tcl_ir::rebase::rebase_command_tokens(
             &mut tokens,
             i64::from(self.source_base.unwrap_or(0)),
         );
@@ -690,7 +690,7 @@ impl<'p> ArgumentValues<'p> {
         config: LexerConfig,
         registry: FactView<'_>,
     ) -> Self {
-        let tokens = crate::ir::CommandTokens::from_segmented(
+        let tokens = crate::command_binding::ir::CommandTokens::from_segmented(
             &tcl_lexer::SourceMap::new(source),
             config,
             command,

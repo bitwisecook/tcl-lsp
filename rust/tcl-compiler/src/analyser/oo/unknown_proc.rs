@@ -20,7 +20,8 @@
 
 use super::super::state::Analyser;
 use super::super::types::UnknownProcInfo;
-use crate::ir::Statement;
+use crate::command_binding::ir::Statement;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_model::procedure::ParamDef;
 use tcl_registry::Traits;
 use tcl_registry::side_effects::SideEffectTarget;
@@ -201,7 +202,7 @@ const MAX_UNKNOWN_STMT_WALK_DEPTH: tcl_core_types::RecursionLimit =
 /// [`MAX_UNKNOWN_STMT_WALK_DEPTH`].
 pub(super) fn walk_unknown_stmt(
     stmt: &Statement,
-    script: &crate::ir::Script,
+    script: &crate::command_binding::ir::Script,
     context: &tcl_registry::model::ContextRegistry,
     metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
     first_param: &str,
@@ -217,7 +218,7 @@ pub(super) fn walk_unknown_stmt(
 
 fn update_unknown_statement_facts(
     stmt: &Statement,
-    script: &crate::ir::Script,
+    script: &crate::command_binding::ir::Script,
     context: &tcl_registry::model::ContextRegistry,
     metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
     first_param: &str,
@@ -229,8 +230,7 @@ fn update_unknown_statement_facts(
     let source_metadata = metadata.and_then(|metadata| {
         let tokens = script.retained_source_tokens_for_statement(stmt)?;
         tokens
-            .source_binding
-            .as_ref()?
+            .source_binding()?
             .original_invocation_metadata_for_input(
                 tokens,
                 metadata.source_analysis_input()?,
@@ -240,8 +240,7 @@ fn update_unknown_statement_facts(
     let case = source_metadata.and_then(|metadata| {
         if script
             .retained_source_tokens_for_statement(stmt)?
-            .source_binding
-            .as_ref()?
+            .source_binding()?
             .original_invocation_source_purpose(
                 script.retained_source_tokens_for_statement(stmt)?,
                 metadata,
@@ -285,7 +284,7 @@ fn update_unknown_statement_facts(
 
 fn record_unknown_invocation_facts(
     stmt: &Statement,
-    script: &crate::ir::Script,
+    script: &crate::command_binding::ir::Script,
     context: &tcl_registry::model::ContextRegistry,
     source_metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
     info: &mut UnknownProcInfo,
@@ -297,8 +296,7 @@ fn record_unknown_invocation_facts(
     let invocation = source_metadata.and_then(|metadata| {
         if script
             .retained_source_tokens_for_statement(stmt)?
-            .source_binding
-            .as_ref()?
+            .source_binding()?
             .original_invocation_source_purpose(
                 script.retained_source_tokens_for_statement(stmt)?,
                 metadata,
@@ -403,7 +401,7 @@ fn walk_unknown_stmt_children(
 }
 
 fn walk_unknown_script(
-    script: &crate::ir::Script,
+    script: &crate::command_binding::ir::Script,
     context: &tcl_registry::model::ContextRegistry,
     metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
     first_param: &str,

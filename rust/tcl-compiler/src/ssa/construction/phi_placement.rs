@@ -23,9 +23,10 @@ use super::super::uses::uses_of_classified_in_context;
 use super::super::{RegistryClobberNames, SsaInvocationContext};
 use super::read_references::{invocation_read_bindings, source_read_bindings};
 use super::{ArrayElems, SsaDefinitionSites, SsaIdentitySet, SsaVariableIdentity};
-use crate::cfg;
-use crate::cfg::BlockId;
-use crate::ir::Statement;
+use crate::command_binding::cfg;
+use crate::command_binding::cfg::BlockId;
+use crate::command_binding::ir::Statement;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::var_refs::{VarReferenceScanner, VarScanOptions};
 use crate::variable_bindings::PointResolveContexts;
 use rustc_hash::FxHashSet;
@@ -40,7 +41,7 @@ fn original_source_may_call(
     registry: FactView<'_>,
 ) -> Option<crate::cfg_builder::global_write_info::OriginalSourceCallMayWrites> {
     original_source_may_call_from_inventory(
-        &function.source_may_calls,
+        &function.facts.source_may_calls,
         statement,
         metadata,
         registry,
@@ -56,11 +57,7 @@ pub(super) fn original_source_may_call_from_inventory(
     metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
     registry: FactView<'_>,
 ) -> Option<crate::cfg_builder::global_write_info::OriginalSourceCallMayWrites> {
-    let site = statement
-        .tokens()?
-        .source_binding
-        .as_ref()?
-        .invocation_site()?;
+    let site = statement.tokens()?.source_binding()?.invocation_site()?;
     let candidates =
         inventory.get(&(std::sync::Arc::as_ptr(&site.source) as usize, site.offset))?;
     let mut matching = candidates
@@ -243,10 +240,10 @@ pub(super) fn authored_scalar_source_variable(
     crate::registry_invocation::AuthoredSourceVariableAccess,
 )> {
     let tokens = points.source_tokens_at(block, index)?;
-    let site = tokens.source_binding.as_ref()?.invocation_site()?;
+    let site = tokens.source_binding()?.invocation_site()?;
     let offset = tokens.words().first()?.source().span.start();
     let mut original = tokens.clone();
-    crate::lattice_rebase::rebase_command_tokens(
+    tcl_ir::rebase::rebase_command_tokens(
         &mut original,
         i64::from(site.offset) - i64::from(offset),
     );

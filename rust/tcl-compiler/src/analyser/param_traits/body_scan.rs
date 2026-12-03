@@ -101,7 +101,7 @@ fn scan_segment<'p>(
     let values = ctx.argument_values(source, seg, aliases);
     if depth < MAX_DEPTH {
         let config = ctx.config.nested();
-        let tokens = crate::ir::CommandTokens::from_segmented(
+        let tokens = crate::command_binding::ir::CommandTokens::from_segmented(
             &tcl_lexer::SourceMap::new(source),
             config,
             seg,

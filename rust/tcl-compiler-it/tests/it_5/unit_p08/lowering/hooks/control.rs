@@ -21,14 +21,15 @@
 #![allow(unused_imports)]
 pub(crate) use super::*;
 pub(crate) use tcl_compiler::alias::CommandAliasMap;
+pub(crate) use tcl_compiler::command_binding::ir::Statement;
 pub(crate) use tcl_compiler::expr_parser::parse_expr_for_profile_with_lexer_config;
-pub(crate) use tcl_compiler::ir::Statement;
 pub(crate) use tcl_compiler::lowering_hooks::{
     ArgTokenKind, LoweringCommand, extract_proved_expr_arg,
 };
 pub(crate) use tcl_runtime_api::CommandBindingIdentity;
 
 mod tests {
+    use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 
     use crate::body_identity::{fixture_id, fixture_id_if_present};
 
@@ -45,7 +46,9 @@ mod tests {
 
     fn native_return_module(
         source: &str,
-    ) -> crate::unit_support::native_entry::RetainedNativeFixture<tcl_compiler::ir::Module> {
+    ) -> crate::unit_support::native_entry::RetainedNativeFixture<
+        tcl_compiler::command_binding::ir::Module,
+    > {
         let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
         let registry = tcl_registry::model::ingress::static_context_for_profile(profile).commands();
         let entry: crate::unit_support::native_entry::CapturedNativeEntry =
@@ -101,6 +104,7 @@ mod tests {
                 .get(&fixture_id(&module.procedures, "::p"))
                 .expect("authored fixture body")
                 .body
+                .facts
                 .implicit_math_invocations
                 .iter()
                 .any(|proof| proof.site == *base && proof.function == "abs")
@@ -230,20 +234,20 @@ mod tests {
                 .expect("authored fixture body")
                 .body;
             assert_eq!(
-                body.implicit_math_invocations,
+                body.facts.implicit_math_invocations,
                 [] as [tcl_compiler::command_binding::SourceMathInvocation; 0]
             );
             // Reached preparation precedes the missing-variable failure; it
             // supplies neither a normal result nor admission of the Return.
             assert_eq!(
-                !body.expression_preparations.is_empty(),
+                !body.facts.expression_preparations.is_empty(),
                 preparation_reached
             );
             assert!(body.statements.iter().all(|statement| {
                 let Some(tokens) = statement.tokens() else {
                     return true;
                 };
-                tokens.source_binding.as_ref().is_none_or(|binding| {
+                tokens.source_binding().is_none_or(|binding| {
                     binding.proved_execution_target().is_none()
                         && !binding.original_arguments_complete_normally(tokens)
                         && binding.original_normal_result(tokens).is_none()
@@ -368,8 +372,7 @@ mod tests {
             ));
             assert_eq!(
                 tokens
-                    .source_binding
-                    .as_ref()
+                    .source_binding()
                     .unwrap()
                     .proved_execution_target()
                     .is_some(),

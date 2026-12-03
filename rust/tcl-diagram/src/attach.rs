@@ -412,7 +412,7 @@ pub fn proc_call_refs_for_analysis(
             continue;
         }
         let command = commands.remove(0);
-        let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+        let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
             &SourceMap::new(source),
             config,
             &command,

@@ -25,8 +25,9 @@ use super::evaluated_substitutions::{
 use super::substitution_surfaces::{
     collect_expr_command_surface_refs, evaluated_command_substitution_surfaces,
 };
+use crate::command_binding::ir::{CommandTokens, Script, Statement};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::expr_ast::ExprNode;
-use crate::ir::{CommandTokens, Script, Statement};
 use crate::var_refs::VarReferenceScanner;
 use std::collections::BTreeSet;
 use tcl_registry::facts::FactView;
@@ -203,15 +204,15 @@ pub(crate) fn standalone_typed_statement_writes_are_covered(
     if script.executed_source.is_some()
         || script.namespace_context.is_some()
         || script.command_binding_sites.iter().next().is_some()
-        || !script.implicit_math_invocations.is_empty()
-        || !script.expression_preparations.is_empty()
+        || !script.facts.implicit_math_invocations.is_empty()
+        || !script.facts.expression_preparations.is_empty()
         || script
             .procedure_binding_requirements
             .iter()
             .next()
             .is_some()
-        || script.native_compilation_failure.is_some()
-        || script.native_compilation_admission.is_some()
+        || script.facts.native_compilation_failure.is_some()
+        || script.facts.native_compilation_admission.is_some()
         || statement.tokens().is_some()
     {
         return false;
@@ -326,7 +327,7 @@ pub(crate) fn original_invocation_possible_name_writes(
 ) -> Option<VariableWriteEffects> {
     use crate::registry_invocation::EffectiveInvocationWord;
     use tcl_registry::world_effect::{EffectAccessMode, WorldStateDomain};
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let metadata = binding
         .original_source_metadata_for_advice(tokens, registry)
         .ok()??;

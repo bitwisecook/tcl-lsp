@@ -20,7 +20,8 @@
 //! Completion, output address order, observers and object sharing are separate
 //! obligations. Literal spellings alone never close the replacement proof.
 
-use crate::ir::{Script, StatementResultUse};
+use crate::command_binding::ir::{Script, StatementResultUse};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum StorePackingTarget {
@@ -59,7 +60,7 @@ pub(crate) fn assess_grouped_store_rewrite(
 ) -> Option<StorePackingAssessment> {
     let statement = script.statements.get(first)?;
     let tokens = script.retained_source_tokens_for_statement(statement)?;
-    let source = tokens.source_binding.as_ref()?;
+    let source = tokens.source_binding()?;
     let dialect = source.variable_context.invocation_dialect?;
     if dialect.family() != Some(tcl_dialect::model::Family::Tcl) {
         return None;

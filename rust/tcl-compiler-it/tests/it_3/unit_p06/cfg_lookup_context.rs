@@ -20,16 +20,17 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::sync::Arc;
+use tcl_compiler::command_binding::ir::CommandBindingSites;
 use tcl_compiler::command_binding::*;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::compilation_unit::UnitBuildOptions;
-use tcl_compiler::ir::CommandBindingSites;
 use tcl_names::command::BindingKind;
 //
 //
 //
 //
 
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 use tcl_names::namespace::SourceNamespaceKey;
 
 fn native_fixture(
@@ -85,7 +86,7 @@ fn original_cfg_binding_replay_keeps_native_move_and_delete_horizons() {
                     &cfg.command_binding_sites,
                     statement,
                 )
-                .and_then(|tokens| tokens.source_binding.as_ref())
+                .and_then(|tokens| tokens.source_binding())
                 .and_then(
                     tcl_compiler::command_binding::SourceInvocationBinding::evaluated_command_word,
                 ) == Some(head)
@@ -185,7 +186,7 @@ fn original_cfg_logical_lookup_keeps_its_positive_owner_separate_from_native_nam
         &cfg.blocks[&cfg.entry].statements[0],
     )
     .unwrap();
-    let original = tokens.source_binding.as_ref().unwrap();
+    let original = tokens.source_binding().unwrap();
     assert!(original.original_head_name_input(tokens).is_none());
     cfg.name = "::unrelated::display_name".into();
     assert!(

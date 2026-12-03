@@ -68,12 +68,15 @@ fn trace_jim_body_entry(site: u32) {
 }
 
 #[cfg(debug_assertions)]
-fn trace_jim_body_token_fields(site: u32, tokens: Option<&crate::ir::CommandTokens>) {
+fn trace_jim_body_token_fields(
+    site: u32,
+    tokens: Option<&crate::command_binding::ir::CommandTokens>,
+) {
     if tcl_dialect::trace_env::var_os("TCL_LSP_TRACE_JIM_SOURCE_OWNER").is_some() {
         eprintln!(
             "JIM_SOURCE_OWNER stage=jim.body.token_fields offset={site} tokens={} binding={}",
             tokens.is_some(),
-            tokens.is_some_and(|tokens| tokens.source_binding.is_some()),
+            tokens.is_some_and(|tokens| tokens.facts.source_binding.is_some()),
         );
     }
 }
@@ -245,7 +248,7 @@ impl Analyser {
         &self,
         site: u32,
         arguments: &[Token],
-    ) -> Option<Arc<crate::ir::CommandTokens>> {
+    ) -> Option<Arc<crate::command_binding::ir::CommandTokens>> {
         #[cfg(debug_assertions)]
         trace_jim_body_entry(site);
         let tokens = self.retained_invocation_tokens(site, arguments);
@@ -260,7 +263,7 @@ impl Analyser {
     fn selected_body_source_structure(
         &self,
         generation: &tcl_registry::model::ContextRegistry,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Option<crate::registry_invocation::LogicalStructuredInvocation> {
         let registry = generation.commands();
         let metadata = match self.result.resolved_input.as_ref() {
@@ -439,7 +442,7 @@ impl Analyser {
     /// invocation admission. The retained body owns source advice only.
     fn dispatch_vendor_body_arguments(
         &mut self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         args: &[String],
         arg_tokens: &[Token],
         arg_single: &[bool],

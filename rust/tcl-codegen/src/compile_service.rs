@@ -448,7 +448,7 @@ impl BytecodeCompileService {
 
     /// Prepare, emit and admit a lowered module.
     fn finish_module_compile(
-        ir: tcl_compiler::ir::Module,
+        ir: tcl_compiler::command_binding::ir::Module,
         target: ScriptCompileTarget<'_>,
         registry: FactView<'_>,
         config: LexerConfig,
@@ -499,7 +499,7 @@ impl BytecodeCompileService {
         plain_command_dispatch: bool,
         input: tcl_model::input::ResolvedAnalysisInput,
         compiles: bool,
-    ) -> tcl_compiler::ir::Module {
+    ) -> tcl_compiler::command_binding::ir::Module {
         let entry = tcl_compiler::command_binding::SourceAnalysisEntry::for_supplied_source(
             registry,
             &input,
@@ -721,7 +721,7 @@ impl BytecodeCompileService {
             ),
         }
         .map_err(native_word_compile_error)?;
-        let emit = |ir: &tcl_compiler::ir::Module| {
+        let emit = |ir: &tcl_compiler::command_binding::ir::Module| {
             let prepared = prepare_cfg_context_bundle(ir, registry);
             let cfg =
                 build_cfg_codegen_with_registry_and_context(ir, false, registry, &prepared, config);

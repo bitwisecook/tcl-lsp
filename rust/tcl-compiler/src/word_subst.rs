@@ -42,7 +42,7 @@
 //! ones, and `Statement::Call::args` cannot tell them apart: `puts [lindex $x 0]`
 //! and `puts {[lindex $x 0]}` both arrive as the single argument text
 //! `[lindex $x 0]`. Lifting from that text would report a command Tcl never
-//! runs. [`CommandTokens::word_exprs`](crate::ir::CommandTokens::word_exprs) is
+//! runs. [`CommandTokens::word_exprs`](crate::command_binding::ir::CommandTokens::word_exprs) is
 //! the structured per-word syntax the segmenter already derived — it models the
 //! braced word as [`WordExpr::BracedLiteral`] and the substituted one as
 //! [`WordExpr::CommandSubstitution`] — so reading it is both correct and free of
@@ -59,7 +59,8 @@ use tcl_lexer::Span;
 
 use tcl_registry::model::DocumentCommandSurface;
 
-use crate::ir::CommandTokens;
+use crate::command_binding::ir::CommandTokens;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_source::words::Provenance;
 use tcl_source::words::SourceSite;
 use tcl_source::words::WordExpr;
@@ -196,7 +197,7 @@ struct LiftedCallCollection {
 impl LiftedCallCollection {
     fn for_original_parent(tokens: &CommandTokens, config: tcl_lexer::LexerConfig) -> Self {
         let original_image = (|| {
-            let binding = tokens.source_binding.as_ref()?;
+            let binding = tokens.source_binding()?;
             (binding.original_argument_lexer_config(tokens)? == config).then_some(())?;
             let origin = binding.original_argument_source(tokens)?;
             origin.original_lexical_command(
@@ -274,7 +275,7 @@ fn entered_expression_evaluation(
     tokens: &CommandTokens,
     registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<EnteredExpressionEvaluation> {
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     if binding.runtime_reachability() != crate::command_binding::SourceRuntimeReachability::Reached
     {
         return None;
@@ -387,8 +388,7 @@ pub(crate) fn original_lifted_calls_with_surface(
     surface: &DocumentCommandSurface<'_>,
 ) -> Vec<LiftedCall> {
     let Some(site) = tokens
-        .source_binding
-        .as_ref()
+        .source_binding()
         .and_then(|binding| binding.invocation_site())
     else {
         return Vec::new();
@@ -563,7 +563,7 @@ fn collect_surface_text_with_surface(
 /// evidence it carries (#2118).
 ///
 /// `expr_base` is the absolute offset of the expression text's first byte,
-/// as [`crate::ir::IfClause::condition_base`] records it; see
+/// as [`crate::command_binding::ir::IfClause::condition_base`] records it; see
 /// [`lifted_calls_in_text`] for what its absence costs.
 #[must_use]
 pub fn lifted_calls_in_expr(

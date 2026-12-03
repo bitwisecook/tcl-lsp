@@ -211,7 +211,7 @@ impl Analyser {
         &mut self,
         source_aliases: crate::registry_invocation::OriginalSourceVariableAliasOperands,
         invocation_offset: u32,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         scope_path: &[usize],
     ) {
         let input = self.resolved_analysis_input();
@@ -355,7 +355,7 @@ impl Analyser {
 
     fn record_conditional_variable_receivers(
         &mut self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         argument_tokens: &[Token],
         scope_path: &[usize],
         missing_receiver: bool,

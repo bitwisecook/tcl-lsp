@@ -20,9 +20,11 @@
 
 use super::super::{Optimisation, PassContext};
 use super::{is_value_safe_bare_word, render_propagation_word};
+use crate::command_binding::ir::CommandTokens;
+use crate::command_binding::ir_facts::CommandTokensBinding;
+use crate::command_binding::ir_facts::ModuleBinding;
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::interprocedural::ConstantReturn;
-use crate::ir::CommandTokens;
 use tcl_core_types::DiagCode;
 use tcl_values::expr::FoldPolicy;
 use tcl_values::lattice::{ConstValue, LatticeValue};
@@ -349,7 +351,7 @@ pub(super) fn try_o103_proc_fold(
 ) -> Option<(String, String)> {
     let ia = cu.interproc.as_ref()?;
     let tokens = call.tokens.as_ref()?;
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     // A conditional declaration can supply a result when entered under its
     // captured command world. A source edit needs the actual selected target.
     let target = binding.proved_execution_target()?;

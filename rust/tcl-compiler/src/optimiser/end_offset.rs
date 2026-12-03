@@ -34,14 +34,15 @@
 use tcl_core_types::DiagCode;
 use tcl_lexer::{Span, TokenType};
 
+use crate::command_binding::ir::{Script, Statement};
 use crate::compilation_unit::CompilationUnit;
 use crate::expr_ast::{BinOp, ExprNode};
-use crate::ir::{Script, Statement};
 use tcl_source::limits::MAX_BRACKET_TEXT_DEPTH;
 use tcl_source::segment::SegmentedCommand;
 use tcl_source::segment::segment_commands_with_offset_and_config;
 
 use super::{Optimisation, PassContext};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 
 /// Which length builtin produced an end-offset candidate.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -56,7 +57,7 @@ enum LengthKind {
 /// Missing metadata cannot acquire executable permission from hint spelling.
 #[derive(Clone, Copy)]
 struct EndOffsetSource<'a> {
-    tokens: &'a crate::ir::CommandTokens,
+    tokens: &'a crate::command_binding::ir::CommandTokens,
     script: &'a Script,
     config: tcl_lexer::LexerConfig,
     metadata: Option<crate::registry_invocation::InvocationMetadataContext<'a>>,
@@ -68,11 +69,11 @@ impl EndOffsetSource<'_> {
         &self,
         source: &str,
         command: &SegmentedCommand,
-    ) -> Option<crate::ir::CommandTokens> {
+    ) -> Option<crate::command_binding::ir::CommandTokens> {
         let tokens = if self.tokens.argv.first() == command.argv.first().map(|word| &word.span) {
             self.tokens.clone()
         } else {
-            let mut nested = crate::ir::CommandTokens::from_segmented(
+            let mut nested = crate::command_binding::ir::CommandTokens::from_segmented(
                 &tcl_lexer::SourceMap::new(source),
                 self.config,
                 command,
@@ -80,11 +81,7 @@ impl EndOffsetSource<'_> {
             nested.inherit_nested_bindings(self.tokens);
             nested
         };
-        (tokens
-            .source_binding
-            .as_ref()?
-            .source_origin()?
-            .source_image()
+        (tokens.source_binding()?.source_origin()?.source_image()
             == &tcl_lexer::SourceImage::document(source))
             .then_some(tokens)
     }
@@ -92,7 +89,7 @@ impl EndOffsetSource<'_> {
     fn shape(
         &self,
         registry: tcl_registry::facts::FactView<'_>,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Option<crate::registry_invocation::RegistryInvocationShape> {
         let metadata = self
             .metadata
@@ -178,7 +175,11 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
 /// [`super::MAX_OPTIMISER_WALK_DEPTH`].
 fn collect_statement_spans<'a>(
     script: &'a Script,
-    out: &mut Vec<(Span, &'a Script, &'a crate::ir::CommandTokens)>,
+    out: &mut Vec<(
+        Span,
+        &'a Script,
+        &'a crate::command_binding::ir::CommandTokens,
+    )>,
     depth: u32,
 ) {
     if super::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) || !script.is_authored_source() {
@@ -391,7 +392,7 @@ fn closed_source_candidate(
 /// Closed initial case: one list index, one native length read, decimal
 /// subtraction, and two unchanged observer-free reads of a known valid list.
 fn closed_list_end_offset(
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     script: &Script,
     registry: tcl_registry::facts::FactView<'_>,
     metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
@@ -469,14 +470,14 @@ fn closed_list_end_offset(
 }
 
 fn prepared_length_subtraction(
-    tokens: &crate::ir::CommandTokens,
-    expression: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
+    expression: &crate::command_binding::ir::CommandTokens,
     script: &Script,
     registry: tcl_registry::facts::FactView<'_>,
     config: tcl_lexer::LexerConfig,
     dialect: tcl_native_model::InvocationDialect,
 ) -> Option<(
-    crate::ir::CommandTokens,
+    crate::command_binding::ir::CommandTokens,
     i32,
     tcl_native_model::InvocationDialect,
 )> {
@@ -576,9 +577,9 @@ fn original_index_expression(
     source: &str,
     registry: tcl_registry::facts::FactView<'_>,
     advice: EndOffsetSource<'_>,
-    parent: &crate::ir::CommandTokens,
+    parent: &crate::command_binding::ir::CommandTokens,
     index: usize,
-) -> Option<(crate::ir::CommandTokens, ExprNode, u32)> {
+) -> Option<(crate::command_binding::ir::CommandTokens, ExprNode, u32)> {
     let (spelling, site) = parent.words().get(index)?.sole_command_substitution()?;
     let mut expression =
         crate::word_subst::nested_command_words(spelling, site, advice.config).ok()?;
@@ -616,7 +617,7 @@ fn try_end_offset_from_length_expr(
     source: &str,
     registry: tcl_registry::facts::FactView<'_>,
     advice: EndOffsetSource<'_>,
-    parent: &crate::ir::CommandTokens,
+    parent: &crate::command_binding::ir::CommandTokens,
     index: usize,
 ) -> Option<(LengthKind, String, i64)> {
     let (expression, node, base) =

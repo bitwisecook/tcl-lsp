@@ -99,7 +99,7 @@ impl<'a> ShimmerContext<'a> {
     }
     pub(crate) fn invocation(
         self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Option<NormalRepresentationInvocation> {
         crate::registry_invocation::normal_representation_invocation_with_metadata_context(
             self.registry,
@@ -109,7 +109,7 @@ impl<'a> ShimmerContext<'a> {
     }
     pub(crate) fn statement(
         self,
-        statement: &crate::ir::Statement,
+        statement: &crate::command_binding::ir::Statement,
     ) -> Option<NormalRepresentationInvocation> {
         crate::registry_invocation::normal_statement_representation_with_metadata_context(
             self.registry,
@@ -119,7 +119,7 @@ impl<'a> ShimmerContext<'a> {
     }
     pub(crate) fn expression(
         self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         span: tcl_lexer::Span,
     ) -> Option<crate::word_subst::LiftedSourceExpression> {
         crate::word_subst::representation_expression_with_metadata_context(
@@ -132,7 +132,7 @@ impl<'a> ShimmerContext<'a> {
     }
     pub(crate) fn lifted_expressions(
         self,
-        tokens: Option<&crate::ir::CommandTokens>,
+        tokens: Option<&crate::command_binding::ir::CommandTokens>,
     ) -> Vec<crate::word_subst::LiftedSourceExpression> {
         crate::word_subst::lifted_representation_expressions_with_metadata_context(
             tokens,

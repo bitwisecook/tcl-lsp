@@ -30,13 +30,14 @@
 use tcl_registry::NativeOperandSelection;
 use tcl_registry::hooks::CodegenHookId;
 
-use tcl_compiler::ir::CommandTokens;
+use tcl_compiler::command_binding::ir::CommandTokens;
 
 use super::super::Op;
 use super::super::Operand;
 use super::super::values::{is_qualified, split_array_ref};
 use super::super::{CodegenCtx, SiteBinding};
 use super::super::{INDEX_END, bytecode_imm};
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 
 /// Try to emit specialised bytecode for `cmd args...` via a typed registry
 /// hook. Returns `true` if the hook handled the command;
@@ -130,7 +131,7 @@ fn registry_codegen_hook(
     args: &[String],
 ) -> Option<(CodegenHookId, SiteBinding)> {
     if let Some(tokens) = ctx.invocation_tokens.as_deref()
-        && tokens.source_binding.is_some()
+        && tokens.facts.source_binding.is_some()
     {
         let admitted = tcl_compiler::registry_invocation::admitted_native_compiler_invocation(
             ctx.registry,
@@ -1460,7 +1461,7 @@ fn try_value_bytecoded_in_layout(
         if ctx
             .invocation_tokens
             .as_deref()
-            .and_then(|tokens| tokens.source_binding.as_ref())
+            .and_then(|tokens| tokens.source_binding())
             .and_then(|binding| binding.admitted_inline_invocation())
             .is_none()
         {

@@ -22,7 +22,10 @@ use super::{
     Binding, BindingInvocationMetadata, BlockId, CfgFunction, HashMap, MayBinding,
     ModuleCommandBindings, nqn, source_binding, source_binding_from_original_input,
 };
-use crate::ir::{CommandBindingSites, CommandTokens, ExecutionNamespace, Statement};
+use crate::command_binding::ir::{
+    CommandBindingSites, CommandTokens, ExecutionNamespace, Statement,
+};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::signature_scan::scope::SignatureSourceNameInput;
 use tcl_names::command::BindingKind;
 use tcl_names::namespace::SourceNamespaceKey;
@@ -72,8 +75,7 @@ impl CfgLookupContexts {
                 };
                 if let Some(namespace) = cfg.namespace_context.as_deref()
                     && let Some(snapshot) = tokens
-                        .source_binding
-                        .as_ref()
+                        .source_binding()
                         .and_then(|binding| binding.lookup_state.as_ref())
                 {
                     body_namespace_valid |= retained_namespace(&snapshot.state, namespace);
@@ -87,7 +89,11 @@ impl CfgLookupContexts {
             .filter(|namespace| {
                 cfg.executed_source.is_some()
                     && (body_namespace_valid || retained_namespace(seed, namespace))
-                    && cfg.metadata_context.metadata_context(registry).is_some()
+                    && cfg
+                        .facts
+                        .metadata_context
+                        .metadata_context(registry)
+                        .is_some()
             })
             .map(|namespace| CfgPointContext {
                 namespace: ExecutionNamespace::SourceContext(namespace.clone()),
@@ -114,13 +120,14 @@ impl CfgLookupContexts {
         registry: FactView<'_>,
     ) -> BindingInvocationMetadata<'a> {
         if matches!(
-            &cfg.metadata_context,
+            &cfg.facts.metadata_context,
             crate::cfg_builder::CfgMetadataContext::Standalone
         ) {
             BindingInvocationMetadata::Standalone
         } else {
             BindingInvocationMetadata::Supplied(
-                cfg.metadata_context
+                cfg.facts
+                    .metadata_context
                     .metadata_context(registry)
                     .and_then(crate::registry_invocation::InvocationMetadataSelection::context),
             )
@@ -201,7 +208,7 @@ fn original_point(
     seed: &ModuleCommandBindings,
     tokens: &CommandTokens,
 ) -> Option<CfgPointContext> {
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let snapshot = binding.lookup_state.as_ref()?;
     (snapshot.state.baseline == seed.baseline
         && snapshot.state.baseline.registry_snapshot.as_ref()
@@ -210,7 +217,11 @@ fn original_point(
         && retained_namespace(&snapshot.state, &binding.lookup_namespace_key))
     .then_some(())?;
     let config = binding.original_lexer_config_for_tokens(tokens)?;
-    let metadata = cfg.metadata_context.metadata_context(registry)?.context();
+    let metadata = cfg
+        .facts
+        .metadata_context
+        .metadata_context(registry)?
+        .context();
     let supplied = metadata
         .and_then(crate::registry_invocation::InvocationMetadataContext::source_analysis_input);
     if let Some(input) = supplied {
@@ -267,7 +278,7 @@ fn retained_namespace(state: &ModuleCommandBindings, namespace: &SourceNamespace
 
 fn standalone_namespace(cfg: &CfgFunction) -> Option<ExecutionNamespace> {
     (matches!(
-        &cfg.metadata_context,
+        &cfg.facts.metadata_context,
         crate::cfg_builder::CfgMetadataContext::Standalone
     ) && cfg.namespace_context.is_none()
         && cfg.executed_source.is_none()
@@ -281,7 +292,7 @@ fn standalone_namespace(cfg: &CfgFunction) -> Option<ExecutionNamespace> {
             .values()
             .flat_map(|block| &block.statements)
             .filter_map(Statement::tokens)
-            .all(|tokens| tokens.source_binding.is_none()))
+            .all(|tokens| tokens.facts.source_binding.is_none()))
     .then(|| {
         let (holder, _) = tcl_syntax::naming::key_holder_and_tail(&cfg.name);
         ExecutionNamespace::Exact(if holder.is_empty() { "::" } else { holder }.to_owned())

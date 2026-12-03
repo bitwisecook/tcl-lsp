@@ -33,7 +33,7 @@ use tcl_compiler::compilation_unit::CompilationUnit; // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::Statement;
+use tcl_compiler::command_binding::ir::Statement;
 use tcl_compiler::interprocedural::InterproceduralAnalysis;
 use tcl_compiler::interprocedural::test_body_identity::fixture_id_if_present;
 use tcl_compiler::optimiser::Optimisation; // p07-parent-use
@@ -961,7 +961,7 @@ fn opaque_native_reads_keep_named_stores_live_without_synthetic_uses() {
     let registry = registry();
     let mut unit = CompilationUnit::build_for("set retained VALUE", registry.facts(), false);
     let function = &mut unit.top_level;
-    let native = tcl_compiler::ir::native_call_for_test(b"opaque \xff");
+    let native = tcl_compiler::command_binding::ir::native_call_for_test(b"opaque \xff");
     function
         .cfg
         .blocks

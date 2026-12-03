@@ -228,7 +228,7 @@ pub fn serialise_semantic(result: &ExplorerResult, li: &LineIndex, source: &str)
                     })
                     .collect::<Vec<_>>();
                 json!({
-                    "name": snap.name, "bodyId": snap.unit.body_id.map(tcl_compiler::ir::ProcedureId::ordinal), "bodyKey": snapshot_body_key(result, snap),
+                    "name": snap.name, "bodyId": snap.unit.body_id.map(tcl_compiler::command_binding::ir::ProcedureId::ordinal), "bodyKey": snapshot_body_key(result, snap),
                     "kind": snap.kind.as_str(),
                     "status": semantic_status(availability),
                     "decline": semantic_decline_value(availability),

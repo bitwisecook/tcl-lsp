@@ -29,6 +29,7 @@ use super::{
     trace_original_source_role_option,
 };
 use crate::analyser::AnalysisResult;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::InvocationArguments;
 use tcl_registry::facts::FactView;
 
@@ -53,7 +54,7 @@ pub fn source_declared_command_words(
     if !realm.matches_resolved_analysis_input(input) {
         return None;
     }
-    let mut tokens = crate::ir::CommandTokens::from_segmented(
+    let mut tokens = crate::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::from_image(&image),
         config,
         segment,
@@ -63,7 +64,7 @@ pub fn source_declared_command_words(
     trace_original_source_role_binding(
         "declared",
         segment.argv.first().map(|word| word.span.start()),
-        tokens.source_binding.as_ref(),
+        tokens.source_binding(),
     );
     let offset = segment.argv.first()?.span.start();
     let original = crate::registry_invocation::original_native_compiler_words(
@@ -72,7 +73,7 @@ pub fn source_declared_command_words(
         offset,
         config,
     )?;
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let selected = trace_original_source_role_option(
         "declared.point",
         Some(offset),
@@ -198,7 +199,7 @@ impl OriginalSourceRegistryContext {
         &self,
         segment: &tcl_source::segment::SegmentedCommand,
     ) -> Option<OriginalRegistryWords> {
-        let mut tokens = crate::ir::CommandTokens::from_segmented(
+        let mut tokens = crate::command_binding::ir::CommandTokens::from_segmented(
             &tcl_lexer::SourceMap::from_image(&self.image),
             self.input.lexer_config(),
             segment,
@@ -334,7 +335,7 @@ fn selected_captured_argument_values(
         return None;
     }
     let image = retained_document_image(source, realm, config)?;
-    let mut tokens = crate::ir::CommandTokens::from_segmented(
+    let mut tokens = crate::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::from_image(&image),
         config,
         segment,
@@ -389,7 +390,7 @@ pub(crate) fn selected_registry_words_in_original_image(
         .matches_original_source_image(image, config)
         .then_some(())?;
     let image = image.clone();
-    let mut tokens = crate::ir::CommandTokens::from_segmented(
+    let mut tokens = crate::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::from_image(&image),
         config,
         segment,
@@ -409,7 +410,7 @@ pub(crate) fn selected_registry_words_in_original_image(
 pub(super) fn selected_registry_words_from_tokens(
     image: &tcl_lexer::SourceImage,
     config: tcl_lexer::LexerConfig,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     segment: &tcl_source::segment::SegmentedCommand,
     registry: FactView<'_>,
     assistance: &crate::registry_invocation::RegistryInvocationAssistance,
@@ -448,7 +449,7 @@ pub(super) fn selected_registry_words_from_tokens(
             .then_some(roles)
     });
     let effective = selected.effective();
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let native = crate::registry_invocation::original_native_compiler_words(
         &image,
         tokens.words(),
@@ -496,7 +497,7 @@ pub(super) fn selected_registry_words_from_tokens(
 fn conditional_native_case_head(
     native: &[tcl_lexer::NativeWord],
     binding: &crate::command_binding::SourceInvocationBinding,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
 ) -> Option<OriginalOperandSource> {
     Some(OriginalOperandSource {
         span: native.first()?.span(),
@@ -526,7 +527,7 @@ pub(super) fn conditional_native_case_source_words(
     }
     let image = retained_document_image(source, realm, config)?;
     let registry = context.commands();
-    let mut tokens = crate::ir::CommandTokens::from_segmented(
+    let mut tokens = crate::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::from_image(&image),
         config,
         segment,
@@ -570,7 +571,7 @@ pub(super) fn conditional_native_case_source_words(
     {
         return None;
     }
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let native = crate::registry_invocation::original_native_compiler_words(
         &image,
         tokens.words(),
@@ -624,7 +625,7 @@ pub(super) fn conditional_native_case_source_words(
 /// substitution to a literal. Captured argv and proved expansion children keep
 /// their independent exact bytes and effective cardinality.
 pub(super) fn original_source_argument_words(
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     effective: &crate::registry_invocation::EffectiveCommandWords,
     native: &[tcl_lexer::NativeWord],
     protocol: tcl_syntax::native_string::NativeStringProtocol,
@@ -658,7 +659,7 @@ pub(super) fn original_source_argument_words(
 
 pub(super) fn effective_operand_sources(
     segment: &tcl_source::segment::SegmentedCommand,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     effective: &crate::registry_invocation::EffectiveCommandWords,
     arguments: &[crate::registry_invocation::EffectiveInvocationWord],
     native: Option<&[tcl_lexer::NativeWord]>,
@@ -669,7 +670,7 @@ pub(super) fn effective_operand_sources(
     {
         return None;
     }
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     // Every written word's name input at once: one per operand recaptured
     // the whole command each time (#2422).
     let inputs = binding.original_written_name_inputs(tokens);

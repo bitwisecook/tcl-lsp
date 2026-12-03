@@ -36,7 +36,7 @@ pub(super) struct OriginalChannelArgument {
 pub(super) fn channel_arguments(
     source: &str,
     analysis: &crate::analyser::AnalysisResult,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     context: Arc<tcl_registry::model::ContextRegistry>,
 ) -> Vec<OriginalChannelArgument> {
     use crate::registry_invocation::source_structure::{

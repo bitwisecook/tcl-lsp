@@ -62,7 +62,7 @@ impl Analyser {
     /// End each `W123` whose call widens with the sentence that says so
     /// ([`widening_hint`]), decided by the fact the widening reads: the flow
     /// graph of `cu` puts the marker for a call to code the module cannot see
-    /// ([`crate::ir::SyntheticMarker::UnseenCall`]) over the call, at the top
+    /// ([`crate::command_binding::ir::SyntheticMarker::UnseenCall`]) over the call, at the top
     /// level, in a `namespace eval` body and in a procedure's own frame
     /// alike. A report whose call no marker covers — one the graph does not
     /// lower where it is written, as an `uplevel #0` body's — ends as it was.
@@ -77,7 +77,7 @@ impl Analyser {
             .flat_map(|unit| unit.cfg.blocks.values())
             .flat_map(|block| &block.statements)
             .filter(|statement| crate::ssa::is_unseen_call_marker(statement))
-            .map(crate::ir::Statement::span)
+            .map(crate::command_binding::ir::Statement::span)
             .collect();
         let widening: Vec<(tcl_lexer::Span, String)> = self
             .result

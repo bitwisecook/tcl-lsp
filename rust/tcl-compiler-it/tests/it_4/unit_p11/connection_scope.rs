@@ -39,7 +39,10 @@ fn cu(source: &str) -> CompilationUnit {
     CompilationUnit::build_for(source, registry.facts(), false)
 }
 
-fn fixture_id(module: &tcl_compiler::ir::Module, label: &str) -> tcl_compiler::ir::ProcedureId {
+fn fixture_id(
+    module: &tcl_compiler::command_binding::ir::Module,
+    label: &str,
+) -> tcl_compiler::command_binding::ir::ProcedureId {
     let ids = module
         .procedures
         .iter()
@@ -50,7 +53,9 @@ fn fixture_id(module: &tcl_compiler::ir::Module, label: &str) -> tcl_compiler::i
     ids[0]
 }
 
-fn when_procs(cu: &CompilationUnit) -> HashMap<tcl_compiler::ir::ProcedureId, FunctionUnit> {
+fn when_procs(
+    cu: &CompilationUnit,
+) -> HashMap<tcl_compiler::command_binding::ir::ProcedureId, FunctionUnit> {
     cu.procedures
         .iter()
         .filter(|(_, unit)| unit.irules_event_body.is_some())

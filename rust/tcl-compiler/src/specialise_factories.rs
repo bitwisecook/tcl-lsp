@@ -25,7 +25,7 @@
 use std::collections::BTreeMap;
 use tcl_registry::facts::FactView;
 
-use crate::ir::Module;
+use crate::command_binding::ir::Module;
 
 /// Default number of analysis bodies retained per actual allocation instruction.
 pub const DEFAULT_FACTORY_CAP: usize = 64;
@@ -69,6 +69,7 @@ pub fn specialise_factories_with_cap(module: &mut Module, _registry: FactView<'_
         module.lambda_body_units.remove(&label);
     }
     let removed: Vec<_> = module
+        .facts
         .original_native_declaration_body_units
         .iter()
         .filter_map(|(id, card)| {
@@ -78,10 +79,14 @@ pub fn specialise_factories_with_cap(module: &mut Module, _registry: FactView<'_
         })
         .collect();
     for id in removed {
-        module.original_native_declaration_body_units.remove(&id);
+        module
+            .facts
+            .original_native_declaration_body_units
+            .remove(&id);
         module.body_units.remove(&id);
     }
     let removed: Vec<_> = module
+        .facts
         .original_logical_declaration_body_units
         .iter()
         .filter_map(|(id, card)| {
@@ -91,10 +96,14 @@ pub fn specialise_factories_with_cap(module: &mut Module, _registry: FactView<'_
         })
         .collect();
     for id in removed {
-        module.original_logical_declaration_body_units.remove(&id);
+        module
+            .facts
+            .original_logical_declaration_body_units
+            .remove(&id);
         module.body_units.remove(&id);
     }
     let removed: Vec<_> = module
+        .facts
         .original_hosted_declaration_body_units
         .iter()
         .filter_map(|(id, card)| {
@@ -104,7 +113,10 @@ pub fn specialise_factories_with_cap(module: &mut Module, _registry: FactView<'_
         })
         .collect();
     for id in removed {
-        module.original_hosted_declaration_body_units.remove(&id);
+        module
+            .facts
+            .original_hosted_declaration_body_units
+            .remove(&id);
         module.body_units.remove(&id);
     }
 }

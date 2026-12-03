@@ -18,6 +18,7 @@
 
 //! The intrep type of a literal in `set` and in `expr` context, and the decoded contents of an original literal argument.
 
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::types::{TypeLattice, TypeShape};
 use tcl_dialect::NumberSyntax;
 use tcl_registry::TclType;
@@ -125,14 +126,14 @@ impl OriginalLiteralArgumentContents {
 #[must_use]
 pub fn original_literal_argument_contents(
     registry: FactView<'_>,
-    module: &crate::ir::Module,
-    tokens: &crate::ir::CommandTokens,
+    module: &crate::command_binding::ir::Module,
+    tokens: &crate::command_binding::ir::CommandTokens,
     argument: usize,
 ) -> Option<OriginalLiteralArgumentContents> {
     if tokens.synthetic.is_some() || !tokens.words_align_with_argv_text() {
         return None;
     }
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let metadata = binding.original_invocation_metadata_for_module(tokens, module, registry)?;
     let input = metadata.source_analysis_input()?;
     let value = crate::registry_invocation::original_literal_argument_data_for_module(

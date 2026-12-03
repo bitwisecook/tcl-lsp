@@ -22,7 +22,7 @@ use super::super::ir::WasmOp;
 use super::super::leaf_invoke::{WasmInvokeNode, WasmLeafInvokePlan, WasmWordPlan};
 use super::function_facts::span_key;
 use super::{ArgvImports, FunctionMode, TCL_ERROR, WasmEmitter, completion_offset, slot_offset};
-use tcl_compiler::ir::Statement;
+use tcl_compiler::command_binding::ir::Statement;
 use tcl_lexer::Span;
 use tcl_runtime_api::codegen_abi::{
     WASM32_COMPLETION_CODE_OFFSET, WASM32_COMPLETION_OPTIONS_OFFSET,

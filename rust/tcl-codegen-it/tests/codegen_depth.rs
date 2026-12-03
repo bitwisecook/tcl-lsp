@@ -67,9 +67,9 @@ use body_identity::{fixture_id, fixture_id_if_present};
 use tcl_codegen::codegen::{
     Backend, BytecodeBackend, CodegenCtx, FunctionAsm, ModuleAsm, Op, Operand,
 };
-use tcl_compiler::cfg::{CfgModule, Function as CfgFunction, Terminator};
 use tcl_compiler::cfg_builder::build_cfg_codegen;
-use tcl_compiler::ir::{Module as IrModule, Statement};
+use tcl_compiler::command_binding::cfg::{CfgModule, Function as CfgFunction, Terminator};
+use tcl_compiler::command_binding::ir::{Module as IrModule, Statement};
 use tcl_compiler::lowering::lower_to_ir;
 use tcl_registry::CommandRegistry;
 

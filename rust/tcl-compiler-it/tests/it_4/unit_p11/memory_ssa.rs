@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use std::collections::HashMap;
-use tcl_compiler::cfg::BlockId;
+use tcl_compiler::command_binding::cfg::BlockId;
 use tcl_compiler::memory_ssa::*;
 use tcl_compiler::ssa::SsaFunction;
 use tcl_registry::CommandRegistry;
@@ -26,7 +26,7 @@ use tcl_registry::model::semantic::SemanticContext;
 fn opaque_native_call_retains_unknown_accesses_without_invented_named_definitions() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    let native = tcl_compiler::ir::native_call_for_test(b"opaque \xff");
+    let native = tcl_compiler::command_binding::ir::native_call_for_test(b"opaque \xff");
     assert!(native.has_opaque_native_accesses());
     assert!(is_clobber(&native, registry.facts(), Some(test_context())));
     assert!(statement_has_wildcard_aliasing(
@@ -69,9 +69,9 @@ fn opaque_native_call_retains_unknown_accesses_without_invented_named_definition
     assert!(memory.has_wildcard_aliasing);
     assert_eq!(memory.count_clobbers, 1);
     assert_eq!(memory.count_defs, 0);
-    let script = tcl_compiler::ir::Script {
+    let script = tcl_compiler::command_binding::ir::Script {
         statements: vec![native],
-        ..tcl_compiler::ir::Script::default()
+        ..tcl_compiler::command_binding::ir::Script::default()
     };
     assert!(matches!(
         tcl_compiler::executable_ir::build_linear_executable_ir(
@@ -92,12 +92,15 @@ fn test_context() -> SemanticContext {
     SemanticContext::for_environment("tcl8.6")
 }
 
-fn literal_tokens(command: &str, args: &[String]) -> tcl_compiler::ir::CommandTokens {
+fn literal_tokens(
+    command: &str,
+    args: &[String],
+) -> tcl_compiler::command_binding::ir::CommandTokens {
     let words: Vec<String> = std::iter::once(command.to_owned())
         .chain(args.iter().cloned())
         .collect();
     let span = tcl_lexer::Span::new(0, 0);
-    tcl_compiler::ir::CommandTokens {
+    tcl_compiler::command_binding::ir::CommandTokens {
         argv: vec![span; words.len()],
         argv_texts: words.clone(),
         word_exprs: words
@@ -112,11 +115,7 @@ fn literal_tokens(command: &str, args: &[String]) -> tcl_compiler::ir::CommandTo
         all_tokens: vec![span; args.len().saturating_add(1)],
         expand_word: None,
         synthetic: None,
-        evaluated_body: None,
-        source_binding: None,
-        nested_bindings: std::sync::Arc::default(),
-        variable_accesses: Vec::new(),
-        hosted_taint_context: None,
+        facts: tcl_compiler::command_binding::ir_facts::InvocationBinding::default(),
         source_bpf_command: None,
     }
 }
@@ -230,7 +229,7 @@ fn is_clobber_resolves_code_evaluating_subcommands() {
         Some(test_context())
     ));
 }
-use tcl_compiler::Statement;
+use tcl_compiler::command_binding::ir::Statement;
 use tcl_compiler::ssa::SsaBlock;
 use tcl_compiler::ssa::SsaStatement;
 
@@ -389,7 +388,7 @@ fn build_memory_ssa_emits_clobber_for_upframe() {
         span: tcl_lexer::Span::new(0, 0),
         frame_shift: 1,
         absolute: false,
-        body: tcl_compiler::ir::Script::new(),
+        body: tcl_compiler::command_binding::ir::Script::new(),
         tokens: None,
     };
     assert!(is_clobber(
@@ -578,12 +577,13 @@ fn argument_boundary_omits_outer_dispatch_but_retains_nested_and_missing_read_ef
             tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config)
                 .pop()
                 .unwrap();
-        let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+        let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
             &tcl_lexer::SourceMap::new(source),
             config,
             &segment,
         );
-        tokens.synthetic = Some(tcl_compiler::ir::SyntheticMarker::EvaluatedArguments);
+        tokens.synthetic =
+            Some(tcl_compiler::command_binding::ir::SyntheticMarker::EvaluatedArguments);
         let mut statement = call(segment.name(), &[]);
         if let Statement::Call {
             tokens: retained,

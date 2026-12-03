@@ -19,6 +19,7 @@
 //! Conditional Direct argv roles and List shape under genuine pre-argv worlds.
 
 use super::{CommandTokens, InvocationMetadataContext, ResolvedStatementInvocation};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::facts::FactView;
 
 pub(super) struct DirectSourceTaintArguments {
@@ -44,7 +45,7 @@ pub(super) fn original_direct_source_taint_arguments(
     {
         return None;
     }
-    let binding = parent.source_binding.as_ref()?;
+    let binding = parent.source_binding()?;
     let syntax = binding.original_source_argument_syntax(parent, input, registry)?;
     let config = syntax.config();
     let children = crate::word_subst::checked_argument_lifted_calls(parent, config)?;

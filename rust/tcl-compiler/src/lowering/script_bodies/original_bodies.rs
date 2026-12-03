@@ -20,7 +20,9 @@
 
 use super::super::{Lowerer, SourceBodyMode};
 use crate::command_binding::RetainedSourceBodyInventory;
-use crate::ir::{CommandTokens, Module, Script, Statement};
+use crate::command_binding::ir::{CommandTokens, Module, Script, Statement};
+use crate::command_binding::ir_facts::CommandTokensBinding;
+use crate::command_binding::ir_facts::ModuleBinding;
 use tcl_registry::facts::FactView;
 
 pub(in super::super) fn unavailable_original_body_script(
@@ -130,8 +132,8 @@ impl<'r> Lowerer<'r> {
         #[cfg(any(test, debug_assertions))]
         trace("lowered");
         self.source_channel = enclosing_channel;
-        script.implicit_math_invocations = implicit_math_invocations;
-        script.expression_preparations = expression_preparations;
+        script.facts.implicit_math_invocations = implicit_math_invocations;
+        script.facts.expression_preparations = expression_preparations;
         script.executed_source = Some(std::sync::Arc::new(source));
         script.namespace_context = Some(Box::new(namespace.clone()));
         script
@@ -171,10 +173,10 @@ impl<'r> Lowerer<'r> {
         if trace_enabled {
             trace(
                 "original_body.retained",
-                module.retained_source_bindings.is_some(),
+                module.facts.retained_source_bindings.is_some(),
             );
         }
-        let retained = module.retained_source_bindings.as_deref()?;
+        let retained = module.facts.retained_source_bindings.as_deref()?;
         let bindings = retained.positioned_for_module(module, registry);
         #[cfg(test)]
         if trace_enabled {
@@ -201,7 +203,7 @@ impl<'r> Lowerer<'r> {
         source.try_text().ok()?;
         let mut lowerer = Self::with_config(registry, module.lexer_config)
             .with_resolved_analysis_input(input.clone());
-        lowerer.set_source_analysis_options(module.source_entry.options());
+        lowerer.set_source_analysis_options(module.source_entry().options());
         lowerer.source_bindings = Some(bindings.clone().into());
         let namespace = lowerer.original_body_namespace_context(parent, argument, &source);
         #[cfg(test)]
@@ -236,7 +238,7 @@ impl<'r> Lowerer<'r> {
         if !input.has_logical_source_name_context() {
             return None;
         }
-        let retained = module.retained_source_bindings.as_deref()?;
+        let retained = module.facts.retained_source_bindings.as_deref()?;
         let positioned = retained.positioned_for_module(module, registry)?;
         let body = crate::registry_invocation::original_logical_body_geometry_for_module(
             module, registry, parent, argument,
@@ -248,7 +250,7 @@ impl<'r> Lowerer<'r> {
         let text = source.get(body.content_span().as_range())?;
         let mut lowerer = Self::with_config(registry, module.lexer_config)
             .with_resolved_analysis_input(input.clone());
-        lowerer.set_source_analysis_options(module.source_entry.options());
+        lowerer.set_source_analysis_options(module.source_entry().options());
         source.clone_into(&mut lowerer.source);
         lowerer.source_channel = module.source.channel();
         lowerer.source_bindings = Some(positioned.clone().into());
@@ -291,7 +293,7 @@ impl<'r> Lowerer<'r> {
     ) -> Option<tcl_names::namespace::SourceNamespaceKey> {
         let bindings = self.source_bindings.as_ref()?;
         bindings.executed_script_entry_namespace_key_at(
-            tokens.source_binding.as_ref()?.invocation_site()?,
+            tokens.source_binding()?.invocation_site()?,
             argument,
             source,
         )
@@ -310,15 +312,12 @@ impl<'r> Lowerer<'r> {
                 .or_else(|| bindings.declared_script_namespace_context(&source))
                 .or_else(|| {
                     let parent = self.structured_source_parent.as_deref()?;
-                    parent
-                        .source_binding
-                        .as_ref()?
-                        .original_body_namespace_context(
-                            self.registry,
-                            self.invocation_metadata_context()?,
-                            parent,
-                            &source,
-                        )
+                    parent.source_binding()?.original_body_namespace_context(
+                        self.registry,
+                        self.invocation_metadata_context()?,
+                        parent,
+                        &source,
+                    )
                 })
         });
         self.lower_original_body(source, namespace.as_ref())
@@ -343,13 +342,13 @@ impl<'r> Lowerer<'r> {
             })
             .map(std::sync::Arc::new);
         if let Some(source) = &script.executed_source {
-            script.implicit_math_invocations = self
+            script.facts.implicit_math_invocations = self
                 .source_bindings
                 .as_ref()
                 .map_or_else(Vec::new, |bindings| {
                     bindings.math_invocations_for_script(self.registry, source)
                 });
-            script.expression_preparations = self
+            script.facts.expression_preparations = self
                 .source_bindings
                 .as_ref()
                 .map_or_else(Vec::new, |bindings| {

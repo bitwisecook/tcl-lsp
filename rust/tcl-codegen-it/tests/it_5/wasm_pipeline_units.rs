@@ -155,7 +155,7 @@ fn missing_original_compilation_source_is_a_typed_host_refusal() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let mut unit = unit("set before 1", &registry);
-    unit.ir_module.top_level.native_compilation_admission =
+    unit.ir_module.top_level.facts.native_compilation_admission =
         Some(Arc::from(NativeCompilationAdmission {
             source: None,
             failure: None,

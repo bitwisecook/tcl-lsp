@@ -21,9 +21,10 @@
 
 use tcl_registry::CommandRegistry; // p07-parent-use
 // p07-parent-use
-use tcl_compiler::Module;
-use tcl_compiler::Statement;
-use tcl_compiler::ir::CommandTokens;
+use tcl_compiler::command_binding::ir::CommandTokens;
+use tcl_compiler::command_binding::ir::Module;
+use tcl_compiler::command_binding::ir::Statement;
+use tcl_compiler::command_binding::ir_facts::ModuleBinding;
 use tcl_compiler::registry_invocation::*;
 
 fn original_module(source: &str) -> (std::sync::Arc<tcl_registry::model::ContextRegistry>, Module) {
@@ -120,7 +121,7 @@ fn original_name_data_keeps_empty_sigils_and_literal_element_keys() {
             0,
         );
         assert_eq!(value.as_deref(), expected, "{source}");
-        assert!(module.source_entry.native_entry.is_none());
+        assert!(module.source_entry().native_entry.is_none());
     }
 }
 
@@ -135,7 +136,7 @@ fn original_name_data_refuses_foreign_or_changed_whole_source_owners() {
         Some("a($key)")
     );
     let mut missing = module.clone();
-    missing.retained_source_bindings = None;
+    missing.facts.retained_source_bindings = None;
     assert!(original_literal_argument_data_for_module(facts, &missing, original, 0).is_none());
     let mut changed = module.clone();
     changed.source = tcl_lexer::SourceImage::document("set other 1");
@@ -157,10 +158,11 @@ fn original_name_data_refuses_foreign_or_changed_whole_source_owners() {
     no_input.source_metadata_input = None;
     assert!(original_literal_argument_data_for_module(facts, &no_input, original, 0).is_none());
     let mut synthetic = original.clone();
-    synthetic.synthetic = Some(tcl_compiler::ir::SyntheticMarker::EvaluatedWrapper);
+    synthetic.synthetic =
+        Some(tcl_compiler::command_binding::ir::SyntheticMarker::EvaluatedWrapper);
     assert!(original_literal_argument_data_for_module(facts, &module, &synthetic, 0).is_none());
     let mut detached = original.clone();
-    detached.source_binding = None;
+    detached.facts.source_binding = None;
     assert!(original_literal_argument_data_for_module(facts, &module, &detached, 0).is_none());
     let mut stale = original.clone();
     stale.argv_texts[1] = "OTHER".to_owned();

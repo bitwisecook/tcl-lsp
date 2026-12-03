@@ -21,6 +21,7 @@
 use super::super::original_name_value::OriginalWordSourcePurpose;
 use super::{OriginalDeclarationWordSource, original_declaration_layouts};
 use crate::command_binding::SourceOriginLexical;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 
 impl super::super::OriginalCompilationLookupAdvice {
     /// Metadata of this sealed original declaration, including raw preview
@@ -31,7 +32,7 @@ impl super::super::OriginalCompilationLookupAdvice {
     pub(crate) fn original_declaration_metadata_context(
         &self,
         registry: tcl_registry::facts::FactView<'_>,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Result<
         Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
         crate::registry_invocation::RegistryInvocationDecline,
@@ -53,7 +54,7 @@ impl super::super::OriginalCompilationLookupAdvice {
     /// variable frame, Native registration, compilation or successful handler.
     pub(crate) fn closed_authored_simulation_source_lookup(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> bool {
@@ -143,7 +144,7 @@ impl super::super::SourceInvocationBinding {
     #[must_use]
     pub fn original_source_advice_purpose(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<super::super::OriginalInvocationSourcePurpose> {
@@ -204,7 +205,7 @@ impl<'a> OriginalDeclarationWordSource<'a> {
     pub(super) fn metadata_context(
         &self,
         registry: tcl_registry::facts::FactView<'_>,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         purpose: OriginalWordSourcePurpose,
     ) -> Result<
         Option<crate::registry_invocation::InvocationMetadataContext<'a>>,
@@ -230,7 +231,7 @@ impl<'a> OriginalDeclarationWordSource<'a> {
             .original_lexical_command(tokens.words(), self.site.offset, self.config)
             .ok_or(refusal)?;
         let owner = &state.baseline.metadata_context;
-        if let Some(binding) = tokens.source_binding.as_ref() {
+        if let Some(binding) = tokens.source_binding() {
             if binding.invocation_site() != Some(self.site)
                 || (if purpose == OriginalWordSourcePurpose::ArgumentEvaluation {
                     binding.original_argument_lexer_config(tokens)
@@ -290,7 +291,7 @@ impl super::super::SourceInvocationBinding {
     /// handler. Only the genuine argv-evaluation boundary shares this purpose.
     pub(crate) fn original_declaration_argument_metadata(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<crate::registry_invocation::InvocationMetadataContext<'_>> {
         if self.lookup_state.is_some() {
@@ -339,7 +340,7 @@ impl super::super::SourceInvocationBinding {
     /// is handled by the separate checked point route and cannot fall back here.
     pub(crate) fn original_declaration_metadata_for_source(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<crate::registry_invocation::InvocationMetadataContext<'_>> {
         if self.lookup_state.is_some() {

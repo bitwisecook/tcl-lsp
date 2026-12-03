@@ -73,7 +73,7 @@ fn missing_top_namespace_refuses_the_artifact_and_preserves_original_source() {
         let mut changed = original.clone();
         match mode {
             0 => changed.top_level_namespace_context = None,
-            1 => changed.retained_source_bindings = None,
+            1 => changed.facts.retained_source_bindings = None,
             _ => {
                 changed.top_level_namespace_context = Some(
                     tcl_names::namespace::SourceNamespaceKey::authored("::donated"),

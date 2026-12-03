@@ -24,8 +24,8 @@ mod src_scope {
     pub use tcl_core_types::DiagCode;
 }
 use std::sync::Arc;
+use tcl_compiler::command_binding::ir::Statement;
 use tcl_compiler::compilation_unit::UnitBuildOptions;
-use tcl_compiler::ir::Statement;
 
 /// A selected `apply` lambda is a script role, not an empty leaf: a handler
 /// that hands `drop` to a lambda gets no conditional flow advice, while a
@@ -122,7 +122,7 @@ fn conditional_source_flow_retains_phase_and_normal_continuation_obligations() {
                 if let Some(tokens) = statement.tokens_mut()
                     && tokens.synthetic.is_none()
                 {
-                    tokens.source_binding = None;
+                    tokens.facts.source_binding = None;
                 }
             }
         }
@@ -208,7 +208,7 @@ fn conditional_collection_pairings_require_a_closed_source_census() {
                             if let Some(tokens) = statement.tokens_mut()
                                 && tokens.synthetic.is_none()
                             {
-                                tokens.source_binding = None;
+                                tokens.facts.source_binding = None;
                             }
                         }
                     }
@@ -417,7 +417,7 @@ fn collection_withdrawal_is_unavailable_instead_of_an_empty_pairing_inventory() 
         match axis {
             0 => changed.source.push_str("foreign"),
             1 => changed.ir_module.source_metadata_input = None,
-            2 => changed.ir_module.retained_source_bindings = None,
+            2 => changed.ir_module.facts.retained_source_bindings = None,
             3 => changed.ir_module.lexer_config.leading_bom = tcl_lexer::LeadingBom::Skip,
             4 => changed.source_class_facts = None,
             _ => {

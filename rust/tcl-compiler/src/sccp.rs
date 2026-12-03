@@ -29,7 +29,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use tcl_registry::value_transfer::{DependencyEvidence, ExactValue, FactDomain, FactView};
 use tcl_registry::value_transfer::{Existence, NumericValue};
 
-use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
+use crate::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
 use crate::expr_ast::ExprNode;
 use crate::ssa::{SsaBlock, SsaFunction, SsaSourceView, Symbol, ValueKey};
 use crate::value_transfer::{AnalysisContextKey, LatticeDriver};
@@ -853,21 +853,21 @@ pub struct TraceInputs<'a> {
     /// Resolves the variable-trace grammar for the intra-procedural
     /// [`crate::var_observability`] lattice `sccp` builds internally.
     pub registry: tcl_registry::facts::FactView<'a>,
-    /// [`crate::ir::Module::traced_variables`] — every literal variable
+    /// [`crate::command_binding::ir::Module::traced_variables`] — every literal variable
     /// name targeted anywhere in the module by a
     /// `Traits::ESTABLISHES_VARIABLE_TRACE` subcommand; also catches a
     /// trace installed by a *called* proc, invisible to the
     /// single-`CfgFunction` `var_observability` view.
     pub traced_variables: &'a BTreeSet<String>,
-    /// [`crate::ir::Module::has_dynamic_variable_trace`] — set when any
+    /// [`crate::command_binding::ir::Module::has_dynamic_variable_trace`] — set when any
     /// such subcommand targets a non-literal (dynamic) name, in which case
     /// *every* variable is potentially traced.
     pub has_dynamic_variable_trace: bool,
-    /// [`crate::ir::Module::deferred_writes`] — the names the callback
+    /// [`crate::command_binding::ir::Module::deferred_writes`] — the names the callback
     /// scripts of the module write. Each is externally mutable in every
     /// function, as a traced name is, and a callback that writes a computed
     /// name makes every variable so.
-    pub deferred_writes: &'a crate::ir::DeferredWrites,
+    pub deferred_writes: &'a crate::command_binding::ir::DeferredWrites,
     /// The analysis context's memo identity for this run — the registry
     /// and overlay generations, the module's command-binding evidence, the
     /// tier, and the evaluator revision — when the caller carries one; a
@@ -898,8 +898,8 @@ impl TraceInputs<'_> {
     /// never run.
     pub(crate) fn writes_any_variable_in(
         &self,
-        cfg: &crate::cfg::Function,
-        executable: &dyn Fn(&crate::cfg::BlockId) -> bool,
+        cfg: &crate::command_binding::cfg::Function,
+        executable: &dyn Fn(&crate::command_binding::cfg::BlockId) -> bool,
     ) -> bool {
         self.has_dynamic_variable_trace
             || callback_writes_any(cfg, self.deferred_writes, executable)
@@ -942,7 +942,7 @@ pub struct ExistenceEntry<'a> {
     /// The formal parameter names: bound as scalars on entry.
     pub params: &'a [String],
     /// A `TclOO` method body's instance variables
-    /// ([`crate::ir::MethodDef::instance_vars`]): linked on entry, bound
+    /// ([`crate::command_binding::ir::MethodDef::instance_vars`]): linked on entry, bound
     /// exactly when object state holds them.
     pub object_state: Option<&'a HashSet<String>>,
     /// Whether the body is the document's initial global frame, the
@@ -1060,11 +1060,11 @@ pub fn sccp_with_builtin_folds(
 #[derive(Clone, Copy)]
 pub(crate) enum AnalysisBody {
     TopLevel,
-    Procedure(crate::ir::ProcedureId),
+    Procedure(crate::command_binding::ir::ProcedureId),
 }
 
 impl AnalysisBody {
-    pub(crate) const fn procedure_id(self) -> Option<crate::ir::ProcedureId> {
+    pub(crate) const fn procedure_id(self) -> Option<crate::command_binding::ir::ProcedureId> {
         match self {
             Self::TopLevel => None,
             Self::Procedure(id) => Some(id),

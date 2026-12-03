@@ -378,10 +378,12 @@ impl ModuleCommandBindings {
 pub(in super::super) fn definition_body_command_tokens(
     body: &str,
     parent_config: tcl_lexer::LexerConfig,
-) -> impl Iterator<Item = crate::ir::CommandTokens> + '_ {
+) -> impl Iterator<Item = crate::command_binding::ir::CommandTokens> + '_ {
     let config = parent_config.nested();
     let map = tcl_lexer::SourceMap::new(body);
     tcl_source::segment::segment_commands_with_offset_and_config(body, 0, config)
         .into_iter()
-        .map(move |segment| crate::ir::CommandTokens::from_segmented(&map, config, &segment))
+        .map(move |segment| {
+            crate::command_binding::ir::CommandTokens::from_segmented(&map, config, &segment)
+        })
 }

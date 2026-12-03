@@ -124,7 +124,7 @@ fn try_header_handler_barrier_blocks_scalar_constant_branch() {
             function.blocks.values().any(|block| {
                 block.statements.iter().any(|statement| {
                     statement.synthetic_marker()
-                        == Some(tcl_compiler::ir::SyntheticMarker::UnseenCall)
+                        == Some(tcl_compiler::command_binding::ir::SyntheticMarker::UnseenCall)
                 })
             }),
             "both inlined and deferred try paths must retain header effects"

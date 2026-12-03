@@ -21,7 +21,7 @@
 use super::super::{CodegenCtx, Op, Operand, bytecode_imm, end_relative_imm};
 use super::parse_cmd_parts_with_config;
 use tcl_cmd_core::index::{Encoded, IndexCompiler};
-use tcl_compiler::ir::CommandTokens;
+use tcl_compiler::command_binding::ir::CommandTokens;
 use tcl_registry::hooks::InlineCodegenHookId;
 use tcl_source::words::WordExpr;
 
@@ -339,7 +339,7 @@ impl CodegenCtx<'_> {
                         .cloned()
                 })
                 .or_else(|| {
-                    (self.native_entry.is_none() && tokens.source_binding.is_none())
+                    (self.native_entry.is_none() && tokens.facts.source_binding.is_none())
                         .then(|| tokens.words().get(2).cloned())
                         .flatten()
                 })

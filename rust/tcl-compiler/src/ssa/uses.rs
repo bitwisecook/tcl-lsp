@@ -20,7 +20,7 @@
 
 use super::defs::defs_of_in_context;
 use super::{SsaInvocationContext, UseClass};
-use crate::ir::{CommandTokens, Statement};
+use crate::command_binding::ir::{CommandTokens, Statement};
 use crate::var_refs::VarReferenceScanner;
 use std::collections::{BTreeSet, HashSet};
 use tcl_registry::facts::FactView;
@@ -130,7 +130,8 @@ pub(super) fn uses_of_classified_in_context(
         if !tokens.evaluates_words() {
             return Vec::new();
         }
-        if tokens.synthetic == Some(crate::ir::SyntheticMarker::EvaluatedArguments) {
+        if tokens.synthetic == Some(crate::command_binding::ir::SyntheticMarker::EvaluatedArguments)
+        {
             let mut names = Vec::new();
             for (index, text) in tokens.argv_texts.iter().enumerate() {
                 if index == 0 || !tokens.arg_is_braced_literal(index - 1) {
@@ -477,7 +478,7 @@ pub(super) fn set_value_reads(
     // Queried commands already use original entered/conditional child owners
     // in scan_nested_substitution_words. A written head cannot add another
     // evaluator after that lookup has selected a different or unknown handler.
-    if tokens.is_some_and(|tokens| tokens.source_binding.is_some()) {
+    if tokens.is_some_and(|tokens| tokens.facts.source_binding.is_some()) {
         return scanner.scan_lexical_word(value, registry);
     }
     let trimmed = value.trim();

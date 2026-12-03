@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::ir::Statement;
+use tcl_compiler::command_binding::ir::Statement;
 use tcl_registry::CommandRegistry;
 
 use crate::body_identity::fixture_id;

@@ -28,7 +28,13 @@ impl InliningCompilerSvc {
     fn compile_script_with_ir(
         target: ScriptCompileTarget<'_>,
         profile: &'static DialectProfile,
-    ) -> Result<(tcl_bytecode::ModuleAsm, tcl_compiler::ir::Module), CompileError> {
+    ) -> Result<
+        (
+            tcl_bytecode::ModuleAsm,
+            tcl_compiler::command_binding::ir::Module,
+        ),
+        CompileError,
+    > {
         // The document a fresh interpreter of `profile` runs, as the service
         // lowers one: a module lowered with no entry has no source purpose,
         // and the inliner proves nothing about it.
@@ -67,7 +73,7 @@ impl InliningCompilerSvc {
 }
 
 fn compiled_body_at_declaration<'a>(
-    ir: &tcl_compiler::ir::Module,
+    ir: &tcl_compiler::command_binding::ir::Module,
     module: &'a tcl_bytecode::ModuleAsm,
     declaration: usize,
     report_name: &str,

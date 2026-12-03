@@ -282,7 +282,11 @@ fn statements(
                 statements(registry, config, body, depth + 1, out);
             }
         }
-        let tokens = tcl_compiler::ir::CommandTokens::from_segmented(&source_map, config, &segment);
+        let tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
+            &source_map,
+            config,
+            &segment,
+        );
         let conditions = if head == "if" {
             registry
                 .arg_indices_for_role(&head, &args, ArgRole::Expr)

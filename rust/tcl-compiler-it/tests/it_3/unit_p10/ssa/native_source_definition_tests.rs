@@ -99,10 +99,8 @@ fn native_source_definitions_select_actual_body_symbols_without_physical_store_g
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
         source, options, None, &input,
     );
-    assert_eq!(
-        unit.ir_module.original_native_declaration_body_units.len(),
-        2
-    );
+    let native_units = &unit.ir_module.facts.original_native_declaration_body_units;
+    assert_eq!(native_units.len(), 2);
     let offsets = source
         .match_indices("same ")
         .map(|(offset, _)| u32::try_from(offset).unwrap())

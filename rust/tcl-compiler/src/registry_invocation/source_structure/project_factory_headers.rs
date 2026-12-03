@@ -19,6 +19,7 @@
 //! Conditional original factory and blocking declaration headers.
 use crate::analyser::{AnalysisResult, ClassDef, ProcDef};
 use crate::command_binding::SourceOriginLexical;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::signature_scan::original_name::SourceDeclarationMetadata;
 use crate::signature_scan::scope::SignatureSourceCommand;
 use tcl_lexer::SourceImage;
@@ -183,7 +184,7 @@ impl OriginalProjectFactoryHeaders {
 fn select_native_factory<'a>(
     providers: &'a [(u64, OriginalProjectFactoryHeaders)],
     registry: tcl_registry::facts::FactView<'_>,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
 ) -> Option<(
     u64,
     &'a OriginalProjectFactoryHeaders,
@@ -197,8 +198,7 @@ fn select_native_factory<'a>(
         return None;
     }
     let lookup = tokens
-        .source_binding
-        .as_ref()?
+        .source_binding()?
         .original_static_head_lookup_for_tokens(tokens)?;
     let headers = providers
         .iter()
@@ -338,7 +338,7 @@ impl OriginalForeignFactoryBody {
     ) -> Option<(
         &'a ResolvedAnalysisInput,
         SourceImage,
-        crate::ir::CommandTokens,
+        crate::command_binding::ir::CommandTokens,
         std::sync::Arc<crate::registry_invocation::OriginalSourceCommandProjection>,
     )> {
         let input = analysis.resolved_input.as_ref()?;
@@ -367,13 +367,13 @@ impl OriginalForeignFactoryBody {
         let realm = analysis.retained_command_realm()?;
         realm.matches_resolved_analysis_input(input).then_some(())?;
         let offset = segment.argv.first()?.span.start();
-        let mut tokens = crate::ir::CommandTokens::from_segmented(
+        let mut tokens = crate::command_binding::ir::CommandTokens::from_segmented(
             &tcl_lexer::SourceMap::from_image(&image),
             config,
             segment,
         );
         realm.stamp_original_tokens(&mut tokens);
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         let projection = if input.has_logical_source_name_context() {
             realm
                 .source_bindings_ref()
@@ -460,7 +460,7 @@ impl OriginalForeignFactoryBody {
             Self::source_call(source, analysis, segment, caller_document, providers)?;
         let config = input.lexer_config();
         let offset = segment.argv.first()?.span.start();
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         let registry = analysis.resolved_registry()?;
         let (declaring_document, provider, declaration, factory_provider) =
             if input.has_logical_source_name_context() {

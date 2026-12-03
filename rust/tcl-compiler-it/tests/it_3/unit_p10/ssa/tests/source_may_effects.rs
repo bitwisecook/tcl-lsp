@@ -19,7 +19,7 @@
 //! Source-may definitions and clobber receipts: source identity, changed maps and versions reaching post-join observers.
 
 use super::*;
-use tcl_compiler::Statement;
+use tcl_compiler::command_binding::ir::Statement;
 
 fn assert_source_may_identity(
     function: &tcl_compiler::compilation_unit::FunctionUnit,

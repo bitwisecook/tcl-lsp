@@ -20,6 +20,7 @@
 
 use super::{Arc, SourceCommandBindings, SourceInvocationBinding};
 use crate::command_binding::SourceOriginLexical;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use std::collections::BTreeMap;
 use tcl_names::command::CommandAllocationSite;
 
@@ -122,7 +123,7 @@ impl<'a> OriginalCompilerArgumentSyntax<'a> {
 
     pub(crate) fn source_lookup_advice(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Option<super::OriginalCompilationLookupAdvice> {
         super::original_site_operand_layout_advice(
             self.site(),
@@ -143,7 +144,7 @@ impl SourceInvocationBinding {
     #[cfg(debug_assertions)]
     pub(crate) fn trace_original_body_syntax(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         input: &tcl_model::input::ResolvedAnalysisInput,
         registry: tcl_registry::facts::FactView<'_>,
         attachment: bool,
@@ -196,7 +197,7 @@ impl SourceInvocationBinding {
             self.unobserved_native_dispatch(),
             self.original_compiler_names_preserved_for_tokens(tokens),
             self.original_registry_syntax_is_closed(tokens, registry),
-            tokens.evaluated_body.is_some(),
+            tokens.facts.evaluated_body.is_some(),
         );
         if let Some(advice) = compiler {
             let state = &advice.snapshot.state;
@@ -221,11 +222,11 @@ impl SourceInvocationBinding {
     /// and cannot manufacture this carrier from their source naming recipe.
     pub(crate) fn original_compiler_argument_syntax<'a>(
         &'a self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         input: &tcl_model::input::ResolvedAnalysisInput,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<OriginalCompilerArgumentSyntax<'a>> {
-        if tokens.source_binding.as_ref() != Some(self)
+        if tokens.source_binding() != Some(self)
             || tokens.synthetic.is_some()
             || !tokens.original_words_match_argv_text()
             || input.has_logical_source_name_context()
@@ -289,7 +290,7 @@ impl SourceCommandBindings {
     #[cfg(debug_assertions)]
     pub(super) fn trace_original_body_compiler_census(
         &self,
-        body: crate::ir::ProcedureId,
+        body: crate::command_binding::ir::ProcedureId,
         span: tcl_lexer::Span,
         input: &tcl_model::input::ResolvedAnalysisInput,
         registry: tcl_registry::facts::FactView<'_>,
@@ -380,7 +381,7 @@ impl SourceCommandBindings {
     #[cfg(debug_assertions)]
     fn trace_original_body_compiler_child(
         &self,
-        body: crate::ir::ProcedureId,
+        body: crate::command_binding::ir::ProcedureId,
         site: &CommandAllocationSite,
         ordinal: usize,
         child: &super::compiled_preflight::SourceCompiledChild,
@@ -424,7 +425,7 @@ impl SourceCommandBindings {
     #[cfg(debug_assertions)]
     fn trace_original_compiler_syntax_query(
         offset: Option<u32>,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         input: &tcl_model::input::ResolvedAnalysisInput,
     ) {
         if tcl_dialect::trace_env::var_os("TCL_LSP_TRACE_BODY_SYNTAX").is_some() {
@@ -441,7 +442,7 @@ impl SourceCommandBindings {
     /// namespace. Missing unanimous Native attachment cannot select one table.
     pub(crate) fn original_compiler_syntax_alternatives<'a>(
         &'a self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         input: &tcl_model::input::ResolvedAnalysisInput,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<Vec<OriginalCompilerArgumentSyntax<'a>>> {
@@ -457,7 +458,7 @@ impl SourceCommandBindings {
             self.original_analysis_owner.as_ref(),
         )?;
         let binding =
-            trace_compiler_syntax_option("source_binding", offset, tokens.source_binding.as_ref())?;
+            trace_compiler_syntax_option("source_binding", offset, tokens.source_binding())?;
         if trace_compiler_syntax_flag("synthetic", offset, tokens.synthetic.is_some())
             || trace_compiler_syntax_flag(
                 "word_text_mismatch",
@@ -506,7 +507,7 @@ impl SourceCommandBindings {
     /// child at the source producer before publishing an attachment.
     pub(super) fn original_compiler_syntax_visits_for_owner<'a>(
         &'a self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         input: &tcl_model::input::ResolvedAnalysisInput,
         registry: tcl_registry::facts::FactView<'_>,
         owner: &'a Arc<super::OriginalSourceAnalysisOwner>,
@@ -569,7 +570,7 @@ impl SourceCommandBindings {
 fn original_compiler_syntax_alternative<'a>(
     visit: &'a SourceCompilerInvocation,
     owner: &'a Arc<super::OriginalSourceAnalysisOwner>,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     input: &tcl_model::input::ResolvedAnalysisInput,
     registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<OriginalCompilerArgumentSyntax<'a>> {
@@ -729,7 +730,7 @@ impl SourceInvocationBinding {
     #[must_use]
     pub fn original_structured_compilation(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Option<&super::compiled_invocation::SourceNativeStructuredPreparation> {
         if !tokens.original_words_match_argv_text() {
             return None;
@@ -750,7 +751,7 @@ impl SourceInvocationBinding {
     /// cannot supply this source purpose. Runtime entry remains independent.
     pub(crate) fn original_inline_control_compilation(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Option<&super::compiled_invocation::SourceNativeStructuredPreparation> {
         use tcl_registry::native_compilation::NativeCompilationSelection;
         use tcl_registry::native_control_compilation::NativeControlOutcome;
@@ -794,7 +795,7 @@ impl SourceInvocationBinding {
     /// Normal completion, native execution entry or body activation.
     pub(crate) fn original_inline_control_metadata_for_input<'a>(
         &'a self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         input: &tcl_model::input::ResolvedAnalysisInput,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<crate::registry_invocation::InvocationMetadataContext<'a>> {
@@ -827,7 +828,7 @@ impl SourceInvocationBinding {
     #[must_use]
     pub fn original_switch_compilation(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Option<&tcl_registry::native_switch_compilation::NativeSwitchInstruction> {
         if !tokens.original_words_match_argv_text() {
             return None;
@@ -849,7 +850,7 @@ impl SourceInvocationBinding {
     #[must_use]
     pub fn original_compiler_source<'a>(
         &'a self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Option<(
         &'a tcl_lexer::SourceImage,
         &'a [tcl_source::words::WordExpr],

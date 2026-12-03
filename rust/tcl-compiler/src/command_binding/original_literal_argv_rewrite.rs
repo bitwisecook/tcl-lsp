@@ -19,7 +19,8 @@
 //! Conditional exact-argv bracing with independent lookup and expression owners.
 
 use super::{ModuleCommandBindings, SourceCommandTarget, SourceInvocationBinding};
-use crate::ir::CommandTokens;
+use crate::command_binding::ir::CommandTokens;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::registry_invocation::InvocationWordOrigin;
 use tcl_lexer::{LexerConfig, NativeWord, SourceImage, Span, WordKind};
 use tcl_names::command::{BindingKind, CommandAllocationSite};
@@ -732,7 +733,7 @@ impl SourceInvocationBinding {
         tokens: &CommandTokens,
         registry: FactView<'_>,
     ) -> Option<ExpressionRewriteEnvelope<'_>> {
-        if tokens.source_binding.as_ref() != Some(self) || !self.unobserved_native_dispatch() {
+        if tokens.source_binding() != Some(self) || !self.unobserved_native_dispatch() {
             return brace_refusal(tokens, "original-dispatch-guard");
         }
         let site = brace_required(tokens, "original-site", self.invocation_site())?;

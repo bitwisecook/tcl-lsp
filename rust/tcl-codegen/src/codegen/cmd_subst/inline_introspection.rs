@@ -20,7 +20,7 @@
 
 use super::super::values::{is_qualified, split_array_ref};
 use super::super::{CodegenCtx, Op, Operand, bytecode_imm};
-use tcl_compiler::ir::CommandTokens;
+use tcl_compiler::command_binding::ir::CommandTokens;
 use tcl_source::words::WordExpr;
 
 impl CodegenCtx<'_> {
@@ -213,7 +213,7 @@ impl CodegenCtx<'_> {
                 && self
                     .invocation_tokens
                     .as_deref()
-                    .is_none_or(|tokens| tokens.source_binding.is_none()) =>
+                    .is_none_or(|tokens| tokens.facts.source_binding.is_none()) =>
             {
                 let spelling = word.legacy_text();
                 let (base, key) = split_array_ref(&spelling)?;

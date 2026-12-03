@@ -22,6 +22,7 @@ use super::W308DiagnosticSite;
 use crate::analyser::state::Analyser;
 use crate::analyser::types::Severity;
 use crate::command_binding::SourceOriginLexical;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use rustc_hash::FxHashSet;
 use std::collections::HashSet;
 use tcl_core_types::{BodyFrameId, DiagCode};
@@ -30,18 +31,21 @@ impl Analyser {
     /// Source-only classification of one selected method's actual body.
     /// It retains declared source applicability and supplies no entered method,
     /// MRO dispatch, normal completion or physical returned-value proof.
-    pub(super) fn oo_self_method_returns_literal(&self, tokens: &crate::ir::CommandTokens) -> bool {
+    pub(super) fn oo_self_method_returns_literal(
+        &self,
+        tokens: &crate::command_binding::ir::CommandTokens,
+    ) -> bool {
         self.oo_selected_method_body(tokens)
             .is_some_and(|body| self.oo_original_literal_return_body(&body))
     }
 
     fn oo_selected_method_body(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Option<tcl_lexer::NativeWord> {
         let input = self.result.resolved_input.as_ref()?;
         let config = self.file_lexer_config();
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         let context = input.context_registry();
         let metadata = crate::registry_invocation::InvocationMetadataContext::for_analysis_input(
             context.commands().facts(),
@@ -495,7 +499,7 @@ impl Analyser {
         registry: tcl_registry::facts::FactView<'_>,
         hierarchy: Option<&super::super::class_hierarchy::ClassHierarchy>,
         object_returning: &FxHashSet<BodyFrameId>,
-        module: &crate::ir::Module,
+        module: &crate::command_binding::ir::Module,
     ) {
         let mut cmd_sites = std::mem::take(&mut self.cmd_command_sites);
         // A per-item body initially owns an isolated command world. Its
@@ -701,10 +705,10 @@ impl Analyser {
     /// procedure's return proof; unresolved results stay unknown.
     fn cmd_head_return_type(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> crate::types::TypeLattice {
-        if let Some(binding) = &tokens.source_binding {
+        if let Some(binding) = &tokens.facts.source_binding {
             if let Some(class) = binding.proved_construction_result(registry) {
                 return crate::types::TypeLattice::object_of(class);
             }

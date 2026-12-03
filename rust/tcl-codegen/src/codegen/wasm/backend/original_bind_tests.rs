@@ -21,6 +21,7 @@
 use super::*;
 use std::fmt::Write as _;
 use std::sync::Arc;
+use tcl_compiler::command_binding::ir_facts::ModuleBinding;
 use tcl_compiler::semantic_optimisation::SemanticOptimisationPassId;
 
 fn original_module() -> WasmModule {
@@ -52,7 +53,7 @@ fn original_module() -> WasmModule {
         Some(&entry),
         Arc::clone(&context),
     );
-    assert!(unit.ir_module.source_entry.native_entry.is_none());
+    assert!(unit.ir_module.source_entry().native_entry.is_none());
     assert!(matches!(
         tcl_compiler::native_compilation_admission::script_admission_plan(
             &unit.ir_module.top_level,

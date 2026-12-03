@@ -51,10 +51,10 @@ pub struct AnalysisContextKey {
     /// entry ([`ConnectionScoped`]); empty for a module with no handler.
     pub connection_scoped: ConnectionScoped,
     /// The names the module's callback scripts write
-    /// ([`crate::ir::Module::deferred_writes`]): each is externally mutable
+    /// ([`crate::command_binding::ir::Module::deferred_writes`]): each is externally mutable
     /// in every function, so a callback edited anywhere in the module
     /// re-keys every function's lattice.
-    pub deferred_writes: crate::ir::DeferredWrites,
+    pub deferred_writes: crate::command_binding::ir::DeferredWrites,
 }
 
 /// The names an iRules `when` handler may find bound on entry
@@ -103,7 +103,7 @@ impl AnalysisContextKey {
                     .0,
             ),
             connection_scoped: ConnectionScoped::default(),
-            deferred_writes: crate::ir::DeferredWrites::default(),
+            deferred_writes: crate::command_binding::ir::DeferredWrites::default(),
         }
     }
 
@@ -118,7 +118,10 @@ impl AnalysisContextKey {
     /// The key with the names the module's callback scripts write
     /// ([`Self::deferred_writes`]).
     #[must_use]
-    pub fn with_deferred_writes(mut self, writes: crate::ir::DeferredWrites) -> Self {
+    pub fn with_deferred_writes(
+        mut self,
+        writes: crate::command_binding::ir::DeferredWrites,
+    ) -> Self {
         self.deferred_writes = writes;
         self
     }

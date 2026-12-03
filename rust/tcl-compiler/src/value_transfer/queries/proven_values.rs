@@ -22,7 +22,7 @@ use super::super::argument_words::{OperandSource, call_arguments};
 use super::super::folded_type::FoldedType;
 use super::super::lattice_inputs::const_to_exact;
 use super::super::{ArgWord, ProvenReadFacts};
-use crate::ir::{CommandTokens, Statement};
+use crate::command_binding::ir::{CommandTokens, Statement};
 use crate::ssa::{SsaStatement, Symbol, ValueKey, Version};
 use std::collections::{HashMap, HashSet};
 use tcl_lexer::LexerConfig;
@@ -36,7 +36,7 @@ use tcl_values::references::variable_name;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct StatementId {
     /// The block.
-    pub block: crate::cfg::BlockId,
+    pub block: crate::command_binding::cfg::BlockId,
     /// The statement's index in the block.
     pub index: usize,
 }
@@ -163,7 +163,7 @@ pub enum SubstitutionHost {
     /// The words of a statement.
     Statement(StatementId),
     /// The terminator of a block.
-    Terminator(crate::cfg::BlockId),
+    Terminator(crate::command_binding::cfg::BlockId),
 }
 
 /// The command substitutions `host` performs, innermost first
@@ -204,10 +204,10 @@ pub fn substitution_calls(
             _ => Vec::new(),
         },
         SubstitutionHost::Terminator(_) => match &cfg_block.terminator {
-            Some(crate::cfg::Terminator::Return { value_word, .. }) => {
+            Some(crate::command_binding::cfg::Terminator::Return { value_word, .. }) => {
                 crate::word_subst::lifted_calls_in_word(value_word.as_ref(), config, surface)
             }
-            Some(crate::cfg::Terminator::Branch {
+            Some(crate::command_binding::cfg::Terminator::Branch {
                 condition,
                 condition_base: Some(base),
                 ..
@@ -225,14 +225,14 @@ pub fn substitution_calls(
 #[must_use]
 pub fn return_command_tokens(
     fu: &crate::compilation_unit::FunctionUnit,
-    block: crate::cfg::BlockId,
+    block: crate::command_binding::cfg::BlockId,
     source: &str,
     config: LexerConfig,
-) -> Option<crate::ir::CommandTokens> {
+) -> Option<crate::command_binding::ir::CommandTokens> {
     if !fu.sccp.executable_blocks.contains(&block) {
         return None;
     }
-    let Some(crate::cfg::Terminator::Return {
+    let Some(crate::command_binding::cfg::Terminator::Return {
         span: Some(span), ..
     }) = &fu.cfg.blocks.get(&block)?.terminator
     else {
@@ -252,7 +252,7 @@ pub fn return_command_tokens(
         return None;
     }
     let map = tcl_lexer::SourceMap::new(text).with_base(span.start(), 0, 0);
-    let tokens = crate::ir::CommandTokens::from_segmented(&map, config, segment);
+    let tokens = crate::command_binding::ir::CommandTokens::from_segmented(&map, config, segment);
     (!tokens.argv.is_empty()).then_some(tokens)
 }
 
@@ -263,8 +263,8 @@ pub fn return_command_tokens(
 #[must_use]
 pub fn proven_return_word_value(
     fu: &crate::compilation_unit::FunctionUnit,
-    block: crate::cfg::BlockId,
-    tokens: &crate::ir::CommandTokens,
+    block: crate::command_binding::cfg::BlockId,
+    tokens: &crate::command_binding::ir::CommandTokens,
     word: usize,
     config: LexerConfig,
 ) -> Option<(ExactValue, Option<FoldedType>)> {
@@ -280,7 +280,7 @@ pub fn proven_return_word_value(
 
 pub(crate) fn proven_return_word_value_with_facts(
     fu: &crate::compilation_unit::FunctionUnit,
-    block: crate::cfg::BlockId,
+    block: crate::command_binding::cfg::BlockId,
     tokens: &CommandTokens,
     word: usize,
     config: LexerConfig,
@@ -393,7 +393,10 @@ pub(crate) fn proven_substituted_word_value_with_facts(
 fn proven_command_word(
     host: &CommandTokens,
     span: tcl_lexer::Span,
-    (uses, point): (&HashMap<Symbol, Version>, (crate::cfg::BlockId, usize)),
+    (uses, point): (
+        &HashMap<Symbol, Version>,
+        (crate::command_binding::cfg::BlockId, usize),
+    ),
     written: &HashSet<Symbol>,
     fu: &crate::compilation_unit::FunctionUnit,
     facts: ProvenReadFacts<'_>,
@@ -458,7 +461,7 @@ pub(in super::super) fn written_before(
 /// binding at that operation when the SSA records one per operation.
 fn read_symbol(
     fu: &crate::compilation_unit::FunctionUnit,
-    (block, index): (crate::cfg::BlockId, usize),
+    (block, index): (crate::command_binding::cfg::BlockId, usize),
     name: &str,
 ) -> Option<Symbol> {
     if fu.ssa.point_contexts.is_some() {
@@ -472,7 +475,10 @@ fn read_symbol(
 /// [`proven_substitution`] at `versions`, never reading a name in `written`.
 fn proven_argument(
     argument: &ArgWord<'_>,
-    versions: (&HashMap<Symbol, Version>, (crate::cfg::BlockId, usize)),
+    versions: (
+        &HashMap<Symbol, Version>,
+        (crate::command_binding::cfg::BlockId, usize),
+    ),
     written: &HashSet<Symbol>,
     fu: &crate::compilation_unit::FunctionUnit,
     (config, facts): (LexerConfig, ProvenReadFacts<'_>),
@@ -492,7 +498,10 @@ fn proven_argument(
 /// each variable read at the use version `uses` gives it, and nothing else.
 fn proven_substitution(
     text: &str,
-    (uses, point): (&HashMap<Symbol, Version>, (crate::cfg::BlockId, usize)),
+    (uses, point): (
+        &HashMap<Symbol, Version>,
+        (crate::command_binding::cfg::BlockId, usize),
+    ),
     written: &HashSet<Symbol>,
     fu: &crate::compilation_unit::FunctionUnit,
     (config, facts): (LexerConfig, ProvenReadFacts<'_>),

@@ -19,6 +19,7 @@
 //! Readonly Logical member declarations from the actual completed class walk.
 
 use super::{AnalysisResult, ClassDef, MethodDef};
+use crate::command_binding::ModuleDefinitionScriptRetention;
 use std::sync::Arc;
 use tcl_lexer::SourceImage;
 use tcl_model::class_members::MemberSide;
@@ -405,7 +406,7 @@ impl AnalysisResult {
     /// The distinct actual Module issuer still owns class-body syntax.
     pub(crate) fn retain_logical_class_body_sources(
         &mut self,
-        module: &crate::ir::Module,
+        module: &crate::command_binding::ir::Module,
         registry: tcl_registry::facts::FactView<'_>,
     ) {
         self.retain_logical_class_source_factories(registry);
@@ -633,7 +634,7 @@ impl AnalysisResult {
                 continue;
             };
             tcl_syntax::word_rules::original_static_word_unicode_value(selector)?;
-            let mut tokens = crate::ir::CommandTokens::from_segmented(
+            let mut tokens = crate::command_binding::ir::CommandTokens::from_segmented(
                 &image.source_map(),
                 config,
                 command.command(),

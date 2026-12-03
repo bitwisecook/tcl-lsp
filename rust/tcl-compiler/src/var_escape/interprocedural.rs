@@ -40,6 +40,7 @@ use std::hash::BuildHasher;
 use crate::cfg_builder::frame_effects::escape::{
     EscapeFrameSources, transitive_escape_frame_sources,
 };
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::var_escape::types::{EscapeFlags, ProcEscapeSummary};
 
 /// Exact retained source-call edges; labels carry no body-selection authority.
@@ -67,7 +68,7 @@ impl EscapeCallGraph {
     }
 
     pub(crate) fn for_module(
-        module: &crate::ir::Module,
+        module: &crate::command_binding::ir::Module,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Self {
         use tcl_core_types::BodyFrameId;
@@ -99,7 +100,7 @@ impl EscapeCallGraph {
             while let Some(script) = pending.pop() {
                 for statement in &script.statements {
                     pending.extend(statement.child_scripts());
-                    if let crate::ir::Statement::Call {
+                    if let crate::command_binding::ir::Statement::Call {
                         command, tokens, ..
                     } = statement
                     {
@@ -113,8 +114,7 @@ impl EscapeCallGraph {
                         continue;
                     };
                     let calls = tokens
-                        .source_binding
-                        .as_ref()
+                        .source_binding()
                         .and_then(|binding| {
                             binding
                                 .original_invocation_metadata_for_module(tokens, module, registry)
@@ -157,8 +157,8 @@ impl EscapeCallGraph {
         &mut self,
         caller: tcl_core_types::BodyFrameId,
         command: &str,
-        tokens: &crate::ir::CommandTokens,
-        module: &crate::ir::Module,
+        tokens: &crate::command_binding::ir::CommandTokens,
+        module: &crate::command_binding::ir::Module,
         registry: tcl_registry::facts::FactView<'_>,
     ) {
         if let Some(ids) =
@@ -172,7 +172,7 @@ impl EscapeCallGraph {
                 .extend(ids.into_iter().map(tcl_core_types::BodyFrameId::Body));
             return;
         }
-        let frameless = tokens.source_binding.as_ref()
+        let frameless = tokens.source_binding()
             .and_then(|binding| binding.original_invocation_metadata_for_module(tokens, module, registry))
             .is_some_and(|metadata| {
                 crate::registry_invocation::original_logical_operation_invocation_with_metadata_context(registry, metadata, tokens)

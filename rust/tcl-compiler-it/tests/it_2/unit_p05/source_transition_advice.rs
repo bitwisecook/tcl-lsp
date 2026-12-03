@@ -620,7 +620,7 @@ fn authored_logical_source_advice_keeps_its_explicit_input_and_original_operands
         assert!(syntax.words(&commands[0]).is_none());
         let foreign_generation =
             context.with_command_store(context.commands().snapshot().shared_registry());
-        let _tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+        let _tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
             &tcl_lexer::SourceMap::new(source),
             config,
             commands.last().unwrap(),

@@ -19,6 +19,8 @@
 //! Conditional source syntax is cached separately from executed body proofs.
 
 use super::{CommandTokens, Lowerer, Script, SegmentedCommand, Statement};
+use crate::command_binding::ir_facts::CommandTokensBinding;
+use crate::command_binding::ir_facts::ModuleBinding;
 use std::hash::{Hash, Hasher};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -194,8 +196,8 @@ impl SourceBodySyntaxRequest {
         // compute the memoised result as a cache key.
         if template.body.namespace_context.is_some()
             || template.body.executed_source.is_some()
-            || !template.body.implicit_math_invocations.is_empty()
-            || !template.body.expression_preparations.is_empty()
+            || !template.body.facts.implicit_math_invocations.is_empty()
+            || !template.body.facts.expression_preparations.is_empty()
             || template.body.command_binding_sites.iter().next().is_some()
             || template
                 .body
@@ -203,8 +205,8 @@ impl SourceBodySyntaxRequest {
                 .iter()
                 .next()
                 .is_some()
-            || template.body.native_compilation_failure.is_some()
-            || template.body.native_compilation_admission.is_some()
+            || template.body.facts.native_compilation_failure.is_some()
+            || template.body.facts.native_compilation_admission.is_some()
         {
             return None;
         }
@@ -306,8 +308,7 @@ impl Lowerer<'_> {
                     )
                 })
                 || original
-                    .source_binding
-                    .as_ref()?
+                    .source_binding()?
                     .proved_execution_target()
                     .is_some()
             {
@@ -322,7 +323,7 @@ impl Lowerer<'_> {
             if written.iter().any(|word| word.group().expand) {
                 return None;
             }
-            let binding = original.source_binding.as_ref()?;
+            let binding = original.source_binding()?;
             let facts = match purpose {
                 SourcePurpose::Native => {
                     let input = self.metadata_input.as_ref()?;
@@ -447,7 +448,7 @@ impl Lowerer<'_> {
                 namespace: namespace.to_owned(),
                 config: self.config,
                 input: self.metadata_input.clone(),
-                entry: self.module.source_entry.clone(),
+                entry: self.module.source_entry().clone(),
                 registry: self.registry.snapshot().semantic_key(),
                 calls,
                 grammar,

@@ -30,8 +30,9 @@ use super::word_resolution::{
     resolve_registry_words_in_realm,
 };
 use super::{AdmittedNativeCompilerInvocation, EffectiveCommandWords, ResolvedStatementInvocation};
-use crate::ir::CommandTokens;
-use crate::ir::Statement;
+use crate::command_binding::ir::CommandTokens;
+use crate::command_binding::ir::Statement;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_dialect::EscapeSyntax;
 use tcl_registry::NativeCompiledBodySelection;
 use tcl_registry::NativeWordSelection;
@@ -174,7 +175,7 @@ pub fn admitted_native_compiler_invocation(
     if tokens.synthetic.is_some() {
         return None;
     }
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let target = binding
         .admitted_inline_invocation()
         .map(|proof| &proof.target)
@@ -375,7 +376,7 @@ pub fn native_compilation_syntax(
         .map(native_compilation_word_shape)
         .collect();
     let facts = resolved.facts();
-    let original = tokens.source_binding.as_ref().and_then(|binding| {
+    let original = tokens.source_binding().and_then(|binding| {
         let (image, original_words, offset) = binding.original_compiler_source(tokens)?;
         original_native_compilation(
             native,
@@ -398,7 +399,7 @@ pub fn native_compilation_syntax(
             if (native.namespace_binding_kind().is_some()
                 || native.grammar
                     == tcl_registry::native_compilation::NativeCompilationGrammar::Switch)
-                && tokens.source_binding.is_some()
+                && tokens.facts.source_binding.is_some()
             {
                 tcl_registry::native_compilation::NativeCompilationSelection::Unknown
             } else {
@@ -418,7 +419,7 @@ pub fn native_compilation_syntax(
 #[must_use]
 pub fn command_binding_guard(tokens: &CommandTokens) -> tcl_runtime_api::CommandBindingGuard {
     use tcl_runtime_api::CommandBindingGuard;
-    let Some(binding) = &tokens.source_binding else {
+    let Some(binding) = &tokens.facts.source_binding else {
         return CommandBindingGuard::BeforeArguments;
     };
     binding
@@ -437,11 +438,7 @@ pub fn proved_native_inline_operation(
     tcl_registry::SemanticOperationId,
     tcl_registry::native_compilation::NativeCompilationGuard,
 )> {
-    match tokens
-        .source_binding
-        .as_ref()?
-        .native_compilation_selection()
-    {
+    match tokens.source_binding()?.native_compilation_selection() {
         tcl_registry::native_compilation::NativeCompilationSelection::Inline {
             operation,
             guard,
@@ -461,8 +458,7 @@ pub fn proved_native_admitted_inline_operation(
     tcl_registry::native_compilation::NativeCompilationGuard,
 )> {
     match tokens
-        .source_binding
-        .as_ref()?
+        .source_binding()?
         .native_compilation_admission_selection()
     {
         tcl_registry::native_compilation::NativeCompilationSelection::Inline {
@@ -539,12 +535,12 @@ pub fn proved_native_inline_body_context(
 /// this projection does not supply missing opcode or source evidence.
 #[must_use]
 pub fn native_site_binding_requirement(
-    site: &crate::ir::CommandBindingSite,
+    site: &crate::command_binding::ir::CommandBindingSite,
 ) -> Option<&tcl_runtime_api::CommandBindingIdentity> {
     site.source_tokens
         .as_deref()
         .is_none_or(|tokens| {
-            tokens.source_binding.is_none()
+            tokens.facts.source_binding.is_none()
                 || proved_native_admitted_inline_operation(tokens).is_some()
         })
         .then_some(&site.binding)
@@ -596,8 +592,7 @@ pub fn compiled_namespace_context(
     tokens: &CommandTokens,
 ) -> Option<tcl_runtime_api::CompiledNamespaceContext> {
     tokens
-        .source_binding
-        .as_ref()?
+        .source_binding()?
         .lookup_namespace_key
         .to_compiled_context()
 }
@@ -624,8 +619,7 @@ pub fn native_operation_selection_plan(
         return Ok(None);
     }
     let binding = tokens
-        .source_binding
-        .as_ref()
+        .source_binding()
         .ok_or(Decline::MissingOperationWitness)?;
     let selected = binding
         .admitted_inline_invocation()
@@ -719,7 +713,7 @@ pub const fn native_command_binding_guard(
 pub fn native_implementation_dependencies(
     tokens: &CommandTokens,
 ) -> Vec<tcl_runtime_api::CommandBindingIdentity> {
-    let Some(binding) = tokens.source_binding.as_ref() else {
+    let Some(binding) = tokens.source_binding() else {
         return Vec::new();
     };
     if let Some(named) = binding.admitted_named_invocation() {
@@ -807,7 +801,7 @@ pub struct NativeProcedureNoOpPlan {
 /// A complete execution/replay plan; unknown source or header evidence declines.
 #[must_use]
 pub fn native_procedure_noop_plan(tokens: &CommandTokens) -> Option<NativeProcedureNoOpPlan> {
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     if !matches!(
         binding.native_compilation_admission_selection(),
         tcl_registry::native_compilation::NativeCompilationSelection::Inline {
@@ -863,10 +857,7 @@ pub fn native_compiler_replay_source(
 /// licenses the original handler's inline opcodes or semantic effects.
 #[must_use]
 pub fn native_named_command_words(tokens: &CommandTokens) -> Option<EffectiveCommandWords> {
-    let named = tokens
-        .source_binding
-        .as_ref()?
-        .admitted_named_invocation()?;
+    let named = tokens.source_binding()?.admitted_named_invocation()?;
     let mut effective = compose_original_effective_words(tokens, named.captured_name(), &[])?;
     discard_named_selection_operands(&mut effective, named.arguments_from);
     Some(effective)

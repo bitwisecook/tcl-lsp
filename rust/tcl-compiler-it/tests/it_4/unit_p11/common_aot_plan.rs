@@ -15,7 +15,8 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use tcl_compiler::Statement;
+use tcl_compiler::command_binding::ir::Statement;
+use tcl_compiler::command_binding::ir_facts::ModuleBinding;
 use tcl_compiler::common_aot_plan::*;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::interprocedural::test_body_identity::fixture_id;
@@ -184,7 +185,7 @@ fn authored_program_storage_keeps_original_coverage_without_native_frame_or_body
         std::sync::Arc::clone(&context),
     );
     let module = &unit.ir_module;
-    assert!(module.source_entry.native_entry.is_none());
+    assert!(module.source_entry().native_entry.is_none());
     let source = OriginalAuthoredProgramSourcePlan::build(module, context.commands().facts())
         .expect("current explicitly authored source owner");
     assert!(source.is_complete(), "source schemas: {source:#?}");
@@ -268,7 +269,7 @@ fn authored_source_templates_withdraw_changed_module_and_point_owners() {
     let mut changed_config = module.clone();
     changed_config.lexer_config.escapes = tcl_dialect::EscapeSyntax::Tcl84;
     let mut changed_entry = module.clone();
-    changed_entry.source_entry.unknown_entry = true;
+    changed_entry.facts.source_entry.unknown_entry = true;
     let mut changed_namespace = module.clone();
     changed_namespace.top_level_namespace = "::different".into();
     for changed in [
@@ -296,7 +297,7 @@ fn authored_source_templates_withdraw_changed_module_and_point_owners() {
     );
     let mut missing_point = module.clone();
     missing_point.top_level.command_binding_sites =
-        tcl_compiler::ir::CommandBindingSites::default();
+        tcl_compiler::command_binding::ir::CommandBindingSites::default();
     for statement in &mut missing_point.top_level.statements {
         if let Statement::AssignValue { tokens, .. } | Statement::Call { tokens, .. } = statement {
             *tokens = None;
@@ -397,7 +398,7 @@ fn original_procedure_body_preflight_keeps_entry_and_missing_provider_independen
         assert!(
             !tcl_compiler::native_compilation_admission::script_requires_admission(&procedure.body),
             "{body}: {:?}",
-            procedure.body.native_compilation_admission,
+            procedure.body.facts.native_compilation_admission,
         );
         let unavailable = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
             body,
@@ -437,7 +438,7 @@ fn original_empty_procedure_direct_call_keeps_formals_without_body_specialisatio
         .expect("authored fixture body");
     assert_eq!(
         procedure.body.statements,
-        [] as [tcl_compiler::ir::Statement; 0]
+        [] as [tcl_compiler::command_binding::ir::Statement; 0]
     );
     assert!(
         !tcl_compiler::native_compilation_admission::script_requires_admission(&procedure.body)
@@ -583,7 +584,8 @@ fn original_direct_expression_body_requires_the_actual_nested_operation_receipts
         .is_none()
     );
     let mut missing_source = procedure.clone();
-    missing_source.body.command_binding_sites = tcl_compiler::ir::CommandBindingSites::default();
+    missing_source.body.command_binding_sites =
+        tcl_compiler::command_binding::ir::CommandBindingSites::default();
     for statement in &mut missing_source.body.statements {
         if let Statement::Return { tokens, .. } = statement {
             *tokens = None;
@@ -655,6 +657,7 @@ fn direct_procedure_selection_preserves_native_preformal_admission() {
     }
     .unwrap()
     .body
+    .facts
     .native_compilation_admission = Some(Arc::from(NativeCompilationAdmission {
         source: None,
         failure: None,
@@ -923,7 +926,7 @@ fn retained_native_program_coverage_does_not_donate_root_frame_slots() {
     let unit = native_unit(ADD, std::sync::Arc::clone(&context));
     assert!(
         unit.ir_module
-            .source_entry
+            .source_entry()
             .native_entry
             .as_ref()
             .unwrap()

@@ -167,7 +167,7 @@ impl SourceReadCatalogue {
     pub(super) fn scope(
         &self,
         site: &CommandAllocationSite,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         body: tcl_lexer::Span,
         config: tcl_lexer::LexerConfig,
     ) -> Option<SourceReadScope> {
@@ -182,7 +182,7 @@ impl SourceReadCatalogue {
     pub(super) fn scope_with_ancestry(
         &self,
         site: &CommandAllocationSite,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         config: tcl_lexer::LexerConfig,
         ancestry: impl FnOnce(&OriginalSourceCommandTransitionAdvice, &ContextRegistry) -> bool,
     ) -> Option<SourceReadScope> {
@@ -225,7 +225,7 @@ impl SourceReadCatalogue {
             trace_rbs_refusal(site.offset, "scope.original-vector");
             return None;
         }
-        if let Some(binding) = &tokens.source_binding {
+        if let Some(binding) = &tokens.facts.source_binding {
             if binding.lookup_state.is_some() {
                 trace_rbs_required(
                     binding

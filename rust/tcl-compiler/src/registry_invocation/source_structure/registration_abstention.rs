@@ -19,6 +19,7 @@
 //! Negative source-schema evidence for an unchanged standalone structural walk.
 
 use super::{OriginalSourceRegistryContext, original_single_source_command_substitution_in_plan};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use std::{collections::BTreeMap, sync::Arc};
 use tcl_lexer::{NativeScriptCommandWords, NativeScriptWordsPlan, NativeWord, Span, TokenType};
 
@@ -56,7 +57,7 @@ pub struct OriginalStandaloneListProjection<'a> {
 
 struct StandaloneOriginalQuery {
     segment: tcl_source::segment::SegmentedCommand,
-    tokens: crate::ir::CommandTokens,
+    tokens: crate::command_binding::ir::CommandTokens,
     original: Vec<NativeWord>,
 }
 
@@ -184,7 +185,7 @@ impl<'a> OriginalStandaloneSchemaAbstentions<'a> {
             return None;
         }
         let segment = segments.pop()?;
-        let mut tokens = crate::ir::CommandTokens::from_segmented(
+        let mut tokens = crate::command_binding::ir::CommandTokens::from_segmented(
             &tcl_lexer::SourceMap::from_image(&self.source.image),
             config,
             &segment,
@@ -286,8 +287,7 @@ impl<'a> OriginalStandaloneSchemaAbstentions<'a> {
             original,
         } = self.original_query(offset)?;
         if !tokens
-            .source_binding
-            .as_ref()?
+            .source_binding()?
             .original_catalogue_source_layout_is_absent()
         {
             return None;

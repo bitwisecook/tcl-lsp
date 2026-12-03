@@ -22,6 +22,7 @@
 // p07-parent-use
 use tcl_compiler::analyser::state::Analyser;
 use tcl_compiler::analyser::types::AnalysisResult; // p07-parent-use
+use tcl_compiler::command_binding::ir_facts::ModuleBinding;
 use tcl_compiler::registry_invocation::source_structure::*;
 
 fn parent() -> (&'static str, AnalysisResult, OriginalProjectSourceLoad) {
@@ -100,22 +101,25 @@ fn assert_child_unit_keeps_source_point(
         )
         .expect("same retained child entry CU");
     assert_eq!(
-        unit.ir_module.source_entry.source_point_entry.as_ref(),
+        unit.ir_module.source_entry().source_point_entry.as_ref(),
         Some(entry_a)
     );
-    assert!(unit.ir_module.source_entry.native_entry.is_none());
+    assert!(unit.ir_module.source_entry().native_entry.is_none());
     assert!(
         unit.ir_module
-            .source_entry
+            .source_entry()
             .compiled_variable_provider
             .is_none()
     );
     assert_eq!(
-        unit.ir_module.source_entry.native_compilation,
+        unit.ir_module.source_entry().native_compilation,
         tcl_registry::native_compilation::NativeCompilationContext::default()
     );
     assert_eq!(
-        unit.ir_module.original_native_declaration_body_units.len(),
+        unit.ir_module
+            .facts
+            .original_native_declaration_body_units
+            .len(),
         0
     );
     assert!(

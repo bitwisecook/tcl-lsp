@@ -53,7 +53,7 @@ fn straight_line_catch_lowers_to_real_blocks() {
                         matches!(
                             s,
                             Statement::Call { tokens: Some(tokens), defs, .. }
-                                if tokens.synthetic == Some(tcl_compiler::ir::SyntheticMarker::CapturedCatchOutputs)
+                                if tokens.synthetic == Some(tcl_compiler::command_binding::ir::SyntheticMarker::CapturedCatchOutputs)
                                     && defs.iter().any(|d| d == "result")
                         )
                     })
@@ -147,7 +147,7 @@ fn an_opaque_catch_states_what_its_body_writes_as_may_definitions_ahead_of_the_c
             statement,
             Statement::Call { defs, tokens: Some(tokens), .. }
                 if defs == &["msg", "opts"]
-                    && tokens.synthetic == Some(tcl_compiler::ir::SyntheticMarker::CapturedCatchOutputs)
+                    && tokens.synthetic == Some(tcl_compiler::command_binding::ir::SyntheticMarker::CapturedCatchOutputs)
         ))
     }));
 

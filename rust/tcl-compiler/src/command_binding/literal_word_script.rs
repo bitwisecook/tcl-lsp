@@ -45,7 +45,7 @@ pub(super) fn is_literal_word_substitution(
     let [command] = commands.as_slice() else {
         return false;
     };
-    let tokens = crate::ir::CommandTokens::from_segmented(
+    let tokens = crate::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(script),
         config,
         command,
@@ -88,7 +88,7 @@ mod tests {
             tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config)
                 .pop()
                 .unwrap();
-        crate::ir::CommandTokens::from_segmented(
+        crate::command_binding::ir::CommandTokens::from_segmented(
             &tcl_lexer::SourceMap::new(source),
             config,
             &segment,

@@ -314,7 +314,7 @@ impl OriginalLexicalNextCall {
         )
         .into_iter()
         .find(|command| command.argv.first() == Some(head))?;
-        let original_tokens = crate::ir::CommandTokens::from_segmented(
+        let original_tokens = crate::command_binding::ir::CommandTokens::from_segmented(
             &tcl_lexer::SourceMap::new(source),
             context.input.lexer_config(),
             &command,

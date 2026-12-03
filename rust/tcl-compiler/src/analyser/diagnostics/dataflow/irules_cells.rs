@@ -75,7 +75,7 @@ impl Analyser {
         &mut self,
         fu: &crate::compilation_unit::FunctionUnit,
         event: Option<&str>,
-        statement: &crate::ir::Statement,
+        statement: &crate::command_binding::ir::Statement,
         access: IrulesCellAccess,
         emitted: &mut FxHashSet<(DiagCode, u32, String)>,
     ) {
@@ -138,13 +138,13 @@ impl Analyser {
         &self,
         fu: &crate::compilation_unit::FunctionUnit,
         event: Option<&str>,
-        statement: &crate::ir::Statement,
+        statement: &crate::command_binding::ir::Statement,
         place: &tcl_names::place::Place,
     ) -> Option<tcl_model::diagnostic::CodeFix> {
-        let (crate::ir::Statement::AssignConst { name, .. }
-        | crate::ir::Statement::AssignValue { name, .. }
-        | crate::ir::Statement::AssignExpr { name, .. }
-        | crate::ir::Statement::Incr { name, .. }) = statement
+        let (crate::command_binding::ir::Statement::AssignConst { name, .. }
+        | crate::command_binding::ir::Statement::AssignValue { name, .. }
+        | crate::command_binding::ir::Statement::AssignExpr { name, .. }
+        | crate::command_binding::ir::Statement::Incr { name, .. }) = statement
         else {
             return None;
         };
@@ -178,7 +178,7 @@ impl Analyser {
         event: &str,
         concerns: &std::collections::HashMap<crate::connection_scope::EventCell, HashSet<String>>,
         registry: tcl_registry::facts::FactView<'_>,
-        module: &crate::ir::Module,
+        module: &crate::command_binding::ir::Module,
     ) {
         let points = crate::place_bridge::build_point_resolve_contexts_with_entry(
             &fu.cfg,
@@ -239,7 +239,7 @@ impl Analyser {
         event: &str,
         racy_cells: &HashSet<crate::connection_scope::EventCell>,
         registry: tcl_registry::facts::FactView<'_>,
-        module: &crate::ir::Module,
+        module: &crate::command_binding::ir::Module,
     ) {
         if self.disabled_diagnostics.contains("IRULE4005") {
             return;
@@ -313,7 +313,7 @@ struct IrulesCellAccess {
 /// Value writes come from the shared place bridge. Binding declarations use
 /// the shared successful-continuation context and registry alias transition.
 fn irules_cell_accesses(
-    statement: &crate::ir::Statement,
+    statement: &crate::command_binding::ir::Statement,
     before: &crate::var_resolve::ResolveContext,
     after: &crate::var_resolve::ResolveContext,
     context: &tcl_registry::model::ContextRegistry,
@@ -332,7 +332,7 @@ fn irules_cell_accesses(
         implicit_destruction: false,
     })
     .collect();
-    let crate::ir::Statement::Call {
+    let crate::command_binding::ir::Statement::Call {
         command,
         tokens: Some(tokens),
         ..
@@ -403,7 +403,7 @@ fn irules_cell_accesses(
 /// Uncertain contents addresses retain their proved namespace-only domain.
 /// This diagnostic evidence supplies neither a physical cell nor a value definition.
 fn irules_possible_namespace_writes(
-    statement: &crate::ir::Statement,
+    statement: &crate::command_binding::ir::Statement,
     before: &crate::var_resolve::ResolveContext,
     after: &crate::var_resolve::ResolveContext,
     context: &tcl_registry::model::ContextRegistry,
@@ -441,7 +441,7 @@ fn irules_possible_namespace_writes(
 /// while a namespace-only destination hazard is still possible. This query
 /// creates neither a normal store nor a physical cell identity.
 fn irules_possible_handler_namespace_writes(
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     before: &crate::var_resolve::ResolveContext,
     after: &crate::var_resolve::ResolveContext,
     context: &tcl_registry::model::ContextRegistry,

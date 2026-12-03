@@ -23,7 +23,7 @@ use crate::command_binding::SourceOriginLexical;
 use tcl_registry::facts::FactView;
 
 use super::{ModuleCommandBindings, SourceInvocationBinding};
-use crate::ir::CommandTokens;
+use crate::command_binding::ir::CommandTokens;
 use crate::registry_invocation::InvocationMetadataContext;
 use tcl_lexer::LexerConfig;
 use tcl_names::namespace::SourceNamespaceKey;
@@ -285,7 +285,7 @@ impl SourceInvocationBinding {
     pub(crate) fn original_invocation_metadata_for_module<'a>(
         &'a self,
         tokens: &CommandTokens,
-        module: &crate::ir::Module,
+        module: &crate::command_binding::ir::Module,
         registry: FactView<'_>,
     ) -> Option<InvocationMetadataContext<'a>> {
         self.original_word_metadata_for_module(
@@ -303,7 +303,7 @@ impl SourceInvocationBinding {
     pub fn original_argument_metadata_for_module<'a>(
         &'a self,
         tokens: &CommandTokens,
-        module: &crate::ir::Module,
+        module: &crate::command_binding::ir::Module,
         registry: FactView<'_>,
     ) -> Option<InvocationMetadataContext<'a>> {
         self.original_word_metadata_for_module(
@@ -317,13 +317,14 @@ impl SourceInvocationBinding {
     fn original_word_metadata_for_module<'a>(
         &'a self,
         tokens: &CommandTokens,
-        module: &crate::ir::Module,
+        module: &crate::command_binding::ir::Module,
         registry: FactView<'_>,
         purpose: OriginalWordSourcePurpose,
     ) -> Option<InvocationMetadataContext<'a>> {
         // naming.diagnostic.original-materialized-write-footprint
         // docs/design/analysis/name-resolution-proofs/diagnostic-original-materialized-write-footprint.md
         if !module
+            .facts
             .retained_source_bindings
             .as_deref()?
             .matches_module(module, registry)
@@ -335,7 +336,7 @@ impl SourceInvocationBinding {
             let module_input = module_metadata.source_analysis_input()?;
             self.original_word_metadata_for_input(tokens, module_input, registry, purpose)?
         } else {
-            let entry = &module.source_entry;
+            let entry = &module.facts.source_entry;
             if !entry.metadata_context.is_standalone()
                 || entry.unknown_entry
                 || entry.native_entry.is_some()
@@ -689,7 +690,7 @@ impl SourceInvocationBinding {
     pub(crate) fn original_materialized_footprint_for_module<'a>(
         &'a self,
         tokens: &CommandTokens,
-        module: &crate::ir::Module,
+        module: &crate::command_binding::ir::Module,
         registry: FactView<'a>,
     ) -> Option<OriginalSourceMaterializedFootprint<'a>> {
         // naming.diagnostic.original-materialized-write-footprint
@@ -969,7 +970,7 @@ impl SourceInvocationBinding {
 
 fn original_module_origin(
     origin: &tcl_names::origin::SourceOriginId,
-    module: &crate::ir::Module,
+    module: &crate::command_binding::ir::Module,
 ) -> bool {
     let mut origin = origin;
     while let tcl_names::origin::SourceOriginKind::Derived { parent, .. } = origin.kind() {
@@ -1004,13 +1005,15 @@ impl<'a> OriginalSourceMaterializedFootprint<'a> {
     pub(crate) fn deferred_namespace(
         &self,
         scope: Option<tcl_registry::ScriptLookupScope>,
-    ) -> Option<crate::ir::ExecutionNamespace> {
+    ) -> Option<crate::command_binding::ir::ExecutionNamespace> {
         if scope != Some(tcl_registry::ScriptLookupScope::GlobalFrame) {
             return None;
         }
-        Some(crate::ir::ExecutionNamespace::SourceContext(
-            self.bindings().source_root_namespace_key()?,
-        ))
+        Some(
+            crate::command_binding::ir::ExecutionNamespace::SourceContext(
+                self.bindings().source_root_namespace_key()?,
+            ),
+        )
     }
 
     /// Possible local output names, preserving current aliases and replacements.
@@ -1020,7 +1023,9 @@ impl<'a> OriginalSourceMaterializedFootprint<'a> {
             script,
             self.registry,
             self.bindings(),
-            &crate::ir::ExecutionNamespace::SourceContext(self.namespace().clone()),
+            &crate::command_binding::ir::ExecutionNamespace::SourceContext(
+                self.namespace().clone(),
+            ),
             Some(self.metadata),
             self.config,
         )
@@ -1105,7 +1110,9 @@ impl<'a> OriginalSourceMaterializedFootprint<'a> {
             &value,
             self.registry,
             self.bindings(),
-            &crate::ir::ExecutionNamespace::SourceContext(self.namespace().clone()),
+            &crate::command_binding::ir::ExecutionNamespace::SourceContext(
+                self.namespace().clone(),
+            ),
             self.metadata,
             self.config,
             crate::script_binds::Ownership::BindingsOrNameReads,
@@ -1170,7 +1177,9 @@ impl<'a> OriginalSourceMaterializedFootprint<'a> {
                 &value,
                 self.registry,
                 self.bindings(),
-                &crate::ir::ExecutionNamespace::SourceContext(self.namespace().clone()),
+                &crate::command_binding::ir::ExecutionNamespace::SourceContext(
+                    self.namespace().clone(),
+                ),
                 self.metadata,
                 config.nested(),
                 purpose,
@@ -1247,7 +1256,9 @@ impl<'a> OriginalSourceMaterializedFootprint<'a> {
                 &words,
                 self.registry,
                 self.bindings(),
-                &crate::ir::ExecutionNamespace::SourceContext(self.namespace().clone()),
+                &crate::command_binding::ir::ExecutionNamespace::SourceContext(
+                    self.namespace().clone(),
+                ),
                 self.metadata,
                 self.config,
             );
@@ -1256,7 +1267,9 @@ impl<'a> OriginalSourceMaterializedFootprint<'a> {
             &words,
             self.registry,
             self.bindings(),
-            &crate::ir::ExecutionNamespace::SourceContext(self.namespace().clone()),
+            &crate::command_binding::ir::ExecutionNamespace::SourceContext(
+                self.namespace().clone(),
+            ),
             self.metadata,
             self.config,
             include_invocation,

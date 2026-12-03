@@ -19,8 +19,8 @@
 //! `SsaSourceView`: the positioned queries over a built function (definitions, reaching bindings, reads and their contents) and the original-source selectors at a unit.
 
 use super::{SsaFunction, Symbol};
-use crate::cfg::BlockId;
-use crate::ir::CommandTokens;
+use crate::command_binding::cfg::BlockId;
+use crate::command_binding::ir::CommandTokens;
 use std::collections::HashMap;
 
 mod analysis_definitions;
@@ -55,7 +55,7 @@ pub use word_reads::{SsaReadContents, SsaReadPresenceAlternatives};
 pub struct OriginalSourceSsaDefinitionName {
     pub(super) span: tcl_lexer::Span,
     input: crate::signature_scan::scope::SignatureSourceNameInput,
-    pub(super) body: crate::ir::ProcedureId,
+    pub(super) body: crate::command_binding::ir::ProcedureId,
 }
 
 impl OriginalSourceSsaDefinitionName {
@@ -71,7 +71,7 @@ impl OriginalSourceSsaDefinitionName {
     }
     /// Current issued body whose conditional source owns this occurrence.
     #[must_use]
-    pub const fn body_id(&self) -> crate::ir::ProcedureId {
+    pub const fn body_id(&self) -> crate::command_binding::ir::ProcedureId {
         self.body
     }
 }

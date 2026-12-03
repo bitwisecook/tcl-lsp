@@ -23,6 +23,7 @@ use super::{
     OriginalOperandSource, OriginalRegistrySource, OriginalRegistryWords, matching_document_image,
     retained_document_image, trace_original_source_role_option, trace_original_source_role_words,
 };
+use crate::command_binding::ir_facts::CommandTokensBinding;
 #[cfg(test)]
 use crate::registry_invocation::source_structure::trace_original_child_guard;
 
@@ -47,7 +48,7 @@ pub(in super::super) fn logical_source_registry_words(
     let words =
         source_transition_registry_words(source, input.lexer_config(), realm, &context, segment)
             .or_else(|| {
-                let mut tokens = crate::ir::CommandTokens::from_segmented(
+                let mut tokens = crate::command_binding::ir::CommandTokens::from_segmented(
                     &tcl_lexer::SourceMap::from_image(&image),
                     input.lexer_config(),
                     segment,
@@ -85,7 +86,7 @@ pub(super) fn logical_source_registry_words_in_original_image(
     {
         return None;
     }
-    let mut tokens = crate::ir::CommandTokens::from_segmented(
+    let mut tokens = crate::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::from_image(image),
         input.lexer_config(),
         segment,
@@ -159,7 +160,7 @@ fn native_source_metadata(
 ) -> Option<crate::registry_invocation::OriginalConditionalRegistryMetadata> {
     let registry = context.commands();
     let image = retained_document_image(source, realm, config)?;
-    let mut tokens = crate::ir::CommandTokens::from_segmented(
+    let mut tokens = crate::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::from_image(&image),
         config,
         segment,
@@ -177,8 +178,7 @@ fn native_source_metadata(
         metadata
     } else {
         let candidate = tokens
-            .source_binding
-            .as_ref()
+            .source_binding()
             .and_then(|binding| {
                 trace_original_source_role_option(
                     "metadata.point_candidate",
@@ -309,7 +309,7 @@ fn conditional_source_registry_words(
             OriginalRegistrySource::Conditional(std::sync::Arc::new(metadata)),
         )
     };
-    let mut tokens = crate::ir::CommandTokens::from_segmented(
+    let mut tokens = crate::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::from_image(&image),
         config,
         segment,
@@ -324,8 +324,7 @@ fn conditional_source_registry_words(
         OriginalRegistrySource::Conditional(metadata) => metadata.original_source_dialect(),
         OriginalRegistrySource::Selected | OriginalRegistrySource::ConditionalNativeSource(_) => {
             tokens
-                .source_binding
-                .as_ref()
+                .source_binding()
                 .and_then(|binding| binding.original_source_word_dialect_for_tokens(&tokens))
         }
     };
@@ -389,7 +388,7 @@ fn source_transition_registry_words(
     segment: &tcl_source::segment::SegmentedCommand,
 ) -> Option<OriginalRegistryWords> {
     let image = retained_document_image(source, realm, config)?;
-    let mut tokens = crate::ir::CommandTokens::from_segmented(
+    let mut tokens = crate::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::from_image(&image),
         config,
         segment,
@@ -472,7 +471,7 @@ fn source_transition_words_with_segment_in_image(
 ) -> Option<OriginalRegistryWords> {
     use crate::registry_invocation::{EffectiveInvocationWord, InvocationWordOrigin};
     let image = image.clone();
-    let tokens = crate::ir::CommandTokens::from_segmented(
+    let tokens = crate::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::from_image(&image),
         config,
         segment,

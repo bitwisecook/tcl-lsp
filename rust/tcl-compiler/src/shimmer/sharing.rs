@@ -100,9 +100,9 @@ use tcl_registry::facts::FactView;
 use tcl_core_types::DiagCode;
 use tcl_lexer::Span;
 
-use crate::cfg::{BlockId, Function as CfgFunction};
+use crate::command_binding::cfg::{BlockId, Function as CfgFunction};
+use crate::command_binding::ir::Statement;
 use crate::def_use::{DefUseFacts, UseKind, UseSite};
-use crate::ir::Statement;
 use crate::sccp::cfg_order;
 use crate::ssa::{SsaFunction, Symbol, Version};
 
@@ -471,7 +471,7 @@ fn use_span(ctx: &SharingCtx<'_>, u: &UseSite) -> Option<Span> {
             .blocks
             .get(&id)
             .and_then(|b| b.terminator.as_ref())
-            .and_then(crate::cfg::Terminator::span),
+            .and_then(crate::command_binding::cfg::Terminator::span),
         UseKind::PhiIncoming => None,
     }
 }

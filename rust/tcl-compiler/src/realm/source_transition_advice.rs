@@ -18,6 +18,7 @@
 
 //! Pure authored-transition tapes shared by one immutable source realm.
 
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::command_binding::{
     OriginalSourceCommandTransitionAdvice, OriginalSourceTransitionAdviceLookup,
     OriginalSourceTransitionAdviceTape,
@@ -154,7 +155,7 @@ impl super::CommandBindingRealm {
     pub(crate) fn original_source_registry_barrier(
         &self,
         context: &ContextRegistry,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> bool {
         let Some(config) = self.bindings.original_source_lexer_config() else {
             return false;
@@ -267,7 +268,7 @@ impl super::CommandBindingRealm {
     pub(crate) fn original_authored_declared_source_selection(
         &self,
         input: &tcl_model::input::ResolvedAnalysisInput,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         original: &[tcl_lexer::NativeWord],
     ) -> Option<crate::command_binding::DeclaredSourceSelection> {
         // naming.source.original-declared-command-word-contract
@@ -280,7 +281,7 @@ impl super::CommandBindingRealm {
         {
             return None;
         }
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         if !binding.targets.is_empty() {
             return None;
         }
@@ -315,7 +316,7 @@ impl super::CommandBindingRealm {
     pub(crate) fn original_member_source_catalogue_advice(
         &self,
         input: &tcl_model::input::ResolvedAnalysisInput,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Option<OriginalSourceCommandTransitionAdvice> {
         self.original_catalogue_advice(input, tokens, true)
     }
@@ -375,7 +376,7 @@ impl super::CommandBindingRealm {
     pub(crate) fn original_source_prefix_catalogue_advice(
         &self,
         input: &tcl_model::input::ResolvedAnalysisInput,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Option<OriginalSourceCommandTransitionAdvice> {
         self.original_catalogue_advice(input, tokens, false)
     }
@@ -431,7 +432,7 @@ impl super::CommandBindingRealm {
         );
         (segments.len() == 1).then_some(())?;
         let segment = segments.pop()?;
-        let tokens = crate::ir::CommandTokens::from_segmented(
+        let tokens = crate::command_binding::ir::CommandTokens::from_segmented(
             &tcl_lexer::SourceMap::from_image(image),
             config,
             &segment,
@@ -452,7 +453,7 @@ impl super::CommandBindingRealm {
     pub(crate) fn original_conditional_case_syntax_advice(
         &self,
         input: &tcl_model::input::ResolvedAnalysisInput,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Option<OriginalSourceCommandTransitionAdvice> {
         self.matches_resolved_analysis_input(input).then_some(())?;
         if tokens.synthetic.is_some()
@@ -466,7 +467,7 @@ impl super::CommandBindingRealm {
         let config = input.lexer_config();
         self.matches_original_source_image(image, config)
             .then_some(())?;
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         if binding.lookup_state.is_some() && !binding.unknown && binding.targets.is_empty() {
             return None;
         }
@@ -532,7 +533,7 @@ impl super::CommandBindingRealm {
     fn original_catalogue_advice(
         &self,
         input: &tcl_model::input::ResolvedAnalysisInput,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         member: bool,
     ) -> Option<OriginalSourceCommandTransitionAdvice> {
         self.matches_resolved_analysis_input(input).then_some(())?;
@@ -544,7 +545,7 @@ impl super::CommandBindingRealm {
         let config = input.lexer_config();
         self.matches_original_source_image(image, config)
             .then_some(())?;
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         if binding.lookup_state.is_some() && !binding.unknown && binding.targets.is_empty() {
             return None;
         }
@@ -594,9 +595,9 @@ impl super::CommandBindingRealm {
     pub(crate) fn original_source_transition_advice(
         &self,
         context: &ContextRegistry,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Option<OriginalSourceCommandTransitionAdvice> {
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         // A snapshot is not itself a selected command. Retained unbounded
         // lookup may receive conditional source advice; a known target or
         // definite absence remains authoritative and cannot fall through.
@@ -633,7 +634,7 @@ impl super::CommandBindingRealm {
         &self,
         input: &tcl_model::input::ResolvedAnalysisInput,
         context: &ContextRegistry,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Option<crate::command_binding::OriginalSourceProcedureDeclarationValues> {
         if cut_value_refuses(
             true,
@@ -645,11 +646,7 @@ impl super::CommandBindingRealm {
         ) {
             return None;
         }
-        let binding = cut_value_stage(
-            true,
-            "declaration-values.binding",
-            tokens.source_binding.as_ref(),
-        )?;
+        let binding = cut_value_stage(true, "declaration-values.binding", tokens.source_binding())?;
         let origin = cut_value_stage(
             true,
             "declaration-values.origin",
@@ -705,10 +702,10 @@ impl super::CommandBindingRealm {
     pub(crate) fn original_source_transition_value_advice(
         &self,
         context: &ContextRegistry,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         trace_cut: bool,
     ) -> Option<OriginalSourceCommandTransitionAdvice> {
-        cut_value_stage(trace_cut, "value.binding", tokens.source_binding.as_ref())?;
+        cut_value_stage(trace_cut, "value.binding", tokens.source_binding())?;
         if cut_value_refuses(trace_cut, "value.synthetic", tokens.synthetic.is_some()) {
             return None;
         }
@@ -719,7 +716,7 @@ impl super::CommandBindingRealm {
     fn trace_retained_source_input(
         &self,
         context: &ContextRegistry,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         binding: &crate::command_binding::SourceInvocationBinding,
         logical: Option<&tcl_model::input::ResolvedAnalysisInput>,
     ) {
@@ -827,7 +824,7 @@ impl super::CommandBindingRealm {
 
     fn retained_source_value_matches(
         context: &ContextRegistry,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         binding: &crate::command_binding::SourceInvocationBinding,
         logical: Option<&tcl_model::input::ResolvedAnalysisInput>,
         source: (&tcl_lexer::SourceImage, tcl_lexer::LexerConfig, u32),
@@ -876,10 +873,10 @@ impl super::CommandBindingRealm {
     fn retained_source_transition_value_advice(
         &self,
         context: &ContextRegistry,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         trace_cut: bool,
     ) -> Option<OriginalSourceCommandTransitionAdvice> {
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         let logical = self.bindings.original_logical_source_name_advice_input();
         #[cfg(test)]
         self.trace_retained_source_input(context, tokens, binding, logical);

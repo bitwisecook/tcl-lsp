@@ -17,11 +17,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use self::src_scope::*;
+use tcl_compiler::command_binding::ir_facts::ModuleBinding;
 mod src_scope {
     pub use std::collections::{HashMap, HashSet};
-    pub use tcl_compiler::cfg::Terminator;
+    pub use tcl_compiler::command_binding::cfg::Terminator;
 
-    pub use tcl_compiler::ir::ProcedureId;
+    pub use tcl_compiler::command_binding::ir::ProcedureId;
 
     pub use tcl_compiler::taint::TaintLattice;
     pub use tcl_compiler::taint_interproc::*;
@@ -64,7 +65,7 @@ fn dynamic_original_head_retains_all_actual_summary_dependencies() {
         None,
         &input,
     );
-    assert!(cu.ir_module.source_entry.native_entry.is_none());
+    assert!(cu.ir_module.source_entry().native_entry.is_none());
     let known = cu
         .ir_module
         .original_source_procedure_bodies()
@@ -443,7 +444,9 @@ fn opaque_native_call_cannot_produce_a_clean_constant_return_summary() {
         .get_mut(&function.cfg.entry)
         .unwrap()
         .statements
-        .push(tcl_compiler::ir::native_call_for_test(b"opaque \xff"));
+        .push(tcl_compiler::command_binding::ir::native_call_for_test(
+            b"opaque \xff",
+        ));
     let summary = infer_proc_summary(
         &unit,
         id,

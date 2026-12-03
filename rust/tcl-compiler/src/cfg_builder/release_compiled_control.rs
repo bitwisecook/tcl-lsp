@@ -19,7 +19,7 @@
 //! Which structured control commands the registry's release compiles, and the `errorInfo` body sites that follow from it.
 
 use super::{CfgBuilder, cfg_lower};
-use crate::ir::{CommandTokens, Statement};
+use crate::command_binding::ir::{CommandTokens, Statement};
 use tcl_lexer::{Span, TokenType};
 use tcl_registry::facts::FactView;
 
@@ -40,7 +40,7 @@ pub(crate) fn switch_is_flattened(
     else {
         return false;
     };
-    *mode == crate::ir::SwitchMode::Exact
+    *mode == crate::command_binding::ir::SwitchMode::Exact
         && !*nocase
         && !arms.iter().any(|arm| arm.fallthrough)
         && !cfg_lower::subject_may_scan_as_option(stmt, registry, config)
@@ -55,11 +55,11 @@ pub(crate) fn release_compiles_control(
     command: &str,
     args: &[String],
     tokens: Option<&CommandTokens>,
-) -> crate::cfg::CompiledAt {
+) -> crate::command_binding::cfg::CompiledAt {
     let Some(release) =
         tcl_registry::value_transfer::TargetSemantics::of(registry.profile()).release
     else {
-        return crate::cfg::CompiledAt::ALWAYS;
+        return crate::command_binding::cfg::CompiledAt::ALWAYS;
     };
     let words: Vec<tcl_registry::release_compilation::CompileWord<'_>> = args
         .iter()
@@ -83,7 +83,7 @@ pub(crate) fn release_compiles_control(
         tcl_registry::release_compilation::compiles_control(release, command, &words, in_procedure)
             .unwrap_or(true)
     };
-    crate::cfg::CompiledAt {
+    crate::command_binding::cfg::CompiledAt {
         in_procedure: compiles(true),
         outside_procedure: compiles(false),
     }
@@ -133,7 +133,7 @@ impl CfgBuilder<'_> {
     /// command `stmt` adds where the release runs the command rather than
     /// compiling it, and where it compiles it ([`InlineBodyErrorSite`]).
     pub(super) fn record_body_error_sites(&mut self, stmt: &Statement) {
-        use crate::cfg::{BodyErrorContext, CompiledAt};
+        use crate::command_binding::cfg::{BodyErrorContext, CompiledAt};
         let mut sites: Vec<(BodyErrorContext, Span)> = Vec::new();
         let compiled = match stmt {
             Statement::Foreach {
@@ -199,15 +199,13 @@ impl CfgBuilder<'_> {
         };
         let span = stmt.span();
         self.inline_body_error_sites
-            .extend(
-                sites
-                    .into_iter()
-                    .map(|(context, region)| crate::cfg::InlineBodyErrorSite {
-                        span,
-                        context,
-                        region,
-                        compiled,
-                    }),
-            );
+            .extend(sites.into_iter().map(|(context, region)| {
+                crate::command_binding::cfg::InlineBodyErrorSite {
+                    span,
+                    context,
+                    region,
+                    compiled,
+                }
+            }));
     }
 }

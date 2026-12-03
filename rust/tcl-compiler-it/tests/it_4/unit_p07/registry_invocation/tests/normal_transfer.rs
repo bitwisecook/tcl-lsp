@@ -27,8 +27,7 @@ fn normal_handler_transfer_preserves_unknown_compiler_protocol() {
     let tokens = f5_source_tokens("set connection_value 17");
     assert!(
         tokens
-            .source_binding
-            .as_ref()
+            .source_binding()
             .unwrap()
             .compiled_execution_unknown()
     );
@@ -36,7 +35,7 @@ fn normal_handler_transfer_preserves_unknown_compiler_protocol() {
     let normal = normal_transfer_invocation(registry.facts(), None, &tokens).unwrap();
     assert_eq!(normal.definition_names(), ["connection_value"]);
     assert_eq!(normal.written_argument(1), Some(1));
-    let selected = &tokens.source_binding.as_ref().unwrap().variable_context;
+    let selected = &tokens.source_binding().unwrap().variable_context;
     assert_eq!(
         normal
             .stored_value_literal(selected, registry.facts())
@@ -50,7 +49,7 @@ fn normal_handler_transfer_preserves_unknown_compiler_protocol() {
             .stored_value_literal(&observed, registry.facts())
             .is_none()
     );
-    let statement = tcl_compiler::ir::Statement::Call {
+    let statement = tcl_compiler::command_binding::ir::Statement::Call {
         span: tokens.words().first().unwrap().source().span,
         command: "set".into(),
         canonical_command: None,
@@ -75,7 +74,7 @@ fn normal_store_uses_frozen_target_and_post_argv_observers() {
     let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
     let tokens = f5_source_tokens("set n x; set x OLD; set $n [set n NEW]");
     let normal = normal_transfer_invocation(registry.facts(), None, &tokens).unwrap();
-    let selected = &tokens.source_binding.as_ref().unwrap().variable_context;
+    let selected = &tokens.source_binding().unwrap().variable_context;
     assert_eq!(normal.definition_names(), ["x"]);
     assert_eq!(
         normal
@@ -91,7 +90,7 @@ fn normal_store_uses_frozen_target_and_post_argv_observers() {
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let tokens = last_source_tokens(source);
     let normal = normal_transfer_invocation(registry.facts(), None, &tokens).unwrap();
-    let selected = &tokens.source_binding.as_ref().unwrap().variable_context;
+    let selected = &tokens.source_binding().unwrap().variable_context;
     assert!(
         normal
             .stored_value_operand(selected, registry.facts())
@@ -117,7 +116,7 @@ fn normal_store_resolves_actual_alias_destination_after_arguments() {
             last_source_tokens(source)
         };
         let normal = normal_transfer_invocation(registry.facts(), None, &tokens).unwrap();
-        let selected = &tokens.source_binding.as_ref().unwrap().variable_context;
+        let selected = &tokens.source_binding().unwrap().variable_context;
         let places = normal.mutation_places(selected, registry.facts());
         assert_eq!(places.len(), 1);
         let target =

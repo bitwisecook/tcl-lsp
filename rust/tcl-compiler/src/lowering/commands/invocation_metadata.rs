@@ -19,7 +19,7 @@
 //! The original tokens of one invocation and the registry metadata context it is resolved in.
 
 use super::super::{Lowerer, LoweringMetadataOrigin, SourceEntryOrigin};
-use crate::ir::CommandTokens;
+use crate::command_binding::ir::CommandTokens;
 use crate::lowering_hooks::ArgTokenKind;
 use tcl_lexer::TokenType;
 use tcl_source::segment::SegmentedCommand;

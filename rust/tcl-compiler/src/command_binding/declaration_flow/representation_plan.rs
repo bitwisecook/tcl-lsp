@@ -25,7 +25,7 @@ use super::{
     ConditionalRepresentationTarget, DeclarationFlowFrame, DeclarationReadPointScope,
     representation,
 };
-use crate::ir::CommandTokens;
+use crate::command_binding::ir::CommandTokens;
 use std::collections::VecDeque;
 use std::sync::Arc;
 use tcl_names::command::CommandAllocationSite;

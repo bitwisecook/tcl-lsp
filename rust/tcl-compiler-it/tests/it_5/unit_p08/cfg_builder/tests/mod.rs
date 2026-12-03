@@ -31,8 +31,9 @@ mod upvar_invalidation;
 use crate::body_identity::{fixture_id, fixture_id_if_present};
 
 use super::*;
+use tcl_compiler::command_binding::ir_facts::ModuleBinding;
 
-fn summary_id(module: &Module, label: &str) -> tcl_compiler::ir::ProcedureId {
+fn summary_id(module: &Module, label: &str) -> tcl_compiler::command_binding::ir::ProcedureId {
     let matching: Vec<_> = module
         .original_source_procedure_bodies()
         .filter(|(_, procedure)| {
@@ -50,7 +51,7 @@ fn summary_id(module: &Module, label: &str) -> tcl_compiler::ir::ProcedureId {
     matching[0]
 }
 
-use tcl_compiler::ir::{ForeachIterator, IfClause, Script, SwitchArm, SwitchMode};
+use tcl_compiler::command_binding::ir::{ForeachIterator, IfClause, Script, SwitchArm, SwitchMode};
 use tcl_lexer::Span;
 
 fn native_registry() -> CommandRegistry {

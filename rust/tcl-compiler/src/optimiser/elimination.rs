@@ -64,23 +64,26 @@ use tcl_registry::facts::FactView;
 
 use tcl_registry::value_transfer::{BindingKind, Existence, NumericValue};
 
-use crate::cfg::{Function as CfgFunction, Terminator};
+use crate::command_binding::cfg::{Function as CfgFunction, Terminator};
+use crate::command_binding::ir::Statement;
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::def_use::DefKind;
 use crate::expr_ast::ExprNode;
-use crate::ir::Statement;
 use crate::sccp::{SccpResult, cfg_order};
 use tcl_source::limits::MAX_EXPR_NODE_DEPTH;
 
 use super::helpers::spans::{line_delete_span, original_statement_rewrite_span};
 use super::{Optimisation, PassContext};
+use crate::command_binding::ModuleInvocationSource;
+use crate::command_binding::ir_facts::CommandTokensBinding;
+use crate::variable_bindings::FunctionSourceTokens;
 
 /// Actual source input for the substitution effect gate. Interprocedural
 /// names assist only a Logical target joined to its original declaration.
 #[derive(Clone, Copy)]
 pub(crate) struct PurityCtx<'a> {
     pub(crate) registry: Option<FactView<'a>>,
-    pub(crate) interproc_pure: &'a HashSet<crate::ir::ProcedureId>,
+    pub(crate) interproc_pure: &'a HashSet<crate::command_binding::ir::ProcedureId>,
     /// The document's lexer configuration.  The purity walk re-lexes an
     /// already-extracted word only to recognise command substitution syntax;
     /// original child receipts supply dispatch and arguments. It reads under
@@ -88,13 +91,13 @@ pub(crate) struct PurityCtx<'a> {
     /// `$(…)` or an 8.4 `{*}` puts the head in a different place.
     pub(crate) config: tcl_lexer::LexerConfig,
     pub(crate) metadata: Option<crate::registry_invocation::InvocationMetadataContext<'a>>,
-    pub(crate) module: Option<&'a crate::ir::Module>,
+    pub(crate) module: Option<&'a crate::command_binding::ir::Module>,
 }
 
 #[derive(Clone, Copy)]
 struct EffectCtx<'a> {
     purity: PurityCtx<'a>,
-    source_tokens: Option<&'a crate::ir::CommandTokens>,
+    source_tokens: Option<&'a crate::command_binding::ir::CommandTokens>,
 }
 
 fn word_has_observable_side_effect(text: &str, effect: EffectCtx<'_>) -> bool {
@@ -168,7 +171,7 @@ fn expr_has_observable_side_effect(node: &ExprNode, effect: EffectCtx<'_>, depth
 /// statement form is conservatively unsafe.
 pub(crate) fn assignment_safe_to_delete_at(
     function: &FunctionUnit,
-    block: crate::cfg::BlockId,
+    block: crate::command_binding::cfg::BlockId,
     index: usize,
     purity: PurityCtx<'_>,
 ) -> bool {
@@ -261,7 +264,8 @@ struct RaiseProof<'a> {
 /// summaries and how their names stand.
 struct CallCompletion<'a> {
     /// Each procedure's summary, by qualified name.
-    procedures: &'a HashMap<crate::ir::ProcedureId, crate::interprocedural::ProcSummary>,
+    procedures:
+        &'a HashMap<crate::command_binding::ir::ProcedureId, crate::interprocedural::ProcSummary>,
     /// The procedures the module defines more than once.
     redefined: Option<&'a HashSet<String>>,
     /// The module's command bindings: a renamed or aliased procedure's name
@@ -270,7 +274,7 @@ struct CallCompletion<'a> {
     /// Whether the module traces a command, whose callback may raise.
     traces_commands: bool,
     /// Same original Module/registry required by conditional call receipts.
-    module: Option<&'a crate::ir::Module>,
+    module: Option<&'a crate::command_binding::ir::Module>,
     registry: FactView<'a>,
     /// Which procedures are surely defined where the function's calls run.
     defined: Defined<'a>,
@@ -280,7 +284,7 @@ struct CallCompletion<'a> {
 enum Defined<'a> {
     /// A procedure's body: the callees its summary proves defined before the
     /// load may first run it.
-    Callees(&'a [crate::ir::ProcedureId]),
+    Callees(&'a [crate::command_binding::ir::ProcedureId]),
     /// The load's own statements: a callee whose `proc` statement surely ran
     /// before the call's.
     Before,
@@ -327,7 +331,7 @@ impl<'a> Defined<'a> {
     /// `site` runs.
     fn admits(
         &self,
-        id: &crate::ir::ProcedureId,
+        id: &crate::command_binding::ir::ProcedureId,
         summary: &crate::interprocedural::ProcSummary,
         site: u32,
     ) -> bool {
@@ -344,7 +348,12 @@ impl CallCompletion<'_> {
     /// the statement at `site`, cannot raise: the summary proves the
     /// procedure pure and completing, its parameters accept the count, its
     /// definition surely ran, and its name stands for it.
-    fn completes(&self, qname: &crate::ir::ProcedureId, words: usize, site: u32) -> bool {
+    fn completes(
+        &self,
+        qname: &crate::command_binding::ir::ProcedureId,
+        words: usize,
+        site: u32,
+    ) -> bool {
         self.procedures.get(qname).is_some_and(|summary| {
             summary.pure
                 && summary.completes
@@ -372,7 +381,7 @@ impl<'a> RaiseProof<'a> {
     fn new(
         ctx: &'a PassContext<'_>,
         fu: &'a FunctionUnit,
-        execution_namespace: Option<&crate::ir::ExecutionNamespace>,
+        execution_namespace: Option<&crate::command_binding::ir::ExecutionNamespace>,
         is_top_level: bool,
     ) -> Self {
         // Alias recognition is registry-driven; a registry-less context (unit
@@ -458,7 +467,7 @@ impl<'a> RaiseProof<'a> {
     /// deleted without losing an error its value would raise.
     fn value_cannot_raise(
         &self,
-        block: crate::cfg::BlockId,
+        block: crate::command_binding::cfg::BlockId,
         idx: usize,
         stmt: &Statement,
         def: &(tcl_names::variable::VariableCellKey, u32),
@@ -489,7 +498,7 @@ impl<'a> RaiseProof<'a> {
             Statement::AssignValue { .. } => {
                 folded()
                     || stmt.tokens().is_some_and(|tokens| {
-                        tokens.source_binding.as_ref().is_some_and(|binding| {
+                        tokens.source_binding().is_some_and(|binding| {
                             binding.original_arguments_complete_normally(tokens)
                         })
                     })
@@ -542,7 +551,7 @@ impl<'a> RaiseProof<'a> {
 
     /// Whether every variable the statement substitutes is bound as a scalar
     /// where it reads it.
-    fn reads_are_set(&self, block: crate::cfg::BlockId, idx: usize) -> bool {
+    fn reads_are_set(&self, block: crate::command_binding::cfg::BlockId, idx: usize) -> bool {
         let Some(ssa_stmt) = self.statement(block, idx) else {
             return false;
         };
@@ -565,7 +574,7 @@ impl<'a> RaiseProof<'a> {
     /// show, so an element is never proved.
     fn incr_cannot_raise(
         &self,
-        block: crate::cfg::BlockId,
+        block: crate::command_binding::cfg::BlockId,
         idx: usize,
         amount: Option<&str>,
     ) -> bool {
@@ -607,7 +616,7 @@ impl<'a> RaiseProof<'a> {
     /// not a reference-normalised name or displayed SSA label.
     fn original_incr_target(
         &self,
-        block: crate::cfg::BlockId,
+        block: crate::command_binding::cfg::BlockId,
         index: usize,
     ) -> Option<(crate::ssa::Symbol, Vec<u8>)> {
         let unit = self.source_unit?;
@@ -615,7 +624,7 @@ impl<'a> RaiseProof<'a> {
         let tokens =
             crate::ssa::SsaSourceView::at_statement(&self.fu.ssa, block, index).source_tokens()?;
         let mut original = tokens.clone();
-        crate::lattice_rebase::rebase_command_tokens(&mut original, self.fu.base_offset);
+        tcl_ir::rebase::rebase_command_tokens(&mut original, self.fu.base_offset);
         let mut selected = None;
         for word in original.words() {
             let Some(span) = word.original_written_span(unit.ir_module.source.bytes()) else {
@@ -687,7 +696,7 @@ impl<'a> RaiseProof<'a> {
     /// The SSA statement at `idx` of `block`.
     fn statement(
         &self,
-        block: crate::cfg::BlockId,
+        block: crate::command_binding::cfg::BlockId,
         idx: usize,
     ) -> Option<&'a crate::ssa::SsaStatement> {
         self.fu
@@ -705,7 +714,7 @@ impl<'a> RaiseProof<'a> {
 /// analysis has proven pure — threaded into the O109 / O126 RHS-purity
 /// gates so `set unused [pureProc]` / `set unused [my pureMethod]` can
 /// fold.
-fn pure_call_targets(ctx: &PassContext<'_>) -> HashSet<crate::ir::ProcedureId> {
+fn pure_call_targets(ctx: &PassContext<'_>) -> HashSet<crate::command_binding::ir::ProcedureId> {
     ctx.interproc
         .procedures
         .iter()
@@ -901,7 +910,7 @@ fn emit_unreachable(ctx: &mut PassContext<'_>, fu: &FunctionUnit) {
 /// terminators — sorted by where they start.
 fn live_spans(
     cfg: &CfgFunction,
-    unreachable: &HashSet<crate::cfg::BlockId>,
+    unreachable: &HashSet<crate::command_binding::cfg::BlockId>,
 ) -> Vec<tcl_lexer::Span> {
     let mut spans: Vec<tcl_lexer::Span> = cfg
         .blocks
@@ -932,7 +941,10 @@ fn encloses_live_code(span: tcl_lexer::Span, live: &[tcl_lexer::Span]) -> bool {
 
 /// Return the set of block ids SCCP determined unreachable
 /// from the CFG entry.
-fn unreachable_blocks(cfg: &CfgFunction, sccp: &SccpResult) -> HashSet<crate::cfg::BlockId> {
+fn unreachable_blocks(
+    cfg: &CfgFunction,
+    sccp: &SccpResult,
+) -> HashSet<crate::command_binding::cfg::BlockId> {
     cfg.blocks
         .keys()
         .filter(|id| !sccp.executable_blocks.contains(*id))
@@ -951,7 +963,7 @@ pub struct DeadStore {
     /// The owning function's qualified name (`::top`, `::add`, …).
     pub function: String,
     /// Retained owning body identity, independent of its display name.
-    pub body_id: Option<crate::ir::ProcedureId>,
+    pub body_id: Option<crate::command_binding::ir::ProcedureId>,
     /// Whether the actual compilation root produced this row.
     pub is_top_level: bool,
     /// The CFG block holding the dead store.
@@ -1007,7 +1019,7 @@ fn emit_dead_stores_and_unused(
     fu: &FunctionUnit,
     is_top_level: bool,
     purity: PurityCtx<'_>,
-    execution_namespace: Option<&crate::ir::ExecutionNamespace>,
+    execution_namespace: Option<&crate::command_binding::ir::ExecutionNamespace>,
     proc_index: &crate::interprocedural::ProcIndex,
 ) -> HashSet<(tcl_names::variable::VariableCellKey, u32)> {
     // A dynamic read (`[set $name]`, `subst $tmpl`) can observe *any* store,
@@ -1221,8 +1233,8 @@ fn dead_store_textual_reads(ctx: &PassContext<'_>, fu: &FunctionUnit) -> HashSet
 fn live_dead_chain_statement<'a>(
     fu: &'a FunctionUnit,
     chain: &crate::def_use::DefUseChain,
-    unreachable: &HashSet<crate::cfg::BlockId>,
-) -> Option<(crate::cfg::BlockId, usize, &'a Statement)> {
+    unreachable: &HashSet<crate::command_binding::cfg::BlockId>,
+) -> Option<(crate::command_binding::cfg::BlockId, usize, &'a Statement)> {
     if has_running_use(fu, chain) || chain.definition.kind != DefKind::Statement {
         return None;
     }
@@ -1240,7 +1252,7 @@ fn live_dead_chain_statement<'a>(
 /// Place callbacks and unknown accesses retain a store even when SSA has no use.
 fn dead_store_writes_observed(
     fu: &FunctionUnit,
-    block: crate::cfg::BlockId,
+    block: crate::command_binding::cfg::BlockId,
     index: usize,
     writes: &[tcl_names::place::Place],
     contexts: &crate::variable_bindings::PointResolveContexts,
@@ -1373,7 +1385,7 @@ fn over_a_closed_entry(fu: &FunctionUnit, site: &crate::def_use::UseSite) -> boo
     ) else {
         return false;
     };
-    let targets: Vec<crate::cfg::BlockId> = fu
+    let targets: Vec<crate::command_binding::cfg::BlockId> = fu
         .ssa
         .blocks
         .iter()
@@ -1495,7 +1507,7 @@ fn emit_adce(
     baseline: &HashSet<(tcl_names::variable::VariableCellKey, u32)>,
     purity: PurityCtx<'_>,
     top_level: bool,
-    execution_namespace: Option<&crate::ir::ExecutionNamespace>,
+    execution_namespace: Option<&crate::command_binding::ir::ExecutionNamespace>,
 ) {
     if dead_store_observation_unbounded(ctx, fu) {
         return;

@@ -18,7 +18,7 @@
 
 //! The structured words of a `[...]` command substitution and of a word that is exactly one.
 
-use crate::ir::CommandTokens;
+use crate::command_binding::ir::CommandTokens;
 use tcl_source::words::Provenance;
 use tcl_source::words::SourceSite;
 use tcl_source::words::WordExpr;

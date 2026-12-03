@@ -39,11 +39,14 @@ use tcl_registry::CommandRegistry;
 #[salsa::interned]
 pub struct CfgContext<'db> {
     #[returns(ref)]
-    pub upvar_ctx: Vec<(tcl_compiler::ir::ProcedureId, UpvarInfo)>,
+    pub upvar_ctx: Vec<(tcl_compiler::command_binding::ir::ProcedureId, UpvarInfo)>,
     #[returns(ref)]
-    pub proc_params: Vec<(tcl_compiler::ir::ProcedureId, Vec<String>)>,
+    pub proc_params: Vec<(tcl_compiler::command_binding::ir::ProcedureId, Vec<String>)>,
     #[returns(ref)]
-    pub global_write_ctx: Vec<(tcl_compiler::ir::ProcedureId, GlobalWriteInfo)>,
+    pub global_write_ctx: Vec<(
+        tcl_compiler::command_binding::ir::ProcedureId,
+        GlobalWriteInfo,
+    )>,
     #[returns(ref)]
     pub command_bindings: tcl_compiler::body_analysis_capsule::BodyLatticeCommandBindings,
     /// Genuine Module/source owner of every procedure-effect coordinate.
@@ -84,7 +87,7 @@ pub struct CompilerMemoSnapshot {
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct FnLatticeEntry {
     /// Actual original declaration-body role, independently of a callable entry.
-    pub original_declaration_body: Option<tcl_compiler::ir::ProcedureId>,
+    pub original_declaration_body: Option<tcl_compiler::command_binding::ir::ProcedureId>,
     /// Trace-visible mode preserves ordinary dynamically replaceable dispatch.
     pub plain_command_dispatch: bool,
     /// Original availability purpose; explicit standalone and missing supplied
@@ -94,7 +97,7 @@ pub struct FnLatticeEntry {
     /// declines metadata rather than rebuilding a profile-default context.
     pub source_metadata_input: Option<tcl_model::input::ResolvedAnalysisInput>,
     /// Full original event producer, including source/configuration and Registry.
-    pub irules_event_body: Option<Arc<tcl_compiler::ir::SourceIrulesEventBody>>,
+    pub irules_event_body: Option<Arc<tcl_compiler::command_binding::ir::SourceIrulesEventBody>>,
     /// Full module mutation obligations; no untouched-world substitution.
     pub command_trust: tcl_compiler::command_binding::CommandTrustSnapshot,
 }
@@ -149,14 +152,14 @@ pub struct FnLatticeModuleFacts {
     /// type-propagation pass in [`function_lattice`].
     pub known_classes: Vec<String>,
     /// Literal variable-trace target names (sorted) from
-    /// [`tcl_compiler::ir::Module::traced_variables`] — a whole-module fact
+    /// [`tcl_compiler::command_binding::ir::Module::traced_variables`] — a whole-module fact
     /// identical for every procedure, folded into the key exactly like
     /// `known_classes`: SCCP's trace-safety gate (see
     /// [`tcl_compiler::sccp::sccp`]) treats a name in this set as never a
     /// compile-time constant, so a trace installed anywhere in the module can
     /// change any procedure's cached lattice.
     pub traced_variables: Vec<String>,
-    /// [`tcl_compiler::ir::Module::has_dynamic_variable_trace`] — `true` when
+    /// [`tcl_compiler::command_binding::ir::Module::has_dynamic_variable_trace`] — `true` when
     /// a variable-trace install/remove call targets a non-literal name
     /// anywhere in the module. Folded into the key alongside
     /// `traced_variables`.
@@ -222,12 +225,14 @@ pub struct FnLatticeKey<'db> {
 #[salsa::tracked(lru = 512, returns(clone))]
 pub fn function_lattice<'db>(db: &'db dyn TclDb, key: FnLatticeKey<'db>) -> Arc<FunctionUnit> {
     let context = key.context(db);
-    let upvar: HashMap<tcl_compiler::ir::ProcedureId, UpvarInfo> =
+    let upvar: HashMap<tcl_compiler::command_binding::ir::ProcedureId, UpvarInfo> =
         context.upvar_ctx(db).iter().cloned().collect();
-    let proc_params: HashMap<tcl_compiler::ir::ProcedureId, Vec<String>> =
+    let proc_params: HashMap<tcl_compiler::command_binding::ir::ProcedureId, Vec<String>> =
         context.proc_params(db).iter().cloned().collect();
-    let global_write_procs: HashMap<tcl_compiler::ir::ProcedureId, GlobalWriteInfo> =
-        context.global_write_ctx(db).iter().cloned().collect();
+    let global_write_procs: HashMap<
+        tcl_compiler::command_binding::ir::ProcedureId,
+        GlobalWriteInfo,
+    > = context.global_write_ctx(db).iter().cloned().collect();
     let registry = key.snapshot(db).registry.registry();
     // The request's exact grammar, not one reconstructed from the registry or
     // environment name: grammar overrides are part of the memo identity.
@@ -272,9 +277,9 @@ pub fn function_lattice<'db>(db: &'db dyn TclDb, key: FnLatticeKey<'db>) -> Arc<
 }
 
 type LatticeFallbackMaps = (
-    HashMap<tcl_compiler::ir::ProcedureId, UpvarInfo>,
-    HashMap<tcl_compiler::ir::ProcedureId, Vec<String>>,
-    HashMap<tcl_compiler::ir::ProcedureId, GlobalWriteInfo>,
+    HashMap<tcl_compiler::command_binding::ir::ProcedureId, UpvarInfo>,
+    HashMap<tcl_compiler::command_binding::ir::ProcedureId, Vec<String>>,
+    HashMap<tcl_compiler::command_binding::ir::ProcedureId, GlobalWriteInfo>,
 );
 
 fn function_lattice_fallback<'db>(

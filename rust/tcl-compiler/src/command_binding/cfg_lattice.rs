@@ -28,8 +28,9 @@ use super::{
     Binding, BindingBaseline, CommandBinding, InvocationBindingContext, MayBinding,
     ModuleCommandBindings, ResolvedCommandTarget,
 };
-use crate::cfg::{BlockId, Function as CfgFunction};
-use crate::ir::Statement;
+use crate::command_binding::cfg::{BlockId, Function as CfgFunction};
+use crate::command_binding::ir::Statement;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::naming::normalise_qualified_name as nqn;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -55,10 +56,11 @@ pub(super) fn cfg_entry_state(cfg: &CfgFunction, registry: FactView<'_>) -> Modu
         if !statement.is_executable_invocation() {
             continue;
         }
-        let tokens = crate::ir::CommandBindingSites::unanimous_statement_source_tokens(
-            &cfg.command_binding_sites,
-            statement,
-        );
+        let tokens =
+            crate::command_binding::ir::CommandBindingSites::unanimous_statement_source_tokens(
+                &cfg.command_binding_sites,
+                statement,
+            );
         let Some(tokens) = tokens else {
             if statement.tokens().is_some()
                 || cfg
@@ -70,7 +72,7 @@ pub(super) fn cfg_entry_state(cfg: &CfgFunction, registry: FactView<'_>) -> Modu
             }
             continue;
         };
-        let Some(binding) = tokens.source_binding.as_ref() else {
+        let Some(binding) = tokens.source_binding() else {
             continue;
         };
         let baseline = binding
@@ -91,7 +93,7 @@ pub(super) fn cfg_entry_state(cfg: &CfgFunction, registry: FactView<'_>) -> Modu
                 || cfg.executed_source.is_some()
                 || cfg.namespace_context.is_some()
                 || !matches!(
-                    &cfg.metadata_context,
+                    &cfg.facts.metadata_context,
                     crate::cfg_builder::CfgMetadataContext::Standalone
                 )
             {

@@ -110,7 +110,10 @@ pub(super) struct NestedLayoutSyntaxKey {
 }
 
 impl NestedLayoutCommand {
-    pub(super) fn new(site: CommandAllocationSite, tokens: Box<crate::ir::CommandTokens>) -> Self {
+    pub(super) fn new(
+        site: CommandAllocationSite,
+        tokens: Box<crate::command_binding::ir::CommandTokens>,
+    ) -> Self {
         let words = Arc::from(tokens.words());
         Self {
             site,
@@ -212,7 +215,7 @@ fn nested_layout_segments(
 impl OriginalDeclarationLayout {
     pub(super) fn select(
         site: &CommandAllocationSite,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         snapshot: &Arc<SourceLookupSnapshot>,
         namespace: &tcl_names::namespace::SourceNamespaceKey,
         config: tcl_lexer::LexerConfig,
@@ -252,7 +255,7 @@ pub(super) struct ParentDeclarationLayout<'a> {
 
 pub(super) fn parent_declaration_layouts<'a>(
     site: &CommandAllocationSite,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     parents: &'a [DeclarationLayoutObservation],
     registry: tcl_registry::facts::FactView<'_>,
 ) -> Vec<ParentDeclarationLayout<'a>> {
@@ -558,7 +561,7 @@ impl SourceCommandBindings {
     fn original_argument_layout_parents_are_current(
         &self,
         site: &CommandAllocationSite,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         parents: &[DeclarationLayoutObservation],
         registry: tcl_registry::facts::FactView<'_>,
         input: &tcl_model::input::ResolvedAnalysisInput,
@@ -620,7 +623,7 @@ impl SourceCommandBindings {
     pub(super) fn retain_original_argument_layouts(
         &mut self,
         site: &CommandAllocationSite,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         parents: &[DeclarationLayoutObservation],
         registry: tcl_registry::facts::FactView<'_>,
         pending: &mut Vec<(ExecutedScriptSource, Vec<DeclarationLayoutObservation>)>,
@@ -789,7 +792,7 @@ impl SourceCommandBindings {
 
 pub(super) fn unanimous_nested_layouts(
     site: &CommandAllocationSite,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     parents: &[DeclarationLayoutObservation],
     registry: tcl_registry::facts::FactView<'_>,
     share: &ScopeAliasOwnershipShare,
@@ -1065,7 +1068,7 @@ fn condition_retains_original_lookup(
 
 pub(in super::super) fn retains_successor_layout(
     site: &CommandAllocationSite,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     snapshot: &Arc<SourceLookupSnapshot>,
     namespace: &tcl_names::namespace::SourceNamespaceKey,
     config: tcl_lexer::LexerConfig,

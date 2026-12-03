@@ -19,10 +19,11 @@
 //! Conditional warnings retain source metadata independently of execution.
 
 use super::{TaintColour, TaintLattice, TaintSourceContext, TaintWarning};
+use crate::command_binding::ir::CommandBindingSites;
+use crate::command_binding::ir::CommandTokens;
+use crate::command_binding::ir::Module;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::compilation_unit::FunctionUnit;
-use crate::ir::CommandBindingSites;
-use crate::ir::CommandTokens;
-use crate::ir::Module;
 use crate::registry_invocation::{EffectiveCommandWords, EffectiveInvocationWord};
 use crate::ssa::{SsaSourceView, ValueKey};
 use std::collections::HashMap;
@@ -45,7 +46,7 @@ fn source_warning_invocation(
     module: &Module,
     tokens: &CommandTokens,
 ) -> Option<SourceWarningInvocation> {
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let metadata = binding.original_invocation_metadata_for_module(tokens, module, registry)?;
     metadata.source_analysis_input()?;
     let config = binding.original_lexer_config_for_tokens(tokens)?;
@@ -121,7 +122,7 @@ impl SourceWarningInvocation {
 fn original_tokens<'a>(
     function: &'a FunctionUnit,
     view: SsaSourceView<'a>,
-    statement: &'a crate::ir::Statement,
+    statement: &'a crate::command_binding::ir::Statement,
 ) -> Option<&'a CommandTokens> {
     let retained = CommandBindingSites::unanimous_statement_source_tokens(
         function.cfg.command_binding_sites.iter(),

@@ -20,8 +20,9 @@ use tcl_lexer::SourceImage;
 
 use tcl_registry::CommandRegistry;
 
+use tcl_compiler::command_binding::ir::CommandTokens;
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 use tcl_compiler::command_binding::*;
-use tcl_compiler::ir::CommandTokens;
 
 fn receipt(source: &str, profile: &str) -> Option<OriginalLiteralExpressionBracing> {
     let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, profile);
@@ -34,8 +35,7 @@ fn receipt(source: &str, profile: &str) -> Option<OriginalLiteralExpressionBraci
         .retained_command_realm()?
         .stamp_original_tokens(&mut tokens);
     tokens
-        .source_binding
-        .as_ref()?
+        .source_binding()?
         .original_literal_expression_bracing(&tokens, analysis.resolved_registry()?)
 }
 

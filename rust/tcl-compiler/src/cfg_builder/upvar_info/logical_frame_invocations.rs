@@ -24,7 +24,8 @@ use super::frame_commands::widen_beyond_caller;
 use super::selected_frame_bodies::record_upframe_body_at_depth;
 use super::{LogicalFrameScan, UpvarBindings, UpvarInfo};
 use crate::command_binding::ResolvedFrameBodySelection;
-use crate::ir::{Script, Statement};
+use crate::command_binding::ir::{Script, Statement};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::facts::FactView;
 use tcl_registry::frame_effect::{FrameArgLayout, FrameLevel};
 
@@ -208,7 +209,7 @@ pub(super) fn record_logical_frame_statement(
     };
     let selected = script.retained_source_tokens_for_statement(stmt)
         .and_then(|tokens| {
-            let metadata = tokens.source_binding.as_ref()?
+            let metadata = tokens.source_binding()?
                 .original_invocation_metadata_for_module(tokens, bindings.module, registry)?;
             let invocation = crate::registry_invocation::original_logical_frame_invocation_with_metadata_context(
                 registry, metadata, tokens,

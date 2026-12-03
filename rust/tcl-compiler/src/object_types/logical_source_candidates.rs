@@ -20,6 +20,8 @@
 
 use super::{ObjectFactOwner, ObjectHandleFacts, OwnerSpan};
 use crate::analyser::AnalysisResult;
+use crate::command_binding::ModuleDefinitionScripts;
+use crate::command_binding::ir_facts::ModuleBinding;
 use crate::compilation_unit::CompilationUnit;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -127,8 +129,8 @@ impl<'a> LogicalSourceReceiverClassCandidates<'a> {
 
 fn definition_receiver_is_current(
     owner: &ObjectFactOwner,
-    method: &crate::ir::MethodDef,
-    module: &crate::ir::Module,
+    method: &crate::command_binding::ir::MethodDef,
+    module: &crate::command_binding::ir::Module,
     registry: FactView<'_>,
 ) -> bool {
     let ObjectFactOwner::DefinitionScript { definition, .. } = owner else {
@@ -165,9 +167,10 @@ pub(super) fn logical_source_unit_input<'a>(
         || &module.source != image
         || module.source_metadata_input.as_ref() != Some(input)
         || module.native_lexer_config() != input.lexer_config()
-        || module.source_entry.native_entry.is_some()
-        || module.source_entry.unknown_entry
+        || module.source_entry().native_entry.is_some()
+        || module.source_entry().unknown_entry
         || module
+            .facts
             .retained_source_bindings
             .as_ref()
             .is_none_or(|held| !held.matches_module(module, registry))
@@ -261,6 +264,7 @@ impl ObjectHandleFacts {
             {
                 if let ObjectFactOwner::OriginalClass { allocation, .. } = owner
                     && method
+                        .facts
                         .original_receiver_context
                         .as_ref()
                         .and_then(|context| context.declaring_allocation())

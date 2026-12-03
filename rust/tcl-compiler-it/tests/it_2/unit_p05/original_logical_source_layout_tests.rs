@@ -33,6 +33,7 @@ use tcl_model::input::ResolvedAnalysisInput;
 // p05-parent-use
 use tcl_compiler::command_binding::*;
 // p05-parent-use
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 use tcl_compiler::registry_invocation::InvocationMetadataContext;
 // p05-parent-use
 // p05-parent-use
@@ -57,7 +58,10 @@ fn input() -> ResolvedAnalysisInput {
         .unwrap()
 }
 
-fn original(source: &str, input: &ResolvedAnalysisInput) -> tcl_compiler::ir::CommandTokens {
+fn original(
+    source: &str,
+    input: &ResolvedAnalysisInput,
+) -> tcl_compiler::command_binding::ir::CommandTokens {
     let image = tcl_lexer::SourceImage::document(source);
     let config = input.lexer_config();
     let bindings = SourceCommandBindings::analyse_image_in_frame_with_options(
@@ -73,8 +77,11 @@ fn original(source: &str, input: &ResolvedAnalysisInput) -> tcl_compiler::ir::Co
             .unwrap()
             .pop()
             .unwrap();
-    let mut tokens =
-        tcl_compiler::ir::CommandTokens::from_segmented(&image.source_map(), config, &segment);
+    let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
+        &image.source_map(),
+        config,
+        &segment,
+    );
     bindings.stamp_original_tokens(&mut tokens);
     tokens
 }
@@ -93,7 +100,7 @@ fn original_logical_reached_roles_lose_the_handler_under_unknown_observers_and_r
         "puts [rename puts retired; proc puts {value} {}]",
     ] {
         let tokens = original(source, &input);
-        let binding = tokens.source_binding.as_ref().unwrap();
+        let binding = tokens.source_binding().unwrap();
         assert!(binding.proved_handler_target().is_none());
     }
 }
@@ -180,10 +187,13 @@ fn original_native_unknown_frame_cannot_borrow_logical_source_layout() {
             .unwrap()
             .pop()
             .unwrap();
-    let mut tokens =
-        tcl_compiler::ir::CommandTokens::from_segmented(&image.source_map(), config, &segment);
+    let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
+        &image.source_map(),
+        config,
+        &segment,
+    );
     bindings.stamp_original_tokens(&mut tokens);
-    let binding = tokens.source_binding.as_ref().unwrap();
+    let binding = tokens.source_binding().unwrap();
     assert!(binding.logical_source_name_advice_input().is_none());
     assert!(binding.proved_handler_target().is_none());
     assert_eq!(entry.execution_point, environment.point());

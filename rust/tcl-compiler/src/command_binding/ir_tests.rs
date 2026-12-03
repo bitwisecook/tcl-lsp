@@ -18,7 +18,8 @@
 
 #[test]
 fn original_argv_disposition_requires_the_canonical_effect_carrier() {
-    use super::*;
+    use super::ir::*;
+    use tcl_lexer::Span;
     for marker in [
         SyntheticMarker::UnseenCall,
         SyntheticMarker::RegistryBarrier,
@@ -80,7 +81,10 @@ fn original_argv_disposition_requires_the_canonical_effect_carrier() {
     );
 }
 
-use super::*;
+use super::ir::*;
+use super::ir_facts::*;
+use crate::expr_ast::ExprNode;
+use tcl_lexer::{LexerConfig, SourceMap, Span};
 use tcl_source::words::{SourceSite, WordExpr, WordOpacity};
 
 #[test]
@@ -189,13 +193,13 @@ fn module_value_rules_retain_actual_axes_before_assistance_names() {
         tcl_dialect::NumberSyntax::of_profile(Some(assistance))
     );
     let actual = tcl_native_model::InvocationDialect::for_version(tcl_dialect::TclVersion::V8_4);
-    module.source_entry.invocation_dialect = Some(actual);
+    module.facts.source_entry.invocation_dialect = Some(actual);
     assert_eq!(module.number_syntax(), actual.numbers);
     assert_eq!(module.word_values(), actual.word_values);
     let jim = tcl_native_model::InvocationDialect::of_point(
         tcl_dialect::model::DialectPoint::canonical(tcl_dialect::model::Release::JIM_0_84),
     );
-    module.source_entry.invocation_dialect = Some(jim);
+    module.facts.source_entry.invocation_dialect = Some(jim);
     assert_eq!(module.number_syntax(), jim.numbers);
     assert_eq!(module.word_values(), jim.word_values);
 }
@@ -218,7 +222,10 @@ fn quoted_variable_identity_uses_the_reference_site() {
 #[test]
 fn empty_script() {
     let script = Script::new();
-    assert_eq!(script.statements, [] as [crate::ir::Statement; 0]);
+    assert_eq!(
+        script.statements,
+        [] as [crate::command_binding::ir::Statement; 0]
+    );
 }
 
 #[test]
@@ -682,7 +689,10 @@ fn procedure_construction() {
 #[test]
 fn module_default() {
     let module = Module::default();
-    assert_eq!(module.top_level.statements, [] as [crate::ir::Statement; 0]);
+    assert_eq!(
+        module.top_level.statements,
+        [] as [crate::command_binding::ir::Statement; 0]
+    );
     assert_eq!(module.procedures.len(), 0);
     assert_eq!(module.methods.len(), 0);
     assert_eq!(module.redefined_procedures.len(), 0);

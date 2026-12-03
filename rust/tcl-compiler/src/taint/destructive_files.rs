@@ -20,9 +20,9 @@
 
 use super::sink_warnings::{arg_index_span, original_scalar_reference_name};
 use super::{TaintColour, TaintLattice, TaintWarning, ordered_argument_candidates};
-use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
+use crate::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
+use crate::command_binding::ir::Statement;
 use crate::expr_ast::ExprNode;
-use crate::ir::Statement;
 use crate::sccp::cfg_order;
 use crate::ssa::{SsaFunction, ValueKey};
 use crate::value_shapes::parse_command_substitution_with_spans_and_config;

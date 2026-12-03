@@ -51,7 +51,8 @@ use std::collections::{BTreeMap, HashSet};
 
 use tcl_registry::{ArgRole, Traits};
 
-use crate::ir::{Module, Script, Statement};
+use crate::command_binding::ir::{Module, Script, Statement};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::var_escape::types::ProcEscapeSummary;
 
 /// Cap on the indexed-locals array.  Must match the runtime side's
@@ -74,7 +75,7 @@ fn typed_local_slot_name<'a>(
     };
     let tokens = script.retained_source_tokens_for_statement(statement);
     if let Some(tokens) = tokens {
-        let binding = tokens.source_binding.as_ref().ok_or(())?;
+        let binding = tokens.source_binding().ok_or(())?;
         let registry = binding.retained_registry_for_tokens(tokens).ok_or(())?;
         let metadata = binding
             .original_source_metadata_for_advice(tokens, registry)
@@ -275,7 +276,7 @@ fn call_disables_slots(
     let Some(tokens) = script.retained_source_tokens_for_statement(statement) else {
         return true;
     };
-    let Some(binding) = tokens.source_binding.as_ref() else {
+    let Some(binding) = tokens.source_binding() else {
         return true;
     };
     let Some(registry) = binding.retained_registry_for_tokens(tokens) else {
@@ -474,7 +475,7 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ir::Script;
+    use crate::command_binding::ir::Script;
     use crate::var_escape::types::EscapeFlags;
     use tcl_lexer::Span;
 
@@ -522,8 +523,8 @@ mod tests {
     /// all, not what it returns.
     #[test]
     fn deeply_nested_if_survives_walk_statements() {
+        use crate::command_binding::ir::IfClause;
         use crate::expr_ast::ExprNode;
-        use crate::ir::IfClause;
 
         const DEPTH: usize = 2000;
         let mut body = script_with(vec![assign_const("leaf", "1")]);

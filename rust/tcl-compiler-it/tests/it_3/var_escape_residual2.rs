@@ -88,7 +88,7 @@ fn registry() -> &'static CommandRegistry {
 
 enum EscapeSource {
     Unit(Box<CompilationUnit>),
-    Ir(Box<tcl_compiler::Module>),
+    Ir(Box<tcl_compiler::command_binding::ir::Module>),
 }
 
 /// Flow-sensitive CFG/SSA escape summaries (codegen's frame-analysis path),
@@ -99,7 +99,7 @@ struct EscapeSummaries {
 }
 
 impl EscapeSummaries {
-    fn module(&self) -> &tcl_compiler::Module {
+    fn module(&self) -> &tcl_compiler::command_binding::ir::Module {
         match &self.source {
             EscapeSource::Unit(unit) => &unit.ir_module,
             EscapeSource::Ir(module) => module,
@@ -148,8 +148,8 @@ impl EscapeSummaries {
         if matches!(&self.source, EscapeSource::Unit(_)) {
             assert!(matches!(
                 body.body_kind,
-                tcl_compiler::ir::ProcedureBodyKind::Named
-                    | tcl_compiler::ir::ProcedureBodyKind::OriginalDeclaration
+                tcl_compiler::command_binding::ir::ProcedureBodyKind::Named
+                    | tcl_compiler::command_binding::ir::ProcedureBodyKind::OriginalDeclaration
             ));
         }
         tcl_core_types::BodyFrameId::Body(*id)

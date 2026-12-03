@@ -532,7 +532,7 @@ fn registered_named_command_plan(
 /// entry snapshot. Registered operations additionally require the implemented
 /// original operand owner. Runtime handler facts cannot satisfy this check.
 pub(crate) fn closed_original_byte_compilation(
-    module: &crate::ir::Module,
+    module: &crate::command_binding::ir::Module,
     entry: &NativeCompilationEntry,
     registry: FactView<'_>,
     context: NativeCompilationContext,
@@ -565,7 +565,7 @@ fn registered_operand_available(
 /// an unavailable child or compiler hook retains the provider obligation.
 #[cfg(test)]
 pub(crate) fn closed_generic_byte_compilation(
-    module: &crate::ir::Module,
+    module: &crate::command_binding::ir::Module,
     entry: &NativeCompilationEntry,
 ) -> bool {
     closed_byte_commands(module, entry, |words, scripts| {
@@ -574,7 +574,7 @@ pub(crate) fn closed_generic_byte_compilation(
 }
 
 fn closed_byte_commands(
-    module: &crate::ir::Module,
+    module: &crate::command_binding::ir::Module,
     entry: &NativeCompilationEntry,
     mut command_available: impl FnMut(
         &[NativeWord],
@@ -596,7 +596,7 @@ fn closed_byte_commands(
     }
     let mut scripts = Vec::new();
     for statement in &module.top_level.statements {
-        let crate::ir::Statement::NativeCall { words, .. } = statement else {
+        let crate::command_binding::ir::Statement::NativeCall { words, .. } = statement else {
             return false;
         };
         if words.iter().any(|word| word.image() != &module.source)

@@ -594,7 +594,7 @@ fn retained_source_unavailable_payload_renders_without_empty_success_claims() {
     for field in ["optimisations", "optimiserPasses", "annotations"] {
         assert!(current[field].is_array(), "{field}");
     }
-    result.unit.ir_module.retained_source_bindings = None;
+    result.unit.ir_module.facts.retained_source_bindings = None;
     let unavailable = tcl_explorer::serialise_result(&result);
     for field in [
         "stats",
@@ -694,7 +694,7 @@ fn remaining_actual_cu_unavailable_payload_renders_all_retained_views() {
     for field in fields {
         assert!(current[field].is_array(), "{field}");
     }
-    result.unit.ir_module.retained_source_bindings = None;
+    result.unit.ir_module.facts.retained_source_bindings = None;
     let unavailable = tcl_explorer::serialise_result(&result);
     for field in fields {
         assert!(unavailable[field].is_null(), "{field}");

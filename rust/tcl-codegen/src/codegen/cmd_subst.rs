@@ -24,7 +24,7 @@
 
 use tcl_registry::hooks::InlineCodegenHookId;
 
-use tcl_compiler::ir::CommandTokens;
+use tcl_compiler::command_binding::ir::CommandTokens;
 use tcl_compiler::registry_invocation::compiled_local_name_value;
 
 use super::helpers::{SubstPart, parse_subst_template};

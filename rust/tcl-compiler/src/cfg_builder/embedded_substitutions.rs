@@ -19,8 +19,9 @@
 //! The effects of the `[…]` substitutions a statement's words or a condition run before it: registry barriers, caller-side defs and protected reads.
 
 use super::{CfgBuilder, ConditionEffects, EmbeddedSubstExtras, REGISTRY_BARRIER_TRAITS};
+use crate::command_binding::ir::{CommandTokens, Statement};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::expr_ast::ExprNode;
-use crate::ir::{CommandTokens, Statement};
 use crate::var_refs::{VarReferenceScanner, VarScanOptions};
 use std::collections::BTreeSet;
 use tcl_lexer::Span;
@@ -84,8 +85,8 @@ impl CfgBuilder<'_> {
             command: "<registry-barrier>".to_owned(),
             canonical_command: None,
             args: Vec::new(),
-            tokens: Some(crate::ir::CommandTokens::marker(
-                crate::ir::SyntheticMarker::RegistryBarrier,
+            tokens: Some(crate::command_binding::ir::CommandTokens::marker(
+                crate::command_binding::ir::SyntheticMarker::RegistryBarrier,
             )),
         }
     }
@@ -292,7 +293,7 @@ impl CfgBuilder<'_> {
             return written.to_vec();
         };
         for child in &children {
-            let Some(binding) = child.source_binding.as_ref() else {
+            let Some(binding) = child.source_binding() else {
                 return written.to_vec();
             };
             let metadata = match self.procedure_summary_owners.module(self.registry) {
@@ -489,8 +490,8 @@ impl CfgBuilder<'_> {
                     reads,
                     reads_own_defs: false,
                     safe_on_uninit: false,
-                    tokens: Some(crate::ir::CommandTokens::marker(
-                        crate::ir::SyntheticMarker::Condition,
+                    tokens: Some(crate::command_binding::ir::CommandTokens::marker(
+                        crate::command_binding::ir::SyntheticMarker::Condition,
                     )),
                     foreach_groups: None,
                 },
@@ -505,8 +506,8 @@ impl CfgBuilder<'_> {
                     command: "<global-frame-script>".into(),
                     canonical_command: None,
                     args: Vec::new(),
-                    tokens: Some(crate::ir::CommandTokens::marker(
-                        crate::ir::SyntheticMarker::GlobalFrameScript,
+                    tokens: Some(crate::command_binding::ir::CommandTokens::marker(
+                        crate::command_binding::ir::SyntheticMarker::GlobalFrameScript,
                     )),
                 },
             );
@@ -552,8 +553,8 @@ impl CfgBuilder<'_> {
                     command: "<global-frame-script>".to_owned(),
                     canonical_command: None,
                     args: Vec::new(),
-                    tokens: Some(crate::ir::CommandTokens::marker(
-                        crate::ir::SyntheticMarker::GlobalFrameScript,
+                    tokens: Some(crate::command_binding::ir::CommandTokens::marker(
+                        crate::command_binding::ir::SyntheticMarker::GlobalFrameScript,
                     )),
                 },
             );
@@ -564,7 +565,7 @@ impl CfgBuilder<'_> {
                 .push(Statement::word_effects(
                     stmt.span(),
                     (extras, extra_reads),
-                    crate::ir::WordEffectsHost::Dispatch,
+                    crate::command_binding::ir::WordEffectsHost::Dispatch,
                 ));
         }
     }

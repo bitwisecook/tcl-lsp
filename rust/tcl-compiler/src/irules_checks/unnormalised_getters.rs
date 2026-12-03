@@ -19,6 +19,7 @@
 //! IRULE3102: getters read without the normalisation their option vocabulary declares.
 
 use super::{IrulesCheckPayload, IrulesCheckWarning, IrulesSourceQuery, is_irules};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::compilation_unit::CompilationUnit;
 use crate::sccp::cfg_order;
 use tcl_core_types::DiagCode;
@@ -91,7 +92,7 @@ pub fn find_unnormalised_getter_warnings(
             };
             for statement in &block.statements {
                 let Some(tokens) =
-                    crate::ir::CommandBindingSites::unanimous_statement_source_tokens(
+                    crate::command_binding::ir::CommandBindingSites::unanimous_statement_source_tokens(
                         function.cfg.command_binding_sites.iter(),
                         statement,
                     )
@@ -118,13 +119,12 @@ pub fn find_unnormalised_getter_warnings(
 }
 
 fn original_getter_source_warnings(
-    parent: &crate::ir::CommandTokens,
+    parent: &crate::command_binding::ir::CommandTokens,
     source: &IrulesSourceQuery<'_>,
     config: tcl_lexer::LexerConfig,
 ) -> Option<Vec<IrulesCheckWarning>> {
     parent
-        .source_binding
-        .as_ref()?
+        .source_binding()?
         .original_lexer_config_for_tokens(parent)?;
     let children = source.argument_calls(parent, config)?;
     let mut warnings = Vec::new();

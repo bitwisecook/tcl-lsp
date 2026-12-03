@@ -43,7 +43,7 @@ use tcl_registry::{
     StateTransitionFact, TransitionSubject,
 };
 
-use crate::cfg::BlockId;
+use crate::command_binding::cfg::BlockId;
 use crate::effect_ssa::{WorldStateIntentKind, project_effect_footprint};
 use crate::executable_ir::{
     ExecutableBlockId, ExecutableFunction, ExecutableInstruction, ExecutableIrValidationError,

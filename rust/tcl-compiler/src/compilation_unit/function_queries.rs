@@ -23,7 +23,7 @@ use std::sync::Arc;
 use tcl_registry::value_transfer::{AnalysisTier, DeclineReason, DomainFact, FactView};
 
 impl FunctionUnit {
-    pub(crate) fn with_body_id(mut self, id: crate::ir::ProcedureId) -> Self {
+    pub(crate) fn with_body_id(mut self, id: crate::command_binding::ir::ProcedureId) -> Self {
         self.body_id = Some(id);
         self
     }
@@ -61,7 +61,7 @@ impl FunctionUnit {
     pub fn invocation_metadata_context_for_module<'a>(
         &'a self,
         registry: tcl_registry::facts::FactView<'_>,
-        module: &crate::ir::Module,
+        module: &crate::command_binding::ir::Module,
     ) -> Option<crate::registry_invocation::InvocationMetadataContext<'a>> {
         let module_input =
             crate::registry_invocation::InvocationMetadataContext::for_module(registry, module)?
@@ -132,12 +132,13 @@ impl FunctionUnit {
     #[must_use]
     pub fn requires_native_math_binding_validation(&self) -> bool {
         self.cfg
+            .facts
             .implicit_math_invocations
             .iter()
             .any(|call| call.reached().is_none())
-            || !self.cfg.required_math_invocations.is_empty()
+            || !self.cfg.facts.required_math_invocations.is_empty()
             || !self.sccp.required_math_invocations.is_empty()
-            || !self.cfg.required_expression_preparations.is_empty()
+            || !self.cfg.facts.required_expression_preparations.is_empty()
             || !self.sccp.required_expression_preparations.is_empty()
     }
 
@@ -226,7 +227,7 @@ impl FunctionUnit {
         &self,
         span: tcl_lexer::Span,
     ) -> Option<(crate::value_transfer::StatementId, usize)> {
-        let mut blocks: Vec<crate::cfg::BlockId> =
+        let mut blocks: Vec<crate::command_binding::cfg::BlockId> =
             self.sccp.executable_blocks.iter().copied().collect();
         blocks.sort_unstable();
         blocks.into_iter().find_map(|block| {
@@ -235,7 +236,7 @@ impl FunctionUnit {
                 .iter()
                 .enumerate()
                 .find_map(|(index, statement)| {
-                    let crate::ir::Statement::Call {
+                    let crate::command_binding::ir::Statement::Call {
                         tokens: Some(tokens),
                         ..
                     } = statement

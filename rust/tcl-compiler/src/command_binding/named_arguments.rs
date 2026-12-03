@@ -218,7 +218,7 @@ mod tests {
         let segments =
             tcl_source::segment::segment_commands_image_with_offset_and_config(&image, 0, config)
                 .unwrap();
-        let tokens = crate::ir::CommandTokens::from_segmented(
+        let tokens = crate::command_binding::ir::CommandTokens::from_segmented(
             &tcl_lexer::SourceMap::from_image(&image),
             config,
             &segments[0],

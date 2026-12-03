@@ -23,11 +23,12 @@ use super::existence::linked_elsewhere;
 use super::frame_clobbers::place_base;
 use super::statements::held_value;
 use super::{ExistenceRun, is_externally_mutable};
-use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
+use crate::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
+use crate::command_binding::ir::Statement;
 use crate::expr_ast::ExprNode;
-use crate::ir::Statement;
 use crate::ssa::{SsaFunction, Symbol, ValueKey};
 use crate::value_transfer::LatticeDriver;
+use crate::variable_bindings::FunctionSourceTokens;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use tcl_registry::value_transfer::{
     BindingKind, DependencyEvidence, DomainFact, ExactValue, Existence, FactDomain, FactView,
@@ -243,7 +244,7 @@ fn last_remaining_existence_test(
             matches!(stmt,
                 Statement::Call { defs, tokens: Some(tokens), .. }
                     if defs.is_empty()
-                        && tokens.synthetic == Some(crate::ir::SyntheticMarker::Condition))
+                        && tokens.synthetic == Some(crate::command_binding::ir::SyntheticMarker::Condition))
         }) {
             return None;
         }

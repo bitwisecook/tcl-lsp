@@ -19,7 +19,8 @@
 //! Conditional receiver-class candidates from one retained source invocation.
 
 use super::{InstanceClassState, TaintSourceContext};
-use crate::ir::{CommandTokens, Statement};
+use crate::command_binding::ir::{CommandTokens, Statement};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::registry_invocation::{InvocationMetadataContext, ResolvedStatementInvocation};
 use std::collections::HashSet;
 use tcl_registry::Traits;
@@ -124,7 +125,7 @@ fn original_invocation(
     {
         return None;
     }
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     if binding
         .original_lexer_config_for_tokens(tokens)?
         .nested()
@@ -146,7 +147,7 @@ fn source_schema<T>(
     invocation: &ResolvedStatementInvocation,
     apply: impl FnOnce(&tcl_registry::ResolvedInvocation<'_, '_>) -> Option<T>,
 ) -> Option<T> {
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let realm = binding.invocation_realm().or_else(|| {
         binding
             .declaration_operand_layout_advice(tokens)

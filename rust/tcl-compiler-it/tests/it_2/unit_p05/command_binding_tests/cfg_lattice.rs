@@ -19,7 +19,8 @@
 //! The flow-sensitive lattice: baselines, renames, destroys, redefinitions and exception edges.
 
 use super::*;
-use tcl_compiler::Statement;
+use tcl_compiler::command_binding::ir::Statement;
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 
 #[test]
 fn consumed_cfg_commands_retain_the_original_native_entry_baseline() {
@@ -54,15 +55,15 @@ fn consumed_cfg_commands_retain_the_original_native_entry_baseline() {
     let statement = &cfg.blocks[&cfg.entry].statements[0];
     assert!(matches!(statement, Statement::AssignConst { .. }));
     assert!(statement.tokens().is_none());
-    let original = tcl_compiler::ir::CommandBindingSites::unanimous_statement_source_tokens(
-        &cfg.command_binding_sites,
-        statement,
-    )
-    .unwrap();
+    let original =
+        tcl_compiler::command_binding::ir::CommandBindingSites::unanimous_statement_source_tokens(
+            &cfg.command_binding_sites,
+            statement,
+        )
+        .unwrap();
     assert!(
         original
-            .source_binding
-            .as_ref()
+            .source_binding()
             .unwrap()
             .proved_execution_target()
             .is_some()

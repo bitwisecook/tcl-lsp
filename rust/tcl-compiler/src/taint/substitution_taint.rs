@@ -24,8 +24,9 @@ use super::registry_colours::{
 };
 use super::word_taint::word_taint;
 use super::{TaintColour, TaintCtx, TaintLattice, is_sanitiser};
+use crate::command_binding::ir::CommandTokens;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::expr_ast::ExprNode;
-use crate::ir::CommandTokens;
 use crate::ssa::{Symbol, ValueKey};
 use std::collections::HashMap;
 use tcl_lexer::Span;
@@ -330,7 +331,7 @@ fn reaches_only_a_catalogued_absent_head(
     ctx: TaintCtx<'_>,
 ) -> bool {
     nested
-        .and_then(|nested| nested.source_binding.as_ref())
+        .and_then(|nested| nested.source_binding())
         .is_some_and(|binding| binding.reaches_only_a_catalogued_absent_head(ctx.registry))
 }
 
@@ -416,7 +417,7 @@ fn classify_substitution_taint(
         .and_then(|effective| effective.argument_spellings(args));
     let point_target = nested
         .as_ref()
-        .and_then(|nested| nested.source_binding.as_ref())
+        .and_then(|nested| nested.source_binding())
         .and_then(crate::command_binding::SourceInvocationBinding::proved_target);
     let registry_allowed =
         (ctx.source.allows_nominal_metadata() && ctx.source_tokens.is_none()) || resolved.is_some();

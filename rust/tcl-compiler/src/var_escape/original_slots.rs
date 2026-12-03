@@ -19,7 +19,8 @@
 //! Exact slot inputs for source rewrites and retained native frame layouts.
 
 use crate::command_binding::formal_topology::OriginalFormalTopology;
-use crate::ir::{Module, Procedure};
+use crate::command_binding::ir::{Module, Procedure};
+use crate::command_binding::ir_facts::ModuleBinding;
 use tcl_core_types::NameBytes;
 use tcl_names::variable::{VariableCellKey, VariableExecutionFrame};
 
@@ -98,6 +99,7 @@ pub(crate) fn original_procedure_topology<'a>(
 ) -> Option<&'a OriginalFormalTopology> {
     let mut selected = None;
     for body in module
+        .facts
         .procedure_implementation_bodies
         .iter()
         .filter(|body| {
@@ -129,7 +131,10 @@ pub fn original_procedure_argument_slots(
 ) -> Option<OriginalScalarArgumentSlots> {
     let topology = original_procedure_topology(module, procedure)?;
     let slots = OriginalScalarArgumentSlots::from_topology(topology)?;
-    let protocol = module.source_entry.options().compiled_variable_protocol()?;
+    let protocol = module
+        .source_entry()
+        .options()
+        .compiled_variable_protocol()?;
     // A formal prefix precedes every body allocation. Validate first-primary
     // selection independently of argument binding; full byte uniqueness alone
     // does not close C's bounded CString compiler comparison.
@@ -152,12 +157,15 @@ pub struct OriginalDeclaredProcedureArgumentSlots {
 impl OriginalDeclaredProcedureArgumentSlots {
     pub(crate) fn from_module(module: &Module, procedure: &Procedure) -> Option<Self> {
         use tcl_syntax::naming::NativeCompiledVariableEnvironment;
-        if module.source_entry.compilation_scope
+        if module.source_entry().compilation_scope
             != tcl_runtime_api::SourceCompilationScope::WholeModule
         {
             return None;
         }
-        let protocol = module.source_entry.options().compiled_variable_protocol()?;
+        let protocol = module
+            .source_entry()
+            .options()
+            .compiled_variable_protocol()?;
         if !protocol.supports_environment(NativeCompiledVariableEnvironment::DeclareProcedure) {
             return None;
         }
@@ -251,10 +259,10 @@ impl OriginalNativeFrameSlot {
         use tcl_syntax::naming::{
             NativeCompiledVariableAuthority, NativeCompiledVariableEnvironment,
         };
-        let entry = module.source_entry.native_entry.as_ref()?;
+        let entry = module.source_entry().native_entry.as_ref()?;
         let layout = entry.compiled_local_layout.as_ref()?;
         let protocol = entry.compiled_variable_protocol?;
-        if module.top_level_kind != crate::ir::TopLevelKind::Script
+        if module.top_level_kind != crate::command_binding::ir::TopLevelKind::Script
             || entry.frame != NativeCompilationFrame::Procedure
             || layout.owner != entry.interpreter
             || layout.token == 0

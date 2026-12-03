@@ -26,11 +26,14 @@ use tcl_registry::RegistrySnapshot;
 use tcl_registry::facts::FactView;
 
 use super::{ProvenReadFacts, StatementId, SubstitutionHost};
-use crate::cfg::BlockId;
+use crate::command_binding::ModuleInvocationSource;
+use crate::command_binding::cfg::BlockId;
+use crate::command_binding::ir::{CommandTokens, Module, Statement};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::compilation_unit::FunctionUnit;
-use crate::ir::{CommandTokens, Module, Statement};
 use crate::registry_invocation::InvocationMetadataContext;
 use crate::sccp::DiagnosticValueFacts;
+use crate::variable_bindings::FunctionSourceTokens;
 use crate::word_subst::LiftedCall;
 
 /// Borrowed original Logical value contents, separate from executable facts.
@@ -52,6 +55,7 @@ impl<'a> OriginalDiagnosticValues<'a> {
         registry: FactView<'_>,
     ) -> Option<Self> {
         module
+            .facts
             .retained_source_bindings
             .as_deref()?
             .matches_module(module, registry)
@@ -112,16 +116,14 @@ impl<'a> OriginalDiagnosticValues<'a> {
         tokens: &'t CommandTokens,
     ) -> Option<InvocationMetadataContext<'t>> {
         let metadata = tokens
-            .source_binding
-            .as_ref()?
+            .source_binding()?
             .original_invocation_metadata_for_module(
                 tokens,
                 self.module,
                 self.registry.registry().facts(),
             )?;
         (tokens
-            .source_binding
-            .as_ref()?
+            .source_binding()?
             .original_invocation_source_purpose(
                 tokens,
                 metadata,
@@ -248,7 +250,7 @@ impl<'a> OriginalDiagnosticValues<'a> {
     pub(crate) fn return_tokens(&self, block: BlockId) -> Option<CommandTokens> {
         matches!(
             self.function.cfg.blocks.get(&block)?.terminator,
-            Some(crate::cfg::Terminator::Return { .. })
+            Some(crate::command_binding::cfg::Terminator::Return { .. })
         )
         .then_some(())?;
         Some(

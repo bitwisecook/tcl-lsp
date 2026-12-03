@@ -19,6 +19,8 @@
 //! Moved from `tcl-compiler/src/existence_query.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
+
 fn query_tokens_from_source(
     engine: &str,
     source: &str,
@@ -26,7 +28,7 @@ fn query_tokens_from_source(
     unknown_entry: bool,
     root_f_missing: Option<bool>,
 ) -> (
-    tcl_compiler::ir::CommandTokens,
+    tcl_compiler::command_binding::ir::CommandTokens,
     std::sync::Arc<tcl_registry::CommandRegistry>,
 ) {
     let registry = tcl_registry::model::ingress::static_context_for(engine)
@@ -66,7 +68,7 @@ fn query_tokens_from_source(
     let segment =
         tcl_source::segment::segment_commands_with_offset_and_config(command, offset, config)
             .remove(0);
-    let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+    let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(source),
         config,
         &segment,
@@ -86,7 +88,7 @@ fn after_load_queries_keep_model_selection_separate_from_total_completion() {
             ] {
                 let (tokens, _registry) =
                     query_tokens_from_source(engine, &source, command, false, Some(false));
-                let binding = tokens.source_binding.as_ref().unwrap();
+                let binding = tokens.source_binding().unwrap();
                 assert_eq!(
                     binding.runtime_reachability(),
                     tcl_compiler::command_binding::SourceRuntimeReachability::Reached
@@ -97,7 +99,7 @@ fn after_load_queries_keep_model_selection_separate_from_total_completion() {
             let source = format!("proc f {{}} {{{command}}}; list");
             let (tokens, _registry) =
                 query_tokens_from_source(engine, &source, command, true, None);
-            let binding = tokens.source_binding.as_ref().unwrap();
+            let binding = tokens.source_binding().unwrap();
             assert_eq!(
                 binding.runtime_reachability(),
                 tcl_compiler::command_binding::SourceRuntimeReachability::Unknown

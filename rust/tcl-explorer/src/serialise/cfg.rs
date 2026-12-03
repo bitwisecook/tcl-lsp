@@ -24,8 +24,8 @@ use crate::formatters::{
     format_lattice, format_type, preview, range_dict, stmt_color_class, stmt_summary,
 };
 use serde_json::{Map, Value, json};
-use tcl_compiler::cfg::{Function, Terminator};
 use tcl_compiler::cfg_layout::{build_cfg_edges, ordered_block_names};
+use tcl_compiler::command_binding::cfg::{Function, Terminator};
 use tcl_compiler::loops::{build_loop_forest, dominates};
 use tcl_lexer::LineIndex;
 use tcl_syntax::expr::ast::render_expr;
@@ -160,7 +160,7 @@ pub fn serialise_cfg_pre_ssa(result: &ExplorerResult, li: &LineIndex, source: &s
                 })
                 .collect();
             json!({
-                "name": snap.name, "bodyId": snap.unit.body_id.map(tcl_compiler::ir::ProcedureId::ordinal), "bodyKey": snapshot_body_key(result, snap),
+                "name": snap.name, "bodyId": snap.unit.body_id.map(tcl_compiler::command_binding::ir::ProcedureId::ordinal), "bodyKey": snapshot_body_key(result, snap),
                 "kind": snap.kind.as_str(),
                 "entry": entry_name,
                 "blockCount": cfg.blocks.len(),
@@ -310,7 +310,7 @@ pub fn serialise_cfg_post_ssa(result: &ExplorerResult, li: &LineIndex, source: &
                 .collect();
 
             json!({
-                "name": snap.name, "bodyId": snap.unit.body_id.map(tcl_compiler::ir::ProcedureId::ordinal), "bodyKey": snapshot_body_key(result, snap),
+                "name": snap.name, "bodyId": snap.unit.body_id.map(tcl_compiler::command_binding::ir::ProcedureId::ordinal), "bodyKey": snapshot_body_key(result, snap),
                 "kind": snap.kind.as_str(),
                 "entry": entry_name,
                 "blockCount": cfg.blocks.len(),
@@ -365,7 +365,7 @@ pub fn serialise_dominators(result: &ExplorerResult) -> Value {
                         })
                     })
                     .collect();
-                json!({ "name": snap.name, "bodyId": snap.unit.body_id.map(tcl_compiler::ir::ProcedureId::ordinal), "bodyKey": snapshot_body_key(result, snap), "kind": snap.kind.as_str(), "entry": ssa.block_name(ssa.entry), "blocks": rows })
+                json!({ "name": snap.name, "bodyId": snap.unit.body_id.map(tcl_compiler::command_binding::ir::ProcedureId::ordinal), "bodyKey": snapshot_body_key(result, snap), "kind": snap.kind.as_str(), "entry": ssa.block_name(ssa.entry), "blocks": rows })
             })
             .collect(),
     )
@@ -482,7 +482,7 @@ pub fn serialise_loops(result: &ExplorerResult) -> Value {
                     })
                 })
                 .collect();
-            json!({ "name": snap.name, "bodyId": snap.unit.body_id.map(tcl_compiler::ir::ProcedureId::ordinal), "bodyKey": snapshot_body_key(result, snap), "kind": snap.kind.as_str(), "loops": loops })
+            json!({ "name": snap.name, "bodyId": snap.unit.body_id.map(tcl_compiler::command_binding::ir::ProcedureId::ordinal), "bodyKey": snapshot_body_key(result, snap), "kind": snap.kind.as_str(), "loops": loops })
         })
         .collect();
     Value::Array(funcs)

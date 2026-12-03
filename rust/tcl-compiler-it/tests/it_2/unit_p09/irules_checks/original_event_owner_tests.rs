@@ -272,7 +272,7 @@ fn event_projection_withdraws_changed_or_missing_complete_owners() {
         match axis {
             0 => changed.source.push_str("foreign"),
             1 => changed.ir_module.source_metadata_input = None,
-            2 => changed.ir_module.retained_source_bindings = None,
+            2 => changed.ir_module.facts.retained_source_bindings = None,
             3 => changed.ir_module.lexer_config.leading_bom = tcl_lexer::LeadingBom::Content,
             4 => {
                 changed.ir_module.lexer_config.strict_quoting =

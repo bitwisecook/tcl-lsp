@@ -16,6 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use std::sync::Arc;
+use tcl_compiler::command_binding::ir_facts::ModuleBinding;
 use tcl_compiler::compilation_unit::*;
 use tcl_compiler::interprocedural::InterproceduralAnalysis;
 use tcl_registry::CommandRegistry;
@@ -24,12 +25,12 @@ fn assert_original_taint_owner_withdrawals(
     unit: &CompilationUnit,
     registry: &CommandRegistry,
     analysis: &InterproceduralAnalysis,
-    body: tcl_compiler::ir::ProcedureId,
+    body: tcl_compiler::command_binding::ir::ProcedureId,
     profile: &'static tcl_dialect::DialectProfile,
     source: &str,
 ) {
     let mut missing = unit.clone();
-    missing.ir_module.retained_source_bindings = None;
+    missing.ir_module.facts.retained_source_bindings = None;
     assert!(
         missing
             .original_interproc_taints_for_body(Some(body), registry.facts(), analysis)

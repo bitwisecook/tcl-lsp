@@ -22,7 +22,8 @@ use super::handler_invocation::resolved_handler_invocation_with_metadata_context
 use super::metadata_context::InvocationMetadataContext;
 use super::word_resolution::EffectiveInvocationWord;
 use super::{ResolvedStatementInvocation, resolved_tokens_invocation_with_metadata_context};
-use crate::ir::CommandTokens;
+use crate::command_binding::ir::CommandTokens;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::facts::FactView;
 use tcl_registry::model::semantic::SemanticContext;
 use tcl_source::words::WordExpr;
@@ -524,7 +525,7 @@ impl NormalTransferInvocation {
     pub fn transfer_variables(
         &self,
         state: &mut crate::var_resolve::ResolveContext,
-        statement: &crate::ir::Statement,
+        statement: &crate::command_binding::ir::Statement,
         tokens: &CommandTokens,
         registry: FactView<'_>,
     ) {
@@ -756,7 +757,7 @@ pub fn normal_transfer_invocation_with_metadata_context(
     context: Option<InvocationMetadataContext<'_>>,
     tokens: &CommandTokens,
 ) -> Option<NormalTransferInvocation> {
-    if tokens.synthetic == Some(crate::ir::SyntheticMarker::CapturedCatchOutputs) {
+    if tokens.synthetic == Some(crate::command_binding::ir::SyntheticMarker::CapturedCatchOutputs) {
         let mut original = tokens.clone();
         original.synthetic = None;
         let mut normal =
@@ -773,13 +774,12 @@ pub fn normal_transfer_invocation_with_metadata_context(
             alias_frame: normal_alias_frame(tokens),
             captured_outputs: false,
             original_operands: tokens
-                .source_binding
-                .as_ref()
+                .source_binding()
                 .and_then(|binding| binding.original_variable_operands_for_tokens(tokens))
                 .cloned(),
         });
     }
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let invocation = resolved_handler_invocation_with_metadata_context(registry, context, tokens)?;
     let normal = NormalTransferInvocation {
         invocation,
@@ -801,8 +801,7 @@ pub fn normal_transfer_invocation_with_metadata_context(
 
 fn normal_alias_frame(tokens: &CommandTokens) -> tcl_registry::VariableAliasFrame {
     tokens
-        .source_binding
-        .as_ref()
+        .source_binding()
         .map_or(tcl_registry::VariableAliasFrame::Unknown, |binding| {
             binding.variable_context.alias_frame()
         })
@@ -811,7 +810,7 @@ fn normal_alias_frame(tokens: &CommandTokens) -> tcl_registry::VariableAliasFram
 fn normal_output_compilation(
     tokens: &CommandTokens,
 ) -> tcl_registry::native_compilation::NativeCompilationSelection {
-    tokens.source_binding.as_ref().map_or(
+    tokens.source_binding().map_or(
         tcl_registry::native_compilation::NativeCompilationSelection::Unknown,
         crate::command_binding::SourceInvocationBinding::native_compilation_selection,
     )

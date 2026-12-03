@@ -21,7 +21,7 @@
 use super::splice::{InlineExpansion, splice_call_site};
 use super::{InlineSpec, Inlining, InliningSummaries, build_inlinable_map};
 use std::collections::HashMap;
-use tcl_compiler::ir::{
+use tcl_compiler::command_binding::ir::{
     CommandBindingSite, IfClause, Module, Script, Statement, SwitchArm, TryHandler,
 };
 use tcl_registry::facts::FactView;
@@ -161,7 +161,7 @@ pub(super) fn inline_procedures(
 pub(super) fn rewrite_script(
     script: &Script,
     caller_qname: &str,
-    inlinable: &HashMap<tcl_compiler::ir::ProcedureId, InlineSpec>,
+    inlinable: &HashMap<tcl_compiler::command_binding::ir::ProcedureId, InlineSpec>,
     summaries: &InliningSummaries<'_>,
     counter: &mut usize,
     tail: Tail,
@@ -217,11 +217,13 @@ pub(super) fn rewrite_script(
         .executed_source
         .clone_from(&script.executed_source);
     rewritten
+        .facts
         .implicit_math_invocations
-        .clone_from(&script.implicit_math_invocations);
+        .clone_from(&script.facts.implicit_math_invocations);
     rewritten
+        .facts
         .expression_preparations
-        .clone_from(&script.expression_preparations);
+        .clone_from(&script.facts.expression_preparations);
     (rewritten, changed)
 }
 
@@ -234,7 +236,7 @@ pub(super) fn rewrite_script(
 pub(super) fn rewrite_stmt(
     stmt: &Statement,
     caller_qname: &str,
-    inlinable: &HashMap<tcl_compiler::ir::ProcedureId, InlineSpec>,
+    inlinable: &HashMap<tcl_compiler::command_binding::ir::ProcedureId, InlineSpec>,
     summaries: &InliningSummaries<'_>,
     counter: &mut usize,
     site: Site,
@@ -358,7 +360,7 @@ pub(super) fn rewrite_stmt(
 fn rewrite_block_stmt(
     stmt: &Statement,
     caller_qname: &str,
-    inlinable: &HashMap<tcl_compiler::ir::ProcedureId, InlineSpec>,
+    inlinable: &HashMap<tcl_compiler::command_binding::ir::ProcedureId, InlineSpec>,
     summaries: &InliningSummaries<'_>,
     counter: &mut usize,
     tail: Tail,
@@ -416,7 +418,7 @@ fn ends_in_a_branch(script: &Script) -> bool {
 fn rewrite_arm(
     body: &Script,
     caller_qname: &str,
-    inlinable: &HashMap<tcl_compiler::ir::ProcedureId, InlineSpec>,
+    inlinable: &HashMap<tcl_compiler::command_binding::ir::ProcedureId, InlineSpec>,
     summaries: &InliningSummaries<'_>,
     counter: &mut usize,
     tail: Tail,
@@ -443,7 +445,7 @@ fn rewrite_arm(
 fn rewrite_if_stmt(
     stmt: &Statement,
     caller_qname: &str,
-    inlinable: &HashMap<tcl_compiler::ir::ProcedureId, InlineSpec>,
+    inlinable: &HashMap<tcl_compiler::command_binding::ir::ProcedureId, InlineSpec>,
     summaries: &InliningSummaries<'_>,
     counter: &mut usize,
     tail: Tail,
@@ -516,7 +518,7 @@ fn rewrite_if_stmt(
 fn rewrite_for_stmt(
     stmt: &Statement,
     caller_qname: &str,
-    inlinable: &HashMap<tcl_compiler::ir::ProcedureId, InlineSpec>,
+    inlinable: &HashMap<tcl_compiler::command_binding::ir::ProcedureId, InlineSpec>,
     summaries: &InliningSummaries<'_>,
     counter: &mut usize,
     caller_may_be_global_frame: bool,
@@ -590,7 +592,7 @@ fn rewrite_for_stmt(
 fn rewrite_single_body_stmt(
     stmt: &Statement,
     caller_qname: &str,
-    inlinable: &HashMap<tcl_compiler::ir::ProcedureId, InlineSpec>,
+    inlinable: &HashMap<tcl_compiler::command_binding::ir::ProcedureId, InlineSpec>,
     summaries: &InliningSummaries<'_>,
     counter: &mut usize,
     caller_may_be_global_frame: bool,
@@ -678,7 +680,7 @@ fn rewrite_single_body_stmt(
 fn rewrite_foreach_stmt(
     stmt: &Statement,
     caller_qname: &str,
-    inlinable: &HashMap<tcl_compiler::ir::ProcedureId, InlineSpec>,
+    inlinable: &HashMap<tcl_compiler::command_binding::ir::ProcedureId, InlineSpec>,
     summaries: &InliningSummaries<'_>,
     counter: &mut usize,
     caller_may_be_global_frame: bool,
@@ -732,7 +734,7 @@ fn rewrite_foreach_stmt(
 fn rewrite_try_stmt(
     stmt: &Statement,
     caller_qname: &str,
-    inlinable: &HashMap<tcl_compiler::ir::ProcedureId, InlineSpec>,
+    inlinable: &HashMap<tcl_compiler::command_binding::ir::ProcedureId, InlineSpec>,
     summaries: &InliningSummaries<'_>,
     counter: &mut usize,
     caller_may_be_global_frame: bool,
@@ -821,7 +823,7 @@ fn rewrite_try_stmt(
 fn rewrite_switch_stmt(
     stmt: &Statement,
     caller_qname: &str,
-    inlinable: &HashMap<tcl_compiler::ir::ProcedureId, InlineSpec>,
+    inlinable: &HashMap<tcl_compiler::command_binding::ir::ProcedureId, InlineSpec>,
     summaries: &InliningSummaries<'_>,
     counter: &mut usize,
     tail: Tail,

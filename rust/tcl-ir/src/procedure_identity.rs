@@ -18,7 +18,8 @@
 
 //! Module-owned body identities, separate from command names and Native tokens.
 
-use super::Procedure;
+use crate::Facts;
+use crate::Procedure;
 pub use tcl_core_types::{ProcedureId, ProcedureIdIssuer};
 
 /// Execution-frame purpose of a retained source body.
@@ -41,19 +42,19 @@ pub enum ProcedureBodyKind {
 
 /// Retain every body. Display-name ambiguity cannot choose an implementation.
 #[derive(Debug, Clone, Default, PartialEq)]
-pub struct ProcedureInventory(std::collections::BTreeMap<ProcedureId, Procedure>);
+pub struct ProcedureInventory<F: Facts>(std::collections::BTreeMap<ProcedureId, Procedure<F>>);
 
-impl ProcedureInventory {
-    pub(crate) fn insert(&mut self, id: ProcedureId, procedure: Procedure) -> Option<Procedure> {
+impl<F: Facts> ProcedureInventory<F> {
+    pub fn insert(&mut self, id: ProcedureId, procedure: Procedure<F>) -> Option<Procedure<F>> {
         self.0.insert(id, procedure)
     }
     /// Read one exact body; display labels do not select it.
     #[must_use]
-    pub fn get(&self, id: &ProcedureId) -> Option<&Procedure> {
+    pub fn get(&self, id: &ProcedureId) -> Option<&Procedure<F>> {
         self.0.get(id)
     }
     /// Mutate one exact body without changing its identity.
-    pub fn get_mut(&mut self, id: &ProcedureId) -> Option<&mut Procedure> {
+    pub fn get_mut(&mut self, id: &ProcedureId) -> Option<&mut Procedure<F>> {
         self.0.get_mut(id)
     }
     /// Test exact body membership, including module ownership.
@@ -76,19 +77,19 @@ impl ProcedureInventory {
         self.0.clear();
     }
     /// Traverse every body, preserving repeated displays.
-    pub fn values(&self) -> impl Iterator<Item = &Procedure> {
+    pub fn values(&self) -> impl Iterator<Item = &Procedure<F>> {
         self.0.values()
     }
     /// Mutate every body while retaining its issued identity.
-    pub fn values_mut(&mut self) -> impl Iterator<Item = &mut Procedure> {
+    pub fn values_mut(&mut self) -> impl Iterator<Item = &mut Procedure<F>> {
         self.0.values_mut()
     }
     /// Traverse bodies with their Module-issued IDs.
-    pub fn iter(&self) -> impl Iterator<Item = (&ProcedureId, &Procedure)> {
+    pub fn iter(&self) -> impl Iterator<Item = (&ProcedureId, &Procedure<F>)> {
         self.0.iter()
     }
     /// Mutate bodies with their unchanged Module-issued IDs.
-    pub fn iter_mut(&mut self) -> impl Iterator<Item = (&ProcedureId, &mut Procedure)> {
+    pub fn iter_mut(&mut self) -> impl Iterator<Item = (&ProcedureId, &mut Procedure<F>)> {
         self.0.iter_mut()
     }
     /// Traverse retained IDs in issuance order.
@@ -96,15 +97,15 @@ impl ProcedureInventory {
         self.0.keys()
     }
     /// Remove this exact body, preserving other equal displays.
-    pub fn remove(&mut self, id: &ProcedureId) -> Option<Procedure> {
+    pub fn remove(&mut self, id: &ProcedureId) -> Option<Procedure<F>> {
         self.0.remove(id)
     }
     /// Filter exact bodies without reissuing their IDs.
-    pub fn retain(&mut self, mut retain: impl FnMut(&ProcedureId, &mut Procedure) -> bool) {
+    pub fn retain(&mut self, mut retain: impl FnMut(&ProcedureId, &mut Procedure<F>) -> bool) {
         self.0.retain(|id, procedure| retain(id, procedure));
     }
     /// Presentation rows retain duplicates and supply no declaration selection.
-    pub fn display_entries(&self) -> impl Iterator<Item = (&String, &Procedure)> {
+    pub fn display_entries(&self) -> impl Iterator<Item = (&String, &Procedure<F>)> {
         self.0
             .values()
             .map(|procedure| (&procedure.qualified_name, procedure))
@@ -134,7 +135,7 @@ impl ProcedureInventory {
     #[cfg(any(test, feature = "test-support"))]
     #[doc(hidden)]
     #[must_use]
-    pub fn unique_display(&self, display: &str) -> Option<(&ProcedureId, &Procedure)> {
+    pub fn unique_display(&self, display: &str) -> Option<(&ProcedureId, &Procedure<F>)> {
         let mut matching = self
             .0
             .iter()
@@ -146,7 +147,7 @@ impl ProcedureInventory {
     pub fn at_declaration<'a>(
         &'a self,
         site: &tcl_names::command::CommandAllocationSite,
-    ) -> impl Iterator<Item = (&'a ProcedureId, &'a Procedure)> + use<'a> {
+    ) -> impl Iterator<Item = (&'a ProcedureId, &'a Procedure<F>)> + use<'a, F> {
         let site = site.clone();
         self.0
             .iter()
@@ -154,16 +155,16 @@ impl ProcedureInventory {
     }
 }
 
-impl<'a> IntoIterator for &'a ProcedureInventory {
-    type Item = (&'a ProcedureId, &'a Procedure);
-    type IntoIter = std::collections::btree_map::Iter<'a, ProcedureId, Procedure>;
+impl<'a, F: Facts> IntoIterator for &'a ProcedureInventory<F> {
+    type Item = (&'a ProcedureId, &'a Procedure<F>);
+    type IntoIter = std::collections::btree_map::Iter<'a, ProcedureId, Procedure<F>>;
     fn into_iter(self) -> Self::IntoIter {
         self.0.iter()
     }
 }
-impl<'a> IntoIterator for &'a mut ProcedureInventory {
-    type Item = (&'a ProcedureId, &'a mut Procedure);
-    type IntoIter = std::collections::btree_map::IterMut<'a, ProcedureId, Procedure>;
+impl<'a, F: Facts> IntoIterator for &'a mut ProcedureInventory<F> {
+    type Item = (&'a ProcedureId, &'a mut Procedure<F>);
+    type IntoIter = std::collections::btree_map::IterMut<'a, ProcedureId, Procedure<F>>;
     fn into_iter(self) -> Self::IntoIter {
         self.0.iter_mut()
     }
@@ -174,25 +175,27 @@ impl<'a> IntoIterator for &'a mut ProcedureInventory {
 /// carrying unit is that command's one analysis unit; each carried lowering
 /// keeps its own Module-issued ID, which remains its Source SSA identity.
 #[derive(Debug, Clone, Default, PartialEq)]
-pub struct CarriedInstalledLowerings(std::collections::BTreeMap<ProcedureId, CarriedLowering>);
+pub struct CarriedInstalledLowerings<F: Facts>(
+    std::collections::BTreeMap<ProcedureId, CarriedLowering<F>>,
+);
 
 #[derive(Debug, Clone, PartialEq)]
-struct CarriedLowering {
+struct CarriedLowering<F: Facts> {
     unit: ProcedureId,
-    procedure: Procedure,
+    procedure: Procedure<F>,
 }
 
-impl CarriedInstalledLowerings {
-    pub(crate) fn insert(&mut self, id: ProcedureId, unit: ProcedureId, procedure: Procedure) {
+impl<F: Facts> CarriedInstalledLowerings<F> {
+    pub fn insert(&mut self, id: ProcedureId, unit: ProcedureId, procedure: Procedure<F>) {
         self.0.insert(id, CarriedLowering { unit, procedure });
     }
     /// Read one carried lowering under its own issued ID.
     #[must_use]
-    pub fn get(&self, id: &ProcedureId) -> Option<&Procedure> {
+    pub fn get(&self, id: &ProcedureId) -> Option<&Procedure<F>> {
         self.0.get(id).map(|carried| &carried.procedure)
     }
     /// Mutate one carried lowering without changing its identity or unit.
-    pub fn get_mut(&mut self, id: &ProcedureId) -> Option<&mut Procedure> {
+    pub fn get_mut(&mut self, id: &ProcedureId) -> Option<&mut Procedure<F>> {
         self.0.get_mut(id).map(|carried| &mut carried.procedure)
     }
     /// The body unit that carries this lowering.
@@ -220,13 +223,13 @@ impl CarriedInstalledLowerings {
         self.0.clear();
     }
     /// Remove one carried lowering, returning its carrying unit and body.
-    pub fn remove(&mut self, id: &ProcedureId) -> Option<(ProcedureId, Procedure)> {
+    pub fn remove(&mut self, id: &ProcedureId) -> Option<(ProcedureId, Procedure<F>)> {
         self.0
             .remove(id)
             .map(|carried| (carried.unit, carried.procedure))
     }
     /// Traverse carried lowerings with their own issued IDs.
-    pub fn lowerings(&self) -> impl Iterator<Item = (&ProcedureId, &Procedure)> {
+    pub fn lowerings(&self) -> impl Iterator<Item = (&ProcedureId, &Procedure<F>)> {
         self.0.iter().map(|(id, carried)| (id, &carried.procedure))
     }
     /// Traverse carried lowering IDs in issuance order.
@@ -235,82 +238,9 @@ impl CarriedInstalledLowerings {
     }
 }
 
-impl core::ops::Index<&ProcedureId> for ProcedureInventory {
-    type Output = Procedure;
+impl<F: Facts> core::ops::Index<&ProcedureId> for ProcedureInventory<F> {
+    type Output = Procedure<F>;
     fn index(&self, id: &ProcedureId) -> &Self::Output {
         &self.0[id]
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::ir::{Module, Script};
-
-    fn body(display: &str, text: &str) -> Procedure {
-        Procedure {
-            name: "p".into(),
-            qualified_name: display.into(),
-            publication: None,
-            declaration_site: None,
-            body_kind: ProcedureBodyKind::Named,
-            params: vec![],
-            span: tcl_lexer::Span::new(0, 0),
-            body: Script::default(),
-            params_raw: String::new(),
-            body_source: Some(text.into()),
-            body_offset: 0,
-            namespace_scoped: false,
-            base_priority: 500,
-        }
-    }
-
-    #[test]
-    fn repeated_displays_retain_both_bodies_and_refuse_label_selection() {
-        let mut module = Module::default();
-        let first = module.retain_procedure(body("::a:::p", "return LEFT"));
-        let second = module.retain_procedure(body("::a:::p", "return RIGHT"));
-        assert_ne!(first, second);
-        assert_eq!(module.procedures.len(), 2);
-        assert_eq!(
-            module
-                .procedures
-                .get(&first)
-                .unwrap()
-                .body_source
-                .as_deref(),
-            Some("return LEFT")
-        );
-        assert_eq!(
-            module
-                .procedures
-                .get(&second)
-                .unwrap()
-                .body_source
-                .as_deref(),
-            Some("return RIGHT")
-        );
-        assert!(module.procedures.unique_display("::a:::p").is_none());
-        assert!(
-            !module
-                .procedures
-                .unique_displays()
-                .any(|name| name == "::a:::p")
-        );
-    }
-
-    #[test]
-    fn cloned_module_retains_existing_ids_and_issues_distinct_new_bodies() {
-        let mut module = Module::default();
-        let existing = module.retain_procedure(body("::p", "return FIRST"));
-        let mut clone = module.clone();
-        assert!(clone.procedures.get(&existing).is_some());
-        let left = module.retain_procedure(body("::left", "return LEFT"));
-        let right = clone.retain_procedure(body("::right", "return RIGHT"));
-        assert_ne!(left, right);
-        assert!(module.procedures.get(&right).is_none());
-        assert!(clone.procedures.get(&left).is_none());
-        let foreign = Module::default().retain_procedure(body("::p", "return FIRST"));
-        assert!(module.procedures.get(&foreign).is_none());
     }
 }

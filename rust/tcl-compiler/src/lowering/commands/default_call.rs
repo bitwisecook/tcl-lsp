@@ -19,8 +19,9 @@
 //! The default lowering of a command to a call: argument roles, uninitialised-target safety and the reads hidden in a value word.
 
 use super::super::{Lowerer, source_body_syntax};
+use crate::command_binding::ir::{CommandTokens, Statement};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::expr_parser::parse_expr_for_profile_with_lexer_config;
-use crate::ir::{CommandTokens, Statement};
 use crate::lowering_hooks::extract_proved_expr_arg;
 use tcl_dialect::model::surface_admits;
 use tcl_lexer::TokenType;
@@ -158,8 +159,7 @@ impl Lowerer<'_> {
 
     fn tokens_realm(&self, tokens: &CommandTokens) -> tcl_dialect::model::InvocationRealm {
         tokens
-            .source_binding
-            .as_ref()
+            .source_binding()
             .and_then(crate::command_binding::SourceInvocationBinding::invocation_realm)
             .unwrap_or(self.invocation_realm)
     }
@@ -174,8 +174,7 @@ impl Lowerer<'_> {
         let cmd_name = seg.name();
         let args = seg.args();
         let Some(target) = tokens
-            .source_binding
-            .as_ref()
+            .source_binding()
             .and_then(|binding| binding.proved_execution_target())
             .filter(|target| target.registry_backed)
         else {

@@ -24,8 +24,8 @@ use super::queries::statement_selection;
 use super::{
     ArgWord, ExpressionEvaluation, LatticeDriver, StateInputs, binding_of, place_named, split_head,
 };
+use crate::command_binding::ir::Statement;
 use crate::expr_ast::ExprNode;
-use crate::ir::Statement;
 use std::borrow::Cow;
 use tcl_lexer::{LexerConfig, TokenType};
 use tcl_registry::hooks::LoweringHookId;

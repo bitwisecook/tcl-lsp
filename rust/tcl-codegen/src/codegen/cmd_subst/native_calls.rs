@@ -20,7 +20,8 @@
 
 use super::super::helpers::parse_subst_template;
 use super::super::{CodegenCtx, Op, Operand, bytecode_imm};
-use tcl_compiler::ir::CommandTokens;
+use tcl_compiler::command_binding::ir::CommandTokens;
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::hooks::InlineCodegenHookId;
 use tcl_source::words::WordExpr;
 
@@ -180,7 +181,7 @@ impl CodegenCtx<'_> {
         let Some(tokens) = self.invocation_tokens.as_deref() else {
             return false;
         };
-        if tokens.source_binding.is_none() {
+        if tokens.facts.source_binding.is_none() {
             let dialect = tcl_compiler::environment_ingress::authoring_invocation_dialect(
                 self.registry,
                 self.dialect,
@@ -321,7 +322,7 @@ impl CodegenCtx<'_> {
             return false;
         }
         let Some(tokens) = tokens else { return false };
-        let Some(binding) = tokens.source_binding.as_ref() else {
+        let Some(binding) = tokens.source_binding() else {
             return false;
         };
         let Some(named) = binding.admitted_named_invocation() else {
@@ -382,7 +383,7 @@ impl CodegenCtx<'_> {
             };
             let end = self.emit_native_compiler_selection(
                 &source,
-                &tokens.source_binding.as_ref().unwrap().lookup_namespace,
+                &tokens.source_binding().unwrap().lookup_namespace,
                 tcl_compiler::registry_invocation::compiled_namespace_context(tokens),
                 tcl_runtime_api::native_compilation::NativeCompilerSelectionPrerequisite::from_command_registration(
                     std::sync::Arc::clone(required),

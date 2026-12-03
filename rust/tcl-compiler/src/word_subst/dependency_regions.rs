@@ -18,7 +18,7 @@
 
 //! The original syntax regions of a command that can contribute memo-summary dependencies.
 
-use crate::ir::CommandTokens;
+use crate::command_binding::ir::CommandTokens;
 use tcl_lexer::Span;
 
 /// Original syntax regions that may contribute memo-summary dependencies.

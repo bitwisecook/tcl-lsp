@@ -22,6 +22,8 @@ use super::{
     Arc, BTreeMap, CfgFunction, InvocationFacts, ModuleCommandBindings, Script,
     SourceInvocationBinding, Statement,
 };
+use crate::command_binding::CommandTokensAllocationSites;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::registry_invocation::{InvocationMetadataInput, OwnedInvocationMetadataContext};
 use tcl_names::origin::{SourceOriginId, SourceOriginKind};
 use tcl_registry::facts::FactView;
@@ -58,8 +60,8 @@ pub struct NativeBodyTemplate {
 #[derive(Debug, Clone, Default)]
 pub struct BodySourceProofs {
     /// Original evaluation-order proofs, keyed by exact invocation start.
-    pub tokens: BTreeMap<u32, crate::ir::CommandTokens>,
-    sites: BTreeMap<u32, crate::ir::CommandBindingSite>,
+    pub tokens: BTreeMap<u32, crate::command_binding::ir::CommandTokens>,
+    sites: BTreeMap<u32, crate::command_binding::ir::CommandBindingSite>,
     root_source: Option<Arc<tcl_names::origin::ExecutedScriptSource>>,
     readonly_sources: bool,
     root_admission: Option<Arc<crate::native_compilation_admission::NativeCompilationAdmission>>,
@@ -79,23 +81,23 @@ impl BodySourceProofs {
         let mut proofs = Self {
             readonly_sources: true,
             root_source: body.executed_source.clone(),
-            root_admission: body.native_compilation_admission.clone(),
+            root_admission: body.facts.native_compilation_admission.clone(),
             ..Self::default()
         };
-        crate::ir::for_each_script_mut(&mut body, &mut |script| {
+        crate::command_binding::ir::for_each_script_mut(&mut body, &mut |script| {
             proofs.readonly_sources &= script.executed_source.is_none()
-                && script.native_compilation_admission.is_none()
-                && script.native_compilation_failure.is_none()
-                && script.implicit_math_invocations.is_empty()
-                && script.expression_preparations.is_empty();
+                && script.facts.native_compilation_admission.is_none()
+                && script.facts.native_compilation_failure.is_none()
+                && script.facts.implicit_math_invocations.is_empty()
+                && script.facts.expression_preparations.is_empty();
             proofs
                 .math_invocations
-                .extend(script.implicit_math_invocations.iter().cloned());
+                .extend(script.facts.implicit_math_invocations.iter().cloned());
             proofs
                 .expression_preparations
-                .extend(script.expression_preparations.iter().cloned());
+                .extend(script.facts.expression_preparations.iter().cloned());
             let key = script_source_key(script);
-            let preparations = &script.expression_preparations;
+            let preparations = &script.facts.expression_preparations;
             proofs
                 .script_preparations
                 .entry(key.clone())
@@ -105,7 +107,7 @@ impl BodySourceProofs {
                     }
                 })
                 .or_insert_with(|| Some(preparations.clone()));
-            let math = &script.implicit_math_invocations;
+            let math = &script.facts.implicit_math_invocations;
             proofs
                 .script_math
                 .entry(key)
@@ -159,12 +161,12 @@ impl BodySourceProofs {
             || self.root_source.is_some()
             || self.root_admission.is_some()
             || cfg.executed_source.is_some()
-            || cfg.native_compilation_admission.is_some()
-            || cfg.native_compilation_failure.is_some()
-            || !cfg.required_math_invocations.is_empty()
-            || !cfg.required_expression_preparations.is_empty()
-            || !cfg.implicit_math_invocations.is_empty()
-            || !cfg.expression_preparations.is_empty()
+            || cfg.facts.native_compilation_admission.is_some()
+            || cfg.facts.native_compilation_failure.is_some()
+            || !cfg.facts.required_math_invocations.is_empty()
+            || !cfg.facts.required_expression_preparations.is_empty()
+            || !cfg.facts.implicit_math_invocations.is_empty()
+            || !cfg.facts.expression_preparations.is_empty()
             || cfg.statement_sources.values().any(Option::is_some)
             || cfg.terminator_sources.values().any(Option::is_some)
             || cfg
@@ -207,7 +209,7 @@ impl BodySourceProofs {
                 site.source_tokens.clone_from(&original.source_tokens);
             } else if let Some(original) = self.tokens.get(&site.span.start()) {
                 site.source_tokens = Some(Box::new(original.clone()));
-                if let Some(proof) = &original.source_binding {
+                if let Some(proof) = &original.facts.source_binding {
                     site.variable_frame = Some(proof.variable_frame.clone());
                     site.variable_context = Some(Arc::clone(&proof.variable_context));
                     site.known_namespaces = Some(proof.known_namespaces.clone());
@@ -223,7 +225,7 @@ impl BodySourceProofs {
             for statement in &mut block.statements {
                 valid &= self.restore_statement_for_purpose(statement, readonly);
             }
-            if let Some(crate::cfg::Terminator::Return {
+            if let Some(crate::command_binding::cfg::Terminator::Return {
                 tokens: Some(tokens),
                 span: Some(span),
                 ..
@@ -242,8 +244,8 @@ impl BodySourceProofs {
         let Some(root) = &self.root_source else {
             return false;
         };
-        if !cfg.required_math_invocations.is_empty()
-            || !cfg.required_expression_preparations.is_empty()
+        if !cfg.facts.required_math_invocations.is_empty()
+            || !cfg.facts.required_expression_preparations.is_empty()
         {
             // Normalized templates do not admit implicit math calls. Consumed
             // fold obligations cannot be alpha-renamed by passive restoration.
@@ -261,7 +263,8 @@ impl BodySourceProofs {
             }
         }
         cfg.executed_source = Some(Arc::clone(root));
-        cfg.native_compilation_admission
+        cfg.facts
+            .native_compilation_admission
             .clone_from(&self.root_admission);
         let mut sources = std::collections::HashMap::new();
         for (block_id, block) in &cfg.blocks {
@@ -274,9 +277,11 @@ impl BodySourceProofs {
             }
         }
         cfg.statement_sources = sources;
-        cfg.implicit_math_invocations
+        cfg.facts
+            .implicit_math_invocations
             .clone_from(&self.math_invocations);
-        cfg.expression_preparations
+        cfg.facts
+            .expression_preparations
             .clone_from(&self.expression_preparations);
         true
     }
@@ -323,16 +328,23 @@ impl BodySourceProofs {
         else {
             return false;
         };
-        script.expression_preparations.clone_from(preparations);
-        script.implicit_math_invocations.clone_from(math);
+        script
+            .facts
+            .expression_preparations
+            .clone_from(preparations);
+        script.facts.implicit_math_invocations.clone_from(math);
         script.executed_source = Some(Arc::clone(source));
-        if let Some(admission) = &mut script.native_compilation_admission {
+        if let Some(admission) = &mut script.facts.native_compilation_admission {
             Arc::make_mut(admission).source = Some(source.as_ref().clone());
         }
         true
     }
 
-    fn restore_tokens(&self, tokens: &mut crate::ir::CommandTokens, offset: u32) -> bool {
+    fn restore_tokens(
+        &self,
+        tokens: &mut crate::command_binding::ir::CommandTokens,
+        offset: u32,
+    ) -> bool {
         let Some(original) = self.tokens.get(&offset) else {
             return false;
         };
@@ -361,10 +373,10 @@ impl BodySourceProofs {
             if readonly {
                 valid &= self.readonly_sources
                     && body.executed_source.is_none()
-                    && body.native_compilation_admission.is_none()
-                    && body.native_compilation_failure.is_none()
-                    && body.implicit_math_invocations.is_empty()
-                    && body.expression_preparations.is_empty()
+                    && body.facts.native_compilation_admission.is_none()
+                    && body.facts.native_compilation_failure.is_none()
+                    && body.facts.implicit_math_invocations.is_empty()
+                    && body.facts.expression_preparations.is_empty()
                     && matches!(
                         self.script_sources.get(&script_source_key(body)),
                         Some(None)
@@ -426,7 +438,7 @@ pub(super) fn normalize_script_source(
         source.text.clone(),
         base,
     )?;
-    if let Some(admission) = &mut script.native_compilation_admission {
+    if let Some(admission) = &mut script.facts.native_compilation_admission {
         let admission = Arc::make_mut(admission);
         if admission.requires_native_provider() {
             return None;
@@ -446,12 +458,12 @@ impl ModuleCommandBindings {
     ) -> Option<crate::var_resolve::VariableProofRelocation> {
         let mut valid = true;
         let mut relocation = crate::var_resolve::VariableProofRelocation::default();
-        crate::ir::for_each_script_mut(template, &mut |script| {
-            valid &= script.implicit_math_invocations.is_empty();
+        crate::command_binding::ir::for_each_script_mut(template, &mut |script| {
+            valid &= script.facts.implicit_math_invocations.is_empty();
             // Prepared trees retain exact source instances and possibly an
             // interpreter-owned table; no alpha contract erases those owners.
-            valid &= script.expression_preparations.is_empty();
-            valid &= script.native_compilation_failure.is_none();
+            valid &= script.facts.expression_preparations.is_empty();
+            valid &= script.facts.native_compilation_failure.is_none();
             for statement in &script.statements {
                 if let Some(tokens) = statement.tokens() {
                     valid &= native_tokens_closed(tokens, scope, &self.baseline, registry);
@@ -477,7 +489,7 @@ impl ModuleCommandBindings {
             for statement in &script.statements {
                 if let Some(tokens) = statement.tokens() {
                     collect_token_activations(&mut relocation, tokens);
-                    for (offset, _) in tokens.nested_bindings.iter() {
+                    for (offset, _) in tokens.nested_bindings() {
                         collect_body_offset(&mut relocation, scope, *offset);
                     }
                 }
@@ -588,7 +600,7 @@ fn normalize_body_template(
     relocation: &crate::var_resolve::VariableProofRelocation,
 ) -> bool {
     let mut valid = true;
-    crate::ir::for_each_script_mut(template, &mut |script| {
+    crate::command_binding::ir::for_each_script_mut(template, &mut |script| {
         valid &= normalize_script_source(script, scope, origin).is_some();
         for site in script.command_binding_sites.iter_mut() {
             site.variable_frame = site.variable_frame.as_ref().map(|f| relocation.frame(f));
@@ -621,7 +633,7 @@ pub(super) fn collect_body_offset(
 
 pub(super) fn collect_token_activations(
     relocation: &mut crate::var_resolve::VariableProofRelocation,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
 ) {
     let collect_access = |relocation: &mut crate::var_resolve::VariableProofRelocation,
                           access: &super::SourceVariableAccess| {
@@ -629,13 +641,14 @@ pub(super) fn collect_token_activations(
             collect_body_activation(relocation, context);
         }
     };
-    for access in &tokens.variable_accesses {
+    for access in &tokens.facts.variable_accesses {
         collect_access(relocation, access);
     }
     for proof in tokens
+        .facts
         .source_binding
         .iter()
-        .chain(tokens.nested_bindings.iter().map(|(_, proof)| proof))
+        .chain(tokens.nested_bindings().iter().map(|(_, proof)| proof))
     {
         collect_body_activation(relocation, &proof.variable_context);
         if let Some(context) = proof.normal_variable_continuation() {
@@ -689,7 +702,7 @@ fn original_native(proof: &SourceInvocationBinding) -> bool {
 }
 
 fn native_tokens_closed(
-    rebased: &crate::ir::CommandTokens,
+    rebased: &crate::command_binding::ir::CommandTokens,
     scope: BodyProofScope<'_>,
     baseline: &Arc<super::BindingBaseline>,
     registry: FactView<'_>,
@@ -697,10 +710,7 @@ fn native_tokens_closed(
     // The memo producer relocates lexical spans, while original binding
     // receipts retain their original source allocation and namespace horizon.
     let mut tokens = rebased.clone();
-    crate::lattice_rebase::rebase_command_tokens(
-        &mut tokens,
-        i64::from(scope.original_body_offset),
-    );
+    tcl_ir::rebase::rebase_command_tokens(&mut tokens, i64::from(scope.original_body_offset));
     if !original_native_tokens_closed(&tokens, scope.config, baseline, registry) {
         return false;
     }
@@ -714,18 +724,18 @@ fn native_tokens_closed(
             original_native_tokens_closed(child, scope.config, baseline, registry)
         })
     }) && tokens
-        .nested_bindings
+        .nested_bindings()
         .iter()
         .all(|(_, proof)| nested_native_closed(proof, scope.config, baseline, registry))
 }
 
 fn original_native_tokens_closed(
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     config: tcl_lexer::LexerConfig,
     baseline: &Arc<super::BindingBaseline>,
     registry: FactView<'_>,
 ) -> bool {
-    let Some(proof) = &tokens.source_binding else {
+    let Some(proof) = &tokens.facts.source_binding else {
         return false;
     };
     if proof
@@ -741,11 +751,12 @@ fn original_native_tokens_closed(
     };
     if original_config.nested().normalized() != config.nested().normalized()
         || tokens
+            .facts
             .variable_accesses
             .iter()
             .any(|access| access.proved_object_instance().is_some())
         || proof.named_object_instance_at_dispatch().is_some()
-        || tokens.evaluated_body.is_some()
+        || tokens.facts.evaluated_body.is_some()
         || !original_native(proof)
     {
         return false;
@@ -775,7 +786,7 @@ fn nested_native_closed(
     let Some((_, mut tokens)) = proof.original_recorded_command() else {
         return false;
     };
-    tokens.source_binding = Some(proof.clone());
+    tokens.facts.source_binding = Some(proof.clone());
     original_native_tokens_closed(&tokens, config, baseline, registry)
 }
 
@@ -817,14 +828,14 @@ fn native_facts_closed(facts: &InvocationFacts, proof: &SourceInvocationBinding)
 }
 
 pub(super) fn normalize_native_tokens(
-    tokens: &mut crate::ir::CommandTokens,
+    tokens: &mut crate::command_binding::ir::CommandTokens,
     scope: BodyProofScope<'_>,
     origin: &Arc<SourceOriginId>,
     relocation: &crate::var_resolve::VariableProofRelocation,
 ) {
     tokens.relocate_variable_proofs(relocation);
-    for proof in tokens.source_binding.iter_mut().chain(
-        std::sync::Arc::make_mut(&mut tokens.nested_bindings)
+    for proof in tokens.facts.source_binding.iter_mut().chain(
+        std::sync::Arc::make_mut(&mut tokens.facts.nested_bindings)
             .iter_mut()
             .map(|(_, proof)| proof),
     ) {

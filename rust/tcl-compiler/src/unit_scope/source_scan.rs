@@ -29,8 +29,8 @@ use super::{
     call_site_scan_functions, record_future_callers, record_runtime_selected_extra_callers,
     run_to_fixpoint,
 };
-use crate::cfg::CfgModule;
-use crate::ir::Module as IrModule;
+use crate::command_binding::cfg::CfgModule;
+use crate::command_binding::ir::Module as IrModule;
 use std::collections::HashSet;
 use tcl_registry::facts::FactView;
 
@@ -345,7 +345,7 @@ fn scan_source_call_sites_with_entry<S: std::hash::BuildHasher>(
         };
         let funcs = call_site_scan_functions(&cfg_module, &extra);
         let mut round = CallSiteEvidence::default();
-        record_future_callers(&mut round, &ctx, &ir_module.future_call_sites);
+        record_future_callers(&mut round, &ctx, &ir_module.facts.future_call_sites);
         record_runtime_selected_extra_callers(&mut round, &ctx, &extra);
         scan_cfg_callers(&mut round, &ctx, funcs);
         round

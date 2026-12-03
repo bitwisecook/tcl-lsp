@@ -19,8 +19,9 @@
 //! Namespace syntax of a genuine original immediate body, without body entry.
 
 use super::SourceInvocationBinding;
+use crate::command_binding::ir::CommandTokens;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::command_binding::{ExecutedScriptWords, SourceOriginLexical};
-use crate::ir::CommandTokens;
 use crate::registry_invocation::{
     EffectiveInvocationWord, InvocationMetadataContext, InvocationWordOrigin,
     effective_invocation_word, original_structured_invocation_with_metadata_context,
@@ -215,7 +216,7 @@ impl SourceInvocationBinding {
 /// Namespace syntax from the actual source scope and selected original body.
 /// Relative caller frames cannot borrow the declared procedure's namespace.
 pub(crate) fn original_logical_frame_body_namespace_for_module(
-    module: &crate::ir::Module,
+    module: &crate::command_binding::ir::Module,
     registry: FactView<'_>,
     parent: &CommandTokens,
     body: &crate::registry_invocation::OriginalSourceScriptBody,
@@ -228,7 +229,7 @@ pub(crate) fn original_logical_frame_body_namespace_for_module(
     if body.source_words() != &words {
         return None;
     }
-    let binding = parent.source_binding.as_ref()?;
+    let binding = parent.source_binding()?;
     if binding.has_original_source_layout_owner() {
         return binding.original_logical_frame_body_namespace(registry, input, parent);
     }

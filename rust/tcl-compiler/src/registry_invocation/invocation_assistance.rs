@@ -35,7 +35,8 @@ use super::word_resolution::{
 use super::{
     EffectiveCommandWords, InvocationWordOrigin, RegistryInvocationShape, source_structure,
 };
-use crate::ir::CommandTokens;
+use crate::command_binding::ir::CommandTokens;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::facts::FactView;
 use tcl_registry::model::semantic::SemanticContext;
 use tcl_registry::{InvocationFacts, InvocationWords};
@@ -168,7 +169,7 @@ impl RegistryInvocationShape {
         apply: impl FnOnce(&tcl_registry::ResolvedInvocation<'_, '_>) -> Option<T>,
     ) -> Option<T> {
         if !context.permits_logical_source_names()
-            || tokens.source_binding.as_ref().and_then(|binding| {
+            || tokens.source_binding().and_then(|binding| {
                 binding.original_source_advice_purpose(tokens, context, registry)
             }) != Some(crate::command_binding::OriginalInvocationSourcePurpose::Logical)
         {
@@ -204,7 +205,7 @@ impl RegistryInvocationShape {
         if context
             .source_analysis_input()
             .is_some_and(tcl_model::input::ResolvedAnalysisInput::has_hosted_source_name_context)
-            && tokens.source_binding.as_ref().is_some_and(|binding| {
+            && tokens.source_binding().is_some_and(|binding| {
                 binding
                     .original_conditional_operand_layout_advice(tokens, registry)
                     .is_none()
@@ -240,7 +241,7 @@ impl RegistryInvocationShape {
         require_unanimous: bool,
         apply: impl FnOnce(&tcl_registry::ResolvedInvocation<'_, '_>) -> Option<T>,
     ) -> Option<T> {
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         let point = binding
             .original_source_metadata_for_advice(tokens, registry)
             .ok()??;
@@ -486,8 +487,7 @@ pub(crate) fn advisory_value_assignments_with_metadata_context(
         return Vec::new();
     };
     let dialect = tokens
-        .source_binding
-        .as_ref()
+        .source_binding()
         .and_then(|binding| binding.variable_context.invocation_dialect)
         .or_else(|| {
             context.map_or_else(
@@ -705,7 +705,7 @@ pub fn catalogue_invocation_assistance<'a>(
     if tokens.synthetic.is_some() {
         return None;
     }
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let candidate = binding.catalogue_command.as_ref()?;
     context.context().resolve_spec(registry, &candidate.name)?;
     let effective = compose_effective_words(tokens, &candidate.name, &[])?;
@@ -786,7 +786,7 @@ fn registry_invocation_assistance_with_metadata_context_using(
     if tokens.synthetic.is_some() {
         return None;
     }
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let dialect = binding.variable_context.invocation_dialect.or_else(|| {
         registry
             .profile()
@@ -852,8 +852,7 @@ pub fn original_registry_invocation_assistance_with_metadata_context(
     // Implementation contract: naming.source.original-registry-header-advice
     // docs/design/analysis/name-resolution-proofs/original-registry-header-advice.md
     tokens
-        .source_binding
-        .as_ref()?
+        .source_binding()?
         .original_lexer_config_for_tokens(tokens)?;
     let reached = registry_invocation_assistance_with_metadata_context_using(
         registry,
@@ -876,7 +875,7 @@ pub fn original_registry_invocation_assistance_with_metadata_context(
         // In the fresh F5 world the original command table answers first;
         // the hosted catalogue is advice only where that lookup has nothing.
         if !reached.candidates.is_empty()
-            && tokens.source_binding.as_ref().is_some_and(
+            && tokens.source_binding().is_some_and(
                 crate::command_binding::SourceInvocationBinding::in_hosted_rule_loader_world,
             )
         {
@@ -1008,7 +1007,7 @@ pub fn invocation_argument_role_consensus<'a>(
     if !context.matches_registry(registry) {
         return Vec::new();
     }
-    let Some(binding) = tokens.source_binding.as_ref() else {
+    let Some(binding) = tokens.source_binding() else {
         return Vec::new();
     };
     if tokens.synthetic.is_some()

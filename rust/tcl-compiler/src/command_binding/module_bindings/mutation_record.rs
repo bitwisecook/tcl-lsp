@@ -26,7 +26,7 @@ use super::super::{
 };
 use super::binding_walk::collect_binding_states;
 use super::{BindingWalkContext, RetainedBindingRoots};
-use crate::ir::Script;
+use crate::command_binding::ir::Script;
 use crate::naming::normalise_qualified_name as nqn;
 use std::sync::Arc;
 use tcl_names::command::{BindingKind, SourceCommandKey};
@@ -181,7 +181,9 @@ impl ModuleCommandBindings {
     /// this state's command table binds beside the registry's names, with the
     /// frame effect each declaration states ([`Module::declared_frame_effects`]).
     #[must_use]
-    pub(crate) fn declared_frame_effects(&self) -> Arc<crate::ir::DeclaredFrameEffects> {
+    pub(crate) fn declared_frame_effects(
+        &self,
+    ) -> Arc<crate::command_binding::ir::DeclaredFrameEffects> {
         Arc::clone(&self.baseline.declared)
     }
 
@@ -325,7 +327,7 @@ impl ModuleCommandBindings {
         baseline.unnameable_rebinding_subject = false;
         baseline.bindings.clone_from(&self.root_boundary_bindings);
         let mut retained_roots = RetainedBindingRoots::default();
-        let execution_namespace = crate::ir::ExecutionNamespace::exact(namespace);
+        let execution_namespace = crate::command_binding::ir::ExecutionNamespace::exact(namespace);
         let outcome = {
             let mut context = BindingWalkContext {
                 registry,

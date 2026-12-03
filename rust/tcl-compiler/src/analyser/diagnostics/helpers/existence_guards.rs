@@ -18,7 +18,9 @@
 
 //! The cells a branch condition guards (`info exists` and its kin) and the names a condition's own substitutions write.
 
-use crate::cfg::BlockId;
+use crate::command_binding::cfg::BlockId;
+use crate::command_binding::ir_facts::CommandTokensBinding;
+use crate::variable_bindings::FunctionSourceTokens;
 
 /// Exact cell guarded by a condition and its dominated successor region.
 pub(in super::super) type ExistenceGuard = (tcl_names::variable::VariableCellKey, BlockId);
@@ -33,7 +35,7 @@ pub(in super::super) fn collect_existence_guards(
     registry: tcl_registry::facts::FactView<'_>,
     config: tcl_lexer::LexerConfig,
 ) -> Vec<ExistenceGuard> {
-    use crate::cfg::Terminator;
+    use crate::command_binding::cfg::Terminator;
     let mut guards = Vec::new();
     let Some(metadata) = fu.invocation_metadata_context(registry) else {
         return guards;
@@ -76,7 +78,7 @@ pub(in super::super) fn collect_existence_guards(
                 fu.cfg
                     .source_tokens_at(condition_block, usize::MAX)
                     .filter(|tokens| {
-                        tokens.source_binding.as_ref().and_then(|binding| {
+                        tokens.source_binding().and_then(|binding| {
                             binding.original_source_advice_purpose(tokens, metadata, registry)
                         }) == Some(crate::command_binding::OriginalInvocationSourcePurpose::Logical)
                     })
@@ -117,7 +119,7 @@ pub(in super::super) fn original_condition_read_is_guarded(
     cell: &tcl_names::variable::VariableCellKey,
     registry: tcl_registry::facts::FactView<'_>,
 ) -> bool {
-    let Some(crate::cfg::Terminator::Branch {
+    let Some(crate::command_binding::cfg::Terminator::Branch {
         condition,
         condition_base: Some(base),
         ..
@@ -194,7 +196,7 @@ pub(in super::super) fn collect_condition_writes(
 ) -> ConditionWrites {
     let mut out = ConditionWrites::default();
     for (&block_id, block) in &fu.cfg.blocks {
-        let Some(crate::cfg::Terminator::Branch {
+        let Some(crate::command_binding::cfg::Terminator::Branch {
             condition,
             true_target,
             ..
@@ -203,7 +205,7 @@ pub(in super::super) fn collect_condition_writes(
             continue;
         };
         for statement in &block.statements {
-            let crate::ir::Statement::Call {
+            let crate::command_binding::ir::Statement::Call {
                 defs,
                 tokens: Some(tokens),
                 ..
@@ -211,7 +213,7 @@ pub(in super::super) fn collect_condition_writes(
             else {
                 continue;
             };
-            if tokens.synthetic != Some(crate::ir::SyntheticMarker::Condition) {
+            if tokens.synthetic != Some(crate::command_binding::ir::SyntheticMarker::Condition) {
                 continue;
             }
             for name in defs {

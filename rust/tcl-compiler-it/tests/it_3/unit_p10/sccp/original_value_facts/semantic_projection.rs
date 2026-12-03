@@ -21,7 +21,7 @@
 use tcl_registry::value_transfer::NumericValue;
 
 use super::*;
-use tcl_compiler::Statement;
+use tcl_compiler::command_binding::ir::Statement;
 use tcl_values::expr::FoldPolicy;
 
 #[test]
@@ -314,7 +314,7 @@ fn lazy_semantic_projection_retains_original_callback_inventory_and_carrierless_
         let projection = SemanticValueProjection::new(inputs);
         let clear = SemanticValueProjection::new(ValueFactInputs {
             trace: TraceInputs {
-                deferred_writes: &tcl_compiler::ir::NO_DEFERRED_WRITES,
+                deferred_writes: &tcl_compiler::command_binding::ir::NO_DEFERRED_WRITES,
                 ..inputs.trace
             },
             ..inputs

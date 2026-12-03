@@ -22,6 +22,7 @@ use super::selected_words::effective_operand_sources;
 use super::{
     OriginalOperandSource, OriginalRegistrySource, OriginalRegistryWords, OriginalSourceCase,
 };
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::facts::FactView;
 
 impl OriginalSourceCase {
@@ -71,8 +72,8 @@ impl OriginalSourceCase {
     /// Source correspondence grants no Native body entry or executable erasure.
     pub(crate) fn matches_statement_bodies(
         &self,
-        arms: &[crate::ir::SwitchArm],
-        default: Option<&crate::ir::Script>,
+        arms: &[crate::command_binding::ir::SwitchArm],
+        default: Option<&crate::command_binding::ir::Script>,
     ) -> bool {
         let actual = arms
             .iter()
@@ -125,13 +126,13 @@ fn original_scalar_reference_is(
 /// `InvocationFacts`. The original vector, full input and selected descriptor
 /// must all agree before this facade can describe possible case bodies.
 pub(crate) fn original_logical_source_case_for_tokens(
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     registry: FactView<'_>,
     metadata: super::super::InvocationMetadataContext<'_>,
 ) -> Option<OriginalSourceCase> {
     // naming.compiler.original-unknown-handler-source-context
     // docs/design/analysis/name-resolution-proofs/compiler-original-unknown-handler-source-context.md
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let metadata = binding.original_invocation_metadata_for_input(
         tokens,
         metadata.source_analysis_input()?,
@@ -147,14 +148,18 @@ pub(crate) fn original_logical_source_case_for_tokens(
 /// syntax only through its actual normal handler and closed source lookup.
 /// A generic Native call cannot acquire that compiler admission here.
 pub(crate) fn original_native_source_case_for_statement(
-    script: &crate::ir::Script,
-    statement: &crate::ir::Statement,
+    script: &crate::command_binding::ir::Script,
+    statement: &crate::command_binding::ir::Statement,
     registry: FactView<'_>,
     metadata: super::super::InvocationMetadataContext<'_>,
 ) -> Option<OriginalSourceCase> {
-    matches!(statement, crate::ir::Statement::Switch { .. }).then_some(())?;
+    matches!(
+        statement,
+        crate::command_binding::ir::Statement::Switch { .. }
+    )
+    .then_some(())?;
     let tokens = script.retained_source_tokens_for_statement(statement)?;
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let metadata = binding.original_invocation_metadata_for_input(
         tokens,
         metadata.source_analysis_input()?,
@@ -166,11 +171,11 @@ pub(crate) fn original_native_source_case_for_statement(
 }
 
 fn original_native_handler_for_case_source(
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     registry: FactView<'_>,
     metadata: super::super::InvocationMetadataContext<'_>,
 ) -> Option<super::super::ResolvedStatementInvocation> {
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     if binding.original_invocation_source_purpose(tokens, metadata, registry)?
         == crate::command_binding::OriginalInvocationSourcePurpose::Logical
     {
@@ -202,13 +207,13 @@ fn original_native_handler_for_case_source(
 }
 
 fn original_source_case_projection(
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     registry: FactView<'_>,
     metadata: super::super::InvocationMetadataContext<'_>,
     selected: &super::super::ResolvedStatementInvocation,
 ) -> Option<OriginalSourceCase> {
     let input = metadata.source_analysis_input()?;
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let logical_source = binding.original_source_advice_purpose(tokens, metadata, registry)?
         == crate::command_binding::OriginalInvocationSourcePurpose::Logical;
     let config = binding.original_lexer_config_for_tokens(tokens)?;
@@ -278,13 +283,13 @@ fn original_source_case_projection(
 }
 
 fn original_case_registry_words(
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     registry: FactView<'_>,
     metadata: super::super::InvocationMetadataContext<'_>,
     selected: &super::super::ResolvedStatementInvocation,
 ) -> Option<OriginalRegistryWords> {
     use super::super::{EffectiveInvocationWord, InvocationWordOrigin};
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let config = binding.original_lexer_config_for_tokens(tokens)?;
     let (segment, recorded) = binding.original_recorded_command()?;
     (recorded.words() == tokens.words()).then_some(())?;
@@ -399,15 +404,13 @@ fn trace_original_folded_case_guard(stage: &str, offset: Option<u32>, passed: bo
 }
 
 fn original_folded_case_source_image(
-    parent: &crate::ir::CommandTokens,
+    parent: &crate::command_binding::ir::CommandTokens,
 ) -> Option<(tcl_lexer::LexerConfig, &tcl_lexer::SourceImage)> {
     let config = parent
-        .source_binding
-        .as_ref()?
+        .source_binding()?
         .original_lexer_config_for_tokens(parent)?;
     let image = parent
-        .source_binding
-        .as_ref()?
+        .source_binding()?
         .invocation_site()?
         .source
         .source_image();
@@ -415,7 +418,7 @@ fn original_folded_case_source_image(
 }
 
 pub(super) fn original_folded_case_subject(
-    parent: &crate::ir::CommandTokens,
+    parent: &crate::command_binding::ir::CommandTokens,
     subject: &tcl_source::words::WordExpr,
     registry: FactView<'_>,
     metadata: super::super::InvocationMetadataContext<'_>,
@@ -459,7 +462,7 @@ pub(super) fn original_folded_case_subject(
     }
     let call = call?;
     let child = call.tokens.as_ref()?;
-    let binding = child.source_binding.as_ref()?;
+    let binding = child.source_binding()?;
     let child_metadata = binding.original_invocation_metadata_for_input(child, input, registry);
     #[cfg(test)]
     if trace_enabled {

@@ -38,9 +38,9 @@ use tcl_core_types::DiagCode;
 use tcl_lexer::Span;
 use tcl_registry::TclType;
 
-use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
+use crate::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
+use crate::command_binding::ir::Statement;
 use crate::expr_ast::{BinOp, ExprNode};
-use crate::ir::Statement;
 use crate::sccp::cfg_order;
 use crate::ssa::{SsaFunction, Symbol, ValueKey};
 use crate::types::{TypeKind, TypeLattice};
@@ -294,7 +294,7 @@ struct ExprShimmerCtx<'a> {
     commit: &'a super::commit::CommitWalker<'a>,
     stmt_span: Span,
     /// Absolute source offset of the expression text's first byte, when it
-    /// is a verbatim source slice (see [`crate::ir::IfClause::condition_base`]).
+    /// is a verbatim source slice (see [`crate::command_binding::ir::IfClause::condition_base`]).
     /// Maps AST leaf offsets to absolute operand spans; `None` falls back to
     /// anchoring at `stmt_span`.
     expr_base: Option<u32>,

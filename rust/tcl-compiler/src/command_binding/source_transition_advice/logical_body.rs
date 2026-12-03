@@ -28,6 +28,7 @@ use super::{
     OriginalSourceTransitionAdviceTape, SourceAdviceNameInput, SourceCommandTransitionObligation,
     capture_transition, original_words, registry_words,
 };
+use crate::command_binding::ir_facts::ModuleBinding;
 use crate::command_binding::source_declared_command::{
     OriginalDeclaredLogicalBodyContext, OriginalDeclaredSourceBodyFrame,
 };
@@ -122,20 +123,21 @@ impl OriginalLogicalProcedureBody {
     }
     pub(crate) fn matches_procedure(
         &self,
-        module: &crate::ir::Module,
-        procedure: &crate::ir::Procedure,
+        module: &crate::command_binding::ir::Module,
+        procedure: &crate::command_binding::ir::Procedure,
     ) -> bool {
         let Some(input) = module.source_metadata_input.as_ref() else {
             return false;
         };
-        self.module_entry.as_ref() == Some(&module.source_entry)
-            && module.source_entry.native_entry.is_none()
-            && module.source_entry.hosted_execution_context.is_none()
-            && !module.source_entry.unknown_entry
+        self.module_entry.as_ref() == Some(&module.facts.source_entry)
+            && module.source_entry().native_entry.is_none()
+            && module.source_entry().hosted_execution_context.is_none()
+            && !module.source_entry().unknown_entry
             && module.native_lexer_config() == input.lexer_config()
             && self.matches_source(&module.source, input)
             && procedure.declaration_site.as_ref() == Some(&self.site)
-            && procedure.body_kind == crate::ir::ProcedureBodyKind::OriginalDeclaration
+            && procedure.body_kind
+                == crate::command_binding::ir::ProcedureBodyKind::OriginalDeclaration
             && self.name() == Some(procedure.name.as_str())
             && procedure.params_raw == self.parameters_text
             && procedure

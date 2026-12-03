@@ -37,8 +37,8 @@ use super::{
 use crate::codegen::emit::Emit;
 use crate::codegen::structured;
 use std::collections::{BTreeMap, HashMap, HashSet};
+use tcl_compiler::command_binding::ir::Module;
 use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
-use tcl_compiler::ir::Module;
 use tcl_compiler::native_lowering::{
     FunctionDecline, FunctionReport, LoweringInput, NativeBinding, NativeTierReport,
     ProcEntryDecline, lower_function,
@@ -113,11 +113,11 @@ enum LoweredProc {
 /// shape, which is the exact set that can read a table entry.
 fn collect_defined_procs(
     function: &tcl_compiler::native_lowering::ir::NativeFunction,
-    out: &mut HashSet<tcl_compiler::ir::ProcedureId>,
+    out: &mut HashSet<tcl_compiler::command_binding::ir::ProcedureId>,
 ) {
     fn walk(
         ops: &[tcl_compiler::native_lowering::ir::NativeOp],
-        out: &mut HashSet<tcl_compiler::ir::ProcedureId>,
+        out: &mut HashSet<tcl_compiler::command_binding::ir::ProcedureId>,
     ) {
         use tcl_compiler::native_lowering::ir::NativeOp;
         for op in ops {
@@ -152,8 +152,8 @@ fn collect_defined_procs(
 /// `--growable-table`: the module traps at its entry point with a clear
 /// backtrace rather than dispatching to whatever sits at slot 0.
 fn table_install(
-    bound: &BTreeMap<tcl_compiler::ir::ProcedureId, u32>,
-    indices: &HashMap<tcl_compiler::ir::ProcedureId, u32>,
+    bound: &BTreeMap<tcl_compiler::command_binding::ir::ProcedureId, u32>,
+    indices: &HashMap<tcl_compiler::command_binding::ir::ProcedureId, u32>,
     base_global: u32,
 ) -> Vec<WasmInstruction> {
     if bound.is_empty() {
@@ -373,7 +373,7 @@ pub(super) fn codegen(
     // Only a definition statement the lowering actually took natively can
     // carry an entry, and the table window must hold exactly those: a slot
     // nothing binds would import the runtime's table for nothing.
-    let mut defined: HashSet<tcl_compiler::ir::ProcedureId> = HashSet::new();
+    let mut defined: HashSet<tcl_compiler::command_binding::ir::ProcedureId> = HashSet::new();
     if let Some(Ok((function, _))) = &lowered_top {
         collect_defined_procs(function, &mut defined);
     }
@@ -385,21 +385,21 @@ pub(super) fn codegen(
     // A binding is only reachable through `::top`'s install sequence, so a
     // module whose entry point stayed on the legacy path installs nothing and
     // every definition it emits is source-only.
-    let bound: BTreeMap<tcl_compiler::ir::ProcedureId, u32> = if matches!(lowered_top, Some(Ok(_)))
-    {
-        procs
-            .iter()
-            .zip(&lowered_procs)
-            .filter(|((id, _), lowered)| {
-                matches!(lowered, Some(LoweredProc::Lowered { decline: None, .. }))
-                    && defined.contains(id)
-            })
-            .enumerate()
-            .map(|(slot, ((id, _), _))| (*id, u32::try_from(slot).unwrap_or(u32::MAX)))
-            .collect()
-    } else {
-        BTreeMap::new()
-    };
+    let bound: BTreeMap<tcl_compiler::command_binding::ir::ProcedureId, u32> =
+        if matches!(lowered_top, Some(Ok(_))) {
+            procs
+                .iter()
+                .zip(&lowered_procs)
+                .filter(|((id, _), lowered)| {
+                    matches!(lowered, Some(LoweredProc::Lowered { decline: None, .. }))
+                        && defined.contains(id)
+                })
+                .enumerate()
+                .map(|(slot, ((id, _), _))| (*id, u32::try_from(slot).unwrap_or(u32::MAX)))
+                .collect()
+        } else {
+            BTreeMap::new()
+        };
     // The table import is opt-in per module: a runtime linked without
     // `--export-table` cannot satisfy it at all, so a module that installs
     // nothing must not ask for it.

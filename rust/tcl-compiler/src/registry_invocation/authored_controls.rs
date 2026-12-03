@@ -19,6 +19,7 @@
 //! Conditional source grammar retains its original header or body scope.
 
 use super::{CommandTokens, OriginalAuthoredSourceBodyScope};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use std::sync::Arc;
 use tcl_registry::facts::FactView;
 
@@ -40,7 +41,7 @@ pub(crate) fn original_authored_control_invocation(
     tokens: &CommandTokens,
     registry: FactView<'_>,
 ) -> Option<super::SourceStructuredInvocation> {
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let owner = if binding.has_original_authored_source_body_name_role_owner() {
         let scope = binding.original_authored_source_body_scope_for_name_roles(tokens, registry)?;
         AuthoredSourceOwner::Body(Arc::new(scope.clone()), Box::new(tokens.clone()))
@@ -163,7 +164,7 @@ pub(crate) fn original_authored_scalar_invocation(
     tokens: &CommandTokens,
     registry: FactView<'_>,
 ) -> Option<AuthoredSourceInvocation> {
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let scope = binding.original_authored_scalar_body_scope(tokens, registry)?;
     let words = scope.original_words(tokens, registry)?;
     if words.iter().any(|word| word.group().expand) {

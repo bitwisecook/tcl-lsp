@@ -1007,7 +1007,7 @@ fn source_ledger_subject(
     if tokens.words() != invoke.original_words {
         return None;
     }
-    tokens.source_binding = Some(binding.clone());
+    tokens.facts.source_binding = Some(binding.clone());
     let purpose = binding.original_invocation_source_purpose(&tokens, metadata, registry)?;
     let admitted = match purpose {
         crate::command_binding::OriginalInvocationSourcePurpose::Logical

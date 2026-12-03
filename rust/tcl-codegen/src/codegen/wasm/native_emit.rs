@@ -221,13 +221,13 @@ impl NativeImports {
 #[derive(Clone, Copy)]
 pub(super) struct EntryTable<'a> {
     /// Slot ordinal within the window, per bound procedure.
-    pub(super) slots: &'a BTreeMap<tcl_compiler::ir::ProcedureId, u32>,
+    pub(super) slots: &'a BTreeMap<tcl_compiler::command_binding::ir::ProcedureId, u32>,
     /// Index of the module global holding the window's base.
     pub(super) base_global: u32,
 }
 
 impl EntryTable<'_> {
-    fn slot(self, id: &tcl_compiler::ir::ProcedureId) -> Option<u32> {
+    fn slot(self, id: &tcl_compiler::command_binding::ir::ProcedureId) -> Option<u32> {
         self.slots.get(id).copied()
     }
 }

@@ -1005,7 +1005,7 @@ fn collect_debug_flag_names(
         let mut script = lowerer.lower_into_script_with_bindings(text, body.base(), "::", selected);
         script.executed_source = Some(std::sync::Arc::new(body.clone()));
         let name = format!("::when::{event}");
-        let namespace = crate::ir::ExecutionNamespace::exact("::");
+        let namespace = crate::command_binding::ir::ExecutionNamespace::exact("::");
         let cfg = match resolver.resolved_source_input() {
             Some(input) => {
                 let input = input.for_nested_source();
@@ -1054,10 +1054,14 @@ fn collect_debug_flag_names(
 /// A statement whose writes the flag index cannot see: a barrier, an opaque
 /// native call, or a call whose script bodies lowering left unlowered (a
 /// `switch` with no single layout under 8.4, BIGIP-NAME-074).
-fn has_unseen_effects(statement: &crate::ir::Statement, registry: FactView<'_>) -> bool {
+fn has_unseen_effects(
+    statement: &crate::command_binding::ir::Statement,
+    registry: FactView<'_>,
+) -> bool {
     match statement {
-        crate::ir::Statement::Barrier { .. } | crate::ir::Statement::NativeCall { .. } => true,
-        crate::ir::Statement::Call { args, .. } => {
+        crate::command_binding::ir::Statement::Barrier { .. }
+        | crate::command_binding::ir::Statement::NativeCall { .. } => true,
+        crate::command_binding::ir::Statement::Call { args, .. } => {
             let words: Vec<&str> = args.iter().map(String::as_str).collect();
             !registry
                 .arg_indices_for_role(

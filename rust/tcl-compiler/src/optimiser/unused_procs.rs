@@ -67,16 +67,16 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
     }) else {
         return;
     };
-    let mut event_procs: HashSet<crate::ir::ProcedureId> = HashSet::new();
+    let mut event_procs: HashSet<crate::command_binding::ir::ProcedureId> = HashSet::new();
     let mut event_names: HashSet<String> = HashSet::new();
-    let mut user_procs: Vec<crate::ir::ProcedureId> = Vec::new();
+    let mut user_procs: Vec<crate::command_binding::ir::ProcedureId> = Vec::new();
     for (id, procedure) in ir_module.procedures.iter() {
         if let Some(event) =
             crate::source_graph::event_body_for_procedure(ir_module, id, procedure, registry)
         {
             event_procs.insert(*id);
             event_names.insert(event.event().to_owned());
-        } else if procedure.body_kind == crate::ir::ProcedureBodyKind::Event {
+        } else if procedure.body_kind == crate::command_binding::ir::ProcedureBodyKind::Event {
             return;
         } else {
             user_procs.push(*id);
@@ -109,7 +109,7 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
     }
 
     // Report user procs not reachable from any event.
-    let mut unused: Vec<&crate::ir::ProcedureId> = user_procs
+    let mut unused: Vec<&crate::command_binding::ir::ProcedureId> = user_procs
         .iter()
         .filter(|q| !reachable.contains(*q))
         .collect();
@@ -149,11 +149,11 @@ fn is_library_irule(event_names: &HashSet<String>) -> bool {
 }
 
 fn reachable_procs(
-    roots: &HashSet<crate::ir::ProcedureId>,
+    roots: &HashSet<crate::command_binding::ir::ProcedureId>,
     interproc: &crate::interprocedural::InterproceduralAnalysis,
-) -> HashSet<crate::ir::ProcedureId> {
-    let mut visited: HashSet<crate::ir::ProcedureId> = HashSet::new();
-    let mut stack: Vec<crate::ir::ProcedureId> = roots.iter().copied().collect();
+) -> HashSet<crate::command_binding::ir::ProcedureId> {
+    let mut visited: HashSet<crate::command_binding::ir::ProcedureId> = HashSet::new();
+    let mut stack: Vec<crate::command_binding::ir::ProcedureId> = roots.iter().copied().collect();
     while let Some(current) = stack.pop() {
         if !visited.insert(current) {
             continue;
@@ -198,7 +198,7 @@ mod tests {
 
     fn summary_with_calls(
         name: &str,
-        calls: &[crate::ir::ProcedureId],
+        calls: &[crate::command_binding::ir::ProcedureId],
         barrier: bool,
     ) -> ProcSummary {
         let mut s = ProcSummary::unknown(name);
@@ -208,7 +208,7 @@ mod tests {
     }
 
     fn ip_with(procs: &[(&str, &[&str], bool)]) -> InterproceduralAnalysis {
-        let issuer = crate::ir::Module::default().procedure_ids;
+        let issuer = crate::command_binding::ir::Module::default().procedure_ids;
         let ids: HashMap<_, _> = procs
             .iter()
             .map(|(name, _, _)| (*name, issuer.allocate()))

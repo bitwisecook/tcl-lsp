@@ -20,7 +20,7 @@
 
 use super::TranslationContext;
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::ir::Module;
+use tcl_compiler::command_binding::ir::Module;
 use tcl_compiler::registry_invocation::source_structure::{
     OriginalRegistryWords, original_single_source_command_substitution,
 };

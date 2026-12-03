@@ -19,7 +19,8 @@
 //! Conditional hosted catalogue coordinates use their own source policy.
 
 use super::SourceInvocationBinding;
-use crate::ir::CommandTokens;
+use crate::command_binding::ir::CommandTokens;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::signature_scan::vendor_name::VendorSourceNameInput;
 use tcl_core_types::NameBytes;
 use tcl_lexer::{LexerConfig, NativeWord, SourceImage};
@@ -195,7 +196,7 @@ impl VendorCatalogueSourceCandidate {
         if tokens.synthetic.is_some() {
             return false;
         }
-        let Some(binding) = tokens.source_binding.as_ref() else {
+        let Some(binding) = tokens.source_binding() else {
             return false;
         };
         let same_lookup = match (&self.snapshot, &binding.lookup_state) {
@@ -286,7 +287,7 @@ impl SourceInvocationBinding {
         let site = vendor_candidate_option("invocation_site", self.invocation_site())?;
         if vendor_candidate_rejection(
             "foreign_token_binding",
-            tokens.source_binding.as_ref() != Some(self),
+            tokens.source_binding() != Some(self),
         ) || vendor_candidate_rejection(
             "different_lexer_config",
             vendor_candidate_option(
@@ -457,7 +458,7 @@ impl SourceInvocationBinding {
             return None;
         }
         let head = shape.original_head();
-        if tokens.source_binding.as_ref() != Some(self)
+        if tokens.source_binding() != Some(self)
             || self.invocation_site().is_some_and(|actual| actual != site)
             || self
                 .original_lexer_config_for_tokens(tokens)

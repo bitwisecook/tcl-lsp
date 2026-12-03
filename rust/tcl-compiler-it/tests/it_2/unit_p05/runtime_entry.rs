@@ -20,6 +20,7 @@ use tcl_names::command::BindingKind;
 
 use tcl_compiler::command_binding::SourceAnalysisOptions;
 use tcl_compiler::command_binding::SourceCommandBindings;
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::native_compilation::NativeCompilationContext;
 use tcl_registry::native_compilation::NativeCompilationFrame;
 use tcl_registry::native_compilation::NativeCompilationMode;
@@ -636,7 +637,7 @@ fn assert_observed_compiler_plan(
     );
     assert!(next.variable_context.dynamic_traces, "{version:?}");
     let segments = tcl_source::segment::segment_commands(source);
-    let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+    let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(source),
         tcl_lexer::LexerConfig::default(),
         &segments[1],
@@ -770,13 +771,13 @@ fn nested_noop_keeps_the_actual_header_selected_before_argument_replacement() {
     );
     // The original parent carrier must retain this exact nested operation.
     let segments = tcl_source::segment::segment_commands(source);
-    let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+    let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(source),
         tcl_lexer::LexerConfig::default(),
         &segments[0],
     );
     analysis.stamp_original_tokens(&mut tokens);
-    assert!(tokens.nested_bindings.iter().any(|(site, binding)| {
+    assert!(tokens.nested_bindings().iter().any(|(site, binding)| {
         *site == offset
             && binding
                 .compiled_candidates
@@ -1443,13 +1444,13 @@ fn original_captured_named_admission_preserves_source_and_unknown_axes() {
     ] {
         let analysis = analyse_mapped_ensemble_source(&snapshot, version, source);
         let segments = tcl_source::segment::segment_commands(source);
-        let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+        let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
             &tcl_lexer::SourceMap::new(source),
             tcl_lexer::LexerConfig::default(),
             &segments[0],
         );
         analysis.stamp_original_tokens(&mut tokens);
-        let binding = tokens.source_binding.as_ref().unwrap();
+        let binding = tokens.source_binding().unwrap();
         // A mutable captured name is not a static registry selection.
         assert_eq!(
             binding.native_compilation_admission_selection(),

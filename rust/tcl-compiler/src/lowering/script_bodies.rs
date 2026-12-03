@@ -19,10 +19,10 @@
 //! Lowering scripts and the bodies commands evaluate: segmented scripts, original bodies, static `eval` and `uplevel`, and bodies kept as their own unit.
 
 use super::{Lowerer, MAX_LOWER_NEST_DEPTH, WordSpace};
+use crate::command_binding::ir::{Script, Statement};
 use crate::command_binding::{
     RetainedSourceBodyInventory, SourceAnalysisOptions, SourceCommandBindings,
 };
-use crate::ir::{Script, Statement};
 use std::collections::HashMap;
 use tcl_lexer::{SourceSegmentationPurpose, TokenType};
 use tcl_registry::events::IrulesExecutionContext;
@@ -224,7 +224,9 @@ impl Lowerer<'_> {
                     &[]
                 },
                 native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
-                    frame: if self.module.top_level_kind == crate::ir::TopLevelKind::ProcedureBody {
+                    frame: if self.module.top_level_kind
+                        == crate::command_binding::ir::TopLevelKind::ProcedureBody
+                    {
                         tcl_registry::native_compilation::NativeCompilationFrame::ProcedureCode
                     } else {
                         self.native_compilation.frame
@@ -259,7 +261,7 @@ impl Lowerer<'_> {
     ) {
         let completed = std::mem::replace(&mut self.source_bindings, enclosing);
         if self.nest_depth == 1 {
-            self.module.procedure_implementation_bodies = completed.as_ref().map_or_else(
+            self.module.facts.procedure_implementation_bodies = completed.as_ref().map_or_else(
                 || std::sync::Arc::from([]),
                 |bindings| {
                     bindings
@@ -278,13 +280,14 @@ impl Lowerer<'_> {
                         .collect()
                 },
             );
-            self.module.future_call_sites = completed.as_ref().map_or_else(Vec::new, |bindings| {
-                bindings
-                    .future_body_inventories()
-                    .iter()
-                    .flat_map(crate::command_binding::SourceFutureBodyInventory::call_sites)
-                    .collect()
-            });
+            self.module.facts.future_call_sites =
+                completed.as_ref().map_or_else(Vec::new, |bindings| {
+                    bindings
+                        .future_body_inventories()
+                        .iter()
+                        .flat_map(crate::command_binding::SourceFutureBodyInventory::call_sites)
+                        .collect()
+                });
             self.module_source_bindings = completed.map(Box::new);
         }
     }
@@ -480,7 +483,7 @@ impl Lowerer<'_> {
         {
             return script;
         }
-        script.native_compilation_failure = self
+        script.facts.native_compilation_failure = self
             .source_bindings
             .as_ref()
             .and_then(|bindings| bindings.native_compilation_failure_at(chunk))
@@ -491,12 +494,13 @@ impl Lowerer<'_> {
         let provider_required = !self.target.is_trace_visible();
         if let Some(bindings) = &self.source_bindings
             && ((provider_required && bindings.native_compilation_provider_required_at(chunk))
-                || script.native_compilation_failure.is_some())
+                || script.facts.native_compilation_failure.is_some())
         {
-            script.native_compilation_admission = Some(std::sync::Arc::new(
+            script.facts.native_compilation_admission = Some(std::sync::Arc::new(
                 crate::native_compilation_admission::NativeCompilationAdmission {
                     source: bindings.native_compilation_source_at(chunk).cloned(),
                     failure: script
+                        .facts
                         .native_compilation_failure
                         .as_deref()
                         .cloned()

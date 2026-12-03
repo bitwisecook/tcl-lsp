@@ -20,10 +20,11 @@
 
 use super::OriginalSourceCutProcedureDeclaration;
 use crate::analyser::AnalysisResult;
+use crate::command_binding::ir::CommandTokens;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::command_binding::{
     OriginalSingleSourceCutSurvey, OriginalSourceCutBodyEntryProjection, SourceCommandReference,
 };
-use crate::ir::CommandTokens;
 use std::sync::OnceLock;
 
 /// Deferred syntax under one genuine cut and its completed caller world.
@@ -103,9 +104,7 @@ impl<'a> OriginalSourceCutBodyLayout<'a> {
         let lookups = rows.registry_lookups(
             tokens,
             input,
-            recorded
-                .as_ref()
-                .and_then(|tokens| tokens.source_binding.as_ref()),
+            recorded.as_ref().and_then(|tokens| tokens.source_binding()),
         )?;
         let mut agreed = None;
         for lookup in lookups {

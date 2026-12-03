@@ -19,6 +19,7 @@
 //! T102: option positions, `--` terminators, tight spans, fixes, and calls reached through aliases and renames.
 
 use super::*;
+use tcl_compiler::command_binding::ir_facts::ModuleBinding;
 
 fn source_option_context() -> std::sync::Arc<tcl_registry::model::ContextRegistry> {
     let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
@@ -452,9 +453,12 @@ fn native_source_option_warnings_keep_original_schema_and_terminator() {
             &input,
         )
         .with_interprocedural(registry.facts(), Some(profile));
-        assert!(unit.ir_module.source_entry.native_entry.is_none());
+        assert!(unit.ir_module.source_entry().native_entry.is_none());
         assert_eq!(
-            unit.ir_module.original_native_declaration_body_units.len(),
+            unit.ir_module
+                .facts
+                .original_native_declaration_body_units
+                .len(),
             1
         );
         let warnings = find_taint_warnings_for_cu(&unit, registry.facts(), Some(profile));
@@ -467,7 +471,7 @@ fn native_source_option_warnings_keep_original_schema_and_terminator() {
         );
         if expected {
             let mut missing = unit.clone();
-            missing.ir_module.retained_source_bindings = None;
+            missing.ir_module.facts.retained_source_bindings = None;
             assert!(
                 find_taint_warnings_for_cu(&missing, registry.facts(), Some(profile))
                     .iter()
