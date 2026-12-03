@@ -21,11 +21,11 @@
 #[cfg(any(test, debug_assertions))]
 use super::SourcePipelineTrace;
 use super::{OriginalLoweringCaches, UnitBuildOptions};
-use crate::cfg::CfgModule;
 use crate::cfg_builder::{
     PreparedCfgContext, build_cfg_with_registry_and_context, prepare_cfg_context_bundle,
 };
-use crate::ir::Module as IrModule;
+use crate::command_binding::cfg::CfgModule;
+use crate::command_binding::ir::Module as IrModule;
 use crate::unit_scope::{build_extra_call_site_scan_contexts, collect_call_site_constants};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -52,7 +52,7 @@ pub(super) fn lower_and_build_cfg_with_original_caches(
 ) -> (
     IrModule,
     CfgModule,
-    HashMap<crate::ir::ProcedureId, HashSet<String>>,
+    HashMap<crate::command_binding::ir::ProcedureId, HashSet<String>>,
     PreparedCfgContext,
 ) {
     let registry = options.registry;
@@ -188,7 +188,7 @@ pub(super) fn resolve_unit_scope(
             cfg_module,
             &extra_callers,
             &ir_module.procedures,
-            &ir_module.future_call_sites,
+            &ir_module.facts.future_call_sites,
             crate::unit_scope::CallSiteSourceContext {
                 registry,
                 module: ir_module,

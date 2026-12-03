@@ -22,6 +22,9 @@ use super::super::leaf_invoke::{WasmLeafInvokeDecline, select_leaf_invocation};
 use super::FunctionFacts;
 use std::collections::{HashMap, HashSet};
 use tcl_compiler::backend_registry::SelectionFacts;
+use tcl_compiler::command_binding::ir::{Module, Procedure, Statement};
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
+use tcl_compiler::command_binding::ir_facts::ModuleBinding;
 use tcl_compiler::command_binding::{
     Binding, CommandBinding, ModuleCommandMutations, analyse_command_binding,
 };
@@ -29,7 +32,6 @@ use tcl_compiler::common_aot_plan::{
     original_direct_expression_body_operations, semantic_operation_binding_is_trusted,
 };
 use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
-use tcl_compiler::ir::{Module, Procedure, Statement};
 use tcl_compiler::native_lowering::cells::name_data_place;
 use tcl_compiler::registry_invocation::{
     InvocationMetadataContext, RegistryInvocationResolution,
@@ -78,21 +80,22 @@ pub(super) fn direct_expr_supported(
 /// runtime command and grant no callable body, frame or Native admission.
 pub(super) struct OriginalProcedureNames<'a> {
     publications: Vec<(
-        tcl_compiler::ir::ProcedureId,
+        tcl_compiler::command_binding::ir::ProcedureId,
         &'a tcl_compiler::signature_scan::scope::SignatureSourceCommand,
     )>,
 }
 
 impl<'a> OriginalProcedureNames<'a> {
     pub(super) fn capture(module: &'a Module, registry: FactView<'_>) -> Option<Self> {
-        let retained = module.retained_source_bindings.as_ref()?;
+        let retained = module.facts.retained_source_bindings.as_ref()?;
         retained.original_top_namespace_for_module(module, registry)?;
         let publications = module
             .procedures
             .iter()
             .map(|(id, procedure)| {
                 (module.procedure_ids.owns(*id)
-                    && procedure.body_kind == tcl_compiler::ir::ProcedureBodyKind::Named
+                    && procedure.body_kind
+                        == tcl_compiler::command_binding::ir::ProcedureBodyKind::Named
                     && retained.matches_original_procedure_summary(*id, procedure))
                 .then_some(())?;
                 Some((*id, procedure.publication.as_ref()?))
@@ -101,7 +104,7 @@ impl<'a> OriginalProcedureNames<'a> {
         Some(Self { publications })
     }
 
-    pub(super) fn redefined_ids(&self) -> HashSet<tcl_compiler::ir::ProcedureId> {
+    pub(super) fn redefined_ids(&self) -> HashSet<tcl_compiler::command_binding::ir::ProcedureId> {
         let mut counts = HashMap::new();
         for (_, publication) in &self.publications {
             *counts.entry(*publication).or_insert(0usize) += 1;
@@ -131,12 +134,12 @@ impl<'a> OriginalProcedureNames<'a> {
 
 fn direct_proc_eligible(
     module: &Module,
-    id: tcl_compiler::ir::ProcedureId,
+    id: tcl_compiler::command_binding::ir::ProcedureId,
     proc: &Procedure,
     unit: &FunctionUnit,
     registry: FactView<'_>,
     mutations: &ModuleCommandMutations,
-    redefined_ids: &HashSet<tcl_compiler::ir::ProcedureId>,
+    redefined_ids: &HashSet<tcl_compiler::command_binding::ir::ProcedureId>,
 ) -> bool {
     if !module.procedure_ids.owns(id)
         || module
@@ -145,7 +148,7 @@ fn direct_proc_eligible(
             .is_none_or(|held| !std::ptr::eq(held, proc))
         || unit.body_id != Some(id)
         || module
-            .source_entry
+            .source_entry()
             .native_entry
             .as_ref()
             .is_none_or(|entry| {
@@ -306,10 +309,11 @@ pub(super) fn original_assignment_name(
     statement: &Statement,
     name: &str,
 ) -> Option<String> {
-    let tokens = tcl_compiler::ir::CommandBindingSites::unanimous_statement_source_tokens(
-        &unit.cfg.command_binding_sites,
-        statement,
-    )?;
+    let tokens =
+        tcl_compiler::command_binding::ir::CommandBindingSites::unanimous_statement_source_tokens(
+            &unit.cfg.command_binding_sites,
+            statement,
+        )?;
     (tokens.argv_texts.get(1).map(String::as_str) == Some(name)).then_some(())?;
     tcl_compiler::registry_invocation::original_literal_argument_data_for_module(
         registry, module, tokens, 0,
@@ -328,10 +332,11 @@ pub(super) fn original_assignment_literal(
     else {
         return None;
     };
-    let tokens = tcl_compiler::ir::CommandBindingSites::unanimous_statement_source_tokens(
-        &unit.cfg.command_binding_sites,
-        statement,
-    )?;
+    let tokens =
+        tcl_compiler::command_binding::ir::CommandBindingSites::unanimous_statement_source_tokens(
+            &unit.cfg.command_binding_sites,
+            statement,
+        )?;
     if tokens.argv_texts.get(2) != Some(value) {
         return None;
     }
@@ -347,27 +352,28 @@ fn assignment_operation_is_trusted(
     registry: FactView<'_>,
     mutations: &ModuleCommandMutations,
     bindings: &CommandBinding<'_>,
-    site: (tcl_compiler::cfg::BlockId, usize),
+    site: (tcl_compiler::command_binding::cfg::BlockId, usize),
     statement: &Statement,
 ) -> bool {
     let Some(context) = context else {
         return false;
     };
-    let Some(tokens) = tcl_compiler::ir::CommandBindingSites::unanimous_statement_source_tokens(
-        &unit.cfg.command_binding_sites,
-        statement,
-    )
-    .filter(|tokens| {
-        tokens.synthetic.is_none()
+    let Some(tokens) =
+        tcl_compiler::command_binding::ir::CommandBindingSites::unanimous_statement_source_tokens(
+            &unit.cfg.command_binding_sites,
+            statement,
+        )
+        .filter(|tokens| {
+            tokens.synthetic.is_none()
             && tokens.words_align_with_argv_text()
             && tokens
-                .source_binding
-                .as_ref()
+                .source_binding()
                 .and_then(
                     tcl_compiler::command_binding::SourceInvocationBinding::proved_execution_target,
                 )
                 .is_some()
-    }) else {
+        })
+    else {
         return false;
     };
     let Ok(RegistryInvocationResolution::Resolved(invocation)) =
@@ -408,7 +414,7 @@ fn plan_leaf_statement(
     context: Option<InvocationMetadataContext<'_>>,
     config: tcl_lexer::LexerConfig,
     span: Span,
-    tokens: Option<&tcl_compiler::ir::CommandTokens>,
+    tokens: Option<&tcl_compiler::command_binding::ir::CommandTokens>,
 ) {
     let key = span_key(span);
     if !planned_spans.insert(key) {
@@ -452,10 +458,13 @@ fn plan_leaf_statement(
 }
 
 pub(super) struct ProcedurePlan<'a> {
-    pub(super) procs: Vec<(tcl_compiler::ir::ProcedureId, &'a Procedure)>,
-    pub(super) indices: HashMap<tcl_compiler::ir::ProcedureId, u32>,
-    pub(super) arity: HashMap<tcl_compiler::ir::ProcedureId, usize>,
-    pub(super) direct: HashSet<tcl_compiler::ir::ProcedureId>,
+    pub(super) procs: Vec<(
+        tcl_compiler::command_binding::ir::ProcedureId,
+        &'a Procedure,
+    )>,
+    pub(super) indices: HashMap<tcl_compiler::command_binding::ir::ProcedureId, u32>,
+    pub(super) arity: HashMap<tcl_compiler::command_binding::ir::ProcedureId, usize>,
+    pub(super) direct: HashSet<tcl_compiler::command_binding::ir::ProcedureId>,
 }
 
 pub(super) fn procedure_plan<'a>(

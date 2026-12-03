@@ -19,6 +19,7 @@
 //! Original nested invocation ownership for alternate-static diagnostics only.
 
 use super::{Arc, OriginalProcedureStaticReadAlternatives};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 
 macro_rules! child_read_guard {
     ($stage:literal, $value:expr) => {
@@ -32,7 +33,7 @@ macro_rules! child_read_guard {
 impl OriginalProcedureStaticReadAlternatives {
     pub(super) fn original_child_source_read(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         original: &[tcl_lexer::NativeWord],
         metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
         name: &str,
@@ -76,7 +77,7 @@ impl OriginalProcedureStaticReadAlternatives {
     ) -> Option<bool> {
         let registry = self.input.borrowed_context_registry().commands();
         let child = child_read_guard!("child.tokens", call.tokens.as_ref());
-        let binding = child_read_guard!("child.binding", child.source_binding.as_ref());
+        let binding = child_read_guard!("child.binding", child.source_binding());
         if !Arc::ptr_eq(
             child_read_guard!(
                 "child.analysis_attachment",
@@ -185,7 +186,7 @@ impl OriginalProcedureStaticReadAlternatives {
 
     fn trace_original_child_scope(
         &self,
-        child: &crate::ir::CommandTokens,
+        child: &crate::command_binding::ir::CommandTokens,
         binding: &super::super::SourceInvocationBinding,
         advice: &super::super::OriginalCompilationLookupAdvice,
     ) -> Option<()> {
@@ -308,7 +309,7 @@ impl OriginalProcedureStaticReadAlternatives {
     /// relating its frame to the independent original body recipe.
     fn original_known_child_binding_scope(
         &self,
-        child: &crate::ir::CommandTokens,
+        child: &crate::command_binding::ir::CommandTokens,
         binding: &super::super::SourceInvocationBinding,
         advice: &super::super::OriginalCompilationLookupAdvice,
     ) -> Option<()> {
@@ -338,7 +339,7 @@ impl OriginalProcedureStaticReadAlternatives {
         }
         let mut produced = child.clone();
         current.stamp_original_tokens(&mut produced);
-        if produced.source_binding.as_ref() != Some(binding) {
+        if produced.source_binding() != Some(binding) {
             return None;
         }
         let header = &self.declaration.header;
@@ -358,11 +359,11 @@ impl OriginalProcedureStaticReadAlternatives {
     /// Bound prefixes and unrelated equal words cannot provide that receipt.
     fn original_child_named_read(
         &self,
-        child: &crate::ir::CommandTokens,
+        child: &crate::command_binding::ir::CommandTokens,
         name: &str,
     ) -> Option<bool> {
         let registry = self.input.borrowed_context_registry().commands();
-        let binding = child_read_guard!("child.binding", child.source_binding.as_ref());
+        let binding = child_read_guard!("child.binding", child.source_binding());
         let source = child_read_guard!(
             "child.source_operand_advice",
             binding.declaration_source_operand_layout_advice(registry.facts(), child)

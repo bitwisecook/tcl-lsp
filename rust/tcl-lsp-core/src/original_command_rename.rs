@@ -36,6 +36,7 @@ use crate::original_declaration::{
     OriginalDeclarationDocument, OriginalDeclarationIdentity, OriginalDeclarationRole,
 };
 use crate::rename::WorkspaceTextEdit;
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 
 fn structure_for_rename_coverage(
     walk: &crate::source_walk::FrameWalk<'_>,
@@ -752,15 +753,11 @@ impl ReceiverNames<'_> {
 fn head_lookup<'a>(
     document: OriginalDeclarationDocument<'_>,
     context: &source_coverage::RequestContext<'a, '_>,
-    tokens: &tcl_compiler::ir::CommandTokens,
+    tokens: &tcl_compiler::command_binding::ir::CommandTokens,
     input: &SignatureSourceNameInput,
     command_offset: u32,
 ) -> Result<(OriginalCommandLookup, Option<ReceiverNames<'a>>), OriginalCommandRenameRefusal> {
-    let binding = require_coverage(
-        tokens.source_binding.as_ref(),
-        command_offset,
-        "source-binding",
-    )?;
+    let binding = require_coverage(tokens.source_binding(), command_offset, "source-binding")?;
     let receiver = binding
         .original_receiver_namespace_commands()
         .is_some()
@@ -833,11 +830,8 @@ fn document_requests(
                 continue;
             }
             let tokens = walk.tokens(document.source, &command);
-            let binding = require_coverage(
-                tokens.source_binding.as_ref(),
-                command_offset,
-                "source-binding",
-            )?;
+            let binding =
+                require_coverage(tokens.source_binding(), command_offset, "source-binding")?;
             let input = require_coverage(
                 binding.original_head_name_input(&tokens),
                 command_offset,

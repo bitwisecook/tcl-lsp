@@ -19,7 +19,7 @@
 //! Lower Tcl source to structured analysis IR.
 //!
 //! Translates a flat token stream (via the segmenter) into the tree of
-//! IR nodes defined in [`crate::ir`]. Each Tcl command is pattern-matched by
+//! IR nodes defined in [`crate::command_binding::ir`]. Each Tcl command is pattern-matched by
 //! name and converted to a typed IR statement.
 
 use std::collections::{HashMap, HashSet};
@@ -29,8 +29,12 @@ use tcl_lexer::TokenType;
 use tcl_registry::events::IrulesExecutionContext;
 
 use crate::alias::CommandAliasMap;
+use crate::command_binding::ir::{
+    CommandBindingSite, CommandTokens, Module, Procedure, Script, Statement,
+};
+use crate::command_binding::ir_facts::CommandTokensBinding;
+use crate::command_binding::ir_facts::ModuleBinding;
 use crate::command_binding::{RetainedSourceBodyInventory, TrustedPackageLoader};
-use crate::ir::{CommandBindingSite, CommandTokens, Module, Procedure, Script, Statement};
 use tcl_source::segment::SegmentedCommand;
 #[cfg(test)]
 use tcl_syntax::word_rules::WordValueRules;
@@ -652,7 +656,7 @@ impl Lowerer<'_> {
                         .original_authored_declaration_source_tokens(&tokens, scope, self.registry)
                 {
                     let original = declared.clone();
-                    let retained = declared.source_binding.as_mut().and_then(|binding| {
+                    let retained = declared.facts.source_binding.as_mut().and_then(|binding| {
                         binding.retain_original_authored_scalar_body_scope(
                             std::sync::Arc::clone(scope),
                             &original,
@@ -670,6 +674,7 @@ impl Lowerer<'_> {
                 }
                 let original = tokens.clone();
                 let _ = tokens
+                    .facts
                     .source_binding
                     .get_or_insert_with(Default::default)
                     .retain_original_authored_source_body_scope(
@@ -698,9 +703,8 @@ impl Lowerer<'_> {
         // The invocation owns the original whole image. A retained body's
         // positioned lowering buffer can contain padding before this command;
         // those bytes are not the source owner of conditional hosted metadata.
-        tokens.hosted_taint_context = tokens
-            .source_binding
-            .as_ref()
+        tokens.facts.hosted_taint_context = tokens
+            .source_binding()
             .and_then(|binding| binding.invocation_site())
             .zip(self.dialect_context.as_ref())
             .and_then(|(site, context)| {
@@ -728,10 +732,10 @@ impl Lowerer<'_> {
 
         if self.source_point_entry.as_ref().is_some_and(|point| {
             self.target.is_bytecode()
-                || self.module.source_entry.unknown_entry
+                || self.module.source_entry().unknown_entry
                 || self
                     .module
-                    .source_entry
+                    .source_entry()
                     .metadata_context
                     .source_analysis_input()
                     != Some(point.input())
@@ -769,8 +773,8 @@ impl Lowerer<'_> {
         self.module.top_level_namespace.clone_from(&namespace);
         // This module's top level *is* a procedure body, which the `::top`
         // name cannot convey to anything downstream (#2207).
-        self.module.top_level_kind = crate::ir::TopLevelKind::ProcedureBody;
-        self.module.source_entry.native_compilation.frame =
+        self.module.top_level_kind = crate::command_binding::ir::TopLevelKind::ProcedureBody;
+        self.module.facts.source_entry.native_compilation.frame =
             tcl_registry::native_compilation::NativeCompilationFrame::ProcedureCode;
         self.module.top_level =
             self.in_procedure_frame(Some(IrulesExecutionContext::ProcedureBody), |lowerer| {
@@ -915,7 +919,9 @@ pub fn lower_to_ir_for_bytecode_with_dialect(
             .for_bytecode_backend()
     };
     let module = lower_with(lowerer(), source);
-    if module.top_level.native_compilation_failure.is_none() || !sources_files_directly(dialect) {
+    if module.top_level.facts.native_compilation_failure.is_none()
+        || !sources_files_directly(dialect)
+    {
         return module;
     }
     // 8.4 never compiles a sourced file whole: `Tcl_EvalEx` compiles each

@@ -21,7 +21,7 @@
 
 use serde_json::{Value, json};
 use tcl_compiler::analyser::{AnalysisResult, ProcDef};
-use tcl_compiler::ir::Module;
+use tcl_compiler::command_binding::ir::Module;
 use tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata;
 use tcl_ide_model::source_declaration::OriginalDeclarationIdentity;
 use tcl_ide_names::declarations::invocation_targets_declaration;
@@ -246,7 +246,7 @@ pub(super) fn compiled_body_id(
     analysis: &AnalysisResult,
     module: &Module,
     declaration: &SourceDeclarationMetadata<ProcDef>,
-) -> Option<tcl_compiler::ir::ProcedureId> {
+) -> Option<tcl_compiler::command_binding::ir::ProcedureId> {
     tcl_compiler::source_graph::procedure_body_for_declaration(
         source,
         analysis,

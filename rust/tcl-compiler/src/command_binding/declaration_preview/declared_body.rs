@@ -181,7 +181,7 @@ impl DeclaredProcedureBody {
 
     pub(in super::super) fn matches_original_procedure_source(
         &self,
-        procedure: &crate::ir::Procedure,
+        procedure: &crate::command_binding::ir::Procedure,
         image: &tcl_lexer::SourceImage,
     ) -> bool {
         procedure.declaration_site.as_ref() == Some(&self.declaration)
@@ -333,7 +333,7 @@ impl SourceCommandBindings {
 
 pub(super) fn declared_body(
     site: &CommandAllocationSite,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     observation: &DeclarationLayoutObservation,
     registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<DeclaredProcedureBody> {
@@ -419,7 +419,7 @@ pub(super) fn declared_body(
 /// independently of Native operand naming or procedure installation.
 fn standalone_procedure_body_recipe(
     site: &CommandAllocationSite,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     observation: &DeclarationLayoutObservation,
     registry: tcl_registry::facts::FactView<'_>,
     advice: &super::super::OriginalCompilationLookupAdvice,
@@ -521,7 +521,7 @@ fn standalone_procedure_body_recipe(
 
 fn logical_procedure_body_recipe(
     site: &CommandAllocationSite,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     observation: &DeclarationLayoutObservation,
     registry: tcl_registry::facts::FactView<'_>,
     input: &tcl_model::input::ResolvedAnalysisInput,
@@ -629,7 +629,7 @@ fn logical_procedure_body_recipe(
 
 fn logical_procedure_static_facet(
     site: &CommandAllocationSite,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     observation: &DeclarationLayoutObservation,
     registry: tcl_registry::facts::FactView<'_>,
     input: &tcl_model::input::ResolvedAnalysisInput,
@@ -712,7 +712,7 @@ fn logical_procedure_static_facet(
 
 fn procedure_body_recipe(
     site: &CommandAllocationSite,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     observation: &DeclarationLayoutObservation,
     facts: &tcl_registry::InvocationFacts,
     candidate: &super::super::SourceCommandTarget,
@@ -748,7 +748,7 @@ fn procedure_body_recipe(
 
 fn standalone_procedure_words(
     site: &CommandAllocationSite,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     config: tcl_lexer::LexerConfig,
 ) -> Option<(Vec<tcl_lexer::NativeWord>, Vec<String>)> {
     let original = crate::registry_invocation::original_native_compiler_words(
@@ -820,7 +820,7 @@ fn logical_procedure_values(
 
 fn capture_logical_procedure_words(
     site: &CommandAllocationSite,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     observation: &DeclarationLayoutObservation,
     registry: tcl_registry::facts::FactView<'_>,
     input: &tcl_model::input::ResolvedAnalysisInput,

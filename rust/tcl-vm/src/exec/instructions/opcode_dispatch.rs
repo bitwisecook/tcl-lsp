@@ -792,7 +792,7 @@ impl Vm {
             Op::STR_REPEAT => {
                 let count = pop(f);
                 let value = pop(f);
-                let count = try_core!(tcl_cmd_core::string::prepare_repeat_count(self, &count));
+                let count = try_core!(crate::cmd_string::prepare_repeat_count(self, &count));
                 let bytes = value.string_bytes();
                 let wanted = u64::try_from(bytes.len())
                     .unwrap_or(u64::MAX)

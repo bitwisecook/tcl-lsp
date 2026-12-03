@@ -22,6 +22,7 @@ use crate::call_hierarchy::{CallHierarchyItem, IncomingCall, OutgoingCall};
 use crate::original_declaration::{self, OriginalDeclarationIdentity, OriginalDeclarationRole};
 use std::ops::ControlFlow;
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 use tcl_lexer::{LineIndex, Span};
 
 /// Shared independently owned document carrier for readonly call advice.
@@ -326,7 +327,7 @@ impl<'a> OriginalProcedureCalls<'a> {
     fn tokens(
         &self,
         invocation: &tcl_compiler::signature_scan::types::SignatureCommandInvocation,
-    ) -> Option<tcl_compiler::ir::CommandTokens> {
+    ) -> Option<tcl_compiler::command_binding::ir::CommandTokens> {
         let lookup = invocation.original_lookup.as_ref()?;
         let mut commands = self.commands.iter().filter(|command| {
             command.argv.first().is_some_and(|head| {
@@ -350,7 +351,7 @@ fn procedure_target(
 ) -> Option<OriginalDeclarationIdentity> {
     let consumer = &calls.document;
     let tokens = calls.tokens(invocation)?;
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let actual_input = binding.original_head_name_input(&tokens)?;
     let actual_lookup = binding.original_command_lookup(&tokens, &actual_input)?;
     if invocation.original_name_input.as_ref() != Some(&actual_input)

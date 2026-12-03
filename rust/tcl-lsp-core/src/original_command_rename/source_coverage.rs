@@ -30,6 +30,7 @@ use super::{coverage_trace, require_coverage, trace_coverage_document};
 use crate::original_source_views::OriginalSourceViewDocument;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::command_binding::OriginalSingleSourceCutSurvey;
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 use tcl_source::segment::SegmentedCommand;
 
 pub(super) struct SourceCoverage<'a> {
@@ -408,7 +409,8 @@ impl<'a> Task<'a> {
         &self,
         walk: &crate::source_walk::FrameWalk<'a>,
         command: &SegmentedCommand,
-    ) -> Result<tcl_compiler::ir::CommandTokens, OriginalCommandRenameRefusal> {
+    ) -> Result<tcl_compiler::command_binding::ir::CommandTokens, OriginalCommandRenameRefusal>
+    {
         let mut tokens = walk.tokens(self.document.source, command);
         if let Some(layout) = &self.body_layout {
             let offset = command
@@ -563,7 +565,7 @@ impl<'a> SourceCut<'a> {
             "cut.words",
         )?;
         let tokens = task.tokens(walk, command)?;
-        let binding = require_coverage(tokens.source_binding.as_ref(), offset, "cut.binding")?;
+        let binding = require_coverage(tokens.source_binding(), offset, "cut.binding")?;
         let (input, decline_stage) = binding.original_head_name_input_with_decline_stage(&tokens);
         let input = require_coverage(input, offset, decline_stage)?;
         let lookup = require_coverage(
@@ -638,7 +640,7 @@ impl<'a> SourceCut<'a> {
 }
 struct CommandSubject<'a> {
     words: &'a [tcl_lexer::NativeWord],
-    tokens: &'a tcl_compiler::ir::CommandTokens,
+    tokens: &'a tcl_compiler::command_binding::ir::CommandTokens,
     input: &'a SignatureSourceNameInput,
     reference: Option<&'a SourceCommandReference>,
 }

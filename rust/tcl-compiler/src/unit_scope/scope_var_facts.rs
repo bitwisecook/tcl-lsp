@@ -22,10 +22,12 @@ use super::{
     CallSiteScanCtx, CallerFrame, CallerScopeId, ExtraCallSiteScanContext, ModuleVarFacts,
     ScopeVars, call_site_scan_functions,
 };
-use crate::cfg::{CfgModule, Function as CfgFunction};
-use crate::ir::{Module as IrModule, Statement};
+use crate::command_binding::cfg::{CfgModule, Function as CfgFunction};
+use crate::command_binding::ir::{Module as IrModule, Statement};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::naming::is_dynamic_word;
 use crate::value_shapes::whole_word_scalar_var_name;
+use crate::variable_bindings::FunctionSourceTokens;
 use std::collections::BTreeSet;
 use tcl_registry::{ArgRole, Traits};
 
@@ -186,6 +188,7 @@ fn collect_original_scope_var_facts(
         crate::registry_invocation::InvocationMetadataContext::for_module(registry.facts(), module)
             .filter(|_| {
                 module
+                    .facts
                     .retained_source_bindings
                     .as_deref()
                     .is_some_and(|owner| owner.matches_module(module, registry.facts()))
@@ -210,11 +213,11 @@ fn collect_original_scope_var_facts(
             }
             let original = (|| {
                 let tokens = cfg.source_tokens_at(block_id, index)?;
-                let binding = tokens.source_binding.as_ref()?;
+                let binding = tokens.source_binding()?;
                 binding
                     .original_invocation_metadata_for_owner(
                         tokens,
-                        &cfg.metadata_context,
+                        &cfg.facts.metadata_context,
                         registry.facts(),
                     )
                     .ok()??;
@@ -240,7 +243,7 @@ fn collect_original_scope_var_facts(
 }
 
 fn record_original_scope_call_facts(
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     identities: &crate::realm::CommandBindingRealm,
     input: &tcl_model::input::ResolvedAnalysisInput,
     out: &mut ScopeVars,

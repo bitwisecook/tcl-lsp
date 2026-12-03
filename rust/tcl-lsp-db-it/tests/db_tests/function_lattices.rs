@@ -36,7 +36,7 @@ fn tcl84_user_throw_call_falls_through_in_the_document_unit() {
         block.statements.iter().any(|statement| {
             matches!(
                 statement,
-                tcl_compiler::ir::Statement::AssignConst { name, .. }
+                tcl_compiler::command_binding::ir::Statement::AssignConst { name, .. }
                     if name == "after_throw"
             )
         })

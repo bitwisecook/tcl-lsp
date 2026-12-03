@@ -18,6 +18,8 @@
 
 //! Variable-name predicates and original invocation inventories for escape transfer.
 
+use crate::command_binding::ir_facts::CommandTokensBinding;
+use crate::variable_bindings::FunctionSourceTokens;
 #[cfg(test)]
 use std::collections::HashSet;
 #[cfg(test)]
@@ -30,7 +32,7 @@ use tcl_registry::InvocationFacts;
 #[cfg(test)]
 use tcl_registry::prelude::Traits;
 
-use crate::ir::{CommandTokens, Statement};
+use crate::command_binding::ir::{CommandTokens, Statement};
 use crate::registry_invocation::ResolvedStatementInvocation;
 
 /// Memoised set of commands carrying the registry's
@@ -90,8 +92,7 @@ fn registry_from_original_sources<'a>(
     for source in sources {
         let tokens = source?;
         let registry = tokens
-            .source_binding
-            .as_ref()?
+            .source_binding()?
             .retained_registry_for_tokens(tokens)?;
         if selected.is_some_and(|owner| {
             owner.snapshot().semantic_key() != registry.snapshot().semantic_key()
@@ -103,8 +104,13 @@ fn registry_from_original_sources<'a>(
     selected
 }
 
-pub(crate) fn retained_registry_for_script(body: &crate::ir::Script) -> Option<FactView<'_>> {
-    fn sources<'a>(body: &'a crate::ir::Script, result: &mut Vec<Option<&'a CommandTokens>>) {
+pub(crate) fn retained_registry_for_script(
+    body: &crate::command_binding::ir::Script,
+) -> Option<FactView<'_>> {
+    fn sources<'a>(
+        body: &'a crate::command_binding::ir::Script,
+        result: &mut Vec<Option<&'a CommandTokens>>,
+    ) {
         for statement in &body.statements {
             if statement.is_executable_invocation() && statement.synthetic_marker().is_none() {
                 result.push(body.retained_source_tokens_for_statement(statement));
@@ -119,7 +125,9 @@ pub(crate) fn retained_registry_for_script(body: &crate::ir::Script) -> Option<F
     registry_from_original_sources(inventory)
 }
 
-pub(crate) fn retained_registry_for_cfg(cfg: &crate::cfg::Function) -> Option<FactView<'_>> {
+pub(crate) fn retained_registry_for_cfg(
+    cfg: &crate::command_binding::cfg::Function,
+) -> Option<FactView<'_>> {
     let statements = cfg.blocks.iter().flat_map(|(block, data)| {
         data.statements
             .iter()
@@ -169,8 +177,7 @@ pub(crate) fn invocation_from_tokens(
     registry: FactView<'_>,
 ) -> Option<ResolvedStatementInvocation> {
     let metadata = tokens
-        .source_binding
-        .as_ref()?
+        .source_binding()?
         .original_source_metadata_for_advice(tokens, registry)
         .ok()?;
     crate::registry_invocation::resolved_tokens_invocation_with_metadata_context(
@@ -183,7 +190,7 @@ pub(crate) fn normal_handler_is_frameless(statement: &Statement, registry: FactV
     let Some(tokens) = statement.tokens() else {
         return false;
     };
-    let Some(binding) = tokens.source_binding.as_ref() else {
+    let Some(binding) = tokens.source_binding() else {
         return false;
     };
     let Ok(metadata) = binding.original_source_metadata_for_advice(tokens, registry) else {
@@ -238,7 +245,7 @@ pub(crate) fn original_substitution_invocations(
     let _probe =
         crate::command_binding::SourceInvocationBinding::begin_original_readonly_metadata_probe();
 
-    let binding = trace_substitution_fact("substitution.binding", tokens.source_binding.as_ref())?;
+    let binding = trace_substitution_fact("substitution.binding", tokens.source_binding())?;
     if binding.has_original_authored_source_body_name_role_owner() {
         let scope = binding.original_authored_source_body_scope_for_name_roles(tokens, registry)?;
         let receipts =
@@ -317,7 +324,7 @@ pub(crate) fn original_substitution_invocations(
         .into_iter()
         .map(|call| {
             let child = call.tokens.as_ref()?;
-            let child_binding = child.source_binding.as_ref()?;
+            let child_binding = child.source_binding()?;
             let frameless = child_binding.original_source_metadata_for_advice(child, registry)
                 .ok().and_then(|metadata| {
                     crate::registry_invocation::normal_representation_invocation_with_metadata_context(

@@ -268,8 +268,9 @@ impl Analyser {
                 )
                 .iter()
                 .map(|command| {
-                    let mut tokens =
-                        crate::ir::CommandTokens::from_segmented(&map, config, command);
+                    let mut tokens = crate::command_binding::ir::CommandTokens::from_segmented(
+                        &map, config, command,
+                    );
                     bindings.stamp_original_tokens(&mut tokens);
                     tokens
                 })

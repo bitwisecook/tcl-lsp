@@ -18,8 +18,8 @@
 
 //! Where command substitutions sit: the commands inside an expression tree and the value and expression surfaces of one statement whose `[…]` run while it is evaluated.
 
+use crate::command_binding::ir::{CommandTokens, Statement};
 use crate::expr_ast::ExprNode;
-use crate::ir::{CommandTokens, Statement};
 use tcl_registry::facts::FactView;
 use tcl_source::limits::MAX_EXPR_NODE_DEPTH;
 

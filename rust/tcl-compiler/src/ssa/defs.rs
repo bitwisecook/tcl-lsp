@@ -19,9 +19,10 @@
 //! What a statement defines: `defs_of` and its registry and barrier forms, the may-defs of an opaque `switch`, nested writes and the names a bound call defines.
 
 use super::{SsaInvocationContext, is_effect_marker};
-use crate::cfg::BlockId;
-use crate::ir::CommandTokens;
-use crate::ir::Statement;
+use crate::command_binding::cfg::BlockId;
+use crate::command_binding::ir::CommandTokens;
+use crate::command_binding::ir::Statement;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::var_resolve::{ResolveContext, canonical_variable_key};
 use crate::variable_bindings::PointResolveContexts;
 use rustc_hash::FxHashSet;
@@ -278,8 +279,7 @@ pub(super) fn selected_barrier_defs(
             return Vec::new();
         }
         let Some(config) = tokens
-            .source_binding
-            .as_ref()
+            .source_binding()
             .and_then(|binding| binding.original_lexer_config_for_tokens(tokens))
         else {
             return Vec::new();
@@ -319,8 +319,7 @@ pub(super) fn selected_barrier_defs(
         return Vec::new();
     };
     let Some(config) = tokens
-        .source_binding
-        .as_ref()
+        .source_binding()
         .and_then(|binding| binding.original_lexer_config_for_tokens(tokens))
     else {
         return Vec::new();
@@ -537,7 +536,7 @@ pub(super) fn defs_of_in_context(
 /// runs, so the rename walk gives it a version that reads its
 /// prior one, the solver joins the two, and existence is unknown afterwards.
 /// The statement the CFG builder puts after such a `switch` for the names a
-/// callee its arms call writes ([`crate::ir::SyntheticMarker::ArmWrites`])
+/// callee its arms call writes ([`crate::command_binding::ir::SyntheticMarker::ArmWrites`])
 /// states them as its own definitions, and they are may-definitions too, as
 /// are the callee-summary names merged onto a call under supplied metadata.
 /// Every other statement kind returns nothing.
@@ -610,7 +609,9 @@ pub(crate) fn refreshed_bases(
     function: &crate::compilation_unit::FunctionUnit,
     registry: FactView<'_>,
 ) -> Vec<String> {
-    if function.source_metadata_input().is_none() && function.cfg.metadata_context.is_standalone() {
+    if function.source_metadata_input().is_none()
+        && function.cfg.facts.metadata_context.is_standalone()
+    {
         return bases_refreshed_by(&switch_may_defs(stmt, registry));
     }
     bases_refreshed_by(&switch_may_defs_in_context(
@@ -634,7 +635,7 @@ fn bases_refreshed_by(stated: &[String]) -> Vec<String> {
 /// Every name any statement of `script`, however deeply nested, or any `[…]`
 /// substitution in one of its words, may write.
 pub(crate) fn nested_writes(
-    script: &crate::ir::Script,
+    script: &crate::command_binding::ir::Script,
     registry: FactView<'_>,
     out: &mut BTreeSet<String>,
 ) -> bool {
@@ -642,7 +643,7 @@ pub(crate) fn nested_writes(
 }
 
 pub(super) fn nested_writes_in_context(
-    script: &crate::ir::Script,
+    script: &crate::command_binding::ir::Script,
     selection: SsaInvocationContext<'_>,
     out: &mut BTreeSet<String>,
 ) -> bool {
@@ -665,8 +666,7 @@ pub(super) fn nested_writes_in_context(
             if let Some(tokens) = script.retained_source_tokens_for_statement(statement) {
                 let source_purpose = selection.token_metadata(tokens).and_then(|metadata| {
                     tokens
-                        .source_binding
-                        .as_ref()?
+                        .source_binding()?
                         .original_source_advice_purpose(tokens, metadata, registry)
                 });
                 if !selection.standalone && source_purpose.is_none() {
@@ -706,7 +706,7 @@ const MAX_COLLAPSED_EXTRA_DEFS_DEPTH: tcl_core_types::RecursionLimit =
 /// Explicit standalone condition/init/next write candidates for collapsed reads.
 /// Source-owned callers use their complete retained statement inventories.
 pub(super) fn collapsed_extra_defs(
-    script: &crate::ir::Script,
+    script: &crate::command_binding::ir::Script,
     registry: FactView<'_>,
     depth: u32,
 ) -> BTreeSet<String> {

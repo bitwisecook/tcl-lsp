@@ -20,7 +20,8 @@
 
 use super::{Arc, SourceCommandBindings, SourceInvocationBinding};
 use crate::command_binding::SourceOriginLexical;
-use crate::ir::CommandTokens;
+use crate::command_binding::ir::CommandTokens;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_lexer::LexerConfig;
 use tcl_names::command::CommandAllocationSite;
 
@@ -92,7 +93,7 @@ impl SourceInvocationBinding {
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<OriginalSourceArgumentSyntaxView<'a>> {
         let syntax = self.original_argument_syntax.as_deref()?;
-        if tokens.source_binding.as_ref() != Some(self)
+        if tokens.source_binding() != Some(self)
             || tokens.synthetic.is_some()
             || !tokens.original_words_match_argv_text()
             || tokens.words() != syntax.words.as_ref()
@@ -208,8 +209,8 @@ impl SourceCommandBindings {
             .source
             .original_lexical_command(tokens.words(), site.offset, config)?;
         let mut parent = tokens.clone();
-        parent.source_binding = None;
-        parent.nested_bindings = Arc::default();
+        parent.facts.source_binding = None;
+        parent.facts.nested_bindings = Arc::default();
         Some(OriginalSourceArgumentSyntax {
             owner: Arc::clone(owner),
             parent: Arc::new(parent),
@@ -244,7 +245,7 @@ impl SourceInvocationBinding {
             return None;
         }
         let actual = if let Some(child) = child {
-            let binding = child.source_binding.as_ref()?;
+            let binding = child.source_binding()?;
             binding.original_source_argument_syntax(child, input, registry)?;
             let child_syntax = binding.original_argument_syntax.as_deref()?;
             if !Arc::ptr_eq(&syntax.owner, &child_syntax.owner)

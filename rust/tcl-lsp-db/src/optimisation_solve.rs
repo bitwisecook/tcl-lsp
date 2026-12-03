@@ -71,7 +71,7 @@ pub struct OptCalleeSummary {
     /// procedure, which the same proof takes as callable from its body. The
     /// positions they are proved from stay out of the key, so an edit that
     /// only moves text leaves it alone.
-    pub defined_callees: Vec<tcl_compiler::ir::ProcedureId>,
+    pub defined_callees: Vec<tcl_compiler::command_binding::ir::ProcedureId>,
 }
 
 #[cfg(test)]
@@ -182,7 +182,7 @@ pub fn function_optimisations<'db>(
 /// that writes a variable (`Module::deferred_writes`).
 ///
 /// Whole-unit trace and deferred-write obligations require a whole-unit solve.
-pub(super) fn module_has_trace_facts(module: &tcl_compiler::ir::Module) -> bool {
+pub(super) fn module_has_trace_facts(module: &tcl_compiler::command_binding::ir::Module) -> bool {
     !module.traced_commands.is_empty()
         || module.has_dynamic_trace
         || !module.traced_variables.is_empty()
@@ -200,7 +200,7 @@ pub(super) fn module_has_trace_facts(module: &tcl_compiler::ir::Module) -> bool 
 pub(super) fn solve_optimisations<'db>(
     db: &'db dyn TclDb,
     cu: &CompilationUnit,
-    lattice_keys: &HashMap<tcl_compiler::ir::ProcedureId, FnLatticeKey<'db>>,
+    lattice_keys: &HashMap<tcl_compiler::command_binding::ir::ProcedureId, FnLatticeKey<'db>>,
     registry: &CommandRegistry,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Vec<Optimisation> {

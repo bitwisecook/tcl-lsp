@@ -28,8 +28,8 @@ use std::sync::Arc;
 use tcl_registry::facts::FactView;
 
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_compiler::command_binding::ir::Module;
 use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
-use tcl_compiler::ir::Module;
 #[cfg(test)]
 use tcl_compiler::registry_invocation::source_structure::original_single_source_command_substitution;
 use tcl_core_types::DiagCode;

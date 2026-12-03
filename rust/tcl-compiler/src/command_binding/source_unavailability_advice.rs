@@ -19,7 +19,8 @@
 //! Original source lookup applicability for excluded Registry descriptors.
 
 use super::{OriginalCatalogueSourceObligation, OriginalCommandLookup, SourceInvocationBinding};
-use crate::ir::CommandTokens;
+use crate::command_binding::ir::CommandTokens;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_core_types::{ByteCommandSlot, NameBytes};
 use tcl_dialect::model::InvocationRealm;
 use tcl_names::command::SourceCommandKey;
@@ -127,7 +128,7 @@ impl SourceInvocationBinding {
         let snapshot = self.lookup_state.as_ref()?;
         let state = &snapshot.state;
         let site = self.invocation_site()?;
-        if tokens.source_binding.as_ref() != Some(self)
+        if tokens.source_binding() != Some(self)
             || self.original_lexer_config_for_tokens(tokens)? != original.config()
             || site.source.source_image() != original.image()
             || state.current_source_origin.as_ref() != Some(&site.source)

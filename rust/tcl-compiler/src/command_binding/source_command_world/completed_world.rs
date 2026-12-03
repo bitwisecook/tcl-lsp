@@ -23,6 +23,8 @@ use super::{
     OriginalClassInstanceMethodRoster, OriginalCommandPublication, OriginalCommandPublicationKind,
 };
 use crate::command_binding::SourceOriginLexical;
+use crate::command_binding::ir_facts::CommandTokensBinding;
+use crate::command_binding::ir_facts::ModuleBinding;
 use crate::signature_scan::scope::SignatureSourceNameInput;
 use tcl_core_types::ByteCommandSlot;
 use tcl_registry::native_tcloo_bootstrap::NativeClassFactoryGrammar as _;
@@ -483,7 +485,7 @@ impl OriginalCompletedCommandWorld {
     /// The output report and independently addressable source operand are distinct.
     pub(crate) fn defining_class_name_for_body(
         &self,
-        method: &crate::ir::MethodDef,
+        method: &crate::command_binding::ir::MethodDef,
     ) -> Option<(String, String)> {
         let source = method.body.executed_source.as_deref()?;
         let matches = |declaration: &tcl_names::command::CommandAllocationSite,
@@ -504,7 +506,7 @@ impl OriginalCompletedCommandWorld {
             .class_definitions
             .iter()
             .filter(|(identity, definition)| match method.kind {
-                crate::ir::MethodKind::Method => {
+                crate::command_binding::ir::MethodKind::Method => {
                     definition.receiver_method_entries.values().any(|entry| {
                         entry.receiver() == super::super::SourceMethodReceiver::Instance
                             && !entry.is_native_class_delegate()
@@ -515,7 +517,7 @@ impl OriginalCompletedCommandWorld {
                             && matches(entry.declaration(), entry.body(), entry.formals())
                     })
                 }
-                crate::ir::MethodKind::Constructor => {
+                crate::command_binding::ir::MethodKind::Constructor => {
                     definition
                         .constructor_provider
                         .as_ref()
@@ -528,7 +530,7 @@ impl OriginalCompletedCommandWorld {
                                 matches(entry.declaration(), entry.body(), entry.formals())
                             })
                 }
-                crate::ir::MethodKind::Destructor => {
+                crate::command_binding::ir::MethodKind::Destructor => {
                     definition
                         .destructor_provider
                         .as_ref()
@@ -538,7 +540,7 @@ impl OriginalCompletedCommandWorld {
                             matches(entry.declaration(), entry.body(), entry.formals())
                         })
                 }
-                crate::ir::MethodKind::ClassMethod => false,
+                crate::command_binding::ir::MethodKind::ClassMethod => false,
             });
         let (identity, _) = providers.next()?;
         if providers.next().is_some() {
@@ -591,21 +593,21 @@ impl SourceCommandBindings {
     /// This source projection supplies no method dispatch or entered receiver.
     pub(crate) fn original_class_relation_candidates(
         &self,
-        module: &crate::ir::Module,
+        module: &crate::command_binding::ir::Module,
         registry: tcl_registry::facts::FactView<'_>,
-        relation: &crate::ir::ClassRelation,
+        relation: &crate::command_binding::ir::ClassRelation,
     ) -> Option<(
         tcl_names::command::CommandAllocation,
         Vec<tcl_names::command::CommandAllocation>,
     )> {
-        let retained = module.retained_source_bindings.as_deref()?;
+        let retained = module.facts.retained_source_bindings.as_deref()?;
         let positioned = retained.positioned_for_module(module, registry)?;
         if !std::ptr::eq(self, positioned) {
             return None;
         }
         let publishes = self.original_class_relation_source(module, registry, relation)?;
         let definer = relation.definer.as_ref();
-        let binding = definer.source_binding.as_ref()?;
+        let binding = definer.source_binding()?;
         let config = binding.original_lexer_config_for_tokens(definer)?;
         let world = self.original_completed_command_world()?;
         let class = if publishes {
@@ -639,20 +641,20 @@ impl SourceCommandBindings {
 
     fn original_class_relation_source(
         &self,
-        module: &crate::ir::Module,
+        module: &crate::command_binding::ir::Module,
         registry: tcl_registry::facts::FactView<'_>,
-        relation: &crate::ir::ClassRelation,
+        relation: &crate::command_binding::ir::ClassRelation,
     ) -> Option<bool> {
-        let retained = module.retained_source_bindings.as_deref()?;
+        let retained = module.facts.retained_source_bindings.as_deref()?;
         let definer = relation.definer.as_ref();
         let member = relation.member.as_ref();
         let metadata =
             crate::registry_invocation::InvocationMetadataContext::for_module(registry, module)
                 .or_else(|| {
                     if module.source_metadata_input.is_some()
-                        || !module.source_entry.metadata_context.is_standalone()
-                        || module.source_entry.native_entry.is_some()
-                        || module.source_entry.unknown_entry
+                        || !module.source_entry().metadata_context.is_standalone()
+                        || module.source_entry().native_entry.is_some()
+                        || module.source_entry().unknown_entry
                     {
                         return None;
                     }
@@ -661,7 +663,7 @@ impl SourceCommandBindings {
                         .map(tcl_registry::model::semantic::SemanticContext::for_profile)
                         .map(crate::registry_invocation::InvocationMetadataContext::from)
                 })?;
-        let binding = definer.source_binding.as_ref()?;
+        let binding = definer.source_binding()?;
         binding.original_source_advice_purpose(definer, metadata, registry)?;
         if !retained.owns_original_tokens(definer)
             || definer.synthetic.is_some()

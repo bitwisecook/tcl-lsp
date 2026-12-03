@@ -16,19 +16,19 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use crate::ir::ProcedureId;
+use crate::command_binding::ir::ProcedureId;
 use std::borrow::Cow;
 
 #[doc(hidden)]
 pub trait FixtureBodyLabel {
     fn fixture_label(&self) -> Cow<'_, str>;
 }
-impl FixtureBodyLabel for crate::ir::Procedure {
+impl FixtureBodyLabel for crate::command_binding::ir::Procedure {
     fn fixture_label(&self) -> Cow<'_, str> {
         Cow::Borrowed(&self.qualified_name)
     }
 }
-impl FixtureBodyLabel for crate::ir::MethodDef {
+impl FixtureBodyLabel for crate::command_binding::ir::MethodDef {
     fn fixture_label(&self) -> Cow<'_, str> {
         Cow::Owned(self.reporting_label())
     }
@@ -44,7 +44,7 @@ impl FixtureBodyLabel for super::ProcSummary {
     }
 }
 
-impl FixtureBodyLabel for crate::cfg::Function {
+impl FixtureBodyLabel for crate::command_binding::cfg::Function {
     fn fixture_label(&self) -> Cow<'_, str> {
         Cow::Borrowed(&self.name)
     }

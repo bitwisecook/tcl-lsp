@@ -19,7 +19,8 @@
 //! Nested native expressions selected through invocation proofs, with their verbatim source anchors.
 
 use super::lifted_calls;
-use crate::ir::CommandTokens;
+use crate::command_binding::ir::CommandTokens;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_lexer::Span;
 use tcl_source::words::WordExpr;
 
@@ -150,7 +151,7 @@ pub(crate) fn lifted_representation_expressions_with_metadata_context(
 
 fn expression_parent(tokens: &CommandTokens) -> Option<tcl_names::command::CommandAllocationSite> {
     Some(tcl_names::command::CommandAllocationSite {
-        source: std::sync::Arc::clone(tokens.source_binding.as_ref()?.source_origin()?),
+        source: std::sync::Arc::clone(tokens.source_binding()?.source_origin()?),
         offset: tokens.argv.first()?.start(),
     })
 }

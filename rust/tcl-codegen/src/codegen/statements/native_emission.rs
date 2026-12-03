@@ -20,16 +20,14 @@
 
 use super::super::{CodegenCtx, Op, Operand};
 use super::{NativeEmissionTask, authored_name_policy};
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 
 impl CodegenCtx<'_> {
     /// Use retained original words when the selected compiler owns preparation
     /// before handler dispatch, including its local and literal allocations.
     pub(in super::super) fn emit_retained_native_expression(&mut self) -> bool {
         let tokens = self.invocation_tokens.clone();
-        let Some(binding) = tokens
-            .as_ref()
-            .and_then(|tokens| tokens.source_binding.as_ref())
-        else {
+        let Some(binding) = tokens.as_ref().and_then(|tokens| tokens.source_binding()) else {
             return false;
         };
         if self.plain_command_dispatch {
@@ -149,7 +147,7 @@ impl CodegenCtx<'_> {
 
     pub(in super::super) fn emit_native_original_preparation_invocation(
         &mut self,
-        tokens: Option<&tcl_compiler::ir::CommandTokens>,
+        tokens: Option<&tcl_compiler::command_binding::ir::CommandTokens>,
     ) -> bool {
         if self.plain_command_dispatch {
             return false;
@@ -158,7 +156,7 @@ impl CodegenCtx<'_> {
         let Some(tokens) = tokens.or(original.as_deref()) else {
             return false;
         };
-        let Some(binding) = tokens.source_binding.as_ref() else {
+        let Some(binding) = tokens.source_binding() else {
             return false;
         };
         let Some((image, words, offset)) = binding.original_compiler_source(tokens) else {

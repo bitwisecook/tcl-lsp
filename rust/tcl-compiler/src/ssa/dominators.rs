@@ -19,8 +19,8 @@
 //! Dominators, immediate dominators, the dominance frontier, the dominator tree and its interval index.
 
 use super::SsaFunction;
-use crate::cfg;
-use crate::cfg::BlockId;
+use crate::command_binding::cfg;
+use crate::command_binding::cfg::BlockId;
 use rustc_hash::{FxBuildHasher, FxHashMap};
 use std::collections::{HashMap, HashSet};
 

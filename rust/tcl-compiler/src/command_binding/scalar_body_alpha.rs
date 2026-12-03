@@ -238,7 +238,7 @@ fn scalar_alpha_body_site(
 
 fn validate_alpha_return_contract(
     body_site: &CommandAllocationSite,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     row: &super::declaration_layout::DeclarationLayoutObservation,
     target: &super::SourceCommandTarget,
     config: LexerConfig,
@@ -737,7 +737,7 @@ fn local_store_alpha_row_has_observed_state(state: &ModuleCommandBindings) -> bo
 
 fn validate_local_store_contract(
     site: &CommandAllocationSite,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     row: &super::declaration_layout::DeclarationLayoutObservation,
     target: &super::SourceCommandTarget,
     config: LexerConfig,

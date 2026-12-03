@@ -29,7 +29,8 @@ use super::word_resolution::{
     resolve_registry_words_in_realm_with_metadata_context_and_case,
 };
 use super::{ResolvedStatementInvocation, resolved_tokens_invocation_with_metadata_context};
-use crate::ir::CommandTokens;
+use crate::command_binding::ir::CommandTokens;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::facts::FactView;
 
 /// Conditional option topology of the retained original invocation. Captured
@@ -43,14 +44,13 @@ pub(crate) fn conditional_option_arguments_with_metadata_context(
     tcl_registry::AuthoredSourceOptionArguments,
 )> {
     let logical_source = tokens
-        .source_binding
-        .as_ref()?
+        .source_binding()?
         .original_source_advice_purpose(tokens, context, registry)?
         == crate::command_binding::OriginalInvocationSourcePurpose::Logical;
     if !context.matches_registry(registry) || tokens.synthetic.is_some() {
         return None;
     }
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     if let Some(input) = context.source_analysis_input()
         && binding
             .original_lexer_config_for_tokens(tokens)?
@@ -122,14 +122,13 @@ pub fn original_source_model_operation_invocation_with_metadata_context(
         return None;
     }
     let logical_source = tokens
-        .source_binding
-        .as_ref()?
+        .source_binding()?
         .original_source_advice_purpose(tokens, context, registry)?
         == purpose;
     if !context.matches_registry(registry) || !logical_source || tokens.synthetic.is_some() {
         return None;
     }
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let context = binding.original_invocation_metadata_for_input(
         tokens,
         context.source_analysis_input()?,
@@ -157,7 +156,7 @@ pub(crate) fn original_native_source_conditional_completion(
     {
         return None;
     }
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let context = binding.original_invocation_metadata_for_input(tokens, input, registry)?;
     let config = binding.original_lexer_config_for_tokens(tokens)?;
     if config.normalized() != input.lexer_config().normalized() {
@@ -214,10 +213,11 @@ pub(crate) fn original_logical_variable_footprint_with_metadata_context(
     Vec<tcl_registry::VariableCellAliasTransition>,
 )> {
     if context.matches_registry(registry)
-        && let Some(words) = tokens
-            .source_binding
-            .as_ref()?
-            .original_logical_source_words(tokens, context.source_analysis_input()?, registry)
+        && let Some(words) = tokens.source_binding()?.original_logical_source_words(
+            tokens,
+            context.source_analysis_input()?,
+            registry,
+        )
     {
         return words.with_source_schema(
             context.source_analysis_input()?.borrowed_context_registry(),
@@ -231,7 +231,7 @@ pub(crate) fn original_logical_variable_footprint_with_metadata_context(
             },
         )?;
     }
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let context = binding.original_invocation_metadata_for_input(
         tokens,
         context.source_analysis_input()?,
@@ -263,8 +263,7 @@ pub(crate) fn original_substitution_purity_with_metadata_context(
     tokens: &CommandTokens,
 ) -> Option<bool> {
     let logical_source = tokens
-        .source_binding
-        .as_ref()?
+        .source_binding()?
         .original_source_advice_purpose(tokens, context, registry)?
         == crate::command_binding::OriginalInvocationSourcePurpose::Logical;
     // naming.compiler.original-analysis-metadata-context
@@ -272,7 +271,7 @@ pub(crate) fn original_substitution_purity_with_metadata_context(
     if !context.matches_registry(registry) || tokens.synthetic.is_some() {
         return None;
     }
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let config = binding.original_lexer_config_for_tokens(tokens)?;
     let input = context.source_analysis_input()?;
     if config.normalized() != input.lexer_config().normalized() {
@@ -332,8 +331,7 @@ pub(super) fn resolve_original_source_layout(
         {
             let context = context?;
             let purpose = tokens
-                .source_binding
-                .as_ref()?
+                .source_binding()?
                 .original_source_advice_purpose(tokens, context, registry)?;
             if purpose == crate::command_binding::OriginalInvocationSourcePurpose::Logical {
                 original_logical_prefix_for_tokens(

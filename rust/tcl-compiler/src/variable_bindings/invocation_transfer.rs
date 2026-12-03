@@ -32,7 +32,8 @@ use super::source_places::{
     variable_operand_access, variable_output_operand_access_with_original_operands_impl,
 };
 use super::variable_traces::{apply_trace, apply_trace_with_original};
-use crate::ir::Statement;
+use crate::command_binding::ir::Statement;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::var_resolve::{ResolveContext, cell_key, project_access, resolve_literal_access};
 use tcl_names::place;
 use tcl_names::place::{CellGeneration, Place, PlaceKind};
@@ -106,7 +107,7 @@ pub fn transfer_statement(
             ..
         } if matches!(
             tokens.synthetic,
-            Some(crate::ir::SyntheticMarker::IterationBindings(_))
+            Some(crate::command_binding::ir::SyntheticMarker::IterationBindings(_))
         ) =>
         {
             let targets = crate::place_bridge::def_places(statement, state, registry);
@@ -134,14 +135,14 @@ pub fn transfer_statement(
 fn transfer_invocation(
     state: &mut ResolveContext,
     statement: &Statement,
-    tokens: Option<&crate::ir::CommandTokens>,
+    tokens: Option<&crate::command_binding::ir::CommandTokens>,
     registry: FactView<'_>,
 ) {
     let Some(tokens) = tokens else {
         state.widen();
         return;
     };
-    if tokens.synthetic == Some(crate::ir::SyntheticMarker::EvaluatedArguments) {
+    if tokens.synthetic == Some(crate::command_binding::ir::SyntheticMarker::EvaluatedArguments) {
         return;
     }
     let context = registry.profile().map(SemanticContext::for_profile);
@@ -155,8 +156,7 @@ fn transfer_invocation(
     // represented offset or a reporting spelling cannot attest this store.
     state.set_contents_write_source(
         tokens
-            .source_binding
-            .as_ref()
+            .source_binding()
             .and_then(|binding| binding.invocation_site())
             .map(|site| std::sync::Arc::clone(&site.source)),
     );
@@ -289,7 +289,7 @@ pub fn transfer_source_iteration_bindings(
 pub(crate) fn transfer_resolved_invocation(
     state: &mut ResolveContext,
     statement: &Statement,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     facts: &tcl_registry::InvocationFacts,
     arguments: tcl_registry::InvocationArguments<'_>,
     registry: FactView<'_>,

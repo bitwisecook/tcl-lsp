@@ -18,16 +18,16 @@
 
 //! The original parsed tokens of one command invocation and the proofs carried beside them.
 
-use super::source_bpf_command::SourceBpfCommand;
-use super::synthetic_marker::SyntheticMarker;
+use crate::Facts;
+use crate::source_bpf_command::SourceBpfCommand;
+use crate::synthetic_marker::SyntheticMarker;
 use tcl_lexer::{LexerConfig, SourceMap, Span, Token};
 use tcl_source::segment::SegmentedCommand;
 use tcl_source::words::WordExpr;
-use tcl_source::words::{Provenance, SourceSite};
 
 /// Original parsed tokens for a command invocation.
 ///
-/// Carried on [`Statement::Call`] and [`Statement::Barrier`] so
+/// Carried on [`Statement::Call`](crate::Statement::Call) and [`Statement::Barrier`](crate::Statement::Barrier) so
 /// downstream passes (optimiser, compiler checks) can inspect tokens
 /// without re-lexing.
 ///
@@ -35,7 +35,7 @@ use tcl_source::words::{Provenance, SourceSite};
 /// source buffer. The `argv_texts` and `single_token_word` fields
 /// preserve the per-word metadata needed by analysis passes.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct CommandTokens {
+pub struct CommandTokens<F: Facts> {
     /// Per-word representative token spans.
     pub argv: Vec<Span>,
     /// Per-word text values.
@@ -67,70 +67,20 @@ pub struct CommandTokens {
     /// lowering path calls. That is the whole point: command *names* are
     /// forgeable (see [`SyntheticMarker`]), a private constructor is not.
     pub synthetic: Option<SyntheticMarker>,
-    /// Proved immediate caller-frame script semantics, retaining runtime argv.
-    pub evaluated_body: Option<Box<crate::execution_region::EvaluatedBodyRegion>>,
-    /// Point-specific dispatch alternatives after source argument evaluation.
-    ///
-    /// `None` is an unqueried compatibility snapshot. An explicitly uncertain
-    /// answer must never be replaced with a written-head catalogue lookup.
-    pub source_binding: Option<crate::command_binding::SourceInvocationBinding>,
-    /// Exact nested dispatch proofs keyed by the nested command head's source offset.
-    pub nested_bindings:
-        std::sync::Arc<Vec<(u32, crate::command_binding::SourceInvocationBinding)>>,
-    /// Bindings at reached reads during original argument evaluation or the
-    /// selected native expression. Temporal owners distinguish those phases;
-    /// executed script bodies are excluded. Reads can differ within one word.
-    /// A missing record supplies no proof of the cell read.
-    pub variable_accesses: Vec<crate::command_binding::SourceVariableAccess>,
-    /// Actual hosted source/context for conditional taint metadata only.
-    /// This grants no handler, store, effects, Normal or native compiler facts.
-    pub hosted_taint_context:
-        Option<std::sync::Arc<crate::registry_invocation::HostedSourceTaintContext>>,
+    /// Binding's answer for this invocation: dispatch, nested and read
+    /// proofs, hosted taint context and an evaluated body.
+    pub facts: F::Invocation,
     /// Closed BPF DSL source or typed generation metadata. This is independent
     /// of Tcl dispatch, Native entry, effects and whole-script coverage.
     pub source_bpf_command: Option<SourceBpfCommand>,
 }
 
-impl CommandTokens {
+impl<F: Facts> CommandTokens<F> {
     /// Retained execution grammar for nested source parsing. An unqueried or
     /// dialect-unknown carrier keeps the caller's lexical configuration.
     #[must_use]
     pub fn native_lexer_config(&self, fallback: tcl_lexer::LexerConfig) -> tcl_lexer::LexerConfig {
-        self.source_binding
-            .as_ref()
-            .and_then(|binding| binding.variable_context.invocation_dialect)
-            .map_or(fallback, |native| {
-                fallback.with_grammar(native.lexer_grammar)
-            })
-    }
-
-    /// Relocate physical cells in retained source proofs; lexical spans and command allocations remain source-owned.
-    pub fn relocate_variable_proofs(
-        &mut self,
-        relocation: &crate::var_resolve::VariableProofRelocation,
-    ) {
-        if let Some(binding) = &mut self.source_binding {
-            binding.relocate_variable_proofs(relocation);
-        }
-        for (_, binding) in self.nested_bindings_mut() {
-            binding.relocate_variable_proofs(relocation);
-        }
-        for access in &mut self.variable_accesses {
-            *access = access.relocated_variables(relocation);
-        }
-    }
-
-    /// Refresh actual source ownership while preserving the lowered word layout.
-    /// Synthetic iteration inputs contain a selected argv projection, rather
-    /// than the original command's entire argument vector. Source restoration
-    /// must neither replace that projection nor make it execute again.
-    pub fn restore_source_proofs(&mut self, original: &Self) {
-        self.hosted_taint_context
-            .clone_from(&original.hosted_taint_context);
-        self.source_binding.clone_from(&original.source_binding);
-        self.nested_bindings.clone_from(&original.nested_bindings);
-        self.variable_accesses
-            .clone_from(&original.variable_accesses);
+        F::invocation_lexer_config(&self.facts, fallback)
     }
 
     /// Build a token snapshot from the segmenter without losing word shape.
@@ -149,7 +99,7 @@ impl CommandTokens {
     /// already checked by the original source projection. Reuse confers no
     /// binding, body entry or execution authority; stamping stays independent.
     #[must_use]
-    pub(crate) fn from_segmented_reusing_words(
+    pub fn from_segmented_reusing_words(
         sm: &SourceMap<'_>,
         config: LexerConfig,
         seg: &SegmentedCommand,
@@ -210,11 +160,7 @@ impl CommandTokens {
             expand_word: seg.expand_word.clone(),
             // Came from a Tcl word, so it is a command however it is spelled.
             synthetic: None,
-            evaluated_body: None,
-            source_binding: None,
-            nested_bindings: std::sync::Arc::default(),
-            variable_accesses: Vec::new(),
-            hosted_taint_context: None,
+            facts: F::Invocation::default(),
             source_bpf_command: None,
         }
     }
@@ -239,11 +185,7 @@ impl CommandTokens {
             all_tokens: Vec::new(),
             expand_word: None,
             synthetic: Some(kind),
-            evaluated_body: None,
-            source_binding: None,
-            nested_bindings: std::sync::Arc::default(),
-            variable_accesses: Vec::new(),
-            hosted_taint_context: None,
+            facts: F::Invocation::default(),
             source_bpf_command: None,
         }
     }
@@ -291,127 +233,19 @@ impl CommandTokens {
             expand_word,
             // A lossy snapshot of real words is still a command.
             synthetic: None,
-            evaluated_body: None,
-            source_binding: None,
-            nested_bindings: std::sync::Arc::default(),
-            variable_accesses: Vec::new(),
-            hosted_taint_context: None,
+            facts: F::Invocation::default(),
             source_bpf_command: None,
         }
-    }
-
-    /// Attach proved script semantics without changing invocation tokens.
-    #[must_use]
-    pub fn with_evaluated_body(
-        mut self,
-        region: crate::execution_region::EvaluatedBodyRegion,
-    ) -> Self {
-        self.evaluated_body = region.valid().then(|| Box::new(region));
-        self
-    }
-
-    /// Retain the shared command owner's answer, including explicit uncertainty.
-    #[must_use]
-    pub fn with_source_binding(
-        mut self,
-        binding: crate::command_binding::SourceInvocationBinding,
-    ) -> Self {
-        self.source_binding = Some(binding);
-        self
-    }
-
-    /// Resolve a retained read by its exact source reference and spelling.
-    /// The invocation context is sampled later and cannot replace this query.
-    #[must_use]
-    pub fn variable_access_at(
-        &self,
-        source: &SourceSite,
-        spelling: &str,
-    ) -> Option<&crate::command_binding::SourceVariableAccess> {
-        crate::command_binding::SourceVariableAccess::find_at_source(
-            &self.variable_accesses,
-            source,
-            spelling,
-        )
-    }
-
-    /// Query a unique original read site without interpreting a compatibility
-    /// spelling. Conflicting records at that exact site remain unresolved.
-    #[must_use]
-    pub fn variable_access_for_site(
-        &self,
-        source: &SourceSite,
-    ) -> Option<&crate::command_binding::SourceVariableAccess> {
-        crate::command_binding::SourceVariableAccess::find_at_site(&self.variable_accesses, source)
-    }
-
-    /// The nested proofs for writing; a list still shared with another
-    /// command's tokens is copied first.
-    pub fn nested_bindings_mut(
-        &mut self,
-    ) -> &mut Vec<(u32, crate::command_binding::SourceInvocationBinding)> {
-        std::sync::Arc::make_mut(&mut self.nested_bindings)
-    }
-
-    /// Inherit exact nested dispatch proofs from the owning source invocation.
-    /// A missing or non-source nested site stays explicitly unknown when the
-    /// parent was queried; it never recovers meaning from a written head.
-    pub fn inherit_nested_bindings(&mut self, parent: &Self) {
-        self.hosted_taint_context
-            .clone_from(&parent.hosted_taint_context);
-        self.nested_bindings.clone_from(&parent.nested_bindings);
-        self.variable_accesses.clone_from(&parent.variable_accesses);
-        if parent.source_binding.is_none() {
-            return;
-        }
-        let offset = self
-            .words()
-            .first()
-            .filter(|word| word.source().provenance == Provenance::Source)
-            .map(|word| word.source().span.start());
-        self.source_binding = Some(
-            offset
-                .and_then(|offset| {
-                    parent
-                        .nested_bindings
-                        .iter()
-                        .find(|(site, _)| *site == offset)
-                        .map(|(_, binding)| binding.clone())
-                })
-                .unwrap_or_else(crate::command_binding::SourceInvocationBinding::unknown),
-        );
-    }
-
-    /// Whether this snapshot explicitly declines a unique registry target.
-    ///
-    /// This is distinct from an old snapshot that has never been queried.
-    #[must_use]
-    pub fn has_unproved_source_binding(&self) -> bool {
-        self.source_binding.as_ref().is_some_and(|binding| {
-            binding
-                .proved_execution_target()
-                .is_none_or(|target| !target.registry_backed)
-        })
     }
 
     /// The wrapper invocation a proved wrapper's argument boundary
     /// ([`SyntheticMarker::EvaluatedArguments`]) hands its substituted words to.
     #[must_use]
-    pub(crate) fn evaluated_arguments_invocation(&self) -> Option<Self> {
+    pub fn evaluated_arguments_invocation(&self) -> Option<Self> {
         (self.synthetic == Some(SyntheticMarker::EvaluatedArguments)).then(|| Self {
             synthetic: None,
             ..self.clone()
         })
-    }
-
-    /// Return an attached execution plan only when its routing is complete.
-    ///
-    /// Consumers use this fact to avoid recovering script effects a second time.
-    #[must_use]
-    pub fn evaluated_body(&self) -> Option<&crate::execution_region::EvaluatedBodyRegion> {
-        self.evaluated_body
-            .as_deref()
-            .filter(|region| region.valid())
     }
 
     /// Structured word expressions in argv order.

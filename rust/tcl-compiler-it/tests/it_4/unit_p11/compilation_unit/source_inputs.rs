@@ -17,6 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use super::support::*;
 use std::sync::Arc;
+use tcl_compiler::command_binding::ir_facts::ModuleBinding;
 use tcl_compiler::compilation_unit::*;
 use tcl_compiler::interprocedural::test_body_identity::fixture_id;
 use tcl_compiler::interprocedural::test_body_identity::fixture_id_if_present;
@@ -107,19 +108,19 @@ fn standalone_source_input_keeps_authoring_purpose_and_exact_metadata_currency()
         Some(&store.snapshot())
     );
     assert_eq!(standalone.ir_module.lexer_config, input.lexer_config());
-    assert!(standalone.ir_module.source_entry.native_entry.is_none());
-    assert!(!standalone.ir_module.source_entry.unknown_entry);
+    assert!(standalone.ir_module.source_entry().native_entry.is_none());
+    assert!(!standalone.ir_module.source_entry().unknown_entry);
     assert!(
         standalone
             .ir_module
-            .source_entry
+            .source_entry()
             .invocation_dialect
             .is_some()
     );
     assert!(
         standalone
             .ir_module
-            .source_entry
+            .source_entry()
             .logical_source_input
             .is_none()
     );
@@ -130,12 +131,12 @@ fn standalone_source_input_keeps_authoring_purpose_and_exact_metadata_currency()
         supplied.ir_module.source_metadata_input.as_ref(),
         Some(&input)
     );
-    assert!(supplied.ir_module.source_entry.native_entry.is_none());
-    assert!(!supplied.ir_module.source_entry.unknown_entry);
+    assert!(supplied.ir_module.source_entry().native_entry.is_none());
+    assert!(!supplied.ir_module.source_entry().unknown_entry);
     assert!(
         !supplied
             .ir_module
-            .source_entry
+            .source_entry()
             .metadata_context
             .is_standalone()
     );
@@ -273,10 +274,10 @@ fn supplied_source_input_retains_axes_and_independent_logical_entry() {
     );
     assert_eq!(unit.ir_module.source_metadata_input.as_ref(), Some(&input));
     assert_eq!(
-        unit.ir_module.source_entry.logical_source_input.as_ref(),
+        unit.ir_module.source_entry().logical_source_input.as_ref(),
         Some(&input)
     );
-    assert!(unit.ir_module.source_entry.native_entry.is_none());
+    assert!(unit.ir_module.source_entry().native_entry.is_none());
     assert!(fixture_id_if_present(&unit.procedures, "::aliaser").is_some());
     let explicit = tcl_compiler::command_binding::SourceAnalysisEntry::default();
     let unknown = CompilationUnit::build_with_analysis_input(
@@ -288,11 +289,11 @@ fn supplied_source_input_retains_axes_and_independent_logical_entry() {
     assert!(
         unknown
             .ir_module
-            .source_entry
+            .source_entry()
             .logical_source_input
             .is_none()
     );
-    assert!(unknown.ir_module.source_entry.native_entry.is_none());
+    assert!(unknown.ir_module.source_entry().native_entry.is_none());
     assert_eq!(
         unknown.ir_module.source_metadata_input.as_ref(),
         Some(&input)
@@ -316,13 +317,13 @@ fn supplied_source_input_retains_axes_and_independent_logical_entry() {
     assert!(
         native_unit
             .ir_module
-            .source_entry
+            .source_entry()
             .logical_source_input
             .is_none()
     );
-    assert!(native_unit.ir_module.source_entry.native_entry.is_none());
+    assert!(native_unit.ir_module.source_entry().native_entry.is_none());
     // No supplied entry: a fresh interpreter, not unknown history.
-    assert!(!native_unit.ir_module.source_entry.unknown_entry);
+    assert!(!native_unit.ir_module.source_entry().unknown_entry);
     assert_eq!(
         native_unit.ir_module.source_metadata_input.as_ref(),
         Some(&native)
@@ -359,13 +360,14 @@ fn default_source_purpose_does_not_replace_supplied_input_or_unknown_driver_entr
     assert!(
         !supplied
             .ir_module
-            .source_entry
+            .source_entry()
             .metadata_context
             .is_standalone()
     );
     assert!(
         supplied
             .ir_module
+            .facts
             .original_authored_declaration_body_units
             .is_empty()
     );
@@ -381,6 +383,7 @@ fn default_source_purpose_does_not_replace_supplied_input_or_unknown_driver_entr
     assert_eq!(
         unknown_supplied
             .ir_module
+            .facts
             .original_native_declaration_body_units
             .len(),
         1
@@ -390,10 +393,11 @@ fn default_source_purpose_does_not_replace_supplied_input_or_unknown_driver_entr
         ..Default::default()
     };
     let unknown = CompilationUnit::build_with_source_entry(source, options, &entry);
-    assert!(unknown.ir_module.source_entry.unknown_entry);
+    assert!(unknown.ir_module.source_entry().unknown_entry);
     assert!(
         unknown
             .ir_module
+            .facts
             .original_authored_declaration_body_units
             .is_empty()
     );
@@ -442,11 +446,11 @@ fn supplied_source_producer_refuses_changed_profile_and_lexer_metadata() {
             refused.ir_module.source_metadata_input.as_ref(),
             Some(&input)
         );
-        assert!(refused.ir_module.source_entry.unknown_entry);
+        assert!(refused.ir_module.source_entry().unknown_entry);
         assert!(
             refused
                 .ir_module
-                .source_entry
+                .source_entry()
                 .logical_source_input
                 .is_none()
         );
@@ -503,7 +507,7 @@ fn supplied_hosted_source_entry_retains_advice_without_activation() {
             None,
             &input,
         );
-        let entry = &unit.ir_module.source_entry;
+        let entry = &unit.ir_module.facts.source_entry;
         assert_eq!(entry.vendor_source_input.as_ref(), Some(&input));
         assert!(entry.native_entry.is_none());
         assert!(entry.logical_source_input.is_none());
@@ -586,7 +590,7 @@ fn semantic_value_projection_uses_actual_jim_entry_over_c_catalogue() {
         Some(&entry),
         &input,
     );
-    assert!(compiled.ir_module.source_entry.native_entry.is_some());
+    assert!(compiled.ir_module.source_entry().native_entry.is_some());
     assert_eq!(
         compiled.ir_module.source_metadata_input.as_ref(),
         Some(&input)
@@ -643,12 +647,21 @@ fn default_unit_source_profile_keeps_explicit_standalone_authoring_purpose() {
     };
     let unit = CompilationUnit::build_with_options(source, options);
     let module = &unit.ir_module;
-    assert!(module.source_entry.metadata_context.is_standalone());
+    assert!(module.source_entry().metadata_context.is_standalone());
     assert!(module.source_metadata_input.is_none());
-    assert!(module.source_entry.native_entry.is_none());
-    assert_eq!(module.original_authored_declaration_body_units.len(), 1);
-    assert!(module.original_native_declaration_body_units.is_empty());
+    assert!(module.source_entry().native_entry.is_none());
+    assert_eq!(
+        module.facts.original_authored_declaration_body_units.len(),
+        1
+    );
+    assert!(
+        module
+            .facts
+            .original_native_declaration_body_units
+            .is_empty()
+    );
     let (id, _card) = module
+        .facts
         .original_authored_declaration_body_units
         .iter()
         .next()
@@ -656,7 +669,7 @@ fn default_unit_source_profile_keeps_explicit_standalone_authoring_purpose() {
     let procedure = module.body_units.get(id).unwrap();
     assert!(procedure.publication.is_none());
     assert!(procedure.body.executed_source.is_none());
-    assert!(procedure.body.native_compilation_admission.is_none());
+    assert!(procedure.body.facts.native_compilation_admission.is_none());
     let header = module
         .top_level
         .retained_source_tokens_for_statement(&module.top_level.statements[0])

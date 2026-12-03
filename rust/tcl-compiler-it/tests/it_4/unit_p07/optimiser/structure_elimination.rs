@@ -586,6 +586,7 @@ fn original_sccp_environment_withdraws_rebound_source_names_despite_display_coll
                 continue;
             };
             for access in tokens
+                .facts
                 .variable_accesses
                 .iter()
                 .filter(|access| access.original_spelling == "$a")

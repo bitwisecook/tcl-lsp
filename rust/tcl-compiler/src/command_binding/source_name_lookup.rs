@@ -19,6 +19,7 @@
 //! Original command-name geometry at an independently retained source point.
 
 use super::SourceInvocationBinding;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::signature_scan::scope::{SignatureSourceLookup, SignatureSourceNameInput};
 use tcl_core_types::{ByteCommandSlot, NameBytes};
 use tcl_names::namespace::{SignatureNamespaceScope, SourceNamespaceKey};
@@ -627,7 +628,7 @@ impl SourceInvocationBinding {
         let [command] = commands.as_slice() else {
             return None;
         };
-        let tokens = crate::ir::CommandTokens::from_segmented(
+        let tokens = crate::command_binding::ir::CommandTokens::from_segmented(
             &tcl_lexer::SourceMap::from_image(image),
             row.config,
             command,
@@ -661,7 +662,7 @@ impl SourceInvocationBinding {
     #[must_use]
     pub fn original_command_lookup(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         input: &SignatureSourceNameInput,
     ) -> Option<OriginalCommandLookup> {
         if self.original_receiver_namespace_commands().is_some() {
@@ -691,10 +692,10 @@ impl SourceInvocationBinding {
     /// facet, head input or reconstructed equal spelling cannot replace it.
     pub(crate) fn original_transition_command_lookup(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         argument_index: usize,
     ) -> Option<OriginalCommandLookup> {
-        if tokens.synthetic.is_some() || tokens.source_binding.as_ref() != Some(self) {
+        if tokens.synthetic.is_some() || tokens.source_binding() != Some(self) {
             return None;
         }
         let operands = self.original_variable_operands_for_tokens(tokens)?;
@@ -717,9 +718,9 @@ impl SourceInvocationBinding {
     /// This supplies source lookup geometry, never entered dispatch or presence.
     pub(crate) fn original_static_head_lookup_for_tokens(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Option<OriginalCommandLookup> {
-        if tokens.synthetic.is_some() || tokens.source_binding.as_ref() != Some(self) {
+        if tokens.synthetic.is_some() || tokens.source_binding() != Some(self) {
             return None;
         }
         let rows = super::declaration_layout::original_declaration_layouts(

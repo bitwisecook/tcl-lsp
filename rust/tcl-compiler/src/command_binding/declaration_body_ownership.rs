@@ -62,7 +62,9 @@ impl DeclarationLayoutObservation {
                 source.text.try_text().ok()?,
                 registry,
                 state,
-                &crate::ir::ExecutionNamespace::SourceContext(self.namespace.clone()),
+                &crate::command_binding::ir::ExecutionNamespace::SourceContext(
+                    self.namespace.clone(),
+                ),
                 metadata,
                 self.config,
                 purpose,

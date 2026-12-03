@@ -21,7 +21,8 @@
 use std::sync::Arc;
 
 use super::{OriginalConditionalRegistryMetadata, OriginalConditionalVendorRegistryMetadata};
-use crate::ir::CommandTokens;
+use crate::command_binding::ir::CommandTokens;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::signature_scan::original_name::SourceOriginalNameOccurrence;
 use crate::signature_scan::vendor_name::VendorSourceNameOccurrence;
 use tcl_lexer::{LexerConfig, NativeWord, SourceImage, Span, TokenType};
@@ -327,12 +328,10 @@ fn selected_bodies(
         return None;
     }
     let config = tokens
-        .source_binding
-        .as_ref()?
+        .source_binding()?
         .original_lexer_config_for_tokens(tokens)?;
     let image = tokens
-        .source_binding
-        .as_ref()?
+        .source_binding()?
         .invocation_site()?
         .source
         .source_image();

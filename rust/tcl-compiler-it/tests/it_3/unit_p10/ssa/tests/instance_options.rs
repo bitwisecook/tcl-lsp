@@ -19,6 +19,7 @@
 //! Option writes linked to variables: selected, taint and instance options, and what catalogue roles may not donate.
 
 use super::*;
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 
 fn logical_option_metadata_fixture(
     source: &str,
@@ -281,7 +282,7 @@ fn logical_linked_option_unicode_nul_retains_complete_qualified_name_data() {
     ] {
         let (_context, unit) = logical_metadata_fixture(source);
         let tokens = unit.ir_module.top_level.statements[0].tokens().unwrap();
-        let binding = tokens.source_binding.as_ref().unwrap();
+        let binding = tokens.source_binding().unwrap();
         let input = binding.original_written_name_input(tokens, 2).unwrap();
         let key = input.original_word_key().unwrap();
         assert!(key.bytes().contains(&0), "{source}");

@@ -25,7 +25,8 @@
 
 use super::declaration_layout::{DeclarationLayoutObservation, original_declaration_layouts};
 use super::{SourceCommandDefinition, SourceInvocationBinding};
-use crate::ir::CommandTokens;
+use crate::command_binding::ir::CommandTokens;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_lexer::{ExecutablePart, NativeWord};
 use tcl_registry::facts::FactView;
 
@@ -596,7 +597,7 @@ impl SourceInvocationBinding {
         tokens: &CommandTokens,
         registry: FactView<'_>,
     ) -> bool {
-        if tokens.source_binding.as_ref() != Some(self) {
+        if tokens.source_binding() != Some(self) {
             return false;
         }
         let Some(site) = self.invocation_site() else {
@@ -769,7 +770,7 @@ impl SourceInvocationBinding {
                 &segment,
             );
             tokens.inherit_nested_bindings(parent);
-            let Some(binding) = tokens.source_binding.as_ref() else {
+            let Some(binding) = tokens.source_binding() else {
                 return false;
             };
             let Some(advice) = binding.declaration_operand_layout_advice(&tokens) else {

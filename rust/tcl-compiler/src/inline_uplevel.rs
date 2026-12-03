@@ -26,7 +26,9 @@
 use std::collections::HashMap;
 use tcl_registry::facts::FactView;
 
-use crate::ir::{CommandTokens, Module, Procedure, Script, Statement};
+use crate::command_binding::ir::{CommandTokens, Module, Procedure, Script, Statement};
+use crate::command_binding::ir_facts::CommandTokensBinding;
+use crate::command_binding::ir_facts::ModuleBinding;
 use crate::lowering::Lowerer;
 use tcl_registry::FRAME_REACH_TRAITS;
 use tcl_registry::frame_effect::{FrameArgLayout, FrameLevel};
@@ -66,11 +68,11 @@ pub enum PassthroughShape {
 pub fn detect_passthrough_candidates(
     module: &Module,
     registry: FactView<'_>,
-) -> HashMap<crate::ir::ProcedureId, PassthroughShape> {
+) -> HashMap<crate::command_binding::ir::ProcedureId, PassthroughShape> {
     let mut out = HashMap::new();
     for (id, proc) in &module.procedures {
         if let Some(shape) =
-            classify_passthrough(proc, registry, module.source_entry.invocation_dialect)
+            classify_passthrough(proc, registry, module.source_entry().invocation_dialect)
         {
             out.insert(*id, shape);
         }
@@ -83,7 +85,7 @@ pub fn detect_passthrough_candidates(
 pub fn detect_static_passthrough(
     module: &Module,
     registry: FactView<'_>,
-) -> HashMap<crate::ir::ProcedureId, Script> {
+) -> HashMap<crate::command_binding::ir::ProcedureId, Script> {
     detect_passthrough_candidates(module, registry)
         .into_iter()
         .filter_map(|(k, v)| match v {
@@ -185,7 +187,7 @@ fn param_body_passthrough_param(
     // command (``::uplevel``) and every spelling of the level word
     // (``1``, ``+1``, ``0x1``, omitted) without enumerating either.
     let tokens = stmt.tokens()?;
-    let target = tokens.source_binding.as_ref()?.proved_execution_target()?;
+    let target = tokens.source_binding()?.proved_execution_target()?;
     if !target.registry_backed {
         return None;
     }
@@ -236,8 +238,7 @@ fn param_body_passthrough_param(
         return None;
     }
     let config = tokens
-        .source_binding
-        .as_ref()?
+        .source_binding()?
         .original_lexer_config_for_tokens(tokens)?;
     let (spelling, source) = word.sole_variable_substitution()?;
     if source.provenance != tcl_source::words::Provenance::Source
@@ -325,8 +326,7 @@ fn invocation_reaches_frame(stmt: &Statement, registry: FactView<'_>) -> bool {
         return true;
     };
     let Some(target) = tokens
-        .source_binding
-        .as_ref()
+        .source_binding()
         .and_then(crate::command_binding::SourceInvocationBinding::proved_target)
     else {
         return true;
@@ -491,6 +491,7 @@ pub fn inline_uplevel_passthrough(module: &mut Module, registry: FactView<'_>) {
     // Keep the actual producer alive independently of the Module mutations.
     // Refusal stops the rewrite before any statement is moved or changed.
     let Some(retained) = module
+        .facts
         .retained_source_bindings
         .as_ref()
         .map(std::sync::Arc::clone)
@@ -506,13 +507,14 @@ pub fn inline_uplevel_passthrough(module: &mut Module, registry: FactView<'_>) {
         registry,
         bindings,
         config,
-        entry: &module.source_entry,
+        entry: &module.facts.source_entry,
         source,
     };
     let mut top = std::mem::take(&mut module.top_level);
     rewrite_script_in_place(&mut top, "::", &context);
     module.top_level = top;
-    let proc_qnames: Vec<crate::ir::ProcedureId> = module.procedures.keys().copied().collect();
+    let proc_qnames: Vec<crate::command_binding::ir::ProcedureId> =
+        module.procedures.keys().copied().collect();
     for qname in proc_qnames {
         if let Some(proc) = module.procedures.get_mut(&qname) {
             let Some(caller_ns) = proc
@@ -531,7 +533,7 @@ pub fn inline_uplevel_passthrough(module: &mut Module, registry: FactView<'_>) {
 }
 
 struct InlineContext<'a> {
-    candidates: &'a HashMap<crate::ir::ProcedureId, PassthroughShape>,
+    candidates: &'a HashMap<crate::command_binding::ir::ProcedureId, PassthroughShape>,
     catalogue: &'a Module,
     registry: FactView<'a>,
     bindings: &'a crate::command_binding::SourceCommandBindings,
@@ -592,8 +594,7 @@ fn try_inline_callsite(
 
     let target = tokens
         .as_ref()?
-        .source_binding
-        .as_ref()?
+        .source_binding()?
         .proved_execution_target()?;
     if target.kind != tcl_names::command::BindingKind::Proc {
         return None;
@@ -639,7 +640,7 @@ fn try_inline_callsite(
             if !concrete_body_selects_caller(*frame, selector, literal, entry.invocation_dialect) {
                 return None;
             }
-            let call_proof = tk.source_binding.as_ref()?;
+            let call_proof = tk.source_binding()?;
             let selected = bindings.analyse_script_at_site(
                 literal,
                 base,

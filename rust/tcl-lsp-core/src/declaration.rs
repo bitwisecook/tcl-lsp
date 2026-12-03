@@ -265,7 +265,7 @@ fn collect_declarations_from_commands(
         }
         // The retained original declaration frame selects unanimous grammar
         // and maps effective alias arguments to their written source tokens.
-        let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+        let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
             &tcl_lexer::SourceMap::new(source),
             config,
             cmd,

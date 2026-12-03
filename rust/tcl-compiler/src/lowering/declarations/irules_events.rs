@@ -20,7 +20,8 @@
 
 use super::super::Lowerer;
 use super::super::commands::resolved_top_level_priority;
-use crate::ir::{CommandTokens, Procedure, Statement};
+use crate::command_binding::ir::{CommandTokens, Procedure, Statement};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::events::{IrulesCommandPlacement, IrulesExecutionContext};
 use tcl_registry::hooks::LoweringHookId;
 use tcl_source::segment::SegmentedCommand;
@@ -83,7 +84,7 @@ impl Lowerer<'_> {
         {
             return None;
         }
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         if binding.invocation_realm() != Some(InvocationRealm::RuleLoader) {
             return None;
         }
@@ -193,8 +194,7 @@ impl Lowerer<'_> {
         let owner =
             Self::trace_report_event_option(bindings.original_analysis_owner(), "analysis-owner")?;
         let root = Self::trace_report_event_option(bindings.source_origin(), "root-origin")?;
-        let binding =
-            Self::trace_report_event_option(tokens.source_binding.as_ref(), "token-binding")?;
+        let binding = Self::trace_report_event_option(tokens.source_binding(), "token-binding")?;
         let site = Self::trace_report_event_option(binding.invocation_site(), "invocation-site")?;
         if Self::trace_report_event_refusal(tokens.synthetic.is_some(), "synthetic")
             || Self::trace_report_event_refusal(
@@ -414,26 +414,27 @@ impl Lowerer<'_> {
         };
 
         let (image, event_word) = self.original_when_source_geometry(seg, event_name);
-        let event_body = std::sync::Arc::new(crate::ir::SourceIrulesEventBody::from_lowering(
-            event_name,
-            seg.span,
-            &body,
-            image,
-            self.config,
-            self.registry,
-            event_word,
-        ));
+        let event_body = std::sync::Arc::new(
+            crate::command_binding::ir::SourceIrulesEventBody::from_lowering(
+                event_name,
+                seg.span,
+                &body,
+                image,
+                self.config,
+                self.registry,
+                event_word,
+            ),
+        );
         let id = self.module.retain_procedure(Procedure {
             name: event_name.to_owned(),
             qualified_name: qualified,
             publication: None,
             declaration_site: self
                 .cmd_tokens(seg)
-                .source_binding
-                .as_ref()
+                .source_binding()
                 .and_then(|binding| binding.invocation_site())
                 .cloned(),
-            body_kind: crate::ir::ProcedureBodyKind::Event,
+            body_kind: crate::command_binding::ir::ProcedureBodyKind::Event,
             params: vec![],
             span: seg.span,
             body,

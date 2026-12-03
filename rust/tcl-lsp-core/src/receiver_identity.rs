@@ -22,11 +22,11 @@
 
 use tcl_compiler::analyser::{AnalysisResult, ClassDef, MethodDef};
 use tcl_compiler::command_binding::ExecutedScriptWords;
+use tcl_compiler::command_binding::ir::CommandTokens;
 use tcl_compiler::command_binding::{
     SourceCommandTarget, SourceDefinitionMethodReference, SourceMethodReceiver,
     SourceReceiverMethodEntry,
 };
-use tcl_compiler::ir::CommandTokens;
 use tcl_compiler::signature_scan::scope::SignatureSourceNameInput;
 use tcl_lexer::{SourceMap, Span};
 use tcl_names::origin::SourceOriginKind;
@@ -488,7 +488,7 @@ pub(crate) fn captured_methods_at_command<'a>(
     {
         return Vec::new();
     }
-    tokens.source_binding = Some(binding.clone());
+    tokens.facts.source_binding = Some(binding.clone());
     let Some(input) = analysis.resolved_input.as_ref() else {
         return Vec::new();
     };

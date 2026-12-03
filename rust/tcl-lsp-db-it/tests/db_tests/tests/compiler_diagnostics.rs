@@ -19,6 +19,7 @@
 //! The memoised compiler-check diagnostics against the uncached pass, under edits and for method and body units.
 
 use super::*;
+use tcl_compiler::command_binding::ir_facts::ModuleBinding;
 
 fn public_uncached_unit(
     source: &str,
@@ -466,11 +467,11 @@ fn fresh_compiler_document_retains_actual_input_and_selected_registry() {
             fresh.ir_module.source_metadata_input.as_ref(),
             Some(input.as_ref())
         );
-        assert!(fresh.ir_module.source_entry.native_entry.is_none());
+        assert!(fresh.ir_module.source_entry().native_entry.is_none());
         assert!(
             !fresh
                 .ir_module
-                .source_entry
+                .source_entry()
                 .metadata_context
                 .is_standalone()
         );

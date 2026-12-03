@@ -210,10 +210,10 @@ fn each_call_joins_only_its_own_procedure_generation() {
             .expect("authored fixture body")
     };
     let caller = function("::caller");
-    assert!(!caller.caller_frame_barrier.writes);
+    assert!(!caller.facts.caller_frame_barrier.writes);
     assert!(caller.alias_observed_vars.contains("x"));
     let caller_old = function("::caller_old");
-    assert!(!caller_old.caller_frame_barrier.writes);
+    assert!(!caller_old.facts.caller_frame_barrier.writes);
     assert!(!caller_old.alias_observed_vars.contains("x"));
 }
 
@@ -263,7 +263,7 @@ fn a_recovered_procedure_body_has_a_precise_summary() {
             .procedures
             .get(&fixture_id(&cfg.procedures, "::caller"))
             .expect("authored fixture body");
-        assert!(!caller.caller_frame_barrier.writes, "{release}");
+        assert!(!caller.facts.caller_frame_barrier.writes, "{release}");
         assert!(caller.alias_observed_vars.contains("x"), "{release}");
     }
 }

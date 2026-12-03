@@ -23,9 +23,10 @@ use super::semantic_calls::{
     SemanticCallArgument, SemanticCallDecision, semantic_operation_binding_is_trusted,
 };
 use super::{CommonAotEnvironment, DirectCallSiteId, ProcedureIdentity, SsaValueIdentity};
-use crate::cfg::{Block, BlockId};
+use crate::command_binding::cfg::{Block, BlockId};
+use crate::command_binding::ir::Statement;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
-use crate::ir::Statement;
 use crate::ssa::{SsaBlock, SsaStatement};
 use std::collections::{BTreeMap, HashSet};
 use tcl_registry::hooks::LoweringHookId;
@@ -123,10 +124,10 @@ fn closed_program_linear_entry(function: &FunctionUnit) -> Option<(&Block, &SsaB
         return None;
     }
     let block = function.cfg.blocks.get(&function.cfg.entry)?;
-    let normal_completion = |terminator: &Option<crate::cfg::Terminator>| {
+    let normal_completion = |terminator: &Option<crate::command_binding::cfg::Terminator>| {
         matches!(
             terminator,
-            None | Some(crate::cfg::Terminator::Return {
+            None | Some(crate::command_binding::cfg::Terminator::Return {
                 value: None,
                 expr: None,
                 ..
@@ -135,7 +136,7 @@ fn closed_program_linear_entry(function: &FunctionUnit) -> Option<(&Block, &SsaB
     };
     let linear_shape = match &block.terminator {
         terminator if normal_completion(terminator) => function.cfg.blocks.len() == 1,
-        Some(crate::cfg::Terminator::Goto { target, .. }) => {
+        Some(crate::command_binding::cfg::Terminator::Goto { target, .. }) => {
             function.cfg.blocks.len() == 2
                 && *target != function.cfg.entry
                 && function.cfg.blocks.get(target).is_some_and(|exit| {
@@ -175,10 +176,12 @@ fn closed_constant_store(
     if matches!(statement, Statement::AssignConst { .. }) {
         return true;
     }
-    let Some(tokens) = crate::ir::CommandBindingSites::unanimous_statement_source_tokens(
-        &input.function.cfg.command_binding_sites,
-        statement,
-    ) else {
+    let Some(tokens) =
+        crate::command_binding::ir::CommandBindingSites::unanimous_statement_source_tokens(
+            &input.function.cfg.command_binding_sites,
+            statement,
+        )
+    else {
         return false;
     };
     let site = DirectCallSiteId {
@@ -195,7 +198,7 @@ fn closed_constant_store(
     ) {
         return false;
     }
-    let Some(binding) = tokens.source_binding.as_ref() else {
+    let Some(binding) = tokens.source_binding() else {
         return false;
     };
     crate::registry_invocation::normal_transfer_invocation_with_metadata_context(
@@ -213,13 +216,15 @@ fn closed_native_store_binding(input: &ClosedStatementInputs<'_>, statement: &St
     let Statement::AssignConst { value, .. } = statement else {
         return false;
     };
-    let Some(tokens) = crate::ir::CommandBindingSites::unanimous_statement_source_tokens(
-        &input.function.cfg.command_binding_sites,
-        statement,
-    ) else {
+    let Some(tokens) =
+        crate::command_binding::ir::CommandBindingSites::unanimous_statement_source_tokens(
+            &input.function.cfg.command_binding_sites,
+            statement,
+        )
+    else {
         return false;
     };
-    let Some(binding) = tokens.source_binding.as_ref() else {
+    let Some(binding) = tokens.source_binding() else {
         return false;
     };
     binding
@@ -243,10 +248,12 @@ fn closed_store_has_execution_trace(
     input: &ClosedStatementInputs<'_>,
     statement: &Statement,
 ) -> bool {
-    let Some(tokens) = crate::ir::CommandBindingSites::unanimous_statement_source_tokens(
-        &input.function.cfg.command_binding_sites,
-        statement,
-    ) else {
+    let Some(tokens) =
+        crate::command_binding::ir::CommandBindingSites::unanimous_statement_source_tokens(
+            &input.function.cfg.command_binding_sites,
+            statement,
+        )
+    else {
         return true;
     };
     let Some(metadata) = input

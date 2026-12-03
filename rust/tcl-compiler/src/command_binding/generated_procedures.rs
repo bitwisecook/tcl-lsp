@@ -19,6 +19,8 @@
 //! Original procedure body coverage, independently of callable IR registration.
 
 use super::{DeferredImplementationId, MayBinding, SourceCommandBindings, SourceCommandTarget};
+use crate::command_binding::ir_facts::CommandTokensBinding;
+use crate::command_binding::ir_facts::ModuleBinding;
 use tcl_names::command::{AllocationIncarnation, BindingKind, CommandAllocation};
 use tcl_names::origin::ExecutedScriptSource;
 
@@ -290,7 +292,7 @@ struct OriginalNativeProcedureReadFlow {
 pub struct OriginalNativeProcedureBody {
     recipe: OriginalNativeProcedureRecipe,
     input: tcl_model::input::ResolvedAnalysisInput,
-    lowered_body: Option<std::sync::Arc<crate::ir::Script>>,
+    lowered_body: Option<std::sync::Arc<crate::command_binding::ir::Script>>,
     module_entry: Option<super::SourceAnalysisEntry>,
 }
 impl OriginalNativeProcedureBody {
@@ -384,7 +386,7 @@ impl OriginalNativeProcedureBody {
     /// Original read-flow syntax and analysis owner; the caller retains current body membership.
     pub(crate) fn owns_original_read_tokens(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         input: &tcl_model::input::ResolvedAnalysisInput,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> bool {
@@ -393,7 +395,7 @@ impl OriginalNativeProcedureBody {
 
     fn original_read_tokens(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         input: &tcl_model::input::ResolvedAnalysisInput,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<()> {
@@ -402,7 +404,7 @@ impl OriginalNativeProcedureBody {
         };
         self.matches_source(self.site().source.source_image(), input, registry)
             .then_some(())?;
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         std::sync::Arc::ptr_eq(
             binding.original_analysis_owner.as_ref()?,
             &flow.analysis_owner,
@@ -429,7 +431,7 @@ impl OriginalNativeProcedureBody {
 
     pub(crate) fn retain_lowered_body(
         mut self,
-        body: &crate::ir::Script,
+        body: &crate::command_binding::ir::Script,
         entry: &super::SourceAnalysisEntry,
     ) -> Self {
         self.lowered_body = Some(std::sync::Arc::new(body.clone()));
@@ -479,15 +481,19 @@ impl OriginalNativeProcedureBody {
     }
     pub(crate) fn matches_procedure(
         &self,
-        module: &crate::ir::Module,
-        procedure: &crate::ir::Procedure,
+        module: &crate::command_binding::ir::Module,
+        procedure: &crate::command_binding::ir::Procedure,
     ) -> bool {
         let Some(input) = module.source_metadata_input.as_ref() else {
             return false;
         };
-        self.module_entry.as_ref() == Some(&module.source_entry)
+        self.module_entry.as_ref() == Some(&module.facts.source_entry)
             && module.native_lexer_config() == input.lexer_config()
-            && module.source_entry.metadata_context.source_analysis_input() == Some(input)
+            && module
+                .source_entry()
+                .metadata_context
+                .source_analysis_input()
+                == Some(input)
             && self.matches_source(&module.source, input, module.resolved_registry())
             && module.registry_snapshot.as_ref().is_some_and(|snapshot| {
                 snapshot.semantic_key()
@@ -498,7 +504,8 @@ impl OriginalNativeProcedureBody {
                         .snapshot()
                         .semantic_key()
             })
-            && procedure.body_kind == crate::ir::ProcedureBodyKind::OriginalDeclaration
+            && procedure.body_kind
+                == crate::command_binding::ir::ProcedureBodyKind::OriginalDeclaration
             && procedure.publication.is_none()
             && procedure.declaration_site.as_ref() == Some(self.site())
             && self.name() == Some(procedure.name.as_str())
@@ -516,8 +523,8 @@ impl OriginalNativeProcedureBody {
             && self.namespace().is_some()
             && procedure.body.namespace_context.as_deref() == self.namespace()
             && procedure.body.executed_source.is_none()
-            && procedure.body.native_compilation_failure.is_none()
-            && procedure.body.native_compilation_admission.is_none()
+            && procedure.body.facts.native_compilation_failure.is_none()
+            && procedure.body.facts.native_compilation_admission.is_none()
             && self.lowered_body.as_deref() == Some(&procedure.body)
     }
 }
@@ -567,7 +574,7 @@ impl SourceCommandBindings {
                     return None;
                 }
                 let (_, mut tokens) = binding.original_recorded_command()?;
-                tokens.source_binding = Some(binding);
+                tokens.facts.source_binding = Some(binding);
                 let read_flow =
                     self.original_procedure_read_flow_entry(&tokens, registry, input)?;
                 let card = OriginalNativeProcedureBody {

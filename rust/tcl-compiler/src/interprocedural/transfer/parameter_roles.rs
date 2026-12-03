@@ -21,8 +21,8 @@
 use super::outer_places::links_local;
 use super::source_context::SourceSummaryContext;
 use super::{ANY_OUTCOME, ModuleInputs, ModuleProcedures, ParamRole};
-use crate::cfg::{Function as CfgFunction, Terminator};
 use crate::cfg_builder::upvar_info::UpvarInfo;
+use crate::command_binding::cfg::{Function as CfgFunction, Terminator};
 use crate::sccp::{
     BuiltinFoldInputs, CallerPlaces, ExistenceEntry, FoldTrust, ModuleLevel, ModuleRun, SccpResult,
     SolveInputs, TraceInputs,
@@ -37,7 +37,7 @@ impl ModuleProcedures<'_> {
     /// normal exit of its body is reached.
     pub(super) fn roles(
         &self,
-        qname: &crate::ir::ProcedureId,
+        qname: &crate::command_binding::ir::ProcedureId,
         inputs: &ModuleInputs<'_>,
     ) -> Option<Vec<ParamRole>> {
         let declared = inputs.ir.procedures.get(qname)?;
@@ -56,7 +56,7 @@ impl ModuleProcedures<'_> {
                 inputs.registry,
                 inputs.ir,
             ),
-            cfg.metadata_context.is_standalone(),
+            cfg.facts.metadata_context.is_standalone(),
             &linked,
         );
         let owned: HashSet<String> = links.iter().map(|(_, local)| local.clone()).collect();
@@ -81,7 +81,7 @@ impl ModuleProcedures<'_> {
         if facts.iter().all(Option::is_none) {
             return None;
         }
-        let reached: HashSet<crate::cfg::BlockId> = runs
+        let reached: HashSet<crate::command_binding::cfg::BlockId> = runs
             .iter()
             .flat_map(|run| run.executable_blocks.iter().copied())
             .collect();
@@ -111,7 +111,7 @@ impl ModuleProcedures<'_> {
     /// its own and entering as `entry` says.
     fn summary_run(
         &self,
-        qname: &crate::ir::ProcedureId,
+        qname: &crate::command_binding::ir::ProcedureId,
         (cfg, ssa): (&CfgFunction, &SsaFunction),
         owned: &HashSet<String>,
         entry: Existence,
@@ -172,9 +172,9 @@ impl ModuleProcedures<'_> {
 /// Each parameter of `declared` whose value names the place one frame up
 /// its body links a local to, by index, with that local.
 pub(super) fn links_of(
-    id: &crate::ir::ProcedureId,
-    declared: &crate::ir::Procedure,
-    frames: &HashMap<crate::ir::ProcedureId, UpvarInfo>,
+    id: &crate::command_binding::ir::ProcedureId,
+    declared: &crate::command_binding::ir::Procedure,
+    frames: &HashMap<crate::command_binding::ir::ProcedureId, UpvarInfo>,
 ) -> Vec<(usize, String)> {
     let mut links: Vec<(usize, String)> = frames.get(id).map_or_default(|frame| {
         frame
@@ -195,8 +195,8 @@ pub(super) fn links_of(
 /// graph/frame/dynamic-name guards close the summary; a missing graph cannot
 /// establish that a parameter is unused.
 fn value_roles(
-    qname: &crate::ir::ProcedureId,
-    declared: &crate::ir::Procedure,
+    qname: &crate::command_binding::ir::ProcedureId,
+    declared: &crate::command_binding::ir::Procedure,
     inputs: &ModuleInputs<'_>,
 ) -> Vec<ParamRole> {
     let Some(cfg) = inputs.summary_cfg(qname) else {
@@ -212,7 +212,7 @@ fn value_roles(
             inputs.registry,
             inputs.ir,
         ),
-        cfg.metadata_context.is_standalone(),
+        cfg.facts.metadata_context.is_standalone(),
     );
     declared
         .params
@@ -231,10 +231,10 @@ fn value_roles(
 /// the body applies `outcomes` to: the roles of a procedure that never
 /// completes normally, or of a cycle that did not settle.
 pub(super) fn linked_roles(
-    qname: &crate::ir::ProcedureId,
-    declared: &crate::ir::Procedure,
+    qname: &crate::command_binding::ir::ProcedureId,
+    declared: &crate::command_binding::ir::Procedure,
     inputs: &ModuleInputs<'_>,
-    frames: &HashMap<crate::ir::ProcedureId, UpvarInfo>,
+    frames: &HashMap<crate::command_binding::ir::ProcedureId, UpvarInfo>,
     outcomes: &[ExistenceOutcome],
 ) -> Vec<ParamRole> {
     let linked: HashSet<&str> = frames
@@ -258,8 +258,11 @@ pub(super) fn linked_roles(
 
 /// The blocks a run reaches whose end completes the procedure normally: a
 /// block a statement of which certainly raises never reaches its end.
-pub(super) fn normal_exits(cfg: &CfgFunction, result: &SccpResult) -> Vec<crate::cfg::BlockId> {
-    let mut exits: Vec<crate::cfg::BlockId> = result
+pub(super) fn normal_exits(
+    cfg: &CfgFunction,
+    result: &SccpResult,
+) -> Vec<crate::command_binding::cfg::BlockId> {
+    let mut exits: Vec<crate::command_binding::cfg::BlockId> = result
         .executable_blocks
         .iter()
         .copied()
@@ -280,7 +283,7 @@ pub(super) fn normal_exits(cfg: &CfgFunction, result: &SccpResult) -> Vec<crate:
 pub(super) fn exit_fact(
     ssa: &SsaFunction,
     result: &SccpResult,
-    exits: &[crate::cfg::BlockId],
+    exits: &[crate::command_binding::cfg::BlockId],
     local: &str,
 ) -> Option<Existence> {
     let symbol = ssa.var_symbol(local)?;
@@ -298,7 +301,11 @@ pub(super) fn exit_fact(
 }
 
 /// Whether a block a run reached defines `local`, by a statement or a φ.
-fn defined_in(ssa: &SsaFunction, reached: &HashSet<crate::cfg::BlockId>, local: &str) -> bool {
+fn defined_in(
+    ssa: &SsaFunction,
+    reached: &HashSet<crate::command_binding::cfg::BlockId>,
+    local: &str,
+) -> bool {
     let Some(symbol) = ssa.var_symbol(local) else {
         return false;
     };
@@ -322,7 +329,7 @@ pub(super) fn linked_cleanly(
     ssa: &SsaFunction,
     local: &str,
     param: &str,
-    qname: &crate::ir::ProcedureId,
+    qname: &crate::command_binding::ir::ProcedureId,
     source: &SourceSummaryContext<'_>,
 ) -> bool {
     if ssa.var_names().iter().any(|name| {
@@ -339,7 +346,7 @@ pub(super) fn linked_cleanly(
     {
         return false;
     }
-    let sites: Vec<(crate::cfg::BlockId, usize)> = cfg
+    let sites: Vec<(crate::command_binding::cfg::BlockId, usize)> = cfg
         .blocks
         .iter()
         .flat_map(|(id, block)| {

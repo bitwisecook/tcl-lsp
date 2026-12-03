@@ -25,8 +25,8 @@ use super::super::{
     DefAnswer, ExistenceStep, ExpressionEvaluation, Lattice, LatticeDriver, Ordered, binding_of,
     lattice_of_outcomes, named_defs, place_named, result_of,
 };
+use crate::command_binding::ir::{CommandTokens, Statement};
 use crate::expr_ast::ExprNode;
-use crate::ir::{CommandTokens, Statement};
 use crate::sccp::{DefValues, RaisedDefs};
 use crate::ssa::{SsaFunction, SsaStatement, Symbol, ValueKey, Version};
 use std::collections::HashMap;

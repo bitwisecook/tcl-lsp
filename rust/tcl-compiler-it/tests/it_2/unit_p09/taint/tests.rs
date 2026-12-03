@@ -39,7 +39,7 @@ mod src_scope {
     pub use std::collections::HashSet;
     pub use std::fmt::Write as _;
 
-    pub use tcl_compiler::ir::Statement;
+    pub use tcl_compiler::command_binding::ir::Statement;
 
     pub use tcl_compiler::taint::*;
 

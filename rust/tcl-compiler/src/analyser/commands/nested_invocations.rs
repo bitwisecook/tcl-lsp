@@ -19,6 +19,7 @@
 //! Invocations inside a command's words: `[...]` substitutions, expression operands and math functions, and the scanners that collect their heads.
 
 use super::super::state::Analyser;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_lexer::{Lexer, LexerConfig, SourceMap, Span, Token, TokenType};
 use tcl_registry::ArgRole;
 use tcl_source::cst::descend::descend_token;
@@ -705,7 +706,7 @@ pub(super) fn nested_source_prefixes(
     let Some(offset) = segment.argv.first().map(|head| head.span.start()) else {
         return Vec::new();
     };
-    let mut tokens = crate::ir::CommandTokens::from_segmented(sm, config, segment);
+    let mut tokens = crate::command_binding::ir::CommandTokens::from_segmented(sm, config, segment);
     let Some(realm) = analysis.retained_command_realm() else {
         return Vec::new();
     };
@@ -719,7 +720,7 @@ pub(super) fn nested_source_prefixes(
                 let Some(native_input) = words.original_argument_value_input(argument) else { continue; };
                 let Some(word) = native_input.original_word_key().map(tcl_names::word::SignatureSourceNameKey::original_word) else { continue; };
                 let original = match argument.checked_add(1).and_then(|ordinal| words.origins().get(ordinal)) {
-                    Some(crate::registry_invocation::InvocationWordOrigin::Written(written)) => tokens.source_binding.as_ref()
+                    Some(crate::registry_invocation::InvocationWordOrigin::Written(written)) => tokens.source_binding()
                         .and_then(|binding| binding.original_callback_prefix_in_context(&tokens, *written, &context)),
                     _ => None,
                 };

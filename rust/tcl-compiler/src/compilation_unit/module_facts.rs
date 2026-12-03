@@ -19,8 +19,9 @@
 //! Whole-module facts every per-function build shares: the class roster, known classes and connection-scoped names.
 
 use super::{ModuleWideFacts, UnitBuildOptions};
-use crate::cfg::CfgModule;
-use crate::ir::Module as IrModule;
+use crate::command_binding::cfg::CfgModule;
+use crate::command_binding::ir::Module as IrModule;
+use crate::command_binding::ir_facts::ModuleBinding;
 use std::collections::{BTreeSet, HashSet};
 use std::sync::Arc;
 use tcl_registry::facts::FactView;
@@ -42,11 +43,9 @@ pub(super) fn connection_scoped_names(
     let mut names: BTreeSet<String> = BTreeSet::new();
     let mut any = false;
     for (id, cfg) in &cfg_module.procedures {
-        if !module
-            .procedures
-            .get(id)
-            .is_some_and(|body| body.body_kind == crate::ir::ProcedureBodyKind::Event)
-        {
+        if !module.procedures.get(id).is_some_and(|body| {
+            body.body_kind == crate::command_binding::ir::ProcedureBodyKind::Event
+        }) {
             continue;
         }
         any |= crate::dynamic_names::dynamic_name_barrier(cfg, registry, config).writes;
@@ -54,7 +53,7 @@ pub(super) fn connection_scoped_names(
             for statement in &block.statements {
                 names.extend(crate::ssa::defs_of_with_registry(statement, Some(registry)));
                 for script in crate::ir_helpers::nested_bodies(statement) {
-                    crate::ir::for_each_statement(script, &mut |inner| {
+                    crate::command_binding::ir::for_each_statement(script, &mut |inner| {
                         names.extend(crate::ssa::defs_of_with_registry(inner, Some(registry)));
                     });
                 }
@@ -99,10 +98,11 @@ impl RetainedSourceClassFacts {
                 return None;
             }
             module
+                .facts
                 .retained_source_bindings
                 .as_deref()?
                 .positioned_for_module(module, registry)?;
-        } else if !module.source_entry.metadata_context.is_standalone() {
+        } else if !module.source_entry().metadata_context.is_standalone() {
             return None;
         }
         Some(Arc::new(Self {
@@ -110,8 +110,8 @@ impl RetainedSourceClassFacts {
             config: module.lexer_config,
             registry: registry.snapshot().semantic_key(),
             input: module.source_metadata_input.clone(),
-            entry: module.source_entry.clone(),
-            owner: module.retained_source_bindings.clone(),
+            entry: module.source_entry().clone(),
+            owner: module.facts.retained_source_bindings.clone(),
             names,
         }))
     }
@@ -127,17 +127,17 @@ impl RetainedSourceClassFacts {
             || self.config != module.lexer_config
             || self.registry != registry.snapshot().semantic_key()
             || self.input != module.source_metadata_input
-            || self.entry != module.source_entry
+            || self.entry != module.facts.source_entry
         {
             return None;
         }
-        match (&self.owner, &module.retained_source_bindings) {
+        match (&self.owner, &module.facts.retained_source_bindings) {
             (Some(owner), Some(current)) if Arc::ptr_eq(owner, current) || owner == current => {
                 owner.positioned_for_module(module, registry)?;
             }
             (None, None)
                 if module.source_metadata_input.is_none()
-                    && module.source_entry.metadata_context.is_standalone() => {}
+                    && module.source_entry().metadata_context.is_standalone() => {}
             _ => return None,
         }
         Some(&self.names)
@@ -208,7 +208,7 @@ pub(super) fn collect_known_classes(
     if module.source != tcl_lexer::SourceImage::document(source) {
         return None;
     }
-    let signatures = if let Some(retained) = module.retained_source_bindings.as_deref() {
+    let signatures = if let Some(retained) = module.facts.retained_source_bindings.as_deref() {
         let bindings = retained.positioned_for_module(module, registry);
         #[cfg(test)]
         if trace_enabled {
@@ -232,7 +232,7 @@ pub(super) fn collect_known_classes(
             bindings,
         )
     } else if module.source_metadata_input.is_none()
-        && module.source_entry.metadata_context.is_standalone()
+        && module.source_entry().metadata_context.is_standalone()
     {
         crate::signature_scan::extract_signatures_with_config(source, module.lexer_config, registry)
     } else {

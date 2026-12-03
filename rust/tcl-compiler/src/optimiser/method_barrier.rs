@@ -33,17 +33,19 @@
 use std::collections::{HashMap, HashSet};
 use tcl_registry::facts::FactView;
 
-use crate::ir::{ExecutionNamespace, Module as IrModule, Script, Statement};
+use crate::command_binding::ir::{ExecutionNamespace, Module as IrModule, Script, Statement};
+use crate::command_binding::ir_facts::CommandTokensBinding;
+use crate::command_binding::ir_facts::ModuleBinding;
 
 /// The computed barrier: which methods may propagate their private locals.
 pub(crate) struct MethodDispatchBarrier {
     bar_all: bool,
-    barred: HashSet<crate::ir::ProcedureId>,
+    barred: HashSet<crate::command_binding::ir::ProcedureId>,
 }
 
 impl MethodDispatchBarrier {
     /// Whether this issued method's provably-local variables may propagate.
-    pub(crate) fn allows_locals(&self, method: crate::ir::ProcedureId) -> bool {
+    pub(crate) fn allows_locals(&self, method: crate::command_binding::ir::ProcedureId) -> bool {
         !self.bar_all && !self.barred.contains(&method)
     }
 
@@ -136,7 +138,7 @@ pub(crate) fn compute(ir: &IrModule, registry: FactView<'_>) -> MethodDispatchBa
     let comp_out = component_dispatch_closure(ir, &comp_of, &method_facts);
 
     // Bar each method whose reachable dispatch surface meets a bad class.
-    let mut barred: HashSet<crate::ir::ProcedureId> = HashSet::new();
+    let mut barred: HashSet<crate::command_binding::ir::ProcedureId> = HashSet::new();
     for (qname, facts) in &method_facts {
         let mut anywhere = facts.anywhere;
         let mut reach: HashSet<usize> = facts.comps.clone();
@@ -162,11 +164,12 @@ fn method_dispatch_facts(
     ir: &IrModule,
     registry: FactView<'_>,
     comp_of: &HashMap<String, usize>,
-    proc_facts: &HashMap<crate::ir::ProcedureId, DispatchFacts>,
-) -> HashMap<crate::ir::ProcedureId, DispatchFacts> {
+    proc_facts: &HashMap<crate::command_binding::ir::ProcedureId, DispatchFacts>,
+) -> HashMap<crate::command_binding::ir::ProcedureId, DispatchFacts> {
     let metadata = dispatch_metadata(registry, ir);
 
-    let mut method_facts: HashMap<crate::ir::ProcedureId, DispatchFacts> = HashMap::new();
+    let mut method_facts: HashMap<crate::command_binding::ir::ProcedureId, DispatchFacts> =
+        HashMap::new();
     for (qname, m) in &ir.methods {
         let own_comp = comp_of.get(m.class_name.as_str()).copied();
         let mut facts = DispatchFacts::default();
@@ -197,7 +200,7 @@ fn method_dispatch_facts(
 fn component_dispatch_closure(
     ir: &IrModule,
     comp_of: &HashMap<String, usize>,
-    method_facts: &HashMap<crate::ir::ProcedureId, DispatchFacts>,
+    method_facts: &HashMap<crate::command_binding::ir::ProcedureId, DispatchFacts>,
 ) -> Vec<DispatchFacts> {
     let comp_count = comp_of.values().copied().max().map_or(0, |m| m + 1);
     let mut comp_out: Vec<DispatchFacts> = vec![DispatchFacts::default(); comp_count];
@@ -238,6 +241,7 @@ fn hierarchy_components(
     let index: HashMap<&str, usize> = classes.iter().enumerate().map(|(i, c)| (*c, i)).collect();
     for relation in &module.class_relations {
         let (declaring, candidates) = module
+            .facts
             .retained_source_bindings
             .as_deref()?
             .positioned_for_module(module, registry)?
@@ -288,13 +292,15 @@ fn proc_dispatch_facts(
     ir: &IrModule,
     registry: FactView<'_>,
     comp_of: &HashMap<String, usize>,
-) -> HashMap<crate::ir::ProcedureId, DispatchFacts> {
+) -> HashMap<crate::command_binding::ir::ProcedureId, DispatchFacts> {
     let metadata = dispatch_metadata(registry, ir);
 
     // Direct facts + direct proc callees per proc.
-    let mut facts: HashMap<crate::ir::ProcedureId, DispatchFacts> = HashMap::new();
-    let mut callees: HashMap<crate::ir::ProcedureId, HashSet<crate::ir::ProcedureId>> =
-        HashMap::new();
+    let mut facts: HashMap<crate::command_binding::ir::ProcedureId, DispatchFacts> = HashMap::new();
+    let mut callees: HashMap<
+        crate::command_binding::ir::ProcedureId,
+        HashSet<crate::command_binding::ir::ProcedureId>,
+    > = HashMap::new();
     for (id, proc) in &ir.procedures {
         let Some(namespace) = proc
             .body
@@ -305,7 +311,7 @@ fn proc_dispatch_facts(
             continue;
         };
         let mut f = DispatchFacts::default();
-        let mut c: HashSet<crate::ir::ProcedureId> = HashSet::new();
+        let mut c: HashSet<crate::command_binding::ir::ProcedureId> = HashSet::new();
         collect_dispatches(
             &proc.body,
             &ExecutionNamespace::exact(namespace),
@@ -327,7 +333,7 @@ fn proc_dispatch_facts(
     // Fixpoint over the (small) proc call graph.
     loop {
         let mut changed = false;
-        let names: Vec<crate::ir::ProcedureId> = facts.keys().copied().collect();
+        let names: Vec<crate::command_binding::ir::ProcedureId> = facts.keys().copied().collect();
         for name in names {
             let callee_facts: Vec<DispatchFacts> = callees
                 .get(&name)
@@ -355,7 +361,7 @@ struct ScanEnv<'a> {
     metadata: Option<crate::registry_invocation::InvocationMetadataSelection<'a>>,
     registry: FactView<'a>,
     comp_of: &'a HashMap<String, usize>,
-    proc_facts: &'a HashMap<crate::ir::ProcedureId, DispatchFacts>,
+    proc_facts: &'a HashMap<crate::command_binding::ir::ProcedureId, DispatchFacts>,
     ir: &'a IrModule,
     own_comp: Option<usize>,
 }
@@ -365,16 +371,17 @@ fn dispatch_metadata<'a>(
     module: &'a IrModule,
 ) -> Option<crate::registry_invocation::InvocationMetadataSelection<'a>> {
     if module.source_metadata_input.is_none()
-        && module.source_entry.metadata_context.is_standalone()
-        && module.source_entry.native_entry.is_none()
-        && !module.source_entry.unknown_entry
+        && module.source_entry().metadata_context.is_standalone()
+        && module.source_entry().native_entry.is_none()
+        && !module.source_entry().unknown_entry
     {
         module
-            .source_entry
+            .source_entry()
             .metadata_context
             .metadata_context(registry)
     } else {
         if !module
+            .facts
             .retained_source_bindings
             .as_deref()?
             .matches_module(module, registry)
@@ -389,7 +396,7 @@ fn dispatch_metadata<'a>(
 impl ScanEnv<'_> {
     fn original_substitutions(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Option<Vec<crate::word_subst::LiftedCall>> {
         let metadata = self.metadata?.context();
         if let Some(metadata) = metadata.filter(|metadata| !metadata.is_standalone()) {
@@ -405,7 +412,7 @@ impl ScanEnv<'_> {
         crate::word_subst::checked_lifted_calls(tokens, config)?;
         let surface = tcl_registry::model::DocumentCommandSurface::new(
             self.registry,
-            self.ir.source_entry.declared_commands.as_ref(),
+            self.ir.source_entry().declared_commands.as_ref(),
         );
         Some(crate::word_subst::lifted_calls_with_surface(
             Some(tokens),
@@ -419,7 +426,7 @@ impl ScanEnv<'_> {
         statement: &Statement,
     ) -> crate::ir_helpers::EvaluatedCommandSubstitutions {
         if self.ir.source_metadata_input.is_none()
-            && self.ir.source_entry.metadata_context.is_standalone()
+            && self.ir.source_entry().metadata_context.is_standalone()
         {
             crate::ir_helpers::evaluated_command_substitutions(statement, self.registry)
         } else {
@@ -444,7 +451,7 @@ fn collect_dispatches(
     execution_namespace: &ExecutionNamespace,
     env: &ScanEnv<'_>,
     facts: &mut DispatchFacts,
-    callees: &mut HashSet<crate::ir::ProcedureId>,
+    callees: &mut HashSet<crate::command_binding::ir::ProcedureId>,
     depth: u32,
 ) {
     if super::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
@@ -495,12 +502,12 @@ fn collect_dispatches(
 }
 
 fn classify_tokens(
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     env: &ScanEnv<'_>,
     facts: &mut DispatchFacts,
-    callees: &mut HashSet<crate::ir::ProcedureId>,
+    callees: &mut HashSet<crate::command_binding::ir::ProcedureId>,
 ) {
-    let Some(binding) = tokens.source_binding.as_ref() else {
+    let Some(binding) = tokens.source_binding() else {
         facts.anywhere = true;
         return;
     };
@@ -607,7 +614,7 @@ fn record_procedure(
     target: &crate::command_binding::SourceCommandTarget,
     env: &ScanEnv<'_>,
     facts: &mut DispatchFacts,
-    callees: &mut HashSet<crate::ir::ProcedureId>,
+    callees: &mut HashSet<crate::command_binding::ir::ProcedureId>,
 ) {
     let Some((id, _)) = env
         .ir

@@ -20,10 +20,10 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::collections::BTreeSet;
+use tcl_compiler::command_binding::ir::Script;
+use tcl_compiler::command_binding::ir::Statement;
 use tcl_compiler::executable_ir::*;
 use tcl_compiler::expr_ast::ExprNode;
-use tcl_compiler::ir::Script;
-use tcl_compiler::ir::Statement;
 use tcl_compiler::registry_invocation::InvocationMetadataContext;
 use tcl_core_types::Code as CompletionCode;
 use tcl_lexer::Span;
@@ -55,9 +55,9 @@ fn substitution(text: &str, span: u32) -> WordExpr {
     }
 }
 
-fn tokens(words: Vec<WordExpr>) -> tcl_compiler::ir::CommandTokens {
+fn tokens(words: Vec<WordExpr>) -> tcl_compiler::command_binding::ir::CommandTokens {
     let argv_texts = words.iter().map(WordExpr::legacy_text).collect::<Vec<_>>();
-    tcl_compiler::ir::CommandTokens {
+    tcl_compiler::command_binding::ir::CommandTokens {
         argv: words.iter().map(|word| word.source().span).collect(),
         argv_texts,
         word_exprs: words,
@@ -66,11 +66,7 @@ fn tokens(words: Vec<WordExpr>) -> tcl_compiler::ir::CommandTokens {
         all_tokens: Vec::new(),
         expand_word: None,
         synthetic: None,
-        evaluated_body: None,
-        source_binding: None,
-        nested_bindings: std::sync::Arc::default(),
-        variable_accesses: Vec::new(),
-        hosted_taint_context: None,
+        facts: tcl_compiler::command_binding::ir_facts::InvocationBinding::default(),
         source_bpf_command: None,
     }
 }
@@ -849,7 +845,8 @@ fn explicit_unknown_dispatch_keeps_runtime_words_without_builtin_facts() {
     else {
         unreachable!();
     };
-    tokens.source_binding = Some(tcl_compiler::command_binding::SourceInvocationBinding::unknown());
+    tokens.facts.source_binding =
+        Some(tcl_compiler::command_binding::SourceInvocationBinding::unknown());
     let function = build_linear_executable_ir(
         registry.facts(),
         Some(test_context()),
@@ -1354,7 +1351,7 @@ fn supplied_executable_metadata_keeps_availability_inside_nested_regions() {
     let script = Script::from_statements(vec![
         Statement::If {
             span: Span::new(0, 20),
-            clauses: vec![tcl_compiler::ir::IfClause {
+            clauses: vec![tcl_compiler::command_binding::ir::IfClause {
                 condition: ExprNode::Literal {
                     text: "1".into(),
                     start: 0,

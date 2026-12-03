@@ -19,7 +19,8 @@
 //! Registry shapes and advisory assistance: frozen values, unanimous words and declared roles.
 
 use super::*;
-use tcl_compiler::ir::CommandTokens;
+use tcl_compiler::command_binding::ir::CommandTokens;
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 
 #[test]
 fn argument_values_are_frozen_before_later_substitutions() {
@@ -40,8 +41,7 @@ fn argument_values_are_frozen_before_later_substitutions() {
     );
     assert_eq!(
         tokens
-            .source_binding
-            .as_ref()
+            .source_binding()
             .unwrap()
             .variable_context
             .substitution_literal_value("$v", registry.facts()),
@@ -356,8 +356,8 @@ fn advisory_value_metadata_shares_supplied_availability_and_store_refusal() {
         advisory_return_values_in_context(&older, &returning),
         [] as [tcl_source::words::WordExpr; 0]
     );
-    assignment.source_binding = None;
-    returning.source_binding = None;
+    assignment.facts.source_binding = None;
+    returning.facts.source_binding = None;
     assert_eq!(
         advisory_value_assignments_in_context(&generation, &assignment),
         [] as [tcl_compiler::registry_invocation::AdvisoryValueAssignment; 0]

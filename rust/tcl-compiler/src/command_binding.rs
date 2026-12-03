@@ -49,9 +49,10 @@ use tcl_names::namespace::SourceNamespaceKey;
 use tcl_names::origin::{ExecutedScriptSource, SourceOriginId};
 use tcl_registry::facts::FactView;
 
-use crate::cfg::BlockId;
-use crate::cfg::Function as CfgFunction;
-use crate::ir::{Module, Script, Statement};
+use crate::command_binding::cfg::BlockId;
+use crate::command_binding::cfg::Function as CfgFunction;
+use crate::command_binding::ir::{Module, Script, Statement};
+use crate::command_binding::ir_facts::ModuleBinding;
 use crate::naming::normalise_qualified_name as nqn;
 use tcl_registry::{
     CommandBindingTransition, EffectiveRegistrySemantics, InvocationFacts, StateTransition,
@@ -59,6 +60,24 @@ use tcl_registry::{
 #[cfg(test)]
 use tcl_registry::{NamespaceTransition, TransitionSubject};
 
+mod byte_source_namespace;
+pub mod cfg;
+#[cfg(test)]
+mod cfg_tests;
+mod definition_script;
+pub mod ir;
+pub mod ir_facts;
+#[cfg(test)]
+mod ir_tests;
+#[cfg(test)]
+mod procedure_identity_tests;
+mod source_bpf;
+pub use allocation_relocation::CommandTokensAllocationSites;
+pub use byte_source_namespace::ModuleByteSourceNamespace;
+pub(crate) use definition_script::ModuleDefinitionScriptRetention;
+pub use definition_script::ModuleDefinitionScripts;
+pub use origin_inventory::ModuleInvocationSource;
+pub use source_bpf::SourceBpfModuleBinding;
 mod called_static_layouts;
 mod closed_class_configuration;
 mod declared_frame_view;
@@ -502,7 +521,7 @@ struct BindingBaseline {
     source_point_entry: Option<OriginalSourcePointEntry>,
     metadata_context: crate::registry_invocation::OwnedInvocationMetadataContext,
     /// Explicit module-declared frame effects, independent of native cells.
-    declared: Arc<crate::ir::DeclaredFrameEffects>,
+    declared: Arc<crate::command_binding::ir::DeclaredFrameEffects>,
     logical_source_input: Option<tcl_model::input::ResolvedAnalysisInput>,
     source_read_config: crate::var_resolve::SourceReadConfiguration,
     vendor_source_input: Option<tcl_model::input::ResolvedAnalysisInput>,
@@ -1508,7 +1527,7 @@ impl ModuleCommandBindings {
     /// Build the closed may-binding state for every retained executable root.
     #[must_use]
     pub(crate) fn analyse(module: &Module, registry: FactView<'_>) -> Self {
-        Self::analyse_with_options(module, registry, module.source_entry.options())
+        Self::analyse_with_options(module, registry, module.source_entry().options())
     }
 }
 
@@ -1537,7 +1556,7 @@ struct InvocationBindingContext<'a> {
 struct RetainedEvaluatedBody {
     span: tcl_lexer::Span,
     source: String,
-    script: Arc<crate::ir::Script>,
+    script: Arc<crate::command_binding::ir::Script>,
 }
 
 impl Binding {

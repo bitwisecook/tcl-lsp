@@ -21,6 +21,7 @@
 use super::{find_case_mismatch, function_declaration_flow};
 use crate::analyser::state::Analyser;
 use crate::analyser::types::Severity;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::collections::HashSet;
 use tcl_core_types::DiagCode;
@@ -29,19 +30,21 @@ use tcl_dialect::model::SurfaceQuery;
 /// Bounded normal stores with literal values are diagnostic candidates.
 /// This does not establish that their possible compiler failure can be erased.
 fn reportable_dead_assignment(
-    statement: &crate::ir::Statement,
+    statement: &crate::command_binding::ir::Statement,
     registry: tcl_registry::facts::FactView<'_>,
     context: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
 ) -> bool {
     match statement {
-        crate::ir::Statement::AssignConst { .. } => true,
-        crate::ir::Statement::AssignValue { value, .. } => !value.contains('['),
-        crate::ir::Statement::AssignExpr { expr, .. } => !crate::ir_helpers::expr_has_command(expr),
-        crate::ir::Statement::Call {
+        crate::command_binding::ir::Statement::AssignConst { .. } => true,
+        crate::command_binding::ir::Statement::AssignValue { value, .. } => !value.contains('['),
+        crate::command_binding::ir::Statement::AssignExpr { expr, .. } => {
+            !crate::ir_helpers::expr_has_command(expr)
+        }
+        crate::command_binding::ir::Statement::Call {
             tokens: Some(tokens),
             ..
         } => {
-            let Some(binding) = &tokens.source_binding else {
+            let Some(binding) = &tokens.facts.source_binding else {
                 return false;
             };
             crate::registry_invocation::normal_transfer_invocation_with_metadata_context(
@@ -298,7 +301,7 @@ impl Analyser {
     /// some other SSA version of the same variable is live, so
     /// this version's value never reaches a user.
     ///
-    /// Walks every dead [`Statement`](crate::ir::Statement) chain
+    /// Walks every dead [`Statement`](crate::command_binding::ir::Statement) chain
     /// in `fu.def_use`, checks that another version of the same
     /// variable has live uses, and emits a Hint at the dead
     /// statement's span.  When the variable's name has a
@@ -456,7 +459,7 @@ impl Analyser {
     pub(in super::super) fn emit_conditional_declared_store_diagnostics(
         &mut self,
         fu: &crate::compilation_unit::FunctionUnit,
-        procedure: &crate::ir::Procedure,
+        procedure: &crate::command_binding::ir::Procedure,
         scope_aliases: &HashSet<String>,
         cross_event_vars: &HashSet<String>,
     ) {
@@ -653,7 +656,7 @@ fn original_overwrite_advice(
 
 pub(super) fn original_store_metadata<'a>(
     function: &crate::compilation_unit::FunctionUnit,
-    tokens: &'a crate::ir::CommandTokens,
+    tokens: &'a crate::command_binding::ir::CommandTokens,
     registry: tcl_registry::facts::FactView<'_>,
     module: Option<&crate::interprocedural::ModuleProcedures<'_>>,
 ) -> Option<crate::registry_invocation::InvocationMetadataContext<'a>> {
@@ -661,8 +664,7 @@ pub(super) fn original_store_metadata<'a>(
         return module.original_invocation_metadata_for_function(function, tokens, registry);
     }
     tokens
-        .source_binding
-        .as_ref()?
+        .source_binding()?
         .original_invocation_metadata_for_function(tokens, function, registry)?
         .context()
 }
@@ -689,17 +691,13 @@ pub(super) fn original_unrepresented_use_advice(
     else {
         return false;
     };
-    let Some(report) = layout.get_or_init(|| {
-        tokens
-            .source_binding
-            .as_ref()?
-            .declaration_flow_report(registry)
-    }) else {
+    let Some(report) =
+        layout.get_or_init(|| tokens.source_binding()?.declaration_flow_report(registry))
+    else {
         return false;
     };
     if !tokens
-        .source_binding
-        .as_ref()
+        .source_binding()
         .and_then(|binding| binding.invocation_site())
         .is_some_and(|site| report.owns_invocation(site))
     {
@@ -759,12 +757,7 @@ fn original_unread_store_advice(
     else {
         return false;
     };
-    let report = layout.get_or_init(|| {
-        tokens
-            .source_binding
-            .as_ref()?
-            .declaration_flow_report(registry)
-    });
+    let report = layout.get_or_init(|| tokens.source_binding()?.declaration_flow_report(registry));
     let Some(report) = report else {
         return false;
     };
@@ -787,7 +780,7 @@ fn def_is_element_write(
     fu: &crate::compilation_unit::FunctionUnit,
     def: &crate::def_use::DefSite,
 ) -> bool {
-    use crate::ir::Statement;
+    use crate::command_binding::ir::Statement;
     fu.cfg
         .block_by_name(&def.block)
         .and_then(|b| {

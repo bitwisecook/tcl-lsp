@@ -85,7 +85,7 @@ fn absolute_member_alias_catalogue_retains_generic_source_metadata() {
                 config.nested(),
             )
             .remove(0);
-            let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+            let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
                 &tcl_lexer::SourceMap::from_image(&tcl_lexer::SourceImage::document(source)),
                 config,
                 &command,

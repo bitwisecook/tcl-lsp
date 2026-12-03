@@ -33,7 +33,8 @@ use super::{
     RegistryInvocationShape, ResolvedStatementInvocation, SourceCutDeclarationWordCorrespondence,
     source_schema_queries, source_structure,
 };
-use crate::ir::CommandTokens;
+use crate::command_binding::ir::CommandTokens;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::InvocationFacts;
 use tcl_registry::facts::FactView;
 use tcl_source::words::WordExpr;
@@ -79,7 +80,7 @@ pub fn original_authored_quiet_store_for_source_coverage<'a>(
     if !realm.matches_resolved_analysis_input(input) {
         return None;
     }
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let offset = tokens.argv.first()?.start();
     let site = binding.invocation_site()?;
     let origin = realm.source_bindings_ref().source_origin()?;
@@ -87,7 +88,7 @@ pub fn original_authored_quiet_store_for_source_coverage<'a>(
         return None;
     }
     let expected = realm.retained_original_tokens_for_command(&image, config, offset, tokens)?;
-    if expected.source_binding.as_ref() != Some(binding)
+    if expected.source_binding() != Some(binding)
         || !binding.original_invocation_completes_normally(tokens)
     {
         return None;
@@ -150,9 +151,9 @@ pub fn original_conditional_source_load_for_coverage<'a>(
         return None;
     }
     let offset = tokens.argv.first()?.start();
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let expected = realm.retained_original_tokens_for_command(&image, config, offset, tokens)?;
-    if expected.source_binding.as_ref() != Some(binding) {
+    if expected.source_binding() != Some(binding) {
         return None;
     }
     let load = source_structure::original_project_source_load_at(source, analysis, offset)?;
@@ -343,7 +344,7 @@ pub fn original_authored_result_completion_for_source_coverage<'a>(
     if !realm.matches_resolved_analysis_input(input) {
         return None;
     }
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let offset = tokens.argv.first()?.start();
     let site = binding.invocation_site()?;
     let origin = realm.source_bindings_ref().source_origin()?;
@@ -351,7 +352,7 @@ pub fn original_authored_result_completion_for_source_coverage<'a>(
         return None;
     }
     let expected = realm.retained_original_tokens_for_command(&image, config, offset, tokens)?;
-    if expected.source_binding.as_ref() != Some(binding) {
+    if expected.source_binding() != Some(binding) {
         return None;
     }
     let registry = analysis.resolved_registry()?;
@@ -659,7 +660,7 @@ pub(super) fn source_cut_resolved_head_correspondence(
     )?;
     if source_cut_refuses(
         "pair.binding",
-        expected.source_binding != tokens.source_binding,
+        expected.facts.source_binding != tokens.facts.source_binding,
     ) {
         return None;
     }
@@ -776,8 +777,7 @@ pub fn original_authored_procedure_declaration_for_source_coverage(
     tokens: &CommandTokens,
 ) -> Option<ResolvedStatementInvocation> {
     if tokens
-        .source_binding
-        .as_ref()?
+        .source_binding()?
         .original_source_advice_purpose(tokens, context, registry)?
         != crate::command_binding::OriginalInvocationSourcePurpose::AuthoredSimulation
         || tokens.words().iter().enumerate().any(|(ordinal, word)| {
@@ -785,7 +785,7 @@ pub fn original_authored_procedure_declaration_for_source_coverage(
                 word,
                 WordExpr::Literal { .. } | WordExpr::BracedLiteral { .. }
             ) || ordinal == 1
-                && tokens.source_binding.as_ref().is_some_and(|binding| {
+                && tokens.source_binding().is_some_and(|binding| {
                     binding.original_completed_static_declaration_name(tokens)
                 }))
         })

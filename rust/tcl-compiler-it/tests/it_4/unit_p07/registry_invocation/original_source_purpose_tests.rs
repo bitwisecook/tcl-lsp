@@ -31,7 +31,8 @@ use std::sync::Arc;
 use tcl_compiler::command_binding::OriginalInvocationSourcePurpose;
 use tcl_compiler::command_binding::SourceAnalysisEntry;
 use tcl_compiler::command_binding::SourceCommandBindings;
-use tcl_compiler::ir::CommandTokens;
+use tcl_compiler::command_binding::ir::CommandTokens;
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 use tcl_compiler::registry_invocation::InvocationMetadataContext;
 use tcl_compiler::registry_invocation::OwnedInvocationMetadataContext;
 use tcl_compiler::registry_invocation::normal_transfer_invocation_in_context;
@@ -108,7 +109,7 @@ fn original_native_jim_source_advice_cannot_borrow_raw_logical_input_eligibility
     let metadata =
         InvocationMetadataContext::for_analysis_input(registry.facts(), &fixture.input).unwrap();
     assert!(metadata.permits_logical_source_names());
-    let binding = fixture.tokens.source_binding.as_ref().unwrap();
+    let binding = fixture.tokens.source_binding().unwrap();
     assert_eq!(
         binding.original_source_advice_purpose(&fixture.tokens, metadata, registry.facts()),
         Some(OriginalInvocationSourcePurpose::Execution)
@@ -133,7 +134,7 @@ fn original_native_unentered_declaration_keeps_geometry_without_invocation_permi
     let registry = fixture.input.borrowed_context_registry().commands();
     let metadata =
         InvocationMetadataContext::for_analysis_input(registry.facts(), &fixture.input).unwrap();
-    let binding = fixture.tokens.source_binding.as_ref().unwrap();
+    let binding = fixture.tokens.source_binding().unwrap();
     assert!(binding.invocation_site().is_some());
     assert!(
         binding

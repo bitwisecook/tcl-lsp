@@ -18,7 +18,8 @@
 
 //! Exact repeated-read contents evidence for source rewrite schedules.
 
-use crate::ir::CommandTokens;
+use crate::command_binding::ir::CommandTokens;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::var_resolve::{ContentsOrigin, resolve_substitution_access};
 use tcl_native_model::InvocationDialect;
 use tcl_registry::TraceOperation;

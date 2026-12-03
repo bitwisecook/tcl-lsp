@@ -45,8 +45,8 @@
 
 use std::collections::HashMap;
 
+use tcl_compiler::command_binding::ir::{IfClause, Script, Statement, SwitchArm, TryHandler};
 use tcl_compiler::expr_ast::ExprNode;
-use tcl_compiler::ir::{IfClause, Script, Statement, SwitchArm, TryHandler};
 use tcl_source::limits::MAX_EXPR_NODE_DEPTH;
 
 /// Return a new [`Script`] with `rename` applied everywhere reachable.
@@ -79,8 +79,7 @@ fn rewrite_script_in(script: &Script, rename: &Rename<'_>) -> Script {
     Script {
         namespace_context: script.namespace_context.clone(),
         executed_source: script.executed_source.clone(),
-        implicit_math_invocations: script.implicit_math_invocations.clone(),
-        expression_preparations: script.expression_preparations.clone(),
+        facts: script.facts.clone(),
         statements: script
             .statements
             .iter()
@@ -88,8 +87,6 @@ fn rewrite_script_in(script: &Script, rename: &Rename<'_>) -> Script {
             .collect(),
         command_binding_sites: script.command_binding_sites.clone(),
         procedure_binding_requirements: script.procedure_binding_requirements.clone(),
-        native_compilation_failure: script.native_compilation_failure.clone(),
-        native_compilation_admission: script.native_compilation_admission.clone(),
     }
 }
 
@@ -463,7 +460,7 @@ fn rewrite_binding_scope(stmt: &Statement, rename: &Rename<'_>) -> Statement {
             span: *span,
             iterators: iterators
                 .iter()
-                .map(|it| tcl_compiler::ir::ForeachIterator {
+                .map(|it| tcl_compiler::command_binding::ir::ForeachIterator {
                     vars: it.vars.iter().map(|v| rename_local(v, rename)).collect(),
                     // A brace-quoted value word substitutes nothing, so a
                     // `$v` inside it is literal text and must survive

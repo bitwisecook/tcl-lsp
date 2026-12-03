@@ -20,9 +20,10 @@
 
 use super::Lowerer;
 use crate::command_binding::ExecutedScriptWords;
+use crate::command_binding::ir::CommandTokens;
+use crate::command_binding::ir::Script;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::execution_region::{EvaluatedBodyRegion, ExecutionRegionDependency, RegionSelection};
-use crate::ir::CommandTokens;
-use crate::ir::Script;
 use crate::registry_invocation::effective_command_words;
 use tcl_registry::InvocationArguments;
 use tcl_registry::body_execution::{BodyExecutionSelection, BodyExecutionSpec, BodyOperand};
@@ -260,7 +261,7 @@ fn direct_body_operand(
         bindings.executed_script_for_word(word.source().span)
     }?;
     let namespace = bindings.executed_script_entry_namespace_key_at(
-        tokens.source_binding.as_ref()?.invocation_site()?,
+        tokens.source_binding()?.invocation_site()?,
         argument,
         script,
     );
@@ -272,7 +273,7 @@ fn lifecycle_site(
     tokens: &CommandTokens,
 ) -> Option<tcl_names::command::CommandAllocationSite> {
     Some(tcl_names::command::CommandAllocationSite {
-        source: tokens.source_binding.as_ref()?.source_origin()?.clone(),
+        source: tokens.source_binding()?.source_origin()?.clone(),
         offset: seg.span.start(),
     })
 }
@@ -414,7 +415,7 @@ impl Lowerer<'_> {
             let entered = source.and_then(|source| {
                 let namespace = self.source_bindings.as_ref().and_then(|bindings| {
                     bindings.executed_script_entry_namespace_key_at(
-                        tokens.source_binding.as_ref()?.invocation_site()?,
+                        tokens.source_binding()?.invocation_site()?,
                         argument,
                         &source,
                     )
@@ -451,7 +452,7 @@ impl Lowerer<'_> {
             SourceSite::source(seg.span),
             Script::new(),
             vec![ExecutionRegionDependency::Dispatch(Box::new(
-                tokens.source_binding.as_ref()?.clone(),
+                tokens.source_binding()?.clone(),
             ))],
         );
         region.phases = phases;
@@ -486,7 +487,7 @@ impl Lowerer<'_> {
         dialect: Option<tcl_native_model::InvocationDialect>,
     ) -> Option<crate::execution_region::ConditionalBodySource> {
         use crate::registry_invocation::{EffectiveInvocationWord, effective_invocation_word};
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         let dialect = dialect?;
         let config = self.config.with_grammar(dialect.lexer_grammar);
         let EffectiveInvocationWord::Literal(value) =
@@ -521,7 +522,7 @@ impl Lowerer<'_> {
         use tcl_registry::dictionary_scope::{
             DictionaryScopeImplementation, DictionaryScopeSelection,
         };
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         if !binding.proved_execution_target()?.registry_backed {
             return None;
         }
@@ -595,7 +596,7 @@ impl Lowerer<'_> {
         seg: &SegmentedCommand,
         tokens: &CommandTokens,
     ) -> Option<SelectedProvider<'_>> {
-        let target = tokens.source_binding.as_ref()?.proved_execution_target()?;
+        let target = tokens.source_binding()?.proved_execution_target()?;
         if !target.registry_backed {
             return None;
         }
@@ -729,7 +730,7 @@ impl Lowerer<'_> {
         seg: &SegmentedCommand,
         tokens: &CommandTokens,
     ) -> Option<SelectedLifecycle> {
-        if tokens.source_binding.as_ref()?.runtime_reachability()
+        if tokens.source_binding()?.runtime_reachability()
             == crate::command_binding::SourceRuntimeReachability::Conditional
         {
             return self.prove_scoped_lifecycle(tokens);
@@ -743,7 +744,7 @@ impl Lowerer<'_> {
         if !hooks_are_absent(bindings, hooks, seg.span.start()) {
             return None;
         }
-        let source_binding = tokens.source_binding.as_ref()?;
+        let source_binding = tokens.source_binding()?;
         let wrapper_head = &source_binding.proved_execution_target()?.command;
         let mut phase_dependencies = Vec::new();
         let site = lifecycle_site(seg, tokens)?;
@@ -851,7 +852,7 @@ impl Lowerer<'_> {
         let cleanup = selected_body(SourceBodyPhase::Cleanup, invocation.selection.cleanup)?;
         let mut dependencies = vec![
             ExecutionRegionDependency::ConditionalDispatch {
-                binding: Box::new(tokens.source_binding.as_ref()?.clone()),
+                binding: Box::new(tokens.source_binding()?.clone()),
                 frame: advice.frame().clone(),
             },
             ExecutionRegionDependency::Provider(Box::new(advice.loader.clone())),

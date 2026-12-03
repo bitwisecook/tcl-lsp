@@ -356,7 +356,7 @@ impl<'a> TkSourceCommand<'a> {
                 return None;
             }
             let image = analysis.retained_command_realm()?.original_source_image()?;
-            let tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+            let tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
                 &tcl_lexer::SourceMap::from_image(image),
                 current.config(),
                 command,

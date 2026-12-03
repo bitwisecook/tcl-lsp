@@ -23,7 +23,7 @@ use super::{
     Builder, DeclarationFlowFrame, DeclarationFlowPurpose, DeclarationReadPointScope,
     DeclarationSelectionScope,
 };
-use crate::ir::CommandTokens;
+use crate::command_binding::ir::CommandTokens;
 use std::sync::Arc;
 use tcl_names::command::CommandAllocationSite;
 use tcl_names::origin::ExecutedScriptMapping;
@@ -469,7 +469,7 @@ impl Builder<'_> {
             });
         let mut points = points.peekable();
         if points.peek().is_some() {
-            retained.source_binding = Some(
+            retained.facts.source_binding = Some(
                 super::super::SourceCommandBindings::query_dispatch_points(points),
             );
         }
@@ -654,7 +654,7 @@ impl Builder<'_> {
                 });
             let mut points = points.peekable();
             if points.peek().is_some() {
-                retained.source_binding = Some(
+                retained.facts.source_binding = Some(
                     super::super::SourceCommandBindings::query_dispatch_points(points),
                 );
             }

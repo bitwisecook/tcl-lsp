@@ -248,7 +248,7 @@ pub(crate) fn configured_command_words(
             .get(token.span.as_range())?
             .get(usize::from(token.content_offset)..)?;
     }
-    let tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+    let tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(source),
         config,
         command,
@@ -539,7 +539,7 @@ fn body_words_with_registry_schema(
     registry: FactView<'_>,
     config: LexerConfig,
 ) -> Vec<BodyWord> {
-    let tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+    let tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(source),
         config,
         cmd,

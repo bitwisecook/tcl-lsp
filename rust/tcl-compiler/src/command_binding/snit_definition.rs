@@ -63,9 +63,9 @@ impl SourceCommandBindings {
             return None;
         }
         let namespace = if state.source_variables.namespace_known {
-            crate::ir::ExecutionNamespace::exact(context.namespace)
+            crate::command_binding::ir::ExecutionNamespace::exact(context.namespace)
         } else {
-            crate::ir::ExecutionNamespace::RuntimeSelected
+            crate::command_binding::ir::ExecutionNamespace::RuntimeSelected
         };
         let name = qualify_execution_name(&namespace, name)?;
         if name.is_empty()
@@ -238,8 +238,11 @@ fn deferred_definition_methods(
         tcl_source::segment::segment_commands_with_offset_and_config(source, 0, context.config)
             .into_iter()
             .all(|segment| {
-                let tokens =
-                    crate::ir::CommandTokens::from_segmented(&map, context.config, &segment);
+                let tokens = crate::command_binding::ir::CommandTokens::from_segmented(
+                    &map,
+                    context.config,
+                    &segment,
+                );
                 let values = source_effective_words(tokens.words(), state.baseline.dialect, None);
                 let Some(member) = values
                     .first()

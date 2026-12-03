@@ -18,9 +18,11 @@
 
 //! Current authored-body syntax for conditional taint diagnostics only.
 
+use crate::command_binding::ir::CommandTokens;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
-use crate::ir::CommandTokens;
 use crate::registry_invocation::OriginalAuthoredSourceBodyScope;
+use crate::variable_bindings::FunctionSourceTokens;
 use tcl_registry::facts::FactView;
 
 #[derive(Clone, Copy)]
@@ -46,6 +48,7 @@ impl<'a> AuthoredBodyTaintContext<'a> {
         let procedure = unit.original_procedure_for_body(body)?;
         let card = unit
             .ir_module
+            .facts
             .original_authored_declaration_body_units
             .get(&body)?;
         if !card.matches_procedure(&unit.ir_module, procedure)
@@ -96,11 +99,11 @@ impl<'a> AuthoredBodyTaintContext<'a> {
     ) -> Option<&'b OriginalAuthoredSourceBodyScope> {
         let body = self.function.body_id?;
         let module = &self.unit.ir_module;
-        let retained = module.retained_source_bindings.as_deref()?;
+        let retained = module.facts.retained_source_bindings.as_deref()?;
         retained
             .owns_original_analysis_attachment(tokens)
             .then_some(())?;
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         if tokens.synthetic.is_some()
             || !tokens.original_words_match_argv_text()
             || binding.has_original_native_source_command()
@@ -115,6 +118,7 @@ impl<'a> AuthoredBodyTaintContext<'a> {
         };
         if !scope.matches_module(module)
             || !module
+                .facts
                 .original_authored_declaration_body_units
                 .get(&body)?
                 .owns_original_source_scope(scope)
@@ -132,6 +136,7 @@ impl<'a> AuthoredBodyTaintContext<'a> {
         self.function.body_id.is_some_and(|body| {
             self.unit
                 .ir_module
+                .facts
                 .original_authored_declaration_body_units
                 .get(&body)
                 .is_some_and(|card| card.parameter_names().any(|formal| formal == name))
@@ -143,6 +148,7 @@ impl<'a> AuthoredBodyTaintContext<'a> {
         let body = self.function.body_id?;
         let module = &self.unit.ir_module;
         module
+            .facts
             .original_authored_declaration_body_units
             .get(&body)?
             .original_taint_formals(module, self.unit.original_procedure_for_body(body)?)

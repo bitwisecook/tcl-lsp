@@ -76,7 +76,7 @@ pub(crate) fn original_list_built_script_command(
     let head = originals.first()?;
     let image = head.image();
     let config = head.config();
-    let tokens = crate::ir::CommandTokens::from_segmented(
+    let tokens = crate::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::from_image(image),
         config,
         producer,

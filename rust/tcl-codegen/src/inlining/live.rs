@@ -33,8 +33,10 @@ use std::sync::Arc;
 use tcl_registry::facts::FactView;
 
 use tcl_compiler::command_binding::SourceAnalysisOptions;
+use tcl_compiler::command_binding::ir::{
+    Module, Procedure, ProcedureId, ReferenceImport, Script, Statement,
+};
 use tcl_compiler::expr_ast::ExprNode;
-use tcl_compiler::ir::{Module, Procedure, ProcedureId, ReferenceImport, Script, Statement};
 use tcl_lexer::{LexerConfig, SourceImage, Span};
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_names::namespace::SourceNamespaceKey;
@@ -42,6 +44,7 @@ use tcl_names::origin::SourceOriginId;
 
 use super::InlineSpec;
 use super::reference::{self, Imported, SiteKey};
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 
 /// The runtime entry the caller was lowered under, and the fresh reading of
 /// the caller's release that decides what a definition splices in.
@@ -107,7 +110,7 @@ pub(super) struct LiveBodies<'a> {
     /// operand stack is empty between commands.
     body_level: HashSet<Span>,
     /// The calls spliced, in the order the rewrite made them.
-    splices: RefCell<Vec<tcl_compiler::ir::SpliceSite>>,
+    splices: RefCell<Vec<tcl_compiler::command_binding::ir::SpliceSite>>,
 }
 
 impl LiveBodies<'_> {
@@ -119,12 +122,17 @@ impl LiveBodies<'_> {
     }
 
     /// The source the module ends with, and the calls spliced.
-    pub(super) fn into_parts(self) -> (SourceImage, Vec<tcl_compiler::ir::SpliceSite>) {
+    pub(super) fn into_parts(
+        self,
+    ) -> (
+        SourceImage,
+        Vec<tcl_compiler::command_binding::ir::SpliceSite>,
+    ) {
         (self.image.into_inner(), self.splices.into_inner())
     }
 
     /// Record a call the rewrite spliced.
-    pub(super) fn spliced(&self, site: tcl_compiler::ir::SpliceSite) {
+    pub(super) fn spliced(&self, site: tcl_compiler::command_binding::ir::SpliceSite) {
         self.splices.borrow_mut().push(site);
     }
 
@@ -167,7 +175,7 @@ impl LiveBodies<'_> {
         // As the IR rename does: the renamed expression's offsets are not the
         // preparation's, and the command it was folded from stays bound
         // through its binding site.
-        tcl_compiler::ir::for_each_script_mut(&mut lowered, &mut |script| {
+        tcl_compiler::command_binding::ir::for_each_script_mut(&mut lowered, &mut |script| {
             for statement in &mut script.statements {
                 if let Statement::Return { expr_base, .. } = statement {
                     *expr_base = None;
@@ -281,7 +289,7 @@ pub(super) fn called_commands(
         let Some(tokens) = statement.tokens() else {
             return;
         };
-        let Some(target) = tokens.source_binding.as_ref().and_then(
+        let Some(target) = tokens.source_binding().and_then(
             tcl_compiler::command_binding::SourceInvocationBinding::proved_execution_target,
         ) else {
             return;
@@ -296,9 +304,9 @@ pub(super) fn called_commands(
             called.entry(name).or_default().push(site);
         }
     };
-    tcl_compiler::ir::for_each_statement(&module.top_level, &mut note);
+    tcl_compiler::command_binding::ir::for_each_statement(&module.top_level, &mut note);
     for proc in module.procedures.values() {
-        tcl_compiler::ir::for_each_statement(&proc.body, &mut note);
+        tcl_compiler::command_binding::ir::for_each_statement(&proc.body, &mut note);
     }
     called.retain(|name, _| {
         registry
@@ -334,7 +342,7 @@ fn place(
     .ok()?;
     let lowered = live_module.top_level;
     let mut fresh = definition.body.clone();
-    tcl_compiler::lattice_rebase::rebase_script(&mut fresh, -i64::from(definition.body_offset));
+    tcl_ir::rebase::rebase_script(&mut fresh, -i64::from(definition.body_offset));
     if shape(&fresh) != shape(&lowered) {
         return None;
     }
@@ -361,7 +369,7 @@ fn place(
 /// `image`, with the native selections of its commands.
 fn moved(script: &mut Script, body: &str, delta: u32, image: &SourceImage) -> bool {
     let Some(from) = body_origin(script, body) else {
-        tcl_compiler::lattice_rebase::rebase_script(script, i64::from(delta));
+        tcl_ir::rebase::rebase_script(script, i64::from(delta));
         return true;
     };
     let onto = Arc::new(SourceOriginId::authored_image(image.clone()));
@@ -371,7 +379,7 @@ fn moved(script: &mut Script, body: &str, delta: u32, image: &SourceImage) -> bo
 /// Each statement of `script`, nested ones included, by kind and span.
 fn shape(script: &Script) -> Vec<(std::mem::Discriminant<Statement>, Span)> {
     let mut shape = Vec::new();
-    tcl_compiler::ir::for_each_statement(script, &mut |statement| {
+    tcl_compiler::command_binding::ir::for_each_statement(script, &mut |statement| {
         shape.push((std::mem::discriminant(statement), statement.span()));
     });
     shape
@@ -381,7 +389,7 @@ fn shape(script: &Script) -> Vec<(std::mem::Discriminant<Statement>, Span)> {
 /// values the splice's rename rewrites, without their offsets.
 fn view(script: &Script) -> Vec<(std::mem::Discriminant<Statement>, Vec<String>)> {
     let mut view = Vec::new();
-    tcl_compiler::ir::for_each_statement(script, &mut |statement| {
+    tcl_compiler::command_binding::ir::for_each_statement(script, &mut |statement| {
         let mut fields = Vec::new();
         match statement {
             Statement::AssignConst { name, value, .. }

@@ -19,7 +19,8 @@
 //! Selecting the functions, bodies, declarations and prepared CFGs of a finished unit.
 
 use super::{CompilationUnit, FunctionUnit};
-use crate::cfg::Function as CfgFunction;
+use crate::command_binding::cfg::Function as CfgFunction;
+use crate::command_binding::ir_facts::ModuleBinding;
 use std::collections::HashSet;
 use tcl_registry::facts::FactView;
 
@@ -28,7 +29,10 @@ impl CompilationUnit {
     /// method or selected body unit through its matching actual store.
     /// Foreign IDs and function units with a mismatched body stamp are unavailable.
     #[must_use]
-    pub fn function_for_body(&self, body: Option<crate::ir::ProcedureId>) -> Option<&FunctionUnit> {
+    pub fn function_for_body(
+        &self,
+        body: Option<crate::command_binding::ir::ProcedureId>,
+    ) -> Option<&FunctionUnit> {
         let Some(id) = body else {
             return self.top_level.body_id.is_none().then_some(&self.top_level);
         };
@@ -74,7 +78,7 @@ impl CompilationUnit {
     #[must_use]
     pub fn original_procedure_cfg_for_body(
         &self,
-        id: crate::ir::ProcedureId,
+        id: crate::command_binding::ir::ProcedureId,
     ) -> Option<&CfgFunction> {
         self.ir_module
             .original_source_procedure_bodies()
@@ -87,14 +91,17 @@ impl CompilationUnit {
     /// the caller computed once from `original_source_procedure_bodies`.
     pub(crate) fn original_procedure_cfg_in(
         &self,
-        id: crate::ir::ProcedureId,
-        original: &std::collections::BTreeSet<crate::ir::ProcedureId>,
+        id: crate::command_binding::ir::ProcedureId,
+        original: &std::collections::BTreeSet<crate::command_binding::ir::ProcedureId>,
     ) -> Option<&CfgFunction> {
         original.contains(&id).then_some(())?;
         self.prepared_original_cfg(id)
     }
 
-    fn prepared_original_cfg(&self, id: crate::ir::ProcedureId) -> Option<&CfgFunction> {
+    fn prepared_original_cfg(
+        &self,
+        id: crate::command_binding::ir::ProcedureId,
+    ) -> Option<&CfgFunction> {
         if self.ir_module.procedures.contains_key(&id) {
             self.cfg_module.procedures.get(&id)
         } else {
@@ -105,7 +112,7 @@ impl CompilationUnit {
     /// Prepared CFG for an actual Installed analysis body, without declaration evidence.
     pub(crate) fn installed_procedure_cfg_for_body(
         &self,
-        id: crate::ir::ProcedureId,
+        id: crate::command_binding::ir::ProcedureId,
     ) -> Option<&CfgFunction> {
         (self.ir_module.procedure_ids.owns(id)
             && self
@@ -113,7 +120,7 @@ impl CompilationUnit {
                 .installed_procedure_body_units
                 .contains_key(&id)
             && self.ir_module.body_lowering(&id)?.body_kind
-                == crate::ir::ProcedureBodyKind::Installed
+                == crate::command_binding::ir::ProcedureBodyKind::Installed
             && self.body_lowering_function(id)?.body_id == Some(id))
         .then_some(())?;
         self.source_body_cfgs.get(&id)
@@ -122,7 +129,10 @@ impl CompilationUnit {
     /// The function of one body lowering, from the store its Module lowering
     /// occupies: a body unit's, or a carried Installed lowering's.
     #[must_use]
-    pub fn body_lowering_function(&self, id: crate::ir::ProcedureId) -> Option<&FunctionUnit> {
+    pub fn body_lowering_function(
+        &self,
+        id: crate::command_binding::ir::ProcedureId,
+    ) -> Option<&FunctionUnit> {
         if self.ir_module.body_units.contains_key(&id) {
             self.body_units.get(&id)
         } else if self.ir_module.carried_installed_lowerings.contains_key(&id) {
@@ -136,7 +146,7 @@ impl CompilationUnit {
     /// lowering a unit carries. [`Self::body_units`] alone counts the units.
     pub fn body_lowering_functions(
         &self,
-    ) -> impl Iterator<Item = (&crate::ir::ProcedureId, &FunctionUnit)> {
+    ) -> impl Iterator<Item = (&crate::command_binding::ir::ProcedureId, &FunctionUnit)> {
         self.body_units
             .iter()
             .chain(&self.carried_installed_lowerings)
@@ -149,7 +159,7 @@ impl CompilationUnit {
         &self,
         function: &FunctionUnit,
         registry: FactView<'_>,
-    ) -> Option<&crate::ir::Procedure> {
+    ) -> Option<&crate::command_binding::ir::Procedure> {
         let body = function.body_id?;
         if self.ir_module.source.try_text().ok() != Some(self.source.as_str())
             || !self.ir_module.procedure_ids.owns(body)
@@ -164,6 +174,7 @@ impl CompilationUnit {
         let procedure = self.ir_module.body_lowering(&body)?;
         let card = self
             .ir_module
+            .facts
             .original_native_declaration_body_units
             .get(&body)?;
         card.matches_procedure(&self.ir_module, procedure)
@@ -178,7 +189,7 @@ impl CompilationUnit {
         registry: FactView<'_>,
     ) -> Option<crate::command_binding::OriginalProcedureStaticReadAlternatives> {
         let procedure = self.original_native_declaration_for_function(function, registry)?;
-        let entry = &self.ir_module.source_entry;
+        let entry = &self.ir_module.facts.source_entry;
         if entry.source_point_entry.is_some()
             || entry.unknown_entry
             || entry.native_entry.is_some()
@@ -188,6 +199,7 @@ impl CompilationUnit {
         }
         let bindings = self
             .ir_module
+            .facts
             .retained_source_bindings
             .as_deref()?
             .positioned_owner_for_module(&self.ir_module, registry)?;
@@ -203,8 +215,8 @@ impl CompilationUnit {
     #[must_use]
     pub fn original_procedure_for_body(
         &self,
-        id: crate::ir::ProcedureId,
-    ) -> Option<&crate::ir::Procedure> {
+        id: crate::command_binding::ir::ProcedureId,
+    ) -> Option<&crate::command_binding::ir::Procedure> {
         self.ir_module
             .original_source_procedure_bodies()
             .find_map(|(body, declaration)| (*body == id).then_some(declaration))
@@ -215,7 +227,7 @@ impl CompilationUnit {
     #[must_use]
     pub fn accepts_original_procedure_lattice(
         &self,
-        id: crate::ir::ProcedureId,
+        id: crate::command_binding::ir::ProcedureId,
         candidate: &FunctionUnit,
         registry: FactView<'_>,
     ) -> bool {
@@ -225,7 +237,7 @@ impl CompilationUnit {
         let Some(current) = self.function_for_body(Some(id)) else {
             return false;
         };
-        let Some(retained) = self.ir_module.retained_source_bindings.as_deref() else {
+        let Some(retained) = self.ir_module.facts.retained_source_bindings.as_deref() else {
             return false;
         };
         if retained
@@ -267,6 +279,7 @@ impl CompilationUnit {
         // Their reporting labels select a fixture, never a callable or frame.
         let mut original = self
             .ir_module
+            .facts
             .original_authored_declaration_body_units
             .iter()
             .filter_map(|(id, card)| {
@@ -332,7 +345,7 @@ impl CompilationUnit {
     #[must_use]
     pub fn method_instance_vars(
         &self,
-        body_id: Option<crate::ir::ProcedureId>,
+        body_id: Option<crate::command_binding::ir::ProcedureId>,
     ) -> Option<&std::collections::HashSet<String>> {
         self.ir_module
             .methods

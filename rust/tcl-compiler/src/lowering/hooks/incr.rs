@@ -32,7 +32,7 @@
 //! runtime sees the original argument list and arity checks fire on
 //! the unmodified word vector.
 
-use crate::ir::Statement;
+use crate::command_binding::ir::Statement;
 use crate::lowering_hooks::{ArgTokenKind, LoweringCommand, has_expansion, make_call};
 
 /// Lower `incr` to [`Statement::Incr`] or fall back to

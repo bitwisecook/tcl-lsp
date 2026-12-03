@@ -21,7 +21,7 @@
 use super::{
     ModuleCommandBindings, ModuleCommandMutations, ProcBindingTrustProjection, default_binding,
 };
-use crate::ir::Statement;
+use crate::command_binding::ir::Statement;
 use crate::naming::normalise_qualified_name as nqn;
 use crate::var_escape::helpers::invocation_facts;
 use std::hash::Hash;
@@ -418,7 +418,7 @@ pub(super) fn builtin_shadowed_by_qualified_definition(
 /// Hitting the depth cap answers `true`: an unwalkable body is treated as one
 /// that mutates.
 fn declares_command_binding_effect(
-    script: &crate::ir::Script,
+    script: &crate::command_binding::ir::Script,
     registry: FactView<'_>,
     depth: u32,
 ) -> bool {
@@ -468,7 +468,7 @@ fn statement_declares_command_binding_effect(stmt: &Statement, registry: FactVie
 /// ([`ModuleCommandMutations::trusts_proc_binding`]).
 #[must_use]
 pub fn scan_module_command_mutations(
-    ir_module: &crate::ir::Module,
+    ir_module: &crate::command_binding::ir::Module,
     registry: FactView<'_>,
 ) -> ModuleCommandMutations {
     let command_bindings = ModuleCommandBindings::analyse(ir_module, registry);
@@ -485,13 +485,13 @@ pub fn scan_module_command_mutations(
 #[must_use]
 #[doc(hidden)]
 pub fn scan_module_command_mutations_with_bindings(
-    ir_module: &crate::ir::Module,
+    ir_module: &crate::command_binding::ir::Module,
     registry: FactView<'_>,
     command_bindings: &ModuleCommandBindings,
 ) -> ModuleCommandMutations {
     let mut projected = command_bindings.mutation_projection(registry);
     for (script, namespace) in ir_module.executable_script_roots() {
-        if namespace == crate::ir::ExecutionNamespace::RuntimeSelected
+        if namespace == crate::command_binding::ir::ExecutionNamespace::RuntimeSelected
             && crate::ir_helpers::requires_runtime_command_namespace(script, registry)
         {
             projected.runtime_selected_frames = true;
@@ -511,7 +511,7 @@ pub fn scan_module_command_mutations_with_bindings(
 /// module loads (`source`, `package require`) is not seen, as no fold sees
 /// it. The original source bytes are searched as bytes.
 pub(super) fn module_may_set_precision(
-    ir_module: &crate::ir::Module,
+    ir_module: &crate::command_binding::ir::Module,
     registry: FactView<'_>,
 ) -> PrecisionWrites {
     let Some(variable) = registry.numbers().precision_variable() else {
@@ -529,7 +529,7 @@ pub(super) fn module_may_set_precision(
     let declared = &ir_module.declared_frame_effects;
     let mut written = false;
     for (script, _) in ir_module.executable_script_roots() {
-        crate::ir::for_each_statement(script, &mut |stmt| {
+        crate::command_binding::ir::for_each_statement(script, &mut |stmt| {
             written = written
                 || crate::dynamic_names::statement_barrier(stmt, registry, declared, config).writes;
         });

@@ -21,6 +21,7 @@
 
 // p05-parent-use
 use tcl_compiler::command_binding::SourceCommandBindings;
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 // p05-parent-use
 // p05-parent-use
 // p05-parent-use
@@ -51,16 +52,17 @@ fn original_operand_inventory_keeps_one_written_definition_place() {
     let segments = tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config);
     let tokens = |index: usize| {
         let segment = &segments[index];
-        let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+        let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
             &tcl_lexer::SourceMap::new(source),
             config,
             segment,
         );
-        tokens.source_binding = Some(bindings.invocation_at_source("set", segment.span.start()));
+        tokens.facts.source_binding =
+            Some(bindings.invocation_at_source("set", segment.span.start()));
         tokens
     };
     let first = tokens(0);
-    let left = first.source_binding.as_ref().unwrap();
+    let left = first.source_binding().unwrap();
     let normal = tcl_compiler::registry_invocation::normal_transfer_invocation(
         registry.facts(),
         None,

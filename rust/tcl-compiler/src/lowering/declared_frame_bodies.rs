@@ -19,7 +19,8 @@
 //! Each called procedure's body, lowered again in its own declared frame.
 
 use super::{IrulesExecutionContext, Lowerer, Procedure};
-use crate::ir::{ProcedureBodyKind, Script};
+use crate::command_binding::ir::{ProcedureBodyKind, Script};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_names::variable::VariableExecutionFrame;
 
 impl Lowerer<'_> {
@@ -120,7 +121,7 @@ fn runs_in(body: &Script, frame: &VariableExecutionFrame) -> bool {
         .filter(|statement| statement.synthetic_marker().is_none())
         .all(|statement| {
             body.retained_source_tokens_for_statement(statement)
-                .and_then(|tokens| tokens.source_binding.as_ref())
+                .and_then(|tokens| tokens.source_binding())
                 .is_some_and(|binding| &binding.variable_frame == frame)
         })
 }

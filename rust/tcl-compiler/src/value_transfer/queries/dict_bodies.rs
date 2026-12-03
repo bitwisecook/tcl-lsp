@@ -20,7 +20,8 @@
 
 use super::super::argument_words::view_of;
 use super::{Prior, StructureInputs};
-use crate::ir::CommandTokens;
+use crate::command_binding::ir::CommandTokens;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::facts::FactView;
 use tcl_registry::value_transfer::{
     AnalysisContext, BinderName, InvocationLayout, OperandId, PlanAnswer,
@@ -62,7 +63,7 @@ fn dict_body_plan_with_metadata_context(
     Vec<String>,
 )> {
     let input = metadata.source_analysis_input()?;
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let config = binding.original_lexer_config_for_tokens(tokens)?;
     if config.normalized() != input.lexer_config().normalized() {
         return None;
@@ -151,8 +152,7 @@ pub(crate) fn dict_body_with_metadata_context(
         )?;
     let rules = WordValueRules::from_config(
         &tokens
-            .source_binding
-            .as_ref()?
+            .source_binding()?
             .original_lexer_config_for_tokens(tokens)?,
     );
     let level = path.iter().try_fold(dictionary.to_owned(), |level, key| {

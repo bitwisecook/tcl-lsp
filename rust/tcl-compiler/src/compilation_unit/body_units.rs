@@ -25,8 +25,10 @@ use super::{
     BodyUnitContext, CompilationUnit, DeclaredBodyMemoContext, FunctionBuildInputs, FunctionUnit,
     MethodBodyFacts, UnitDialect, original_lattice_worker,
 };
-use crate::cfg::Function as CfgFunction;
-use crate::ir::Module as IrModule;
+use crate::command_binding::cfg::Function as CfgFunction;
+use crate::command_binding::ir::Module as IrModule;
+use crate::command_binding::ir_facts::IrulesEventBodyBinding;
+use crate::command_binding::ir_facts::ModuleBinding;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use tcl_registry::facts::FactView;
@@ -35,8 +37,8 @@ use tcl_registry::facts::FactView;
 struct BodyMemoBuildInputs<'a> {
     pub(super) ir_module: &'a IrModule,
     pub(super) registry: FactView<'a>,
-    id: &'a crate::ir::ProcedureId,
-    proc: &'a crate::ir::Procedure,
+    id: &'a crate::command_binding::ir::ProcedureId,
+    proc: &'a crate::command_binding::ir::Procedure,
     pub(super) cfg: &'a CfgFunction,
     pub(super) qname: &'a str,
     pub(super) context: BodyUnitContext<'a>,
@@ -72,7 +74,7 @@ fn memoized_body_unit(
     let memo_input = module_source_metadata_input(ir_module, registry)
         .map(tcl_model::input::ResolvedAnalysisInput::for_nested_source);
     let mut body = proc.body.clone();
-    crate::lattice_rebase::rebase_script(&mut body, -i64::from(proc.span.start()));
+    tcl_ir::rebase::rebase_script(&mut body, -i64::from(proc.span.start()));
     let mut request = LatticeRequest {
         original_worker_request: None,
         module: ir_module,
@@ -118,21 +120,25 @@ fn memoized_body_unit(
 fn body_unit_entry_context(
     ir_module: &IrModule,
     registry: FactView<'_>,
-    id: &crate::ir::ProcedureId,
-    proc: &crate::ir::Procedure,
+    id: &crate::command_binding::ir::ProcedureId,
+    proc: &crate::command_binding::ir::Procedure,
     cfg: &CfgFunction,
 ) -> (bool, bool, crate::var_resolve::ResolveContext) {
     let original_declaration_body = (ir_module.original_declaration_body_units.contains_key(id)
         || ir_module
+            .facts
             .original_native_declaration_body_units
             .contains_key(id)
         || ir_module
+            .facts
             .original_logical_declaration_body_units
             .contains_key(id)
         || ir_module
+            .facts
             .original_hosted_declaration_body_units
             .contains_key(id)
         || ir_module
+            .facts
             .original_authored_declaration_body_units
             .contains_key(id))
         && ir_module
@@ -197,7 +203,7 @@ impl CompilationUnit {
         ir_module: &IrModule,
         extra_callers: &[crate::unit_scope::ExtraCallSiteScanContext],
         ctx: BodyUnitContext<'_>,
-    ) -> HashMap<crate::ir::ProcedureId, FunctionUnit> {
+    ) -> HashMap<crate::command_binding::ir::ProcedureId, FunctionUnit> {
         let BodyUnitContext {
             registry,
             known_class_set,
@@ -235,7 +241,7 @@ impl CompilationUnit {
                     .clone();
                 let command_resolution_guarded = matches!(
                     method.execution_namespace,
-                    crate::ir::ExecutionNamespace::RuntimeSelected
+                    crate::command_binding::ir::ExecutionNamespace::RuntimeSelected
                 )
                     && crate::ir_helpers::requires_runtime_command_namespace(
                         &method.body,
@@ -295,11 +301,11 @@ impl CompilationUnit {
     ///
     /// `None` lets non-iRules consumers skip the empty sweep.
     pub(super) fn build_connection_scope(
-        procedures: &HashMap<crate::ir::ProcedureId, FunctionUnit>,
+        procedures: &HashMap<crate::command_binding::ir::ProcedureId, FunctionUnit>,
         registry: FactView<'_>,
-        module: &crate::ir::Module,
+        module: &crate::command_binding::ir::Module,
     ) -> Option<crate::connection_scope::ConnectionScope> {
-        let when_procs: HashMap<crate::ir::ProcedureId, FunctionUnit> = procedures
+        let when_procs: HashMap<crate::command_binding::ir::ProcedureId, FunctionUnit> = procedures
             .iter()
             .filter(|(_, unit)| unit.irules_event_body.is_some())
             .map(|(id, unit)| (*id, unit.clone()))
@@ -314,7 +320,7 @@ impl CompilationUnit {
     }
 
     /// Lower the synthetic *body units* (`apply` lambdas and `namespace eval`
-    /// bodies, populated in [`crate::ir::Module::body_units`] by lowering) to
+    /// bodies, populated in [`crate::command_binding::ir::Module::body_units`] by lowering) to
     /// per-body [`FunctionUnit`]s, using the same CFG → SSA → analysis pipeline
     /// as procs and methods.
     ///
@@ -331,7 +337,7 @@ impl CompilationUnit {
         ctx: BodyUnitContext<'_>,
         mut cache: Option<&mut ProcLatticeCache<'_>>,
         memo_context: DeclaredBodyMemoContext<'_>,
-    ) -> HashMap<crate::ir::ProcedureId, FunctionUnit> {
+    ) -> HashMap<crate::command_binding::ir::ProcedureId, FunctionUnit> {
         let body_context = ctx;
         let BodyUnitContext {
             registry,
@@ -427,6 +433,7 @@ impl CompilationUnit {
                         crate::dispatch_proof::DispatchEntryAssumption::UnknownWorld,
                     );
                 fu.original_hosted_procedure_body = ir_module
+                    .facts
                     .original_hosted_declaration_body_units
                     .get(id)
                     .filter(|card| card.matches_procedure(ir_module, proc, registry))
@@ -444,7 +451,7 @@ impl CompilationUnit {
     /// `if {[info exists ans_cleared]}` to `if {0}` even though a sibling event
     /// set it (a miscompile).
     pub(super) fn drop_cross_event_existence_folds(
-        procedures: &mut HashMap<crate::ir::ProcedureId, FunctionUnit>,
+        procedures: &mut HashMap<crate::command_binding::ir::ProcedureId, FunctionUnit>,
         connection_scope: Option<&crate::connection_scope::ConnectionScope>,
         registry: FactView<'_>,
     ) {

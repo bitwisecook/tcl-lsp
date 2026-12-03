@@ -31,15 +31,16 @@ use tcl_registry::arg_role::ArgRole;
 use tcl_registry::spec::CaseListSpec;
 use tcl_registry::{ClauseAbstention, ClausePlan, ClauseRowId, ClauseShapeError, ClauseTiming};
 
-use crate::expr_parser::parse_expr_for_profile_with_lexer_config;
-use crate::ir::{
+use crate::command_binding::ir::{
     ForeachIterator, HandlerMatch, IfClause, Script, Statement, SwitchArm, SwitchMode, TryHandler,
 };
+use crate::expr_parser::parse_expr_for_profile_with_lexer_config;
 use crate::lowering_hooks::word_content_base;
 use tcl_source::segment::SegmentedCommand;
 use tcl_syntax::expr::ExprNode;
 
 use super::Lowerer;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_syntax::word_rules::WordValueRules;
 
 /// A single pattern/body pair collected by
@@ -406,8 +407,7 @@ impl Lowerer<'_> {
         let context = self.invocation_metadata_context();
         let invocation = self.logical_structured_invocation(&tokens)?;
         let realm = tokens
-            .source_binding
-            .as_ref()
+            .source_binding()
             .and_then(crate::command_binding::SourceInvocationBinding::invocation_realm)
             .unwrap_or(self.invocation_realm);
         invocation.with_lowering_source_schema(self.registry, context, realm, |selected| {
@@ -1070,7 +1070,7 @@ impl Lowerer<'_> {
             return Err("try with dynamic handler body");
         }
         let body = if fallthrough {
-            crate::ir::Script::new()
+            crate::command_binding::ir::Script::new()
         } else {
             self.lower_body_from_tok(&args[body_idx], handler_tok, namespace)
         };
@@ -1101,8 +1101,7 @@ impl Lowerer<'_> {
         let context = self.invocation_metadata_context();
         let invocation = self.logical_structured_invocation(&tokens)?;
         let realm = tokens
-            .source_binding
-            .as_ref()
+            .source_binding()
             .and_then(crate::command_binding::SourceInvocationBinding::invocation_realm)
             .unwrap_or(self.invocation_realm);
         invocation.with_lowering_source_schema(self.registry, context, realm, |selected| {
@@ -1123,7 +1122,11 @@ impl Lowerer<'_> {
         pairs: &[SwitchPair],
         arg_tokens: &[tcl_lexer::Token],
         namespace: &str,
-    ) -> (Vec<SwitchArm>, Option<crate::ir::Script>, Option<Span>) {
+    ) -> (
+        Vec<SwitchArm>,
+        Option<crate::command_binding::ir::Script>,
+        Option<Span>,
+    ) {
         let mut arms = Vec::new();
         let mut default_body = None;
         let mut default_span = None;
@@ -1421,8 +1424,7 @@ impl Lowerer<'_> {
             .as_str()
             .to_owned();
         let safe_on_uninit = tokens
-            .source_binding
-            .as_ref()
+            .source_binding()
             .and_then(crate::command_binding::SourceInvocationBinding::invocation_realm)
             .and_then(|realm| {
                 invocation.with_metadata_schema(self.registry, context, realm, |schema| {
@@ -1639,8 +1641,7 @@ impl Lowerer<'_> {
         // a cooked body never borrows an equal-text written site.
         if let Some(source) = self.structured_source_parent.as_deref().and_then(|parent| {
             parent
-                .source_binding
-                .as_ref()?
+                .source_binding()?
                 .original_body_source_for_word(parent, tok.span, self.config)
         }) {
             return self.lower_retained_script(source);
@@ -1671,7 +1672,7 @@ impl Lowerer<'_> {
         let Some(command) = commands.first() else {
             return Script::new();
         };
-        let tokens = crate::ir::CommandTokens::from_segmented(
+        let tokens = crate::command_binding::ir::CommandTokens::from_segmented(
             &tcl_lexer::SourceMap::from_bytes_with_channel(
                 self.source.as_bytes(),
                 self.current_source_channel(),

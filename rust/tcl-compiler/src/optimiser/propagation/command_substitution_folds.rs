@@ -22,20 +22,22 @@ use super::super::helpers::spans::original_quoted_word_rewrite_span;
 use super::super::{Optimisation, PassContext};
 use super::proc_folds::{try_o101_expr_arg_fold, try_o103_proc_fold};
 use super::render_propagation_word;
+use crate::command_binding::ir::CommandTokens;
+use crate::command_binding::ir_facts::CommandTokensBinding;
+use crate::command_binding::ir_facts::ModuleBinding;
 use crate::compilation_unit::CompilationUnit;
-use crate::ir::CommandTokens;
 use tcl_core_types::DiagCode;
 use tcl_registry::facts::FactView;
 
 pub(crate) fn retained_substitution_calls(
     tokens: &CommandTokens,
-    module: &crate::ir::Module,
+    module: &crate::command_binding::ir::Module,
     registry: FactView<'_>,
 ) -> Option<Vec<crate::word_subst::LiftedCall>> {
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
     if module.source_metadata_input.is_none()
-        && module.source_entry.metadata_context.is_standalone()
+        && module.source_entry().metadata_context.is_standalone()
     {
         return crate::word_subst::checked_lifted_calls(
             tokens,
@@ -43,6 +45,7 @@ pub(crate) fn retained_substitution_calls(
         );
     }
     if !module
+        .facts
         .retained_source_bindings
         .as_deref()?
         .matches_module(module, registry)
@@ -83,7 +86,7 @@ pub(super) fn module_script_encoding(
 }
 
 pub(super) fn fold_retained_builtin(
-    module: &crate::ir::Module,
+    module: &crate::command_binding::ir::Module,
     registry: FactView<'_>,
     call: &crate::word_subst::LiftedCall,
     calls: &[crate::word_subst::LiftedCall],
@@ -122,7 +125,7 @@ pub(super) fn fold_retained_builtin(
 }
 
 fn retained_expr_invocation(
-    module: &crate::ir::Module,
+    module: &crate::command_binding::ir::Module,
     call: &crate::word_subst::LiftedCall,
     registry: FactView<'_>,
     metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
@@ -151,7 +154,7 @@ fn retained_expr_invocation(
 
 pub(super) fn retained_o115(
     ctx: &PassContext<'_>,
-    module: &crate::ir::Module,
+    module: &crate::command_binding::ir::Module,
     _tokens: &CommandTokens,
     call: &crate::word_subst::LiftedCall,
     word: &str,
@@ -168,8 +171,7 @@ pub(super) fn retained_o115(
     }
     let tokens = call.tokens.as_ref()?;
     let (_, command) = tokens
-        .source_binding
-        .as_ref()?
+        .source_binding()?
         .nested_expression_normalisation_source(
             registry,
             tokens,

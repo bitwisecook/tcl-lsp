@@ -19,7 +19,7 @@
 //! The solver over hand-built SSA: constants, phi joins, folded-type refinement and parameters.
 
 use super::*;
-use tcl_compiler::Statement;
+use tcl_compiler::command_binding::ir::Statement;
 
 fn empty_sccp(f: &Function, blocks: &[&str]) -> SccpResult {
     SccpResult {
@@ -122,10 +122,11 @@ fn phi_joins_types_from_executable_preds() {
     let entry = cfg.entry;
     let exit = cfg.intern_block("exit");
     cfg.blocks.insert(exit, Block::new("exit"));
-    cfg.blocks.get_mut(&entry).unwrap().terminator = Some(tcl_compiler::cfg::Terminator::Goto {
-        target: exit,
-        span: None,
-    });
+    cfg.blocks.get_mut(&entry).unwrap().terminator =
+        Some(tcl_compiler::command_binding::cfg::Terminator::Goto {
+            target: exit,
+            span: None,
+        });
 
     let mut ssa = SsaFunction::trivial("::top", entry, cfg.block_names().to_vec());
     let x = ssa.intern_var("x");

@@ -28,6 +28,7 @@ mod original_native_request_tests {
     use std::hash::{Hash, Hasher};
     use std::sync::Arc;
     use tcl_compiler::command_binding::compiled_preflight::ordered_locals::*;
+    use tcl_compiler::command_binding::ir_facts::ModuleBinding;
     use tcl_names::command::CommandAllocationSite;
 
     fn retained_locals(
@@ -37,14 +38,14 @@ mod original_native_request_tests {
         assert!(module.source_metadata_input.is_none());
         assert!(
             module
-                .source_entry
+                .source_entry()
                 .native_entry
                 .as_ref()
                 .unwrap()
                 .compiled_local_layout
                 .is_none()
         );
-        let retained = module.retained_source_bindings.as_ref().unwrap();
+        let retained = module.facts.retained_source_bindings.as_ref().unwrap();
         let bindings = retained
             .positioned_for_module(module, module.resolved_registry())
             .unwrap();
@@ -78,6 +79,7 @@ mod original_native_request_tests {
         use tcl_registry::native_instruction_plan::NativeInstructionPlan;
         let module = fixture.module();
         let bindings = module
+            .facts
             .retained_source_bindings
             .as_ref()
             .unwrap()

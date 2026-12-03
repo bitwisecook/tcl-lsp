@@ -32,9 +32,9 @@ use std::fmt::Write as _;
 
 use crate::analyser::state::Analyser;
 use crate::analyser::types::{Diagnostic, Severity, SignedDataGroupComparison};
-use crate::cfg::Terminator;
+use crate::command_binding::cfg::Terminator;
+use crate::command_binding::ir::Statement;
 use crate::expr_ast::{BinOp, ExprNode};
-use crate::ir::Statement;
 use crate::ssa::{SsaSourceView, ValueKey};
 use tcl_core_types::DiagCode;
 use tcl_registry::ArgRole;
@@ -84,64 +84,68 @@ impl Analyser {
         }
         let numbers = crate::intervals::numbers_for_dialect(Some(self.profile));
         let mut findings = Vec::new();
-        let mut check =
-            |expr: &ExprNode,
-             view: SsaSourceView<'_>,
-             exit: Option<&ExitVersions>,
-             (block, index, base, guard): (crate::cfg::BlockId, usize, Option<u32>, &[String]),
-             fallback| {
-                let used = |symbol: &crate::ssa::Symbol| {
-                    fu.ssa
-                        .blocks
-                        .get(&block)
-                        .and_then(|data| data.statements.get(index))
-                        .and_then(|statement| statement.uses.get(symbol).copied())
-                };
-                let resolve = |variable: &ExprNode| {
-                    view.read_expression_variable(variable, base)
-                        .and_then(|read| {
-                            let version = read
-                                .version
-                                .or_else(|| exit.and_then(|exit| exit.get(&read.symbol).copied()))
-                                .or_else(|| used(&read.symbol))?;
-                            signed.get(&(read.symbol, version))
-                        })
-                        .or_else(|| straight_line_scan(fu, &unresolved, variable, block, index))
-                        .filter(|_| {
-                            !matches!(variable, ExprNode::Var { name, .. }
+        let mut check = |expr: &ExprNode,
+                         view: SsaSourceView<'_>,
+                         exit: Option<&ExitVersions>,
+                         (block, index, base, guard): (
+            crate::command_binding::cfg::BlockId,
+            usize,
+            Option<u32>,
+            &[String],
+        ),
+                         fallback| {
+            let used = |symbol: &crate::ssa::Symbol| {
+                fu.ssa
+                    .blocks
+                    .get(&block)
+                    .and_then(|data| data.statements.get(index))
+                    .and_then(|statement| statement.uses.get(symbol).copied())
+            };
+            let resolve = |variable: &ExprNode| {
+                view.read_expression_variable(variable, base)
+                    .and_then(|read| {
+                        let version = read
+                            .version
+                            .or_else(|| exit.and_then(|exit| exit.get(&read.symbol).copied()))
+                            .or_else(|| used(&read.symbol))?;
+                        signed.get(&(read.symbol, version))
+                    })
+                    .or_else(|| straight_line_scan(fu, &unresolved, variable, block, index))
+                    .filter(|_| {
+                        !matches!(variable, ExprNode::Var { name, .. }
                             if mentions_bare(guard, name))
-                        })
+                    })
+            };
+            let locate = |variable: &ExprNode| match (base, variable) {
+                (Some(base), ExprNode::Var { start, end, .. }) => {
+                    tcl_lexer::Span::new(base + start, base + end + 1)
+                }
+                _ => fallback,
+            };
+            for (variable, composition) in compositions(expr, numbers) {
+                if let Some(origin) = resolve(variable) {
+                    findings.push(signed_scan_warning(
+                        fu.abs_span(locate(variable)),
+                        composition.message(variable, origin),
+                    ));
+                }
+            }
+            for comparison in comparisons(expr, numbers) {
+                let Some(origin) = resolve(comparison.variable) else {
+                    continue;
                 };
-                let locate = |variable: &ExprNode| match (base, variable) {
+                let Some(message) = message(&comparison, origin) else {
+                    continue;
+                };
+                let span = match (base, comparison.variable) {
                     (Some(base), ExprNode::Var { start, end, .. }) => {
                         tcl_lexer::Span::new(base + start, base + end + 1)
                     }
                     _ => fallback,
                 };
-                for (variable, composition) in compositions(expr, numbers) {
-                    if let Some(origin) = resolve(variable) {
-                        findings.push(signed_scan_warning(
-                            fu.abs_span(locate(variable)),
-                            composition.message(variable, origin),
-                        ));
-                    }
-                }
-                for comparison in comparisons(expr, numbers) {
-                    let Some(origin) = resolve(comparison.variable) else {
-                        continue;
-                    };
-                    let Some(message) = message(&comparison, origin) else {
-                        continue;
-                    };
-                    let span = match (base, comparison.variable) {
-                        (Some(base), ExprNode::Var { start, end, .. }) => {
-                            tcl_lexer::Span::new(base + start, base + end + 1)
-                        }
-                        _ => fallback,
-                    };
-                    findings.push(signed_scan_warning(fu.abs_span(span), message));
-                }
-            };
+                findings.push(signed_scan_warning(fu.abs_span(span), message));
+            }
+        };
         let parser_context = self.original_expression_parser_context();
         let parse = |text: &str| {
             let parsed = tcl_syntax::expr::parser::parse_expr_with_syntax_context(
@@ -191,7 +195,12 @@ fn for_each_expression(
         &ExprNode,
         SsaSourceView<'_>,
         Option<&ExitVersions>,
-        (crate::cfg::BlockId, usize, Option<u32>, &[String]),
+        (
+            crate::command_binding::cfg::BlockId,
+            usize,
+            Option<u32>,
+            &[String],
+        ),
         tcl_lexer::Span,
     ),
 ) {
@@ -460,11 +469,11 @@ fn mentions_bare(args: &[String], name: &str) -> bool {
 
 #[derive(Default)]
 struct UnresolvedScans {
-    scans: HashMap<crate::cfg::BlockId, Vec<(usize, String, SignedOrigin)>>,
+    scans: HashMap<crate::command_binding::cfg::BlockId, Vec<(usize, String, SignedOrigin)>>,
     /// Unseen-call markers that stand beside a call to a command the
     /// registry ships, with that call's argument words: such a call writes a
     /// name only by mentioning it (`upvar 1 t x`, `uplevel {set t 5}`).
-    known_markers: HashMap<(crate::cfg::BlockId, usize), Vec<String>>,
+    known_markers: HashMap<(crate::command_binding::cfg::BlockId, usize), Vec<String>>,
 }
 
 impl UnresolvedScans {
@@ -472,7 +481,10 @@ impl UnresolvedScans {
         self.scans.is_empty()
     }
 
-    fn get(&self, block: crate::cfg::BlockId) -> Option<&Vec<(usize, String, SignedOrigin)>> {
+    fn get(
+        &self,
+        block: crate::command_binding::cfg::BlockId,
+    ) -> Option<&Vec<(usize, String, SignedOrigin)>> {
         self.scans.get(&block)
     }
 
@@ -480,7 +492,7 @@ impl UnresolvedScans {
     fn writes(
         &self,
         fu: &crate::compilation_unit::FunctionUnit,
-        (block, at): (crate::cfg::BlockId, usize),
+        (block, at): (crate::command_binding::cfg::BlockId, usize),
         statement: &crate::ssa::SsaStatement,
         name: &str,
     ) -> bool {
@@ -551,7 +563,7 @@ fn straight_line_scan<'a>(
     fu: &crate::compilation_unit::FunctionUnit,
     unresolved: &'a UnresolvedScans,
     read: &ExprNode,
-    block: crate::cfg::BlockId,
+    block: crate::command_binding::cfg::BlockId,
     index: usize,
 ) -> Option<&'a SignedOrigin> {
     let ExprNode::Var { text, name, .. } = read else {
@@ -568,16 +580,17 @@ fn straight_line_scan_named<'a>(
     fu: &crate::compilation_unit::FunctionUnit,
     unresolved: &'a UnresolvedScans,
     name: &str,
-    block: crate::cfg::BlockId,
+    block: crate::command_binding::cfg::BlockId,
     index: usize,
 ) -> Option<&'a SignedOrigin> {
     if name.contains(['$', '(', ':', '[', '\\', '{', '"']) {
         return None;
     }
-    let writes = |at: crate::cfg::BlockId, index: usize, s: &crate::ssa::SsaStatement| {
-        unresolved.writes(fu, (at, index), s, name)
-    };
-    let latest = |at: crate::cfg::BlockId, before: usize| {
+    let writes =
+        |at: crate::command_binding::cfg::BlockId, index: usize, s: &crate::ssa::SsaStatement| {
+            unresolved.writes(fu, (at, index), s, name)
+        };
+    let latest = |at: crate::command_binding::cfg::BlockId, before: usize| {
         unresolved
             .get(at)?
             .iter()
@@ -585,7 +598,7 @@ fn straight_line_scan_named<'a>(
             .max_by_key(|(scan, ..)| *scan)
     };
     // The statements after a scan, past the marker standing beside it.
-    let after_scan = |at: crate::cfg::BlockId, scan: usize| -> bool {
+    let after_scan = |at: crate::command_binding::cfg::BlockId, scan: usize| -> bool {
         let Some(data) = fu.ssa.blocks.get(&at) else {
             return false;
         };
@@ -650,14 +663,16 @@ fn straight_line_scan_named<'a>(
 /// through its predecessors, neither passing back through `from`.
 fn paths_between(
     fu: &crate::compilation_unit::FunctionUnit,
-    from: crate::cfg::BlockId,
-    to: crate::cfg::BlockId,
+    from: crate::command_binding::cfg::BlockId,
+    to: crate::command_binding::cfg::BlockId,
 ) -> (
-    std::collections::HashSet<crate::cfg::BlockId>,
-    std::collections::HashSet<crate::cfg::BlockId>,
+    std::collections::HashSet<crate::command_binding::cfg::BlockId>,
+    std::collections::HashSet<crate::command_binding::cfg::BlockId>,
 ) {
-    let walk = |start: Vec<crate::cfg::BlockId>,
-                next: &dyn Fn(crate::cfg::BlockId) -> Vec<crate::cfg::BlockId>| {
+    let walk = |start: Vec<crate::command_binding::cfg::BlockId>,
+                next: &dyn Fn(
+        crate::command_binding::cfg::BlockId,
+    ) -> Vec<crate::command_binding::cfg::BlockId>| {
         let mut seen = std::collections::HashSet::new();
         let mut pending = start;
         while let Some(at) = pending.pop() {
@@ -668,14 +683,14 @@ fn paths_between(
         }
         seen
     };
-    let successors = |at: crate::cfg::BlockId| {
+    let successors = |at: crate::command_binding::cfg::BlockId| {
         fu.cfg
             .blocks
             .get(&at)
-            .map_or_else(Vec::new, crate::cfg::Block::successors)
+            .map_or_else(Vec::new, crate::command_binding::cfg::Block::successors)
     };
     let predecessors = fu.cfg.predecessors();
-    let preds = |at: crate::cfg::BlockId| {
+    let preds = |at: crate::command_binding::cfg::BlockId| {
         predecessors
             .get(&at)
             .map_or_else(Vec::new, |set| set.iter().copied().collect())
@@ -690,7 +705,7 @@ fn paths_between(
 /// same name-binding assumption every registry-driven check makes.
 fn beside_marker<'a>(
     fu: &'a crate::compilation_unit::FunctionUnit,
-    block: crate::cfg::BlockId,
+    block: crate::command_binding::cfg::BlockId,
     statements: &[crate::ssa::SsaStatement],
     index: usize,
 ) -> Option<&'a HashMap<crate::ssa::Symbol, (crate::ssa::Version, crate::ssa::Version)>> {
@@ -1122,7 +1137,7 @@ fn call_consumers(
                 block,
                 index,
                 versions: &statement.uses,
-                accesses: tokens.map_or(&[], |tokens| &tokens.variable_accesses[..]),
+                accesses: tokens.map_or(&[], |tokens| &tokens.facts.variable_accesses[..]),
                 signed,
                 unresolved,
             };
@@ -1162,7 +1177,7 @@ fn call_consumers(
     out
 }
 
-fn consumer_head(tokens: &crate::ir::CommandTokens) -> Option<u32> {
+fn consumer_head(tokens: &crate::command_binding::ir::CommandTokens) -> Option<u32> {
     let head = tokens.words().first()?.source();
     (head.provenance == tcl_source::words::Provenance::Source).then_some(head.span.start())
 }
@@ -1189,7 +1204,7 @@ fn statement_expression(statement: &Statement) -> Option<(&ExprNode, Option<u32>
 /// and the retained source accesses, if any.
 struct ReadSite<'a> {
     fu: &'a crate::compilation_unit::FunctionUnit,
-    block: crate::cfg::BlockId,
+    block: crate::command_binding::cfg::BlockId,
     index: usize,
     versions: &'a HashMap<crate::ssa::Symbol, crate::ssa::Version>,
     accesses: &'a [crate::command_binding::SourceVariableAccess],
@@ -1455,7 +1470,7 @@ fn plain_variable(word: &str) -> Option<&str> {
 fn index_positions(
     registry: tcl_registry::facts::FactView<'_>,
     context: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
-    tokens: Option<&crate::ir::CommandTokens>,
+    tokens: Option<&crate::command_binding::ir::CommandTokens>,
     words: &[String],
 ) -> Vec<usize> {
     let Some(resolved) = tokens.and_then(|tokens| {

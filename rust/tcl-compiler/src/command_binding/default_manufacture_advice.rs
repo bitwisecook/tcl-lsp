@@ -22,7 +22,8 @@ use super::{
     SourceCommandDefinition, SourceCommandDefinitionKind, SourceCommandTarget,
     SourceInvocationBinding, SourceMethodReceiver, SourceRuntimeReachability,
 };
-use crate::ir::CommandTokens;
+use crate::command_binding::ir::CommandTokens;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::signature_scan::scope::SignatureSourceNameInput;
 use tcl_names::command::{BindingKind, CommandAllocationSite};
 use tcl_registry::definer::MemberVisibility;
@@ -70,7 +71,7 @@ impl SourceInvocationBinding {
         registry: FactView<'_>,
     ) -> Option<OriginalDefaultManufactureShape> {
         if self.runtime_reachability() != SourceRuntimeReachability::Reached
-            || tokens.source_binding.as_ref() != Some(self)
+            || tokens.source_binding() != Some(self)
             || self.entered_execution_observer.observed()
         {
             return None;

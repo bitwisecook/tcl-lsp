@@ -19,7 +19,7 @@
 //! Flattening `catch` and closing a flattened catch region.
 
 use super::super::CfgBuilder;
-use crate::ir::Statement;
+use crate::command_binding::ir::Statement;
 
 impl CfgBuilder<'_> {
     /// Flatten `Statement::Catch` into body → end CFG, the analogue of
@@ -211,9 +211,12 @@ impl CfgBuilder<'_> {
             ));
         }
         let mut output_tokens = tokens.clone().unwrap_or_else(|| {
-            crate::ir::CommandTokens::marker(crate::ir::SyntheticMarker::CapturedCatchOutputs)
+            crate::command_binding::ir::CommandTokens::marker(
+                crate::command_binding::ir::SyntheticMarker::CapturedCatchOutputs,
+            )
         });
-        output_tokens.synthetic = Some(crate::ir::SyntheticMarker::CapturedCatchOutputs);
+        output_tokens.synthetic =
+            Some(crate::command_binding::ir::SyntheticMarker::CapturedCatchOutputs);
         let command = output_tokens
             .argv_texts
             .first()

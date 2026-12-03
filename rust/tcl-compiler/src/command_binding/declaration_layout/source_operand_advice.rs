@@ -25,19 +25,20 @@ use super::{
     DeclarationSourceVariableOperandAdvice, OriginalDiagnosticFrameEntry,
     original_source_catalogue_layouts,
 };
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use std::sync::Arc;
 
 impl DeclarationSourceOperandLayoutAdvice {
     pub(super) fn current_advice(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Option<OriginalCompilationLookupAdvice> {
         self.current_source_advice(tokens, false)
     }
 
     pub(super) fn current_conditional_source_advice(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Option<OriginalCompilationLookupAdvice> {
         match &self.kind {
             DeclarationSourceOperandLayoutKind::Configured { layout, .. }
@@ -51,10 +52,10 @@ impl DeclarationSourceOperandLayoutAdvice {
 
     fn current_source_advice(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         conditional_source: bool,
     ) -> Option<OriginalCompilationLookupAdvice> {
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         match &self.kind {
             DeclarationSourceOperandLayoutKind::Original(original) => {
                 let current = binding.declaration_operand_layout_advice(tokens)?;
@@ -105,7 +106,7 @@ impl DeclarationSourceOperandLayoutAdvice {
     pub(super) fn current_metadata_context(
         &self,
         registry: tcl_registry::facts::FactView<'_>,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Option<crate::registry_invocation::InvocationMetadataSelection<'_>> {
         self.current_conditional_source_advice(tokens)?;
         match &self.kind {
@@ -125,7 +126,7 @@ impl DeclarationSourceOperandLayoutAdvice {
     pub(crate) fn with_conditional_registry_facts<T: PartialEq>(
         &self,
         registry: tcl_registry::facts::FactView<'_>,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         mut project: impl FnMut(
             &tcl_registry::InvocationFacts,
             &crate::registry_invocation::EffectiveCommandWords,
@@ -194,14 +195,13 @@ impl DeclarationSourceVariableOperandAdvice {
     pub(crate) fn diagnostic_version(
         &self,
         ssa: &crate::ssa::SsaFunction,
-        block: crate::cfg::BlockId,
+        block: crate::command_binding::cfg::BlockId,
         index: usize,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<(crate::ssa::Symbol, crate::ssa::Version)> {
         let tokens = crate::ssa::SsaSourceView::at_statement(ssa, block, index).source_tokens()?;
         let current = tokens
-            .source_binding
-            .as_ref()?
+            .source_binding()?
             .declaration_source_variable_operand_advice(registry, tokens, &self.word)?;
         (current.site == self.site
             && current.name == self.name
@@ -229,7 +229,7 @@ impl super::super::SourceInvocationBinding {
     /// declaration entry does not issue an entered frame or a selected cell.
     pub(crate) fn original_standalone_script_variable_scope(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<(
         tcl_names::namespace::SignatureNamespaceScope,
@@ -242,7 +242,7 @@ impl super::super::SourceInvocationBinding {
     /// lookup obligations; it cannot supply a variable identity or storage.
     pub(crate) fn original_standalone_script_catalogue_candidate(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<super::super::OriginalCatalogueSourceCandidate> {
         let (namespace, policy) = self.original_standalone_script_scope(tokens, registry, true)?;
@@ -268,14 +268,14 @@ impl super::super::SourceInvocationBinding {
 
     fn original_standalone_script_scope(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         registry: tcl_registry::facts::FactView<'_>,
         catalogue_only: bool,
     ) -> Option<(
         tcl_names::namespace::SignatureNamespaceScope,
         tcl_syntax::naming::NamePolicyProtocol,
     )> {
-        if tokens.synthetic.is_some() || tokens.source_binding.as_ref() != Some(self) {
+        if tokens.synthetic.is_some() || tokens.source_binding() != Some(self) {
             return None;
         }
         let owner = trace_root_script_option("root.owner", self.original_analysis_attachment())?;
@@ -368,9 +368,9 @@ impl super::super::SourceInvocationBinding {
     pub(crate) fn declaration_source_operand_layout_advice(
         &self,
         registry: tcl_registry::facts::FactView<'_>,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Option<DeclarationSourceOperandLayoutAdvice> {
-        if tokens.source_binding.as_ref() != Some(self) {
+        if tokens.source_binding() != Some(self) {
             return None;
         }
         if self.has_original_source_layout_owner() {
@@ -412,7 +412,7 @@ impl super::super::SourceInvocationBinding {
     pub(crate) fn declaration_source_variable_operand_advice(
         &self,
         registry: tcl_registry::facts::FactView<'_>,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         word: &tcl_source::words::WordExpr,
     ) -> Option<DeclarationSourceVariableOperandAdvice> {
         let source = self.declaration_source_operand_layout_advice(registry, tokens)?;

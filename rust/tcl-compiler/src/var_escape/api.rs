@@ -38,8 +38,8 @@
 
 use std::collections::HashMap;
 
+use crate::command_binding::ir::Module;
 use crate::compilation_unit::CompilationUnit;
-use crate::ir::Module;
 use tcl_core_types::BodyFrameId;
 
 use super::cfg_propagation::{CfgEscapeResult, analyse_cfg_function_with_registry};

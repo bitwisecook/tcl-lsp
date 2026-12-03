@@ -275,8 +275,8 @@ pub(crate) struct LoopTerminationCandidate {
 
 /// The variables the module may write where no function's statements show
 /// it: the names its callback scripts write and the names its variable
-/// traces watch ([`crate::ir::Module::deferred_writes`],
-/// [`crate::ir::Module::traced_variables`]), each spelled without a leading
+/// traces watch ([`crate::command_binding::ir::Module::deferred_writes`],
+/// [`crate::command_binding::ir::Module::traced_variables`]), each spelled without a leading
 /// `::`, and whether a computed name makes it any variable at all.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct ModuleUnseenWrites {
@@ -288,7 +288,7 @@ pub(crate) struct ModuleUnseenWrites {
 
 impl ModuleUnseenWrites {
     /// What `module`'s callback scripts and variable traces may write.
-    pub(crate) fn of(module: &crate::ir::Module) -> Self {
+    pub(crate) fn of(module: &crate::command_binding::ir::Module) -> Self {
         Self {
             names: module
                 .deferred_writes

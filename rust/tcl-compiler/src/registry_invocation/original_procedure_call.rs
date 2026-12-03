@@ -18,9 +18,13 @@
 
 //! Original Logical procedure allocation and argument correspondence.
 
-use crate::ir::CommandTokens;
-use crate::ir::Module;
-use crate::ir::Procedure;
+use crate::command_binding::ModuleInvocationSource;
+use crate::command_binding::ir;
+use crate::command_binding::ir::CommandTokens;
+use crate::command_binding::ir::Module;
+use crate::command_binding::ir::Procedure;
+use crate::command_binding::ir_facts::CommandTokensBinding;
+use crate::command_binding::ir_facts::ModuleBinding;
 use tcl_registry::facts::FactView;
 use tcl_source::words::WordExpr;
 use tcl_syntax::formal_params::FormalArgumentCountShape;
@@ -30,7 +34,7 @@ use tcl_syntax::formal_params::FormalArgumentCountShape;
 /// this argument/count model grants no Native invocation, frame or completion.
 #[doc(hidden)]
 pub struct OriginalSourceProcedureCall<'a> {
-    id: crate::ir::ProcedureId,
+    id: ir::ProcedureId,
     procedure: &'a Procedure,
     arguments: super::EffectiveCommandWords,
     count: Option<FormalArgumentCountShape>,
@@ -38,7 +42,7 @@ pub struct OriginalSourceProcedureCall<'a> {
 
 impl<'a> OriginalSourceProcedureCall<'a> {
     #[doc(hidden)]
-    pub const fn id(&self) -> crate::ir::ProcedureId {
+    pub const fn id(&self) -> ir::ProcedureId {
         self.id
     }
 
@@ -82,7 +86,7 @@ pub fn original_logical_procedure_calls_for_module<'a>(
     module: &'a Module,
     registry: FactView<'_>,
 ) -> Option<Vec<OriginalSourceProcedureCall<'a>>> {
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let metadata = binding.original_invocation_metadata_for_module(tokens, module, registry)?;
     if binding.original_invocation_source_purpose(tokens, metadata, registry)?
         != crate::command_binding::OriginalInvocationSourcePurpose::Logical
@@ -109,10 +113,10 @@ pub fn original_authored_procedure_calls_for_module<'a>(
     registry: FactView<'_>,
 ) -> Option<Vec<OriginalSourceProcedureCall<'a>>> {
     use tcl_syntax::naming::NamePolicyAuthority;
-    if module.source_entry.native_entry.is_some()
-        || module.source_entry.hosted_execution_context.is_some()
+    if module.source_entry().native_entry.is_some()
+        || module.source_entry().hosted_execution_context.is_some()
         || module
-            .source_entry
+            .source_entry()
             .options()
             .execution_name_policy()?
             .native_recipe()?
@@ -121,7 +125,7 @@ pub fn original_authored_procedure_calls_for_module<'a>(
     {
         return None;
     }
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     binding.original_invocation_metadata_for_module(tokens, module, registry)?;
     let advice = binding.declaration_call_layout_advice(tokens)?;
     if !advice.source_targets_are_closed()
@@ -188,10 +192,10 @@ pub fn original_authored_body_procedure_calls_for_module<'a>(
     registry: FactView<'_>,
 ) -> Option<OriginalAuthoredBodyProcedureCalls<'a>> {
     use tcl_syntax::naming::NamePolicyAuthority;
-    if module.source_entry.native_entry.is_some()
-        || module.source_entry.hosted_execution_context.is_some()
+    if module.source_entry().native_entry.is_some()
+        || module.source_entry().hosted_execution_context.is_some()
         || module
-            .source_entry
+            .source_entry()
             .options()
             .execution_name_policy()?
             .native_recipe()?
@@ -200,12 +204,12 @@ pub fn original_authored_body_procedure_calls_for_module<'a>(
     {
         return None;
     }
-    let retained = module.retained_source_bindings.as_deref()?;
+    let retained = module.facts.retained_source_bindings.as_deref()?;
     let positioned = retained.positioned_for_module(module, registry)?;
     retained
         .owns_original_analysis_attachment(tokens)
         .then_some(())?;
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     // A stronger retained point/declaration owner keeps its terminal purpose.
     if binding.has_original_source_layout_owner() {
         return None;
@@ -217,6 +221,7 @@ pub fn original_authored_body_procedure_calls_for_module<'a>(
         return None;
     }
     let mut owners = module
+        .facts
         .original_authored_declaration_body_units
         .iter()
         .filter(|(id, card)| {
@@ -231,7 +236,7 @@ pub fn original_authored_body_procedure_calls_for_module<'a>(
                 return false;
             }
             let mut held = false;
-            crate::ir::for_each_statement(&procedure.body, &mut |statement| {
+            ir::for_each_statement(&procedure.body, &mut |statement| {
                 held |= statement
                     .tokens()
                     .is_some_and(|actual| std::ptr::eq(actual, tokens));
@@ -245,8 +250,7 @@ pub fn original_authored_body_procedure_calls_for_module<'a>(
     let declared =
         positioned.original_authored_declaration_source_tokens(tokens, scope, registry)?;
     let advice = declared
-        .source_binding
-        .as_ref()?
+        .source_binding()?
         .declaration_call_layout_advice(&declared)?;
     let targets = advice.original_authored_source_targets(&declared, registry)?;
     if targets.is_empty() {
@@ -254,6 +258,7 @@ pub fn original_authored_body_procedure_calls_for_module<'a>(
     }
     let calls = original_procedure_calls_for_targets(&declared, module, targets, |procedure| {
         let mut originals = module
+            .facts
             .original_authored_declaration_body_units
             .iter()
             .filter_map(|(id, card)| {
@@ -283,8 +288,8 @@ pub fn original_source_procedure_ids_for_word_for_module(
     word: &str,
     module: &Module,
     registry: FactView<'_>,
-) -> Option<Vec<crate::ir::ProcedureId>> {
-    let binding = tokens.source_binding.as_ref()?;
+) -> Option<Vec<ir::ProcedureId>> {
+    let binding = tokens.source_binding()?;
     binding.original_invocation_metadata_for_module(tokens, module, registry)?;
     let lookup = binding.lookup_command_word(word);
     if lookup.unknown || lookup.may_be_absent || lookup.targets.is_empty() {
@@ -294,6 +299,7 @@ pub fn original_source_procedure_ids_for_word_for_module(
     for target in &lookup.targets {
         let (id, procedure) = module.original_source_procedure_for_target(target)?;
         if !module
+            .facts
             .retained_source_bindings
             .as_ref()?
             .matches_original_procedure_summary(id, procedure)
@@ -316,7 +322,7 @@ pub fn original_source_procedure_calls_for_word_for_module<'a>(
     module: &'a Module,
     registry: FactView<'_>,
 ) -> Option<Vec<OriginalSourceProcedureCall<'a>>> {
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     binding.original_invocation_metadata_for_module(tokens, module, registry)?;
     let lookup = binding.lookup_command_word(word);
     if lookup.unknown || lookup.may_be_absent || lookup.targets.is_empty() {
@@ -338,6 +344,7 @@ fn original_procedure_calls_for_targets<'a>(
         .map(|target| {
             let (id, procedure) = module.original_source_procedure_for_target(target)?;
             if !module
+                .facts
                 .retained_source_bindings
                 .as_ref()?
                 .matches_original_procedure_summary(id, procedure)
@@ -446,7 +453,7 @@ pub fn original_procedure_parameters(
     Vec<tcl_syntax::formal_params::FormalParameter>,
     tcl_dialect::ParameterGrammar,
 )> {
-    let retained = module.retained_source_bindings.as_ref()?;
+    let retained = module.facts.retained_source_bindings.as_ref()?;
     let mut owners = module
         .original_source_procedure_bodies()
         .filter(|(_, current)| std::ptr::eq(*current, procedure));
@@ -490,18 +497,19 @@ pub fn original_procedure_parameters(
 /// Open alternatives cannot supply a return value, argument binder or call edge.
 #[doc(hidden)]
 pub struct OriginalProcedureMayDependencies {
-    pub(crate) bodies: Vec<crate::ir::ProcedureId>,
+    pub(crate) bodies: Vec<ir::ProcedureId>,
     pub(crate) unknown_alternatives: bool,
 }
 
 fn original_logical_summary_body_purpose_matches(
     module: &Module,
-    id: &crate::ir::ProcedureId,
+    id: &ir::ProcedureId,
     procedure: &Procedure,
 ) -> bool {
     match procedure.body_kind {
-        crate::ir::ProcedureBodyKind::Named => module.procedures.get(id) == Some(procedure),
-        crate::ir::ProcedureBodyKind::OriginalDeclaration => module
+        ir::ProcedureBodyKind::Named => module.procedures.get(id) == Some(procedure),
+        ir::ProcedureBodyKind::OriginalDeclaration => module
+            .facts
             .original_logical_declaration_body_units
             .get(id)
             .is_some_and(|card| card.matches_procedure(module, procedure)),
@@ -521,18 +529,18 @@ pub fn original_logical_procedure_may_dependencies_for_module(
 ) -> Option<OriginalProcedureMayDependencies> {
     let input = module.source_metadata_input.as_ref()?;
     if !input.has_logical_source_name_context()
-        || module.source_entry.native_entry.is_some()
-        || module.source_entry.hosted_execution_context.is_some()
-        || module.source_entry.unknown_entry
+        || module.source_entry().native_entry.is_some()
+        || module.source_entry().hosted_execution_context.is_some()
+        || module.source_entry().unknown_entry
         || tokens.synthetic.is_some()
         || !tokens.original_words_match_argv_text()
     {
         return None;
     }
     super::InvocationMetadataContext::for_module(registry, module)?;
-    let retained = module.retained_source_bindings.as_ref()?;
+    let retained = module.facts.retained_source_bindings.as_ref()?;
     let positioned = retained.positioned_for_module(module, registry)?;
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let mut is_retained = false;
     let mut pending = Vec::new();
     for (id, procedure) in module.original_source_procedure_bodies() {
@@ -547,7 +555,7 @@ pub fn original_logical_procedure_may_dependencies_for_module(
                 continue;
             };
             is_retained |= parent == tokens
-                || parent.nested_bindings.iter().any(|(offset, original)| {
+                || parent.nested_bindings().iter().any(|(offset, original)| {
                     tokens
                         .words()
                         .first()
@@ -630,7 +638,7 @@ pub fn original_procedure_may_dependencies_for_word_for_module(
     module: &Module,
     registry: FactView<'_>,
 ) -> Option<OriginalProcedureMayDependencies> {
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     if binding.has_original_native_source_command() {
         if !binding.original_native_source_may_owner(tokens, word, module, registry) {
             return None;
@@ -665,9 +673,10 @@ pub fn original_procedure_may_dependencies_for_word_for_module(
     {
         return None;
     }
-    let retained = module.retained_source_bindings.as_ref()?;
+    let retained = module.facts.retained_source_bindings.as_ref()?;
     retained.positioned_for_module(module, registry)?;
     let candidates = module
+        .facts
         .original_native_declaration_body_units
         .iter()
         .filter_map(|(id, card)| {

@@ -49,9 +49,9 @@ use tcl_registry::facts::FactView;
 use tcl_lexer::Span;
 use tcl_registry::TclType;
 
-use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
+use crate::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
+use crate::command_binding::ir::Statement;
 use crate::expr_ast::{BinOp, ExprNode};
-use crate::ir::Statement;
 use crate::sccp::cfg_order;
 use crate::ssa::{SsaFunction, Symbol, ValueKey};
 use crate::types::{TypeKind, TypeLattice};
@@ -921,7 +921,7 @@ fn typed_reads_of_statement(
 fn push_lifted_reads(
     ctx: &CommitCtx<'_>,
     out: &mut Vec<TypedRead>,
-    tokens: Option<&crate::ir::CommandTokens>,
+    tokens: Option<&crate::command_binding::ir::CommandTokens>,
     span: Span,
 ) {
     let config = ctx.context.config();

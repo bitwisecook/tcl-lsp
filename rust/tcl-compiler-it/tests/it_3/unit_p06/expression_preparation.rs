@@ -17,6 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use std::sync::Arc;
 use tcl_compiler::command_binding::SourceCommandBindings;
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 use tcl_compiler::command_binding::*;
 use tcl_names::origin::ExecutedScriptSource;
 
@@ -44,13 +45,13 @@ fn complete_original_arguments_keep_foreign_formals_and_withdraw_partial_arithme
         )
         .remove(0);
         let image = tcl_lexer::SourceImage::document(&source);
-        let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+        let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
             &image.source_map(),
             tcl_lexer::LexerConfig::default(),
             &segment,
         );
         bindings.stamp_original_tokens(&mut tokens);
-        let binding = tokens.source_binding.as_ref().unwrap();
+        let binding = tokens.source_binding().unwrap();
         assert_eq!(
             binding.original_arguments_complete_normally(&tokens),
             complete,
@@ -59,6 +60,7 @@ fn complete_original_arguments_keep_foreign_formals_and_withdraw_partial_arithme
         if complete {
             assert!(
                 tokens
+                    .facts
                     .variable_accesses
                     .iter()
                     .any(|read| read.original_spelling == "$a")
@@ -392,13 +394,13 @@ fn scoped_nested_normalisation_keeps_original_world_frame_and_source() {
                 expression, offset, config,
             )
             .remove(0);
-            let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+            let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
                 &tcl_lexer::SourceImage::document(&source).source_map(),
                 config,
                 &command,
             );
             bindings.stamp_original_tokens(&mut tokens);
-            let binding = tokens.source_binding.as_ref().unwrap();
+            let binding = tokens.source_binding().unwrap();
             if allowed {
                 assert_eq!(
                     binding
@@ -460,13 +462,13 @@ fn selected_nested_normalisation_projects_actual_operand_and_command_source() {
                 expression, offset, config,
             )
             .remove(0);
-            let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+            let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
                 &tcl_lexer::SourceImage::document(&source).source_map(),
                 config,
                 &command,
             );
             bindings.stamp_original_tokens(&mut tokens);
-            let binding = tokens.source_binding.as_ref().unwrap();
+            let binding = tokens.source_binding().unwrap();
             if allowed {
                 assert_eq!(
                     binding
@@ -507,10 +509,13 @@ fn conditional_expression_categories_require_closed_lookup_but_keep_may_tree() {
         tcl_source::segment::segment_commands_image_with_offset_and_config(&image, 0, config)
             .unwrap()
             .remove(0);
-    let mut tokens =
-        tcl_compiler::ir::CommandTokens::from_segmented(&image.source_map(), config, &segment);
+    let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
+        &image.source_map(),
+        config,
+        &segment,
+    );
     bindings.stamp_original_tokens(&mut tokens);
-    let binding = tokens.source_binding.as_ref().unwrap();
+    let binding = tokens.source_binding().unwrap();
     assert!(binding.original_normal_result(&tokens).is_none());
 }
 
@@ -535,9 +540,12 @@ fn evaluated_expression_source_cannot_replace_original_advisory_owner() {
         tcl_source::segment::segment_commands_image_with_offset_and_config(&image, 0, config)
             .unwrap()
             .remove(0);
-    let mut tokens =
-        tcl_compiler::ir::CommandTokens::from_segmented(&image.source_map(), config, &segment);
+    let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
+        &image.source_map(),
+        config,
+        &segment,
+    );
     bindings.stamp_original_tokens(&mut tokens);
-    let binding = tokens.source_binding.as_ref().unwrap();
+    let binding = tokens.source_binding().unwrap();
     assert!(binding.original_normal_result(&tokens).is_none());
 }

@@ -15,7 +15,9 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use tcl_compiler::ir::*;
+use tcl_compiler::command_binding::ir::*;
+use tcl_compiler::command_binding::ir_facts::ModuleBinding;
+use tcl_compiler::variable_bindings::FunctionSourceTokens;
 use tcl_lexer::LexerConfig;
 use tcl_lexer::SourceMap;
 use tcl_source::words::Provenance;
@@ -44,7 +46,7 @@ fn statement_carriers_require_unanimous_ownership_and_keep_synthetic_phases_dist
             .is_none()
     );
 
-    let mut function = tcl_compiler::cfg::Function::new("::top", "entry");
+    let mut function = tcl_compiler::command_binding::cfg::Function::new("::top", "entry");
     function.command_binding_sites = script.command_binding_sites.iter().cloned().collect();
     function
         .blocks
@@ -156,9 +158,10 @@ fn original_logical_declaration_cards_cover_missing_namespace_without_publicatio
             .with_resolved_analysis_input(input),
         source,
     );
-    assert!(module.source_entry.native_entry.is_none());
+    assert!(module.source_entry().native_entry.is_none());
     assert!(module.procedures.is_empty());
     let (id, _card) = module
+        .facts
         .original_logical_declaration_body_units
         .iter()
         .next()
@@ -168,7 +171,7 @@ fn original_logical_declaration_cards_cover_missing_namespace_without_publicatio
     assert_eq!(procedure.params, vec!["argument"]);
     assert!(procedure.publication.is_none());
     assert!(procedure.body.executed_source.is_none());
-    assert!(procedure.body.native_compilation_failure.is_none());
+    assert!(procedure.body.facts.native_compilation_failure.is_none());
     assert!(
         procedure
             .body
@@ -183,7 +186,7 @@ fn original_logical_declaration_cards_cover_missing_namespace_without_publicatio
             .original_source_procedure_bodies()
             .any(|(body, _)| body == id)
     );
-    let retained = module.retained_source_bindings.as_ref().unwrap();
+    let retained = module.facts.retained_source_bindings.as_ref().unwrap();
     let bindings = retained
         .positioned_for_module(&module, context.commands().facts())
         .unwrap();

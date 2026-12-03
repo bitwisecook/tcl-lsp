@@ -32,6 +32,7 @@ use tcl_registry::CommandRegistry; // p10-parent-use
 // p10-parent-use
 
 const DIALECT: &str = "tcl8.6";
+use tcl_compiler::command_binding::ir_facts::ModuleBinding;
 
 pub(crate) fn logical_unit(
     source: &str,
@@ -88,7 +89,10 @@ pub(crate) fn logical_unit(
 fn summaries(
     source: &str,
     dialect: &str,
-) -> HashMap<tcl_compiler::ir::ProcedureId, tcl_compiler::interprocedural::ProcSummary> {
+) -> HashMap<
+    tcl_compiler::command_binding::ir::ProcedureId,
+    tcl_compiler::interprocedural::ProcSummary,
+> {
     let (context, unit) = logical_unit(source, dialect);
     let profile = unit.ir_module.dialect_profile;
     unit.with_interprocedural(context.commands().facts(), profile)
@@ -484,7 +488,7 @@ fn original_completion_retains_selected_jim_formal_binding_strategy() {
 /// `CompilationUnit::with_interprocedural` under `registry`.
 fn p_completes_after(
     source: &str,
-    change: impl FnOnce(&mut tcl_compiler::ir::Module),
+    change: impl FnOnce(&mut tcl_compiler::command_binding::ir::Module),
     registry: Option<&CommandRegistry>,
 ) -> bool {
     let (context, mut unit) = logical_unit(source, DIALECT);
@@ -557,7 +561,8 @@ fn original_completion_declines_missing_foreign_native_and_mutated_headers() {
 /// The header edits each of which must withdraw `::p`'s completion. (The
 /// `src` list began with a foreign-module key swap, which needs the private
 /// `ModuleProcedures::insert`.)
-fn original_completion_header_mutations() -> &'static [fn(&mut tcl_compiler::ir::Module)] {
+fn original_completion_header_mutations()
+-> &'static [fn(&mut tcl_compiler::command_binding::ir::Module)] {
     &[
         |module| module.source_metadata_input = None,
         |module| module.lexer_config.strict_quoting = !module.lexer_config.strict_quoting,

@@ -20,8 +20,10 @@
 
 use super::super::{SsaStatement, Symbol, Version};
 use super::SsaSourceView;
-use crate::cfg::BlockId;
-use crate::ir::CommandTokens;
+use crate::command_binding::cfg::BlockId;
+use crate::command_binding::ir::CommandTokens;
+use crate::command_binding::ir_facts::CommandTokensBinding;
+use crate::command_binding::ir_facts::ModuleBinding;
 use tcl_registry::facts::FactView;
 
 /// One exact source definition in the current compilation owner's analysis.
@@ -123,13 +125,13 @@ pub fn original_analysis_words_for_statement(
     }
     let module = &unit.ir_module;
     let input = module.source_metadata_input.as_ref()?;
-    let retained = module.retained_source_bindings.as_deref()?;
+    let retained = module.facts.retained_source_bindings.as_deref()?;
     let positioned = retained.positioned_for_module(module, registry)?;
     let origin = positioned.source_origin()?;
     let tokens = SsaSourceView::at_statement(&function.ssa, block, index).source_tokens()?;
     let mut original = tokens.clone();
-    crate::lattice_rebase::rebase_command_tokens(&mut original, function.base_offset);
-    let binding = original.source_binding.as_ref()?;
+    tcl_ir::rebase::rebase_command_tokens(&mut original, function.base_offset);
+    let binding = original.source_binding()?;
     retained
         .owns_original_analysis_attachment(&original)
         .then_some(())?;
@@ -182,7 +184,7 @@ pub(super) fn current_analysis_function(
     let Some(input) = module.source_metadata_input.as_ref() else {
         return false;
     };
-    let Some(retained) = module.retained_source_bindings.as_deref() else {
+    let Some(retained) = module.facts.retained_source_bindings.as_deref() else {
         return false;
     };
     if module.source.try_text().ok() != Some(unit.source.as_str())
@@ -217,16 +219,16 @@ pub(crate) fn current_authored_analysis_function(
     registry: FactView<'_>,
 ) -> bool {
     let module = &unit.ir_module;
-    let Some(retained) = module.retained_source_bindings.as_deref() else {
+    let Some(retained) = module.facts.retained_source_bindings.as_deref() else {
         return false;
     };
     if module.source_metadata_input.is_some()
-        || !module.source_entry.metadata_context.is_standalone()
-        || module.source_entry.native_entry.is_some()
-        || module.source_entry.logical_source_input.is_some()
-        || module.source_entry.vendor_source_input.is_some()
-        || module.source_entry.hosted_execution_context.is_some()
-        || module.source_entry.unknown_entry
+        || !module.source_entry().metadata_context.is_standalone()
+        || module.source_entry().native_entry.is_some()
+        || module.source_entry().logical_source_input.is_some()
+        || module.source_entry().vendor_source_input.is_some()
+        || module.source_entry().hosted_execution_context.is_some()
+        || module.source_entry().unknown_entry
         || function.source_metadata_input().is_some()
         || function.source_lexer_config().nested().normalized()
             != module.native_lexer_config().nested().normalized()
@@ -243,6 +245,7 @@ pub(crate) fn current_authored_analysis_function(
             .original_procedure_for_body(body)
             .is_some_and(|procedure| {
                 module
+                    .facts
                     .original_authored_declaration_body_units
                     .get(&body)
                     .is_some_and(|card| card.matches_procedure(module, procedure))
@@ -260,10 +263,10 @@ pub(super) fn owns_original_authored_analysis_tokens(
     registry: FactView<'_>,
 ) -> bool {
     let module = &unit.ir_module;
-    let Some(retained) = module.retained_source_bindings.as_deref() else {
+    let Some(retained) = module.facts.retained_source_bindings.as_deref() else {
         return false;
     };
-    let Some(binding) = original.source_binding.as_ref() else {
+    let Some(binding) = original.source_binding() else {
         return false;
     };
     if !retained.owns_original_analysis_attachment(original)
@@ -289,6 +292,7 @@ pub(super) fn owns_original_authored_analysis_tokens(
         scope.matches_module(module)
             && scope.original_words(original, registry).is_some()
             && module
+                .facts
                 .original_authored_declaration_body_units
                 .get(&body)
                 .is_some_and(|card| card.owns_original_source_scope(scope))
@@ -304,7 +308,7 @@ fn original_authored_definition_operands(
     registry: FactView<'_>,
 ) -> Option<Vec<(tcl_lexer::Span, String)>> {
     let module = &unit.ir_module;
-    let binding = original.source_binding.as_ref()?;
+    let binding = original.source_binding()?;
     if binding.has_original_native_source_command()
         || binding.has_original_logical_source_advice()
         || original.synthetic.is_some()
@@ -323,6 +327,7 @@ fn original_authored_definition_operands(
         }
         let body = function.body_id?;
         module
+            .facts
             .original_authored_declaration_body_units
             .get(&body)?
             .owns_original_source_scope(scope)
@@ -344,7 +349,7 @@ fn original_authored_definition_operands(
         })?
     } else {
         function.body_id.is_none().then_some(())?;
-        let retained = module.retained_source_bindings.as_deref()?;
+        let retained = module.facts.retained_source_bindings.as_deref()?;
         retained.owns_original_tokens(original).then_some(())?;
         let grammar =
             crate::registry_invocation::original_authored_source_structure(original, registry)?
@@ -399,9 +404,10 @@ fn original_authored_analysis_definition_at_unit<'a>(
                     continue;
                 };
                 let mut original = tokens.clone();
-                crate::lattice_rebase::rebase_command_tokens(&mut original, function.base_offset);
+                tcl_ir::rebase::rebase_command_tokens(&mut original, function.base_offset);
                 if unit
                     .ir_module
+                    .facts
                     .retained_source_bindings
                     .as_deref()
                     .is_none_or(|retained| !retained.owns_original_analysis_attachment(&original))
@@ -480,7 +486,7 @@ fn merge_analysis_definitions<'a>(
 type AnalysisDefinitionRows = Vec<(tcl_lexer::Span, Symbol, Version, Vec<u8>)>;
 
 struct LogicalAnalysisDefinitionContext<'a> {
-    module: &'a crate::ir::Module,
+    module: &'a crate::command_binding::ir::Module,
     pub(super) function: &'a crate::compilation_unit::FunctionUnit,
     pub(in super::super) registry: FactView<'a>,
     pub(super) input: &'a tcl_model::input::ResolvedAnalysisInput,
@@ -492,7 +498,7 @@ struct LogicalAnalysisDefinitionContext<'a> {
 fn logical_analysis_definitions(
     context: &LogicalAnalysisDefinitionContext<'_>,
     binding: &crate::command_binding::SourceInvocationBinding,
-    original: &crate::ir::CommandTokens,
+    original: &crate::command_binding::ir::CommandTokens,
     view: SsaSourceView<'_>,
     statement: &SsaStatement,
 ) -> Option<AnalysisDefinitionRows> {
@@ -568,8 +574,8 @@ fn logical_analysis_definitions(
 
 fn collect_logical_advice_definitions(
     words: &crate::registry_invocation::source_structure::OriginalRegistryWords,
-    original: &crate::ir::CommandTokens,
-    module: &crate::ir::Module,
+    original: &crate::command_binding::ir::CommandTokens,
+    module: &crate::command_binding::ir::Module,
     view: SsaSourceView<'_>,
     statement: &SsaStatement,
     definitions: &mut AnalysisDefinitionRows,
@@ -613,7 +619,7 @@ pub fn original_analysis_definition_at_unit<'a>(
         return original_authored_analysis_definition_at_unit(unit, span, registry);
     }
     let input = module.source_metadata_input.as_ref()?;
-    let retained = module.retained_source_bindings.as_deref()?;
+    let retained = module.facts.retained_source_bindings.as_deref()?;
     let positioned = retained.positioned_for_module(module, registry)?;
     let origin = positioned.source_origin()?;
     let mut selected: Option<OriginalAnalysisSsaDefinition<'a>> = None;
@@ -628,8 +634,8 @@ pub fn original_analysis_definition_at_unit<'a>(
                     continue;
                 };
                 let mut original = tokens.clone();
-                crate::lattice_rebase::rebase_command_tokens(&mut original, function.base_offset);
-                let Some(binding) = original.source_binding.as_ref() else {
+                tcl_ir::rebase::rebase_command_tokens(&mut original, function.base_offset);
+                let Some(binding) = original.source_binding() else {
                     continue;
                 };
                 if !retained.owns_original_analysis_attachment(&original) {

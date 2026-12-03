@@ -75,7 +75,11 @@ fn conditional_source_metadata_keeps_input_and_refuses_changed_original_carriers
     let mut changed = unit.ir_module.top_level.clone();
     changed.statements[0].tokens_mut().unwrap().argv_texts[0] = "set".to_owned();
     let mut missing = unit.ir_module.top_level.clone();
-    missing.statements[0].tokens_mut().unwrap().source_binding = None;
+    missing.statements[0]
+        .tokens_mut()
+        .unwrap()
+        .facts
+        .source_binding = None;
     for body in [changed, missing] {
         let refused = SemanticAnalysisBundle::build_for_interactive_analysis_with_metadata_context(
             registry.facts(),

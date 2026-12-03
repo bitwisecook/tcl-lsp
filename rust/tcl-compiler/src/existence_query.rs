@@ -23,6 +23,7 @@
 //! `::info exists name` therefore follow the same resolved invocation as
 //! every other compiler consumer.
 
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::expr_ast::{ExprNode, UnaryOp};
 
 /// The fact an existence query asks about a variable name.
@@ -54,19 +55,19 @@ pub(crate) struct QueryReading<'a> {
     standalone: bool,
     diagnostic: bool,
     metadata: Option<crate::registry_invocation::InvocationMetadataContext<'a>>,
-    parent: Option<&'a crate::ir::CommandTokens>,
+    parent: Option<&'a crate::command_binding::ir::CommandTokens>,
     expression_base: Option<u32>,
 }
 
 impl<'a> QueryReading<'a> {
     pub(crate) fn for_cfg(
-        cfg: &'a crate::cfg::Function,
+        cfg: &'a crate::command_binding::cfg::Function,
         registry: tcl_registry::facts::FactView<'a>,
         config: tcl_lexer::LexerConfig,
-        parent: Option<&'a crate::ir::CommandTokens>,
+        parent: Option<&'a crate::command_binding::ir::CommandTokens>,
         expression_base: Option<u32>,
     ) -> Self {
-        let owner = &cfg.metadata_context;
+        let owner = &cfg.facts.metadata_context;
         let metadata = owner
             .source_analysis_input()
             .filter(|input| {
@@ -112,8 +113,7 @@ impl<'a> QueryReading<'a> {
         }
         let parent = self.parent?;
         if parent
-            .source_binding
-            .as_ref()?
+            .source_binding()?
             .original_lexer_config_for_tokens(parent)?
             .nested()
             .normalized()
@@ -149,7 +149,7 @@ impl<'a> QueryReading<'a> {
         };
         self.parent.is_some_and(|parent| {
             let mut found = false;
-            for access in &parent.variable_accesses {
+            for access in &parent.facts.variable_accesses {
                 if access.source.span != span {
                     continue;
                 }
@@ -200,12 +200,14 @@ impl<'a> QueryReading<'a> {
 
     /// The unchanged nested command under its own original lookup horizon.
     /// Missing supplied ownership cannot become a standalone source parser.
-    pub(crate) fn original_command(self, node: &ExprNode) -> Option<crate::ir::CommandTokens> {
+    pub(crate) fn original_command(
+        self,
+        node: &ExprNode,
+    ) -> Option<crate::command_binding::ir::CommandTokens> {
         self.metadata?;
         let parent = self.parent?;
         if parent
-            .source_binding
-            .as_ref()?
+            .source_binding()?
             .original_lexer_config_for_tokens(parent)?
             .nested()
             .normalized()
@@ -237,11 +239,13 @@ impl<'a> QueryReading<'a> {
         self.standalone
     }
 
-    pub(crate) fn in_tokens(self, tokens: &crate::ir::CommandTokens) -> Option<ExistenceQuery> {
+    pub(crate) fn in_tokens(
+        self,
+        tokens: &crate::command_binding::ir::CommandTokens,
+    ) -> Option<ExistenceQuery> {
         if !self.standalone
             && tokens
-                .source_binding
-                .as_ref()?
+                .source_binding()?
                 .original_lexer_config_for_tokens(tokens)?
                 .nested()
                 .normalized()
@@ -279,7 +283,7 @@ impl<'a> QueryReading<'a> {
 pub(crate) fn in_expr_at_with_metadata_context(
     node: &ExprNode,
     expression_base: u32,
-    parent: &crate::ir::CommandTokens,
+    parent: &crate::command_binding::ir::CommandTokens,
     registry: tcl_registry::facts::FactView<'_>,
     config: tcl_lexer::LexerConfig,
     metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
@@ -301,7 +305,7 @@ pub(crate) fn in_expr_at_with_metadata_context(
 fn in_expr_at_inner(
     node: &ExprNode,
     expression_base: u32,
-    parent: &crate::ir::CommandTokens,
+    parent: &crate::command_binding::ir::CommandTokens,
     registry: tcl_registry::facts::FactView<'_>,
     config: tcl_lexer::LexerConfig,
     metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
@@ -348,7 +352,7 @@ pub(crate) fn operand(facts: &tcl_registry::InvocationFacts) -> Option<(Existenc
 }
 
 pub(crate) fn in_tokens_with_metadata_context(
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     registry: tcl_registry::facts::FactView<'_>,
     metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
 ) -> Option<(
@@ -360,7 +364,7 @@ pub(crate) fn in_tokens_with_metadata_context(
 }
 
 fn in_tokens_inner(
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     registry: tcl_registry::facts::FactView<'_>,
     metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
 ) -> Option<(
@@ -380,12 +384,12 @@ fn in_tokens_inner(
             negated: false,
             kind,
         },
-        std::sync::Arc::clone(&tokens.source_binding.as_ref()?.variable_context),
+        std::sync::Arc::clone(&tokens.source_binding()?.variable_context),
     ))
 }
 
 pub(crate) fn in_tokens_for_diagnostics_with_metadata_context(
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     registry: tcl_registry::facts::FactView<'_>,
     metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
 ) -> Option<(
@@ -397,7 +401,7 @@ pub(crate) fn in_tokens_for_diagnostics_with_metadata_context(
 }
 
 fn in_tokens_for_diagnostics_inner(
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     registry: tcl_registry::facts::FactView<'_>,
     metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
 ) -> Option<(
@@ -407,7 +411,7 @@ fn in_tokens_for_diagnostics_inner(
     if let Some(actual) = in_tokens_inner(tokens, registry, metadata) {
         return Some(actual);
     }
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let advice = binding.declaration_operand_layout_advice(tokens)?;
     if !advice.closed_lookup() || advice.has_opaque_handler_alternatives() {
         return None;
@@ -465,7 +469,7 @@ fn in_tokens_for_diagnostics_inner(
 pub(crate) fn in_expr_for_diagnostics_at_with_metadata_context(
     node: &ExprNode,
     expression_base: u32,
-    parent: &crate::ir::CommandTokens,
+    parent: &crate::command_binding::ir::CommandTokens,
     registry: tcl_registry::facts::FactView<'_>,
     config: tcl_lexer::LexerConfig,
     metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
@@ -487,7 +491,7 @@ pub(crate) fn in_expr_for_diagnostics_at_with_metadata_context(
 fn in_expr_for_diagnostics_at_inner(
     node: &ExprNode,
     expression_base: u32,
-    parent: &crate::ir::CommandTokens,
+    parent: &crate::command_binding::ir::CommandTokens,
     registry: tcl_registry::facts::FactView<'_>,
     config: tcl_lexer::LexerConfig,
     metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,

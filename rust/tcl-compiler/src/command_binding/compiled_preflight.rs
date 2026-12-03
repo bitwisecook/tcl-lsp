@@ -29,7 +29,7 @@ use super::{
     Arc, ModuleCommandBindings, NativeCompilationSnapshot, SourceCommandBindings,
     SourceExecutionContext,
 };
-use crate::ir::CommandTokens;
+use crate::command_binding::ir::CommandTokens;
 use tcl_names::command::CommandAllocationSite;
 use tcl_registry::native_compilation::{
     NativeCompilationFailureScope, NativeCompilationMode, NativeCompilationSelection,

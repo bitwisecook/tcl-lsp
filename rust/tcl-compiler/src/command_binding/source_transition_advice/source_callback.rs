@@ -26,6 +26,7 @@ use super::{
 };
 use crate::analyser::{AnalysisResult, ProcDef};
 use crate::command_binding::OriginalCallbackPrefix;
+use crate::command_binding::ir_facts::ModuleBinding;
 use crate::registry_invocation::{EffectiveInvocationWord, InvocationWordOrigin};
 use crate::signature_scan::original_name::SourceDeclarationMetadata;
 use std::sync::Arc;
@@ -310,8 +311,8 @@ impl OriginalSourceCallbackProcedureTarget {
     }
     pub(crate) fn original_ir_procedure_id(
         &self,
-        procedures: &crate::ir::ProcedureInventory,
-    ) -> Option<crate::ir::ProcedureId> {
+        procedures: &crate::command_binding::ir::ProcedureInventory,
+    ) -> Option<crate::command_binding::ir::ProcedureId> {
         self.matching_original_ir_procedure_id(procedures.iter())
     }
 
@@ -319,10 +320,10 @@ impl OriginalSourceCallbackProcedureTarget {
     /// without creating a callable publication or reached callback frame.
     pub(crate) fn original_source_ir_procedure_id(
         &self,
-        module: &crate::ir::Module,
+        module: &crate::command_binding::ir::Module,
         registry: tcl_registry::facts::FactView<'_>,
-    ) -> Option<crate::ir::ProcedureId> {
-        let owner = module.retained_source_bindings.as_ref()?;
+    ) -> Option<crate::command_binding::ir::ProcedureId> {
+        let owner = module.facts.retained_source_bindings.as_ref()?;
         owner.positioned_for_module(module, registry)?;
         let producer = self.procedure.as_ref()?;
         let input = module.source_metadata_input.as_ref()?;
@@ -348,8 +349,13 @@ impl OriginalSourceCallbackProcedureTarget {
 
     fn matching_original_ir_procedure_id<'a>(
         &self,
-        procedures: impl Iterator<Item = (&'a crate::ir::ProcedureId, &'a crate::ir::Procedure)>,
-    ) -> Option<crate::ir::ProcedureId> {
+        procedures: impl Iterator<
+            Item = (
+                &'a crate::command_binding::ir::ProcedureId,
+                &'a crate::command_binding::ir::Procedure,
+            ),
+        >,
+    ) -> Option<crate::command_binding::ir::ProcedureId> {
         let producer = self.procedure.as_ref()?;
         let body = producer.body.content_span();
         let image = producer.declaration.original_words().first()?.image();

@@ -19,8 +19,9 @@
 //! IRULE4002: `static::` variables whose generic names collide across rules.
 
 use super::{IrulesCheckPayload, IrulesCheckWarning, IrulesSourceQuery, is_irules};
+use crate::command_binding::ir::Statement;
+use crate::command_binding::ir_facts::IrulesEventBodyBinding;
 use crate::compilation_unit::CompilationUnit;
-use crate::ir::Statement;
 use crate::sccp::cfg_order;
 use std::collections::HashSet;
 use tcl_core_types::DiagCode;

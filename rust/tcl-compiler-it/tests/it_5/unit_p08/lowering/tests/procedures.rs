@@ -21,6 +21,7 @@
 //! `proc` declarations: defining namespaces, formal parameters, qualified names and dynamic names and bodies.
 
 use super::*;
+use tcl_compiler::command_binding::ir_facts::ModuleBinding;
 
 #[test]
 fn original_name_operand_publishes_a_body_without_borrowing_the_head_lookup() {
@@ -45,10 +46,7 @@ fn original_name_operand_publishes_a_body_without_borrowing_the_head_lookup() {
         .iter()
         .find_map(Statement::tokens)
         .expect("the actual original declaration command");
-    let binding = tokens
-        .source_binding
-        .as_ref()
-        .expect("original source binding");
+    let binding = tokens.source_binding().expect("original source binding");
     let input = binding
         .original_written_name_input(tokens, 1)
         .expect("actual original name operand");
@@ -56,7 +54,7 @@ fn original_name_operand_publishes_a_body_without_borrowing_the_head_lookup() {
         binding.original_command_lookup(tokens, &input).is_none(),
         "an operand cannot replace the original command-head owner"
     );
-    assert!(module.source_entry.native_entry.is_none());
+    assert!(module.source_entry().native_entry.is_none());
     assert_eq!(
         procedure.declaration_site.as_ref(),
         binding.invocation_site()

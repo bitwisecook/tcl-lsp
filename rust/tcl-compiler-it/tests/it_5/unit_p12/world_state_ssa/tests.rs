@@ -15,7 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use tcl_compiler::cfg::BlockId;
+use tcl_compiler::command_binding::cfg::BlockId;
 use tcl_compiler::executable_ir::ExecutableBlockId;
 use tcl_compiler::executable_ir::ExecutableFunction;
 use tcl_compiler::executable_ir::ExecutableInstruction;

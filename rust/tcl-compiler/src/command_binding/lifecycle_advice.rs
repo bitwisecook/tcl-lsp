@@ -20,7 +20,8 @@
 
 use super::{SourceBodyPhase, SourceBodyPhaseReachability, SourceCommandBindings};
 use crate::command_binding::ExecutedScriptWords;
-use crate::ir::CommandTokens;
+use crate::command_binding::ir::CommandTokens;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_names::command::CommandAllocationSite;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -37,7 +38,7 @@ impl SourceCommandBindings {
         tokens: &CommandTokens,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<SourceScopedLifecycleAdvice> {
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         if binding.runtime_reachability != super::SourceRuntimeReachability::Conditional {
             return None;
         }
@@ -86,8 +87,7 @@ impl super::OriginalCompilationLookupAdvice {
         if !entry.owns_source(&self.site.source, self.site.offset)
             || entry.frame() != self.frame()
             || tokens
-                .source_binding
-                .as_ref()
+                .source_binding()
                 .is_some_and(|binding| binding.entered_execution_observer.observed())
         {
             return None;
@@ -112,8 +112,7 @@ impl super::OriginalCompilationLookupAdvice {
         if !entry.owns_source(&self.site.source, self.site.offset)
             || &entry.header.frame != self.frame()
             || tokens
-                .source_binding
-                .as_ref()
+                .source_binding()
                 .is_some_and(|binding| binding.entered_execution_observer.observed())
         {
             return None;

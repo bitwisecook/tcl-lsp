@@ -23,6 +23,7 @@ use super::{
     DeclarationLayoutIssuer, DeclarationLayoutObservation, OriginalDiagnosticFrameEntry,
     original_declaration_layouts,
 };
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use std::sync::Arc;
 use tcl_names::command::CommandAllocationSite;
 
@@ -224,11 +225,11 @@ impl SourceCommandBindings {
     /// an existing stronger point/declaration owner is never erased or replaced.
     pub(crate) fn original_authored_declaration_source_tokens(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         scope: &crate::registry_invocation::OriginalAuthoredSourceBodyScope,
         registry: tcl_registry::facts::FactView<'_>,
-    ) -> Option<crate::ir::CommandTokens> {
-        if let Some(binding) = tokens.source_binding.as_ref() {
+    ) -> Option<crate::command_binding::ir::CommandTokens> {
+        if let Some(binding) = tokens.source_binding() {
             let original =
                 binding.original_authored_source_body_scope_for_name_roles(tokens, registry)?;
             std::ptr::eq(original, scope).then_some(())?;
@@ -308,7 +309,7 @@ impl SourceCommandBindings {
             ..Default::default()
         };
         let mut result = tokens.clone();
-        result.source_binding = Some(binding);
+        result.facts.source_binding = Some(binding);
         Some(result)
     }
 }

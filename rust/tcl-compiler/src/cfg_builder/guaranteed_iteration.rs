@@ -20,7 +20,7 @@
 
 use super::CfgBuilder;
 use super::flow_facts::structural_write_roots;
-use crate::ir::{Script, Statement};
+use crate::command_binding::ir::{Script, Statement};
 use tcl_values::expr::{Env, EnvValue, FoldPolicy, TclValue, eval_tcl_expr_with_policy};
 
 // Guaranteed-iteration loops

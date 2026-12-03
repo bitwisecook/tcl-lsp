@@ -35,6 +35,7 @@ use crate::original_declaration::{
     OriginalDeclarationDocument, OriginalDeclarationIdentity, OriginalDeclarationRole,
 };
 use crate::rename::WorkspaceTextEdit;
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 
 /// A separately missing source-family, table, lookup or editable obligation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -559,7 +560,10 @@ impl MemberRenameScan<'_, '_> {
     fn declared_self_dispatch(
         &self,
         binding: &tcl_compiler::command_binding::SourceInvocationBinding,
-        (tokens, words): (&tcl_compiler::ir::CommandTokens, &[tcl_lexer::NativeWord]),
+        (tokens, words): (
+            &tcl_compiler::command_binding::ir::CommandTokens,
+            &[tcl_lexer::NativeWord],
+        ),
         owner: Option<usize>,
         requests: &mut Vec<(SignatureSourceNameInput, NameBytes)>,
     ) -> Result<bool, OriginalMemberRenameRefusal> {
@@ -769,8 +773,7 @@ impl MemberRenameScan<'_, '_> {
             return Ok(());
         }
         let binding = tokens
-            .source_binding
-            .as_ref()
+            .source_binding()
             .ok_or(OriginalMemberRenameRefusal::IncompleteCoverage)?;
         if let Some(selected) =
             crate::receiver_identity::method_at_command(document.analysis, document.source, command)

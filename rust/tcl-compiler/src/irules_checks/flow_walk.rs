@@ -19,8 +19,9 @@
 //! The path-sensitive forward walk of a structured body that the flow checks thread their state sets through.
 
 use super::{FlowDispatch, IrulesCheckWarning};
+use crate::command_binding::ir::{Script, Statement};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::compilation_unit::FunctionUnit;
-use crate::ir::{Script, Statement};
 use std::collections::HashSet;
 use tcl_lexer::Span;
 
@@ -104,7 +105,7 @@ where
     let one = std::slice::from_ref;
     if let Some(region) = stmt
         .tokens()
-        .and_then(crate::ir::CommandTokens::evaluated_body)
+        .and_then(crate::command_binding::ir::CommandTokens::evaluated_body)
     {
         return Some(flow_step_region(region, states, fd, return_sink));
     }
@@ -303,7 +304,7 @@ where
 /// a feasible path, plus the no-match fall-through that keeps the incoming
 /// state.
 fn flow_step_switch<S, L, D>(
-    arms: &[crate::ir::SwitchArm],
+    arms: &[crate::command_binding::ir::SwitchArm],
     default_body: Option<&Script>,
     states: &[S],
     fd: &mut FlowDispatch<'_, L, D>,
@@ -336,7 +337,7 @@ where
 /// the incoming state.
 fn flow_step_try<S, L, D>(
     body: &Script,
-    handlers: &[crate::ir::TryHandler],
+    handlers: &[crate::command_binding::ir::TryHandler],
     finally_body: Option<&Script>,
     states: &[S],
     fd: &mut FlowDispatch<'_, L, D>,

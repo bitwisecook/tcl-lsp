@@ -19,7 +19,8 @@
 //! Dispatching a structured lowering hook: argv-shape commitment, expansion barriers and the consumed command binding.
 
 use super::super::{Lowerer, seg_word_is_static_literal};
-use crate::ir::{CommandBindingSite, CommandTokens, Statement};
+use crate::command_binding::ir::{CommandBindingSite, CommandTokens, Statement};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::hooks::LoweringHookId;
 use tcl_source::segment::SegmentedCommand;
 
@@ -98,8 +99,7 @@ impl Lowerer<'_> {
             return None;
         }
         let target = tokens
-            .source_binding
-            .as_ref()?
+            .source_binding()?
             .proved_execution_target()
             .filter(|target| target.registry_backed && target.prepended.is_empty())?;
         let args: Vec<&str> = seg.args().iter().map(String::as_str).collect();
@@ -167,8 +167,7 @@ impl Lowerer<'_> {
         if self.target.is_bytecode()
             && self.native_entry.is_some()
             && tokens
-                .source_binding
-                .as_ref()
+                .source_binding()
                 .and_then(|binding| binding.original_structured_compilation(&tokens))
                 .is_some_and(|preparation| {
                     matches!(

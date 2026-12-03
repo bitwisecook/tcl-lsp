@@ -18,6 +18,7 @@
 
 //! Conditional source taint metadata, independent of handler/effect receipts.
 
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 use tcl_lexer::{LexerConfig, SourceImage};
@@ -26,8 +27,8 @@ use tcl_registry::model::ContextRegistry;
 
 /// Original operands selected at one SSA operation, without a read or value proof.
 pub(crate) struct OriginalSourceTaintReadOperands {
-    point_tokens: Arc<crate::ir::CommandTokens>,
-    actual_tokens: Arc<crate::ir::CommandTokens>,
+    point_tokens: Arc<crate::command_binding::ir::CommandTokens>,
+    actual_tokens: Arc<crate::command_binding::ir::CommandTokens>,
     original: Vec<tcl_lexer::NativeWord>,
     config: LexerConfig,
     reads: Option<Vec<(String, tcl_source::words::SourceSite)>>,
@@ -111,7 +112,7 @@ impl OriginalSourceTaintReadOperands {
 /// including references inside real command substitutions. The complete
 /// checked child inventory never opens a braced body or a compatibility string.
 fn original_source_read_sites(
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     original: &[tcl_lexer::NativeWord],
     config: LexerConfig,
 ) -> Option<Vec<(String, tcl_source::words::SourceSite)>> {
@@ -161,13 +162,13 @@ fn append_original_word_read_sites(
 fn original_taint_script_layout(
     registry: FactView<'_>,
     metadata: super::InvocationMetadataContext<'_>,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
 ) -> Option<OriginalTaintScriptLayout> {
     let input = metadata.source_analysis_input()?;
     if input.has_logical_source_name_context() || input.has_hosted_source_name_context() {
         return None;
     }
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let (invocation, realm) = if let Some(lookup) =
         binding.original_compilation_lookup_advice(tokens)
     {
@@ -221,7 +222,7 @@ fn selected_taint_script_arguments(
 pub(crate) fn actual_taint_script_arguments(
     registry: FactView<'_>,
     metadata: super::InvocationMetadataContext<'_>,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     command: &str,
     effective: &super::EffectiveCommandWords,
 ) -> Option<Vec<usize>> {
@@ -230,7 +231,7 @@ pub(crate) fn actual_taint_script_arguments(
     if invocation.facts.canonical_command != command || &invocation.effective != effective {
         return None;
     }
-    let realm = tokens.source_binding.as_ref()?.invocation_realm()?;
+    let realm = tokens.source_binding()?.invocation_realm()?;
     selected_taint_script_arguments(&invocation, registry, metadata, realm)
 }
 
@@ -240,8 +241,8 @@ pub(crate) fn actual_taint_script_arguments(
 pub(crate) fn original_compiled_list_head(
     registry: FactView<'_>,
     metadata: super::InvocationMetadataContext<'_>,
-    parent: &crate::ir::CommandTokens,
-    tokens: &crate::ir::CommandTokens,
+    parent: &crate::command_binding::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
 ) -> Option<String> {
     use tcl_registry::native_instruction_plan::NativeInstructionPlan;
     let input = metadata.source_analysis_input()?;
@@ -252,10 +253,9 @@ pub(crate) fn original_compiled_list_head(
         return None;
     }
     let parent_syntax = parent
-        .source_binding
-        .as_ref()?
+        .source_binding()?
         .original_compiler_argument_syntax(parent, input, registry)?;
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let syntax = binding.original_compiler_argument_syntax(tokens, input, registry)?;
     let preparation = binding.original_structured_compilation(tokens)?;
     if !Arc::ptr_eq(
@@ -308,7 +308,7 @@ pub(crate) fn original_source_taint_read_operands(
     registry: FactView<'_>,
     context: super::InvocationMetadataContext<'_>,
     point: crate::ssa::SsaSourceView<'_>,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
 ) -> Option<OriginalSourceTaintReadOperands> {
     let parent = point.source_tokens()?;
     // A proved wrapper's argument boundary reads as its own invocation; the
@@ -319,7 +319,7 @@ pub(crate) fn original_source_taint_read_operands(
     let actual = if parent == tokens || wrapper_arguments {
         parent.clone()
     } else {
-        let parent_binding = parent.source_binding.as_ref()?;
+        let parent_binding = parent.source_binding()?;
         let input = context.source_analysis_input()?;
         let mut children = if parent_binding
             .original_argument_metadata_for_input(parent, input, registry)
@@ -337,7 +337,7 @@ pub(crate) fn original_source_taint_read_operands(
     };
     let input = context.source_analysis_input()?;
     context.matches_registry(registry).then_some(())?;
-    let binding = actual.source_binding.as_ref()?;
+    let binding = actual.source_binding()?;
     let (config, original) = if binding
         .original_argument_metadata_for_input(&actual, input, registry)
         .is_some()
@@ -394,8 +394,8 @@ pub(crate) fn original_source_taint_read_operands(
 pub(crate) fn original_expression_taint_read_operands(
     registry: FactView<'_>,
     context: super::InvocationMetadataContext<'_>,
-    parent_tokens: &crate::ir::CommandTokens,
-    nested: &crate::ir::CommandTokens,
+    parent_tokens: &crate::command_binding::ir::CommandTokens,
+    nested: &crate::command_binding::ir::CommandTokens,
     evaluation: &crate::command_binding::SourceConditionalExpressionEvaluation,
     spelling: &str,
     span: tcl_lexer::Span,
@@ -421,7 +421,7 @@ pub(crate) fn original_expression_taint_read_operands(
     {
         return None;
     }
-    let parent = parent_tokens.source_binding.as_ref()?;
+    let parent = parent_tokens.source_binding()?;
     let parent_site = parent.invocation_site()?;
     parent.original_argument_metadata_for_input(parent_tokens, input, registry)?;
     if !std::sync::Arc::ptr_eq(&parent_site.source, &source.origin)
@@ -429,7 +429,7 @@ pub(crate) fn original_expression_taint_read_operands(
     {
         return None;
     }
-    let binding = nested.source_binding.as_ref()?;
+    let binding = nested.source_binding()?;
     let site = binding.invocation_site()?;
     if !std::sync::Arc::ptr_eq(&site.source, &source.origin)
         || site.offset < span.start()
@@ -537,7 +537,7 @@ impl Hash for HostedSourceTaintContext {
     }
 }
 #[cfg(debug_assertions)]
-fn trace_hosted_source(tokens: &crate::ir::CommandTokens, stage: &str) {
+fn trace_hosted_source(tokens: &crate::command_binding::ir::CommandTokens, stage: &str) {
     if tcl_dialect::trace_env::var_os("TCL_LSP_TRACE_HOSTED_TAINT").is_some() {
         let site = tokens
             .words()
@@ -546,14 +546,14 @@ fn trace_hosted_source(tokens: &crate::ir::CommandTokens, stage: &str) {
         eprintln!(
             "HOSTED_TAINT_SOURCE site={site:?} stage={stage} words={} binding={} context={}",
             tokens.words().len(),
-            tokens.source_binding.is_some(),
-            tokens.hosted_taint_context.is_some()
+            tokens.facts.source_binding.is_some(),
+            tokens.facts.hosted_taint_context.is_some()
         );
     }
 }
 
 #[cfg(not(debug_assertions))]
-fn trace_hosted_source(_: &crate::ir::CommandTokens, _: &str) {}
+fn trace_hosted_source(_: &crate::command_binding::ir::CommandTokens, _: &str) {}
 
 impl HostedSourceTaintContext {
     pub(crate) fn from_lowering(
@@ -596,7 +596,7 @@ impl HostedSourceTaintContext {
     fn original_catalogue_metadata(
         &self,
         registry: FactView<'_>,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Option<super::OriginalConditionalVendorRegistryMetadata> {
         trace_hosted_source(tokens, "issuer-enter");
         if tokens.synthetic.is_some()
@@ -606,7 +606,7 @@ impl HostedSourceTaintContext {
             trace_hosted_source(tokens, "synthetic-or-registry-mismatch");
             return None;
         }
-        if let Some(binding) = tokens.source_binding.as_ref()
+        if let Some(binding) = tokens.source_binding()
             && binding.original_lexer_config_for_tokens(tokens) != Some(self.config)
         {
             trace_hosted_source(tokens, "binding-vector-config-mismatch");
@@ -650,7 +650,7 @@ impl HostedSourceTaintContext {
     fn invocation(
         &self,
         registry: FactView<'_>,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Option<HostedSourceTaintInvocation> {
         let metadata = self.original_catalogue_metadata(registry, tokens)?;
         let original = metadata.shape().original_words();
@@ -680,11 +680,11 @@ pub(crate) struct HostedSourceTaintInvocation {
 pub(crate) fn original_hosted_source_registry_metadata(
     registry: FactView<'_>,
     context: super::InvocationMetadataContext<'_>,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
 ) -> Option<super::OriginalConditionalVendorRegistryMetadata> {
     let input = context.source_analysis_input()?;
     input.has_hosted_source_name_context().then_some(())?;
-    let owner = tokens.hosted_taint_context.as_ref()?;
+    let owner = tokens.facts.hosted_taint_context.as_ref()?;
     if owner.source_structure_input.as_ref() != Some(input)
         || owner.context.context() != input.borrowed_context_registry().context()
         || owner.config != input.lexer_config()
@@ -697,9 +697,9 @@ pub(crate) fn original_hosted_source_registry_metadata(
 
 pub(crate) fn hosted_source_taint_invocation(
     registry: FactView<'_>,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
 ) -> Option<HostedSourceTaintInvocation> {
-    let context = tokens.hosted_taint_context.as_ref().or_else(|| {
+    let context = tokens.facts.hosted_taint_context.as_ref().or_else(|| {
         trace_hosted_source(tokens, "lowering-context-unavailable");
         None
     })?;
@@ -716,9 +716,9 @@ pub(crate) struct NativeSourceTaintInvocation {
 pub(crate) fn native_source_taint_invocation(
     registry: FactView<'_>,
     context: super::InvocationMetadataContext<'_>,
-    module: &crate::ir::Module,
-    body: crate::ir::ProcedureId,
-    tokens: &crate::ir::CommandTokens,
+    module: &crate::command_binding::ir::Module,
+    body: crate::command_binding::ir::ProcedureId,
+    tokens: &crate::command_binding::ir::CommandTokens,
 ) -> Option<NativeSourceTaintInvocation> {
     let input = module.source_metadata_input.as_ref()?;
     let supplied = context.source_analysis_input()?;
@@ -727,13 +727,14 @@ pub(crate) fn native_source_taint_invocation(
         || (supplied != input && supplied != &input.for_nested_source())
         || !context.matches_registry(registry)
         || !module
+            .facts
             .retained_source_bindings
             .as_ref()?
             .matches_module(module, registry)
     {
         return None;
     }
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     if !binding.original_native_source_owner_for_body(tokens, module, body, registry) {
         return None;
     }
@@ -765,8 +766,8 @@ pub(crate) fn native_source_taint_invocation(
 pub(crate) fn original_conditional_list_result_head(
     registry: FactView<'_>,
     metadata: super::InvocationMetadataContext<'_>,
-    parent: &crate::ir::CommandTokens,
-    child: &crate::ir::CommandTokens,
+    parent: &crate::command_binding::ir::CommandTokens,
+    child: &crate::command_binding::ir::CommandTokens,
 ) -> Option<String> {
     let selected = super::source_taint_arguments::original_direct_source_taint_arguments(
         registry, metadata, parent,

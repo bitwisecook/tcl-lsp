@@ -309,6 +309,7 @@ fn an_entry_less_pipeline_is_admitted_and_an_unknown_entry_is_not() {
     );
     assert!(
         ir.top_level
+            .facts
             .native_compilation_admission
             .as_ref()
             .is_some_and(|admission| admission.provider_required),

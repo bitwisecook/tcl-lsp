@@ -19,7 +19,7 @@
 //! Existence folds: the inventory of names a body defines or destroys, up-frame bodies and the entry and query they require.
 
 use super::*;
-use tcl_compiler::Statement;
+use tcl_compiler::command_binding::ir::Statement;
 
 /// A literal body resolves its actual selected-frame mutation; a dynamic
 /// body retains unknown contents and presence on its reached continuation.

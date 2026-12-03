@@ -37,8 +37,8 @@
 use crate::format_template::{FormatOperand, FormatTemplate};
 use crate::original_invocation::schema_format_arguments;
 use tcl_compiler::analyser::{AnalysisResult, Scope};
+use tcl_compiler::command_binding::ir::ProcedureId;
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::ir::ProcedureId;
 use tcl_compiler::types::{TypeKind, TypeLattice};
 use tcl_lexer::LineIndex;
 use tcl_model::scope::ScopeKind;

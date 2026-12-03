@@ -99,8 +99,9 @@ use tcl_registry::facts::FactView;
 
 use tcl_registry::{InvocationArgument, InvocationArguments, InvocationWord};
 
+use crate::command_binding::ir::{CommandTokens, ExecutionNamespace, Script, Statement};
+use crate::command_binding::ir_facts::ModuleBinding;
 use crate::command_binding::{ModuleCommandBindings, ResolvedBindingInvocation};
-use crate::ir::{CommandTokens, ExecutionNamespace, Script, Statement};
 
 mod body_walk;
 mod frame_commands;
@@ -476,8 +477,8 @@ impl UpvarInfo {
 /// Caller-frame reach under the exact issued method source and Registry.
 /// Missing source namespace or owner correspondence remains opaque.
 pub(crate) fn method_reaches_caller_frame(
-    module: &crate::ir::Module,
-    body_id: crate::ir::ProcedureId,
+    module: &crate::command_binding::ir::Module,
+    body_id: crate::command_binding::ir::ProcedureId,
     registry: FactView<'_>,
 ) -> bool {
     let Some(method) = module
@@ -487,10 +488,15 @@ pub(crate) fn method_reaches_caller_frame(
     else {
         return true;
     };
-    let Some(owner) = module.retained_source_bindings.as_deref().filter(|owner| {
-        owner.matches_module(module, registry)
-            && owner.matches_original_method_summary(body_id, method)
-    }) else {
+    let Some(owner) = module
+        .facts
+        .retained_source_bindings
+        .as_deref()
+        .filter(|owner| {
+            owner.matches_module(module, registry)
+                && owner.matches_original_method_summary(body_id, method)
+        })
+    else {
         return true;
     };
     if owner.positioned_for_module(module, registry).is_none() {
@@ -500,9 +506,9 @@ pub(crate) fn method_reaches_caller_frame(
         return false;
     }
     let info = if module.source_metadata_input.is_none()
-        && module.source_entry.metadata_context.is_standalone()
-        && module.source_entry.native_entry.is_none()
-        && !module.source_entry.unknown_entry
+        && module.source_entry().metadata_context.is_standalone()
+        && module.source_entry().native_entry.is_none()
+        && !module.source_entry().unknown_entry
     {
         collect_upvar_targets_with_registry(&method.body, &method.params, registry)
     } else {
@@ -559,7 +565,7 @@ pub(super) fn collect_upvar_targets_with_bindings(
     registry: FactView<'_>,
     bindings: &ModuleCommandBindings,
     namespace: &tcl_names::namespace::SourceNamespaceKey,
-    module: &crate::ir::Module,
+    module: &crate::command_binding::ir::Module,
 ) -> UpvarInfo {
     let Some((input, metadata)) =
         crate::registry_invocation::InvocationMetadataContext::for_module(registry, module)
@@ -587,7 +593,7 @@ pub(super) fn collect_upvar_targets_with_bindings(
 
 #[derive(Clone, Copy)]
 struct UpvarBindings<'a> {
-    module: &'a crate::ir::Module,
+    module: &'a crate::command_binding::ir::Module,
     source: &'a ModuleCommandBindings,
     input: &'a tcl_model::input::ResolvedAnalysisInput,
     metadata: crate::registry_invocation::InvocationMetadataContext<'a>,

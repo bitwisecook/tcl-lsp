@@ -19,6 +19,7 @@
 //! The propagation pass: entry seeds, incoming external globals, formal seeds, opaque accesses and retained availability.
 
 use super::*;
+use tcl_compiler::command_binding::ir_facts::ModuleBinding;
 
 #[test]
 fn actual_taint_lattice_keeps_availability_and_refuses_missing_source_owners() {
@@ -144,7 +145,13 @@ fn incoming_external_globals_keep_physical_identity_and_independent_provenance()
         assert!(std::ptr::eq(read.function(), &raw const unit.top_level));
         let cell = read.function().ssa.cell_key(read.symbol()).unwrap();
         let global = cell
-            .incoming_root_global(unit.ir_module.source_entry.native_entry.as_deref().unwrap())
+            .incoming_root_global(
+                unit.ir_module
+                    .source_entry()
+                    .native_entry
+                    .as_deref()
+                    .unwrap(),
+            )
             .expect("same-entry incoming root-global cell");
         assert_eq!(global.name().as_bytes(), name.as_bytes());
         assert_eq!(global.is_element(), element);
@@ -181,7 +188,12 @@ fn incoming_global_projection_refuses_foreign_nonroot_and_recreated_storage() {
         tcl_compiler::ssa::original_source_read_at_unit(&unit, Span::new(6, 11), registry.facts())
             .expect("actual retained incoming read");
     let cell = read.function().ssa.cell_key(read.symbol()).unwrap();
-    let entry = unit.ir_module.source_entry.native_entry.as_deref().unwrap();
+    let entry = unit
+        .ir_module
+        .source_entry()
+        .native_entry
+        .as_deref()
+        .unwrap();
     let (_foreign_owner, foreign) =
         crate::unit_support::native_entry::captured_native_entry_with_owner(profile);
     assert!(cell.incoming_root_global(&foreign).is_none());
@@ -215,7 +227,13 @@ fn incoming_global_projection_refuses_foreign_nonroot_and_recreated_storage() {
             .ssa
             .cell_key(read.symbol())
             .unwrap()
-            .incoming_root_global(unit.ir_module.source_entry.native_entry.as_deref().unwrap())
+            .incoming_root_global(
+                unit.ir_module
+                    .source_entry()
+                    .native_entry
+                    .as_deref()
+                    .unwrap()
+            )
             .is_none()
     );
 }

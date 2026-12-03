@@ -28,6 +28,7 @@ use tcl_compiler::expr_ast::{BinOp, ExprNode};
 
 use super::values::is_qualified;
 use super::{CodegenCtx, Op};
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 
 mod catch_command;
 mod dict_commands;
@@ -266,7 +267,7 @@ impl CodegenCtx<'_> {
         &self,
         command: &str,
         relative_offset: u32,
-    ) -> Option<tcl_compiler::ir::CommandTokens> {
+    ) -> Option<tcl_compiler::command_binding::ir::CommandTokens> {
         let offset = self
             .inline_body_source_base
             .and_then(|base| base.checked_add(relative_offset));
@@ -284,8 +285,9 @@ impl CodegenCtx<'_> {
                 && !segment.is_partial
             {
                 let source = tcl_lexer::SourceMap::new(command).with_base(offset, 0, 0);
-                let mut tokens =
-                    tcl_compiler::ir::CommandTokens::from_segmented(&source, config, segment);
+                let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
+                    &source, config, segment,
+                );
                 if let Some(parent) = self.invocation_tokens.as_deref() {
                     tokens.inherit_nested_bindings(parent);
                 }
@@ -296,9 +298,9 @@ impl CodegenCtx<'_> {
         if self
             .invocation_tokens
             .as_deref()
-            .is_some_and(|parent| parent.source_binding.is_some())
+            .is_some_and(|parent| parent.facts.source_binding.is_some())
         {
-            tokens.source_binding =
+            tokens.facts.source_binding =
                 Some(tcl_compiler::command_binding::SourceInvocationBinding::unknown());
         }
         Some(tokens)

@@ -20,6 +20,7 @@
 
 use super::declaration_layout::{DeclarationLayoutObservation, original_declaration_layouts};
 use super::{Arc, SourceCommandBindings, SourceCommandReference, SourceInvocationBinding};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_lexer::{LexerConfig, SourceImage, Span};
 use tcl_names::command::CommandAllocationSite;
 use tcl_registry::mathfunc::NativeMathFunctionDispatch;
@@ -432,7 +433,7 @@ impl SourceCommandBindings {
         site: &CommandAllocationSite,
         first: &DeclarationLayoutObservation,
         rows: &[&DeclarationLayoutObservation],
-        tokens: &std::cell::OnceCell<Option<crate::ir::CommandTokens>>,
+        tokens: &std::cell::OnceCell<Option<crate::command_binding::ir::CommandTokens>>,
         written: usize,
         config: LexerConfig,
     ) -> Vec<OriginalMathFunctionOccurrence> {
@@ -446,7 +447,7 @@ impl SourceCommandBindings {
         else {
             return Vec::new();
         };
-        let Some(expression) = tokens.source_binding.as_ref().and_then(|binding| {
+        let Some(expression) = tokens.source_binding().and_then(|binding| {
             binding.conditional_expression_evaluation_for_original_word(registry, tokens, written)
         }) else {
             return Vec::new();

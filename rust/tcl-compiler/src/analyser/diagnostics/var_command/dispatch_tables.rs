@@ -19,6 +19,8 @@
 //! Command references for the procedure names held in dispatch-table literals.
 
 use crate::analyser::state::Analyser;
+use crate::command_binding::ir_facts::CommandTokensBinding;
+use crate::command_binding::ir_facts::ModuleBinding;
 use std::collections::{HashMap, HashSet};
 
 impl Analyser {
@@ -131,7 +133,7 @@ fn harvest_table_command_value_spans(
                 {
                     continue;
                 }
-                let Some(binding) = &tokens.source_binding else {
+                let Some(binding) = &tokens.facts.source_binding else {
                     continue;
                 };
                 let read = dispatch_table_values(cu, unit, tokens, head, source, context, config);
@@ -170,7 +172,7 @@ fn harvest_table_command_value_spans(
 fn dispatch_table_values(
     compilation: &crate::compilation_unit::CompilationUnit,
     unit: &crate::compilation_unit::FunctionUnit,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     head: &tcl_source::words::WordExpr,
     source: &str,
     context: &tcl_registry::model::ContextRegistry,
@@ -195,16 +197,16 @@ fn dispatch_table_values(
         );
     }
     let module = &compilation.ir_module;
-    let owner = module.retained_source_bindings.as_deref()?;
+    let owner = module.facts.retained_source_bindings.as_deref()?;
     if !owner.matches_module(module, registry.facts()) {
         return None;
     }
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let metadata = if module.source_metadata_input.is_some() {
         unit.invocation_metadata_context_for_module(registry.facts(), module)?;
         Some(binding.original_invocation_metadata_for_module(tokens, module, registry.facts())?)
     } else {
-        if !module.source_entry.metadata_context.is_standalone()
+        if !module.source_entry().metadata_context.is_standalone()
             || !owner.owns_original_tokens(tokens)
         {
             return None;
@@ -233,7 +235,7 @@ fn dispatch_table_values(
     {
         return None;
     }
-    let nested_binding = nested.source_binding.as_ref()?;
+    let nested_binding = nested.source_binding()?;
     let metadata = if module.source_metadata_input.is_some() {
         Some(nested_binding.original_invocation_metadata_for_module(
             &nested,

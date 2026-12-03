@@ -29,9 +29,9 @@ mod original;
 
 use serde_json::{Value, json};
 use tcl_compiler::analyser::{AnalysisResult, ProcDef, Scope};
+use tcl_compiler::command_binding::ir::{Module as IrModule, ProcedureId};
 use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
 use tcl_compiler::dataflow_graph::{FunctionInputs, extract_dataflow_graph};
-use tcl_compiler::ir::{Module as IrModule, ProcedureId};
 use tcl_compiler::taint::{
     TaintReplayAnalysis, find_destructive_file_warnings_for_module_function,
     find_path_concat_warnings_for_module_function,

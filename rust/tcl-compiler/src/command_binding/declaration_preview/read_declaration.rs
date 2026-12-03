@@ -25,6 +25,7 @@ use super::super::declaration_layout::{
 use super::LogicalProcedureDeclaration;
 use super::procedure_header::{declaration_tokens, original_declaration_operand_input};
 use crate::command_binding::ExecutedScriptWords;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::registry_invocation::{
     EffectiveInvocationWord, RegistryInvocationResolution, effective_invocation_word,
     effective_words_for_target,
@@ -159,11 +160,11 @@ impl SourceCommandBindings {
     /// original source observations. Labels cannot reconstruct this receipt.
     pub(crate) fn original_logical_procedure_declaration(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         registry: tcl_registry::facts::FactView<'_>,
         input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Option<LogicalProcedureDeclaration> {
-        let site = tokens.source_binding.as_ref()?.invocation_site()?;
+        let site = tokens.source_binding()?.invocation_site()?;
         let declaration = self.original_logical_procedure_declaration_at(site, registry, input)?;
         for row in original_declaration_layouts(self.declaration_layouts.get(site)?)? {
             if declaration_tokens(site, row)?.words() != tokens.words() {
@@ -209,7 +210,7 @@ impl SourceCommandBindings {
 
     pub(in super::super) fn original_logical_procedure_source_slot(
         &self,
-        procedure: &crate::ir::Procedure,
+        procedure: &crate::command_binding::ir::Procedure,
         registry: tcl_registry::facts::FactView<'_>,
         input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Option<tcl_names::command::SourceCommandKey> {
@@ -231,7 +232,7 @@ impl SourceCommandBindings {
     /// prerequisites; the retained declaration and formal producer are.
     pub(crate) fn original_procedure_read_declaration(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         registry: tcl_registry::facts::FactView<'_>,
         input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Option<OriginalProcedureReadDeclaration> {
@@ -240,13 +241,12 @@ impl SourceCommandBindings {
         let metadata = crate::registry_invocation::InvocationMetadataContext::for_analysis_input(
             registry, input,
         )?;
-        let site = tokens.source_binding.as_ref()?.invocation_site()?;
+        let site = tokens.source_binding()?.invocation_site()?;
         if !self.matches_original_source_image(site.source.source_image(), input.lexer_config()) {
             return None;
         }
         if tokens
-            .source_binding
-            .as_ref()?
+            .source_binding()?
             .original_source_advice_purpose(tokens, metadata, registry)?
             == crate::command_binding::OriginalInvocationSourcePurpose::Logical
         {
@@ -296,7 +296,7 @@ impl SourceCommandBindings {
 
 fn native_procedure_read_recipe(
     site: &CommandAllocationSite,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     row: &DeclarationLayoutObservation,
     target: &super::super::SourceCommandTarget,
     advice: &super::super::OriginalCompilationLookupAdvice,

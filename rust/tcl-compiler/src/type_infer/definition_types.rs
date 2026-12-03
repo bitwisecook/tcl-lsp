@@ -22,7 +22,8 @@ use super::container_elements::var_elements_effect_lattice;
 use super::literals::literal_type;
 use super::word_types::{lowered_expression_result_type, value_word_type};
 use super::{WordTypingCtx, return_type_for_command};
-use crate::ir::Statement;
+use crate::command_binding::ir::Statement;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::types::{Elements, TypeKind, TypeLattice, TypeShape, shape_join};
 use tcl_names::variable::VariableCellTable;
 use tcl_registry::{TclType, VarWriteTyping};
@@ -83,7 +84,7 @@ fn normal_store_type_def<S: std::hash::BuildHasher>(
     ctx: &WordTypingCtx<'_, S>,
 ) -> Option<DefTyping> {
     if let Some(tokens) = stmt.tokens()
-        && let Some(binding) = tokens.source_binding.as_ref()
+        && let Some(binding) = tokens.source_binding()
         && let Some(normal) =
             crate::registry_invocation::normal_transfer_invocation_with_metadata_context(
                 ctx.registry,
@@ -133,7 +134,7 @@ fn evaluate_call_type_def<S: std::hash::BuildHasher>(
     if stmt.tokens().is_some_and(|tokens| {
         matches!(
             tokens.synthetic,
-            Some(crate::ir::SyntheticMarker::IterationBindings(_))
+            Some(crate::command_binding::ir::SyntheticMarker::IterationBindings(_))
         )
     }) {
         let Statement::Call { foreach_groups, .. } = stmt else {

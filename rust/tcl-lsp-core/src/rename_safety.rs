@@ -720,7 +720,7 @@ fn dispatch_hazard(
         }
         let computed_member = matches!(member.kind, TokenType::Var | TokenType::Cmd);
         if head.kind == TokenType::Var {
-            let original_words = tcl_compiler::ir::CommandTokens::from_segmented(
+            let original_words = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
                 &tcl_lexer::SourceMap::new(source),
                 config,
                 cmd,

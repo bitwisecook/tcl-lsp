@@ -18,8 +18,9 @@
 
 //! Definitions and writes of instance configuration options linked to variables, mirrored onto the global root frame.
 
-use crate::cfg;
-use crate::ir::{CommandTokens, Statement};
+use crate::command_binding::cfg;
+use crate::command_binding::ir::{CommandTokens, Statement};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use std::collections::HashSet;
 use tcl_registry::facts::FactView;
 
@@ -44,7 +45,7 @@ pub(crate) fn linked_option_definition_name(
     metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
     registry: FactView<'_>,
 ) -> Option<String> {
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let purpose = binding.original_source_advice_purpose(tokens, metadata, registry)?;
     let input = binding.original_written_name_input(tokens, index.checked_add(1)?)?;
     let key = input.original_word_key()?;
@@ -110,8 +111,7 @@ pub(crate) fn original_command_option_writes(
     registry: FactView<'_>,
 ) -> Option<Vec<OriginalLinkedOptionWrite>> {
     tokens
-        .source_binding
-        .as_ref()?
+        .source_binding()?
         .original_source_advice_purpose(tokens, metadata, registry)?;
     let advice =
         crate::registry_invocation::original_registry_invocation_assistance_with_metadata_context(
@@ -194,8 +194,7 @@ pub(crate) fn original_command_taint_option_writes(
     }
 
     tokens
-        .source_binding
-        .as_ref()?
+        .source_binding()?
         .original_source_advice_purpose(tokens, metadata, registry)?;
     let advice =
         crate::registry_invocation::original_registry_invocation_assistance_with_metadata_context(
@@ -241,8 +240,7 @@ pub(crate) fn original_instance_option_writes(
     registry: FactView<'_>,
 ) -> Option<Vec<OriginalLinkedOptionWrite>> {
     let source = tokens
-        .source_binding
-        .as_ref()?
+        .source_binding()?
         .original_registered_instance_source_for_tokens(tokens, metadata, registry)?;
     let context = metadata
         .source_analysis_input()?
@@ -313,7 +311,7 @@ pub(super) fn original_global_root_frame(
     metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
     registry: FactView<'_>,
 ) -> Option<()> {
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     binding.original_source_advice_purpose(tokens, metadata, registry)?;
     if binding.variable_frame.layout() != &tcl_names::variable::VariableExecutionFrame::Global {
         return None;
@@ -328,7 +326,7 @@ pub(super) fn mirror_top_level_global_option_defs(
     registry: FactView<'_>,
 ) -> bool {
     let Some(crate::registry_invocation::InvocationMetadataSelection::Retained(metadata)) =
-        func.metadata_context.metadata_context(registry)
+        func.facts.metadata_context.metadata_context(registry)
     else {
         return false;
     };
@@ -392,7 +390,7 @@ pub(crate) fn enrich_instance_option_defs_with_initial(
     _initial: &crate::taint::InstanceClassState,
 ) -> HashSet<String> {
     let Some(crate::registry_invocation::InvocationMetadataSelection::Retained(metadata)) =
-        func.metadata_context.metadata_context(registry)
+        func.facts.metadata_context.metadata_context(registry)
     else {
         return HashSet::new();
     };

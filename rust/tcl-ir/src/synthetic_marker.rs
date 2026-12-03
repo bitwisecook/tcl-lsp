@@ -21,7 +21,7 @@
 /// A statement the CFG builder **synthesised**: it models an analysis effect
 /// or a codegen placeholder, and is never a Tcl command to run.
 ///
-/// A [`Statement::Barrier`] normally *is* a command whose side effects defeat
+/// A [`Statement::Barrier`](crate::Statement::Barrier) normally *is* a command whose side effects defeat
 /// static analysis (`eval`, a dynamic-body `catch`, `return -code …`), so
 /// codegen dispatches it. The CFG builder also inserts statements that carry
 /// only a `defs` list or a widening effect, and codegen must never emit an
@@ -50,9 +50,9 @@
 /// Not even the empty name is reservable — `proc {} {} { puts EMPTY-NAME-RAN
 /// }; {}` prints `EMPTY-NAME-RAN` on all five releases — so no string sentinel
 /// can carry this. A marker is recognised only through
-/// [`CommandTokens::synthetic`], which both [`CommandTokens`] constructors
+/// [`CommandTokens::synthetic`](crate::CommandTokens::synthetic), which both [`CommandTokens`](crate::CommandTokens) constructors
 /// always leave `None`; nothing a script can write reaches
-/// [`CommandTokens::marker`]. The statement keeps a readable `command`
+/// `CommandTokens::marker`. The statement keeps a readable `command`
 /// spelling for the disassembly and the explorer — it is a label, not the
 /// identity.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -76,7 +76,7 @@ pub enum SyntheticMarker {
     /// Store a proved catch's output values after its body has completed.
     /// Original argv and binding evidence are retained without reevaluation.
     CapturedCatchOutputs,
-    /// The `if` / `while` condition kill-set: a [`Statement::Call`] whose
+    /// The `if` / `while` condition kill-set: a [`Statement::Call`](crate::Statement::Call) whose
     /// `defs` are the variables the condition's own substitutions write, so a
     /// value-motion pass cannot carry a stale value across the branch.
     Condition,
@@ -119,10 +119,10 @@ pub enum SyntheticMarker {
     /// unknown-handled callee can do on every release. The marker sits beside
     /// the call (ahead of the statement for a `[…]` substitution's call), is
     /// no command to run, and widens once: the SSA gives every name live past
-    /// it a fresh version ([`crate::ssa::SsaFunction::value_clobbers`]),
+    /// it a fresh version (`tcl_compiler::ssa::SsaFunction::value_clobbers`),
     /// whose value is unknown while every proof about the version before it
     /// stands, and records the version each name holds where it sits
-    /// ([`crate::ssa::SsaFunction::is_observed_by_unseen_call`]), which the
+    /// (`tcl_compiler::ssa::SsaFunction::is_observed_by_unseen_call`), which the
     /// code it reaches may read.
     UnseenCall,
     /// The names a statement that keeps its scripts inside itself may write
@@ -131,7 +131,7 @@ pub enum SyntheticMarker {
     /// calls writes (`zero line` with `upvar 1`), after the `switch`, and every
     /// name the body of an opaque `catch` or `try` writes, ahead of the call.
     /// The names are *may*-definitions of the statement, as the writes the arms
-    /// of a `switch` make themselves are ([`crate::ssa::switch_may_defs`]).
+    /// of a `switch` make themselves are (`tcl_compiler::ssa::switch_may_defs`).
     ArmWrites,
 }
 
@@ -146,7 +146,7 @@ pub enum OriginalArgvInventoryDisposition {
 
 /// Where the statement whose words a [`SyntheticMarker::WordEffects`]
 /// definition point states the effects of stands, as the CFG builder puts
-/// the two ([`crate::ssa::word_effects_host`]).
+/// the two (`tcl_compiler::ssa::word_effects_host`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum WordEffectsHost {
     /// The statement right after the definition point: an assignment, an

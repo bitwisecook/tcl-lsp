@@ -25,8 +25,9 @@ use super::super::{CodegenCtx, Op, Operand};
 use super::{
     InlineBodyEmitter, detect_const_expr_error, is_inline_local_scalar_name, merge_return_operands,
 };
-use tcl_compiler::cfg::Function as CfgFunction;
-use tcl_compiler::ir::Statement;
+use tcl_compiler::command_binding::cfg::Function as CfgFunction;
+use tcl_compiler::command_binding::ir::Statement;
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::Traits;
 use tcl_registry::hooks::InlineCodegenHookId;
 
@@ -63,7 +64,7 @@ impl CodegenCtx<'_> {
         let binding = self
             .invocation_tokens
             .as_deref()
-            .and_then(|tokens| tokens.source_binding.as_ref());
+            .and_then(|tokens| tokens.source_binding());
         let dialect = binding
             .and_then(
                 tcl_compiler::command_binding::SourceInvocationBinding::native_compiler_dialect,
@@ -94,7 +95,7 @@ impl CodegenCtx<'_> {
         let dialect = self
             .invocation_tokens
             .as_deref()
-            .and_then(|tokens| tokens.source_binding.as_ref())
+            .and_then(|tokens| tokens.source_binding())
             .and_then(
                 tcl_compiler::command_binding::SourceInvocationBinding::native_compiler_dialect,
             )

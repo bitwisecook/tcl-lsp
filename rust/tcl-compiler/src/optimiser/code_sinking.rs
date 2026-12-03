@@ -53,9 +53,9 @@
 //! command substitution.
 
 use crate::command_binding::SourceOriginLexical;
+use crate::command_binding::ir::{Script, Statement};
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::expr_ast::ExprNode;
-use crate::ir::{Script, Statement};
 use tcl_core_types::DiagCode;
 use tcl_source::limits::MAX_EXPR_NODE_DEPTH;
 
@@ -63,6 +63,7 @@ use super::helpers::expr_simplify::expr_has_command_subst;
 use super::helpers::spans::{original_statement_rewrite_span, statement_delete_rewrite_range};
 use super::helpers::var_refs::bareword_occurrences;
 use super::{Optimisation, PassContext};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 
 /// Run the code-sinking pass.
 pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
@@ -645,7 +646,7 @@ fn original_condition_reads_store_cell(
     }
     let registry = ctx.registry?;
     let tokens = script.retained_source_tokens_for_statement(store)?;
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let metadata = binding.original_invocation_metadata_for_module(tokens, module, registry)?;
     let invocation = crate::registry_invocation::normal_transfer_invocation_with_metadata_context(
         registry,
@@ -722,8 +723,7 @@ fn original_condition_source_read(
     let registry = ctx.registry?;
     let parent = script.retained_source_tokens_for_statement(decision)?;
     let metadata = parent
-        .source_binding
-        .as_ref()?
+        .source_binding()?
         .original_invocation_metadata_for_module(parent, module, registry)?;
     let calls = crate::word_subst::checked_original_lifted_calls_with_metadata_context(
         parent,
@@ -733,7 +733,7 @@ fn original_condition_source_read(
     )?;
     for call in calls {
         let tokens = call.tokens.as_ref()?;
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         binding.original_invocation_metadata_for_module(tokens, module, registry)?;
         let site = binding.invocation_site()?;
         let original = site.source.original_lexical_command(
@@ -1205,7 +1205,7 @@ mod tests {
     /// `propagation`'s `has_intervening_barrier`.
     #[test]
     fn opaque_native_call_blocks_sinking_a_read_across_unknown_writes() {
-        let native = crate::ir::native_call_for_test(b"opaque \xff");
+        let native = crate::command_binding::ir::native_call_for_test(b"opaque \xff");
         let braced = tcl_dialect::BracedVarStyle::default();
         let sink = Statement::AssignValue {
             span: tcl_lexer::Span::new(0, 12),

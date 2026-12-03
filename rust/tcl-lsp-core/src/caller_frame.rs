@@ -427,7 +427,7 @@ fn bindings_from_call(
         return;
     };
     let registry = ctx.registry;
-    let tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+    let tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(ctx.source),
         ctx.config,
         cmd,
@@ -765,7 +765,7 @@ fn original_caller_read_spans(
             })
         })
         .map(|command| {
-            tcl_compiler::ir::CommandTokens::from_segmented(
+            tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
                 &tcl_lexer::SourceMap::new(source),
                 config,
                 command,

@@ -35,7 +35,12 @@ fn materialised_preparation_requires_the_exact_invocation_and_source() {
         registry.profile().unwrap(),
     );
     let mut script = unit.ir_module.top_level.clone();
-    let proof = script.expression_preparations.first().unwrap().clone();
+    let proof = script
+        .facts
+        .expression_preparations
+        .first()
+        .unwrap()
+        .clone();
     let query = ExpressionMathBindings::new(&script, None);
     let prepared = query.at_invocation(proof.invocation.offset).unwrap();
     assert_eq!(prepared.preparation(), Some(&proof));
@@ -44,7 +49,7 @@ fn materialised_preparation_requires_the_exact_invocation_and_source() {
     let mut conflicting = proof.clone();
     let origin = Arc::new(SourceOriginId::authored(&Arc::from("3 + 4")));
     conflicting.source = Arc::new(ExecutedScriptSource::contiguous(origin, "3 + 4", 0).unwrap());
-    script.expression_preparations.push(conflicting);
+    script.facts.expression_preparations.push(conflicting);
     assert!(
         ExpressionMathBindings::new(&script, None)
             .at_invocation(proof.invocation.offset)

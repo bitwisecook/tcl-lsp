@@ -18,6 +18,7 @@
 
 //! Checked source traversal shared by original-invocation and editor features.
 
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 use tcl_lexer::LexerConfig;
 use tcl_registry::ArgRole;
 use tcl_registry::facts::FactView;
@@ -140,8 +141,8 @@ impl<'a> FrameWalk<'a> {
         &self,
         source: &str,
         command: &SegmentedCommand,
-    ) -> tcl_compiler::ir::CommandTokens {
-        let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+    ) -> tcl_compiler::command_binding::ir::CommandTokens {
+        let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
             &tcl_lexer::SourceMap::new(source),
             self.config,
             command,
@@ -161,7 +162,7 @@ impl<'a> FrameWalk<'a> {
     /// Structure of tokens already stamped for this walk's actual owner.
     pub fn structure_of_tokens(
         &self,
-        tokens: &tcl_compiler::ir::CommandTokens,
+        tokens: &tcl_compiler::command_binding::ir::CommandTokens,
     ) -> Option<tcl_compiler::registry_invocation::ResolvedStatementInvocation> {
         tcl_compiler::registry_invocation::original_structured_invocation_with_metadata_context(
             self.nesting,
@@ -463,8 +464,7 @@ impl<'a> FrameWalk<'a> {
             let word = words.get(*written)?;
             if let Some(element) = element {
                 let parent = tokens
-                    .source_binding
-                    .as_ref()?
+                    .source_binding()?
                     .original_written_name_input(&tokens, *written)?;
                 let children = parent.original_list_elements_with_source_spans()?;
                 let (child, span) = children.get(element)?;

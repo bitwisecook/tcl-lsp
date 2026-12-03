@@ -63,7 +63,8 @@ fn dynamic_string_is_decline_is_private_and_does_not_admit_ensemble_workers() {
     entry.commands.extend([public, worker]);
     install_original_target_fixture(&mut entry);
     let direct = source_module(b"private $class -strict $subject", &entry);
-    let tcl_compiler::ir::Statement::NativeCall { words, .. } = &direct.top_level.statements[0]
+    let tcl_compiler::command_binding::ir::Statement::NativeCall { words, .. } =
+        &direct.top_level.statements[0]
     else {
         panic!("original private call")
     };
@@ -72,7 +73,8 @@ fn dynamic_string_is_decline_is_private_and_does_not_admit_ensemble_workers() {
         NativeByteCommandPlan::Generic
     );
     let public = source_module(b"ensemble member $class -strict $subject", &entry);
-    let tcl_compiler::ir::Statement::NativeCall { words, .. } = &public.top_level.statements[0]
+    let tcl_compiler::command_binding::ir::Statement::NativeCall { words, .. } =
+        &public.top_level.statements[0]
     else {
         panic!("original public call")
     };
@@ -117,7 +119,8 @@ fn dynamic_format_word_decline_keeps_original_dispatch_owner() {
     });
     entry.commands.push(format);
     let module = source_module(b"format [side format] [side value]", &entry);
-    let tcl_compiler::ir::Statement::NativeCall { words, .. } = &module.top_level.statements[0]
+    let tcl_compiler::command_binding::ir::Statement::NativeCall { words, .. } =
+        &module.top_level.statements[0]
     else {
         panic!("original format invocation")
     };
@@ -170,7 +173,8 @@ fn dynamic_format_word_zero_two_values_keep_original_owner() {
     ] {
         let mut entry = entry.clone();
         let module = source_module(source, &entry);
-        let tcl_compiler::ir::Statement::NativeCall { words, .. } = &module.top_level.statements[0]
+        let tcl_compiler::command_binding::ir::Statement::NativeCall { words, .. } =
+            &module.top_level.statements[0]
         else {
             panic!("original format invocation")
         };
@@ -239,7 +243,8 @@ fn ascii_failindex_decline_is_private_and_does_not_admit_ensemble_workers() {
     entry.commands.extend([public, worker]);
     install_original_target_fixture(&mut entry);
     let direct = source_module(b"private ascii -failindex index $subject", &entry);
-    let tcl_compiler::ir::Statement::NativeCall { words, .. } = &direct.top_level.statements[0]
+    let tcl_compiler::command_binding::ir::Statement::NativeCall { words, .. } =
+        &direct.top_level.statements[0]
     else {
         panic!("original private call")
     };
@@ -248,7 +253,8 @@ fn ascii_failindex_decline_is_private_and_does_not_admit_ensemble_workers() {
         NativeByteCommandPlan::Generic
     );
     let public = source_module(b"ensemble member ascii -failindex index $subject", &entry);
-    let tcl_compiler::ir::Statement::NativeCall { words, .. } = &public.top_level.statements[0]
+    let tcl_compiler::command_binding::ir::Statement::NativeCall { words, .. } =
+        &public.top_level.statements[0]
     else {
         panic!("original public call")
     };

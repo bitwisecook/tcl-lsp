@@ -20,11 +20,14 @@
 
 use super::ProcTaintSummary;
 use super::summary_inference::return_ctx;
-use crate::cfg::Terminator;
+use crate::command_binding::cfg::Terminator;
+use crate::command_binding::ir::ProcedureId;
+use crate::command_binding::ir_facts::CommandTokensBinding;
+use crate::command_binding::ir_facts::ModuleBinding;
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
-use crate::ir::ProcedureId;
 use crate::ssa::{Symbol, ValueKey};
 use crate::taint::{LocalInstanceClasses, TaintCtx, TaintLattice, TaintSourceContext, word_taint};
+use crate::variable_bindings::FunctionSourceTokens;
 use std::collections::{HashMap, HashSet};
 use tcl_lexer::SourceMap;
 use tcl_registry::facts::FactView;
@@ -35,18 +38,18 @@ struct CallFlowInputs<'a> {
     pub(super) ctx: TaintCtx<'a>,
     pub(super) taints: &'a HashMap<ValueKey, TaintLattice>,
     pub(super) source: TaintSourceContext<'a>,
-    module: &'a crate::ir::Module,
+    module: &'a crate::command_binding::ir::Module,
     registry: FactView<'a>,
-    known: &'a HashSet<crate::ir::ProcedureId>,
-    summaries: &'a HashMap<crate::ir::ProcedureId, ProcTaintSummary>,
+    known: &'a HashSet<crate::command_binding::ir::ProcedureId>,
+    summaries: &'a HashMap<crate::command_binding::ir::ProcedureId, ProcTaintSummary>,
 }
 
 fn collect_call_flows_for_tokens(
     inputs: &CallFlowInputs<'_>,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     uses: &HashMap<Symbol, u32>,
     position: u32,
-    flows: &mut Vec<(crate::ir::ProcedureId, Vec<TaintLattice>)>,
+    flows: &mut Vec<(crate::command_binding::ir::ProcedureId, Vec<TaintLattice>)>,
 ) {
     let mut invocations = vec![tokens.clone()];
     let lifted = inputs.source.metadata_context().and_then(|metadata| {
@@ -151,9 +154,9 @@ pub(super) fn resolve_call_flows(
     registry: FactView<'_>,
     interproc: Option<&crate::interprocedural::InterproceduralAnalysis>,
     source: TaintSourceContext<'_>,
-    known: &HashSet<crate::ir::ProcedureId>,
-    summaries: &HashMap<crate::ir::ProcedureId, ProcTaintSummary>,
-) -> Vec<(crate::ir::ProcedureId, Vec<TaintLattice>)> {
+    known: &HashSet<crate::command_binding::ir::ProcedureId>,
+    summaries: &HashMap<crate::command_binding::ir::ProcedureId, ProcTaintSummary>,
+) -> Vec<(crate::command_binding::ir::ProcedureId, Vec<TaintLattice>)> {
     let ctx = return_ctx(
         fu,
         registry,
@@ -216,8 +219,8 @@ pub(super) fn resolve_call_flows(
     flows
 }
 
-pub(super) fn original_head(tokens: &crate::ir::CommandTokens) -> Option<String> {
-    let binding = tokens.source_binding.as_ref()?;
+pub(super) fn original_head(tokens: &crate::command_binding::ir::CommandTokens) -> Option<String> {
+    let binding = tokens.source_binding()?;
     let site = binding.invocation_site()?;
     let config = binding.original_lexer_config_for_tokens(tokens)?;
     let words = crate::registry_invocation::original_native_compiler_words(
@@ -246,10 +249,10 @@ pub(super) fn original_head(tokens: &crate::ir::CommandTokens) -> Option<String>
 #[allow(clippy::implicit_hasher)]
 pub fn resolved_callees(
     cu: &CompilationUnit,
-    body_id: Option<crate::ir::ProcedureId>,
-    known: &HashSet<crate::ir::ProcedureId>,
+    body_id: Option<crate::command_binding::ir::ProcedureId>,
+    known: &HashSet<crate::command_binding::ir::ProcedureId>,
     registry: FactView<'_>,
-) -> Vec<crate::ir::ProcedureId> {
+) -> Vec<crate::command_binding::ir::ProcedureId> {
     let fu = cu.function_for_body(body_id);
     let Some(fu) = fu else {
         return known.iter().copied().collect();
@@ -263,9 +266,9 @@ pub fn resolved_callees(
         for (index, statement) in block.statements.iter().enumerate() {
             let invokes_head = matches!(
                 statement,
-                crate::ir::Statement::Call { .. }
-                    | crate::ir::Statement::Barrier { .. }
-                    | crate::ir::Statement::NativeCall { .. }
+                crate::command_binding::ir::Statement::Call { .. }
+                    | crate::command_binding::ir::Statement::Barrier { .. }
+                    | crate::command_binding::ir::Statement::NativeCall { .. }
             );
             let Some(tokens) = fu.cfg.source_input_tokens_at(*block_id, index) else {
                 if invokes_head {
@@ -353,7 +356,7 @@ fn original_substitution_body<'a>(
 )> {
     let module = &cu.ir_module;
     let procedure = cu.original_procedure_for_body(body_id)?;
-    let retained = module.retained_source_bindings.as_deref()?;
+    let retained = module.facts.retained_source_bindings.as_deref()?;
     if !retained.matches_original_procedure_summary(body_id, procedure)
         || !module
             .original_source_procedure_bodies()
@@ -435,7 +438,8 @@ pub fn command_subst_callees(
                 continue;
             }
             let map = SourceMap::new(inner).with_base(offset, 0, 0);
-            let mut tokens = crate::ir::CommandTokens::from_segmented(&map, config, segment);
+            let mut tokens =
+                crate::command_binding::ir::CommandTokens::from_segmented(&map, config, segment);
             bindings.stamp_original_tokens(&mut tokens);
             if substitution {
                 let ids = original_head(&tokens).and_then(|head| {

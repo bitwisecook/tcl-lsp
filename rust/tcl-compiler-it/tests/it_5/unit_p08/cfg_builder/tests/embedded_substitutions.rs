@@ -273,7 +273,7 @@ fn switch_word_substitutions_invalidate_before_dispatch() {
         assert!(tokens.words()[2].sole_command_substitution().is_some());
         assert_eq!(outer.blocks.values().flat_map(|block| &block.statements)
                 .filter(|statement| matches!(statement, Statement::Call {command, tokens, ..}
-                    if command == "switch" && tokens.as_ref().is_none_or(tcl_compiler::ir::CommandTokens::evaluates_words)))
+                    if command == "switch" && tokens.as_ref().is_none_or(tcl_compiler::command_binding::ir::CommandTokens::evaluates_words)))
                 .count(), 1, "original invocation must execute once");
     } else {
         assert!(boundary.synthetic_marker().is_some());
@@ -480,7 +480,9 @@ fn embedded_subst_synthetic_appears_before_host_assign() {
     let mut assign_idx = None;
     for (i, stmt) in entry.statements.iter().enumerate() {
         match stmt {
-            _ if stmt.word_effects_host() == Some(tcl_compiler::ir::WordEffectsHost::Statement) => {
+            _ if stmt.word_effects_host()
+                == Some(tcl_compiler::command_binding::ir::WordEffectsHost::Statement) =>
+            {
                 synthetic_idx = Some(i);
             }
             Statement::AssignValue { name, .. } if name == "foo" => {

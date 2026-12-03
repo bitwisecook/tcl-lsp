@@ -19,8 +19,10 @@
 //! Lowering one script or procedure body, from text or bytes, to a module for the bytecode backend.
 
 use super::Lowerer;
+use crate::command_binding::ModuleByteSourceNamespace;
 use crate::command_binding::SourceAnalysisOptions;
-use crate::ir::{Module, Statement};
+use crate::command_binding::ir::{Module, Statement};
+use crate::command_binding::ir_facts::ModuleBinding;
 use tcl_registry::facts::FactView;
 
 /// Lower one runtime procedure body as a complete IR module.
@@ -169,7 +171,7 @@ pub fn lower_script_bytes_module_for_bytecode_with_options(
         NativeLoweringTarget {
             source: target.source,
             namespace: target.namespace,
-            kind: crate::ir::TopLevelKind::Script,
+            kind: crate::command_binding::ir::TopLevelKind::Script,
             ordinary_parameters: None,
             original_request: None,
         },
@@ -198,7 +200,7 @@ pub fn lower_procedure_bytes_module_for_bytecode_with_options(
         NativeLoweringTarget {
             source: target.source,
             namespace: target.namespace,
-            kind: crate::ir::TopLevelKind::ProcedureBody,
+            kind: crate::command_binding::ir::TopLevelKind::ProcedureBody,
             ordinary_parameters: None,
             original_request: None,
         },
@@ -236,7 +238,7 @@ pub fn lower_original_procedure_bytes_module_for_bytecode_with_options(
         NativeLoweringTarget {
             source: target.source,
             namespace: target.namespace,
-            kind: crate::ir::TopLevelKind::ProcedureBody,
+            kind: crate::command_binding::ir::TopLevelKind::ProcedureBody,
             ordinary_parameters,
             original_request: Some(request),
         },
@@ -252,7 +254,7 @@ pub fn lower_original_procedure_bytes_module_for_bytecode_with_options(
 struct NativeLoweringTarget<'a> {
     pub(super) source: &'a tcl_lexer::SourceImage,
     pub(super) namespace: &'a tcl_core_types::ByteNamespacePath,
-    pub(super) kind: crate::ir::TopLevelKind,
+    pub(super) kind: crate::command_binding::ir::TopLevelKind,
     ordinary_parameters: Option<&'a [tcl_core_types::NameBytes]>,
     original_request: Option<&'a tcl_runtime_api::OriginalProcedureCompileRequest>,
 }
@@ -289,7 +291,7 @@ fn lower_native_target(
     if plain_command_dispatch {
         lowerer = lowerer.trace_visible();
     }
-    if kind == crate::ir::TopLevelKind::ProcedureBody
+    if kind == crate::command_binding::ir::TopLevelKind::ProcedureBody
         && lowerer
             .invocation_dialect
             .and_then(tcl_native_model::InvocationDialect::parameter_grammar)
@@ -320,10 +322,10 @@ fn lower_native_target(
         let namespace_key = tcl_syntax::naming::unroot_rooted_key(&namespace_key)
             .expect("checked analytical namespace is rooted");
         match kind {
-            crate::ir::TopLevelKind::Script => {
+            crate::command_binding::ir::TopLevelKind::Script => {
                 lowerer.lower_script_target(text, namespace_key);
             }
-            crate::ir::TopLevelKind::ProcedureBody => {
+            crate::command_binding::ir::TopLevelKind::ProcedureBody => {
                 lowerer.lower_procedure_target(text, namespace_key);
             }
         }
@@ -341,7 +343,7 @@ fn lower_native_byte_calls(
     namespace: &tcl_core_types::ByteNamespacePath,
     registry: FactView<'_>,
     options: Option<SourceAnalysisOptions<'_>>,
-    kind: crate::ir::TopLevelKind,
+    kind: crate::command_binding::ir::TopLevelKind,
 ) -> Result<Module, tcl_lexer::word_parts::NativeWordError> {
     lowerer.start_module();
     let config = lowerer.config;
@@ -392,8 +394,8 @@ fn lower_native_byte_calls(
     let original_byte_compilation = options
         .and_then(|options| options.native_entry)
         .is_some_and(|entry| {
-            let mut context = module.source_entry.native_compilation;
-            if module.top_level_kind == crate::ir::TopLevelKind::ProcedureBody {
+            let mut context = module.source_entry().native_compilation;
+            if module.top_level_kind == crate::command_binding::ir::TopLevelKind::ProcedureBody {
                 context.mode =
                     tcl_registry::native_compilation::NativeCompilationMode::BytecodeObject;
                 context.frame =
@@ -408,7 +410,7 @@ fn lower_native_byte_calls(
         && compiler_dialect
             .is_none_or(|dialect| dialect.family() != Some(tcl_dialect::model::Family::Jim))
     {
-        module.top_level.native_compilation_admission = Some(std::sync::Arc::new(
+        module.top_level.facts.native_compilation_admission = Some(std::sync::Arc::new(
             crate::native_compilation_admission::NativeCompilationAdmission {
                 source: Some(executed),
                 failure: None,

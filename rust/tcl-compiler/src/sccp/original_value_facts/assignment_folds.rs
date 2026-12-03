@@ -24,6 +24,7 @@ use super::definition_values::{
     fold_original_substitution_value, resolve_simple_var_ref, source_read_key,
 };
 use super::math_expressions::{env_from_uses, env_from_uses_numeric, tcl_value_to_const};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::ssa::{SsaSourceView, Symbol, ValueKey};
 use crate::value_transfer::format_constant_with_policy;
 use std::collections::HashMap;
@@ -36,7 +37,7 @@ use tcl_values::lattice::{ConstValue, LatticeValue};
 /// Follow the original passthrough store's operand to its retained command
 /// substitution. No spelling fallback can prove that physical store or read.
 fn fold_stored_substitution<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher>(
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     uses: &HashMap<Symbol, crate::ssa::Version, S1>,
     values: &HashMap<ValueKey, LatticeValue, S2>,
     ssa: SsaSourceView<'_>,
@@ -52,10 +53,8 @@ fn fold_stored_substitution<S1: std::hash::BuildHasher, S2: std::hash::BuildHash
         Some(metadata),
         tokens,
     )?;
-    let (_, word) = invocation.stored_value_operand(
-        &tokens.source_binding.as_ref()?.variable_context,
-        inputs.registry,
-    )?;
+    let (_, word) = invocation
+        .stored_value_operand(&tokens.source_binding()?.variable_context, inputs.registry)?;
     let (_, site) = word.sole_command_substitution()?;
     fold_original_substitution_value(
         tokens,

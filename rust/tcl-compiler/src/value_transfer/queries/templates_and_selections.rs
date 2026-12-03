@@ -20,7 +20,7 @@
 
 use super::super::argument_words::{OperandSource, plan_clause_count, switch_arguments, word_of};
 use super::super::lattice_inputs::word_parts;
-use crate::ir::Statement;
+use crate::command_binding::ir::Statement;
 use tcl_lexer::{LexerConfig, Span};
 use tcl_registry::facts::FactView;
 use tcl_registry::value_transfer::{

@@ -918,7 +918,8 @@ pub(in super::super) fn position_is_command_head(
         let Some(first) = command.argv.first() else {
             return false;
         };
-        let tokens = tcl_compiler::ir::CommandTokens::from_segmented(&map, config, command);
+        let tokens =
+            tcl_compiler::command_binding::ir::CommandTokens::from_segmented(&map, config, command);
         let Some(words) = tcl_compiler::registry_invocation::original_native_compiler_words(
             &image,
             tokens.words(),

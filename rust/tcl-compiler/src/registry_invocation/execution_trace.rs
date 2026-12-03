@@ -19,6 +19,7 @@
 //! Execution trace hazards from the same selected invocation and original target.
 
 use super::{InvocationMetadataContext, resolved_handler_invocation_with_metadata_context};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::facts::FactView;
 use tcl_registry::{StateTransition, TraceTarget, TraceTransition, TransitionSubject};
 
@@ -27,11 +28,10 @@ use tcl_registry::{StateTransition, TraceTarget, TraceTransition, TransitionSubj
 fn original_trace_source_purpose(
     registry: FactView<'_>,
     metadata: InvocationMetadataContext<'_>,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
 ) -> Option<crate::command_binding::OriginalInvocationSourcePurpose> {
     tokens
-        .source_binding
-        .as_ref()?
+        .source_binding()?
         .original_invocation_source_purpose(tokens, metadata, registry)
 }
 
@@ -42,7 +42,7 @@ fn original_trace_source_purpose(
 pub(crate) fn original_execution_trace_keys(
     registry: FactView<'_>,
     metadata: InvocationMetadataContext<'_>,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     subject: &TransitionSubject,
 ) -> Option<Vec<String>> {
     let purpose = original_trace_source_purpose(registry, metadata, tokens)?;
@@ -70,8 +70,7 @@ pub(crate) fn original_execution_trace_keys(
         return (!key.is_empty()).then(|| vec![key.to_owned()]);
     }
     let lookup = tokens
-        .source_binding
-        .as_ref()?
+        .source_binding()?
         .original_transition_command_lookup(tokens, subject.argument_index()?)?;
     let mut keys = Vec::new();
     for candidates in lookup.candidates() {
@@ -100,7 +99,7 @@ pub(crate) fn original_execution_trace_keys(
 pub(crate) fn original_invocation_has_execution_trace(
     registry: FactView<'_>,
     metadata: InvocationMetadataContext<'_>,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     descriptor: tcl_registry::CanonicalCommandDescriptorKey<'_>,
     traced: &std::collections::BTreeSet<String>,
 ) -> bool {
@@ -118,7 +117,7 @@ pub(crate) fn original_invocation_has_execution_trace(
     if selected.facts.descriptor_key() != descriptor {
         return true;
     }
-    let Some(binding) = tokens.source_binding.as_ref() else {
+    let Some(binding) = tokens.source_binding() else {
         return true;
     };
     if purpose == crate::command_binding::OriginalInvocationSourcePurpose::Execution {
@@ -165,11 +164,11 @@ pub(crate) fn original_invocation_has_execution_trace(
 pub(crate) fn source_fold_has_execution_trace(
     registry: FactView<'_>,
     metadata: InvocationMetadataContext<'_>,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     descriptor: tcl_registry::CanonicalCommandDescriptorKey<'_>,
     traced: &std::collections::BTreeSet<String>,
 ) -> bool {
-    let Some(binding) = tokens.source_binding.as_ref() else {
+    let Some(binding) = tokens.source_binding() else {
         return true;
     };
     let Some(target) = binding.proved_execution_target() else {
@@ -197,12 +196,12 @@ fn trace_inventory_contains(traced: &std::collections::BTreeSet<String>, command
 pub(crate) fn source_procedure_fold_has_execution_trace(
     registry: FactView<'_>,
     metadata: InvocationMetadataContext<'_>,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     target: &crate::command_binding::SourceCommandTarget,
-    module: &crate::ir::Module,
+    module: &crate::command_binding::ir::Module,
 ) -> bool {
     module.has_dynamic_trace
-        || tokens.source_binding.as_ref().is_none_or(
+        || tokens.source_binding().is_none_or(
             crate::command_binding::SourceInvocationBinding::entered_execution_may_be_observed,
         )
         || trace_inventory_contains(&module.traced_commands, &target.command)
@@ -225,7 +224,7 @@ pub(crate) fn source_procedure_fold_has_execution_trace(
 pub(crate) fn original_procedure_has_execution_trace(
     registry: FactView<'_>,
     metadata: Option<InvocationMetadataContext<'_>>,
-    tokens: Option<&crate::ir::CommandTokens>,
+    tokens: Option<&crate::command_binding::ir::CommandTokens>,
     callee: &str,
     traced: &std::collections::BTreeSet<String>,
 ) -> bool {
@@ -249,7 +248,7 @@ pub(crate) fn original_procedure_has_execution_trace(
         return traced.contains(callee)
             || traced.contains(tcl_syntax::naming::unroot_rooted_key(callee).unwrap_or(callee));
     }
-    let Some(binding) = tokens.source_binding.as_ref() else {
+    let Some(binding) = tokens.source_binding() else {
         return true;
     };
     let Some(target) = binding.direct_procedure_target(callee) else {

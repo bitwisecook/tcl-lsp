@@ -107,6 +107,7 @@ fn command_records(
     );
     let module = &unit.ir_module;
     let bindings = module
+        .facts
         .retained_source_bindings
         .as_ref()
         .and_then(|owner| owner.positioned_for_module(module, registry.facts()))
@@ -139,7 +140,7 @@ fn command_records(
             },
         );
     }
-    for call in &module.future_call_sites {
+    for call in &module.facts.future_call_sites {
         if matches!(
             call.source.mapping,
             tcl_names::origin::ExecutedScriptMapping::Contiguous { .. }

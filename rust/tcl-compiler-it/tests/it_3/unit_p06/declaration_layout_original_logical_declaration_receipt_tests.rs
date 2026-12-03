@@ -15,7 +15,8 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use tcl_compiler::ir::CommandTokens;
+use tcl_compiler::command_binding::ir::CommandTokens;
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 use tcl_model::input::ResolvedAnalysisInput;
 
 fn original_statement(source: &str, selected: &str) -> (ResolvedAnalysisInput, CommandTokens) {
@@ -39,7 +40,7 @@ fn original_statement(source: &str, selected: &str) -> (ResolvedAnalysisInput, C
     assert_eq!(module.lexer_config, input.lexer_config());
     let offset = u32::try_from(source.rfind(selected).unwrap()).unwrap();
     let mut found = Vec::new();
-    let mut collect = |statement: &tcl_compiler::ir::Statement| {
+    let mut collect = |statement: &tcl_compiler::command_binding::ir::Statement| {
         if statement.span().start() == offset {
             found.push(
                 statement
@@ -49,9 +50,9 @@ fn original_statement(source: &str, selected: &str) -> (ResolvedAnalysisInput, C
             );
         }
     };
-    tcl_compiler::ir::for_each_statement(&module.top_level, &mut collect);
+    tcl_compiler::command_binding::ir::for_each_statement(&module.top_level, &mut collect);
     for procedure in module.procedures.values() {
-        tcl_compiler::ir::for_each_statement(&procedure.body, &mut collect);
+        tcl_compiler::command_binding::ir::for_each_statement(&procedure.body, &mut collect);
     }
     assert_eq!(found.len(), 1);
     (input, found.pop().unwrap())
@@ -75,7 +76,7 @@ fn original_logical_nested_declaration_retains_availability_without_dispatch() {
         ),
     ] {
         let (_input, tokens) = original_statement(source, selected);
-        let binding = tokens.source_binding.as_ref().unwrap();
+        let binding = tokens.source_binding().unwrap();
         assert!(binding.unknown);
         assert!(binding.proved_target().is_none());
         assert!(binding.proved_execution_target().is_none());
@@ -91,7 +92,7 @@ fn original_logical_declaration_receipt_keeps_reached_and_opaque_guards() {
     let (_input, tokens) = original_statement("package require Tcl", "package require Tcl");
     for axis in 0..3 {
         let mut changed = tokens.clone();
-        let binding = changed.source_binding.as_mut().unwrap();
+        let binding = changed.facts.source_binding.as_mut().unwrap();
         match axis {
             0 => binding.unknown = true,
             1 => binding.may_be_absent = true,
@@ -102,6 +103,6 @@ fn original_logical_declaration_receipt_keeps_reached_and_opaque_guards() {
         "proc subject {} {$callback; package require Tcl}",
         "package require Tcl",
     );
-    let binding = tokens.source_binding.as_ref().unwrap();
+    let binding = tokens.source_binding().unwrap();
     assert!(binding.proved_execution_target().is_none());
 }

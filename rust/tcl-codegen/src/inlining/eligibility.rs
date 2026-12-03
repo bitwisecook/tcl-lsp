@@ -19,7 +19,7 @@
 //! Which procedure bodies may be spliced: namespace invariance, splice-eligible statements and the parameterised (v3) rules.
 
 use super::{InliningSummaries, MAX_INLINING_WALK_DEPTH, frame};
-use tcl_compiler::ir::{CommandTokens, Procedure, Script, Statement};
+use tcl_compiler::command_binding::ir::{CommandTokens, Procedure, Script, Statement};
 
 // splice-eligibility
 

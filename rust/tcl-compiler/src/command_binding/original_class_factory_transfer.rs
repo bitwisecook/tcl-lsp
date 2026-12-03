@@ -315,7 +315,11 @@ fn closed_declarations(
     for command in &commands {
         #[cfg(test)]
         if tcl_dialect::trace_env::var_os("TCL_LSP_TRACE_ORIGINAL_COMMAND_TABLE").is_some() {
-            let words = crate::ir::CommandTokens::from_segmented(&map, context.config, command);
+            let words = crate::command_binding::ir::CommandTokens::from_segmented(
+                &map,
+                context.config,
+                command,
+            );
             let values = super::source_effective_words(words.words(), state.baseline.dialect, None);
             let member = values
                 .first()
@@ -349,7 +353,11 @@ fn closed_declarations(
         {
             return None;
         }
-        let words = crate::ir::CommandTokens::from_segmented(&map, context.config, command);
+        let words = crate::command_binding::ir::CommandTokens::from_segmented(
+            &map,
+            context.config,
+            command,
+        );
         let values = super::source_effective_words(words.words(), state.baseline.dialect, None);
         let member = grammar.member(values.first()?.as_registry_word().literal()?)?;
         // The common declaration closure validates stored native method

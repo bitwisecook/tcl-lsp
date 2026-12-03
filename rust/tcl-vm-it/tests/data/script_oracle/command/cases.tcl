@@ -53,6 +53,15 @@ list [catch {incr n} m] $m
 ## incr_of_a_missing_array_element_follows_the_release
 list [catch {incr a(k)} m] $m
 
+## incr_of_a_missing_array_element_through_a_variable_name_follows_the_release
+proc incrementGlobalElement {} {
+    global b
+    set code [catch {incr b(k)} message]
+    list $code $message [array exists b]
+}
+set variableName a(k)
+list [catch {incr $variableName} m] $m [incrementGlobalElement]
+
 ## legacy_bareword_errors_name_the_function
 list [catch {expr {nope}} m] $m $::errorCode [catch {expr {abs}} m] $m $::errorCode
 

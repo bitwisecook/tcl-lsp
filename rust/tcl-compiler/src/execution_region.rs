@@ -18,7 +18,7 @@
 
 //! Shared, source-preserving plans for scripts evaluated by runtime invocations.
 
-use crate::ir::Script;
+use crate::command_binding::ir::Script;
 use tcl_source::words::SourceSite;
 
 /// The registry-owned whole-lifecycle iteration topology.
@@ -217,7 +217,7 @@ pub struct DictionaryScopeRegion {
     /// Selected mapping, missing-key and completion contract.
     pub plan: tcl_registry::dictionary_scope::DictionaryScopePlan,
     /// Original evaluation provenance; this snapshot never reevaluates words.
-    pub invocation: crate::ir::CommandTokens,
+    pub invocation: crate::command_binding::ir::CommandTokens,
     /// Effective argument bytes frozen at wrapper dispatch; absent values are unknown.
     pub arguments: Vec<Option<String>>,
 }
@@ -326,7 +326,7 @@ impl EvaluatedBodyRegion {
     ///
     /// ```
     /// use tcl_compiler::execution_region::{EvaluatedBodyRegion, ExecutionRegionDependency};
-    /// use tcl_compiler::ir::Script;
+    /// use tcl_compiler::command_binding::ir::Script;
     /// use tcl_source::words::SourceSite;
     /// use tcl_lexer::Span;
     /// let region = EvaluatedBodyRegion::transparent(
@@ -361,8 +361,8 @@ impl EvaluatedBodyRegion {
 #[doc(hidden)]
 #[must_use]
 pub fn evaluated_region_test_fixture() -> crate::executable_ir::ExecutableFunction {
+    use crate::command_binding::ir::Statement;
     use crate::executable_ir::{ExecutableFunctionId, build_linear_executable_ir};
-    use crate::ir::Statement;
     use crate::lowering::lower_to_ir;
     use tcl_registry::CommandRegistry;
     use tcl_registry::model::semantic::SemanticContext;
@@ -387,7 +387,12 @@ pub fn evaluated_region_test_fixture() -> crate::executable_ir::ExecutableFuncti
         | Statement::Barrier {
             tokens: Some(tokens),
             ..
-        } => *tokens = tokens.clone().with_evaluated_body(region),
+        } => {
+            *tokens = crate::command_binding::ir_facts::CommandTokensBinding::with_evaluated_body(
+                tokens.clone(),
+                region,
+            );
+        }
         _ => panic!("expected runtime invocation"),
     }
     build_linear_executable_ir(

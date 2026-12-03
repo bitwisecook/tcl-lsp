@@ -19,8 +19,8 @@
 //! Moved from `tcl-compiler/src/deferred_writes.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::ir::DeferredWrites;
-use tcl_compiler::*;
+use tcl_compiler::command_binding::ir::{DeferredWrites, Module};
+use tcl_compiler::command_binding::ir_facts::ModuleBinding;
 use tcl_lexer::LexerConfig;
 use tcl_registry::CommandRegistry;
 
@@ -64,11 +64,14 @@ fn supplied_own_frame_definitions_are_not_deferred_callbacks() {
     );
     let module = &unit.ir_module;
     assert!(module.source_metadata_input.is_some());
-    assert!(module.source_entry.native_entry.is_none());
+    assert!(module.source_entry().native_entry.is_none());
     assert!(module.original_source_procedure_bodies().next().is_some());
     assert!(module.deferred_writes.clone().is_clear());
     assert!(
-        !module.original_native_declaration_body_units.is_empty(),
+        !module
+            .facts
+            .original_native_declaration_body_units
+            .is_empty(),
         "genuine retained Native source declaration card"
     );
 }
@@ -87,7 +90,12 @@ fn authored_procedure_body_is_not_a_callback_without_a_native_card() {
     );
     let module = &unit.ir_module;
     assert_eq!(module.procedures.len(), 1);
-    assert!(module.original_native_declaration_body_units.is_empty());
+    assert!(
+        module
+            .facts
+            .original_native_declaration_body_units
+            .is_empty()
+    );
     assert!(module.deferred_writes.clone().is_clear());
 
     let callback_unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
@@ -176,7 +184,7 @@ fn lambda_deferred_writes_retain_module_metadata_and_refuse_withdrawn_input() {
             .with_resolved_analysis_input(input.clone()),
         source,
     );
-    assert!(module.source_entry.native_entry.is_none());
+    assert!(module.source_entry().native_entry.is_none());
     assert!(module.deferred_writes.clone().names.contains("done"));
 }
 
@@ -214,7 +222,7 @@ fn deferred_source_installers_keep_original_horizons_and_literal_names() {
         "after 1 {set before VALUE}; proc set args {}; after 1 {set hidden VALUE}",
         &context,
     );
-    assert!(module.source_entry.native_entry.is_none());
+    assert!(module.source_entry().native_entry.is_none());
     let effects = module.deferred_writes.clone();
     assert!(effects.names.contains("before"));
     assert!(!effects.names.contains("hidden"));

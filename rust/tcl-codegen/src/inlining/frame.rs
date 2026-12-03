@@ -55,12 +55,15 @@ use tcl_registry::facts::FactView;
 
 use tcl_lexer::LexerConfig;
 
+use tcl_compiler::command_binding::ModuleInvocationSource;
+use tcl_compiler::command_binding::ir::CommandTokens;
+use tcl_compiler::command_binding::ir::Module;
+use tcl_compiler::command_binding::ir::Procedure;
+use tcl_compiler::command_binding::ir::Script;
+use tcl_compiler::command_binding::ir::Statement;
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
+use tcl_compiler::command_binding::ir_facts::ModuleBinding;
 use tcl_compiler::expr_ast::{ExprNode, render_expr};
-use tcl_compiler::ir::CommandTokens;
-use tcl_compiler::ir::Module;
-use tcl_compiler::ir::Procedure;
-use tcl_compiler::ir::Script;
-use tcl_compiler::ir::Statement;
 use tcl_compiler::var_refs::{VarReferenceScanner, VarScanOptions};
 use tcl_source::limits::MAX_EXPR_NODE_DEPTH;
 use tcl_source::words::WordExpr;
@@ -110,6 +113,7 @@ pub(super) struct SourceContext<'a> {
 impl<'a> SourceContext<'a> {
     pub(super) fn for_module(module: &'a Module, registry: FactView<'a>) -> Option<Self> {
         if !module
+            .facts
             .retained_source_bindings
             .as_ref()?
             .matches_module(module, registry)
@@ -128,7 +132,7 @@ impl<'a> SourceContext<'a> {
             return None;
         }
         let variable_lookup = module
-            .source_entry
+            .source_entry()
             .invocation_dialect?
             .authored_name_policy()?
             .variable_lookup_policy();
@@ -139,7 +143,7 @@ impl<'a> SourceContext<'a> {
             config: module.lexer_config,
             variable_lookup,
             image: &module.source,
-            retained: module.retained_source_bindings.as_deref()?,
+            retained: module.facts.retained_source_bindings.as_deref()?,
             module,
         })
     }
@@ -175,7 +179,7 @@ impl<'a> SourceContext<'a> {
         })
     }
     fn accepts_tokens(self, tokens: &CommandTokens) -> Option<()> {
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         let metadata = binding.original_invocation_metadata_for_input(
             tokens,
             self.metadata.source_analysis_input()?,

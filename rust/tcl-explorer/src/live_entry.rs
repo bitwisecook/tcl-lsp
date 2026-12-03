@@ -28,7 +28,7 @@
 //! interpreter cannot compile.
 
 use tcl_codegen::codegen::ModuleAsm;
-use tcl_compiler::ir::Module;
+use tcl_compiler::command_binding::ir::Module;
 
 /// Replace the procedure bodies of `module`, compiled statically from `ir`,
 /// with the bytecode a fresh interpreter for `ir`'s Tcl release compiles for

@@ -87,7 +87,8 @@ fn known_written_expansion_flattens_before_later_argument_mutation() {
         .into_iter()
         .find(|segment| segment.span.start() == offset)
         .unwrap();
-    let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(&map, config, &segment);
+    let mut tokens =
+        tcl_compiler::command_binding::ir::CommandTokens::from_segmented(&map, config, &segment);
     bindings.stamp_original_tokens(&mut tokens);
     let effective = tcl_compiler::registry_invocation::effective_command_words(&tokens).unwrap();
     assert_eq!(
@@ -144,7 +145,7 @@ fn frozen_native_argv_keeps_opaque_units_and_expansion_ordinals() {
         let segment =
             tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config)
                 .remove(0);
-        let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+        let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
             &tcl_lexer::SourceMap::new(source),
             config,
             &segment,
@@ -160,7 +161,7 @@ fn frozen_native_argv_keeps_opaque_units_and_expansion_ordinals() {
         let segment =
             tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config)
                 .remove(0);
-        let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+        let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
             &tcl_lexer::SourceMap::new(source),
             config,
             &segment,

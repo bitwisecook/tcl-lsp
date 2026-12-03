@@ -19,6 +19,7 @@
 //! W250: instantiating an `oo::abstract` class.
 
 use crate::analyser::state::Analyser;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_core_types::DiagCode;
 
 impl Analyser {
@@ -27,7 +28,7 @@ impl Analyser {
         cu: &crate::compilation_unit::CompilationUnit,
         registry: tcl_registry::facts::FactView<'_>,
         input: &tcl_model::input::ResolvedAnalysisInput,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         span: tcl_lexer::Span,
         #[cfg(test)] trace_state: (bool, &impl Fn(&str, Option<u32>, bool)),
     ) -> Option<crate::analyser::types::Diagnostic> {
@@ -38,10 +39,10 @@ impl Analyser {
             trace(
                 "w250.source_binding",
                 Some(span.start()),
-                tokens.source_binding.is_some(),
+                tokens.facts.source_binding.is_some(),
             );
         }
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         let owned =
             binding.original_invocation_metadata_for_module(tokens, &cu.ir_module, registry);
         #[cfg(test)]
@@ -172,7 +173,8 @@ impl Analyser {
         {
             return;
         }
-        let diagnostic = |tokens: &crate::ir::CommandTokens, span: tcl_lexer::Span| {
+        let diagnostic = |tokens: &crate::command_binding::ir::CommandTokens,
+                          span: tcl_lexer::Span| {
             self.abstract_source_instantiation_diagnostic(
                 cu,
                 registry.facts(),

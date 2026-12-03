@@ -19,6 +19,7 @@
 //! Moved from `tcl-compiler/src/registry_invocation/authored_controls.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
+use tcl_compiler::command_binding::ir_facts::ModuleBinding;
 use tcl_registry::CommandRegistry; // p07-parent-use
 // p07-parent-use
 
@@ -72,9 +73,15 @@ fn authored_scalar_bodies_retain_real_source_definitions_without_native_admissio
         tcl_lexer::LexerConfig::default(),
     );
     assert!(unit.ir_module.source_metadata_input.is_none());
-    assert!(unit.ir_module.source_entry.metadata_context.is_standalone());
+    assert!(
+        unit.ir_module
+            .source_entry()
+            .metadata_context
+            .is_standalone()
+    );
     let (&body, _) = unit
         .ir_module
+        .facts
         .original_authored_declaration_body_units
         .iter()
         .next()
@@ -167,7 +174,10 @@ fn authored_scalar_source_keeps_alias_array_computed_and_expanded_cases_generic(
                     .is_some_and(|head| head == "set" || head == "setter")
                 {
                     assert!(
-                        matches!(statement, tcl_compiler::ir::Statement::Call { .. }),
+                        matches!(
+                            statement,
+                            tcl_compiler::command_binding::ir::Statement::Call { .. }
+                        ),
                         "{source}"
                     );
                     tested += 1;
@@ -197,7 +207,7 @@ fn authored_scalar_return_refuses_combined_arrays_and_nul_names() {
         let statement = &procedure.body.statements[0];
         assert!(matches!(
             statement,
-            tcl_compiler::ir::Statement::Call { .. }
+            tcl_compiler::command_binding::ir::Statement::Call { .. }
         ));
     }
 }
@@ -211,7 +221,9 @@ fn authored_control_bodies_keep_source_scope_without_execution_owners() {
         registry.facts(),
     );
     let (_, procedure) = module.original_source_procedure_bodies().next().unwrap();
-    let tcl_compiler::ir::Statement::If { clauses, .. } = &procedure.body.statements[0] else {
+    let tcl_compiler::command_binding::ir::Statement::If { clauses, .. } =
+        &procedure.body.statements[0]
+    else {
         panic!("original conditional If source structure");
     };
     let child = &clauses[0].body;
@@ -238,15 +250,17 @@ fn authored_control_bodies_keep_source_scope_without_execution_owners() {
     );
     assert!(matches!(
         procedure.body.statements[1],
-        tcl_compiler::ir::Statement::Catch { .. }
+        tcl_compiler::command_binding::ir::Statement::Catch { .. }
     ));
     let top =
         tcl_compiler::lowering::lower_to_ir("if {$x} {catch {set x 1} result}", registry.facts());
-    let tcl_compiler::ir::Statement::If { clauses, .. } = &top.top_level.statements[0] else {
+    let tcl_compiler::command_binding::ir::Statement::If { clauses, .. } =
+        &top.top_level.statements[0]
+    else {
         panic!("original top-level conditional If");
     };
     assert!(matches!(
         clauses[0].body.statements[0],
-        tcl_compiler::ir::Statement::Catch { .. }
+        tcl_compiler::command_binding::ir::Statement::Catch { .. }
     ));
 }

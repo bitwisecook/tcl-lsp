@@ -72,7 +72,7 @@ fn assert_production_entry_contract(unit: &CompilationUnit, phase: &str) {
             .keys()
             .filter(|id| {
                 unit.ir_module.body_units.get(id).is_some_and(|body| {
-                    body.body_kind == tcl_compiler::ir::ProcedureBodyKind::Lambda
+                    body.body_kind == tcl_compiler::command_binding::ir::ProcedureBodyKind::Lambda
                 })
             })
             .count(),
@@ -84,7 +84,8 @@ fn assert_production_entry_contract(unit: &CompilationUnit, phase: &str) {
             .keys()
             .filter(|id| {
                 unit.ir_module.body_units.get(id).is_some_and(|body| {
-                    body.body_kind == tcl_compiler::ir::ProcedureBodyKind::NamespaceScript
+                    body.body_kind
+                        == tcl_compiler::command_binding::ir::ProcedureBodyKind::NamespaceScript
                 })
             })
             .count(),
@@ -126,7 +127,7 @@ fn assert_production_entry_contract(unit: &CompilationUnit, phase: &str) {
 fn assert_deep_body_evidence(
     name: &str,
     function_unit: &tcl_compiler::compilation_unit::FunctionUnit,
-    source: &tcl_compiler::ir::Script,
+    source: &tcl_compiler::command_binding::ir::Script,
     phase: &str,
 ) {
     assert_eq!(function_unit.name, name, "{phase}: unit key/name mismatch");
@@ -217,7 +218,7 @@ fn assert_deep_body_families(unit: &CompilationUnit, phase: &str) {
             .keys()
             .filter(|id| {
                 unit.ir_module.body_units.get(id).is_some_and(|body| {
-                    body.body_kind == tcl_compiler::ir::ProcedureBodyKind::Lambda
+                    body.body_kind == tcl_compiler::command_binding::ir::ProcedureBodyKind::Lambda
                 })
             })
             .count(),
@@ -229,7 +230,8 @@ fn assert_deep_body_families(unit: &CompilationUnit, phase: &str) {
             .keys()
             .filter(|id| {
                 unit.ir_module.body_units.get(id).is_some_and(|body| {
-                    body.body_kind == tcl_compiler::ir::ProcedureBodyKind::NamespaceScript
+                    body.body_kind
+                        == tcl_compiler::command_binding::ir::ProcedureBodyKind::NamespaceScript
                 })
             })
             .count(),

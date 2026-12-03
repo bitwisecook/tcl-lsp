@@ -34,6 +34,7 @@ use super::{
     trace_original_source_role_words,
 };
 use crate::analyser::AnalysisResult;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 #[cfg(test)]
 use crate::registry_invocation::source_structure::trace_original_child_guard;
 
@@ -104,7 +105,7 @@ pub fn source_registry_words_in_definition_body_at(
     let members = parent.definition_member_region(&context, parent.content_span())?;
     members.complete_original_commands()?;
     let original = members.original_command_words_at(offset)?;
-    let mut tokens = crate::ir::CommandTokens::from_segmented(
+    let mut tokens = crate::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::from_image(&image),
         config,
         &segment,
@@ -198,7 +199,7 @@ fn generic_definition_child_source_words(
     let members = parent.definition_member_region(&context, parent.content_span())?;
     let originals = members.complete_original_commands()?;
     let original = members.original_command_words_at(offset)?;
-    let tokens = crate::ir::CommandTokens::from_segmented(
+    let tokens = crate::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::from_image(&image),
         config,
         segment,
@@ -313,7 +314,7 @@ fn trace_source_registry_input(
 
 fn trace_source_registry_barrier(
     segment: &tcl_source::segment::SegmentedCommand,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     blocked: bool,
 ) {
     #[cfg(not(any(debug_assertions, test)))]
@@ -321,7 +322,7 @@ fn trace_source_registry_barrier(
     trace_remote_source_flag(
         "source.binding",
         segment.argv.first().map(|word| word.span.start()),
-        tokens.source_binding.is_some(),
+        tokens.facts.source_binding.is_some(),
     );
     #[cfg(debug_assertions)]
     if tcl_dialect::trace_env::var_os("TCL_LSP_TRACE_BODY_SYNTAX").is_some() {
@@ -334,7 +335,11 @@ fn trace_source_registry_barrier(
     if tcl_dialect::trace_env::var_os("TCL_LSP_TRACE_ORIGINAL_CHILD_GUARDS").is_some() {
         let offset = segment.argv.first().map(|word| word.span.start());
         trace_original_child_guard("source.barrier", offset, !blocked);
-        trace_original_child_guard("source.binding", offset, tokens.source_binding.is_some());
+        trace_original_child_guard(
+            "source.binding",
+            offset,
+            tokens.facts.source_binding.is_some(),
+        );
     }
 }
 
@@ -352,7 +357,7 @@ fn source_vendor_registry_words(
         selected_vendor_registry_words_at(source, analysis, offset),
     )?;
     let context = analysis.resolved_input.as_ref()?.context_registry();
-    let mut tokens = crate::ir::CommandTokens::from_segmented(
+    let mut tokens = crate::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::from_image(image),
         config,
         segment,
@@ -376,7 +381,7 @@ fn source_native_registry_words(
     geometry: (&tcl_lexer::SourceImage, tcl_lexer::LexerConfig, u32),
     realm: &crate::realm::CommandBindingRealm,
     input: &tcl_model::input::ResolvedAnalysisInput,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
 ) -> Option<OriginalRegistryWords> {
     let (image, config, offset) = geometry;
     let metadata = analysis
@@ -481,7 +486,7 @@ fn source_registry_words_from_image(
 ) -> Option<OriginalRegistryWords> {
     let registry = analysis.resolved_registry()?;
     let input = analysis.resolved_input.as_ref()?;
-    let mut tokens = crate::ir::CommandTokens::from_segmented(
+    let mut tokens = crate::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::from_image(image),
         config,
         segment,
@@ -491,7 +496,7 @@ fn source_registry_words_from_image(
     trace_original_source_role_binding(
         "registry",
         segment.argv.first().map(|word| word.span.start()),
-        tokens.source_binding.as_ref(),
+        tokens.source_binding(),
     );
     let blocked = trace_remote_source_flag(
         "source.blocked",
@@ -573,7 +578,7 @@ fn original_definition_member_registry_words(
     region.complete_original_commands()?;
     let offset = segment.argv.first()?.span.start();
     let original = region.original_command_words_at(offset)?;
-    let mut tokens = crate::ir::CommandTokens::from_segmented(
+    let mut tokens = crate::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::from_image(&image),
         config,
         segment,
@@ -620,7 +625,7 @@ fn original_scoped_registry_words(
     let offset = segment.argv.first()?.span.start();
     let body = analysis.original_scoped_body_in_source(&image, config, offset)?;
     let context = analysis.resolved_input.as_ref()?.context_registry();
-    let mut tokens = crate::ir::CommandTokens::from_segmented(
+    let mut tokens = crate::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::from_image(&image),
         config,
         segment,
@@ -652,7 +657,7 @@ fn original_scoped_registry_words(
 }
 
 fn original_source_schema_words(
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     original: &[tcl_lexer::NativeWord],
     command: String,
     source: OriginalRegistrySource,
@@ -704,8 +709,7 @@ fn original_source_schema_words(
     let mut words = OriginalRegistryWords {
         command,
         dialect: tokens
-            .source_binding
-            .as_ref()
+            .source_binding()
             .and_then(|binding| binding.original_source_word_dialect_for_tokens(tokens)),
         arguments,
         operands,

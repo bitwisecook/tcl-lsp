@@ -28,7 +28,8 @@ use super::structured_invocation::original_declared_structured_invocation;
 use super::word_resolution::{
     RegistryInvocationResolution, resolve_effective_tokens_with_metadata_context_and_case,
 };
-use crate::ir::CommandTokens;
+use crate::command_binding::ir::CommandTokens;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::facts::FactView;
 use tcl_registry::model::semantic::SemanticContext;
 use tcl_source::words::WordExpr;
@@ -136,7 +137,7 @@ pub(crate) fn resolved_handler_invocation_with_metadata_context(
     if tokens.synthetic.is_some() {
         return None;
     }
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let target = binding
         .proved_handler_target()
         .filter(|target| target.registry_backed)?;
@@ -209,7 +210,7 @@ pub fn resolved_declared_assistance<'a>(
     surface: &tcl_registry::model::DocumentCommandSurface<'a>,
     tokens: &CommandTokens,
 ) -> Option<DeclaredInvocationAssistance<'a>> {
-    let candidate = tokens.source_binding.as_ref()?.declared_command.as_ref()?;
+    let candidate = tokens.source_binding()?.declared_command.as_ref()?;
     let declaration = surface.declared_command(&candidate.name)?;
     if tokens
         .words()
@@ -280,7 +281,7 @@ pub(crate) fn normal_user_procedure_invocation_with_metadata_context(
     if tokens.synthetic.is_some() {
         return None;
     }
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let invocation = resolved_handler_invocation_with_metadata_context(registry, context, tokens)?;
     let layout = invocation.with_argument_words(|words| {
         invocation

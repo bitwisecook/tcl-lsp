@@ -20,7 +20,7 @@
 
 #![allow(unused_imports)]
 pub(crate) use super::*;
-pub(crate) use tcl_compiler::ir::Statement;
+pub(crate) use tcl_compiler::command_binding::ir::Statement;
 pub(crate) use tcl_compiler::lowering_hooks::{ArgTokenKind, LoweringCommand};
 
 mod tests {

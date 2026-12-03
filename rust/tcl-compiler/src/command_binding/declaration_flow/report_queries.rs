@@ -24,7 +24,7 @@ use tcl_names::command::CommandAllocationSite;
 
 pub(super) fn original_procedure_entry_matches(
     frame: &super::super::declaration_layout::OriginalDiagnosticFrameEntry,
-    procedure: &crate::ir::Procedure,
+    procedure: &crate::command_binding::ir::Procedure,
     image: &tcl_lexer::SourceImage,
 ) -> bool {
     let super::super::declaration_layout::OriginalDiagnosticFrameEntry::Body(entry) = frame else {
@@ -48,7 +48,7 @@ impl DeclarationFlowReport {
     /// This retains diagnostic frame ownership and grants no body execution.
     pub(crate) fn owns_original_procedure(
         &self,
-        procedure: &crate::ir::Procedure,
+        procedure: &crate::command_binding::ir::Procedure,
         image: &tcl_lexer::SourceImage,
     ) -> bool {
         match &self.frame {

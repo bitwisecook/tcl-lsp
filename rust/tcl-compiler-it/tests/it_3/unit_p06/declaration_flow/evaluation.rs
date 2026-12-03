@@ -18,7 +18,8 @@
 
 //! Evaluated reports: retained inventory, missing reads, overwrites and zero-trip paths.
 
-use tcl_compiler::ir::CommandTokens;
+use tcl_compiler::command_binding::ir::CommandTokens;
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 
 #[test]
 fn unentered_declaration_suffix_does_not_grant_original_dispatch() {
@@ -50,7 +51,7 @@ fn unentered_declaration_suffix_does_not_grant_original_dispatch() {
         &segment,
     );
     bindings.stamp_original_tokens(&mut tokens);
-    let binding = tokens.source_binding.as_ref().unwrap();
+    let binding = tokens.source_binding().unwrap();
     assert!(!binding.unobserved_native_dispatch());
     assert!(!binding.original_arguments_complete_normally(&tokens));
 }

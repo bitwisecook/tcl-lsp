@@ -17,13 +17,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_codegen::codegen::{Op, Operand};
-use tcl_compiler::cfg::{Function as CfgFunction, Terminator};
-use tcl_compiler::ir::Statement;
+use tcl_compiler::command_binding::cfg::{Function as CfgFunction, Terminator};
+use tcl_compiler::command_binding::ir::Statement;
 use tcl_registry::InlineBodyErrorContext;
 
 use tcl_codegen::codegen::CodegenCtx;
 use tcl_codegen::codegen::emitter::generate::*;
-use tcl_compiler::cfg::{Block, InlineBodyErrorSite};
+use tcl_compiler::command_binding::cfg::{Block, InlineBodyErrorSite};
 use tcl_lexer::Span;
 use tcl_registry::CommandRegistry;
 
@@ -127,11 +127,11 @@ fn inline_body_error_region_uses_semantic_context_not_command_text() {
     let mut cfg = trivial_cfg();
     cfg.inline_body_error_sites.push(InlineBodyErrorSite {
         span,
-        context: tcl_compiler::cfg::BodyErrorContext::Registry(
+        context: tcl_compiler::command_binding::cfg::BodyErrorContext::Registry(
             InlineBodyErrorContext::SameFrameScriptEvaluation,
         ),
         region: span,
-        compiled: tcl_compiler::cfg::CompiledAt::NEVER,
+        compiled: tcl_compiler::command_binding::cfg::CompiledAt::NEVER,
     });
     let registry = CommandRegistry::build_default();
     let mut ctx = CodegenCtx::new(false, &[], registry.facts());

@@ -425,7 +425,11 @@ impl ModuleCommandBindings {
     ) -> bool {
         let mut inherited_once = false;
         for segment in segments {
-            let words = crate::ir::CommandTokens::from_segmented(map, context.config, segment);
+            let words = crate::command_binding::ir::CommandTokens::from_segmented(
+                map,
+                context.config,
+                segment,
+            );
             let values = source_effective_words(words.words(), self.baseline.dialect, None);
             let Some(member) = values
                 .first()

@@ -40,8 +40,8 @@ use tcl_registry::facts::FactView;
 use tcl_lexer::Span;
 use tcl_registry::TclType;
 
-use crate::cfg::{BlockId, Function as CfgFunction};
-use crate::ir::Statement;
+use crate::command_binding::cfg::{BlockId, Function as CfgFunction};
+use crate::command_binding::ir::Statement;
 use crate::naming::element_var_name;
 use crate::sccp::cfg_order;
 use crate::ssa::{SsaFunction, Symbol, ValueKey};
@@ -707,14 +707,14 @@ fn emit_use_site_warning(
 /// Check every `[cmd …]` nested in `tokens`' words as its own invocation.
 ///
 /// Reads the segmenter's structured
-/// [`word_exprs`](crate::ir::CommandTokens::word_exprs) rather than the flat
+/// [`word_exprs`](crate::command_binding::ir::CommandTokens::word_exprs) rather than the flat
 /// argument text, because the two are indistinguishable there: `puts [lindex $x 0]`
 /// and `puts {[lindex $x 0]}` both arrive as the argument text `[lindex $x 0]`,
 /// and only the braced one is a literal Tcl never runs. See
 /// [`crate::word_subst`].
 fn check_lifted_calls(
     ctx: &mut UseSiteCtx<'_>,
-    tokens: Option<&crate::ir::CommandTokens>,
+    tokens: Option<&crate::command_binding::ir::CommandTokens>,
     fallback_span: Span,
 ) {
     let config = ctx.context.config();

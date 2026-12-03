@@ -19,8 +19,9 @@
 //! Seeding the facts: constructor calls and naming factories found in each unit and in the original source.
 
 use super::FactSink;
+use crate::command_binding::ir::Statement;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::compilation_unit::FunctionUnit;
-use crate::ir::Statement;
 use crate::value_shapes::parse_command_substitution_with_config;
 use tcl_core_types::BodyFrameId;
 use tcl_registry::facts::FactView;
@@ -85,7 +86,7 @@ pub(super) fn harvest_unit(
 }
 
 pub(super) fn harvest_script_factories(
-    script: &crate::ir::Script,
+    script: &crate::command_binding::ir::Script,
     owner: Option<BodyFrameId>,
     registry: FactView<'_>,
     sink: &mut FactSink,
@@ -102,7 +103,7 @@ pub(super) fn harvest_script_factories(
 }
 
 fn harvest_source_command_candidates(
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     owner: Option<BodyFrameId>,
     registry: FactView<'_>,
     sink: &mut FactSink,
@@ -131,7 +132,7 @@ fn harvest_source_command_candidates(
 pub(super) fn source_assignment_candidates(
     registry: FactView<'_>,
     context: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
 ) -> Vec<crate::registry_invocation::AdvisoryValueAssignment> {
     let Some(context) = context else {
         return Vec::new();
@@ -158,7 +159,7 @@ pub(super) fn source_assignment_candidates(
 fn source_object_factory_candidates(
     registry: FactView<'_>,
     context: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
 ) -> Vec<crate::registry_invocation::AdvisoryObjectFactory> {
     let Some(context) = context else {
         return Vec::new();
@@ -184,7 +185,7 @@ fn source_object_factory_candidates(
 fn source_normal_representation(
     registry: FactView<'_>,
     context: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
 ) -> Option<crate::registry_invocation::NormalRepresentationInvocation> {
     crate::registry_invocation::normal_representation_invocation_with_metadata_context(
         registry,
@@ -200,7 +201,7 @@ fn source_normal_representation(
 pub(super) fn constructor_class(
     value: &str,
     registry: FactView<'_>,
-    parent: Option<&crate::ir::CommandTokens>,
+    parent: Option<&crate::command_binding::ir::CommandTokens>,
     context: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
     source_analysis: Option<&crate::analyser::AnalysisResult>,
 ) -> Option<String> {
@@ -223,9 +224,9 @@ pub(super) fn constructor_class(
 
 pub(super) fn sole_substitution_tokens(
     word: &tcl_source::words::WordExpr,
-    parent: &crate::ir::CommandTokens,
+    parent: &crate::command_binding::ir::CommandTokens,
     registry: FactView<'_>,
-) -> Option<crate::ir::CommandTokens> {
+) -> Option<crate::command_binding::ir::CommandTokens> {
     word.sole_command_substitution()?;
     let mut commands = crate::value_shapes::command_substitution_tokens(
         word,
@@ -236,14 +237,13 @@ pub(super) fn sole_substitution_tokens(
 }
 
 pub(super) fn constructor_class_candidate(
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     registry: FactView<'_>,
     context: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
     source_analysis: Option<&crate::analyser::AnalysisResult>,
 ) -> Option<String> {
     if let Some(class) = tokens
-        .source_binding
-        .as_ref()
+        .source_binding()
         .and_then(|binding| binding.proved_construction_result(registry))
     {
         return Some(class);
@@ -255,7 +255,7 @@ pub(super) fn constructor_class_candidate(
     {
         return Some(class);
     }
-    if let Some(binding) = tokens.source_binding.as_ref() {
+    if let Some(binding) = tokens.source_binding() {
         let candidates = binding.class_factory_candidates(registry);
         if let Some(first) = candidates.first()
             && candidates
@@ -304,7 +304,7 @@ pub(super) fn constructor_class_candidate(
 pub(super) fn original_logical_constructor_class(
     analysis: &crate::analyser::AnalysisResult,
     context: crate::registry_invocation::InvocationMetadataContext<'_>,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
 ) -> Option<String> {
     let input = context.source_analysis_input()?;
     if !context.permits_logical_source_names() || analysis.resolved_input.as_ref() != Some(input) {

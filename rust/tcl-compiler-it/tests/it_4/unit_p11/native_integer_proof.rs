@@ -20,6 +20,8 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_cmd_core::partial_value::Interval;
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
+use tcl_compiler::command_binding::ir_facts::ModuleBinding;
 use tcl_compiler::common_aot_plan::CommonAotEnvironment;
 use tcl_compiler::common_aot_plan::CommonAotProofPlan;
 use tcl_compiler::common_aot_plan::DirectProcDecision;
@@ -135,6 +137,7 @@ fn native_integer_consumer_retains_implicit_math_validation_obligation() {
     let proof = unit
         .ir_module
         .top_level
+        .facts
         .implicit_math_invocations
         .first()
         .unwrap()
@@ -145,6 +148,7 @@ fn native_integer_consumer_retains_implicit_math_validation_obligation() {
     }
     .unwrap()
     .cfg
+    .facts
     .required_math_invocations
     .push(proof);
     let plan = CommonAotProofPlan::build(
@@ -193,7 +197,7 @@ fn def_use_physical_queries_use_the_actual_native_function_inventory() {
     let profile = tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile();
     let registry = tcl_registry::model::ingress::static_context_for_profile(profile).commands();
     let unit = native_unit(&format!("{ADD_BODY}add 2 4\n"), profile, registry);
-    assert!(unit.ir_module.source_entry.native_entry.is_some());
+    assert!(unit.ir_module.source_entry().native_entry.is_some());
     let id = fixture_id(&unit.procedures, "::add");
     let function = unit.function_for_body(Some(id)).unwrap();
     let return_blocks = function
@@ -203,7 +207,7 @@ fn def_use_physical_queries_use_the_actual_native_function_inventory() {
         .filter(|(_, block)| {
             matches!(
                 block.terminator,
-                Some(tcl_compiler::cfg::Terminator::Return { .. })
+                Some(tcl_compiler::command_binding::cfg::Terminator::Return { .. })
             )
         })
         .map(|(id, _)| *id)
@@ -272,7 +276,7 @@ fn closed_world_add_proves_ssa_ranges_and_no_overflow() {
 fn assert_captured_writer_uses_original_point_tokens(
     caller: &tcl_compiler::compilation_unit::FunctionUnit,
     view: SsaSourceView<'_>,
-    tokens: &tcl_compiler::ir::CommandTokens,
+    tokens: &tcl_compiler::command_binding::ir::CommandTokens,
     argument: usize,
     config: tcl_lexer::LexerConfig,
     registry: &CommandRegistry,
@@ -294,13 +298,13 @@ fn assert_captured_writer_uses_original_point_tokens(
         writer
             .statement
             .tokens()
-            .and_then(|tokens| tokens.source_binding.as_ref())
+            .and_then(|tokens| tokens.source_binding())
             .is_none()
     );
     assert!(
         SsaSourceView::at_statement(&caller.ssa, *block, *index)
             .source_tokens()
-            .and_then(|tokens| tokens.source_binding.as_ref())
+            .and_then(|tokens| tokens.source_binding())
             .is_some()
     );
 }
@@ -713,7 +717,8 @@ fn nested_argument_value_dependency_does_not_remove_execution_barriers() {
             .flat_map(|block| &block.statements)
             .any(|statement| {
                 statement.statement.tokens().is_some_and(|tokens| {
-                    tokens.synthetic == Some(tcl_compiler::ir::SyntheticMarker::RegistryBarrier)
+                    tokens.synthetic
+                        == Some(tcl_compiler::command_binding::ir::SyntheticMarker::RegistryBarrier)
                 })
             })
     );
@@ -743,6 +748,7 @@ fn nested_argument_value_dependency_does_not_remove_execution_barriers() {
     let view = SsaSourceView::at_statement(&caller.ssa, block, index);
     for (argument, spelling, _value) in [(0, "$d", 2), (1, "$e", 4)] {
         let original = tokens
+            .facts
             .variable_accesses
             .iter()
             .find(|access| access.original_spelling == spelling)

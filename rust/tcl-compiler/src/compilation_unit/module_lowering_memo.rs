@@ -23,9 +23,9 @@
 
 use super::build_stages::{RetainedLoweredSource, RetainedLoweringInput, lower_retained_source};
 use super::{OriginalBodyCacheInputs, UnitBuildOptions};
-use crate::cfg::CfgModule;
 use crate::cfg_builder::PreparedCfgContext;
-use crate::ir::Module as IrModule;
+use crate::command_binding::cfg::CfgModule;
+use crate::command_binding::ir::Module as IrModule;
 use std::collections::{HashMap, HashSet};
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
@@ -197,7 +197,7 @@ pub struct LoweredModule {
     inputs: ModuleLoweringInputs,
     ir_module: IrModule,
     cfg_module: CfgModule,
-    tainted_global_writes: HashMap<crate::ir::ProcedureId, HashSet<String>>,
+    tainted_global_writes: HashMap<crate::command_binding::ir::ProcedureId, HashSet<String>>,
     prepared_cfg_context: PreparedCfgContext,
 }
 

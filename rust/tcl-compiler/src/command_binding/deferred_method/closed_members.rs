@@ -33,7 +33,8 @@ pub(in super::super) fn closed_definition_member(
 ) -> bool {
     // naming.tcloo.original-forward-registration-prefix
     // docs/design/analysis/name-resolution-proofs/tcloo-original-forward-registration-prefix.md
-    let words = crate::ir::CommandTokens::from_segmented(map, context.config, segment);
+    let words =
+        crate::command_binding::ir::CommandTokens::from_segmented(map, context.config, segment);
     let values = source_effective_words(words.words(), state.baseline.dialect, None);
     let Some(head) = values
         .first()
@@ -136,7 +137,7 @@ fn closed_original_forward_member(
     grammar: &tcl_registry::definer::DefinitionBodyGrammar,
     definition: &ExecutedScriptSource,
     member: &tcl_registry::definer::MemberSpec,
-    words: &crate::ir::CommandTokens,
+    words: &crate::command_binding::ir::CommandTokens,
     shape: (usize, u32),
     state: &ModuleCommandBindings,
     context: SourceExecutionContext<'_>,
@@ -309,7 +310,8 @@ pub(super) fn class_definition_block(
     dialect: Option<tcl_native_model::InvocationDialect>,
     context: SourceExecutionContext<'_>,
 ) -> Option<ExecutedScriptSource> {
-    let words = crate::ir::CommandTokens::from_segmented(map, context.config, segment);
+    let words =
+        crate::command_binding::ir::CommandTokens::from_segmented(map, context.config, segment);
     let values = source_effective_words(words.words(), dialect, None);
     if values.len() != 2 {
         return None;
@@ -339,7 +341,8 @@ pub(in super::super) fn closed_class_method(
     state: &ModuleCommandBindings,
     context: SourceExecutionContext<'_>,
 ) -> bool {
-    let words = crate::ir::CommandTokens::from_segmented(map, context.config, segment);
+    let words =
+        crate::command_binding::ir::CommandTokens::from_segmented(map, context.config, segment);
     let values = source_effective_words(words.words(), state.baseline.dialect, None);
     let Some(head) = values
         .first()

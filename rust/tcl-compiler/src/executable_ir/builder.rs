@@ -28,8 +28,9 @@ use super::{
     LoweredOperation, OpaqueRegion, OriginalExecutableWordSource, OriginalExpressionCommandEffect,
     SourceCompatibilityDecline,
 };
-use crate::ir::Script;
-use crate::ir::Statement;
+use crate::command_binding::ir::Script;
+use crate::command_binding::ir::Statement;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::registry_invocation::InvocationMetadataContext;
 use std::collections::BTreeMap;
 use tcl_core_types::Code as CompletionCode;
@@ -313,7 +314,7 @@ impl FunctionBuilder {
         registry: FactView<'_>,
         context: Option<InvocationMetadataContext<'_>>,
         statement: &Statement,
-        original_tokens: Option<&crate::ir::CommandTokens>,
+        original_tokens: Option<&crate::command_binding::ir::CommandTokens>,
         node: &NodeId,
         block: ExecutableBlockId,
         control: ControlContext,

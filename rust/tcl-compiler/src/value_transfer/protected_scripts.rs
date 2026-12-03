@@ -24,7 +24,7 @@ use super::{
     ArgWord, LatticeDriver, LatticeInputs, ScriptRun, binding_of, place_named, record_binding,
     split_head,
 };
-use crate::ir::CommandTokens;
+use crate::command_binding::ir::CommandTokens;
 use std::cell::RefCell;
 use tcl_registry::value_transfer::{
     AnalysisInputs, BinderName, BindingKind, Budget, BudgetLimit, CompletionOutcome, DeclineReason,

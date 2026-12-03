@@ -226,7 +226,7 @@ pub(in super::super) struct OriginalConditionalProcedureDeclaration {
 /// execution policy or frame. The ordinary layout/table admission is unchanged.
 pub(in super::super) fn original_conditional_procedure_declaration(
     site: &tcl_names::command::CommandAllocationSite,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     row: &super::super::declaration_layout::DeclarationLayoutObservation,
     owner: &Arc<super::super::OriginalSourceAnalysisOwner>,
     registry: tcl_registry::facts::FactView<'_>,

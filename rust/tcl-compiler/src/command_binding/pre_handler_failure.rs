@@ -22,7 +22,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use super::{ModuleCommandBindings, SourceCommandBindings, SourceExecutionContext, SourceOutcomes};
-use crate::ir::CommandTokens;
+use crate::command_binding::ir::CommandTokens;
 use tcl_names::command::CommandAllocationSite;
 use tcl_names::namespace::SourceNamespaceKey;
 use tcl_names::variable::VariableExecutionFrame;
