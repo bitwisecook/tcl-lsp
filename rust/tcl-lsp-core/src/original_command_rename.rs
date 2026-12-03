@@ -18,9 +18,7 @@
 
 //! Atomic command-name edits from current original owners and byte geometry.
 
-mod linked_authoring;
 mod source_coverage;
-pub(crate) use linked_authoring::OriginalLinkedSourceSpelling;
 
 use std::collections::HashSet;
 

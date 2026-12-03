@@ -20,6 +20,7 @@
 
 pub mod document_links;
 pub mod implementation;
+pub mod linked_editing_range;
 pub mod method_definition;
 pub mod type_definition;
 pub mod type_hierarchy;

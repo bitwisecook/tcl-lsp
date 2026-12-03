@@ -18,29 +18,35 @@
 
 //! Intentional mirrored source spelling, independently of semantic rename.
 
-use super::{OriginalDeclarationDocument, OriginalDeclarationIdentity};
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_model::source_declaration::OriginalDeclarationIdentity;
+use tcl_ide_names::declarations::OriginalDeclarationDocument;
 use tcl_lexer::{SourceImage, Span};
 
 /// One current declaration and its observed direct self-call source components.
 /// A future name is not supplied by linked editing. The permitted operation is
 /// intentional source spelling authoring; prospective collisions, observers and
 /// complete rename equivalence remain unproved and require the rename planner.
-pub(crate) struct OriginalLinkedSourceSpelling<'a> {
+pub(super) struct OriginalLinkedSourceSpelling<'a> {
     spans: Vec<Span>,
     text: &'a str,
 }
 
 impl<'a> OriginalLinkedSourceSpelling<'a> {
-    pub(crate) fn capture(
+    pub(super) fn capture(
         source: &'a str,
         analysis: &AnalysisResult,
         line: u32,
         character: u32,
+        admits_native: impl Fn(
+            OriginalDeclarationDocument<'_>,
+            &OriginalDeclarationIdentity,
+            u32,
+        ) -> bool,
     ) -> Option<Self> {
         // naming.consumer.original-linked-editing
         // docs/design/analysis/name-resolution-proofs/original-linked-editing.md
-        let position = crate::original_context::CurrentSourcePosition::capture(
+        let position = tcl_ide_model::original_context::CurrentSourcePosition::capture(
             source, analysis, line, character,
         )?;
         let cursor = position.offset();
@@ -59,9 +65,11 @@ impl<'a> OriginalLinkedSourceSpelling<'a> {
                     continue;
                 }
                 let word = declaration.original_name_word()?;
-                let Some(extent) = crate::original_name_edit::original_plain_source_command_tail(
-                    source, analysis, word,
-                ) else {
+                let Some(extent) =
+                    tcl_ide_names::original_name_edit::original_plain_source_command_tail(
+                        source, analysis, word,
+                    )
+                else {
                     continue;
                 };
                 let text = source.get(extent.as_range())?;
@@ -88,7 +96,7 @@ impl<'a> OriginalLinkedSourceSpelling<'a> {
                         continue;
                     };
                     if let Some(span) =
-                        crate::original_name_edit::original_plain_source_command_tail(
+                        tcl_ide_names::original_name_edit::original_plain_source_command_tail(
                             source, analysis, head,
                         )
                         && source.get(span.as_range()) == Some(text)
@@ -101,7 +109,13 @@ impl<'a> OriginalLinkedSourceSpelling<'a> {
                 }
             }
         } else {
-            Self::append_native_candidates(source, analysis, cursor, &mut candidates)?;
+            Self::append_native_candidates(
+                source,
+                analysis,
+                cursor,
+                &admits_native,
+                &mut candidates,
+            )?;
         }
         if candidates.len() != 1 {
             return None;
@@ -113,6 +127,11 @@ impl<'a> OriginalLinkedSourceSpelling<'a> {
         source: &'a str,
         analysis: &AnalysisResult,
         cursor: u32,
+        admits_native: &impl Fn(
+            OriginalDeclarationDocument<'_>,
+            &OriginalDeclarationIdentity,
+            u32,
+        ) -> bool,
         candidates: &mut Vec<Self>,
     ) -> Option<()> {
         // This local owner is request-scoped; it is never a wire locator or
@@ -130,7 +149,7 @@ impl<'a> OriginalLinkedSourceSpelling<'a> {
                 declaration,
             )?;
             let input = identity.input()?;
-            let extent = crate::original_name_edit::original_static_name_value_span(
+            let extent = tcl_ide_names::original_name_edit::original_static_name_value_span(
                 input,
                 input.policy().recipe().command_tail_extent(input.bytes())?,
             )?;
@@ -143,7 +162,7 @@ impl<'a> OriginalLinkedSourceSpelling<'a> {
                 if invocation.indirect
                     || !invocation.lookup.is_execution_site()
                     || !contains(declaration.metadata().body_span, invocation.range.start())
-                    || !crate::original_declaration::invocation_targets_declaration(
+                    || !tcl_ide_names::declarations::invocation_targets_declaration(
                         source,
                         analysis,
                         invocation,
@@ -160,9 +179,9 @@ impl<'a> OriginalLinkedSourceSpelling<'a> {
                 else {
                     continue;
                 };
-                let Some(span) =
-                    crate::original_name_edit::original_static_name_value_span(input, component)
-                else {
+                let Some(span) = tcl_ide_names::original_name_edit::original_static_name_value_span(
+                    input, component,
+                ) else {
                     continue;
                 };
                 if source.get(span.as_range()) == Some(text) {
@@ -173,18 +192,18 @@ impl<'a> OriginalLinkedSourceSpelling<'a> {
                 // Existing atomic preparation independently closes current
                 // publication, source coverage and observer/link obligations.
                 // Its current-tail proposal proves no future-name collision.
-                super::original_command_prepare_span(document, &identity, cursor).ok()?;
+                admits_native(document, &identity, cursor).then_some(())?;
                 candidates.push(Self { spans, text });
             }
         }
         Some(())
     }
 
-    pub(crate) fn spans(&self) -> &[Span] {
+    pub(super) fn spans(&self) -> &[Span] {
         &self.spans
     }
 
-    pub(crate) fn text(&self) -> &str {
+    pub(super) fn text(&self) -> &str {
         self.text
     }
 }

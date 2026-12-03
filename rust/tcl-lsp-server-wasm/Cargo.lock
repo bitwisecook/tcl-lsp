@@ -2185,6 +2185,7 @@ dependencies = [
 name = "tcl-ide-nav"
 version = "0.1.0"
 dependencies = [
+ "rustc-hash",
  "tcl-compiler",
  "tcl-core-types",
  "tcl-ide-model",

@@ -19,7 +19,7 @@ code_lens	tcl-ide-nav	5
 declaration	tcl-ide-nav	5
 definition	tcl-ide-nav	5
 document_links	tcl-ide-nav	5
-linked_editing_range	tcl-ide-nav	5
+linked_editing_range	tcl-lsp-core	7
 original_call_hierarchy	tcl-ide-nav	5
 references	tcl-ide-nav	5
 completion	tcl-ide-assist	5
