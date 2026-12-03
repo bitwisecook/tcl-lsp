@@ -16,26 +16,12 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! One document's findings under one policy — the function every surface
-//! calls — and the rewrite loop that applies only what that policy shows.
+//! Standalone analysis and policy-controlled optimisations for host tools.
 //!
-//! `docs/design/compiler/diagnostic-policy.md` § Adapters: an adapter reads
-//! one [`Report`](tcl_ide_diagnostics::diagnostic_policy::Report) and renders it, and none of them decides anything. The
-//! producers a surface runs itself — the analyser, the compiler checks, the
-//! optimiser, the XC walk, the BIG-IP model — arrive here already converted
-//! to [`Finding`]s; the producers this crate owns — the source-style pass,
-//! the byte-integrity pass and the `SslicTcl` projection — run here, so no
-//! surface can forget one of them. What comes back is the report: every
-//! finding, shown or suppressed, with its reason.
-//!
-//! The O111 brace-expression hint is a producer over the analyser's W100
-//! findings, [`brace_expr_hints`]: a surface adds its findings right after
-//! the analyser's, and the policy step decides W100 and O111 each on its own.
-//!
-//! A surface without the salsa database — `tcl diag`, the MCP tools — runs
-//! the analyser, the O111 producer and the compiler checks through
-//! [`standalone_findings`], so those surfaces run one producer set rather
-//! than each assembling its own.
+//! The CLI and MCP hosts run the analyser and compiler checks over a shared
+//! compilation unit, then project expression hints through the IDE diagnostic
+//! provider. Each host passes the resulting findings to the documented policy
+//! pipeline.
 
 use std::collections::BTreeSet;
 use std::sync::Arc;
@@ -49,15 +35,14 @@ use tcl_compiler::optimiser::{
     optimise_source_multipass_admitting_with_analysis_input, optimise_unit,
 };
 use tcl_compiler::unit_scope::CallSiteEvidence;
-use tcl_core_types::{DiagCode, Severity};
+use tcl_core_types::DiagCode;
 use tcl_dialect::DialectProfile;
 use tcl_lexer::LexerConfig;
-use tcl_model::diagnostic::{Diagnostic, Producer};
 
 use tcl_ide_diagnostics::diagnostic_policy::{Directives, Finding, Policy, apply};
 pub use tcl_ide_diagnostics::diagnostic_report::{
-    DocumentSource, FindingSource, SourcePass, document_report, document_report_with_analysis,
-    document_report_with_sources,
+    DocumentSource, FindingSource, SourcePass, brace_expr_hints, document_report,
+    document_report_with_analysis, document_report_with_sources,
 };
 
 /// One document as a surface without the salsa database analyses it.
@@ -230,55 +215,6 @@ pub fn standalone_findings(
         unit: Some(unit),
     }
 }
-
-/// The O111 producer over the unbraced-expression fact: one finding at the
-/// span of every W100 the analyser emitted, whatever policy later decides
-/// for either.
-///
-/// `docs/design/compiler/diagnostic-policy.md` § What the producers leave to
-/// the policy: W100 and O111 consume the same fact, and the policy step
-/// decides each on its own — a layer that turns W100 off or a `# noqa: W100`
-/// leaves O111 standing, and the optimiser's switch and profile reach O111
-/// where they reach every other O-code. It reads no policy. W100 is a fact code
-/// ([`tcl_ide_diagnostics::diagnostic_policy::FACT_CODES`]), so no layer's skip takes the
-/// input away; a `# tcl-lsp: disable=W100` still does, because the analyser
-/// folds the file directive into its own skip.
-#[must_use]
-pub fn brace_expr_hints(produced: &[Finding]) -> Vec<Finding> {
-    produced
-        .iter()
-        .filter(|f| f.producer == Producer::Analyser && f.code == DiagCode::W100)
-        .map(|w100| {
-            let message = if w100
-                .message
-                .ends_with(tcl_compiler::analyser::diagnostics::W100_HEXADECIMAL_ADVICE)
-            {
-                HEXADECIMAL_CONVERSION_HINT
-            } else {
-                BRACE_EXPR_HINT
-            };
-            Finding {
-                diagnostic: Diagnostic::new(
-                    Producer::Optimiser,
-                    DiagCode::O111,
-                    w100.span,
-                    message,
-                    Severity::Info,
-                ),
-                data: None,
-            }
-        })
-        .collect()
-}
-
-/// The O111 message.
-const BRACE_EXPR_HINT: &str = "Brace expression text (for example, `expr {...}` / `if {...}`) to pass \
-                               a single static argument, enabling bytecode compilation and avoiding \
-                               per-evaluation substitution/parsing overhead.";
-
-/// The O111 message for a hexadecimal conversion W100 cannot brace.
-const HEXADECIMAL_CONVERSION_HINT: &str = "Consider using scan with %x for hexadecimal conversion. \
-                                           Direct bracing changes the expression's syntax.";
 
 /// What [`optimise_under_policy`] produced.
 #[derive(Debug, Clone, PartialEq, Eq)]

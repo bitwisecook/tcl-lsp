@@ -303,7 +303,7 @@ pub(in super::super) fn published_findings(
     analysis_text: &str,
 ) -> Vec<core_policy::Finding> {
     let mut produced = analyser_findings(analyser_diags);
-    let hints = tcl_lsp_core::diagnostic_report::brace_expr_hints(&produced);
+    let hints = tcl_ide_diagnostics::diagnostic_report::brace_expr_hints(&produced);
     produced.extend(hints);
     produced.extend(compiler_findings(compiler_diags));
     if let Some(analysis) = xc_document {

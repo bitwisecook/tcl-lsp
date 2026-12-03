@@ -19,8 +19,10 @@
 //! Apply diagnostic policy to the findings and source passes of one document.
 
 use tcl_compiler::analyser::{AnalysisResult, bidi_control_diagnostics};
+use tcl_core_types::{DiagCode, Severity};
 use tcl_dialect::DialectProfile;
 use tcl_lexer::LineIndex;
+use tcl_model::diagnostic::{Diagnostic, Producer};
 use tcl_source_store::source_decode::DecodeReport;
 
 use crate::diagnostic_policy::{Finding, Overlap, Policy, Report, apply};
@@ -152,3 +154,52 @@ pub fn document_report_with_sources(
     }
     report
 }
+
+/// The O111 producer over the unbraced-expression fact: one finding at the
+/// span of every W100 the analyser emitted, whatever policy later decides
+/// for either.
+///
+/// `docs/design/compiler/diagnostic-policy.md` § What the producers leave to
+/// the policy: W100 and O111 consume the same fact, and the policy step
+/// decides each on its own — a layer that turns W100 off or a `# noqa: W100`
+/// leaves O111 standing, and the optimiser's switch and profile reach O111
+/// where they reach every other O-code. It reads no policy. W100 is a fact code
+/// ([`crate::diagnostic_policy::FACT_CODES`]), so no layer's skip takes the
+/// input away; a `# tcl-lsp: disable=W100` still does, because the analyser
+/// folds the file directive into its own skip.
+#[must_use]
+pub fn brace_expr_hints(produced: &[Finding]) -> Vec<Finding> {
+    produced
+        .iter()
+        .filter(|f| f.producer == Producer::Analyser && f.code == DiagCode::W100)
+        .map(|w100| {
+            let message = if w100
+                .message
+                .ends_with(tcl_compiler::analyser::diagnostics::W100_HEXADECIMAL_ADVICE)
+            {
+                HEXADECIMAL_CONVERSION_HINT
+            } else {
+                BRACE_EXPR_HINT
+            };
+            Finding {
+                diagnostic: Diagnostic::new(
+                    Producer::Optimiser,
+                    DiagCode::O111,
+                    w100.span,
+                    message,
+                    Severity::Info,
+                ),
+                data: None,
+            }
+        })
+        .collect()
+}
+
+/// The O111 message.
+const BRACE_EXPR_HINT: &str = "Brace expression text (for example, `expr {...}` / `if {...}`) to pass \
+                               a single static argument, enabling bytecode compilation and avoiding \
+                               per-evaluation substitution/parsing overhead.";
+
+/// The O111 message for a hexadecimal conversion W100 cannot brace.
+const HEXADECIMAL_CONVERSION_HINT: &str = "Consider using scan with %x for hexadecimal conversion. \
+                                           Direct bracing changes the expression's syntax.";
