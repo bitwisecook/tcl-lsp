@@ -16,6 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Formatting services shared by Tcl IDE hosts.
+//! Formatting and minification services shared by Tcl IDE hosts.
 
 pub mod formatting;
+pub mod minify;

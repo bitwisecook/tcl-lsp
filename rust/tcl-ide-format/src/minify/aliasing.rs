@@ -22,12 +22,13 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt::Write as _;
 
 use tcl_compiler::analyser::Scope;
+use tcl_ide_model::{SourceSyntaxCoverage, SourceSyntaxCoverageApplicability};
 use tcl_lexer::{LexerConfig, Span};
 use tcl_registry::Traits;
 use tcl_syntax::naming::AuthoredCompactNameSequence;
 
 use super::symbol_map::SymbolMap;
-use super::{MinifyEnv, SourceEdit, apply_edits, lexical_keywords, lexical_metadata, original};
+use super::{MinifyEnv, MinifyHost, SourceEdit, apply_edits, lexical_keywords, lexical_metadata};
 
 // Aggressive-tier aliasing (command / argument / string-literal)
 
@@ -80,11 +81,12 @@ pub(super) struct LiveNameInventory {
 pub(super) fn collect_live_names(
     source: &str,
     input: &tcl_model::input::ResolvedAnalysisInput,
+    host: &dyn MinifyHost,
 ) -> LiveNameInventory {
     let mut out: HashSet<String> = HashSet::new();
 
     // Analyser scope tables.
-    let analysis = original::analysis_with_input(source, input);
+    let analysis = host.analyse(source, input);
     let mut stack: Vec<&Scope> = vec![&analysis.global_scope];
     while let Some(scope) = stack.pop() {
         out.extend(scope.variables.keys().cloned());
@@ -94,7 +96,7 @@ pub(super) fn collect_live_names(
     // SSA symbol tables (per function unit). Guarded units retain only a
     // deliberately incomplete trivial report; their names are candidates,
     // while their omitted names remain an explicit collision gap.
-    let compilation_unit = crate::original_invocation::source_compilation_unit(
+    let compilation_unit = tcl_ide_model::original_invocation::source_compilation_unit(
         source,
         &analysis,
         input.context_registry().commands().facts(),
@@ -130,9 +132,9 @@ pub(super) fn collect_live_names(
         i += 1;
     }
     let mut gaps = Vec::new();
-    let syntax_complete = crate::SourceSyntaxCoverage::capture(source, &analysis)
+    let syntax_complete = SourceSyntaxCoverage::capture(source, &analysis)
         .and_then(|coverage| coverage.applicability(source, &analysis))
-        == Some(crate::SourceSyntaxCoverageApplicability::Complete);
+        == Some(SourceSyntaxCoverageApplicability::Complete);
     if !syntax_complete {
         gaps.push(LiveNameInventoryGap::SourceSyntaxCoverage);
     }
@@ -187,10 +189,11 @@ pub(super) fn source_alias_uses(
     source: &str,
     input: &tcl_model::input::ResolvedAnalysisInput,
     purpose: AliasWordPurpose,
+    host: &dyn MinifyHost,
 ) -> (Vec<String>, HashMap<String, Vec<usize>>) {
     let mut order = Vec::new();
     let mut uses = HashMap::<String, Vec<usize>>::new();
-    let analysis = original::analysis_with_input(source, input);
+    let analysis = host.analyse(source, input);
     let Some(identities) = analysis.retained_command_realm() else {
         return (order, uses);
     };
@@ -332,8 +335,9 @@ pub(super) fn alias_repeated_commands(
     source: &str,
     input: &tcl_model::input::ResolvedAnalysisInput,
     claimed: &mut HashSet<String>,
+    host: &dyn MinifyHost,
 ) -> (String, BTreeMap<String, String>) {
-    let (order, uses) = source_alias_uses(source, input, AliasWordPurpose::CommandHead);
+    let (order, uses) = source_alias_uses(source, input, AliasWordPurpose::CommandHead, host);
     alias_by_uses(source, &order, &uses, claimed, input.lexer_config())
 }
 
@@ -365,8 +369,9 @@ pub(super) fn alias_repeated_commands(
 pub(super) fn abbreviate_keywords(
     source: &str,
     input: &tcl_model::input::ResolvedAnalysisInput,
+    host: &dyn MinifyHost,
 ) -> (String, usize) {
-    let analysis = original::analysis_with_input(source, input);
+    let analysis = host.analyse(source, input);
     let Some(identities) = analysis.retained_command_realm() else {
         return (source.to_owned(), 0);
     };
@@ -392,8 +397,9 @@ pub(super) fn alias_repeated_arguments(
     source: &str,
     input: &tcl_model::input::ResolvedAnalysisInput,
     claimed: &mut HashSet<String>,
+    host: &dyn MinifyHost,
 ) -> (String, BTreeMap<String, String>) {
-    let (order, uses) = source_alias_uses(source, input, AliasWordPurpose::Argument);
+    let (order, uses) = source_alias_uses(source, input, AliasWordPurpose::Argument, host);
     alias_by_uses(source, &order, &uses, claimed, input.lexer_config())
 }
 
@@ -505,8 +511,9 @@ pub(super) fn alias_string_literals(
     source: &str,
     input: &tcl_model::input::ResolvedAnalysisInput,
     claimed: &mut HashSet<String>,
+    host: &dyn MinifyHost,
 ) -> (String, BTreeMap<String, String>) {
-    let fragments = collect_string_literals(source, input);
+    let fragments = collect_string_literals(source, input, host);
     let occ = string_alias_candidates(&fragments);
     if occ.is_empty() {
         return (source.to_owned(), BTreeMap::new());
@@ -621,8 +628,9 @@ pub(super) struct StringLiteralFragment {
 pub(super) fn collect_string_literals(
     source: &str,
     input: &tcl_model::input::ResolvedAnalysisInput,
+    host: &dyn MinifyHost,
 ) -> Vec<StringLiteralFragment> {
-    let analysis = original::analysis_with_input(source, input);
+    let analysis = host.analyse(source, input);
     let Some(identities) = analysis.retained_command_realm() else {
         return Vec::new();
     };

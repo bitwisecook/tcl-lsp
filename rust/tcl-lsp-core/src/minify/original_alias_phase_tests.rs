@@ -16,17 +16,19 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use super::*;
+use tcl_lexer::{LexerConfig, Span};
+use tcl_syntax::{naming::scalar_source_reference, word_rules::lexical_unicode_source_word};
 
 #[test]
 fn alias_source_constructor_preserves_literal_data_and_scalar_read() {
     let config = LexerConfig::for_profile(Some(tcl_dialect::DialectProfile::plain_tcl()));
     let value = "literal;set victim [danger] $read\\tail";
-    let spelling = authored_alias_spelling("a", value, config).unwrap();
-    let image = tcl_lexer::SourceImage::document(&spelling.assignment);
+    let literal = lexical_unicode_source_word(value, config).unwrap();
+    let assignment = format!("set a {literal}\n");
+    let image = tcl_lexer::SourceImage::document(&assignment);
     let plan = tcl_lexer::native_script_words_in(
         image,
-        Span::new(0, u32::try_from(spelling.assignment.len()).unwrap()),
+        Span::new(0, u32::try_from(assignment.len()).unwrap()),
         config,
     )
     .unwrap();
@@ -38,11 +40,12 @@ fn alias_source_constructor_preserves_literal_data_and_scalar_read() {
             .as_deref(),
         Some(value.as_bytes())
     );
-    let reference = tcl_lexer::scan_var_ref(spelling.reference.as_bytes(), 0, config)
+    let spelling = scalar_source_reference("a", config, false).unwrap();
+    let reference = tcl_lexer::scan_var_ref(spelling.as_bytes(), 0, config)
         .unwrap()
         .unwrap();
-    assert_eq!(reference.next, spelling.reference.len());
+    assert_eq!(reference.next, spelling.len());
     assert_eq!(reference.name, b"a");
     assert!(reference.index.is_none());
-    assert!(authored_alias_spelling("bad(name)", value, config).is_none());
+    assert!(scalar_source_reference("bad(name)", config, false).is_none());
 }

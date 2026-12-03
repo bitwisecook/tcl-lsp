@@ -18,7 +18,7 @@
 
 //! The aggressive tier's folding of quoted strings whose value is statically proven.
 
-use super::{SourceEdit, apply_edits, original};
+use super::{MinifyHost, SourceEdit, apply_edits};
 use std::collections::BTreeMap;
 use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
 use tcl_compiler::taint::TaintColour;
@@ -44,13 +44,16 @@ fn safe_taint_colours() -> TaintColour {
 pub(super) fn fold_original_static_substrings(
     source: &str,
     input: &tcl_model::input::ResolvedAnalysisInput,
+    host: &dyn MinifyHost,
 ) -> (String, usize, BTreeMap<String, String>) {
-    let analysis = original::analysis_with_input(source, input);
+    let analysis = host.analyse(source, input);
     let context = input.context_registry();
     let registry = context.commands();
-    let Some(unit) =
-        crate::original_invocation::source_compilation_unit(source, &analysis, registry.facts())
-    else {
+    let Some(unit) = tcl_ide_model::original_invocation::source_compilation_unit(
+        source,
+        &analysis,
+        registry.facts(),
+    ) else {
         return (source.to_owned(), 0, BTreeMap::new());
     };
     if unit.ir_module.source_metadata_input.as_ref() != Some(input) {
@@ -200,35 +203,4 @@ fn const_to_string(cv: &ConstValue) -> Option<String> {
         ConstValue::String(s) => Some(s.as_str().to_owned()),
         ConstValue::Number(NumericValue::Bool(_) | NumericValue::Float(_)) => None,
     }
-}
-
-/// Fixture scalar eligibility uses the shared reference extent and grammar.
-#[cfg(test)]
-fn scalar_reference_at(text: &str, pos: usize, config: LexerConfig) -> (usize, Option<&str>) {
-    if text.as_bytes().get(pos) != Some(&b'$') {
-        return (pos.saturating_add(1), None);
-    }
-    let Ok(Some(reference)) = tcl_lexer::scan_var_ref(text.as_bytes(), pos, config) else {
-        return (pos.saturating_add(1), None);
-    };
-    if reference.index.is_some() {
-        return (reference.next, None);
-    }
-    (reference.next, std::str::from_utf8(reference.name).ok())
-}
-
-#[cfg(test)]
-pub(super) fn parse_var_ref(
-    text: &str,
-    pos: usize,
-    style: tcl_dialect::BracedVarStyle,
-) -> (usize, Option<&str>) {
-    scalar_reference_at(
-        text,
-        pos,
-        LexerConfig {
-            braced_var: style,
-            ..LexerConfig::default()
-        },
-    )
 }

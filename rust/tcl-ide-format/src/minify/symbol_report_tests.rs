@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use super::*;
+use super::{ScopedSymbolMapLabel, SymbolMap, SymbolMapReportError};
 
 #[test]
 fn symbol_report_round_trip_retains_all_literal_labels_and_sections() {
@@ -42,14 +42,14 @@ fn symbol_report_round_trip_retains_all_literal_labels_and_sections() {
     assert_eq!(SymbolMap::parse(&report), symbols);
     assert_eq!(SymbolMap::parse(&format!("{report}\n\n")), symbols);
     let unsupported = format!(
-        "{SYMBOL_MAP_RECORD}{}",
+        "# tcl-lsp-symbol-map {}",
         serde_json::json!({"version": 99, "symbols": symbols})
     );
     assert_eq!(
         SymbolMap::parse_structured(&unsupported),
         Err(SymbolMapReportError::UnsupportedVersion(99))
     );
-    let corrupted = format!("{report}\n{SYMBOL_MAP_RECORD}broken");
+    let corrupted = format!("{report}\n# tcl-lsp-symbol-map broken");
     assert_eq!(
         SymbolMap::parse_structured(&corrupted),
         Err(SymbolMapReportError::InvalidRecord)

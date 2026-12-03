@@ -19,10 +19,12 @@
 //! The compact tier: short names for procedure-local variables, parameters and isolated procedures.
 
 use super::symbol_map::SymbolMap;
-use super::{MinifyEnv, SourceEdit, apply_edits, lexical_metadata, original};
+use super::{MinifyEnv, MinifyHost, SourceEdit, apply_edits, lexical_metadata};
 use rustc_hash::FxHashSet;
 use std::collections::BTreeMap;
 use tcl_compiler::analyser::{AnalysisResult, Scope};
+use tcl_ide_model::original_context::CurrentSourceContext;
+use tcl_ide_model::source_structure::OriginalVariableReferences;
 use tcl_lexer::{LexerConfig, Span};
 use tcl_model::scope::ScopeKind;
 use tcl_registry::{ArgRole, Traits};
@@ -209,9 +211,10 @@ pub(super) fn current_proc_call_sites(
     source: &str,
     procedure: &tcl_compiler::analyser::ProcDef,
     analysis: &AnalysisResult,
+    host: &dyn MinifyHost,
 ) -> Vec<Span> {
     if !analysis.allows_lexical_declaration_advice()
-        || crate::original_context::CurrentSourceContext::capture(source, analysis).is_none()
+        || CurrentSourceContext::capture(source, analysis).is_none()
         || !analysis
             .all_procs
             .values()
@@ -226,13 +229,7 @@ pub(super) fn current_proc_call_sites(
         .filter(|invocation| {
             !invocation.indirect
                 && invocation.lookup.is_execution_site()
-                && crate::references::invocation_references_proc(
-                    analysis,
-                    invocation,
-                    &procedure.qualified_name,
-                    procedure,
-                    source,
-                )
+                && host.invocation_references_proc(source, analysis, invocation, procedure)
                 && seen.insert((invocation.range.start(), invocation.range.end()))
         })
         .map(|invocation| invocation.range)
@@ -250,8 +247,9 @@ pub(super) fn compact_names(
     source: &str,
     input: &tcl_model::input::ResolvedAnalysisInput,
     isolated: bool,
+    host: &dyn MinifyHost,
 ) -> (String, SymbolMap) {
-    let analysis = original::analysis_with_input(source, input);
+    let analysis = host.analyse(source, input);
     let context = input.context_registry();
     let Some(identities) = analysis.retained_command_realm() else {
         return (source.to_owned(), SymbolMap::default());
@@ -293,8 +291,7 @@ pub(super) fn compact_names(
         })
         .collect();
 
-    let references =
-        crate::source_structure::OriginalVariableReferences::capture(source, &analysis);
+    let references = OriginalVariableReferences::capture(source, &analysis);
     let mut renamed_scopes = Vec::new();
     let scope_ctx = ScopeCtx {
         references: references.as_ref(),
@@ -330,6 +327,7 @@ pub(super) fn compact_names(
             &builtin_names,
             &mut symbol_map,
             &mut edits,
+            host,
         );
     }
 
@@ -357,6 +355,7 @@ fn compact_isolated_procedure_names(
     builtin_names: &FxHashSet<&str>,
     symbol_map: &mut SymbolMap,
     edits: &mut Vec<SourceEdit>,
+    host: &dyn MinifyHost,
 ) {
     let mut proc_gen = AuthoredCompactNameSequence::new(input.lexer_config());
     let mut used_proc_names: FxHashSet<String> = FxHashSet::default();
@@ -396,7 +395,7 @@ fn compact_isolated_procedure_names(
                 text: short.clone(),
             });
         }
-        for call in current_proc_call_sites(source, proc_def, analysis) {
+        for call in current_proc_call_sites(source, proc_def, analysis, host) {
             let call_text = slice(source, call);
             if call.as_range() != def_span && call_text == *name {
                 edits.push(SourceEdit {
@@ -500,7 +499,7 @@ pub(super) fn compact_logical_formals(
 /// rename-barrier / read-modify-write-target sets.
 #[derive(Clone, Copy)]
 struct ScopeCtx<'a> {
-    pub(super) references: Option<&'a crate::source_structure::OriginalVariableReferences<'a>>,
+    pub(super) references: Option<&'a OriginalVariableReferences<'a>>,
     pub(super) config: LexerConfig,
     pub(super) source: &'a str,
     pub(super) analysis: &'a AnalysisResult,
@@ -521,7 +520,7 @@ struct ScopeOut<'a, 'scope> {
 /// operands. Missing correspondence prevents a partial variable rename.
 pub(super) fn variable_reference_name_spans(
     source: &str,
-    geometry: &crate::source_structure::OriginalVariableReferences<'_>,
+    geometry: &OriginalVariableReferences<'_>,
     name: &str,
     references: &[tcl_lexer::Span],
 ) -> Option<Vec<tcl_lexer::Span>> {
