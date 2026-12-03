@@ -864,3 +864,5 @@ mod original_variable_type_tests;
 mod original_procedure_topology_hint_tests;
 
 mod retained_hint_context_tests;
+
+mod synopsis_tests;
