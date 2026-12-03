@@ -73,7 +73,7 @@ pub(super) fn original_instance_method_candidate_items_at(
         .and_then(|_| crate::original_oo::instance_completion_source(analysis, source, cursor));
     if receiver
         .as_ref()
-        .is_some_and(|receiver| receiver.class.declaration_site() != root.declaration_site())
+        .is_some_and(|receiver| receiver.class().declaration_site() != root.declaration_site())
     {
         return Vec::new();
     }
@@ -639,22 +639,22 @@ fn extend_original_own_method_items(
     items: &mut Vec<CompletionItem>,
 ) {
     for candidate in own {
-        let input = &candidate.input;
+        let input = candidate.input();
         // A private own name blocks the identical class candidate, even when
         // its source reporting label or insertion spelling collides.
         names.push((
             tcl_core_types::NameBytes::from(input.bytes()),
             input.policy(),
         ));
-        if !candidate.exported
+        if !candidate.exported()
             || !candidate
-                .metadata
+                .metadata()
                 .name_purpose()
                 .admits(input.policy().recipe(), input.bytes())
         {
             continue;
         }
-        let declaration = candidate.metadata.declaration().original_word();
+        let declaration = candidate.metadata().declaration().original_word();
         let Some(spelling) = tcl_syntax::backslash::native_literal_source_word(
             input.bytes(),
             declaration.image().channel(),

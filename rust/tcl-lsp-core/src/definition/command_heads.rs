@@ -249,19 +249,7 @@ pub(crate) fn invocation_head_at(
         .min_by_key(|inv| inv.range.end() - inv.range.start())
 }
 
-/// A positioned name reference, including names consumed by another command.
-/// Its lookup point is retained independently of the editable name span.
-#[must_use]
-pub(crate) fn invocation_reference_at(
-    analysis: &AnalysisResult,
-    cursor_off: u32,
-) -> Option<&tcl_compiler::signature_scan::types::SignatureCommandInvocation> {
-    analysis
-        .command_invocations
-        .iter()
-        .filter(|inv| inv.range.start() <= cursor_off && cursor_off < inv.range.end())
-        .min_by_key(|inv| inv.range.end() - inv.range.start())
-}
+pub(crate) use tcl_ide_names::command_invocation::invocation_reference_at;
 
 /// Whether the word at `cursor_off` occupies its enclosing command's **head**
 /// position — i.e. whether resolving it as a command name can be right at all.

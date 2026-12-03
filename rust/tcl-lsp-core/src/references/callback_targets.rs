@@ -207,7 +207,8 @@ pub(crate) fn list_built_self_method_target_at_cursor(
         return None;
     }
     let selected = crate::receiver_identity::method_at_cursor(analysis, source, cursor_offset)?;
-    let side = if selected.receiver == tcl_compiler::command_binding::SourceMethodReceiver::Class {
+    let side = if selected.receiver() == tcl_compiler::command_binding::SourceMethodReceiver::Class
+    {
         tcl_model::class_members::MemberSide::ClassObject
     } else {
         tcl_model::class_members::MemberSide::Instance
@@ -215,15 +216,15 @@ pub(crate) fn list_built_self_method_target_at_cursor(
     let (current, member) =
         analysis
             .class_hierarchy()
-            .declared_member(&selected.class.qualified_name, word, side)?;
+            .declared_member(&selected.class().qualified_name, word, side)?;
     // The shared compatibility owner must retain the same declaration and side.
     (selected.editable_selector().is_some()
-        && member == selected.method
-        && current.name_span == selected.class.name_span)
+        && member == selected.method()
+        && current.name_span == selected.class().name_span)
         .then(|| {
             (
-                selected.class.qualified_name.clone(),
-                selected.receiver == tcl_compiler::command_binding::SourceMethodReceiver::Class,
+                selected.class().qualified_name.clone(),
+                selected.receiver() == tcl_compiler::command_binding::SourceMethodReceiver::Class,
             )
         })
 }

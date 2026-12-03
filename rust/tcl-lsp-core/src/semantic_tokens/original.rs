@@ -372,7 +372,7 @@ impl OriginalTokenRoles {
             .is_some()
         {
             overrides.insert(
-                selected.selector.start(),
+                selected.selector().start(),
                 ArgOverride::Kind(TokenKind::Method),
             );
         }

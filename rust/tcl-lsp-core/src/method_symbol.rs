@@ -396,7 +396,7 @@ fn temporal_query(
     analysis: &AnalysisResult,
     selected: &crate::receiver_identity::RetainedReceiverMethod<'_>,
 ) -> Option<OriginalMethodQuery> {
-    if let Some((entry, generation)) = &selected.own_entry {
+    if let Some((entry, generation)) = selected.own_entry() {
         let allocation = entry.declaring_object()?;
         let mut configurations =
             analysis
@@ -406,7 +406,7 @@ fn temporal_query(
                         && configuration
                             .members()
                             .declarations()
-                            .any(|method| method == selected.metadata)
+                            .any(|method| method == selected.metadata())
                 });
         let configuration = configurations.next()?;
         if configurations.next().is_some() {
@@ -415,24 +415,24 @@ fn temporal_query(
         let (consumer_image, consumer_config) = consumer_currency(analysis)?;
         return Some(own_query(
             configuration.target(),
-            selected.metadata,
+            selected.metadata(),
             (
                 selected.original_selector_input().clone(),
-                selected.selector,
+                selected.selector(),
             ),
             false,
-            Some((entry.clone(), *generation)),
+            Some((entry.clone(), generation)),
             true,
             (consumer_image, consumer_config),
         ));
     }
-    let side = match selected.receiver {
+    let side = match selected.receiver() {
         tcl_compiler::command_binding::SourceMethodReceiver::Instance => MemberSide::Instance,
         tcl_compiler::command_binding::SourceMethodReceiver::Class => MemberSide::ClassObject,
     };
     let mut classes = analysis
         .original_class_declarations()
-        .filter(|class| std::ptr::eq(class.metadata(), selected.class));
+        .filter(|class| std::ptr::eq(class.metadata(), selected.class()));
     let class = classes.next()?;
     if classes.next().is_some() {
         return None;
@@ -441,7 +441,9 @@ fn temporal_query(
         .metadata()
         .original_members
         .declarations()
-        .filter(|method| method.side() == side && std::ptr::eq(method.metadata(), selected.method));
+        .filter(|method| {
+            method.side() == side && std::ptr::eq(method.metadata(), selected.method())
+        });
     let method = methods.next()?;
     if methods.next().is_some() {
         return None;
@@ -450,7 +452,7 @@ fn temporal_query(
         class,
         method,
         selected.original_selector_input().clone(),
-        selected.selector,
+        selected.selector(),
         false,
         true,
         consumer_currency(analysis)?,
@@ -462,17 +464,19 @@ fn foreign_query(
     foreign: crate::receiver_identity::ForeignReceiverMethod,
 ) -> Option<OriginalMethodQuery> {
     let (consumer_image, consumer_config) = consumer_currency(analysis)?;
+    let (side, span, name_span) = (foreign.side(), foreign.selector(), foreign.name_span());
+    let (declaration, selector_input) = foreign.into_declaration_and_selector_input();
     Some(OriginalMethodQuery {
         class_input: None,
-        selector_input: foreign.selector_input,
-        side: foreign.side,
-        span: foreign.selector,
+        selector_input,
+        side,
+        span,
         is_declaration: false,
         consumer_image,
         consumer_config,
         target: Target::ForeignDeclaration {
-            declaration: foreign.declaration,
-            name_span: foreign.name_span,
+            declaration,
+            name_span,
             call_point: true,
         },
     })

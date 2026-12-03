@@ -242,7 +242,7 @@ pub fn prepare_rename_in_program(
         let span = selected.editable_selector()?;
         return Some(PrepareRename {
             range: span_to_range(source, &line_index, span),
-            placeholder: selected.method.name.clone(),
+            placeholder: selected.method().name.clone(),
         });
     }
     prepare_lexical_rename(source, &line_index, (line, character), analysis, resolution)
@@ -341,7 +341,7 @@ fn prepare_lexical_rename(
     {
         return Some(PrepareRename {
             range: span_to_range(source, line_index, selector),
-            placeholder: selected.method.name.clone(),
+            placeholder: selected.method().name.clone(),
         });
     }
     None
@@ -767,19 +767,19 @@ fn rename_lexical_tiers(
     let cursor_offset = crate::definition::byte_offset_at(line_index, source, line, character);
     if let Some(selected) =
         crate::receiver_identity::method_at_cursor(analysis, source, cursor_offset)
-        && selected.method.name == word
+        && selected.method().name == word
         && selected.editable_selector().is_some()
         && analysis
             .all_classes
-            .get(&selected.class.qualified_name)
-            .is_some_and(|current| current.name_span == selected.class.name_span)
+            .get(&selected.class().qualified_name)
+            .is_some_and(|current| current.name_span == selected.class().name_span)
         && let Some(edits) = rename_method_in_class(
             source,
             dialect,
             (
-                &selected.class.qualified_name,
-                &selected.method.name,
-                selected.receiver == tcl_compiler::command_binding::SourceMethodReceiver::Class,
+                &selected.class().qualified_name,
+                &selected.method().name,
+                selected.receiver() == tcl_compiler::command_binding::SourceMethodReceiver::Class,
             ),
             new_name,
             analysis,
@@ -915,17 +915,18 @@ fn rename_definition_operand(
             selected.editable_selector().is_some()
                 && analysis
                     .all_classes
-                    .get(&selected.class.qualified_name)
-                    .is_some_and(|current| current.name_span == selected.class.name_span)
+                    .get(&selected.class().qualified_name)
+                    .is_some_and(|current| current.name_span == selected.class().name_span)
         })
         .and_then(|selected| {
             rename_method_in_class(
                 source,
                 dialect,
                 (
-                    &selected.class.qualified_name,
-                    &selected.method.name,
-                    selected.receiver == tcl_compiler::command_binding::SourceMethodReceiver::Class,
+                    &selected.class().qualified_name,
+                    &selected.method().name,
+                    selected.receiver()
+                        == tcl_compiler::command_binding::SourceMethodReceiver::Class,
                 ),
                 new_name,
                 analysis,

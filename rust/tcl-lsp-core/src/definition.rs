@@ -486,8 +486,13 @@ fn list_built_self_method_definition(
     cursor_offset: u32,
 ) -> Option<Vec<LspRange>> {
     let selected = crate::receiver_identity::method_at_cursor(analysis, source, cursor_offset)?;
-    (selected.method.name == word)
-        .then(|| vec![span_to_range(source, line_index, selected.method.name_span)])
+    (selected.method().name == word).then(|| {
+        vec![span_to_range(
+            source,
+            line_index,
+            selected.method().name_span,
+        )]
+    })
 }
 
 fn next_dispatch_definition(
@@ -695,7 +700,11 @@ fn position_definition(
         return Some(
             crate::receiver_identity::method_at_cursor(ctx.analysis, source, cursor_off)
                 .map_or_default(|selected| {
-                    vec![span_to_range(source, line_index, selected.method.name_span)]
+                    vec![span_to_range(
+                        source,
+                        line_index,
+                        selected.method().name_span,
+                    )]
                 }),
         );
     }

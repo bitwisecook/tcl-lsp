@@ -47,7 +47,7 @@ pub(super) fn instance_method_definition(
         return Some(vec![span_to_range(
             source,
             line_index,
-            selected.method.name_span,
+            selected.method().name_span,
         )]);
     }
     if !analysis.allows_lexical_declaration_advice()

@@ -43,7 +43,7 @@ pub(super) fn items(
         return None;
     }
     let receiver = crate::original_oo::instance_completion_source(analysis, source, cursor)?;
-    let root = receiver.class;
+    let root = receiver.class();
     let selector_word = receiver.argument_word(0)?;
     if receiver.is_written_argument(0) && selector_word.word_span().end() >= cursor {
         return None;

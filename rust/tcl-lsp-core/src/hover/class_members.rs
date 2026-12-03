@@ -312,15 +312,15 @@ pub(super) fn method_dispatch_hover(
     if let Some(selected) =
         crate::receiver_identity::method_at_cursor(analysis, source, cursor_offset)
     {
-        let label = match selected.receiver {
+        let label = match selected.receiver() {
             tcl_compiler::command_binding::SourceMethodReceiver::Instance => "method",
             tcl_compiler::command_binding::SourceMethodReceiver::Class => "classmethod",
         };
         return ControlFlow::Break(Some(Hover::markdown(format!(
             "**{label}** `{}::{}` ({} param(s))",
-            selected.class.qualified_name,
-            selected.method.name,
-            selected.method.params.len(),
+            selected.class().qualified_name,
+            selected.method().name,
+            selected.method().params.len(),
         ))));
     }
     if crate::receiver_identity::definition_reference_at_cursor(analysis, source, cursor_offset)

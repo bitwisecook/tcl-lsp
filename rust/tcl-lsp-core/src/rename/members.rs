@@ -60,13 +60,13 @@ pub(super) fn prepare_list_built_self_method_rename(
     cursor_offset: u32,
 ) -> Option<PrepareRename> {
     let selected = crate::receiver_identity::method_at_cursor(analysis, source, cursor_offset)?;
-    if selected.method.name != word {
+    if selected.method().name != word {
         return None;
     }
     let selector = selected.editable_selector()?;
     Some(PrepareRename {
         range: span_to_range(source, &LineIndex::new(source), selector),
-        placeholder: selected.method.name.clone(),
+        placeholder: selected.method().name.clone(),
     })
 }
 
@@ -475,14 +475,14 @@ pub fn method_target_with_access_in_workspace(
     if crate::receiver_identity::definition_reference_at_cursor(analysis, source, cursor).is_some()
     {
         let selected = crate::receiver_identity::method_at_cursor(analysis, source, cursor)?;
-        let current = analysis.all_classes.get(&selected.class.qualified_name)?;
-        return (current.name_span == selected.class.name_span
+        let current = analysis.all_classes.get(&selected.class().qualified_name)?;
+        return (current.name_span == selected.class().name_span
             && selected.editable_selector().is_some())
         .then(|| {
             (
-                selected.class.qualified_name.clone(),
-                selected.method.name.clone(),
-                selected.receiver == tcl_compiler::command_binding::SourceMethodReceiver::Class,
+                selected.class().qualified_name.clone(),
+                selected.method().name.clone(),
+                selected.receiver() == tcl_compiler::command_binding::SourceMethodReceiver::Class,
                 MethodAccess::Internal,
             )
         });
@@ -510,9 +510,9 @@ pub fn method_target_with_access_in_workspace(
         if let Some(selected) = crate::receiver_identity::method_at_cursor(analysis, source, cursor)
         {
             return Some((
-                selected.class.qualified_name.clone(),
-                selected.method.name.clone(),
-                selected.receiver == tcl_compiler::command_binding::SourceMethodReceiver::Class,
+                selected.class().qualified_name.clone(),
+                selected.method().name.clone(),
+                selected.receiver() == tcl_compiler::command_binding::SourceMethodReceiver::Class,
                 MethodAccess::External,
             ));
         }
