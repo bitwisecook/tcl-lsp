@@ -21,6 +21,7 @@
 
 use super::Refactoring;
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_model::source_command::MAX_COMMAND_SEARCH_DEPTH;
 use tcl_ide_model::source_walk::FrameWalk;
 use tcl_registry::hooks::LoweringHookId;
 use tcl_source::segment::SegmentedCommand;
@@ -299,13 +300,6 @@ pub fn generated_script_words(
     .ok()?;
     words.fatal_tail.is_none().then_some(words.commands)
 }
-
-/// Defensive recursion bound for the nested-command search, set to match the
-/// compiler analyser's `MAX_BODY_DEPTH` so deeply (but validly) nested code
-/// still resolves the command under the cursor. Real source never nests
-/// anywhere near this.
-pub const MAX_COMMAND_SEARCH_DEPTH: tcl_core_types::RecursionLimit =
-    tcl_core_types::RecursionLimit(256);
 
 /// Re-indent an already-decoded script value to `target_indent`.
 /// Literal command-name braces belong to the value and remain present.

@@ -21,6 +21,7 @@
 //! generated data-group.
 
 use std::net::{Ipv4Addr, Ipv6Addr};
+use tcl_ide_model::source_command::{configured_command_span_offsets, configured_command_words};
 use tcl_registry::facts::FactView;
 
 use tcl_compiler::analyser::AnalysisResult;
@@ -30,9 +31,7 @@ use tcl_source::segment::SegmentedCommand;
 use tcl_source::segment::segment_commands_with_offset_and_config;
 
 use super::equality_source::scalar_string_disjunction as try_or_chain;
-use super::{
-    RefactorEdit, Refactoring, configured_command_span_offsets, find_command_at, line_indent,
-};
+use super::{RefactorEdit, Refactoring, find_command_at, line_indent};
 use crate::code_actions::ActionKind;
 use tcl_ide_edit::refactor::source_rewrite::{
     generated_script_words, reindent_script, selected_proposed_spec,
@@ -153,7 +152,7 @@ fn parse_set_or_return(text: &str, config: LexerConfig) -> Option<SetOrReturn> {
         return None;
     }
     let cmd = &commands[0];
-    let words = super::configured_command_words(text, cmd, config.nested())?;
+    let words = configured_command_words(text, cmd, config.nested())?;
     let raw = |index: usize| -> Option<String> {
         text.get(words.get(index)?.span().as_range())
             .map(str::to_owned)

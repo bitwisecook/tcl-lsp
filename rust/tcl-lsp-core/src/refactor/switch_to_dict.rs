@@ -19,6 +19,7 @@
 //! Convert a constant-mapping `switch` to a `dict` lookup.
 
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_model::source_command::configured_command_words;
 use tcl_lexer::{LexerConfig, LineIndex};
 #[cfg(test)]
 use tcl_source::segment::segment_commands_with_offset_and_config;
@@ -48,7 +49,7 @@ fn parse_branch_assignment(body_text: &str, config: LexerConfig) -> Option<Branc
         return None;
     }
     let cmd = &commands[0];
-    let words = super::configured_command_words(body_text, cmd, config.nested())?;
+    let words = configured_command_words(body_text, cmd, config.nested())?;
     let raw = |index: usize| -> Option<String> {
         body_text
             .get(words.get(index)?.span().as_range())
