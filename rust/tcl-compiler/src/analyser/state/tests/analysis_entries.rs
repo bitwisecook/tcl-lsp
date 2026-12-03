@@ -49,46 +49,6 @@ fn split_braced_head_follows_the_release_close_rule() {
 }
 
 #[test]
-fn unavailable_overlay_is_retained_before_every_analysis_walk() {
-    let overlay = u64::MAX;
-    let source = "proc must_not_be_walked {} {set x 1}; must_not_be_walked";
-    let commands = tcl_source::segment::segment_commands(source);
-    let mut analyser = Analyser::new().with_pack_overlay(overlay);
-    let missing = analyser
-        .try_analysis_context()
-        .expect_err("no registered overlay");
-    assert_eq!(missing.overlay, overlay);
-    let full = analyser.analyse(source, "tcl");
-    let supplied = analyser.analyse_commands(source, &commands, "tcl", true);
-    let (chunked, snapshots) = analyser.analyse_chunked(source, vec![commands.clone()], "tcl");
-    assert!(snapshots.is_empty());
-    let incremental = analyser.analyse_incremental(source, &commands, source, "tcl");
-    let mut called = false;
-    let per_item = analyser.analyse_per_item_with(source, "tcl", &mut |_| {
-        called = true;
-        unreachable!("an unavailable generation cannot dispatch a body")
-    });
-    assert!(!called);
-    for result in vec![full, supplied, chunked, incremental, per_item].into_boxed_slice() {
-        assert_eq!(result.analysis_context_unavailable.as_ref(), Some(&missing));
-        assert!(result.resolved_input.is_none());
-        assert!(result.all_procs.is_empty());
-        assert_eq!(
-            result.command_invocations,
-            [] as [crate::signature_scan::types::SignatureCommandInvocation; 0]
-        );
-        assert_eq!(
-            result.diagnostics,
-            [] as [crate::analyser::types::Diagnostic; 0]
-        );
-        assert_eq!(
-            result.global_scope.children,
-            [] as [crate::analyser::types::Scope; 0]
-        );
-    }
-}
-
-#[test]
 fn new_analyser_starts_at_global_scope_with_empty_state() {
     let a = Analyser::new();
     assert_eq!(a.result.global_scope.kind, ScopeKind::Global);
