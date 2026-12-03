@@ -27,6 +27,6 @@
     "vscode-textmate": "^9.4.0"
   },
   "overrides": {
-    "dompurify": "^3.4.16"
+    "dompurify": "^3.5.1"
   }
 }
