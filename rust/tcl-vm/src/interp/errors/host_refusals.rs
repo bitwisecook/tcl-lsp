@@ -153,8 +153,8 @@ impl Vm {
         if let Some(error) = self.take_host_boundary_refusal() {
             Err(error)
         } else {
-            completion.result = completion.result.into_native_reference();
-            completion.options = completion.options.into_native_reference();
+            completion.result = completion.result.into_host_lifetime();
+            completion.options = completion.options.into_host_lifetime();
             Ok(completion)
         }
     }
