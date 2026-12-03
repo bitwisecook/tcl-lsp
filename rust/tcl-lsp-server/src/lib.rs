@@ -93,6 +93,7 @@ use tcl_compiler::analyser::{Analyser, AnalysisResult, NonAsciiMode};
 use tcl_ide_diagnostics::diagnostic_policy as core_policy;
 use tcl_ide_f5::bigip as core_bigip;
 use tcl_ide_format::formatting as core_formatting;
+use tcl_ide_nav::document_links as core_document_links;
 use tcl_ide_workspace::tcl_install as core_tcl_install;
 use tcl_lsp_core::code_actions as core_code_actions;
 use tcl_lsp_core::code_lens as core_code_lens;
@@ -100,7 +101,6 @@ use tcl_lsp_core::completion as core_completion;
 use tcl_lsp_core::declaration as core_declaration;
 use tcl_lsp_core::definition::{self as core_definition, LspRange as CoreLspRange};
 use tcl_lsp_core::diagnostic_report as core_report;
-use tcl_lsp_core::document_links as core_document_links;
 use tcl_lsp_core::document_symbols as core_symbols;
 #[cfg(test)]
 use tcl_lsp_core::document_symbols::SymbolKind as CoreSymbolKind;

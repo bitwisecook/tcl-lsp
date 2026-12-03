@@ -28,8 +28,8 @@ This is a Rust source-consumer implementation contract. No native provider obser
 
 ## Consumer bindings
 
-- [rust/tcl-lsp-core/src/document_links.rs](../../../../rust/tcl-lsp-core/src/document_links.rs), `document_links_from_analysis`: Validate actual current whole analysis/source/configuration/Registry and select the independently supported source or lexical link purpose.
-- [rust/tcl-lsp-core/src/document_links.rs](../../../../rust/tcl-lsp-core/src/document_links.rs), `OriginalLinkSelection`: Retain genuine handler/operand/source-file grammar or original package key; unrepresentable filesystem inputs remain unavailable.
+- [rust/tcl-ide-nav/src/document_links.rs](../../../../rust/tcl-ide-nav/src/document_links.rs), `document_links_from_analysis`: Validate actual current whole analysis/source/configuration/Registry and select the independently supported source or lexical link purpose.
+- [rust/tcl-ide-nav/src/document_links.rs](../../../../rust/tcl-ide-nav/src/document_links.rs), `OriginalLinkSelection`: Retain genuine handler/operand/source-file grammar or original package key; unrepresentable filesystem inputs remain unavailable.
 - [rust/tcl-ide-model/src/original_invocation.rs](../../../../rust/tcl-ide-model/src/original_invocation.rs), `registry_commands_in_source`: Traverse independently retained script/body roles and unanimous original effective Registry arguments without inventing lookup or edit authority.
 - [rust/tcl-lsp-server/src/lib.rs](../../../../rust/tcl-lsp-server/src/lib.rs), `document_link`: Acquire the actual current document analysis before invoking the shared readonly source-link adapter.
 - [rust/tcl-compiler/src/command_binding/original_name_value.rs](../../../../rust/tcl-compiler/src/command_binding/original_name_value.rs), `SourceInvocationBinding::original_source_word_dialect_for_tokens`: Project the independently retained original dispatch source grammar only for an exact full vector/configuration, or its genuine matching compiler/declaration source owner; no physical compiler admission follows.

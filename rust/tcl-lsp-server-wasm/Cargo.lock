@@ -2147,6 +2147,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "tcl-ide-nav"
+version = "0.1.0"
+dependencies = [
+ "tcl-compiler",
+ "tcl-ide-model",
+ "tcl-ide-names",
+ "tcl-lexer",
+ "tcl-native-model",
+ "tcl-registry",
+ "tcl-source",
+ "tcl-source-store",
+ "tcl-syntax",
+]
+
+[[package]]
 name = "tcl-ide-sslictcl"
 version = "0.1.0"
 dependencies = [
@@ -3921,6 +3936,7 @@ dependencies = [
  "tcl-ide-format",
  "tcl-ide-model",
  "tcl-ide-names",
+ "tcl-ide-nav",
  "tcl-ide-symbols",
  "tcl-ide-tokens",
  "tcl-ide-views",
@@ -3979,6 +3995,7 @@ dependencies = [
  "tcl-ide-format",
  "tcl-ide-model",
  "tcl-ide-names",
+ "tcl-ide-nav",
  "tcl-ide-sslictcl",
  "tcl-ide-workspace",
  "tcl-lexer",

@@ -28,6 +28,7 @@ repository.workspace = true
 authors.workspace = true
 
 [dependencies]
+tcl-ide-nav = { path = "../tcl-ide-nav" }
 tcl-ide-views = { path = "../tcl-ide-views" }
 tcl-ide-diagnostics = { path = "../tcl-ide-diagnostics" }
 tcl-ide-format = { path = "../tcl-ide-format" }
