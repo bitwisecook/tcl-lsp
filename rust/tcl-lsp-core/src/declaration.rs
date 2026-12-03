@@ -106,9 +106,9 @@ pub fn declaration(
     else {
         return definition(source, line, character, analysis);
     };
-    let Some(mut related) =
-        crate::definition::linked_var_reference_spans(source, analysis, variable, cursor)
-    else {
+    let Some(mut related) = tcl_ide_names::variable_symbol::linked_var_reference_spans(
+        source, analysis, variable, cursor,
+    ) else {
         return Vec::new();
     };
     related.push(variable.definition_span);

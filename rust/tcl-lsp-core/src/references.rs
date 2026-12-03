@@ -688,8 +688,12 @@ fn variable_references(ctx: &RefCtx<'_>) -> Option<Vec<LspRange>> {
         out.push(span_to_range(source, line_index, var_def.definition_span));
     }
     // Readonly alias candidates retain their independent binding obligations.
-    for r in crate::definition::linked_var_reference_spans(source, analysis, var_def, byte_offset)?
-    {
+    for r in tcl_ide_names::variable_symbol::linked_var_reference_spans(
+        source,
+        analysis,
+        var_def,
+        byte_offset,
+    )? {
         out.push(span_to_range(source, line_index, r));
     }
     dedup_ranges(&mut out);

@@ -259,9 +259,12 @@ fn lexical_document_highlights(
         else {
             return Vec::new();
         };
-        let Some(references) =
-            crate::definition::linked_var_reference_spans(source, analysis, var_def, byte_offset)
-        else {
+        let Some(references) = tcl_ide_names::variable_symbol::linked_var_reference_spans(
+            source,
+            analysis,
+            var_def,
+            byte_offset,
+        ) else {
             return Vec::new();
         };
         let mut out = Vec::with_capacity(1 + references.len());
