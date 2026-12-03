@@ -124,18 +124,24 @@ impl Vm {
             root: name,
             element: Some(element),
         });
-        let resolved = selected.ok_or_else(|| {
-            self.variable_access_error_at(
-                "read",
-                input,
-                if policy == tcl_native_model::native_rmw::NativeRmwReadPolicy::RequireContents {
-                    "no such variable"
-                } else {
-                    "parent namespace doesn't exist"
-                },
-                Site::NameLookup,
-            )
-        })?;
+        let resolved = selected
+            .filter(|resolved| {
+                policy != tcl_native_model::native_rmw::NativeRmwReadPolicy::RequireContents
+                    || !self.increment_array_base_missing(resolved)
+            })
+            .ok_or_else(|| {
+                self.variable_access_error_at(
+                    "read",
+                    input,
+                    if policy == tcl_native_model::native_rmw::NativeRmwReadPolicy::RequireContents
+                    {
+                        "no such variable"
+                    } else {
+                        "parent namespace doesn't exist"
+                    },
+                    Site::NameLookup,
+                )
+            })?;
         if resolved.elem.is_some()
             && resolved
                 .base_id
@@ -165,6 +171,14 @@ impl Vm {
         self.with_variable_operation(&captured.cell, |vm| {
             vm.increment_captured_cell(name, key, &captured, amount, prepared.as_ref(), policy)
         })
+    }
+
+    fn increment_array_base_missing(&self, resolved: &ResolvedVar) -> bool {
+        resolved.elem.is_some()
+            && resolved
+                .base_id
+                .and_then(|id| self.var_arena.get(id))
+                .is_none_or(|cell| matches!(cell.state(), Local::Undefined))
     }
 
     pub(in super::super) fn native_integer_error(

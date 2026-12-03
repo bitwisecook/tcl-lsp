@@ -358,6 +358,13 @@ impl Vm {
         self.channels.get(id)
     }
 
+    /// Return the names of the open channels, including standard channels.
+    pub(crate) fn channel_names(&self) -> impl Iterator<Item = &str> {
+        ["stdin", "stdout", "stderr"]
+            .into_iter()
+            .chain(self.channels.keys().map(String::as_str))
+    }
+
     /// Close and drop a channel by id, returning it if it existed.
     pub(crate) fn remove_channel(&mut self, id: &str) -> Option<crate::cmd_chan::Channel> {
         self.channels.remove(id)

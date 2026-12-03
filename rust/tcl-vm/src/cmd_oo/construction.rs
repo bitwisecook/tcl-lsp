@@ -142,11 +142,16 @@ pub(super) fn factory(
     })
 }
 
-/// A fresh `oo::ObjN` name (canonical) for an anonymous object.
+/// An unused `oo::ObjN` namespace name for an object.
 pub(super) fn fresh_obj_name(vm: &mut Vm) -> String {
-    let n = vm.oo.counter;
-    vm.oo.counter += 1;
-    format!("oo::Obj{n}")
+    loop {
+        let n = vm.oo.counter;
+        vm.oo.counter += 1;
+        let name = format!("oo::Obj{n}");
+        if !vm.namespace_exists(&name) {
+            return name;
+        }
+    }
 }
 
 /// A fresh `::oo::ObjN` command name, rooted so that `new` run inside another
@@ -189,14 +194,13 @@ fn oo_new(
     let object_id = vm.oo.allocate(object_display);
     let ns = obj_ns.to_string();
     vm.declare_namespace(&tcl_syntax::naming::root_unrooted_key(&ns));
-    let namespace_token = native_context::install_object_helpers(vm, &ns);
     vm.oo.objects.insert(
         object_id,
         Object {
             cached_name: Rc::new(RefCell::new(None)),
             class: class_key,
-            ns: ns.clone(),
-            namespace_token: Some(namespace_token),
+            ns,
+            namespace_token: None,
             creation_id: object_id.0,
             methods: native_method_cache::MethodTable::default(),
             variables: Vec::new(),
@@ -210,6 +214,7 @@ fn oo_new(
             destroyed: false,
         },
     );
+    native_context::install_object_helpers(vm, object_id);
     // A class instantiated as an object is itself a class only when it is a
     // metaclass (its MRO includes `::oo::class`); v1 handles the direct
     // `oo::class create` case in `def_body`'s class creation, not here.
@@ -342,8 +347,7 @@ pub(super) fn make_class_bytes(
         },
     );
     vm.activate_namespace_written(&tcl_syntax::naming::root_unrooted_key(&class_namespace));
-    let namespace_token = native_context::install_object_helpers(vm, &class_namespace);
-    vm.oo.objects.get_mut(&class_id).unwrap().namespace_token = Some(namespace_token);
+    native_context::install_object_helpers(vm, class_id);
     let command_key = vm.register_command_in_slot(slot, Command::Object(class_id));
     vm.oo
         .command_keys

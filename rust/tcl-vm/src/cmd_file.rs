@@ -362,6 +362,32 @@ fn file_path_op(vm: &mut Vm, canon: &str, rest: &[Value]) -> Option<Completion<V
     })
 }
 
+fn file_channels(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
+    let pattern = match rest {
+        [] => None,
+        [pattern] => match vm.native_name_operand_bytes_checked(pattern) {
+            Ok(bytes) => Some(bytes),
+            Err(error) => return crate::command::completion_from_cmd_error(vm, error),
+        },
+        _ => {
+            return crate::command::native_wrong_arguments_message(
+                vm,
+                "wrong # args: should be \"file channels ?pattern?\"",
+            );
+        }
+    };
+    ok(Value::list(
+        vm.channel_names()
+            .filter(|name| {
+                pattern.as_ref().is_none_or(|pattern| {
+                    tcl_syntax::glob::string_match_bytes(pattern, name.as_bytes())
+                })
+            })
+            .map(Value::string)
+            .collect(),
+    ))
+}
+
 fn cmd_file(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let Some((sub, rest)) = args.split_first() else {
         return crate::command::native_wrong_arguments_message(
@@ -393,6 +419,7 @@ fn cmd_file(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         return c;
     }
     match canon {
+        "channels" => file_channels(vm, rest),
         // Filesystem queries.
         // `readable`/`writable`/`executable` only check existence (good enough
         // for the test host where files are owned by the runner).

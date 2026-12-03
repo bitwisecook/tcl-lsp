@@ -16,50 +16,66 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! The commands of a running method activation: `my`, `self`, `next` and `nextto`.
+//! Per-object private dispatch and the method activation commands.
 
 use super::introspection::render_call_chain;
-use super::method_invocation::{oo_invoke_value, original_call_words, run_step};
+use super::method_invocation::{
+    oo_invoke_unknown, oo_invoke_value_with_head, original_call_words, run_step,
+};
 use super::method_resolution::unknown_method;
 use super::{
     OoFrame, StepRole, display, display_oo_bytes, native_context, native_method_key,
-    resolve_class_value,
+    native_method_key_for_target, resolve_class_value,
 };
+use crate::command::NativeCommand;
 use crate::interp::{Vm, err, ok};
 use crate::value::Value;
 use tcl_native_model::native_tcloo_method_definition::{
     NativeTclooMethodReportProtocol, NativeTclooMethodReportRole,
 };
-use tcl_runtime_api::Completion;
+use tcl_runtime_api::{Completion, OoId};
 
-// self / my / next / nextto
+pub(super) struct ObjectMy(pub(super) OoId);
 
-pub(super) fn cmd_my(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
-    let scope = match crate::interp::native_operation_currency::NativeOperationScope::enter(vm) {
-        Ok(scope) => scope,
-        Err(error) => return crate::command::completion_from_cmd_error(vm, error),
-    };
-    let reached = cmd_my_entered(vm, args);
-    match scope.check(vm) {
-        Ok(()) => reached,
-        Err(error) => crate::command::completion_from_cmd_error(vm, error),
+impl NativeCommand for ObjectMy {
+    fn invoke(&self, vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+        let scope = match crate::interp::native_operation_currency::NativeOperationScope::enter(vm)
+        {
+            Ok(scope) => scope,
+            Err(error) => return crate::command::completion_from_cmd_error(vm, error),
+        };
+        let reached = self.invoke_entered(vm, args);
+        match scope.check(vm) {
+            Ok(()) => reached,
+            Err(error) => crate::command::completion_from_cmd_error(vm, error),
+        }
     }
 }
 
-fn cmd_my_entered(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
-    let Some(fr) = native_context::current_method(vm) else {
-        return err("invalid command name \"my\"");
-    };
-    let obj = fr.object;
-    let invoked = fr.invoked.clone();
-    let Some((method, rest)) = args.split_first() else {
-        return crate::command::native_wrong_args(vm, "my methodName ?arg ...?");
-    };
-    let key = match native_method_key(vm, method) {
-        Ok(key) => key,
-        Err(completion) => return completion,
-    };
-    oo_invoke_value(vm, obj, &key, method, rest, false, &invoked)
+impl ObjectMy {
+    fn invoke_entered(&self, vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+        let Some(invoked) = vm.invoked_name_value() else {
+            return vm.refuse_host_command(
+                "original TclOO private invocation head is unavailable".into(),
+            );
+        };
+        let Some((method, rest)) = args.split_first() else {
+            return oo_invoke_unknown(vm, self.0, None, &[], false, &invoked);
+        };
+        let key = match native_method_key_for_target(vm, method, Some((false, self.0))) {
+            Ok(key) => key,
+            Err(completion) => return completion,
+        };
+        oo_invoke_value_with_head(
+            vm,
+            self.0,
+            &key,
+            method,
+            rest,
+            false,
+            (&invoked, Some(&invoked)),
+        )
+    }
 }
 
 /// The object a method frame reports as `self` — its command name (C's
