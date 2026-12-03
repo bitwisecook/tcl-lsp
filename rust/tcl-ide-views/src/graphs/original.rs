@@ -19,11 +19,12 @@
 //! Readonly source declaration graphs. Node IDs distinguish inventory entries;
 //! they grant no command publication, body execution or editable name geometry.
 
-use crate::original_declaration::{OriginalDeclarationIdentity, invocation_targets_declaration};
 use serde_json::{Value, json};
 use tcl_compiler::analyser::{AnalysisResult, ProcDef};
 use tcl_compiler::ir::Module;
 use tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata;
+use tcl_ide_model::source_declaration::OriginalDeclarationIdentity;
+use tcl_ide_names::declarations::invocation_targets_declaration;
 
 const GRAPH_URI: &str = "<analysis-graph>";
 

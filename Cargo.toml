@@ -350,6 +350,7 @@ members = [
     "rust/tcl-ide-names",
     "rust/tcl-ide-sslictcl",
     "rust/tcl-ide-symbols",
+    "rust/tcl-ide-views",
     "rust/tcl-ide-workspace",
     "rust/tcl-lsp-core",
     "rust/tcl-lsp-it",
