@@ -1105,7 +1105,7 @@ const OWNED: &[OwnedPattern] = &[
         owners: &[
             "rust/tcl-compiler/src/",
             "rust/tcl-codegen/src/",
-            "rust/tcl-lsp-core/src/tk_preview.rs",
+            "rust/tcl-ide-views/src/tk_preview.rs",
         ],
     },
     // **May a trace observe this?** — the binding trace owner. A consumer

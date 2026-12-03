@@ -63,3 +63,15 @@ the hosts that register it. Diagnostic payloads and subjects are in
 `tcl-ide-diagnostics`. The shared source walk is separated from
 refactoring. The remaining iRules token edge, feature crates and
 integration verification are pending.
+
+The local follow-up also moves source selection and dispatch structures,
+formatting, document symbols and folding, name-edit geometry, graph
+projections and the Tk preview model. CLI support, Spec Studio and the
+BIG-IP query WASM host no longer resolve the old core directly. Registry
+ingress helpers are shared by the catalogue and the legacy consumers,
+and the retained analysis helpers belong to the editor model.
+
+Cargo metadata resolved the new boundaries. Rustfmt and path checks
+cover the moved files; the Rust compilation and suite comparisons are
+pending. The core still owns standalone analysis, the unresolved
+iRules token routing and several feature groups.

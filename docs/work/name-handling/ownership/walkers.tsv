@@ -304,6 +304,8 @@ rust/tcl-ide-names/src/original_name_edit.rs	source-reader	original_name_input_e
 rust/tcl-ide-names/src/original_name_edit.rs	source-reader	render_container_literal:native_script_words_in	-	1
 rust/tcl-ide-names/src/vendor_declaration.rs	source-reader	source_word:native_script_words_in	-	1
 rust/tcl-ide-symbols/src/document_symbols.rs	source-reader	collect:segment_commands_with_recovery_and_config	-	1
+rust/tcl-ide-views/src/tk_preview.rs	source-reader	analyse_tk_ui_with_analysis:visit_analysis_executable_commands	-	1
+rust/tcl-ide-views/src/tk_preview.rs	source-reader	source_requires_tk:visit_analysis_executable_commands	-	1
 rust/tcl-irules/src/source_context.rs	source-reader	original_hosted_source_variable_references:native_script_words_in	-	1
 rust/tcl-irules/src/source_context.rs	source-reader	source_event_roots:segment_commands_with_offset_and_config	-	1
 rust/tcl-irules/src/source_context.rs	source-reader	source_vectors_from_analysis:segment_commands_with_offset_and_config	-	1
@@ -402,8 +404,6 @@ rust/tcl-lsp-core/src/semantic_tokens/object_handles.rs	source-reader	selected_m
 rust/tcl-lsp-core/src/semantic_tokens/original.rs	source-reader	written_word:native_script_words_in	-	1
 rust/tcl-lsp-core/src/semantic_tokens/script_walk.rs	source-reader	collect_script:segment_commands_with_offset_and_config	-	1
 rust/tcl-lsp-core/src/signature_help.rs	source-reader	command_context_with_args:segment_commands_with_offset_and_config	-	1
-rust/tcl-lsp-core/src/tk_preview.rs	source-reader	analyse_tk_ui_with_analysis:visit_analysis_executable_commands	-	1
-rust/tcl-lsp-core/src/tk_preview.rs	source-reader	source_requires_tk:visit_analysis_executable_commands	-	1
 rust/tcl-lsp-core/src/workspace_index/command_settlement.rs	name-resolution	resolve_command_target:resolve_command_target	-	1
 rust/tcl-lsp-core/src/workspace_index/namespace_imports.rs	name-resolution	resolve_wildcard_import_for_binding:resolve_wildcard_import_for_binding	-	1
 rust/tcl-lsp-server/src/commands/bigip_objects.rs	source-walk	walk_linked_objects:walk_linked_objects	-	1
