@@ -66,7 +66,7 @@ impl Analyser {
         }
         let descriptor = generation
             .context()
-            .resolve_spec(generation.commands(), metadata.command())?;
+            .resolve_spec(generation.commands().facts(), metadata.command())?;
         // Where the walk reached this site, the head must not be a document
         // definition (an alias, or an earlier `proc` or `rename` of the
         // definer): each replaces the registry definer. Unreached bodies

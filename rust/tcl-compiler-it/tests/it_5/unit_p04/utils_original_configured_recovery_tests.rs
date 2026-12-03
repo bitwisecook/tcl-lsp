@@ -35,13 +35,17 @@ fn original_recovery_scan_and_gate_share_the_supplied_whole_configuration() {
     };
     let complete = tcl_compiler::analyser::utils::recovery_known_commands(
         source,
-        &registry,
+        registry.facts(),
         &extra,
         first_close,
     );
     assert!(!complete.contains("hidden"));
-    let incomplete =
-        tcl_compiler::analyser::utils::recovery_known_commands(source, &registry, &extra, config);
+    let incomplete = tcl_compiler::analyser::utils::recovery_known_commands(
+        source,
+        registry.facts(),
+        &extra,
+        config,
+    );
     assert!(incomplete.contains("hidden"));
     assert!(complete.contains("set"));
     assert!(incomplete.contains("set"));

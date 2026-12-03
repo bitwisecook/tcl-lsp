@@ -34,7 +34,8 @@ use super::{
     source_schema_queries, source_structure,
 };
 use crate::ir::CommandTokens;
-use tcl_registry::{CommandRegistry, InvocationFacts};
+use tcl_registry::InvocationFacts;
+use tcl_registry::facts::FactView;
 use tcl_source::words::WordExpr;
 
 /// Same-owner quiet scalar-store source coverage, not registry transition facts.
@@ -311,7 +312,7 @@ fn authored_result_completion_effects_are_supported(
     selected: &ResolvedStatementInvocation,
     input: &crate::analyser::ResolvedAnalysisInput,
     context: InvocationMetadataContext<'_>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     tokens: &CommandTokens,
 ) -> bool {
     RegistryInvocationShape::from_facts(&selected.facts, selected.effective.clone())
@@ -770,7 +771,7 @@ fn source_cut_declaration_selection(
 /// it grants neither body entry nor Native frame or Normal completion.
 #[must_use]
 pub fn original_authored_procedure_declaration_for_source_coverage(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: InvocationMetadataContext<'_>,
     tokens: &CommandTokens,
 ) -> Option<ResolvedStatementInvocation> {

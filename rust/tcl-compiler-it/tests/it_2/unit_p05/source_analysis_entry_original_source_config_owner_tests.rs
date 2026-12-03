@@ -55,7 +55,10 @@ fn original_source_config_survives_independent_handler_policy_without_native_ent
             assert_eq!(options.native_lexer_config(config), config);
             let bindings =
                 tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
-                    source, config, registry, options,
+                    source,
+                    config,
+                    registry.facts(),
+                    options,
                 );
             assert!(
                 bindings.matches_original_source_image(
@@ -73,7 +76,8 @@ fn original_source_config_survives_independent_handler_policy_without_native_ent
                 &tcl_lexer::SourceImage::document(&format!("{source} ")),
                 config,
             ));
-            let mut lowerer = tcl_compiler::lowering::Lowerer::with_config(registry, config);
+            let mut lowerer =
+                tcl_compiler::lowering::Lowerer::with_config(registry.facts(), config);
             lowerer.set_source_analysis_options(options);
             lowerer.lower(source);
             let module = lowerer.finish_module(source);
@@ -145,7 +149,7 @@ fn original_source_config_and_retained_native_grammar_keep_separate_issuers() {
     assert!(unknown.logical_invocation_dialect().is_none());
     assert_eq!(native_entry_config(config, Some(&unavailable),), config,);
     let source = "set witness 1";
-    let mut lowerer = tcl_compiler::lowering::Lowerer::with_config(registry, config);
+    let mut lowerer = tcl_compiler::lowering::Lowerer::with_config(registry.facts(), config);
     lowerer.set_source_analysis_options(options);
     lowerer.lower(source);
     let module = lowerer.finish_module(source);

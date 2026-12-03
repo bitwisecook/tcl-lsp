@@ -25,7 +25,8 @@ use crate::ir::{MethodKind, ProcedureBodyKind, ProcedureId};
 use std::collections::{HashMap, HashSet};
 use tcl_core_types::{BodyFrameId, Knowledge, ProcedureModuleId};
 use tcl_lexer::{SourceImage, Span};
-use tcl_registry::{CommandRegistry, RegistrySemanticKey};
+use tcl_registry::RegistrySemanticKey;
+use tcl_registry::facts::FactView;
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 enum BodyKind {
@@ -264,7 +265,7 @@ fn trace_declaration_cardinality(
 fn retain_body_coordinates(
     module: &crate::ir::Module,
     image: &SourceImage,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     coordinates: &mut HashSet<BodyCoordinate>,
     bodies: &mut HashMap<ProcedureId, BodyCoordinate>,
 ) -> Option<()> {
@@ -488,7 +489,7 @@ impl ObjectHandleFacts {
         &mut self,
         analysis: &AnalysisResult,
         unit: &CompilationUnit,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) {
         self.report_source = None;
         let Some(input) = analysis.resolved_input.as_ref() else {
@@ -528,6 +529,7 @@ impl ObjectHandleFacts {
                 != input
                     .borrowed_context_registry()
                     .commands()
+                    .facts()
                     .snapshot()
                     .semantic_key()
         {

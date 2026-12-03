@@ -65,7 +65,7 @@ pub use engine::{format_tcl, format_tcl_with_input};
 use crate::definition::LspRange;
 use crate::rename::TextEdit;
 use tcl_lexer::LineIndex;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 /// Canonicalise document line endings before they reach the formatter parser.
 ///
@@ -90,7 +90,7 @@ fn normalise_document_line_endings(source: &str) -> std::borrow::Cow<'_, str> {
 /// replaces the whole document with its normalised form, or an
 /// empty `Vec` when the document is already normalised.
 #[must_use]
-pub fn formatting(source: &str, registry: &CommandRegistry) -> Vec<TextEdit> {
+pub fn formatting(source: &str, registry: FactView<'_>) -> Vec<TextEdit> {
     formatting_with(source, &FormatterConfig::default(), registry)
 }
 
@@ -106,7 +106,7 @@ pub fn formatting(source: &str, registry: &CommandRegistry) -> Vec<TextEdit> {
 pub fn formatting_with(
     source: &str,
     config: &FormatterConfig,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Vec<TextEdit> {
     let formatted = engine::format_tcl(source, config, registry);
     full_document_edit(source, formatted)
@@ -143,7 +143,7 @@ pub fn formatting_with_analysis(
     };
     full_document_edit(
         source,
-        engine::format_tcl_with_layout(source, &config, context.commands(), layout),
+        engine::format_tcl_with_layout(source, &config, context.commands().facts(), layout),
     )
 }
 
@@ -201,7 +201,7 @@ pub fn range_formatting(
     source: &str,
     range: LspRange,
     config: &FormatterConfig,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Vec<TextEdit> {
     range_formatting_impl(source, range, config, registry, None, None)
 }
@@ -220,7 +220,7 @@ pub fn range_formatting_with_input(
         source,
         range,
         &config,
-        context.commands(),
+        context.commands().facts(),
         Some(input),
         None,
     )
@@ -249,7 +249,7 @@ pub fn range_formatting_with_analysis(
         source,
         range,
         &config,
-        context.commands(),
+        context.commands().facts(),
         None,
         Some(layout),
     )
@@ -259,7 +259,7 @@ fn range_formatting_impl(
     source: &str,
     range: LspRange,
     config: &FormatterConfig,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     input: Option<&tcl_compiler::analyser::ResolvedAnalysisInput>,
     layout: Option<engine::FormattingSourceLayout>,
 ) -> Vec<TextEdit> {

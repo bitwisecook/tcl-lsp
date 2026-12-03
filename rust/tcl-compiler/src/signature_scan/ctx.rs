@@ -133,7 +133,7 @@ pub(super) struct ScanCtx<'r> {
     /// background-scanned files record callback heads (`lsort -command cb`)
     /// as command invocations.  `None` in `Default` (focused unit tests
     /// that bypass registry dispatch).
-    pub(super) registry: Option<&'r tcl_registry::CommandRegistry>,
+    pub(super) registry: Option<tcl_registry::facts::FactView<'r>>,
     /// Optional exact-image inventory supplied by a caller that already owns
     /// source analysis. Header-only callers never build this inventory here.
     pub(super) original_bindings: Option<&'r crate::command_binding::SourceCommandBindings>,

@@ -487,7 +487,7 @@ fn sweep_document(doc: &SweepDocument, wanted: &[DiagCode], out: &mut Vec<Firing
         ),
     );
     let entry = tcl_compiler::command_binding::SourceAnalysisEntry::for_supplied_source(
-        registry,
+        registry.facts(),
         &input,
         input.lexer_config(),
         Some(profile),
@@ -495,7 +495,7 @@ fn sweep_document(doc: &SweepDocument, wanted: &[DiagCode], out: &mut Vec<Firing
     let analysis_cu: Arc<CompilationUnit> = CompilationUnit::build_with_analysis_input(
         &doc.input.source,
         UnitBuildOptions {
-            registry,
+            registry: registry.facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::for_file_grammar(
                 tcl_registry::model::resolve_environment(dialect).grammar(),
@@ -522,7 +522,7 @@ fn sweep_document(doc: &SweepDocument, wanted: &[DiagCode], out: &mut Vec<Firing
     let checks_cu = CompilationUnit::build_with_analysis_input(
         &doc.input.source,
         UnitBuildOptions {
-            registry,
+            registry: registry.facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::for_file_grammar(
                 tcl_registry::model::resolve_environment(dialect).grammar(),
@@ -534,11 +534,11 @@ fn sweep_document(doc: &SweepDocument, wanted: &[DiagCode], out: &mut Vec<Firing
         Some(&entry),
         &input,
     )
-    .with_interprocedural(registry, dialect_opt);
-    for d in run_all_checks(&checks_cu, registry, dialect_opt) {
+    .with_interprocedural(registry.facts(), dialect_opt);
+    for d in run_all_checks(&checks_cu, registry.facts(), dialect_opt) {
         push(d.code, d.span, d.message);
     }
-    for o in optimise_unit(&checks_cu, registry, dialect_opt) {
+    for o in optimise_unit(&checks_cu, registry.facts(), dialect_opt) {
         push(o.code, o.span, o.message);
     }
 

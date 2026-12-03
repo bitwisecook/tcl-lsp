@@ -21,7 +21,8 @@
 use super::super::config::FormatterConfig;
 use super::{CommandArg, FormattingRegion, FormattingSourceLayout, ParsedCommand, format_body};
 use tcl_lexer::Token;
-use tcl_registry::{CaseListSpec, CommandRegistry};
+use tcl_registry::CaseListSpec;
+use tcl_registry::facts::FactView;
 
 // Case-list body formatting
 
@@ -32,7 +33,7 @@ pub(super) fn format_case_list_body(
     body_source_offset: u32,
     case_list: &CaseListSpec,
     config: &FormatterConfig,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     identities: &FormattingSourceLayout,
     indent_level: usize,
 ) -> String {
@@ -152,7 +153,7 @@ pub(super) fn format_plain_body_argument(
     arg: &mut CommandArg,
     case_list_body: Option<(usize, CaseListSpec)>,
     config: &FormatterConfig,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     identities: &FormattingSourceLayout,
     position: (usize, u32, usize),
 ) {
@@ -210,7 +211,7 @@ pub(super) fn format_lambda_body_argument(
     selected: (&ParsedCommand, usize),
     position: (&str, u32, Token, usize),
     config: &FormatterConfig,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     identities: &FormattingSourceLayout,
     body_text: &str,
 ) -> (

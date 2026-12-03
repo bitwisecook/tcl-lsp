@@ -36,7 +36,7 @@ fn kinds(
     dialect: &'static tcl_dialect::DialectProfile,
     registry: &CommandRegistry,
 ) -> Vec<u32> {
-    full(src, dialect, registry)
+    full(src, dialect, registry.facts())
         .data
         .chunks(5)
         .map(|row| row[3])

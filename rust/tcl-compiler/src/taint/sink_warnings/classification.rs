@@ -18,8 +18,9 @@
 
 //! Which sink a command is: the diagnostic code and label from the selected registry schema, and the network and cross-interpreter sinks.
 
-use super::super::{CommandRegistry, DiagCode, DiagFamily, SinkCall, is_irules_dialect};
+use super::super::{DiagCode, DiagFamily, SinkCall, is_irules_dialect};
 use super::source_reads::SourceWarningMetadata;
+use tcl_registry::facts::FactView;
 
 // Sink detection
 
@@ -58,7 +59,7 @@ use super::source_reads::SourceWarningMetadata;
 /// the call is not a sink at all, regardless of which code it would
 /// otherwise have classified as.
 pub(in super::super) fn classify_sink(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     command: &str,
     args: &[String],
     dialect: Option<&'static tcl_dialect::DialectProfile>,
@@ -210,7 +211,7 @@ pub(super) fn classify_source_sink(
 ///   `taint_interp_eval_subcommands` (cross-interpreter code execution;
 ///   e.g. `interp eval` / `interp invokehidden`).
 pub(in super::super) fn classify_network_interp_sinks(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     command: &str,
     args: &[String],
 ) -> Vec<(DiagCode, String)> {

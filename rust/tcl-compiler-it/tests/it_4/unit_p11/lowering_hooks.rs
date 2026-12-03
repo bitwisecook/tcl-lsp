@@ -34,7 +34,7 @@ fn first_stmt_for_dialect(src: &str, dialect: &'static tcl_dialect::DialectProfi
     let registry = tcl_registry::model::ingress::static_context_for_profile(dialect).commands();
     let m = tcl_compiler::lowering::lower_to_ir_with_config(
         src,
-        registry,
+        registry.facts(),
         tcl_lexer::LexerConfig::from_grammar(dialect.grammar),
     );
     m.top_level.statements[0].clone()
@@ -128,9 +128,11 @@ fn lower_set_preserves_leading_zeros() {
     // `parse_decimal_int`.
     let m = tcl_compiler::lowering::lower_to_ir(
         "set arg 0005",
-        &CommandRegistry::build_default().project_for_profile(
-            tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
-        ),
+        CommandRegistry::build_default()
+            .project_for_profile(
+                tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
+            )
+            .facts(),
     );
     let value = match &m.top_level.statements[0] {
         Statement::AssignConst { value, .. } | Statement::AssignValue { value, .. } => {
@@ -153,9 +155,11 @@ fn lower_set_preserves_leading_whitespace_in_value() {
     // literal text through without trimming on its end.
     let m = tcl_compiler::lowering::lower_to_ir(
         "set arg { 5}",
-        &CommandRegistry::build_default().project_for_profile(
-            tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
-        ),
+        CommandRegistry::build_default()
+            .project_for_profile(
+                tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
+            )
+            .facts(),
     );
     let value = match &m.top_level.statements[0] {
         Statement::AssignConst { value, .. } | Statement::AssignValue { value, .. } => {
@@ -176,9 +180,11 @@ fn lower_set_folds_canonical_decimal_form() {
     // can fold without losing repr fidelity.
     let m = tcl_compiler::lowering::lower_to_ir(
         "set arg 5",
-        &CommandRegistry::build_default().project_for_profile(
-            tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
-        ),
+        CommandRegistry::build_default()
+            .project_for_profile(
+                tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
+            )
+            .facts(),
     );
     if let Statement::AssignConst { value, .. } = &m.top_level.statements[0] {
         assert_eq!(value, "5");
@@ -191,9 +197,11 @@ fn lower_set_folds_canonical_decimal_form() {
 fn first_stmt_defs(src: &str) -> Vec<String> {
     let m = tcl_compiler::lowering::lower_to_ir(
         src,
-        &CommandRegistry::build_default().project_for_profile(
-            tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
-        ),
+        CommandRegistry::build_default()
+            .project_for_profile(
+                tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
+            )
+            .facts(),
     );
     match &m.top_level.statements[0] {
         Statement::Call { defs, .. } => defs.clone(),
@@ -327,7 +335,7 @@ fn try_lower_hook_routes_set_via_registry() {
         dialect: None,
         lexer_config: LexerConfig::default(),
     };
-    let result = try_lower_hook(&cmd, &aliases, &registry, None, false);
+    let result = try_lower_hook(&cmd, &aliases, registry.facts(), None, false);
     assert!(
         matches!(result, Some(Statement::AssignConst { .. })),
         "expected AssignConst from registry-driven dispatch; got {result:?}",
@@ -357,7 +365,7 @@ fn try_lower_hook_returns_none_for_uncovered_command() {
         dialect: None,
         lexer_config: LexerConfig::default(),
     };
-    assert!(try_lower_hook(&cmd, &aliases, &registry, None, false).is_none());
+    assert!(try_lower_hook(&cmd, &aliases, registry.facts(), None, false).is_none());
 }
 #[test]
 fn conditional_original_expression_topology_is_analysis_only() {
@@ -367,7 +375,10 @@ fn conditional_original_expression_topology_is_analysis_only() {
         let registry = tcl_registry::model::ingress::static_context_for_profile(profile).commands();
         let source = "proc add {b c} {set temporary [expr {$b+$c}]; return [expr {$b+$c}]}";
         let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
-            source, registry, false, profile,
+            source,
+            registry.facts(),
+            false,
+            profile,
         );
         let body = &unit
             .ir_module
@@ -404,7 +415,7 @@ fn conditional_original_expression_topology_is_analysis_only() {
         }
         let changed = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
             "rename expr original; proc expr args {return custom}; proc add {b c} {return [expr {$b+$c}]}",
-            registry,
+            registry.facts(),
             false,
             profile,
         );
@@ -429,9 +440,11 @@ fn conditional_original_expression_topology_is_analysis_only() {
 fn lowered(source: &str, environment: &str) -> Vec<Statement> {
     tcl_compiler::lowering::lower_to_ir(
         source,
-        &CommandRegistry::build_default().project_for_profile(
-            tcl_registry::model::ingress::resolve_environment(environment).analyser_profile(),
-        ),
+        CommandRegistry::build_default()
+            .project_for_profile(
+                tcl_registry::model::ingress::resolve_environment(environment).analyser_profile(),
+            )
+            .facts(),
     )
     .top_level
     .statements
@@ -450,8 +463,11 @@ fn lowered_in_context(source: &str, environment: &str) -> Vec<Statement> {
         LexerConfig::for_file_grammar(profile.grammar),
     );
     tcl_compiler::lowering::lower_to_ir_with(
-        tcl_compiler::lowering::Lowerer::with_config(context.commands(), input.lexer_config())
-            .with_resolved_analysis_input(input),
+        tcl_compiler::lowering::Lowerer::with_config(
+            context.commands().facts(),
+            input.lexer_config(),
+        )
+        .with_resolved_analysis_input(input),
         source,
     )
     .top_level

@@ -149,7 +149,7 @@ impl Vm {
                 let original = pop(f);
                 let result = try_core!(self.execute_native_scalar_length(
                     &original,
-                    tcl_registry::native_scalar_compilation::NativeScalarOperation::ListLength,
+                    tcl_native_model::native_scalar_compilation::NativeScalarOperation::ListLength,
                     instr.native_switch_version.unwrap(),
                 ));
                 drop(original);
@@ -506,7 +506,7 @@ impl Vm {
                 let original = pop(f);
                 let result = try_core!(self.execute_native_scalar_length(
                     &original,
-                    tcl_registry::native_scalar_compilation::NativeScalarOperation::StringLength,
+                    tcl_native_model::native_scalar_compilation::NativeScalarOperation::StringLength,
                     instr.native_switch_version.unwrap(),
                 ));
                 drop(original);
@@ -674,7 +674,7 @@ impl Vm {
                     pattern,
                     matched,
                     instr.native_switch_version.unwrap(),
-                    tcl_registry::native_string_compilation::NativeStringMatchOperation::Glob {
+                    tcl_native_model::native_string_compilation::NativeStringMatchOperation::Glob {
                         nocase: imm0(instr) != 0
                     }
                 ));

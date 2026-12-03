@@ -400,7 +400,7 @@ impl SourceCommandBindings {
         &self,
         tokens: &crate::ir::CommandTokens,
         read_offset: u32,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<SourceCallerFrameInvocationTemplate> {
         self.actual_caller_frame_invocation_template_at(tokens, read_offset, registry)
             .or_else(|| self.declared_caller_frame_invocation_template_at(tokens, read_offset))
@@ -479,7 +479,7 @@ impl SourceCommandBindings {
         &self,
         tokens: &crate::ir::CommandTokens,
         read_offset: u32,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<SourceCallerFrameInvocationTemplate> {
         let offset = tokens.words().first()?.source().span.start();
         let head = tokens.argv_texts.first()?;

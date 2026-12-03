@@ -229,7 +229,7 @@ fn stub_entries(
     let mut entries = BTreeSet::new();
     for command in registry.command_names() {
         // Catalogue membership does not establish availability in this simulator.
-        let Some(spec) = context.resolve_spec(registry, command) else {
+        let Some(spec) = context.resolve_spec(registry.facts(), command) else {
             continue;
         };
         // A command the runtime already supplies — a shipped builtin, or a
@@ -305,9 +305,9 @@ fn unavailable_modern_commands(
                 .any(|spec| tcl_registry::registry::spec_pack_of(spec) == Some("tcl"))
                 && modern_tcl
                     .iter()
-                    .any(|context| context.resolve_spec(registry, command).is_some())
-                && tcl84.resolve_spec(registry, command).is_none()
-                && context.resolve_spec(registry, command).is_none()
+                    .any(|context| context.resolve_spec(registry.facts(), command).is_some())
+                && tcl84.resolve_spec(registry.facts(), command).is_none()
+                && context.resolve_spec(registry.facts(), command).is_none()
         })
         .map(tcl_registry::CanonicalCommandDescriptorKey::rooted_binding_label)
         .collect();
@@ -356,7 +356,7 @@ fn render_user_surface(commands: &BTreeSet<String>) -> String {
     let registry = crate::environment::store_for_dialect("tcl8.4");
     let context = crate::environment::context_for_dialect("tcl8.4");
     let spec = context
-        .resolve_spec(registry, "namespace")
+        .resolve_spec(registry.facts(), "namespace")
         .expect("core namespace descriptor");
     for sub in spec.subcommands {
         if spec

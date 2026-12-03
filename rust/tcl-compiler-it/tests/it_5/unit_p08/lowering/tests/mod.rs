@@ -77,14 +77,16 @@ pub(super) fn assert_runtime_opaque_call(
     }
     let context = &tokens.source_binding.as_ref().unwrap().variable_context;
     let mutations =
-        tcl_compiler::place_bridge::statement_mutation_places(statement, context, registry);
+        tcl_compiler::place_bridge::statement_mutation_places(statement, context, registry.facts());
     assert!(
         mutations
             .iter()
             .any(|place| place.kind == tcl_names::place::PlaceKind::Unknown)
             || tokens.evaluated_body().is_some()
             || tcl_compiler::registry_invocation::normal_transfer_invocation(
-                registry, None, tokens
+                registry.facts(),
+                None,
+                tokens
             )
             .is_none(),
         "a runtime body cannot grant bounded normal stores: {mutations:?}"
@@ -108,7 +110,7 @@ fn body_has_dynamic_barrier(
     registry: &CommandRegistry,
     config: tcl_lexer::LexerConfig,
 ) -> bool {
-    let module = lower_to_ir_with_config(&format!("eval {{{body}}}"), registry, config);
+    let module = lower_to_ir_with_config(&format!("eval {{{body}}}"), registry.facts(), config);
     !matches!(
         module.top_level.statements.as_slice(),
         [Statement::Block { .. }]

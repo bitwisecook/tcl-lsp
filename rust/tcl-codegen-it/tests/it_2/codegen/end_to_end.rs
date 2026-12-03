@@ -134,6 +134,7 @@ fn codegen_module_empty_has_top() {
         declared_frame_procedures: HashMap::new(),
     };
     let ir_mod = ir_for("");
-    let asm = codegen_module(&cfg_mod, &ir_mod, &registry()).expect("original source namespace");
+    let asm =
+        codegen_module(&cfg_mod, &ir_mod, registry().facts()).expect("original source namespace");
     assert_eq!(asm.top_level.name, "::top");
 }

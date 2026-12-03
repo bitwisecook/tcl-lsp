@@ -29,7 +29,8 @@ use crate::expr_ast::ExprNode;
 use crate::ir::{CommandTokens, Script, Statement};
 use crate::var_refs::VarReferenceScanner;
 use std::collections::BTreeSet;
-use tcl_registry::{ArgRole, CommandRegistry, InvocationWord, InvocationWords};
+use tcl_registry::facts::FactView;
+use tcl_registry::{ArgRole, InvocationWord, InvocationWords};
 use tcl_source::limits::MAX_EXPR_NODE_DEPTH;
 
 /// Depth cap for [`collect_defs_from_script`]'s recursion over nested
@@ -187,7 +188,7 @@ pub(super) fn collect_defs_from_script(script: &Script, defs: &mut Vec<String>, 
 /// Possible writes from an independently supplied standalone expression.
 /// These names establish no completed store, native invocation or body owner.
 #[must_use]
-pub fn defs_from_expr(expr: &ExprNode, registry: &CommandRegistry) -> Vec<String> {
+pub fn defs_from_expr(expr: &ExprNode, registry: FactView<'_>) -> Vec<String> {
     let inventory = expression_command_substitutions(expr, registry, None);
     variable_write_effects_from_commands(inventory.all_commands(), registry).names
 }
@@ -197,7 +198,7 @@ pub fn defs_from_expr(expr: &ExprNode, registry: &CommandRegistry) -> Vec<String
 pub(crate) fn standalone_typed_statement_writes_are_covered(
     script: &Script,
     statement: &Statement,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> bool {
     if script.executed_source.is_some()
         || script.namespace_context.is_some()
@@ -272,7 +273,7 @@ pub(crate) fn standalone_typed_statement_writes_are_covered(
 pub(crate) fn original_statement_possible_name_writes(
     statement: &Statement,
     tokens: &CommandTokens,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> VariableWriteEffects {
     let mut out = VariableWriteEffects::default();
     let Some(parent) = crate::registry_invocation::original_source_name_roles(registry, tokens)
@@ -321,7 +322,7 @@ pub(crate) fn original_statement_possible_name_writes(
 /// This returns no store values, definite SSA definitions or entered-frame proof.
 pub(crate) fn original_invocation_possible_name_writes(
     tokens: &CommandTokens,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<VariableWriteEffects> {
     use crate::registry_invocation::EffectiveInvocationWord;
     use tcl_registry::world_effect::{EffectAccessMode, WorldStateDomain};
@@ -345,7 +346,9 @@ pub(crate) fn original_invocation_possible_name_writes(
         invocation.with_metadata_schema(registry, metadata, realm, |schema| {
             (schema.descriptor_key() == invocation.facts.descriptor_key()).then(|| {
                 (
-                    CommandRegistry::variable_write_projection_for_selected_source(schema),
+                    tcl_registry::facts::FactView::variable_write_projection_for_selected_source(
+                        schema,
+                    ),
                     schema
                         .semantics
                         .world_effects
@@ -470,7 +473,7 @@ pub(crate) struct VariableReadEffects {
 #[must_use]
 pub(crate) fn variable_read_effects_from_commands<'a>(
     commands: impl IntoIterator<Item = &'a Vec<CommandWord>>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> VariableReadEffects {
     let mut out = VariableReadEffects::default();
     for words in commands {
@@ -498,7 +501,7 @@ pub(crate) fn variable_read_effects_from_commands<'a>(
 #[must_use]
 pub(crate) fn variable_write_effects_from_commands<'a>(
     commands: impl IntoIterator<Item = &'a Vec<CommandWord>>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> VariableWriteEffects {
     let mut out = VariableWriteEffects::default();
     for words in commands {
@@ -544,7 +547,7 @@ pub(crate) fn variable_write_effects_from_commands<'a>(
 /// Whether the recovered command `words` names a conditional writer: the
 /// registry's `CONDITIONAL_VARIABLE_WRITE` trait on the invocation (a
 /// subcommand's included, `binary scan`'s), resolved over its literal words.
-fn conditionally_writes(words: &[CommandWord], registry: &CommandRegistry) -> bool {
+fn conditionally_writes(words: &[CommandWord], registry: FactView<'_>) -> bool {
     let Some(head) = words.first().and_then(CommandWord::literal) else {
         return false;
     };
@@ -574,7 +577,7 @@ pub(crate) fn statement_substituted_reads(
     stmt: &Statement,
     embedded: &EvaluatedCommandSubstitutions,
     scanner: &mut VarReferenceScanner,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> BTreeSet<String> {
     let mut reads: BTreeSet<String> = crate::ssa::uses_of(stmt, scanner, registry)
         .into_iter()
@@ -598,7 +601,7 @@ pub(crate) fn condition_substituted_reads(
     condition: &ExprNode,
     embedded: &EvaluatedCommandSubstitutions,
     scanner: &mut VarReferenceScanner,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> BTreeSet<String> {
     let mut reads: BTreeSet<String> = condition
         .vars_element_qualified_with_config(scanner.lexer_config())

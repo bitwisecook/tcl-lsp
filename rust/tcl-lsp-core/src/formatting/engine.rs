@@ -30,7 +30,8 @@
 #[cfg(test)]
 use tcl_lexer::TokenType;
 use tcl_lexer::{Lexer, SourceMap, Token};
-use tcl_registry::{ArgRole, CaseListSpec, CommandRegistry, Traits};
+use tcl_registry::facts::FactView;
+use tcl_registry::{ArgRole, CaseListSpec, Traits};
 
 use super::config::FormatterConfig;
 #[cfg(test)]
@@ -198,7 +199,7 @@ pub(crate) struct FormattingSourceLayout {
 }
 
 impl FormattingSourceLayout {
-    pub(crate) fn new(source: &str, config: &FormatterConfig, registry: &CommandRegistry) -> Self {
+    pub(crate) fn new(source: &str, config: &FormatterConfig, registry: FactView<'_>) -> Self {
         let generation = tcl_registry::model::ingress::context_for_profile(config.profile);
         let context = std::sync::Arc::new(
             generation.with_command_store(registry.snapshot().shared_registry()),
@@ -358,7 +359,7 @@ impl FormattingRegion {
 pub(crate) fn format_body(
     source: &str,
     config: &FormatterConfig,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     identities: &FormattingSourceLayout,
     region: FormattingRegion,
 ) -> String {
@@ -511,7 +512,7 @@ pub(crate) fn trim_trailing_ws_preserving_literals(text: &str, config: &Formatte
 /// Format a Tcl source string.  Pure function: source in,
 /// formatted source out.
 #[must_use]
-pub fn format_tcl(source: &str, config: &FormatterConfig, registry: &CommandRegistry) -> String {
+pub fn format_tcl(source: &str, config: &FormatterConfig, registry: FactView<'_>) -> String {
     format_tcl_impl(source, config, registry, None, None)
 }
 
@@ -525,13 +526,19 @@ pub fn format_tcl_with_input(
 ) -> String {
     let config = config.for_resolved_input(input);
     let context = input.context_registry();
-    format_tcl_impl(source, &config, context.commands(), Some(input), None)
+    format_tcl_impl(
+        source,
+        &config,
+        context.commands().facts(),
+        Some(input),
+        None,
+    )
 }
 
 pub(crate) fn format_tcl_with_layout(
     source: &str,
     config: &FormatterConfig,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     layout: FormattingSourceLayout,
 ) -> String {
     format_tcl_impl(source, config, registry, None, Some(layout))
@@ -540,7 +547,7 @@ pub(crate) fn format_tcl_with_layout(
 fn format_tcl_impl(
     source: &str,
     config: &FormatterConfig,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     input: Option<&tcl_compiler::analyser::ResolvedAnalysisInput>,
     layout: Option<FormattingSourceLayout>,
 ) -> String {

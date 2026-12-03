@@ -464,10 +464,13 @@ fn computed_head_liveness_diagnostics(source: &str) -> Vec<(String, tcl_lexer::S
     let registry = tcl_registry::model::ingress::static_context_for(D).commands();
     let profile = tcl_registry::model::ingress::resolve_environment(D).analyser_profile();
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
-        source, registry, false, profile,
+        source,
+        registry.facts(),
+        false,
+        profile,
     );
     diagnostics.extend(
-        tcl_compiler::compiler_checks::run_all_checks(&unit, registry, Some(profile))
+        tcl_compiler::compiler_checks::run_all_checks(&unit, registry.facts(), Some(profile))
             .into_iter()
             .map(|diagnostic| {
                 (

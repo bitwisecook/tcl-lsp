@@ -27,7 +27,7 @@ fn logical_missing_namespace_module() -> tcl_compiler::ir::Module {
         config,
     );
     tcl_compiler::lowering::lower_to_ir_with(
-        tcl_compiler::lowering::Lowerer::with_config(context.commands(), config)
+        tcl_compiler::lowering::Lowerer::with_config(context.commands().facts(), config)
             .with_resolved_analysis_input(input),
         "proc ::uncreated::p {} {global x; set x VALUE}",
     )
@@ -40,7 +40,7 @@ fn allocated_module() -> (tcl_vm::Vm, tcl_compiler::ir::Module) {
     let (owner, entry) =
         crate::unit_support::native_entry::captured_native_entry_with_owner(profile);
     let mut lowerer = tcl_compiler::lowering::Lowerer::with_config(
-        registry,
+        registry.facts(),
         tcl_lexer::LexerConfig::from_grammar(profile.grammar),
     );
     lowerer.set_source_analysis_options(tcl_compiler::command_binding::SourceAnalysisOptions {

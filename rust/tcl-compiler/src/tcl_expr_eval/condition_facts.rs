@@ -106,7 +106,7 @@ impl EdgeFacts {
 #[derive(Clone, Copy)]
 pub(crate) struct ConditionReading<'a> {
     /// The registry the condition's commands resolve against.
-    pub(crate) registry: &'a tcl_registry::CommandRegistry,
+    pub(crate) registry: tcl_registry::facts::FactView<'a>,
     /// The document's lexer configuration.
     pub(crate) config: tcl_lexer::LexerConfig,
     /// The target's fold policy.

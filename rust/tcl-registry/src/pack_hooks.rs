@@ -784,9 +784,10 @@ mod tabulation;
 mod thunks;
 
 use dispatch::ShapeCache;
+pub(crate) use dispatch::dispatch;
 #[cfg(test)]
 use dispatch::{CacheEntry, CallContent, shape_key};
-pub use dispatch::{CacheStats, cache_stats, clear_cache, dispatch};
+pub use dispatch::{CacheStats, cache_stats, clear_cache};
 pub use hook_inputs::{HookInput, HookInputs, kind_word};
 #[cfg(test)]
 use host_installation::ensure_host_with_installer;

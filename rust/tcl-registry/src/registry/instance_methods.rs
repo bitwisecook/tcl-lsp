@@ -219,7 +219,7 @@ impl CommandRegistry {
         }
         let availability = context.context();
         if !availability
-            .resolve_spec(self, class_spec.name)
+            .resolve_spec(self.facts(), class_spec.name)
             .is_some_and(|selected| std::ptr::eq(selected, class_spec))
         {
             return Err(InstanceMethodContextUnavailable::FactorySelection);
@@ -229,7 +229,7 @@ impl CommandRegistry {
             Some(availability.authoring_query()),
             |owner| {
                 availability
-                    .resolve_spec(self, owner.name)
+                    .resolve_spec(self.facts(), owner.name)
                     .filter(|selected| std::ptr::eq(*selected, owner))
                     .map(|selected| Self::instance_method_provider_floor(selected, context))
             },

@@ -33,7 +33,7 @@ use crate::taint::{
 };
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 impl FunctionUnit {
     /// Re-run interprocedural taint propagation for this unit against `ia`,
@@ -49,7 +49,7 @@ impl FunctionUnit {
     #[must_use]
     pub fn interproc_taints(
         &self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         ia: &InterproceduralAnalysis,
         _dialect: Option<&'static tcl_dialect::DialectProfile>,
     ) -> HashMap<ValueKey, TaintLattice> {
@@ -63,7 +63,7 @@ impl FunctionUnit {
 
     fn interproc_taints_with_source(
         &self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         ia: &InterproceduralAnalysis,
         source: TaintSourceContext<'_>,
         include_globals: bool,
@@ -92,7 +92,7 @@ impl CompilationUnit {
     pub fn original_interproc_taints_for_body(
         &self,
         body: Option<crate::ir::ProcedureId>,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         analysis: &InterproceduralAnalysis,
     ) -> Option<HashMap<ValueKey, TaintLattice>> {
         let function = self.function_for_body(body)?;
@@ -123,7 +123,7 @@ impl CompilationUnit {
     #[must_use]
     pub fn with_interprocedural(
         mut self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         dialect: Option<&'static tcl_dialect::DialectProfile>,
     ) -> Self {
         let original_owner = self.optimiser_source_owner.clone().filter(|owner| {
@@ -253,7 +253,7 @@ impl CompilationUnit {
     #[must_use]
     pub fn with_interprocedural_memoized(
         self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         dialect: Option<&'static tcl_dialect::DialectProfile>,
         taint_cb: &mut TaintCascadeCallback<'_>,
     ) -> Self {
@@ -269,7 +269,7 @@ impl CompilationUnit {
     #[must_use]
     pub fn with_original_interprocedural_memoized(
         self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         dialect: Option<&'static tcl_dialect::DialectProfile>,
         taint_cb: &mut OriginalTaintCascadeCallback<'_>,
     ) -> Self {
@@ -282,7 +282,7 @@ impl CompilationUnit {
 
     fn with_interprocedural_callback(
         mut self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         dialect: Option<&'static tcl_dialect::DialectProfile>,
         taint_cb: &mut OriginalTaintCallback<'_, '_>,
     ) -> Self {

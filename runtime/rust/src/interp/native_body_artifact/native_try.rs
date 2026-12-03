@@ -25,7 +25,7 @@ use super::{
 use tcl_native_model::native_control_compilation::{
     NativeControlCompilation, NativeControlOutcome,
 };
-use tcl_registry::native_try_compilation::{NativeTryCondition, NativeTryInstruction};
+use tcl_native_model::native_try_compilation::{NativeTryCondition, NativeTryInstruction};
 
 pub(super) struct TryOperation {
     pub(super) recipe: NativeTryInstruction,

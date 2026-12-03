@@ -131,9 +131,10 @@ impl VendorRegistryInvocationShape {
     /// Available option descriptors from this exact hosted source selection.
     /// The complete input, configuration, context, Registry and original word
     /// vector are rechecked before projecting source advice, never acceptance.
+    #[must_use]
     pub fn source_completion_options(
         &self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         context: super::InvocationMetadataContext<'_>,
     ) -> Option<Vec<tcl_registry::hover::OptionSpec>> {
         self.with_source_schema(registry, context, |selected| {
@@ -152,7 +153,7 @@ impl VendorRegistryInvocationShape {
     /// accepted argv, physical variable access or Native execution.
     pub(crate) fn with_source_schema<T>(
         &self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         context: super::InvocationMetadataContext<'_>,
         apply: impl FnOnce(&tcl_registry::ResolvedInvocation<'_, '_>) -> Option<T>,
     ) -> Option<T> {
@@ -200,35 +201,43 @@ pub fn vendor_registry_invocation_shape(
     original: &[NativeWord],
 ) -> Option<VendorRegistryInvocationShape> {
     let registry = context.commands();
-    with_vendor_source_schema(registry, context.context(), head, original, |selected| {
-        let (roles, roles_complete) = selected.authored_source_argument_roles();
-        let facts = selected.facts();
-        Some(VendorRegistryInvocationShape {
-            head: head.clone(),
-            context: context.context().clone(),
-            registry: registry.snapshot().semantic_key(),
-            original: Arc::from(original),
-            command: facts.canonical_command.clone(),
-            roles,
-            argument_offset: facts.argument_offset,
-            roles_complete,
-            possible_traits: facts.traits,
-            source_transitions: selected
-                .semantics
-                .state_transitions
-                .is_declared()
-                .then(|| selected.state_transitions()),
-            navigation: selected.authored_source_navigation_operand(),
-            rule_procedure_operand: selected.authored_source_rule_procedure_operand(),
-            possible_receivers: (0..original.len().saturating_sub(1))
-                .map(|argument| selected.authored_source_variable_receiver_operand_form(argument))
-                .collect(),
-        })
-    })
+    with_vendor_source_schema(
+        registry.facts(),
+        context.context(),
+        head,
+        original,
+        |selected| {
+            let (roles, roles_complete) = selected.authored_source_argument_roles();
+            let facts = selected.facts();
+            Some(VendorRegistryInvocationShape {
+                head: head.clone(),
+                context: context.context().clone(),
+                registry: registry.facts().snapshot().semantic_key(),
+                original: Arc::from(original),
+                command: facts.canonical_command.clone(),
+                roles,
+                argument_offset: facts.argument_offset,
+                roles_complete,
+                possible_traits: facts.traits,
+                source_transitions: selected
+                    .semantics
+                    .state_transitions
+                    .is_declared()
+                    .then(|| selected.state_transitions()),
+                navigation: selected.authored_source_navigation_operand(),
+                rule_procedure_operand: selected.authored_source_rule_procedure_operand(),
+                possible_receivers: (0..original.len().saturating_sub(1))
+                    .map(|argument| {
+                        selected.authored_source_variable_receiver_operand_form(argument)
+                    })
+                    .collect(),
+            })
+        },
+    )
 }
 
 fn with_vendor_source_schema<T>(
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     context: &ResolvedContext,
     head: &VendorSourceNameInput,
     original: &[NativeWord],
@@ -281,7 +290,7 @@ pub(super) fn with_vendor_alias_source_schema<T>(
 ) -> Option<T> {
     let target = &alternative.target;
     if !following.matches_source(target.source_image(), target.lexer_config())
-        || !following.matches_registry(context.commands())
+        || !following.matches_registry(context.commands().facts())
         || following.context() != Some(context.context())
     {
         return None;
@@ -311,7 +320,7 @@ pub(super) fn with_vendor_alias_source_schema<T>(
             .map(|word| super::source_structure::source_schema_word(word.as_registry_word())),
     );
     with_vendor_source_arguments(
-        context.commands(),
+        context.commands().facts(),
         context.context(),
         target,
         &arguments,
@@ -320,7 +329,7 @@ pub(super) fn with_vendor_alias_source_schema<T>(
 }
 
 fn with_vendor_source_arguments<T>(
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     context: &ResolvedContext,
     head: &VendorSourceNameInput,
     arguments: &[InvocationWord<'_>],

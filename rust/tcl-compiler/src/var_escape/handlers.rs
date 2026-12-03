@@ -47,7 +47,7 @@ pub fn has_expand_word(tokens: Option<&CommandTokens>) -> bool {
 pub fn handle_variable_aliases(
     facts: &InvocationFacts,
     state: &mut EscapeState,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> bool {
     let aliases = facts
         .state_transitions
@@ -300,7 +300,7 @@ pub fn handle_upvar(args: &[String], state: &mut EscapeState) {
 
 /// Escape every var named in `global a b c`.
 pub fn handle_global(
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     args: &[String],
     state: &mut EscapeState,
 ) {
@@ -313,7 +313,7 @@ pub fn handle_global(
 
 /// Escape every var declared by `variable name ?value? ...`.
 pub fn handle_variable(
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     args: &[String],
     state: &mut EscapeState,
 ) {
@@ -327,7 +327,7 @@ pub fn handle_variable(
 /// Handle the `namespace` compound command for escape purposes.
 /// Currently only `namespace upvar ns src dst ...` matters.
 pub fn handle_namespace_call(
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     args: &[String],
     state: &mut EscapeState,
 ) {

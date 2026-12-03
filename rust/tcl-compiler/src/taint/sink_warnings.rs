@@ -19,11 +19,12 @@
 //! Sink warnings for one function: classification, the per-statement and branch-condition emitters and the sink-specific checks.
 
 use super::{
-    BlockId, CfgFunction, CommandHeadContext, CommandRegistry, HashMap, HashSet,
-    SinkWarningContext, Span, SsaFunction, TaintLattice, TaintReplayAnalysis,
-    TaintReplaySourceSnapshot, TaintSourceContext, TaintWarning, TaintWarningReport,
-    UnavailableTaintReplay, UnavailableTaintReplayReason, ValueKey, cfg_order,
+    BlockId, CfgFunction, CommandHeadContext, HashMap, HashSet, SinkWarningContext, Span,
+    SsaFunction, TaintLattice, TaintReplayAnalysis, TaintReplaySourceSnapshot, TaintSourceContext,
+    TaintWarning, TaintWarningReport, UnavailableTaintReplay, UnavailableTaintReplayReason,
+    ValueKey, cfg_order,
 };
+use tcl_registry::facts::FactView;
 
 mod branch_conditions;
 mod classification;
@@ -57,7 +58,7 @@ pub(super) use statement_warnings::emit_statement_warnings;
 pub fn shadowed_builtin_names_for_module_function(
     function: &crate::compilation_unit::FunctionUnit,
     unit: &crate::compilation_unit::CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<HashSet<String>> {
     use tcl_names::namespace::SourceNamespaceKey;
     fn path(context: &SourceNamespaceKey) -> Option<tcl_core_types::ByteNamespacePath> {
@@ -155,7 +156,7 @@ pub fn find_taint_warnings<
     ssa: &SsaFunction,
     taints: &HashMap<ValueKey, TaintLattice, S>,
     executable_blocks: &HashSet<BlockId, E>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     shadowed_builtins: &HashSet<String, H>,
 ) -> Vec<TaintWarning> {
@@ -194,7 +195,7 @@ pub fn find_taint_warnings_for_function<
     fu: &crate::compilation_unit::FunctionUnit,
     taints: &HashMap<ValueKey, TaintLattice, S>,
     executable_blocks: &HashSet<BlockId, E>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     _dialect: Option<&'static tcl_dialect::DialectProfile>,
     shadowed_builtins: &HashSet<String, H>,
     module_traces: crate::compilation_unit::ModuleTraceFacts<'_>,
@@ -223,7 +224,7 @@ pub fn find_taint_warnings_for_module_function<
     fu: &crate::compilation_unit::FunctionUnit,
     taints: &HashMap<ValueKey, TaintLattice, S>,
     executable_blocks: &HashSet<BlockId, E>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     module: &crate::ir::Module,
     shadowed_builtins: &HashSet<String, H>,
     module_traces: crate::compilation_unit::ModuleTraceFacts<'_>,
@@ -253,7 +254,7 @@ pub fn taint_warning_report_for_module_function<
     fu: &crate::compilation_unit::FunctionUnit,
     taints: &HashMap<ValueKey, TaintLattice, S>,
     executable_blocks: &HashSet<BlockId, E>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     (module, solved): (
         &crate::ir::Module,
         Option<&crate::taint_interproc::InterprocTaintResult>,
@@ -286,7 +287,7 @@ fn find_taint_warnings_for_function_with_identities<
     fu: &crate::compilation_unit::FunctionUnit,
     taints: &HashMap<ValueKey, TaintLattice, S>,
     executable_blocks: &HashSet<BlockId, E>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     source: TaintSourceContext<'_>,
     shadowed_builtins: &HashSet<String, H>,
     module_traces: crate::compilation_unit::ModuleTraceFacts<'_>,
@@ -312,7 +313,7 @@ pub(super) fn taint_warning_report_for_function_with_identities<
     fu: &crate::compilation_unit::FunctionUnit,
     taints: &HashMap<ValueKey, TaintLattice, S>,
     executable_blocks: &HashSet<BlockId, E>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     source: TaintSourceContext<'_>,
     shadowed_builtins: &HashSet<String, H>,
     (module_traces, identities, original_module): (
@@ -504,6 +505,6 @@ pub(super) struct BranchTaintCtx<'a, S> {
     ssa_block: &'a crate::ssa::SsaBlock,
     pub(super) ssa: &'a SsaFunction,
     pub(super) taints: &'a HashMap<ValueKey, TaintLattice, S>,
-    pub(super) registry: &'a CommandRegistry,
+    pub(super) registry: FactView<'a>,
     pub(super) dialect: Option<&'static tcl_dialect::DialectProfile>,
 }

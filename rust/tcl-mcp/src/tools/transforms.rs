@@ -40,7 +40,7 @@ pub(super) fn format_source(args: &Value) -> Value {
         config.indent_style = tcl_lsp_core::formatting::IndentStyle::Tabs;
     }
     let formatted =
-        tcl_lsp_core::formatting::engine::format_tcl(source, &config, &registry(&dialect));
+        tcl_lsp_core::formatting::engine::format_tcl(source, &config, registry(&dialect).facts());
     json!({ "formatted": formatted, "changed": formatted != source })
 }
 
@@ -99,7 +99,7 @@ fn optimize_under(args: &Value, inputs: &PolicyInputs) -> ToolResult {
     );
     let optimised = optimise_under_policy(
         source,
-        &registry,
+        registry.facts(),
         Some(&analysis_input),
         profile.max_iterations(),
         &policy,
@@ -148,11 +148,14 @@ pub(super) fn compile_wasm(args: &Value) -> Value {
     let registry = registry(&dialect);
     let profile = crate::environment::profile_for_dialect(&dialect);
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
-        source, &registry, false, profile,
+        source,
+        registry.facts(),
+        false,
+        profile,
     );
     let mut wasm = tcl_codegen::codegen::wasm::compile_wasm(
         &unit,
-        &registry,
+        registry.facts(),
         tcl_codegen::codegen::wasm::WasmCompileOptions::hosted(),
     );
     let codegen_plan = wasm.plan.as_str();

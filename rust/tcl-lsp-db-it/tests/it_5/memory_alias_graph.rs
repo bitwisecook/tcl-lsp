@@ -61,7 +61,7 @@ fn actual_document_memory_graph_keeps_conditional_aliases_and_opaque_residuals()
         let context = input.context_registry();
         let graph = tcl_lsp_core::graphs::memory_alias_graph_with_source_input(
             source,
-            context.commands(),
+            context.commands().facts(),
             Some(input),
         )
         .expect("matching actual source input");
@@ -107,7 +107,7 @@ fn actual_document_memory_graph_refuses_missing_and_foreign_input() {
     assert!(matches!(
         tcl_lsp_core::graphs::memory_alias_graph_with_source_input(
             source,
-            context.commands(),
+            context.commands().facts(),
             None
         ),
         Err(tcl_lsp_core::graphs::GraphSourceInputDecline::MissingSourceInput)
@@ -115,14 +115,17 @@ fn actual_document_memory_graph_refuses_missing_and_foreign_input() {
     assert!(matches!(
         tcl_lsp_core::graphs::memory_alias_graph_with_source_input(
             source,
-            context.commands(),
+            context.commands().facts(),
             native.resolved_input.as_ref(),
         ),
         Err(tcl_lsp_core::graphs::GraphSourceInputDecline::ForeignCommandStore)
     ));
     // Explicit standalone profile requests remain separate from an absent actual input.
-    let standalone =
-        tcl_lsp_core::graphs::memory_alias_graph(source, context.commands(), input.unit_profile());
+    let standalone = tcl_lsp_core::graphs::memory_alias_graph(
+        source,
+        context.commands().facts(),
+        input.unit_profile(),
+    );
     assert!(
         standalone["functions"]
             .as_array()
@@ -146,20 +149,26 @@ fn actual_document_graphs_keep_native_jim_and_hosted_source_cards() {
         let input = analysis.resolved_input.as_ref().unwrap();
         let context = input.context_registry();
         let registry = context.commands();
-        let symbols =
-            tcl_lsp_core::graphs::symbol_graph_with_source_input(source, registry, Some(input))
-                .unwrap();
+        let symbols = tcl_lsp_core::graphs::symbol_graph_with_source_input(
+            source,
+            registry.facts(),
+            Some(input),
+        )
+        .unwrap();
         assert_eq!(symbols["summary"]["total_procs"], 1, "{dialect}: {symbols}");
-        let calls =
-            tcl_lsp_core::graphs::call_graph_with_source_input(source, registry, Some(input))
-                .unwrap();
+        let calls = tcl_lsp_core::graphs::call_graph_with_source_input(
+            source,
+            registry.facts(),
+            Some(input),
+        )
+        .unwrap();
         let nodes = calls["nodes"].as_array().unwrap();
         assert_eq!(nodes.len(), 1, "{dialect}: {calls}");
         assert_eq!(nodes[0]["params"], serde_json::json!(["first"]));
         assert!(nodes[0]["pure"].is_null() && nodes[0]["effects"].is_null());
         let memory = tcl_lsp_core::graphs::memory_alias_graph_with_source_input(
             source,
-            registry,
+            registry.facts(),
             Some(input),
         )
         .unwrap();
@@ -169,9 +178,12 @@ fn actual_document_graphs_keep_native_jim_and_hosted_source_cards() {
             card["alias_sets"].as_array().unwrap().as_slice(),
             &[] as &[serde_json::Value]
         );
-        let definitions =
-            tcl_lsp_core::graphs::def_use_graph_with_source_input(source, registry, Some(input))
-                .unwrap();
+        let definitions = tcl_lsp_core::graphs::def_use_graph_with_source_input(
+            source,
+            registry.facts(),
+            Some(input),
+        )
+        .unwrap();
         let card = source_function_card(&definitions)
             .unwrap_or_else(|| panic!("{dialect}: {definitions}"));
         assert_eq!(card["has_wildcard_aliasing"], true);
@@ -180,9 +192,12 @@ fn actual_document_graphs_keep_native_jim_and_hosted_source_cards() {
             card["nodes"].as_array().unwrap().as_slice(),
             &[] as &[serde_json::Value]
         );
-        let effects =
-            tcl_lsp_core::graphs::dataflow_graph_with_source_input(source, registry, Some(input))
-                .unwrap();
+        let effects = tcl_lsp_core::graphs::dataflow_graph_with_source_input(
+            source,
+            registry.facts(),
+            Some(input),
+        )
+        .unwrap();
         let card = effects["proc_effects"]
             .as_array()
             .unwrap()
@@ -211,22 +226,25 @@ fn actual_document_graph_cards_respect_a_known_replaced_definer() {
     let analysis = document_analysis(source, "tcl9.1");
     let input = analysis.resolved_input.as_ref().unwrap();
     let context = input.context_registry();
-    let calls =
-        tcl_lsp_core::graphs::call_graph_with_source_input(source, context.commands(), Some(input))
-            .unwrap();
+    let calls = tcl_lsp_core::graphs::call_graph_with_source_input(
+        source,
+        context.commands().facts(),
+        Some(input),
+    )
+    .unwrap();
     let nodes = calls["nodes"].as_array().unwrap();
     assert_eq!(nodes.len(), 1, "{calls}");
     assert_eq!(nodes[0]["params"], serde_json::json!(["args"]));
     let memory = tcl_lsp_core::graphs::memory_alias_graph_with_source_input(
         source,
-        context.commands(),
+        context.commands().facts(),
         Some(input),
     )
     .unwrap();
     assert!(source_function_card(&memory).is_none(), "{memory}");
     let definitions = tcl_lsp_core::graphs::def_use_graph_with_source_input(
         source,
-        context.commands(),
+        context.commands().facts(),
         Some(input),
     )
     .unwrap();

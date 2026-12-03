@@ -18,7 +18,8 @@
 
 //! Original name-role metadata, with execution and source purposes kept separate.
 
-use super::{CommandRegistry, CommandTokens, InvocationFacts, ResolvedStatementInvocation};
+use super::{CommandTokens, InvocationFacts, ResolvedStatementInvocation};
+use tcl_registry::facts::FactView;
 
 pub(crate) struct OriginalVariableNameOperand(String);
 
@@ -145,7 +146,7 @@ impl SourceNameRoleInventory {
 /// Explicit Standalone syntax inventory under the caller's actual grammar.
 /// These literal values supply possible names, never point or handler ownership.
 pub(crate) fn standalone_written_source_name_roles(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     words: &[tcl_lexer::NativeWord],
     dialect: Option<tcl_native_model::InvocationDialect>,
 ) -> Option<SourceNameRoleInventory> {
@@ -222,7 +223,7 @@ pub(crate) fn standalone_written_source_name_roles(
 /// Literal receiver names under the actual selected argument role. A list
 /// role parses the decoded word value; a scalar role preserves that whole value.
 pub(crate) fn original_name_role_values(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     tokens: &CommandTokens,
     argument: usize,
     role: tcl_registry::ArgRole,
@@ -258,7 +259,7 @@ fn trace_owned_role<T>(stage: &'static str, value: Option<T>) -> Option<T> {
     value
 }
 pub(crate) fn original_assignment_name_operand(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     tokens: &CommandTokens,
     statement_name: &str,
 ) -> Option<(OriginalVariableNameOperand, bool)> {
@@ -301,7 +302,7 @@ pub(crate) fn original_assignment_name_operand(
 /// written-vocabulary view, retaining an unknown residual in every case.
 /// No runtime target, namespace, value, frame or executable fact follows.
 pub(crate) fn original_source_metadata_name_roles(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     tokens: &CommandTokens,
     input: &crate::analyser::ResolvedAnalysisInput,
 ) -> Option<SourceNameRoleInventory> {
@@ -323,7 +324,7 @@ pub(crate) fn original_source_metadata_name_roles(
 }
 
 fn unresolved_point_source_name_roles(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     tokens: &CommandTokens,
     input: &crate::analyser::ResolvedAnalysisInput,
 ) -> Option<SourceNameRoleInventory> {
@@ -340,7 +341,7 @@ fn unresolved_point_source_name_roles(
 }
 
 fn source_name_roles_from_point_words(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     tokens: &CommandTokens,
     input: &crate::analyser::ResolvedAnalysisInput,
     words: &[tcl_lexer::NativeWord],
@@ -442,7 +443,7 @@ fn probe_role_guard(stage: &'static str, failed: bool) -> bool {
 fn source_roles_without_layout(
     binding: &crate::command_binding::SourceInvocationBinding,
     tokens: &CommandTokens,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<SourceNameRoleInventory> {
     if binding.has_original_logical_source_name_role_owner() {
         let input = probe_role(
@@ -471,7 +472,7 @@ fn source_roles_without_layout(
 }
 
 pub(crate) fn original_source_name_roles(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     tokens: &CommandTokens,
 ) -> Option<SourceNameRoleInventory> {
     if probe_role_guard("roles.unsynthetic", tokens.synthetic.is_some())
@@ -577,7 +578,7 @@ pub(crate) fn original_source_name_roles(
 
 pub(crate) fn original_authored_substitution_name_roles(
     receipt: &crate::word_subst::OriginalAuthoredSourceSubstitutionWords,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<SourceNameRoleInventory> {
     receipt.with_source_schema(registry, |schema| {
         let facts = Box::new(schema.facts());
@@ -612,7 +613,7 @@ pub(crate) fn original_authored_substitution_name_roles(
 fn from_authored_body_scope(
     scope: &super::OriginalAuthoredSourceBodyScope,
     tokens: &CommandTokens,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<SourceNameRoleInventory> {
     let original = scope.original_words(tokens, registry)?;
     scope.with_source_schema(tokens, registry, |schema| {

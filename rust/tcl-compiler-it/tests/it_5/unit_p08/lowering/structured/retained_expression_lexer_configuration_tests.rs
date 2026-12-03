@@ -44,7 +44,7 @@ fn structured_conditions_preserve_the_actual_braced_variable_override() {
         ] {
             let module = tcl_compiler::lowering::lower_to_ir_with_dialect(
                 source,
-                context.commands(),
+                context.commands().facts(),
                 config,
                 Some(profile),
             );

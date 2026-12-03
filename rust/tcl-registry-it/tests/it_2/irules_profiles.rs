@@ -222,7 +222,10 @@ fn selected_command_namespace_profiles_keep_surface_case_and_holder_purpose() {
         tcl_registry::model::ingress::resolve_environment("f5-irules").default_context_registry();
     let selected = context
         .context()
-        .resolve_spec(context.commands(), "DIAMETER::retransmission_default")
+        .resolve_spec(
+            context.commands().facts(),
+            "DIAMETER::retransmission_default",
+        )
         .expect("actual selected F5 command descriptor");
     assert_eq!(
         profiles
@@ -265,7 +268,7 @@ fn selected_command_namespace_profiles_keep_surface_case_and_holder_purpose() {
     assert!(
         plain
             .context()
-            .resolve_spec(plain.commands(), selected.name)
+            .resolve_spec(plain.commands().facts(), selected.name)
             .is_none()
     );
 }

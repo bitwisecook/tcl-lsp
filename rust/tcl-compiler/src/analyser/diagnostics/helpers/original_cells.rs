@@ -68,7 +68,7 @@ pub(in super::super) fn original_definition_places(
     fu: &crate::compilation_unit::FunctionUnit,
     block: BlockId,
     index: usize,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> Vec<tcl_names::place::Place> {
     let Some(metadata) = fu.invocation_metadata_context(registry) else {
         return Vec::new();
@@ -128,7 +128,7 @@ pub(in super::super) fn original_definition_places(
 /// Consensus physical cell of the same original read, independently of SSA values.
 pub(in super::super) fn original_read_cell(
     access: &crate::command_binding::SourceVariableAccess,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<tcl_names::variable::VariableCellKey> {
     if access.context_residual() != crate::command_binding::SourceVariableReadResidual::Closed {
         return None;
@@ -149,7 +149,7 @@ pub(in super::super) fn original_read_cell(
 /// Every original physical alternative must retain the same live root kind.
 pub(in super::super) fn original_read_is_live_array_scalar(
     access: &crate::command_binding::SourceVariableAccess,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> bool {
     access.context_residual() == crate::command_binding::SourceVariableReadResidual::Closed
         && !access.context_alternatives().is_empty()
@@ -166,7 +166,7 @@ pub(in super::super) fn original_read_is_live_array_scalar(
 pub(in super::super) fn original_read_cannot_be_undefined_at_span(
     fu: &crate::compilation_unit::FunctionUnit,
     span: tcl_lexer::Span,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> bool {
     let mut found = false;
     for (&block, body) in &fu.ssa.blocks {
@@ -194,7 +194,7 @@ pub(in super::super) fn original_read_cannot_be_undefined_at_span(
 fn original_read_has_defined_contents(
     view: crate::ssa::SsaSourceView<'_>,
     access: &crate::command_binding::SourceVariableAccess,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> bool {
     view.read_contents_presence_alternatives_at(&access.source, &access.original_spelling, registry)
         .is_some_and(|presence| presence.may_be_defined() && !presence.may_be_undefined())
@@ -237,7 +237,7 @@ pub(in super::super) fn original_read_cells_at(
     fu: &crate::ssa::SsaFunction,
     point: (BlockId, usize),
     value_cell: &tcl_names::variable::VariableCellKey,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> Vec<tcl_names::variable::VariableCellKey> {
     crate::ssa::SsaSourceView::at_statement(fu, point.0, point.1)
         .source_tokens()
@@ -256,7 +256,7 @@ pub(in super::super) fn special_variable_definition(
     fu: &crate::compilation_unit::FunctionUnit,
     definition: &crate::def_use::DefSite,
     cell: &tcl_names::variable::VariableCellKey,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<String> {
     let block = fu.cfg.block_id(&definition.block)?;
     let index = usize::try_from(definition.statement_index).ok()?;
@@ -277,7 +277,7 @@ pub(in super::super) fn special_variable_definition(
 pub(in super::super) fn special_variable_definition_at_span(
     fu: &crate::compilation_unit::FunctionUnit,
     span: tcl_lexer::Span,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<String> {
     let metadata = fu.invocation_metadata_context(registry)?;
     fu.cfg.blocks.iter().find_map(|(&block, data)| {
@@ -328,7 +328,7 @@ pub(in super::super) fn special_variable_definition_at_span(
 /// Written command names and displayed paths cannot donate a definition.
 pub(in super::super) fn globals_written_by_procs(
     cu: &crate::compilation_unit::CompilationUnit,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> HashSet<tcl_names::variable::VariableCellKey> {
     cu.procedures
         .values()
@@ -360,7 +360,7 @@ pub(in super::super) fn definition_has_cell_fact(
     definition: &crate::def_use::DefSite,
     value_cell: &tcl_names::variable::VariableCellKey,
     facts: &HashSet<tcl_names::variable::VariableCellKey>,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> bool {
     let Some(block) = fu.cfg.block_id(&definition.block) else {
         return false;
@@ -384,7 +384,7 @@ pub(in super::super) fn read_has_cell_fact(
     point: (BlockId, usize),
     value_cell: &tcl_names::variable::VariableCellKey,
     facts: &HashSet<tcl_names::variable::VariableCellKey>,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> bool {
     let view = crate::ssa::SsaSourceView::at_statement(&fu.ssa, point.0, point.1);
     let Some(tokens) = view.source_tokens() else {
@@ -413,7 +413,7 @@ pub(in super::super) fn original_argument_use_has_no_read(
     statement: &crate::ir::Statement,
     point: (BlockId, usize),
     cell: &tcl_names::variable::VariableCellKey,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> bool {
     use crate::var_resolve::ContentsPresence;
     let Some(points) = &fu.ssa.point_contexts else {
@@ -439,7 +439,7 @@ pub(in super::super) fn original_argument_use_has_no_read(
 /// The consumer compares these keys before projecting diagnostic labels.
 pub(in super::super) fn globals_read_by_procs(
     cu: &crate::compilation_unit::CompilationUnit,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> HashSet<tcl_names::variable::VariableCellKey> {
     let mut cells = HashSet::new();
     for fu in cu.procedures.values() {

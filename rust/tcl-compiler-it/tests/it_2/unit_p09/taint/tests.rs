@@ -78,7 +78,7 @@ fn retained_warning_unit_for(
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_context_registry(
         source,
         tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry: context.commands(),
+            registry: context.commands().facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
             dialect: Some(profile),
@@ -122,10 +122,13 @@ fn warnings_for_tainted_sink(sink: Statement, sink_uses: &[(&str, u32)]) -> Vec<
     let mut warnings = source_warnings(&source, &registry, None);
     // The profileless default registry itself, as the hand-built fixture
     // used it: it keeps catalogue commands no core release projects.
-    let unit =
-        tcl_compiler::compilation_unit::CompilationUnit::build_for(&source, &registry, false)
-            .with_interprocedural(&registry, None);
-    for warning in find_taint_warnings_for_cu(&unit, &registry, None) {
+    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for(
+        &source,
+        registry.facts(),
+        false,
+    )
+    .with_interprocedural(registry.facts(), None);
+    for warning in find_taint_warnings_for_cu(&unit, registry.facts(), None) {
         if !warnings.contains(&warning) {
             warnings.push(warning);
         }
@@ -157,16 +160,17 @@ fn source_warnings(
 ) -> Vec<TaintWarning> {
     let projected = profiled(registry, dialect);
     let registry = projected.as_ref().unwrap_or(registry);
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for(source, registry, false)
-        .with_interprocedural(registry, dialect);
-    let mut warnings = find_taint_warnings_for_cu(&unit, registry, dialect);
+    let unit =
+        tcl_compiler::compilation_unit::CompilationUnit::build_for(source, registry.facts(), false)
+            .with_interprocedural(registry.facts(), dialect);
+    let mut warnings = find_taint_warnings_for_cu(&unit, registry.facts(), dialect);
     for function in unit.analysable_functions() {
         warnings.extend(find_taint_warnings(
             &function.cfg,
             &function.ssa,
             &function.taints,
             &function.sccp.executable_blocks,
-            registry,
+            registry.facts(),
             dialect,
             &HashSet::new(),
         ));
@@ -192,12 +196,13 @@ fn top_taints(source: &str, registry: &CommandRegistry, name: &str) -> Vec<Taint
         tcl_registry::model::ingress::resolve_environment(profile.name).default_context_registry();
     let (_owner, unit) = retained_warning_unit_for(source, &context, profile);
     let registry = context.commands();
-    let unit = unit.with_interprocedural(registry, None);
+    let unit = unit.with_interprocedural(registry.facts(), None);
     let Some(symbol) = unit.top_level.ssa.var_symbol(name) else {
         // An unrepresented name has no clean taint proof.
         return vec![TaintLattice::tainted()];
     };
-    let solved = tcl_compiler::taint_interproc::solve_interprocedural_taints(&unit, registry, None);
+    let solved =
+        tcl_compiler::taint_interproc::solve_interprocedural_taints(&unit, registry.facts(), None);
     let mut versions: Vec<_> = solved
         .top_taints
         .iter()
@@ -252,7 +257,7 @@ mod arg_var_names_vs_vars_in_word {
             HashSet::from(["p".to_owned()])
         );
         assert_eq!(
-            tcl_compiler::var_refs::vars_in_word("$p", &registry)
+            tcl_compiler::var_refs::vars_in_word("$p", registry.facts())
                 .into_iter()
                 .collect::<HashSet<_>>(),
             HashSet::from(["p".to_owned()])
@@ -271,7 +276,7 @@ mod arg_var_names_vs_vars_in_word {
             want
         );
         assert_eq!(
-            tcl_compiler::var_refs::vars_in_word("${dir}/$file", &registry)
+            tcl_compiler::var_refs::vars_in_word("${dir}/$file", registry.facts())
                 .into_iter()
                 .collect::<HashSet<_>>(),
             want
@@ -289,7 +294,7 @@ mod arg_var_names_vs_vars_in_word {
             HashSet::from(["x".to_owned()])
         );
         assert_eq!(
-            tcl_compiler::var_refs::vars_in_word("[foo $x]", &registry)
+            tcl_compiler::var_refs::vars_in_word("[foo $x]", registry.facts())
                 .into_iter()
                 .collect::<HashSet<_>>(),
             HashSet::from(["x".to_owned()])
@@ -307,7 +312,7 @@ mod arg_var_names_vs_vars_in_word {
             "arg_var_names must keep catching the nested index variable"
         );
         assert_eq!(
-            tcl_compiler::var_refs::vars_in_word("$arr($cmd)", &registry)
+            tcl_compiler::var_refs::vars_in_word("$arr($cmd)", registry.facts())
                 .into_iter()
                 .collect::<HashSet<_>>(),
             HashSet::from(["arr".to_owned(), "cmd".to_owned()]),
@@ -331,7 +336,7 @@ mod arg_var_names_vs_vars_in_word {
             "an escaped \\$ must not be read as a variable reference"
         );
         assert_eq!(
-            tcl_compiler::var_refs::vars_in_word("\\$notavar", &registry).len(),
+            tcl_compiler::var_refs::vars_in_word("\\$notavar", registry.facts()).len(),
             0
         );
     }
@@ -349,9 +354,9 @@ mod rename_and_alias_taint {
         let registry = CommandRegistry::build_default().project_for_profile(
             tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         );
-        let cu = CompilationUnit::build_for(source, &registry, false)
-            .with_interprocedural(&registry, None);
-        find_taint_warnings_for_cu(&cu, &registry, None)
+        let cu = CompilationUnit::build_for(source, registry.facts(), false)
+            .with_interprocedural(registry.facts(), None);
+        find_taint_warnings_for_cu(&cu, registry.facts(), None)
     }
 
     /// TP (regression guard): tainted data reaching the real `puts` sink
@@ -456,7 +461,7 @@ mod shadowed_builtin_names_tests {
         let registry = CommandRegistry::build_default().project_for_profile(profile);
         let mut unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
             "namespace eval ns {proc puts {args} {}; proc run {value} {puts $value}}",
-            &registry,
+            registry.facts(),
             false,
             profile,
         );
@@ -467,21 +472,23 @@ mod shadowed_builtin_names_tests {
             shadowed_builtin_names_for_module_function(
                 unit.procedures.get(&id).unwrap(),
                 &unit,
-                &registry
+                registry.facts()
             ),
             Some(HashSet::from(["puts".to_owned()]))
         );
         let detached_top = unit.top_level.clone();
         assert!(
-            shadowed_builtin_names_for_module_function(&detached_top, &unit, &registry).is_none()
+            shadowed_builtin_names_for_module_function(&detached_top, &unit, registry.facts())
+                .is_none()
         );
         let detached_body = unit.procedures.get(&id).unwrap().clone();
         assert!(
-            shadowed_builtin_names_for_module_function(&detached_body, &unit, &registry).is_none()
+            shadowed_builtin_names_for_module_function(&detached_body, &unit, registry.facts())
+                .is_none()
         );
         let foreign_unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
             "proc foreign {} {}",
-            &registry,
+            registry.facts(),
             false,
             profile,
         );
@@ -491,7 +498,7 @@ mod shadowed_builtin_names_tests {
             shadowed_builtin_names_for_module_function(
                 unit.procedures.get(&id).unwrap(),
                 &unit,
-                &registry
+                registry.facts()
             )
             .is_none()
         );
@@ -502,13 +509,16 @@ mod shadowed_builtin_names_tests {
         let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
         let registry = CommandRegistry::build_default().project_for_profile(profile);
         let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
-            source, &registry, false, profile,
+            source,
+            registry.facts(),
+            false,
+            profile,
         );
         let id = crate::body_identity::fixture_id(&unit.procedures, function);
         shadowed_builtin_names_for_module_function(
             unit.procedures.get(&id).unwrap(),
             &unit,
-            &registry,
+            registry.facts(),
         )
         .expect("the unit's own retained function")
     }
@@ -582,7 +592,7 @@ mod namespace_shadowed_builtin_taint {
         let cu = CompilationUnit::build_with_analysis_input(
             source,
             tcl_compiler::compilation_unit::UnitBuildOptions {
-                registry,
+                registry: registry.facts(),
                 defer_top_level: false,
                 config,
                 dialect: Some(profile),
@@ -592,8 +602,8 @@ mod namespace_shadowed_builtin_taint {
             None,
             &input,
         )
-        .with_interprocedural(registry, Some(profile));
-        find_taint_warnings_for_cu(&cu, registry, Some(profile))
+        .with_interprocedural(registry.facts(), Some(profile));
+        find_taint_warnings_for_cu(&cu, registry.facts(), Some(profile))
     }
 
     /// FP fixed: a namespace-scoped proc of the same name as a builtin
@@ -725,9 +735,9 @@ mod variable_trace_taint {
         let registry = CommandRegistry::build_default().project_for_profile(
             tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         );
-        let cu = CompilationUnit::build_for(source, &registry, false)
-            .with_interprocedural(&registry, None);
-        find_taint_warnings_for_cu(&cu, &registry, None)
+        let cu = CompilationUnit::build_for(source, registry.facts(), false)
+            .with_interprocedural(registry.facts(), None);
+        find_taint_warnings_for_cu(&cu, registry.facts(), None)
     }
 
     /// FN guard: installing a `write` trace on an already-tainted
@@ -836,8 +846,9 @@ mod apply_module_variable_traces_tests {
         crate::install_surfaces();
         let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(
             "proc p {} { trace add variable t write cb\nset t 1\nputs $t }",
-            &CommandRegistry::build_default()
-                .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap()),
+            CommandRegistry::build_default()
+                .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap())
+                .facts(),
             false,
         );
         assert!(cu.ir_module.traced_variables.contains("t"));
@@ -872,7 +883,7 @@ mod apply_module_variable_traces_tests {
             .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
         let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(
             "proc p {} { set t 1\nputs $t }",
-            &registry,
+            registry.facts(),
             false,
         );
         assert!(!cu.ir_module.traced_variables.contains("t"));

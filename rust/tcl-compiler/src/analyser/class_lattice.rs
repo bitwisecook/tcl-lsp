@@ -486,7 +486,7 @@ fn collect_assign_kinds<S: std::hash::BuildHasher + Clone>(
 fn classify_bound_rhs<S: std::hash::BuildHasher + Clone>(
     word: &tcl_source::words::WordExpr,
     parent: Option<&crate::ir::CommandTokens>,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     index: &HashMap<String, ClassDef, S>,
     config: tcl_lexer::LexerConfig,
     context: crate::registry_invocation::InvocationMetadataContext<'_>,
@@ -713,6 +713,7 @@ fn definer_grammar_for_class<S: std::hash::BuildHasher + Clone>(
     let registry = tcl_registry::default_registry();
     let cd = index.get(class)?;
     if let Some(grammar) = registry
+        .facts()
         .get(&cd.metaclass)
         .and_then(|spec| spec.definition_body)
     {
@@ -726,7 +727,10 @@ fn definer_grammar_for_class<S: std::hash::BuildHasher + Clone>(
         .as_ref()?
         .root_metaclass
         .as_str();
-    registry.get(root).and_then(|spec| spec.definition_body)
+    registry
+        .facts()
+        .get(root)
+        .and_then(|spec| spec.definition_body)
 }
 
 /// Resolve one dispatch: JOIN the lattice value with the MRO table.

@@ -29,7 +29,7 @@
 //! facts for a pack set (`tcl_spectcl::PackSet::fact_stamps`) are built by
 //! it too, so a site and the VM that admits it agree by construction.
 
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 use tcl_registry::pack_origin::PackOrigin;
 use tcl_registry::registry::ResolvedCall;
 use tcl_runtime_api::{CommandBindingIdentity, PackFactStamp, SiteClaim};
@@ -53,15 +53,19 @@ pub fn pack_fact_stamp(
 
 /// The building thread's evaluator revision: the generation of the host
 /// that serves declared implementations
-/// ([`tcl_registry::pack_hooks::evaluator_generation`]).
+/// ([`tcl_registry::facts::HookDispatch::evaluator_generation`]).
 #[must_use]
 pub fn evaluator_revision() -> u64 {
-    u64::from(tcl_registry::pack_hooks::evaluator_generation().0)
+    u64::from(
+        tcl_registry::facts::HookDispatch::thread()
+            .evaluator_generation()
+            .0,
+    )
 }
 
 /// The stamp a site compiled against `registry` records for a spec from
 /// `origin`.
-fn site_stamp(registry: &CommandRegistry, origin: &PackOrigin) -> PackFactStamp {
+fn site_stamp(registry: FactView<'_>, origin: &PackOrigin) -> PackFactStamp {
     pack_fact_stamp(
         origin,
         registry.overlay_generation().unwrap_or(0),
@@ -74,7 +78,7 @@ fn site_stamp(registry: &CommandRegistry, origin: &PackOrigin) -> PackFactStamp 
 /// pack supplied.
 #[must_use]
 pub fn pack_facts_claim(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     spec: &tcl_registry::CommandSpec,
 ) -> Option<SiteClaim> {
     registry
@@ -87,7 +91,7 @@ pub fn pack_facts_claim(
 /// supplied.
 #[must_use]
 pub fn reference_body_facts(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     spec: &tcl_registry::CommandSpec,
 ) -> Option<PackFactStamp> {
     registry
@@ -100,7 +104,7 @@ pub fn reference_body_facts(
 /// command's own name. `None` for every other binding.
 #[must_use]
 pub fn builtin_alias_claim(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     resolved: &ResolvedCall<'_>,
     binding: &CommandBindingIdentity,
 ) -> Option<SiteClaim> {

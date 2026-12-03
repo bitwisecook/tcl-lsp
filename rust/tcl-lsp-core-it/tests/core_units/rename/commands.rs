@@ -330,7 +330,7 @@ fn rename_015_rename_class_blocked_when_shadowing_builtin() {
         17,
         "if",
         &analysis,
-        Some(&r),
+        Some(r.facts()),
     );
     assert!(
         edits.is_empty(),

@@ -18,9 +18,8 @@
 
 //! Conditional frame layout under an exact original Logical source input.
 
-use super::{
-    CommandRegistry, CommandTokens, InvocationMetadataContext, ResolvedStatementInvocation,
-};
+use super::{CommandTokens, InvocationMetadataContext, ResolvedStatementInvocation};
+use tcl_registry::facts::FactView;
 use tcl_registry::frame_effect::{FrameArgLayout, FrameArgumentResolution};
 
 enum LogicalFrameSourceArguments {
@@ -122,7 +121,7 @@ impl OriginalLogicalFrameInvocation {
     pub(crate) fn unknown_caller_variable_candidates(
         &self,
         module: &crate::ir::Module,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         tokens: &CommandTokens,
     ) -> Option<tcl_registry::source_name_ownership::SourceVariableNameOwnership> {
         let input = module.source_metadata_input.as_ref()?;
@@ -210,7 +209,7 @@ impl OriginalLogicalFrameInvocation {
     pub(crate) fn source_body(
         &self,
         module: &crate::ir::Module,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         tokens: &CommandTokens,
         argument: usize,
     ) -> Option<crate::ir::Script> {
@@ -226,7 +225,7 @@ impl OriginalLogicalFrameInvocation {
 /// Its lexical geometry grants no child lookup namespace or entered frame.
 pub(crate) fn original_logical_body_geometry_for_module(
     module: &crate::ir::Module,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     parent: &CommandTokens,
     argument: usize,
 ) -> Option<super::OriginalSourceScriptBody> {
@@ -255,7 +254,7 @@ pub(crate) fn original_logical_body_geometry_for_module(
 /// Frame grammar under this exact current Module's readonly source owner.
 pub(crate) fn original_logical_frame_invocation_for_module(
     module: &crate::ir::Module,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     tokens: &CommandTokens,
 ) -> Option<OriginalLogicalFrameInvocation> {
     let words = super::source_structure::original_logical_registry_words_for_module(
@@ -291,7 +290,7 @@ fn logical_source_frame_invocation(
 /// or a successful variable link. The actual selected source recipe remains
 /// distinct from the Native handler and compilation purposes.
 pub(crate) fn original_logical_frame_invocation_with_metadata_context(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: InvocationMetadataContext<'_>,
     tokens: &CommandTokens,
 ) -> Option<OriginalLogicalFrameInvocation> {

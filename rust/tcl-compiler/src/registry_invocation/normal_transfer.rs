@@ -23,7 +23,7 @@ use super::metadata_context::InvocationMetadataContext;
 use super::word_resolution::EffectiveInvocationWord;
 use super::{ResolvedStatementInvocation, resolved_tokens_invocation_with_metadata_context};
 use crate::ir::CommandTokens;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 use tcl_registry::model::semantic::SemanticContext;
 use tcl_source::words::WordExpr;
 
@@ -151,7 +151,7 @@ impl NormalTransferInvocation {
     pub fn container_element_write(
         &self,
         state: &crate::var_resolve::ResolveContext,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<NormalContainerElementWrite<'_>> {
         let effect = self.invocation.facts.var_elements_effect?;
         let places = self.mutation_places(state, registry);
@@ -296,7 +296,7 @@ impl NormalTransferInvocation {
     pub fn read_places(
         &self,
         state: &crate::var_resolve::ResolveContext,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Vec<tcl_names::place::Place> {
         if self.captured_outputs
             || self.variable_binding_phase()
@@ -324,7 +324,7 @@ impl NormalTransferInvocation {
     pub(crate) fn missing_value_read_argument(
         &self,
         state: &crate::var_resolve::ResolveContext,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<(usize, tcl_core_types::NameBytes)> {
         use tcl_registry::native_result::{NativeResultSelection, VariableResultPhase};
         let contract = self.invocation.facts.native_result?;
@@ -355,7 +355,7 @@ impl NormalTransferInvocation {
     pub(crate) fn constant_store_argument(
         &self,
         state: &crate::var_resolve::ResolveContext,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         stock_object_types: impl FnOnce() -> bool,
     ) -> Option<usize> {
         use tcl_registry::native_compilation::{NativeAppendKind, NativeCompilationGrammar};
@@ -428,7 +428,7 @@ impl NormalTransferInvocation {
     pub fn mutation_places(
         &self,
         state: &crate::var_resolve::ResolveContext,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Vec<tcl_names::place::Place> {
         if self.captured_outputs {
             return self.definition_places(state, registry);
@@ -455,7 +455,7 @@ impl NormalTransferInvocation {
     pub fn definition_places(
         &self,
         state: &crate::var_resolve::ResolveContext,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Vec<tcl_names::place::Place> {
         if self.variable_binding_phase()
             == tcl_registry::native_compilation::VariableOperandBindingPhase::BodyProtocol
@@ -475,7 +475,7 @@ impl NormalTransferInvocation {
     pub fn written_definition_places(
         &self,
         state: &crate::var_resolve::ResolveContext,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Vec<(usize, tcl_names::place::Place)> {
         if self.variable_binding_phase()
             == tcl_registry::native_compilation::VariableOperandBindingPhase::BodyProtocol
@@ -491,7 +491,7 @@ impl NormalTransferInvocation {
     fn definition_operands(
         &self,
         state: &crate::var_resolve::ResolveContext,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Vec<(usize, tcl_names::place::Place)> {
         if state.execution_name_policy.is_some() {
             let Some(operands) = self
@@ -526,7 +526,7 @@ impl NormalTransferInvocation {
         state: &mut crate::var_resolve::ResolveContext,
         statement: &crate::ir::Statement,
         tokens: &CommandTokens,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) {
         if self.captured_outputs {
             let outputs = self.definition_places(state, registry);
@@ -564,7 +564,7 @@ impl NormalTransferInvocation {
     pub fn stored_value_operand(
         &self,
         state: &crate::var_resolve::ResolveContext,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<(&str, &WordExpr)> {
         let word = self.stored_value_word(state, registry)?;
         Some((self.invocation.arguments.get(1)?.as_deref()?, word))
@@ -576,7 +576,7 @@ impl NormalTransferInvocation {
     pub fn stored_value_word(
         &self,
         state: &crate::var_resolve::ResolveContext,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<&WordExpr> {
         self.stored_value_argument()?;
         let places = self.mutation_places(state, registry);
@@ -596,7 +596,7 @@ impl NormalTransferInvocation {
     pub fn stored_value_literal(
         &self,
         state: &crate::var_resolve::ResolveContext,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<String> {
         self.stored_value_operand(state, registry)?;
         self.invocation.argument_literal(1)
@@ -629,7 +629,7 @@ impl NormalTransferInvocation {
         &self,
         argument: usize,
         state: &crate::var_resolve::ResolveContext,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<tcl_names::place::Place> {
         let role = self
             .variable_roles()
@@ -723,7 +723,7 @@ impl NormalTransferInvocation {
 /// handler and an authored normal-effect equivalence for its frozen argv/frame.
 #[must_use]
 pub fn normal_transfer_invocation(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<SemanticContext>,
     tokens: &CommandTokens,
 ) -> Option<NormalTransferInvocation> {
@@ -742,7 +742,7 @@ pub fn normal_transfer_invocation_in_context(
     tokens: &CommandTokens,
 ) -> Option<NormalTransferInvocation> {
     normal_transfer_invocation_with_metadata_context(
-        context.commands(),
+        context.commands().facts(),
         Some(context.into()),
         tokens,
     )
@@ -752,7 +752,7 @@ pub fn normal_transfer_invocation_in_context(
 /// Missing or foreign input cannot reconstruct a standalone catalogue context.
 #[must_use]
 pub fn normal_transfer_invocation_with_metadata_context(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,
     tokens: &CommandTokens,
 ) -> Option<NormalTransferInvocation> {

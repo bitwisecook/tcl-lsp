@@ -29,7 +29,7 @@ use crate::ir::Module as IrModule;
 use crate::unit_scope::{build_extra_call_site_scan_contexts, collect_call_site_constants};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 pub(super) type SourceSyntaxInputs<'a, 'b, 'c, 'd, 'e> = (
     Option<&'a crate::analyser::ResolvedAnalysisInput>,
@@ -148,7 +148,7 @@ pub(super) fn lower_and_build_cfg_with_original_caches(
 
 pub(super) fn module_source_metadata_input<'a>(
     module: &'a IrModule,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<&'a crate::analyser::ResolvedAnalysisInput> {
     crate::registry_invocation::InvocationMetadataContext::for_module(registry, module)?
         .source_analysis_input()
@@ -227,7 +227,7 @@ pub(super) fn resolve_unit_scope(
 /// consumers never rebuild or reinterpret the binding analysis independently.
 pub(super) fn prepared_command_trust(
     ir_module: &IrModule,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     prepared: &PreparedCfgContext,
 ) -> (
     crate::command_binding::ModuleCommandMutations,

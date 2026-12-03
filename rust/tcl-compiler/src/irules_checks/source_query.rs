@@ -25,7 +25,8 @@ use super::{
 };
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use tcl_lexer::Span;
-use tcl_registry::{CommandRegistry, Traits};
+use tcl_registry::Traits;
+use tcl_registry::facts::FactView;
 
 struct PairingHandlerInput<'a> {
     id: &'a crate::ir::ProcedureId,
@@ -43,10 +44,7 @@ struct PairingHandlerOutput<'a> {
 }
 
 impl<'a> IrulesSourceQuery<'a> {
-    pub(super) fn capture(
-        unit: &'a CompilationUnit,
-        registry: &'a CommandRegistry,
-    ) -> Option<Self> {
+    pub(super) fn capture(unit: &'a CompilationUnit, registry: FactView<'a>) -> Option<Self> {
         let module = &unit.ir_module;
         if module.source != tcl_lexer::SourceImage::document(&unit.source) {
             return None;

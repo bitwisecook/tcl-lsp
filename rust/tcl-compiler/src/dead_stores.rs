@@ -41,7 +41,7 @@
 //!
 //! The result is gated by the `tcl diff --show cfg` golden tests.
 
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 use crate::analyser::state::Analyser;
 use crate::analyses::DeadStore;
@@ -70,7 +70,7 @@ fn is_reportable_local(place: &Place) -> bool {
 
 /// Liveness-based dead stores for one function. See the module docs.
 #[must_use]
-pub fn liveness_dead_stores(fu: &FunctionUnit, registry: &CommandRegistry) -> Vec<DeadStore> {
+pub fn liveness_dead_stores(fu: &FunctionUnit, registry: FactView<'_>) -> Vec<DeadStore> {
     let fallback;
     let points = if let Some(points) = &fu.ssa.point_contexts {
         points

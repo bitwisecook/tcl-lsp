@@ -38,7 +38,7 @@
 //! rendering is not done — the summary is surfaced verbatim.
 
 use tcl_compiler::analyser::{AnalysisResult, ProcDef};
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 /// One element in a signature's parameter list.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -103,7 +103,7 @@ pub fn signature_help(
     line: u32,
     character: u32,
     analysis: &AnalysisResult,
-    registry: Option<&CommandRegistry>,
+    registry: Option<FactView<'_>>,
 ) -> Option<SignatureHelp> {
     signature_help_in_program(
         source,
@@ -203,7 +203,7 @@ pub fn signature_help_in_program_with_options(
     let generation = analysis.resolved_input.as_ref()?.context_registry();
     let spec = generation
         .context()
-        .resolve_spec(generation.commands(), command)?;
+        .resolve_spec(generation.commands().facts(), command)?;
     if options
         .disabled_builtin_commands
         .contains(&tcl_syntax::naming::normalise_qualified_name(spec.name))
@@ -235,7 +235,7 @@ fn source_signature_help(
         .with_source_schema(&generation, |schema| {
             let spec = generation
                 .context()
-                .resolve_spec(generation.commands(), schema.canonical_command)?;
+                .resolve_spec(generation.commands().facts(), schema.canonical_command)?;
             if options
                 .disabled_builtin_commands
                 .contains(&tcl_syntax::naming::normalise_qualified_name(spec.name))
@@ -309,7 +309,7 @@ fn command_context_with_args(
     line: u32,
     character: u32,
     analysis: &AnalysisResult,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<SignatureCommandContext> {
     let position =
         crate::original_context::CurrentSourcePosition::capture(source, analysis, line, character)?;

@@ -100,7 +100,7 @@ fn run_real_native_i64_add(runtime: &Path, program: &str) -> String {
     let fixture = native_whole_program_fixture(program);
     let registry = fixture.context.commands();
     let unit = &fixture.unit;
-    let mut output = compile_wasm(unit, registry, native_i64_add_options());
+    let mut output = compile_wasm(unit, registry.facts(), native_i64_add_options());
     report_actual_native_admission(program, unit, &output);
     assert!(
         matches!(output.plan, WasmCodegenPlan::NativeI64Add { .. }),
@@ -194,9 +194,9 @@ fn sealed_native_i64_add_runs_and_trace_registration_falls_back() {
 
     let traced = format!("trace add execution puts enter list\n{program}");
     let registry = CommandRegistry::build_default();
-    let unit = CompilationUnit::build_for_dialect(&traced, &registry, false, "tcl9.0");
+    let unit = CompilationUnit::build_for_dialect(&traced, registry.facts(), false, "tcl9.0");
     assert!(matches!(
-        compile_wasm(&unit, &registry, native_i64_add_options()).plan,
+        compile_wasm(&unit, registry.facts(), native_i64_add_options()).plan,
         WasmCodegenPlan::General { .. }
     ));
     assert_eq!(

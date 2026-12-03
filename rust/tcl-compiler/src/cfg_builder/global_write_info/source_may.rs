@@ -34,7 +34,7 @@ pub(crate) struct OriginalSourceCallMayWrites {
 impl OriginalSourceCallMayWrites {
     pub(in crate::cfg_builder) fn for_emission(
         module: &Module,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         original: &CommandTokens,
         emitted: &Statement,
         bodies: Vec<ProcedureId>,
@@ -107,7 +107,7 @@ impl OriginalSourceCallMayWrites {
         &self,
         statement: &Statement,
         metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> bool {
         let Some(metadata) = metadata.filter(|metadata| {
             metadata.source_analysis_input() == Some(&self.input)

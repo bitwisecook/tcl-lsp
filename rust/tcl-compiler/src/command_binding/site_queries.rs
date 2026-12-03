@@ -26,7 +26,7 @@ use super::trusted_packages::TrustedPackageLoader;
 use super::{SourceBindingPoint, SourceCommandBindings, SourceInvocationBinding};
 use std::sync::Arc;
 use tcl_names::command::CommandAllocationSite;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 impl SourceCommandBindings {
     /// A source query can only prove dispatch for a represented invocation.
@@ -163,7 +163,7 @@ impl SourceCommandBindings {
         base: u32,
         namespace: &str,
         config: tcl_lexer::LexerConfig,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> bool {
         let baseline = &self.final_state.baseline;
         if baseline.source_point_entry.is_some() {
@@ -277,7 +277,7 @@ impl SourceCommandBindings {
         head: &str,
         offset: u32,
         original_offset: u32,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> bool {
         let contracts = isolated.invocation_at_source(head, offset).targets;
         contracts.iter().all(|target| {
@@ -302,7 +302,7 @@ impl SourceCommandBindings {
     pub(crate) fn original_conditional_arguments_for_source_coverage(
         &self,
         native: &[tcl_lexer::NativeWord],
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> bool {
         let Some(head) = native.first() else {
             return false;

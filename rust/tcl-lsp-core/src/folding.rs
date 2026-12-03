@@ -34,12 +34,12 @@
 //! [`AnalysisResult`]: tcl_compiler::analyser::AnalysisResult
 
 use std::collections::BTreeSet;
+use tcl_registry::facts::FactView;
 
 use rustc_hash::FxHashSet;
 
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_lexer::{Lexer, LexerConfig, LineIndex, TokenType};
-use tcl_registry::CommandRegistry;
 
 /// LSP folding-range kind.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -95,7 +95,7 @@ pub struct FoldingRange {
 pub fn folding_ranges(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Vec<FoldingRange> {
     if source.is_empty() {
         return Vec::new();

@@ -83,7 +83,7 @@ impl Vm {
                     left,
                     matched,
                     instr.native_switch_version.unwrap(),
-                    tcl_registry::native_string_compilation::NativeStringMatchOperation::Equal
+                    tcl_native_model::native_string_compilation::NativeStringMatchOperation::Equal
                 ));
                 f.stack.push(result);
             }

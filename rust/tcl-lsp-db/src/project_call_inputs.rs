@@ -197,7 +197,7 @@ fn file_call_site_evidence_for_inputs(
     let reach = components.reach(index)?.iter().cloned().collect::<Vec<_>>();
     let context = input.context_registry();
     let entry = tcl_compiler::command_binding::SourceAnalysisEntry::for_supplied_source(
-        context.commands(),
+        context.commands().facts(),
         &input,
         input.lexer_config(),
         Some(input.unit_profile()),

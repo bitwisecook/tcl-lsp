@@ -42,7 +42,7 @@ fn namespace_analysis(
         source,
         &frame,
         config,
-        &registry,
+        registry.facts(),
         tcl_compiler::command_binding::SourceAnalysisOptions {
             native_entry: entry
                 .as_ref()
@@ -322,7 +322,10 @@ fn original_switch_source_admission_withdraws_changed_or_truncated_vectors() {
     assert!(
         matches!(
             tcl_compiler::registry_invocation::native_compilation_syntax(
-                &registry, &tokens, dialect, context
+                registry.facts(),
+                &tokens,
+                dialect,
+                context
             )
             .unwrap()
             .1,
@@ -348,7 +351,10 @@ fn original_switch_source_admission_withdraws_changed_or_truncated_vectors() {
     truncated.argv_texts.truncate(3);
     assert_eq!(
         tcl_compiler::registry_invocation::native_compilation_syntax(
-            &registry, &truncated, dialect, context
+            registry.facts(),
+            &truncated,
+            dialect,
+            context
         )
         .unwrap()
         .1,
@@ -363,7 +369,10 @@ fn original_switch_source_admission_withdraws_changed_or_truncated_vectors() {
     *text = "x {set replacement 9}".to_owned();
     assert_eq!(
         tcl_compiler::registry_invocation::native_compilation_syntax(
-            &registry, &changed, dialect, context
+            registry.facts(),
+            &changed,
+            dialect,
+            context
         )
         .unwrap()
         .1,
@@ -425,7 +434,10 @@ fn original_namespace_source_admission_rejects_changed_or_truncated_vectors() {
     assert!(
         matches!(
             tcl_compiler::registry_invocation::native_compilation_syntax(
-                &registry, &tokens, dialect, context
+                registry.facts(),
+                &tokens,
+                dialect,
+                context
             )
             .unwrap()
             .1,
@@ -452,7 +464,10 @@ fn original_namespace_source_admission_rejects_changed_or_truncated_vectors() {
     assert!(binding.original_compiler_source(&truncated).is_none());
     assert_eq!(
         tcl_compiler::registry_invocation::native_compilation_syntax(
-            &registry, &truncated, dialect, context
+            registry.facts(),
+            &truncated,
+            dialect,
+            context
         )
         .unwrap()
         .1,

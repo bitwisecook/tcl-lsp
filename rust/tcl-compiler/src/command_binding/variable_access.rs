@@ -28,7 +28,7 @@ use std::hash::Hash;
 use std::sync::Arc;
 use tcl_names::command::CommandAllocationSite;
 use tcl_names::namespace::SourceNamespaceKey;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 /// Temporal owner of a reached read, independently of its lexical source span.
 /// A nested invocation retains the evaluation in which it was entered; native
@@ -135,7 +135,7 @@ impl SourceVariableAccess {
     pub(crate) fn place_in_context(
         &self,
         context: &crate::var_resolve::ResolveContext,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> tcl_names::place::Place {
         self.selected_places
             .iter()
@@ -425,7 +425,7 @@ impl SourceCommandBindings {
         original_spelling: &str,
         state: &ModuleCommandBindings,
         owner: Option<&SourceVariableEvaluationOwner>,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         selected_place: &tcl_names::place::Place,
     ) {
         let Some(origin) = &state.current_source_origin else {

@@ -23,10 +23,11 @@ use super::metadata_context::InvocationMetadataContext;
 use super::{AuthoredSourceCaseBodySelection, EffectiveCommandWords};
 use crate::ir::CommandTokens;
 use tcl_dialect::EscapeSyntax;
+use tcl_registry::facts::FactView;
 use tcl_registry::model::semantic::SemanticContext;
 use tcl_registry::{
-    CommandRegistry, InvocationFacts, InvocationResolutionUnresolved, InvocationWord,
-    InvocationWordKind, InvocationWords,
+    InvocationFacts, InvocationResolutionUnresolved, InvocationWord, InvocationWordKind,
+    InvocationWords,
 };
 use tcl_source::segment::SegmentedCommand;
 use tcl_source::words::WordExpr;
@@ -480,7 +481,7 @@ pub fn segmented_command_arguments(command: &SegmentedCommand) -> Vec<Invocation
 /// harness, a shape-only query); the selection is then dialect-blind, exactly
 /// as the retired `None` argument behaved.
 pub fn resolve_word_exprs(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<SemanticContext>,
     words: &[WordExpr],
 ) -> Result<RegistryInvocationResolution, RegistryInvocationDecline> {
@@ -498,7 +499,7 @@ pub fn resolve_word_exprs(
 /// Resolve source words under explicitly retained interpreter policies. This
 /// keeps escape and frame grammars independent of catalogue availability.
 pub fn resolve_word_exprs_with_dialect(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<SemanticContext>,
     words: &[WordExpr],
     dialect: Option<tcl_native_model::InvocationDialect>,
@@ -512,7 +513,7 @@ pub fn resolve_word_exprs_with_dialect(
 }
 
 fn resolve_word_exprs_with_dialect_and_metadata_context(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,
     words: &[WordExpr],
     dialect: Option<tcl_native_model::InvocationDialect>,
@@ -546,7 +547,7 @@ fn resolve_word_exprs_with_dialect_and_metadata_context(
 }
 
 pub(crate) fn resolve_registry_words_in_realm(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<SemanticContext>,
     facts: &[InvocationWord<'_>],
     dialect: Option<tcl_native_model::InvocationDialect>,
@@ -562,7 +563,7 @@ pub(crate) fn resolve_registry_words_in_realm(
 }
 
 pub(crate) fn resolve_registry_words_in_realm_with_metadata_context(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,
     facts: &[InvocationWord<'_>],
     dialect: Option<tcl_native_model::InvocationDialect>,
@@ -575,7 +576,7 @@ pub(crate) fn resolve_registry_words_in_realm_with_metadata_context(
 }
 
 pub(super) fn resolve_registry_words_in_realm_with_metadata_context_and_case(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,
     facts: &[InvocationWord<'_>],
     dialect: Option<tcl_native_model::InvocationDialect>,
@@ -657,7 +658,7 @@ pub(super) fn resolve_registry_words_in_realm_with_metadata_context_and_case(
 /// arrays, so dynamic words cannot become accidental literal command or
 /// subcommand values.
 pub fn resolve_command_tokens(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<SemanticContext>,
     tokens: &CommandTokens,
 ) -> Result<RegistryInvocationResolution, RegistryInvocationDecline> {
@@ -670,7 +671,7 @@ pub fn resolve_command_tokens(
 
 #[doc(hidden)]
 pub fn resolve_command_tokens_with_metadata_context(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,
     tokens: &CommandTokens,
 ) -> Result<RegistryInvocationResolution, RegistryInvocationDecline> {
@@ -679,7 +680,7 @@ pub fn resolve_command_tokens_with_metadata_context(
 }
 
 pub(super) fn resolve_command_tokens_with_metadata_context_and_case(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,
     tokens: &CommandTokens,
 ) -> Result<
@@ -750,7 +751,7 @@ pub(super) fn resolve_command_tokens_with_metadata_context_and_case(
 }
 
 pub(super) fn resolve_effective_tokens_with_metadata_context(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,
     tokens: &CommandTokens,
     effective: &EffectiveCommandWords,
@@ -763,7 +764,7 @@ pub(super) fn resolve_effective_tokens_with_metadata_context(
 }
 
 pub(super) fn resolve_effective_tokens_with_metadata_context_and_case(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,
     tokens: &CommandTokens,
     effective: &EffectiveCommandWords,

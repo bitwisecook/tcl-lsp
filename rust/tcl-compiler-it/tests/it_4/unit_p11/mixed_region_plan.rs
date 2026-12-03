@@ -35,9 +35,9 @@ use tcl_source::words::NodeId;
 
 fn executable(source: &str, id: usize) -> ExecutableFunction {
     let registry = CommandRegistry::build_default();
-    let module = lower_to_ir(source, &registry);
+    let module = lower_to_ir(source, registry.facts());
     build_linear_executable_ir(
-        &registry,
+        registry.facts(),
         Some(SemanticContext::for_environment("tcl9.0")),
         ExecutableFunctionId::new(id),
         &module.top_level,
@@ -145,9 +145,9 @@ fn guarded_plans(source: &str, environment: &str) -> (MixedRegionPlan, MixedRegi
         SemanticOptimisationConfig, SemanticOptimisationPassId,
     };
     let registry = CommandRegistry::build_default();
-    let module = lower_to_ir(source, &registry);
+    let module = lower_to_ir(source, registry.facts());
     let bundle = SemanticAnalysisBundle::build(
-        &registry,
+        registry.facts(),
         Some(SemanticContext::for_environment(environment)),
         &module.top_level,
         tcl_compiler::dispatch_proof::DispatchEntryAssumption::PristineRegistryWorld,

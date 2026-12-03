@@ -31,9 +31,9 @@
 //! defines, which of the calls it may replace, and the module drops them again.
 
 use std::collections::{BTreeSet, HashMap};
+use tcl_registry::facts::FactView;
 
 use tcl_lexer::{LexerConfig, Span};
-use tcl_registry::CommandRegistry;
 use tcl_runtime_api::BackingKind;
 
 use tcl_compiler::ir::{CommandTokens, Module, Procedure, ReferenceImport, Statement};
@@ -73,7 +73,7 @@ pub(super) struct Imported {
 /// as is one that would put a span past what an offset can hold.
 pub(super) fn import(
     module: &mut Module,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: LexerConfig,
     profile: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Imported {
@@ -128,10 +128,7 @@ pub(super) fn import(
 
 /// Closed conditional Registry descriptor labels from the original module.
 /// These are import candidates, not entered command or pack/admission proofs.
-fn called_descriptors(
-    module: &Module,
-    registry: &CommandRegistry,
-) -> HashMap<String, Vec<SiteKey>> {
+fn called_descriptors(module: &Module, registry: FactView<'_>) -> HashMap<String, Vec<SiteKey>> {
     if tcl_compiler::registry_invocation::InvocationMetadataContext::for_module(registry, module)
         .is_none()
     {
@@ -193,7 +190,7 @@ pub(super) type Definition = (
 pub(super) fn lower_definition(
     text: &str,
     expected: &tcl_registry::CommandSpec,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: LexerConfig,
     profile: Option<&'static tcl_dialect::DialectProfile>,
     input: Option<&tcl_compiler::analyser::ResolvedAnalysisInput>,

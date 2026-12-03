@@ -196,7 +196,7 @@ impl OriginalVariableWriteAdvice {
             frame,
             namespace,
             conditional_metadata,
-            registry: context.commands().snapshot().semantic_key(),
+            registry: context.commands().facts().snapshot().semantic_key(),
             context: context.context().clone(),
         }
     }
@@ -205,7 +205,7 @@ impl OriginalVariableWriteAdvice {
     /// This establishes card currency, never a selected cell or successful write.
     #[must_use]
     pub fn matches_context(&self, context: &tcl_registry::model::ContextRegistry) -> bool {
-        self.registry == context.commands().snapshot().semantic_key()
+        self.registry == context.commands().facts().snapshot().semantic_key()
             && self.context == *context.context()
     }
 

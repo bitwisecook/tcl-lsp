@@ -29,7 +29,7 @@ const SOURCE: &str = "namespace eval N {proc p {} {return OK}}; N::p";
 fn lowered(registry: &CommandRegistry) -> Module {
     tcl_compiler::lowering::lower_to_ir_with_config(
         SOURCE,
-        registry,
+        registry.facts(),
         tcl_lexer::LexerConfig::default(),
     )
 }
@@ -44,7 +44,7 @@ fn positioned_module_projection_refuses_each_changed_original_input() {
     let retained = original.retained_source_bindings.as_ref().unwrap();
     assert!(
         retained
-            .positioned_for_module(&original, registry)
+            .positioned_for_module(&original, registry.facts())
             .is_some()
     );
     let mutations: &[fn(&mut Module)] = &[
@@ -75,17 +75,23 @@ fn positioned_module_projection_refuses_each_changed_original_input() {
         let mut changed = original.clone();
         mutate(&mut changed);
         assert!(
-            retained.positioned_for_module(&changed, registry).is_none(),
+            retained
+                .positioned_for_module(&changed, registry.facts())
+                .is_none(),
             "input {index}"
         );
     }
     let foreign = tcl_registry::model::ingress::static_context_for("tcl8.4").commands();
-    assert!(retained.positioned_for_module(&original, foreign).is_none());
+    assert!(
+        retained
+            .positioned_for_module(&original, foreign.facts())
+            .is_none()
+    );
     let mut replaced_snapshot = original.clone();
     replaced_snapshot.registry_snapshot = Some(foreign.snapshot());
     assert!(
         retained
-            .positioned_for_module(&replaced_snapshot, registry)
+            .positioned_for_module(&replaced_snapshot, registry.facts())
             .is_none()
     );
 }
@@ -98,12 +104,12 @@ fn shared_projection_equals_fresh_original_source_in_every_engine_profile() {
         let module = lowered(registry);
         assert!(module.retained_source_bindings.is_some(), "{engine}");
         let reused =
-            tcl_compiler::command_binding::scan_module_command_mutations(&module, registry);
+            tcl_compiler::command_binding::scan_module_command_mutations(&module, registry.facts());
         let mut fresh = module;
         fresh.retained_source_bindings = None;
         assert_eq!(
             reused,
-            tcl_compiler::command_binding::scan_module_command_mutations(&fresh, registry),
+            tcl_compiler::command_binding::scan_module_command_mutations(&fresh, registry.facts()),
             "{engine}"
         );
     }

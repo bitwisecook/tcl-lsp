@@ -287,7 +287,7 @@ impl BodyObjectOperation {
             original,
             keys,
             protocol,
-            tcl_registry::native_dictionary_compilation::NativeDictionaryLookupKind::Get,
+            tcl_native_model::native_dictionary_compilation::NativeDictionaryLookupKind::Get,
             None,
         )
     }
@@ -297,10 +297,10 @@ impl BodyObjectOperation {
         original: *mut TclObj,
         keys: &[*mut TclObj],
         protocol: NativeStringProtocol,
-        kind: tcl_registry::native_dictionary_compilation::NativeDictionaryLookupKind,
+        kind: tcl_native_model::native_dictionary_compilation::NativeDictionaryLookupKind,
         default: Option<*mut TclObj>,
     ) -> Result<*mut TclObj, CmdError> {
-        use tcl_registry::native_dictionary_compilation::NativeDictionaryLookupKind as Kind;
+        use tcl_native_model::native_dictionary_compilation::NativeDictionaryLookupKind as Kind;
         let retained = std::cell::RefCell::new(Vec::<Rc<BodyDictionaryPairs>>::new());
         let check = |actual: &Interp| {
             self.check(actual)?;

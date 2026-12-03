@@ -41,7 +41,7 @@ fn named_external_dependencies_use_actual_point_bindings_and_ignore_display_labe
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for(
         "proc p {} {set dictionary [dict create k 1]; upvar 0 dictionary view; set dictionary [dict create k 2]}",
-        registry,
+        registry.facts(),
         false,
     );
     let ssa = unit.function("::p").unwrap().ssa.clone();
@@ -68,25 +68,25 @@ fn named_external_dependencies_use_actual_point_bindings_and_ignore_display_labe
         for (point, expected) in [(writes[0], false), (writes[1], true)] {
             let source = SsaSourceView::at_statement(&ssa, point.1, point.2);
             assert_eq!(
-                source.externally_mutable_by(symbol, &names, false, registry),
+                source.externally_mutable_by(symbol, &names, false, registry.facts()),
                 Some(expected),
                 "canonical={}; before={:?}; carrier={:?}",
                 ssa.cell_name(symbol).expect("original location symbol"),
                 ssa.point_contexts
                     .as_ref()
                     .and_then(|points| points.context_before(point.1, point.2))
-                    .map(|context| canonical_variable_key("view", context, registry)),
+                    .map(|context| canonical_variable_key("view", context, registry.facts())),
                 source
                     .source_tokens()
                     .and_then(|tokens| tokens.source_binding.as_ref())
                     .map(|binding| canonical_variable_key(
                         "view",
                         &binding.variable_context,
-                        registry
+                        registry.facts()
                     )),
             );
             assert_eq!(
-                source.externally_mutable_by(symbol, &names, true, registry),
+                source.externally_mutable_by(symbol, &names, true, registry.facts()),
                 Some(true)
             );
             assert_eq!(
@@ -97,14 +97,19 @@ fn named_external_dependencies_use_actual_point_bindings_and_ignore_display_labe
                         .expect("original location symbol")
                         .to_owned()]),
                     false,
-                    registry
+                    registry.facts()
                 ),
                 Some(false)
             );
         }
     }
     assert_eq!(
-        SsaSourceView::unpositioned(&ssa).externally_mutable_by(symbol, &names, false, registry),
+        SsaSourceView::unpositioned(&ssa).externally_mutable_by(
+            symbol,
+            &names,
+            false,
+            registry.facts()
+        ),
         None
     );
     assert_eq!(
@@ -112,7 +117,7 @@ fn named_external_dependencies_use_actual_point_bindings_and_ignore_display_labe
             symbol,
             &HashSet::new(),
             false,
-            registry
+            registry.facts()
         ),
         Some(false)
     );

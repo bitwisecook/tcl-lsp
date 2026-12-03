@@ -42,9 +42,9 @@
 //! and filling phi-node incoming edges.
 
 use std::collections::{BTreeSet, HashMap, HashSet};
+use tcl_registry::facts::FactView;
 
 use rustc_hash::FxHashMap;
-use tcl_registry::CommandRegistry;
 
 use crate::cfg::{self, BlockId};
 use crate::ir::CommandTokens;
@@ -97,13 +97,13 @@ pub use uses::{uses_of, uses_of_classified};
 /// unavailable; only the explicit standalone adapters select catalogue context.
 #[derive(Clone, Copy)]
 struct SsaInvocationContext<'a> {
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     metadata: Option<crate::registry_invocation::InvocationMetadataContext<'a>>,
     standalone: bool,
 }
 
 impl<'a> SsaInvocationContext<'a> {
-    fn standalone(registry: &'a CommandRegistry) -> Self {
+    fn standalone(registry: FactView<'a>) -> Self {
         Self {
             registry,
             metadata: registry.profile().map(|profile| {
@@ -114,14 +114,14 @@ impl<'a> SsaInvocationContext<'a> {
     }
 
     fn supplied(
-        registry: &'a CommandRegistry,
+        registry: FactView<'a>,
         metadata: Option<crate::registry_invocation::InvocationMetadataContext<'a>>,
     ) -> Self {
         Self::supplied_with_standalone_owner(registry, metadata, false)
     }
 
     fn supplied_with_standalone_owner(
-        registry: &'a CommandRegistry,
+        registry: FactView<'a>,
         metadata: Option<crate::registry_invocation::InvocationMetadataContext<'a>>,
         standalone_owner: bool,
     ) -> Self {
@@ -523,7 +523,7 @@ pub use tcl_syntax::naming::unattributed_dynamic_written_variable_target as is_d
 /// tree to assign SSA version numbers to every variable definition
 /// and use.
 #[must_use]
-pub fn build_ssa(func: &cfg::Function, registry: &CommandRegistry) -> SsaFunction {
+pub fn build_ssa(func: &cfg::Function, registry: FactView<'_>) -> SsaFunction {
     let config = func.metadata_context.source_analysis_input().map_or_else(
         || tcl_lexer::LexerConfig::for_profile(registry.profile()),
         crate::analyser::ResolvedAnalysisInput::lexer_config,
@@ -539,7 +539,7 @@ pub fn build_ssa(func: &cfg::Function, registry: &CommandRegistry) -> SsaFunctio
 #[must_use]
 pub fn build_ssa_with_config(
     func: &cfg::Function,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
 ) -> SsaFunction {
     build_ssa_with_context(
@@ -554,7 +554,7 @@ pub fn build_ssa_with_config(
 #[must_use]
 pub fn build_ssa_with_context(
     func: &cfg::Function,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
     entry: ResolveContext,
 ) -> SsaFunction {
@@ -564,7 +564,7 @@ pub fn build_ssa_with_context(
 /// Preserve exact entry cells while excluding unbound version-zero clobbers.
 pub(crate) fn build_ssa_with_context_for_entry(
     func: &cfg::Function,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
     entry: ResolveContext,
     entry_bindings: Option<&[String]>,
@@ -586,7 +586,7 @@ pub(crate) fn build_ssa_with_context_for_entry(
 }
 
 fn supplied_ssa_metadata<'a>(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
     metadata: Option<crate::registry_invocation::InvocationMetadataContext<'a>>,
 ) -> Option<crate::registry_invocation::InvocationMetadataContext<'a>> {
@@ -607,7 +607,7 @@ fn supplied_ssa_metadata<'a>(
 /// standalone catalogue context. Physical cell and contents proofs are separate.
 pub(crate) fn build_ssa_with_context_for_entry_and_metadata(
     func: &cfg::Function,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
     entry: ResolveContext,
     entry_bindings: Option<&[String]>,
@@ -632,7 +632,7 @@ pub(crate) fn build_ssa_with_context_for_entry_and_metadata(
 /// `linked` locals' places by another route may write or unset that local.
 pub(crate) fn build_summary_ssa(
     func: &cfg::Function,
-    (registry, config): (&CommandRegistry, tcl_lexer::LexerConfig),
+    (registry, config): (FactView<'_>, tcl_lexer::LexerConfig),
     entry: ResolveContext,
     entry_bindings: Option<&[String]>,
     metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
@@ -651,7 +651,7 @@ pub(crate) fn build_summary_ssa(
 
 fn build_ssa_for_entry(
     func: &cfg::Function,
-    (registry, config): (&CommandRegistry, tcl_lexer::LexerConfig),
+    (registry, config): (FactView<'_>, tcl_lexer::LexerConfig),
     entry: ResolveContext,
     entry_bindings: Option<&[String]>,
     metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
@@ -753,7 +753,7 @@ fn build_ssa_for_entry(
 fn shared_barrier_live_names(
     func: &cfg::Function,
     initial: &SsaFunction,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
 ) -> HashMap<BlockId, HashMap<usize, HashSet<Symbol>>> {
     let mut live = crate::slot_allocation::unseen_code_live_names(func, initial, registry);
@@ -783,7 +783,7 @@ fn shared_barrier_live_names(
 fn retain_summary_store_refreshes(
     func: &cfg::Function,
     initial: &SsaFunction,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     stores: &construction::SummaryStores,
     clobbers: &mut RegistryClobberNames,
 ) {

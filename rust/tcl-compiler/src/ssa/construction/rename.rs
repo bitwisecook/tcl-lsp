@@ -41,7 +41,7 @@ use crate::var_resolve::{ResolveContext, canonical_variable_key};
 use crate::variable_bindings::PointResolveContexts;
 use std::collections::{HashMap, HashSet};
 use tcl_names::variable::VariableCellKey;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 pub(in super::super) fn record_destruction_predecessor(
     symbol: Symbol,
@@ -102,7 +102,7 @@ impl<'a> RenameWalk<'a> {
 
     pub(in super::super) fn invocation_context<'b>(
         &self,
-        registry: &'b CommandRegistry,
+        registry: FactView<'b>,
     ) -> SsaInvocationContext<'b>
     where
         'a: 'b,
@@ -163,7 +163,7 @@ impl<'a> RenameWalk<'a> {
         stmt: &Statement,
         point: (BlockId, usize),
         context: &ResolveContext,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Vec<(VariableCellKey, UseClass)> {
         let selection = self.invocation_context(registry);
         let raw_classified = uses_of_classified_with_source(
@@ -225,7 +225,7 @@ impl<'a> RenameWalk<'a> {
         &mut self,
         stmt: &Statement,
         point: (BlockId, usize),
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         direct_defs: &mut Vec<VariableCellKey>,
     ) -> bool {
         let (Statement::AssignConst {
@@ -275,7 +275,7 @@ impl<'a> RenameWalk<'a> {
         &self,
         stmt: &Statement,
         point: (BlockId, usize),
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         (direct_defs, fallback): (&[VariableCellKey], bool),
     ) -> SummaryLinkEffects {
         let mut effects = SummaryLinkEffects::default();
@@ -392,7 +392,7 @@ impl<'a> RenameWalk<'a> {
         stmt: &Statement,
         point: (BlockId, usize),
         context: &ResolveContext,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> DefinitionCells {
         let mut direct_defs = bound_defs(
             stmt,
@@ -544,7 +544,7 @@ impl<'a> RenameWalk<'a> {
         &mut self,
         stmt: &Statement,
         frame: &mut RenameFrame,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         index: usize,
         (uses_map, quoted_uses, may_defs, defs_map): StatementSourceMayMaps<'_>,
     ) {
@@ -618,7 +618,7 @@ impl<'a> RenameWalk<'a> {
         &mut self,
         stmt: &Statement,
         frame: &mut RenameFrame,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         elems: &ArrayElems,
         index: usize,
     ) -> SsaStatement {
@@ -732,7 +732,7 @@ impl<'a> RenameWalk<'a> {
         &mut self,
         frame: &mut RenameFrame,
         func: &cfg::Function,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         elems: &ArrayElems,
         clobbers: &RegistryClobberNames,
     ) {
@@ -805,7 +805,7 @@ impl<'a> RenameWalk<'a> {
         frame: &mut RenameFrame,
         func: &cfg::Function,
         phi_vars: &HashMap<BlockId, HashSet<SsaVariableIdentity>>,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         elems: &ArrayElems,
         clobbers: &RegistryClobberNames,
     ) {
@@ -897,7 +897,7 @@ pub(super) fn rename_dominator_tree(
     func: &cfg::Function,
     tree: &HashMap<BlockId, Vec<BlockId>>,
     phi_vars: &HashMap<BlockId, HashSet<SsaVariableIdentity>>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     elems: &ArrayElems,
     clobbers: &RegistryClobberNames,
 ) {

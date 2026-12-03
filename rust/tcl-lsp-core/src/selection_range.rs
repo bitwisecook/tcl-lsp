@@ -133,7 +133,7 @@ pub fn selection_range_for_dialect(
         crate::source_structure::analyse_document(
             source,
             dialect,
-            crate::registry_for_dialect_profile(dialect),
+            crate::registry_for_dialect_profile(dialect).facts(),
             tcl_lexer::LexerConfig::for_profile(Some(dialect)),
         )
     });

@@ -18,9 +18,8 @@
 
 //! Conditional Direct argv roles and List shape under genuine pre-argv worlds.
 
-use super::{
-    CommandRegistry, CommandTokens, InvocationMetadataContext, ResolvedStatementInvocation,
-};
+use super::{CommandTokens, InvocationMetadataContext, ResolvedStatementInvocation};
+use tcl_registry::facts::FactView;
 
 pub(super) struct DirectSourceTaintArguments {
     pub(super) parent: ResolvedStatementInvocation,
@@ -33,7 +32,7 @@ pub(super) struct DirectSourceTaintArguments {
 /// reached wrapper invocation nor a Native instruction/result/Normal proof.
 /// Only literal/scalar reads and one closed selected List producer qualify.
 pub(super) fn original_direct_source_taint_arguments(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     metadata: InvocationMetadataContext<'_>,
     parent: &CommandTokens,
 ) -> Option<DirectSourceTaintArguments> {

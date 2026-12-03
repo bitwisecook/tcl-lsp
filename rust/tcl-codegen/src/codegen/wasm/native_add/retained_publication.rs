@@ -21,7 +21,8 @@
 
 use tcl_compiler::command_binding::SourceOriginLexical;
 use tcl_lexer::Span;
-use tcl_registry::{CommandRegistry, NativeLowering};
+use tcl_registry::NativeLowering;
+use tcl_registry::facts::FactView;
 use tcl_syntax::expr::{BinOp, ExprNode};
 
 use tcl_compiler::compilation_unit::CompilationUnit;
@@ -44,7 +45,7 @@ pub(crate) struct RetainedI64Publication {
 
 pub(super) fn candidate(
     unit: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<RetainedI64Publication> {
     let module = &unit.ir_module;
     let retained = module.retained_source_bindings.as_ref()?;
@@ -152,7 +153,7 @@ fn plain_scalar(text: &str, expected: &str, config: tcl_lexer::LexerConfig) -> b
 // It authorizes only original dispatch; the runtime actual artifact decides the body.
 fn publication_guard(
     module: &tcl_compiler::ir::Module,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     tokens: &CommandTokens,
 ) -> Option<tcl_runtime_api::guard::GuardIdentity> {
     if tokens.word_exprs.len() != 4 || tokens.word_exprs.iter().any(|word| literal(word).is_none())

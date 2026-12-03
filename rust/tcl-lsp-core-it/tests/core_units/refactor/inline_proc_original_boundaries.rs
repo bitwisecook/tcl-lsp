@@ -177,9 +177,10 @@ fn inline_refuses_dynamic_or_disagreed_formal_bindings() {
             source,
             u32::try_from(call).unwrap(),
             &Analyser::new().analyse(source, "tcl"),
-            tcl_registry::model::resolve_environment("tcl")
+            (tcl_registry::model::resolve_environment("tcl")
                 .default_context_registry()
-                .commands(),
+                .commands())
+            .facts(),
         );
         assert!(
             result.is_none_or(|action| action.disabled.is_some() && action.edits.is_empty()),

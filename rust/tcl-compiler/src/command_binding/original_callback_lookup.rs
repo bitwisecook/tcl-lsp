@@ -172,7 +172,7 @@ impl SourceInvocationBinding {
         &self,
         tokens: &crate::ir::CommandTokens,
         written: usize,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<OriginalCallbackPrefix> {
         let invocation =
             crate::registry_invocation::original_callback_invocation(registry, tokens)?;
@@ -190,14 +190,14 @@ impl SourceInvocationBinding {
     ) -> Option<OriginalCallbackPrefix> {
         let invocation =
             crate::registry_invocation::original_callback_invocation_with_metadata_context(
-                context.commands(),
+                context.commands().facts(),
                 context.into(),
                 tokens,
             )?;
         self.original_callback_prefix_from_invocation(
             tokens,
             written,
-            context.commands(),
+            context.commands().facts(),
             &invocation,
         )
     }
@@ -206,7 +206,7 @@ impl SourceInvocationBinding {
         &self,
         tokens: &crate::ir::CommandTokens,
         written: usize,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         invocation: &crate::registry_invocation::ResolvedStatementInvocation,
     ) -> Option<OriginalCallbackPrefix> {
         if tokens.source_binding.as_ref() != Some(self) {

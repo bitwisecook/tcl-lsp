@@ -40,7 +40,7 @@ fn quiet_normal_store_continuation_requires_actual_write_and_handler_closure() {
         let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
             source,
             config,
-            registry,
+            registry.facts(),
             tcl_compiler::command_binding::SourceAnalysisOptions {
                 invocation_dialect: Some(dialect),
                 native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(
@@ -57,7 +57,10 @@ fn quiet_normal_store_continuation_requires_actual_write_and_handler_closure() {
             "{source}"
         );
         if let Some(normal) = binding.normal_variable_continuation() {
-            assert_eq!(normal.literal_value("fresh", registry), Some("VALUE"));
+            assert_eq!(
+                normal.literal_value("fresh", registry.facts()),
+                Some("VALUE")
+            );
         }
     }
 }
@@ -84,7 +87,7 @@ fn captured_normal_store_continuation_requires_closed_command_boundary() {
         let analysed = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
             &source,
             tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-            &registry,
+            registry.facts(),
             tcl_compiler::command_binding::SourceAnalysisOptions {
                 invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
                 native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
@@ -105,7 +108,7 @@ fn captured_normal_store_continuation_requires_closed_command_boundary() {
             "{source}"
         );
         if let Some(context) = binding.normal_variable_continuation() {
-            assert_eq!(context.literal_value("x", &registry), Some("after"));
+            assert_eq!(context.literal_value("x", registry.facts()), Some("after"));
         }
     }
 }

@@ -845,7 +845,7 @@ fn analyse_w123_package_require_gate_suppresses_when_recorded() {
         },
     );
     let registry = tcl_registry::CommandRegistry::build_default();
-    a.emit_unresolved_command_diagnostics(&registry);
+    a.emit_unresolved_command_diagnostics(registry.facts());
     assert!(
         !a.result
             .diagnostics

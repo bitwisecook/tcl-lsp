@@ -18,7 +18,8 @@
 
 //! Original Authored/Standalone MAY grammar, independent of Native execution.
 
-use super::{CommandRegistry, CommandTokens, InvocationFacts, ResolvedStatementInvocation};
+use super::{CommandTokens, InvocationFacts, ResolvedStatementInvocation};
+use tcl_registry::facts::FactView;
 
 /// Sealed source metadata from the exact retained store and complete original vector.
 pub(crate) struct AuthoredSourceStructuredInvocation {
@@ -35,7 +36,7 @@ impl AuthoredSourceStructuredInvocation {
         if self.unknown_residual || self.facts().arity_accepts_frozen_arguments() != Some(true) {
             return None;
         }
-        let roles = self.with_source_schema(self.registry.registry(), |schema| {
+        let roles = self.with_source_schema(self.registry.registry().facts(), |schema| {
             let (roles, complete) = schema.authored_source_argument_roles();
             complete.then(|| {
                 roles
@@ -54,7 +55,7 @@ impl AuthoredSourceStructuredInvocation {
 
     pub(crate) fn with_source_schema<T>(
         &self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         apply: impl FnOnce(&tcl_registry::ResolvedInvocation<'_, '_>) -> Option<T>,
     ) -> Option<T> {
         if registry.snapshot().semantic_key() != self.registry.semantic_key() {
@@ -147,7 +148,7 @@ impl AuthoredSourceGrammar {
     }
     pub(crate) fn with_source_schema<T>(
         &self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         apply: impl FnOnce(&tcl_registry::ResolvedInvocation<'_, '_>) -> Option<T>,
     ) -> Option<T> {
         self.source.with_source_schema(registry, apply)
@@ -180,7 +181,7 @@ impl AuthoredSourceGrammar {
 
 pub(crate) fn original_authored_source_structure(
     tokens: &CommandTokens,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<AuthoredSourceStructuredInvocation> {
     if tokens.synthetic.is_some() || !tokens.original_words_match_argv_text() {
         return None;
@@ -288,7 +289,7 @@ fn authored_script_scalar_definition(
     tokens: &CommandTokens,
     namespace: &tcl_names::namespace::SignatureNamespaceScope,
     policy: tcl_syntax::naming::NamePolicyProtocol,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Result<Option<AuthoredScriptScalarVariable>, ()> {
     use crate::signature_scan::scope::SignatureSourceNameInput;
     use crate::signature_scan::variable_symbol::{
@@ -404,7 +405,7 @@ fn authored_script_scalar_reference(
 /// root script. Multiple independent names and arrays remain unavailable.
 pub(crate) fn original_authored_script_scalar_variable(
     tokens: &CommandTokens,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<AuthoredScriptScalarVariable> {
     let (namespace, policy) = trace_authored_script_option(
         "scalar.root_scope",
@@ -455,7 +456,7 @@ pub(crate) fn original_authored_script_scalar_variable(
 /// This route is consumed only by sink diagnostics, never scalar SSA/effects.
 fn original_possible_sink_structure(
     tokens: &CommandTokens,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<(
     AuthoredSourceStructuredInvocation,
     crate::command_binding::OriginalCatalogueSourceCandidate,
@@ -541,7 +542,7 @@ pub(crate) struct AuthoredSourceTaintInvocation {
 }
 
 impl AuthoredSourceTaintInvocation {
-    pub(crate) fn capture(tokens: &CommandTokens, registry: &CommandRegistry) -> Option<Self> {
+    pub(crate) fn capture(tokens: &CommandTokens, registry: FactView<'_>) -> Option<Self> {
         let strong = trace_authored_script_option(
             "sink.root_scope",
             tokens
@@ -635,7 +636,7 @@ impl AuthoredSourceTaintInvocation {
     /// executed-invocation resolver or reopen a refused Native/hosted owner.
     pub(crate) fn sink_schema<'a>(
         &self,
-        registry: &'a CommandRegistry,
+        registry: FactView<'a>,
         tokens: &CommandTokens,
         effective: Option<&super::EffectiveCommandWords>,
         argument_offset: usize,
@@ -664,7 +665,7 @@ impl AuthoredSourceTaintInvocation {
     pub(crate) fn capture_authored_body(
         tokens: &CommandTokens,
         scope: &super::OriginalAuthoredSourceBodyScope,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<Self> {
         let original_words = scope.original_words(tokens, registry)?;
         if original_words.iter().any(|word| word.group().expand) {

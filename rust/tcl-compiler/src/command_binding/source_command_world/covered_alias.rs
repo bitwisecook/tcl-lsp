@@ -37,7 +37,7 @@ impl super::super::SourceInvocationBinding {
         tokens: &crate::ir::CommandTokens,
         module: &crate::ir::Module,
         input: &crate::analyser::ResolvedAnalysisInput,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<()> {
         self.original_invocation_metadata_for_input(tokens, input, registry)?;
         let metadata = self.original_invocation_metadata_for_module(tokens, module, registry)?;
@@ -59,7 +59,7 @@ impl super::super::SourceInvocationBinding {
         tokens: &crate::ir::CommandTokens,
         module: &crate::ir::Module,
         input: &crate::analyser::ResolvedAnalysisInput,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         transition: &CommandBindingTransition,
     ) -> Option<OriginalCoveredAliasTransition> {
         let CommandBindingTransition::Alias {

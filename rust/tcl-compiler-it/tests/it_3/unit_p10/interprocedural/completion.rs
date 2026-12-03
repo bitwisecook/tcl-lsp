@@ -72,7 +72,7 @@ pub(crate) fn logical_unit(
     let unit = CompilationUnit::build_with_source_entry(
         source,
         UnitBuildOptions {
-            registry,
+            registry: registry.facts(),
             defer_top_level: false,
             config,
             dialect: Some(profile),
@@ -91,7 +91,7 @@ fn summaries(
 ) -> HashMap<tcl_compiler::ir::ProcedureId, tcl_compiler::interprocedural::ProcSummary> {
     let (context, unit) = logical_unit(source, dialect);
     let profile = unit.ir_module.dialect_profile;
-    unit.with_interprocedural(context.commands(), profile)
+    unit.with_interprocedural(context.commands().facts(), profile)
         .interproc
         .expect("the summaries")
         .procedures
@@ -349,10 +349,10 @@ fn the_ir_only_summary_states_no_completion() {
     // Conditional Logical model only; no Native invocation is asserted.
     let profile = tcl_registry::model::ingress::resolve_environment(DIALECT).analyser_profile();
     let registry = tcl_registry::model::ingress::static_context_for(DIALECT).commands();
-    let ir = tcl_compiler::lowering::lower_to_ir("proc one {} {return 1}\n", registry);
+    let ir = tcl_compiler::lowering::lower_to_ir("proc one {} {return 1}\n", registry.facts());
     let summaries = tcl_compiler::interprocedural::build_interprocedural_analysis(
         &ir,
-        registry,
+        registry.facts(),
         Some(profile),
         tcl_compiler::interprocedural::ObjectTypeMap::none(),
         tcl_compiler::realm::CommandBindingRealm::none(),
@@ -446,14 +446,14 @@ fn original_completion_retains_selected_jim_formal_binding_strategy() {
         let shape = tcl_compiler::registry_invocation::original_procedure_formal_count_shape(
             module,
             procedure,
-            context.commands(),
+            context.commands().facts(),
         )
         .unwrap();
         assert_eq!((shape.minimum, shape.maximum), (minimum, maximum));
         let actual = tcl_compiler::registry_invocation::original_procedure_scalar_bindings(
             module,
             procedure,
-            context.commands(),
+            context.commands().facts(),
         )
         .unwrap();
         assert_eq!(actual, names.into_iter().map(str::to_owned).collect());
@@ -470,7 +470,7 @@ fn original_completion_retains_selected_jim_formal_binding_strategy() {
             tcl_compiler::registry_invocation::original_procedure_scalar_bindings(
                 &unit.ir_module,
                 procedure,
-                context.commands(),
+                context.commands().facts(),
             )
             .is_none()
         );
@@ -491,7 +491,7 @@ fn p_completes_after(
     let p_id = fixture_id(&unit.ir_module.procedures, "::p");
     change(&mut unit.ir_module);
     let profile = unit.ir_module.dialect_profile;
-    unit.with_interprocedural(registry.unwrap_or(context.commands()), profile)
+    unit.with_interprocedural(registry.unwrap_or(context.commands()).facts(), profile)
         .interproc
         .expect("the summaries")
         .procedures[&p_id]
@@ -531,7 +531,7 @@ fn original_completion_declines_missing_foreign_native_and_mutated_headers() {
         let unit = CompilationUnit::build_with_analysis_input(
             source,
             UnitBuildOptions {
-                registry: context.commands(),
+                registry: context.commands().facts(),
                 defer_top_level: false,
                 config: input.lexer_config(),
                 dialect: Some(profile),
@@ -543,7 +543,7 @@ fn original_completion_declines_missing_foreign_native_and_mutated_headers() {
         );
         let unit_profile = unit.ir_module.dialect_profile;
         assert!(
-            unit.with_interprocedural(context.commands(), unit_profile)
+            unit.with_interprocedural(context.commands().facts(), unit_profile)
                 .interproc
                 .expect("the summaries")
                 .procedures

@@ -25,8 +25,11 @@ fn declared_caller_navigation_keeps_definition_without_an_actual_dispatch() {
     let registry = tcl_registry::model::ingress::static_context_for("tcl9.0").commands();
     let config = tcl_lexer::LexerConfig::from_grammar(registry.profile().unwrap().grammar);
     let source = "proc setter {target} {upvar 1 $target local; set local VALUE}\noo::class create C {constructor {} {setter name; puts $name}; method other {} {puts $elsewhere}}";
-    let bindings =
-        tcl_compiler::command_binding::SourceCommandBindings::analyse(source, config, registry);
+    let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse(
+        source,
+        config,
+        registry.facts(),
+    );
     let offset = u32::try_from(source.find("setter name").unwrap()).unwrap();
     let segment =
         tcl_source::segment::segment_commands_with_offset_and_config("setter name", offset, config)

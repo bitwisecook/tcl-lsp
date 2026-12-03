@@ -93,7 +93,7 @@ fn smoke_completion_binary_exists() {
         0,
         2,
         &analysis,
-        Some(&reg),
+        Some(reg.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -467,7 +467,7 @@ fn switch_completion_attaches_replacement_edit_over_dash_partial() {
         0,
         10,
         &analysis,
-        Some(&reg),
+        Some(reg.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -502,7 +502,7 @@ fn switch_partial_at_col_zero_is_not_a_switch() {
         0,
         1,
         &analysis,
-        Some(&reg),
+        Some(reg.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -535,7 +535,7 @@ fn http_respond_status_offers_bareword_option_values() {
         0,
         19,
         &analysis,
-        Some(&reg),
+        Some(reg.facts()),
         None,
         tcl_dialect::DialectProfile::irules(),
     );
@@ -567,7 +567,7 @@ fn http_respond_status_lists_all_options_with_empty_partial() {
         0,
         18,
         &analysis,
-        Some(&reg),
+        Some(reg.facts()),
         None,
         tcl_dialect::DialectProfile::irules(),
     );
@@ -596,7 +596,7 @@ fn when_keyword_tail_offers_priority_and_timing() {
         0,
         19,
         &analysis,
-        Some(&reg),
+        Some(reg.facts()),
         None,
         tcl_dialect::DialectProfile::irules(),
     );
@@ -627,7 +627,7 @@ fn when_timing_value_slot_gated_on_preceding_timing_keyword() {
         0,
         26,
         &analysis,
-        Some(&reg),
+        Some(reg.facts()),
         None,
         tcl_dialect::DialectProfile::irules(),
     );
@@ -655,7 +655,7 @@ fn when_value_slot_suppressed_after_priority_keyword() {
         0,
         28,
         &analysis,
-        Some(&reg),
+        Some(reg.facts()),
         None,
         tcl_dialect::DialectProfile::irules(),
     );
@@ -682,7 +682,7 @@ fn when_clause_keywords_follow_the_registry_declaration_layout() {
             0,
             col,
             &analysis,
-            Some(&reg),
+            Some(reg.facts()),
             None,
             tcl_dialect::DialectProfile::irules(),
         );
@@ -739,7 +739,7 @@ fn string_is_class_completion_uses_subcommand_arg_values() {
         0,
         12,
         &analysis,
-        Some(&reg),
+        Some(reg.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -773,7 +773,7 @@ fn event_name_completion_documents_event_from_registry_props() {
         0,
         11,
         &analysis,
-        Some(&reg),
+        Some(reg.facts()),
         None,
         tcl_dialect::DialectProfile::irules(),
     );
@@ -804,7 +804,7 @@ fn event_name_completion_empty_partial_lists_many_events() {
         0,
         5,
         &analysis,
-        Some(&reg),
+        Some(reg.facts()),
         None,
         tcl_dialect::DialectProfile::irules(),
     );
@@ -840,7 +840,7 @@ fn call_completion_lists_user_procs_under_irules() {
         2,
         6,
         &analysis,
-        Some(&reg),
+        Some(reg.facts()),
         None,
         tcl_dialect::DialectProfile::irules(),
     );
@@ -1027,7 +1027,7 @@ fn irules_dialect_runs_event_segmentation_for_snippets() {
         2,
         5,
         &analysis,
-        Some(&reg),
+        Some(reg.facts()),
         None,
         tcl_dialect::DialectProfile::irules(),
     );
@@ -1059,7 +1059,7 @@ fn plain_tcl_dialect_skips_irules_event_segmentation() {
         0,
         5,
         &analysis,
-        Some(&reg),
+        Some(reg.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -1170,7 +1170,7 @@ fn no_matching_command_or_proc_yields_no_symbols() {
         0,
         8,
         &analysis,
-        Some(&reg),
+        Some(reg.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -1197,7 +1197,7 @@ fn command_context_in_leading_indent_falls_through_cleanly() {
         1,
         1,
         &analysis,
-        Some(&reg),
+        Some(reg.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -1263,7 +1263,7 @@ fn builtin_documentation_carries_registry_summary() {
         0,
         3,
         &analysis,
-        Some(&reg),
+        Some(reg.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );

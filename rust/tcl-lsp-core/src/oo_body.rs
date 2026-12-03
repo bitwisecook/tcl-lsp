@@ -64,8 +64,9 @@
 //! `property … -get/-set …` (flag-keyed bodies).
 
 use tcl_dialect::model::SurfaceQuery;
+use tcl_registry::ArgRole;
 use tcl_registry::definer::{DefinitionBodyGrammar, MemberRefKind};
-use tcl_registry::{ArgRole, CommandRegistry};
+use tcl_registry::facts::FactView;
 
 /// The definition-body grammar for `command`'s body when it is an *outer*
 /// definer — a command carrying a [`DefinitionBodyGrammar`] (a `TclOO` metaclass
@@ -78,7 +79,7 @@ use tcl_registry::{ArgRole, CommandRegistry};
 pub fn outer_definition_grammar(
     command: &str,
     args: &[&str],
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<&'static DefinitionBodyGrammar> {
     registry.outer_definition_body_grammar(command, args)
 }
@@ -99,7 +100,7 @@ pub fn next_definition_grammar(
     head: HeadWords<'_>,
     args: &[&str],
     cur: Option<&'static DefinitionBodyGrammar>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<&'static DefinitionBodyGrammar> {
     let HeadWords { written, resolved } = head;
     let command = written;
@@ -208,7 +209,7 @@ pub fn member_body_indices_in(
 pub fn definition_grammar_at(
     source: &str,
     offset: u32,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
     dialect: Option<SurfaceQuery<'_>>,
 ) -> Option<&'static DefinitionBodyGrammar> {
@@ -226,7 +227,7 @@ pub fn definition_grammar_at(
     struct Ctx<'a, 'q> {
         source: &'a str,
         offset: u32,
-        registry: &'a CommandRegistry,
+        registry: FactView<'a>,
         config: tcl_lexer::LexerConfig,
         dialect: Option<SurfaceQuery<'q>>,
     }

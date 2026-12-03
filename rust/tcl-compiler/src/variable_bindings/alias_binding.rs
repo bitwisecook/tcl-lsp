@@ -23,9 +23,9 @@ use super::{AliasBindingValues, OriginalVariableInvocation};
 use crate::var_resolve::{ResolveContext, cell_key, resolve_literal_access};
 use tcl_names::place;
 use tcl_names::place::{CellGeneration, CellOwner, Place, PlaceKind};
+use tcl_registry::facts::FactView;
 use tcl_registry::{
-    CallerFrameSelection, CommandRegistry, StateTransition, VariableAliasTarget,
-    VariableCellAliasTransition,
+    CallerFrameSelection, StateTransition, VariableAliasTarget, VariableCellAliasTransition,
 };
 
 /// Result of validating and installing a reference formal in an actual call activation.
@@ -45,7 +45,7 @@ pub fn bind_caller_reference(
     state: &mut ResolveContext,
     local: &str,
     actual: Option<&str>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> CallerReferenceBinding {
     let (Some(actual), Some(parent)) = (actual, state.caller.as_deref()) else {
         return CallerReferenceBinding::Unknown;
@@ -134,7 +134,7 @@ pub(crate) fn alias_registration_is_closed(
     state: &ResolveContext,
     facts: &tcl_registry::InvocationFacts,
     arguments: tcl_registry::InvocationArguments<'_>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> bool {
     use tcl_registry::frame_effect::{FrameArgLayout, FrameArgumentResolution};
     let Some(effect) = facts
@@ -193,7 +193,7 @@ pub(crate) fn alias_registration_is_closed(
 fn alias_registration_address_is_closed(
     state: &ResolveContext,
     alias: &VariableCellAliasTransition,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> bool {
     let Some(local) = alias.local.literal() else {
         return false;
@@ -246,7 +246,7 @@ fn alias_registration_address_is_closed(
 pub fn alias_binding_validity(
     state: &ResolveContext,
     alias: &VariableCellAliasTransition,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> AliasBindingValidity {
     alias_value_binding_validity(state, alias.into(), registry)
 }
@@ -254,7 +254,7 @@ pub fn alias_binding_validity(
 pub(super) fn alias_value_binding_validity(
     state: &ResolveContext,
     alias: AliasBindingValues<'_>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> AliasBindingValidity {
     let Some(local) = alias.local.literal() else {
         return AliasBindingValidity::Unknown;
@@ -325,7 +325,7 @@ pub(super) fn alias_value_binding_validity(
 pub(super) fn bind_alias(
     state: &mut ResolveContext,
     alias: &VariableCellAliasTransition,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) {
     bind_alias_with_compiled_local(state, alias, registry, None, None);
 }
@@ -333,7 +333,7 @@ pub(super) fn bind_alias(
 pub(super) fn bind_authored_alias_values(
     state: &mut ResolveContext,
     alias: AliasBindingValues<'_>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) {
     bind_alias_values_with_compiled_local(state, alias, registry, None, None);
 }
@@ -344,7 +344,7 @@ pub(super) fn bind_authored_alias_values(
 pub(crate) fn bind_entry_global_link(
     state: &mut ResolveContext,
     name: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) {
     let subject = tcl_registry::TransitionSubject::Literal(name.to_owned());
     let alias = VariableCellAliasTransition {
@@ -374,7 +374,7 @@ pub(crate) fn bind_entry_global_link(
 pub(super) fn bind_alias_with_compiled_local(
     state: &mut ResolveContext,
     alias: &VariableCellAliasTransition,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     compiled_local: Option<
         &crate::command_binding::original_variable_compilation::OriginalCompiledNamespaceLocal,
     >,
@@ -386,7 +386,7 @@ pub(super) fn bind_alias_with_compiled_local(
 fn bind_alias_values_with_compiled_local(
     state: &mut ResolveContext,
     alias: AliasBindingValues<'_>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     compiled_local: Option<
         &crate::command_binding::original_variable_compilation::OriginalCompiledNamespaceLocal,
     >,
@@ -497,7 +497,7 @@ fn bind_alias_values_with_compiled_local(
 fn selected_alias_binding_validity(
     state: &ResolveContext,
     alias: AliasBindingValues<'_>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     original_slot: Option<&Place>,
     key: &tcl_names::variable::VariableCellKey,
     target: &Place,
@@ -530,7 +530,7 @@ fn selected_alias_binding_validity(
 fn install_alias_binding(
     state: &mut ResolveContext,
     alias: AliasBindingValues<'_>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     original_slot: Option<&Place>,
     key: tcl_names::variable::VariableCellKey,
     target: Place,
@@ -608,7 +608,7 @@ fn original_alias_destination(
     state: &ResolveContext,
     alias: AliasBindingValues<'_>,
     operands: &OriginalVariableInvocation,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Place {
     let Some(input) = operands.subject_input(alias.local, state) else {
         return place::unknown_top();

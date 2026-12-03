@@ -573,7 +573,7 @@ fn confirmed_command_definitions() {
                     let context = static_context_for(version.dialect_profile_name());
                     context
                         .context()
-                        .resolve_spec(context.commands(), head)
+                        .resolve_spec(context.commands().facts(), head)
                         .is_none()
                 }
                 "arity" => {

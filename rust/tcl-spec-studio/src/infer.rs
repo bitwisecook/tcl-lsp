@@ -185,7 +185,7 @@ fn unit_of(source: &str, dialect: &str) -> CompilationUnit {
     CompilationUnit::build_with_options(
         source,
         tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry,
+            registry: registry.facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
             dialect: Some(profile),
@@ -194,7 +194,7 @@ fn unit_of(source: &str, dialect: &str) -> CompilationUnit {
         },
     )
     .with_interprocedural(
-        registry,
+        registry.facts(),
         tcl_lsp_core::optional_profile_for_dialect(dialect),
     )
 }
@@ -497,7 +497,7 @@ fn draft_for_proc(
     body: Option<(
         &str,
         tcl_lexer::LexerConfig,
-        &tcl_registry::CommandRegistry,
+        tcl_registry::facts::FactView<'_>,
         &tcl_dialect::DialectProfile,
     )>,
     facts: &InferredFacts,

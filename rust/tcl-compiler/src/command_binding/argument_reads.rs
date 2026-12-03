@@ -35,7 +35,7 @@ impl FrozenSourceArgumentRead {
     pub(super) fn from_expression(
         read: Option<Arc<super::read_store_schedule::CapturedExpressionRead>>,
         state: &ModuleCommandBindings,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<Arc<Self>> {
         let read = read?;
         if !read.remains_current(state, registry) {
@@ -54,7 +54,7 @@ impl FrozenSourceArgumentRead {
     pub(super) fn current_place(
         &self,
         variables: &ResolveContext,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<&Place> {
         if !variables.read_produces_value(&self.place, registry)
             || variables.contents_origin(&self.place) != self.context.contents_origin(&self.place)
@@ -71,7 +71,7 @@ impl SourceCommandBindings {
         &self,
         word: &tcl_source::words::WordExpr,
         state: &ModuleCommandBindings,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<Arc<FrozenSourceArgumentRead>> {
         let (spelling, source) = word.sole_variable_substitution()?;
         let origin = state.current_source_origin.as_ref()?;

@@ -372,7 +372,7 @@ fn logical_dispatch_projection_refuses_missing_changed_and_uninterpreted_owners(
     let bindings = SourceCommandBindings::analyse_with_options(
         source,
         input.lexer_config(),
-        actual.commands(),
+        actual.commands().facts(),
         SourceAnalysisOptions::for_logical_source(&input).unwrap(),
     );
     // The caller's reporting name never selects the target. The immutable

@@ -24,7 +24,7 @@ fn run(source: &str, cursor: u32) -> Option<String> {
     let reg = tcl_registry::model::resolve_environment("tcl8.6").default_context_registry();
     let analysis = Analyser::new().analyse(source, "tcl8.6").clone();
     let li = LineIndex::new(source);
-    inline_variable(source, cursor, &analysis, reg.commands(), &li)
+    inline_variable(source, cursor, &analysis, reg.commands().facts(), &li)
         .map(|r| r.try_apply(source).unwrap())
 }
 

@@ -193,10 +193,10 @@ pub fn profile_for_analysis(
 #[must_use]
 pub fn registry_for_analysis(
     analysis: &tcl_compiler::analyser::AnalysisResult,
-) -> &tcl_registry::CommandRegistry {
+) -> tcl_registry::facts::FactView<'_> {
     analysis
         .resolved_registry()
-        .unwrap_or_else(|| registry_for_dialect(&analysis.dialect))
+        .unwrap_or_else(|| registry_for_dialect(&analysis.dialect).facts())
 }
 
 /// [`profile_for_dialect`] for the inputs where an *empty* name means "this

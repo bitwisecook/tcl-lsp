@@ -20,8 +20,8 @@
 
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
+use tcl_registry::facts::FactView;
 
-use tcl_registry::CommandRegistry;
 use tcl_registry::model::{ContextRegistry, ResolvedContext, semantic::SemanticContext};
 
 /// Borrowed metadata selection after its owner accepted the query. Refusal
@@ -105,7 +105,7 @@ impl OwnedInvocationMetadataContext {
     #[doc(hidden)]
     pub fn metadata_context<'a>(
         &'a self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<InvocationMetadataSelection<'a>> {
         let context = match self {
             Self::Supplied(context) => Some(context.as_ref().into()),
@@ -127,7 +127,7 @@ impl OwnedInvocationMetadataContext {
     /// supplied availability-only context does not manufacture a complete input.
     pub(crate) fn metadata_context_for_source<'a>(
         &'a self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         config: tcl_lexer::LexerConfig,
         profile: Option<&tcl_dialect::DialectProfile>,
     ) -> Option<InvocationMetadataContext<'a>> {
@@ -204,14 +204,14 @@ impl InvocationMetadataInput<'_> {
 #[derive(Clone, Copy)]
 pub struct InvocationMetadataContext<'a> {
     context: &'a ResolvedContext,
-    actual_commands: Option<&'a CommandRegistry>,
+    actual_commands: Option<FactView<'a>>,
     actual_input: Option<&'a crate::analyser::ResolvedAnalysisInput>,
 }
 impl<'a> InvocationMetadataContext<'a> {
     /// Select the supplied generation only for its actual command store.
     #[must_use]
     pub fn for_analysis_input(
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         input: &'a crate::analyser::ResolvedAnalysisInput,
     ) -> Option<Self> {
         let context = Self {
@@ -225,7 +225,7 @@ impl<'a> InvocationMetadataContext<'a> {
     /// unit profile and lexer policy. Catalogue availability remains independent.
     #[must_use]
     pub fn for_source_input(
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         input: &'a crate::analyser::ResolvedAnalysisInput,
         config: tcl_lexer::LexerConfig,
         profile: Option<&tcl_dialect::DialectProfile>,
@@ -242,7 +242,7 @@ impl<'a> InvocationMetadataContext<'a> {
     /// Borrow a Module's retained input only for the actual source producer.
     /// Missing input, changed grammar/profile and foreign command stores refuse.
     #[must_use]
-    pub fn for_module(registry: &CommandRegistry, module: &'a crate::ir::Module) -> Option<Self> {
+    pub fn for_module(registry: FactView<'_>, module: &'a crate::ir::Module) -> Option<Self> {
         Self::for_source_input(
             registry,
             module.source_metadata_input.as_ref()?,
@@ -285,9 +285,9 @@ impl<'a> InvocationMetadataContext<'a> {
     pub(crate) const fn is_standalone(self) -> bool {
         self.actual_commands.is_none() && self.actual_input.is_none()
     }
-    pub(crate) fn matches_registry(self, commands: &CommandRegistry) -> bool {
+    pub(crate) fn matches_registry(self, commands: FactView<'_>) -> bool {
         self.actual_commands.is_none_or(|actual| {
-            std::ptr::eq(actual, commands)
+            commands.same_facts(actual)
                 || actual.snapshot().semantic_key() == commands.snapshot().semantic_key()
         })
     }
@@ -305,7 +305,7 @@ impl<'a> From<&'a ContextRegistry> for InvocationMetadataContext<'a> {
     fn from(context: &'a ContextRegistry) -> Self {
         Self {
             context: context.context(),
-            actual_commands: Some(context.commands()),
+            actual_commands: Some(context.commands().facts()),
             actual_input: None,
         }
     }
@@ -314,7 +314,7 @@ impl<'a> From<&'a ContextRegistry> for InvocationMetadataContext<'a> {
 /// Retain metadata only for this Module's actual source producer. The complete
 /// input remains owned by the Module even when this query refuses its use.
 pub(crate) fn retained_module_metadata_context(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     module: &crate::ir::Module,
 ) -> Option<std::sync::Arc<ContextRegistry>> {
     Some(

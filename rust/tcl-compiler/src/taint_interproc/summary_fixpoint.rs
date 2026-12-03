@@ -24,7 +24,7 @@ use super::{ProcSummaryInputs, ProcTaintSummary};
 use crate::compilation_unit::CompilationUnit;
 use crate::taint::TaintSourceContext;
 use std::collections::{HashMap, HashSet};
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 /// Run the per-procedure return-taint summary fixpoint to convergence — the
 /// dominant cost of [`solve_interprocedural_taints`] (~95% of `run_all_checks`
@@ -65,7 +65,7 @@ fn push_unique_edge(
 fn infer_current_summary(
     cu: &CompilationUnit,
     qname: crate::ir::ProcedureId,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     interproc: Option<&crate::interprocedural::InterproceduralAnalysis>,
     known: &HashSet<crate::ir::ProcedureId>,
     summaries: &HashMap<crate::ir::ProcedureId, ProcTaintSummary>,
@@ -95,7 +95,7 @@ fn infer_current_summary(
 
 fn seed_taint_summaries(
     cu: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     proc_names: &[&crate::ir::ProcedureId],
 ) -> HashMap<crate::ir::ProcedureId, ProcTaintSummary> {
     let mut summaries: HashMap<crate::ir::ProcedureId, ProcTaintSummary> = HashMap::new();
@@ -120,7 +120,7 @@ fn taint_summary_callers(
     interproc: Option<&crate::interprocedural::InterproceduralAnalysis>,
     proc_names: &[&crate::ir::ProcedureId],
     known: &HashSet<crate::ir::ProcedureId>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<HashMap<crate::ir::ProcedureId, Vec<crate::ir::ProcedureId>>> {
     interproc.map(|ia| {
         let mut map: HashMap<crate::ir::ProcedureId, Vec<crate::ir::ProcedureId>> = HashMap::new();
@@ -146,7 +146,7 @@ fn taint_summary_callers(
 fn assert_taint_summaries_converged(
     cu: &CompilationUnit,
     proc_names: &[&crate::ir::ProcedureId],
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     interproc: Option<&crate::interprocedural::InterproceduralAnalysis>,
     known: &HashSet<crate::ir::ProcedureId>,
     summaries: &HashMap<crate::ir::ProcedureId, ProcTaintSummary>,
@@ -183,7 +183,7 @@ fn assert_taint_summaries_converged(
 #[cfg_attr(not(debug_assertions), allow(unused_variables))]
 pub fn converge_summaries_with(
     cu: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     interproc: Option<&crate::interprocedural::InterproceduralAnalysis>,
     _dialect: Option<&'static tcl_dialect::DialectProfile>,
     infer_fn: &mut InferProcSummaryFn<'_>,

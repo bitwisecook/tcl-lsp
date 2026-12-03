@@ -226,6 +226,7 @@ impl Analyser {
         let registry = context.commands().as_ref();
         let args: Vec<&str> = seg.args().iter().map(String::as_str).collect();
         if registry
+            .facts()
             .control_arm_semantics(seg.name(), &args, body_index)
             .is_some()
         {
@@ -259,6 +260,7 @@ impl Analyser {
         let registry = context.commands().as_ref();
         let args: Vec<&str> = seg.args().iter().map(String::as_str).collect();
         registry
+            .facts()
             .script_timing(
                 seg.name(),
                 &args,
@@ -343,7 +345,7 @@ impl Analyser {
             return tcl_registry::registry::InvocationCompletion::Unknown;
         };
         let args: Vec<&str> = seg.args().iter().map(String::as_str).collect();
-        context.commands().invocation_completion(
+        context.commands().facts().invocation_completion(
             seg.name(),
             &args,
             Some(context.context().authoring_query()),
@@ -357,10 +359,13 @@ impl Analyser {
         let registry = context.commands().as_ref();
         let args: Vec<&str> = seg.args().iter().map(String::as_str).collect();
         let mut indices =
-            registry.arg_indices_for_role(seg.name(), &args, tcl_registry::ArgRole::Body);
+            registry
+                .facts()
+                .arg_indices_for_role(seg.name(), &args, tcl_registry::ArgRole::Body);
         indices.sort_unstable();
         indices.dedup();
         let case_call = registry
+            .facts()
             .case_invocation(seg.name(), &args, Some(context.context().authoring_query()))
             .and_then(|(_, invocation)| invocation.clause_list_index);
         let mut arms = Vec::new();
@@ -373,7 +378,7 @@ impl Analyser {
                 continue;
             };
             if case_call == Some(idx) {
-                let Some((case, _)) = registry.case_invocation(
+                let Some((case, _)) = registry.facts().case_invocation(
                     seg.name(),
                     &args,
                     Some(context.context().authoring_query()),
@@ -449,8 +454,11 @@ impl Analyser {
             return;
         };
         let registry = context.commands().as_ref();
-        let mut indices =
-            registry.arg_indices_for_role(seg.name(), args, tcl_registry::ArgRole::LambdaLiteral);
+        let mut indices = registry.facts().arg_indices_for_role(
+            seg.name(),
+            args,
+            tcl_registry::ArgRole::LambdaLiteral,
+        );
         indices.sort_unstable();
         indices.dedup();
         for idx in indices {
@@ -460,6 +468,7 @@ impl Analyser {
             // the walk nothing, and an untyped script that runs now is exactly
             // what `unreadable_body_is_material` abstains on.
             let body = registry
+                .facts()
                 .control_arm_semantics(seg.name(), args, idx)
                 .and_then(|_| seg.arg_tokens().get(idx).copied())
                 .and_then(|token| crate::lambda_literal::split_lambda_literal(&self.source, token))
@@ -543,7 +552,7 @@ impl Analyser {
         let context = self.retained_static_source_context()?;
         let registry = context.commands();
         let args: Vec<&str> = arm.controller.args().iter().map(String::as_str).collect();
-        let (case, invocation) = registry.case_invocation(
+        let (case, invocation) = registry.facts().case_invocation(
             arm.controller.name(),
             &args,
             Some(context.context().authoring_query()),
@@ -556,7 +565,7 @@ impl Analyser {
             .iter()
             .map(|(text, form)| (text.as_str(), *form))
             .collect();
-        let selection = literal_selection(registry, arm.controller.name(), &words, None)?;
+        let selection = literal_selection(registry.facts(), arm.controller.name(), &words, None)?;
         let bodies = self.switch_clause_bodies(arm, &case, &invocation)?;
         if bodies.len() != selection.clauses || Some(selection.subject) != invocation.subject_index
         {

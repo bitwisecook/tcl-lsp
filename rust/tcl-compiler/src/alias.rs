@@ -25,10 +25,9 @@
 //! Command-table transitions come from registry invocation facts.
 
 use std::collections::HashMap;
+use tcl_registry::facts::FactView;
 
-use tcl_registry::{
-    CommandRegistry, InvocationWord, InvocationWords, StateTransitions, TransitionSubject,
-};
+use tcl_registry::{InvocationWord, InvocationWords, StateTransitions, TransitionSubject};
 
 use crate::naming::{is_dynamic_word, resolve_command_with};
 
@@ -58,7 +57,7 @@ pub fn source_word(text: &str) -> InvocationWord<'_> {
 /// [`crate::registry_invocation`]).
 #[must_use]
 pub fn command_table_transitions(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     head: &str,
     args: &[String],
 ) -> StateTransitions {
@@ -74,7 +73,7 @@ pub fn command_table_transitions(
 /// vocabulary only; original naming, lookup and execution purposes stay separate.
 #[must_use]
 pub(crate) fn command_table_transitions_for_words(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     words: InvocationWords<'_>,
 ) -> StateTransitions {
     registry.command_binding_transitions(words)

@@ -23,8 +23,9 @@
 
 use std::collections::{BTreeSet, HashSet};
 use std::hash::BuildHasher;
+use tcl_registry::facts::FactView;
 
-use tcl_registry::{CommandRegistry, StateTransition, TraceTarget, TraceTransition, Traits};
+use tcl_registry::{StateTransition, TraceTarget, TraceTransition, Traits};
 
 use crate::ir::{Module, Script, Statement};
 use crate::registry_invocation::InvocationMetadataContext;
@@ -56,7 +57,7 @@ pub const TRACE_REGISTRATION_TRAITS: Traits = Traits::ESTABLISHES_VARIABLE_TRACE
 /// every place and command possibly traced.
 pub(crate) fn variable_trace_registrations(
     stmt: &Statement,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,
 ) -> Vec<TraceRegistration> {
     let Some(possible) = stmt.tokens().and_then(|tokens| {
@@ -92,7 +93,7 @@ pub(crate) fn variable_trace_registrations(
 /// The execution traces `stmt` may add.
 fn execution_trace_registrations(
     stmt: &Statement,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: InvocationMetadataContext<'_>,
 ) -> Vec<TraceRegistration> {
     let Some(invocation) =
@@ -132,7 +133,7 @@ fn execution_trace_registrations(
 /// neither inventory.
 fn statement_trace_registrations(
     stmt: &Statement,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,
 ) -> Vec<TraceRegistration> {
     if !matches!(stmt, Statement::Call { .. } | Statement::Barrier { .. }) {
@@ -159,7 +160,7 @@ impl TracedNames {
     pub(crate) fn record_statement(
         &mut self,
         stmt: &Statement,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         context: Option<InvocationMetadataContext<'_>>,
     ) {
         for registration in variable_trace_registrations(stmt, registry, context) {
@@ -211,7 +212,7 @@ impl ModuleTraceRegistrations {
     fn walk(
         &mut self,
         script: &Script,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         context: Option<InvocationMetadataContext<'_>>,
     ) {
         crate::ir::for_each_statement(script, &mut |stmt| {
@@ -226,11 +227,7 @@ impl ModuleTraceRegistrations {
 /// `Module::traced_variables`, `traced_commands`,
 /// `has_dynamic_variable_trace` and `has_dynamic_trace`: the top level,
 /// procedures, `namespace eval` / `apply` bodies and `TclOO` methods.
-pub(crate) fn populate_trace_facts(
-    module: &mut Module,
-    registry: &CommandRegistry,
-    standalone: bool,
-) {
+pub(crate) fn populate_trace_facts(module: &mut Module, registry: FactView<'_>, standalone: bool) {
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
     let context = InvocationMetadataContext::for_module(registry, module).or_else(|| {

@@ -25,7 +25,7 @@ use tcl_compiler::compilation_unit::FunctionUnit;
 use tcl_compiler::taint::{TaintColour, TaintLattice};
 use tcl_compiler::types::{TclType, TypeKind};
 use tcl_dialect::model::{SpecSurface, SurfaceQuery, surface_admits};
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 /// Variable hover at the cursor: a `$`-prefixed read first (surfacing the
 /// [`VarDef`] — or, absent a user definition, a dialect-aware
@@ -305,7 +305,7 @@ fn var_type_annotations(
     source: &str,
     analysis: &AnalysisResult,
     cursor: u32,
-    registry: Option<&CommandRegistry>,
+    registry: Option<FactView<'_>>,
 ) -> (Option<String>, Option<String>) {
     let Some(current) = crate::original_context::CurrentSourceContext::capture(source, analysis)
     else {
@@ -437,7 +437,7 @@ fn tcl_type_label(t: TclType) -> String {
 /// input declines; this conditional source build has no Native entry.
 fn infer_var_type_and_taint(
     source: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     cursor: u32,
     analysis: &AnalysisResult,
 ) -> (Option<String>, Option<String>) {

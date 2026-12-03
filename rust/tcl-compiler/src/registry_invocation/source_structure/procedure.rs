@@ -26,7 +26,8 @@ use crate::registry_invocation::EffectiveInvocationWord;
 use crate::signature_scan::formal_parameters::SignatureSourceFormalParameters;
 use crate::signature_scan::original_name::SourceDeclarationMetadata;
 use tcl_lexer::{LexerConfig, NativeWord, SourceImage};
-use tcl_registry::{CommandRegistry, RegistrySemanticKey};
+use tcl_registry::RegistrySemanticKey;
+use tcl_registry::facts::FactView;
 
 /// Authentic selected procedure declaration and complete original call.
 /// Formal syntax is retained before argc binding: this grants no callee entry,
@@ -86,7 +87,7 @@ impl<'a> OriginalProcedureSourceDescriptor<'a> {
     }
     /// Same Registry semantic contents used by the retained formal owner.
     #[must_use]
-    pub fn matches_registry(&self, registry: &CommandRegistry) -> bool {
+    pub fn matches_registry(&self, registry: FactView<'_>) -> bool {
         self.registry == registry.snapshot().semantic_key()
     }
 }
@@ -253,7 +254,7 @@ impl<'a> OriginalLogicalProcedureArguments<'a> {
     }
     /// Registry semantic contents retained with the source-role interpretation.
     #[must_use]
-    pub fn matches_registry(&self, registry: &CommandRegistry) -> bool {
+    pub fn matches_registry(&self, registry: FactView<'_>) -> bool {
         self.registry == registry.snapshot().semantic_key()
     }
 }

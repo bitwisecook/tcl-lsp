@@ -163,7 +163,7 @@ fn sccp_records_a_route_explanation_per_statement() {
     let registry = registry();
     let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(
         "proc p {} {\n    set n 1\n    incr n\n    append s x\n    set r [string range abc 0 1]\n    return $n\n}\n",
-        &registry,
+        registry.facts(),
         false,
     );
     let fu = fixture_id_if_present(&cu.procedures, "::p")
@@ -203,7 +203,10 @@ fn sccp_records_a_route_explanation_per_statement() {
 fn value_and_constant(dialect: &str, source: &str, name: &str) -> (LatticeValue, bool) {
     let registry = tcl_registry::model::ingress::static_context_for(dialect).commands();
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
-        source, registry, false, dialect,
+        source,
+        registry.facts(),
+        false,
+        dialect,
     );
     let function = unit.function("::p").expect("::p is analysed");
     let symbol = function

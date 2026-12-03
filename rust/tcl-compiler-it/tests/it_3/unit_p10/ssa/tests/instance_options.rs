@@ -68,7 +68,7 @@ fn logical_option_metadata_fixture(
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
         source,
         tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry: context.commands(),
+            registry: context.commands().facts(),
             config,
             dialect: Some(profile),
             defer_top_level: false,
@@ -103,7 +103,7 @@ fn catalogue_widget_option_roles_do_not_donate_physical_store_proof() {
     );
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_standalone_for(
         "entry .e -textvariable value",
-        registry,
+        registry.facts(),
         false,
     );
     assert!(
@@ -136,7 +136,7 @@ fn catalogue_instance_options_do_not_manufacture_live_widget_handlers() {
     );
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_standalone_for(
         "entry .e; .e configure -textvariable value",
-        registry,
+        registry.facts(),
         false,
     );
     assert!(
@@ -168,7 +168,7 @@ fn build_ssa_top_level_ordinary_global_set_has_no_bare_alias() {
         });
     func.blocks.get_mut(&entry).unwrap().terminator = Some(make_return());
 
-    let ssa = build_ssa(&func, &reg);
+    let ssa = build_ssa(&func, reg.facts());
     let absolute = ssa.var_symbol("::value").expect("global spelling interned");
     assert_eq!(
         ssa.blocks[&entry].statements[0].defs.get(&absolute),
@@ -188,7 +188,7 @@ fn qualified_catalogue_option_keeps_scope_assistance_without_a_store() {
     );
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_standalone_for(
         "namespace eval ns {}; entry .e -textvariable ::ns::value",
-        registry,
+        registry.facts(),
         false,
     );
     assert!(
@@ -216,7 +216,7 @@ fn build_ssa_global_option_without_absolute_def_has_no_bare_alias() {
     ));
     func.blocks.get_mut(&entry).unwrap().terminator = Some(make_return());
 
-    let ssa = build_ssa(&func, &reg);
+    let ssa = build_ssa(&func, reg.facts());
     assert_eq!(ssa.var_symbol("::value"), None);
     assert_eq!(ssa.var_symbol("value"), None);
 }
@@ -227,7 +227,7 @@ fn procedure_widget_catalogue_does_not_write_global_or_local_values() {
     let registry = tcl_registry::model::ingress::static_context_for("tk").commands();
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_standalone_for(
         "proc make_entry {} {entry .e -textvariable value; .e configure -textvariable value}",
-        registry,
+        registry.facts(),
         false,
     );
     let function = unit.function("::make_entry").unwrap();

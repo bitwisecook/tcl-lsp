@@ -36,7 +36,7 @@ fn captured_dictionary_updates_preserve_only_closed_nested_values() {
         let analysed = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
             &source,
             tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-            &registry,
+            registry.facts(),
             tcl_compiler::command_binding::SourceAnalysisOptions {
                 invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
                 native_compilation: tcl_registry::native_compilation::NativeCompilationContext {

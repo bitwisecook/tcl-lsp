@@ -21,7 +21,7 @@
 use super::source_registry_words::source_registry_words;
 use super::{OriginalRegistrySource, OriginalRegistryWords, retained_document_image};
 use crate::analyser::AnalysisResult;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 /// Pure original expression gap compaction through the existing Native rewrite
 /// owner. Retained source/configuration and binding are checked before its
@@ -88,7 +88,7 @@ impl OriginalExpressionSyntaxGapCompaction {
 
     /// The selected source schema retains its actual Registry generation.
     #[must_use]
-    pub fn matches_registry(&self, registry: &CommandRegistry) -> bool {
+    pub fn matches_registry(&self, registry: FactView<'_>) -> bool {
         self.registry == registry.snapshot().semantic_key()
     }
 }
@@ -170,7 +170,7 @@ pub fn original_expression_boolean_comparison_inversion(
         .as_ref()?
         .original_expression_boolean_inversion(
             &tokens,
-            context.commands(),
+            context.commands().facts(),
             input,
             &original,
             candidate,
@@ -360,7 +360,7 @@ fn hosted_expression_operator_rewrite(
     let image = tcl_lexer::SourceImage::document(source);
     let roles = words.roles()?;
     if !metadata.matches_source(&image, input.lexer_config())
-        || !metadata.matches_registry(context.commands())
+        || !metadata.matches_registry(context.commands().facts())
         || !hosted_lookup_closed(metadata)
         || !roles.contains(&(argument, tcl_registry::ArgRole::Expr))
         || roles
@@ -461,7 +461,7 @@ pub fn original_expression_operator_rewrite(
         .as_ref()?
         .original_expression_operator_rewrite(
             &tokens,
-            context.commands(),
+            context.commands().facts(),
             input,
             &original,
             candidate,
@@ -512,7 +512,7 @@ pub fn original_expression_syntax_gap_compaction(
         .as_ref()?
         .original_expression_syntax_gaps(
             &tokens,
-            context.commands(),
+            context.commands().facts(),
             input,
             &original,
             candidate,
@@ -520,6 +520,6 @@ pub fn original_expression_syntax_gap_compaction(
     Some(OriginalExpressionSyntaxGapCompaction {
         original,
         gaps,
-        registry: context.commands().snapshot().semantic_key(),
+        registry: context.commands().facts().snapshot().semantic_key(),
     })
 }

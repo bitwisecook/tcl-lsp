@@ -196,7 +196,7 @@ pub(super) async fn widen_recovery_extra_commands(
         tcl_compiler::source_graph::current_analysis(text, analysis).and_then(|(_, config)| {
             analysis.resolved_input.as_ref().filter(|input| {
                 tcl_compiler::registry_invocation::InvocationMetadataContext::for_source_input(
-                    ctx.registry,
+                    ctx.registry.facts(),
                     input,
                     config,
                     analysis.resolved_profile(),

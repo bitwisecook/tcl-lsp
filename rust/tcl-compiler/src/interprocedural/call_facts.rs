@@ -497,7 +497,7 @@ pub(super) struct GlobalAliasNameCoverage {
 pub(super) fn global_alias_names(
     command: &str,
     args: &[String],
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<GlobalAliasNameCoverage> {
     use tcl_registry::state_transition::{
         CallerFrameSelection, StateTransition, VariableAliasTarget,

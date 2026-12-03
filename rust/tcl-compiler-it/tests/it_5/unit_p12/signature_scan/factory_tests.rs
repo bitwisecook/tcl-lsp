@@ -38,11 +38,14 @@ fn selected_source_factory_uses_registry_definer_and_inner_procedure_layouts() {
     let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
         source,
         config,
-        registry,
+        registry.facts(),
         tcl_compiler::command_binding::SourceAnalysisOptions::for_logical_source(&input).unwrap(),
     );
     let scan = tcl_compiler::signature_scan::extract_signatures_with_original_bindings(
-        source, config, registry, &bindings,
+        source,
+        config,
+        registry.facts(),
+        &bindings,
     );
     assert!(scan.procs.contains_key("::generated"));
 }
@@ -64,12 +67,15 @@ fn selected_factory_requires_exact_scalar_formal_roots() {
         let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
             source,
             config,
-            registry,
+            registry.facts(),
             tcl_compiler::command_binding::SourceAnalysisOptions::for_logical_source(&input)
                 .unwrap(),
         );
         tcl_compiler::signature_scan::extract_signatures_with_original_bindings(
-            source, config, registry, &bindings,
+            source,
+            config,
+            registry.facts(),
+            &bindings,
         )
     };
     let positive =
@@ -96,8 +102,11 @@ fn original_factory_scans_keep_body_bom_distinct_from_definer_and_call_heads() {
         let mut config = input.lexer_config();
         config.leading_bom = bom;
         config.braced_var = tcl_lexer::BracedVarStyle::FirstClose;
-        let result =
-            tcl_compiler::signature_scan::extract_signatures_with_config(source, config, registry);
+        let result = tcl_compiler::signature_scan::extract_signatures_with_config(
+            source,
+            config,
+            registry.facts(),
+        );
         assert!(result.procs.contains_key("::factory"));
         let shown = result.procs.get("::shown").unwrap();
         assert_eq!(source.get(shown.name_range.as_range()), Some("shown"));

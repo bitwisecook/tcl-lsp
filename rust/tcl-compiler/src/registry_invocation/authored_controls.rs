@@ -18,8 +18,9 @@
 
 //! Conditional source grammar retains its original header or body scope.
 
-use super::{CommandRegistry, CommandTokens, OriginalAuthoredSourceBodyScope};
+use super::{CommandTokens, OriginalAuthoredSourceBodyScope};
 use std::sync::Arc;
+use tcl_registry::facts::FactView;
 
 pub(crate) struct AuthoredSourceInvocation {
     owner: AuthoredSourceOwner,
@@ -37,7 +38,7 @@ enum AuthoredSourceOwner {
 
 pub(crate) fn original_authored_control_invocation(
     tokens: &CommandTokens,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<super::SourceStructuredInvocation> {
     let binding = tokens.source_binding.as_ref()?;
     let owner = if binding.has_original_authored_source_body_name_role_owner() {
@@ -160,7 +161,7 @@ fn authored_scalar_context_is_local(
 /// It supplies analytical source operations, never a completed Native handler.
 pub(crate) fn original_authored_scalar_invocation(
     tokens: &CommandTokens,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<AuthoredSourceInvocation> {
     let binding = tokens.source_binding.as_ref()?;
     let scope = binding.original_authored_scalar_body_scope(tokens, registry)?;
@@ -263,7 +264,7 @@ pub(crate) fn original_authored_scalar_invocation(
 impl AuthoredSourceOwner {
     fn with_schema<T>(
         &self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         apply: impl FnOnce(&tcl_registry::ResolvedInvocation<'_, '_>) -> Option<T>,
     ) -> Option<T> {
         match self {
@@ -292,7 +293,7 @@ impl AuthoredSourceInvocation {
     // The boolean distinguishes a source definition from a source read.
     pub(crate) fn scalar_source_variable(
         &self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<(
         crate::signature_scan::variable_symbol::SignatureSourceVariableSymbol,
         String,
@@ -373,7 +374,7 @@ impl AuthoredSourceInvocation {
     }
     pub(crate) fn with_source_schema<T>(
         &self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         apply: impl FnOnce(&tcl_registry::ResolvedInvocation<'_, '_>) -> Option<T>,
     ) -> Option<T> {
         self.owner.with_schema(registry, |schema| {

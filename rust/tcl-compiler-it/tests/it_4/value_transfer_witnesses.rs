@@ -136,7 +136,7 @@ fn dialect_of(series: &str) -> String {
 fn optimised(source: &str, dialect: &str) -> (String, Vec<Optimisation>) {
     let registry = static_context_for(dialect).commands();
     let profile = resolve_environment(dialect).analyser_profile();
-    optimise_source_multipass(source, registry, Some(profile), PASSES)
+    optimise_source_multipass(source, registry.facts(), Some(profile), PASSES)
 }
 
 /// The single-pass rewrites of `source` under `dialect`, each span an
@@ -144,7 +144,7 @@ fn optimised(source: &str, dialect: &str) -> (String, Vec<Optimisation>) {
 fn rewrites_of(source: &str, dialect: &str) -> Vec<Optimisation> {
     let registry = static_context_for(dialect).commands();
     let profile = resolve_environment(dialect).analyser_profile();
-    optimise_with_dialect(source, registry, Some(profile))
+    optimise_with_dialect(source, registry.facts(), Some(profile))
 }
 
 /// The compilation unit `CompilationUnit::build` makes of `source` under
@@ -152,7 +152,7 @@ fn rewrites_of(source: &str, dialect: &str) -> Vec<Optimisation> {
 /// from.
 fn unit_of(source: &str, dialect: &str) -> CompilationUnit {
     let registry = static_context_for(dialect).commands();
-    CompilationUnit::build_for_dialect(source, registry, false, dialect)
+    CompilationUnit::build_for_dialect(source, registry.facts(), false, dialect)
 }
 
 /// The compilation unit of `source` under `dialect` with its procedure
@@ -160,7 +160,7 @@ fn unit_of(source: &str, dialect: &str) -> CompilationUnit {
 fn summarised_unit(source: &str, dialect: &str) -> CompilationUnit {
     let registry = static_context_for(dialect).commands();
     let profile = resolve_environment(dialect).analyser_profile();
-    unit_of(source, dialect).with_interprocedural(registry, Some(profile))
+    unit_of(source, dialect).with_interprocedural(registry.facts(), Some(profile))
 }
 
 /// The summary of `proc` in `source` under `dialect`.

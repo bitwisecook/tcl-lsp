@@ -32,8 +32,8 @@ fn root_kind_admission_preserves_native_tcl_and_jim_difference() {
     crate::install_surfaces();
     for profile in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
         let (mut state, registry) = context(profile);
-        state.define_literal("a(k)", "OLD", registry);
-        let root = resolve_literal_place("a", &state, false, registry);
+        state.define_literal("a(k)", "OLD", registry.facts());
+        let root = resolve_literal_place("a", &state, false, registry.facts());
         assert_eq!(
             state.root_contents_kind(&root),
             Some(RootContentsKind::Array)
@@ -46,15 +46,20 @@ fn root_kind_admission_preserves_native_tcl_and_jim_difference() {
 fn conflicting_paths_and_opaque_effects_withdraw_root_kind() {
     crate::install_surfaces();
     let (mut array, registry) = context("tcl8.6");
-    array.define_literal("a(k)", "OLD", registry);
+    array.define_literal("a(k)", "OLD", registry.facts());
     let mut scalar = array.clone();
-    tcl_compiler::variable_bindings::destroy_literal_binding(&mut scalar, "a", 10, registry);
-    scalar.define_literal("a", "NEW", registry);
+    tcl_compiler::variable_bindings::destroy_literal_binding(
+        &mut scalar,
+        "a",
+        10,
+        registry.facts(),
+    );
+    scalar.define_literal("a", "NEW", registry.facts());
     array.join(&scalar);
-    let root = resolve_literal_place("a", &array, false, registry);
+    let root = resolve_literal_place("a", &array, false, registry.facts());
     assert_eq!(array.root_contents_kind(&root), None);
     scalar.record_contents_write(&tcl_names::place::unknown_top(), 20, true);
-    let root = resolve_literal_place("a", &scalar, false, registry);
+    let root = resolve_literal_place("a", &scalar, false, registry.facts());
     assert_eq!(scalar.root_contents_kind(&root), None);
 }
 
@@ -62,11 +67,11 @@ fn conflicting_paths_and_opaque_effects_withdraw_root_kind() {
 fn retired_array_kind_cannot_follow_a_new_same_name_scalar() {
     crate::install_surfaces();
     let (mut state, registry) = context("tcl9.0");
-    state.define_literal("a(k)", "OLD", registry);
-    let old_root = resolve_literal_place("a", &state, false, registry);
-    tcl_compiler::variable_bindings::destroy_literal_binding(&mut state, "a", 10, registry);
-    state.define_literal("a", "NEW", registry);
+    state.define_literal("a(k)", "OLD", registry.facts());
+    let old_root = resolve_literal_place("a", &state, false, registry.facts());
+    tcl_compiler::variable_bindings::destroy_literal_binding(&mut state, "a", 10, registry.facts());
+    state.define_literal("a", "NEW", registry.facts());
     assert_eq!(state.root_contents_kind(&old_root), None);
-    let new_element = resolve_literal_place("a(k)", &state, false, registry);
+    let new_element = resolve_literal_place("a(k)", &state, false, registry.facts());
     assert!(state.store_would_error(&new_element));
 }

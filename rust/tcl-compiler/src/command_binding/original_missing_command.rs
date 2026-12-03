@@ -21,18 +21,18 @@
 use super::{MayBinding, ModuleCommandBindings, SourceInvocationBinding};
 use crate::ir::{CommandTokens, Module};
 use tcl_names::namespace::SourceNamespaceKey;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 /// Original table absence joined to the same Module's source mutation history.
 /// This owner supplies no unknown-handler target or executed dispatch.
 pub(crate) struct OriginalMissingCommandContext<'a> {
     module: &'a Module,
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     history: ModuleCommandBindings,
 }
 
 impl<'a> OriginalMissingCommandContext<'a> {
-    pub(crate) fn for_module(module: &'a Module, registry: &'a CommandRegistry) -> Option<Self> {
+    pub(crate) fn for_module(module: &'a Module, registry: FactView<'a>) -> Option<Self> {
         let retained = module.retained_source_bindings.as_deref()?;
         let positioned = retained.positioned_for_module(module, registry)?;
         module.source_metadata_input.as_ref()?;
@@ -143,7 +143,7 @@ fn missing_rebound_at(
     namespace: &SourceNamespaceKey,
     history: &ModuleCommandBindings,
     input: &crate::analyser::ResolvedAnalysisInput,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<bool> {
     if state.has_opaque_domain()
         || state.source_step_observed()
@@ -163,6 +163,7 @@ fn missing_rebound_at(
             || input
                 .context_registry()
                 .commands()
+                .facts()
                 .snapshot()
                 .semantic_key()
                 != registry.snapshot().semantic_key()

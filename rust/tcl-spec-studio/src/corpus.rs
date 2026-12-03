@@ -54,13 +54,13 @@
 //! pattern/script *list* rather than a script.
 
 use std::collections::BTreeMap;
+use tcl_registry::facts::FactView;
 
 use serde_json::{Value, json};
 use tcl_compiler::signature_scan::types::ParamDef;
 use tcl_dialect::DialectProfile;
 use tcl_lexer::{LexerConfig, SourceMap, SourceSegmentationPurpose};
 use tcl_registry::arg_role::ArgRole;
-use tcl_registry::registry::CommandRegistry;
 use tcl_source::cst::build::build_document;
 use tcl_source::cst::segment::segments_from_document;
 use tcl_syntax::expr::{BinOp, ExprNode};
@@ -261,7 +261,7 @@ impl Stmt {
 /// Every statement in `source`, following script arguments as the registry
 /// declares them.
 fn statements(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: LexerConfig,
     source: &str,
     depth: usize,
@@ -412,7 +412,7 @@ fn switch_option_value(
     arm: &Arm,
     params: &[ParamDef],
     only_top_level_command: bool,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: LexerConfig,
 ) -> Option<bool> {
     if !only_top_level_command || stmt.depth != 0 {
@@ -454,7 +454,7 @@ pub fn scan(body: &str, params: &[ParamDef], dialect: &str) -> Shape {
     scan_in(
         body,
         params,
-        registry,
+        registry.facts(),
         profile,
         LexerConfig::for_profile(Some(profile)),
     )
@@ -465,7 +465,7 @@ pub fn scan(body: &str, params: &[ParamDef], dialect: &str) -> Shape {
 pub(crate) fn scan_in(
     body: &str,
     params: &[ParamDef],
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     profile: &DialectProfile,
     config: LexerConfig,
 ) -> Shape {
@@ -506,7 +506,7 @@ fn compared_option<'a>(
 fn options_from_dispatch(
     stmts: &[Stmt],
     params: &[ParamDef],
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     profile: &DialectProfile,
     config: LexerConfig,
     shape: &mut Shape,

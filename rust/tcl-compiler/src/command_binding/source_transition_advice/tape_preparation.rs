@@ -124,7 +124,7 @@ impl super::super::SourceCommandBindings {
         }
         let input = seed.logical_input.as_ref()?;
         input.has_logical_source_name_context().then_some(())?;
-        let context = seed.source_context(input.borrowed_context_registry().commands())?;
+        let context = seed.source_context(input.borrowed_context_registry().commands().facts())?;
         let tape = seed.prepare_for(&context, OriginalSourceCataloguePurpose::CompletePrefix)?;
         Some(
             tape.logical_procedure_bodies
@@ -259,14 +259,14 @@ pub(crate) enum OriginalSourceCataloguePurpose {
 impl OriginalSourceTransitionSeed {
     pub(in super::super) fn matches_registry(
         &self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> bool {
         self.baseline.registry_snapshot.as_ref() == Some(&registry.snapshot().semantic_key())
     }
 
     pub(in super::super) fn source_context(
         &self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<Arc<ContextRegistry>> {
         if !self.matches_registry(registry) {
             return None;
@@ -313,7 +313,7 @@ impl OriginalSourceTransitionSeed {
         };
         let dialect = baseline.dialect?;
         if baseline.registry_snapshot.as_ref()
-            != Some(&context.commands().snapshot().semantic_key())
+            != Some(&context.commands().facts().snapshot().semantic_key())
         {
             return None;
         }
@@ -381,7 +381,7 @@ impl OriginalSourceTransitionSeed {
                 let surface = baseline
                     .declared_surface
                     .as_ref()?
-                    .document_surface(context.commands());
+                    .document_surface(context.commands().facts());
                 let name = baseline.declared_commands.get(command)?;
                 let declaration = surface.declared_command(name)?;
                 graph

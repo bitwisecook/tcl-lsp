@@ -20,13 +20,13 @@
 
 use crate::registry_invocation::{InvocationMetadataContext, NormalRepresentationInvocation};
 use tcl_lexer::LexerConfig;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 /// Metadata and lexical policy used by representation analysis.
 /// Availability never supplies an executed native handler or a physical cache.
 #[derive(Clone, Copy)]
 pub struct ShimmerContext<'a> {
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     metadata: Option<InvocationMetadataContext<'a>>,
     config: LexerConfig,
     profile: Option<&'static tcl_dialect::DialectProfile>,
@@ -38,7 +38,7 @@ impl<'a> ShimmerContext<'a> {
     #[must_use]
     pub fn for_function(
         fu: &'a crate::compilation_unit::FunctionUnit,
-        registry: &'a CommandRegistry,
+        registry: FactView<'a>,
     ) -> Option<Self> {
         let input = fu.source_metadata_input()?;
         let metadata = fu.invocation_metadata_context(registry)?;
@@ -56,7 +56,7 @@ impl<'a> ShimmerContext<'a> {
     /// Explicit standalone compatibility inputs for a separately supplied SSA.
     /// This does not recover missing metadata on a function or compilation unit.
     #[must_use]
-    pub fn standalone(registry: &'a CommandRegistry) -> Self {
+    pub fn standalone(registry: FactView<'a>) -> Self {
         let profile = registry.profile();
         Self {
             registry,
@@ -68,7 +68,7 @@ impl<'a> ShimmerContext<'a> {
         }
     }
 
-    pub(crate) const fn registry(self) -> &'a CommandRegistry {
+    pub(crate) const fn registry(self) -> FactView<'a> {
         self.registry
     }
     pub(crate) const fn metadata(self) -> Option<InvocationMetadataContext<'a>> {

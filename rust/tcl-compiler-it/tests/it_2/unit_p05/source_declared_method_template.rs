@@ -105,7 +105,7 @@ oo::class create C {mixin M; constructor {} {my pick name; puts $name}}";
             realm
                 .source_bindings_ref()
                 .invocation_at_source("", template.call().offset)
-                .receiver_self_method_entry(context_registry(&template).commands())
+                .receiver_self_method_entry(context_registry(&template).commands().facts())
                 .is_none()
         );
     }
@@ -142,7 +142,10 @@ oo::class create C {mixin M; constructor {} {my pick name; puts $name}}";
         let script = template.callee_body().source();
         let realm = analysis.retained_command_realm().unwrap();
         let env = tcl_compiler::analyser::param_traits::TraitScanEnv {
-            surface: tcl_registry::model::DocumentCommandSurface::new(registry.commands(), None),
+            surface: tcl_registry::model::DocumentCommandSurface::new(
+                registry.commands().facts(),
+                None,
+            ),
             config: analysis.body_lexer_config.unwrap(),
             identities: realm,
             executed_source: Some(script),
@@ -171,7 +174,7 @@ oo::class create C {mixin M; constructor {} {my pick name; puts $name}}";
         let binding = source_bindings.invocation_at_source("", offset);
         assert!(
             binding
-                .receiver_self_method_entry(registry.commands())
+                .receiver_self_method_entry(registry.commands().facts())
                 .is_none()
         );
         assert!(binding.proved_execution_target().is_none());
@@ -196,7 +199,7 @@ fn original_declared_receiver_traits_refuse_shadowed_and_foreign_layouts() {
             let script = template.callee_body().source();
             let env = tcl_compiler::analyser::param_traits::TraitScanEnv {
                 surface: tcl_registry::model::DocumentCommandSurface::new(
-                    registry.commands(),
+                    registry.commands().facts(),
                     None,
                 ),
                 config: analysis.body_lexer_config.unwrap(),

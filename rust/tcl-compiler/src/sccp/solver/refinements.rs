@@ -30,7 +30,6 @@ use crate::ssa::{SsaFunction, Symbol, ValueKey};
 use crate::tcl_expr_eval::FoldPolicy;
 use crate::value_transfer::LatticeDriver;
 use std::collections::{BTreeSet, HashMap, HashSet};
-use tcl_registry::CommandRegistry;
 use tcl_registry::value_transfer::{
     BindingKind, DependencyEvidence, DomainFact, ExactValue, Existence, FactDomain, FactView,
 };
@@ -65,7 +64,11 @@ pub(in super::super) struct BranchFact {
 /// fold policy, with the commands `driver` trusts.
 pub(super) fn branch_facts(
     cfg: &CfgFunction,
-    (registry, config, policy): (&CommandRegistry, tcl_lexer::LexerConfig, FoldPolicy),
+    (registry, config, policy): (
+        tcl_registry::facts::FactView<'_>,
+        tcl_lexer::LexerConfig,
+        FoldPolicy,
+    ),
     driver: &LatticeDriver<'_>,
 ) -> Vec<BranchFact> {
     let trusted = |head: &str| driver.trusted(head);

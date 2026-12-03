@@ -341,7 +341,7 @@ impl Interp {
                 self.execute_body_switch(artifact, command, switch, execution)
             }
             Operation::TclOoHelper(recipe, literal_slots) => {
-                use tcl_registry::native_tcloo_compilation::NativeTclOoInstruction as Helper;
+                use tcl_native_model::native_tcloo_compilation::NativeTclOoInstruction as Helper;
                 let code = match recipe {
                     Helper::SelfObject | Helper::SelfNamespace => {
                         self.execute_native_oo_self(matches!(recipe, Helper::SelfNamespace))

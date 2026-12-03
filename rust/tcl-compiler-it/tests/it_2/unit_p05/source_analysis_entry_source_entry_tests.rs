@@ -92,7 +92,7 @@ fn owned_source_entry_retains_metadata_without_naming_or_native_entry_donation()
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
     );
     let entry = SourceAnalysisEntry::for_supplied_source(
-        context.commands(),
+        context.commands().facts(),
         &input,
         input.lexer_config(),
         Some(profile),

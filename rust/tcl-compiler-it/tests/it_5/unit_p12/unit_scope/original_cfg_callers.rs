@@ -33,7 +33,7 @@ fn original_caller_fixture(source: &str, config: tcl_lexer::LexerConfig) -> IrMo
     assert!(input.has_logical_source_name_context());
     tcl_compiler::lowering::lower_to_ir_with(
         tcl_compiler::lowering::Lowerer::with_config(
-            input.borrowed_context_registry().commands(),
+            input.borrowed_context_registry().commands().facts(),
             config,
         )
         .with_dialect(Some(profile))

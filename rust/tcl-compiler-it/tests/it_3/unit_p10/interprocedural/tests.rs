@@ -64,13 +64,13 @@ fn build(source: &str) -> InterproceduralAnalysis {
 fn build_in(source: &str, dialect: &str) -> InterproceduralAnalysis {
     let profile = tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile();
     let registry = CommandRegistry::build_default().project_for_profile(profile);
-    let cu = CompilationUnit::build_for_profile(source, &registry, false, profile);
+    let cu = CompilationUnit::build_for_profile(source, registry.facts(), false, profile);
     let identities =
-        tcl_compiler::realm::document_realm_bindings_for_module(&cu.ir_module, &registry)
+        tcl_compiler::realm::document_realm_bindings_for_module(&cu.ir_module, registry.facts())
             .expect("fixture's retained Module source owner");
     build_interprocedural_analysis(
         &cu.ir_module,
-        &registry,
+        registry.facts(),
         Some(profile),
         ObjectTypeMap::none(),
         &identities,
@@ -95,7 +95,7 @@ fn original_reference_unit(
     let unit = CompilationUnit::build_with_options(
         source,
         tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry: context.commands(),
+            registry: context.commands().facts(),
             dialect: None,
             config: tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
             defer_top_level: false,

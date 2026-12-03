@@ -23,7 +23,7 @@
 
 use std::collections::HashSet;
 use tcl_lexer::Span;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 fn category_for_kinds(kinds: &[&str]) -> IrulesObjectReferenceCategory {
     let tables = crate::tables();
@@ -220,7 +220,7 @@ fn source_object_references(
 
 /// Source-name ranges for presentation; no runtime object lookup is performed.
 #[must_use]
-pub fn object_ref_spans(source: &str, registry: &CommandRegistry) -> Vec<Span> {
+pub fn object_ref_spans(source: &str, registry: FactView<'_>) -> Vec<Span> {
     let mut spans = extract_irules_object_references(source, None, registry)
         .into_iter()
         .map(|reference| reference.range)
@@ -235,7 +235,7 @@ pub fn object_ref_spans(source: &str, registry: &CommandRegistry) -> Vec<Span> {
 pub fn extract_irules_object_references(
     source: &str,
     rule_module: Option<&str>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Vec<IrulesObjectReference> {
     crate::OriginalIrulesSourceContext::capture(source, registry).map_or_else(Vec::new, |context| {
         source_object_references(source, &context, rule_module, OperandValues::Propagated)
@@ -248,7 +248,7 @@ pub fn extract_irules_event_object_references(
     source: &str,
     event: &str,
     rule_module: Option<&str>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Vec<IrulesObjectReference> {
     let Some(context) = crate::OriginalIrulesSourceContext::capture(source, registry) else {
         return Vec::new();
@@ -275,7 +275,7 @@ pub fn extract_irules_event_object_references(
 pub fn extract_irules_object_references_in_closure(
     source: &str,
     rule_module: Option<&str>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     executable: &[crate::IrulesExecutableCommand],
 ) -> Vec<IrulesObjectReference> {
     let Some(context) = crate::OriginalIrulesSourceContext::capture(source, registry) else {

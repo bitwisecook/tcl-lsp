@@ -133,7 +133,7 @@ fn clay_outline_admits_self_dispatch_but_not_rename() {
                 column,
                 "changed",
                 &analysis,
-                Some(registry.commands())
+                Some(registry.commands().facts())
             ),
             [] as [tcl_lsp_core::rename::TextEdit; 0]
         );

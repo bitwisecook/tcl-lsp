@@ -34,7 +34,7 @@ fn assert_callee_global_write_is_positioned(name: &str) {
     let src = format!(
         "set {name} 4\nset before ${name}\nproc helper {{}} {{global {name}; set {name} 17}}\nhelper\nset after ${name}\nif {{${name} == 4}} {{set stale BAD}}\n"
     );
-    let cu = CompilationUnit::build_for(&src, &registry(), false);
+    let cu = CompilationUnit::build_for(&src, registry().facts(), false);
     let before = cu
         .top_level
         .sccp
@@ -95,7 +95,7 @@ fn top_level_var_untouched_by_any_callee_still_folds() {
     crate::install_surfaces();
     let reg = registry();
     let src = "set safe_const 42\nproc other {} { puts unrelated }\nother\n";
-    let cu = CompilationUnit::build_for(src, &reg, false);
+    let cu = CompilationUnit::build_for(src, reg.facts(), false);
     let sym = cu
         .top_level
         .ssa
@@ -129,7 +129,7 @@ fn existence_is_unavailable_at_the_fast_tier() {
             .filter(|code| matches!(code, DiagCode::W210 | DiagCode::W213))
             .collect()
     };
-    let deep = CompilationUnit::build_for_dialect(src, reg, false, "tcl8.6");
+    let deep = CompilationUnit::build_for_dialect(src, reg.facts(), false, "tcl8.6");
     let deep_p = deep.function("::p").expect("::p built");
     assert_eq!(deep_p.tier, AnalysisTier::Deep);
     let x = deep_p.ssa.var_symbol("x").expect("x interned");
@@ -147,7 +147,7 @@ fn existence_is_unavailable_at_the_fast_tier() {
         cfg.clone(),
         &[],
         UnitDialect {
-            registry: reg,
+            registry: reg.facts(),
             config: tcl_lexer::LexerConfig::default(),
             source_metadata_input: None,
         },
@@ -201,7 +201,7 @@ fn switch_subject_counts_as_param_use() {
     // the Raw scan reached the def-use builder.
     let cu = CompilationUnit::build_for(
         "proc p {col} { switch -- $col { a {set y 1} } }",
-        &registry(),
+        registry().facts(),
         false,
     );
     let fu = cu.function("::p").expect("proc ::p should exist");
@@ -228,7 +228,7 @@ fn switch_glob_arm_body_read_counts_as_param_use() {
     // pre-existing lowering gap affecting every mode equally).
     for (mode, pat) in [("-glob", "a*"), ("-regexp", "a.*")] {
         let src = format!("proc p {{val}} {{ switch {mode} -- $col {pat} {{puts $val}} }}");
-        let cu = CompilationUnit::build_for(&src, &registry(), false);
+        let cu = CompilationUnit::build_for(&src, registry().facts(), false);
         let fu = cu.function("::p").expect("proc ::p should exist");
         let val_live = fu.def_use.chains.iter().any(|(key, chain)| {
             fu.def_use
@@ -247,7 +247,7 @@ fn switch_glob_arm_body_read_counts_as_param_use() {
 #[test]
 fn return_type_infers_int_literal() {
     crate::install_surfaces();
-    let cu = CompilationUnit::build_for("proc f {} { return 1 }", &registry(), false);
+    let cu = CompilationUnit::build_for("proc f {} { return 1 }", registry().facts(), false);
     let fu = cu.function("::f").expect("proc ::f");
     assert_eq!(fu.return_type, TypeLattice::of(tcl_registry::TclType::Int));
 }
@@ -255,7 +255,7 @@ fn return_type_infers_int_literal() {
 #[test]
 fn return_type_infers_string_literal() {
     crate::install_surfaces();
-    let cu = CompilationUnit::build_for("proc f {} { return \"hi\" }", &registry(), false);
+    let cu = CompilationUnit::build_for("proc f {} { return \"hi\" }", registry().facts(), false);
     let fu = cu.function("::f").expect("proc ::f");
     assert_eq!(
         fu.return_type,
@@ -266,7 +266,11 @@ fn return_type_infers_string_literal() {
 #[test]
 fn return_type_follows_local_var() {
     crate::install_surfaces();
-    let cu = CompilationUnit::build_for("proc f {} { set x 1; return $x }", &registry(), false);
+    let cu = CompilationUnit::build_for(
+        "proc f {} { set x 1; return $x }",
+        registry().facts(),
+        false,
+    );
     let fu = cu.function("::f").expect("proc ::f");
     assert_eq!(fu.return_type, TypeLattice::of(tcl_registry::TclType::Int));
 }
@@ -276,7 +280,7 @@ fn return_type_joins_branches_to_common_int() {
     crate::install_surfaces();
     let cu = CompilationUnit::build_for(
         "proc f {a} { if {$a} { return 1 } else { return 2 } }",
-        &registry(),
+        registry().facts(),
         false,
     );
     let fu = cu.function("::f").expect("proc ::f");
@@ -290,7 +294,11 @@ fn return_type_partial_return_widens_via_fallthrough() {
     // the end of the body (Tcl returns the last command's result),
     // so the joined return type must not be a confident `Int` — the
     // fall-through exit widens it to Overdefined.
-    let cu = CompilationUnit::build_for("proc f {a} { if {$a} { return 1 } }", &registry(), false);
+    let cu = CompilationUnit::build_for(
+        "proc f {a} { if {$a} { return 1 } }",
+        registry().facts(),
+        false,
+    );
     let fu = cu.function("::f").expect("proc ::f");
     assert_eq!(
         fu.return_type,

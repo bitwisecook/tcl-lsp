@@ -30,10 +30,11 @@
 pub(crate) mod retained_publication;
 
 use std::collections::BTreeMap;
+use tcl_registry::facts::FactView;
 
 use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::value_transfer::NumericValue;
-use tcl_registry::{CommandRegistry, IntrinsicId, SemanticOperationId};
+use tcl_registry::{IntrinsicId, SemanticOperationId};
 
 use tcl_compiler::analyses::{ConstValue, LatticeValue};
 use tcl_compiler::common_aot_plan::{
@@ -72,7 +73,7 @@ pub(super) struct RetainedNativeI64AddSelection {
 /// Select only an inert retained-publication candidate. No frame or body is elided.
 pub(super) fn select_retained(
     unit: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     options: WasmCompileOptions,
 ) -> Option<RetainedNativeI64AddSelection> {
     let mut declines = Declines::default();
@@ -113,7 +114,7 @@ pub(super) fn select_retained(
 /// Select the sealed native i64 addition, or say which premises rejected it.
 pub(super) fn select(
     unit: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     options: WasmCompileOptions,
 ) -> Result<WasmNativeI64AddSelection, Vec<NativeDecline>> {
     let config = options.semantic_optimisations();
@@ -276,7 +277,7 @@ struct Covered {
 /// The proofs one composition consults.
 struct Composition<'a> {
     unit: &'a CompilationUnit,
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     config: SemanticOptimisationConfig,
     common: &'a CommonAotProofPlan,
     coverage: Option<&'a ClosedProgramCoverageEvidence>,

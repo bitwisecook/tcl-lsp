@@ -17,6 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
+use tcl_registry::CommandRegistry;
 
 mod assignment_folds;
 mod cell_updates;
@@ -32,9 +33,11 @@ use crate::expr_ast::ExprNode;
 /// The Tcl 8.6 registry: a fixture here is release-invariant unless it
 /// names another release.
 fn registry() -> CommandRegistry {
-    CommandRegistry::build_default().project_for_profile(
-        tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
-    )
+    CommandRegistry::build_default()
+        .facts()
+        .project_for_profile(
+            tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
+        )
 }
 
 /// [`evaluate_fixture_def_with_folds`] under a module that mutates no command
@@ -58,7 +61,7 @@ fn evaluate_pristine<S: std::hash::BuildHasher>(
         policy,
         Some(BuiltinFoldInputs {
             source_metadata_input: None,
-            registry: &registry(),
+            registry: registry().facts(),
             mutations: &crate::command_binding::ModuleCommandMutations::default(),
             dialect: None,
             defining_class: None,

@@ -29,12 +29,12 @@ use crate::cfg::Function as CfgFunction;
 use crate::ir::Module as IrModule;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 #[derive(Clone, Copy)]
 struct BodyMemoBuildInputs<'a> {
     pub(super) ir_module: &'a IrModule,
-    pub(super) registry: &'a CommandRegistry,
+    pub(super) registry: FactView<'a>,
     id: &'a crate::ir::ProcedureId,
     proc: &'a crate::ir::Procedure,
     pub(super) cfg: &'a CfgFunction,
@@ -117,7 +117,7 @@ fn memoized_body_unit(
 
 fn body_unit_entry_context(
     ir_module: &IrModule,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     id: &crate::ir::ProcedureId,
     proc: &crate::ir::Procedure,
     cfg: &CfgFunction,
@@ -296,7 +296,7 @@ impl CompilationUnit {
     /// `None` lets non-iRules consumers skip the empty sweep.
     pub(super) fn build_connection_scope(
         procedures: &HashMap<crate::ir::ProcedureId, FunctionUnit>,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         module: &crate::ir::Module,
     ) -> Option<crate::connection_scope::ConnectionScope> {
         let when_procs: HashMap<crate::ir::ProcedureId, FunctionUnit> = procedures
@@ -446,7 +446,7 @@ impl CompilationUnit {
     pub(super) fn drop_cross_event_existence_folds(
         procedures: &mut HashMap<crate::ir::ProcedureId, FunctionUnit>,
         connection_scope: Option<&crate::connection_scope::ConnectionScope>,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) {
         let Some(cs) = connection_scope else {
             return;

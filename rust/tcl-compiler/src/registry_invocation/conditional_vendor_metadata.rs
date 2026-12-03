@@ -64,7 +64,7 @@ impl OriginalConditionalVendorRegistryMetadata {
     }
     /// Same independently selected Registry semantic store.
     #[must_use]
-    pub fn matches_registry(&self, registry: &tcl_registry::CommandRegistry) -> bool {
+    pub fn matches_registry(&self, registry: tcl_registry::facts::FactView<'_>) -> bool {
         self.catalogue.matches_registry(registry)
     }
 }
@@ -88,7 +88,12 @@ pub fn original_conditional_vendor_registry_metadata(
         tokens
             .source_binding
             .as_ref()?
-            .original_vendor_catalogue_source_candidate(tokens, head, original, context.commands()),
+            .original_vendor_catalogue_source_candidate(
+                tokens,
+                head,
+                original,
+                context.commands().facts(),
+            ),
     )?;
     if !trace_remote_source_flag(
         "metadata.catalogue_shape",

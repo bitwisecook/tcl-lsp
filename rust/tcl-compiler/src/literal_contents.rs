@@ -21,7 +21,7 @@
 use crate::bounded_set::BoundedSet;
 use crate::var_resolve::{ContentsPresence, ResolveContext, VariableProofRelocation};
 use tcl_names::place::{CellGeneration, Place};
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 const MAX_ALTERNATIVES: usize = 8;
 const MAX_TEXT_BYTES: usize = 8192;
@@ -110,7 +110,7 @@ impl ResolveContext {
     pub fn literal_contents_alternatives_at(
         &self,
         receiver: &Place,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> LiteralContentsAlternatives {
         let Some(cell) = &receiver.cell else {
             return LiteralContentsAlternatives::Unknown;
@@ -162,7 +162,7 @@ impl ResolveContext {
     pub fn substitution_literal_alternatives(
         &self,
         spelling: &str,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> LiteralContentsAlternatives {
         let receiver = crate::var_resolve::resolve_substitution_access(
             spelling,

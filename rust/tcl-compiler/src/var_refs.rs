@@ -30,9 +30,10 @@
 //! the same text.
 
 use std::collections::{BTreeSet, HashMap, VecDeque};
+use tcl_registry::facts::FactView;
 
 use tcl_lexer::{Lexer, LexerConfig, SourceMap, Span, Token, TokenType};
-use tcl_registry::{ArgRole, CommandRegistry};
+use tcl_registry::ArgRole;
 
 use tcl_source::segment::SegmentedCommand;
 
@@ -70,7 +71,7 @@ impl NameRoleWord {
 #[cfg(any(test, feature = "test-support"))]
 pub fn variable_name_role_words(
     cmd: &SegmentedCommand,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Vec<NameRoleWord> {
     if cmd.texts.is_empty() {
         return Vec::new();
@@ -248,7 +249,7 @@ impl VarReferenceScanner {
     /// Create a scanner for a registry-backed compatibility caller that does
     /// not already carry the document's exact [`LexerConfig`].
     #[must_use]
-    pub fn for_registry(options: VarScanOptions, registry: &CommandRegistry) -> Self {
+    pub fn for_registry(options: VarScanOptions, registry: FactView<'_>) -> Self {
         Self::with_config(options, LexerConfig::for_profile(registry.profile()))
     }
 
@@ -320,25 +321,17 @@ impl VarReferenceScanner {
     /// `text` is already-extracted word/value text whose own enclosing
     /// quotes or braces were stripped by whatever produced it, so it is
     /// scanned in *value body* mode — see [`scan_tokens`].
-    pub fn scan_word(&mut self, text: &str, registry: &CommandRegistry) -> BTreeSet<String> {
+    pub fn scan_word(&mut self, text: &str, registry: FactView<'_>) -> BTreeSet<String> {
         self.scan_cached(text, registry, true)
     }
 
     /// Source syntax alone; command heads grant no receiver read roles.
-    pub fn scan_lexical_word(
-        &mut self,
-        text: &str,
-        registry: &CommandRegistry,
-    ) -> BTreeSet<String> {
+    pub fn scan_lexical_word(&mut self, text: &str, registry: FactView<'_>) -> BTreeSet<String> {
         self.scan_cached_roles(text, registry, true, false)
     }
 
     /// Detached catalogue assumptions may protect stores but prove no binding.
-    pub fn scan_standalone_word(
-        &mut self,
-        text: &str,
-        registry: &CommandRegistry,
-    ) -> BTreeSet<String> {
+    pub fn scan_standalone_word(&mut self, text: &str, registry: FactView<'_>) -> BTreeSet<String> {
         self.scan_cached_roles(text, registry, true, true)
     }
 
@@ -348,7 +341,7 @@ impl VarReferenceScanner {
     /// a proc body), so ordinary top-level Tcl word-splitting and
     /// brace-quoting apply: a `{…}` word inside it really does suppress
     /// substitution. Use [`Self::scan_word`] for a value word.
-    pub fn scan_script(&mut self, source: &str, registry: &CommandRegistry) -> BTreeSet<String> {
+    pub fn scan_script(&mut self, source: &str, registry: FactView<'_>) -> BTreeSet<String> {
         self.scan_cached(source, registry, false)
     }
 
@@ -356,7 +349,7 @@ impl VarReferenceScanner {
     pub fn scan_lexical_script(
         &mut self,
         source: &str,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> BTreeSet<String> {
         self.scan_cached_roles(source, registry, false, false)
     }
@@ -365,7 +358,7 @@ impl VarReferenceScanner {
     pub fn scan_standalone_script(
         &mut self,
         source: &str,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> BTreeSet<String> {
         self.scan_cached_roles(source, registry, false, true)
     }
@@ -374,7 +367,7 @@ impl VarReferenceScanner {
     fn scan_cached(
         &mut self,
         source: &str,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         quoted_body: bool,
     ) -> BTreeSet<String> {
         self.scan_cached_roles(
@@ -388,7 +381,7 @@ impl VarReferenceScanner {
     fn scan_cached_roles(
         &mut self,
         source: &str,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         quoted_body: bool,
         standalone_roles: bool,
     ) -> BTreeSet<String> {
@@ -460,7 +453,7 @@ fn var_token_name(source_map: &SourceMap, tok: &Token, options: VarScanOptions) 
 fn scan_original_index_reads(
     source_map: &SourceMap<'_>,
     token: &Token,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     options: VarScanOptions,
     config: LexerConfig,
     names: &mut BTreeSet<String>,
@@ -481,7 +474,7 @@ fn scan_original_index_reads(
 fn collect_original_index_parts(
     parts: &[tcl_lexer::word_parts::WordPart<'_>],
     source: &[u8],
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     options: VarScanOptions,
     config: LexerConfig,
     names: &mut BTreeSet<String>,
@@ -558,7 +551,7 @@ fn collect_original_index_parts(
 /// command, regardless of what mode enclosed it.
 fn scan_tokens(
     source: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     options: VarScanOptions,
     quoted_body: bool,
     config: LexerConfig,
@@ -630,7 +623,7 @@ fn scan_tokens(
 /// positions hold variable-read references.
 fn scan_standalone_var_read_role_names(
     source: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     include_rmw: bool,
     element_qualified: bool,
     config: LexerConfig,
@@ -716,7 +709,7 @@ fn scan_standalone_var_read_role_names(
 /// text, and returns the result. For repeated scanning, prefer
 /// creating a [`VarReferenceScanner`] and reusing it.
 #[must_use]
-pub fn vars_in_word(text: &str, registry: &CommandRegistry) -> BTreeSet<String> {
+pub fn vars_in_word(text: &str, registry: FactView<'_>) -> BTreeSet<String> {
     let mut scanner = VarReferenceScanner::for_registry(
         VarScanOptions {
             include_var_read_roles: true,

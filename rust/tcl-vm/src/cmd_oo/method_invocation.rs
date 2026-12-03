@@ -124,6 +124,14 @@ pub(super) fn oo_invoke_value_with_head(
 
     let chain = match invocation_method_chain(vm, obj_key, method, original_method, external) {
         Ok(Some(chain)) => with_filters(vm, obj_key, chain),
+        Ok(None) if method == "unknown" && !external && !has_unknown_handler(vm, obj_key) => {
+            // `my unknown …` with no handler runs `oo::object`'s built-in,
+            // which reports its own first argument as the missed method.
+            let Some(missed) = args.first() else {
+                return err("wrong # args: should be \"my unknown method ?arg ...?\"");
+            };
+            return unknown_method(vm, obj_key, &missed.to_str(), false);
+        }
         Ok(None) => {
             let mut uargs = Vec::with_capacity(args.len() + 1);
             uargs.push(original_method.native_lifetime_lease().into_value());
@@ -239,6 +247,13 @@ pub(super) fn oo_invoke_unknown(
         vec![head],
         call_identity,
     )
+}
+
+/// Whether any provider along `obj_key`'s precedence defines `unknown`.
+fn has_unknown_handler(vm: &Vm, obj_key: OoId) -> bool {
+    !vm.oo
+        .unknown_handlers(&vm.oo.object_precedence(obj_key))
+        .is_empty()
 }
 
 /// Whether calls on `obj_key` currently bypass its filters (C's

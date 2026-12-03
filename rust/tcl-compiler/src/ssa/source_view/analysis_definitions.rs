@@ -22,7 +22,7 @@ use super::super::{SsaStatement, Symbol, Version};
 use super::SsaSourceView;
 use crate::cfg::BlockId;
 use crate::ir::CommandTokens;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 /// One exact source definition in the current compilation owner's analysis.
 /// Its SSA version supplies no physical cell, completed store or edit authority.
@@ -116,7 +116,7 @@ pub fn original_analysis_words_for_statement(
     function: &crate::compilation_unit::FunctionUnit,
     block: BlockId,
     index: usize,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<OriginalAnalysisSsaWords> {
     if !current_analysis_function(unit, function, registry) {
         return None;
@@ -176,7 +176,7 @@ pub fn original_analysis_words_for_statement(
 pub(super) fn current_analysis_function(
     unit: &crate::compilation_unit::CompilationUnit,
     function: &crate::compilation_unit::FunctionUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> bool {
     let module = &unit.ir_module;
     let Some(input) = module.source_metadata_input.as_ref() else {
@@ -214,7 +214,7 @@ pub(super) fn current_analysis_function(
 pub(crate) fn current_authored_analysis_function(
     unit: &crate::compilation_unit::CompilationUnit,
     function: &crate::compilation_unit::FunctionUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> bool {
     let module = &unit.ir_module;
     let Some(retained) = module.retained_source_bindings.as_deref() else {
@@ -257,7 +257,7 @@ pub(super) fn owns_original_authored_analysis_tokens(
     unit: &crate::compilation_unit::CompilationUnit,
     function: &crate::compilation_unit::FunctionUnit,
     original: &CommandTokens,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> bool {
     let module = &unit.ir_module;
     let Some(retained) = module.retained_source_bindings.as_deref() else {
@@ -301,7 +301,7 @@ fn original_authored_definition_operands(
     unit: &crate::compilation_unit::CompilationUnit,
     function: &crate::compilation_unit::FunctionUnit,
     original: &CommandTokens,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<Vec<(tcl_lexer::Span, String)>> {
     let module = &unit.ir_module;
     let binding = original.source_binding.as_ref()?;
@@ -385,7 +385,7 @@ fn original_authored_definition_operands(
 fn original_authored_analysis_definition_at_unit<'a>(
     unit: &'a crate::compilation_unit::CompilationUnit,
     span: tcl_lexer::Span,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<OriginalAnalysisSsaDefinition<'a>> {
     let mut selected: Option<OriginalAnalysisSsaDefinition<'a>> = None;
     for function in unit.all_body_function_units() {
@@ -482,7 +482,7 @@ type AnalysisDefinitionRows = Vec<(tcl_lexer::Span, Symbol, Version, Vec<u8>)>;
 struct LogicalAnalysisDefinitionContext<'a> {
     module: &'a crate::ir::Module,
     pub(super) function: &'a crate::compilation_unit::FunctionUnit,
-    pub(in super::super) registry: &'a CommandRegistry,
+    pub(in super::super) registry: FactView<'a>,
     pub(super) input: &'a crate::analyser::ResolvedAnalysisInput,
     retained: &'a crate::command_binding::RetainedSourceModuleBindings,
     positioned: &'a crate::command_binding::SourceCommandBindings,
@@ -606,7 +606,7 @@ fn collect_logical_advice_definitions(
 pub fn original_analysis_definition_at_unit<'a>(
     unit: &'a crate::compilation_unit::CompilationUnit,
     span: tcl_lexer::Span,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<OriginalAnalysisSsaDefinition<'a>> {
     let module = &unit.ir_module;
     if module.source_metadata_input.is_none() {

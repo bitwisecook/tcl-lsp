@@ -25,12 +25,13 @@ use tcl_compiler::registry_invocation::source_structure::{
     OriginalPackageIndexSourceSurvey, OriginalRegistrySource, OriginalRegistryWords,
 };
 use tcl_lexer::{LexerConfig, SourceImage, Span};
-use tcl_registry::{ArgRole, CommandRegistry, Traits};
+use tcl_registry::facts::FactView;
+use tcl_registry::{ArgRole, Traits};
 
 pub(super) fn scan(
     source: &str,
     analysis: &AnalysisResult,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: LexerConfig,
     visit: &mut dyn FnMut(Reached<'_>),
 ) -> Option<()> {
@@ -40,7 +41,7 @@ pub(super) fn scan(
 pub(super) fn scan_disposition(
     source: &str,
     analysis: &AnalysisResult,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: LexerConfig,
     visit: &mut dyn FnMut(Reached<'_>),
 ) -> Option<super::OriginalSourceSurveyDisposition> {
@@ -80,7 +81,7 @@ pub(super) fn scan_disposition(
 
 pub(super) fn scan_survey(
     source: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: LexerConfig,
     visit: &mut dyn FnMut(Reached<'_>),
 ) -> Option<super::OriginalSourceSurveyDisposition> {
@@ -137,7 +138,7 @@ struct Walker<'a, 'v> {
     analysis: Option<&'a AnalysisResult>,
     survey: Option<&'a OriginalPackageIndexSourceSurvey>,
     image: SourceImage,
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     context: &'a tcl_registry::model::ContextRegistry,
     config: LexerConfig,
     visit: &'v mut dyn FnMut(Reached<'_>),

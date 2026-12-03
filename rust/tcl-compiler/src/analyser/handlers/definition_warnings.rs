@@ -39,6 +39,7 @@ fn overridable_library_procs() -> &'static std::collections::HashSet<String> {
     static SET: OnceLock<std::collections::HashSet<String>> = OnceLock::new();
     SET.get_or_init(|| {
         tcl_registry::CommandRegistry::build_default()
+            .facts()
             .commands_with_trait(tcl_registry::Traits::OVERRIDABLE_LIBRARY_PROC)
             .into_iter()
             .map(str::to_owned)
@@ -167,7 +168,7 @@ impl Analyser {
         // W120 uses.
         let base = crate::environment_ingress::context_for_profile(self.profile);
         base.context()
-            .resolve_spec(base.commands(), name)
+            .resolve_spec(base.commands().facts(), name)
             .and_then(tcl_registry::CommandSpec::owning_package)
             .is_some_and(|pkg| !self.analysis_context().context().ambient_package(pkg))
     }

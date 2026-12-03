@@ -148,9 +148,9 @@ const FIXTURES: &[(DiagCode, &str, &str)] = &[
 fn diagnostics(dialect: &str, source: &str) -> Vec<Diagnostic> {
     let registry = tcl_registry::model::ingress::static_context_for(dialect).commands();
     let profile = tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile();
-    let unit = CompilationUnit::build_for_dialect(source, registry, false, dialect)
-        .with_interprocedural(registry, Some(profile));
-    run_all_checks(&unit, registry, Some(profile))
+    let unit = CompilationUnit::build_for_dialect(source, registry.facts(), false, dialect)
+        .with_interprocedural(registry.facts(), Some(profile));
+    run_all_checks(&unit, registry.facts(), Some(profile))
 }
 
 #[test]

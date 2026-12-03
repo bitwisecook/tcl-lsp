@@ -22,7 +22,7 @@ use super::{
     obj, BodyExecution, Builder, Code, CommandInstruction, HashMap, Interp, NamespaceOperand,
     NativeBodyArtifact, NativeCompilerWords, Rc, WordInstruction,
 };
-use tcl_registry::native_string_range_compilation::{
+use tcl_native_model::native_string_range_compilation::{
     NativeStringRangeInstruction, NativeStringRangeOperation,
 };
 

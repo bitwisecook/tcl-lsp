@@ -34,7 +34,7 @@ fn default_return_operand_advice_preserves_generic_calls_and_replacements() {
     ] {
         let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
             source,
-            registry,
+            registry.facts(),
             false,
             registry.profile().unwrap(),
         );
@@ -50,7 +50,7 @@ fn default_return_operand_advice_preserves_generic_calls_and_replacements() {
                 .retained_source_tokens_for_statement(statement)
             {
                 values.extend(
-                    advisory_return_values(registry, tokens)
+                    advisory_return_values(registry.facts(), tokens)
                         .into_iter()
                         .map(|word| word.legacy_text()),
                 );

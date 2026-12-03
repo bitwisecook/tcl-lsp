@@ -124,7 +124,7 @@ fn irules_document(
     let unit = CompilationUnit::build_with_context_registry(
         source,
         tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry: context.commands(),
+            registry: context.commands().facts(),
             defer_top_level: false,
             config,
             dialect: Some(profile),
@@ -216,5 +216,8 @@ fn event_declarations_read_the_documents_own_registry() {
         plain.commands_with_trait(tcl_registry::Traits::IS_EVENT_HANDLER),
         [] as [&str; 0]
     );
-    assert!(events(&full(source, tcl, &plain)).is_empty(), "plain Tcl");
+    assert!(
+        events(&full(source, tcl, plain.facts())).is_empty(),
+        "plain Tcl"
+    );
 }

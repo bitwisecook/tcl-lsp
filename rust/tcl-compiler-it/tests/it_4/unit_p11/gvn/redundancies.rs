@@ -55,7 +55,7 @@ fn find_redundancies_detects_same_block_duplicate() {
         .push(ssa_stmt_for(&mut ssa, llength_call(), Some(1)));
     ssa.blocks.insert(cfg.entry, ssa_entry);
 
-    let results = find_redundancies(&registry, &cfg, &ssa, None);
+    let results = find_redundancies(registry.facts(), &cfg, &ssa, None);
     assert_eq!(results.len(), 1);
     assert_eq!(results[0].code, DiagCode::O105);
     assert!(results[0].expression_text.contains("llength"));
@@ -92,7 +92,7 @@ fn find_redundancies_ignores_different_ssa_version() {
         .push(ssa_stmt_for(&mut ssa, llength_call(), Some(2)));
     ssa.blocks.insert(cfg.entry, ssa_entry);
 
-    let results = find_redundancies(&registry, &cfg, &ssa, None);
+    let results = find_redundancies(registry.facts(), &cfg, &ssa, None);
     assert_eq!(results, [] as [tcl_compiler::gvn::RedundantComputation; 0]);
 }
 
@@ -144,7 +144,7 @@ fn find_redundancies_global_write_invalidates_cache() {
     ssa.blocks.insert(cfg.entry, ssa_entry);
 
     // The global write should invalidate — no redundancy reported.
-    let results = find_redundancies(&registry, &cfg, &ssa, None);
+    let results = find_redundancies(registry.facts(), &cfg, &ssa, None);
     assert_eq!(results, [] as [tcl_compiler::gvn::RedundantComputation; 0]);
 }
 
@@ -194,7 +194,7 @@ fn find_redundancies_descends_dominator_tree() {
     ssa.blocks.insert(entry, e);
     ssa.blocks.insert(child, c);
 
-    let results = find_redundancies(&registry, &cfg, &ssa, None);
+    let results = find_redundancies(registry.facts(), &cfg, &ssa, None);
     assert_eq!(results.len(), 1);
 }
 
@@ -207,7 +207,7 @@ fn find_redundancies_empty_for_no_blocks() {
     // from `cfg.blocks` and the walk early-returns.
     let nonexistent = cfg.intern_block("nonexistent");
     let ssa = SsaFunction::trivial(cfg.name.clone(), nonexistent, cfg.block_names().to_vec());
-    let results = find_redundancies(&registry, &cfg, &ssa, None);
+    let results = find_redundancies(registry.facts(), &cfg, &ssa, None);
     assert_eq!(results, [] as [tcl_compiler::gvn::RedundantComputation; 0]);
 }
 
@@ -217,12 +217,12 @@ fn find_redundancies_empty_for_no_blocks() {
 fn legacy_redundancies(src: &str) -> Vec<String> {
     use tcl_compiler::compilation_unit::CompilationUnit;
     let registry = release_registry("tcl8.6");
-    let cu =
-        CompilationUnit::build_for(src, &registry, false).with_interprocedural(&registry, None);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false)
+        .with_interprocedural(registry.facts(), None);
     let mut out = Vec::new();
     for function in cu.analysable_functions() {
         out.extend(
-            find_redundancies(&registry, &function.cfg, &function.ssa, None)
+            find_redundancies(registry.facts(), &function.cfg, &function.ssa, None)
                 .into_iter()
                 .map(|redundancy| redundancy.expression_text),
         );

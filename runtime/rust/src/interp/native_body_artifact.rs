@@ -94,7 +94,7 @@ use tcl_native_model::native_compilation::{
     NativeCompilationContext as Context, NativeCompilationFrame, NativeCompilationMode,
 };
 use tcl_native_model::native_compiler_words::{NativeCompiledListRecipe, NativeCompilerWords};
-use tcl_registry::native_instruction_plan::{
+use tcl_native_model::native_instruction_plan::{
     NativeAppendInstruction, NativeAppendOperands, NativeArgumentListStep,
 };
 use tcl_runtime_api::native_compilation::NativeCompiledLocalLayout;
@@ -213,7 +213,7 @@ enum Operation {
     InfoExists(InfoExistsOperation),
     Switch(SwitchOperation),
     TclOoHelper(
-        tcl_registry::native_tcloo_compilation::NativeTclOoInstruction,
+        tcl_native_model::native_tcloo_compilation::NativeTclOoInstruction,
         Vec<Option<usize>>,
     ),
     Invoke,
@@ -243,7 +243,7 @@ enum Operation {
         Option<usize>,
     ),
     Uplevel(
-        tcl_registry::native_instruction_plan::NativeUplevelInstruction,
+        tcl_native_model::native_instruction_plan::NativeUplevelInstruction,
         Option<usize>,
     ),
 }

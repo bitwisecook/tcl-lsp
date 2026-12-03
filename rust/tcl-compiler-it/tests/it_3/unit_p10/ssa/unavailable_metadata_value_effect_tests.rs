@@ -40,7 +40,7 @@ fn unavailable_write_and_delete_fence_held_values_without_changing_standalone() 
     let source = "set x 2\nunset x\nputs $x\n";
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_with_config(
         source,
-        &registry,
+        registry.facts(),
         false,
         tcl_lexer::LexerConfig::default(),
     );
@@ -48,10 +48,10 @@ fn unavailable_write_and_delete_fence_held_values_without_changing_standalone() 
     unavailable_cfg.metadata_context =
         tcl_compiler::registry_invocation::OwnedInvocationMetadataContext::Unavailable;
     let mut entry = ResolveContext::for_function("::top");
-    entry.define_literal("x", "held-before-unknown-effects", &registry);
+    entry.define_literal("x", "held-before-unknown-effects", registry.facts());
     let unavailable = build_ssa_with_context(
         &unavailable_cfg,
-        &registry,
+        registry.facts(),
         tcl_lexer::LexerConfig::default(),
         entry.clone(),
     );
@@ -107,7 +107,7 @@ fn unavailable_write_and_delete_fence_held_values_without_changing_standalone() 
         .unwrap();
     let after_unavailable_write =
         SsaSourceView::at_statement(&unavailable, set_point.0, set_point.1 + 1)
-            .reaching_binding("x", &registry)
+            .reaching_binding("x", registry.facts())
             .expect("the following point retains the variable lookup");
     assert_eq!(
         after_unavailable_write.version, None,
@@ -116,7 +116,7 @@ fn unavailable_write_and_delete_fence_held_values_without_changing_standalone() 
 
     let standalone = build_ssa_with_context(
         &unit.top_level.cfg,
-        &registry,
+        registry.facts(),
         tcl_lexer::LexerConfig::default(),
         entry,
     );
@@ -133,7 +133,7 @@ fn unavailable_branch_command_fences_values_live_after_the_terminator() {
     let source = "if {[expr {[eval {set x 1}]}]} {}\nputs $x\n";
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_with_config(
         source,
-        &registry,
+        registry.facts(),
         false,
         tcl_lexer::LexerConfig::default(),
     );
@@ -141,8 +141,13 @@ fn unavailable_branch_command_fences_values_live_after_the_terminator() {
     cfg.metadata_context =
         tcl_compiler::registry_invocation::OwnedInvocationMetadataContext::Unavailable;
     let mut entry = ResolveContext::for_function("::top");
-    entry.define_literal("x", "held-before-branch-command", &registry);
-    let ssa = build_ssa_with_context(&cfg, &registry, tcl_lexer::LexerConfig::default(), entry);
+    entry.define_literal("x", "held-before-branch-command", registry.facts());
+    let ssa = build_ssa_with_context(
+        &cfg,
+        registry.facts(),
+        tcl_lexer::LexerConfig::default(),
+        entry,
+    );
     let symbol = ssa.var_symbol("x").expect("held entry cell is represented");
     let (block, data) = cfg
         .blocks
@@ -177,7 +182,7 @@ fn unavailable_return_command_fences_values_live_in_exception_handler() {
     let source = "try {return [eval {set x 1}]} on error {message options} {puts $x}\n";
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_with_config(
         source,
-        &registry,
+        registry.facts(),
         false,
         tcl_lexer::LexerConfig::default(),
     );
@@ -185,8 +190,13 @@ fn unavailable_return_command_fences_values_live_in_exception_handler() {
     cfg.metadata_context =
         tcl_compiler::registry_invocation::OwnedInvocationMetadataContext::Unavailable;
     let mut entry = ResolveContext::for_function("::top");
-    entry.define_literal("x", "held-before-return-command", &registry);
-    let ssa = build_ssa_with_context(&cfg, &registry, tcl_lexer::LexerConfig::default(), entry);
+    entry.define_literal("x", "held-before-return-command", registry.facts());
+    let ssa = build_ssa_with_context(
+        &cfg,
+        registry.facts(),
+        tcl_lexer::LexerConfig::default(),
+        entry,
+    );
     let symbol = ssa.var_symbol("x").expect("held entry cell is represented");
     let (block, _) = cfg
         .blocks
@@ -228,7 +238,7 @@ fn no_profile_standalone_keeps_legacy_registry_variable_roles() {
     assert!(registry.profile().is_none());
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_with_config(
         "set x\n",
-        &registry,
+        registry.facts(),
         false,
         tcl_lexer::LexerConfig::default(),
     );
@@ -245,8 +255,11 @@ fn no_profile_standalone_keeps_legacy_registry_variable_roles() {
                     .any(|&symbol| ssa.var_name(symbol) == "x")
             })
     };
-    let standalone =
-        tcl_compiler::ssa::build_ssa_with_config(cfg, &registry, tcl_lexer::LexerConfig::default());
+    let standalone = tcl_compiler::ssa::build_ssa_with_config(
+        cfg,
+        registry.facts(),
+        tcl_lexer::LexerConfig::default(),
+    );
     assert!(
         reads_x(&standalone),
         "explicit no-profile Standalone keeps registry variable-read roles"
@@ -256,7 +269,7 @@ fn no_profile_standalone_keeps_legacy_registry_variable_roles() {
         tcl_compiler::registry_invocation::OwnedInvocationMetadataContext::Unavailable;
     let unavailable = tcl_compiler::ssa::build_ssa_with_config(
         &unavailable_cfg,
-        &registry,
+        registry.facts(),
         tcl_lexer::LexerConfig::default(),
     );
     assert!(

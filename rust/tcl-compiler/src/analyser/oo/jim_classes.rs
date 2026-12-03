@@ -207,7 +207,8 @@ impl Analyser {
         let context = self.analysis_context();
         let registry = context.commands();
         let metadata = crate::registry_invocation::InvocationMetadataContext::for_analysis_input(
-            registry, input,
+            registry.facts(),
+            input,
         )?;
         self.head_identities
             .source_bindings_ref()
@@ -215,7 +216,7 @@ impl Analyser {
                 &tcl_lexer::SourceImage::document(&self.source),
                 config,
                 metadata,
-                registry,
+                registry.facts(),
             )
     }
 
@@ -330,7 +331,7 @@ impl Analyser {
         let context = self.result.resolved_input.as_ref()?.context_registry();
         let grammar = context
             .context()
-            .resolve_spec(context.commands(), call.class().factory().command())?
+            .resolve_spec(context.commands().facts(), call.class().factory().command())?
             .definition_body?;
         (grammar.profile.members_are_two_word_commands()
             && std::str::from_utf8(member)
@@ -384,7 +385,7 @@ impl Analyser {
             };
             let Some(grammar) = context
                 .context()
-                .resolve_spec(context.commands(), call.class().factory().command())
+                .resolve_spec(context.commands().facts(), call.class().factory().command())
                 .and_then(|spec| spec.definition_body)
             else {
                 return false;

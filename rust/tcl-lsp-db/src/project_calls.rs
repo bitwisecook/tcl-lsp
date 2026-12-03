@@ -259,7 +259,7 @@ pub fn file_call_site_evidence(
                 let declared = declared_command_surface(
                     db,
                     file,
-                    input.borrowed_context_registry().commands(),
+                    input.borrowed_context_registry().commands().facts(),
                 );
                 let external: Vec<_> = project_original_procedure_facts(db, project)
                     .iter()
@@ -289,11 +289,11 @@ pub fn file_call_site_evidence(
         }
         None => tcl_compiler::unit_scope::scan_source_call_sites(
             file.text(db),
-            db.registry(file.dialect(db)),
+            db.registry(file.dialect(db)).facts(),
             Some(&declared_command_surface(
                 db,
                 file,
-                db.registry(file.dialect(db)),
+                db.registry(file.dialect(db)).facts(),
             )),
             tcl_lsp_core::profile_for_dialect(file.dialect(db)),
             &known,

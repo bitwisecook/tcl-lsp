@@ -36,7 +36,7 @@ use tcl_compiler::compilation_unit::CompilationUnit;
 fn analyse(src: &str) -> (CompilationUnit, CommandRegistry) {
     let reg = CommandRegistry::build_default()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
-    let cu = CompilationUnit::build_for(src, &reg, false);
+    let cu = CompilationUnit::build_for(src, reg.facts(), false);
     (cu, reg)
 }
 
@@ -49,7 +49,7 @@ fn source_proof(
     let binding = SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::default(),
-        &registry,
+        registry.facts(),
         SourceAnalysisOptions {
             invocation_dialect: Some(dialect),
             native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
@@ -63,7 +63,7 @@ fn allocation_source(source: &str) -> SourceCommandBindings {
     SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::default(),
-        &CommandRegistry::build_default(),
+        CommandRegistry::build_default().facts(),
         SourceAnalysisOptions {
             native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
             invocation_dialect: Some(tcl_native_model::InvocationDialect::for_version(
@@ -101,5 +101,5 @@ fn untouched_builtin_unproved(source: &str) -> bool {
 /// The module's command-trust summary for `source`.
 fn mutations(source: &str) -> ModuleCommandMutations {
     let (cu, reg) = analyse(source);
-    scan_module_command_mutations(&cu.ir_module, &reg)
+    scan_module_command_mutations(&cu.ir_module, reg.facts())
 }

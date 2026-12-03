@@ -25,7 +25,7 @@ use std::collections::HashSet;
 use tcl_names::command::{AllocationIncarnation, CommandAllocationSite};
 use tcl_names::place::{CellGeneration, CellIdentity, CellOwner};
 use tcl_names::variable::{SourceObjectAllocation, VariableCellKey};
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 /// Own-provider candidates retained at one actual entered instance activation.
 /// Selection stays lazy because compiled primaries and runtime resolver roots
@@ -215,7 +215,7 @@ impl ResolveContext {
         allocation: &SourceObjectAllocation,
         inventory: &crate::command_binding::receiver_variable_inventory::OriginalReceiverVariableInventory,
         formals: Option<&crate::command_binding::formal_topology::OriginalFormalTopology>,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> AllocatedInstanceLinkOutcome {
         use AllocatedInstanceLinkOutcome as Outcome;
         if self
@@ -394,7 +394,7 @@ impl ResolveContext {
         &mut self,
         allocation: &SourceObjectAllocation,
         names: &[Option<String>],
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> AllocatedInstanceLinkOutcome {
         if allocation.incarnation == AllocationIncarnation::RepeatedFresh
             || self.frame_kind != VariableFrameKind::Local

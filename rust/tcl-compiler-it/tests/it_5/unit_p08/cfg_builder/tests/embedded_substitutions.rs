@@ -56,7 +56,7 @@ fn cfg_condition_possible_writes_keep_original_aliases_and_replacements() {
         let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
             source,
             tcl_compiler::compilation_unit::UnitBuildOptions {
-                registry,
+                registry: registry.facts(),
                 defer_top_level: false,
                 config,
                 dialect: Some(profile),
@@ -90,8 +90,9 @@ fn condition_var_writes_use_the_exact_custom_registry_roles() {
     custom.arg_role_resolver = None;
     registry.insert(custom);
 
-    let module = tcl_compiler::lowering::lower_to_ir("if {[list slot]} {puts yes}", &registry);
-    let cfg = build_cfg_with_registry(&module, false, &registry);
+    let module =
+        tcl_compiler::lowering::lower_to_ir("if {[list slot]} {puts yes}", registry.facts());
+    let cfg = build_cfg_with_registry(&module, false, registry.facts());
     let condition_defs = cfg
         .top_level
         .blocks

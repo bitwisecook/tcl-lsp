@@ -29,7 +29,8 @@ use super::{
     trace_original_source_role_option,
 };
 use crate::analyser::AnalysisResult;
-use tcl_registry::{CommandRegistry, InvocationArguments};
+use tcl_registry::InvocationArguments;
+use tcl_registry::facts::FactView;
 
 /// Original document/workspace assistance at the unchanged complete call.
 /// Known replacements, unsupported lookup scope and missing full source
@@ -262,7 +263,7 @@ pub fn selected_registry_words(
     source: &str,
     analysis: &AnalysisResult,
     segment: &tcl_source::segment::SegmentedCommand,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<OriginalRegistryWords> {
     let config = analysis.body_lexer_config?;
     if !analysis.matches_original_source_image(
@@ -292,8 +293,13 @@ pub(super) fn selected_registry_words_with_context(
     segment: &tcl_source::segment::SegmentedCommand,
     context: &tcl_registry::model::ContextRegistry,
 ) -> Option<OriginalRegistryWords> {
-    let mut selected =
-        selected_registry_words_in_realm(source, config, realm, segment, context.commands())?;
+    let mut selected = selected_registry_words_in_realm(
+        source,
+        config,
+        realm,
+        segment,
+        context.commands().facts(),
+    )?;
     // Implementation contract: naming.source.authored-registry-role-projection
     // docs/design/analysis/name-resolution-proofs/authored-registry-role-projection.md
     selected.context = Some(context.context().clone());
@@ -366,7 +372,7 @@ pub fn selected_registry_words_in_realm(
     config: tcl_lexer::LexerConfig,
     realm: &crate::realm::CommandBindingRealm,
     segment: &tcl_source::segment::SegmentedCommand,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<OriginalRegistryWords> {
     let image = retained_document_image(source, realm, config)?;
     selected_registry_words_in_original_image(&image, config, realm, segment, registry)
@@ -377,7 +383,7 @@ pub(crate) fn selected_registry_words_in_original_image(
     config: tcl_lexer::LexerConfig,
     realm: &crate::realm::CommandBindingRealm,
     segment: &tcl_source::segment::SegmentedCommand,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<OriginalRegistryWords> {
     realm
         .matches_original_source_image(image, config)
@@ -405,7 +411,7 @@ pub(super) fn selected_registry_words_from_tokens(
     config: tcl_lexer::LexerConfig,
     tokens: &crate::ir::CommandTokens,
     segment: &tcl_source::segment::SegmentedCommand,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     assistance: &crate::registry_invocation::RegistryInvocationAssistance,
 ) -> Option<OriginalRegistryWords> {
     let image = image.clone();
@@ -530,7 +536,7 @@ pub(super) fn conditional_native_case_source_words(
         return None;
     }
     let metadata = crate::registry_invocation::InvocationMetadataContext::for_analysis_input(
-        context.commands(),
+        context.commands().facts(),
         input,
     )?;
     if let Some(advice) = realm.original_conditional_case_syntax_advice(input, &tokens) {
@@ -552,7 +558,7 @@ pub(super) fn conditional_native_case_source_words(
     }
     let assistance =
         crate::registry_invocation::original_registry_invocation_assistance_with_metadata_context(
-            context.commands(),
+            context.commands().facts(),
             Some(metadata),
             &tokens,
         )?;
@@ -607,7 +613,7 @@ pub(super) fn conditional_native_case_source_words(
         operands_preserve_source_lookup: false,
         image,
         config,
-        registry: registry.snapshot().semantic_key(),
+        registry: registry.facts().snapshot().semantic_key(),
         context: Some(context.context().clone()),
         definition_parent: None,
     })

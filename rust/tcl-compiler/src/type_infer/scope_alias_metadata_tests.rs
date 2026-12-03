@@ -36,7 +36,7 @@ fn native_jim_alias_metadata_cannot_use_raw_logical_name_eligibility() {
     let unit = crate::compilation_unit::CompilationUnit::build_with_context_registry(
         "global imported",
         crate::compilation_unit::UnitBuildOptions {
-            registry,
+            registry: registry.facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::for_dialect(profile.name),
             dialect: Some(profile),
@@ -47,7 +47,7 @@ fn native_jim_alias_metadata_cannot_use_raw_logical_name_eligibility() {
         std::sync::Arc::clone(&context),
     );
     let metadata = crate::registry_invocation::InvocationMetadataContext::for_module(
-        registry,
+        registry.facts(),
         &unit.ir_module,
     )
     .unwrap();
@@ -59,8 +59,10 @@ fn native_jim_alias_metadata_cannot_use_raw_logical_name_eligibility() {
             .source_binding
             .as_ref()
             .unwrap()
-            .original_invocation_source_purpose(tokens, metadata, registry,),
+            .original_invocation_source_purpose(tokens, metadata, registry.facts(),),
         Some(crate::command_binding::OriginalInvocationSourcePurpose::Execution)
     );
-    assert!(super::original_scope_alias_call(registry, Some(metadata), statement).is_none());
+    assert!(
+        super::original_scope_alias_call(registry.facts(), Some(metadata), statement).is_none()
+    );
 }

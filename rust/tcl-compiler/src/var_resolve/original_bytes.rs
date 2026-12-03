@@ -23,7 +23,8 @@ use super::{
     bind_cell_identity, bind_scalar_receiver, cell_key, project_access, resolve_name_alias,
 };
 use tcl_core_types::ByteNamespacePath;
-use tcl_registry::{CommandRegistry, TraceOperation};
+use tcl_registry::TraceOperation;
+use tcl_registry::facts::FactView;
 use tcl_syntax::naming::{
     NativeNameContext, NativeNameProtocol, NativeVariableInputForm, NativeVariableRootGeometry,
 };
@@ -33,7 +34,7 @@ use tcl_syntax::naming::{
 pub(crate) fn resolve_original_name_input(
     input: &crate::signature_scan::scope::SignatureSourceNameInput,
     context: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     whole_array: bool,
     operation: TraceOperation,
 ) -> Place {
@@ -55,7 +56,7 @@ pub(crate) fn resolve_original_element_inputs(
     root: &crate::signature_scan::scope::SignatureSourceNameInput,
     element: &crate::signature_scan::scope::SignatureSourceNameInput,
     context: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     operation: TraceOperation,
 ) -> Place {
     if root.policy() != element.policy()
@@ -85,7 +86,7 @@ pub fn resolve_evaluated_variable_input(
     input: NativeVariableInputForm<'_>,
     context: &ResolveContext,
     whole_array: bool,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     operation: TraceOperation,
 ) -> Place {
     let Some(policy) = context
@@ -158,7 +159,7 @@ pub fn resolve_evaluated_variable_input(
 pub(crate) fn resolve_original_alias_destination_bytes(
     bytes: &[u8],
     context: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Place {
     let mut direct = context.clone();
     direct.raw_bindings = crate::raw_binding::RawBindingArena::default();
@@ -210,7 +211,7 @@ pub(crate) fn resolve_original_namespace_variable_bytes(
     bytes: &[u8],
     namespace: &tcl_names::namespace::SourceNamespaceKey,
     context: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     destination: bool,
 ) -> Place {
     let Some(policy) = context
@@ -287,7 +288,7 @@ pub(crate) fn resolve_original_compiled_variable(
     lookup: tcl_syntax::naming::NativeCompiledVariableLookup,
     compiler: tcl_syntax::naming::NativeCompiledVariableProtocol,
     context: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     operation: TraceOperation,
 ) -> Place {
     use tcl_syntax::naming::NativeCompiledVariableLookup;
@@ -340,7 +341,7 @@ pub(crate) fn resolve_original_compiled_primary(
     primary: &crate::command_binding::original_variable_compilation::OriginalCompiledVariablePrimary,
     index: Option<&[u8]>,
     context: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     operation: TraceOperation,
 ) -> Place {
     if !compiled_policy_matches(primary.compiler(), context) {
@@ -353,7 +354,7 @@ fn resolve_compiled_local_primary(
     primary: &[u8],
     index: Option<&[u8]>,
     context: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     operation: TraceOperation,
 ) -> Place {
     let Some(activation) = context.activation.as_ref() else {
@@ -483,7 +484,7 @@ pub(crate) fn original_compiled_variable_primary(
 pub(super) fn exact_root(
     root: &[u8],
     context: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     protocol: NativeNameProtocol,
 ) -> Place {
     // Explicit authored links and instance declarations remain checked text adapters.

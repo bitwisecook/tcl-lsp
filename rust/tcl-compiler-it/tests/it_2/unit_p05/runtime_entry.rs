@@ -144,7 +144,7 @@ fn analyse_source(entry: &NativeCompilationEntry, source: &str) -> SourceCommand
     SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::default(),
-        &tcl_registry::CommandRegistry::build_default(),
+        tcl_registry::CommandRegistry::build_default().facts(),
         SourceAnalysisOptions {
             native_entry: Some(entry),
             invocation_dialect: Some(tcl_native_model::InvocationDialect::for_version(
@@ -522,7 +522,7 @@ fn actual_observer_table_closes_only_callback_uncertainty() {
             source,
             &frame,
             tcl_lexer::LexerConfig::default(),
-            &registry,
+            registry.facts(),
             SourceAnalysisOptions {
                 native_entry: Some(&snapshot),
                 invocation_dialect: Some(tcl_native_model::InvocationDialect::for_version(
@@ -545,7 +545,7 @@ fn actual_observer_table_closes_only_callback_uncertainty() {
         assert!(
             first
                 .variable_context
-                .literal_value("::count", &registry)
+                .literal_value("::count", registry.facts())
                 .is_none()
         );
         assert!(!first.variable_context.namespace_cells.closed);
@@ -598,7 +598,7 @@ fn observer_effects_do_not_revoke_closed_compiler_admission() {
             source,
             &frame,
             tcl_lexer::LexerConfig::default(),
-            &registry,
+            registry.facts(),
             SourceAnalysisOptions {
                 native_entry: Some(&snapshot),
                 invocation_dialect: Some(tcl_native_model::InvocationDialect::for_version(version)),
@@ -689,7 +689,7 @@ fn opaque_noop_header_selects_only_the_certified_empty_operation() {
     assert!(
         binding
             .variable_context
-            .literal_value("x", &tcl_registry::CommandRegistry::build_default())
+            .literal_value("x", tcl_registry::CommandRegistry::build_default().facts())
             .is_none()
     );
     assert!(!analysis.native_compilation_provider_required_at(0));
@@ -744,7 +744,7 @@ fn nested_noop_keeps_the_actual_header_selected_before_argument_replacement() {
     let analysis = SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::default(),
-        &registry,
+        registry.facts(),
         SourceAnalysisOptions {
             native_entry: Some(&snapshot),
             invocation_dialect: Some(dialect),
@@ -1081,7 +1081,7 @@ fn analyse_mapped_ensemble_source(
     SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::default(),
-        &tcl_registry::CommandRegistry::build_default(),
+        tcl_registry::CommandRegistry::build_default().facts(),
         SourceAnalysisOptions {
             invocation_dialect: Some(tcl_native_model::InvocationDialect::for_version(version)),
             native_entry: Some(&snapshot),
@@ -1401,7 +1401,7 @@ fn native_colon_context_lookup_does_not_publish_a_global_source_alias() {
             "p x 1",
             ":::",
             tcl_lexer::LexerConfig::default(),
-            &tcl_registry::CommandRegistry::build_default(),
+            tcl_registry::CommandRegistry::build_default().facts(),
             SourceAnalysisOptions {
                 native_entry: Some(&snapshot),
                 native_compilation: NativeCompilationContext {

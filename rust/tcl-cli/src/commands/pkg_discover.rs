@@ -368,7 +368,7 @@ fn refine_document_analysis(
     tcl_compiler::source_graph::current_analysis(source, analysis)?;
     let input = analysis.resolved_input.as_ref()?;
     tcl_compiler::registry_invocation::InvocationMetadataContext::for_source_input(
-        registry,
+        registry.facts(),
         input,
         input.lexer_config(),
         Some(input.unit_profile()),
@@ -383,7 +383,7 @@ fn refine_document_analysis(
         .collect();
     let (optimised, _, _) = optimise_source_multipass_admitting_with_analysis_input(
         source,
-        registry,
+        registry.facts(),
         Some(input),
         OptimisationProfile::Standard.max_iterations(),
         |_, candidates| {

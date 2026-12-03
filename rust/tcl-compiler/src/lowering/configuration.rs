@@ -29,6 +29,7 @@ use crate::ir::Module;
 use std::collections::{HashMap, HashSet};
 use tcl_registry::CommandRegistry;
 use tcl_registry::events::IrulesExecutionContext;
+use tcl_registry::facts::FactView;
 
 /// [`ContextRegistry::with_command_store`] is a pure function of the
 /// context generation and the store, and a lowering rebuilds it for every
@@ -72,7 +73,7 @@ fn context_with_command_store(
 impl<'r> Lowerer<'r> {
     /// Create a lowerer under the supplied command registry's profile.
     #[must_use]
-    pub fn new(registry: &'r CommandRegistry) -> Self {
+    pub fn new(registry: FactView<'r>) -> Self {
         let profile = registry.profile();
         Self::with_config(registry, tcl_lexer::LexerConfig::for_profile(profile))
             .with_dialect(profile)
@@ -81,7 +82,7 @@ impl<'r> Lowerer<'r> {
     /// Create a lowerer with an explicit dialect [`tcl_lexer::LexerConfig`]
     /// (see the `config` field).
     #[must_use]
-    pub fn with_config(registry: &'r CommandRegistry, config: tcl_lexer::LexerConfig) -> Self {
+    pub fn with_config(registry: FactView<'r>, config: tcl_lexer::LexerConfig) -> Self {
         Self {
             module: Module::default(),
             aliases: CommandAliasMap::new(),
@@ -214,7 +215,7 @@ impl<'r> Lowerer<'r> {
         {
             self.dialect_context = dialect.map(|profile| {
                 let context = crate::environment_ingress::context_for_profile(profile);
-                if context.commands().snapshot().semantic_key()
+                if context.commands().facts().snapshot().semantic_key()
                     == self.registry.snapshot().semantic_key()
                 {
                     context
@@ -241,7 +242,7 @@ impl<'r> Lowerer<'r> {
     /// Explicit authoring ingress: a profile supplies grammar and metadata
     /// recipes, independently of any supplied availability or runtime entry.
     pub(crate) fn for_standalone_source(
-        registry: &'r CommandRegistry,
+        registry: FactView<'r>,
         config: tcl_lexer::LexerConfig,
         dialect: Option<&'static tcl_dialect::DialectProfile>,
     ) -> Self {

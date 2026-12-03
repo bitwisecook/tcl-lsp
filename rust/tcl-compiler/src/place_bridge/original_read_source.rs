@@ -21,7 +21,7 @@
 use crate::ir::CommandTokens;
 use crate::registry_invocation::{InvocationMetadataContext, OwnedInvocationMetadataContext};
 use crate::word_subst::LiftedCall;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 #[derive(Clone, Copy)]
 pub(crate) enum ArgumentReadInput<'a> {
@@ -32,7 +32,7 @@ pub(crate) enum ArgumentReadInput<'a> {
 impl<'a> ArgumentReadInput<'a> {
     pub(crate) fn for_owner(
         owner: &'a OwnedInvocationMetadataContext,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Self {
         if owner.is_standalone() {
             Self::Standalone
@@ -45,10 +45,7 @@ impl<'a> ArgumentReadInput<'a> {
         }
     }
 
-    pub(crate) fn metadata(
-        self,
-        registry: &CommandRegistry,
-    ) -> Option<InvocationMetadataContext<'a>> {
+    pub(crate) fn metadata(self, registry: FactView<'_>) -> Option<InvocationMetadataContext<'a>> {
         match self {
             Self::Standalone => registry
                 .profile()
@@ -70,7 +67,7 @@ pub(crate) fn evaluates_arguments(tokens: &CommandTokens) -> bool {
 /// Some(empty) means complete absence, including a non-evaluating phase.
 pub(crate) fn argument_calls(
     tokens: &CommandTokens,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     input: ArgumentReadInput<'_>,
 ) -> Option<Vec<LiftedCall>> {
     if !evaluates_arguments(tokens) {

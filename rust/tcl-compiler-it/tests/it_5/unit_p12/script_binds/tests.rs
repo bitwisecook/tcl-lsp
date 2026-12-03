@@ -104,7 +104,7 @@ fn frame_use(body: &str, name: &str) -> Option<bool> {
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for(
         &format!("proc f {{}} {{\n{body}\n}}"),
-        registry,
+        registry.facts(),
         false,
     );
     let function = unit.function("::f").expect("procedure body");
@@ -113,7 +113,7 @@ fn frame_use(body: &str, name: &str) -> Option<bool> {
         tcl_compiler::registry_invocation::OwnedInvocationMetadataContext::Standalone;
     let ssa = tcl_compiler::ssa::build_ssa_with_config(
         &cfg,
-        registry,
+        registry.facts(),
         tcl_lexer::LexerConfig::for_profile(registry.profile()),
     );
     let symbol = ssa.var_symbol(name)?;

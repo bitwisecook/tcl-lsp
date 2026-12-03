@@ -30,7 +30,7 @@ use super::{
     ResolvedStatementInvocation, resolved_tokens_invocation_with_metadata_context,
 };
 use crate::ir::CommandTokens;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 use tcl_registry::model::semantic::SemanticContext;
 use tcl_source::words::WordExpr;
 
@@ -70,7 +70,7 @@ pub(crate) struct ConditionalIndexAccessAdvice {
 }
 
 pub(crate) fn conditional_index_access_advice_with_metadata_context(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,
     tokens: &CommandTokens,
 ) -> Option<ConditionalIndexAccessAdvice> {
@@ -478,7 +478,7 @@ impl NormalRepresentationInvocation {
     /// Original written pattern operand selected by the normal handler grammar.
     /// Captured alias-prefix patterns have no source argument position.
     #[must_use]
-    pub fn pattern_source_argument_index(&self, registry: &CommandRegistry) -> Option<usize> {
+    pub fn pattern_source_argument_index(&self, registry: FactView<'_>) -> Option<usize> {
         let call = self.pattern_handler()?;
         let query = call
             .dialect
@@ -525,7 +525,7 @@ impl NormalRepresentationInvocation {
     #[must_use]
     pub fn possible_pattern_source_argument_indices(
         &self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<Vec<usize>> {
         if let Some(index) = self.pattern_source_argument_index(registry) {
             return Some(vec![index]);
@@ -781,7 +781,7 @@ impl NormalRepresentationInvocation {
 /// ```no_run
 /// use tcl_compiler::{ir::CommandTokens, registry_invocation::normal_representation_invocation};
 /// use tcl_registry::CommandRegistry;
-/// fn successful_result(registry: &CommandRegistry, tokens: &CommandTokens) {
+/// fn successful_result(registry: FactView<'_>, tokens: &CommandTokens) {
 ///     if let Some(normal) = normal_representation_invocation(registry, None, tokens) {
 ///         let result_representation = normal.result_representation_type();
 ///         // This hint supplies neither result bytes nor an opcode.
@@ -791,7 +791,7 @@ impl NormalRepresentationInvocation {
 /// ```
 #[must_use]
 pub fn normal_representation_invocation(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<SemanticContext>,
     tokens: &CommandTokens,
 ) -> Option<NormalRepresentationInvocation> {
@@ -811,7 +811,7 @@ pub fn normal_representation_invocation_in_context(
     tokens: &CommandTokens,
 ) -> Option<NormalRepresentationInvocation> {
     normal_representation_invocation_with_metadata_context(
-        context.commands(),
+        context.commands().facts(),
         Some(context.into()),
         tokens,
     )
@@ -822,7 +822,7 @@ pub fn normal_representation_invocation_in_context(
 /// successful completion, original value identity and Native execution entry.
 #[must_use]
 pub fn normal_representation_invocation_with_metadata_context(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,
     tokens: &CommandTokens,
 ) -> Option<NormalRepresentationInvocation> {
@@ -894,7 +894,7 @@ pub fn normal_representation_invocation_with_metadata_context(
 
 fn has_regex_pattern_contract(
     invocation: &ResolvedStatementInvocation,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> bool {
     let query = invocation
         .dialect
@@ -910,7 +910,7 @@ fn has_regex_pattern_contract(
 pub(super) fn pattern_operand_alternatives(
     tokens: &CommandTokens,
     invocation: &ResolvedStatementInvocation,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Vec<(usize, Vec<String>)> {
     if !has_regex_pattern_contract(invocation, registry) {
         return Vec::new();
@@ -935,7 +935,7 @@ pub(super) fn pattern_operand_alternatives(
 
 fn closed_read_literals(
     access: &crate::command_binding::SourceVariableAccess,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<Vec<String>> {
     if access.context_residual() != crate::command_binding::SourceVariableReadResidual::Closed
         || access.context_alternatives().is_empty()
@@ -1016,7 +1016,7 @@ impl NormalTaintInvocation {
 /// representation queries, retaining private worker and vendor prerequisites.
 #[must_use]
 pub fn normal_taint_invocation(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<SemanticContext>,
     tokens: &CommandTokens,
 ) -> Option<NormalTaintInvocation> {
@@ -1030,7 +1030,7 @@ pub fn normal_taint_invocation(
 /// Select normal result metadata through the supplied generation and original
 /// handler proof. Missing or foreign availability never reconstructs a label.
 pub(crate) fn normal_taint_invocation_with_metadata_context(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,
     tokens: &CommandTokens,
 ) -> Option<NormalTaintInvocation> {
@@ -1046,7 +1046,7 @@ pub(crate) fn normal_taint_invocation_with_metadata_context(
 /// Statement convenience projection retaining the original token proof.
 #[must_use]
 pub fn normal_statement_representation(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<SemanticContext>,
     statement: &crate::ir::Statement,
 ) -> Option<NormalRepresentationInvocation> {
@@ -1058,7 +1058,7 @@ pub fn normal_statement_representation(
 }
 
 pub(crate) fn normal_statement_representation_with_metadata_context(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,
     statement: &crate::ir::Statement,
 ) -> Option<NormalRepresentationInvocation> {

@@ -62,14 +62,19 @@ fn uncached_source_units_retain_actual_availability_and_source_currency() {
     assert!(
         current
             .context()
-            .resolve_spec(current.commands(), "puts")
+            .resolve_spec(current.commands().facts(), "puts")
             .is_some()
     );
     let input = source_input(Arc::clone(&current));
     let source = "puts VALUE";
     let analysis = analyse(source, &input);
-    let unit = compilation_unit_uncached_from_analysis(source, current.commands(), &analysis, None)
-        .unwrap();
+    let unit = compilation_unit_uncached_from_analysis(
+        source,
+        current.commands().facts(),
+        &analysis,
+        None,
+    )
+    .unwrap();
     assert_eq!(unit.ir_module.source_metadata_input.as_ref(), Some(&input));
     assert_eq!(unit.ir_module.lexer_config, input.lexer_config());
     assert!(has_source_metadata(&unit));
@@ -82,13 +87,17 @@ fn uncached_source_units_retain_actual_availability_and_source_currency() {
     assert!(
         older
             .context()
-            .resolve_spec(older.commands(), "puts")
+            .resolve_spec(older.commands().facts(), "puts")
             .is_none()
     );
     let unavailable = analyse(source, &source_input(older));
-    let unavailable_unit =
-        compilation_unit_uncached_from_analysis(source, current.commands(), &unavailable, None)
-            .unwrap();
+    let unavailable_unit = compilation_unit_uncached_from_analysis(
+        source,
+        current.commands().facts(),
+        &unavailable,
+        None,
+    )
+    .unwrap();
     assert!(!has_source_metadata(&unavailable_unit));
 
     let mut missing = analysis.clone();
@@ -106,12 +115,17 @@ fn uncached_source_units_retain_actual_availability_and_source_currency() {
     });
     for refused in vec![missing, stale, foreign, generation_missing].into_boxed_slice() {
         assert!(
-            compilation_unit_uncached_from_analysis(source, current.commands(), &refused, None,)
-                .is_none()
+            compilation_unit_uncached_from_analysis(
+                source,
+                current.commands().facts(),
+                &refused,
+                None,
+            )
+            .is_none()
         );
         let diagnostics = compiler_check_diagnostics_uncached_from_analysis(
             source,
-            current.commands(),
+            current.commands().facts(),
             &refused,
             None,
             None,
@@ -121,7 +135,7 @@ fn uncached_source_units_retain_actual_availability_and_source_currency() {
     assert!(
         compilation_unit_uncached_from_analysis(
             "puts CHANGED",
-            current.commands(),
+            current.commands().facts(),
             &analysis,
             None,
         )
@@ -138,7 +152,7 @@ fn uncached_compiler_advice_preserves_original_diagnostic_context() {
     let analysis = analyse(source, &input);
     let diagnostics = compiler_check_diagnostics_uncached_from_analysis(
         source,
-        context.commands(),
+        context.commands().facts(),
         &analysis,
         None,
         None,

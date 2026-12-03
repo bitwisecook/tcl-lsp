@@ -44,7 +44,7 @@ fn apply_optimisations_edge_cases() {
     let src = "set a 1\nset b [expr {$a + 2}]\nset c [expr {$a + 3}]";
     let opts = optimise_with_dialect(
         src,
-        registry,
+        registry.facts(),
         Some(tcl_registry::model::ingress::resolve_environment(TCL).analyser_profile()),
     );
     let starts: Vec<u32> = opts.iter().map(|o| o.span.start()).collect();
@@ -231,7 +231,7 @@ fn profile_directive_and_multipass() {
     let build = "proc build_banner {} {\n    set msg {Hello}\n    append msg { }\n    append msg World\n    return $msg\n}\n";
     let (mp, _) = optimise_source_multipass(
         build,
-        registry,
+        registry.facts(),
         Some(tcl_registry::model::ingress::resolve_environment(TCL).analyser_profile()),
         10,
     );

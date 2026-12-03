@@ -71,7 +71,7 @@ impl<'a> DiagramContext<'a> {
             return None;
         }
         tcl_compiler::registry_invocation::InvocationMetadataContext::for_source_input(
-            self.registry,
+            self.registry.facts(),
             input,
             config,
             Some(input.unit_profile()),
@@ -141,7 +141,7 @@ fn command_completion(
         };
         let Some(selected) =
             tcl_compiler::registry_invocation::resolved_tokens_invocation_with_metadata_context(
-                registry,
+                registry.facts(),
                 Some(metadata),
                 tokens,
             )
@@ -156,7 +156,7 @@ fn command_completion(
             return DiagramCompletion::Normal;
         };
         let Some((knowledge, coarse)) =
-            selected.with_metadata_schema(registry, metadata, realm, |_| {
+            selected.with_metadata_schema(registry.facts(), metadata, realm, |_| {
                 let query = Some(metadata.context().authoring_query().with_realm(realm));
                 Some(selected.with_argument_words(|words| {
                     (
@@ -407,7 +407,7 @@ fn original_action_source(mut node: Value, at: u32, context: &DiagramContext<'_>
     ) else {
         return node;
     };
-    if !words.matches_registry(context.registry)
+    if !words.matches_registry(context.registry.facts())
         || words.context() != Some(context.availability.context())
     {
         return node;
@@ -454,9 +454,9 @@ fn registry_command(
         context.analysis,
         context.module,
         tokens,
-        context.registry,
+        context.registry.facts(),
     )?;
-    if !selected.matches_registry(context.registry)
+    if !selected.matches_registry(context.registry.facts())
         || selected.context() != Some(context.availability.context())
     {
         return None;
@@ -484,7 +484,7 @@ fn procedure_target_at(
         context.analysis,
         context.module,
         tokens,
-        context.registry,
+        context.registry.facts(),
     )?;
     let declaration = if context.analysis.allows_lexical_declaration_advice() {
         None
@@ -917,7 +917,7 @@ fn document_from_one_input(
     let input = Analyser::new().prepare_analysis_input(dialect).ok()?;
     let availability = input.context_registry();
     let options = tcl_compiler::compilation_unit::UnitBuildOptions {
-        registry: availability.commands(),
+        registry: availability.commands().facts(),
         defer_top_level: false,
         config: input.lexer_config(),
         dialect: Some(input.unit_profile()),
@@ -1027,8 +1027,13 @@ pub fn diagram_data_for_analysis(
         .iter()
         .copied()
         .filter(|(label, procedure)| {
-            tcl_compiler::source_graph::event_body_for_procedure(module, label, procedure, registry)
-                .is_none()
+            tcl_compiler::source_graph::event_body_for_procedure(
+                module,
+                label,
+                procedure,
+                registry.facts(),
+            )
+            .is_none()
         })
         .collect::<Vec<_>>();
     let context = DiagramContext {
@@ -1044,7 +1049,10 @@ pub fn diagram_data_for_analysis(
     let mut unique_events = Vec::new();
     for (label, procedure) in &items {
         let Some(event) = tcl_compiler::source_graph::event_body_for_procedure(
-            module, label, procedure, registry,
+            module,
+            label,
+            procedure,
+            registry.facts(),
         ) else {
             continue;
         };

@@ -33,10 +33,24 @@ fn config() -> LexerConfig {
     LexerConfig::from_grammar(tcl_registry::model::resolve_environment("f5-irules").grammar())
 }
 fn if_dg(source: &str, name: &str) -> Option<Refactoring> {
-    extract_to_datagroup_from_if(source, 0, name, &reg(), &LineIndex::new(source), config())
+    extract_to_datagroup_from_if(
+        source,
+        0,
+        name,
+        reg().facts(),
+        &LineIndex::new(source),
+        config(),
+    )
 }
 fn switch_dg(source: &str, name: &str) -> Option<Refactoring> {
-    extract_to_datagroup_from_switch(source, 0, name, &reg(), &LineIndex::new(source), config())
+    extract_to_datagroup_from_switch(
+        source,
+        0,
+        name,
+        reg().facts(),
+        &LineIndex::new(source),
+        config(),
+    )
 }
 fn dg(action: &Refactoring) -> &DataGroupDefinition {
     action.data_group.as_ref().expect("data group")
@@ -138,7 +152,7 @@ fn unified_dispatch_tries_switch() {
     let source = "switch -exact -- $uri {\n    /api { set pool api_pool }\n    /web { set pool web_pool }\n    /cdn { set pool cdn_pool }\n}";
     let r = reg();
     let li = LineIndex::new(source);
-    assert!(extract_to_datagroup(source, 0, "uri_pool", &r, &li, config()).is_some());
+    assert!(extract_to_datagroup(source, 0, "uri_pool", r.facts(), &li, config()).is_some());
 }
 
 #[test]
@@ -180,7 +194,8 @@ fn inside_when_body() {
     let r = reg();
     let li = LineIndex::new(source);
     let cursor = u32::try_from(source.find("if {").unwrap()).unwrap();
-    let res = extract_to_datagroup(source, cursor, "", &r, &li, config()).expect("nested result");
+    let res =
+        extract_to_datagroup(source, cursor, "", r.facts(), &li, config()).expect("nested result");
     let g = dg(&res);
     assert_eq!(g.value_type, "string");
     assert_eq!(g.records.len(), 3);

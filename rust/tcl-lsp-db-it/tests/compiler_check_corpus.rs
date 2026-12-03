@@ -160,7 +160,7 @@ fn compiler_check_memo_matches_uncached_graphops() {
     let file = SourceFile::new(&db, src.clone(), dialect.to_owned(), None);
     let got = compiler_check_diagnostics(&db, file, default_config(&db));
     let registry = db.registry(dialect);
-    let want = compiler_check_diagnostics_uncached(&src, registry, dialect, None, None);
+    let want = compiler_check_diagnostics_uncached(&src, registry.facts(), dialect, None, None);
     assert_eq!(
         got.checks, want.checks,
         "graphops checks diverge (memo vs uncached)"
@@ -191,7 +191,7 @@ fn compiler_check_memo_matches_uncached_imap4_argc() {
     let got = compiler_check_diagnostics_if_available(&db, file, default_config(&db))
         .expect("the pinned IMAP4 document must complete the checked provider");
     let registry = db.registry(dialect);
-    let want = compiler_check_diagnostics_uncached(&src, registry, dialect, None, None);
+    let want = compiler_check_diagnostics_uncached(&src, registry.facts(), dialect, None, None);
     let got_t100: Vec<_> = got
         .checks
         .iter()
@@ -284,7 +284,7 @@ fn compiler_check_memo_matches_uncached_init() {
     let file = SourceFile::new(&db, src.clone(), dialect.to_owned(), None);
     let got = compiler_check_diagnostics(&db, file, default_config(&db));
     let registry = db.registry(dialect);
-    let want = compiler_check_diagnostics_uncached(&src, registry, dialect, None, None);
+    let want = compiler_check_diagnostics_uncached(&src, registry.facts(), dialect, None, None);
     assert_eq!(
         got.checks, want.checks,
         "init.tcl checks diverge (memo vs uncached)"
@@ -316,7 +316,7 @@ fn compiler_check_memo_matches_uncached_tcloo_corpus() {
     let file = SourceFile::new(&db, src.clone(), dialect.to_owned(), None);
     let got = compiler_check_diagnostics(&db, file, default_config(&db));
     let registry = db.registry(dialect);
-    let want = compiler_check_diagnostics_uncached(&src, registry, dialect, None, None);
+    let want = compiler_check_diagnostics_uncached(&src, registry.facts(), dialect, None, None);
     assert_eq!(
         got.checks.len(),
         want.checks.len(),
@@ -370,7 +370,7 @@ fn compiler_check_memo_matches_uncached_over_corpus() {
         let file = SourceFile::new(&db, src.clone(), dialect.to_owned(), None);
         let got = compiler_check_diagnostics(&db, file, default_config(&db));
         let registry = db.registry(dialect);
-        let want = compiler_check_diagnostics_uncached(&src, registry, dialect, None, None);
+        let want = compiler_check_diagnostics_uncached(&src, registry.facts(), dialect, None, None);
         checked += 1;
         if got.checks != want.checks || got.optimisations != want.optimisations {
             let detail = format!(
@@ -469,7 +469,8 @@ fn compiler_check_memo_matches_uncached_under_corpus_edits() {
             file.set_text(&mut db).to(src.clone());
 
             let got = compiler_check_diagnostics(&db, file, default_config(&db));
-            let want = compiler_check_diagnostics_uncached(&src, registry, dialect, None, None);
+            let want =
+                compiler_check_diagnostics_uncached(&src, registry.facts(), dialect, None, None);
             checked += 1;
             if got.checks != want.checks || got.optimisations != want.optimisations {
                 let detail = format!(
@@ -513,7 +514,7 @@ fn memo_checked(
 ) -> std::sync::Arc<tcl_lsp_db::CompilerDiagnostics> {
     let got = compiler_check_diagnostics(db, file, default_config(db));
     let registry = db.registry(dialect);
-    let want = compiler_check_diagnostics_uncached(src, registry, dialect, None, None);
+    let want = compiler_check_diagnostics_uncached(src, registry.facts(), dialect, None, None);
     assert_eq!(
         got.checks, want.checks,
         "checks diverge (memo vs uncached): {src}"

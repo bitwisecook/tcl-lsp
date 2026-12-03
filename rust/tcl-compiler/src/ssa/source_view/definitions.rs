@@ -21,7 +21,7 @@
 use super::super::{Symbol, supplied_ssa_metadata};
 use super::{OriginalSourceSsaDefinitionName, SsaSourceView};
 use tcl_names::variable::VariableCellKey;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 /// Source name of one selected SSA value definition. This pairs an actual
 /// definition cell with its retained written operand; it supplies no value,
@@ -176,7 +176,7 @@ impl SsaSourceView<'_> {
     pub fn original_definition_name(
         self,
         symbol: Symbol,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<OriginalSsaDefinitionName> {
         let metadata = registry
             .profile()
@@ -192,7 +192,7 @@ impl SsaSourceView<'_> {
     pub fn original_definition_name_with_metadata_context(
         self,
         symbol: Symbol,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
     ) -> Option<OriginalSsaDefinitionName> {
         use tcl_registry::native_compilation::VariableOperandBindingPhase;
@@ -281,7 +281,7 @@ impl SsaSourceView<'_> {
         symbol: Symbol,
         unit: &crate::compilation_unit::CompilationUnit,
         body: crate::ir::ProcedureId,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<OriginalSourceSsaDefinitionName> {
         let function = unit.function_for_body(Some(body))?;
         if !std::ptr::eq(self.ssa, std::ptr::from_ref(&function.ssa)) {
@@ -347,7 +347,7 @@ impl SsaSourceView<'_> {
     pub fn fresh_scalar_variable_proposal(
         self,
         native_name: &[u8],
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<OriginalFreshScalarVariableProposal> {
         let (block, index) = self.point?;
         let context = self
@@ -378,7 +378,7 @@ impl SsaSourceView<'_> {
     pub fn fresh_scalar_assignment_proposal(
         self,
         native_name: &[u8],
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<OriginalFreshScalarAssignmentProposal> {
         let variable = self.fresh_scalar_variable_proposal(native_name, registry)?;
         let tokens = self.source_tokens()?;

@@ -55,7 +55,7 @@ fn analyse_in_compilation(
     let analysis = SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-        &registry,
+        registry.facts(),
         SourceAnalysisOptions {
             native_entry: entry,
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),

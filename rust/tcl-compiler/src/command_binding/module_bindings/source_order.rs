@@ -26,7 +26,7 @@ use super::{BindingWalkContext, RetainedBindingRoots};
 use crate::ir::Script;
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 impl ModuleCommandBindings {
     /// Closed root-boundary effects do not include pre-definition missing
@@ -59,7 +59,7 @@ impl ModuleCommandBindings {
         &mut self,
         words: &[crate::ir_helpers::CommandWord],
         conditional: bool,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         namespace: &crate::ir_helpers::ExecutionNamespace,
     ) {
         let owner = self.baseline.metadata_context.clone();
@@ -82,7 +82,7 @@ impl ModuleCommandBindings {
         &mut self,
         words: &[crate::ir_helpers::CommandWord],
         conditional: bool,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         namespace: &crate::ir_helpers::ExecutionNamespace,
         barrier_traits: tcl_registry::Traits,
         metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
@@ -138,7 +138,7 @@ impl ModuleCommandBindings {
     pub(crate) fn source_binding_timeline_from_boundary(
         &self,
         script: &Script,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         namespace: &crate::ir::ExecutionNamespace,
     ) -> SourceBindingTimeline {
         let effects = self.source_order_call_boundary();
@@ -155,7 +155,7 @@ impl ModuleCommandBindings {
     pub(crate) fn source_binding_timeline(
         &self,
         script: &Script,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         namespace: &crate::ir::ExecutionNamespace,
         top_level_root: bool,
     ) -> SourceBindingTimeline {
@@ -199,7 +199,7 @@ impl ModuleCommandBindings {
     #[must_use]
     pub(crate) fn source_binding_timeline_from_initial(
         script: &Script,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         namespace: &crate::ir::ExecutionNamespace,
         initial: &ModuleCommandBindings,
     ) -> SourceBindingTimeline {

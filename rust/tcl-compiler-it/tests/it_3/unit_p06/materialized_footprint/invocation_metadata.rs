@@ -29,11 +29,12 @@ fn original_module_metadata_preserves_explicit_standalone_without_supplied_fallb
     // A profiled default build is a fresh-interpreter document (user
     // decision 2026-10-19T14:20Z); explicit Standalone authoring is the
     // dialect-blind build, still profiled through its Registry.
-    let fresh = CompilationUnit::build_for_profile("set value ORIGINAL", &registry, false, profile);
+    let fresh =
+        CompilationUnit::build_for_profile("set value ORIGINAL", registry.facts(), false, profile);
     assert!(fresh.ir_module.source_metadata_input.is_some());
     let standalone = CompilationUnit::build_for_with_config(
         "set value ORIGINAL",
-        &registry,
+        registry.facts(),
         false,
         tcl_lexer::LexerConfig::from_grammar(profile.grammar),
     );
@@ -47,7 +48,9 @@ fn original_module_metadata_preserves_explicit_standalone_without_supplied_fallb
         .unwrap();
     assert!(
         tcl_compiler::registry_invocation::admitted_native_compiler_invocation(
-            &registry, None, tokens
+            registry.facts(),
+            None,
+            tokens
         )
         .is_none()
     );

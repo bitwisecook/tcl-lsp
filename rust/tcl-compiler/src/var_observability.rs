@@ -49,9 +49,10 @@
 //! alias and trace state that may have been established before the exception.
 
 use std::collections::HashMap;
+use tcl_registry::facts::FactView;
 
 use bitflags::bitflags;
-use tcl_registry::{CallerFrameSelection, CommandRegistry, VariableAliasTarget};
+use tcl_registry::{CallerFrameSelection, VariableAliasTarget};
 
 use crate::cfg::{BlockId, Function as CfgFunction};
 use crate::command_binding::trace_registrations::TracedNames;
@@ -129,7 +130,7 @@ fn alias_flag(
 }
 
 fn standalone_observability_context(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<crate::registry_invocation::InvocationMetadataContext<'_>> {
     registry
         .profile()
@@ -141,7 +142,7 @@ fn standalone_observability_context(
 /// availability. Missing or foreign metadata visits nothing.
 fn for_each_gen_statement<'a>(
     stmt: &Statement,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<crate::registry_invocation::InvocationMetadataContext<'a>>,
     visit: &mut dyn FnMut(&Statement, crate::registry_invocation::InvocationMetadataContext<'a>),
 ) {
@@ -166,7 +167,7 @@ fn for_each_gen_statement<'a>(
 pub(crate) fn stmt_gen_with_metadata_context(
     stmt: &Statement,
     state: &mut State,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
 ) {
     for_each_gen_statement(stmt, registry, context, &mut |stmt, context| {
@@ -189,7 +190,7 @@ impl PointState {
     fn apply(
         &mut self,
         stmt: &Statement,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         context: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
     ) {
         for_each_gen_statement(stmt, registry, context, &mut |stmt, context| {
@@ -209,7 +210,7 @@ impl PointState {
 fn alias_gen(
     stmt: &Statement,
     state: &mut State,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: crate::registry_invocation::InvocationMetadataContext<'_>,
 ) {
     if let Some(normal) = stmt.tokens().and_then(|tokens| {
@@ -265,7 +266,7 @@ pub struct VarObservability<'a> {
     block_entry: HashMap<BlockId, PointState>,
     ordered_blocks: Vec<BlockId>,
     cfg: &'a CfgFunction,
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     context: Option<crate::registry_invocation::InvocationMetadataContext<'a>>,
 }
 
@@ -389,7 +390,7 @@ impl VarObservability<'_> {
 #[must_use]
 pub fn scan_module_global_names(
     ir_module: &crate::ir::Module,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> std::collections::HashSet<String> {
     use crate::ir::{Script, Statement, for_each_statement};
     let mut names = std::collections::HashSet::new();
@@ -445,7 +446,7 @@ pub fn scan_module_global_names(
 #[must_use]
 pub fn analyse_var_observability<'a>(
     cfg: &'a CfgFunction,
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
 ) -> VarObservability<'a> {
     analyse_var_observability_with_metadata_context(
         cfg,
@@ -458,7 +459,7 @@ pub fn analyse_var_observability<'a>(
 #[must_use]
 pub fn analyse_executable_var_observability<'a>(
     cfg: &'a CfgFunction,
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     executable: &dyn Fn(&BlockId) -> bool,
 ) -> VarObservability<'a> {
     analyse_var_observability_in(
@@ -475,7 +476,7 @@ pub fn analyse_executable_var_observability<'a>(
 #[must_use]
 pub fn analyse_var_observability_with_metadata_context<'a>(
     cfg: &'a CfgFunction,
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     context: Option<crate::registry_invocation::InvocationMetadataContext<'a>>,
 ) -> VarObservability<'a> {
     analyse_var_observability_in(cfg, registry, context, &|_| true)
@@ -487,7 +488,7 @@ pub fn analyse_var_observability_with_metadata_context<'a>(
 #[must_use]
 pub fn analyse_var_observability_in<'a>(
     cfg: &'a CfgFunction,
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     context: Option<crate::registry_invocation::InvocationMetadataContext<'a>>,
     executable: &dyn Fn(&BlockId) -> bool,
 ) -> VarObservability<'a> {

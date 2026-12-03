@@ -78,6 +78,7 @@ pub use manager::{
 
 use std::collections::{HashMap, HashSet};
 use tcl_core_types::DiagCode;
+use tcl_registry::facts::FactView;
 
 use tcl_lexer::Span;
 
@@ -106,7 +107,6 @@ pub(crate) const MAX_OPTIMISER_WALK_DEPTH: tcl_core_types::RecursionLimit =
 use crate::interprocedural::InterproceduralAnalysis;
 use crate::ir::Module as IrModule;
 use crate::ssa::ValueKey;
-use tcl_registry::CommandRegistry;
 
 // Optimisation diagnostic
 
@@ -303,7 +303,7 @@ pub struct PassContext<'a> {
     /// elimination pass can resolve [`tcl_names::place::Place`]s via the place
     /// bridge (O109 array-element precision).  `None` in the bare
     /// [`PassContext::new`] test path → place suppression is simply skipped.
-    pub registry: Option<&'a CommandRegistry>,
+    pub registry: Option<FactView<'a>>,
     /// Whole-module command-rebinding summary — the
     /// builtin-fold trust gate.  Set by the `optimise*` entry points; the
     /// bare [`PassContext::new`] test path leaves it at its `Default`
@@ -592,7 +592,7 @@ impl<'a> PassContext<'a> {
     pub(crate) fn rewrite_folds(&self) -> crate::sccp::BuiltinFoldInputs<'_> {
         let registry = self
             .registry
-            .unwrap_or_else(|| tcl_registry::default_registry());
+            .unwrap_or_else(|| tcl_registry::default_registry().facts());
         let source_metadata_input = self
             .ir_module
             .and_then(|module| {

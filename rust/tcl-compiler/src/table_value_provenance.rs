@@ -30,7 +30,8 @@ use crate::var_resolve::ContentsPresence;
 use crate::var_resolve::ResolveContext;
 use std::collections::{BTreeMap, HashSet};
 use tcl_names::place::Place;
-use tcl_registry::{CommandRegistry, VarElementsEffect};
+use tcl_registry::VarElementsEffect;
+use tcl_registry::facts::FactView;
 use tcl_source::words::Provenance;
 use tcl_source::words::WordExpr;
 use tcl_source::words::WordPart;
@@ -72,7 +73,7 @@ pub(crate) fn table_values(
     word: &WordExpr,
     keys: Option<&[Option<String>]>,
     source: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<Vec<TableValueContributor>> {
     let units: Vec<_> = compilation.all_body_function_units().collect();
     if !units.iter().any(|candidate| std::ptr::eq(*candidate, unit)) {
@@ -238,7 +239,7 @@ struct Query<'a> {
     units: Vec<&'a FunctionUnit>,
     module: &'a crate::ir::Module,
     source: &'a str,
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     syntax: tcl_dialect::ListParse,
     active: HashSet<(*const FunctionUnit, crate::cfg::BlockId, usize, Place)>,
 }

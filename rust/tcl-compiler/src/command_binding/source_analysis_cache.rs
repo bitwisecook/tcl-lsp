@@ -60,7 +60,7 @@ impl SourceAnalysisCacheKey {
         source: &tcl_lexer::SourceImage,
         frame: &VariableExecutionFrame,
         config: tcl_lexer::LexerConfig,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         options: SourceAnalysisOptions<'_>,
         purpose: tcl_lexer::SourceSegmentationPurpose,
     ) -> Option<Self> {

@@ -118,7 +118,7 @@ fn fresh_document_input(
     let input =
         tcl_compiler::analyser::ResolvedAnalysisInput::new(profile, profile, context, config);
     tcl_compiler::registry_invocation::InvocationMetadataContext::for_source_input(
-        registry,
+        registry.facts(),
         &input,
         config,
         Some(profile),

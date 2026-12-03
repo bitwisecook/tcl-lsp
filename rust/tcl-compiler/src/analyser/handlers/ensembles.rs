@@ -127,7 +127,7 @@ impl Analyser {
         let option_specs: Vec<&tcl_registry::hover::OptionSpec> = self
             .registry
             .as_deref()
-            .and_then(|r| r.get("namespace"))
+            .and_then(|r| r.facts().get("namespace"))
             .and_then(|spec| spec.subcommand("ensemble").map(|sub| (spec, sub)))
             .map_or_default(|(spec, sub)| {
                 self.analysis_context()

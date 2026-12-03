@@ -32,7 +32,7 @@ mod tests {
         let registry = tcl_registry::CommandRegistry::build_default();
         let module = tcl_compiler::lowering::lower_to_ir(
             "proc ::p {} {return FIRST}; proc ::p {} {return SECOND}",
-            &registry,
+            registry.facts(),
         );
         assert!(module.procedures.is_empty());
         assert!(module.original_native_declaration_body_units.is_empty());
@@ -45,7 +45,7 @@ mod tests {
             assert!(module.procedure_ids.owns(*id));
             assert_eq!(procedure.qualified_name, "::p");
             assert_eq!(
-                module.original_procedure_report_label(*id, &registry),
+                module.original_procedure_report_label(*id, registry.facts()),
                 Some("::p")
             );
             assert!(procedure.publication.is_none());

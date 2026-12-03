@@ -86,7 +86,7 @@ fn logical_metadata_fixture(
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
         source,
         tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry: context.commands(),
+            registry: context.commands().facts(),
             defer_top_level: false,
             config,
             dialect: Some(profile),
@@ -122,7 +122,7 @@ fn original_operand_metadata_fixture() -> (
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_context_registry(
         "set selected VALUE",
         tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry: context.commands(),
+            registry: context.commands().facts(),
             config: tcl_lexer::LexerConfig::for_dialect("tcl8.6"),
             dialect: Some(profile),
             defer_top_level: false,

@@ -28,7 +28,7 @@ use crate::cfg_builder::PreparedCfgContext;
 use crate::ir::Module as IrModule;
 use std::collections::HashMap;
 use std::sync::Arc;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 #[derive(Clone, Copy)]
 struct ProcedureMemoInputs<'a> {
@@ -148,7 +148,7 @@ pub(super) fn module_procedures<'a>(
         &'a crate::command_binding::ProcBindingTrustProjection,
     ),
     analysis_context: &'a crate::value_transfer::AnalysisContextKey,
-    (registry, config): (&'a CommandRegistry, tcl_lexer::LexerConfig),
+    (registry, config): (FactView<'a>, tcl_lexer::LexerConfig),
 ) -> crate::interprocedural::ModuleProcedures<'a> {
     crate::interprocedural::ModuleProcedures::new(crate::interprocedural::ModuleInputs {
         ir: ir_module,

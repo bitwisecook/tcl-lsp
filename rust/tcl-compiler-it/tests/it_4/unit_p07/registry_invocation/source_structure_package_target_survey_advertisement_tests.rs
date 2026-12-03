@@ -32,7 +32,7 @@ fn advertisement(source: &str) -> Option<OriginalPackageIndexAdvertisement> {
     let config = tcl_lexer::LexerConfig::default();
     let survey = OriginalPackageIndexSourceSurvey::capture(
         source,
-        &CommandRegistry::build_default(),
+        CommandRegistry::build_default().facts(),
         config,
     );
     let plan = tcl_lexer::native_script_words_in(

@@ -22,12 +22,13 @@ use super::OriginalVariableInvocation;
 use crate::var_resolve::{ResolveContext, cell_key, resolve_literal_place, trace_key};
 use tcl_names::place;
 use tcl_names::place::{CellGeneration, CellOwner, Place, PlaceKind};
-use tcl_registry::{CommandRegistry, StateTransition, TraceTarget, TraceTransition};
+use tcl_registry::facts::FactView;
+use tcl_registry::{StateTransition, TraceTarget, TraceTransition};
 
 pub(crate) fn variable_trace_registration_is_closed_with_original_operands(
     state: &ResolveContext,
     facts: &tcl_registry::InvocationFacts,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     operands: &OriginalVariableInvocation,
 ) -> bool {
     variable_trace_registration_is_closed_impl(state, facts, registry, Some(operands))
@@ -36,7 +37,7 @@ pub(crate) fn variable_trace_registration_is_closed_with_original_operands(
 fn variable_trace_registration_is_closed_impl(
     state: &ResolveContext,
     facts: &tcl_registry::InvocationFacts,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     operands: Option<&OriginalVariableInvocation>,
 ) -> bool {
     if state.invocation_dialect.is_none_or(|dialect| {
@@ -122,7 +123,7 @@ fn variable_trace_registration_is_closed_impl(
 pub(super) fn apply_trace(
     state: &mut ResolveContext,
     trace: &TraceTransition,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) {
     apply_trace_with_original(state, trace, registry, None);
 }
@@ -130,7 +131,7 @@ pub(super) fn apply_trace(
 pub(super) fn apply_trace_with_original(
     state: &mut ResolveContext,
     trace: &TraceTransition,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     operands: Option<&OriginalVariableInvocation>,
 ) {
     let (target, operations, prefix, added) = match trace {

@@ -41,7 +41,7 @@ fn a_top_level_replay_loads_a_supplied_package_from_the_entry_state() {
         tcl_compiler::compilation_unit::CompilationUnit::build_with_context_registry(
             source,
             tcl_compiler::compilation_unit::UnitBuildOptions {
-                registry: &registry,
+                registry: registry.facts(),
                 defer_top_level: false,
                 config: tcl_lexer::LexerConfig::for_profile(registry.profile()),
                 dialect: registry.profile(),
@@ -334,12 +334,12 @@ fn a_declared_plain_call_brings_the_frame_effect_it_states() {
         let declared =
             tcl_compiler::analyser::utils::document_declared_surface(&src, None, "tcl8.6");
         let module = tcl_compiler::lowering::lower_to_ir_with(
-            tcl_compiler::lowering::Lowerer::with_config(registry, config)
+            tcl_compiler::lowering::Lowerer::with_config(registry.facts(), config)
                 .with_dialect(registry.profile())
                 .with_declared_commands(Some(&declared)),
             &src,
         );
-        build_cfg_with_registry(&module, false, registry)
+        build_cfg_with_registry(&module, false, registry.facts())
             .procedures
             .get(&fixture_id(&module.procedures, "::p"))
             .expect("authored fixture body")
@@ -351,7 +351,7 @@ fn a_declared_plain_call_brings_the_frame_effect_it_states() {
             .any(|(command, _)| *command == "<unseen-call>")
     };
     let writes = |func: &Function| {
-        tcl_compiler::dynamic_names::dynamic_name_barrier(func, registry, config).writes
+        tcl_compiler::dynamic_names::dynamic_name_barrier(func, registry.facts(), config).writes
     };
     for stub in [
         "db_query {sql} -frame own",

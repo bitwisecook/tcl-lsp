@@ -88,8 +88,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use tcl_compiler::analyser::{AnalysisResult, ClassHierarchy};
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_lexer::{LineIndex, Span};
-
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 mod original;
 mod receiver_source;
@@ -153,7 +152,7 @@ pub struct SemanticTokens {
 pub fn full(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> SemanticTokens {
     full_with_cu(source, dialect, registry, None)
 }
@@ -170,7 +169,7 @@ pub fn full(
 pub fn coarse(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> SemanticTokens {
     let shell = standalone_analyser(dialect, registry)
         .source_shell()
@@ -184,7 +183,7 @@ pub fn coarse_range(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
     range: crate::definition::LspRange,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> SemanticTokens {
     let shell = standalone_analyser(dialect, registry)
         .source_shell()
@@ -205,7 +204,7 @@ pub fn coarse_range(
 pub fn full_with_cu(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     cu: Option<&CompilationUnit>,
 ) -> SemanticTokens {
     full_with_cu_and_analysis(source, dialect, registry, cu, None)
@@ -220,7 +219,7 @@ pub fn full_with_cu(
 pub fn full_with_cu_and_analysis(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     cu: Option<&CompilationUnit>,
     analysis: Option<&AnalysisResult>,
 ) -> SemanticTokens {
@@ -249,7 +248,7 @@ pub fn full_with_cu_and_analysis(
 pub fn full_with_cu_and_classes(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     cu: Option<&CompilationUnit>,
     classes: Option<&ClassHierarchy>,
 ) -> SemanticTokens {
@@ -266,7 +265,7 @@ pub fn full_with_cu_and_classes(
 pub fn full_with_cu_and_classes_and_roles(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     cu: Option<&CompilationUnit>,
     classes: Option<&ClassHierarchy>,
     proc_roles: Option<&VarNameArgRoles>,
@@ -297,7 +296,7 @@ pub fn full_with_cu_and_classes_and_roles(
 pub fn full_with_cu_and_facts(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     cu: Option<&CompilationUnit>,
     facts: WorkspaceTokenFacts<'_>,
 ) -> SemanticTokens {
@@ -315,7 +314,7 @@ pub fn range(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
     range: crate::definition::LspRange,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> SemanticTokens {
     range_with_cu(source, dialect, range, registry, None)
 }
@@ -327,7 +326,7 @@ pub fn range_with_cu(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
     range: crate::definition::LspRange,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     cu: Option<&CompilationUnit>,
 ) -> SemanticTokens {
     range_with_cu_and_analysis(source, dialect, range, registry, cu, None)
@@ -340,7 +339,7 @@ pub fn range_with_cu_and_analysis(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
     range: crate::definition::LspRange,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     cu: Option<&CompilationUnit>,
     analysis: Option<&AnalysisResult>,
 ) -> SemanticTokens {
@@ -369,7 +368,7 @@ pub fn range_with_cu_and_classes(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
     range: crate::definition::LspRange,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     cu: Option<&CompilationUnit>,
     classes: Option<&ClassHierarchy>,
 ) -> SemanticTokens {
@@ -383,7 +382,7 @@ pub fn range_with_cu_and_classes_and_roles(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
     range: crate::definition::LspRange,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     cu: Option<&CompilationUnit>,
     classes: Option<&ClassHierarchy>,
     proc_roles: Option<&VarNameArgRoles>,
@@ -411,7 +410,7 @@ pub fn range_with_cu_and_facts(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
     range: crate::definition::LspRange,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     cu: Option<&CompilationUnit>,
     facts: WorkspaceTokenFacts<'_>,
 ) -> SemanticTokens {
@@ -430,7 +429,7 @@ pub fn range_with_cu_and_facts(
 fn collect_entries(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     cu: Option<&CompilationUnit>,
     facts: WorkspaceTokenFacts<'_>,
 ) -> Vec<Entry> {
@@ -555,7 +554,7 @@ fn collect_entries(
 fn standalone_token_analysis(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> AnalysisResult {
     standalone_analyser(dialect, registry)
         .structure_only()
@@ -564,7 +563,7 @@ fn standalone_token_analysis(
 
 fn standalone_analyser(
     dialect: &'static tcl_dialect::DialectProfile,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> tcl_compiler::analyser::Analyser {
     let context = tcl_registry::model::context_for_profile(dialect);
     let context =
@@ -580,7 +579,7 @@ fn standalone_analyser(
 
 fn token_object_maps(
     source: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     cu: Option<&CompilationUnit>,
     retained: &AnalysisResult,
     lexical: bool,

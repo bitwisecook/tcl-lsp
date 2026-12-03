@@ -30,7 +30,7 @@ use tcl_compiler::analyser::AnalysisResult;
 fn compute_required_profiles(
     source: &str,
     analysis: &AnalysisResult,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> Vec<String> {
     use std::collections::BTreeSet;
     let mut profiles: BTreeSet<String> = BTreeSet::new();
@@ -111,7 +111,7 @@ fn scan_profile_directive(source: &str) -> Option<(std::collections::BTreeSet<St
 pub fn profiles_action(
     source: &str,
     analysis: &AnalysisResult,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<CodeAction> {
     let required = compute_required_profiles(source, analysis, registry);
     if required.is_empty() {

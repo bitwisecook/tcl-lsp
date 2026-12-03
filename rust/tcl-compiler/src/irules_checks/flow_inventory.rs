@@ -25,7 +25,8 @@ use super::{
 use crate::ir::{Script, Statement};
 use std::collections::HashSet;
 use tcl_lexer::Span;
-use tcl_registry::{CommandRegistry, Traits};
+use tcl_registry::Traits;
+use tcl_registry::facts::FactView;
 
 pub(super) struct OriginalIruleFlowInventory {
     pub(super) commands: Vec<OriginalIrulesFlowCommand>,
@@ -100,7 +101,7 @@ pub(super) fn original_irules_flow_inventory(
 }
 
 pub(super) fn possible_irule_flow_command(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     tokens: &crate::ir::CommandTokens,
     possible: &crate::registry_invocation::RegistryInvocationAssistance,
 ) -> Option<tcl_core_types::Knowledge<OriginalIrulesFlowCommand>> {

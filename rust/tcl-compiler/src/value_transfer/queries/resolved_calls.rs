@@ -20,22 +20,21 @@
 
 use super::super::argument_words::{typed_node_commands, view_of, word_of};
 use super::StructureInputs;
+use tcl_registry::facts::FactView;
 use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::value_transfer::{
     AnalysisContext, Budget, CompletionOutcome, EvalAnswer, ExactValue, FactDomain,
     InvocationLayout, IterationPlan, OperandId, PlanAnswer, RepresentationEvidence, StoreOutcome,
     TargetId, TransferAnswer,
 };
-use tcl_registry::{
-    ArgRole, CommandRegistry, InvocationWord, InvocationWords, ResolvedInvocation, TclType,
-};
+use tcl_registry::{ArgRole, InvocationWord, InvocationWords, ResolvedInvocation, TclType};
 
 /// Whether a typed `Incr` over an absent place completes under every
 /// release `registry`'s profile names — the release rule's
 /// `creates_absent`, read from the declaration the typed node lowers from:
 /// 8.5 onwards create the cell, 8.4 raises `can't read`. `false` when the
 /// declaration says nothing.
-pub(crate) fn typed_incr_creates_absent(registry: &CommandRegistry) -> bool {
+pub(crate) fn typed_incr_creates_absent(registry: FactView<'_>) -> bool {
     typed_node_commands(registry, LoweringHookId::Incr)
         .first()
         .and_then(|command| registry.get(command))
@@ -60,7 +59,7 @@ pub(crate) fn typed_incr_creates_absent(registry: &CommandRegistry) -> bool {
 /// or the route does not construct a dictionary; a string or list update's
 /// value has its own representation-aware owner.
 pub(crate) fn literal_keyed_update(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     head: &str,
     args: &[&str],
     prior: impl FnOnce(&str) -> Option<String>,
@@ -132,7 +131,7 @@ pub(crate) fn literal_keyed_update(
 /// the `append` usage check, the list-length walk), answered from the
 /// registry's declaration rather than a command's spelling.
 pub(crate) fn resolved_cell_update(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     head: &str,
     args: &[String],
 ) -> Option<(tcl_registry::native_lowering::CellUpdate, OperandId)> {
@@ -164,7 +163,7 @@ pub(crate) fn resolved_cell_update(
 /// word, answered from the registry's declaration rather than a command's
 /// spelling.
 pub(crate) fn resolved_body_absorbs_completion(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     head: &str,
     args: &[String],
 ) -> bool {
@@ -202,7 +201,7 @@ pub(crate) fn resolved_body_absorbs_completion(
 /// whether the call writes its value word
 /// ([`tcl_registry::value_transfer::ResolvedSemantics::writes_value_word`]).
 pub(crate) fn resolved_literal_semantics(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     head: &str,
     args: &[&str],
 ) -> Option<(
@@ -233,7 +232,7 @@ pub(crate) fn resolved_literal_semantics(
 /// W240 to W242's counter and IRULE5003's bound — answered from the
 /// registry's declaration rather than a command's spelling.
 pub(crate) fn resolved_iteration_plan(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     head: &str,
     args: &[String],
 ) -> Option<IterationPlan> {

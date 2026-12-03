@@ -60,7 +60,7 @@ fn supplied_function(
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
         source,
         tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry: context.commands(),
+            registry: context.commands().facts(),
             defer_top_level: false,
             config,
             dialect: Some(profile),
@@ -78,7 +78,7 @@ fn supplied_function(
 /// the return terminator reads is live out of the blocks that reach it.
 fn live_out_names(src: &str) -> HashSet<String> {
     let (cfg, ssa, registry) = function(src, "::p");
-    live_out_by_name(&cfg, &ssa, registry)
+    live_out_by_name(&cfg, &ssa, registry.facts())
         .into_values()
         .flatten()
         .collect()

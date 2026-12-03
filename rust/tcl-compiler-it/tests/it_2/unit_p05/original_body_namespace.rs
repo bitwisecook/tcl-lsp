@@ -66,7 +66,7 @@ fn original_fixture(source: &str, environment: &str) -> OriginalBodyFixture {
     let bindings = SourceCommandBindings::analyse_with_options(
         source,
         config,
-        context.commands(),
+        context.commands().facts(),
         entry.options(),
     );
     let image = tcl_lexer::SourceImage::document(source);
@@ -106,10 +106,12 @@ fn original_immediate_body_namespace_keeps_actual_native_conditional_and_error_p
             SourceNamespaceKey::from_native_entry(fixture.entry.native_entry.as_deref().unwrap())
                 .unwrap();
         assert_eq!(fixture.tokens.len(), 2);
-        let mut lowerer =
-            tcl_compiler::lowering::Lowerer::with_config(fixture.context.commands(), config)
-                .with_dialect(Some(fixture.input.unit_profile()))
-                .with_resolved_analysis_input(fixture.input.clone());
+        let mut lowerer = tcl_compiler::lowering::Lowerer::with_config(
+            fixture.context.commands().facts(),
+            config,
+        )
+        .with_dialect(Some(fixture.input.unit_profile()))
+        .with_resolved_analysis_input(fixture.input.clone());
         lowerer.set_source_analysis_options(fixture.entry.options());
         let module = lowerer.lower(source);
         assert_eq!(module.top_level.statements.len(), 2);

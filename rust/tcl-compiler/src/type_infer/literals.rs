@@ -20,7 +20,8 @@
 
 use crate::types::{TypeLattice, TypeShape};
 use tcl_dialect::NumberSyntax;
-use tcl_registry::{CommandRegistry, TclType};
+use tcl_registry::TclType;
+use tcl_registry::facts::FactView;
 use tcl_syntax::number::{Number, ParseFlags, parse_whole_with};
 
 /// The integer-tower shape of a Tcl integer literal under `numbers` —
@@ -121,8 +122,9 @@ impl OriginalLiteralArgumentContents {
 /// Decode only a literal written argument under its retained Module and point
 /// input. Missing ownership, substitutions, opaque bytes and NUL decline.
 #[doc(hidden)]
+#[must_use]
 pub fn original_literal_argument_contents(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     module: &crate::ir::Module,
     tokens: &crate::ir::CommandTokens,
     argument: usize,

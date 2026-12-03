@@ -73,7 +73,7 @@ fn logical_callback_unit(
     let unit = CompilationUnit::build_with_analysis_input(
         source,
         UnitBuildOptions {
-            registry: context.commands(),
+            registry: context.commands().facts(),
             defer_top_level: false,
             config,
             dialect: Some(profile),
@@ -110,7 +110,7 @@ fn sccp_no_traces(
             analysis_context: None,
             existence: None,
             source_metadata_input: None,
-            registry: &registry(),
+            registry: registry().facts(),
             traced_variables: &BTreeSet::new(),
             has_dynamic_variable_trace: false,
         },
@@ -232,7 +232,10 @@ fn cu(src: &str) -> tcl_compiler::compilation_unit::CompilationUnit {
     let profile = tcl_registry::model::ingress::resolve_environment("tcl9.1").analyser_profile();
     let registry = tcl_registry::CommandRegistry::build_default().project_for_profile(profile);
     tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
-        src, &registry, false, profile,
+        src,
+        registry.facts(),
+        false,
+        profile,
     )
 }
 
@@ -282,7 +285,7 @@ fn evaluate_pristine<S: std::hash::BuildHasher>(
         &HashSet::new(),
         TraceInputs {
             source_metadata_input: None,
-            registry: &registry,
+            registry: registry.facts(),
             traced_variables: &BTreeSet::new(),
             has_dynamic_variable_trace: false,
             deferred_writes: &tcl_compiler::ir::NO_DEFERRED_WRITES,
@@ -291,7 +294,7 @@ fn evaluate_pristine<S: std::hash::BuildHasher>(
         },
         Some(BuiltinFoldInputs {
             source_metadata_input: None,
-            registry: &registry,
+            registry: registry.facts(),
             mutations: &tcl_compiler::command_binding::ModuleCommandMutations::default(),
             dialect: None,
             defining_class: None,

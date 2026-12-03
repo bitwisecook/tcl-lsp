@@ -527,7 +527,7 @@ impl OriginalFormalTopology {
         context: &mut crate::var_resolve::ResolveContext,
         actual: &[Option<&str>],
         original_actual: Option<&[Option<Arc<OriginalProducedNameValue>>]>,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<bool> {
         if context.invocation_dialect?.parameter_grammar()? != self.grammar {
             return None;
@@ -612,7 +612,7 @@ impl OriginalFormalTopology {
     pub(super) fn seed_unknown(
         &self,
         context: &mut crate::var_resolve::ResolveContext,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) {
         let actual = vec![None; self.parameters.len()];
         if self.bind(context, &actual, None, registry).is_none() {

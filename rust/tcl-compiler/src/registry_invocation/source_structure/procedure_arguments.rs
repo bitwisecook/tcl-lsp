@@ -21,7 +21,8 @@
 use super::OriginalOperandSource;
 use super::procedure::original_procedure_source_descriptor;
 use crate::analyser::AnalysisResult;
-use tcl_registry::{CommandRegistry, InvocationArguments};
+use tcl_registry::InvocationArguments;
+use tcl_registry::facts::FactView;
 
 /// Readonly source argument topology of the actual retained procedure
 /// implementation. Formal bindings describe argv ordinals only; they do not
@@ -81,7 +82,7 @@ impl<'a> OriginalProcedureArguments<'a> {
     }
     /// Registry generation used for the independently selected formal grammar.
     #[must_use]
-    pub fn matches_registry(&self, registry: &CommandRegistry) -> bool {
+    pub fn matches_registry(&self, registry: FactView<'_>) -> bool {
         self.registry == registry.snapshot().semantic_key()
     }
 }

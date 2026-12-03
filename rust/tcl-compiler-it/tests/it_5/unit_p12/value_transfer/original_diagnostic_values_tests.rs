@@ -42,7 +42,7 @@ fn unit(source: &str, input: &ResolvedAnalysisInput) -> CompilationUnit {
     CompilationUnit::build_with_analysis_input(
         source,
         UnitBuildOptions {
-            registry: input.borrowed_context_registry().commands(),
+            registry: input.borrowed_context_registry().commands().facts(),
             defer_top_level: false,
             config: input.lexer_config(),
             dialect: Some(input.unit_profile()),
@@ -97,7 +97,7 @@ fn original_logical_diagnostic_contents_keep_executable_values_independent() {
     let values = OriginalDiagnosticValues::for_module_function(
         &unit.ir_module,
         function,
-        context.commands(),
+        context.commands().facts(),
     )
     .expect("actual Logical diagnostic projection");
     let symbol = function.ssa.var_symbol("p").unwrap();
@@ -173,7 +173,7 @@ fn original_logical_diagnostic_contents_preserve_aliases_literal_names_and_read_
         let values = OriginalDiagnosticValues::for_module_function(
             &unit.ir_module,
             function,
-            context.commands(),
+            context.commands().facts(),
         )
         .unwrap();
         assert_eq!(
@@ -194,7 +194,7 @@ fn original_logical_diagnostic_contents_preserve_aliases_literal_names_and_read_
         let values = OriginalDiagnosticValues::for_module_function(
             &unit.ir_module,
             function,
-            context.commands(),
+            context.commands().facts(),
         )
         .unwrap();
         assert!(values.word_contents(statement, word).is_none(), "{source}");

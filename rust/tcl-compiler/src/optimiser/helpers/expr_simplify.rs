@@ -237,7 +237,7 @@ fn record_operand_types(
 /// the represented-read type sets from `operand_types`.
 pub fn operand_types_with_original_advice(
     fu: &FunctionUnit,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> OperandTypes {
     let mut out = operand_types(fu);
     for (&block, body) in &fu.ssa.blocks {

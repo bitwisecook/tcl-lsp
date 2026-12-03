@@ -41,7 +41,8 @@ fn native_variable_unknown_or_stateful_children_do_not_supply_values() {
         "proc p {} {set known [set other VALUE]; return $known}\n",
         "proc p {} {set known [error FAILED]; return $known}\n",
     ] {
-        let unit = CompilationUnit::build_for_dialect(text, current.commands(), false, "tcl8.6");
+        let unit =
+            CompilationUnit::build_for_dialect(text, current.commands().facts(), false, "tcl8.6");
         let body = *unit
             .ir_module
             .original_native_declaration_body_units
@@ -66,7 +67,7 @@ fn native_normal_store_joins_one_actual_ssa_receiver() {
     let current = tcl_registry::model::ingress::static_context_for("tcl8.6");
     let registry = current.commands();
     let text = "proc p {} {set known [string length abcde]; return $known}\n";
-    let unit = CompilationUnit::build_for_dialect(text, registry, false, "tcl8.6");
+    let unit = CompilationUnit::build_for_dialect(text, registry.facts(), false, "tcl8.6");
     let (body, _) = unit
         .ir_module
         .original_native_declaration_body_units

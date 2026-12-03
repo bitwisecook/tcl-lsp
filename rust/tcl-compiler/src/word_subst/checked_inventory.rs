@@ -69,7 +69,7 @@ pub(crate) fn checked_argument_lifted_calls(
 /// child matches its original vector/config/site; this supplies no dispatch.
 pub(crate) fn checked_original_argument_lifted_calls(
     tokens: &CommandTokens,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
 ) -> Option<Vec<LiftedCall>> {
     let input = metadata.source_analysis_input()?;
@@ -103,7 +103,7 @@ impl OriginalAuthoredSourceSubstitutionWords {
     }
     pub(crate) fn with_source_schema<T>(
         &self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         apply: impl FnOnce(&tcl_registry::ResolvedInvocation<'_, '_>) -> Option<T>,
     ) -> Option<T> {
         (registry.snapshot().semantic_key() == self.registry.semantic_key()).then_some(())?;
@@ -134,7 +134,7 @@ impl OriginalAuthoredSourceSubstitutionWords {
         }
         let selected =
             tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                self.registry.registry(),
+                self.registry.registry().facts(),
                 None,
                 words,
                 self.realm,
@@ -147,7 +147,7 @@ impl OriginalAuthoredSourceSubstitutionWords {
 /// Source execution uncertainty remains independent even for an empty inventory.
 pub(crate) fn checked_authored_source_substitution_words(
     tokens: &CommandTokens,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     scope: &crate::registry_invocation::OriginalAuthoredSourceBodyScope,
 ) -> Option<Vec<OriginalAuthoredSourceSubstitutionWords>> {
     let binding = tokens.source_binding.as_ref()?;
@@ -263,7 +263,7 @@ impl<'a> OriginalLiftedCallContext<'a> {
 pub(crate) fn checked_original_lifted_calls_with_logical_source_input(
     tokens: &CommandTokens,
     config: tcl_lexer::LexerConfig,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     input: &crate::analyser::ResolvedAnalysisInput,
 ) -> Option<Vec<LiftedCall>> {
     input.has_logical_source_name_context().then_some(())?;
@@ -282,7 +282,7 @@ pub(crate) fn checked_original_lifted_calls_with_logical_source_input(
 pub(crate) fn checked_original_lifted_calls_with_metadata_context(
     tokens: &CommandTokens,
     config: tcl_lexer::LexerConfig,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
 ) -> Option<Vec<LiftedCall>> {
     checked_original_source_lifted_calls(
@@ -296,7 +296,7 @@ pub(crate) fn checked_original_lifted_calls_with_metadata_context(
 fn checked_original_source_lifted_calls(
     tokens: &CommandTokens,
     config: tcl_lexer::LexerConfig,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     context: OriginalLiftedCallContext<'_>,
 ) -> Option<Vec<LiftedCall>> {
     let mut pending = vec![(tokens.clone(), 0)];
@@ -337,7 +337,7 @@ fn checked_original_source_lifted_calls(
 pub(super) fn original_call_context(
     tokens: &CommandTokens,
     config: tcl_lexer::LexerConfig,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     context: OriginalLiftedCallContext<'_>,
 ) -> Option<u32> {
     let input = context.input()?;
@@ -381,7 +381,7 @@ pub(super) fn original_call_context(
 fn collect_native_expression_calls(
     tokens: &CommandTokens,
     config: tcl_lexer::LexerConfig,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     context: OriginalLiftedCallContext<'_>,
     collected: &mut LiftedCallCollection,
     binding: &crate::command_binding::SourceInvocationBinding,
@@ -472,7 +472,7 @@ fn selected_expression_roles(
     logical_source: bool,
     tokens: &CommandTokens,
     metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<OriginalExpressionRoles> {
     let roles = if logical_source {
         let realm = tokens
@@ -530,7 +530,7 @@ fn selected_expression_roles(
 fn collect_original_expression_calls(
     tokens: &CommandTokens,
     config: tcl_lexer::LexerConfig,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     context: OriginalLiftedCallContext<'_>,
     collected: &mut LiftedCallCollection,
 ) -> Option<()> {

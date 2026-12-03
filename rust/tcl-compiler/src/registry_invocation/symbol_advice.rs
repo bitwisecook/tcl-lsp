@@ -19,9 +19,9 @@
 //! Positioned Registry symbol-name advice, separate from execution and stores.
 
 use super::{
-    CommandRegistry, CommandTokens, InvocationWordOrigin, RegistryInvocationShape,
-    catalogue_invocation_assistance,
+    CommandTokens, InvocationWordOrigin, RegistryInvocationShape, catalogue_invocation_assistance,
 };
+use tcl_registry::facts::FactView;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct OriginalSymbolDeclarationAdvice {
@@ -36,7 +36,7 @@ pub(crate) struct OriginalSymbolDeclarationAdvice {
 /// cards; a package need not have loaded, and no reached handler is inferred.
 /// Alias-inserted and expanded positions stay unavailable to this direct form.
 pub(crate) fn original_symbol_declaration_advice<'a>(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: impl Into<super::InvocationMetadataContext<'a>>,
     tokens: &CommandTokens,
 ) -> Option<OriginalSymbolDeclarationAdvice> {
@@ -103,8 +103,9 @@ pub(crate) fn vendor_symbol_declaration_advice(
         super::original_conditional_vendor_registry_metadata(context, tokens, head, original)?;
     let shape = metadata.shape();
     let registry = context.commands();
-    let symbol =
-        *registry.defines_symbol(shape.command(), Some(shape.context().authoring_query()))?;
+    let symbol = *registry
+        .facts()
+        .defines_symbol(shape.command(), Some(shape.context().authoring_query()))?;
     if shape
         .original_words()
         .iter()
@@ -149,7 +150,7 @@ fn trace_symbol_advice(stage: &str, tokens: &CommandTokens, command: Option<&str
 }
 
 fn for_shape(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: super::InvocationMetadataContext<'_>,
     shape: &RegistryInvocationShape,
 ) -> Option<OriginalSymbolDeclarationAdvice> {

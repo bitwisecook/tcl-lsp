@@ -34,7 +34,7 @@ mod tests {
         CompilationUnit::build_with_analysis_input(
             source,
             UnitBuildOptions {
-                registry: input.borrowed_context_registry().commands(),
+                registry: input.borrowed_context_registry().commands().facts(),
                 defer_top_level: false,
                 config: input.lexer_config(),
                 dialect: Some(input.unit_profile()),
@@ -58,7 +58,7 @@ mod tests {
         find_destructive_file_warnings_for_module_function(
             &unit.top_level,
             &unit.ir_module,
-            registry,
+            registry.facts(),
             &HashMap::<ValueKey, TaintLattice>::new(),
         )
     }
@@ -191,7 +191,7 @@ mod tests {
         // Its source warnings remain conditional, without Native execution.
         let registry = CommandRegistry::build_default();
         let source = "file delete $path";
-        let mut standalone = CompilationUnit::build_for(source, &registry, false);
+        let mut standalone = CompilationUnit::build_for(source, registry.facts(), false);
         assert!(
             standalone
                 .ir_module
@@ -201,7 +201,7 @@ mod tests {
         );
         assert!(standalone.top_level.cfg.metadata_context.is_standalone());
         let warnings = |unit: &CompilationUnit| {
-            tcl_compiler::taint::find_taint_warnings_for_cu(unit, &registry, None)
+            tcl_compiler::taint::find_taint_warnings_for_cu(unit, registry.facts(), None)
                 .into_iter()
                 .filter(|warning| warning.code == tcl_compiler::compiler_checks::DiagCode::W313)
                 .collect::<Vec<_>>()
@@ -268,7 +268,7 @@ mod tests {
             let warnings = find_setter_constraint_warnings_for_module_function(
                 &actual.top_level,
                 &actual.ir_module,
-                owner.commands(),
+                owner.commands().facts(),
                 &HashMap::<ValueKey, TaintLattice>::new(),
             );
             assert_eq!(warnings.len(), expected, "{source}: {warnings:?}");
@@ -285,7 +285,7 @@ mod tests {
                 find_setter_constraint_warnings_for_module_function(
                     &missing.top_level,
                     &missing.ir_module,
-                    owner.commands(),
+                    owner.commands().facts(),
                     &HashMap::<ValueKey, TaintLattice>::new(),
                 ),
                 [] as [tcl_compiler::taint::TaintWarning; 0]

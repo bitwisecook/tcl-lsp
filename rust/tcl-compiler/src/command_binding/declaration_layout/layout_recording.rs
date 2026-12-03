@@ -39,7 +39,7 @@ impl SourceCommandBindings {
         &mut self,
         incoming: &ModuleCommandBindings,
         config: tcl_lexer::LexerConfig,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) {
         let mut entries = BTreeMap::new();
         for (body, entry) in self.deferred_entry_states(incoming) {
@@ -106,7 +106,7 @@ impl SourceCommandBindings {
     pub(in super::super) fn retain_logical_receiver_source_catalogues(
         &mut self,
         config: tcl_lexer::LexerConfig,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) {
         let Some(input) = self.original_logical_source_name_advice_input().cloned() else {
             return;
@@ -119,6 +119,7 @@ impl SourceCommandBindings {
             || input
                 .borrowed_context_registry()
                 .commands()
+                .facts()
                 .snapshot()
                 .semantic_key()
                 != registry.snapshot().semantic_key()

@@ -91,7 +91,7 @@ impl EndOffsetSource<'_> {
 
     fn shape(
         &self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         tokens: &crate::ir::CommandTokens,
     ) -> Option<crate::registry_invocation::RegistryInvocationShape> {
         let metadata = self
@@ -393,7 +393,7 @@ fn closed_source_candidate(
 fn closed_list_end_offset(
     tokens: &crate::ir::CommandTokens,
     script: &Script,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
     config: tcl_lexer::LexerConfig,
     replacement: &str,
@@ -472,7 +472,7 @@ fn prepared_length_subtraction(
     tokens: &crate::ir::CommandTokens,
     expression: &crate::ir::CommandTokens,
     script: &Script,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     config: tcl_lexer::LexerConfig,
     dialect: tcl_native_model::InvocationDialect,
 ) -> Option<(
@@ -574,7 +574,7 @@ fn written_word(
 /// Captured/expanded body values lack this direct mapping and are refused.
 fn original_index_expression(
     source: &str,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     advice: EndOffsetSource<'_>,
     parent: &crate::ir::CommandTokens,
     index: usize,
@@ -614,7 +614,7 @@ fn original_index_expression(
 /// advisory end-offset syntax. Native expression preparation remains separate.
 fn try_end_offset_from_length_expr(
     source: &str,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     advice: EndOffsetSource<'_>,
     parent: &crate::ir::CommandTokens,
     index: usize,

@@ -163,7 +163,7 @@ fn cmd_self_entered(
     let selected = args.first().map(|original| {
         vm.native_static_option_index_checked(
             original,
-            tcl_registry::native_tcloo_compilation::SELF_SUBCOMMANDS,
+            tcl_native_model::native_tcloo_compilation::SELF_SUBCOMMANDS,
             false,
             "subcommand",
         )
@@ -172,7 +172,9 @@ fn cmd_self_entered(
         return crate::command::completion_from_cmd_error(vm, error);
     }
     let sub = match selected {
-        Some(Ok(index)) => Some(tcl_registry::native_tcloo_compilation::SELF_SUBCOMMANDS[index]),
+        Some(Ok(index)) => {
+            Some(tcl_native_model::native_tcloo_compilation::SELF_SUBCOMMANDS[index])
+        }
         Some(Err(error)) => return crate::command::completion_from_cmd_error(vm, error),
         None => None,
     };

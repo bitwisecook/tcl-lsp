@@ -130,7 +130,7 @@ impl LogicalProcedureDefinition {
             .collect::<Vec<_>>();
         let resolution =
             tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                actual_context.commands(),
+                actual_context.commands().facts(),
                 Some(actual_context.context()),
                 tcl_registry::InvocationWords::structured(
                     tcl_registry::InvocationWord::Literal(&target.command),
@@ -238,6 +238,7 @@ pub(super) fn logical_entry<'a>(
         || input
             .context_registry()
             .commands()
+            .facts()
             .snapshot()
             .semantic_key()
             != context.registry.snapshot().semantic_key()
@@ -301,6 +302,7 @@ pub(super) fn hosted_entry<'a>(
         || input
             .context_registry()
             .commands()
+            .facts()
             .snapshot()
             .semantic_key()
             != context.registry.snapshot().semantic_key()

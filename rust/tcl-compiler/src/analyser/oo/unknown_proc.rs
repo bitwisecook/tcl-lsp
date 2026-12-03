@@ -116,16 +116,17 @@ impl Analyser {
         );
         let metadata = retained.and_then(|input| {
             crate::registry_invocation::InvocationMetadataContext::for_source_input(
-                context.commands(),
+                context.commands().facts(),
                 input,
                 config,
                 Some(profile),
             )
         });
         let Ok(script) = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            let mut lowerer = crate::lowering::Lowerer::with_config(context.commands(), config)
-                .with_dialect(Some(profile))
-                .with_context_registry(std::sync::Arc::clone(&context));
+            let mut lowerer =
+                crate::lowering::Lowerer::with_config(context.commands().facts(), config)
+                    .with_dialect(Some(profile))
+                    .with_context_registry(std::sync::Arc::clone(&context));
             if let Some(input) = retained {
                 lowerer = lowerer.with_resolved_analysis_input(input.clone());
             }
@@ -233,7 +234,7 @@ fn update_unknown_statement_facts(
             .original_invocation_metadata_for_input(
                 tokens,
                 metadata.source_analysis_input()?,
-                context.commands(),
+                context.commands().facts(),
             )
     });
     let case = source_metadata.and_then(|metadata| {
@@ -244,20 +245,20 @@ fn update_unknown_statement_facts(
             .original_invocation_source_purpose(
                 script.retained_source_tokens_for_statement(stmt)?,
                 metadata,
-                context.commands(),
+                context.commands().facts(),
             )?
             == crate::command_binding::OriginalInvocationSourcePurpose::Logical
         {
             crate::registry_invocation::source_structure::original_logical_source_case_for_tokens(
                 script.retained_source_tokens_for_statement(stmt)?,
-                context.commands(),
+                context.commands().facts(),
                 metadata,
             )
         } else {
             crate::registry_invocation::source_structure::original_native_source_case_for_statement(
                 script,
                 stmt,
-                context.commands(),
+                context.commands().facts(),
                 metadata,
             )
         }
@@ -301,18 +302,18 @@ fn record_unknown_invocation_facts(
             .original_invocation_source_purpose(
                 script.retained_source_tokens_for_statement(stmt)?,
                 metadata,
-                context.commands(),
+                context.commands().facts(),
             )?
             == crate::command_binding::OriginalInvocationSourcePurpose::Logical
         {
             crate::registry_invocation::original_logical_operation_invocation_with_metadata_context(
-                context.commands(),
+                context.commands().facts(),
                 metadata,
                 stmt.tokens()?,
             )
         } else {
             crate::registry_invocation::resolved_statement_invocation_with_metadata_context(
-                context.commands(),
+                context.commands().facts(),
                 Some(metadata),
                 stmt,
             )

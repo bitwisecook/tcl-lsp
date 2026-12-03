@@ -267,7 +267,7 @@ pub(super) fn scalar_math_input_is_closed(
 pub(super) fn unobserved_read_result(
     state: &ModuleCommandBindings,
     access: &Place,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> SourceOutcomes {
     if state
         .source_variables

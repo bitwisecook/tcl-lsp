@@ -39,8 +39,11 @@ fn original_hosted_standalone_scan_retains_symbolic_metadata_and_nested_bom_purp
         let dialect = tcl_native_model::InvocationDialect::of_profile(profile);
         assert!(dialect.authored_f5_tcl84_core().is_some());
         assert!(dialect.authored_name_policy().is_none());
-        let scan =
-            tcl_compiler::signature_scan::extract_signatures_with_config(source, config, registry);
+        let scan = tcl_compiler::signature_scan::extract_signatures_with_config(
+            source,
+            config,
+            registry.facts(),
+        );
         for name in ["::nλ::visible", "::nλ::nested"] {
             let procedure = &scan.procs[name];
             assert!(procedure.source_name.is_none());
@@ -55,7 +58,7 @@ fn original_hosted_standalone_scan_retains_symbolic_metadata_and_nested_bom_purp
                 .all(|call| call.original_name_input.is_none())
         );
         let bom = "\u{feff}proc visible {} {}\nif 1 {\u{feff}proc hidden {} {}}\nif 1 {proc nested {} {}}";
-        let scan = tcl_compiler::signature_scan::extract_signatures(bom, registry);
+        let scan = tcl_compiler::signature_scan::extract_signatures(bom, registry.facts());
         assert_eq!(
             scan.procs.contains_key("::visible"),
             profile.grammar.script_skips_leading_bom

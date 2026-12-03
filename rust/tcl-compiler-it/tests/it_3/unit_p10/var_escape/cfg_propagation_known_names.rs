@@ -31,18 +31,18 @@ use tcl_registry::CommandRegistry;
 fn ssa_of(src: &str) -> SsaFunction {
     let registry = CommandRegistry::build_default()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
-    let m = lower_to_ir(src, &registry);
-    let context = prepare_cfg_context_with_registry(&m, &registry);
+    let m = lower_to_ir(src, registry.facts());
+    let context = prepare_cfg_context_with_registry(&m, registry.facts());
     let cfg = build_cfg_function_with_upvars_and_config(
         "::top",
         &m.top_level,
         true,
-        &registry,
+        registry.facts(),
         m.plain_command_dispatch,
         context,
         tcl_lexer::LexerConfig::default(),
     );
-    build_ssa(&cfg, &registry)
+    build_ssa(&cfg, registry.facts())
 }
 
 #[test]

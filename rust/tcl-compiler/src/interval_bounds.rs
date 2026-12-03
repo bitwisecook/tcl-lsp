@@ -37,6 +37,7 @@
 use std::collections::HashMap;
 use tcl_core_types::DiagCode;
 use tcl_dialect::{NumberSyntax, StringCharacterModel};
+use tcl_registry::facts::FactView;
 
 use tcl_lexer::Span;
 use tcl_syntax::expr::ast::ExprNode;
@@ -54,7 +55,7 @@ use crate::registry_invocation::{
 use crate::sccp::SccpResult;
 use crate::ssa::{Phi, SsaFunction, SsaSourceView, Symbol, ValueKey, Version};
 use crate::types::TypeLattice;
-use tcl_registry::{CommandRegistry, IntrinsicId, SemanticOperationId};
+use tcl_registry::{IntrinsicId, SemanticOperationId};
 use tcl_source::limits::MAX_EXPR_NODE_DEPTH;
 
 /// `(name, version) → Phi` index over every block, for length resolution
@@ -684,7 +685,7 @@ type BoundsValueFacts<'a, S1, S3> = (
 #[derive(Clone, Copy)]
 pub struct BoundsSemantics<'a> {
     /// Actual command registry for this compilation unit.
-    pub registry: &'a CommandRegistry,
+    pub registry: FactView<'a>,
     /// Complete supplied availability generation. Actual contexts retain their
     /// command-store identity; explicit standalone callers may supply `None`.
     /// Metadata grants no Native lookup, cell, normal effect or compiler proof.
@@ -727,7 +728,8 @@ where
         executable,
         release,
         BoundsSemantics {
-            registry: tcl_registry::model::ingress::static_context_for("tcl9.0").commands(),
+            registry: (tcl_registry::model::ingress::static_context_for("tcl9.0").commands())
+                .facts(),
             context: None,
             grammar,
         },
@@ -1411,7 +1413,7 @@ fn entered_division_operands<S>(
     ssa: &SsaFunction,
     executable: &std::collections::HashSet<BlockId, S>,
     grammar: tcl_dialect::LexerGrammar,
-    registry: Option<&CommandRegistry>,
+    registry: Option<FactView<'_>>,
 ) -> Vec<(
     BlockId,
     usize,
@@ -1535,7 +1537,7 @@ fn find_divide_by_zero_impl<S1, S2, S3>(
     executable: &std::collections::HashSet<BlockId, S2>,
     numbers: NumberSyntax,
     grammar: tcl_dialect::LexerGrammar,
-    registry: Option<&CommandRegistry>,
+    registry: Option<FactView<'_>>,
 ) -> Vec<DivZeroFinding>
 where
     S1: std::hash::BuildHasher,

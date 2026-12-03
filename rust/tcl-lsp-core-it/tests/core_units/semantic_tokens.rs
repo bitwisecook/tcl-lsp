@@ -46,8 +46,8 @@ fn coarse_tokens_equal_analysed_tokens_on_plain_source() {
     ];
     for source in sources {
         assert_eq!(
-            coarse(source, tcl(), &registry).data,
-            full(source, tcl(), &registry).data,
+            coarse(source, tcl(), registry.facts()).data,
+            full(source, tcl(), registry.facts()).data,
             "{source}"
         );
     }
@@ -65,7 +65,7 @@ fn coarse_tokens_read_definition_bodies_and_case_arms_from_written_words() {
     let lines: Vec<&str> = source.lines().collect();
     let (mut line, mut column) = (0usize, 0usize);
     let mut kinds = std::collections::HashMap::new();
-    for token in coarse(source, tcl(), &registry).data.chunks(5) {
+    for token in coarse(source, tcl(), registry.facts()).data.chunks(5) {
         if token[0] > 0 {
             line += token[0] as usize;
             column = token[1] as usize;
@@ -101,7 +101,7 @@ fn assert_qualified_matches_bare_public(
     registry: &CommandRegistry,
 ) {
     let kinds = |source: &str| {
-        full(source, tcl(), registry)
+        full(source, tcl(), registry.facts())
             .data
             .chunks(5)
             .map(|row| row[3])

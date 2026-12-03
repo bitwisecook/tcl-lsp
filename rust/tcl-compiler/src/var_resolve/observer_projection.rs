@@ -23,7 +23,7 @@ use super::{ActivationObserverInventory, ResolveContext, VariableTracePrefix};
 use tcl_names::place;
 use tcl_names::place::{CellGeneration, CellOwner, Place, PlaceKind};
 use tcl_names::variable::VariableCellKey;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 /// Registration address of a trace; array elements retain their own indices.
 #[must_use]
@@ -116,7 +116,7 @@ impl ResolveContext {
         &self,
         access: &Place,
         operation: tcl_registry::TraceOperation,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> VariableObserverProjection {
         self.variable_observers_for_keys(
             access,
@@ -131,7 +131,7 @@ impl ResolveContext {
         &self,
         access: &Place,
         operation: tcl_registry::TraceOperation,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> VariableObserverProjection {
         let keys = variable_observer_keys(access, self, operation);
         let unordered_destruction = operation == tcl_registry::TraceOperation::Unset
@@ -169,7 +169,7 @@ impl ResolveContext {
         &self,
         access: &Place,
         operation: tcl_registry::TraceOperation,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         keys: Vec<VariableCellKey>,
         unordered_destruction: bool,
     ) -> VariableObserverProjection {

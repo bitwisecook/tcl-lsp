@@ -57,7 +57,7 @@ fn assert_source_definition_owner_withdrawals(
             original_source_definition_at_unit(
                 &changed,
                 selected[0].name().span(),
-                context.commands()
+                context.commands().facts()
             )
             .is_none()
         );
@@ -65,8 +65,12 @@ fn assert_source_definition_owner_withdrawals(
     let mut missing = unit.clone();
     missing.ir_module.source_metadata_input = None;
     assert!(
-        original_source_definition_at_unit(&missing, selected[0].name().span(), context.commands())
-            .is_none()
+        original_source_definition_at_unit(
+            &missing,
+            selected[0].name().span(),
+            context.commands().facts()
+        )
+        .is_none()
     );
 }
 
@@ -85,7 +89,7 @@ fn native_source_definitions_select_actual_body_symbols_without_physical_store_g
         config,
     );
     let options = tcl_compiler::compilation_unit::UnitBuildOptions {
-        registry: context.commands(),
+        registry: context.commands().facts(),
         defer_top_level: false,
         config,
         dialect: Some(profile),
@@ -110,7 +114,7 @@ fn native_source_definitions_select_actual_body_symbols_without_physical_store_g
             original_source_definition_at_unit(
                 &unit,
                 tcl_lexer::Span::new(offset, offset + 4),
-                context.commands(),
+                context.commands().facts(),
             )
             .unwrap()
         })
@@ -137,7 +141,7 @@ fn native_source_definitions_select_actual_body_symbols_without_physical_store_g
                         definition.symbol(),
                         &unit,
                         body,
-                        context.commands(),
+                        context.commands().facts(),
                     )
                     .is_some()
                 {
@@ -145,9 +149,9 @@ fn native_source_definitions_select_actual_body_symbols_without_physical_store_g
                     assert!(
                         view.original_definition_name_with_metadata_context(
                             definition.symbol(),
-                            context.commands(),
+                            context.commands().facts(),
                             function.invocation_metadata_context_for_module(
-                                context.commands(),
+                                context.commands().facts(),
                                 &unit.ir_module
                             )
                         )
@@ -162,7 +166,7 @@ fn native_source_definitions_select_actual_body_symbols_without_physical_store_g
                             definition.symbol(),
                             &unit,
                             other.name().body_id(),
-                            context.commands()
+                            context.commands().facts()
                         )
                         .is_none()
                     );

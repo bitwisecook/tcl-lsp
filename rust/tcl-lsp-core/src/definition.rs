@@ -141,7 +141,7 @@ pub struct ProgramExports<'a> {
 #[derive(Clone, Copy, Default)]
 pub struct CallResolution<'a> {
     /// The dialect's command registry, when the caller has one.
-    pub registry: Option<&'a tcl_registry::CommandRegistry>,
+    pub registry: Option<tcl_registry::facts::FactView<'a>>,
     /// Whole-program export knowledge, when the caller has a workspace index.
     pub program: Option<ProgramExports<'a>>,
 }
@@ -159,7 +159,7 @@ impl<'a> CallResolution<'a> {
     /// This context with `registry` installed — how the providers add the
     /// builtin gate to whatever whole-program view their caller handed them.
     #[must_use]
-    pub const fn with_registry(self, registry: &'a tcl_registry::CommandRegistry) -> Self {
+    pub const fn with_registry(self, registry: tcl_registry::facts::FactView<'a>) -> Self {
         Self {
             registry: Some(registry),
             ..self

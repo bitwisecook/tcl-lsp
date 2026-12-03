@@ -1149,6 +1149,7 @@ impl Backend {
     /// passes its own [`vfs::SourceStore`] here instead; see [`crate::vfs`]
     /// for what that does and does not cover.
     #[must_use]
+    #[allow(clippy::too_many_lines)] // one initialiser per BackendState field
     pub fn with_store(client: Client, store: Arc<dyn vfs::SourceStore>) -> Self {
         let initial = BackendInitialState::new(&client, store.as_ref());
         Self::from_state(BackendState {

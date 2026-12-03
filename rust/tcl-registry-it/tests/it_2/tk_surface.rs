@@ -735,7 +735,7 @@ mod tests {
             &["containing", "-displayof", ".", "10", "20"][..],
         ] {
             assert!(tcl_registry::taint::is_taint_source(
-                &registry,
+                registry.facts(),
                 "winfo",
                 args,
                 Some(SurfaceQuery::core(Family::Tcl, "9.0"))

@@ -117,7 +117,7 @@ pub(super) fn native_whole_program_fixture(program: &str) -> NativeWholeProgramF
     let unit = CompilationUnit::build_with_context_registry(
         program,
         tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry: context.commands(),
+            registry: context.commands().facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::for_dialect("tcl9.0"),
             dialect: Some(profile),

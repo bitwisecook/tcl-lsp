@@ -623,7 +623,7 @@ impl super::SourceInvocationBinding {
         &self,
         tokens: &crate::ir::CommandTokens,
         metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<std::sync::Arc<super::OriginalSourceRegisteredInstanceWords>> {
         if tokens.source_binding.as_ref() != Some(self) || !metadata.matches_registry(registry) {
             return None;
@@ -671,7 +671,7 @@ impl super::SourceCommandBindings {
         &self,
         body: &tcl_names::origin::ExecutedScriptSource,
         config: tcl_lexer::LexerConfig,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         input: &crate::analyser::ResolvedAnalysisInput,
     ) -> Option<OriginalBodyWrittenWordOwner> {
         let point = self.source_metadata_owner().source_analysis_input()?;
@@ -706,7 +706,7 @@ impl super::SourceCommandBindings {
         &self,
         body: &tcl_names::origin::ExecutedScriptSource,
         config: tcl_lexer::LexerConfig,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         input: &crate::analyser::ResolvedAnalysisInput,
         parent: &crate::ir::CommandTokens,
     ) -> Option<OriginalBodyWrittenWordOwner> {
@@ -767,7 +767,7 @@ impl OriginalBodyWrittenWordOwner {
     /// Existing reached/compiler/declaration owners keep their own refusals.
     pub(crate) fn stamp_original_tokens(
         &self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         input: &crate::analyser::ResolvedAnalysisInput,
         tokens: &mut crate::ir::CommandTokens,
     ) -> Option<()> {

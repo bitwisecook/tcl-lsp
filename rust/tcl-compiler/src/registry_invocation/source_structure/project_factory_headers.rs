@@ -181,7 +181,7 @@ impl OriginalProjectFactoryHeaders {
 // unrepresented occupancy remain independent obligations.
 fn select_native_factory<'a>(
     providers: &'a [(u64, OriginalProjectFactoryHeaders)],
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     tokens: &crate::ir::CommandTokens,
 ) -> Option<(
     u64,
@@ -429,7 +429,7 @@ impl OriginalForeignFactoryBody {
         let context = input.borrowed_context_registry();
         let descriptor = context
             .context()
-            .resolve_spec(context.commands(), &factory.root_metaclass)?;
+            .resolve_spec(context.commands().facts(), &factory.root_metaclass)?;
         let declaring_descriptor =
             factory_provider.registry_descriptor(provider.input.borrowed_context_registry())?;
         if !std::ptr::eq(descriptor, declaring_descriptor) {

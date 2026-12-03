@@ -177,7 +177,7 @@ pub fn semantic_tokens_project_for_inputs(
     tcl_lsp_core::semantic_tokens::full_with_cu_and_facts(
         file.text(db),
         input.analyser_profile(),
-        registry,
+        registry.facts(),
         cu.as_deref(),
         tcl_lsp_core::semantic_tokens::WorkspaceTokenFacts {
             classes: Some(&classes),

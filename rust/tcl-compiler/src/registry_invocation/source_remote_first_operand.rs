@@ -87,11 +87,14 @@ impl OriginalSourceRemoteResultAssociation {
         analysis.resolved_input.as_ref() == Some(&self.input)
             && self.body.matches_source(&image, config)
             && self.body.metadata().context() == context.context()
-            && self.body.metadata().registry() == &context.commands().snapshot().semantic_key()
+            && self.body.metadata().registry()
+                == &context.commands().facts().snapshot().semantic_key()
             && self.setter.matches_source(&image, config)
             && self.constructor.matches_source(&image, config)
-            && self.setter.matches_registry(context.commands())
-            && self.constructor.matches_registry(context.commands())
+            && self.setter.matches_registry(context.commands().facts())
+            && self
+                .constructor
+                .matches_registry(context.commands().facts())
             && analysis
                 .original_vendor_variable_advice()
                 .any(|advice| advice == &self.variable)
@@ -157,11 +160,11 @@ impl OriginalSourceRemoteFirstOperandAssociation {
         };
         self.body_path.iter().all(|parent| {
             parent.matches_source(&image, config)
-                && parent.matches_registry(self.binding.input.context_registry().commands())
+                && parent.matches_registry(self.binding.input.context_registry().commands().facts())
         }) && self.invocation.matches_source(&image, config)
             && self
                 .invocation
-                .matches_registry(self.binding.input.context_registry().commands())
+                .matches_registry(self.binding.input.context_registry().commands().facts())
             && analysis.original_vendor_variable_body_in_source(
                 &image,
                 config,
@@ -257,7 +260,7 @@ pub fn source_remote_first_operand_associations(
             VendorSourceVariableBodyKind::Procedure | VendorSourceVariableBodyKind::Event
         ) && body.matches_source(&image, config)
             && body.metadata().context() == context.context()
-            && body.metadata().registry() == &context.commands().snapshot().semantic_key()
+            && body.metadata().registry() == &context.commands().facts().snapshot().semantic_key()
             && !bodies.contains(&body)
         {
             bodies.push(body);
@@ -680,7 +683,7 @@ impl RemoteBodyScan<'_> {
         };
         let shape = metadata.shape();
         if !words.matches_source(self.image, self.config)
-            || !words.matches_registry(self.context.commands())
+            || !words.matches_registry(self.context.commands().facts())
             || words.context() != Some(self.context.context())
             || metadata
                 .authored_barriers()
@@ -759,7 +762,7 @@ impl RemoteBodyScan<'_> {
                         == variable_word
                     && advice.metadata().context() == self.context.context()
                     && advice.metadata().registry()
-                        == &self.context.commands().snapshot().semantic_key()
+                        == &self.context.commands().facts().snapshot().semantic_key()
             });
         let variable = remote_source_guard!(
             advice.next(),
@@ -889,7 +892,7 @@ impl RemoteBodyScan<'_> {
             use tcl_registry::resolved_invocation::SourceCallbackRetention;
             use tcl_registry::world_effect::{CallbackKinds, EffectAccessMode, InterpreterScope, Reentrancy, WorldStateDomain};
             let facts = schema.facts();
-            let writes = tcl_registry::CommandRegistry::variable_write_projection_for_selected_source(schema);
+            let writes = tcl_registry::facts::FactView::variable_write_projection_for_selected_source(schema);
             // Vendor words deliberately carry no Native invocation dialect.
             // This source-only effect projection uses the same complete input
             // already retained by the current body and invocation owners.

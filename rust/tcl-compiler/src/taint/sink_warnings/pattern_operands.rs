@@ -19,11 +19,12 @@
 //! T103: tainted values in regular-expression and glob pattern operands.
 
 use super::super::{
-    CommandRegistry, CommandTokens, DiagCode, HashSet, Span, TaintColour, TaintCtx, TaintLattice,
-    TaintScan, TaintSourceContext, TaintWarning, scan_argument_names, word_taint,
+    CommandTokens, DiagCode, HashSet, Span, TaintColour, TaintCtx, TaintLattice, TaintScan,
+    TaintSourceContext, TaintWarning, scan_argument_names, word_taint,
 };
 use super::sink_wrappers::var_wrapper_colours;
 use super::source_reads::operand_read_taint;
+use tcl_registry::facts::FactView;
 
 /// Emit `T103` (regex injection / `ReDoS`) for a tainted variable sitting in
 /// the regex-pattern argument of a regex command (`regexp` / `regsub` —
@@ -32,7 +33,7 @@ use super::source_reads::operand_read_taint;
 pub(in super::super) fn emit_regexp_pattern_warnings<S: std::hash::BuildHasher>(
     env: &TaintScan<'_, S>,
     span: Span,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     warnings: &mut Vec<TaintWarning>,
     tokens: Option<&CommandTokens>,
     source: TaintSourceContext<'_>,
@@ -85,7 +86,7 @@ pub(in super::super) fn emit_regexp_pattern_warnings<S: std::hash::BuildHasher>(
 /// Pattern positions of a handler's command, read from its hosted row alone:
 /// advice for this diagnostic, with no handler target or dispatch.
 fn hosted_pattern_argument_indices(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: crate::registry_invocation::InvocationMetadataContext<'_>,
     tokens: &CommandTokens,
 ) -> Option<(Vec<usize>, String)> {
@@ -120,7 +121,7 @@ fn hosted_pattern_argument_indices(
 fn emit_pattern_operand_warnings<S: std::hash::BuildHasher>(
     env: &TaintScan<'_, S>,
     span: Span,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     warnings: &mut Vec<TaintWarning>,
     source_tokens: &CommandTokens,
     display_command: &str,
@@ -190,7 +191,7 @@ fn emit_pattern_operand_warnings<S: std::hash::BuildHasher>(
 /// an inline call to a quoting procedure proves what its assigned result would.
 pub(super) fn summarised_pattern_taint<S: std::hash::BuildHasher>(
     env: &TaintScan<'_, S>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     source_tokens: &CommandTokens,
     pattern_idx: usize,
     word: &str,

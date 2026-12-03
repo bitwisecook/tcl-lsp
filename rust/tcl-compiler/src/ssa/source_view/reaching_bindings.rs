@@ -24,7 +24,7 @@ use super::SsaSourceView;
 use crate::var_resolve::{ContentsOrigin, canonical_variable_key};
 use std::collections::{BTreeSet, HashMap, HashSet};
 use tcl_names::variable::VariableCellKey;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 impl<'a> SsaSourceView<'a> {
     /// Readonly literal source fact, not a represented cell or raw SSA value.
@@ -100,7 +100,7 @@ impl<'a> SsaSourceView<'a> {
         symbol: Symbol,
         names: &HashSet<String>,
         dynamic_trace: bool,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<bool> {
         self.externally_mutable_given(
             symbol,
@@ -120,7 +120,7 @@ impl<'a> SsaSourceView<'a> {
         names: &HashSet<String>,
         dynamic_trace: bool,
         opaque_native_accesses: bool,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<bool> {
         let key = self.ssa.cell_key(symbol)?;
         if opaque_native_accesses
@@ -170,11 +170,7 @@ impl<'a> SsaSourceView<'a> {
     /// store callbacks in the same physical cell. This proves only its normal
     /// successor contents, and grants no future alias, lifetime or purity proof.
     #[must_use]
-    pub fn normal_store_contents_preserved(
-        self,
-        symbol: Symbol,
-        registry: &CommandRegistry,
-    ) -> bool {
+    pub fn normal_store_contents_preserved(self, symbol: Symbol, registry: FactView<'_>) -> bool {
         let Some(key) = self.ssa.cell_key(symbol) else {
             return false;
         };
@@ -251,7 +247,7 @@ impl<'a> SsaSourceView<'a> {
     pub(crate) fn conditional_logical_scalar_store_contents(
         self,
         symbol: Symbol,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<String> {
         let key = self.ssa.cell_key(symbol)?;
         let (block, index) = self.point?;
@@ -271,11 +267,7 @@ impl<'a> SsaSourceView<'a> {
     /// The name is a lookup input; cell identity, lifetime, observers and represented
     /// store provenance determine whether its reaching version is usable.
     #[must_use]
-    pub fn reaching_binding(
-        self,
-        name: &str,
-        registry: &CommandRegistry,
-    ) -> Option<SsaReadReference> {
+    pub fn reaching_binding(self, name: &str, registry: FactView<'_>) -> Option<SsaReadReference> {
         self.reaching_binding_with_origins(
             name,
             registry,
@@ -286,7 +278,7 @@ impl<'a> SsaSourceView<'a> {
     fn reaching_binding_with_origins(
         self,
         name: &str,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         origins: &HashMap<(Symbol, Version), ContentsOrigin>,
     ) -> Option<SsaReadReference> {
         let (block_id, index) = self.point?;
@@ -343,7 +335,7 @@ impl<'a> SsaSourceView<'a> {
     /// This inventory grants no whole-function binding or contents consensus.
     pub fn reaching_bindings(
         self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> impl Iterator<Item = (&'a str, SsaReadReference)> {
         let names: BTreeSet<_> = self
             .ssa

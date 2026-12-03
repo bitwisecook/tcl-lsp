@@ -24,7 +24,7 @@ use crate::interp::native_body_artifact::cache;
 use crate::interp::native_body_artifact::Operation;
 use crate::obj::TclObjType;
 use std::cell::Cell;
-use tcl_registry::native_dictionary_compilation::NativeDictionaryMutationKind as Kind;
+use tcl_native_model::native_dictionary_compilation::NativeDictionaryMutationKind as Kind;
 thread_local! {
     static STAGE: Cell<u8> = const { Cell::new(0) };
     static CHANGE: Cell<u8> = const { Cell::new(0) };

@@ -19,15 +19,16 @@
 //! Document-declared frame metadata, separate from original source or runtime lookup.
 
 use crate::ir::DeclaredFrameEffects;
+use tcl_registry::FrameEffectSpec;
+use tcl_registry::facts::FactView;
 use tcl_registry::model::{DeclaredSurface, DocumentCommandSurface};
-use tcl_registry::{CommandRegistry, FrameEffectSpec};
 
 /// Retain stated effects from unambiguous selected declaration descriptor keys.
 /// The registry's selected command takes precedence; conflicting descriptor
 /// coordinates withdraw metadata instead of choosing a binding by display text.
 #[must_use]
 pub fn collect_declared_frame_effects(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     declared: Option<&DeclaredSurface>,
 ) -> DeclaredFrameEffects {
     let surface = DocumentCommandSurface::new(registry, declared);

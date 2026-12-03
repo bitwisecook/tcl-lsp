@@ -35,13 +35,14 @@ use super::native_target::{delegates_stock_script_effects, is_implicit_stock_std
 use super::native_transfer::select_contents_write_source;
 use super::outcomes::boxed_source_branch;
 use std::sync::OnceLock;
-use tcl_registry::{CommandRegistry, InvocationFacts};
+use tcl_registry::InvocationFacts;
+use tcl_registry::facts::FactView;
 
 /// Resolve the potentially large descriptor snapshot outside recursive source
 /// frames. Only its owned heap pointer remains live while nested scripts run.
 #[inline(never)]
 pub(in super::super) fn resolve_source_invocation_facts(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<tcl_registry::model::semantic::SemanticContext>,
     invocation: tcl_registry::InvocationWords<'_>,
     realm: tcl_dialect::model::InvocationRealm,
@@ -64,7 +65,7 @@ pub(in super::super) fn resolve_source_invocation_facts(
 #[inline(never)]
 fn resolve_source_instance_facts(
     state: &ModuleCommandBindings,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     factory: &str,
     invocation: tcl_registry::InvocationWords<'_>,
     realm: tcl_dialect::model::InvocationRealm,
@@ -73,9 +74,10 @@ fn resolve_source_instance_facts(
         &state.baseline.metadata_context
     {
         let context = input.context_registry();
-        let spec = context.commands().get(factory)?;
+        let spec = context.commands().facts().get(factory)?;
         return context
             .commands()
+            .facts()
             .resolve_structured_instance_invocation_for_descriptor_in_context(
                 spec, invocation, &context,
             )
@@ -95,7 +97,7 @@ fn resolve_source_instance_facts(
 
 #[inline(never)]
 fn resolve_source_success_facts(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<tcl_registry::model::semantic::SemanticContext>,
     invocation: tcl_registry::InvocationWords<'_>,
     realm: tcl_dialect::model::InvocationRealm,
@@ -200,7 +202,7 @@ pub(in super::super) fn prepare_source_native_invocation<'a>(
     target: &'a SourceCommandTarget,
     effective: &'a [crate::registry_invocation::EffectiveInvocationWord],
     state: &ModuleCommandBindings,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     realm: tcl_dialect::model::InvocationRealm,
 ) -> Result<Box<PreparedSourceNativeInvocation<'a>>, SourceNativePreparationError> {
     #[cfg(any(test, debug_assertions))]

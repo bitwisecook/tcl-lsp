@@ -28,8 +28,8 @@
 //! the same run.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
+use tcl_registry::facts::FactView;
 
-use tcl_registry::CommandRegistry;
 use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::value_transfer::{
     Budget, BudgetLimit, CompletionOutcome, DeclineReason, ExactValue, ExitRule, IterationPlan,
@@ -75,7 +75,7 @@ pub struct LoopSemantics<'a> {
     /// The expression fold policy.
     pub policy: FoldPolicy,
     /// The registry the statements resolve against.
-    pub registry: &'a CommandRegistry,
+    pub registry: FactView<'a>,
 }
 
 /// Static authored-fixture selector; source consumers use the configured scanner.

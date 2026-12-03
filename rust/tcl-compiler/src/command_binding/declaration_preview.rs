@@ -129,7 +129,7 @@ impl super::SourceInvocationBinding {
     fn original_authored_declaration_point_eligibility(
         &self,
         tokens: &crate::ir::CommandTokens,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<()> {
         // A present reached metadata owner remains terminal even though its
         // withdrawn physical layout does not issue this source-only receipt.
@@ -173,7 +173,7 @@ impl super::SourceInvocationBinding {
     pub(crate) fn original_authored_procedure_source_geometry(
         &self,
         tokens: &crate::ir::CommandTokens,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<OriginalAuthoredProcedureSourceGeometry> {
         if self.has_original_native_source_command()
             || self.has_original_logical_source_advice()

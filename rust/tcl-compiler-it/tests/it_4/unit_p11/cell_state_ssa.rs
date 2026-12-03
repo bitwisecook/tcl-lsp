@@ -40,12 +40,12 @@ fn proved_unset_clobbers_only_its_selected_cell_without_a_value_definition() {
     let registry = tcl_registry::model::ingress::static_context_for("tcl9.0").commands();
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for(
         "proc p {} {set x OLD; set untouched KEPT; unset x; set x NEW; list $x $untouched}",
-        registry,
+        registry.facts(),
         false,
     );
     let function = unit.function("::p").unwrap();
     let points = function.ssa.point_contexts.as_ref().unwrap();
-    let cells = build_cell_state_ssa(&function.cfg, points, registry).unwrap();
+    let cells = build_cell_state_ssa(&function.cfg, points, registry.facts()).unwrap();
     let (block, index, statement) = function
         .cfg
         .blocks
@@ -60,7 +60,7 @@ fn proved_unset_clobbers_only_its_selected_cell_without_a_value_definition() {
                         statement,
                         points.before_statement(block, index),
                         points.after_statement(block, index),
-                        registry,
+                        registry.facts(),
                     )
                     .is_empty())
                     .then_some((block, index, statement))
@@ -72,14 +72,14 @@ fn proved_unset_clobbers_only_its_selected_cell_without_a_value_definition() {
         "x",
         before,
         false,
-        registry,
+        registry.facts(),
         tcl_registry::TraceOperation::Unset,
     );
     let unrelated = tcl_compiler::var_resolve::resolve_literal_access(
         "untouched",
         before,
         false,
-        registry,
+        registry.facts(),
         tcl_registry::TraceOperation::Read,
     );
     let at_unset = |site: &StateSite| {
@@ -114,7 +114,7 @@ fn proved_unset_clobbers_only_its_selected_cell_without_a_value_definition() {
             statement,
             before,
             points.after_statement(block, index),
-            registry
+            registry.facts()
         ),
         [] as [Place; 0]
     );
@@ -126,12 +126,12 @@ fn whole_array_destruction_clobbers_retained_element_alias_without_touching_othe
     let registry = tcl_registry::model::ingress::static_context_for("tcl9.0").commands();
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for(
         "proc p {} {set a(k) OLD; set untouched KEPT; upvar 0 a(k) alias; unset a; set a(k) NEW; list $a(k) $untouched}",
-        registry,
+        registry.facts(),
         false,
     );
     let function = unit.function("::p").unwrap();
     let points = function.ssa.point_contexts.as_ref().unwrap();
-    let cells = build_cell_state_ssa(&function.cfg, points, registry).unwrap();
+    let cells = build_cell_state_ssa(&function.cfg, points, registry.facts()).unwrap();
     let (block, index) = function
         .cfg
         .blocks
@@ -146,7 +146,7 @@ fn whole_array_destruction_clobbers_retained_element_alias_without_touching_othe
                         statement,
                         points.before_statement(block, index),
                         points.after_statement(block, index),
-                        registry,
+                        registry.facts(),
                     )
                     .iter()
                     .any(|place| place.name == "a")
@@ -159,14 +159,14 @@ fn whole_array_destruction_clobbers_retained_element_alias_without_touching_othe
         "alias",
         before,
         false,
-        registry,
+        registry.facts(),
         tcl_registry::TraceOperation::Read,
     );
     let unrelated = tcl_compiler::var_resolve::resolve_literal_access(
         "untouched",
         before,
         false,
-        registry,
+        registry.facts(),
         tcl_registry::TraceOperation::Read,
     );
     assert!(cells.operations().iter().any(|operation| matches!(operation,
@@ -177,7 +177,7 @@ fn whole_array_destruction_clobbers_retained_element_alias_without_touching_othe
         "a(k)",
         points.after_statement(block, index),
         false,
-        registry,
+        registry.facts(),
         tcl_registry::TraceOperation::Write,
     );
     assert!(
@@ -206,13 +206,13 @@ fn observed_reads_clobber_callback_world_before_observer_metadata_is_removed() {
     context.invocation_dialect = Some(tcl_native_model::InvocationDialect::of_profile(
         registry.profile().unwrap(),
     ));
-    context.define_literal("x", "OLD", registry);
-    context.define_literal("unrelated", "KEPT", registry);
+    context.define_literal("x", "OLD", registry.facts());
+    context.define_literal("unrelated", "KEPT", registry.facts());
     let traced_read = tcl_compiler::var_resolve::resolve_literal_access(
         "x",
         &context,
         false,
-        registry,
+        registry.facts(),
         tcl_registry::TraceOperation::Read,
     );
     context
@@ -222,13 +222,15 @@ fn observed_reads_clobber_callback_world_before_observer_metadata_is_removed() {
         "unrelated",
         &context,
         false,
-        registry,
+        registry.facts(),
         tcl_registry::TraceOperation::Read,
     );
     let points = tcl_compiler::variable_bindings::build_point_resolve_contexts_with_entry(
-        &cfg, context, registry,
+        &cfg,
+        context,
+        registry.facts(),
     );
-    let cells = build_cell_state_ssa(&cfg, &points, registry).unwrap();
+    let cells = build_cell_state_ssa(&cfg, &points, registry.facts()).unwrap();
     assert!(cells.operations().iter().any(|operation|matches!(operation,StateOp::Clobber(clobber) if clobber.location.kind==tcl_names::place::PlaceKind::Unknown && overlap(&clobber.location,&unrelated))));
     assert!(
         cells
@@ -259,10 +261,10 @@ fn observed_reads_clobber_callback_world_before_observer_metadata_is_removed() {
         tcl_compiler::variable_bindings::build_point_resolve_contexts_with_entry(
             &terminator_cfg,
             points.before_statement(cfg.entry, 0).clone(),
-            registry,
+            registry.facts(),
         );
     let terminator_cells =
-        build_cell_state_ssa(&terminator_cfg, &terminator_points, registry).unwrap();
+        build_cell_state_ssa(&terminator_cfg, &terminator_points, registry.facts()).unwrap();
     assert!(matches!(
         terminator_cells.operations().first(),
         Some(StateOp::Clobber(_))
@@ -295,8 +297,8 @@ fn read(block: &mut Block) {
 
 fn graph(cfg: &Function) -> StateSsa<Place> {
     let registry = CommandRegistry::build_default();
-    let points = build_point_resolve_contexts(cfg, &cfg.name, &registry);
-    build_cell_state_ssa(cfg, &points, &registry).expect("valid reaching graph")
+    let points = build_point_resolve_contexts(cfg, &cfg.name, registry.facts());
+    build_cell_state_ssa(cfg, &points, registry.facts()).expect("valid reaching graph")
 }
 
 #[test]
@@ -412,8 +414,8 @@ fn opaque_native_invocation_reads_then_clobbers_untracked_cells() {
         },
     );
     assert!(cfg.has_opaque_native_accesses());
-    let points = build_point_resolve_contexts(&cfg, "::f", registry);
-    let cells = build_cell_state_ssa(&cfg, &points, registry).unwrap();
+    let points = build_point_resolve_contexts(&cfg, "::f", registry.facts());
+    let cells = build_cell_state_ssa(&cfg, &points, registry.facts()).unwrap();
     assert!(
         cells
             .operations()

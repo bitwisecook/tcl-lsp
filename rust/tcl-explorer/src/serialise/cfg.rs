@@ -425,7 +425,7 @@ fn post_ssa_analysis(
     // Liveness-based dead stores for this function, already in deterministic
     // block/statement order.
     let dead_store_values: Vec<Value> =
-        tcl_compiler::dead_stores::liveness_dead_stores(snap.unit, registry)
+        tcl_compiler::dead_stores::liveness_dead_stores(snap.unit, registry.facts())
             .iter()
             .map(|d| {
                 json!({

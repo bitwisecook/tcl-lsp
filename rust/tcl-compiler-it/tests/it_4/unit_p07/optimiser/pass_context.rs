@@ -35,7 +35,7 @@ pub(crate) fn build_pass_context<'a>(
 ) -> PassContext<'a> {
     let ia = cu.interproc.clone().unwrap_or_default();
     let mut ctx = PassContext::with_dialect(&cu.source, ia, dialect);
-    ctx.registry = Some(registry);
+    ctx.registry = Some(registry.facts());
     ctx.ir_module = Some(&cu.ir_module);
     ctx.command_mutations.clone_from(&cu.command_mutations);
     ctx.cross_event_vars = cu

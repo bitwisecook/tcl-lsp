@@ -32,8 +32,9 @@ use tcl_registry::CommandRegistry;
 
 fn warnings(src: &str) -> Vec<tcl_compiler::taint::TaintWarning> {
     let reg = CommandRegistry::build_default();
-    let cu = CompilationUnit::build_for(src, &reg, false).with_interprocedural(&reg, None);
-    tcl_compiler::taint::find_taint_warnings_for_cu(&cu, &reg, None)
+    let cu =
+        CompilationUnit::build_for(src, reg.facts(), false).with_interprocedural(reg.facts(), None);
+    tcl_compiler::taint::find_taint_warnings_for_cu(&cu, reg.facts(), None)
 }
 
 #[test]
@@ -53,7 +54,7 @@ fn dynamic_original_head_retains_all_actual_summary_dependencies() {
     let cu = CompilationUnit::build_with_analysis_input(
         source,
         tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry: context.commands(),
+            registry: context.commands().facts(),
             defer_top_level: false,
             config,
             dialect: Some(profile),
@@ -87,7 +88,7 @@ fn dynamic_original_head_retains_all_actual_summary_dependencies() {
                 })
             })
     );
-    let actual = resolved_callees(&cu, Some(caller), &known, context.commands())
+    let actual = resolved_callees(&cu, Some(caller), &known, context.commands().facts())
         .into_iter()
         .collect::<HashSet<_>>();
     assert_eq!(actual, known);
@@ -248,7 +249,7 @@ fn original_return_lookup_without_a_target_cannot_supply_a_clean_summary() {
     let summary = infer_proc_summary(
         &cu,
         body,
-        context.commands(),
+        context.commands().facts(),
         cu.interproc.as_ref(),
         None,
         &HashSet::from([body]),
@@ -270,7 +271,7 @@ fn source_summary_reborrows_formals_from_its_actual_module_body() {
     let summary = infer_proc_summary(
         &cu,
         body,
-        registry,
+        registry.facts(),
         cu.interproc.as_ref(),
         None,
         &HashSet::from([body]),
@@ -314,9 +315,10 @@ fn self_recursive_proc_taint_summary_converges() {
     // change is what lets the fixpoint settle and the guard hold.
     let reg = CommandRegistry::build_default();
     let src = "proc fib {n} {\n    if {$n < 2} { return $n }\n    return [expr {[fib [expr {$n - 1}]] + [fib [expr {$n - 2}]]}]\n}\nputs \"fib(10) = [fib 10]\"\n";
-    let cu = CompilationUnit::build_for(src, &reg, false).with_interprocedural(&reg, None);
+    let cu =
+        CompilationUnit::build_for(src, reg.facts(), false).with_interprocedural(reg.facts(), None);
     // Exercises `converge_summaries_with` and its debug fixpoint guard.
-    let _ = solve_interprocedural_taints(&cu, &reg, None);
+    let _ = solve_interprocedural_taints(&cu, reg.facts(), None);
     // The full taint pass over the same source must also complete cleanly.
     let _ = warnings(src);
 }
@@ -335,12 +337,20 @@ fn summaries_for_unit(
 ) -> HashMap<ProcedureId, ProcTaintSummary> {
     converge_summaries_with(
         cu,
-        registry,
+        registry.facts(),
         cu.interproc.as_ref(),
         None,
         &mut |unit, id, interproc, known, summaries| {
-            infer_proc_summary(unit, id, registry, interproc, None, known, summaries)
-                .expect("actual fixture body")
+            infer_proc_summary(
+                unit,
+                id,
+                registry.facts(),
+                interproc,
+                None,
+                known,
+                summaries,
+            )
+            .expect("actual fixture body")
         },
     )
 }
@@ -360,7 +370,7 @@ fn command_subst_callees_with_config(
     }
     let _ = writeln!(source, "proc {caller} {{}} {{{body}}}");
     let registry = CommandRegistry::build_default();
-    let cu = CompilationUnit::build_for_with_config(&source, &registry, false, config);
+    let cu = CompilationUnit::build_for_with_config(&source, registry.facts(), false, config);
     let known_ids: HashSet<_> = known
         .iter()
         .filter_map(|name| {
@@ -376,7 +386,7 @@ fn command_subst_callees_with_config(
         "every dependency fixture retains its actual declaration"
     );
     let ids = if let Some((id, _)) = cu.ir_module.procedures.unique_display(caller) {
-        command_subst_callees(&cu, *id, &known_ids, &registry)
+        command_subst_callees(&cu, *id, &known_ids, registry.facts())
     } else {
         known_ids.iter().copied().collect()
     };
@@ -399,7 +409,8 @@ fn command_subst_callees_with_config(
 /// can compare summaries rather than only the diagnostics they produce.
 fn summaries_for(src: &str) -> HashMap<String, ProcTaintSummary> {
     let reg = CommandRegistry::build_default();
-    let cu = CompilationUnit::build_for(src, &reg, false).with_interprocedural(&reg, None);
+    let cu =
+        CompilationUnit::build_for(src, reg.facts(), false).with_interprocedural(reg.facts(), None);
     let mut shown = HashMap::new();
     for (id, summary) in summaries_for_unit(&cu, &reg) {
         let body = cu
@@ -421,7 +432,7 @@ fn opaque_native_call_cannot_produce_a_clean_constant_return_summary() {
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let mut unit = tcl_compiler::compilation_unit::CompilationUnit::build_for(
         "proc p {value} {return LITERAL}",
-        registry,
+        registry.facts(),
         false,
     );
     let id = fixture_body(&unit, "::p");
@@ -436,7 +447,7 @@ fn opaque_native_call_cannot_produce_a_clean_constant_return_summary() {
     let summary = infer_proc_summary(
         &unit,
         id,
-        registry,
+        registry.facts(),
         None,
         registry.profile(),
         &HashSet::from([id]),

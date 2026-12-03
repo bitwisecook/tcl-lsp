@@ -20,7 +20,7 @@
 
 use super::{obj, Code, Command, Interp, OoId, TclObj};
 use std::collections::HashSet;
-use tcl_registry::native_tcloo_compilation::NativeTclOoObjectInfo;
+use tcl_native_model::native_tcloo_compilation::NativeTclOoObjectInfo;
 use tcl_syntax::value::{ValueError, ValueOps};
 
 pub(super) fn selected_object_info_handler(

@@ -270,10 +270,10 @@ fn original_argv_descriptor_requires_current_manifest_and_rejects_prior_fingerpr
     // passed to the actual pre-link identity comparator. Only that manifest
     // field changes; no fake Runtime identity or widened gate is supplied.
     let registry = CommandRegistry::build_default();
-    let unit = CompilationUnit::build_for_dialect(source, &registry, false, "tcl9.0");
+    let unit = CompilationUnit::build_for_dialect(source, registry.facts(), false, "tcl9.0");
     let mut foreign = compile_wasm(
         &unit,
-        &registry,
+        registry.facts(),
         WasmCompileOptions::runtime_linked().native_tier(),
     );
     foreign

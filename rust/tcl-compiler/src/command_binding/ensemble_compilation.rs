@@ -249,7 +249,7 @@ impl ModuleCommandBindings {
         namespace: &(impl super::NamespaceKeyQuery + ?Sized),
         original: Option<(
             crate::registry_invocation::OriginalNativeCompilerInvocation<'_>,
-            &tcl_registry::CommandRegistry,
+            tcl_registry::facts::FactView<'_>,
         )>,
     ) -> Option<ActualEnsemblePlan> {
         let public = self.runtime_ensemble_compiler_for_identity(

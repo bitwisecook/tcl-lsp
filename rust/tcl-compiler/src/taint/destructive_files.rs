@@ -30,7 +30,8 @@ use rustc_hash::FxHashSet;
 use std::collections::{HashMap, HashSet};
 use tcl_core_types::DiagCode;
 use tcl_lexer::Span;
-use tcl_registry::{CommandRegistry, Traits};
+use tcl_registry::Traits;
+use tcl_registry::facts::FactView;
 use tcl_source::limits::MAX_EXPR_NODE_DEPTH;
 
 /// Explicit standalone warning utility. Actual Module/FU callers use
@@ -51,7 +52,7 @@ pub fn find_destructive_file_warnings<S: std::hash::BuildHasher, E: std::hash::B
     ssa: &SsaFunction,
     taints: &HashMap<ValueKey, TaintLattice, S>,
     executable_blocks: &HashSet<BlockId, E>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Vec<TaintWarning> {
     let destructive = destructive_file_subs(registry);
@@ -173,7 +174,7 @@ pub fn find_destructive_file_warnings<S: std::hash::BuildHasher, E: std::hash::B
 
 /// The `file` subcommands flagged `destructive` in the registry
 /// (`delete` / `rename` / `mkdir`).
-fn destructive_file_subs(registry: &CommandRegistry) -> HashSet<&'static str> {
+fn destructive_file_subs(registry: FactView<'_>) -> HashSet<&'static str> {
     registry.get("file").map_or_else(HashSet::new, |spec| {
         spec.subcommands
             .iter()
@@ -207,7 +208,7 @@ fn is_normalised_def(name: &str, ver: u32, ssa: &SsaFunction) -> bool {
 /// in the guarded successor (and its exclusive successors).
 pub(super) fn compute_branch_guard_map(
     cfg: &CfgFunction,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
 ) -> HashMap<BlockId, HashSet<String>> {
     let mut guarded: HashMap<BlockId, HashSet<String>> = HashMap::new();
@@ -319,7 +320,7 @@ pub(super) fn extract_var_name(arg: &str, config: tcl_lexer::LexerConfig) -> Opt
 /// True when block `id` executes a block-terminating command
 /// (`error` / `return` / `exit` — the `TERMINATES_BLOCK` trait) so its
 /// successors are unreachable from this path.
-fn is_dead_end_block(cfg: &CfgFunction, id: BlockId, registry: &CommandRegistry) -> bool {
+fn is_dead_end_block(cfg: &CfgFunction, id: BlockId, registry: FactView<'_>) -> bool {
     let Some(block) = cfg.blocks.get(&id) else {
         return false;
     };
@@ -338,7 +339,7 @@ fn propagate_guard(
     guarded_target: BlockId,
     other_target: BlockId,
     var: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     guarded: &mut HashMap<BlockId, HashSet<String>>,
 ) {
     let mut other_reachable: HashSet<BlockId> = HashSet::new();

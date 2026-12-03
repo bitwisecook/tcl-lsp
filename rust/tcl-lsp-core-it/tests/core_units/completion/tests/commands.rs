@@ -46,7 +46,7 @@ fn builtin_completion_detail_shows_provenance() {
         0,
         2,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -61,7 +61,7 @@ fn builtin_completion_detail_shows_provenance() {
         0,
         8,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -86,7 +86,7 @@ fn builtin_completion_filters_by_partial() {
         0,
         3,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -114,7 +114,7 @@ fn builtin_completion_lists_registry_commands_at_command_position() {
         0,
         2,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -137,7 +137,7 @@ fn builtin_completion_merges_procs_and_registry() {
         1,
         3,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -192,7 +192,7 @@ fn builtin_completion_skipped_inside_variable_trigger() {
         1,
         8,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -219,7 +219,7 @@ fn builtin_completion_skips_math_operators() {
         0,
         1,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -242,7 +242,7 @@ fn builtin_completion_skips_word_form_operators() {
         0,
         0,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
     );
@@ -267,7 +267,7 @@ fn call_completion_does_not_fire_in_plain_tcl_dialect() {
         1,
         9,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -291,7 +291,7 @@ fn call_completion_excludes_builtin_commands() {
         1,
         6,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -315,7 +315,7 @@ fn call_completion_skipped_at_word_index_other_than_1() {
         1,
         14,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -340,7 +340,7 @@ fn call_completion_surfaces_user_procs_at_word_index_1() {
         3,
         7,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -379,7 +379,7 @@ fn command_completion_gates_commands_by_package_version() {
         1,
         6,
         &a1,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.4").analyser_profile(),
     )
@@ -397,7 +397,7 @@ fn command_completion_gates_commands_by_package_version() {
         1,
         6,
         &a1_86,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     )
@@ -416,7 +416,7 @@ fn command_completion_gates_commands_by_package_version() {
         1,
         6,
         &a2,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     )
@@ -442,7 +442,7 @@ fn command_completion_uses_profile_availability() {
         0,
         3,
         &analysis,
-        Some(registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("f5-iapps").analyser_profile(),
     );
@@ -459,7 +459,7 @@ fn command_completion_uses_profile_availability() {
         0,
         3,
         &exec_analysis,
-        Some(irules_reg),
+        Some(irules_reg.facts()),
         None,
         tcl_dialect::DialectProfile::irules(),
     );
@@ -514,7 +514,7 @@ fn fuzzy_fallback_offers_lsearch_for_lsaerch() {
         0,
         7,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -539,7 +539,7 @@ fn fuzzy_fallback_skips_one_char_fragment() {
         0,
         1,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -681,7 +681,7 @@ fn tk_commands_never_offered_in_irules() {
         1,
         4,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_dialect::DialectProfile::irules(),
     );
@@ -703,7 +703,7 @@ fn tk_commands_offered_in_wish_tk_dialect() {
         0,
         4,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_lsp_core::profile_for_dialect("tk"),
     );
@@ -727,7 +727,7 @@ fn tk_commands_only_offered_when_tk_is_loaded() {
         0,
         4,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -745,7 +745,7 @@ fn tk_commands_only_offered_when_tk_is_loaded() {
         1,
         4,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -766,7 +766,7 @@ fn tk_completion_follows_the_placement_not_the_environment_name() {
             line,
             character,
             &analysis,
-            Some(&registry),
+            Some(registry.facts()),
             None,
             tcl_lsp_core::profile_for_dialect(dialect),
         )

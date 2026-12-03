@@ -35,7 +35,7 @@ use tcl_test_support::{
 fn optimise(source: &str, dialect: &str) -> String {
     let registry = static_context_for(dialect).commands();
     let profile = resolve_environment(dialect).analyser_profile();
-    optimise_source_multipass(source, registry, Some(profile), 5).0
+    optimise_source_multipass(source, registry.facts(), Some(profile), 5).0
 }
 
 fn run_file(interpreter: &Path, source: &str, label: &str) -> ScriptOutcome {

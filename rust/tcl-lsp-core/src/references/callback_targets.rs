@@ -769,7 +769,7 @@ fn built_command_prefix_targets(
         && let Some(spelling) = ctx.source.get(head.span.as_range())
         && context
             .context()
-            .resolve_spec(context.commands(), spelling)
+            .resolve_spec(context.commands().facts(), spelling)
             .is_some_and(|spec| spec.traits.contains(Traits::TCLOO_SELF_DISPATCH))
         && context.commands().method_dispatch_keyword(spelling)
             == Some(tcl_registry::MethodDispatchKind::SelfDispatch)

@@ -23,7 +23,7 @@ use super::legend::{IAPPS_DIALECT, TokenKind};
 use super::object_dispatch::WorkspaceTokenFacts;
 use super::{SemanticTokens, collect_entries};
 use tcl_lexer::LineIndex;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 /// Compute semantic tokens for an **APL** (iApp presentation) document.
 ///
@@ -38,7 +38,7 @@ use tcl_registry::CommandRegistry;
 /// dialect string cannot be used for this, because `tcl-apl` and the Tcl
 /// `tcl-iapp` *implementation* files both resolve to the `f5-iapps` dialect.
 #[must_use]
-pub fn apl_full(source: &str, registry: &CommandRegistry) -> SemanticTokens {
+pub fn apl_full(source: &str, registry: FactView<'_>) -> SemanticTokens {
     encode_entries(&apl_entries(source, registry))
 }
 
@@ -48,7 +48,7 @@ pub fn apl_full(source: &str, registry: &CommandRegistry) -> SemanticTokens {
 pub fn apl_range(
     source: &str,
     range: crate::definition::LspRange,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> SemanticTokens {
     encode_entries(&clip_to_range(apl_entries(source, registry), range))
 }
@@ -65,7 +65,7 @@ pub fn apl_range(
 /// The caller decides a document is BIG-IP config with the server's
 /// `is_bigip_conf_name` / the `f5-bigip` dialect.
 #[must_use]
-pub fn bigip_conf_full(source: &str, registry: &CommandRegistry) -> SemanticTokens {
+pub fn bigip_conf_full(source: &str, registry: FactView<'_>) -> SemanticTokens {
     encode_entries(&bigip_conf_entries(source, registry))
 }
 
@@ -74,7 +74,7 @@ pub fn bigip_conf_full(source: &str, registry: &CommandRegistry) -> SemanticToke
 pub fn bigip_conf_range(
     source: &str,
     range: crate::definition::LspRange,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> SemanticTokens {
     encode_entries(&clip_to_range(bigip_conf_entries(source, registry), range))
 }
@@ -99,7 +99,7 @@ fn clip_to_range(mut entries: Vec<Entry>, range: crate::definition::LspRange) ->
 /// become config *property keys* and `[HTTP::uri]` is not tokenised at all —
 /// so the config lexer leaves those spans empty and they are re-walked here with
 /// the iRules registry.  `registry` must therefore be the **iRules** one.
-fn bigip_conf_entries(source: &str, registry: &CommandRegistry) -> Vec<Entry> {
+fn bigip_conf_entries(source: &str, registry: FactView<'_>) -> Vec<Entry> {
     use tcl_bigip::conf_tokens::BigipTokenKind as B;
 
     let line_index = LineIndex::new(source);
@@ -191,7 +191,7 @@ fn bigip_conf_entries(source: &str, registry: &CommandRegistry) -> Vec<Entry> {
 /// APL embeds Tcl in bracket expressions, and the KCS feature doc is explicit
 /// that they receive full Tcl highlighting.  The APL lexer leaves those spans
 /// empty; they are re-walked here.
-fn apl_entries(source: &str, registry: &CommandRegistry) -> Vec<Entry> {
+fn apl_entries(source: &str, registry: FactView<'_>) -> Vec<Entry> {
     use tcl_bigip::apl::AplTokenKind as A;
 
     let line_index = LineIndex::new(source);

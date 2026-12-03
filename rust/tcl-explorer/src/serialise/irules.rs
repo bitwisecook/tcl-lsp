@@ -79,7 +79,7 @@ pub(super) fn irules_flow_warnings(
     let cu = &result.unit;
     let mut warnings: Vec<_> = find_unnormalised_getter_warnings(
         cu,
-        registry,
+        registry.facts(),
         dialect.map(tcl_dialect::DialectProfile::surface_query),
     )
     .into_iter()
@@ -87,7 +87,7 @@ pub(super) fn irules_flow_warnings(
     .collect();
     if let Some(advice) = find_conditional_collection_source_pairing_advice(
         cu,
-        registry,
+        registry.facts(),
         dialect.map(tcl_dialect::DialectProfile::surface_query),
     ) {
         if let Some(flow) = advice.conditional_source_flow() {
@@ -165,7 +165,7 @@ pub fn serialise_event_order(source: &str, line_index: &LineIndex, dialect: &str
     let identities = tcl_compiler::realm::document_realm_bindings(
         source,
         crate::environment::analyser_profile_for_dialect(dialect),
-        &command_registry,
+        command_registry.facts(),
     );
     let handlers = tcl_registry::events::top_level_when_handlers_with_registry_and_head_resolver(
         source,

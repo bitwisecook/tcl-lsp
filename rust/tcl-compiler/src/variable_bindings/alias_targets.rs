@@ -22,13 +22,14 @@ use super::OriginalVariableInvocation;
 use crate::var_resolve::{ResolveContext, resolve_literal_place};
 use tcl_names::place;
 use tcl_names::place::{CellGeneration, CellIdentity, CellOwner, Place};
-use tcl_registry::{CallerFrameSelection, CommandRegistry, FrameLevel, VariableAliasTarget};
+use tcl_registry::facts::FactView;
+use tcl_registry::{CallerFrameSelection, FrameLevel, VariableAliasTarget};
 
 pub(super) fn original_alias_target(
     state: &ResolveContext,
     target: &VariableAliasTarget,
     operands: &OriginalVariableInvocation,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     destination: bool,
 ) -> Place {
     let variable = match target {
@@ -124,7 +125,7 @@ pub(super) fn original_alias_target(
 fn selected_alias_frame(
     state: &ResolveContext,
     selection: &CallerFrameSelection,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<FrameLevel> {
     match selection {
         CallerFrameSelection::DefaultCaller => Some(FrameLevel::DEFAULT),
@@ -140,7 +141,7 @@ fn selected_alias_frame(
 pub(super) fn alias_name_target(
     state: &ResolveContext,
     target: &VariableAliasTarget,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Place {
     let mut target = match target {
         VariableAliasTarget::CallerSelectedFrame { frame, variable } => {
@@ -190,7 +191,7 @@ fn namespace_name_slot(
     state: &ResolveContext,
     namespace: &str,
     variable: Option<&str>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Place {
     let Some(variable) = variable else {
         return place::unknown_top();
@@ -212,7 +213,7 @@ fn namespace_name_slot(
 pub(crate) fn alias_target(
     state: &ResolveContext,
     target: &VariableAliasTarget,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Place {
     match target {
         VariableAliasTarget::Global { variable } => {
@@ -254,7 +255,7 @@ fn namespace_target(
     state: &ResolveContext,
     namespace: &str,
     variable: Option<&str>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Place {
     let Some(variable) = variable else {
         return place::unknown_top();
@@ -277,7 +278,7 @@ fn namespace_target_in_identity(
     state: &ResolveContext,
     identity: &tcl_names::namespace::SourceNamespaceKey,
     variable: Option<&str>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     destination: bool,
 ) -> Place {
     let Some(variable) = variable else {
@@ -302,7 +303,7 @@ fn selected_frame_target(
     state: &ResolveContext,
     selection: &CallerFrameSelection,
     variable: Option<&str>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Place {
     let Some(variable) = variable else {
         return place::unknown_top();

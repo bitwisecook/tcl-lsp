@@ -34,7 +34,7 @@ fn global_incoming_values_cannot_donate_reference_freshness_through_the_memo() {
             source,
             &tcl_names::variable::VariableExecutionFrame::Global,
             input.lexer_config(),
-            registry,
+            registry.facts(),
             SourceAnalysisOptions {
                 metadata_context:
                     tcl_compiler::registry_invocation::InvocationMetadataInput::SuppliedSource(
@@ -42,7 +42,7 @@ fn global_incoming_values_cannot_donate_reference_freshness_through_the_memo() {
                     ),
                 invocation_dialect: Some(
                     tcl_compiler::environment_ingress::authoring_invocation_dialect(
-                        registry,
+                        registry.facts(),
                         Some(input.unit_profile()),
                         input.lexer_config(),
                     ),

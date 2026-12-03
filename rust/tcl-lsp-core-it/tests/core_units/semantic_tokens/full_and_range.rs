@@ -35,13 +35,13 @@ fn semantic_tokens_are_dialect_aware_via_expand_syntax() {
     let on_90 = full(
         src,
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
-        &reg(),
+        reg().facts(),
     )
     .data;
     let on_84 = full(
         src,
         tcl_registry::model::ingress::resolve_environment("tcl8.4").analyser_profile(),
-        &reg(),
+        reg().facts(),
     )
     .data;
     assert!(
@@ -56,7 +56,7 @@ fn semantic_tokens_are_dialect_aware_via_expand_syntax() {
 #[test]
 fn full_returns_non_empty_data_for_simple_proc() {
     super::super::install_surfaces();
-    let s = full("proc foo {} {}\n", tcl(), &reg());
+    let s = full("proc foo {} {}\n", tcl(), reg().facts());
     // Should have at least: `proc` (keyword), `foo`
     // (function), `{}` (string), `{}` (string).
     assert!(!s.data.is_empty(), "{:?}", s.data);
@@ -67,7 +67,7 @@ fn full_returns_non_empty_data_for_simple_proc() {
 #[test]
 fn empty_source_returns_empty_data() {
     super::super::install_surfaces();
-    assert_eq!(full("", tcl(), &reg()).data, [] as [u32; 0]);
+    assert_eq!(full("", tcl(), reg().facts()).data, [] as [u32; 0]);
 }
 
 #[test]
@@ -76,7 +76,7 @@ fn range_filters_tokens_outside_window() {
     // Three commands on three lines.  Range covers only
     // line 1 — the line-0 and line-2 tokens should drop.
     let src = "set a 1\nset b 2\nset c 3\n";
-    let full_data = full(src, tcl(), &reg());
+    let full_data = full(src, tcl(), reg().facts());
     let line1_only = range(
         src,
         tcl(),
@@ -86,7 +86,7 @@ fn range_filters_tokens_outside_window() {
             end_line: 1,
             end_character: 10,
         },
-        &reg(),
+        reg().facts(),
     );
     // Each tcl line emits at least one classified token.
     // The range result must be strictly smaller than the
@@ -100,7 +100,7 @@ fn range_filters_tokens_outside_window() {
 fn range_keeps_entire_document_when_range_covers_it() {
     super::super::install_surfaces();
     let src = "proc foo {} { puts hi }\n";
-    let full_data = full(src, tcl(), &reg());
+    let full_data = full(src, tcl(), reg().facts());
     let wide = range(
         src,
         tcl(),
@@ -110,7 +110,7 @@ fn range_keeps_entire_document_when_range_covers_it() {
             end_line: 99,
             end_character: 0,
         },
-        &reg(),
+        reg().facts(),
     );
     assert_eq!(wide.data, full_data.data);
 }
@@ -134,13 +134,13 @@ fn range_excludes_token_at_exact_end_position() {
             end_line: 1,
             end_character: 0,
         },
-        &reg(),
+        reg().facts(),
     );
     // The full document has at least one line-1 token at col
     // 0 (the `set` of `set b 2`).  The half-open range must
     // exclude it; the range data must therefore be strictly
     // shorter than the full data.
-    let full_data = full(src, tcl(), &reg());
+    let full_data = full(src, tcl(), reg().facts());
     assert!(
         r.data.len() < full_data.data.len(),
         "range data {} should drop the line-1 token; full data {}",

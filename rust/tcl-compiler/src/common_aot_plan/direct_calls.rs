@@ -234,7 +234,7 @@ pub(super) struct DirectCollection {
 
 pub(super) fn collect_direct_calls(
     unit: &CompilationUnit,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     selection: AotMetadataSelection,
     config: SemanticOptimisationConfig,
     escape: &HashMap<tcl_core_types::BodyFrameId, ProcEscapeSummary>,
@@ -346,7 +346,7 @@ pub(super) fn propagate_actual_types(
 
 struct DirectInputs<'a> {
     pub(super) unit: &'a CompilationUnit,
-    pub(super) registry: &'a tcl_registry::CommandRegistry,
+    pub(super) registry: tcl_registry::facts::FactView<'a>,
     pub(super) function: &'a FunctionUnit,
     pub(super) site: &'a CallCandidate<'a>,
     binding_kind: BindingKind,
@@ -618,8 +618,9 @@ pub(super) fn direct_formal_bindings(
 /// This selects metadata only; binding, frame, compiler and result-equivalence
 /// premises belong to the caller's independent admission checks.
 #[doc(hidden)]
+#[must_use]
 pub fn original_direct_expression_body_operations(
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     metadata: Option<InvocationMetadataContext<'_>>,
     procedure: &Procedure,
     config: tcl_lexer::LexerConfig,
@@ -636,7 +637,7 @@ struct DirectBodyInvocation {
 }
 
 fn original_direct_expression_body_invocations(
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     metadata: InvocationMetadataContext<'_>,
     procedure: &Procedure,
     config: tcl_lexer::LexerConfig,
@@ -770,7 +771,7 @@ pub(super) fn actual_fact(
     function: &FunctionUnit,
     site: &CallCandidate<'_>,
     argument: usize,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     module: &crate::ir::Module,
 ) -> (TypeLattice, DirectActualValue) {
     if site.id.module_id != module.procedure_ids.module_id() || site.id.body_id != function.body_id

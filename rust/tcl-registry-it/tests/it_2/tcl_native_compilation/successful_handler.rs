@@ -35,7 +35,7 @@ fn possible_handler_bodies_share_grammar_without_native_compiler_licence() {
     let arguments = tcl_registry::InvocationArguments::literals(&words).with_dialect(dialect);
     let entry = facts
         .possible_handler_body_flow(
-            registry,
+            registry.facts(),
             arguments,
             tcl_registry::VariableAliasFrame::Procedure,
         )
@@ -52,7 +52,7 @@ fn possible_handler_bodies_share_grammar_without_native_compiler_licence() {
     assert!(
         facts
             .possible_handler_body_flow(
-                registry,
+                registry.facts(),
                 arguments,
                 tcl_registry::VariableAliasFrame::Unknown
             )

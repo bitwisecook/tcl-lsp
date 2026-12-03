@@ -28,7 +28,7 @@ fn authored_calls(source: &str, profile: &str) -> Vec<SourceMathInvocation> {
     let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::for_profile(Some(selected)),
-        registry,
+        registry.facts(),
         tcl_compiler::command_binding::SourceAnalysisOptions {
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(selected)),
             ..Default::default()
@@ -40,7 +40,7 @@ fn authored_calls(source: &str, profile: &str) -> Vec<SourceMathInvocation> {
         0,
     )
     .unwrap();
-    bindings.math_invocations_for_script(registry, &original)
+    bindings.math_invocations_for_script(registry.facts(), &original)
 }
 
 #[test]
@@ -112,7 +112,7 @@ fn actual_function_observations_do_not_inherit_declared_preview_issuer() {
                 tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
                     source,
                     tcl_lexer::LexerConfig::for_profile(Some(profile)),
-                    registry,
+                    registry.facts(),
                     tcl_compiler::command_binding::SourceAnalysisOptions {
                         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(
                             profile,
@@ -127,7 +127,7 @@ fn actual_function_observations_do_not_inherit_declared_preview_issuer() {
                 0,
             )
             .unwrap();
-            let calls = bindings.math_invocations_for_script(registry, &original);
+            let calls = bindings.math_invocations_for_script(registry.facts(), &original);
             assert_eq!(calls.len(), 1, "{name}: entered={entered}");
             if entered {
                 assert!(calls[0].reached().is_some(), "{name}");

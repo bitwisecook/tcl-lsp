@@ -38,7 +38,7 @@ const SOURCE: &str = r"
 fn fixture() -> (CompilationUnit, &'static tcl_registry::CommandRegistry) {
     let registry = static_context_for(DIALECT).commands();
     (
-        CompilationUnit::build_for_dialect(SOURCE, registry, false, DIALECT),
+        CompilationUnit::build_for_dialect(SOURCE, registry.facts(), false, DIALECT),
         registry,
     )
 }
@@ -283,7 +283,7 @@ fn production_driver_makes_every_deferred_body_kind_abstain() {
 
     // Explorer's explicit deep path rebuilds every retained sidecar and must
     // preserve the same fresh-top-level versus deferred-body boundary.
-    let deep = unit.with_retained_deep_semantic_analysis(registry);
+    let deep = unit.with_retained_deep_semantic_analysis(registry.facts());
     assert_production_entry_contract(&deep, "with_retained_deep_semantic_analysis");
     assert_deep_body_families(&deep, "with_retained_deep_semantic_analysis");
 }
@@ -306,7 +306,7 @@ fn deep_contract_rejects_noop_and_unavailable_body_evidence() {
     let mut missing_ir = unit;
     let removed_id = fixture_id(&missing_ir.ir_module.procedures, "::p");
     missing_ir.ir_module.procedures.remove(&removed_id);
-    let rebuilt = missing_ir.with_retained_deep_semantic_analysis(registry);
+    let rebuilt = missing_ir.with_retained_deep_semantic_analysis(registry.facts());
     assert!(matches!(
         rebuilt
             .procedures

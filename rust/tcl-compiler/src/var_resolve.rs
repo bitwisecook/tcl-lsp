@@ -34,8 +34,7 @@
 
 use std::collections::{HashMap, HashSet};
 use std::hash::{Hash, Hasher};
-
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 use tcl_names::place;
 use tcl_names::place::{CellGeneration, CellIdentity, CellOwner, Index, Place, PlaceKind};
@@ -921,7 +920,7 @@ impl ResolveContext {
     /// select a compatibility grammar from their independently supplied profile.
     pub(crate) fn read_lexer_config(
         &self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<tcl_lexer::LexerConfig> {
         match self.source_read_configuration {
             SourceReadConfiguration::Selected(config) => Some(config),

@@ -283,7 +283,7 @@ impl Interp {
     pub(crate) fn expression_evaluation_policy(
         &self,
     ) -> Option<tcl_runtime_api::expression_policy::ExpressionEvaluationPolicy> {
-        use tcl_registry::native_expression_program::{
+        use tcl_native_model::native_expression_program::{
             authored_expression_evaluation_policy, native_expression_evaluation_policy,
         };
         if let Some((provider, _)) = self.logical_expression_parse_policy() {

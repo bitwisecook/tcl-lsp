@@ -46,16 +46,16 @@ fn supplied_semantic_bundle_retains_owner_and_keeps_missing_context_unavailable(
         Arc::clone(&actual),
         tcl_lexer::LexerConfig::for_dialect("tcl8.6"),
     );
-    let module = lower_to_ir("puts VALUE", actual.commands());
-    let context = InvocationMetadataContext::for_analysis_input(actual.commands(), &input);
+    let module = lower_to_ir("puts VALUE", actual.commands().facts());
+    let context = InvocationMetadataContext::for_analysis_input(actual.commands().facts(), &input);
     let bundle = SemanticAnalysisBundle::build_for_interactive_analysis_with_metadata_context(
-        actual.commands(),
+        actual.commands().facts(),
         context,
         &module.top_level,
         DispatchEntryAssumption::UnknownWorld,
     );
     assert!(bundle.context().is_none());
-    assert!(bundle.matches_registry(actual.commands()));
+    assert!(bundle.matches_registry(actual.commands().facts()));
     assert!(std::ptr::eq(
         bundle.metadata_context().unwrap(),
         actual.context()
@@ -76,7 +76,7 @@ fn supplied_semantic_bundle_retains_owner_and_keeps_missing_context_unavailable(
     let foreign = tcl_registry::model::ingress::static_context_for("tcl9.1");
     for context in [None, Some(InvocationMetadataContext::from(foreign))] {
         let bundle = SemanticAnalysisBundle::build_for_interactive_analysis_with_metadata_context(
-            actual.commands(),
+            actual.commands().facts(),
             context,
             &module.top_level,
             DispatchEntryAssumption::PristineRegistryWorld,
@@ -86,7 +86,7 @@ fn supplied_semantic_bundle_retains_owner_and_keeps_missing_context_unavailable(
             &ExecutableAnalysisAvailability::ContextUnavailable
         );
         assert!(bundle.metadata_context().is_none());
-        assert!(!bundle.matches_registry(actual.commands()));
+        assert!(!bundle.matches_registry(actual.commands().facts()));
         assert!(bundle.executable().invocations().next().is_none());
     }
 }
@@ -105,9 +105,11 @@ fn absent_source_keeps_valid_supplied_metadata_without_invocation_facts() {
         std::sync::Arc::clone(&actual),
         tcl_lexer::LexerConfig::for_dialect("tcl8.6"),
     );
-    let context = InvocationMetadataContext::for_analysis_input(actual.commands(), &input);
-    let bundle =
-        SemanticAnalysisBundle::unavailable_with_metadata_context(actual.commands(), context);
+    let context = InvocationMetadataContext::for_analysis_input(actual.commands().facts(), &input);
+    let bundle = SemanticAnalysisBundle::unavailable_with_metadata_context(
+        actual.commands().facts(),
+        context,
+    );
     assert!(matches!(
         bundle.executable(),
         ExecutableAnalysisAvailability::SourceUnavailable
@@ -117,7 +119,7 @@ fn absent_source_keeps_valid_supplied_metadata_without_invocation_facts() {
         actual.context()
     ));
     assert!(bundle.context().is_none());
-    assert!(bundle.matches_registry(actual.commands()));
+    assert!(bundle.matches_registry(actual.commands().facts()));
     assert_eq!(
         bundle.dispatch_entry_assumption(),
         DispatchEntryAssumption::UnknownWorld
@@ -126,14 +128,16 @@ fn absent_source_keeps_valid_supplied_metadata_without_invocation_facts() {
     assert!(bundle.executable().world_state_ssa().is_none());
     let foreign = tcl_registry::model::ingress::static_context_for("tcl9.1");
     for context in [None, Some(foreign.into())] {
-        let bundle =
-            SemanticAnalysisBundle::unavailable_with_metadata_context(actual.commands(), context);
+        let bundle = SemanticAnalysisBundle::unavailable_with_metadata_context(
+            actual.commands().facts(),
+            context,
+        );
         assert!(matches!(
             bundle.executable(),
             ExecutableAnalysisAvailability::ContextUnavailable
         ));
         assert!(bundle.metadata_context().is_none());
-        assert!(!bundle.matches_registry(actual.commands()));
+        assert!(!bundle.matches_registry(actual.commands().facts()));
     }
 }
 
@@ -160,7 +164,7 @@ fn guarded_intrinsics_keep_explicit_standalone_and_supplied_protocols() {
     use std::sync::Arc;
     crate::install_surfaces();
     let registry = Arc::new(CommandRegistry::build_default());
-    let module = lower_to_ir("string length value", &registry);
+    let module = lower_to_ir("string length value", registry.facts());
     let node = NodeId::from_path(vec![0]);
     let config = SemanticOptimisationConfig::new()
         .with_enabled(SemanticOptimisationPassId::GuardedIntrinsic);
@@ -170,7 +174,7 @@ fn guarded_intrinsics_keep_explicit_standalone_and_supplied_protocols() {
     ] {
         let explicit = SemanticContext::for_environment(name);
         let standalone = SemanticAnalysisBundle::build(
-            &registry,
+            registry.facts(),
             Some(explicit),
             &module.top_level,
             DispatchEntryAssumption::PristineRegistryWorld,
@@ -183,7 +187,7 @@ fn guarded_intrinsics_keep_explicit_standalone_and_supplied_protocols() {
         let actual = tcl_registry::model::ingress::static_context_for(name)
             .with_command_store(Arc::clone(&registry));
         let supplied = SemanticAnalysisBundle::build_with_metadata_context(
-            &registry,
+            registry.facts(),
             Some(InvocationMetadataContext::from(&actual)),
             &module.top_level,
             DispatchEntryAssumption::PristineRegistryWorld,
@@ -202,7 +206,7 @@ fn guarded_intrinsics_keep_explicit_standalone_and_supplied_protocols() {
         }
     }
     let missing = SemanticAnalysisBundle::build_with_metadata_context(
-        &registry,
+        registry.facts(),
         None,
         &module.top_level,
         DispatchEntryAssumption::PristineRegistryWorld,
@@ -221,9 +225,9 @@ fn guarded_intrinsics_keep_explicit_standalone_and_supplied_protocols() {
 fn guarded_intrinsic_selection_requires_explicit_enablement() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let module = lower_to_ir("string length value", &registry);
+    let module = lower_to_ir("string length value", registry.facts());
     let bundle = SemanticAnalysisBundle::build(
-        &registry,
+        registry.facts(),
         Some(SemanticContext::for_environment("tcl9.0")),
         &module.top_level,
         DispatchEntryAssumption::PristineRegistryWorld,
@@ -253,7 +257,7 @@ fn guarded_intrinsic_selection_requires_explicit_enablement() {
     assert_eq!(tcl9.runtime_version(), tcl_dialect::TclVersion::V9_0);
 
     let tcl8_bundle = SemanticAnalysisBundle::build(
-        &registry,
+        registry.facts(),
         Some(SemanticContext::for_environment("tcl8.6")),
         &module.top_level,
         DispatchEntryAssumption::PristineRegistryWorld,

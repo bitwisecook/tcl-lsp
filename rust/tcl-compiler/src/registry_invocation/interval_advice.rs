@@ -18,7 +18,8 @@
 
 //! Original source increment layout for conditional numeric diagnostics.
 
-use super::{CommandRegistry, CommandTokens, EffectiveInvocationWord, InvocationWordOrigin};
+use super::{CommandTokens, EffectiveInvocationWord, InvocationWordOrigin};
+use tcl_registry::facts::FactView;
 
 #[derive(PartialEq, Eq)]
 pub(crate) struct DeclarationIncrementAdvice {
@@ -29,7 +30,7 @@ pub(crate) struct DeclarationIncrementAdvice {
 /// Original candidates must select the same increment and written variable
 /// operand. This preserves unknown runtime dispatch and conversion callbacks.
 pub(crate) fn declaration_increment_advice(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     tokens: &CommandTokens,
 ) -> Option<DeclarationIncrementAdvice> {
     let binding = tokens.source_binding.as_ref()?;

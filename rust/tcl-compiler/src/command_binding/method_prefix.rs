@@ -351,7 +351,7 @@ pub(super) fn retain_prefix_store(
 pub(super) fn read_prefix(
     state: &ModuleCommandBindings,
     place: &tcl_names::place::Place,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<Arc<SourceCapturedMethodPrefix>> {
     if state.opaque_domain
         || place.dynamic

@@ -32,7 +32,7 @@ use tcl_source::words::WordPart;
 fn rebase_shifts_structured_word_sites() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut module = lower_to_ir("puts prefix-$name-[clock seconds]", &registry);
+    let mut module = lower_to_ir("puts prefix-$name-[clock seconds]", registry.facts());
     let Statement::Call {
         tokens: Some(tokens),
         ..
@@ -78,8 +78,8 @@ fn source_faithful_rebasing_preserves_instances_and_round_trips() {
                foreach i {1 2 3} { incr y $i }\n    return $y\n}\n\
                proc b {} {\n    set z [expr {1 + 2}]\n    return $z\n}\n";
     let shifted = format!("# a comment line that shifts everything below it\n{src}");
-    let base = CompilationUnit::build_for(src, reg, false);
-    let moved = CompilationUnit::build_for(&shifted, reg, false);
+    let base = CompilationUnit::build_for(src, reg.facts(), false);
+    let moved = CompilationUnit::build_for(&shifted, reg.facts(), false);
     for qname in ["::a", "::b"] {
         let procedure = &base
             .ir_module

@@ -28,12 +28,12 @@
 //! becomes the source-text rung with a typed reason.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
+use tcl_registry::facts::FactView;
 
 use tcl_dialect::DialectProfile;
 use tcl_native_model::native_boolean_truth::{
     NativeBooleanExpressionResultProduction, NativeBooleanTruthPurpose,
 };
-use tcl_registry::CommandRegistry;
 use tcl_registry::model::semantic::SemanticContext;
 use tcl_syntax::expr::ast::render_expr;
 use tcl_syntax::number::Numbers;
@@ -78,7 +78,7 @@ const MAX_WORD_DEPTH: u32 = 32;
 /// Everything the lowering of one function needs.
 pub struct LoweringInput<'a> {
     /// The command registry.
-    pub registry: &'a CommandRegistry,
+    pub registry: FactView<'a>,
     /// The semantic context invocations were resolved under.
     pub context: Option<SemanticContext>,
     /// The executable function to lower.

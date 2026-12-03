@@ -281,7 +281,11 @@ impl Analyser {
     /// read then treats every word as positional, which is the pre-registry
     /// behaviour.
     fn leading_option_words(&self, cmd_name: &str, args: &[String]) -> usize {
-        let Some(spec) = self.registry.as_deref().and_then(|r| r.get(cmd_name)) else {
+        let Some(spec) = self
+            .registry
+            .as_deref()
+            .and_then(|r| r.facts().get(cmd_name))
+        else {
             return 0;
         };
         let options = self
@@ -480,6 +484,7 @@ impl Analyser {
         let dialect = Some(context.context().authoring_query());
         if !context
             .commands()
+            .facts()
             .special_var_in_dialect("auto_path", dialect)
             .is_some_and(|search_path| {
                 search_path.access == tcl_registry::VarAccess::ReadWrite

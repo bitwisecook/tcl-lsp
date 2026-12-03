@@ -529,11 +529,15 @@ impl super::super::SourceInvocationBinding {
                 .state
                 .baseline
                 .metadata_context
-                .metadata_context_for_source(registry, row.config, Some(owner.unit_profile()))?;
+                .metadata_context_for_source(
+                    registry.facts(),
+                    row.config,
+                    Some(owner.unit_profile()),
+                )?;
             if row
                 .snapshot
                 .state
-                .retained_original_source_purpose(metadata, registry)?
+                .retained_original_source_purpose(metadata, registry.facts())?
                 != super::super::OriginalInvocationSourcePurpose::Logical
             {
                 return None;
@@ -715,11 +719,11 @@ impl super::super::SourceInvocationBinding {
             .then_some(())?;
         let registry = candidate.borrowed_context_registry().commands();
         let metadata = self
-            .original_source_metadata_for_advice(&tokens, registry)
+            .original_source_metadata_for_advice(&tokens, registry.facts())
             .ok()??;
         let input = metadata.source_analysis_input()?;
         input.has_logical_source_name_context().then_some(())?;
-        match self.original_invocation_source_purpose(&tokens, metadata, registry)? {
+        match self.original_invocation_source_purpose(&tokens, metadata, registry.facts())? {
             super::super::OriginalInvocationSourcePurpose::Logical => {}
             super::super::OriginalInvocationSourcePurpose::Execution
             | super::super::OriginalInvocationSourcePurpose::Standalone

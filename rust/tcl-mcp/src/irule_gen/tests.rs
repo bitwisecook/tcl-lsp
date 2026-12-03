@@ -44,7 +44,8 @@ fn request_syntax() -> (LexerConfig, ExprParseContext) {
 }
 
 fn object_refs(src: &str) -> ObjectRefs {
-    let context = tcl_irules::OriginalIrulesSourceContext::capture(src, registry()).unwrap();
+    let context =
+        tcl_irules::OriginalIrulesSourceContext::capture(src, registry().facts()).unwrap();
     extract_object_refs(src, &context)
 }
 
@@ -347,7 +348,7 @@ fn executable_inventory_ignores_comments_and_data_but_keeps_live_substitutions()
         "{:?}",
         variables.static_vars
     );
-    let context = tcl_irules::OriginalIrulesSourceContext::capture(inert, registry());
+    let context = tcl_irules::OriginalIrulesSourceContext::capture(inert, registry().facts());
     assert!(!needs_multi_tmm(context.as_ref(), &commands, &variables));
     assert_eq!(object_refs(inert).pools, ["live"]);
 
@@ -355,7 +356,7 @@ fn executable_inventory_ignores_comments_and_data_but_keeps_live_substitutions()
     let commands = executable(live);
     let variables = extract_variables(&commands);
     assert_eq!(variables.static_vars, ["hits"]);
-    let context = tcl_irules::OriginalIrulesSourceContext::capture(live, registry());
+    let context = tcl_irules::OriginalIrulesSourceContext::capture(live, registry().facts());
     assert!(needs_multi_tmm(context.as_ref(), &commands, &variables));
 }
 

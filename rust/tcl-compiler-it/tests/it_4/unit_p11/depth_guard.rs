@@ -54,7 +54,7 @@ fn proved_structured_bodies_fit_the_shared_stack_budget() {
             let registry = tcl_registry::model::ingress::static_context_for("tcl9.0").commands();
             let module = tcl_compiler::lowering::lower_to_ir_with_dialect(
                 &source,
-                registry,
+                registry.facts(),
                 tcl_lexer::LexerConfig::for_dialect("tcl9.0"),
                 Some(tcl_dialect::DialectProfile::find("tcl9.0").expect("profile")),
             );
@@ -95,7 +95,7 @@ fn source_bindings_with_computed_conditions_fit_the_shared_stack_budget() {
                 tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
                     &source,
                     tcl_lexer::LexerConfig::for_dialect("tcl9.0"),
-                    registry,
+                    registry.facts(),
                     tcl_compiler::command_binding::SourceAnalysisOptions {
                         invocation_dialect: Some(tcl_native_model::InvocationDialect::for_version(
                             tcl_dialect::TclVersion::V9_0,
@@ -106,7 +106,7 @@ fn source_bindings_with_computed_conditions_fit_the_shared_stack_budget() {
             drop(bindings);
             tcl_compiler::lowering::lower_to_ir_with_dialect(
                 &source,
-                registry,
+                registry.facts(),
                 tcl_lexer::LexerConfig::for_dialect("tcl9.0"),
                 Some(tcl_dialect::DialectProfile::find("tcl9.0").expect("profile")),
             )
@@ -147,7 +147,7 @@ fn package_survey_entered_levels(levels: usize) -> usize {
             let registry = tcl_registry::CommandRegistry::build_default();
             let config =
                 tcl_lexer::LexerConfig::for_profile(Some(tcl_dialect::DialectProfile::plain_tcl()));
-            let root = OriginalPackageIndexSourceSurvey::capture(&source, &registry, config);
+            let root = OriginalPackageIndexSourceSurvey::capture(&source, registry.facts(), config);
             let whole =
                 tcl_lexer::Span::new(0, u32::try_from(source.len()).expect("source fits u32"));
             let mut body: Option<OriginalPackageIndexRetainedBody> = None;
@@ -288,7 +288,7 @@ fn the_source_walk_cap_fits_its_stack_budget() {
                 tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
                     &source,
                     tcl_lexer::LexerConfig::default(),
-                    &binding_registry,
+                    binding_registry.facts(),
                     tcl_compiler::command_binding::SourceAnalysisOptions {
                         invocation_dialect: Some(tcl_native_model::InvocationDialect::for_version(
                             tcl_dialect::TclVersion::V9_0,
@@ -301,7 +301,7 @@ fn the_source_walk_cap_fits_its_stack_budget() {
                 .diagnostics
                 .len();
             let registry = tcl_registry::model::ingress::static_context_for("tcl9.0").commands();
-            let module = tcl_compiler::lowering::lower_to_ir(&source, registry);
+            let module = tcl_compiler::lowering::lower_to_ir(&source, registry.facts());
             let cfg = tcl_compiler::cfg_builder::build_cfg(&module, false);
             let blocks: usize = cfg.top_level.blocks.len()
                 + cfg
@@ -339,7 +339,7 @@ fn lower_on_budget_thread<T: Send + 'static>(
             let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
             let module = tcl_compiler::lowering::lower_to_ir_with_dialect(
                 &source,
-                registry,
+                registry.facts(),
                 tcl_lexer::LexerConfig::for_dialect("tcl8.6"),
                 Some(tcl_dialect::DialectProfile::find("tcl8.6").expect("profile")),
             );
@@ -431,7 +431,7 @@ fn unrelated_command_observer_keeps_structured_bodies_within_stack_budget() {
             let registry = tcl_registry::model::ingress::static_context_for("tcl9.0").commands();
             let module = tcl_compiler::lowering::lower_to_ir_with_dialect(
                 &source,
-                registry,
+                registry.facts(),
                 tcl_lexer::LexerConfig::for_dialect("tcl9.0"),
                 Some(tcl_dialect::DialectProfile::find("tcl9.0").expect("profile")),
             );

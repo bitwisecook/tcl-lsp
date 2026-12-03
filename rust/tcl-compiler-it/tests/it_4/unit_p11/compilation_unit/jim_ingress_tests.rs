@@ -22,7 +22,7 @@ use tcl_registry::CommandRegistry;
 fn a_jim_unit_is_built_as_jim_end_to_end() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let unit = CompilationUnit::build_for_dialect("set x 1\n", &registry, false, "jim");
+    let unit = CompilationUnit::build_for_dialect("set x 1\n", registry.facts(), false, "jim");
     assert_eq!(
         unit.ir_module.dialect.as_deref(),
         Some("jim"),
@@ -41,7 +41,8 @@ fn jim_aliases_build_the_same_unit() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     for spelling in ["jimsh", "jimtcl"] {
-        let unit = CompilationUnit::build_for_dialect("set x 1\n", &registry, false, spelling);
+        let unit =
+            CompilationUnit::build_for_dialect("set x 1\n", registry.facts(), false, spelling);
         assert_eq!(unit.ir_module.dialect.as_deref(), Some("jim"), "{spelling}");
     }
 }

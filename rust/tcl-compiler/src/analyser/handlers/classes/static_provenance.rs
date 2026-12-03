@@ -136,16 +136,22 @@ impl Analyser {
         let context = self.retained_static_source_context()?;
         let registry = context.commands().as_ref();
         let args: Vec<&str> = seg.args().iter().map(String::as_str).collect();
-        let spec = registry.get(seg.name())?;
+        let spec = registry.facts().get(seg.name())?;
 
         if spec
             .traits
             .contains(tcl_registry::Traits::BRANCH_SELECTED_BODY)
         {
-            let exprs =
-                registry.arg_indices_for_role(seg.name(), &args, tcl_registry::ArgRole::Expr);
-            let bodies =
-                registry.arg_indices_for_role(seg.name(), &args, tcl_registry::ArgRole::Body);
+            let exprs = registry.facts().arg_indices_for_role(
+                seg.name(),
+                &args,
+                tcl_registry::ArgRole::Expr,
+            );
+            let bodies = registry.facts().arg_indices_for_role(
+                seg.name(),
+                &args,
+                tcl_registry::ArgRole::Body,
+            );
             if let ([expr_idx], [body_idx]) = (exprs.as_slice(), bodies.as_slice())
                 && let Some(condition) = self.static_expr_value(
                     seg.args().get(*expr_idx)?,
@@ -197,8 +203,11 @@ impl Analyser {
             return Some(());
         }
 
-        for idx in registry.arg_indices_for_role(seg.name(), &args, tcl_registry::ArgRole::VarWrite)
-        {
+        for idx in registry.facts().arg_indices_for_role(
+            seg.name(),
+            &args,
+            tcl_registry::ArgRole::VarWrite,
+        ) {
             if let Some(name) = seg.args().get(idx) {
                 env.remove(name);
             }
@@ -242,7 +251,7 @@ impl Analyser {
     ) -> Option<()> {
         let context = self.retained_static_source_context()?;
         let registry = context.commands().as_ref();
-        let Some(spec) = registry.get(seg.name()) else {
+        let Some(spec) = registry.facts().get(seg.name()) else {
             env.clear();
             return Some(());
         };
@@ -260,7 +269,10 @@ impl Analyser {
             tcl_registry::ArgRole::VarWrite,
             tcl_registry::ArgRole::LoopVarList,
         ] {
-            for idx in registry.arg_indices_for_role(seg.name(), &args, role) {
+            for idx in registry
+                .facts()
+                .arg_indices_for_role(seg.name(), &args, role)
+            {
                 let Some(word) = seg.args().get(idx) else {
                     continue;
                 };
@@ -288,7 +300,7 @@ impl Analyser {
             }
         }
 
-        let plain_bodies = registry.plain_body_arg_indices(seg.name(), &args);
+        let plain_bodies = registry.facts().plain_body_arg_indices(seg.name(), &args);
         for idx in &plain_bodies {
             if let Some(nested) = seg.args().get(*idx) {
                 self.invalidate_static_facts_written_by_script(nested, env, depth + 1)?;
@@ -305,6 +317,7 @@ impl Analyser {
             .filter(|role| role.carries_script())
             .any(|&role| {
                 !registry
+                    .facts()
                     .arg_indices_for_role(seg.name(), &args, role)
                     .is_empty()
             });
@@ -320,6 +333,7 @@ impl Analyser {
                             | tcl_registry::prelude::SideEffectTarget::Variable
                     )
             }) && registry
+                .facts()
                 .arg_indices_for_role(seg.name(), &args, tcl_registry::ArgRole::VarWrite)
                 .is_empty()
             {
@@ -395,7 +409,7 @@ impl Analyser {
         }
         let context = self.retained_static_source_context()?;
         let registry = context.commands().as_ref();
-        if registry.get(head).is_some() {
+        if registry.facts().get(head).is_some() {
             if !self.static_provenance_command_is_trusted(&crate::naming::qualify("::", head)) {
                 return None;
             }
@@ -419,7 +433,7 @@ impl Analyser {
     fn static_registry_fold(&mut self, head: &str, args: &[Option<String>]) -> Option<String> {
         let context = self.retained_static_source_context()?;
         let registry = context.commands().as_ref();
-        let spec = context.context().resolve_spec(registry, head)?;
+        let spec = context.context().resolve_spec(registry.facts(), head)?;
         let values: Vec<&str> = args
             .iter()
             .map(|value| value.as_deref())
@@ -564,7 +578,7 @@ impl Analyser {
     /// one, is a definition body the trust scan skips.
     fn release_call_has_no_schema(
         &self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         seg: &SegmentedCommand,
     ) -> bool {
         self.result
@@ -618,7 +632,7 @@ impl Analyser {
                     &seg,
                 )
             else {
-                if self.release_call_has_no_schema(registry, &seg) {
+                if self.release_call_has_no_schema(registry.facts(), &seg) {
                     continue;
                 }
                 return false;
@@ -638,7 +652,7 @@ impl Analyser {
                 .as_ref()
                 .expect("checked original source input");
             let metadata = crate::registry_invocation::InvocationMetadataContext::for_source_input(
-                registry,
+                registry.facts(),
                 input,
                 self.file_lexer_config(),
                 Some(input.unit_profile()),
@@ -853,12 +867,12 @@ impl Analyser {
                 | tcl_registry::registry::InvocationCompletion::Unknown => return None,
                 tcl_registry::registry::InvocationCompletion::FallsThrough => {}
             }
-            let spec = registry.get(seg.name())?;
+            let spec = registry.facts().get(seg.name())?;
             if spec
                 .traits
                 .contains(tcl_registry::Traits::BRANCH_SELECTED_BODY)
             {
-                if registry.control_invocation_valid(
+                if registry.facts().control_invocation_valid(
                     seg.name(),
                     &raw_args,
                     Some(context.context().authoring_query()),
@@ -974,7 +988,7 @@ impl Analyser {
         crate::tcl_expr_eval::evaluate_expr_with_constants(
             &crate::parse_expr_for_profile(&expr, Some(self.profile)),
             &constants,
-            crate::tcl_expr_eval::FoldPolicy::from_registry(context.commands()),
+            crate::tcl_expr_eval::FoldPolicy::from_registry(context.commands().facts()),
         )
         .map(|value| value != 0)
     }

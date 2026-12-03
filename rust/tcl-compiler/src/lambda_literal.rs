@@ -306,7 +306,7 @@ impl OriginalDecodedLambdaFormattingBody {
         if !realm.matches_resolved_analysis_input(input)
             || !realm.matches_original_source_image(parent.image(), input.lexer_config())
             || !words.matches_source(parent.image(), input.lexer_config())
-            || !words.matches_registry(input.borrowed_context_registry().commands())
+            || !words.matches_registry(input.borrowed_context_registry().commands().facts())
         {
             return None;
         }
@@ -373,7 +373,7 @@ impl OriginalDecodedLambdaFormattingBody {
             input.lexer_config(),
             &self.realm,
             segment,
-            context.commands(),
+            context.commands().facts(),
         )
     }
 }

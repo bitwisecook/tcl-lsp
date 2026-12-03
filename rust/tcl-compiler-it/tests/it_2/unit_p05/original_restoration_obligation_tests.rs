@@ -43,7 +43,7 @@ fn native_module(
     );
     let held = crate::unit_support::native_entry::captured_native_entry(profile);
     let mut lowerer = tcl_compiler::lowering::Lowerer::with_config(
-        input.borrowed_context_registry().commands(),
+        input.borrowed_context_registry().commands().facts(),
         input.lexer_config(),
     )
     .with_resolved_analysis_input(input.clone());
@@ -68,7 +68,7 @@ fn positioned<'a>(module: &'a Module, input: &ResolvedAnalysisInput) -> &'a Sour
         .retained_source_bindings
         .as_ref()
         .unwrap()
-        .positioned_for_module(module, input.borrowed_context_registry().commands())
+        .positioned_for_module(module, input.borrowed_context_registry().commands().facts())
         .unwrap()
 }
 

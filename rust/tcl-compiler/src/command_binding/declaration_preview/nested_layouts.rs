@@ -216,7 +216,7 @@ impl OriginalDeclarationLayout {
         snapshot: &Arc<SourceLookupSnapshot>,
         namespace: &tcl_names::namespace::SourceNamespaceKey,
         config: tcl_lexer::LexerConfig,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<Self> {
         let advice = super::super::original_site_operand_layout_advice(
             site, tokens, snapshot, namespace, config,
@@ -254,7 +254,7 @@ pub(super) fn parent_declaration_layouts<'a>(
     site: &CommandAllocationSite,
     tokens: &crate::ir::CommandTokens,
     parents: &'a [DeclarationLayoutObservation],
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> Vec<ParentDeclarationLayout<'a>> {
     parents
         .iter()
@@ -303,7 +303,7 @@ impl SourceCommandBindings {
     /// populated by this separate collector.
     pub(in super::super) fn retain_uninstalled_declaration_body_layouts(
         &mut self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) {
         #[cfg(any(test, debug_assertions))]
         let trace = NestedLayoutTrace::new();
@@ -367,7 +367,7 @@ impl SourceCommandBindings {
 
     pub(super) fn retain_nested_declared_layouts(
         &mut self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> usize {
         let mut visited = NestedDeclarationLayoutVisits::default();
         self.retain_nested_declared_layouts_with(registry, |source, parents| {
@@ -377,7 +377,7 @@ impl SourceCommandBindings {
 
     pub(super) fn retain_nested_declared_layouts_with(
         &mut self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         visit: impl FnMut(&ExecutedScriptSource, &[DeclarationLayoutObservation]) -> bool,
     ) -> usize {
         let mut syntax = NestedLayoutSyntax::default();
@@ -403,7 +403,7 @@ impl SourceCommandBindings {
 
     pub(super) fn retain_nested_declared_layouts_using(
         &mut self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         mut visit: impl FnMut(&ExecutedScriptSource, &[DeclarationLayoutObservation]) -> bool,
         mut parse: impl FnMut(
             &ExecutedScriptSource,
@@ -508,7 +508,7 @@ impl SourceCommandBindings {
         &mut self,
         command: &NestedLayoutCommand,
         parents: &[DeclarationLayoutObservation],
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         pending: &mut Vec<(ExecutedScriptSource, Vec<DeclarationLayoutObservation>)>,
         share: &ScopeAliasOwnershipShare,
     ) -> bool {
@@ -560,13 +560,14 @@ impl SourceCommandBindings {
         site: &CommandAllocationSite,
         tokens: &crate::ir::CommandTokens,
         parents: &[DeclarationLayoutObservation],
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         input: &crate::analyser::ResolvedAnalysisInput,
         config: tcl_lexer::LexerConfig,
     ) -> bool {
         !(input
             .borrowed_context_registry()
             .commands()
+            .facts()
             .snapshot()
             .semantic_key()
             != registry.snapshot().semantic_key()
@@ -621,7 +622,7 @@ impl SourceCommandBindings {
         site: &CommandAllocationSite,
         tokens: &crate::ir::CommandTokens,
         parents: &[DeclarationLayoutObservation],
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         pending: &mut Vec<(ExecutedScriptSource, Vec<DeclarationLayoutObservation>)>,
         share: &ScopeAliasOwnershipShare,
     ) {
@@ -711,7 +712,7 @@ impl SourceCommandBindings {
         &mut self,
         body: DeclaredProcedureBody,
         declaration: &DeclarationLayoutObservation,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) {
         self.retain_declared_body_layouts_from_snapshot(
             body,
@@ -726,7 +727,7 @@ impl SourceCommandBindings {
         body: DeclaredProcedureBody,
         snapshot: &SourceLookupSnapshot,
         config: tcl_lexer::LexerConfig,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) {
         let Some(segments) = nested_layout_segments(&body.source, config) else {
             return;
@@ -790,7 +791,7 @@ pub(super) fn unanimous_nested_layouts(
     site: &CommandAllocationSite,
     tokens: &crate::ir::CommandTokens,
     parents: &[DeclarationLayoutObservation],
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     share: &ScopeAliasOwnershipShare,
 ) -> Vec<(ExecutedScriptSource, Vec<DeclarationLayoutObservation>)> {
     let originals = parent_declaration_layouts(site, tokens, parents, registry);
@@ -800,7 +801,7 @@ pub(super) fn unanimous_nested_layouts(
 pub(super) fn unanimous_nested_layouts_from_parents(
     site: &CommandAllocationSite,
     originals: &[ParentDeclarationLayout<'_>],
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     share: &ScopeAliasOwnershipShare,
 ) -> Vec<(ExecutedScriptSource, Vec<DeclarationLayoutObservation>)> {
     let mut agreed: Option<Vec<ExecutedScriptSource>> = None;
@@ -890,7 +891,7 @@ impl ScopeAliasOwnershipShare {
     fn scope_alias_ownership(
         &self,
         parent: &DeclarationLayoutObservation,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<crate::ir_helpers::VariableWriteEffects> {
         let start = self
             .span_starts
@@ -917,7 +918,7 @@ impl ScopeAliasOwnershipShare {
 
 fn scope_alias_body_ownership(
     parent: &DeclarationLayoutObservation,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<crate::ir_helpers::VariableWriteEffects> {
     parent.source_body_name_ownership(registry, crate::script_binds::Ownership::ScopeAliases)
 }
@@ -926,7 +927,7 @@ fn nested_conditional_layouts(
     site: &CommandAllocationSite,
     parent: &DeclarationLayoutObservation,
     original: &OriginalDeclarationLayout,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     share: &ScopeAliasOwnershipShare,
 ) -> Vec<ExecutedScriptSource> {
     let advice = &original.advice;
@@ -1001,7 +1002,7 @@ fn condition_retains_original_lookup(
     effective: &crate::registry_invocation::EffectiveCommandWords,
     parent: &DeclarationLayoutObservation,
     advice: &super::super::OriginalCompilationLookupAdvice,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     share: &ScopeAliasOwnershipShare,
 ) -> bool {
     use tcl_syntax::expr::ast::ExprNode;
@@ -1068,7 +1069,7 @@ pub(in super::super) fn retains_successor_layout(
     snapshot: &Arc<SourceLookupSnapshot>,
     namespace: &tcl_names::namespace::SourceNamespaceKey,
     config: tcl_lexer::LexerConfig,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> bool {
     OriginalDeclarationLayout::select(site, tokens, snapshot, namespace, config, registry)
         .as_ref()

@@ -287,7 +287,7 @@ pub fn check_comment_continuation_for_dialect(
     let comments = tcl_compiler::analyser::utils::script_comment_facts(
         source,
         tcl_lexer::LexerConfig::for_file_grammar(dialect.grammar),
-        crate::registry_for_dialect_profile(profile),
+        (crate::registry_for_dialect_profile(profile)).facts(),
     );
     comment_continuation_diagnostics(source, &comments)
 }

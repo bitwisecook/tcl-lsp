@@ -27,7 +27,7 @@ fn receipt(
     let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, profile);
     let declaration = analysis.original_procedure_declarations().next()?;
     let owner = tcl_registry::model::ingress::static_context_for(profile);
-    analysis.original_scalar_body_alpha_rename(declaration, proposed, owner.commands())
+    analysis.original_scalar_body_alpha_rename(declaration, proposed, owner.commands().facts())
 }
 
 #[test]
@@ -81,11 +81,11 @@ fn original_fixed_formal_alpha_keeps_complete_topology_and_observer_refusals() {
         let owner = tcl_registry::model::ingress::static_context_for(profile);
         assert!(
             analysis
-                .original_scalar_body_alpha_rename(declaration, b"x", owner.commands())
+                .original_scalar_body_alpha_rename(declaration, b"x", owner.commands().facts())
                 .is_none()
         );
         let receipt = analysis
-            .original_fixed_scalar_body_alpha_rename(declaration, b"x", owner.commands())
+            .original_fixed_scalar_body_alpha_rename(declaration, b"x", owner.commands().facts())
             .unwrap();
         assert_eq!(
             receipt.selected_symbol().rename_tail(),
@@ -94,7 +94,11 @@ fn original_fixed_formal_alpha_keeps_complete_topology_and_observer_refusals() {
         assert_eq!(receipt.new_native_tail(), b"x");
         assert!(
             analysis
-                .original_fixed_scalar_body_alpha_rename(declaration, b"unused", owner.commands())
+                .original_fixed_scalar_body_alpha_rename(
+                    declaration,
+                    b"unused",
+                    owner.commands().facts()
+                )
                 .is_none()
         );
         for source in [
@@ -110,7 +114,11 @@ fn original_fixed_formal_alpha_keeps_complete_topology_and_observer_refusals() {
             let declaration = analysis.original_procedure_declarations().next().unwrap();
             assert!(
                 analysis
-                    .original_fixed_scalar_body_alpha_rename(declaration, b"x", owner.commands())
+                    .original_fixed_scalar_body_alpha_rename(
+                        declaration,
+                        b"x",
+                        owner.commands().facts()
+                    )
                     .is_none(),
                 "{profile}: {source}"
             );
@@ -164,6 +172,6 @@ fn original_scalar_body_alpha_preserves_frame_argv_and_whole_object_return() {
             Some(b"original".as_slice())
         );
         let owner = tcl_registry::model::ingress::static_context_for(profile);
-        assert!(proof.matches_registry(owner.commands()));
+        assert!(proof.matches_registry(owner.commands().facts()));
     }
 }

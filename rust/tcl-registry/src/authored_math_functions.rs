@@ -32,19 +32,7 @@ pub enum AuthoredFunctionPreparationError {
     Unavailable,
 }
 
-/// Select only an explicitly installed, internally consistent authored provider.
-/// Native expression policies and parsing/numeric capabilities alone decline.
-#[must_use]
-pub fn provider(policy: &ExpressionEvaluationPolicy) -> Option<AuthoredMathFunctionProvider> {
-    let selected = policy.authored_functions?;
-    let mut expected = crate::native_expression_program::authored_expression_evaluation_policy(
-        policy.profile.profile(),
-        tcl_native_model::LogicalExpressionParseProvider::Tcl84CoreSimulation,
-        policy.numeric_simulation,
-    )?;
-    expected.authored_functions = Some(selected);
-    (expected == *policy && policy.numeric_simulation.is_some()).then_some(selected)
-}
+pub use tcl_native_model::native_expression_program::authored_math_function_provider as provider;
 
 /// Exact fixed arity of a function supplied by the authored core implementation.
 /// A missing name proves only absence in this explicit simulation surface.

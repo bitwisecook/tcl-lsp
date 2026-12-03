@@ -80,7 +80,7 @@ pub fn context_diagnostic_actions(_source: &str, _diags: &[ContextDiagnostic]) -
 pub fn context_diagnostic_actions_in_analysis(
     source: &str,
     analysis: &AnalysisResult,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     diags: &[ContextDiagnostic],
 ) -> Vec<CodeAction> {
     let Some(commands) = diagnostic_context::current_commands(source, analysis, registry) else {
@@ -145,7 +145,7 @@ pub(super) fn context_action(title: String, edits: Vec<crate::rename::TextEdit>)
 /// no live command slot, entered handler, evaluation permission or normal effect.
 pub(super) fn source_action_spec(
     analysis: &AnalysisResult,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     name: &str,
 ) -> Option<&'static tcl_registry::CommandSpec> {
     let input = analysis.resolved_input.as_ref()?;
@@ -159,7 +159,7 @@ pub(super) fn source_action_spec(
 pub(super) fn selected_event_handlers<'a>(
     source: &str,
     analysis: &AnalysisResult,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     commands: &'a [diagnostic_context::SourceCommand],
 ) -> Vec<(&'a diagnostic_context::SourceCommand, &'a str)> {
     let Some(profile) = analysis.resolved_profile() else {
@@ -205,7 +205,7 @@ pub(super) fn selected_event_handlers<'a>(
 fn collect_bootstrap_actions_current(
     source: &str,
     analysis: &AnalysisResult,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     commands: &[diagnostic_context::SourceCommand],
     data: &ContextDiagnosticData,
 ) -> Vec<CodeAction> {
@@ -274,7 +274,7 @@ fn collect_bootstrap_actions_current(
 
 fn bootstrap_collect_choices(
     analysis: &AnalysisResult,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     commands: &[diagnostic_context::SourceCommand],
     diagnostic: &tcl_compiler::compiler_checks::Diagnostic,
     enclosing: &diagnostic_context::SourceCommand,
@@ -353,7 +353,7 @@ fn redundant_encoder_action(
 fn taint_subject_actions(
     source: &str,
     analysis: &AnalysisResult,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     commands: &[diagnostic_context::SourceCommand],
     data: &ContextDiagnosticData,
 ) -> Vec<CodeAction> {
@@ -462,7 +462,7 @@ fn taint_subject_actions(
 /// command at `at`: no shadowing procedure, alias, rename or unknown lookup.
 fn native_command_proved(
     analysis: &AnalysisResult,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     name: &str,
     at: u32,
 ) -> bool {
@@ -484,7 +484,7 @@ fn native_command_proved(
 /// the definition a later call in this document reaches either way.
 fn native_command_unclaimed(
     analysis: &AnalysisResult,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     name: &str,
     at: u32,
 ) -> bool {
@@ -509,7 +509,7 @@ fn native_command_unclaimed(
 /// document is replaced, which this document cannot see.
 fn native_regex_quote_publication_proved(
     analysis: &AnalysisResult,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     sink: u32,
 ) -> bool {
     native_command_proved(analysis, registry, "namespace", 0)
@@ -522,7 +522,7 @@ fn native_regex_quote_publication_proved(
 fn subst_nocommands_action(
     source: &str,
     analysis: &AnalysisResult,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     command: &diagnostic_context::SourceCommand,
 ) -> Vec<CodeAction> {
     let Some(spec) = source_action_spec(analysis, registry, &command.canonical) else {

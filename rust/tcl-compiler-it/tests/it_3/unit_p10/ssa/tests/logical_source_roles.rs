@@ -36,7 +36,10 @@ fn quiet_logical_scalar_mutation_withdraws_prior_literal_contents() {
         .as_ref()
         .unwrap()
         .variable_context;
-    assert_eq!(before_update.literal_value("counter", registry), Some("9"));
+    assert_eq!(
+        before_update.literal_value("counter", registry.facts()),
+        Some("9")
+    );
     let after_update = &unit
         .ir_module
         .top_level
@@ -46,7 +49,11 @@ fn quiet_logical_scalar_mutation_withdraws_prior_literal_contents() {
         .as_ref()
         .unwrap()
         .variable_context;
-    assert!(after_update.literal_value("counter", registry).is_none());
+    assert!(
+        after_update
+            .literal_value("counter", registry.facts())
+            .is_none()
+    );
     assert!(!after_update.dynamic_bindings);
     assert!(!after_update.dynamic_traces);
 }
@@ -141,7 +148,11 @@ fn quiet_logical_scalar_mutations_keep_original_names_without_numeric_or_normal_
         let variables = &tokens.source_binding.as_ref().unwrap().variable_context;
         assert!(variables.interpreter.is_none());
         assert!(variables.execution.is_none());
-        assert!(variables.literal_value(expected, registry).is_none());
+        assert!(
+            variables
+                .literal_value(expected, registry.facts())
+                .is_none()
+        );
         let reads = reads_at(&unit, source, needle);
         assert!(reads.contains(expected), "{needle}: {reads:?}");
         assert!(!reads.contains("counter"), "{needle}: {reads:?}");
@@ -164,7 +175,7 @@ fn empty_dictionary_scope_source_phases_keep_original_names_and_unknown_alias_co
             .as_ref()
             .unwrap()
             .variable_context
-            .literal_value("protected", registry),
+            .literal_value("protected", registry.facts()),
         Some("VALUE")
     );
     for (needle, expected) in [
@@ -180,7 +191,11 @@ fn empty_dictionary_scope_source_phases_keep_original_names_and_unknown_alias_co
         .retained_source_tokens_for_statement(script.statements.last().unwrap())
         .unwrap();
     let variables = &tokens.source_binding.as_ref().unwrap().variable_context;
-    assert!(variables.literal_value("protected", registry).is_none());
+    assert!(
+        variables
+            .literal_value("protected", registry.facts())
+            .is_none()
+    );
     assert!(!variables.dynamic_bindings);
     assert!(!variables.dynamic_traces);
     assert!(variables.interpreter.is_none());

@@ -43,7 +43,11 @@ fn unit_linkage_is_scanned_from_the_lowered_ir_not_the_raw_text() {
     ];
     for (src, want) in cases {
         let module = retained_scope_fixture(src, &reg);
-        assert_eq!(scan_unit_linkage(&module, &reg, None), want, "{src:?}");
+        assert_eq!(
+            scan_unit_linkage(&module, reg.facts(), None),
+            want,
+            "{src:?}"
+        );
     }
 }
 
@@ -68,7 +72,7 @@ fn unit_linkage_keeps_supplied_availability_without_inventing_missing_boundaries
     let input = module.source_metadata_input.clone().unwrap();
     assert!(std::sync::Arc::ptr_eq(&input.context_registry(), &context));
     assert_eq!(
-        scan_unit_linkage(&module, registry, None),
+        scan_unit_linkage(&module, registry.facts(), None),
         Traits::LOADS_EXTERNAL_UNIT
     );
     let older = std::sync::Arc::new(
@@ -89,7 +93,7 @@ fn unit_linkage_keeps_supplied_availability_without_inventing_missing_boundaries
     ] {
         module.source_metadata_input = withheld;
         assert_eq!(
-            scan_unit_linkage(&module, registry, Some(input.unit_profile())),
+            scan_unit_linkage(&module, registry.facts(), Some(input.unit_profile())),
             Traits::empty()
         );
         assert_eq!(module.top_level, original_script);

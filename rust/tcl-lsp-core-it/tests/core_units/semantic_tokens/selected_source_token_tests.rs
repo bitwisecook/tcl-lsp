@@ -31,7 +31,7 @@ puts $x";
     let registry = CommandRegistry::build_default();
     let profile = tcl_dialect::DialectProfile::plain_tcl();
     let tokens = |source: &str, analysis: &AnalysisResult| {
-        full_with_cu_and_analysis(source, profile, &registry, None, Some(analysis))
+        full_with_cu_and_analysis(source, profile, registry.facts(), None, Some(analysis))
     };
     assert_ne!(tokens(source, &analysis).data, [] as [u32; 0]);
     assert_eq!(

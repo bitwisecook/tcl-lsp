@@ -76,7 +76,7 @@ impl CapturedAppendValue {
     pub(super) fn before_write_is_current(
         &self,
         state: &ModuleCommandBindings,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> bool {
         self.receiver.is_current(&state.source_variables, registry)
             && self.value.is_current(&state.source_variables)

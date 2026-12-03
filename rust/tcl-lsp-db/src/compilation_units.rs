@@ -153,7 +153,7 @@ pub(super) fn unit_build_options<'a>(
     declared: &'a DeclaredSurface,
 ) -> UnitBuildOptions<'a> {
     UnitBuildOptions {
-        registry,
+        registry: registry.facts(),
         defer_top_level: false,
         config: cfg.to_config(db),
         dialect: tcl_lsp_core::optional_profile_for_dialect(file.dialect(db)),
@@ -197,7 +197,7 @@ pub fn compilation_unit<'db>(
         return abstain();
     };
     let external = file.external_call_sites(db).clone();
-    let declared = declared_command_surface(db, file, &registry);
+    let declared = declared_command_surface(db, file, registry.facts());
     Some(Arc::new(memoised_compilation_unit(
         db,
         (Some(file), file.text(db)),
@@ -217,7 +217,7 @@ pub fn compilation_unit_for_config<'db>(
     let input = walked_document_input(db, file, config).ok()?;
     let registry = input.borrowed_context_registry().commands();
     let external = file.external_call_sites(db).clone();
-    let declared = declared_command_surface(db, file, registry);
+    let declared = declared_command_surface(db, file, registry.facts());
     let options = supplied_unit_build_options(
         db,
         file,
@@ -250,7 +250,7 @@ pub(super) fn supplied_unit_build_options<'a>(
     input: &tcl_compiler::analyser::ResolvedAnalysisInput,
 ) -> Option<UnitBuildOptions<'a>> {
     tcl_compiler::registry_invocation::InvocationMetadataContext::for_source_input(
-        registry,
+        registry.facts(),
         input,
         cfg.to_config(db),
         Some(input.unit_profile()),

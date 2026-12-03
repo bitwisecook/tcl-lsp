@@ -295,8 +295,11 @@ pub fn run_symbolgraph(input: &InputArgs, json_out: bool) -> anyhow::Result<u8> 
         .as_ref()
         .ok_or_else(|| anyhow::anyhow!("the graph's retained source input is unavailable"))?;
     let context = source_input.context_registry();
-    let data =
-        graphs::symbol_graph_with_source_input(&source, context.commands(), Some(source_input))?;
+    let data = graphs::symbol_graph_with_source_input(
+        &source,
+        context.commands().facts(),
+        Some(source_input),
+    )?;
 
     let summary = data.get("summary").cloned().unwrap_or_else(|| json!({}));
     let count = |key: &str| summary.get(key).and_then(Value::as_i64).unwrap_or(0);
@@ -355,8 +358,11 @@ pub fn run_callgraph(input: &InputArgs, json_out: bool) -> anyhow::Result<u8> {
         .as_ref()
         .ok_or_else(|| anyhow::anyhow!("the graph's retained source input is unavailable"))?;
     let context = source_input.context_registry();
-    let data =
-        graphs::call_graph_with_source_input(&source, context.commands(), Some(source_input))?;
+    let data = graphs::call_graph_with_source_input(
+        &source,
+        context.commands().facts(),
+        Some(source_input),
+    )?;
 
     let target = OutputTarget::from_arg(input.output.as_deref());
 
@@ -463,8 +469,11 @@ pub fn run_dataflow(input: &InputArgs, json_out: bool) -> anyhow::Result<u8> {
         .as_ref()
         .ok_or_else(|| anyhow::anyhow!("the graph's retained source input is unavailable"))?;
     let context = source_input.context_registry();
-    let data =
-        graphs::dataflow_graph_with_source_input(&source, context.commands(), Some(source_input))?;
+    let data = graphs::dataflow_graph_with_source_input(
+        &source,
+        context.commands().facts(),
+        Some(source_input),
+    )?;
 
     let target = OutputTarget::from_arg(input.output.as_deref());
 
@@ -530,8 +539,9 @@ mod tests {
             tcl_dialect::EscapeSyntax::Tcl84
         );
         let context = input.context_registry();
-        let graph = graphs::symbol_graph_with_source_input(source, context.commands(), Some(input))
-            .unwrap();
+        let graph =
+            graphs::symbol_graph_with_source_input(source, context.commands().facts(), Some(input))
+                .unwrap();
         assert_eq!(graph["summary"]["total_procs"].as_u64(), Some(1));
     }
 

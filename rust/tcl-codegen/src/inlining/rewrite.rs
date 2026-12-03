@@ -24,7 +24,7 @@ use std::collections::HashMap;
 use tcl_compiler::ir::{
     CommandBindingSite, IfClause, Module, Script, Statement, SwitchArm, TryHandler,
 };
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 /// What becomes of the value of the command a call stands in, which decides what
 /// replaces the call.
@@ -58,7 +58,7 @@ pub(super) struct Site {
 
 pub(super) fn inline_procedures(
     mut module: Module,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     scope: &Inlining<'_>,
 ) -> Module {
     let catalogue = module.clone();

@@ -66,27 +66,30 @@ fn instance_links_preserve_partial_prefix_and_exact_allocation_identity() {
             state.link_allocated_instance_variables(
                 &allocation,
                 &[Some("value".to_owned()), Some("bad(k)".to_owned())],
-                registry
+                registry.facts()
             ),
             AllocatedInstanceLinkOutcome::Error
         );
-        let target = resolve_literal_place("value", &state, false, registry);
+        let target = resolve_literal_place("value", &state, false, registry.facts());
         assert!(matches!(target.cell.as_ref().map(|cell| &cell.owner),
             Some(CellOwner::AllocatedInstance(owner)) if **owner == allocation));
         assert_eq!(
             target.cell.as_ref().unwrap().interpreter.as_deref(),
             Some("actual-interpreter")
         );
-        state.define_literal("value", "OLD", registry);
+        state.define_literal("value", "OLD", registry.facts());
         assert_eq!(
             state.link_allocated_instance_variables(
                 &allocation,
                 &[Some("value".to_owned()), Some(String::new())],
-                registry
+                registry.facts()
             ),
             AllocatedInstanceLinkOutcome::Linked
         );
-        assert_eq!(state.literal_contents_at(&target, registry), Some("OLD"));
+        assert_eq!(
+            state.literal_contents_at(&target, registry.facts()),
+            Some("OLD")
+        );
         assert!(state.alias_bindings.contains_key(""));
         let mut other = allocation.clone();
         other.incarnation = if incarnation == AllocationIncarnation::First {
@@ -95,18 +98,29 @@ fn instance_links_preserve_partial_prefix_and_exact_allocation_identity() {
             AllocationIncarnation::First
         };
         state.retire_allocated_instance_variables(&other);
-        assert_eq!(state.literal_contents_at(&target, registry), Some("OLD"));
-        state.retire_allocated_instance_variables(&allocation);
-        assert!(state.literal_contents_at(&target, registry).is_none());
         assert_eq!(
-            resolve_literal_place("value", &state, false, registry).kind,
+            state.literal_contents_at(&target, registry.facts()),
+            Some("OLD")
+        );
+        state.retire_allocated_instance_variables(&allocation);
+        assert!(
+            state
+                .literal_contents_at(&target, registry.facts())
+                .is_none()
+        );
+        assert_eq!(
+            resolve_literal_place("value", &state, false, registry.facts()).kind,
             tcl_names::place::PlaceKind::Unknown
         );
     }
     let (mut state, mut repeated) = fixture();
     repeated.incarnation = AllocationIncarnation::RepeatedFresh;
     assert_eq!(
-        state.link_allocated_instance_variables(&repeated, &[Some("v".to_owned())], registry),
+        state.link_allocated_instance_variables(
+            &repeated,
+            &[Some("v".to_owned())],
+            registry.facts()
+        ),
         AllocatedInstanceLinkOutcome::Unknown
     );
     assert!(state.alias_bindings.is_empty());
@@ -117,16 +131,16 @@ fn direct_values_and_traces_reject_links_but_existing_aliases_can_rebind() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let (mut state, allocation) = fixture();
-    state.bind_unknown_incoming("formal", registry);
+    state.bind_unknown_incoming("formal", registry.facts());
     assert_eq!(
         state.link_allocated_instance_variables(
             &allocation,
             &[Some("formal".to_owned())],
-            registry
+            registry.facts()
         ),
         AllocatedInstanceLinkOutcome::Error
     );
-    let slot = resolve_literal_place("traced", &state, false, registry);
+    let slot = resolve_literal_place("traced", &state, false, registry.facts());
     state.trace_registrations.insert(
         tcl_compiler::var_resolve::trace_key(&slot),
         vec![(vec![tcl_registry::TraceOperation::Write], "watch".into())],
@@ -135,20 +149,24 @@ fn direct_values_and_traces_reject_links_but_existing_aliases_can_rebind() {
         state.link_allocated_instance_variables(
             &allocation,
             &[Some("traced".to_owned())],
-            registry
+            registry.facts()
         ),
         AllocatedInstanceLinkOutcome::Error
     );
-    let global = resolve_literal_place("::foreign", &state, false, registry);
+    let global = resolve_literal_place("::foreign", &state, false, registry.facts());
     state
         .alias_bindings
         .insert("view".to_owned(), global.clone());
     assert_eq!(
-        state.link_allocated_instance_variables(&allocation, &[Some("view".to_owned())], registry),
+        state.link_allocated_instance_variables(
+            &allocation,
+            &[Some("view".to_owned())],
+            registry.facts()
+        ),
         AllocatedInstanceLinkOutcome::Linked
     );
     assert_ne!(
-        resolve_literal_place("view", &state, false, registry).cell,
+        resolve_literal_place("view", &state, false, registry.facts()).cell,
         global.cell
     );
 }
@@ -162,23 +180,31 @@ fn instance_storage_survives_method_frames_and_typed_relocation() {
         identity: "actual-method".to_owned(),
     });
     assert_eq!(
-        method.link_allocated_instance_variables(&allocation, &[Some("v".to_owned())], registry),
+        method.link_allocated_instance_variables(
+            &allocation,
+            &[Some("v".to_owned())],
+            registry.facts()
+        ),
         AllocatedInstanceLinkOutcome::Linked
     );
-    method.define_literal("v", "VALUE", registry);
-    let target = resolve_literal_place("v", &method, false, registry);
+    method.define_literal("v", "VALUE", registry.facts());
+    let target = resolve_literal_place("v", &method, false, registry.facts());
     let restored = restore_execution_frame(&parent, &method);
     let mut next = restored.enter_called_frame(&VariableExecutionFrame::ReceiverMethod {
         identity: "next-method".to_owned(),
     });
     assert_eq!(
-        next.link_allocated_instance_variables(&allocation, &[Some("v".to_owned())], registry),
+        next.link_allocated_instance_variables(
+            &allocation,
+            &[Some("v".to_owned())],
+            registry.facts()
+        ),
         AllocatedInstanceLinkOutcome::Linked
     );
     assert_eq!(
         next.literal_contents_at(
-            &resolve_literal_place("v", &next, false, registry),
-            registry
+            &resolve_literal_place("v", &next, false, registry.facts()),
+            registry.facts()
         ),
         Some("VALUE")
     );
@@ -197,7 +223,7 @@ fn instance_storage_survives_method_frames_and_typed_relocation() {
         canonical_binding_value_key(&target)
     );
     assert_eq!(
-        moved.literal_contents_at(&relocated_target, registry),
+        moved.literal_contents_at(&relocated_target, registry.facts()),
         Some("VALUE")
     );
     assert_eq!(moved.relocated(&relocation.inverse().unwrap()), next);
@@ -208,7 +234,7 @@ fn retained_local_wrapper_follows_the_new_physical_instance_link() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let (mut state, allocation) = fixture();
-    let original = resolve_literal_place("v", &state, false, registry);
+    let original = resolve_literal_place("v", &state, false, registry.facts());
     let identity =
         tcl_names::variable::RawBindingSlotId::Variable(Box::new(original.cell.clone().unwrap()));
     let key = state
@@ -224,17 +250,25 @@ fn retained_local_wrapper_follows_the_new_physical_instance_link() {
         .bindings
         .insert(tcl_compiler::var_resolve::cell_key(&original), key);
     assert_eq!(
-        state.link_allocated_instance_variables(&allocation, &[Some("v".to_owned())], registry),
+        state.link_allocated_instance_variables(
+            &allocation,
+            &[Some("v".to_owned())],
+            registry.facts()
+        ),
         AllocatedInstanceLinkOutcome::Linked
     );
-    let target = resolve_literal_place("v", &state, false, registry);
+    let target = resolve_literal_place("v", &state, false, registry.facts());
     assert!(matches!(
         target.cell.as_ref().map(|cell| &cell.owner),
         Some(CellOwner::AllocatedInstance(_))
     ));
-    state.define_literal("v", "VALUE", registry);
+    state.define_literal("v", "VALUE", registry.facts());
     assert_eq!(
-        state.link_allocated_instance_variables(&allocation, &[Some("v".to_owned())], registry),
+        state.link_allocated_instance_variables(
+            &allocation,
+            &[Some("v".to_owned())],
+            registry.facts()
+        ),
         AllocatedInstanceLinkOutcome::Linked
     );
 }

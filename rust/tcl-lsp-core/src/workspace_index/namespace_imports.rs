@@ -500,7 +500,7 @@ pub(super) struct GlobImportRow<'a> {
     /// Declared-command metadata from this import document's retained store.
     /// Original import/export/source capabilities remain independently guarded.
     /// `None` when the actual source input cannot supply that store.
-    pub(super) registry: Option<&'a tcl_registry::CommandRegistry>,
+    pub(super) registry: Option<tcl_registry::facts::FactView<'a>>,
 }
 
 /// Every wildcard import recorded for one importing namespace, indexed by the

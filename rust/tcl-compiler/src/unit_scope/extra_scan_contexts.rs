@@ -21,7 +21,7 @@
 use super::ExtraCallSiteScanContext;
 use super::unit_linkage::walk_module_scripts;
 use crate::ir::Module as IrModule;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 /// Whether [`build_extra_call_site_scan_contexts`] has anything to build for
 /// this module — and therefore whether its
@@ -99,7 +99,7 @@ pub(super) fn upframe_scan_bodies(ir_module: &IrModule) -> Vec<UpFrameCaller<'_>
 pub(super) fn collect_upframes<'a>(
     script: &'a crate::ir::Script,
     parent_namespace: &crate::ir::ExecutionNamespace,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     out: &mut Vec<UpFrameCaller<'a>>,
 ) {
     for statement in &script.statements {
@@ -167,7 +167,7 @@ pub(super) fn collect_upframes<'a>(
 pub(crate) fn build_extra_call_site_scan_contexts(
     ir_module: &IrModule,
     cfg_context: Option<&crate::cfg_builder::PreparedCfgContext>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
 ) -> Vec<ExtraCallSiteScanContext> {
     let upframes = upframe_scan_bodies(ir_module);

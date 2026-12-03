@@ -73,8 +73,12 @@ fn a_module_with_a_foreign_intrinsic_table_is_refused() {
     let program = "set x 42\n";
     let compile = |edit: fn(&mut tcl_runtime_api::ArtefactIdentityManifest)| {
         let registry = CommandRegistry::build_default();
-        let unit = CompilationUnit::build_for_dialect(program, &registry, false, "tcl9.0");
-        let mut output = compile_wasm(&unit, &registry, WasmCompileOptions::runtime_linked());
+        let unit = CompilationUnit::build_for_dialect(program, registry.facts(), false, "tcl9.0");
+        let mut output = compile_wasm(
+            &unit,
+            registry.facts(),
+            WasmCompileOptions::runtime_linked(),
+        );
         let abi = top_abi(&output);
         edit(
             output
@@ -133,8 +137,12 @@ fn a_module_with_a_foreign_intrinsic_table_is_refused() {
     ));
     let mut bare = {
         let registry = CommandRegistry::build_default();
-        let unit = CompilationUnit::build_for_dialect(program, &registry, false, "tcl9.0");
-        compile_wasm(&unit, &registry, WasmCompileOptions::runtime_linked())
+        let unit = CompilationUnit::build_for_dialect(program, registry.facts(), false, "tcl9.0");
+        compile_wasm(
+            &unit,
+            registry.facts(),
+            WasmCompileOptions::runtime_linked(),
+        )
     };
     bare.manifest = None;
     assert_eq!(

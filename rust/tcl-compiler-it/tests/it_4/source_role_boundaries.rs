@@ -52,7 +52,7 @@ fn proc_body_statement_spans_are_absolute() {
     let src = "proc ::f {} { set x 1; return $x }";
     let r = CommandRegistry::build_default()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
-    let cu = CompilationUnit::build_for(src, &r, false);
+    let cu = CompilationUnit::build_for(src, r.facts(), false);
     let mut procedures = cu.ir_module.summary_procedure_bodies();
     let (_, proc) = procedures.next().expect("one original procedure");
     assert!(procedures.next().is_none());

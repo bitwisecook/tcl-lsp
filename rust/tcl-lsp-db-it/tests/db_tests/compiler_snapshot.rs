@@ -30,7 +30,7 @@ fn same_name_bodies_keep_the_selected_execution_profile() {
         let unit = CompilationUnit::build_with_options(
             "return DONE",
             UnitBuildOptions {
-                registry: &registry,
+                registry: registry.facts(),
                 defer_top_level: false,
                 config: tcl_lexer::LexerConfig::from_grammar(profile.grammar),
                 dialect: Some(profile),

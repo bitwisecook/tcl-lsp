@@ -33,7 +33,7 @@
 //! [`super::run_passes`] directly.
 
 use tcl_core_types::DiagCode;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 use crate::compilation_unit::CompilationUnit;
 
@@ -49,7 +49,7 @@ use super::{Optimisation, PassContext, PassId, run_passes};
 ///
 /// Equivalent to [`optimise_with_dialect`] with `dialect = None`.
 #[must_use]
-pub fn optimise(source: &str, registry: &CommandRegistry) -> Vec<Optimisation> {
+pub fn optimise(source: &str, registry: FactView<'_>) -> Vec<Optimisation> {
     optimise_with_dialect(source, registry, None)
 }
 
@@ -60,7 +60,7 @@ pub fn optimise(source: &str, registry: &CommandRegistry) -> Vec<Optimisation> {
 #[must_use]
 pub fn optimise_with_dialect(
     source: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Vec<Optimisation> {
     let profile = match dialect {
@@ -82,7 +82,7 @@ pub fn optimise_with_dialect(
 #[must_use]
 pub fn optimise_unit(
     cu: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Vec<Optimisation> {
     let raw = optimise_unit_raw_report(cu, registry, dialect);
@@ -133,7 +133,7 @@ fn sort_optimisations(opts: &mut [Optimisation]) {
 /// miscompile). Every production entry point shares this context builder.
 pub(crate) fn build_pass_context<'a>(
     cu: &'a CompilationUnit,
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> PassContext<'a> {
     let ia = cu.interproc.clone().unwrap_or_default();
@@ -167,7 +167,7 @@ pub(crate) fn build_pass_context<'a>(
 #[must_use]
 pub fn optimise_unit_raw(
     cu: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Vec<Optimisation> {
     let mut ctx = build_pass_context(cu, registry, dialect);
@@ -193,7 +193,7 @@ pub fn optimise_unit_raw(
 pub fn finalise_optimisations(
     raw: &[Optimisation],
     cu: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Vec<Optimisation> {
     // Source folds can change the type and sharing of Tcl objects even
@@ -247,7 +247,7 @@ pub fn finalise_optimisations(
 #[must_use]
 pub fn optimise_unit_raw_report(
     cu: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> super::OriginalRawOptimiserReport {
     let owner = cu.original_optimiser_prepared_unit(registry, dialect);
@@ -261,7 +261,7 @@ pub fn optimise_unit_raw_report(
 pub fn finalise_original_optimiser_report(
     raw: &super::OriginalRawOptimiserReport,
     cu: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Vec<Optimisation> {
     let owner = raw
@@ -281,7 +281,7 @@ pub fn finalise_original_optimiser_report(
 /// Unavailable original geometry/selection stays unavailable.
 fn elim_target_vars(
     cu: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     deletion: tcl_lexer::Span,
     dead_structure: bool,
 ) -> Option<Vec<String>> {
@@ -353,7 +353,7 @@ fn elim_target_vars(
 fn normal_definition_reference_names(
     normal: &crate::registry_invocation::NormalTransferInvocation,
     context: &crate::var_resolve::ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<Vec<String>> {
     let outputs = normal.variable_output_arguments()?;
     let mut names = normal.definition_names();
@@ -396,7 +396,7 @@ fn normal_definition_reference_names(
 /// [`select_non_overlapping`] guarantees earlier in this tail.
 fn drop_def_elims_resurrected_by_replacements(
     cu: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     selected: &mut Vec<Optimisation>,
 ) {
     // naming.optimiser.original-definition-resurrection-guard
@@ -500,7 +500,7 @@ fn consumed_var_count(opt: &Optimisation, source: &str, var: &str) -> usize {
 /// the connection-scope model, out of scope here).
 fn couple_propagated_const_dead_stores(
     cu: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     selected: &mut Vec<Optimisation>,
 ) {
@@ -527,7 +527,7 @@ fn couple_propagated_const_dead_stores(
 /// a removal.
 fn couple_propagated_const_dead_stores_once(
     cu: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     source: &str,
     functions: &[&crate::compilation_unit::FunctionUnit],
     selected: &mut Vec<Optimisation>,
@@ -590,7 +590,7 @@ fn couple_propagated_const_dead_stores_once(
 struct CoupleCtx<'a> {
     fu: &'a crate::compilation_unit::FunctionUnit,
     module: &'a crate::ir::Module,
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     source: &'a str,
     selected: &'a [Optimisation],
     def_count: std::collections::HashMap<&'a str, usize>,
@@ -606,7 +606,7 @@ struct CoupleCtx<'a> {
 fn couple_const_dead_stores_in_function(
     fu: &crate::compilation_unit::FunctionUnit,
     module: &crate::ir::Module,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     source: &str,
     selected: &[Optimisation],
     traced: &std::collections::BTreeSet<String>,
@@ -666,7 +666,7 @@ fn store_is_externally_read(
     fu: &crate::compilation_unit::FunctionUnit,
     chain: &crate::def_use::DefUseChain,
     symbol: crate::ssa::Symbol,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> bool {
     fu.ssa.cell_key(symbol).is_some_and(|cell| {
         crate::analyser::diagnostics::writes_externally_read_special_variable(
@@ -706,7 +706,7 @@ fn couple_const_dead_store_chain(
     }
     let symbol = fu.def_use.symbol(&fu.ssa, chain.key.0)?;
     let var = fu.ssa.var_name(symbol);
-    if store_is_externally_read(fu, chain, symbol, registry) {
+    if store_is_externally_read(fu, chain, symbol, *registry) {
         return None;
     }
     // Single constant scalar def, never aliased / global / RMW-hidden /
@@ -773,16 +773,16 @@ fn couple_const_dead_store_chain(
     //
     // Either way reject a value bearing `$ [ ] \`: it could re-substitute
     // differently once inlined, so those are left to the conservative path.
-    let inlined_value = coupled_constant_value(fu, def_stmt, (symbol, chain.key.1), registry)?;
+    let inlined_value = coupled_constant_value(fu, def_stmt, (symbol, chain.key.1), *registry)?;
     if inlined_value.contains(['$', '[', ']', '\\']) {
         return None;
     }
     // Pure constant assignment — removing it loses no observable effect.
     let purity = super::elimination::PurityCtx {
-        registry: Some(registry),
+        registry: Some(*registry),
         interproc_pure: &std::collections::HashSet::<crate::ir::ProcedureId>::new(),
         config: fu.source_lexer_config(),
-        metadata: fu.invocation_metadata_context_for_module(registry, module),
+        metadata: fu.invocation_metadata_context_for_module(*registry, module),
         module: Some(module),
     };
     let block = fu.cfg.block_id(&chain.definition.block)?;
@@ -804,7 +804,7 @@ fn couple_const_dead_store_chain(
     let written = original_statement_rewrite_span_in(
         source,
         module,
-        registry,
+        *registry,
         module.lexer_config,
         fu.abs_span(def_stmt.source_edit_span()?),
     )?;
@@ -843,7 +843,7 @@ fn coupled_constant_value(
     function: &crate::compilation_unit::FunctionUnit,
     statement: &crate::ir::Statement,
     value: (crate::ssa::Symbol, u32),
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<String> {
     Some(match statement {
         crate::ir::Statement::AssignConst { value, .. } => value.clone(),
@@ -998,7 +998,7 @@ fn renumber_groups(opts: &mut [Optimisation]) {
 #[must_use]
 pub fn find_dead_stores(
     cu: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Vec<DeadStore> {
     let mut ctx = build_pass_context(cu, registry, dialect);
@@ -1016,7 +1016,7 @@ pub fn find_dead_stores(
 #[must_use]
 pub fn optimise_by_pass(
     cu: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Vec<(PassId, Vec<Optimisation>)> {
     let mut ctx = build_pass_context(cu, registry, dialect);
@@ -1035,7 +1035,7 @@ pub fn optimise_by_pass(
 #[must_use]
 pub fn optimise_raw(
     source: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: Option<&str>,
 ) -> Vec<Optimisation> {
     // A registry projected for a profile (a pack overlay's, say) carries that
@@ -1056,7 +1056,7 @@ pub fn optimise_raw(
 #[must_use]
 pub fn optimise_raw_for_profile(
     source: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Vec<Optimisation> {
     // Split the raw CU build to avoid `with_interprocedural`'s taint
@@ -1130,7 +1130,7 @@ fn apply_optimisations_reporting(
 #[must_use]
 pub fn optimise_source_multipass_filtered<S: std::hash::BuildHasher>(
     source: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     max_iterations: usize,
     disabled: &std::collections::HashSet<String, S>,
@@ -1158,7 +1158,7 @@ pub fn optimise_source_multipass_filtered<S: std::hash::BuildHasher>(
 #[must_use]
 pub fn optimise_source_multipass_admitting<F>(
     source: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     max_iterations: usize,
     admit: F,
@@ -1180,7 +1180,7 @@ where
 #[must_use]
 pub fn optimise_source_multipass_admitting_with_analysis_input<F>(
     source: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     input: Option<&crate::analyser::ResolvedAnalysisInput>,
     max_iterations: usize,
     admit: F,
@@ -1203,7 +1203,7 @@ where
 #[must_use]
 pub fn optimise_source_multipass_admitting_standalone_with_analysis_input<F>(
     source: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     input: Option<&crate::analyser::ResolvedAnalysisInput>,
     max_iterations: usize,
     admit: F,
@@ -1228,7 +1228,7 @@ pub fn optimise_source_multipass_admitting_standalone_at<F>(
     source: &str,
     file_path: Option<&str>,
     (registry, input): (
-        &CommandRegistry,
+        FactView<'_>,
         Option<&crate::analyser::ResolvedAnalysisInput>,
     ),
     max_iterations: usize,
@@ -1255,7 +1255,7 @@ enum OptimisationSourcePurpose {
 fn optimise_source_multipass_with_input<F>(
     source: &str,
     (registry, input, file_path): (
-        &CommandRegistry,
+        FactView<'_>,
         Option<&crate::analyser::ResolvedAnalysisInput>,
         Option<&str>,
     ),
@@ -1363,7 +1363,7 @@ where
 #[must_use]
 pub fn optimise_source_multipass(
     source: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     max_iterations: usize,
 ) -> (String, Vec<Optimisation>) {

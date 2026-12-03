@@ -395,7 +395,7 @@ pub fn procedure_body_for_original_call<'a>(
     analysis: &AnalysisResult,
     module: &'a Module,
     tokens: &crate::ir::CommandTokens,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<(ProcedureId, &'a Procedure)> {
     module_matches_original_call(source, analysis, module, tokens, registry).then_some(())?;
     let binding = tokens.source_binding.as_ref()?;
@@ -450,7 +450,7 @@ pub fn registry_words_for_original_call(
     analysis: &AnalysisResult,
     module: &Module,
     tokens: &crate::ir::CommandTokens,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<crate::registry_invocation::source_structure::OriginalRegistryWords> {
     module_matches_original_call(source, analysis, module, tokens, registry).then_some(())?;
     crate::registry_invocation::source_structure::original_registry_words_for_tokens(
@@ -467,7 +467,7 @@ pub fn registry_words_for_original_substitution(
     analysis: &AnalysisResult,
     module: &Module,
     operand: &tcl_lexer::NativeWord,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<crate::registry_invocation::source_structure::OriginalRegistryWords> {
     let (image, config) = current_analysis(source, analysis)?;
     if module.source != image
@@ -509,7 +509,7 @@ fn module_matches_original_call(
     analysis: &AnalysisResult,
     module: &Module,
     tokens: &crate::ir::CommandTokens,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> bool {
     let Some((image, config)) = current_analysis(source, analysis) else {
         return false;
@@ -539,7 +539,7 @@ pub fn event_body_for_procedure<'a>(
     module: &'a Module,
     id: &ProcedureId,
     procedure: &Procedure,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<&'a SourceIrulesEventBody> {
     module.procedure_ids.owns(*id).then_some(())?;
     let event = module.irules_event_bodies.get(id)?;
@@ -555,7 +555,7 @@ pub fn event_body_for_function<'a>(
     module: &'a Module,
     id: &ProcedureId,
     function: &crate::compilation_unit::FunctionUnit,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<&'a SourceIrulesEventBody> {
     (function.body_id == Some(*id)).then_some(())?;
     let procedure = module.procedures.get(id)?;
@@ -573,7 +573,7 @@ pub fn hosted_procedure_body_for_procedure<'a>(
     module: &'a Module,
     id: &ProcedureId,
     procedure: &Procedure,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<&'a crate::command_binding::OriginalHostedProcedureBody> {
     module.procedure_ids.owns(*id).then_some(())?;
     let body = module.original_hosted_declaration_body_units.get(id)?;
@@ -622,7 +622,7 @@ pub fn hosted_procedure_body_for_function<'a>(
     module: &'a Module,
     id: &ProcedureId,
     function: &crate::compilation_unit::FunctionUnit,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<&'a crate::command_binding::OriginalHostedProcedureBody> {
     (function.body_id == Some(*id)).then_some(())?;
     let procedure = module.body_units.get(id)?;

@@ -98,12 +98,18 @@ impl Backend {
     ) -> Option<core_semantic_tokens::SemanticTokens> {
         if is_apl_source(uri, &doc.language_id) {
             let registry = self.registry_for_dialect(IAPPS_DIALECT).await;
-            return Some(core_semantic_tokens::apl_range(&doc.text, range, &registry));
+            return Some(core_semantic_tokens::apl_range(
+                &doc.text,
+                range,
+                registry.facts(),
+            ));
         }
         if Self::is_bigip_dialect(&doc.dialect) {
             let registry = self.registry_for_dialect(IRULES_DIALECT).await;
             return Some(core_semantic_tokens::bigip_conf_range(
-                &doc.text, range, &registry,
+                &doc.text,
+                range,
+                registry.facts(),
             ));
         }
         None
@@ -275,7 +281,7 @@ impl Backend {
                         &text,
                         tcl_lsp_core::profile_for_dialect(&dialect),
                         range,
-                        &registry,
+                        registry.facts(),
                         cu.as_deref(),
                         analysis.as_deref(),
                     )
@@ -458,7 +464,7 @@ pub(in super::super) fn unindexed_semantic_tokens_for_range(
     let context = input.context_registry();
     let Some(cu) = tcl_lsp_db::compilation_unit_uncached_from_analysis(
         text,
-        context.commands(),
+        context.commands().facts(),
         analysis,
         None,
     ) else {
@@ -469,7 +475,7 @@ pub(in super::super) fn unindexed_semantic_tokens_for_range(
             text,
             input.analyser_profile(),
             range,
-            context.commands(),
+            context.commands().facts(),
             Some(&cu),
             Some(analysis),
         )
@@ -477,7 +483,7 @@ pub(in super::super) fn unindexed_semantic_tokens_for_range(
         core_semantic_tokens::full_with_cu_and_analysis(
             text,
             input.analyser_profile(),
-            context.commands(),
+            context.commands().facts(),
             Some(&cu),
             Some(analysis),
         )
@@ -511,13 +517,14 @@ pub(in super::super) fn range_token_data(
     let Some(analysis) = analysis else {
         // The analysed read missed the budget: serve the first-paint tier,
         // which interprets nothing, and let the continuation converge.
-        return core_semantic_tokens::coarse_range(text, profile, core_range, registry).data;
+        return core_semantic_tokens::coarse_range(text, profile, core_range, registry.facts())
+            .data;
     };
     core_semantic_tokens::range_with_cu_and_analysis(
         text,
         profile,
         core_range,
-        registry,
+        registry.facts(),
         cu,
         Some(analysis),
     )

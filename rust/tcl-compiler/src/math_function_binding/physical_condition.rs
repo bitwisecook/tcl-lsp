@@ -50,7 +50,7 @@ impl<'a> ExpressionMathBindings<'a> {
     pub(crate) fn physical_condition_reads(
         &self,
         module: &crate::ir::Module,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         expected: &crate::expr_ast::ExprNode,
     ) -> Option<OriginalPhysicalConditionReads<'a>> {
         let tokens = self.tokens?;
@@ -126,7 +126,7 @@ impl<'a> ExpressionMathBindings<'a> {
 
 fn physical_read_cells(
     access: &SourceVariableAccess,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     config: tcl_lexer::LexerConfig,
 ) -> Option<Vec<tcl_names::variable::VariableCellKey>> {
     access
@@ -139,7 +139,7 @@ fn physical_read_cells(
 fn physical_read_cell_in_context(
     access: &SourceVariableAccess,
     context: &crate::var_resolve::ResolveContext,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     config: tcl_lexer::LexerConfig,
 ) -> Option<tcl_names::variable::VariableCellKey> {
     // A compatibility profile that happens to match is not retained input.

@@ -28,8 +28,9 @@ use std::sync::Arc;
 use tcl_core_types::{ByteCommandSlot, ByteNamespacePath, NameBytes};
 use tcl_lexer::NativeWord;
 use tcl_names::word::SignatureSourceNameKey;
+use tcl_registry::InvocationFacts;
+use tcl_registry::facts::FactView;
 use tcl_registry::world_effect::CallbackKinds;
-use tcl_registry::{CommandRegistry, InvocationFacts};
 use tcl_syntax::naming::{NamePolicyProtocol, NativeNameContext};
 
 /// Runtime applicability remains independent of a conditional library header.
@@ -220,7 +221,7 @@ impl AdviceInvocationContext<'_> {
         let words = super::registry_words(&written[1..]);
         let resolution =
             tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                self.context.commands(),
+                self.context.commands().facts(),
                 Some(self.context.context()),
                 tcl_registry::InvocationWords::structured(
                     tcl_registry::InvocationWord::Literal(&command),
@@ -324,7 +325,7 @@ impl AdviceInvocationContext<'_> {
             prefixes,
             body: Arc::clone(body),
             declaration_path: graph.procedure_path.clone(),
-            registry: self.context.commands().snapshot().semantic_key(),
+            registry: self.context.commands().facts().snapshot().semantic_key(),
             obligations,
         };
         result.known_slots_are_unoccupied().then_some(result)
@@ -483,7 +484,7 @@ impl OriginalNativeDeferredAutoloadAdvice {
     #[must_use]
     pub fn matching_external_source_slots<'a, T: Clone + Eq>(
         &self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         declarations: impl IntoIterator<Item = (&'a ByteCommandSlot, NamePolicyProtocol, T)>,
     ) -> Option<Vec<T>> {
         if registry.snapshot().semantic_key() != self.horizon.registry

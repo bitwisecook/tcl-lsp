@@ -84,7 +84,7 @@ fn original_tokens_in_image_with_config(
             image,
             &tcl_names::variable::VariableExecutionFrame::Global,
             config,
-            registry,
+            registry.facts(),
             tcl_compiler::command_binding::SourceAnalysisOptions {
                 invocation_dialect: Some(dialect),
                 native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(
@@ -252,7 +252,9 @@ fn conditional_index_layout_keeps_native_compiler_capture_independent() {
         let registry = tcl_registry::model::ingress::static_context_for(profile).commands();
         assert_eq!(
             tcl_compiler::registry_invocation::normal_representation_invocation(
-                registry, None, &tokens
+                registry.facts(),
+                None,
+                &tokens
             )
             .is_some(),
             normal,

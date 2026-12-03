@@ -1392,7 +1392,8 @@ pub fn validate_bigip_config(config: &BigipConfig) -> Vec<ConfigDiagnostic> {
         check_irule_data_groups(rule, &view, &mut out);
         check_irule_pools(rule, &view, &mut out);
         check_irule_snatpools(rule, &view, &mut out);
-        if let Some(context) = OriginalIrulesSourceContext::capture(&rule.source, registry) {
+        if let Some(context) = OriginalIrulesSourceContext::capture(&rule.source, registry.facts())
+        {
             check_irule_ip_group_items(rule, &view, &context, &mut out);
             check_signed_data_group_items(
                 rule,

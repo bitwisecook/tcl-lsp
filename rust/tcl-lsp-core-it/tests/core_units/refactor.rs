@@ -350,7 +350,7 @@ mod datagroup_public_source {
             source,
             0,
             name,
-            &environment_registry("f5-irules"),
+            environment_registry("f5-irules").facts(),
             &LineIndex::new(source),
             config("f5-irules"),
         )
@@ -411,7 +411,8 @@ mod datagroup_public_source {
         let index = LineIndex::new(source);
         for (dialect, available) in [("tcl8.6", false), ("f5-irules", true)] {
             let registry = environment_registry(dialect);
-            let result = extract_to_datagroup(source, 0, "", &registry, &index, config(dialect));
+            let result =
+                extract_to_datagroup(source, 0, "", registry.facts(), &index, config(dialect));
             assert_eq!(result.is_some(), available, "{dialect}");
         }
     }
@@ -444,9 +445,10 @@ mod datagroup_literal_output {
             source,
             0,
             name,
-            tcl_registry::model::resolve_environment("f5-irules")
+            (tcl_registry::model::resolve_environment("f5-irules")
                 .default_context_registry()
-                .commands(),
+                .commands())
+            .facts(),
             &tcl_lexer::LineIndex::new(source),
             config(),
         )
@@ -456,7 +458,7 @@ mod datagroup_literal_output {
             source,
             0,
             name,
-            &reg(),
+            reg().facts(),
             &tcl_lexer::LineIndex::new(source),
             config(),
         )
@@ -914,10 +916,11 @@ mod standalone_body_roles {
                 "if {1} {apply {{} {return ${value}}}}",
             ] {
                 let cursor = u32::try_from(source.find("return").unwrap()).unwrap();
-                let command = find_command_at(source, cursor, Some("return"), &registry, config)
-                    .expect("actual braced body retains its nested original command");
+                let command =
+                    find_command_at(source, cursor, Some("return"), registry.facts(), config)
+                        .expect("actual braced body retains its nested original command");
                 assert_eq!(command.argv[0].span.start(), cursor);
-                let calls = walk_commands(source, &registry, config);
+                let calls = walk_commands(source, registry.facts(), config);
                 assert!(
                     calls
                         .iter()
@@ -937,7 +940,7 @@ mod standalone_body_roles {
             source,
             cursor,
             Some("set"),
-            &registry,
+            registry.facts(),
             LexerConfig::default(),
         )
         .expect("nested command through actual braced heads");
@@ -959,7 +962,7 @@ mod standalone_body_roles {
                     source,
                     cursor,
                     Some("set"),
-                    &registry,
+                    registry.facts(),
                     LexerConfig::default()
                 )
                 .is_none()
@@ -1101,7 +1104,7 @@ mod datagroup_expression_domains {
             source,
             0,
             "literal_keys",
-            registry.commands(),
+            registry.commands().facts(),
             &LineIndex::new(source),
             config,
         )
@@ -1121,7 +1124,7 @@ mod datagroup_expression_domains {
                 source,
                 0,
                 "literal_keys",
-                &unavailable,
+                unavailable.facts(),
                 &LineIndex::new(source),
                 config,
             )
@@ -1134,7 +1137,7 @@ mod datagroup_expression_domains {
                 mixed,
                 0,
                 "literal_keys",
-                registry.commands(),
+                registry.commands().facts(),
                 &LineIndex::new(mixed),
                 config,
             )

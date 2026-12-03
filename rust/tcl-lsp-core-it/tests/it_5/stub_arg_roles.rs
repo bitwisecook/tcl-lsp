@@ -44,7 +44,7 @@ fn edges(source: &str) -> Vec<(String, String)> {
     let registry = CommandRegistry::build_default();
     let graph = graphs::call_graph(
         source,
-        &registry,
+        registry.facts(),
         tcl_registry::model::ingress::resolve_environment(DIALECT).analyser_profile(),
     );
     graph["edges"]
@@ -625,7 +625,7 @@ fn summarised_unit(source: &str) -> tcl_compiler::compilation_unit::CompilationU
     CompilationUnit::build_with_options(
         source,
         UnitBuildOptions {
-            registry,
+            registry: registry.facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::for_profile(Some(profile)),
             dialect: Some(profile),
@@ -633,7 +633,7 @@ fn summarised_unit(source: &str) -> tcl_compiler::compilation_unit::CompilationU
             declared_commands: Some(&declared),
         },
     )
-    .with_interprocedural(registry, Some(profile))
+    .with_interprocedural(registry.facts(), Some(profile))
 }
 
 /// Every optimisation code `source` draws, over a unit built as the server
@@ -642,7 +642,7 @@ fn optimisation_codes(source: &str) -> Vec<String> {
     let profile = tcl_registry::model::ingress::resolve_environment(DIALECT).analyser_profile();
     let registry = tcl_registry::model::ingress::static_context_for(DIALECT).commands();
     let unit = summarised_unit(source);
-    tcl_compiler::optimiser::optimise_unit(&unit, registry, Some(profile))
+    tcl_compiler::optimiser::optimise_unit(&unit, registry.facts(), Some(profile))
         .iter()
         .map(|o| o.code.as_str().to_owned())
         .collect()
@@ -743,7 +743,7 @@ fn a_mutator_stub_keeps_the_store_it_reads() {
 fn compacted(source: &str) -> String {
     let registry = CommandRegistry::build_default();
     let profile = tcl_registry::model::ingress::resolve_environment(DIALECT).analyser_profile();
-    tcl_lsp_core::minify::minify_tcl_compact(source, profile, false, &registry).0
+    tcl_lsp_core::minify::minify_tcl_compact(source, profile, false, registry.facts()).0
 }
 
 /// A local set, `command` run, and the local read back.

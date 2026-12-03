@@ -104,7 +104,7 @@ impl Analyser {
                         &self.source,
                         &self.result,
                         *tok,
-                        registry,
+                        registry.facts(),
                         lexer_config,
                         &mut extra,
                     );
@@ -117,7 +117,7 @@ impl Analyser {
                         &self.source,
                         &self.result,
                         *arg,
-                        registry,
+                        registry.facts(),
                         lexer_config,
                         &mut extra,
                     );
@@ -354,7 +354,7 @@ fn collect_cmd_subst_reads(
     source: &str,
     analysis: &crate::analyser::AnalysisResult,
     cmd_tok: Token,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     lexer_config: tcl_lexer::LexerConfig,
     out: &mut Vec<VarReadSite>,
 ) {
@@ -377,7 +377,7 @@ pub(super) fn collect_script_command_reads(
     source: &str,
     analysis: &crate::analyser::AnalysisResult,
     cmd: &tcl_source::segment::SegmentedCommand,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     lexer_config: tcl_lexer::LexerConfig,
     out: &mut Vec<VarReadSite>,
 ) {
@@ -453,7 +453,7 @@ fn collect_expr_reads(
     source: &str,
     analysis: &crate::analyser::AnalysisResult,
     expr_tok: Token,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     lexer_config: tcl_lexer::LexerConfig,
     out: &mut Vec<VarReadSite>,
 ) {

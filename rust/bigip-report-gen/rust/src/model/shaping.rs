@@ -190,7 +190,7 @@ pub(super) fn shape_rule(f: &Map<String, J>, used: &HashMap<String, Vec<J>>) -> 
     let identities = tcl_compiler::realm::document_realm_bindings(
         &body,
         tcl_dialect::DialectProfile::irules(),
-        command_registry,
+        command_registry.facts(),
     );
     let discovered: BTreeSet<String> =
         tcl_registry::events::top_level_when_handlers_with_registry_and_head_resolver(

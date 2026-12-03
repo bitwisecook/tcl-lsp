@@ -24,7 +24,7 @@ fn seeded_parameter_result(source: &str) -> tcl_compiler::sccp::SccpResult {
     use std::collections::{BTreeSet, HashMap};
     use tcl_compiler::analyses::{ConstValue, LatticeValue};
     let registry = reg();
-    let cu = CompilationUnit::build_for(source, &registry, false);
+    let cu = CompilationUnit::build_for(source, registry.facts(), false);
     let fu = cu.fixture_function("::p").expect("procedure");
     let seeds = HashMap::from([(("x".to_owned(), 0), LatticeValue::Const(ConstValue::int(5)))]);
     tcl_compiler::sccp::sccp(
@@ -33,7 +33,7 @@ fn seeded_parameter_result(source: &str) -> tcl_compiler::sccp::SccpResult {
         Some(&seeds),
         tcl_compiler::tcl_expr_eval::FoldPolicy::default(),
         tcl_compiler::sccp::TraceInputs {
-            registry: &registry,
+            registry: registry.facts(),
             source_metadata_input: fu.source_metadata_input(),
             traced_variables: &BTreeSet::new(),
             has_dynamic_variable_trace: false,
@@ -85,7 +85,7 @@ fn an_unseen_call_preserves_dead_prior_and_future_definitions() {
     let registry = reg();
     let cu = CompilationUnit::build_for(
         "proc p {} { set first 5; set before [expr {$first + 1}]; missing_command; set after 7; return $after }",
-        &registry,
+        registry.facts(),
         false,
     );
     let fu = cu.fixture_function("::p").expect("procedure");
@@ -115,7 +115,7 @@ fn registry_handler_widens_array_element_read_by_terminator() {
         "if {$flag} {set a(other) 9}; return $a(k)",
     ] {
         let source = format!("proc p {{flag}} {{set a(k) 5; missing_command; {tail}}}");
-        let cu = CompilationUnit::build_for(&source, &registry, false);
+        let cu = CompilationUnit::build_for(&source, registry.facts(), false);
         let fu = cu.fixture_function("::p").expect("procedure");
         let symbol = fu.ssa.var_symbol("a(k)").expect("element");
         let transitions: Vec<_> = fu
@@ -155,8 +155,11 @@ fn registry_handler_widens_array_element_read_by_terminator() {
             [] as [tcl_compiler::sccp::ConstantBranch; 0]
         );
     }
-    let control =
-        CompilationUnit::build_for("proc p {} {set a(k) 5; return $a(k)}", &registry, false);
+    let control = CompilationUnit::build_for(
+        "proc p {} {set a(k) 5; return $a(k)}",
+        registry.facts(),
+        false,
+    );
     let fu = control.fixture_function("::p").expect("procedure");
     let symbol = fu.ssa.var_symbol("a(k)").expect("element");
     assert!(
@@ -181,7 +184,7 @@ fn brace_expression_handler_barrier_blocks_following_scalar_fold() {
         let source = format!(
             "proc p {{}} {{set x 5; {expression}; if {{$x == 5}} {{return stale}} else {{return changed}}}}"
         );
-        let cu = CompilationUnit::build_for(&source, &reg(), false);
+        let cu = CompilationUnit::build_for(&source, reg().facts(), false);
         assert_eq!(
             cu.fixture_function("::p").unwrap().sccp.constant_branches,
             [] as [tcl_compiler::sccp::ConstantBranch; 0]
@@ -189,7 +192,7 @@ fn brace_expression_handler_barrier_blocks_following_scalar_fold() {
     }
     let safe = CompilationUnit::build_for(
         "proc p {} {set x 5; if {[expr {[string length safe]}]} {}; if {$x == 5} {return kept} else {return changed}}",
-        &reg(),
+        reg().facts(),
         false,
     );
     assert!(
@@ -207,7 +210,7 @@ fn registry_value_clobber_preserves_branch_before_and_widens_branch_after() {
     crate::install_surfaces();
     let source =
         "set x 5; if {$x == 5} {set y before}; missing_command; if {$x == 5} {set y after}";
-    let cu = CompilationUnit::build_for(source, &reg(), false);
+    let cu = CompilationUnit::build_for(source, reg().facts(), false);
     let branches = &cu.top_level.sccp.constant_branches;
     assert_eq!(
         branches.len(),
@@ -277,7 +280,7 @@ fn braced_expression_rebinding_precedes_later_sibling_and_statement() {
         let source = format!(
             "proc aaa args {{return 0}}; {prefix}set x 5; {middle}; if {{$x == 5}} {{puts stale}} else {{puts changed}}"
         );
-        let cu = CompilationUnit::build_for(&source, &reg(), false);
+        let cu = CompilationUnit::build_for(&source, reg().facts(), false);
         assert!(
             cu.top_level.sccp.constant_branches.is_empty(),
             "earlier expression transitions must reach later invocations: {middle}"
@@ -291,7 +294,7 @@ fn braced_expression_rebinding_precedes_later_sibling_and_statement() {
         let source = format!(
             "proc aaa args {{return 0}}; {prefix}set x 5; list [{head} {{[string length safe]}}] [aaa {{set x 6}}]; if {{$x == 5}} {{puts kept}} else {{puts changed}}"
         );
-        let safe = CompilationUnit::build_for(&source, &reg(), false);
+        let safe = CompilationUnit::build_for(&source, reg().facts(), false);
         assert_eq!(safe.top_level.sccp.constant_branches.len(), 1);
         assert!(safe.top_level.sccp.constant_branches[0].value);
     }
@@ -309,7 +312,7 @@ fn expression_alias_roles_use_bindings_before_substitution() {
         let source = format!(
             "proc aaa args {{return 0}}; interp alias {{}} e {{}} expr; set x 5; set ignored \"[e {{{expression}}}][aaa {{set x 6}}]\"; if {{$x == 5}} {{puts kept}} else {{puts changed}}; rename e {{}}; proc e args {{return 0}}"
         );
-        let cu = CompilationUnit::build_for(&source, &reg(), false);
+        let cu = CompilationUnit::build_for(&source, reg().facts(), false);
         assert_eq!(
             cu.top_level.sccp.constant_branches.len(),
             usize::from(should_fold),
@@ -334,12 +337,12 @@ fn expression_alias_created_by_earlier_substitution_replays_nested_effects() {
         let source = format!(
             "proc aaa args {{return 0}}; set x 5; {middle}; if {{$x == 5}} {{puts stale}} else {{puts changed}}"
         );
-        let cu = CompilationUnit::build_for(&source, &reg(), false);
+        let cu = CompilationUnit::build_for(&source, reg().facts(), false);
         assert!(cu.top_level.sccp.constant_branches.is_empty(), "{middle}");
     }
     let safe = CompilationUnit::build_for(
         "proc aaa args {return 0}; set x 5; list [interp alias {} e {} expr] [e {[string length safe]}] [aaa {set x 6}]; if {$x == 5} {puts kept} else {puts changed}",
-        &reg(),
+        reg().facts(),
         false,
     );
     assert_eq!(safe.top_level.sccp.constant_branches.len(), 1);
@@ -365,7 +368,7 @@ fn conditional_expression_binding_replay_keeps_skipped_paths() {
             let source = format!(
                 "interp alias {{}} e {{}} eval; set flag 0; set x 5; {middle}; if {{$x == 5}} {{puts stale}} else {{puts changed}}"
             );
-            let cu = CompilationUnit::build_for(&source, &reg(), false);
+            let cu = CompilationUnit::build_for(&source, reg().facts(), false);
             assert!(
                 !cu.top_level
                     .sccp
@@ -378,7 +381,7 @@ fn conditional_expression_binding_replay_keeps_skipped_paths() {
     }
     let safe = CompilationUnit::build_for(
         "set x 5; list [expr {0 && [string length safe]}]; if {$x == 5} {puts kept} else {puts changed}",
-        &reg(),
+        reg().facts(),
         false,
     );
     assert!(
@@ -411,7 +414,7 @@ fn global_script_and_unseen_call_both_widen_seeded_parameter() {
                 .any(|branch| branch.condition.contains('x')),
             "{middle}"
         );
-        let cu = CompilationUnit::build_for(&source, &reg(), false);
+        let cu = CompilationUnit::build_for(&source, reg().facts(), false);
         let fu = cu.fixture_function("::p").unwrap();
         for marker in [
             tcl_compiler::ir::SyntheticMarker::GlobalFrameScript,
@@ -447,10 +450,10 @@ fn catch_header_handler_widens_seeded_parameter_on_both_dispatch_paths() {
             seeded_parameter_result(&source).constant_branches,
             [] as [tcl_compiler::sccp::ConstantBranch; 0]
         );
-        let cu = CompilationUnit::build_for(&source, &registry, false);
+        let cu = CompilationUnit::build_for(&source, registry.facts(), false);
         for cfg in [
-            build_cfg_with_registry(&cu.ir_module, false, &registry),
-            build_cfg_codegen_with_registry(&cu.ir_module, false, &registry),
+            build_cfg_with_registry(&cu.ir_module, false, registry.facts()),
+            build_cfg_codegen_with_registry(&cu.ir_module, false, registry.facts()),
         ] {
             assert!(
                 cfg.procedures
@@ -481,7 +484,7 @@ fn registry_handler_widens_collection_classes_before_later_updates() {
         let source = format!(
             "oo::class create A {{}}; oo::class create B {{}}; set d [dict create k [A new]]; {middle}; dict set d k2 [A new]; set x [dict get $d k]"
         );
-        let cu = CompilationUnit::build_for(&source, &reg(), false);
+        let cu = CompilationUnit::build_for(&source, reg().facts(), false);
         let fu = cu.fixture_function("::top").unwrap();
         let x = fu.ssa.var_symbol("x").unwrap();
         assert!(
@@ -503,7 +506,7 @@ fn constructor_effects_and_redefinitions_withdraw_collection_type_precision() {
         "oo::class create A {}; set acc [list]; oo::define A constructor {} {upvar 1 acc cell; set cell {changed}}; lappend acc [A new]; set x [lindex $acc 0]",
         "oo::class create A {}; set acc [list]; missing_command; lappend acc [A new]; set x [lindex $acc 0]",
     ] {
-        let cu = CompilationUnit::build_for(source, &reg(), false);
+        let cu = CompilationUnit::build_for(source, reg().facts(), false);
         let fu = cu.fixture_function("::top").unwrap();
         let x = fu.ssa.var_symbol("x").unwrap();
         let inferred: Vec<_> = fu

@@ -27,7 +27,7 @@ use super::{
 };
 use tcl_names::place;
 use tcl_names::place::{CellGeneration, CellOwner, IndexKind, Place, PlaceKind};
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 impl ResolveContext {
     /// Last proved contents write to this binding, independently of root recreation.
@@ -53,11 +53,7 @@ impl ResolveContext {
 
     /// Contents provenance visible to a read, accounting for implicit native observers.
     #[must_use]
-    pub fn read_contents_origin(
-        &self,
-        place: &Place,
-        registry: &CommandRegistry,
-    ) -> ContentsOrigin {
+    pub fn read_contents_origin(&self, place: &Place, registry: FactView<'_>) -> ContentsOrigin {
         if self.implicit_read_changes_value(place, registry) {
             ContentsOrigin::Unknown
         } else {
@@ -68,7 +64,7 @@ impl ResolveContext {
     pub(crate) fn implicit_read_changes_value(
         &self,
         place: &Place,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> bool {
         if place.index.is_some() || place.ns != "::" || !matches!(place.kind, PlaceKind::Scalar) {
             return false;
@@ -92,7 +88,7 @@ impl ResolveContext {
 
     /// Read a literal value only from the selected proved binding slot.
     #[must_use]
-    pub fn literal_value(&self, variable: &str, registry: &CommandRegistry) -> Option<&str> {
+    pub fn literal_value(&self, variable: &str, registry: FactView<'_>) -> Option<&str> {
         let access = resolve_literal_access(
             variable,
             self,
@@ -135,7 +131,7 @@ impl ResolveContext {
     pub fn literal_contents_at<'a>(
         &'a self,
         access: &Place,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<&'a str> {
         self.literal_contents_for_access_at(access, registry, tcl_registry::TraceOperation::Read)
     }
@@ -146,7 +142,7 @@ impl ResolveContext {
     pub fn literal_contents_for_access_at(
         &self,
         access: &Place,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         operation: tcl_registry::TraceOperation,
     ) -> Option<&str> {
         if access.observed
@@ -175,7 +171,7 @@ impl ResolveContext {
     pub fn substitution_literal_value(
         &self,
         spelling: &str,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<&str> {
         let access = resolve_substitution_access(
             spelling,
@@ -284,11 +280,7 @@ impl ResolveContext {
     /// Query the originally selected cell after the native existence read boundary.
     /// Unknown callbacks and lifetimes cannot become a Boolean value proof.
     #[must_use]
-    pub fn existence_after_read_at(
-        &self,
-        place: &Place,
-        registry: &CommandRegistry,
-    ) -> Option<bool> {
+    pub fn existence_after_read_at(&self, place: &Place, registry: FactView<'_>) -> Option<bool> {
         if place.observed || self.implicit_read_changes_value(place, registry) {
             return None;
         }
@@ -361,11 +353,7 @@ impl ResolveContext {
     /// a current physical address and closed absence/observer facts; unknown
     /// tables, dynamic selections and implicit producers retain alternatives.
     #[must_use]
-    pub(crate) fn read_is_definitely_missing(
-        &self,
-        place: &Place,
-        registry: &CommandRegistry,
-    ) -> bool {
+    pub(crate) fn read_is_definitely_missing(&self, place: &Place, registry: FactView<'_>) -> bool {
         if self
             .invocation_dialect
             .is_none_or(|dialect| dialect.variable_lookup_policy.is_none())
@@ -392,7 +380,7 @@ impl ResolveContext {
     /// value before any observer. Presence and SSA addressability alone cannot
     /// prove scalar/array compatibility or dictionary element lookup.
     #[must_use]
-    pub fn read_produces_value(&self, place: &Place, registry: &CommandRegistry) -> bool {
+    pub fn read_produces_value(&self, place: &Place, registry: FactView<'_>) -> bool {
         use tcl_dialect::VariableContainerModel;
         let Some(dialect) = self.invocation_dialect else {
             return false;
@@ -449,7 +437,7 @@ impl ResolveContext {
     fn dictionary_element_read_produces_value(
         &self,
         place: &Place,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         dialect: tcl_native_model::InvocationDialect,
     ) -> bool {
         let Some(index) = place

@@ -21,7 +21,7 @@ fn reg() -> CommandRegistry {
     CommandRegistry::build_default()
 }
 fn kinds_only(src: &str, registry: &CommandRegistry) -> Vec<u32> {
-    full(src, tcl(), registry)
+    full(src, tcl(), registry.facts())
         .data
         .chunks(5)
         .map(|row| row[3])
@@ -32,7 +32,7 @@ fn decode_full(
     dialect: &'static tcl_dialect::DialectProfile,
     registry: &CommandRegistry,
 ) -> Vec<(u32, u32, u32, u32, u32)> {
-    let st = full(src, dialect, registry);
+    let st = full(src, dialect, registry.facts());
     let mut line = 0u32;
     let mut col = 0u32;
     let mut out = Vec::new();

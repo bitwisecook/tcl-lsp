@@ -136,7 +136,7 @@ fn compiler_dict_create_fold(args: &[&str]) -> Option<String> {
     let trusts = |_: &str| true;
     let lookup = |_: &str| None;
     tcl_compiler::const_subst::ConstSubstCtx {
-        registry: tcl_registry::default_registry(),
+        registry: tcl_registry::default_registry().facts(),
         resolution_namespace: "::",
         // Independent registry folding supplies no original executable namespace.
         namespace_context: None,

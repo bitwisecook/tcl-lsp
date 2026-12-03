@@ -66,9 +66,9 @@ fn native_registry() -> CommandRegistry {
 /// over `script` as the function `name`; every caller names a function in
 /// the global namespace, which the top level shares.
 fn analysis_function(script: &Script, registry: &CommandRegistry) -> Function {
-    let mut module = tcl_compiler::lowering::lower_to_ir("", registry);
+    let mut module = tcl_compiler::lowering::lower_to_ir("", registry.facts());
     module.top_level = script.clone();
-    build_cfg_with_registry(&module, false, registry).top_level
+    build_cfg_with_registry(&module, false, registry.facts()).top_level
 }
 
 fn build_test_cfg_function(name: &str, script: &Script, inline_loops: bool) -> Function {
@@ -94,7 +94,7 @@ fn command_namespace(name: &str) -> &str {
 // to upvar-using procs carry the expected caller-side defs.
 
 fn lower_module(src: &str) -> Module {
-    tcl_compiler::lowering::lower_to_ir(src, &native_registry())
+    tcl_compiler::lowering::lower_to_ir(src, native_registry().facts())
 }
 
 fn find_call_defs<'a>(func: &'a Function, command: &str) -> Option<&'a [String]> {

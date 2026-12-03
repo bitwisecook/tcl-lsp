@@ -121,7 +121,7 @@ mod tests {
         let native = crate::compilation_unit::CompilationUnit::build_with_context_registry(
             source,
             crate::compilation_unit::UnitBuildOptions {
-                registry,
+                registry: registry.facts(),
                 defer_top_level: false,
                 config: tcl_lexer::LexerConfig::for_dialect(profile.name),
                 dialect: Some(profile),
@@ -132,7 +132,7 @@ mod tests {
             std::sync::Arc::clone(&context),
         );
         let metadata = crate::registry_invocation::InvocationMetadataContext::for_module(
-            registry,
+            registry.facts(),
             &native.ir_module,
         )
         .unwrap();
@@ -140,7 +140,7 @@ mod tests {
         assert_eq!(
             native
                 .ir_module
-                .original_invocation_source_purpose(registry, metadata),
+                .original_invocation_source_purpose(registry.facts(), metadata),
             Some(crate::command_binding::OriginalInvocationSourcePurpose::Execution)
         );
         let pure = HashSet::from([fixture_id(&native.ir_module.procedures, "::pure")]);
@@ -151,7 +151,7 @@ mod tests {
             .retained_source_tokens_for_statement(statement)
             .unwrap();
         let purity = PurityCtx {
-            registry: Some(registry),
+            registry: Some(registry.facts()),
             metadata: Some(metadata),
             module: Some(&native.ir_module),
             interproc_pure: &pure,
@@ -165,7 +165,7 @@ mod tests {
         let logical = crate::compilation_unit::CompilationUnit::build_with_context_registry(
             source,
             crate::compilation_unit::UnitBuildOptions {
-                registry,
+                registry: registry.facts(),
                 defer_top_level: false,
                 config: input.lexer_config(),
                 dialect: Some(profile),
@@ -176,7 +176,7 @@ mod tests {
             std::sync::Arc::clone(&context),
         );
         let metadata = crate::registry_invocation::InvocationMetadataContext::for_module(
-            registry,
+            registry.facts(),
             &logical.ir_module,
         )
         .unwrap();
@@ -188,7 +188,7 @@ mod tests {
             .retained_source_tokens_for_statement(statement)
             .unwrap();
         let purity = PurityCtx {
-            registry: Some(registry),
+            registry: Some(registry.facts()),
             metadata: Some(metadata),
             module: Some(&logical.ir_module),
             interproc_pure: &pure,

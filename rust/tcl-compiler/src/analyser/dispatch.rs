@@ -29,11 +29,12 @@
 //! - `None` — the command isn't in the registry.
 
 use std::collections::{BTreeSet, HashMap};
+use tcl_registry::facts::FactView;
 
 use tcl_registry::abbrev::{Keyword, KeywordMatch, KeywordTable, PrefixMatching};
 use tcl_registry::prelude::OptionSpec;
 use tcl_registry::scoped::ScopedCommand;
-use tcl_registry::{ArgRole, Arity, CommandRegistry, Traits};
+use tcl_registry::{ArgRole, Arity, Traits};
 
 /// Signature for a simple Tcl command.
 ///
@@ -235,7 +236,7 @@ pub enum CommandSignature {
 /// specific dialect context.
 #[must_use]
 pub fn signature_for_command(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     cmd_name: &str,
     context: &tcl_registry::model::ResolvedContext,
 ) -> Option<CommandSignature> {
@@ -357,7 +358,7 @@ pub fn signature_for_command(
 /// active profile would defeat the purpose.
 #[must_use]
 pub fn signature_for_command_any_dialect(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     cmd_name: &str,
 ) -> Option<CommandSignature> {
     let spec = registry.get(cmd_name)?;

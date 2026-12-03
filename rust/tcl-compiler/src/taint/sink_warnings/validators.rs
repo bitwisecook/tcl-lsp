@@ -25,13 +25,13 @@ use super::super::{
 use super::sink_emission::sink_colour_mitigated;
 use crate::ssa::SsaFunction;
 use std::collections::{HashMap, HashSet};
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 /// The validator guards of one function, read once per report.
 pub(in super::super) struct ValidatorGuards<'a> {
     cfg: &'a CfgFunction,
     ssa: &'a SsaFunction,
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     config: tcl_lexer::LexerConfig,
     predecessors: HashMap<BlockId, Vec<BlockId>>,
 }
@@ -40,7 +40,7 @@ impl<'a> ValidatorGuards<'a> {
     pub(in super::super) fn new(
         cfg: &'a CfgFunction,
         ssa: &'a SsaFunction,
-        registry: &'a CommandRegistry,
+        registry: FactView<'a>,
         config: tcl_lexer::LexerConfig,
     ) -> Self {
         let mut predecessors: HashMap<BlockId, Vec<BlockId>> = HashMap::new();

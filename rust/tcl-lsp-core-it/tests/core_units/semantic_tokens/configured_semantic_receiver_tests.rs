@@ -47,7 +47,7 @@ fn decode_semantic(st: &SemanticTokens) -> Vec<(u32, u32, u32, u32, u32)> {
 fn source_compilation_unit(
     source: &str,
     analysis: &tcl_compiler::analyser::AnalysisResult,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<tcl_compiler::compilation_unit::CompilationUnit> {
     let (_image, config) = tcl_compiler::source_graph::current_analysis(source, analysis)?;
     let input = analysis.resolved_input.as_ref()?;
@@ -66,7 +66,7 @@ fn source_compilation_unit(
         input.unit_profile().name,
     );
     let entry = tcl_compiler::command_binding::SourceAnalysisEntry::for_supplied_source(
-        registry,
+        registry.facts(),
         input,
         config,
         Some(input.unit_profile()),
@@ -75,7 +75,7 @@ fn source_compilation_unit(
         tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
             source,
             tcl_compiler::compilation_unit::UnitBuildOptions {
-                registry,
+                registry: registry.facts(),
                 defer_top_level: false,
                 config,
                 dialect: Some(input.unit_profile()),

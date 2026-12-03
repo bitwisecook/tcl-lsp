@@ -186,7 +186,7 @@ fn procedure_namespace(
     site: &CommandAllocationSite,
     row: &super::declaration_layout::DeclarationLayoutObservation,
     header: &IncompleteHeader,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<tcl_names::namespace::SourceNamespaceKey> {
     if row.snapshot.state.baseline.registry_snapshot.as_ref()
         != Some(&registry.snapshot().semantic_key())
@@ -266,7 +266,7 @@ fn incomplete_procedure_name(
     header: &IncompleteHeader,
     target: &super::SourceCommandTarget,
     advice: &OriginalCompilationLookupAdvice,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     config: LexerConfig,
 ) -> Option<usize> {
     #[cfg(not(debug_assertions))]
@@ -381,7 +381,7 @@ impl SourceCommandBindings {
         image: &SourceImage,
         config: LexerConfig,
         cursor: u32,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<Span> {
         // Implementation contract: naming.source.incomplete-body-header-metadata
         // docs/design/analysis/name-resolution-proofs/incomplete-body-header-metadata.md
@@ -434,7 +434,7 @@ impl SourceCommandBindings {
     pub(crate) fn incomplete_body_operand_layout_advice(
         &self,
         tokens: &crate::ir::CommandTokens,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<OriginalCompilationLookupAdvice> {
         // Implementation contract: naming.source.incomplete-body-header-metadata
         // docs/design/analysis/name-resolution-proofs/incomplete-body-header-metadata.md
@@ -533,7 +533,7 @@ fn incomplete_child_layout_advice(
     tokens: &crate::ir::CommandTokens,
     origin: &Arc<tcl_names::origin::SourceOriginId>,
     config: LexerConfig,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<OriginalCompilationLookupAdvice> {
     let offset = tokens.words().first()?.source().span.start();
     let namespace = procedure_namespace(site, row, header, registry)?;

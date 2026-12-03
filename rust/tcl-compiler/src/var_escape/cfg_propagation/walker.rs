@@ -53,7 +53,7 @@ fn apply_original_substitution_scan(
     tokens: Option<&CommandTokens>,
     state: &mut CfgState,
     defs: &HashMap<String, Version>,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) {
     let Some(tokens) = tokens else {
         state.mark_pessimistic();
@@ -84,7 +84,7 @@ fn handle_call(
     stmt: &Statement,
     state: &mut CfgState,
     defs: &HashMap<String, Version>,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) {
     let Statement::Call {
         command,
@@ -162,7 +162,7 @@ fn handle_eval(
     args: &[String],
     state: &mut CfgState,
     defs: &HashMap<String, Version>,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) {
     if args.is_empty() {
         state.mark_pessimistic();
@@ -209,7 +209,7 @@ fn handle_catch(
     args: &[String],
     state: &mut CfgState,
     defs: &HashMap<String, Version>,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) {
     let Some(body) = args.first() else {
         return;
@@ -242,7 +242,7 @@ fn handle_uplevel(
     args: &[String],
     state: &mut CfgState,
     defs: &HashMap<String, Version>,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) {
     if args.is_empty() {
         state.mark_pessimistic();
@@ -290,7 +290,7 @@ fn handle_barrier(
     args: &[String],
     state: &mut CfgState,
     defs: &HashMap<String, Version>,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) {
     state.record_fallback();
     let operation = invocation_facts(stmt, registry).map(|facts| facts.operation);
@@ -313,7 +313,10 @@ fn synthesise_uplevel_args(tokens: Option<&CommandTokens>) -> Vec<String> {
     tokens.map_or_default(|t| t.argv_texts.iter().skip(1).cloned().collect())
 }
 
-fn is_eval_block(tokens: Option<&CommandTokens>, registry: &tcl_registry::CommandRegistry) -> bool {
+fn is_eval_block(
+    tokens: Option<&CommandTokens>,
+    registry: tcl_registry::facts::FactView<'_>,
+) -> bool {
     tokens
         .and_then(|tokens| invocation_facts_from_tokens(tokens, registry))
         .is_some_and(|facts| {
@@ -331,7 +334,7 @@ fn tree_assign_or_incr(
     tokens: Option<&CommandTokens>,
     state: &mut CfgState,
     defs: &HashMap<String, Version>,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> bool {
     let name = match stmt {
         Statement::AssignConst { name, .. }
@@ -375,7 +378,7 @@ fn tree_call_or_barrier(
     stmt: &Statement,
     state: &mut CfgState,
     defs: &HashMap<String, Version>,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> bool {
     match stmt {
         Statement::Call {
@@ -420,7 +423,7 @@ fn tree_structural(
     stmt: &Statement,
     state: &mut CfgState,
     defs: &HashMap<String, Version>,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) {
     match stmt {
         Statement::If {
@@ -482,7 +485,7 @@ pub(crate) fn escape_every_name_touched_tree(
     script: &Script,
     state: &mut CfgState,
     defs: &HashMap<String, Version>,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) {
     for stmt in &script.statements {
         if stmt.is_executable_invocation()
@@ -528,7 +531,7 @@ fn handle_stmt_call_or_barrier(
     stmt: &Statement,
     state: &mut CfgState,
     defs: &HashMap<String, Version>,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> bool {
     // The marker for a call to code the module cannot see is an analysis-only
     // companion of the source command: it must not make the escape analysis
@@ -576,7 +579,7 @@ fn handle_stmt_assign_or_incr(
     tokens: Option<&CommandTokens>,
     state: &mut CfgState,
     defs: &HashMap<String, Version>,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> bool {
     let original_name = match stmt {
         Statement::AssignConst { name, .. }
@@ -656,7 +659,7 @@ fn handle_statement(
     tokens: Option<&CommandTokens>,
     state: &mut CfgState,
     ssa: &SsaFunction,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) {
     let stmt = &ssa_stmt.statement;
     // The SSA per-statement `defs` map is keyed by interned [`Symbol`]; the
@@ -786,7 +789,7 @@ fn walk_block(
     state: &mut CfgState,
     terminator_condition: Option<(&ExprNode, Option<&CommandTokens>)>,
     ssa: &SsaFunction,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) {
     for (index, stmt) in block.statements.iter().enumerate() {
         if state.dynamic_barrier() {
@@ -849,7 +852,7 @@ pub fn analyse_cfg_function_with_registry<I: IntoIterator<Item = String>>(
     cfg: &CfgFunction,
     ssa: &SsaFunction,
     params: I,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> CfgEscapeResult {
     let known = collect_known_names_from_cfg(params, ssa);
     let mut state =

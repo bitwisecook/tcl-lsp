@@ -85,7 +85,7 @@ fn registry() -> &'static CommandRegistry {
 /// Drive the low-level [`analyse_cfg_function`] entry point directly on a single
 /// top-level script and return the raw [`CfgEscapeResult`].
 fn cfg_result(src: &str) -> CfgEscapeResult {
-    let cu = CompilationUnit::build_for(src, registry(), false);
+    let cu = CompilationUnit::build_for(src, registry().facts(), false);
     analyse_cfg_function(
         &cu.top_level.cfg,
         &cu.top_level.ssa,
@@ -97,7 +97,8 @@ fn cfg_result(src: &str) -> CfgEscapeResult {
 /// `variable` link only means something in a procedure frame, since at `#0`
 /// the frame is the global one and a top-level variable is Local.
 fn proc_cfg_result(src: &str) -> CfgEscapeResult {
-    let cu = CompilationUnit::build_for(&format!("proc p {{}} {{{src}}}"), registry(), false);
+    let cu =
+        CompilationUnit::build_for(&format!("proc p {{}} {{{src}}}"), registry().facts(), false);
     let function = &cu.procedures[&crate::body_identity::fixture_id(&cu.procedures, "::p")];
     analyse_cfg_function(&function.cfg, &function.ssa, std::iter::empty::<String>())
 }
@@ -106,9 +107,9 @@ fn proc_cfg_result(src: &str) -> CfgEscapeResult {
 /// literal top-level `catch` as an opaque call: the only route to the
 /// opaque-call handler, since a unit flattens that body.
 fn opaque_catch_result(src: &str) -> CfgEscapeResult {
-    let m = lower_to_ir(src, registry());
-    let cfg = build_cfg_function("::top", &m.top_level, true, registry(), false);
-    let ssa = build_ssa(&cfg, registry());
+    let m = lower_to_ir(src, registry().facts());
+    let cfg = build_cfg_function("::top", &m.top_level, true, registry().facts(), false);
+    let ssa = build_ssa(&cfg, registry().facts());
     analyse_cfg_function(&cfg, &ssa, std::iter::empty::<String>())
 }
 

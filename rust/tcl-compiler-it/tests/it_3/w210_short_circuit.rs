@@ -37,7 +37,7 @@ fn retained_final_normal_result(source: &str, dialect: &str) -> Option<String> {
     let registry = input.borrowed_context_registry().commands();
     let profile = input.unit_profile();
     let options = UnitBuildOptions {
-        registry,
+        registry: registry.facts(),
         defer_top_level: false,
         config: input.lexer_config(),
         dialect: Some(profile),

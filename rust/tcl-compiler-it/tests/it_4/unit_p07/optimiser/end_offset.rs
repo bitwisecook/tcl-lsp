@@ -42,9 +42,9 @@ fn registry() -> CommandRegistry {
 
 fn run_pass(source: &str) -> Vec<Optimisation> {
     let reg = registry();
-    let cu = CompilationUnit::build_for(source, &reg, false);
+    let cu = CompilationUnit::build_for(source, reg.facts(), false);
     let mut ctx = PassContext::new(&cu.source, InterproceduralAnalysis::default());
-    ctx.registry = Some(&reg);
+    ctx.registry = Some(reg.facts());
     run(&mut ctx, &cu);
     ctx.optimisations
 }
@@ -52,9 +52,9 @@ fn run_pass(source: &str) -> Vec<Optimisation> {
 /// The replacement and the exact source slice the rewrite targets.
 fn o128_rewrite(source: &str) -> Option<(String, String)> {
     let reg = registry();
-    let cu = CompilationUnit::build_for(source, &reg, false);
+    let cu = CompilationUnit::build_for(source, reg.facts(), false);
     let mut ctx = PassContext::new(&cu.source, InterproceduralAnalysis::default());
-    ctx.registry = Some(&reg);
+    ctx.registry = Some(reg.facts());
     run(&mut ctx, &cu);
     let opt = ctx
         .optimisations
@@ -169,7 +169,7 @@ fn end_offset_applicability_requires_actual_module_availability() {
     let mut unit = CompilationUnit::build_with_context_registry(
         "set L {a b c}; lindex $L [expr {[llength $L] - 2}]",
         tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry,
+            registry: registry.facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::for_dialect("tcl8.6"),
             dialect: registry.profile(),
@@ -180,7 +180,7 @@ fn end_offset_applicability_requires_actual_module_availability() {
         std::sync::Arc::clone(&current),
     );
     let mut context = PassContext::new(&unit.source, InterproceduralAnalysis::default());
-    context.registry = Some(registry);
+    context.registry = Some(registry.facts());
     context.dialect = registry.profile();
     run(&mut context, &unit);
     assert!(
@@ -208,7 +208,7 @@ fn end_offset_applicability_requires_actual_module_availability() {
             )
         });
         let mut context = PassContext::new(&unit.source, InterproceduralAnalysis::default());
-        context.registry = Some(registry);
+        context.registry = Some(registry.facts());
         context.dialect = registry.profile();
         run(&mut context, &unit);
         assert!(
@@ -227,9 +227,9 @@ fn end_offset_candidates_do_not_erase_read_trace_schedules() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl9.0").commands();
     let source = "set L {a b}; proc observe args {}; trace add variable L read observe; lindex $L [expr {[llength $L] - 1}]";
-    let cu = CompilationUnit::build_for(source, registry, false);
+    let cu = CompilationUnit::build_for(source, registry.facts(), false);
     let mut ctx = PassContext::new(&cu.source, InterproceduralAnalysis::default());
-    ctx.registry = Some(registry);
+    ctx.registry = Some(registry.facts());
     run(&mut ctx, &cu);
     let candidates: Vec<_> = ctx
         .optimisations
@@ -246,9 +246,9 @@ fn closed_known_list_schedule_can_erase_only_the_redundant_read() {
     for profile in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
         let registry = tcl_registry::model::ingress::static_context_for(profile).commands();
         let source = "set L {a b c}; lindex $L [expr {[llength $L] - 2}]";
-        let cu = CompilationUnit::build_for(source, registry, false);
+        let cu = CompilationUnit::build_for(source, registry.facts(), false);
         let mut ctx = PassContext::new(&cu.source, InterproceduralAnalysis::default());
-        ctx.registry = Some(registry);
+        ctx.registry = Some(registry.facts());
         ctx.dialect = registry.profile();
         run(&mut ctx, &cu);
         let candidate = ctx
@@ -302,9 +302,9 @@ fn closed_schedule_retains_list_conversion_for_a_shared_numeric_input() {
         let owner = tcl_registry::model::ingress::static_context_for(profile);
         let registry = owner.commands();
         let source = "set L [expr {2 + 2}]; set alias $L; lindex $L [expr {[llength $L] - 1}]; concat $alias [list]";
-        let cu = CompilationUnit::build_for(source, registry, false);
+        let cu = CompilationUnit::build_for(source, registry.facts(), false);
         let mut context = PassContext::new(&cu.source, InterproceduralAnalysis::default());
-        context.registry = Some(registry);
+        context.registry = Some(registry.facts());
         context.dialect = registry.profile();
         run(&mut context, &cu);
         let candidate = context

@@ -20,7 +20,7 @@ use tcl_lsp_core::expr_context::expr_arg_context_at;
 fn ctx(source: &str, line: u32, character: u32) -> bool {
     let line_index = tcl_lexer::LineIndex::new(source);
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    expr_arg_context_at(source, line, character, &line_index, registry)
+    expr_arg_context_at(source, line, character, &line_index, registry.facts())
 }
 
 #[test]

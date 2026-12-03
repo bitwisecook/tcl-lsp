@@ -36,7 +36,7 @@ fn with_unit<T>(
     let registry = input.borrowed_context_registry().commands();
     let profile = input.unit_profile();
     let options = UnitBuildOptions {
-        registry,
+        registry: registry.facts(),
         defer_top_level: false,
         config: input.lexer_config(),
         dialect: Some(profile),
@@ -46,18 +46,18 @@ fn with_unit<T>(
     let unit = CompilationUnit::build_with_analysis_input_and_source_settings(
         source, options, None, &input, &settings,
     )
-    .with_interprocedural(registry, Some(profile));
+    .with_interprocedural(registry.facts(), Some(profile));
     assert!(unit.analysable_functions().next().is_some());
     assert!(
         unit.analysable_functions()
-            .all(|f| ShimmerContext::for_function(f, registry).is_some())
+            .all(|f| ShimmerContext::for_function(f, registry.facts()).is_some())
     );
     run(&unit, registry, profile)
 }
 
 fn taint(source: &str) -> Vec<String> {
     with_unit(source, |unit, registry, profile| {
-        tcl_compiler::taint::find_taint_warnings_for_cu(unit, registry, Some(profile))
+        tcl_compiler::taint::find_taint_warnings_for_cu(unit, registry.facts(), Some(profile))
             .into_iter()
             .filter(|w| w.code == DiagCode::T100)
             .map(|w| w.variable)

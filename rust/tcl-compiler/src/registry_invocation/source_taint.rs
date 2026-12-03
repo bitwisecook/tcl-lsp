@@ -21,7 +21,8 @@
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 use tcl_lexer::{LexerConfig, SourceImage};
-use tcl_registry::{CommandRegistry, model::ContextRegistry};
+use tcl_registry::facts::FactView;
+use tcl_registry::model::ContextRegistry;
 
 /// Original operands selected at one SSA operation, without a read or value proof.
 pub(crate) struct OriginalSourceTaintReadOperands {
@@ -158,7 +159,7 @@ fn append_original_word_read_sites(
 }
 
 fn original_taint_script_layout(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     metadata: super::InvocationMetadataContext<'_>,
     tokens: &crate::ir::CommandTokens,
 ) -> Option<OriginalTaintScriptLayout> {
@@ -193,7 +194,7 @@ fn original_taint_script_layout(
 
 fn selected_taint_script_arguments(
     invocation: &super::ResolvedStatementInvocation,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     metadata: super::InvocationMetadataContext<'_>,
     realm: tcl_dialect::model::InvocationRealm,
 ) -> Option<Vec<usize>> {
@@ -218,7 +219,7 @@ fn selected_taint_script_arguments(
 /// Script-role coordinates for the exact independently proved invocation.
 /// Missing/foreign metadata, effective vectors or selected dispatch refuse.
 pub(crate) fn actual_taint_script_arguments(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     metadata: super::InvocationMetadataContext<'_>,
     tokens: &crate::ir::CommandTokens,
     command: &str,
@@ -237,7 +238,7 @@ pub(crate) fn actual_taint_script_arguments(
 /// Runtime handler and value completion remain independent. A possible source
 /// schema cannot supply this negative code-injection proof.
 pub(crate) fn original_compiled_list_head(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     metadata: super::InvocationMetadataContext<'_>,
     parent: &crate::ir::CommandTokens,
     tokens: &crate::ir::CommandTokens,
@@ -304,7 +305,7 @@ pub(crate) fn original_compiled_list_head(
 /// Join the current operation's own argv or an authentic lexical child to its
 /// original input. Same-offset words from another analysis cannot donate reads.
 pub(crate) fn original_source_taint_read_operands(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: super::InvocationMetadataContext<'_>,
     point: crate::ssa::SsaSourceView<'_>,
     tokens: &crate::ir::CommandTokens,
@@ -391,7 +392,7 @@ pub(crate) fn original_source_taint_read_operands(
 /// This is a distinct source phase from argv-child lifting: it requires the
 /// original expression evaluation owner and exact command node in that tree.
 pub(crate) fn original_expression_taint_read_operands(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: super::InvocationMetadataContext<'_>,
     parent_tokens: &crate::ir::CommandTokens,
     nested: &crate::ir::CommandTokens,
@@ -511,8 +512,8 @@ impl PartialEq for HostedSourceTaintContext {
             && self.image == other.image
             && self.config == other.config
             && self.context.context() == other.context.context()
-            && self.context.commands().snapshot().semantic_key()
-                == other.context.commands().snapshot().semantic_key()
+            && self.context.commands().facts().snapshot().semantic_key()
+                == other.context.commands().facts().snapshot().semantic_key()
     }
 }
 impl Eq for HostedSourceTaintContext {}
@@ -529,6 +530,7 @@ impl Hash for HostedSourceTaintContext {
         }
         self.context
             .commands()
+            .facts()
             .snapshot()
             .semantic_key()
             .hash(state);
@@ -593,12 +595,12 @@ impl HostedSourceTaintContext {
 
     fn original_catalogue_metadata(
         &self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         tokens: &crate::ir::CommandTokens,
     ) -> Option<super::OriginalConditionalVendorRegistryMetadata> {
         trace_hosted_source(tokens, "issuer-enter");
         if tokens.synthetic.is_some()
-            || self.context.commands().snapshot().semantic_key()
+            || self.context.commands().facts().snapshot().semantic_key()
                 != registry.snapshot().semantic_key()
         {
             trace_hosted_source(tokens, "synthetic-or-registry-mismatch");
@@ -647,7 +649,7 @@ impl HostedSourceTaintContext {
 
     fn invocation(
         &self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         tokens: &crate::ir::CommandTokens,
     ) -> Option<HostedSourceTaintInvocation> {
         let metadata = self.original_catalogue_metadata(registry, tokens)?;
@@ -676,7 +678,7 @@ pub(crate) struct HostedSourceTaintInvocation {
     pub(crate) effective: super::EffectiveCommandWords,
 }
 pub(crate) fn original_hosted_source_registry_metadata(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: super::InvocationMetadataContext<'_>,
     tokens: &crate::ir::CommandTokens,
 ) -> Option<super::OriginalConditionalVendorRegistryMetadata> {
@@ -694,7 +696,7 @@ pub(crate) fn original_hosted_source_registry_metadata(
 }
 
 pub(crate) fn hosted_source_taint_invocation(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     tokens: &crate::ir::CommandTokens,
 ) -> Option<HostedSourceTaintInvocation> {
     let context = tokens.hosted_taint_context.as_ref().or_else(|| {
@@ -712,7 +714,7 @@ pub(crate) struct NativeSourceTaintInvocation {
 }
 
 pub(crate) fn native_source_taint_invocation(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: super::InvocationMetadataContext<'_>,
     module: &crate::ir::Module,
     body: crate::ir::ProcedureId,
@@ -761,7 +763,7 @@ pub(crate) fn native_source_taint_invocation(
 /// Literal first list element under a closed original Direct pre-argv world.
 /// This is a source result-shape property, never a Native instruction or OK.
 pub(crate) fn original_conditional_list_result_head(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     metadata: super::InvocationMetadataContext<'_>,
     parent: &crate::ir::CommandTokens,
     child: &crate::ir::CommandTokens,

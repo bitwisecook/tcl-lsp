@@ -62,10 +62,10 @@ fn caught_under(script: &str, release: Option<tcl_dialect::TclVersion>) -> Strin
         asm
     } else {
         let registry = CommandRegistry::build_default();
-        let ir = lower_to_ir(&src, &registry);
+        let ir = lower_to_ir(&src, registry.facts());
         let cfg = build_cfg_codegen(&ir, false);
         vm.set_compiler(Box::new(BytecodeCompileService::default()));
-        codegen_module(&cfg, &ir, &registry).expect("original source namespace")
+        codegen_module(&cfg, &ir, registry.facts()).expect("original source namespace")
     };
     let completion = vm.run_module(&asm);
     assert!(

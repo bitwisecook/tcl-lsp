@@ -148,8 +148,11 @@ fn original_resolved_realm_producers_refuse_missing_foreign_and_changed_inputs()
                 .matches_original_source_image(&tcl_lexer::SourceImage::document(source), config,),
             "{label}"
         );
-        let standalone =
-            document_realm_bindings_with_config(source, input.lexer_config(), context.commands());
+        let standalone = document_realm_bindings_with_config(
+            source,
+            input.lexer_config(),
+            context.commands().facts(),
+        );
         assert!(
             !standalone.matches_resolved_analysis_input(&input),
             "{label}"

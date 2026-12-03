@@ -31,7 +31,7 @@ use tcl_dialect::model::SurfaceQuery;
 pub(in super::super) struct PhiUndefCtx<'a> {
     /// The registry whose special-variable faces answer the startup facts,
     /// pack rows included.
-    pub registry: &'a tcl_registry::CommandRegistry,
+    pub registry: tcl_registry::facts::FactView<'a>,
     pub phi_def: &'a PhiDefMap,
     pub phi_block: &'a PhiBlockMap,
     pub killed: &'a FxHashSet<(tcl_names::variable::VariableCellKey, crate::ssa::Version)>,
@@ -503,7 +503,7 @@ pub(in super::super) fn call_steps(
     fu: &crate::compilation_unit::FunctionUnit,
     considered: &HashSet<BlockId>,
     module: Option<&crate::interprocedural::ModuleProcedures<'_>>,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> CallStepMap {
     let mut steps = CallStepMap::default();
     let Some(module) = module else {
@@ -572,7 +572,7 @@ pub(in super::super) struct UndefIndexMaps {
 pub(in super::super) fn build_phi_undef_index(
     function: &crate::compilation_unit::FunctionUnit,
     considered: &HashSet<BlockId>,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     steps: &CallStepMap,
 ) -> UndefIndexMaps {
     use tcl_registry::value_transfer::{BindingKind, Existence};

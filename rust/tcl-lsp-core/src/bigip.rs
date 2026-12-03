@@ -194,7 +194,7 @@ fn collect_extracted_comment_folds(
         let facts: FxHashSet<u32> = tcl_compiler::analyser::utils::script_comment_facts(
             body,
             tcl_lexer::LexerConfig::for_file_dialect("f5-irules"),
-            irules_registry,
+            irules_registry.facts(),
         )
         .into_iter()
         .filter_map(|fact| u32::try_from(fact.line).ok())

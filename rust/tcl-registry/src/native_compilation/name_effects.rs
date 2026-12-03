@@ -286,8 +286,6 @@ pub(crate) trait NameEffectSelection {
         dialect: InvocationDialect,
         context: NativeCompilationContext,
     ) -> NativeOriginalCompilerNameEffects;
-    // One arm per grammar: the table is exhaustive by design.
-    #[allow(clippy::too_many_lines)]
     fn preserves_names_for_literal_vector(
         self,
         words: &crate::native_compiler_words::NativeCompilerWords<'_>,
@@ -641,6 +639,9 @@ impl NameEffectSelection for NativeCompilationSpec {
         }
         Visits(visits)
     }
+
+    // One arm per grammar: the table is exhaustive by design.
+    #[allow(clippy::too_many_lines)]
     fn preserves_names_for_literal_vector(
         self,
         words: &crate::native_compiler_words::NativeCompilerWords<'_>,

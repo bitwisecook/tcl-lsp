@@ -55,7 +55,7 @@ fn original_generic_selection_precedes_inline_emitter_availability() {
         else {
             panic!("original words");
         };
-        let selected = native_byte_command_plan(words, &entry, &registry, context);
+        let selected = native_byte_command_plan(words, &entry, registry.facts(), context);
         if version < tcl_dialect::TclVersion::V9_1 {
             assert!(
                 matches!(selected, Ok(NativeByteCommandPlan::Generic)),
@@ -102,12 +102,12 @@ fn original_generic_selection_precedes_inline_emitter_availability() {
                 ..context
             };
             assert!(matches!(
-                native_byte_command_plan(words, &entry, &registry, script_context),
+                native_byte_command_plan(words, &entry, registry.facts(), script_context),
                 Ok(NativeByteCommandPlan::Generic)
             ));
             entry.commands[0].compiler = None;
             assert!(matches!(
-                native_byte_command_plan(words, &entry, &registry, context),
+                native_byte_command_plan(words, &entry, registry.facts(), context),
                 Err(NativeByteCommandUnavailable::Registration)
             ));
         }
@@ -178,14 +178,14 @@ fn original_dynamic_expanded_head_keeps_generic_timing_and_literal_cpp_obligatio
                 panic!("original expanded command");
             };
             assert_eq!(
-                native_byte_command_plan(words, &entry, &registry, context).unwrap(),
+                native_byte_command_plan(words, &entry, registry.facts(), context).unwrap(),
                 NativeByteCommandPlan::Generic,
                 "{version:?}"
             );
             let mut missing_point = entry.clone();
             missing_point.execution_point = None;
             assert_eq!(
-                native_byte_command_plan(words, &missing_point, &registry, context),
+                native_byte_command_plan(words, &missing_point, registry.facts(), context),
                 Err(NativeByteCommandUnavailable::Entry)
             );
             let mut unsupported = entry.clone();
@@ -196,7 +196,7 @@ fn original_dynamic_expanded_head_keeps_generic_timing_and_literal_cpp_obligatio
                 unsupported.execution_point.unwrap(),
             );
             assert_eq!(
-                native_byte_command_plan(words, &unsupported, &registry, context),
+                native_byte_command_plan(words, &unsupported, registry.facts(), context),
                 Err(NativeByteCommandUnavailable::Recipe)
             );
         }
@@ -208,7 +208,7 @@ fn original_dynamic_expanded_head_keeps_generic_timing_and_literal_cpp_obligatio
                 panic!("original projected command");
             };
             assert_eq!(
-                native_byte_command_plan(words, &entry, &registry, context),
+                native_byte_command_plan(words, &entry, registry.facts(), context),
                 Err(NativeByteCommandUnavailable::Recipe)
             );
         }

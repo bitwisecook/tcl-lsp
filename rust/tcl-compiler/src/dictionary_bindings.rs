@@ -22,10 +22,11 @@ use crate::var_resolve::{
     ContentsPresence, ResolveContext, VariableProofRelocation, resolve_literal_access,
 };
 use tcl_names::place::{Place, PlaceKind};
+use tcl_registry::InvocationArguments;
 use tcl_registry::dictionary_scope::{
     DictionaryMissingKey, DictionaryScopeBindings, DictionaryScopePlan,
 };
-use tcl_registry::{CommandRegistry, InvocationArguments};
+use tcl_registry::facts::FactView;
 
 /// One wrapper source instruction in its actual variable activation.
 /// Equal byte offsets in derived sources or sibling frames are not equal scopes.
@@ -194,7 +195,7 @@ pub(crate) fn original_dictionary_scope_may_footprint(
     state: &ResolveContext,
     phase: &tcl_registry::dictionary_scope::AuthoredDictionaryScopeSourcePhase,
     arguments: InvocationArguments<'_>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<OriginalDictionaryScopeMayFootprint> {
     let plan = phase.plan();
     if state.dynamic_bindings
@@ -264,7 +265,7 @@ pub fn enter_dictionary_scope(
     state: &mut ResolveContext,
     plan: &DictionaryScopePlan,
     arguments: InvocationArguments<'_>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     source: u32,
 ) -> DictionaryScopeEntry {
     // The Jim interpreter bypasses the whole epilogue when the body has no
@@ -357,7 +358,7 @@ fn apply_entry_bindings(
     state: &mut ResolveContext,
     activation: &DictionaryScopeActivation,
     dictionary: Option<&Pairs>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     source: u32,
 ) -> Option<DictionaryScopeEffects> {
     let mut effects = activation.entry_effects.clone();
@@ -481,7 +482,7 @@ pub fn finish_dictionary_scope(
     state: &mut ResolveContext,
     activation: &DictionaryScopeActivation,
     route: tcl_registry::completion_route::InvocationCompletionRoute,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     source: u32,
 ) -> DictionaryScopeFinish {
     if !activation.plan.writeback_routes(route).captured {
@@ -546,7 +547,7 @@ pub fn finish_dictionary_scope(
 fn read_mapped_contents(
     state: &mut ResolveContext,
     activation: &DictionaryScopeActivation,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<Vec<(String, Option<String>)>> {
     let mut updates = Vec::new();
     for (key, name) in activation.bindings.as_ref()? {
@@ -585,7 +586,7 @@ fn read_mapped_contents(
 pub fn transfer_scope_marker(
     state: &mut ResolveContext,
     statement: &crate::ir::Statement,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> bool {
     let Some(tokens) = statement.tokens() else {
         return false;
@@ -657,7 +658,7 @@ pub fn transfer_scope_marker(
 pub fn scope_marker_effects(
     statement: &crate::ir::Statement,
     state: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<DictionaryScopeEffects> {
     let tokens = statement.tokens()?;
     let marker = tokens.synthetic?;
@@ -728,7 +729,7 @@ fn writeback_effects(
     state: &mut ResolveContext,
     activation: &DictionaryScopeActivation,
     route: tcl_registry::completion_route::InvocationCompletionRoute,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     source: u32,
 ) -> DictionaryScopeEffects {
     let mut effects = DictionaryScopeEffects::default();

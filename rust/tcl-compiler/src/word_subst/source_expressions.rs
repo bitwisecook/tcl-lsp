@@ -114,7 +114,7 @@ pub(crate) fn source_expression_from_invocation_parsed(
 /// Neither input supplies execution, source positions or a native cache by itself.
 pub(crate) fn representation_expression_with_metadata_context(
     tokens: &CommandTokens,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     context: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
     parser: tcl_syntax::expr::parser::ExprParseContext,
     span: Span,
@@ -129,7 +129,7 @@ pub(crate) fn representation_expression_with_metadata_context(
 /// Nested normal representation reads using the same actual parent context.
 pub(crate) fn lifted_representation_expressions_with_metadata_context(
     tokens: Option<&CommandTokens>,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     context: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
     config: tcl_lexer::LexerConfig,
     parser: tcl_syntax::expr::parser::ExprParseContext,
@@ -161,7 +161,7 @@ fn expression_parent(tokens: &CommandTokens) -> Option<tcl_names::command::Comma
 #[must_use]
 pub fn lifted_source_expressions(
     tokens: Option<&CommandTokens>,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> Vec<LiftedSourceExpression> {
     selected_lifted_expressions(tokens, registry)
 }
@@ -171,7 +171,7 @@ pub fn lifted_source_expressions(
 #[must_use]
 pub(crate) fn lifted_source_expressions_with_metadata_context(
     tokens: Option<&CommandTokens>,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     context: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
     config: tcl_lexer::LexerConfig,
     parser: tcl_syntax::expr::parser::ExprParseContext,
@@ -201,7 +201,7 @@ pub(crate) fn lifted_source_expressions_with_metadata_context(
 
 fn selected_lifted_expressions(
     tokens: Option<&CommandTokens>,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> Vec<LiftedSourceExpression> {
     let context = registry
         .profile()

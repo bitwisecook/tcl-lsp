@@ -27,7 +27,7 @@ fn analyse(source: &str, profile: &str) -> SourceCommandBindings {
     SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::for_profile(registry.profile()),
-        registry,
+        registry.facts(),
         tcl_compiler::command_binding::SourceAnalysisOptions {
             invocation_dialect: registry
                 .profile()
@@ -60,7 +60,7 @@ fn original_rhs_read_and_setter_retain_their_separate_contexts() {
                 .read_context()
                 .contents_native_numeric_category_at(
                     observation.read_place(),
-                    environment.commands()
+                    environment.commands().facts()
                 ),
             Some(tcl_registry::TclType::Int),
             "{profile}"
@@ -108,7 +108,7 @@ fn unknown_physical_generation_cannot_construct_a_read_store_receipt() {
             "x",
             context,
             false,
-            environment.commands(),
+            environment.commands().facts(),
         )
         .cell
         .as_ref()

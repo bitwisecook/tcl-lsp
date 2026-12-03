@@ -37,10 +37,10 @@ pub(crate) fn document_realm_with_declared_contracts(
         let bindings = SourceCommandBindings::analyse_with_options(
             source,
             input.lexer_config(),
-            context.commands(),
+            context.commands().facts(),
             options,
         );
-        super::realm_from_source_bindings(bindings, context.commands())
+        super::realm_from_source_bindings(bindings, context.commands().facts())
     } else if input.has_hosted_source_name_context() {
         super::document_vendor_realm_with_resolved_input(source, input, Some(declarations))
     } else if input.has_logical_source_name_context() {

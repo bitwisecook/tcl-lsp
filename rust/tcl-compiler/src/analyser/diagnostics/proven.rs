@@ -179,14 +179,14 @@ impl<'u> WordIndex<'u> {
             .ir_module
             .retained_source_bindings
             .as_ref()
-            .is_some_and(|owner| owner.matches_module(&cu.ir_module, registry))
+            .is_some_and(|owner| owner.matches_module(&cu.ir_module, registry.facts()))
         {
             return index;
         }
 
         let Some(module_metadata) =
             crate::registry_invocation::InvocationMetadataContext::for_module(
-                registry,
+                registry.facts(),
                 &cu.ir_module,
             )
         else {
@@ -201,18 +201,21 @@ impl<'u> WordIndex<'u> {
             return index;
         }
         for fu in units {
-            let Some(metadata) = fu.invocation_metadata_context_for_module(registry, &cu.ir_module)
+            let Some(metadata) =
+                fu.invocation_metadata_context_for_module(registry.facts(), &cu.ir_module)
             else {
                 continue;
             };
             if cu
                 .ir_module
-                .original_invocation_source_purpose(registry, metadata)
+                .original_invocation_source_purpose(registry.facts(), metadata)
                 == Some(crate::command_binding::OriginalInvocationSourcePurpose::Logical)
             {
-                let Some(values) =
-                    OriginalDiagnosticValues::for_module_function(&cu.ir_module, fu, registry)
-                else {
+                let Some(values) = OriginalDiagnosticValues::for_module_function(
+                    &cu.ir_module,
+                    fu,
+                    registry.facts(),
+                ) else {
                     continue;
                 };
                 index.logical_values.insert(std::ptr::from_ref(fu), values);
@@ -371,7 +374,7 @@ impl<'u> WordIndex<'u> {
         &self,
         fu: &FunctionUnit,
         address: WordAddress,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<(String, Option<Span>)> {
         let config = fu.source_lexer_config();
         let logical = self.logical_values.get(&std::ptr::from_ref(fu));
@@ -462,7 +465,7 @@ impl ProvenSite {
     fn proven(
         &self,
         index: &WordIndex<'_>,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<ProvenWords> {
         let mut words = ProvenWords {
             args: self.args.clone(),
@@ -552,13 +555,16 @@ impl Analyser {
         let config = self.file_lexer_config();
         let generation = self.analysis_context();
         let registry = generation.commands();
-        let surface = self.command_surface(registry);
+        let surface = self.command_surface(registry.facts());
         let mut wanted: Vec<u32> = sites.iter().flat_map(ProvenSite::candidates).collect();
         wanted.sort_unstable();
         let index = WordIndex::build(cu, &wanted, (&self.source, config), &surface);
         let proven: Vec<(&ProvenSite, ProvenWords)> = sites
             .iter()
-            .filter_map(|site| site.proven(&index, registry).map(|words| (site, words)))
+            .filter_map(|site| {
+                site.proven(&index, registry.facts())
+                    .map(|words| (site, words))
+            })
             .collect();
         if proven.is_empty() {
             return;

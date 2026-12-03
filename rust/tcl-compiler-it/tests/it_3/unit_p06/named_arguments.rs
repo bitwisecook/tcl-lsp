@@ -33,7 +33,7 @@ fn original_named_namespace_helper_retains_counted_operand_input() {
         let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
             source,
             config,
-            registry,
+            registry.facts(),
             tcl_compiler::command_binding::SourceAnalysisOptions {
                 invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
                 native_compilation: tcl_registry::native_compilation::NativeCompilationContext {

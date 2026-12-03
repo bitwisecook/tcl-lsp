@@ -52,7 +52,7 @@ fn builtin_hints(source: &str, analysis: &AnalysisResult) -> Vec<InlayHint> {
             end_character: 0,
         },
         Some(analysis),
-        Some(tcl_lsp_core::registry_for_dialect("tcl8.6")),
+        Some(tcl_lsp_core::registry_for_dialect("tcl8.6").facts()),
         false,
         true,
     )

@@ -211,8 +211,9 @@ pub(crate) use store_advice::{
 };
 
 use tcl_dialect::EscapeSyntax;
+use tcl_registry::facts::FactView;
 use tcl_registry::model::semantic::SemanticContext;
-use tcl_registry::{CommandRegistry, InvocationFacts, InvocationWord, InvocationWords};
+use tcl_registry::{InvocationFacts, InvocationWord, InvocationWords};
 
 use crate::ir::CommandTokens;
 use tcl_source::words::WordExpr;
@@ -597,7 +598,7 @@ struct SourceCutDeclarationWordCorrespondence {
 /// command, and explicitly unproved dispatch never uses a written-head query.
 #[must_use]
 pub fn resolved_statement_invocation(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<SemanticContext>,
     statement: &crate::ir::Statement,
 ) -> Option<ResolvedStatementInvocation> {
@@ -609,7 +610,7 @@ pub fn resolved_statement_invocation(
 }
 
 pub(crate) fn resolved_statement_invocation_with_metadata_context(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,
     statement: &crate::ir::Statement,
 ) -> Option<ResolvedStatementInvocation> {
@@ -631,7 +632,7 @@ pub fn resolved_statement_invocation_in_context(
 /// without reconstructing a statement or changing its source provenance.
 #[must_use]
 pub fn resolved_tokens_invocation(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<SemanticContext>,
     tokens: &CommandTokens,
 ) -> Option<ResolvedStatementInvocation> {
@@ -651,7 +652,7 @@ pub fn resolved_tokens_invocation_in_context(
     tokens: &CommandTokens,
 ) -> Option<ResolvedStatementInvocation> {
     resolved_tokens_invocation_with_metadata_context(
-        context.commands(),
+        context.commands().facts(),
         Some(context.into()),
         tokens,
     )
@@ -661,7 +662,7 @@ pub fn resolved_tokens_invocation_in_context(
 /// Independent command, native handler and argument receipts remain required.
 #[must_use]
 pub fn resolved_tokens_invocation_with_metadata_context(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,
     tokens: &CommandTokens,
 ) -> Option<ResolvedStatementInvocation> {
@@ -812,7 +813,7 @@ impl ResolvedStatementInvocation {
     /// The context selects availability only; it grants no new handler proof.
     pub fn with_metadata_schema<T>(
         &self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         context: InvocationMetadataContext<'_>,
         realm: tcl_dialect::model::InvocationRealm,
         apply: impl FnOnce(&tcl_registry::ResolvedInvocation<'_, '_>) -> Option<T>,
@@ -850,7 +851,7 @@ impl ResolvedStatementInvocation {
     #[must_use]
     pub fn completion_route(
         &self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> tcl_registry::completion_route::InvocationCompletionRoute {
         use tcl_registry::completion_route::InvocationCompletionRoute as Route;
         if self

@@ -1030,7 +1030,7 @@ pub fn namespace_variable_rename_hazard(
     };
     let metadata = analysis.resolved_input.as_ref().and_then(|input| {
         tcl_compiler::registry_invocation::InvocationMetadataContext::for_source_input(
-            context.commands(),
+            context.commands().facts(),
             input,
             config,
             analysis.resolved_profile(),

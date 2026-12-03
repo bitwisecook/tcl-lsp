@@ -60,7 +60,7 @@ fn hover_at(src: &str, dialect: &str, line: u32, col: u32) -> Option<String> {
         line,
         col,
         &analysis,
-        Some(static_context_for(dialect).commands()),
+        Some(static_context_for(dialect).commands().facts()),
         tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile(),
     )
     .map(|h| h.value)
@@ -79,7 +79,7 @@ fn completion_items(
         line,
         col,
         &analysis,
-        Some(static_context_for(dialect).commands()),
+        Some(static_context_for(dialect).commands().facts()),
         None,
         tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile(),
     )
@@ -497,7 +497,7 @@ fn tp_minify_and_call_graph_handle_the_override() {
     let minified = tcl_lsp_core::minify::minify_tcl(
         SWEEP,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
-        registry,
+        registry.facts(),
     );
     assert!(
         minified.contains("f(2)"),
@@ -505,7 +505,7 @@ fn tp_minify_and_call_graph_handle_the_override() {
     );
     let graph = tcl_lsp_core::graphs::call_graph(
         SWEEP,
-        registry,
+        registry.facts(),
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
     let text = graph.to_string();

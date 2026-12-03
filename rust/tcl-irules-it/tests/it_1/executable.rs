@@ -23,10 +23,11 @@ mod tests {
     fn commands(source: &str) -> Vec<IrulesExecutableCommand> {
         irules_executable_commands(
             source,
-            tcl_registry::model::ingress::static_context_for_profile(
+            (tcl_registry::model::ingress::static_context_for_profile(
                 tcl_dialect::DialectProfile::irules(),
             )
-            .commands(),
+            .commands())
+            .facts(),
         )
     }
 
@@ -61,7 +62,7 @@ mod tests {
             tcl_dialect::DialectProfile::irules(),
         )
         .commands();
-        let closure = irules_event_executable_closure(source, "HTTP_REQUEST", registry);
+        let closure = irules_event_executable_closure(source, "HTTP_REQUEST", registry.facts());
         let pools: Vec<_> = closure
             .iter()
             .filter(|fact| fact.command == "pool")
@@ -199,7 +200,7 @@ mod tests {
             tcl_dialect::DialectProfile::irules(),
         )
         .commands();
-        let facts = irules_executable_commands(source, registry);
+        let facts = irules_executable_commands(source, registry.facts());
         let pools: Vec<_> = facts.iter().filter(|fact| fact.command == "pool").collect();
         assert_eq!(
             pools
@@ -216,7 +217,8 @@ mod tests {
             );
         }
 
-        let references = tcl_irules::extract_irules_object_references(source, None, registry);
+        let references =
+            tcl_irules::extract_irules_object_references(source, None, registry.facts());
         assert_eq!(
             references
                 .iter()
@@ -418,7 +420,8 @@ mod tests {
         let facts = commands(source);
         assert!(facts.iter().all(|fact| fact.command != "pool"));
         let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
-        let context = tcl_irules::OriginalIrulesSourceContext::capture(source, registry).unwrap();
+        let context =
+            tcl_irules::OriginalIrulesSourceContext::capture(source, registry.facts()).unwrap();
         assert!(context.commands().iter().any(|command| {
             command
                 .obligations()

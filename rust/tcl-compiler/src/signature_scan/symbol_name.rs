@@ -25,7 +25,8 @@ use crate::analyser::types::DefinedSymbol;
 use tcl_lexer::{LexerConfig, SourceImage, Span};
 use tcl_names::command::CommandAllocationSite;
 use tcl_names::namespace::SignatureNamespaceScope;
-use tcl_registry::{CommandRegistry, RegistrySemanticKey, SymbolDef};
+use tcl_registry::facts::FactView;
+use tcl_registry::{RegistrySemanticKey, SymbolDef};
 
 /// A genuine selected source definer and its independently produced name.
 /// Reporting fields remain advisory; source and roles retain their own owners.
@@ -50,7 +51,7 @@ impl OriginalSourceSymbolDeclaration {
             &crate::registry_invocation::OriginalConditionalRegistryMetadata,
         >,
         metadata: &DefinedSymbol,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<Self> {
         match input {
             SignatureSourceNameInput::OriginalWord(_)
@@ -127,7 +128,7 @@ impl OriginalSourceSymbolDeclaration {
     }
     /// Same retained Registry semantic generation; no lookup is performed.
     #[must_use]
-    pub fn matches_registry(&self, registry: &CommandRegistry) -> bool {
+    pub fn matches_registry(&self, registry: FactView<'_>) -> bool {
         self.registry == registry.snapshot().semantic_key()
     }
 }

@@ -29,7 +29,7 @@ fn graph_calls_keep_consumed_names_as_references() {
     let source = "proc target {} {return ok}; proc caller {} {info body target; target}; info body target; target";
     let profile = tcl_lsp_core::profile_for_dialect("tcl9.0");
     let registry = tcl_lsp_core::registry_for_dialect("tcl9.0");
-    let calls = call_graph(source, registry, profile);
+    let calls = call_graph(source, registry.facts(), profile);
     let edges = calls["edges"].as_array().unwrap();
     let incoming: Vec<_> = edges
         .iter()
@@ -60,7 +60,7 @@ fn graph_calls_use_terminal_alias_identity_without_borrowing_a_displaced_proc() 
     let source = "proc target {} {return ok}\nproc alias {} {return displaced}\ninterp alias {} alias {} target\nalias\n";
     let profile = tcl_lsp_core::profile_for_dialect("tcl9.0");
     let registry = tcl_lsp_core::registry_for_dialect("tcl9.0");
-    let calls = call_graph(source, registry, profile);
+    let calls = call_graph(source, registry.facts(), profile);
     let edges = calls["edges"].as_array().unwrap();
     assert!(
         edges.iter().any(|edge| {
@@ -112,7 +112,7 @@ fn original_dataflow_warnings_keep_selected_source_availability_and_path_ordinal
     let current = input("tcl9.1");
     let older = input("tcl8.4");
     let source = "interp alias {} remove {} purge delete --; remove ${a{b}c}";
-    let graph = dataflow_graph_with_source_input(source, &registry, Some(&current)).unwrap();
+    let graph = dataflow_graph_with_source_input(source, registry.facts(), Some(&current)).unwrap();
     let warnings = graph["taint_warnings"].as_array().unwrap();
     let warning = warnings
         .iter()
@@ -122,7 +122,8 @@ fn original_dataflow_warnings_keep_selected_source_availability_and_path_ordinal
     let start = usize::try_from(warning["source_span"][0].as_u64().unwrap()).unwrap();
     let end = usize::try_from(warning["source_span"][1].as_u64().unwrap()).unwrap();
     assert_eq!(&source[start..end], "${a{b}c}");
-    let unavailable = dataflow_graph_with_source_input(source, &registry, Some(&older)).unwrap();
+    let unavailable =
+        dataflow_graph_with_source_input(source, registry.facts(), Some(&older)).unwrap();
     assert!(
         unavailable["taint_warnings"]
             .as_array()
@@ -131,13 +132,13 @@ fn original_dataflow_warnings_keep_selected_source_availability_and_path_ordinal
             .all(|warning| warning["code"] != "W313")
     );
     assert!(matches!(
-        dataflow_graph_with_source_input(source, &registry, None),
+        dataflow_graph_with_source_input(source, registry.facts(), None),
         Err(GraphSourceInputDecline::MissingSourceInput)
     ));
     let foreign =
         tcl_registry::model::ingress::resolve_environment("jim").default_context_registry();
     assert!(matches!(
-        dataflow_graph_with_source_input(source, foreign.commands(), Some(&current)),
+        dataflow_graph_with_source_input(source, foreign.commands().facts(), Some(&current)),
         Err(GraphSourceInputDecline::ForeignCommandStore)
     ));
 }

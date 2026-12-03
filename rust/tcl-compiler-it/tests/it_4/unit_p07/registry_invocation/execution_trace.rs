@@ -75,7 +75,7 @@ fn native_profile_unit_from_entry(
     let unit = CompilationUnit::build_with_context_registry(
         source,
         tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry: context.commands(),
+            registry: context.commands().facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::for_dialect(profile.name),
             dialect: Some(profile),

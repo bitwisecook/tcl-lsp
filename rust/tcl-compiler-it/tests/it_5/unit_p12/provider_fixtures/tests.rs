@@ -49,7 +49,7 @@ fn provider_surface_requires_selection_loading_and_an_unchanged_handler() {
         let loaded = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
             &source,
             config,
-            registry,
+            registry.facts(),
             selected.options(),
         );
         assert!(
@@ -60,7 +60,9 @@ fn provider_surface_requires_selection_loading_and_an_unchanged_handler() {
             "{source}"
         );
         let unselected = tcl_compiler::command_binding::SourceCommandBindings::analyse(
-            &source, config, registry,
+            &source,
+            config,
+            registry.facts(),
         );
         assert!(
             unselected
@@ -71,7 +73,7 @@ fn provider_surface_requires_selection_loading_and_an_unchanged_handler() {
         let unloaded = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
             call,
             config,
-            registry,
+            registry.facts(),
             selected.options(),
         );
         assert!(
@@ -86,7 +88,7 @@ fn provider_surface_requires_selection_loading_and_an_unchanged_handler() {
         let replaced = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
             &replaced_source,
             config,
-            registry,
+            registry.facts(),
             selected.options(),
         );
         assert!(
@@ -107,7 +109,7 @@ fn compilation_unit_retains_the_explicit_provider_entry() {
     let cu = tcl_compiler::compilation_unit::CompilationUnit::build_with_source_entry(
         source,
         tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry,
+            registry: registry.facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::for_profile(registry.profile()),
             dialect: registry.profile(),
@@ -138,13 +140,13 @@ fn snit_installed_dependencies_are_checked_after_the_real_loader_replacement() {
     let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::for_profile(registry.profile()),
-        registry,
+        registry.facts(),
         selected.options(),
     );
     assert!(
         bindings
             .invocation_at_source("::Counter", offset)
-            .nominal_definition_name_result(registry)
+            .nominal_definition_name_result(registry.facts())
             .is_some()
     );
 }
@@ -173,12 +175,14 @@ fn snit_dispatcher_recipe_is_conditional_nominal_and_dependency_guarded() {
         let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
             &source,
             config,
-            registry,
+            registry.facts(),
             selected.options(),
         );
         let binding = bindings.invocation_at_source("::Counter", offset);
         assert_eq!(
-            binding.nominal_definition_name_result(registry).is_some(),
+            binding
+                .nominal_definition_name_result(registry.facts())
+                .is_some(),
             expected,
             "{source}"
         );
@@ -199,13 +203,13 @@ fn snit_dispatcher_recipe_is_conditional_nominal_and_dependency_guarded() {
         let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
             &source,
             config,
-            registry,
+            registry.facts(),
             supplied.map_or_else(Default::default, SourceAnalysisEntry::options),
         );
         assert!(
             bindings
                 .invocation_at_source("::Counter", offset)
-                .nominal_definition_name_result(registry)
+                .nominal_definition_name_result(registry.facts())
                 .is_none()
         );
     }
@@ -221,13 +225,13 @@ fn snit_immediate_definition_callbacks_do_not_receive_dispatcher_receipts() {
     let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::for_profile(registry.profile()),
-        registry,
+        registry.facts(),
         selected.options(),
     );
     assert!(
         bindings
             .invocation_at_source("::Counter", offset)
-            .nominal_definition_name_result(registry)
+            .nominal_definition_name_result(registry.facts())
             .is_none()
     );
 }
@@ -252,13 +256,13 @@ fn snit_shorthand_excludes_actual_declared_and_builtin_type_methods() {
         let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
             &source,
             tcl_lexer::LexerConfig::for_profile(registry.profile()),
-            registry,
+            registry.facts(),
             selected.options(),
         );
         assert_eq!(
             bindings
                 .invocation_at_source("::Counter", offset)
-                .nominal_definition_name_result(registry)
+                .nominal_definition_name_result(registry.facts())
                 .is_some(),
             expected,
             "{source}"

@@ -19,7 +19,7 @@
 use tcl_registry::pack_hooks::{self, HookAnswer, HookCall, HookFamily, HookInputs, HookSlot};
 
 fn answer(slot: HookSlot) -> HookAnswer {
-    pack_hooks::dispatch(
+    tcl_registry::facts::HookDispatch::thread().answer(
         slot,
         &HookCall {
             words: &[],

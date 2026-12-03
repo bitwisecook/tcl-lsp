@@ -52,7 +52,7 @@ impl crate::command_binding::SourceCommandBindings {
         let words = super::registry_words(&written);
         let resolution =
             tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                context.commands(),
+                context.commands().facts(),
                 Some(context.context()),
                 tcl_registry::InvocationWords::structured(
                     tcl_registry::InvocationWord::Literal(&command),
@@ -88,7 +88,7 @@ impl crate::command_binding::SourceCommandBindings {
             arguments: written,
             command,
             context: context.context().clone(),
-            registry: context.commands().snapshot().semantic_key(),
+            registry: context.commands().facts().snapshot().semantic_key(),
             config: input.lexer_config(),
             dialect,
             roles,

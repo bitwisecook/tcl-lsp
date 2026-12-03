@@ -59,7 +59,7 @@ struct SourceConditionalContext {
 impl SourceConditionalContext {
     fn borrowed<'a>(
         &'a self,
-        registry: &'a tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'a>,
     ) -> SourceExecutionContext<'a> {
         SourceExecutionContext {
             original_logical_body: None,

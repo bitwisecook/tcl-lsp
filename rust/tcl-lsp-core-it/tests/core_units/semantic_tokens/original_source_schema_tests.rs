@@ -241,8 +241,14 @@ fn logical_format_colours_keep_actual_context_and_original_alias_geometry() {
             input.lexer_config(),
         ));
         assert_eq!(
-            full_with_cu_and_analysis(source, profile, context.commands(), None, Some(&analysis))
-                .data,
+            full_with_cu_and_analysis(
+                source,
+                profile,
+                context.commands().facts(),
+                None,
+                Some(&analysis)
+            )
+            .data,
             [] as [u32; 0]
         );
     }
@@ -316,8 +322,14 @@ fn original_format_colours_keep_selected_availability_and_generation() {
             input.lexer_config(),
         ));
         assert_eq!(
-            full_with_cu_and_analysis(source, profile, context.commands(), None, Some(&analysis))
-                .data,
+            full_with_cu_and_analysis(
+                source,
+                profile,
+                context.commands().facts(),
+                None,
+                Some(&analysis)
+            )
+            .data,
             [] as [u32; 0]
         );
     }
@@ -359,7 +371,7 @@ fn original_pattern_colours_keep_selected_availability_and_generation() {
             full_with_cu_and_analysis(
                 &source.replace("a+", "b+"),
                 profile,
-                context.commands(),
+                context.commands().facts(),
                 None,
                 Some(&analysis)
             )
@@ -375,8 +387,14 @@ fn original_pattern_colours_keep_selected_availability_and_generation() {
             input.lexer_config(),
         ));
         assert_eq!(
-            full_with_cu_and_analysis(source, profile, context.commands(), None, Some(&analysis))
-                .data,
+            full_with_cu_and_analysis(
+                source,
+                profile,
+                context.commands().facts(),
+                None,
+                Some(&analysis)
+            )
+            .data,
             [] as [u32; 0]
         );
     }
@@ -449,7 +467,7 @@ fn logical_pattern_colours_keep_actual_context_over_a_profiled_store() {
             full_with_cu_and_analysis(
                 &source.replace("a+", "b+"),
                 profile,
-                context.commands(),
+                context.commands().facts(),
                 None,
                 Some(&analysis)
             )
@@ -465,8 +483,14 @@ fn logical_pattern_colours_keep_actual_context_over_a_profiled_store() {
             input.lexer_config(),
         ));
         assert_eq!(
-            full_with_cu_and_analysis(source, profile, context.commands(), None, Some(&analysis))
-                .data,
+            full_with_cu_and_analysis(
+                source,
+                profile,
+                context.commands().facts(),
+                None,
+                Some(&analysis)
+            )
+            .data,
             [] as [u32; 0]
         );
     }

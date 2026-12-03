@@ -21,7 +21,7 @@
 use super::Lowerer;
 use crate::command_binding::SourceAnalysisOptions;
 use crate::ir::{Module, Statement};
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 /// Lower one runtime procedure body as a complete IR module.
 ///
@@ -33,7 +33,7 @@ use tcl_registry::CommandRegistry;
 pub fn lower_proc_body_module_for_bytecode(
     body_text: &str,
     namespace: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     plain_command_dispatch: bool,
@@ -54,7 +54,7 @@ pub fn lower_proc_body_module_for_bytecode(
 pub fn lower_proc_body_module_for_bytecode_with_options(
     body_text: &str,
     namespace: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     plain_command_dispatch: bool,
@@ -80,7 +80,7 @@ pub fn lower_proc_body_module_for_bytecode_with_options(
 #[must_use]
 pub fn lower_procedure_target_module_for_bytecode_with_options(
     target: tcl_runtime_api::ProcedureCompileTarget<'_>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     plain_command_dispatch: bool,
@@ -112,7 +112,7 @@ pub fn lower_procedure_target_module_for_bytecode_with_options(
 pub fn lower_script_module_for_bytecode(
     source: &str,
     namespace: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     plain_command_dispatch: bool,
@@ -133,7 +133,7 @@ pub fn lower_script_module_for_bytecode(
 pub fn lower_script_module_for_bytecode_with_options(
     source: &str,
     namespace: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     plain_command_dispatch: bool,
@@ -159,7 +159,7 @@ pub fn lower_script_module_for_bytecode_with_options(
 /// Returns the exact lexical operand capability failure.
 pub fn lower_script_bytes_module_for_bytecode_with_options(
     target: tcl_runtime_api::ScriptCompileTargetBytes<'_>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     plain_command_dispatch: bool,
@@ -188,7 +188,7 @@ pub fn lower_script_bytes_module_for_bytecode_with_options(
 /// Returns the exact lexical operand capability failure.
 pub fn lower_procedure_bytes_module_for_bytecode_with_options(
     target: tcl_runtime_api::ProcedureCompileTargetBytes<'_>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     plain_command_dispatch: bool,
@@ -217,7 +217,7 @@ pub fn lower_procedure_bytes_module_for_bytecode_with_options(
 /// Returns the original lexical operand capability failure.
 pub fn lower_original_procedure_bytes_module_for_bytecode_with_options(
     request: &tcl_runtime_api::OriginalProcedureCompileRequest,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     plain_command_dispatch: bool,
@@ -259,7 +259,7 @@ struct NativeLoweringTarget<'a> {
 
 fn lower_native_target(
     target: NativeLoweringTarget<'_>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     plain_command_dispatch: bool,
@@ -339,7 +339,7 @@ fn lower_native_byte_calls(
     mut lowerer: Lowerer<'_>,
     source: &tcl_lexer::SourceImage,
     namespace: &tcl_core_types::ByteNamespacePath,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     options: Option<SourceAnalysisOptions<'_>>,
     kind: crate::ir::TopLevelKind,
 ) -> Result<Module, tcl_lexer::word_parts::NativeWordError> {

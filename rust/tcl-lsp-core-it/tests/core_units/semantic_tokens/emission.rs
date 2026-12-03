@@ -34,7 +34,7 @@ fn decode_full(
     dialect: &'static tcl_dialect::DialectProfile,
     registry: &CommandRegistry,
 ) -> Vec<(u32, u32, u32, u32, u32)> {
-    let st = full(src, dialect, registry);
+    let st = full(src, dialect, registry.facts());
     let mut line = 0u32;
     let mut col = 0u32;
     let mut out = Vec::new();
@@ -77,7 +77,7 @@ fn comment_inside_multiline_string_is_not_a_comment() {
 #[test]
 fn comments_classified_as_comment() {
     super::super::install_surfaces();
-    let s = full("# this is a comment\nset x 1\n", tcl(), &reg());
+    let s = full("# this is a comment\nset x 1\n", tcl(), reg().facts());
     // The first token should be the comment.
     assert_eq!(s.data[3], token_kind("comment"), "{:?}", s.data);
 }
@@ -85,7 +85,7 @@ fn comments_classified_as_comment() {
 #[test]
 fn semantic_token_lengths_use_utf16_code_units() {
     super::super::install_surfaces();
-    let data = full("# 😀x\n", tcl(), &reg()).data;
+    let data = full("# 😀x\n", tcl(), reg().facts()).data;
     assert_eq!(
         &data[..5],
         &[0, 0, 5, token_kind("comment"), 0],
@@ -107,7 +107,7 @@ fn many_comment_lines_do_not_drift_out_of_bounds() {
     }
     src.push_str("set x 1\n");
     src.push_str("# trailing comment after code, no final newline");
-    let st = full(&src, tcl(), &reg()); // must not panic
+    let st = full(&src, tcl(), reg().facts()); // must not panic
     let comments = st
         .data
         .chunks(5)

@@ -49,7 +49,7 @@ fn native_source_unit_borrowed(
     let unit = CompilationUnit::build_with_context_registry(
         source,
         tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry: context.commands(),
+            registry: context.commands().facts(),
             defer_top_level: false,
             config,
             dialect: Some(profile),
@@ -67,8 +67,8 @@ fn wat_of(release: &str, source: &str) -> String {
     let registry = CommandRegistry::build_default().project_for_profile(
         tcl_registry::model::ingress::resolve_environment(release).analyser_profile(),
     );
-    let unit = CompilationUnit::build_for(source, &registry, false);
-    tcl_codegen::codegen::wasm::compile_wasm(&unit, &registry, WasmCompileOptions::hosted())
+    let unit = CompilationUnit::build_for(source, registry.facts(), false);
+    tcl_codegen::codegen::wasm::compile_wasm(&unit, registry.facts(), WasmCompileOptions::hosted())
         .into_module()
         .to_wat()
 }
@@ -111,7 +111,7 @@ fn redefined_original_procedure_versions_have_distinct_physical_exports() {
                 WasmCompileOptions::standalone(true).native_tier(),
             ] {
                 let mut module = tcl_codegen::codegen::wasm::compile_wasm(
-                    &unit, context.commands(), options,
+                    &unit, context.commands().facts(), options,
                 ).module;
                 let exports = module.functions.iter().filter(|function| function.exported)
                     .map(|function| function.name.as_str()).collect::<Vec<_>>();

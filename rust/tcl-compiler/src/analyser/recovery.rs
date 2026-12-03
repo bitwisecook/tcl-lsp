@@ -110,12 +110,12 @@ impl Analyser {
 
         let extra_known = self.user_command_tail_names();
         let generation;
-        let registry: &tcl_registry::CommandRegistry =
+        let registry: tcl_registry::facts::FactView<'_> =
             if let Some(stashed) = self.registry.as_deref() {
-                stashed
+                stashed.facts()
             } else {
                 generation = self.analysis_context();
-                generation.commands()
+                generation.commands().facts()
             };
         let Some(insert_off) = super::syntax_checks::find_bracket_insertion_point(
             cmd,
@@ -275,12 +275,12 @@ impl Analyser {
         }
 
         let generation;
-        let registry: &tcl_registry::CommandRegistry =
+        let registry: tcl_registry::facts::FactView<'_> =
             if let Some(stashed) = self.registry.as_deref() {
-                stashed
+                stashed.facts()
             } else {
                 generation = self.analysis_context();
-                generation.commands()
+                generation.commands().facts()
             };
 
         // Parse switch options.
@@ -593,6 +593,7 @@ impl Analyser {
         }
         self.analysis_context()
             .commands()
+            .facts()
             .command_names()
             .map(str::to_string)
             .collect()
@@ -608,7 +609,7 @@ impl Analyser {
 /// both read from `switch`'s own spec rather than hardcoded, so this scan
 /// stays in step with it instead of a second, drifting copy of its flag
 /// spellings.
-fn switch_option_scan_end(args: &[String], registry: &tcl_registry::CommandRegistry) -> usize {
+fn switch_option_scan_end(args: &[String], registry: tcl_registry::facts::FactView<'_>) -> usize {
     let switch_spec = registry.get("switch");
     let regex_value_flags: &[&str] = switch_spec
         .and_then(|spec| spec.case_list)

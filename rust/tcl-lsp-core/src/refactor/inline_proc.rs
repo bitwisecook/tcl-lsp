@@ -76,7 +76,8 @@ use tcl_compiler::analyser::AnalysisResult;
 use tcl_dialect::BracedVarStyle;
 use tcl_dialect::NumberSyntax;
 use tcl_lexer::LexerConfig;
-use tcl_registry::{ArgRole, CommandRegistry};
+use tcl_registry::ArgRole;
+use tcl_registry::facts::FactView;
 use tcl_source::segment::segment_commands_with_offset_and_config;
 
 use super::{RefactorEdit, Refactoring};
@@ -97,7 +98,7 @@ pub fn inline_proc(
     source: &str,
     cursor: u32,
     analysis: &AnalysisResult,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<Refactoring> {
     inline_proc_in_program(
         source,
@@ -203,7 +204,7 @@ fn plan_inline(
     call: &tcl_source::segment::SegmentedCommand,
     proc_def: &tcl_compiler::analyser::ProcDef,
     analysis: &AnalysisResult,
-    _registry: &CommandRegistry,
+    _registry: FactView<'_>,
     config: LexerConfig,
 ) -> Result<String, String> {
     // Literal substitution uses the independently retained lexical grammar.
@@ -1036,7 +1037,7 @@ fn collect_inline_body_references(
     call: (
         &tcl_compiler::ir::CommandTokens,
         &tcl_compiler::command_binding::SourceInvocationBinding,
-        &tcl_registry::CommandRegistry,
+        tcl_registry::facts::FactView<'_>,
     ),
     values: InlineBodyValues<'_, '_, '_>,
     output: InlineBodyReferences<'_, '_>,

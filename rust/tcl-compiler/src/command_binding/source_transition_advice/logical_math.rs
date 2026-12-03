@@ -302,7 +302,7 @@ impl AdviceInvocationContext<'_> {
         };
         let mut context = self
             .dialect
-            .expression_parse_context(self.context.commands().profile());
+            .expression_parse_context(self.context.commands().facts().profile());
         context.lexer_grammar = self.config.grammar_over(context.lexer_grammar);
         for &(effective_argument, role) in roles {
             if role != tcl_registry::ArgRole::Expr {

@@ -51,7 +51,7 @@ fn analyse_entered(
     let bindings = SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::for_profile(Some(profile)),
-        &registry,
+        registry.facts(),
         SourceAnalysisOptions {
             host_extensible_command_table,
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
@@ -196,7 +196,10 @@ fn keeps_safe(
         u32::try_from(source.rfind("set answer").unwrap()).unwrap(),
     );
     !after.variable_context.dynamic_bindings
-        && after.variable_context.literal_value("keep", registry) == Some("SAFE")
+        && after
+            .variable_context
+            .literal_value("keep", registry.facts())
+            == Some("SAFE")
 }
 
 #[test]
@@ -316,7 +319,7 @@ fn ordinary_and_audited_provider_inputs_close_only_their_current_native_methods(
                     "input",
                     &call.variable_context,
                     false,
-                    &registry,
+                    registry.facts(),
                     tcl_registry::TraceOperation::Read,
                 );
                 assert_eq!(

@@ -709,9 +709,15 @@ impl BodyWalk<'_, '_> {
                             .semantics
                             .traits
                             .contains(tcl_registry::Traits::TCLOO_SELF_DISPATCH)
-                        && self.context.context.commands().method_dispatch_keyword(
-                            std::str::from_utf8(invocation.head.bytes()).ok()?,
-                        ) == Some(tcl_registry::MethodDispatchKind::SelfDispatch);
+                        && self
+                            .context
+                            .context
+                            .commands()
+                            .facts()
+                            .method_dispatch_keyword(
+                                std::str::from_utf8(invocation.head.bytes()).ok()?,
+                            )
+                            == Some(tcl_registry::MethodDispatchKind::SelfDispatch);
                     if (selected.namespace_route()
                         != tcl_syntax::naming::NativeCommandNamespaceRoute::Root
                         && !contextual_self)

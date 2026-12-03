@@ -120,7 +120,7 @@ fn main() {
         let cu = CompilationUnit::build_with_analysis_input(
             &src,
             UnitBuildOptions {
-                registry,
+                registry: registry.facts(),
                 defer_top_level: false,
                 config,
                 dialect: Some(input.unit_profile()),
@@ -143,7 +143,7 @@ fn main() {
             let semantic_tokens = tcl_lsp_core::semantic_tokens::full_with_cu_and_facts(
                 &src,
                 input.analyser_profile(),
-                registry,
+                registry.facts(),
                 Some(&cu),
                 tcl_lsp_core::semantic_tokens::WorkspaceTokenFacts {
                     classes: Some(hierarchy),

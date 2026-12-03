@@ -72,8 +72,8 @@ impl OriginalDeclaredSourceScriptBody {
     pub fn matches_context(&self, context: &ContextRegistry) -> bool {
         let input = self.source.resolved_input().context_registry();
         input.context() == context.context()
-            && input.commands().snapshot().semantic_key()
-                == context.commands().snapshot().semantic_key()
+            && input.commands().facts().snapshot().semantic_key()
+                == context.commands().facts().snapshot().semantic_key()
     }
 }
 
@@ -137,7 +137,7 @@ impl std::hash::Hash for OriginalSourceScriptBodyOrigin {
 impl OriginalSourceScriptBodyOrigin {
     pub(crate) fn matches_child(&self, context: &ContextRegistry, original: &[NativeWord]) -> bool {
         self.parent.context() == context.context()
-            && self.parent.registry() == &context.commands().snapshot().semantic_key()
+            && self.parent.registry() == &context.commands().facts().snapshot().semantic_key()
             && self.barriers.matches_context(context)
             && !original.is_empty()
             && original.iter().all(|word| {
@@ -454,7 +454,9 @@ pub(crate) fn conditional_source_case_bodies_for(
     words: &super::super::source_structure::OriginalRegistryWords,
     context: &ContextRegistry,
 ) -> Option<OriginalConditionalSourceCaseBodies> {
-    if words.context() != Some(context.context()) || !words.matches_registry(context.commands()) {
+    if words.context() != Some(context.context())
+        || !words.matches_registry(context.commands().facts())
+    {
         return None;
     }
     let config = words
@@ -551,7 +553,9 @@ pub(in super::super) fn source_script_bodies_for(
     }
     // Implementation contract: naming.source.original-editor-body-structure
     // docs/design/analysis/name-resolution-proofs/original-editor-body-structure.md
-    if words.context() != Some(context.context()) || !words.matches_registry(context.commands()) {
+    if words.context() != Some(context.context())
+        || !words.matches_registry(context.commands().facts())
+    {
         return Vec::new();
     }
     let admits = |argument| {
@@ -653,7 +657,9 @@ pub(in super::super) fn source_expression_script_bodies(
     input: &crate::analyser::ResolvedAnalysisInput,
 ) -> Option<Vec<OriginalSourceScriptBody>> {
     let context = input.context_registry();
-    if words.context() != Some(context.context()) || !words.matches_registry(context.commands()) {
+    if words.context() != Some(context.context())
+        || !words.matches_registry(context.commands().facts())
+    {
         return None;
     }
     let whole_source = words.with_source_schema(&context, |schema| {
@@ -690,7 +696,9 @@ pub(crate) fn source_expression_script_bodies_at(
     expression_base: u32,
 ) -> Option<Vec<OriginalSourceScriptBody>> {
     let context = input.context_registry();
-    if words.context() != Some(context.context()) || !words.matches_registry(context.commands()) {
+    if words.context() != Some(context.context())
+        || !words.matches_registry(context.commands().facts())
+    {
         return None;
     }
     let arguments = words

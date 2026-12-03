@@ -120,7 +120,7 @@ pub(super) fn serialise_annotations(
 
     // Dead stores (O109 optimiser findings — Rust has no standalone liveness
     // pass), constant branches, and unreachable blocks, per function.
-    let dead_stores = find_dead_stores(&result.unit, registry, dialect);
+    let dead_stores = find_dead_stores(&result.unit, registry.facts(), dialect);
     for snap in result.all_snapshots() {
         for dead in dead_stores.iter().filter(|dead| match dead.body_id {
             Some(id) => snap.unit.body_id == Some(id),
@@ -198,7 +198,7 @@ pub(super) fn serialise_annotations(
     }
 
     // Optimiser rewrites.
-    for o in optimise_unit(&result.unit, registry, dialect) {
+    for o in optimise_unit(&result.unit, registry.facts(), dialect) {
         anns.push(Ann {
             span: o.span,
             label: format!(
@@ -213,7 +213,7 @@ pub(super) fn serialise_annotations(
         });
     }
     // Shimmer + thunking.
-    for w in find_shimmer_warnings_for_cu(&result.unit, registry) {
+    for w in find_shimmer_warnings_for_cu(&result.unit, registry.facts()) {
         let sev = w.code.shimmer_taint_severity().as_str();
         anns.push(Ann {
             span: w.span,
@@ -223,7 +223,7 @@ pub(super) fn serialise_annotations(
             priority: if sev == "error" { 1 } else { 2 },
         });
     }
-    for w in find_thunking_warnings_for_cu(&result.unit, registry) {
+    for w in find_thunking_warnings_for_cu(&result.unit, registry.facts()) {
         let sev = w.code.shimmer_taint_severity().as_str();
         anns.push(Ann {
             span: w.span,
@@ -233,7 +233,7 @@ pub(super) fn serialise_annotations(
             priority: if sev == "error" { 1 } else { 2 },
         });
     }
-    for w in find_byte_array_warnings_for_cu(&result.unit, registry) {
+    for w in find_byte_array_warnings_for_cu(&result.unit, registry.facts()) {
         let sev = w.code.shimmer_taint_severity().as_str();
         anns.push(Ann {
             span: w.span,
@@ -244,13 +244,17 @@ pub(super) fn serialise_annotations(
         });
     }
     // GVN.
-    let mut gvn = find_redundancies_for_cu(&result.unit, registry, dialect);
+    let mut gvn = find_redundancies_for_cu(&result.unit, registry.facts(), dialect);
     gvn.extend(find_partial_redundancies_for_cu(
         &result.unit,
-        registry,
+        registry.facts(),
         dialect,
     ));
-    gvn.extend(find_loop_invariants_for_cu(&result.unit, registry, dialect));
+    gvn.extend(find_loop_invariants_for_cu(
+        &result.unit,
+        registry.facts(),
+        dialect,
+    ));
     for w in gvn {
         let label = if w.message.is_empty() {
             format!("{}: {}", w.code, w.expression_text)
@@ -266,7 +270,7 @@ pub(super) fn serialise_annotations(
         });
     }
     // Taint.
-    for w in taint_warning_report_for_cu(&result.unit, registry, dialect).warnings {
+    for w in taint_warning_report_for_cu(&result.unit, registry.facts(), dialect).warnings {
         anns.push(Ann {
             span: w.span,
             label: format!("{}: {}", w.code, w.message),

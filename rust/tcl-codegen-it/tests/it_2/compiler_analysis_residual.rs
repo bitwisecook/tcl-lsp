@@ -122,10 +122,10 @@ fn codes(src: &str, dialect: &str) -> Vec<String> {
         .map(|d| d.code.to_string())
         .collect();
     let registry = static_context_for(dialect).commands();
-    let cu = CompilationUnit::build_for(src, registry, false);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
     let dialect_opt = (!dialect.is_empty())
         .then(|| tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile());
-    for d in run_all_checks(&cu, registry, dialect_opt) {
+    for d in run_all_checks(&cu, registry.facts(), dialect_opt) {
         if d.code.is_optimisation() {
             continue;
         }
@@ -147,7 +147,7 @@ fn o107_fires(src: &str, dialect: &str) -> bool {
     let registry = static_context_for(dialect).commands();
     let d = (!dialect.is_empty())
         .then(|| tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile());
-    optimise_with_dialect(src, registry, d)
+    optimise_with_dialect(src, registry.facts(), d)
         .iter()
         .any(|o| o.code == DiagCode::O107)
 }
@@ -173,12 +173,12 @@ fn context_before<'a>(
 
 /// `source → Module`, for the inliner.
 fn module_for(source: &str) -> Module {
-    CompilationUnit::build_for(source, &reg(), false).ir_module
+    CompilationUnit::build_for(source, reg().facts(), false).ir_module
 }
 
 /// Run the whole-module inline transform.
 fn inlined(source: &str) -> Module {
-    inline_module(module_for(source), &reg())
+    inline_module(module_for(source), reg().facts())
 }
 
 /// Count statement-position calls to `command` across the module top level.
@@ -198,7 +198,7 @@ fn places_of(src: &str, qname: &str) -> (Vec<Place>, Vec<Place>) {
 }
 
 fn places_of_with(r: &CommandRegistry, src: &str, qname: &str) -> (Vec<Place>, Vec<Place>) {
-    let cu = CompilationUnit::build_for(src, r, false);
+    let cu = CompilationUnit::build_for(src, r.facts(), false);
     let fu = cu.fixture_function(qname).expect("proc not found");
     // Each statement reads its names in the context the unit proved at that
     // point, as the consumers (dead stores, elimination) read them.
@@ -207,11 +207,11 @@ fn places_of_with(r: &CommandRegistry, src: &str, qname: &str) -> (Vec<Place>, V
     let mut reads = Vec::new();
     for (&id, block) in &fu.cfg.blocks {
         for (index, stmt) in block.statements.iter().enumerate() {
-            defs.extend(def_places_at(stmt, id, index, points, r));
-            reads.extend(read_places_at(stmt, id, index, points, r));
+            defs.extend(def_places_at(stmt, id, index, points, r.facts()));
+            reads.extend(read_places_at(stmt, id, index, points, r.facts()));
         }
         if let Some(term) = &block.terminator {
-            reads.extend(terminator_read_places_at(term, id, points, r));
+            reads.extend(terminator_read_places_at(term, id, points, r.facts()));
         }
     }
     (defs, reads)
@@ -235,7 +235,7 @@ fn memoised_unit(
     let cu = CompilationUnit::build_for_memoized(
         src,
         tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry: &registry,
+            registry: registry.facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::default(),
             dialect: Some(tcl_registry::model::ingress::resolve_environment(D).analyser_profile()),
@@ -253,14 +253,14 @@ fn memoised_unit(
                     req.command_bindings.clone(),
                     req.procedure_summary_owners.clone(),
                 ),
-                &registry,
+                registry.facts(),
                 req.source_metadata_input,
             );
             let cfg = tcl_compiler::cfg_builder::build_cfg_function_with_prepared_context(
                 req.qname,
                 req.body,
                 true,
-                &registry,
+                registry.facts(),
                 req.plain_command_dispatch,
                 &prepared,
                 req.lexer_config,
@@ -274,7 +274,7 @@ fn memoised_unit(
                 cfg,
                 req.params,
                 tcl_compiler::compilation_unit::UnitDialect {
-                    registry: &registry,
+                    registry: registry.facts(),
                     config: req.lexer_config,
                     source_metadata_input: req.source_metadata_input,
                 },

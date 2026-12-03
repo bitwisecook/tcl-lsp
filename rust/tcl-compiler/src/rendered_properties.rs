@@ -42,10 +42,11 @@
 //! `TaintColour::NON_DASH_PREFIXED`).
 
 use std::collections::HashMap;
+use tcl_registry::facts::FactView;
 
 use bitflags::bitflags;
 
-use tcl_registry::{CommandRegistry, Traits};
+use tcl_registry::Traits;
 
 use crate::cfg::{BlockId, Function as CfgFunction};
 use crate::ir::CommandBindingSites;
@@ -248,7 +249,7 @@ pub fn apply_normalised(mut input: RenderedValueProps) -> RenderedValueProps {
 /// (`subst`, `URI::decode`, `encoding convertfrom`, …).
 ///
 /// Checked via the `IS_UNESCAPE` trait on the command spec.
-fn is_unescape_command(registry: &CommandRegistry, command: &str, _args: &[&str]) -> bool {
+fn is_unescape_command(registry: FactView<'_>, command: &str, _args: &[&str]) -> bool {
     let Some(spec) = registry.get(command) else {
         return false;
     };
@@ -261,7 +262,7 @@ fn is_unescape_command(registry: &CommandRegistry, command: &str, _args: &[&str]
 /// Checked via the `RETURNS_PATH` trait on the top-level command
 /// spec. Subcommand-specific path-returning metadata is handled by
 /// the dispatcher spec rather than per-subcommand flags.
-fn is_path_returning(registry: &CommandRegistry, command: &str, _args: &[&str]) -> bool {
+fn is_path_returning(registry: FactView<'_>, command: &str, _args: &[&str]) -> bool {
     let Some(spec) = registry.get(command) else {
         return false;
     };
@@ -271,7 +272,7 @@ fn is_path_returning(registry: &CommandRegistry, command: &str, _args: &[&str]) 
 /// True when the command is an iRules HTTP getter invoked with
 /// `-normalized`, producing a fully-canonical value with no residual
 /// encoding.
-fn is_normalised_getter(registry: &CommandRegistry, command: &str, args: &[&str]) -> bool {
+fn is_normalised_getter(registry: FactView<'_>, command: &str, args: &[&str]) -> bool {
     let Some(spec) = registry.get(command) else {
         return false;
     };
@@ -282,7 +283,7 @@ fn is_normalised_getter(registry: &CommandRegistry, command: &str, args: &[&str]
 /// ownership cannot reopen the explicit standalone catalogue path.
 struct SourceRenderedContext<'a> {
     cfg: &'a CfgFunction,
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     config: Option<tcl_lexer::LexerConfig>,
     metadata: Option<InvocationMetadataContext<'a>>,
 }
@@ -676,7 +677,7 @@ fn evaluate_value(
     value: &str,
     uses: &HashMap<Symbol, u32>,
     props: &HashMap<ValueKey, RenderedValueProps>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     ssa: &SsaFunction,
     config: Option<tcl_lexer::LexerConfig>,
 ) -> RenderedValueProps {
@@ -768,7 +769,7 @@ fn evaluate_call(
     args: &[String],
     uses: &HashMap<Symbol, u32>,
     props: &HashMap<ValueKey, RenderedValueProps>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> RenderedValueProps {
     let arg_refs: Vec<&str> = args.iter().map(String::as_str).collect();
 
@@ -812,7 +813,7 @@ fn evaluate_def(
     stmt: &Statement,
     uses: &HashMap<Symbol, u32>,
     props: &HashMap<ValueKey, RenderedValueProps>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     ssa: &SsaFunction,
     source: &SourceRenderedContext<'_>,
 ) -> RenderedValueProps {
@@ -867,7 +868,7 @@ pub fn propagate_rendered_props(
     cfg: &CfgFunction,
     ssa: &SsaFunction,
     sccp: &SccpResult,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> HashMap<ValueKey, RenderedValueProps> {
     let config = cfg
         .metadata_context
@@ -891,7 +892,7 @@ pub(crate) fn propagate_rendered_props_with_config(
     cfg: &CfgFunction,
     ssa: &SsaFunction,
     sccp: &SccpResult,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: Option<tcl_lexer::LexerConfig>,
 ) -> HashMap<ValueKey, RenderedValueProps> {
     let metadata = cfg

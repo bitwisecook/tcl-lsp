@@ -43,7 +43,7 @@ fn authored_declaration_coverage_keeps_completed_static_original_name() {
         let registry = input.borrowed_context_registry().commands();
         let config = input.lexer_config();
         let context = InvocationMetadataContext::for_source_input(
-            registry,
+            registry.facts(),
             input,
             config,
             Some(input.unit_profile()),
@@ -59,8 +59,12 @@ fn authored_declaration_coverage_keeps_completed_static_original_name() {
             .unwrap()
             .stamp_original_tokens(&mut tokens);
         assert_eq!(
-            original_authored_procedure_declaration_for_source_coverage(registry, context, &tokens)
-                .is_some(),
+            original_authored_procedure_declaration_for_source_coverage(
+                registry.facts(),
+                context,
+                &tokens
+            )
+            .is_some(),
             expected,
             "{source}"
         );
@@ -69,7 +73,9 @@ fn authored_declaration_coverage_keeps_completed_static_original_name() {
             changed.argv_texts[1] = "other".to_owned();
             assert!(
                 original_authored_procedure_declaration_for_source_coverage(
-                    registry, context, &changed
+                    registry.facts(),
+                    context,
+                    &changed
                 )
                 .is_none()
             );
@@ -81,7 +87,7 @@ fn module(source: &str) -> tcl_compiler::ir::Module {
     let context = tcl_registry::model::ingress::static_context_for("tcl8.6");
     tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
         source,
-        context.commands(),
+        context.commands().facts(),
         false,
         context.commands().profile().unwrap(),
     )

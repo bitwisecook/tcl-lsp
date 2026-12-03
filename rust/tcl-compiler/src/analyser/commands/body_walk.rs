@@ -182,7 +182,7 @@ impl Analyser {
             let stray = super::super::syntax_checks::stray_closer_diagnostics(
                 cmd_ref,
                 &self.source,
-                Some(generation.commands()),
+                Some(generation.commands().facts()),
                 || self.user_command_tail_names(),
             );
             self.result.diagnostics.extend(stray);

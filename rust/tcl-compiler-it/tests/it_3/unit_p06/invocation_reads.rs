@@ -26,7 +26,7 @@ use tcl_compiler::command_binding::*;
 fn analyse(source: &str) -> (SourceCommandBindings, tcl_registry::CommandRegistry) {
     let registry = tcl_registry::CommandRegistry::build_default();
     let bindings =
-        SourceCommandBindings::analyse(source, tcl_lexer::LexerConfig::default(), &registry);
+        SourceCommandBindings::analyse(source, tcl_lexer::LexerConfig::default(), registry.facts());
     (bindings, registry)
 }
 

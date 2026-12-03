@@ -30,7 +30,7 @@ fn analyse(
     let bindings = SourceCommandBindings::analyse_with_options(
         source,
         config,
-        &registry,
+        registry.facts(),
         SourceAnalysisOptions {
             invocation_dialect: Some(dialect),
             native_compilation: NativeCompilationContext {

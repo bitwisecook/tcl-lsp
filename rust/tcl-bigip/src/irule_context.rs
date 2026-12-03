@@ -400,7 +400,7 @@ pub fn build_irule_context(
     builder.record_slice(&rule.full_path, rule.range.as_ref());
 
     let mut seen: HashSet<(&str, String)> = HashSet::new();
-    for reference in extract_irules_object_references(&rule.source, None, registry) {
+    for reference in extract_irules_object_references(&rule.source, None, registry.facts()) {
         let Some(kind) = classify_kind(&reference.kinds) else {
             continue;
         };

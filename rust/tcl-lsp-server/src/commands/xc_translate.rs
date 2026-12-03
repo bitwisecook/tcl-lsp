@@ -60,7 +60,7 @@ impl Backend {
         let registry = self.registry_for_dialect("f5-irules").await;
         let value = crate::rt::spawn_blocking(move || {
             std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                let result = f5_xc::translate_irule_with_registry(&source, &registry);
+                let result = f5_xc::translate_irule_with_registry(&source, registry.facts());
                 f5_xc::translation_payload(
                     &result,
                     f5_xc::DEFAULT_NAMESPACE,

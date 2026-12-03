@@ -24,7 +24,7 @@ fn original_native_source_cards_require_complete_original_header_grammar() {
     let config =
         tcl_lexer::LexerConfig::for_file_grammar(context.commands().profile().unwrap().grammar);
     let missing = tcl_compiler::lowering::lower_to_ir_with(
-        tcl_compiler::lowering::Lowerer::with_config(context.commands(), config),
+        tcl_compiler::lowering::Lowerer::with_config(context.commands().facts(), config),
         "proc f {} {return VALUE}",
     );
     assert!(missing.original_native_declaration_body_units.is_empty());

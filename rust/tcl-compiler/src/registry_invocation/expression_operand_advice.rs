@@ -21,7 +21,7 @@
 use super::InvocationWordOrigin;
 use super::source_model_operations::resolve_original_declared_layout;
 use crate::ir::CommandTokens;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 use tcl_source::words::WordExpr;
 
 /// An unchanged original expression operand for conditional diagnostics only.
@@ -42,7 +42,7 @@ pub(crate) struct OriginalExpressionOperandAdvice {
 /// Original declaration/compiler lookup candidates must agree on the expression
 /// operation and the same written operand. Runtime uncertainty remains intact.
 pub(crate) fn original_expression_operand_advice(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     tokens: &CommandTokens,
 ) -> Option<OriginalExpressionOperandAdvice> {
     original_expression_operand_advice_selected_word(registry, tokens, None)
@@ -52,7 +52,7 @@ pub(crate) fn original_expression_operand_advice(
 /// The selected descriptor owns its Expression role; source geometry alone
 /// supplies neither this role nor an evaluation or successful handler.
 pub(crate) fn original_expression_operand_advice_for_word(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     tokens: &CommandTokens,
     written: usize,
 ) -> Option<OriginalExpressionOperandAdvice> {
@@ -74,14 +74,14 @@ pub(crate) struct OriginalExpressionContextAdvice {
 /// Literal native bytes and logical source text borrow the same original
 /// candidate/role/ordinal/configuration selector; neither reselects a parser.
 pub(crate) fn original_literal_expression_context_advice(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     tokens: &CommandTokens,
 ) -> Option<OriginalExpressionContextAdvice> {
     original_expression_context_advice_selected_word(registry, tokens, None)
 }
 
 fn original_expression_context_advice_selected_word(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     tokens: &CommandTokens,
     written: Option<usize>,
 ) -> Option<OriginalExpressionContextAdvice> {
@@ -157,7 +157,7 @@ fn original_expression_context_advice_selected_word(
 }
 
 fn original_expression_operand_advice_selected_word(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     tokens: &CommandTokens,
     written: Option<usize>,
 ) -> Option<OriginalExpressionOperandAdvice> {

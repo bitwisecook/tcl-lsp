@@ -570,7 +570,10 @@ impl Analyser {
         // test gates this).
         self.recovery_known_commands = super::utils::recovery_known_commands(
             source,
-            self.registry.as_deref().expect("registry just stashed"),
+            self.registry
+                .as_deref()
+                .expect("registry just stashed")
+                .facts(),
             &self.extra_commands,
             self.file_lexer_config(),
         );

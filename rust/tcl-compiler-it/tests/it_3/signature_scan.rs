@@ -36,7 +36,7 @@ use tcl_registry::CommandRegistry;
 
 fn run(src: &str) -> SignatureScanResult {
     let registry = CommandRegistry::build_default();
-    extract_signatures(src, &registry)
+    extract_signatures(src, registry.facts())
 }
 
 // Procs
@@ -811,7 +811,7 @@ fn irules_brace_separator_body_is_scanned_for_signatures() {
         "the f5-irules grammar is the one carrying the `}}{{` break"
     );
 
-    let irules_result = extract_signatures(src, &irules);
+    let irules_result = extract_signatures(src, irules.facts());
     assert!(
         irules_result.procs.contains_key("::inner"),
         "f5-irules `}}{{` splits the body word, so `proc inner` is recorded: {:?}",

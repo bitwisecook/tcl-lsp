@@ -54,9 +54,9 @@ pub(crate) enum BoundsMetadataContext<'a> {
     Retained(&'a tcl_registry::model::ContextRegistry),
 }
 impl<'a> BoundsMetadataContext<'a> {
-    fn commands(self) -> &'a tcl_registry::CommandRegistry {
+    fn commands(self) -> tcl_registry::facts::FactView<'a> {
         match self {
-            Self::Retained(context) => context.commands(),
+            Self::Retained(context) => context.commands().facts(),
         }
     }
 
@@ -70,7 +70,7 @@ impl<'a> BoundsMetadataContext<'a> {
         tcl_registry::spec::CaseInvocation,
     )> {
         match self {
-            Self::Retained(context) => context.commands().case_invocation(
+            Self::Retained(context) => context.commands().facts().case_invocation(
                 name,
                 args,
                 Some(context.context().authoring_query()),
@@ -80,7 +80,9 @@ impl<'a> BoundsMetadataContext<'a> {
 
     fn spec(self, name: &str) -> Option<&'a tcl_registry::CommandSpec> {
         match self {
-            Self::Retained(context) => context.context().resolve_spec(context.commands(), name),
+            Self::Retained(context) => context
+                .context()
+                .resolve_spec(context.commands().facts(), name),
         }
     }
     fn argument_indices(
@@ -102,7 +104,7 @@ impl<'a> BoundsMetadataContext<'a> {
                     })
                     .collect::<Vec<_>>();
                 let resolution = tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                    context.commands(), Some(context.context()),
+                    context.commands().facts(), Some(context.context()),
                     tcl_registry::InvocationWords::structured(tcl_registry::InvocationWord::Literal(head), &values),
                     tcl_dialect::model::InvocationRealm::RuleLoader,
                 );
@@ -636,7 +638,7 @@ pub(super) fn original_loop_termination_candidate(
             shape.plan = crate::value_transfer::selected_iteration_plan(
                 schema,
                 &args,
-                original.context().commands().profile(),
+                original.context().commands().facts().profile(),
             );
             Some((shape, args, tokens))
         })

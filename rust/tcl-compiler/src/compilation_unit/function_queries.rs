@@ -20,7 +20,6 @@
 
 use super::{ExistencePoint, FunctionUnit};
 use std::sync::Arc;
-use tcl_registry::CommandRegistry;
 use tcl_registry::value_transfer::{AnalysisTier, DeclineReason, DomainFact, FactView};
 
 impl FunctionUnit {
@@ -45,7 +44,7 @@ impl FunctionUnit {
     #[must_use]
     pub fn invocation_metadata_context<'a>(
         &'a self,
-        registry: &CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<crate::registry_invocation::InvocationMetadataContext<'a>> {
         let input = self.source_metadata_input()?;
         if self.source_config.normalized() != input.lexer_config().normalized() {
@@ -61,7 +60,7 @@ impl FunctionUnit {
     #[must_use]
     pub fn invocation_metadata_context_for_module<'a>(
         &'a self,
-        registry: &CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         module: &crate::ir::Module,
     ) -> Option<crate::registry_invocation::InvocationMetadataContext<'a>> {
         let module_input =

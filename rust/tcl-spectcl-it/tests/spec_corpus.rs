@@ -687,7 +687,7 @@ fn analyse_legacy(source: &str, dialect: &str, overlay: u64) -> AnalysisOutput {
             .expect("the corpus installs the overlay before it asks")
             .commands(),
     );
-    let optimisations = optimise_raw(source, &registry, Some(dialect));
+    let optimisations = optimise_raw(source, registry.facts(), Some(dialect));
     AnalysisOutput {
         path: AnalysisPath::Legacy,
         diagnostics: result.diagnostics,
@@ -730,8 +730,8 @@ fn analyse_shared(source: &str, dialect: &str, overlay: u64) -> AnalysisOutput {
     // report.
     let Ok(unit) = catch_unwind(AssertUnwindSafe(|| {
         Arc::new(
-            CompilationUnit::build_for_profile(source, &registry, false, unit_profile)
-                .with_interprocedural(&registry, Some(unit_profile)),
+            CompilationUnit::build_for_profile(source, registry.facts(), false, unit_profile)
+                .with_interprocedural(registry.facts(), Some(unit_profile)),
         )
     })) else {
         let mut output = analyse_legacy(source, dialect, overlay);
@@ -750,7 +750,7 @@ fn analyse_shared(source: &str, dialect: &str, overlay: u64) -> AnalysisOutput {
     };
 
     let Ok(optimisations) = catch_unwind(AssertUnwindSafe(|| {
-        optimise_unit_raw(&unit, &registry, Some(optimiser_profile))
+        optimise_unit_raw(&unit, registry.facts(), Some(optimiser_profile))
     })) else {
         // The shared optimiser is an optional consumer of the unit. Keep
         // diagnostics produced from that unit, and use the established
@@ -759,7 +759,7 @@ fn analyse_shared(source: &str, dialect: &str, overlay: u64) -> AnalysisOutput {
         return AnalysisOutput {
             path: AnalysisPath::SharedDiagnosticsLegacyOptimiser,
             diagnostics: result.diagnostics,
-            optimisations: optimise_raw(source, &registry, Some(dialect)),
+            optimisations: optimise_raw(source, registry.facts(), Some(dialect)),
         };
     };
     AnalysisOutput {
@@ -1797,7 +1797,7 @@ fn drive_hostile_pack() -> Containment {
     for command in ["hostile::spin", "hostile::burn", "hostile::boom"] {
         let script = format!("proc ::probe {{}} {{\n    set y [{command} abcde]\n}}\n");
         let started = Instant::now();
-        let optimisations = optimise_raw(&script, &registry, Some("tcl9.1"))
+        let optimisations = optimise_raw(&script, registry.facts(), Some("tcl9.1"))
             .into_iter()
             .filter(|opt| opt.code.as_str() == "O129")
             .count();

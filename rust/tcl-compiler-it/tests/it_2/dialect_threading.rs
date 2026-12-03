@@ -91,7 +91,7 @@ fn lowering_parses_a_word_operator_condition_under_the_irules_dialect() {
 
     let with_dialect = lower_to_ir_with_dialect(
         CONSTANT_WORD_OP,
-        registry,
+        registry.facts(),
         config,
         Some(tcl_registry::model::ingress::resolve_environment(IRULES).analyser_profile()),
     );
@@ -106,7 +106,7 @@ fn lowering_parses_a_word_operator_condition_under_the_irules_dialect() {
         "an iRules `contains` condition must lower to a Contains comparison"
     );
 
-    let dialect_blind = lower_to_ir_with_config(CONSTANT_WORD_OP, registry, config);
+    let dialect_blind = lower_to_ir_with_config(CONSTANT_WORD_OP, registry.facts(), config);
     assert!(
         matches!(first_if_condition(&dialect_blind), ExprNode::Raw { .. }),
         "without the dialect the same condition is only an opaque Raw node"
@@ -122,7 +122,7 @@ fn lowering_leaves_a_word_operator_raw_in_plain_tcl() {
     let registry = static_context_for(TCL).commands();
     let module = lower_to_ir_with_dialect(
         "set x \"abcdef\"\nif {$x contains \"cd\"} { puts hit }\n",
-        registry,
+        registry.facts(),
         tcl_lexer::LexerConfig::for_dialect(TCL),
         Some(tcl_registry::model::ingress::resolve_environment(TCL).analyser_profile()),
     );
@@ -150,7 +150,7 @@ fn build_for_dialect_folds_a_word_operator_branch() {
     crate::install_surfaces();
     let registry = static_context_for(IRULES).commands();
     let with_dialect =
-        CompilationUnit::build_for_dialect(CONSTANT_WORD_OP, registry, false, IRULES);
+        CompilationUnit::build_for_dialect(CONSTANT_WORD_OP, registry.facts(), false, IRULES);
     let folded: usize = with_dialect
         .functions()
         .map(|fu| fu.sccp.constant_branches.len())
@@ -160,7 +160,7 @@ fn build_for_dialect_folds_a_word_operator_branch() {
         "the constant `contains` branch must fold under an iRules build"
     );
 
-    let blind = CompilationUnit::build_for(CONSTANT_WORD_OP, registry, false);
+    let blind = CompilationUnit::build_for(CONSTANT_WORD_OP, registry.facts(), false);
     let blind_folded: usize = blind
         .functions()
         .map(|fu| fu.sccp.constant_branches.len())
@@ -180,7 +180,8 @@ fn build_for_profile_folds_a_word_operator_branch() {
     crate::install_surfaces();
     let registry = static_context_for(IRULES).commands();
     let profile = tcl_registry::model::ingress::resolve_environment(IRULES).analyser_profile();
-    let unit = CompilationUnit::build_for_profile(CONSTANT_WORD_OP, registry, false, profile);
+    let unit =
+        CompilationUnit::build_for_profile(CONSTANT_WORD_OP, registry.facts(), false, profile);
     assert!(
         unit.functions()
             .any(|function| !function.sccp.constant_branches.is_empty()),
@@ -197,7 +198,7 @@ fn build_for_dialect_retains_the_tk_set_only_bit() {
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
     let registry = static_context_for("tk").commands();
-    let unit = CompilationUnit::build_for_dialect("button .b\n", registry, false, "tk");
+    let unit = CompilationUnit::build_for_dialect("button .b\n", registry.facts(), false, "tk");
 
     assert_eq!(unit.ir_module.dialect.as_deref(), Some("tk"));
     assert!(unit.top_level.semantic_facts.context().is_none());
@@ -231,7 +232,7 @@ fn build_for_profile_retains_the_tk_set_only_bit() {
     let profile = tcl_registry::model::ingress::resolve_known_environment("tk")
         .expect("`tk` is a recognised additive dialect ingress")
         .unit_profile();
-    let unit = CompilationUnit::build_for_profile("button .b\n", registry, false, profile);
+    let unit = CompilationUnit::build_for_profile("button .b\n", registry.facts(), false, profile);
 
     assert_eq!(
         unit.ir_module.dialect.as_deref(),
@@ -372,7 +373,7 @@ fn n5_else_line_lowers_into_the_if_under_the_f5_grammar() {
     let registry = static_context_for(IRULES).commands();
     let module = lower_to_ir_with_config(
         "if {0} {set a 1}\nelse {set a 2}\n",
-        registry,
+        registry.facts(),
         tcl_lexer::LexerConfig::for_dialect(IRULES),
     );
     let statements = &module.top_level.statements;
@@ -399,7 +400,7 @@ fn n5_else_across_a_blank_line_stays_standalone_under_the_f5_grammar() {
     let registry = static_context_for(IRULES).commands();
     let module = lower_to_ir_with_config(
         "if {0} {set a 1}\n\nelse {set a 2}\n",
-        registry,
+        registry.facts(),
         tcl_lexer::LexerConfig::for_dialect(IRULES),
     );
     let statements = &module.top_level.statements;

@@ -39,7 +39,8 @@ mod original_object_value_tests {
             "pool [dynamic]\n",
             "}\n",
         );
-        let context = tcl_irules::OriginalIrulesSourceContext::capture(source, registry).unwrap();
+        let context =
+            tcl_irules::OriginalIrulesSourceContext::capture(source, registry.facts()).unwrap();
         let references = extract_original_irules_source_object_references(source, &context, None);
         assert_eq!(
             references

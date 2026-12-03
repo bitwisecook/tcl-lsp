@@ -33,7 +33,7 @@ fn existence_fold_abstains_for_a_live_upframe() {
     let registry = registry();
     let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(
         "proc f {} { uplevel 0 { set created 1 }; if {[info exists created]} { return yes } else { return no } }",
-        &registry,
+        registry.facts(),
         false,
     );
     let f = cu.function("::f").expect("procedure analysed");
@@ -61,7 +61,7 @@ fn set_unset_info_exists_decides_zero() {
     let registry = registry();
     let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(
         "proc f {} { set x 1; unset x; if {[info exists x]} { puts yes } else { puts no } }",
-        &registry,
+        registry.facts(),
         false,
     );
     let f = cu.function("::f").expect("procedure analysed");
@@ -87,7 +87,7 @@ fn existence_fold_abstains_for_nested_upframe_alias_unset_mutation() {
     let registry = registry();
     let stable = tcl_compiler::compilation_unit::CompilationUnit::build_for(
         "proc f {local} { if {[info exists local]} { return yes } else { return no } }",
-        &registry,
+        registry.facts(),
         false,
     );
     assert!(
@@ -102,7 +102,7 @@ fn existence_fold_abstains_for_nested_upframe_alias_unset_mutation() {
 
     let mutated = tcl_compiler::compilation_unit::CompilationUnit::build_for(
         "proc f {local} { uplevel 0 { uplevel 0 { upvar 0 local alias; unset alias } }; if {[info exists local]} { return yes } else { return no } }",
-        &registry,
+        registry.facts(),
         false,
     );
     let f = mutated.function("::f").expect("mutated procedure analysed");
@@ -142,7 +142,7 @@ fn upframe_body_models_upvar_alias_unset_in_the_caller_frame() {
         registry().project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
     let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(
         "proc f {} { uplevel 1 { upvar 0 caller_value alias; unset alias } }",
-        &registry,
+        registry.facts(),
         false,
     );
     let f = cu.function("::f").expect("procedure analysed");
@@ -188,14 +188,17 @@ fn an_unseen_call_leaves_no_name_with_a_settled_existence() {
             "::p",
         ),
     ] {
-        let cu =
-            tcl_compiler::compilation_unit::CompilationUnit::build_for(source, &registry, false);
+        let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(
+            source,
+            registry.facts(),
+            false,
+        );
         let f = cu.function(function).expect("function analysed");
         assert!(f.sccp.constant_branches.is_empty(), "{source}");
     }
     let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(
         "proc foo {} { puts hi }\nproc p {} { set x 1; foo; if {[info exists x]} { puts a } else { puts b } }\n",
-        &registry,
+        registry.facts(),
         false,
     );
     let f = cu.function("::p").expect("procedure analysed");

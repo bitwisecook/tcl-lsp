@@ -35,7 +35,7 @@ use tcl_names::command::CommandAllocationSite;
 use tcl_names::namespace::SourceNamespaceKey;
 use tcl_names::origin::ExecutedScriptSource;
 use tcl_names::origin::{MaterialisedSourceKind, SourceOriginId};
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 /// Reached implicit expression dispatch, sampled after its argument evaluations.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -685,7 +685,7 @@ fn operator_result(node: &crate::expr_ast::ExprNode) -> bool {
 pub(in super::super) fn parse_source_expression(
     source: &str,
     state: &ModuleCommandBindings,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> crate::expr_ast::ExprNode {
     if let Some(dialect) = state.baseline.dialect {
         crate::expr_parser::parse_expr_with_syntax_context(
@@ -701,7 +701,7 @@ pub(in super::super) fn source_operand_truth(
     index: usize,
     operands: SourceScriptOperands<'_>,
     state: &ModuleCommandBindings,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<bool> {
     let value = operands.arguments.literal_at(index)?;
     let expression = parse_source_expression(value, state, registry);
@@ -737,7 +737,7 @@ fn source_completed_expression_truth(
 fn source_expression_truth(
     expression: &crate::expr_ast::ExprNode,
     state: &ModuleCommandBindings,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<bool> {
     use crate::expr_ast::ExprNode;
     let mut env = crate::tcl_expr_eval::Env::new();
@@ -787,7 +787,7 @@ fn source_expression_truth(
 pub(in super::super) fn source_effective_words(
     words: &[tcl_source::words::WordExpr],
     dialect: Option<tcl_native_model::InvocationDialect>,
-    context: Option<(&crate::var_resolve::ResolveContext, &CommandRegistry)>,
+    context: Option<(&crate::var_resolve::ResolveContext, FactView<'_>)>,
 ) -> Vec<crate::registry_invocation::EffectiveInvocationWord> {
     use crate::registry_invocation::EffectiveInvocationWord;
     words

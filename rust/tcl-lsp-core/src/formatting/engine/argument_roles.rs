@@ -21,7 +21,8 @@
 use super::super::config::FormatterConfig;
 use super::{ArgKind, FormattingSourceLayout, ParsedCommand};
 use tcl_lexer::SourceMap;
-use tcl_registry::{ArgRole, CommandRegistry, Traits};
+use tcl_registry::facts::FactView;
+use tcl_registry::{ArgRole, Traits};
 
 // Body / expr / param-list argument identification
 
@@ -51,7 +52,7 @@ use tcl_registry::{ArgRole, CommandRegistry, Traits};
 /// bare forms — a false negative the old literal name comparisons had.
 pub(super) fn identify_body_args(
     cmd: &mut ParsedCommand,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     identities: &FormattingSourceLayout,
     source_offset: u32,
     config: &FormatterConfig,
@@ -163,7 +164,7 @@ pub(super) fn identify_body_args(
 }
 
 /// Indices into `cmd.args` of braced expression arguments.
-pub(super) fn identify_expr_args(cmd: &ParsedCommand, registry: &CommandRegistry) -> Vec<usize> {
+pub(super) fn identify_expr_args(cmd: &ParsedCommand, registry: FactView<'_>) -> Vec<usize> {
     if let Some(roles) = cmd.source_roles.as_ref().or(cmd.logical_roles.as_ref()) {
         return roles
             .iter()
@@ -190,7 +191,7 @@ fn reset_selected_command_roles(cmd: &mut ParsedCommand) {
 fn selected_formatting_image<'a>(
     identities: &'a FormattingSourceLayout,
     config: &FormatterConfig,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<&'a tcl_lexer::SourceImage> {
     if identities.input.lexer_config() != config.lexer_config()
         || identities
@@ -278,7 +279,7 @@ fn apply_expression_bracing(
     segment: &tcl_source::segment::SegmentedCommand,
     identities: &FormattingSourceLayout,
     config: &FormatterConfig,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) {
     let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
         &SourceMap::new(whole),
@@ -328,7 +329,7 @@ fn apply_selected_command_roles(
     selected: &crate::original_invocation::OriginalRegistryWords,
     identities: &FormattingSourceLayout,
     config: &FormatterConfig,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     position: (&str, &tcl_source::segment::SegmentedCommand),
 ) -> Option<SelectedCommandRoleOwners> {
     let (whole, segment) = position;

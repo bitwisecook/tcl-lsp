@@ -27,7 +27,8 @@ use tcl_core_types::ByteCommandSlot;
 use tcl_lexer::LexerConfig;
 use tcl_names::command::{BindingKind, CommandAllocationSite, CommandIdentity, SourceCommandKey};
 use tcl_names::namespace::{SignatureNamespaceScope, SourceNamespaceKey};
-use tcl_registry::{CommandRegistry, InvocationWord, InvocationWords, SemanticOperationId};
+use tcl_registry::facts::FactView;
+use tcl_registry::{InvocationWord, InvocationWords, SemanticOperationId};
 use tcl_syntax::naming::NamePolicyProtocol;
 
 /// A callable authored command word selecting the current scalar setter at
@@ -100,7 +101,7 @@ impl SourceInvocationBinding {
     pub fn original_scalar_assignment_command(
         &self,
         tokens: &crate::ir::CommandTokens,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<OriginalScalarAssignmentCommand> {
         if tokens.source_binding.as_ref() != Some(self)
             || self.runtime_reachability() != super::SourceRuntimeReachability::Reached
@@ -126,7 +127,7 @@ impl SourceLookupSnapshot {
         site: &CommandAllocationSite,
         namespace: &SourceNamespaceKey,
         config: LexerConfig,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<OriginalScalarAssignmentCommand> {
         let state = &self.state;
         if state.current_source_origin.as_ref() != Some(&site.source)

@@ -92,7 +92,7 @@ fn catch_with_terminating_body_stays_opaque() {
         "::test",
         &script,
         true,
-        &registry,
+        registry.facts(),
         false,
         tcl_lexer::LexerConfig::for_profile(registry.profile()),
     );

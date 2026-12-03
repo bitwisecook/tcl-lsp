@@ -27,8 +27,8 @@ use tcl_core_types::DiagCode;
 pub(crate) fn pass(source: &str, dialect: &str, pass: PassId) -> Vec<Optimisation> {
     let profile = tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile();
     let registry = tcl_registry::model::ingress::static_context_for(dialect).commands();
-    let cu = CompilationUnit::build_for_profile(source, registry, false, profile)
-        .with_interprocedural(registry, Some(profile));
+    let cu = CompilationUnit::build_for_profile(source, registry.facts(), false, profile)
+        .with_interprocedural(registry.facts(), Some(profile));
     let mut ctx = super::pass_context::build_pass_context(&cu, registry, Some(profile));
     run_passes(&mut ctx, &cu, &[pass]);
     ctx.optimisations

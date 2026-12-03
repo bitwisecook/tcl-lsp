@@ -62,8 +62,10 @@ impl SourceDeclaredCommandContracts {
                 result.declare(command.clone());
             }
         }
-        let document =
-            tcl_registry::model::DocumentCommandSurface::new(context.commands(), Some(&document));
+        let document = tcl_registry::model::DocumentCommandSurface::new(
+            context.commands().facts(),
+            Some(&document),
+        );
         for name in document.declared_names() {
             if let Some(command) = document.declared_command(name) {
                 result.declare(command.clone());
@@ -96,7 +98,7 @@ impl SourceDeclaredCommandContracts {
 
     pub(super) fn document_surface<'a>(
         &'a self,
-        registry: &'a tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'a>,
     ) -> tcl_registry::model::DocumentCommandSurface<'a> {
         tcl_registry::model::DocumentCommandSurface::new(registry, Some(&self.0))
     }
@@ -288,7 +290,7 @@ impl SourceAnalysisOptions<'_> {
 
     pub(crate) fn retained_vendor_source_input(
         &self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         config: Option<tcl_lexer::LexerConfig>,
     ) -> Option<crate::analyser::ResolvedAnalysisInput> {
         let input = self.vendor_source_input?;
@@ -301,6 +303,7 @@ impl SourceAnalysisOptions<'_> {
             || input
                 .context_registry()
                 .commands()
+                .facts()
                 .snapshot()
                 .semantic_key()
                 != registry.snapshot().semantic_key()
@@ -328,7 +331,7 @@ impl SourceAnalysisOptions<'_> {
 
     pub(crate) fn retained_logical_source_input(
         &self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         config: Option<tcl_lexer::LexerConfig>,
     ) -> Option<crate::analyser::ResolvedAnalysisInput> {
         let input = self.logical_source_input?;
@@ -348,6 +351,7 @@ impl SourceAnalysisOptions<'_> {
             || input
                 .context_registry()
                 .commands()
+                .facts()
                 .snapshot()
                 .semantic_key()
                 != registry.snapshot().semantic_key()
@@ -592,7 +596,7 @@ impl SourceAnalysisEntry {
     /// before must supply `unknown_entry` explicitly.
     #[must_use]
     pub fn for_supplied_source(
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         input: &crate::analyser::ResolvedAnalysisInput,
         config: tcl_lexer::LexerConfig,
         profile: Option<&tcl_dialect::DialectProfile>,
@@ -731,7 +735,7 @@ impl SourceAnalysisEntry {
     /// The entry of a supplied document whose embedding host registers its
     /// own native commands, under the input `dialect` resolves.
     fn extensible_host_for_test(
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         input: &crate::analyser::ResolvedAnalysisInput,
     ) -> Self {
         let profile = input.unit_profile();
@@ -753,8 +757,10 @@ impl SourceAnalysisEntry {
             .analyse(source, dialect)
             .resolved_input
             .expect("a supplied document resolves its input");
-        let entry =
-            Self::extensible_host_for_test(input.borrowed_context_registry().commands(), &input);
+        let entry = Self::extensible_host_for_test(
+            input.borrowed_context_registry().commands().facts(),
+            &input,
+        );
         crate::analyser::Analyser::new()
             .with_resolved_input(input.clone())
             .with_source_analysis_entry(Arc::new(entry))

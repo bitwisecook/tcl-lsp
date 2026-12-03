@@ -32,7 +32,7 @@ fn original_module(source: &str) -> Module {
     CompilationUnit::build_with_analysis_input(
         source,
         UnitBuildOptions {
-            registry,
+            registry: registry.facts(),
             defer_top_level: false,
             config: input.lexer_config(),
             dialect: Some(input.unit_profile()),

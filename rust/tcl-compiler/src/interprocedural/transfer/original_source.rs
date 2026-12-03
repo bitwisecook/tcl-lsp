@@ -23,7 +23,7 @@ use super::source_context::{OriginalSummaryExpression, OriginalSummaryScript, Pr
 use crate::cfg::Function as CfgFunction;
 use crate::ir::{CommandTokens, Statement};
 use crate::sccp::FoldTrust;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 impl<'a> ModuleProcedures<'a> {
     pub(super) fn resolve_original_word(
@@ -242,7 +242,7 @@ impl<'a> ModuleProcedures<'a> {
     pub(crate) fn invocation_metadata_context_for_function<'f>(
         &self,
         function: &'f crate::compilation_unit::FunctionUnit,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<crate::registry_invocation::InvocationMetadataContext<'f>> {
         function.invocation_metadata_context_for_module(registry, self.ir)
     }
@@ -254,7 +254,7 @@ impl<'a> ModuleProcedures<'a> {
         &self,
         function: &crate::compilation_unit::FunctionUnit,
         tokens: &'f crate::ir::CommandTokens,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<crate::registry_invocation::InvocationMetadataContext<'f>> {
         self.invocation_metadata_context_for_function(function, registry)?;
         tokens

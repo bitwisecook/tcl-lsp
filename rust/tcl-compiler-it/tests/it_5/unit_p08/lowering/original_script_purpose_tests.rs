@@ -50,8 +50,8 @@ fn original_whole_and_zero_base_body_parsers_keep_distinct_bom_purposes() {
             config,
         );
         let config = supplied.lexer_config();
-        let mut whole =
-            Lowerer::with_config(registry, config).with_resolved_analysis_input(supplied.clone());
+        let mut whole = Lowerer::with_config(registry.facts(), config)
+            .with_resolved_analysis_input(supplied.clone());
         let module = whole.lower(source);
         let command = first_invocation(&module.top_level);
         assert_eq!(
@@ -73,8 +73,8 @@ fn original_whole_and_zero_base_body_parsers_keep_distinct_bom_purposes() {
         assert_eq!(module.lexer_config, config);
         assert_eq!(module.source_metadata_input.as_ref(), Some(&supplied));
 
-        let mut body =
-            Lowerer::with_config(registry, config).with_resolved_analysis_input(supplied.clone());
+        let mut body = Lowerer::with_config(registry.facts(), config)
+            .with_resolved_analysis_input(supplied.clone());
         let script = body.lower_into_script(source, "::");
         let command = first_invocation(&script);
         assert_eq!(command.argv_texts[0], "\u{feff}unknown");
@@ -105,7 +105,7 @@ fn original_definer_targets_keep_literal_data_distinct_from_scalar_references() 
         let input = analysis.resolved_input.as_ref().unwrap();
         let module = lower_to_ir_with(
             Lowerer::with_config(
-                input.borrowed_context_registry().commands(),
+                input.borrowed_context_registry().commands().facts(),
                 input.lexer_config(),
             )
             .with_resolved_analysis_input(input.clone()),
@@ -131,7 +131,7 @@ fn original_definer_targets_keep_literal_data_distinct_from_scalar_references() 
         let input = analysis.resolved_input.as_ref().unwrap();
         let module = lower_to_ir_with(
             Lowerer::with_config(
-                input.borrowed_context_registry().commands(),
+                input.borrowed_context_registry().commands().facts(),
                 input.lexer_config(),
             )
             .with_resolved_analysis_input(input.clone()),

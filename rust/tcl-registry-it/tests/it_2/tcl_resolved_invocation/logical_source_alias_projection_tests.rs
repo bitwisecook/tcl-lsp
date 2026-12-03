@@ -33,7 +33,7 @@ fn logical_alias_source_layout_keeps_original_operands_without_native_transition
             .collect::<Vec<_>>();
         let selected =
             tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                context.commands(),
+                context.commands().facts(),
                 Some(context.context()),
                 tcl_registry::InvocationWords::structured(
                     tcl_registry::InvocationWord::Literal("upvar"),
@@ -68,7 +68,7 @@ fn logical_alias_source_layout_keeps_original_operands_without_native_transition
     ] {
         let selected =
             tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                context.commands(),
+                context.commands().facts(),
                 Some(context.context()),
                 tcl_registry::InvocationWords::structured(
                     tcl_registry::InvocationWord::Literal("upvar"),
@@ -108,7 +108,7 @@ fn conditional_no_level_alias_card_keeps_generic_layout_and_target_debt() {
     ] {
         let selected =
             tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                context.commands(),
+                context.commands().facts(),
                 Some(context.context()),
                 tcl_registry::InvocationWords::structured(
                     tcl_registry::InvocationWord::Literal("upvar"),
@@ -189,7 +189,7 @@ fn logical_alias_destination_applicability_retains_source_purpose_and_unknown_fr
     assert_eq!(dialect.variable_lookup_policy, None);
     let arguments = [tcl_registry::InvocationWord::Dynamic];
     let selected = tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-        context.commands(),
+        context.commands().facts(),
         Some(context.context()),
         tcl_registry::InvocationWords::structured(
             tcl_registry::InvocationWord::Literal("global"),
@@ -242,7 +242,7 @@ fn logical_alias_destination_applicability_retains_source_purpose_and_unknown_fr
     let native = tcl_native_model::InvocationDialect::for_version(tcl_dialect::TclVersion::V8_6);
     let selected_native =
         tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-            context.commands(),
+            context.commands().facts(),
             Some(context.context()),
             tcl_registry::InvocationWords::structured(
                 tcl_registry::InvocationWord::Literal("global"),
@@ -290,7 +290,7 @@ fn dictionary_source_phase_keeps_generic_unknown_and_additional_effects() {
         tcl_registry::InvocationWord::Literal(""),
     ];
     let selected = tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-        context.commands(),
+        context.commands().facts(),
         Some(context.context()),
         tcl_registry::InvocationWords::structured(
             tcl_registry::InvocationWord::Literal("dict"),
@@ -349,7 +349,7 @@ fn dictionary_source_phase_rejects_wrong_arity_and_scripted_helpers() {
         ];
         let selected =
             tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                context.commands(),
+                context.commands().facts(),
                 Some(context.context()),
                 tcl_registry::InvocationWords::structured(
                     tcl_registry::InvocationWord::Literal("dict"),
@@ -381,7 +381,7 @@ fn dictionary_source_phase_rejects_wrong_arity_and_scripted_helpers() {
         tcl_registry::InvocationWord::Literal(""),
     ];
     let selected = tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-        context.commands(),
+        context.commands().facts(),
         Some(context.context()),
         tcl_registry::InvocationWords::structured(
             tcl_registry::InvocationWord::Literal("dict"),
@@ -407,7 +407,7 @@ fn source_descriptor_replacement_withdraws_parent_layout_requirement() {
         tcl_registry::InvocationWord::Literal("local"),
     ];
     let selected = tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-        context.commands(),
+        context.commands().facts(),
         Some(context.context()),
         tcl_registry::InvocationWords::structured(
             tcl_registry::InvocationWord::Literal("upvar"),
@@ -440,7 +440,7 @@ fn conditional_list_ordinals_do_not_borrow_ascii_or_runtime_authority() {
     let arguments = [InvocationWord::Dynamic];
     let selected =
         tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-            context.commands(),
+            context.commands().facts(),
             Some(context.context()),
             tcl_registry::InvocationWords::structured(InvocationWord::Literal("list"), &arguments),
             tcl_dialect::model::InvocationRealm::RuleLoader,
@@ -454,7 +454,7 @@ fn conditional_list_ordinals_do_not_borrow_ascii_or_runtime_authority() {
     let arguments = [InvocationWord::Literal("literal")];
     let selected =
         tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-            context.commands(),
+            context.commands().facts(),
             Some(context.context()),
             tcl_registry::InvocationWords::structured(InvocationWord::Literal("list"), &arguments)
                 .with_dialect(tcl_native_model::InvocationDialect::of_profile(

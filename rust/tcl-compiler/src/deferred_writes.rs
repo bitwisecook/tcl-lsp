@@ -61,12 +61,13 @@ mod supplied;
 
 use std::cell::OnceCell;
 use std::collections::HashMap;
+use tcl_registry::facts::FactView;
 
 use tcl_lexer::LexerConfig;
 use tcl_registry::frame_effect::FrameArgLayout;
 use tcl_registry::{
-    ArgRole, CommandRegistry, InvocationWord, InvocationWords, StateTransition, Traits,
-    TransitionSubject, VariableAliasTarget,
+    ArgRole, InvocationWord, InvocationWords, StateTransition, Traits, TransitionSubject,
+    VariableAliasTarget,
 };
 use tcl_syntax::word_rules::WordValueRules;
 
@@ -91,7 +92,7 @@ use tcl_source::words::WordExpr;
 /// substitution one of their words carries: a callback registered as
 /// `set id [after 100 { … }]` is as real as a bare one.
 #[must_use]
-pub(crate) fn scan_module(module: &Module, registry: &CommandRegistry) -> DeferredWrites {
+pub(crate) fn scan_module(module: &Module, registry: FactView<'_>) -> DeferredWrites {
     if module.source_metadata_input.is_some()
         || !module.source_entry.metadata_context.is_standalone()
     {
@@ -125,7 +126,7 @@ pub(crate) fn scan_module(module: &Module, registry: &CommandRegistry) -> Deferr
 /// selecting a reached callback or removing unknown future-table residuals.
 fn include_original_callback_procedure_writes(
     module: &Module,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     effects: &mut DeferredWrites,
 ) {
     let Some(input) = module.source_metadata_input.as_ref() else {
@@ -243,7 +244,7 @@ impl Arg {
 
 struct Scan<'r> {
     module: &'r Module,
-    registry: &'r CommandRegistry,
+    registry: FactView<'r>,
     config: LexerConfig,
     /// What each procedure of the module writes in the global frame, taken
     /// the first time a callback names one.

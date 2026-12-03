@@ -44,7 +44,7 @@ impl Analyser {
                     !stub.from_sidecar
                         && context
                             .context()
-                            .resolve_spec(context.commands(), &stub.name)
+                            .resolve_spec(context.commands().facts(), &stub.name)
                             .is_some()
                 })
                 .map(|s| (s.name.clone(), s.range))

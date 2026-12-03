@@ -43,7 +43,7 @@ fn fixed_function_advice_requires_the_original_closed_native_table() {
             let bindings = SourceCommandBindings::analyse_with_options(
                 &source,
                 tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-                owner.commands(),
+                owner.commands().facts(),
                 tcl_compiler::command_binding::SourceAnalysisOptions {
                     invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(
                         profile,
@@ -55,7 +55,7 @@ fn fixed_function_advice_requires_the_original_closed_native_table() {
                 },
             );
             assert_eq!(
-                bindings.diagnostic_math_function_presence_at(registry, function, site),
+                bindings.diagnostic_math_function_presence_at(registry.facts(), function, site),
                 if unknown_entry {
                     SourceCommandSlotPresence::unavailable()
                 } else {
@@ -112,7 +112,7 @@ fn logical_source_slot_advice_requires_authentic_complete_ingress() {
     let bindings = SourceCommandBindings::analyse_with_options(
         source,
         input.lexer_config(),
-        context.commands(),
+        context.commands().facts(),
         options,
     );
     let genuine = bindings.invocation_at_source("", 0);
@@ -136,7 +136,7 @@ fn logical_source_slot_advice_requires_authentic_complete_ingress() {
         let bindings = SourceCommandBindings::analyse_with_options(
             source,
             input.lexer_config(),
-            context.commands(),
+            context.commands().facts(),
             options,
         );
         assert!(
@@ -148,8 +148,12 @@ fn logical_source_slot_advice_requires_authentic_complete_ingress() {
     }
     let mut foreign = input.lexer_config();
     foreign.strict_quoting = !foreign.strict_quoting;
-    let bindings =
-        SourceCommandBindings::analyse_with_options(source, foreign, context.commands(), options);
+    let bindings = SourceCommandBindings::analyse_with_options(
+        source,
+        foreign,
+        context.commands().facts(),
+        options,
+    );
     assert!(
         bindings
             .invocation_at_source("", 0)
@@ -177,7 +181,7 @@ fn logical_source_slot_advice_keeps_unknown_and_hosted_contexts_outside_absence(
     let unknown = SourceCommandBindings::analyse_with_options(
         source,
         input.lexer_config(),
-        context.commands(),
+        context.commands().facts(),
         tcl_compiler::command_binding::SourceAnalysisOptions {
             unknown_entry: true,
             ..options
@@ -203,7 +207,7 @@ fn logical_source_slot_advice_keeps_unknown_and_hosted_contexts_outside_absence(
     let bindings = SourceCommandBindings::analyse_with_options(
         source,
         hosted.lexer_config(),
-        hosted_context.commands(),
+        hosted_context.commands().facts(),
         hosted_options,
     );
     let binding = bindings.invocation_at_source("", 0);
@@ -245,7 +249,7 @@ fn math_slot_advice_uses_the_reached_post_operand_world() {
         let bindings = SourceCommandBindings::analyse_with_options(
             source,
             tcl_lexer::LexerConfig::for_profile(Some(profile)),
-            registry,
+            registry.facts(),
             tcl_compiler::command_binding::SourceAnalysisOptions {
                 invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
                 native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(
@@ -255,7 +259,7 @@ fn math_slot_advice_uses_the_reached_post_operand_world() {
         );
         let offset = u32::try_from(source.rfind(&format!("{function}(")).unwrap()).unwrap();
         assert_eq!(
-            bindings.diagnostic_math_function_presence_at(registry, function, offset),
+            bindings.diagnostic_math_function_presence_at(registry.facts(), function, offset),
             expected,
             "{source}",
         );

@@ -59,22 +59,22 @@ fn config() -> LexerConfig {
 
 fn if_dg(source: &str, name: &str) -> Option<Refactoring> {
     let li = LineIndex::new(source);
-    extract_to_datagroup_from_if(source, 0, name, reg(), &li, config())
+    extract_to_datagroup_from_if(source, 0, name, reg().facts(), &li, config())
 }
 
 fn if_dg_at(source: &str, cursor: u32, name: &str) -> Option<Refactoring> {
     let li = LineIndex::new(source);
-    extract_to_datagroup_from_if(source, cursor, name, reg(), &li, config())
+    extract_to_datagroup_from_if(source, cursor, name, reg().facts(), &li, config())
 }
 
 fn switch_dg(source: &str, name: &str) -> Option<Refactoring> {
     let li = LineIndex::new(source);
-    extract_to_datagroup_from_switch(source, 0, name, reg(), &li, config())
+    extract_to_datagroup_from_switch(source, 0, name, reg().facts(), &li, config())
 }
 
 fn any_dg(source: &str, name: &str) -> Option<Refactoring> {
     let li = LineIndex::new(source);
-    extract_to_datagroup(source, 0, name, reg(), &li, config())
+    extract_to_datagroup(source, 0, name, reg().facts(), &li, config())
 }
 
 fn dg(r: &Refactoring) -> &DataGroupDefinition {
@@ -904,7 +904,7 @@ fn original_switch_subject_uses_supplied_brace_grammar_and_complete_generated_so
         nested,
         0,
         "subjects",
-        reg(),
+        reg().facts(),
         &LineIndex::new(nested),
         grammar,
     )

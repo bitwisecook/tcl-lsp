@@ -146,7 +146,8 @@ fn the_existence_branch_fact_is_stored_once() {
     crate::install_surfaces();
     let src = "proc f {a} {\n    if {[info exists b]} { puts hi }\n    if {1} { puts one }\n}\n";
     let registry = tcl_registry::CommandRegistry::build_default();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for(src, &registry, false);
+    let unit =
+        tcl_compiler::compilation_unit::CompilationUnit::build_for(src, registry.facts(), false);
     let function = unit.function("::f").expect("the procedure");
     let kinds: Vec<(&str, BranchFactKind)> = function
         .sccp

@@ -61,7 +61,7 @@ impl Analyser {
                 break;
             };
             if self.registry.as_deref().is_some_and(|registry| {
-                registry.method_dispatch_keyword(target)
+                registry.facts().method_dispatch_keyword(target)
                     == Some(tcl_registry::MethodDispatchKind::SelfDispatch)
             }) {
                 let (next_method, rest) = prepended.split_first()?;
@@ -96,7 +96,7 @@ impl Analyser {
                     }
                     self.registry
                         .as_deref()
-                        .and_then(|registry| registry.get(target))
+                        .and_then(|registry| registry.facts().get(target))
                         .map(|spec| spec.arity)
                 });
             break;
@@ -163,9 +163,15 @@ impl Analyser {
         // A method the class system generates from declared properties —
         // written by no `method` body, so neither the member tables nor the
         // MRO above can see it.
-        if hierarchy
-            .is_some_and(|h| h.is_property_accessor(self.registry.as_deref(), class_name, method))
-        {
+        if hierarchy.is_some_and(|h| {
+            h.is_property_accessor(
+                self.registry
+                    .as_deref()
+                    .map(tcl_registry::CommandRegistry::facts),
+                class_name,
+                method,
+            )
+        }) {
             return true;
         }
         if let Some(fallback) = self

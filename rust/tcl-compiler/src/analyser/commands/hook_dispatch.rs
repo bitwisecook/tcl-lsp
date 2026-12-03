@@ -126,7 +126,7 @@ impl Analyser {
                 );
             }
             crate::registry_invocation::original_symbol_declaration_advice(
-                generation.commands(),
+                generation.commands().facts(),
                 generation.as_ref(),
                 &tokens,
             )
@@ -286,6 +286,7 @@ impl Analyser {
             && self
                 .analysis_context()
                 .commands()
+                .facts()
                 .get(cmd_name)
                 .is_some_and(|spec| spec.definition_body.is_some())
         {

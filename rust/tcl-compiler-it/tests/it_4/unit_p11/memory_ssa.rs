@@ -28,44 +28,44 @@ fn opaque_native_call_retains_unknown_accesses_without_invented_named_definition
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let native = tcl_compiler::ir::native_call_for_test(b"opaque \xff");
     assert!(native.has_opaque_native_accesses());
-    assert!(is_clobber(&native, registry, Some(test_context())));
+    assert!(is_clobber(&native, registry.facts(), Some(test_context())));
     assert!(statement_has_wildcard_aliasing(
         &native,
-        registry,
+        registry.facts(),
         Some(test_context())
     ));
     assert_eq!(
-        tcl_compiler::ssa::defs_of_with_registry(&native, Some(registry)),
+        tcl_compiler::ssa::defs_of_with_registry(&native, Some(registry.facts())),
         [] as [std::string::String; 0]
     );
     let mut scanner = tcl_compiler::var_refs::VarReferenceScanner::new(
         tcl_compiler::var_refs::VarScanOptions::default(),
     );
     assert_eq!(
-        tcl_compiler::ssa::uses_of(&native, &mut scanner, registry),
+        tcl_compiler::ssa::uses_of(&native, &mut scanner, registry.facts()),
         [] as [std::string::String; 0]
     );
     assert!(native.source_edit_span().is_none());
     assert!(tcl_compiler::gvn::statement_writes_state(
-        registry,
+        registry.facts(),
         &native,
         registry.profile()
     ));
 
     let mut context = tcl_compiler::var_resolve::ResolveContext::for_function("::f");
     assert_eq!(
-        tcl_compiler::place_bridge::read_places(&native, &context, registry),
+        tcl_compiler::place_bridge::read_places(&native, &context, registry.facts()),
         [tcl_names::place::unknown_top()]
     );
     assert_eq!(
-        tcl_compiler::place_bridge::statement_mutation_places(&native, &context, registry),
+        tcl_compiler::place_bridge::statement_mutation_places(&native, &context, registry.facts()),
         [tcl_names::place::unknown_top()]
     );
     assert!(!context.dynamic_bindings);
-    tcl_compiler::variable_bindings::transfer_statement(&mut context, &native, registry);
+    tcl_compiler::variable_bindings::transfer_statement(&mut context, &native, registry.facts());
     assert!(context.dynamic_bindings);
     let ssa = make_ssa_with_entry_stmts(vec![native.clone()]);
-    let memory = build_memory_ssa(&ssa, registry, Some(test_context()));
+    let memory = build_memory_ssa(&ssa, registry.facts(), Some(test_context()));
     assert!(memory.has_wildcard_aliasing);
     assert_eq!(memory.count_clobbers, 1);
     assert_eq!(memory.count_defs, 0);
@@ -75,7 +75,7 @@ fn opaque_native_call_retains_unknown_accesses_without_invented_named_definition
     };
     assert!(matches!(
         tcl_compiler::executable_ir::build_linear_executable_ir(
-            registry,
+            registry.facts(),
             Some(test_context()),
             tcl_compiler::executable_ir::ExecutableFunctionId::new(0),
             &script,
@@ -154,22 +154,22 @@ fn is_clobber_barrier_and_eval() {
     let reg = CommandRegistry::build_default();
     assert!(is_clobber(
         &barrier("eval", &["x"]),
-        &reg,
+        reg.facts(),
         Some(test_context())
     ));
     assert!(is_clobber(
         &call("eval", &["script"]),
-        &reg,
+        reg.facts(),
         Some(test_context())
     ));
     assert!(is_clobber(
         &call("uplevel", &["1", "script"]),
-        &reg,
+        reg.facts(),
         Some(test_context())
     ));
     assert!(!is_clobber(
         &call("set", &["x", "1"]),
-        &reg,
+        reg.facts(),
         Some(test_context())
     ));
 }
@@ -184,31 +184,31 @@ fn is_clobber_resolves_code_evaluating_subcommands() {
     let reg = CommandRegistry::build_default();
     assert!(is_clobber(
         &call("interp", &["eval", "{}", "script"]),
-        &reg,
+        reg.facts(),
         Some(test_context())
     ));
     assert!(is_clobber(
         &call("namespace", &["eval", "ns", "script"]),
-        &reg,
+        reg.facts(),
         Some(test_context())
     ));
     let native_registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    let native = tcl_compiler::lowering::lower_to_ir("namespace current", native_registry);
+    let native = tcl_compiler::lowering::lower_to_ir("namespace current", native_registry.facts());
     assert!(!is_clobber(
         &native.top_level.statements[0],
-        native_registry,
+        native_registry.facts(),
         Some(test_context())
     ));
     // The ensemble worker is an independent dependency, absent from a
     // manually constructed public-head-only invocation.
     assert!(is_clobber(
         &call("namespace", &["current"]),
-        &reg,
+        reg.facts(),
         Some(test_context())
     ));
     assert!(!is_clobber(
         &call("interp", &["exists", "x"]),
-        &reg,
+        reg.facts(),
         Some(test_context())
     ));
 
@@ -224,7 +224,11 @@ fn is_clobber_resolves_code_evaluating_subcommands() {
         spelling: "$operation".to_owned(),
         source: tcl_source::words::SourceSite::source(tcl_lexer::Span::new(0, 0)),
     };
-    assert!(is_clobber(&computed_subcommand, &reg, Some(test_context())));
+    assert!(is_clobber(
+        &computed_subcommand,
+        reg.facts(),
+        Some(test_context())
+    ));
 }
 use tcl_compiler::Statement;
 use tcl_compiler::ssa::SsaBlock;
@@ -265,7 +269,7 @@ fn compute_aliases_finds_upvar_set() {
     let ssa = make_ssa_with_entry_stmts(vec![call("upvar", &["1", "caller_x", "local_x"])]);
     let sets = compute_aliases(
         &ssa,
-        &CommandRegistry::build_default(),
+        CommandRegistry::build_default().facts(),
         Some(test_context()),
     );
     assert_eq!(sets.len(), 1);
@@ -288,7 +292,7 @@ fn compute_aliases_merges_shared_caller_upvars() {
     ]);
     let sets = compute_aliases(
         &ssa,
-        &CommandRegistry::build_default(),
+        CommandRegistry::build_default().facts(),
         Some(test_context()),
     );
     assert_eq!(sets.len(), 1, "shared-caller upvars must merge");
@@ -304,7 +308,7 @@ fn compute_aliases_global_variable_pair() {
     let ssa = make_ssa_with_entry_stmts(vec![call("global", &["shared"])]);
     let sets = compute_aliases(
         &ssa,
-        &CommandRegistry::build_default(),
+        CommandRegistry::build_default().facts(),
         Some(test_context()),
     );
     assert_eq!(sets.len(), 1);
@@ -330,7 +334,7 @@ fn compute_aliases_empty_when_no_aliasing_commands() {
     assert_eq!(
         compute_aliases(
             &ssa,
-            &CommandRegistry::build_default(),
+            CommandRegistry::build_default().facts(),
             Some(test_context())
         )
         .len(),
@@ -338,7 +342,7 @@ fn compute_aliases_empty_when_no_aliasing_commands() {
     );
     let memory = build_memory_ssa(
         &ssa,
-        &CommandRegistry::build_default(),
+        CommandRegistry::build_default().facts(),
         Some(test_context()),
     );
     assert!(memory.has_wildcard_aliasing);
@@ -351,7 +355,7 @@ fn build_memory_ssa_empty_function() {
     let ssa = make_ssa_with_entry_stmts(Vec::new());
     let m = build_memory_ssa(
         &ssa,
-        &CommandRegistry::build_default(),
+        CommandRegistry::build_default().facts(),
         Some(test_context()),
     );
     assert_eq!(m.alias_sets, [] as [tcl_compiler::memory_ssa::AliasSet; 0]);
@@ -367,7 +371,7 @@ fn build_memory_ssa_emits_clobber_for_eval() {
     let ssa = make_ssa_with_entry_stmts(vec![call("eval", &["foo"])]);
     let m = build_memory_ssa(
         &ssa,
-        &CommandRegistry::build_default(),
+        CommandRegistry::build_default().facts(),
         Some(test_context()),
     );
     assert_eq!(m.count_clobbers, 1);
@@ -390,13 +394,13 @@ fn build_memory_ssa_emits_clobber_for_upframe() {
     };
     assert!(is_clobber(
         &upframe,
-        &CommandRegistry::build_default(),
+        CommandRegistry::build_default().facts(),
         Some(test_context())
     ));
     let ssa = make_ssa_with_entry_stmts(vec![upframe]);
     let m = build_memory_ssa(
         &ssa,
-        &CommandRegistry::build_default(),
+        CommandRegistry::build_default().facts(),
         Some(test_context()),
     );
     assert_eq!(m.count_clobbers, 1);
@@ -456,7 +460,7 @@ fn build_memory_ssa_tracks_aliased_def_and_use() {
     ssa.dominator_tree.insert(entry, Vec::new());
     let m = build_memory_ssa(
         &ssa,
-        &CommandRegistry::build_default(),
+        CommandRegistry::build_default().facts(),
         Some(test_context()),
     );
     assert_eq!(m.count_defs, 1);
@@ -538,7 +542,7 @@ fn self_referential_aliased_write_reads_incoming_version() {
     ssa.dominator_tree.insert(entry, Vec::new());
     let m = build_memory_ssa(
         &ssa,
-        &CommandRegistry::build_default(),
+        CommandRegistry::build_default().facts(),
         Some(test_context()),
     );
     // The def and use from the self-referential statement (index 2).
@@ -590,6 +594,10 @@ fn argument_boundary_omits_outer_dispatch_but_retains_nested_and_missing_read_ef
             *retained = Some(tokens);
             *args = segment.args().to_vec();
         }
-        assert_eq!(is_clobber(&statement, registry, None), clobbers, "{source}");
+        assert_eq!(
+            is_clobber(&statement, registry.facts(), None),
+            clobbers,
+            "{source}"
+        );
     }
 }

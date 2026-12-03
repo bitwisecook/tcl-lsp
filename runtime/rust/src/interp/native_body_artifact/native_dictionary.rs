@@ -22,7 +22,7 @@ use super::{
     native_list_conversion, obj, BodyExecution, Builder, Code, CommandInstruction, HashMap, Interp,
     NamespaceOperand, NativeBodyArtifact, NativeCompilerWords, WordInstruction,
 };
-use tcl_registry::native_dictionary_compilation::{
+use tcl_native_model::native_dictionary_compilation::{
     NativeDictionaryLookupInstruction, NativeDictionaryLookupKind,
 };
 

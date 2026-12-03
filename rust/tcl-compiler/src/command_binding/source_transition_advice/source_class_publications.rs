@@ -170,7 +170,7 @@ impl OriginalSourceClassPublications {
         self.image == *image
             && self.config == config
             && self.context == *context.context()
-            && self.registry == context.commands().snapshot().semantic_key()
+            && self.registry == context.commands().facts().snapshot().semantic_key()
     }
     /// The realm has independently checked this exact retained input before
     /// exposing its cached inventory. No profile reconstruction is accepted.
@@ -297,7 +297,7 @@ impl AdviceInvocationContext<'_> {
             image: self.origin.source_image().clone(),
             config: self.config,
             context: self.context.context().clone(),
-            registry: self.context.commands().snapshot().semantic_key(),
+            registry: self.context.commands().facts().snapshot().semantic_key(),
             policy,
             input: None,
         });

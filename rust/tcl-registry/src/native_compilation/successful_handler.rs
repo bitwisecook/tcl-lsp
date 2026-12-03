@@ -376,10 +376,11 @@ impl crate::InvocationFacts {
     #[must_use]
     pub fn possible_handler_body_flow(
         &self,
-        registry: &crate::CommandRegistry,
+        registry: crate::facts::FactView<'_>,
         arguments: crate::InvocationArguments<'_>,
         frame: crate::VariableAliasFrame,
     ) -> Option<PossibleHandlerBodyFlow> {
+        let registry = registry.registry();
         if !matches!(
             self.successful_handler,
             Some(SuccessfulHandlerSpec::PossibleBodies | SuccessfulHandlerSpec::CatchOutputs)
@@ -388,7 +389,8 @@ impl crate::InvocationFacts {
             return None;
         }
         arguments.exact_argv_len()?;
-        let flow = crate::case_bodies::script_body_flow_in_registry(registry, self, arguments);
+        let flow =
+            crate::case_bodies::script_body_flow_in_registry(registry.facts(), self, arguments);
         if self.arity_accepts_frozen_arguments() != Some(true)
             && !(self.arity_accepts_frozen_arguments().is_none()
                 && matches!(flow, crate::script_body_flow::ScriptBodyFlow::CaseBodies(_)))

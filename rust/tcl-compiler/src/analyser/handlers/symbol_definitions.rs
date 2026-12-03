@@ -236,7 +236,10 @@ impl Analyser {
         if let (Some(input), Some(head)) = (
             symbol.original_name_input.as_ref(),
             self.original_static_source_name_at_span(command_token.span),
-        ) && let Some(registry) = self.result.resolved_registry().or(self.registry.as_deref())
+        ) && let Some(registry) = self.result.resolved_registry().or(self
+            .registry
+            .as_deref()
+            .map(tcl_registry::CommandRegistry::facts))
             && let Some(record) =
                 crate::signature_scan::symbol_name::OriginalSourceSymbolDeclaration::new(
                     head,
@@ -296,7 +299,9 @@ impl Analyser {
                         )
                     })
                     .and_then(|arguments| {
-                        registry.irules_top_level_declaration_shape(cmd_name, arguments)
+                        registry
+                            .facts()
+                            .irules_top_level_declaration_shape(cmd_name, arguments)
                     })
                     .is_some_and(|declaration| {
                         matches!(

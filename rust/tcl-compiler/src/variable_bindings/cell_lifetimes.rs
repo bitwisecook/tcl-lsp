@@ -23,7 +23,8 @@ use crate::var_resolve::{
     ResolveContext, cell_key, resolve_literal_access, resolve_literal_place, trace_key,
 };
 use tcl_names::place::{CellGeneration, Place, PlaceKind};
-use tcl_registry::{CommandRegistry, Traits};
+use tcl_registry::Traits;
+use tcl_registry::facts::FactView;
 
 pub(super) fn establish_written_lifetime(state: &mut ResolveContext, target: &Place, offset: u32) {
     if target.dynamic
@@ -58,7 +59,7 @@ pub fn destroy_literal_binding(
     state: &mut ResolveContext,
     name: &str,
     source: u32,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) {
     let target = resolve_literal_access(
         name,
@@ -75,7 +76,7 @@ pub(super) fn destroy_root(
     state: &mut ResolveContext,
     name: &str,
     offset: u32,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) {
     if state.raw_static_unset_error(name, registry)
         || state.detach_retained_binding(name, offset, registry)
@@ -98,7 +99,7 @@ pub(crate) fn destroy_captured_cell(
     state: &mut ResolveContext,
     target: &Place,
     offset: u32,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) {
     state.record_presence_slot(target);
     if target.index.is_none()
@@ -167,7 +168,7 @@ pub(super) fn detach_retained_destructions(
     arguments: tcl_registry::InvocationArguments<'_>,
     writes: &mut Vec<Place>,
     source: u32,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     operands: Option<&OriginalVariableInvocation>,
 ) {
     if !facts.traits.contains(Traits::DESTROYS_VARIABLE) {

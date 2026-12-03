@@ -44,9 +44,10 @@
 //!   surfacing "first used as: list" at the creation site (hover).
 
 use std::collections::{HashMap, HashSet};
+use tcl_registry::facts::FactView;
 
 use tcl_lexer::Span;
-use tcl_registry::{CommandRegistry, TclType};
+use tcl_registry::TclType;
 
 use crate::analyses::LatticeValue;
 use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
@@ -338,7 +339,7 @@ impl CommitFacts {
 #[derive(Clone, Copy)]
 pub struct CommitCtx<'a> {
     /// Command registry, for `arg_types` shimmer hints and foreach headers.
-    pub registry: &'a CommandRegistry,
+    pub registry: FactView<'a>,
     /// Retained metadata and lexical policy for every replayed read.
     pub context: super::ShimmerContext<'a>,
     /// SSA form, for variable symbols and per-statement use versions.
@@ -381,7 +382,7 @@ impl CommitCtx<'_> {
 /// statement, then [`Self::step`] past it.
 pub struct CommitWalker<'a> {
     state: HashMap<ValueKey, CommitState>,
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     context: super::ShimmerContext<'a>,
     ssa: &'a SsaFunction,
     types: &'a HashMap<ValueKey, TypeLattice>,

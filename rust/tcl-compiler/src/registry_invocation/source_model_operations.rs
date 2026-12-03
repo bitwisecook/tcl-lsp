@@ -30,12 +30,12 @@ use super::word_resolution::{
 };
 use super::{ResolvedStatementInvocation, resolved_tokens_invocation_with_metadata_context};
 use crate::ir::CommandTokens;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 /// Conditional option topology of the retained original invocation. Captured
 /// operands keep their effective ordinals, with no handler or Normal grant.
 pub(crate) fn conditional_option_arguments_with_metadata_context(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: InvocationMetadataContext<'_>,
     tokens: &CommandTokens,
 ) -> Option<(
@@ -89,8 +89,9 @@ pub(crate) fn conditional_option_arguments_with_metadata_context(
 /// declaration owner. This grants no Native handler, Normal completion,
 /// compiler entry, variable allocation or executable erasure permission.
 #[doc(hidden)]
+#[must_use]
 pub fn original_logical_operation_invocation_with_metadata_context(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: InvocationMetadataContext<'_>,
     tokens: &CommandTokens,
 ) -> Option<ResolvedStatementInvocation> {
@@ -108,7 +109,7 @@ pub fn original_logical_operation_invocation_with_metadata_context(
 #[doc(hidden)]
 #[must_use]
 pub fn original_source_model_operation_invocation_with_metadata_context(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: InvocationMetadataContext<'_>,
     tokens: &CommandTokens,
     purpose: crate::command_binding::OriginalInvocationSourcePurpose,
@@ -144,7 +145,7 @@ pub fn original_source_model_operation_invocation_with_metadata_context(
 /// Conditional completion of the exact original Native source schema.
 /// This supplies analysis topology only, without a reached handler or Normal result.
 pub(crate) fn original_native_source_conditional_completion(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: InvocationMetadataContext<'_>,
     tokens: &CommandTokens,
 ) -> Option<tcl_registry::completion_route::InvocationCompletionRoute> {
@@ -205,7 +206,7 @@ pub(crate) fn original_native_source_conditional_completion(
 /// Conditional variable destinations and aliases of the exact Logical source.
 /// This is a readonly MAY footprint, without Native entry or completed stores.
 pub(crate) fn original_logical_variable_footprint_with_metadata_context(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: InvocationMetadataContext<'_>,
     tokens: &CommandTokens,
 ) -> Option<(
@@ -222,7 +223,9 @@ pub(crate) fn original_logical_variable_footprint_with_metadata_context(
             context.source_analysis_input()?.borrowed_context_registry(),
             |schema| {
                 Some((
-                    CommandRegistry::variable_write_projection_for_selected_source(schema),
+                    tcl_registry::facts::FactView::variable_write_projection_for_selected_source(
+                        schema,
+                    ),
                     schema.authored_logical_source_variable_aliases()?,
                 ))
             },
@@ -244,7 +247,7 @@ pub(crate) fn original_logical_variable_footprint_with_metadata_context(
     selected.with_metadata_schema(registry, context, realm, |schema| {
         let aliases = schema.authored_logical_source_variable_aliases()?;
         Some((
-            CommandRegistry::variable_write_projection_for_selected_source(schema),
+            tcl_registry::facts::FactView::variable_write_projection_for_selected_source(schema),
             aliases,
         ))
     })
@@ -255,7 +258,7 @@ pub(crate) fn original_logical_variable_footprint_with_metadata_context(
 /// the separate Logical branch retains its exact source operation recipe.
 /// Neither branch proves operand evaluation, no-raise, observers or erasure.
 pub(crate) fn original_substitution_purity_with_metadata_context(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: InvocationMetadataContext<'_>,
     tokens: &CommandTokens,
 ) -> Option<bool> {
@@ -299,7 +302,7 @@ pub(crate) fn original_substitution_purity_with_metadata_context(
 /// The source-role consumer chooses its purpose-specific closure before this
 /// shared full-vector/schema resolution. This helper supplies no completion.
 pub(super) fn resolve_original_declared_layout<'a>(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: impl Into<InvocationMetadataContext<'a>>,
     tokens: &CommandTokens,
     advice: &crate::command_binding::OriginalCompilationLookupAdvice,
@@ -308,7 +311,7 @@ pub(super) fn resolve_original_declared_layout<'a>(
 }
 
 pub(super) fn resolve_original_source_layout(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,
     tokens: &CommandTokens,
     advice: &crate::command_binding::OriginalCompilationLookupAdvice,

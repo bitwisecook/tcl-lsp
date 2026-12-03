@@ -26,8 +26,8 @@ use super::{
 use tcl_names::command::CommandAllocationSite;
 use tcl_names::origin::ExecutedScriptSource;
 use tcl_names::variable::VariableExecutionFrame;
-use tcl_registry::CommandRegistry;
 use tcl_registry::body_execution::DeferredBodyFrame;
+use tcl_registry::facts::FactView;
 
 /// Conditional invocations of an explicitly selected future script entry.
 /// These can withdraw caller assumptions; they establish no document execution.
@@ -134,7 +134,7 @@ impl SourceCommandBindings {
         image: &tcl_lexer::SourceImage,
         config: tcl_lexer::LexerConfig,
         tokens: &crate::ir::CommandTokens,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<super::OriginalCatalogueSourceCandidate> {
         self.matches_original_source_image(image, config)
             .then_some(())?;
@@ -292,7 +292,7 @@ impl SourceCommandBindings {
         root: &DeferredSourceBody,
         incoming: &ModuleCommandBindings,
         config: tcl_lexer::LexerConfig,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         jim_wrapper: Option<Arc<super::jim_wrapper_body::OriginalJimWrapperBody>>,
     ) {
         let (Some(frame), Some((registration, _, source))) =

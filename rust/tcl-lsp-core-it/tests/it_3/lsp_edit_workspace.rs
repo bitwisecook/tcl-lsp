@@ -276,7 +276,7 @@ fn minify_strips_comments_and_collapses_whitespace_factorial() {
     let out = minify_tcl(
         src,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
-        registry(),
+        registry().facts(),
     );
     // Exact minified form (the # comment line is gone; spaces collapsed;
     // inter-command newlines became `;`).
@@ -303,7 +303,7 @@ fn minify_preserves_foreach_accumulator_result() {
     let out = minify_tcl(
         src,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
-        registry(),
+        registry().facts(),
     );
     assert_eq!(
         out,
@@ -321,7 +321,7 @@ fn minify_preserves_string_and_expr_results() {
     let out = minify_tcl(
         src,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
-        registry(),
+        registry().facts(),
     );
     assert_eq!(
         out,
@@ -340,7 +340,7 @@ fn minify_comment_only_and_empty_collapse_to_empty() {
         minify_tcl(
             "",
             tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
-            registry()
+            registry().facts()
         ),
         ""
     );
@@ -348,7 +348,7 @@ fn minify_comment_only_and_empty_collapse_to_empty() {
         minify_tcl(
             "# just a comment\n# another\n",
             tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
-            registry()
+            registry().facts()
         ),
         "",
     );
@@ -363,12 +363,12 @@ fn minify_is_idempotent_on_already_minified_source() {
     let once = minify_tcl(
         src,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
-        registry(),
+        registry().facts(),
     );
     let twice = minify_tcl(
         &once,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
-        registry(),
+        registry().facts(),
     );
     assert_eq!(once, twice, "minify must be idempotent");
 }
@@ -380,7 +380,7 @@ fn isolated_compact_refusal(source: &str) -> tcl_lsp_core::minify::MinifyResult 
     let result = minify_with_profile(
         source,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
-        registry(),
+        registry().facts(),
         MinifyOptions {
             tier: MinifyTier::Compact,
             isolated: true,
@@ -440,7 +440,7 @@ fn minify_compact_non_isolated_keeps_proc_names() {
         src,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         false,
-        registry(),
+        registry().facts(),
     );
     assert!(out.contains("proc fact"), "{out:?}");
     assert!(out.contains("[fact 5]"), "{out:?}");
@@ -471,7 +471,7 @@ fn minify_compact_short_names_are_left_alone() {
         src,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         false,
-        registry(),
+        registry().facts(),
     );
     assert!(
         map.variables.values().all(|m| !m.contains_key("x")),
@@ -494,7 +494,7 @@ fn minify_aggressive_reports_consistent_length_bookkeeping() {
         src,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         true,
-        registry(),
+        registry().facts(),
     );
     // original_length is the input byte length; minified_length matches the
     // produced source; savings is the derived percentage. These are pure and
@@ -519,7 +519,7 @@ fn minify_aggressive_empty_source_has_zero_savings() {
         "",
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         true,
-        registry(),
+        registry().facts(),
     );
     assert_eq!(res.original_length, 0);
     // The 0/0 guard returns an exact 0.0 (not NaN); compare bit patterns.
@@ -563,7 +563,7 @@ fn minify_compact_preserves_incr_accumulator() {
         src,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         true,
-        registry(),
+        registry().facts(),
     );
     // The `incr` target and the `set`/`$` sites must agree: either all renamed
     // to the same short name, or all left as `total`. With the exclude fix
@@ -584,7 +584,7 @@ fn minify_compact_preserves_append_accumulator() {
         src,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         true,
-        registry(),
+        registry().facts(),
     );
     assert!(
         !out.contains("append acc ") || out.contains("set acc "),

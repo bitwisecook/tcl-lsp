@@ -157,7 +157,7 @@ impl SourceCommandBindings {
         &self,
         original: &SourceOriginalNameOccurrence,
         config: tcl_lexer::LexerConfig,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<OriginalSourceClassConfigurationTarget> {
         let target = self.original_class_configuration_target_at_span(
             original.name_input().span(),
@@ -177,7 +177,7 @@ impl SourceCommandBindings {
         &self,
         span: tcl_lexer::Span,
         config: tcl_lexer::LexerConfig,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<OriginalSourceClassConfigurationTarget> {
         let operation = self.original_configuration_at_span(span, config, registry)?;
         let binding = &operation.binding;
@@ -225,7 +225,7 @@ impl SourceCommandBindings {
         &self,
         span: tcl_lexer::Span,
         config: tcl_lexer::LexerConfig,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<OriginalSourceObjectConfigurationTarget> {
         let operation = self.original_configuration_at_span(span, config, registry)?;
         if operation.layer != tcl_registry::ObjectDispatchLayer::Object {
@@ -287,7 +287,7 @@ impl SourceCommandBindings {
         &self,
         span: tcl_lexer::Span,
         config: tcl_lexer::LexerConfig,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<OriginalConfigurationInvocation> {
         if self.lexer_config != Some(config) {
             return None;
@@ -370,7 +370,7 @@ impl super::SourceInvocationBinding {
         &self,
         tokens: &crate::ir::CommandTokens,
         config: tcl_lexer::LexerConfig,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<(String, usize, tcl_registry::ObjectDispatchLayer)> {
         let site = self.invocation_site()?;
         let rows = super::declaration_layout::original_declaration_layouts(

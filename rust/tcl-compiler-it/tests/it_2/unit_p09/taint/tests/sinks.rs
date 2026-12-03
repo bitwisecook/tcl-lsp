@@ -57,9 +57,12 @@ fn original_cross_interp_script_reads_keep_the_tainted_command_word() {
         ),
     ] {
         let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
-            source, registry, false, profile,
+            source,
+            registry.facts(),
+            false,
+            profile,
         );
-        let warnings = find_taint_warnings_for_cu(&unit, registry, Some(profile));
+        let warnings = find_taint_warnings_for_cu(&unit, registry.facts(), Some(profile));
         let cross_interp: Vec<_> = warnings
             .iter()
             .filter(|warning| warning.code == DiagCode::T105)
@@ -90,7 +93,7 @@ fn actual_regexp_warning_refuses_missing_and_foreign_source_metadata() {
         "set payload [gets stdin]\nregexp -- $payload haystack",
         &current,
     );
-    let warnings = find_taint_warnings_for_cu(&unit, registry, None);
+    let warnings = find_taint_warnings_for_cu(&unit, registry.facts(), None);
     assert!(
         warnings
             .iter()
@@ -210,9 +213,9 @@ fn t101_fires_for_puts_via_registry_driven_dispatch() {
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
     let source = "set x [gets stdin]\nputs $x\n";
-    let cu =
-        CompilationUnit::build_for(source, &registry, false).with_interprocedural(&registry, None);
-    let warnings = find_taint_warnings_for_cu(&cu, &registry, None);
+    let cu = CompilationUnit::build_for(source, registry.facts(), false)
+        .with_interprocedural(registry.facts(), None);
+    let warnings = find_taint_warnings_for_cu(&cu, registry.facts(), None);
     assert!(
         warnings.iter().any(|w| w.code == DiagCode::T101),
         "expected T101 for tainted puts, got {warnings:?}",
@@ -244,9 +247,9 @@ fn t100_fires_for_open_tainted_filename() {
         "open must carry TAINT_SINK in the registry",
     );
     let source = "set x [gets stdin]\nopen $x r\n";
-    let cu =
-        CompilationUnit::build_for(source, &registry, false).with_interprocedural(&registry, None);
-    let warnings = find_taint_warnings_for_cu(&cu, &registry, None);
+    let cu = CompilationUnit::build_for(source, registry.facts(), false)
+        .with_interprocedural(registry.facts(), None);
+    let warnings = find_taint_warnings_for_cu(&cu, registry.facts(), None);
     assert!(
         warnings.iter().any(|w| w.code == DiagCode::T100),
         "expected T100 for tainted open fileName, got {warnings:?}",
@@ -264,9 +267,9 @@ fn t100_silent_for_open_tainted_access_mode() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let source = "set mode [gets stdin]\nopen /tmp/out $mode\n";
-    let cu =
-        CompilationUnit::build_for(source, &registry, false).with_interprocedural(&registry, None);
-    let warnings = find_taint_warnings_for_cu(&cu, &registry, None);
+    let cu = CompilationUnit::build_for(source, registry.facts(), false)
+        .with_interprocedural(registry.facts(), None);
+    let warnings = find_taint_warnings_for_cu(&cu, registry.facts(), None);
     assert!(
         warnings.iter().all(|w| w.code != DiagCode::T100),
         "a tainted open access mode with a literal fileName must not raise T100, got {warnings:?}",
@@ -284,9 +287,9 @@ fn t100_fires_for_apply_tainted_lambda() {
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
     let source = "set lambda [gets stdin]\napply $lambda 1 2\n";
-    let cu =
-        CompilationUnit::build_for(source, &registry, false).with_interprocedural(&registry, None);
-    let warnings = find_taint_warnings_for_cu(&cu, &registry, None);
+    let cu = CompilationUnit::build_for(source, registry.facts(), false)
+        .with_interprocedural(registry.facts(), None);
+    let warnings = find_taint_warnings_for_cu(&cu, registry.facts(), None);
     assert!(
         warnings.iter().any(|w| w.code == DiagCode::T100),
         "expected T100 for a tainted apply lambda (arg 0), got {warnings:?}",
@@ -303,9 +306,9 @@ fn t100_silent_for_apply_tainted_argument() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let source = "set x [gets stdin]\napply {{a} {return $a}} $x\n";
-    let cu =
-        CompilationUnit::build_for(source, &registry, false).with_interprocedural(&registry, None);
-    let warnings = find_taint_warnings_for_cu(&cu, &registry, None);
+    let cu = CompilationUnit::build_for(source, registry.facts(), false)
+        .with_interprocedural(registry.facts(), None);
+    let warnings = find_taint_warnings_for_cu(&cu, registry.facts(), None);
     assert!(
         warnings.iter().all(|w| w.code != DiagCode::T100),
         "a tainted apply argument (not the lambda) must not raise T100, got {warnings:?}",
@@ -328,9 +331,9 @@ fn t100_for_subst_only_while_variables_or_commands_are_substituted() {
         ("-nocommands -nobackslashes", true),
     ] {
         let source = format!("set x [gets stdin]\nsubst {switches} $x\n");
-        let cu = CompilationUnit::build_for(&source, &registry, false)
-            .with_interprocedural(&registry, None);
-        let warnings = find_taint_warnings_for_cu(&cu, &registry, None);
+        let cu = CompilationUnit::build_for(&source, registry.facts(), false)
+            .with_interprocedural(registry.facts(), None);
+        let warnings = find_taint_warnings_for_cu(&cu, registry.facts(), None);
         assert_eq!(
             warnings.iter().any(|w| w.code == DiagCode::T100),
             fires,
@@ -350,9 +353,9 @@ fn t100_fires_for_subst_without_nocommands() {
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
     let source = "set x [gets stdin]\nsubst $x\n";
-    let cu =
-        CompilationUnit::build_for(source, &registry, false).with_interprocedural(&registry, None);
-    let warnings = find_taint_warnings_for_cu(&cu, &registry, None);
+    let cu = CompilationUnit::build_for(source, registry.facts(), false)
+        .with_interprocedural(registry.facts(), None);
+    let warnings = find_taint_warnings_for_cu(&cu, registry.facts(), None);
     assert!(
         warnings.iter().any(|w| w.code == DiagCode::T100),
         "expected T100 for bare `subst $x`, got {warnings:?}",
@@ -367,9 +370,9 @@ fn t100_silent_for_subst_positive_backslashes_only() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let source = "set x [gets stdin]\nsubst -backslashes $x\n";
-    let cu =
-        CompilationUnit::build_for(source, &registry, false).with_interprocedural(&registry, None);
-    let warnings = find_taint_warnings_for_cu(&cu, &registry, None);
+    let cu = CompilationUnit::build_for(source, registry.facts(), false)
+        .with_interprocedural(registry.facts(), None);
+    let warnings = find_taint_warnings_for_cu(&cu, registry.facts(), None);
     assert!(
         warnings.iter().all(|w| w.code != DiagCode::T100),
         "subst -backslashes (Tcl 9.1 positive form) must not raise T100, got {warnings:?}",
@@ -385,9 +388,9 @@ fn t100_fires_for_subst_positive_form_with_commands() {
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
     let source = "set x [gets stdin]\nsubst -variables -commands $x\n";
-    let cu =
-        CompilationUnit::build_for(source, &registry, false).with_interprocedural(&registry, None);
-    let warnings = find_taint_warnings_for_cu(&cu, &registry, None);
+    let cu = CompilationUnit::build_for(source, registry.facts(), false)
+        .with_interprocedural(registry.facts(), None);
+    let warnings = find_taint_warnings_for_cu(&cu, registry.facts(), None);
     assert!(
         warnings.iter().any(|w| w.code == DiagCode::T100),
         "expected T100 for `subst -variables -commands $x`, got {warnings:?}",
@@ -410,9 +413,9 @@ fn t100_span_is_the_tainted_argument_word_not_the_whole_statement() {
     crate::install_surfaces();
     for (release, registry) in release_registries() {
         let source = "proc f {} {\n  set x [gets stdin]\n  eval \"prefix\" $x \"suffix\"\n}\n";
-        let cu = CompilationUnit::build_for(source, &registry, false)
-            .with_interprocedural(&registry, None);
-        let warnings = find_taint_warnings_for_cu(&cu, &registry, None);
+        let cu = CompilationUnit::build_for(source, registry.facts(), false)
+            .with_interprocedural(registry.facts(), None);
+        let warnings = find_taint_warnings_for_cu(&cu, registry.facts(), None);
         let hit = warnings
             .iter()
             .find(|w| w.code == DiagCode::T100)
@@ -423,9 +426,9 @@ fn t100_span_is_the_tainted_argument_word_not_the_whole_statement() {
             "{release}: expected the tight `$x` argument span, got {text:?} from {hit:?}",
         );
         let quoted = "proc f {} {\n  set x [gets stdin]\n  eval [list puts $x]\n}\n";
-        let cu = CompilationUnit::build_for(quoted, &registry, false)
-            .with_interprocedural(&registry, None);
-        let warnings = find_taint_warnings_for_cu(&cu, &registry, None);
+        let cu = CompilationUnit::build_for(quoted, registry.facts(), false)
+            .with_interprocedural(registry.facts(), None);
+        let warnings = find_taint_warnings_for_cu(&cu, registry.facts(), None);
         assert!(
             warnings.iter().all(|w| w.code != DiagCode::T100),
             "{release}: {warnings:?}",

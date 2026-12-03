@@ -57,7 +57,7 @@ impl SourceCommandBindings {
         facts: &tcl_registry::InvocationFacts,
         before: &ModuleCommandBindings,
         outcomes: &SourceOutcomes,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) {
         let writes = crate::variable_bindings::source_variable_write_places_with_original_operands(
             facts,
@@ -113,7 +113,7 @@ impl SourceCommandBindings {
         before: &ModuleCommandBindings,
         outcomes: &SourceOutcomes,
         write: &crate::var_resolve::OriginalNormalValueWrite,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) {
         // Implementation contract: naming.variable.quiet-normal-continuation
         // docs/design/analysis/name-resolution-proofs/quiet-normal-variable-continuation.md

@@ -31,9 +31,10 @@
 //!   braced operands under the selected invocation's expression roles.
 
 use std::borrow::Cow;
+use tcl_registry::facts::FactView;
 
+use tcl_registry::TclType;
 use tcl_registry::value_transfer::{NumericValue, RepresentationEvidence};
-use tcl_registry::{CommandRegistry, TclType};
 use tcl_syntax::boolean::parse_boolean_word;
 use tcl_syntax::number::{self, NumberSyntax, ParseFlags};
 
@@ -114,7 +115,7 @@ pub(super) fn operand_preserves_captured_cache(
 /// - The type hint has `shimmers = false`.
 #[must_use]
 pub fn arg_shimmer_type(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     command: &str,
     args: &[&str],
     arg_index: usize,
@@ -151,7 +152,7 @@ impl ShimmerExpectation {
 /// warning on transparent current intreps.
 #[must_use]
 pub fn arg_shimmer_expectation(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     command: &str,
     args: &[&str],
     arg_index: usize,
@@ -227,7 +228,7 @@ pub(super) fn literal_target_read(
     index: usize,
     source: crate::ssa::SsaSourceView<'_>,
     uses: &std::collections::HashMap<crate::ssa::Symbol, u32>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<(String, crate::ssa::SsaReadReference)> {
     read_modify_write_argument(invocation, index).then_some(())?;
     source

@@ -28,7 +28,7 @@ mod tests {
         let context = tcl_registry::model::ingress::static_context_for("f5-irules");
         let select = |args: &[InvocationWord<'_>]| {
             tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                context.commands(),
+                context.commands().facts(),
                 Some(context.context()),
                 tcl_registry::InvocationWords::structured(InvocationWord::Literal("class"), args),
                 tcl_dialect::model::InvocationRealm::RuleLoader,
@@ -80,7 +80,7 @@ mod tests {
             let words = args.iter().copied().map(Literal).collect::<Vec<_>>();
             let selected =
                 tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                    context.commands(),
+                    context.commands().facts(),
                     Some(context.context()),
                     tcl_registry::InvocationWords::structured(Literal("class"), &words),
                     tcl_dialect::model::InvocationRealm::RuleLoader,
@@ -106,7 +106,7 @@ mod tests {
         let context = tcl_registry::model::ingress::static_context_for("f5-irules");
         let select = |head, args: &[InvocationWord<'_>]| {
             tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                context.commands(),
+                context.commands().facts(),
                 Some(context.context()),
                 tcl_registry::InvocationWords::structured(InvocationWord::Literal(head), args),
                 tcl_dialect::model::InvocationRealm::RuleLoader,

@@ -174,7 +174,7 @@ mod navigation_tests {
                     source,
                     &analysis,
                     (0, cursor),
-                    CallResolution::document_only().with_registry(registry.commands()),
+                    CallResolution::document_only().with_registry(registry.commands().facts()),
                     true,
                 ) else {
                     panic!("{}: {offset}", version.dialect_profile_name());

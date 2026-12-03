@@ -89,7 +89,7 @@ fn native_entry_grammar_selects_original_reads_before_assistance() {
         let bindings = SourceCommandBindings::analyse_with_options(
             source,
             config,
-            owner.commands(),
+            owner.commands().facts(),
             SourceAnalysisOptions {
                 invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
                 native_entry: Some(captured.as_entry()),

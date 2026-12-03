@@ -147,16 +147,16 @@ fn main() {
     let cfg_lexer = tcl_lexer::LexerConfig::for_dialect(dialect);
     let profile = tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile();
     let build = || {
-        CompilationUnit::build_for_with_config(&src, registry, false, cfg_lexer)
-            .with_interprocedural(registry, Some(profile))
+        CompilationUnit::build_for_with_config(&src, registry.facts(), false, cfg_lexer)
+            .with_interprocedural(registry.facts(), Some(profile))
     };
     time("CompilationUnit::build_for + interproc", 3, build);
     let cu = build();
     time("run_all_checks", 3, || {
-        tcl_compiler::compiler_checks::run_all_checks(&cu, registry, Some(profile))
+        tcl_compiler::compiler_checks::run_all_checks(&cu, registry.facts(), Some(profile))
     });
     time("optimise_unit", 3, || {
-        tcl_compiler::optimiser::optimise_unit(&cu, registry, Some(profile))
+        tcl_compiler::optimiser::optimise_unit(&cu, registry.facts(), Some(profile))
     });
     println!("  (functions in unit: {})", cu.functions().count());
 
@@ -165,16 +165,16 @@ fn main() {
     // memo; the whole-unit interproc taint solve does not.
     println!("\n== run_all_checks phase decomposition (whole-file, no memo) ==");
     let t_gvn = time("GVN redundancy/partial/loop (per-fn)", 3, || {
-        find_redundancies_for_cu(&cu, registry, Some(profile)).len()
-            + find_partial_redundancies_for_cu(&cu, registry, Some(profile)).len()
-            + find_loop_invariants_for_cu(&cu, registry, Some(profile)).len()
+        find_redundancies_for_cu(&cu, registry.facts(), Some(profile)).len()
+            + find_partial_redundancies_for_cu(&cu, registry.facts(), Some(profile)).len()
+            + find_loop_invariants_for_cu(&cu, registry.facts(), Some(profile)).len()
     });
     let t_shimmer = time("shimmer + thunking (per-fn)", 3, || {
-        find_shimmer_warnings_for_cu(&cu, registry).len()
-            + find_thunking_warnings_for_cu(&cu, registry).len()
+        find_shimmer_warnings_for_cu(&cu, registry.facts()).len()
+            + find_thunking_warnings_for_cu(&cu, registry.facts()).len()
     });
     let t_taint = time("solve_interprocedural_taints (whole-unit)", 3, || {
-        solve_interprocedural_taints(&cu, registry, Some(profile))
+        solve_interprocedural_taints(&cu, registry.facts(), Some(profile))
     });
     println!(
         "  per-function (GVN+shimmer) ~ {:.0} ms  |  whole-unit taint solve ~ {:.0} ms",

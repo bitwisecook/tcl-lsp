@@ -23,9 +23,9 @@ use super::{
 };
 use crate::var_resolve::{ContentsPresence, ResolveContext, RootContentsKind};
 use tcl_names::place::{CellOwner, Place, PlaceKind};
+use tcl_registry::facts::FactView;
 use tcl_registry::{
-    CommandRegistry, completion::CompletionCode,
-    completion_route::InvocationCompletionRoute as Route,
+    completion::CompletionCode, completion_route::InvocationCompletionRoute as Route,
     variable_output::VariableOutputCommitment,
 };
 
@@ -86,7 +86,7 @@ pub(super) fn walk_known_outputs(
 pub(super) fn store_is_closed(
     target: &Place,
     variables: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> bool {
     let Some(cell) = &target.cell else {
         return false;

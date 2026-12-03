@@ -39,7 +39,7 @@ fn conditional_source_metadata_keeps_input_and_refuses_changed_original_carriers
     let unit = CompilationUnit::build_with_analysis_input(
         "puts VALUE",
         UnitBuildOptions {
-            registry,
+            registry: registry.facts(),
             defer_top_level: false,
             config,
             dialect: Some(profile),
@@ -78,8 +78,8 @@ fn conditional_source_metadata_keeps_input_and_refuses_changed_original_carriers
     missing.statements[0].tokens_mut().unwrap().source_binding = None;
     for body in [changed, missing] {
         let refused = SemanticAnalysisBundle::build_for_interactive_analysis_with_metadata_context(
-            registry,
-            InvocationMetadataContext::for_analysis_input(registry, &input),
+            registry.facts(),
+            InvocationMetadataContext::for_analysis_input(registry.facts(), &input),
             &body,
             DispatchEntryAssumption::UnknownWorld,
         );
@@ -92,7 +92,7 @@ fn conditional_source_metadata_keeps_input_and_refuses_changed_original_carriers
         );
     }
     let absent = SemanticAnalysisBundle::build_for_interactive_analysis_with_metadata_context(
-        registry,
+        registry.facts(),
         None,
         &unit.ir_module.top_level,
         DispatchEntryAssumption::UnknownWorld,

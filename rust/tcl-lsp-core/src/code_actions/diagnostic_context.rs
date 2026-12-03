@@ -20,11 +20,11 @@
 
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::{Arc, Mutex, OnceLock};
+use tcl_registry::facts::FactView;
 
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::compiler_checks::Diagnostic;
 use tcl_lexer::{ExecutablePart, NativeWord, SourceImage, Span};
-use tcl_registry::CommandRegistry;
 
 /// A compiler-issued context diagnostic. Its rendered message carries no
 /// identity. Wire values only reselect an existing bounded retained subject.
@@ -175,7 +175,7 @@ impl ContextDiagnosticData {
         &self,
         source: &str,
         analysis: &AnalysisResult,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         diagnostic: &super::ContextDiagnostic,
     ) -> bool {
         let Some(diagnostic_subject) = self.diagnostic.as_ref() else {
@@ -237,7 +237,7 @@ pub(super) fn source_literal(word: &NativeWord) -> Option<&str> {
 pub(super) fn current_commands(
     source: &str,
     analysis: &AnalysisResult,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<Vec<SourceCommand>> {
     use tcl_compiler::registry_invocation::InvocationWordOrigin;
     let image = SourceImage::document(source);

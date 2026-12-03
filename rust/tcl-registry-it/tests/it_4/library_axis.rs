@@ -185,7 +185,11 @@ fn keyed_default_floor_gates_the_f5_surface() {
     // The availability axis (mask + §9) is untouched by the version axis:
     // the command still resolves under the profile — "resolves but needs a
     // newer BIG-IP" is W135's domain, not unknown-command's.
-    assert!(ctx_for(irules).resolve_spec(reg, "HTTP2::header").is_some());
+    assert!(
+        ctx_for(irules)
+            .resolve_spec(reg.facts(), "HTTP2::header")
+            .is_some()
+    );
     // And ambience: the F5 surface never needs `package require`.
     assert!(irules.is_ambient_package("f5-irules-cmds"));
 }

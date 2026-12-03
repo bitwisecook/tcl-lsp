@@ -289,7 +289,7 @@ fn o112_nested_via_multipass() {
     let registry = static_context_for(TCL).commands();
     let (fixed, _) = optimise_source_multipass(
         nested,
-        registry,
+        registry.facts(),
         Some(tcl_registry::model::ingress::resolve_environment(TCL).analyser_profile()),
         10,
     );

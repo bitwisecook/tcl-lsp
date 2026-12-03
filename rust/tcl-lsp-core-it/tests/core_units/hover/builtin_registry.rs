@@ -39,7 +39,8 @@ fn retained_registry_text(source: &str, cursor: u32, environment: &str) -> Optio
 fn native_subcommand(source: &str, cursor: u32) -> Option<String> {
     let analysis = Analyser::new().analyse(source, "tcl8.6");
     let registry = tcl_registry::CommandRegistry::build_default();
-    tcl_lsp_core::hover::hover(source, 0, cursor, &analysis, Some(&registry)).map(|card| card.value)
+    tcl_lsp_core::hover::hover(source, 0, cursor, &analysis, Some(registry.facts()))
+        .map(|card| card.value)
 }
 
 #[test]

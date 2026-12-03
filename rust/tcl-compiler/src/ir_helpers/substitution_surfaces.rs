@@ -20,7 +20,7 @@
 
 use crate::expr_ast::ExprNode;
 use crate::ir::{CommandTokens, Statement};
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 use tcl_source::limits::MAX_EXPR_NODE_DEPTH;
 
 /// Return `true` if *expr* contains at least one command
@@ -262,7 +262,7 @@ fn collect_control_command_substitution_surfaces<'a>(
 #[must_use]
 pub(crate) fn evaluated_command_substitution_surfaces<'a>(
     stmt: &'a Statement,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> EvaluatedCommandSubstitutionSurfaces<'a> {
     let mut texts = Vec::new();
     let mut opaque = false;
@@ -411,7 +411,7 @@ fn invoked_word_surfaces<'a>(
     lookup: &str,
     args: &'a [String],
     tokens: Option<&CommandTokens>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> impl Iterator<Item = &'a str> {
     let structural = crate::ssa::structural_body_indices(lookup, args, tokens, registry);
     args.iter()

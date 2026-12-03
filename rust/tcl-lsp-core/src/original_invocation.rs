@@ -19,7 +19,8 @@
 //! Readonly Registry advice with each effective operand's original producer.
 
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_registry::{CommandRegistry, InvocationArguments};
+use tcl_registry::InvocationArguments;
+use tcl_registry::facts::FactView;
 
 // Explicit callback signatures keep all schema borrow lifetimes independent.
 pub(crate) fn schema_script_arguments(
@@ -245,7 +246,7 @@ pub(crate) fn selected_registry_words(
     source: &str,
     analysis: &AnalysisResult,
     segment: &tcl_source::segment::SegmentedCommand,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<OriginalRegistryWords> {
     tcl_compiler::registry_invocation::source_structure::selected_registry_words(
         source, analysis, segment, registry,
@@ -386,7 +387,7 @@ impl RegistrySourceWalk<'_> {
 pub(crate) fn source_compilation_unit(
     source: &str,
     analysis: &tcl_compiler::analyser::AnalysisResult,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<tcl_compiler::compilation_unit::CompilationUnit> {
     let (_image, config) = tcl_compiler::source_graph::current_analysis(source, analysis)?;
     let input = analysis.resolved_input.as_ref()?;
@@ -430,7 +431,7 @@ pub(crate) fn source_compilation_unit(
 /// Known source contents at a retained word; no erasure or execution licence.
 pub(crate) fn known_word_contents(
     unit: &tcl_compiler::compilation_unit::CompilationUnit,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     span: tcl_lexer::Span,
 ) -> Option<String> {
     unit.functions().find_map(|function| {

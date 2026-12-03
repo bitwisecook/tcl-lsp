@@ -27,7 +27,7 @@ fn statement_carriers_require_unanimous_ownership_and_keep_synthetic_phases_dist
     let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
     let module = tcl_compiler::lowering::lower_to_ir_with_dialect(
         "set x 1",
-        registry,
+        registry.facts(),
         LexerConfig::from_grammar(profile.grammar),
         Some(profile),
     );
@@ -152,7 +152,7 @@ fn original_logical_declaration_cards_cover_missing_namespace_without_publicatio
     );
     let source = "proc ::missing::p {argument} {set ::written VALUE}";
     let module = tcl_compiler::lowering::lower_to_ir_with(
-        tcl_compiler::lowering::Lowerer::with_config(context.commands(), config)
+        tcl_compiler::lowering::Lowerer::with_config(context.commands().facts(), config)
             .with_resolved_analysis_input(input),
         source,
     );
@@ -185,7 +185,7 @@ fn original_logical_declaration_cards_cover_missing_namespace_without_publicatio
     );
     let retained = module.retained_source_bindings.as_ref().unwrap();
     let bindings = retained
-        .positioned_for_module(&module, context.commands())
+        .positioned_for_module(&module, context.commands().facts())
         .unwrap();
     assert_eq!(
         bindings.installed_procedure_body_units(),

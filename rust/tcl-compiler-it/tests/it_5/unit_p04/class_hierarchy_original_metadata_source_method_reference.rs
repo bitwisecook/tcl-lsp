@@ -243,7 +243,7 @@ mod original_head_applicability_tests {
                 let expected_head = if expected == 1 { "my" } else { "::my" };
                 let selected = context
                     .context()
-                    .resolve_spec(context.commands(), expected_head);
+                    .resolve_spec(context.commands().facts(), expected_head);
                 assert_eq!(selected.is_some(), expected == 1);
                 let references = original_source_self_method_references(&source, &analysis)
                     .expect("actual retained partial source catalogue");

@@ -43,9 +43,9 @@ fn registry() -> CommandRegistry {
 
 fn run_pass(source: &str) -> Vec<Optimisation> {
     let registry = registry();
-    let cu = CompilationUnit::build_for(source, &registry, false);
+    let cu = CompilationUnit::build_for(source, registry.facts(), false);
     let mut ctx = PassContext::new(&cu.source, InterproceduralAnalysis::default());
-    ctx.registry = Some(&registry);
+    ctx.registry = Some(registry.facts());
     ctx.ir_module = Some(&cu.ir_module);
     run(&mut ctx, &cu);
     ctx.optimisations
@@ -106,7 +106,7 @@ fn already_covered_statement_is_not_sunk() {
     // When an earlier pass already rewrites the `set x 1` statement,
     // code sinking must leave it alone.
     let src = "set x 1\nif {$cond} { puts $x } else { puts no }";
-    let cu = CompilationUnit::build_for(src, &registry(), false);
+    let cu = CompilationUnit::build_for(src, registry().facts(), false);
     let mut ctx = PassContext::new(&cu.source, InterproceduralAnalysis::default());
     // Simulate an earlier O109 dead-store rewrite covering `set x 1`.
     ctx.report(Optimisation::new(
@@ -130,7 +130,7 @@ fn cross_event_var_is_not_sunk() {
     // must stay where every later event can observe it — never sunk
     // into a branch that might not run.
     let src = "proc ::f {flag} { set x 1; if {$flag} { puts $x } else { puts no } }";
-    let cu = CompilationUnit::build_for(src, &registry(), false);
+    let cu = CompilationUnit::build_for(src, registry().facts(), false);
     let mut ctx = PassContext::new(&cu.source, InterproceduralAnalysis::default());
     ctx.cross_event_vars.insert("x".to_owned());
     run(&mut ctx, &cu);
@@ -262,7 +262,7 @@ fn barrier_reference_after_decision_suppresses_sink() {
     let src = "proc ::f {flag cmd} {\nset x 1\nif {$flag} { puts $x }\n$cmd $x\n}";
     // The pin must exercise the Barrier arm of `statement_uses_var`, not
     // the dynamic-name whole-function gate — assert the barrier is clear.
-    let cu = CompilationUnit::build_for(src, &registry(), false);
+    let cu = CompilationUnit::build_for(src, registry().facts(), false);
     let fu = fixture_id_if_present(&cu.procedures, "::f")
         .and_then(|id| cu.procedures.get(&id))
         .expect("::f built");
@@ -280,7 +280,7 @@ fn barrier_reference_after_decision_suppresses_sink() {
 #[test]
 fn run_passes_dispatches_code_sinking() {
     crate::install_surfaces();
-    let cu = CompilationUnit::build_for("set x 1", &registry(), false);
+    let cu = CompilationUnit::build_for("set x 1", registry().facts(), false);
     let mut ctx = PassContext::new(&cu.source, InterproceduralAnalysis::default());
     tcl_compiler::optimiser::run_passes(
         &mut ctx,

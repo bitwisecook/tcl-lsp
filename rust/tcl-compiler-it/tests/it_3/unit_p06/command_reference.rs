@@ -31,7 +31,7 @@ fn at(source: &str) -> SourceInvocationBinding {
     let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse(
         source,
         tcl_lexer::LexerConfig::default(),
-        &tcl_registry::CommandRegistry::build_default(),
+        tcl_registry::CommandRegistry::build_default().facts(),
     );
     bindings.invocation_at_source(
         "set",
@@ -50,7 +50,7 @@ fn original_at(
     let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::from_grammar(dialect.lexer_grammar),
-        registry,
+        registry.facts(),
         tcl_compiler::command_binding::SourceAnalysisOptions {
             invocation_dialect: Some(dialect),
             ..Default::default()
@@ -157,7 +157,7 @@ fn navigation_does_not_treat_instance_allocations_as_class_definitions() {
     let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse(
         source,
         tcl_lexer::LexerConfig::for_profile(context.commands().profile()),
-        context.commands(),
+        context.commands().facts(),
     );
     let point = bindings.invocation_at_source(
         "set",
@@ -244,7 +244,7 @@ fn indirect_alias_reference_keeps_the_new_called_slot_after_class_rename() {
     let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse(
         source,
         tcl_lexer::LexerConfig::for_profile(context.commands().profile()),
-        context.commands(),
+        context.commands().facts(),
     );
     let offset = u32::try_from(source.find("${ns}C").unwrap()).unwrap();
     let point = bindings.invocation_at_source("::C", offset);

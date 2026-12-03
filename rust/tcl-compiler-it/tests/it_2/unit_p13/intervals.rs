@@ -31,7 +31,7 @@ fn compute_intervals_end_to_end() {
     // A constant assignment gives a point interval the analysis can infer.
     let cu = CompilationUnit::build_for(
         "proc f {} { set x 5\n incr x\n return $x }",
-        registry,
+        registry.facts(),
         false,
     );
     let fu = fixture_id_if_present(&cu.procedures, "::f")
@@ -67,7 +67,7 @@ fn incr_adds_the_interval_of_a_var_amount() {
     let registry = static_context_for("tcl8.6").commands();
     let cu = CompilationUnit::build_for(
         "proc f {} { set n 3\n set x 5\n incr x $n\n return $x }",
-        registry,
+        registry.facts(),
         false,
     );
     let fu = fixture_id_if_present(&cu.procedures, "::f")

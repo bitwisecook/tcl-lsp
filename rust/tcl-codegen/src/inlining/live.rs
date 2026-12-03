@@ -30,6 +30,7 @@
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
+use tcl_registry::facts::FactView;
 
 use tcl_compiler::analyser::ResolvedAnalysisInput;
 use tcl_compiler::command_binding::SourceAnalysisOptions;
@@ -38,7 +39,6 @@ use tcl_compiler::ir::{Module, Procedure, ProcedureId, ReferenceImport, Script, 
 use tcl_lexer::{LexerConfig, SourceImage, Span};
 use tcl_names::namespace::SourceNamespaceKey;
 use tcl_names::origin::SourceOriginId;
-use tcl_registry::CommandRegistry;
 
 use super::InlineSpec;
 use super::reference::{self, Imported, SiteKey};
@@ -53,7 +53,7 @@ pub(super) struct LiveEntry<'a> {
 
 /// What lowers a body under the live entry: the caller's compile.
 struct Lowering<'a> {
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     config: LexerConfig,
     profile: &'static tcl_dialect::DialectProfile,
     options: SourceAnalysisOptions<'a>,
@@ -184,7 +184,7 @@ impl LiveBodies<'_> {
 /// [`reference::import`] for a module lowered under a live native entry.
 pub(super) fn import<'a>(
     module: &mut Module,
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     config: LexerConfig,
     profile: &'static tcl_dialect::DialectProfile,
     entry: LiveEntry<'a>,
@@ -271,7 +271,7 @@ pub(super) fn import<'a>(
 /// binding it records, which the runtime checks before running it.
 pub(super) fn called_commands(
     module: &Module,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<HashMap<String, Vec<SiteKey>>> {
     let mut called: HashMap<String, Vec<SiteKey>> = HashMap::new();
     let mut note = |statement: &Statement| {

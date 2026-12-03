@@ -37,7 +37,7 @@ impl SourceCommandBindings {
         &self,
         site: &CommandAllocationSite,
         expected_name: &crate::signature_scan::scope::SignatureSourceNameInput,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         input: &crate::analyser::ResolvedAnalysisInput,
     ) -> Option<Vec<crate::signature_scan::formal_parameters::OriginalSourceFormalName>> {
         if input.has_logical_source_name_context()
@@ -47,6 +47,7 @@ impl SourceCommandBindings {
             || input
                 .borrowed_context_registry()
                 .commands()
+                .facts()
                 .snapshot()
                 .semantic_key()
                 != registry.snapshot().semantic_key()
@@ -106,7 +107,7 @@ impl SourceCommandBindings {
     pub(crate) fn original_procedure_formals_at(
         &self,
         site: &CommandAllocationSite,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<crate::signature_scan::formal_parameters::SignatureSourceFormalParameters> {
         let observations = original_declaration_layouts(self.declaration_layouts.get(site)?)?;
         let mut agreed = None;
@@ -127,7 +128,7 @@ impl SourceCommandBindings {
     pub(crate) fn original_logical_formal_name_sources_at(
         &self,
         site: &CommandAllocationSite,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         input: &crate::analyser::ResolvedAnalysisInput,
     ) -> Option<Vec<crate::signature_scan::formal_parameters::OriginalSourceFormalName>> {
         if !input.has_logical_source_name_context()
@@ -160,7 +161,7 @@ impl SourceCommandBindings {
     pub(crate) fn original_logical_formal_topology_at(
         &self,
         site: &CommandAllocationSite,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         input: &crate::analyser::ResolvedAnalysisInput,
     ) -> Option<crate::signature_scan::formal_parameters::LogicalProcedureFormalTopology> {
         if !input.has_logical_source_name_context()
@@ -386,7 +387,7 @@ fn conditional_native_formal_for_target(
     advice: &super::super::OriginalCompilationLookupAdvice,
     target: &super::super::SourceCommandTarget,
     owner: (
-        &tcl_registry::CommandRegistry,
+        tcl_registry::facts::FactView<'_>,
         &crate::analyser::ResolvedAnalysisInput,
     ),
     expected_name: &crate::signature_scan::scope::SignatureSourceNameInput,

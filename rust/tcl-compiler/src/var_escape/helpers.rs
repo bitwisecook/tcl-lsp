@@ -22,7 +22,9 @@
 use std::collections::HashSet;
 #[cfg(test)]
 use std::sync::OnceLock;
+use tcl_registry::facts::FactView;
 
+#[cfg(test)]
 use tcl_registry::CommandRegistry;
 use tcl_registry::InvocationFacts;
 #[cfg(test)]
@@ -42,6 +44,7 @@ fn name_first_set() -> &'static HashSet<String> {
     static SET: OnceLock<HashSet<String>> = OnceLock::new();
     SET.get_or_init(|| {
         CommandRegistry::build_default()
+            .facts()
             .commands_with_trait(Traits::FIRST_ARG_VARNAME)
             .into_iter()
             .map(str::to_owned)
@@ -63,6 +66,7 @@ fn frameless_runtime_set() -> &'static HashSet<String> {
     static SET: OnceLock<HashSet<String>> = OnceLock::new();
     SET.get_or_init(|| {
         CommandRegistry::build_default()
+            .facts()
             .commands_with_trait(Traits::FRAMELESS_RUNTIME)
             .into_iter()
             .map(str::to_owned)
@@ -72,15 +76,17 @@ fn frameless_runtime_set() -> &'static HashSet<String> {
 
 /// Explicit standalone catalogue for raw fixture adapters.
 #[cfg(test)]
-pub(crate) fn default_registry() -> &'static CommandRegistry {
-    tcl_registry::model::ingress::static_context_for("tcl8.6").commands()
+pub(crate) fn default_registry() -> FactView<'static> {
+    tcl_registry::model::ingress::static_context_for("tcl8.6")
+        .commands()
+        .facts()
 }
 
 /// Reborrow one actual store shared by the complete retained source inventory.
 fn registry_from_original_sources<'a>(
     sources: impl IntoIterator<Item = Option<&'a CommandTokens>>,
-) -> Option<&'a CommandRegistry> {
-    let mut selected: Option<&CommandRegistry> = None;
+) -> Option<FactView<'a>> {
+    let mut selected: Option<FactView<'_>> = None;
     for source in sources {
         let tokens = source?;
         let registry = tokens
@@ -97,7 +103,7 @@ fn registry_from_original_sources<'a>(
     selected
 }
 
-pub(crate) fn retained_registry_for_script(body: &crate::ir::Script) -> Option<&CommandRegistry> {
+pub(crate) fn retained_registry_for_script(body: &crate::ir::Script) -> Option<FactView<'_>> {
     fn sources<'a>(body: &'a crate::ir::Script, result: &mut Vec<Option<&'a CommandTokens>>) {
         for statement in &body.statements {
             if statement.is_executable_invocation() && statement.synthetic_marker().is_none() {
@@ -113,7 +119,7 @@ pub(crate) fn retained_registry_for_script(body: &crate::ir::Script) -> Option<&
     registry_from_original_sources(inventory)
 }
 
-pub(crate) fn retained_registry_for_cfg(cfg: &crate::cfg::Function) -> Option<&CommandRegistry> {
+pub(crate) fn retained_registry_for_cfg(cfg: &crate::cfg::Function) -> Option<FactView<'_>> {
     let statements = cfg.blocks.iter().flat_map(|(block, data)| {
         data.statements
             .iter()
@@ -138,7 +144,7 @@ pub(crate) fn retained_registry_for_cfg(cfg: &crate::cfg::Function) -> Option<&C
 /// reinterpreted as literal Tcl values by an analysis pass.
 pub(crate) fn invocation_facts(
     stmt: &Statement,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<Box<InvocationFacts>> {
     let (Statement::Call { tokens, .. } | Statement::Barrier { tokens, .. }) = stmt else {
         return None;
@@ -152,7 +158,7 @@ pub(crate) fn invocation_facts(
 /// Resolve an ordered source-word snapshot to target-neutral registry facts.
 pub(crate) fn invocation_facts_from_tokens(
     tokens: &CommandTokens,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<Box<InvocationFacts>> {
     invocation_from_tokens(tokens, registry).map(|invocation| invocation.facts)
 }
@@ -160,7 +166,7 @@ pub(crate) fn invocation_facts_from_tokens(
 /// Reborrow the unchanged invocation's own supplied metadata; refusal is final.
 pub(crate) fn invocation_from_tokens(
     tokens: &CommandTokens,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<ResolvedStatementInvocation> {
     let metadata = tokens
         .source_binding
@@ -173,10 +179,7 @@ pub(crate) fn invocation_from_tokens(
 }
 
 /// Caller-frame property of this actual independently proved normal handler.
-pub(crate) fn normal_handler_is_frameless(
-    statement: &Statement,
-    registry: &CommandRegistry,
-) -> bool {
+pub(crate) fn normal_handler_is_frameless(statement: &Statement, registry: FactView<'_>) -> bool {
     let Some(tokens) = statement.tokens() else {
         return false;
     };
@@ -230,7 +233,7 @@ fn trace_substitution_fact<T>(stage: &'static str, value: Option<T>) -> Option<T
 }
 pub(crate) fn original_substitution_invocations(
     tokens: &CommandTokens,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<OriginalSubstitutionInventory> {
     let _probe =
         crate::command_binding::SourceInvocationBinding::begin_original_readonly_metadata_probe();
@@ -412,7 +415,7 @@ pub fn is_frameless_runtime_command(cmd: &str) -> bool {
 /// Production eligibility requires the retained original Normal handler.
 #[must_use]
 #[cfg(test)]
-pub fn is_frameless_runtime_command_in(cmd: &str, registry: &CommandRegistry) -> bool {
+pub fn is_frameless_runtime_command_in(cmd: &str, registry: FactView<'_>) -> bool {
     registry.get(cmd).is_some_and(|spec| {
         registry
             .effective_semantics()

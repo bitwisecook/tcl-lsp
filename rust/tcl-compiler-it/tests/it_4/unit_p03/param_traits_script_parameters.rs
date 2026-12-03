@@ -42,7 +42,7 @@ fn contract(params: &[&str], body: &str, deep: bool) -> HashMap<String, ScriptPa
     let identities = tcl_compiler::realm::document_realm_bindings(
         &source,
         registry.profile().expect("profiled generation"),
-        registry,
+        registry.facts(),
     );
     let command = segment_commands_with_offset_and_config(&source, 0, LexerConfig::default())
         .pop()
@@ -51,7 +51,7 @@ fn contract(params: &[&str], body: &str, deep: bool) -> HashMap<String, ScriptPa
         .executed_script_for_word(command.argv.last().unwrap().span)
         .unwrap();
     let env = TraitScanEnv {
-        surface: DocumentCommandSurface::new(registry, None),
+        surface: DocumentCommandSurface::new(registry.facts(), None),
         config: LexerConfig::default(),
         identities: &identities,
         executed_source: Some(script),

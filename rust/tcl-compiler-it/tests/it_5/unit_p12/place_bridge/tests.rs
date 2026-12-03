@@ -41,8 +41,12 @@ fn replacement_ends_store_exposure_before_later_opaque_reads() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let source = "proc f {} {set x OLD; set x NEW; unknown_reader}";
-    let cu =
-        CompilationUnit::build_for_profile(source, registry, false, registry.profile().unwrap());
+    let cu = CompilationUnit::build_for_profile(
+        source,
+        registry.facts(),
+        false,
+        registry.profile().unwrap(),
+    );
     let function = cu.function("::f").unwrap();
     let points = function.ssa.point_contexts.as_ref().unwrap();
     let stores: Vec<_> = function
@@ -54,16 +58,24 @@ fn replacement_ends_store_exposure_before_later_opaque_reads() {
                 .iter()
                 .enumerate()
                 .filter_map(move |(index, statement)| {
-                    def_places(statement, points.before_statement(block, index), registry)
-                        .iter()
-                        .any(|place| place.name == "x")
-                        .then_some((block, index, statement))
+                    def_places(
+                        statement,
+                        points.before_statement(block, index),
+                        registry.facts(),
+                    )
+                    .iter()
+                    .any(|place| place.name == "x")
+                    .then_some((block, index, statement))
                 })
         })
         .collect();
     assert_eq!(stores.len(), 2);
     for (ordinal, &(block, index, statement)) in stores.iter().enumerate() {
-        let written = def_places(statement, points.before_statement(block, index), registry);
+        let written = def_places(
+            statement,
+            points.before_statement(block, index),
+            registry.facts(),
+        );
         assert_eq!(written.len(), 1);
         assert_eq!(
             write_observed_by_unknown_access(
@@ -72,7 +84,7 @@ fn replacement_ends_store_exposure_before_later_opaque_reads() {
                 index,
                 &written[0],
                 points,
-                registry,
+                registry.facts(),
             ),
             ordinal == 1,
             "store {ordinal}"
@@ -107,7 +119,7 @@ fn element_observers_follow_original_renamed_and_aliased_array_reads() {
             let unit = CompilationUnit::build_with_source_entry(
                 &source,
                 tcl_compiler::compilation_unit::UnitBuildOptions {
-                    registry: &registry,
+                    registry: registry.facts(),
                     defer_top_level: false,
                     config: tcl_lexer::LexerConfig::from_grammar(profile.grammar),
                     dialect: Some(profile),
@@ -122,7 +134,7 @@ fn element_observers_follow_original_renamed_and_aliased_array_reads() {
             let mut stores = Vec::new();
             for (&block, body) in &function.cfg.blocks {
                 for (index, statement) in body.statements.iter().enumerate() {
-                    let writes = def_places_at(statement, block, index, points, &registry);
+                    let writes = def_places_at(statement, block, index, points, registry.facts());
                     stores.extend(writes.into_iter().filter_map(|place| {
                         (place.kind == PlaceKind::ArrayElem && place.name == "a").then_some((
                             body.name.clone(),
@@ -150,7 +162,8 @@ fn element_observers_follow_original_renamed_and_aliased_array_reads() {
                             }),
                             "{dialect}: actual selected child owner: {source}: {child:?}",
                         );
-                        let reads = read_places_at(statement, block, index, points, &registry);
+                        let reads =
+                            read_places_at(statement, block, index, points, registry.facts());
                         assert!(
                             reads.iter().any(|place| {
                                 place.kind == PlaceKind::ArrayWhole && place.name == "a"
@@ -163,7 +176,8 @@ fn element_observers_follow_original_renamed_and_aliased_array_reads() {
             }
             assert_eq!(selected_reads, 1, "{dialect}: {source}");
             assert_eq!(stores.len(), 1, "{dialect}: actual element store: {source}");
-            let observed = element_writes_observed_with_contexts(&function.cfg, points, &registry);
+            let observed =
+                element_writes_observed_with_contexts(&function.cfg, points, registry.facts());
             let (block, index, _) = &stores[0];
             assert!(
                 observed.contains(&(block.clone(), i32::try_from(*index).unwrap())),
@@ -204,12 +218,12 @@ fn body_output_selects_its_retargeted_normal_binding() {
         .map(tcl_native_model::InvocationDialect::of_profile);
     let mut after = before.clone();
     after.known_namespaces.insert("::static".to_owned());
-    after.define_literal("::static::captured", "BOOM", registry);
+    after.define_literal("::static::captured", "BOOM", registry.facts());
     let target = tcl_compiler::var_resolve::resolve_literal_access(
         "::static::captured",
         &after,
         false,
-        registry,
+        registry.facts(),
         tcl_registry::TraceOperation::Write,
     );
     after
@@ -217,15 +231,15 @@ fn body_output_selects_its_retargeted_normal_binding() {
         .insert("result".to_owned(), target.clone());
     let catch = normal_call("catch {error BOOM} result", registry);
     assert_eq!(
-        def_places_with_continuation(&catch, &before, &after, registry),
+        def_places_with_continuation(&catch, &before, &after, registry.facts()),
         vec![target.clone()]
     );
     assert!(
-        statement_mutation_places_with_continuation(&catch, &before, &after, registry)
+        statement_mutation_places_with_continuation(&catch, &before, &after, registry.facts())
             .contains(&target)
     );
     let set = normal_call("set result VALUE", registry);
-    let defs = def_places_with_continuation(&set, &before, &after, registry);
+    let defs = def_places_with_continuation(&set, &before, &after, registry.facts());
     assert_eq!(defs.len(), 1);
     assert_eq!(defs[0].ns, LOCAL_NS);
     assert_eq!(defs[0].name, "result");
@@ -235,16 +249,16 @@ fn body_output_selects_its_retargeted_normal_binding() {
 /// Collect every def-place and read-place across a proc's CFG.
 fn places_of(src: &str, qname: &str) -> (Vec<Place>, Vec<Place>) {
     let r = registry();
-    let cu = CompilationUnit::build_for(src, &r, false);
+    let cu = CompilationUnit::build_for(src, r.facts(), false);
     let fu = cu.function(qname).expect("proc not found");
-    let points = build_point_resolve_contexts(&fu.cfg, &fu.name, &r);
+    let points = build_point_resolve_contexts(&fu.cfg, &fu.name, r.facts());
     let mut defs = Vec::new();
     let mut reads = Vec::new();
     for (&id, block) in &fu.cfg.blocks {
         for (index, stmt) in block.statements.iter().enumerate() {
             let ctx = points.before_statement(id, index);
-            defs.extend(def_places(stmt, ctx, &r));
-            reads.extend(read_places(stmt, ctx, &r));
+            defs.extend(def_places(stmt, ctx, r.facts()));
+            reads.extend(read_places(stmt, ctx, r.facts()));
         }
     }
     for place in defs.iter_mut().chain(&mut reads) {
@@ -303,17 +317,17 @@ fn build_context_collects_declarations() {
     let r = registry();
     let cu = CompilationUnit::build_for(
         "proc f {} { global g; variable v; upvar 1 caller y; set x 1 }",
-        &r,
+        r.facts(),
         false,
     );
     let fu = cu.function("::f").unwrap();
-    let points = build_point_resolve_contexts(&fu.cfg, &fu.name, &r);
+    let points = build_point_resolve_contexts(&fu.cfg, &fu.name, r.facts());
     let ctx = points.before_terminator(fu.cfg.entry);
     assert!(ctx.alias_bindings.contains_key("g"));
     assert!(ctx.alias_bindings.contains_key("v"));
     assert!(ctx.alias_bindings.contains_key("y"));
     // `y` resolves to an upvar alias, not a plain local scalar.
-    let p = resolve_place("y", ctx, false, &r);
+    let p = resolve_place("y", ctx, false, r.facts());
     assert_eq!(p.kind, PlaceKind::UpvarAlias);
 }
 
@@ -324,13 +338,17 @@ fn build_context_tolerates_qualified_upvar_head() {
     // `collect_upvar_aliases` strips the leading `::` so the bare-form
     // grammar matches (otherwise `upvar_aliases` would be incomplete).
     let r = registry();
-    let cu = CompilationUnit::build_for("proc f {} { ::upvar 1 caller y; set x 1 }", &r, false);
+    let cu = CompilationUnit::build_for(
+        "proc f {} { ::upvar 1 caller y; set x 1 }",
+        r.facts(),
+        false,
+    );
     let fu = cu.function("::f").unwrap();
-    let points = build_point_resolve_contexts(&fu.cfg, &fu.name, &r);
+    let points = build_point_resolve_contexts(&fu.cfg, &fu.name, r.facts());
     let ctx = points.before_terminator(fu.cfg.entry);
     assert!(ctx.alias_bindings.contains_key("y"));
     assert_eq!(
-        resolve_place("y", ctx, false, &r).kind,
+        resolve_place("y", ctx, false, r.facts()).kind,
         PlaceKind::UpvarAlias
     );
 }

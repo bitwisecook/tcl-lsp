@@ -25,7 +25,8 @@ use super::{
 };
 use crate::command_binding::original_name_value::OriginalProducedNameValue;
 use tcl_names::place::{Place, PlaceKind};
-use tcl_registry::{CommandRegistry, TraceOperation};
+use tcl_registry::TraceOperation;
+use tcl_registry::facts::FactView;
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub(crate) struct StoredOriginalNameValue {
@@ -72,7 +73,7 @@ pub(crate) struct OriginalNormalValueRead {
 }
 
 impl OriginalNormalValueRead {
-    pub(crate) fn is_current(&self, context: &ResolveContext, registry: &CommandRegistry) -> bool {
+    pub(crate) fn is_current(&self, context: &ResolveContext, registry: FactView<'_>) -> bool {
         context.invocation_dialect == Some(self.dialect)
             && context.contents_origin(&self.receiver) == self.origin
             && context.read_produces_value(&self.receiver, registry)
@@ -93,7 +94,7 @@ impl OriginalNameValueRead {
         &self.stored.value
     }
 
-    pub(crate) fn is_current(&self, context: &ResolveContext, registry: &CommandRegistry) -> bool {
+    pub(crate) fn is_current(&self, context: &ResolveContext, registry: FactView<'_>) -> bool {
         self.normal.is_current(context, registry)
             && self.stored.value.is_current(context)
             && match &self.dictionary_root {
@@ -111,7 +112,7 @@ impl ResolveContext {
     pub(crate) fn original_normal_value_read(
         &self,
         receiver: &Place,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<OriginalNormalValueRead> {
         self.read_produces_value(receiver, registry)
             .then(|| OriginalNormalValueRead {
@@ -130,7 +131,7 @@ impl ResolveContext {
         &mut self,
         receiver: &Place,
         value: &OriginalProducedNameValue,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> bool {
         let Some(key) = canonical_binding_value_key(receiver) else {
             return false;
@@ -167,7 +168,7 @@ impl ResolveContext {
     pub(crate) fn original_name_read_result(
         &self,
         receiver: &Place,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<OriginalNameValueRead> {
         let normal = self.original_normal_value_read(receiver, registry)?;
         if receiver.kind == PlaceKind::ArrayElem

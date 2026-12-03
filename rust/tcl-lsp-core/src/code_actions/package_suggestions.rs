@@ -42,7 +42,7 @@ use tcl_lexer::LineIndex;
 pub fn package_require_actions(
     source: &str,
     range: LspRange,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     analysis: Option<&AnalysisResult>,
     context_diagnostics: &[ContextDiagnostic],
 ) -> Vec<CodeAction> {

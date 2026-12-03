@@ -19,8 +19,7 @@
 //! The whole-unit taint pass: module variable traces, the per-function reports and the report with replay availability.
 
 use std::collections::HashMap;
-
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 use super::callback_replay::taint_callback_substitution_report;
 use super::destructive_files::find_destructive_file_warnings;
@@ -112,7 +111,7 @@ pub fn apply_module_variable_traces(
 #[must_use]
 pub fn find_taint_warnings_for_cu(
     cu: &crate::compilation_unit::CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Vec<TaintWarning> {
     taint_warning_report_for_cu(cu, registry, dialect).warnings
@@ -122,7 +121,7 @@ pub fn find_taint_warnings_for_cu(
 #[must_use]
 pub fn taint_warning_report_for_cu(
     cu: &crate::compilation_unit::CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> TaintWarningReport {
     let mut out =
@@ -136,7 +135,7 @@ pub fn taint_warning_report_for_cu(
 fn setter_constraint_warnings_for_unit_function(
     fu: &crate::compilation_unit::FunctionUnit,
     module: &crate::ir::Module,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     taints: &HashMap<ValueKey, TaintLattice>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     standalone_warnings: bool,
@@ -158,7 +157,7 @@ fn setter_constraint_warnings_for_unit_function(
 
 pub(super) fn taint_warning_report_for_cu_base_with_external_variable_seeds(
     cu: &crate::compilation_unit::CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     external_variable_seeds: Option<&HashMap<String, TaintLattice>>,
 ) -> TaintWarningReport {

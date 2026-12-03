@@ -64,6 +64,7 @@
 //! relation; [`references`] does not join unavailable handles by these labels.
 
 use std::path::{Path, PathBuf};
+use tcl_registry::facts::FactView;
 
 use std::sync::Arc;
 use tcl_registry::dialects::is_tcl_source;
@@ -80,7 +81,6 @@ pub use tcl_irules::ilx::{
     IlxMethodRegistration as MethodRegistration,
 };
 use tcl_lexer::{LineIndex, Span, Utf16Col};
-use tcl_registry::CommandRegistry;
 
 use crate::definition::{LspRange, span_to_range};
 
@@ -263,7 +263,7 @@ pub struct IlxPluginRoot {
 #[derive(Clone, Copy)]
 pub struct IlxContext<'a> {
     /// The dialect registry — the descriptors, and the dialect gate.
-    pub registry: &'a CommandRegistry,
+    pub registry: FactView<'a>,
     /// The current document's independently retained complete analysis input.
     /// When supplied, unsupported or stale ownership is terminal. None is the
     /// explicitly authored standalone source API, with no kept document facts.
@@ -280,10 +280,7 @@ impl<'a> IlxContext<'a> {
     /// A context that reads every other file from `store`, with no configured
     /// plugin associations.
     #[must_use]
-    pub const fn new(
-        registry: &'a CommandRegistry,
-        store: &'a dyn crate::vfs::SourceStore,
-    ) -> Self {
+    pub const fn new(registry: FactView<'a>, store: &'a dyn crate::vfs::SourceStore) -> Self {
         Self {
             registry,
             analysis: None,

@@ -23,7 +23,7 @@ use super::SsaSourceView;
 use super::word_reads::{
     SsaReadContents, SsaReadRepresentationAdvice, source_read_place, source_read_representations,
 };
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 use tcl_source::words::SourceSite;
 
 /// Ordinary incoming slot reached in one or more actual activations.
@@ -93,7 +93,7 @@ impl<'a> SsaSourceView<'a> {
         node: &crate::expr_ast::ExprNode,
         expr_base: Option<u32>,
         expression: Option<&crate::command_binding::ExecutedExpressionSource>,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<tcl_syntax::value::ValueRepresentation> {
         self.read_expression_representation_advice(node, expr_base, expression, registry)
             .representation
@@ -107,7 +107,7 @@ impl<'a> SsaSourceView<'a> {
         node: &crate::expr_ast::ExprNode,
         expr_base: Option<u32>,
         expression: Option<&crate::command_binding::ExecutedExpressionSource>,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<crate::native_numeric::ClosedContainerRepresentations> {
         self.read_expression_representation_advice(node, expr_base, expression, registry)
             .container_alternatives
@@ -118,7 +118,7 @@ impl<'a> SsaSourceView<'a> {
         node: &crate::expr_ast::ExprNode,
         expr_base: Option<u32>,
         expression: Option<&crate::command_binding::ExecutedExpressionSource>,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> SsaReadRepresentationAdvice {
         self.captured_expression_variable_access(node, expr_base, expression)
             .map_or_else(SsaReadRepresentationAdvice::default, |access| {
@@ -170,7 +170,7 @@ impl<'a> SsaSourceView<'a> {
         self,
         node: &crate::expr_ast::ExprNode,
         expr_base: Option<u32>,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<tcl_names::place::Place> {
         let access = self.expression_variable_access(node, expr_base)?;
         Some(source_read_place(access, registry))
@@ -186,7 +186,7 @@ impl<'a> SsaSourceView<'a> {
         node: &crate::expr_ast::ExprNode,
         expr_base: Option<u32>,
         slot: &str,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> bool {
         let Some(access) = self.expression_variable_access(node, expr_base) else {
             return false;
@@ -214,7 +214,7 @@ impl<'a> SsaSourceView<'a> {
         node: &crate::expr_ast::ExprNode,
         expr_base: Option<u32>,
         slot: &str,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<SsaIncomingSlotRead> {
         let access = self.expression_variable_access(node, expr_base)?;
         if access.context_residual() != crate::command_binding::SourceVariableReadResidual::Closed {
@@ -243,7 +243,7 @@ impl<'a> SsaSourceView<'a> {
         self,
         node: &crate::expr_ast::ExprNode,
         expr_base: Option<u32>,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<SsaReadContents> {
         let access = self.expression_variable_access(node, expr_base)?;
         self.read_contents_at(&access.source, &access.original_spelling, registry)
@@ -256,7 +256,7 @@ impl<'a> SsaSourceView<'a> {
         self,
         node: &crate::expr_ast::ExprNode,
         expr_base: Option<u32>,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<crate::tcl_expr_eval::RetainedNativeOperandProof> {
         crate::native_numeric::source_read_operand(
             self.expression_variable_access(node, expr_base)?,

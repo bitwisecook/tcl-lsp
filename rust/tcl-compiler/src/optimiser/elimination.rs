@@ -60,8 +60,8 @@ mod source_reads;
 use std::collections::{HashMap, HashSet};
 use tcl_core_types::DiagCode;
 use tcl_lexer::TokenType;
+use tcl_registry::facts::FactView;
 
-use tcl_registry::CommandRegistry;
 use tcl_registry::value_transfer::{BindingKind, Existence, NumericValue};
 
 use crate::cfg::{Function as CfgFunction, Terminator};
@@ -79,7 +79,7 @@ use super::{Optimisation, PassContext};
 /// names assist only a Logical target joined to its original declaration.
 #[derive(Clone, Copy)]
 pub(crate) struct PurityCtx<'a> {
-    pub(crate) registry: Option<&'a CommandRegistry>,
+    pub(crate) registry: Option<FactView<'a>>,
     pub(crate) interproc_pure: &'a HashSet<crate::ir::ProcedureId>,
     /// The document's lexer configuration.  The purity walk re-lexes an
     /// already-extracted word only to recognise command substitution syntax;
@@ -271,7 +271,7 @@ struct CallCompletion<'a> {
     traces_commands: bool,
     /// Same original Module/registry required by conditional call receipts.
     module: Option<&'a crate::ir::Module>,
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     /// Which procedures are surely defined where the function's calls run.
     defined: Defined<'a>,
 }
@@ -378,7 +378,9 @@ impl<'a> RaiseProof<'a> {
         // Alias recognition is registry-driven; a registry-less context (unit
         // tests) falls back to the cached default.
         let registry = ctx.registry.unwrap_or_else(|| {
-            tcl_registry::model::ingress::static_context_for("tcl8.6").commands()
+            tcl_registry::model::ingress::static_context_for("tcl8.6")
+                .commands()
+                .facts()
         });
         let metadata = ctx.ir_module.map_or_else(
             || fu.invocation_metadata_context(registry),
@@ -1027,9 +1029,11 @@ fn emit_dead_stores_and_unused(
     // Alias recognition is registry-driven; a registry-less context (unit
     // tests) falls back to the cached default so `global`/`upvar` bindings
     // are still respected.
-    let scan_registry = purity
-        .registry
-        .unwrap_or_else(|| tcl_registry::model::ingress::static_context_for("tcl8.6").commands());
+    let scan_registry = purity.registry.unwrap_or_else(|| {
+        tcl_registry::model::ingress::static_context_for("tcl8.6")
+            .commands()
+            .facts()
+    });
     let fallback_contexts;
     let point_contexts = if let Some(contexts) = &fu.ssa.point_contexts {
         contexts
@@ -1240,7 +1244,7 @@ fn dead_store_writes_observed(
     index: usize,
     writes: &[tcl_names::place::Place],
     contexts: &crate::variable_bindings::PointResolveContexts,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> bool {
     writes.iter().any(|written| {
         written.dynamic
@@ -1497,9 +1501,11 @@ fn emit_adce(
         return;
     }
     let (consumer_stmt_keys, mut keep_forever) = build_adce_consumers(fu);
-    let registry = purity
-        .registry
-        .unwrap_or_else(|| tcl_registry::model::ingress::static_context_for("tcl8.6").commands());
+    let registry = purity.registry.unwrap_or_else(|| {
+        tcl_registry::model::ingress::static_context_for("tcl8.6")
+            .commands()
+            .facts()
+    });
     keep_forever.extend(observed_store_definitions(ctx, fu, top_level, registry));
     let stmt_to_defs = build_stmt_to_defs(fu);
     let raise_proof =
@@ -1525,7 +1531,7 @@ fn observed_store_definitions(
     ctx: &PassContext<'_>,
     fu: &FunctionUnit,
     top_level: bool,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> HashSet<(tcl_names::variable::VariableCellKey, u32)> {
     let fallback_contexts;
     let contexts = if let Some(contexts) = &fu.ssa.point_contexts {
@@ -1754,7 +1760,7 @@ fn emit_adce_reports(
 pub(crate) fn collect_textual_var_references(
     source: &str,
     function: &FunctionUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> HashSet<String> {
     source_reads::original_textual_reads(source, function, registry)
 }
@@ -1763,7 +1769,7 @@ pub(crate) fn collect_textual_var_references(
 /// Missing owners retain unknown reads rather than donating catalogue roles.
 pub(crate) fn collect_rmw_hidden_reads(
     function: &FunctionUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> HashSet<String> {
     collect_rmw_hidden_reads_outside(function, registry, &[])
 }
@@ -1771,7 +1777,7 @@ pub(crate) fn collect_rmw_hidden_reads(
 /// [`collect_rmw_hidden_reads`] of the statements outside `deleted`.
 pub(crate) fn collect_rmw_hidden_reads_outside(
     function: &FunctionUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     deleted: &[tcl_lexer::Span],
 ) -> HashSet<String> {
     source_reads::original_hidden_reads_outside(
@@ -1788,7 +1794,7 @@ pub(crate) fn collect_rmw_hidden_reads_outside(
 /// interpret this absence as completed lookup or an unobserved physical cell.
 pub(crate) fn scan_scope_aliases_with_metadata_context(
     cfg: &CfgFunction,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
 ) -> HashSet<String> {
     let mut aliases = HashSet::new();
@@ -1825,7 +1831,7 @@ pub(crate) fn scan_scope_aliases_with_metadata_context(
 
 fn statement_write_trace_targets(
     statement: &Statement,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
 ) -> Vec<String> {
     let Some(context) = context.filter(|context| context.matches_registry(registry)) else {
@@ -1857,7 +1863,7 @@ fn statement_write_trace_targets(
 /// These are analytical source names; Native storage identity remains separate.
 pub(crate) fn scan_global_scope_aliases_with_metadata_context(
     cfg: &CfgFunction,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
 ) -> HashSet<String> {
     let mut aliases = HashSet::new();
@@ -1895,7 +1901,7 @@ pub(crate) fn scan_global_scope_aliases_with_metadata_context(
 /// Missing metadata does not certify an empty physical trace table.
 pub(crate) fn scan_module_traced_globals_with_metadata_context(
     cu: &crate::compilation_unit::CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
 ) -> HashSet<String> {
     let Some(context) = context.filter(|context| context.matches_registry(registry)) else {

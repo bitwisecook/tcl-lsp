@@ -55,7 +55,7 @@ impl SourceCommandBindings {
             .collect::<Vec<_>>();
         let resolution =
             tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                actual.commands(),
+                actual.commands().facts(),
                 Some(actual.context()),
                 tcl_registry::InvocationWords::structured(
                     tcl_registry::InvocationWord::Literal(&target.command),

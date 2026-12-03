@@ -47,14 +47,18 @@ fn fixture_with_history(
             .expect("hosted F5 input")
     } else {
         tcl_compiler::command_binding::SourceAnalysisEntry::for_supplied_source(
-            registry,
+            registry.facts(),
             &input,
             config,
             Some(profile),
         )
     };
-    let bindings =
-        SourceCommandBindings::analyse_with_options(source, config, registry, entry.options());
+    let bindings = SourceCommandBindings::analyse_with_options(
+        source,
+        config,
+        registry.facts(),
+        entry.options(),
+    );
     (bindings, input)
 }
 #[test]

@@ -24,7 +24,7 @@ use super::{
 };
 use rustc_hash::FxHashSet;
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 /// Class-command declaration candidates. This does not select an executed
 /// method provider or model a maker/default delegate's native attachment.
@@ -347,7 +347,7 @@ fn original_method_candidate_item(
 
 pub(super) fn method_completions(
     analysis: &AnalysisResult,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     class_q: &str,
     bucket: crate::definition::MethodBucket,
     partial: &str,
@@ -374,7 +374,7 @@ pub(super) fn method_completions(
 /// registry, generated and per-object suggestions retain separate producers.
 pub(super) fn method_items(
     analysis: &AnalysisResult,
-    registry: Option<&CommandRegistry>,
+    registry: Option<FactView<'_>>,
     class_q: &str,
     bucket: crate::definition::MethodBucket,
     object_state: Option<&tcl_compiler::analyser::ObjectMemberState>,
@@ -520,7 +520,7 @@ pub(super) fn source_method_name_word(analysis: &AnalysisResult, name: &str) -> 
 
 pub(super) fn generated_property_method_items(
     analysis: &AnalysisResult,
-    registry: Option<&CommandRegistry>,
+    registry: Option<FactView<'_>>,
     class_q: &str,
 ) -> Vec<CompletionItem> {
     let Some(registry) = registry else {
@@ -584,7 +584,7 @@ pub(super) fn generated_property_method_items(
 /// Fragment matching happens in [`method_completions`].
 pub(super) fn registry_method_items(
     analysis: &AnalysisResult,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     class_q: &str,
     profile: &'static tcl_dialect::DialectProfile,
 ) -> Option<Vec<CompletionItem>> {
@@ -596,8 +596,7 @@ pub(super) fn registry_method_items(
     let floor = crate::document_floor::DocumentFloor::new(analysis, profile);
     let context = floor.context()?;
     let spec = context.resolve_spec(registry, class_q)?;
-    let methods = CommandRegistry::instance_method_providers_for_descriptor_at(
-        registry,
+    let methods = registry.instance_method_providers_for_descriptor_at(
         spec,
         Some(context.authoring_query()),
         |owner| {
@@ -686,7 +685,7 @@ fn extend_original_own_method_items(
 
 fn extend_generated_method_items(
     analysis: &AnalysisResult,
-    registry: Option<&CommandRegistry>,
+    registry: Option<FactView<'_>>,
     class_q: &str,
     bucket: crate::definition::MethodBucket,
     seen: &mut FxHashSet<String>,

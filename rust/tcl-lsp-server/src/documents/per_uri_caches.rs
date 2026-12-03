@@ -156,6 +156,7 @@ impl Backend {
     ///   `folder_db_configs`, `folder_db_config_tombstones`.
     /// - **Not keyed by a URI at all** — session configuration, gates, salsa
     ///   inputs, and workspace-wide caches: everything else.
+    #[allow(clippy::too_many_lines)] // one binding per BackendState field, by design
     fn per_uri_caches(&self) -> PerUriCaches<'_> {
         Self::classify_per_uri_caches(self.state.as_ref());
         PerUriCaches {

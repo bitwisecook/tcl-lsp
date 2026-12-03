@@ -185,7 +185,7 @@ fn definition_follows_the_retained_grammar_and_refuses_an_unavailable_context() 
             source,
             file_path: None,
             dialect: tcl_lsp_core::profile_for_dialect("tcl8.4"),
-            registry: tcl_lsp_core::registry_for_dialect("tcl8.4"),
+            registry: tcl_lsp_core::registry_for_dialect("tcl8.4").facts(),
             pack_overlay: u64::MAX,
             external_call_sites: None,
             script_encoding: tcl_registry::value_transfer::ScriptEncoding::Auto,

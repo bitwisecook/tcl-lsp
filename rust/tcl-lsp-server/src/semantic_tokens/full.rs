@@ -54,7 +54,7 @@ pub(in super::super) fn configured_coarse_semantic_tokens(
     Ok(core_semantic_tokens::full_with_cu_and_analysis(
         text,
         input.analyser_profile(),
-        input.context_registry().commands(),
+        input.context_registry().commands().facts(),
         None,
         Some(analysis),
     )
@@ -186,7 +186,7 @@ impl Backend {
         if is_apl_source(uri, &doc.language_id) {
             // The iApps registry: an APL `[ … ]` bracket expression is iApp Tcl.
             let registry = self.registry_for_dialect(IAPPS_DIALECT).await;
-            let data = core_semantic_tokens::apl_full(&doc.text, &registry).data;
+            let data = core_semantic_tokens::apl_full(&doc.text, registry.facts()).data;
             log_full_convergence_settled(&self.client, uri, false, FullSettleOutcome::NoAnalysis)
                 .await;
             return Ok(data.into());
@@ -195,7 +195,7 @@ impl Backend {
             // The iRules registry, not the BIG-IP one: a `ltm rule { … }` body is
             // iRules code embedded in the config, and is walked as such.
             let registry = self.registry_for_dialect(IRULES_DIALECT).await;
-            let data = core_semantic_tokens::bigip_conf_full(&doc.text, &registry).data;
+            let data = core_semantic_tokens::bigip_conf_full(&doc.text, registry.facts()).data;
             log_full_convergence_settled(&self.client, uri, false, FullSettleOutcome::NoAnalysis)
                 .await;
             return Ok(data.into());

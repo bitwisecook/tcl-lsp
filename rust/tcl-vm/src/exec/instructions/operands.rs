@@ -301,9 +301,10 @@ pub(in super::super) fn take_words(
 /// left-then-right, exactly as [`bin`]/[`cmp`] take them, and the semantics come
 /// from the shared [`expr::irule_binary`].
 pub(super) fn irule(vm: &mut Vm, f: &mut Frame, op: BinOp) -> Result<(), Completion<Value>> {
-    let provider = tcl_registry::native_expression_program::authored_f5_string_predicate_provider(
-        vm.expression_evaluation_policy().as_ref(),
-    );
+    let provider =
+        tcl_native_model::native_expression_program::authored_f5_string_predicate_provider(
+            vm.expression_evaluation_policy().as_ref(),
+        );
     let b = pop(f);
     let a = pop(f);
     match expr::irule_binary(provider, op, &a, &b) {

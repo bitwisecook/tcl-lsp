@@ -72,10 +72,10 @@ fn codes(src: &str, dialect: &str) -> Vec<String> {
         .map(|d| d.code.to_string())
         .collect();
     let registry = static_context_for(dialect).commands();
-    let cu = CompilationUnit::build_for(src, registry, false);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
     for d in run_all_checks(
         &cu,
-        registry,
+        registry.facts(),
         Some(tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile()),
     ) {
         if d.code.is_optimisation() {
@@ -440,7 +440,7 @@ mod read_before_set_tps {
         // one release's runtime behaviour. The typed IR must therefore retain
         // the conservative false fact before W210 consumes it.
         let registry = CommandRegistry::build_default();
-        let cu = CompilationUnit::build_for("proc f {} { incr value }\n", &registry, false);
+        let cu = CompilationUnit::build_for("proc f {} { incr value }\n", registry.facts(), false);
         let f = cu.fixture_function("::f").expect("procedure analysed");
         assert!(
             f.cfg

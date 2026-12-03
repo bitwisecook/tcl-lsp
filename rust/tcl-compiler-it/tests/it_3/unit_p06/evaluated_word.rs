@@ -28,7 +28,7 @@ fn quoted_expression_prepares_the_frozen_components() {
     let source = r#"set a 3; set b 4; expr "$a + $b"; set done 1"#;
     let registry = tcl_registry::CommandRegistry::build_default();
     let bindings =
-        SourceCommandBindings::analyse(source, tcl_lexer::LexerConfig::default(), &registry);
+        SourceCommandBindings::analyse(source, tcl_lexer::LexerConfig::default(), registry.facts());
     let script = tcl_names::origin::ExecutedScriptSource::contiguous(
         Arc::clone(bindings.source_origin().unwrap()),
         source,
@@ -54,7 +54,7 @@ fn later_template_substitution_cannot_change_an_earlier_component() {
     let source = r#"set x OLD; set value "$x[set x NEW]"; list $value"#;
     let registry = tcl_registry::CommandRegistry::build_default();
     let bindings =
-        SourceCommandBindings::analyse(source, tcl_lexer::LexerConfig::default(), &registry);
+        SourceCommandBindings::analyse(source, tcl_lexer::LexerConfig::default(), registry.facts());
     let offset = u32::try_from(source.find("list").unwrap()).unwrap();
     let binding = bindings.invocation_at_source("list", offset);
     assert_eq!(
@@ -86,7 +86,7 @@ fn script_admission_realm_depends_on_operand_evaluation_not_source_mapping() {
         let bindings = SourceCommandBindings::analyse_with_options(
             source,
             config,
-            registry,
+            registry.facts(),
             SourceAnalysisOptions {
                 invocation_dialect: registry
                     .profile()
@@ -123,7 +123,7 @@ fn original_static_template_completion_requires_its_literal_world() {
         let registry = owner.commands();
         let config = tcl_lexer::LexerConfig::from_grammar(registry.profile().unwrap().grammar);
         for source in [r"list p\uD800", r#"list "p\uD800""#, r#"list """#] {
-            let bindings = SourceCommandBindings::analyse(source, config, registry);
+            let bindings = SourceCommandBindings::analyse(source, config, registry.facts());
             let binding = bindings.invocation_at_source("list", 0);
             assert!(binding.original_retained_written_name_input(1).is_some());
         }
@@ -207,7 +207,7 @@ fn original_text_evaluation_matches_exact_native_source_controls() {
             let bindings = SourceCommandBindings::analyse_with_options(
                 &source,
                 config,
-                registry,
+                registry.facts(),
                 tcl_compiler::command_binding::SourceAnalysisOptions {
                     invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(
                         registry.profile().unwrap(),

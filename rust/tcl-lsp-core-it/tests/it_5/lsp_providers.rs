@@ -768,7 +768,7 @@ fn declaration_global_decl_in_proc_body() {
         c + 1,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         &analysis,
-        &registry(),
+        registry().facts(),
     );
     assert_eq!(locs.len(), 1, "{locs:?}");
     assert_eq!(locs[0].start_line, 1);
@@ -795,7 +795,7 @@ fn declaration_variable_decl_in_namespace_proc() {
         c + 1,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         &analysis,
-        &registry(),
+        registry().facts(),
     );
     assert!(!locs.is_empty(), "{locs:?}");
 }
@@ -817,7 +817,7 @@ fn declaration_upvar_alias_is_a_declaration() {
         c + 1,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         &analysis,
-        &registry(),
+        registry().facts(),
     );
     assert_eq!(locs.len(), 1, "{locs:?}");
     assert_eq!(locs[0].start_line, 1);
@@ -837,7 +837,7 @@ fn declaration_non_variable_falls_back_to_definition() {
         2,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         &analysis,
-        &registry(),
+        registry().facts(),
     );
     assert_eq!(locs.len(), 1, "{locs:?}");
     assert_eq!(locs[0].start_line, 0);
@@ -854,7 +854,7 @@ fn declaration_on_blank_position_does_not_panic() {
         0,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         &analyse(src),
-        &registry(),
+        registry().facts(),
     );
     let _ = declaration(
         src,
@@ -862,7 +862,7 @@ fn declaration_on_blank_position_does_not_panic() {
         99,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         &analyse(src),
-        &registry(),
+        registry().facts(),
     );
     let _ = declaration(
         "",
@@ -870,7 +870,7 @@ fn declaration_on_blank_position_does_not_panic() {
         0,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         &analyse(""),
-        &registry(),
+        registry().facts(),
     );
 }
 

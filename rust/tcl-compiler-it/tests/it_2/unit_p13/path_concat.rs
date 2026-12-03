@@ -29,7 +29,7 @@ fn registry() -> CommandRegistry {
 }
 
 fn warnings_for(source: &str) -> Vec<PathConcatWarning> {
-    let cu = CompilationUnit::build_for(source, &registry(), false);
+    let cu = CompilationUnit::build_for(source, registry().facts(), false);
     let fu = cu.function("::top").unwrap();
     find_path_concat_warnings(
         &fu.cfg,

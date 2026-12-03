@@ -117,7 +117,7 @@ fn irule_links(
         // The rule body is the verbatim slice starting one byte past the
         // opening brace, so a body-relative offset + `body_base` is absolute.
         let body_base = node.start_offset + 1;
-        for r in extract_irules_object_references(&node.body, None, ctx.irules_registry()) {
+        for r in extract_irules_object_references(&node.body, None, ctx.irules_registry().facts()) {
             let abs_start = body_base + r.range.start() as usize;
             let abs_end = body_base + r.range.end() as usize;
             // First kind that resolves wins; `None` → unresolved (link still

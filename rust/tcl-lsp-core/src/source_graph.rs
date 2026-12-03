@@ -410,7 +410,7 @@ impl SourceOrderContext {
                 continue;
             };
             if !words.matches_source(image, config)
-                || !words.matches_registry(input.borrowed_context_registry().commands())
+                || !words.matches_registry(input.borrowed_context_registry().commands().facts())
                 || words.context() != Some(input.availability_context())
             {
                 continue;
@@ -479,7 +479,7 @@ impl SourceOrderContext {
                         .matches_source(&self.image, self.input.lexer_config())
                     && site
                         .words
-                        .matches_registry(self.input.borrowed_context_registry().commands())
+                        .matches_registry(self.input.borrowed_context_registry().commands().facts())
             })
             .min_by_key(|site| site.span.end() - site.span.start())
     }

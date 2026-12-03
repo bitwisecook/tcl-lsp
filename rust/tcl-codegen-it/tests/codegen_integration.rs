@@ -88,7 +88,7 @@ fn empty_toplevel_has_done_or_return_imm() {
     let registry = CommandRegistry::build_default().project_for_profile(
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
-    let asm = codegen_function(&cfg, &[], false, &registry);
+    let asm = codegen_function(&cfg, &[], false, registry.facts());
     assert_eq!(asm.name, "::top");
     let last = asm.instructions.last().unwrap().op;
     assert!(matches!(last, Op::DONE | Op::RETURN_IMM));
@@ -107,7 +107,7 @@ fn set_const_toplevel() {
     let registry = CommandRegistry::build_default().project_for_profile(
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
-    let asm = codegen_function(&cfg, &[], false, &registry);
+    let asm = codegen_function(&cfg, &[], false, registry.facts());
     let ops: Vec<Op> = asm.instructions.iter().map(|i| i.op).collect();
     assert!(ops.contains(&Op::PUSH1));
     assert!(ops.contains(&Op::STORE_STK));
@@ -135,7 +135,7 @@ fn multiple_statements_numbered() {
     let registry = CommandRegistry::build_default().project_for_profile(
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
-    let asm = codegen_function(&cfg, &[], false, &registry);
+    let asm = codegen_function(&cfg, &[], false, registry.facts());
     // Second statement should get a startCommand (or generic peephole path)
     let ops: Vec<Op> = asm.instructions.iter().map(|i| i.op).collect();
     assert!(ops.contains(&Op::STORE_STK));
@@ -162,7 +162,7 @@ fn call_generates_invoke() {
     let registry = CommandRegistry::build_default().project_for_profile(
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
-    let asm = codegen_function(&cfg, &[], false, &registry);
+    let asm = codegen_function(&cfg, &[], false, registry.facts());
     let ops: Vec<Op> = asm.instructions.iter().map(|i| i.op).collect();
     assert!(ops.contains(&Op::INVOKE_STK1));
 }
@@ -176,7 +176,7 @@ fn empty_proc_pushes_empty_and_dones() {
     let registry = CommandRegistry::build_default().project_for_profile(
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
-    let asm = codegen_function(&cfg, &[], true, &registry);
+    let asm = codegen_function(&cfg, &[], true, registry.facts());
     // The peephole pass collapses the trailing pop into done, so we
     // should end with DONE.
     assert_eq!(asm.instructions.last().unwrap().op, Op::DONE);
@@ -199,7 +199,7 @@ fn proc_return_param_loads_and_dones() {
     let registry = CommandRegistry::build_default().project_for_profile(
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
-    let asm = codegen_function(&cfg, &["x"], true, &registry);
+    let asm = codegen_function(&cfg, &["x"], true, registry.facts());
     let ops: Vec<Op> = asm.instructions.iter().map(|i| i.op).collect();
     assert!(ops.contains(&Op::LOAD_SCALAR1));
     assert_eq!(asm.instructions.last().unwrap().op, Op::DONE);
@@ -277,7 +277,7 @@ fn if_else_diamond_emits_conditional_jump() {
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
 
-    let asm = codegen_function(&cfg, &[], false, &registry);
+    let asm = codegen_function(&cfg, &[], false, registry.facts());
     let ops: Vec<Op> = asm.instructions.iter().map(|i| i.op).collect();
     // Should include a conditional jump (possibly shrunk)
     assert!(
@@ -331,7 +331,7 @@ fn if_const_true_dead_branch_eliminated() {
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
 
-    let asm = codegen_function(&cfg, &[], false, &registry);
+    let asm = codegen_function(&cfg, &[], false, registry.facts());
     let ops: Vec<Op> = asm.instructions.iter().map(|i| i.op).collect();
     // No conditional jump for a constant-true branch
     assert!(
@@ -412,7 +412,7 @@ fn unseen_call_marker_after_if_arm_call_keeps_the_arm_value() {
     let registry = CommandRegistry::build_default().project_for_profile(
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
-    let asm = codegen_function(&cfg, &[], false, &registry);
+    let asm = codegen_function(&cfg, &[], false, registry.facts());
     let ops: Vec<Op> = asm.instructions.iter().map(|i| i.op).collect();
     assert_eq!(
         ops.iter().filter(|&&op| op == Op::POP).count(),
@@ -520,7 +520,7 @@ fn switch_dispatch_emits_jump_table() {
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
 
-    let asm = codegen_function(&cfg, &[], false, &registry);
+    let asm = codegen_function(&cfg, &[], false, registry.facts());
     let ops: Vec<Op> = asm.instructions.iter().map(|i| i.op).collect();
     assert!(
         ops.contains(&Op::JUMP_TABLE),
@@ -540,9 +540,12 @@ fn switch_glob_as_proc_tail_keeps_result_on_stack() {
     let registry = CommandRegistry::build_default().project_for_profile(
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
-    let ir = lower_to_ir("proc f {x} { switch -glob -- $x a* {set r 1} }", &registry);
+    let ir = lower_to_ir(
+        "proc f {x} { switch -glob -- $x a* {set r 1} }",
+        registry.facts(),
+    );
     let cfg = build_cfg_codegen(&ir, false);
-    let asm = codegen_module(&cfg, &ir, &registry).expect("original source namespace");
+    let asm = codegen_module(&cfg, &ir, registry.facts()).expect("original source namespace");
     let f = asm
         .procedures
         .get(&fixture_id(&asm.procedures, "::f"))
@@ -575,9 +578,9 @@ fn foreach_synthetic_ops_carry_no_source_span() {
     let registry = CommandRegistry::build_default().project_for_profile(
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
-    let ir = lower_to_ir("foreach x {1 2 3} { set y $x }", &registry);
+    let ir = lower_to_ir("foreach x {1 2 3} { set y $x }", registry.facts());
     let cfg = build_cfg_codegen(&ir, false);
-    let asm = codegen_module(&cfg, &ir, &registry).expect("original source namespace");
+    let asm = codegen_module(&cfg, &ir, registry.facts()).expect("original source namespace");
 
     let foreach_ops: Vec<_> = asm
         .top_level
@@ -642,8 +645,14 @@ fn switch_glob_emits_generic_invoke_not_jump_table() {
 
     // Glob: generic `switch` invoke, never a jump table (glob patterns
     // are not exact string equality).
-    let glob = build_cfg_function("::top", &make(SwitchMode::Glob), true, &registry, false);
-    let ops: Vec<Op> = codegen_function(&glob, &[], false, &registry)
+    let glob = build_cfg_function(
+        "::top",
+        &make(SwitchMode::Glob),
+        true,
+        registry.facts(),
+        false,
+    );
+    let ops: Vec<Op> = codegen_function(&glob, &[], false, registry.facts())
         .instructions
         .iter()
         .map(|i| i.op)
@@ -658,8 +667,14 @@ fn switch_glob_emits_generic_invoke_not_jump_table() {
     );
 
     // Exact still compiles to a real jump table.
-    let exact = build_cfg_function("::top", &make(SwitchMode::Exact), true, &registry, false);
-    let exact_ops: Vec<Op> = codegen_function(&exact, &[], false, &registry)
+    let exact = build_cfg_function(
+        "::top",
+        &make(SwitchMode::Exact),
+        true,
+        registry.facts(),
+        false,
+    );
+    let exact_ops: Vec<Op> = codegen_function(&exact, &[], false, registry.facts())
         .instructions
         .iter()
         .map(|i| i.op)
@@ -797,7 +812,7 @@ fn while_in_proc_emits_start_cmd() {
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
 
-    let asm = codegen_function(&cfg, &[], true, &registry);
+    let asm = codegen_function(&cfg, &[], true, registry.facts());
     let ops: Vec<Op> = asm.instructions.iter().map(|i| i.op).collect();
     assert!(
         ops.contains(&Op::START_CMD),
@@ -818,8 +833,9 @@ fn codegen_module_with_no_procs() {
     let registry = CommandRegistry::build_default().project_for_profile(
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
-    let ir_mod = tcl_compiler::lowering::lower_to_ir_for_bytecode("", &registry);
-    let asm = codegen_module(&cfg_mod, &ir_mod, &registry).expect("original source namespace");
+    let ir_mod = tcl_compiler::lowering::lower_to_ir_for_bytecode("", registry.facts());
+    let asm =
+        codegen_module(&cfg_mod, &ir_mod, registry.facts()).expect("original source namespace");
     assert_eq!(asm.top_level.name, "::top");
     assert!(asm.procedures.is_empty());
 }
@@ -894,7 +910,7 @@ fn native_c86_ir(source: &str) -> IrModule {
     tcl_compiler::lowering::lower_script_module_for_bytecode_with_options(
         source,
         "::",
-        registry,
+        registry.facts(),
         config,
         Some(profile),
         false,
@@ -911,9 +927,12 @@ fn native_c86_assembly(source: &str) -> tcl_bytecode::ModuleAsm {
     let config = tcl_lexer::LexerConfig::for_profile(registry.profile());
     let ir = native_c86_ir(source);
     let cfg = tcl_compiler::cfg_builder::build_cfg_codegen_with_registry_and_config(
-        &ir, false, registry, config,
+        &ir,
+        false,
+        registry.facts(),
+        config,
     );
-    codegen_module(&cfg, &ir, registry).expect("original source namespace")
+    codegen_module(&cfg, &ir, registry.facts()).expect("original source namespace")
 }
 
 #[test]
@@ -945,14 +964,17 @@ fn missing_expression_preparation_cannot_license_an_execution_fold() {
     let config = tcl_lexer::LexerConfig::for_profile(registry.profile());
     let ir = native_c86_ir("expr {2 + 3}");
     let mut cfg = tcl_compiler::cfg_builder::build_cfg_codegen_with_registry_and_config(
-        &ir, false, registry, config,
+        &ir,
+        false,
+        registry.facts(),
+        config,
     );
     assert_ne!(
         cfg.top_level.expression_preparations,
         [] as [tcl_compiler::command_binding::SourceExpressionPreparation; 0]
     );
     cfg.top_level.expression_preparations.clear();
-    let module = codegen_module(&cfg, &ir, registry).expect("original source namespace");
+    let module = codegen_module(&cfg, &ir, registry.facts()).expect("original source namespace");
     assert_eq!(
         module.top_level.native_compilation_preflight,
         tcl_runtime_api::NativeCompilationPreflight::ProviderRequired
@@ -977,15 +999,18 @@ fn codegen_retains_a_custom_profile_with_a_catalogue_name() {
     let config = tcl_lexer::LexerConfig::for_profile(Some(custom));
     let ir = tcl_compiler::lowering::lower_to_ir_for_bytecode_with_dialect(
         "set value 3",
-        registry,
+        registry.facts(),
         config,
         Some(custom),
     );
     assert!(std::ptr::eq(ir.dialect_profile.unwrap(), custom));
     let cfg = tcl_compiler::cfg_builder::build_cfg_codegen_with_registry_and_config(
-        &ir, false, registry, config,
+        &ir,
+        false,
+        registry.facts(),
+        config,
     );
-    let module = codegen_module(&cfg, &ir, registry).expect("original source namespace");
+    let module = codegen_module(&cfg, &ir, registry.facts()).expect("original source namespace");
     assert!(std::ptr::eq(module.profile, custom));
 }
 

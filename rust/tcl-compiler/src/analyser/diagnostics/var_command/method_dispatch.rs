@@ -44,11 +44,11 @@ impl Analyser {
         let binding = tokens.source_binding.as_ref()?;
         let context = input.context_registry();
         let metadata = crate::registry_invocation::InvocationMetadataContext::for_analysis_input(
-            context.commands(),
+            context.commands().facts(),
             input,
         )?;
         let purpose =
-            binding.original_source_advice_purpose(tokens, metadata, context.commands())?;
+            binding.original_source_advice_purpose(tokens, metadata, context.commands().facts())?;
         let site = binding.invocation_site()?;
         let command = site
             .source
@@ -193,7 +193,7 @@ impl Analyser {
         let head = self.original_dispatch_word(site.cmd_span)?;
         let mut classes = self
             .result
-            .logical_source_receiver_class_candidates(&head, self.registry.as_deref()?)?
+            .logical_source_receiver_class_candidates(&head, self.registry.as_deref()?.facts())?
             .classes()
             .cloned()
             .collect::<Vec<_>>();
@@ -260,7 +260,14 @@ impl Analyser {
         let mut candidates: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
         for cls in class_names {
             if let Some(h) = hierarchy {
-                candidates.extend(h.known_methods(self.registry.as_deref(), cls));
+                candidates.extend(
+                    h.known_methods(
+                        self.registry
+                            .as_deref()
+                            .map(tcl_registry::CommandRegistry::facts),
+                        cls,
+                    ),
+                );
             }
             if let Some(cd) = self.result.all_classes.get(*cls) {
                 candidates.extend(cd.methods.keys().cloned());
@@ -485,7 +492,7 @@ impl Analyser {
     )]
     pub(super) fn emit_cmd_command_diagnostics(
         &mut self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         hierarchy: Option<&super::super::class_hierarchy::ClassHierarchy>,
         object_returning: &FxHashSet<BodyFrameId>,
         module: &crate::ir::Module,
@@ -557,7 +564,9 @@ impl Analyser {
                 .as_ref()
                 .and_then(|invocation| {
                     attached.and_then(|registry| {
-                        registry.method_dispatch_keyword(&invocation.facts.canonical_command)
+                        registry
+                            .facts()
+                            .method_dispatch_keyword(&invocation.facts.canonical_command)
                     })
                 })
                 .is_some_and(|kind| {
@@ -588,9 +597,10 @@ impl Analyser {
                 // the outer method word is validated against the enclosing
                 // class (W308) instead of falling through as an opaque
                 // object handle of unresolvable class.
-                if attached
-                    .is_some_and(|r| r.is_self_receiver_call(head, arg_strs.first().copied()))
-                    && let Some(diag) = self.w308_for_self_receiver(site, hierarchy)
+                if attached.is_some_and(|r| {
+                    r.facts()
+                        .is_self_receiver_call(head, arg_strs.first().copied())
+                }) && let Some(diag) = self.w308_for_self_receiver(site, hierarchy)
                 {
                     self.result.diagnostics.push(diag);
                 }
@@ -692,7 +702,7 @@ impl Analyser {
     fn cmd_head_return_type(
         &self,
         tokens: &crate::ir::CommandTokens,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> crate::types::TypeLattice {
         if let Some(binding) = &tokens.source_binding {
             if let Some(class) = binding.proved_construction_result(registry) {

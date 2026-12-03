@@ -250,7 +250,7 @@ fn original_logical_declarations_keep_qualified_targets_and_current_source_owner
             character + 1,
             input.analyser_profile(),
             analysis,
-            registry,
+            registry.facts(),
         )
     };
     assert_eq!(
@@ -327,7 +327,7 @@ fn global_declaration_in_proc_body() {
         c + 1,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         &analysis,
-        &reg(),
+        reg().facts(),
     );
     assert_eq!(locs.len(), 1, "{locs:?}");
     // The `global counter` declaration is on line 1.
@@ -353,7 +353,7 @@ fn variable_declaration_in_namespace() {
         c + 1,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         &analysis,
-        &reg(),
+        reg().facts(),
     );
     // The `variable config` inside the proc body is the visible
     // declaration (the namespace-level one may also be visible).
@@ -378,7 +378,7 @@ fn upvar_local_alias_is_a_declaration() {
         c + 1,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         &analysis,
-        &reg(),
+        reg().facts(),
     );
     assert_eq!(locs.len(), 1, "{locs:?}");
     // `upvar 1 other local` declares `local` on line 1.
@@ -402,7 +402,7 @@ fn global_declared_inside_control_flow_body_is_found() {
         c + 1,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         &analysis,
-        &reg(),
+        reg().facts(),
     );
     assert_eq!(locs.len(), 1, "{locs:?}");
     // `global x` is on line 1 (the `if` line).
@@ -429,7 +429,7 @@ fn global_declared_inside_apply_lambda_body_is_found() {
         c + 1,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         &analysis,
-        &reg(),
+        reg().facts(),
     );
     assert_eq!(locs.len(), 1, "{locs:?}");
     // `global x` is on line 1 (inside the lambda body).
@@ -455,7 +455,7 @@ fn global_declared_inside_apply_lambda_body_is_not_visible_outside_it() {
         c + 1,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         &analysis,
-        &reg(),
+        reg().facts(),
     );
     assert!(
         !locs.iter().any(|loc| loc.start_line == 1),
@@ -479,7 +479,7 @@ fn namespace_variable_declaration_does_not_supply_a_global_bare_read() {
         c + 1,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         &analysis,
-        &reg(),
+        reg().facts(),
     );
     assert!(
         locs.is_empty(),
@@ -502,7 +502,7 @@ proc p {} {upvar #0 ::v\uD800 local; puts $local}";
             .unwrap()
             .unit_profile();
         let (line, character) = pos_of(src, "$local", 1);
-        let actual = declaration(src, line, character + 1, dialect, &analysis, &reg());
+        let actual = declaration(src, line, character + 1, dialect, &analysis, reg().facts());
         let start = u32::try_from(src.find("local;").unwrap()).unwrap();
         assert_eq!(
             actual,
@@ -520,7 +520,7 @@ proc p {} {upvar #0 ::v\uD800 local; puts $local}";
                 character + 1,
                 dialect,
                 &analysis,
-                &reg(),
+                reg().facts(),
             )
             .is_empty(),
             "stale consumer source cannot borrow the alias declaration"
@@ -541,7 +541,7 @@ fn non_variable_falls_back_to_definition() {
         2,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         &analysis,
-        &reg(),
+        reg().facts(),
     );
     assert_eq!(locs.len(), 1, "{locs:?}");
     assert_eq!(locs[0].start_line, 0);
@@ -558,7 +558,7 @@ fn declaration_does_not_resolve_an_unclosed_braced_reference() {
         9,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         &analysis,
-        &reg(),
+        reg().facts(),
     );
     assert!(
         locs.is_empty(),
@@ -604,7 +604,7 @@ fn original_scope_roles(
         command,
     );
     identities.stamp_original_tokens(&mut tokens);
-    identities.original_declaration_assistance(&tokens, registry)
+    identities.original_declaration_assistance(&tokens, registry.facts())
 }
 
 fn authored_body_commands(
@@ -638,7 +638,7 @@ fn scanned_declaration_lines(src: &str, target: &str) -> Vec<u32> {
     let registry = reg();
     let profile = tcl_lsp_core::profile_for_dialect("tcl8.6");
     let config = LexerConfig::for_profile(Some(profile));
-    let identities = tcl_compiler::realm::document_realm_bindings(src, profile, &registry);
+    let identities = tcl_compiler::realm::document_realm_bindings(src, profile, registry.facts());
     let roots = tcl_source::segment::segment_commands_with_offset_and_config(src, 0, config);
     let procedure = roots.last().expect("fixture procedure");
     let Some(roles) = original_scope_roles(src, config, procedure, &identities, &registry) else {

@@ -52,7 +52,7 @@ fn source_read_selector_uses_original_occurrence_and_current_function_owner() {
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
         source,
         tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry: context.commands(),
+            registry: context.commands().facts(),
             config,
             dialect: Some(profile),
             defer_top_level: false,
@@ -72,7 +72,7 @@ fn source_read_selector_uses_original_occurrence_and_current_function_owner() {
                     u32::try_from(offset).expect("fixture source offset fits u32"),
                     u32::try_from(offset).expect("fixture source offset fits u32") + 5,
                 ),
-                context.commands(),
+                context.commands().facts(),
             )
             .expect("actual original read has its own current source/SSA producer")
         })
@@ -97,13 +97,13 @@ fn source_read_selector_uses_original_occurrence_and_current_function_owner() {
         original_source_read_at_unit(
             &unit,
             tcl_lexer::Span::new(span.start() + 1, span.end()),
-            context.commands()
+            context.commands().facts()
         )
         .is_none()
     );
     let mut stale = unit.clone();
     stale.source.push(' ');
-    assert!(original_source_read_at_unit(&stale, span, context.commands()).is_none());
+    assert!(original_source_read_at_unit(&stale, span, context.commands().facts()).is_none());
     for formals in [false, true] {
         let mut changed = unit.clone();
         let procedure = changed
@@ -117,7 +117,7 @@ fn source_read_selector_uses_original_occurrence_and_current_function_owner() {
         } else {
             procedure.body_source = Some("return OTHER".into());
         }
-        assert!(original_source_read_at_unit(&changed, span, context.commands()).is_none());
+        assert!(original_source_read_at_unit(&changed, span, context.commands().facts()).is_none());
     }
     let mut missing = unit.clone();
     if let Some(function) = missing
@@ -129,5 +129,5 @@ fn source_read_selector_uses_original_occurrence_and_current_function_owner() {
     } else {
         panic!("actual original procedure function");
     }
-    assert!(original_source_read_at_unit(&missing, span, context.commands()).is_none());
+    assert!(original_source_read_at_unit(&missing, span, context.commands().facts()).is_none());
 }

@@ -63,6 +63,7 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
             .source_metadata_input
             .as_ref()
             .map(|input| input.borrowed_context_registry().commands().as_ref())
+            .map(tcl_registry::CommandRegistry::facts)
     }) else {
         return;
     };

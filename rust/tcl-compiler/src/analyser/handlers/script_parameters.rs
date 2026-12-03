@@ -102,7 +102,7 @@ impl Analyser {
         body: &str,
     ) -> Option<HashMap<String, ScriptParameter>> {
         let registry = self.registry.as_deref()?;
-        let profile = registry.profile()?;
+        let profile = registry.facts().profile()?;
         let config = self.file_lexer_config();
         let names: Vec<&str> = params.iter().map(|param| param.name.as_str()).collect();
         let formals = tcl_syntax::list::join_list(names.iter().copied());
@@ -112,14 +112,14 @@ impl Analyser {
         let start = u32::try_from(header.len() + 1).ok()?;
         // A braced token ends on its last inner character.
         let end = u32::try_from(source.len() - 1).ok()?;
-        let identities = crate::realm::document_realm_bindings(&source, profile, registry);
+        let identities = crate::realm::document_realm_bindings(&source, profile, registry.facts());
         let script = identities.executed_script_for_word(Span::new(start, end))?;
         if script.try_text().ok()? != body {
             return None;
         }
         let env = super::super::param_traits::TraitScanEnv {
             surface: tcl_registry::model::DocumentCommandSurface::new(
-                registry,
+                registry.facts(),
                 self.declared_commands.as_ref(),
             ),
             config,
@@ -190,7 +190,7 @@ impl Analyser {
         let Some(grammar) = self
             .registry
             .as_deref()
-            .and_then(tcl_registry::CommandRegistry::profile)
+            .and_then(|registry| registry.facts().profile())
             .and_then(|profile| {
                 tcl_native_model::InvocationDialect::of_profile(profile).parameter_grammar()
             })

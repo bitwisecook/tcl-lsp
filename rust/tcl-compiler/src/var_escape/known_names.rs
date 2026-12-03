@@ -58,7 +58,7 @@ pub(crate) fn collect_known_name_inventory<I: IntoIterator<Item = String>>(
 pub(crate) fn collect_known_name_inventory_with_registry<I: IntoIterator<Item = String>>(
     params: I,
     body: &Script,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> KnownNameInventory {
     let mut inventory = KnownNameInventory {
         names: params.into_iter().collect(),
@@ -71,7 +71,7 @@ pub(crate) fn collect_known_name_inventory_with_registry<I: IntoIterator<Item = 
 fn visit(
     body: &Script,
     inventory: &mut KnownNameInventory,
-    registry: Option<&tcl_registry::CommandRegistry>,
+    registry: Option<tcl_registry::facts::FactView<'_>>,
 ) {
     for statement in &body.statements {
         if let Some(tokens) = body.retained_source_tokens_for_statement(statement)
@@ -141,7 +141,7 @@ fn insert_name(names: &mut HashSet<String>, name: &str) {
 fn visit_one(
     stmt: &Statement,
     inventory: &mut KnownNameInventory,
-    registry: Option<&tcl_registry::CommandRegistry>,
+    registry: Option<tcl_registry::facts::FactView<'_>>,
 ) {
     let names = &mut inventory.names;
     match stmt {

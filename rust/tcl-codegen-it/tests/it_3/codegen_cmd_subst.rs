@@ -215,14 +215,14 @@ fn original_argument_ordinals_keep_worker_prefixes_and_derived_heads_separate() 
 fn coroutine_emitters_preserve_native_namespace_and_expansion_segments() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl9.1").commands();
-    let mut ctx = CodegenCtx::new(true, &[], registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     ctx.emit_inline_cmd_subst("[yield]");
     assert!(
         ctx.instructions
             .iter()
             .any(|instruction| instruction.op == Op::YIELD)
     );
-    let mut ctx = CodegenCtx::new(true, &["relay"], registry);
+    let mut ctx = CodegenCtx::new(true, &["relay"], registry.facts());
     ctx.emit_inline_cmd_subst("[yieldto {*}$relay tail]");
     let ops = ctx
         .instructions
@@ -234,7 +234,7 @@ fn coroutine_emitters_preserve_native_namespace_and_expansion_segments() {
     assert_eq!(ops.last(), Some(&Op::YIELD_TO_INVOKE), "{ops:?}");
     assert!(!ops.contains(&Op::INVOKE_EXPANDED), "{ops:?}");
     let old = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    let mut ctx = CodegenCtx::new(true, &["relay"], old);
+    let mut ctx = CodegenCtx::new(true, &["relay"], old.facts());
     ctx.emit_inline_cmd_subst("[yieldto {*}$relay tail]");
     assert!(
         ctx.instructions
@@ -284,7 +284,7 @@ fn tailcall_empty_and_expanded_native_lists_are_selected_only_in_91() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl9.1").commands();
     for text in ["[tailcall]", "[tailcall {*}$args tail]"] {
-        let mut ctx = CodegenCtx::new(true, &["args"], registry);
+        let mut ctx = CodegenCtx::new(true, &["args"], registry.facts());
         ctx.emit_inline_cmd_subst(text);
         let ops = ctx
             .instructions
@@ -296,7 +296,7 @@ fn tailcall_empty_and_expanded_native_lists_are_selected_only_in_91() {
         assert!(!ops.contains(&Op::INVOKE_EXPANDED));
     }
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    let mut ctx = CodegenCtx::new(true, &["args"], registry);
+    let mut ctx = CodegenCtx::new(true, &["args"], registry.facts());
     ctx.emit_inline_cmd_subst("[tailcall {*}$args]");
     assert!(
         ctx.instructions
@@ -314,7 +314,7 @@ fn tailcall_empty_and_expanded_native_lists_are_selected_only_in_91() {
 fn compiled_error_retains_optional_original_values_and_operation_context() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    let mut ctx = CodegenCtx::new(true, &[], registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     ctx.emit_inline_cmd_subst("[error {$literal} {INFO} {CUSTOM CODE}]");
     assert!(
         ctx.literals
@@ -592,7 +592,7 @@ fn inline_expr_subst_parses_under_the_compile_dialect() {
     crate::install_surfaces();
     let profile = tcl_dialect::DialectProfile::irules();
     let registry = tcl_registry::model::ingress::static_context_for_profile(profile).commands();
-    let mut ctx = CodegenCtx::new(true, &["x"], registry);
+    let mut ctx = CodegenCtx::new(true, &["x"], registry.facts());
     ctx.dialect =
         Some(tcl_registry::model::ingress::resolve_environment(profile.name).analyser_profile());
     ctx.emit_inline_cmd_subst("[expr {$x contains \"a\"}]");
@@ -610,7 +610,7 @@ fn inline_cmd_subst_expansion_uses_the_profiled_registry_grammar() {
         tcl_dialect::DialectProfile::irules(),
     )
     .commands();
-    let mut f5 = CodegenCtx::new(true, &["head"], f5_registry);
+    let mut f5 = CodegenCtx::new(true, &["head"], f5_registry.facts());
     assert!(f5.dialect.is_none());
     f5.emit_inline_cmd_subst("[{*}$head ordinary]");
     let f5_ops: Vec<Op> = f5
@@ -625,7 +625,7 @@ fn inline_cmd_subst_expansion_uses_the_profiled_registry_grammar() {
         tcl_registry::model::ingress::resolve_environment("tcl8.5").analyser_profile();
     let modern_registry =
         tcl_registry::model::ingress::static_context_for_profile(modern_profile).commands();
-    let mut modern = CodegenCtx::new(true, &["head"], modern_registry);
+    let mut modern = CodegenCtx::new(true, &["head"], modern_registry.facts());
     assert!(modern.dialect.is_none());
     modern.emit_inline_cmd_subst("[{*}$head ordinary]");
     let modern_ops: Vec<Op> = modern
@@ -645,7 +645,7 @@ fn inline_expr_subst_respects_the_target_release() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
 
-    let mut old = CodegenCtx::new(true, &[], &registry);
+    let mut old = CodegenCtx::new(true, &[], registry.facts());
     old.dialect =
         Some(tcl_registry::model::ingress::resolve_environment("tcl8.4").analyser_profile());
     old.emit_inline_cmd_subst("[expr {2 ** 3}]");
@@ -653,7 +653,7 @@ fn inline_expr_subst_respects_the_target_release() {
     assert!(ops.contains(&Op::EXPR_STK), "{ops:?}");
     assert!(old.literals.entries().iter().any(|l| l == "2 ** 3"));
 
-    let mut modern = CodegenCtx::new(true, &[], &registry);
+    let mut modern = CodegenCtx::new(true, &[], registry.facts());
     modern.dialect =
         Some(tcl_registry::model::ingress::resolve_environment("tcl8.5").analyser_profile());
     modern.emit_inline_cmd_subst("[expr {2 ** 3}]");
@@ -668,7 +668,7 @@ fn unavailable_configured_word_projection_keeps_the_actual_script_for_eval() {
     // Jim's file grammar has no word projection for `"a"b`, so the command
     // substitution is evaluated as the script it is.
     let registry = tcl_registry::model::ingress::static_context_for("jimtcl").commands();
-    let mut context = CodegenCtx::new(false, &[], registry);
+    let mut context = CodegenCtx::new(false, &[], registry.facts());
     context.dialect = registry.profile();
     context.emit_inline_cmd_subst(r#"[capture "a"b]"#);
     assert!(
@@ -687,7 +687,7 @@ fn unavailable_configured_word_projection_keeps_the_actual_script_for_eval() {
 fn emit_arg_literal() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     ctx.emit_cmd_subst_arg("hello", false);
     assert_eq!(ctx.instructions[0].op, Op::PUSH1);
 }
@@ -696,7 +696,7 @@ fn emit_arg_literal() {
 fn emit_braced_arg_as_exact_verbatim_literal() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     ctx.emit_cmd_subst_arg("{}", true);
     assert_eq!(ctx.instructions[0].op, Op::PUSH1);
     assert_eq!(
@@ -705,7 +705,7 @@ fn emit_braced_arg_as_exact_verbatim_literal() {
     );
     assert_eq!(ctx.literals.entries(), &["{}".to_owned()]);
 
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     ctx.emit_cmd_subst_arg("$x", true);
     assert_eq!(ctx.instructions[0].op, Op::PUSH1);
     assert_eq!(
@@ -719,7 +719,7 @@ fn emit_braced_arg_as_exact_verbatim_literal() {
 fn emit_arg_var_ref() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &["x"], &registry);
+    let mut ctx = CodegenCtx::new(true, &["x"], registry.facts());
     ctx.emit_cmd_subst_arg("${x}", false);
     assert_eq!(ctx.instructions[0].op, Op::LOAD_SCALAR1);
 }
@@ -730,7 +730,7 @@ fn emit_arg_var_ref() {
 fn emit_generic_simple() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     ctx.emit_generic_cmd_subst("puts", &[("hello".into(), false)]);
     let ops: Vec<Op> = ctx.instructions.iter().map(|i| i.op).collect();
     assert_eq!(ops, vec![Op::PUSH1, Op::PUSH1, Op::INVOKE_STK1]);
@@ -742,7 +742,7 @@ fn emit_generic_simple() {
 fn inline_expr() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     // A variable operand keeps the ADD opcode; a constant `1+2` would be
     // folded to a single push by the codegen-time expr const-folder.
     ctx.emit_inline_cmd_subst("[expr {$x+2}]");
@@ -754,7 +754,7 @@ fn inline_expr() {
 fn inline_incr_proc() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &["x"], &registry);
+    let mut ctx = CodegenCtx::new(true, &["x"], registry.facts());
     ctx.emit_inline_cmd_subst("[incr x]");
     let ops: Vec<Op> = ctx.instructions.iter().map(|i| i.op).collect();
     assert!(ops.contains(&Op::INCR_SCALAR1_IMM));
@@ -765,7 +765,7 @@ fn inline_incr_braced_amount_does_not_evaluate_its_command_text() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     for local in [true, false] {
-        let mut ctx = CodegenCtx::new(local, &["x"], &registry);
+        let mut ctx = CodegenCtx::new(local, &["x"], registry.facts());
         ctx.emit_inline_cmd_subst("[incr x {[set ::seen 4]}]");
         assert!(
             ctx.literals
@@ -790,7 +790,7 @@ fn inline_incr_braced_amount_does_not_evaluate_its_command_text() {
 fn inline_string_length() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     ctx.emit_inline_cmd_subst("[string length ${x}]");
     let ops: Vec<Op> = ctx.instructions.iter().map(|i| i.op).collect();
     assert!(ops.contains(&Op::STR_LEN));
@@ -800,7 +800,7 @@ fn inline_string_length() {
 fn registry_hook_alone_does_not_capture_a_generic_string_fallback() {
     crate::install_surfaces();
     let registry = registry_with_custom_string_command();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     ctx.emit_inline_cmd_subst("[text is integer -failindex fi 1.5]");
     assert!(
         ctx.instructions
@@ -832,7 +832,7 @@ fn registry_hook_alone_does_not_capture_a_generic_string_fallback() {
 fn registry_hook_alone_does_not_turn_a_named_string_call_into_a_token_capture() {
     crate::install_surfaces();
     let registry = registry_with_custom_string_command();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     ctx.emit_inline_cmd_subst("[text equal -nocase a A]");
     assert!(
         ctx.instructions
@@ -859,7 +859,7 @@ fn a_statement_hook_declines_an_unproved_named_string_invocation() {
         .into_iter()
         .map(str::to_owned)
         .collect::<Vec<_>>();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     let mut used_generic_invoke = false;
     assert!(!tcl_codegen::codegen::emitter::bytecoded::try_bytecoded(
         &mut ctx,
@@ -876,7 +876,7 @@ fn a_statement_hook_declines_an_unproved_named_string_invocation() {
 fn inline_list() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     ctx.emit_inline_cmd_subst("[list a b c]");
     let ops: Vec<Op> = ctx.instructions.iter().map(|i| i.op).collect();
     assert!(ops.contains(&Op::LIST));
@@ -886,7 +886,7 @@ fn inline_list() {
 fn inline_multicommand_falls_back() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     ctx.emit_inline_cmd_subst("[set x 1; set y 2]");
     let ops: Vec<Op> = ctx.instructions.iter().map(|i| i.op).collect();
     assert!(ops.contains(&Op::EVAL_STK));
@@ -903,7 +903,7 @@ fn inline_multicommand_falls_back() {
 fn inline_string_equal_nested_cmd_label_resolves() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     // Nested `[expr ...]` does not allocate labels, but nested
     // `[array names ...]` wraps in a startCommand, which does.
     ctx.emit_inline_cmd_subst("[string equal [array names a] foo]");
@@ -930,7 +930,7 @@ fn inline_string_equal_nested_cmd_label_resolves() {
 fn inline_string_compare_nested_cmd_label_resolves() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     ctx.emit_inline_cmd_subst("[string compare [array names a] foo]");
     let ctx = ctx.into_function_asm(String::new());
     let has_str_cmp = ctx.instructions.iter().any(|i| i.op == Op::STR_CMP);
@@ -954,7 +954,7 @@ fn inline_string_compare_nested_cmd_label_resolves() {
 fn try_list_expand_concat_matches_two_vars() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     assert!(ctx.try_list_expand_concat("[list {*}$a {*}$b]"));
     let ops: Vec<Op> = ctx.instructions.iter().map(|i| i.op).collect();
     // push "a"; loadStk; push "b"; loadStk; listConcat
@@ -981,7 +981,7 @@ fn list_expand_concat_keeps_configured_whole_scalar_words() {
         ),
         ("[list {*}${::N::value} {*}${}]", ["::N::value", ""]),
     ] {
-        let mut context = CodegenCtx::new(false, &[], &registry);
+        let mut context = CodegenCtx::new(false, &[], registry.facts());
         assert!(context.try_list_expand_concat(source), "{source}");
         for name in names {
             assert!(
@@ -1003,7 +1003,7 @@ fn list_expand_concat_keeps_configured_whole_scalar_words() {
         "[list {*}$a-tail {*}$b]",
         "[list {*}{$a} {*}$b]",
     ] {
-        let mut context = CodegenCtx::new(false, &[], &registry);
+        let mut context = CodegenCtx::new(false, &[], registry.facts());
         assert!(!context.try_list_expand_concat(source), "{source}");
         assert_eq!(context.instructions, [] as [tcl_bytecode::Instruction; 0]);
         assert!(context.command_binding_requirements.is_empty());
@@ -1013,7 +1013,7 @@ fn list_expand_concat_keeps_configured_whole_scalar_words() {
         (tcl_dialect::BracedVarStyle::FirstClose, false),
         (tcl_dialect::BracedVarStyle::Tcl9Nesting, true),
     ] {
-        let mut context = CodegenCtx::new(false, &[], &registry);
+        let mut context = CodegenCtx::new(false, &[], registry.facts());
         context.dialect = tcl_dialect::DialectProfile::find(match style {
             tcl_dialect::BracedVarStyle::Tcl9Nesting => "tcl9.0",
             tcl_dialect::BracedVarStyle::FirstClose => "tcl8.6",
@@ -1021,7 +1021,7 @@ fn list_expand_concat_keeps_configured_whole_scalar_words() {
         assert_eq!(context.lexer_config().braced_var, style);
         assert_eq!(context.try_list_expand_concat(source), expected);
     }
-    let mut context = CodegenCtx::new(false, &[], &registry);
+    let mut context = CodegenCtx::new(false, &[], registry.facts());
     // 8.4 has no argument expansion.
     context.dialect = tcl_dialect::DialectProfile::find("tcl8.4");
     assert!(!context.lexer_config().expand_syntax);
@@ -1034,7 +1034,7 @@ fn list_expand_concat_keeps_configured_whole_scalar_words() {
 fn try_list_expand_concat_rejects_single_var() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     assert!(!ctx.try_list_expand_concat("[list {*}$a]"));
     assert_eq!(ctx.instructions, [] as [tcl_bytecode::Instruction; 0]);
 }
@@ -1043,7 +1043,7 @@ fn try_list_expand_concat_rejects_single_var() {
 fn try_list_expand_concat_rejects_three_vars() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     assert!(!ctx.try_list_expand_concat("[list {*}$a {*}$b {*}$c]"));
 }
 
@@ -1051,7 +1051,7 @@ fn try_list_expand_concat_rejects_three_vars() {
 fn try_list_expand_concat_rejects_non_expanded_arg() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     // Literal first arg without {*} prefix — falls back to generic path.
     assert!(!ctx.try_list_expand_concat("[list a {*}$b]"));
 }
@@ -1064,7 +1064,7 @@ fn list_expand_concat_requires_the_owned_registry_list_hook() {
     list.inline_codegen_hook = Some(InlineCodegenHookId::Expr);
     registry.insert(list);
 
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     assert!(!ctx.try_list_expand_concat("[list {*}$a {*}$b]"));
     assert_eq!(ctx.instructions, [] as [tcl_bytecode::Instruction; 0]);
     assert_eq!(ctx.command_binding_requirements.len(), 0);
@@ -1078,7 +1078,7 @@ fn try_inline_list_without_target_emits_break_as_literal() {
     // and emits `[break]` as a literal list element. The generic
     // fallback is never reached.
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     assert!(ctx.try_inline_list_with_break_continue("[list a [break] c]"));
     let ops: Vec<Op> = ctx.instructions.iter().map(|i| i.op).collect();
     // No JUMP4 since no break target.
@@ -1091,7 +1091,7 @@ fn try_inline_list_without_target_emits_break_as_literal() {
 fn try_inline_list_with_break_emits_jump_to_target() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     ctx.break_target = Some("loop_break_1".into());
     assert!(ctx.try_inline_list_with_break_continue("[list a [break] c]"));
     let ops: Vec<Op> = ctx.instructions.iter().map(|i| i.op).collect();
@@ -1123,7 +1123,7 @@ fn inline_list_control_requires_owned_registry_control_hooks() {
         control.inline_codegen_hook = Some(InlineCodegenHookId::Error);
         registry.insert(control);
 
-        let mut ctx = CodegenCtx::new(true, &[], &registry);
+        let mut ctx = CodegenCtx::new(true, &[], registry.facts());
         if target_break {
             ctx.break_target = Some("loop_break_1".into());
         } else {
@@ -1142,7 +1142,7 @@ fn inline_list_control_requires_owned_registry_control_hooks() {
 fn try_inline_list_without_break_returns_false() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     ctx.break_target = Some("loop_break_1".into());
     // No [break]/[continue] inside — should not match.
     assert!(!ctx.try_inline_list_with_break_continue("[list a b c]"));
@@ -1154,7 +1154,7 @@ fn try_inline_list_without_break_returns_false() {
 fn inline_lrange_variable_indices_no_double_push() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &["lst", "a", "b"], &registry);
+    let mut ctx = CodegenCtx::new(true, &["lst", "a", "b"], registry.facts());
     ctx.emit_inline_cmd_subst("[lrange ${lst} ${a} ${b}]");
     let ops: Vec<Op> = ctx.instructions.iter().map(|i| i.op).collect();
     // Should be: push "lrange"; load lst; load a; load b; invokeStk1 4
@@ -1175,7 +1175,7 @@ fn inline_lrange_end_plus_n_falls_back_to_non_imm() {
     // 8.4 to 8.6 sum it with `end` in an `int`, which a long enough value
     // wraps, so the emitter does not fix it as LIST_RANGE_IMM.
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &["lst"], &registry);
+    let mut ctx = CodegenCtx::new(true, &["lst"], registry.facts());
     ctx.emit_inline_cmd_subst("[lrange ${lst} 0 end+1]");
     let ops: Vec<Op> = ctx.instructions.iter().map(|i| i.op).collect();
     assert!(
@@ -1189,7 +1189,7 @@ fn inline_lrange_end_uses_imm() {
     crate::install_surfaces();
     // A plain `end` index is valid and still takes the fast immediate path.
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &["lst"], &registry);
+    let mut ctx = CodegenCtx::new(true, &["lst"], registry.facts());
     ctx.emit_inline_cmd_subst("[lrange ${lst} 0 end]");
     let ops: Vec<Op> = ctx.instructions.iter().map(|i| i.op).collect();
     assert!(
@@ -1299,7 +1299,7 @@ fn registry_inline_hook_stamping_matches_previous_hardcoded_dispatch() {
 fn catch_body_only_hooks_stay_generic_in_value_position() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     ctx.emit_inline_cmd_subst("[break]");
     let ops: Vec<Op> = ctx.instructions.iter().map(|i| i.op).collect();
     assert!(
@@ -1364,7 +1364,7 @@ fn a_literal_end_offset_past_int_is_fixed_where_the_release_compiles_it() {
 fn qualified_head_word_compiles_as_the_builtin() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     ctx.emit_inline_cmd_subst("[::expr {$x+2}]");
     let ops: Vec<Op> = ctx.instructions.iter().map(|i| i.op).collect();
     assert!(

@@ -43,7 +43,7 @@ use crate::var_observability::{State, stmt_gen_with_metadata_context};
 #[derive(Clone)]
 struct GlobalWriteSemantics<'a> {
     module: Option<&'a Module>,
-    registry: &'a tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'a>,
     aliases: &'a ModuleCommandBindings,
     selection: InvocationMetadataInput<'a>,
     metadata: Option<InvocationMetadataContext<'a>>,
@@ -82,7 +82,7 @@ impl<'a> GlobalWriteSemantics<'a> {
             )?;
             return words.with_source_schema(input.borrowed_context_registry(), |schema| {
                 Some((
-                    tcl_registry::CommandRegistry::variable_write_projection_for_selected_source(
+                    tcl_registry::facts::FactView::variable_write_projection_for_selected_source(
                         schema,
                     ),
                     schema.authored_logical_source_variable_aliases()?,
@@ -220,7 +220,7 @@ impl<'a> GlobalWriteSemantics<'a> {
 
     fn from_module(
         module: &'a Module,
-        registry: &'a tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'a>,
         aliases: &'a ModuleCommandBindings,
     ) -> Option<Self> {
         let metadata = InvocationMetadataContext::for_module(registry, module)?;
@@ -285,7 +285,7 @@ impl<'a> GlobalWriteSemantics<'a> {
 
 fn original_logical_effect_realm(
     module: &Module,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<crate::realm::CommandBindingRealm> {
     module
         .source_metadata_input
@@ -383,7 +383,7 @@ impl GlobalWriteInfo {
 /// Missing source ownership or a missing callee summary widens the outer frame.
 pub(crate) fn detect_global_write_bodies_with_registry(
     module: &Module,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> HashMap<crate::ir::ProcedureId, GlobalWriteInfo> {
     super::frame_effects::detect_frame_effect_bodies(module, registry).global
 }
@@ -393,7 +393,7 @@ pub(crate) fn detect_global_write_bodies_with_registry(
 /// the owner's caller-frame summaries for the frames its callees reach.
 pub(super) fn global_frame_summaries(
     module: &Module,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     bindings: &ModuleCommandBindings,
     owners: &super::OriginalProcedureSummaryOwners,
     frames: &HashMap<crate::ir::ProcedureId, super::upvar_info::UpvarInfo>,
@@ -474,7 +474,7 @@ pub fn detect_global_write_procs(
 #[must_use]
 pub fn detect_global_write_procs_with_registry(
     module: &Module,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> HashMap<crate::ir::ProcedureId, GlobalWriteInfo> {
     detect_global_write_bodies_with_registry(module, registry)
 }
@@ -488,7 +488,7 @@ pub fn detect_global_write_procs_with_registry(
 /// procedure's transitive closure does.
 pub(crate) fn own_frame_global_writes_with_metadata_context<'a>(
     body: &Script,
-    registry: &'a tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'a>,
     aliases: &'a ModuleCommandBindings,
     namespace: &str,
     procedures: &HashMap<crate::ir::ProcedureId, GlobalWriteInfo>,
@@ -533,7 +533,7 @@ pub(crate) fn own_frame_global_writes_with_metadata_context<'a>(
 /// no `SemanticContext`; that deliberate absence never admits supplied refusal.
 pub(crate) fn own_frame_global_writes_standalone(
     body: &Script,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     aliases: &ModuleCommandBindings,
     namespace: &str,
     procedures: &HashMap<crate::ir::ProcedureId, GlobalWriteInfo>,
@@ -1605,7 +1605,7 @@ fn own_write_targets(
 /// Missing or foreign metadata stays opaque; this grants no frame entry/write.
 pub(super) fn script_value_write_projection_with_metadata_context(
     script: &Script,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     aliases: &ModuleCommandBindings,
     namespace: &(impl crate::command_binding::NamespaceKeyQuery + ?Sized),
     metadata: Option<InvocationMetadataContext<'_>>,
@@ -1694,7 +1694,7 @@ fn project_script_writes(
 pub(super) fn direct_call_targets(
     body: &Script,
     owners: &super::OriginalProcedureSummaryOwners,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> (BTreeSet<crate::ir::ProcedureId>, bool) {
     let mut calls = BTreeSet::new();
     let mut opaque = false;

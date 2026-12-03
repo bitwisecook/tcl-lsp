@@ -575,13 +575,14 @@ impl OriginalNativeSourceCommand {
         &self,
         tokens: &crate::ir::CommandTokens,
         input: &crate::analyser::ResolvedAnalysisInput,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> bool {
         input == &self.owner.input
             && registry.snapshot().semantic_key()
                 == input
                     .borrowed_context_registry()
                     .commands()
+                    .facts()
                     .snapshot()
                     .semantic_key()
             && tokens.synthetic.is_none()
@@ -604,7 +605,7 @@ impl OriginalNativeSourceCommand {
         &self,
         tokens: &crate::ir::CommandTokens,
         input: &crate::analyser::ResolvedAnalysisInput,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<u32> {
         if !Arc::ptr_eq(&self.owner.tape, &self.owner.declaration.tape)
             || !self.matches_tokens(tokens, input, registry)
@@ -624,7 +625,7 @@ impl OriginalNativeSourceCommand {
         &self,
         tokens: &crate::ir::CommandTokens,
         module: &crate::ir::Module,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> bool {
         let Some(input) = module.source_metadata_input.as_ref() else {
             return false;
@@ -647,7 +648,7 @@ impl OriginalNativeSourceCommand {
         tokens: &crate::ir::CommandTokens,
         word: &str,
         module: &crate::ir::Module,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> bool {
         if !self.matches_module(tokens, module, registry) {
             return false;
@@ -719,7 +720,7 @@ impl OriginalNativeSourceCommand {
         &self,
         tokens: &crate::ir::CommandTokens,
         input: &crate::analyser::ResolvedAnalysisInput,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<crate::registry_invocation::source_structure::OriginalRegistryWords> {
         if !self.matches_tokens(tokens, input, registry) {
             n17_source_trace!("decline=native-words-token-owner");
@@ -796,7 +797,7 @@ impl crate::command_binding::SourceInvocationBinding {
         &self,
         tokens: &crate::ir::CommandTokens,
         input: &crate::analyser::ResolvedAnalysisInput,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         card: &crate::command_binding::OriginalNativeProcedureBody,
     ) -> bool {
         tokens.source_binding.as_ref() == Some(self)
@@ -815,7 +816,7 @@ impl crate::command_binding::SourceInvocationBinding {
         tokens: &crate::ir::CommandTokens,
         module: &crate::ir::Module,
         body: crate::ir::ProcedureId,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> bool {
         if tokens.source_binding.as_ref() != Some(self) {
             return false;
@@ -835,7 +836,7 @@ impl crate::command_binding::SourceInvocationBinding {
         &self,
         tokens: &crate::ir::CommandTokens,
         input: &crate::analyser::ResolvedAnalysisInput,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<u32> {
         if tokens.source_binding.as_ref() != Some(self) {
             return None;
@@ -851,7 +852,7 @@ impl crate::command_binding::SourceInvocationBinding {
     pub(crate) fn original_native_source_input_for_name_roles(
         &self,
         tokens: &crate::ir::CommandTokens,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<&crate::analyser::ResolvedAnalysisInput> {
         if tokens.source_binding.as_ref() != Some(self) {
             return None;
@@ -864,7 +865,7 @@ impl crate::command_binding::SourceInvocationBinding {
         &self,
         tokens: &crate::ir::CommandTokens,
         input: &crate::analyser::ResolvedAnalysisInput,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<crate::registry_invocation::source_structure::OriginalRegistryWords> {
         if tokens.source_binding.as_ref() != Some(self) {
             return None;
@@ -881,7 +882,7 @@ impl crate::command_binding::SourceInvocationBinding {
         tokens: &crate::ir::CommandTokens,
         word: &str,
         module: &crate::ir::Module,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> bool {
         tokens.source_binding.as_ref() == Some(self)
             && self

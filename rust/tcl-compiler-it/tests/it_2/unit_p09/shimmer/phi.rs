@@ -37,7 +37,7 @@ mod tests {
 
     /// The merge-point (`<phi>`) shimmers of the whole shimmer pass.
     fn phi_shimmers(cu: &CompilationUnit) -> Vec<tcl_compiler::shimmer::ShimmerWarning> {
-        tcl_compiler::shimmer::find_shimmer_warnings_for_cu(cu, &registry())
+        tcl_compiler::shimmer::find_shimmer_warnings_for_cu(cu, registry().facts())
             .into_iter()
             .filter(|warning| warning.command == "<phi>")
             .collect()
@@ -49,7 +49,7 @@ mod tests {
         crate::install_surfaces();
         let cu = CompilationUnit::build_for(
             "if {1} { set x 1 } else { set x 2 }\nincr x",
-            &registry(),
+            registry().facts(),
             false,
         );
         let warnings = phi_shimmers(&cu);
@@ -72,7 +72,7 @@ mod tests {
         crate::install_surfaces();
         let cu = CompilationUnit::build_for(
             "proc f {} { set r {}\n foreach x {1 2 3} { lappend r $x }\n return [llength $r] }",
-            &registry(),
+            registry().facts(),
             false,
         );
         let warnings = phi_shimmers(&cu);
@@ -86,7 +86,7 @@ mod tests {
     #[test]
     fn phi_shimmers_empty_source() {
         crate::install_surfaces();
-        let cu = CompilationUnit::build_for("", &registry(), false);
+        let cu = CompilationUnit::build_for("", registry().facts(), false);
         let _ = phi_shimmers(&cu);
     }
 
@@ -100,7 +100,7 @@ mod tests {
         let cu = CompilationUnit::build_for(
             "proc f {c} { if {$c} { set arr(n) 5 } else { set arr(s) \"hi\" }\n \
              return [string length $arr(n)] }",
-            &registry(),
+            registry().facts(),
             false,
         );
         let warnings = phi_shimmers(&cu);
@@ -117,7 +117,7 @@ mod tests {
         crate::install_surfaces();
         let cu = CompilationUnit::build_for(
             "set cond [gets stdin]\nif {$cond} { set y 1 } else { set y \"hi\" }\nputs $y",
-            &registry(),
+            registry().facts(),
             false,
         );
         let warnings = phi_shimmers(&cu);
@@ -136,7 +136,7 @@ mod tests {
         crate::install_surfaces();
         let src = "set v 5\nforeach x {a b c} {\n  puts $v\n  if {$x eq \"b\"} { set v \"s\" } \
                    else { set v 7 }\n}\n";
-        let cu = CompilationUnit::build_for(src, &registry(), false);
+        let cu = CompilationUnit::build_for(src, registry().facts(), false);
         let warnings = phi_shimmers(&cu);
         let w = warnings
             .iter()
@@ -166,7 +166,7 @@ mod tests {
     fn phi_shimmer_out_of_loop_anchor_unchanged() {
         crate::install_surfaces();
         let src = "set cond [gets stdin]\nif {$cond} { set x 1 } else { set x \"hi\" }\nputs $x";
-        let cu = CompilationUnit::build_for(src, &registry(), false);
+        let cu = CompilationUnit::build_for(src, registry().facts(), false);
         let warnings = phi_shimmers(&cu);
         let w = warnings
             .iter()
@@ -192,7 +192,7 @@ mod tests {
         // both arms remain executable, and the phi merges Int and String.
         let cu = CompilationUnit::build_for(
             "set cond [gets stdin]\nif {$cond} { set x 1 } else { set x \"hello\" }\nputs $x",
-            &registry(),
+            registry().facts(),
             false,
         );
         let warnings = phi_shimmers(&cu);
@@ -209,8 +209,8 @@ mod tests {
     /// The merge-point shimmers `source`'s procedure `::p` reports for `x`,
     /// through the whole shimmer pass.
     fn shimmers_of_x(source: &str) -> Vec<ShimmerWarning> {
-        let cu = CompilationUnit::build_for(source, &registry(), false);
-        tcl_compiler::shimmer::find_shimmer_warnings_for_cu(&cu, &registry())
+        let cu = CompilationUnit::build_for(source, registry().facts(), false);
+        tcl_compiler::shimmer::find_shimmer_warnings_for_cu(&cu, registry().facts())
             .into_iter()
             .filter(|w| w.variable == "x" && matches!(w.code, DiagCode::S100 | DiagCode::S101))
             .collect()

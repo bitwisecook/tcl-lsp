@@ -58,7 +58,7 @@ fn place_fact(
 fn destroys_variable(
     fu: &crate::compilation_unit::FunctionUnit,
     site: &crate::def_use::UseSite,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<crate::registry_invocation::NormalTransferInvocation> {
     let block = fu.cfg.block_id(&site.block)?;
     let index = usize::try_from(site.statement_index).ok()?;
@@ -135,7 +135,7 @@ impl Analyser {
         }
         let exists_guards = collect_existence_guards(
             fu,
-            self.analysis_context().commands(),
+            self.analysis_context().commands().facts(),
             fu.source_lexer_config(),
         );
         let mut w210_min = self.definite_missing_read_spans(fu, ctx, &exists_guards);
@@ -307,7 +307,7 @@ impl Analyser {
                 ctx.initial_global,
                 ctx.global_aliases,
                 Some(self.analysis_context().context().authoring_query()),
-                &self.profile_registry(),
+                self.profile_registry().facts(),
             );
             if startup.lazy_read && ctx.supp.killed.contains(&physical_key) {
                 continue;
@@ -562,7 +562,7 @@ impl Analyser {
                     &fu.ssa,
                     (use_id, use_index),
                     cell_name,
-                    &self.profile_registry(),
+                    self.profile_registry().facts(),
                 )
                 .contains(cell_name)
             {
@@ -573,7 +573,7 @@ impl Analyser {
                 (use_id, use_index),
                 cell_name,
                 &ctx.cell_facts.known_defined,
-                &self.profile_registry(),
+                self.profile_registry().facts(),
             ) {
                 continue;
             }
@@ -585,7 +585,7 @@ impl Analyser {
                     statement,
                     (use_id, use_index),
                     cell_name,
-                    &self.profile_registry(),
+                    self.profile_registry().facts(),
                 )
             {
                 continue;
@@ -609,7 +609,7 @@ impl Analyser {
                     .any(|access| {
                         super::super::helpers::original_read_is_live_array_scalar(
                             access,
-                            &self.profile_registry(),
+                            self.profile_registry().facts(),
                         )
                     });
                 if array_read {
@@ -659,13 +659,13 @@ impl Analyser {
                 ctx.exists_guards,
                 fu,
                 use_site,
-                self.analysis_context().commands(),
+                self.analysis_context().commands().facts(),
             ) {
                 continue;
             }
             if use_site.kind == crate::def_use::UseKind::VariableName
                 && stmt_opt.is_some_and(|stmt| {
-                    substitution_unbinds(stmt, var, fu, &self.profile_registry())
+                    substitution_unbinds(stmt, var, fu, self.profile_registry().facts())
                 })
             {
                 continue;
@@ -678,7 +678,8 @@ impl Analyser {
             // fact. The `-nocomplain` form raises nothing, so it reports
             // neither W213 nor, since destroying is no read, W210.
             if let Some(Statement::Call { tokens, .. }) = stmt_opt
-                && let Some(selected) = destroys_variable(fu, use_site, &self.profile_registry())
+                && let Some(selected) =
+                    destroys_variable(fu, use_site, self.profile_registry().facts())
             {
                 let targets = selected.variable_roles();
                 if (0..selected.argument_count()).any(|ordinal| {
@@ -746,7 +747,7 @@ impl Analyser {
                 fu,
                 use_site,
                 cell_name,
-                &self.profile_registry(),
+                self.profile_registry().facts(),
             ) {
                 continue;
             }
@@ -796,7 +797,7 @@ impl Analyser {
                         let read = fu.abs_span(access.source.span);
                         let guarded = super::super::helpers::original_read_cell(
                             access,
-                            &self.profile_registry(),
+                            self.profile_registry().facts(),
                         )
                         .is_some_and(|cell| {
                             super::super::helpers::original_condition_read_is_guarded(
@@ -804,7 +805,7 @@ impl Analyser {
                                 use_id,
                                 read,
                                 &cell,
-                                &self.profile_registry(),
+                                self.profile_registry().facts(),
                             )
                         });
                         (!guarded).then_some(read)
@@ -942,7 +943,7 @@ pub(super) fn barrier_body_locally_sets(
         return false;
     };
     let metadata = crate::registry_invocation::InvocationMetadataContext::for_source_input(
-        registry,
+        registry.facts(),
         input,
         config,
         Some(input.unit_profile()),
@@ -951,7 +952,7 @@ pub(super) fn barrier_body_locally_sets(
         return false;
     };
     let Some(footprint) =
-        binding.original_materialized_footprint(tokens, source, registry, metadata)
+        binding.original_materialized_footprint(tokens, source, registry.facts(), metadata)
     else {
         return false;
     };
@@ -981,7 +982,7 @@ pub(super) fn barrier_body_locally_sets(
 /// Such a reference is not a value read, so it must not raise W210.
 fn existence_query_cells(
     stmt: &crate::ir::Statement,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     config: tcl_lexer::LexerConfig,
     metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
 ) -> Vec<tcl_names::variable::VariableCellKey> {
@@ -1021,7 +1022,7 @@ fn substitution_unbinds(
     stmt: &crate::ir::Statement,
     var: &str,
     fu: &crate::compilation_unit::FunctionUnit,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> bool {
     let (Some(tokens), Some(metadata)) = (stmt.tokens(), fu.invocation_metadata_context(registry))
     else {
@@ -1057,7 +1058,7 @@ fn is_existence_query_word(
     exists_guards: &[super::super::helpers::ExistenceGuard],
     fu: &crate::compilation_unit::FunctionUnit,
     use_site: &crate::def_use::UseSite,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> bool {
     let ssa = &fu.ssa;
     let Some(use_id) = ssa.block_id(&use_site.block) else {
@@ -1094,7 +1095,7 @@ fn use_site_safe_initialises(
     fu: &crate::compilation_unit::FunctionUnit,
     use_site: &crate::def_use::UseSite,
     cell: &tcl_names::variable::VariableCellKey,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> bool {
     let safe = match stmt {
         Some(

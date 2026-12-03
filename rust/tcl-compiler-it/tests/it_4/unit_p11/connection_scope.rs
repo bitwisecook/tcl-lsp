@@ -36,7 +36,7 @@ fn cu(source: &str) -> CompilationUnit {
     // be registered for the connection-scope builder to walk.
     let registry =
         CommandRegistry::build_default().project_for_profile(tcl_dialect::DialectProfile::irules());
-    CompilationUnit::build_for(source, &registry, false)
+    CompilationUnit::build_for(source, registry.facts(), false)
 }
 
 fn fixture_id(module: &tcl_compiler::ir::Module, label: &str) -> tcl_compiler::ir::ProcedureId {
@@ -90,7 +90,7 @@ fn supplied_unit(
     let unit = CompilationUnit::build_with_analysis_input(
         source,
         tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry: context.commands(),
+            registry: context.commands().facts(),
             defer_top_level: false,
             config,
             dialect: Some(profile),
@@ -119,15 +119,19 @@ fn original_event_bodies_with_equal_reporting_labels_remain_independent() {
     for function in handlers.values_mut() {
         function.name = "equal display label".to_owned();
     }
-    let scope =
-        build_connection_scope_with_registry(&handlers, context.commands(), &unit.ir_module);
+    let scope = build_connection_scope_with_registry(
+        &handlers,
+        context.commands().facts(),
+        &unit.ir_module,
+    );
     assert_eq!(scope.handlers.len(), 2);
     for id in handlers.keys() {
         assert!(scope.handlers.contains_key(id));
     }
     assert_eq!(scope.summaries.len(), 1);
     assert!(scope.summaries.contains_key("HTTP_REQUEST"));
-    let foreign = tcl_compiler::lowering::lower_to_ir("proc other {} {}", context.commands());
+    let foreign =
+        tcl_compiler::lowering::lower_to_ir("proc other {} {}", context.commands().facts());
     let foreign_id = *foreign.procedures.keys().next().unwrap();
     let mut moved = handlers.clone();
     let actual_id = *moved.keys().next().unwrap();
@@ -135,7 +139,7 @@ fn original_event_bodies_with_equal_reporting_labels_remain_independent() {
     function.body_id = Some(foreign_id);
     moved.insert(foreign_id, function);
     let rejected =
-        build_connection_scope_with_registry(&moved, context.commands(), &unit.ir_module);
+        build_connection_scope_with_registry(&moved, context.commands().facts(), &unit.ir_module);
     assert_eq!(rejected.handlers.len(), 1);
     assert!(!rejected.handlers.contains_key(&foreign_id));
     assert!(!rejected.handlers.contains_key(&actual_id));
@@ -314,7 +318,7 @@ fn original_event_frames_require_the_selected_body_and_not_function_labels() {
     let registry =
         CommandRegistry::build_default().project_for_profile(tcl_dialect::DialectProfile::irules());
     let source = "when HTTP_REQUEST {set local 1}";
-    let unit = CompilationUnit::build_for(source, &registry, false);
+    let unit = CompilationUnit::build_for(source, registry.facts(), false);
     let event = fixture_id_if_present(&unit.procedures, "::when::HTTP_REQUEST")
         .and_then(|id| unit.procedures.get(&id))
         .unwrap();
@@ -359,7 +363,7 @@ fn original_event_frames_require_the_selected_body_and_not_function_labels() {
     renamed.name = "report label unrelated to event".to_owned();
     let id = fixture_id(&unit.ir_module, "::when::HTTP_REQUEST");
     let handlers = HashMap::from([(id, renamed)]);
-    let scope = build_connection_scope_with_registry(&handlers, &registry, &unit.ir_module);
+    let scope = build_connection_scope_with_registry(&handlers, registry.facts(), &unit.ir_module);
     assert!(scope.summaries.contains_key("HTTP_REQUEST"));
     assert!(
         !scope
@@ -370,7 +374,7 @@ fn original_event_frames_require_the_selected_body_and_not_function_labels() {
     unowned.irules_event_body = None;
     let scope = build_connection_scope_with_registry(
         &HashMap::from([(id, unowned)]),
-        &registry,
+        registry.facts(),
         &unit.ir_module,
     );
     assert!(

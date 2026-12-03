@@ -42,7 +42,10 @@ fn original_ssa_definition_names_preserve_exact_operands_and_distinct_cells() {
     let source = r"set v\uD800 42; set v\uD801 TEXT; set a(k) 7";
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
-        source, registry, false, "tcl8.6",
+        source,
+        registry.facts(),
+        false,
+        "tcl8.6",
     );
     let function = &unit.top_level;
     let specialised = function
@@ -78,7 +81,7 @@ fn original_ssa_definition_names_preserve_exact_operands_and_distinct_cells() {
         for (index, statement) in body.statements.iter().enumerate() {
             let view = SsaSourceView::at_statement(&function.ssa, block, index);
             for &symbol in statement.defs.keys() {
-                if let Some(definition) = view.original_definition_name(symbol, registry) {
+                if let Some(definition) = view.original_definition_name(symbol, registry.facts()) {
                     assert_eq!(Some(definition.cell()), function.ssa.cell_key(symbol));
                     definitions.push(definition);
                 }

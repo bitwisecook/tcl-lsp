@@ -29,8 +29,9 @@ use super::word_resolution::{
 };
 use super::{PossibleVariableAliasTransitions, ResolvedStatementInvocation, VariableNameOperands};
 use crate::ir::CommandTokens;
+use tcl_registry::facts::FactView;
 use tcl_registry::model::semantic::SemanticContext;
-use tcl_registry::{CommandRegistry, InvocationFacts, InvocationWord};
+use tcl_registry::{InvocationFacts, InvocationWord};
 use tcl_source::words::WordExpr;
 
 /// Namespace import/export directives of one converged handler and frozen argv.
@@ -52,7 +53,7 @@ impl NamespaceDirectiveFootprint {
 /// A replaced or uncertain handler cannot donate its written command grammar.
 #[must_use]
 pub fn namespace_directive_footprint(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<SemanticContext>,
     tokens: &CommandTokens,
 ) -> Option<NamespaceDirectiveFootprint> {
@@ -64,7 +65,7 @@ pub fn namespace_directive_footprint(
 /// Namespace directive candidates under the actual supplied metadata owner.
 /// Missing or foreign availability refuses; this grants no namespace effect.
 pub(crate) fn namespace_directive_footprint_with_metadata_context(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,
     tokens: &CommandTokens,
 ) -> Option<NamespaceDirectiveFootprint> {
@@ -117,7 +118,7 @@ impl PossibleVariableAliasTransitions {
 /// cannot create candidates, and compiler selection grants no declaration edge.
 #[must_use]
 pub fn possible_variable_alias_transitions(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<SemanticContext>,
     tokens: &CommandTokens,
 ) -> Option<PossibleVariableAliasTransitions> {
@@ -136,14 +137,14 @@ pub fn possible_variable_alias_transitions_in_context(
     tokens: &CommandTokens,
 ) -> Option<PossibleVariableAliasTransitions> {
     possible_variable_alias_transitions_with_metadata_context(
-        context.commands(),
+        context.commands().facts(),
         Some(context.into()),
         tokens,
     )
 }
 
 pub(crate) fn possible_variable_alias_transitions_with_metadata_context(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,
     tokens: &CommandTokens,
 ) -> Option<PossibleVariableAliasTransitions> {
@@ -238,7 +239,7 @@ impl PossibleVariableTraceTransitions {
 /// Only original candidate identities can supply this metadata.
 #[must_use]
 pub fn possible_variable_trace_transitions(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<SemanticContext>,
     tokens: &CommandTokens,
 ) -> Option<PossibleVariableTraceTransitions> {
@@ -257,14 +258,14 @@ pub fn possible_variable_trace_transitions_in_context(
     tokens: &CommandTokens,
 ) -> Option<PossibleVariableTraceTransitions> {
     possible_variable_trace_transitions_with_metadata_context(
-        context.commands(),
+        context.commands().facts(),
         Some(context.into()),
         tokens,
     )
 }
 
 pub(crate) fn possible_variable_trace_transitions_with_metadata_context(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,
     tokens: &CommandTokens,
 ) -> Option<PossibleVariableTraceTransitions> {
@@ -424,7 +425,7 @@ impl PossibleVariableNameOperands {
 /// Written command spelling and catalogue declarations cannot donate candidates.
 #[must_use]
 pub fn possible_variable_name_operands(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<SemanticContext>,
     tokens: &CommandTokens,
 ) -> Option<PossibleVariableNameOperands> {
@@ -443,14 +444,14 @@ pub fn possible_variable_name_operands_in_context(
     tokens: &CommandTokens,
 ) -> Option<PossibleVariableNameOperands> {
     possible_variable_name_operands_with_metadata_context(
-        context.commands(),
+        context.commands().facts(),
         Some(context.into()),
         tokens,
     )
 }
 
 pub(crate) fn possible_variable_name_operands_with_metadata_context(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,
     tokens: &CommandTokens,
 ) -> Option<PossibleVariableNameOperands> {
@@ -627,7 +628,7 @@ fn binding_only_operand_names(facts: &InvocationFacts) -> std::collections::Hash
 /// Name-uncertainty projection independent of successful physical transfer.
 #[must_use]
 pub fn variable_name_operands(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<SemanticContext>,
     tokens: &CommandTokens,
 ) -> Option<VariableNameOperands> {

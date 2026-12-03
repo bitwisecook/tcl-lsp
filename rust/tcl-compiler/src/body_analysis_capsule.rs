@@ -20,11 +20,11 @@
 
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
+use tcl_registry::facts::FactView;
 
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::ir::{Procedure, ProcedureId};
 use crate::optimiser::Optimisation;
-use tcl_registry::CommandRegistry;
 
 mod readonly_authored_coverage;
 
@@ -34,7 +34,7 @@ mod readonly_authored_coverage;
 /// keeps its own body ID, function, prepared CFG and Source SSA summary.
 pub(crate) fn carry_readonly_authored_lowerings(
     unit: &mut CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) {
     if let Some(coverage) =
         readonly_authored_coverage::ReadonlyAuthoredCoverage::pairs(unit, registry)
@@ -198,7 +198,7 @@ impl BodyAnalysisCapsule {
     pub fn retain(
         unit: Arc<CompilationUnit>,
         body: ProcedureId,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<Self> {
         let module = &unit.ir_module;
         if !module.procedure_ids.owns(body) {
@@ -298,7 +298,7 @@ impl BodyAnalysisCapsule {
     #[must_use]
     pub fn original_optimiser_analysis_context(
         &self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         dialect: Option<&'static tcl_dialect::DialectProfile>,
     ) -> Option<crate::value_transfer::AnalysisContextKey> {
         if self.registry != registry.snapshot() {
@@ -314,7 +314,7 @@ impl BodyAnalysisCapsule {
     #[must_use]
     pub fn original_body_optimisations(
         &self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         dialect: Option<&'static tcl_dialect::DialectProfile>,
     ) -> Vec<Optimisation> {
         self.original_body_optimiser_report(registry, dialect)
@@ -327,7 +327,7 @@ impl BodyAnalysisCapsule {
     #[must_use]
     pub fn original_body_optimiser_report(
         &self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         dialect: Option<&'static tcl_dialect::DialectProfile>,
     ) -> crate::optimiser::OriginalBodyOptimiserReport {
         let raw = crate::optimiser::optimise_unit_raw_report(self.unit(), registry, dialect);
@@ -371,7 +371,7 @@ impl Hash for BodyAnalysisCapsule {
 fn native_closed_projection(
     unit: &CompilationUnit,
     body_id: ProcedureId,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<ClosedBodyProjection> {
     let module = &unit.ir_module;
     let procedure = module.procedures.get(&body_id)?;
@@ -505,7 +505,7 @@ fn authored_source_slot(
 
 fn closed_source_body_inventory(
     unit: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     authored: bool,
 ) -> bool {
     let module = &unit.ir_module;
@@ -614,7 +614,7 @@ fn rebase_closed_summary(
 fn closed_function_metadata(
     function: &FunctionUnit,
     module: &crate::ir::Module,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     authored: bool,
 ) -> Option<()> {
     if authored {
@@ -634,7 +634,7 @@ fn closed_function_metadata(
 fn analytical_closed_projection(
     unit: &CompilationUnit,
     body_id: ProcedureId,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<ClosedBodyProjection> {
     let module = &unit.ir_module;
     let procedure = unit.original_procedure_for_body(body_id)?;
@@ -791,7 +791,7 @@ impl BodyLatticeInputs {
     #[must_use]
     pub fn retain(
         request: &crate::compilation_unit::LatticeRequest<'_>,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<Self> {
         let mut retained = Self::retain_correspondence(request, registry)?;
         let neutral = retained.command_bindings().is_some();
@@ -801,7 +801,7 @@ impl BodyLatticeInputs {
 
     fn retain_correspondence(
         request: &crate::compilation_unit::LatticeRequest<'_>,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<Self> {
         let module = request.module;
         if !module.procedure_ids.owns(request.body_id)
@@ -903,7 +903,7 @@ impl BodyLatticeInputs {
 
     fn retain_authored_source(
         request: &crate::compilation_unit::LatticeRequest<'_>,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<Self> {
         let module = request.module;
         let procedure = request.original_source_procedure()?;
@@ -1264,7 +1264,7 @@ impl OriginalInterproceduralTaintReport {
     pub(crate) fn matches_current(
         &self,
         capsule: &BodyAnalysisCapsule,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         dialect: Option<&'static tcl_dialect::DialectProfile>,
     ) -> bool {
         self.issued
@@ -1282,7 +1282,7 @@ impl BodyAnalysisCapsule {
     #[must_use]
     pub fn original_interproc_taint_report(
         &self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         dialect: Option<&'static tcl_dialect::DialectProfile>,
     ) -> OriginalInterproceduralTaintReport {
         let computed = self.unit.interproc.as_ref().and_then(|analysis| {

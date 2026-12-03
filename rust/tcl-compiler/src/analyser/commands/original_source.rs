@@ -386,9 +386,9 @@ impl Analyser {
             return Vec::new();
         };
         let mut roles = crate::registry_invocation::invocation_argument_role_assistance(
-            registry,
+            registry.facts(),
             generation.as_ref(),
-            &self.command_surface(registry),
+            &self.command_surface(registry.facts()),
             &tokens,
         );
         // naming.source.native-baseline-conditional-source-roles
@@ -427,7 +427,7 @@ impl Analyser {
             return Vec::new();
         };
         crate::registry_invocation::invocation_argument_role_consensus(
-            registry,
+            registry.facts(),
             self.analysis_context().as_ref(),
             &tokens,
         )

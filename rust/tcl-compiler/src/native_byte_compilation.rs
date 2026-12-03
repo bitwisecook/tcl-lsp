@@ -21,8 +21,8 @@
 use tcl_lexer::word_parts::{ExecutablePart, NativeWord};
 use tcl_lexer::{SourceImage, Span, native_script_words_in};
 use tcl_native_model::InvocationDialect;
-use tcl_registry::CommandRegistry;
 use tcl_registry::NativeWordSelection;
+use tcl_registry::facts::FactView;
 use tcl_registry::native_compilation::{
     NativeCompilationContext, NativeCompilationGrammar, NativeCompilationMode,
     NativeCompilationSelection, NativeCompilationSpec, NativeCompilationWordShape,
@@ -146,7 +146,7 @@ pub enum NativeByteCommandUnavailable {
 pub fn native_byte_command_plan(
     words: &[NativeWord],
     entry: &NativeCompilationEntry,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: NativeCompilationContext,
 ) -> Result<NativeByteCommandPlan, NativeByteCommandUnavailable> {
     let dialect = compiler_dialect(entry)?;
@@ -212,7 +212,7 @@ fn ensemble_command_plan(
     captured: &NativeCompilerWords<'_>,
     binding: &NativeCompilationBinding,
     entry: &NativeCompilationEntry,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: InvocationDialect,
     context: NativeCompilationContext,
 ) -> Result<NativeByteCommandPlan, NativeByteCommandUnavailable> {
@@ -383,7 +383,7 @@ fn registered_command_plan(
     binding: &NativeCompilationBinding,
     entry: &NativeCompilationEntry,
     dialect: InvocationDialect,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: NativeCompilationContext,
 ) -> Result<NativeByteCommandPlan, NativeByteCommandUnavailable> {
     let compiler = binding
@@ -534,7 +534,7 @@ fn registered_named_command_plan(
 pub(crate) fn closed_original_byte_compilation(
     module: &crate::ir::Module,
     entry: &NativeCompilationEntry,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: NativeCompilationContext,
 ) -> bool {
     closed_byte_commands(module, entry, |words, scripts| {

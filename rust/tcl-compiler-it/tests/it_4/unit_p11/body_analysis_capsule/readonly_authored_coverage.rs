@@ -31,7 +31,7 @@ fn fixture() -> (
     let unit = CompilationUnit::build_with_options(
         "proc kept {x} {set value $x; return $value}\nproc other {} {return OTHER}\n",
         tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry: context.commands(),
+            registry: context.commands().facts(),
             config: tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
             dialect: Some(profile),
             defer_top_level: false,

@@ -56,7 +56,7 @@ fn a_stub_stating_its_own_frame_keeps_a_branch_foldable_across_its_call() {
         let (_, applied, _) = optimise_source_multipass_admitting_standalone_at(
             &src,
             None,
-            (registry, Some(&input)),
+            (registry.facts(), Some(&input)),
             4,
             |_, candidates| candidates,
         );
@@ -91,7 +91,7 @@ fn supplied_multipass_refreshes_conditional_candidates_for_each_source_image() {
     let mut branch_candidates = Vec::new();
     let (text, applied, iterations) = optimise_source_multipass_admitting_with_analysis_input(
         source,
-        &registry,
+        registry.facts(),
         Some(&input),
         3,
         |current, candidates| {
@@ -121,7 +121,7 @@ fn supplied_multipass_refreshes_conditional_candidates_for_each_source_image() {
     assert!(!text.contains("omitted"));
     let missing = optimise_source_multipass_admitting_with_analysis_input(
         source,
-        &registry,
+        registry.facts(),
         None,
         3,
         |_, _| panic!("missing supplied input must not enter the rewrite loop"),
@@ -144,7 +144,7 @@ fn registry() -> CommandRegistry {
 #[test]
 fn empty_source_yields_empty_result() {
     crate::install_surfaces();
-    let opts = optimise("", &registry());
+    let opts = optimise("", registry().facts());
     assert_eq!(opts, [] as [tcl_compiler::optimiser::Optimisation; 0]);
 }
 
@@ -154,7 +154,7 @@ fn cross_event_vars_reach_code_sinking_before_elimination() {
     let source = "when HTTP_REQUEST {\n    if {$cond} { set n 1 } else { set n 2 }\n    set flag $n\n    if {$n > 1} { log local0. $flag }\n}\nwhen HTTP_RESPONSE { log local0. $flag }\n";
     let opts = optimise_with_dialect(
         source,
-        &registry(),
+        registry().facts(),
         Some(tcl_dialect::DialectProfile::irules()),
     );
     assert!(
@@ -206,7 +206,7 @@ fn deeply_nested_if_survives_full_optimiser_pipeline() {
     std::thread::Builder::new()
         .stack_size(STACK_SIZE)
         .spawn(move || {
-            let _ = optimise(&src, &registry());
+            let _ = optimise(&src, registry().facts());
         })
         .unwrap()
         .join()
@@ -214,7 +214,7 @@ fn deeply_nested_if_survives_full_optimiser_pipeline() {
 }
 
 fn optimised(src: &str) -> String {
-    let opts = optimise(src, &registry());
+    let opts = optimise(src, registry().facts());
     apply_optimisations(src, &opts)
 }
 
@@ -364,7 +364,7 @@ fn constant_branch_fires_via_manager() {
     // prefers the higher-priority O112 (priority 9) over
     // O101 (priority 1), so the manager's output should
     // contain O112 in this shape.
-    let opts = optimise("if {1} { set x 1 } else { set y 2 }", &registry());
+    let opts = optimise("if {1} { set x 1 } else { set y 2 }", registry().facts());
     assert!(
         opts.iter()
             .any(|o| o.code == DiagCode::O112 || o.code == DiagCode::O101),
@@ -388,7 +388,7 @@ fn native_existence_optimisations(source: &str) -> Vec<Optimisation> {
     let unit = CompilationUnit::build_with_source_entry(
         source,
         tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry,
+            registry: registry.facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::from_grammar(profile.grammar),
             dialect: Some(profile),
@@ -397,7 +397,7 @@ fn native_existence_optimisations(source: &str) -> Vec<Optimisation> {
         },
         &entry,
     );
-    optimise_unit(&unit, registry, Some(profile))
+    optimise_unit(&unit, registry.facts(), Some(profile))
 }
 
 #[test]
@@ -438,7 +438,7 @@ fn info_exists_rewrite_requires_actual_selected_entry() {
     let unit = CompilationUnit::build_with_source_entry(
         &format!("{declaration}; f VALUE"),
         tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry,
+            registry: registry.facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::from_grammar(profile.grammar),
             dialect: Some(profile),
@@ -448,7 +448,7 @@ fn info_exists_rewrite_requires_actual_selected_entry() {
         &unknown,
     );
     assert!(
-        optimise_unit(&unit, registry, Some(profile))
+        optimise_unit(&unit, registry.facts(), Some(profile))
             .iter()
             .all(|rewrite| rewrite.code != DiagCode::O101)
     );
@@ -469,7 +469,10 @@ fn info_exists_rewrite_requires_actual_selected_entry() {
 #[test]
 fn output_is_sorted_by_span_start() {
     crate::install_surfaces();
-    let opts = optimise("set x 5\nif {1} { puts $x } else { puts 0 }", &registry());
+    let opts = optimise(
+        "set x 5\nif {1} { puts $x } else { puts 0 }",
+        registry().facts(),
+    );
     let mut prev = 0u32;
     for o in &opts {
         assert!(
@@ -489,7 +492,7 @@ fn overlap_filter_runs() {
     // / overlapping rewrites must not appear in the output
     // — exercise by checking that no two rewrites share the
     // exact same span.
-    let opts = optimise("if {1} { set x 1 } else { set y 2 }", &registry());
+    let opts = optimise("if {1} { set x 1 } else { set y 2 }", registry().facts());
     let spans: Vec<_> = opts.iter().map(|o| o.span).collect();
     let mut unique = spans.clone();
     unique.sort_by_key(|s| (s.start(), s.end()));
@@ -507,7 +510,11 @@ fn optimise_raw_skips_overlap_filter() {
     // Raw output can contain overlapping rewrites that the
     // filtered path would dedupe — the `raw` entry point is
     // the escape hatch that leaves them visible.
-    let raw = optimise_raw("if {1} { set x 1 } else { set y 2 }", &registry(), None);
+    let raw = optimise_raw(
+        "if {1} { set x 1 } else { set y 2 }",
+        registry().facts(),
+        None,
+    );
     // Presence alone is the contract.
     let _ = raw;
 }
@@ -530,7 +537,7 @@ fn tcloo_method_bodies_get_zero_o100_family_optimisations() {
     // diagnostics.
     let src = "oo::class create Counter {\n    \
                    method bump {} {\n        set n 5\n        return $n\n    }\n}\n";
-    let opts = optimise(src, &registry());
+    let opts = optimise(src, registry().facts());
     assert!(
         opts.iter().all(|o| !matches!(
             o.code,
@@ -556,7 +563,7 @@ fn interp_eval_barrier_body_never_gets_o100_family_diagnostics() {
     // locks in that "no diagnostic" here is the *expected* shape, not
     // an unnoticed hole.
     let src = "interp eval {} { set x [expr {1+1}] }\n";
-    let opts = optimise(src, &registry());
+    let opts = optimise(src, registry().facts());
     assert!(
         opts.iter().all(|o| !matches!(
             o.code,
@@ -575,7 +582,7 @@ fn same_pattern_in_a_plain_proc_does_fold_as_control() {
     // directly) — proving the gap above is specific to method bodies
     // rather than the pattern being unfoldable everywhere.
     let src = "proc bump {} {\n    set n 5\n    return $n\n}\n";
-    let opts = optimise(src, &registry());
+    let opts = optimise(src, registry().facts());
     assert!(
         opts.iter()
             .any(|o| o.code == DiagCode::O100 && o.replacement == "return 5"),
@@ -591,7 +598,7 @@ fn dialect_gated_passes_observe_active_dialect() {
     let irules = tcl_registry::model::ingress::static_context_for("f5-irules");
     let opts = optimise_with_dialect(
         src,
-        irules.commands(),
+        irules.commands().facts(),
         Some(tcl_dialect::DialectProfile::irules()),
     );
     assert!(
@@ -600,7 +607,7 @@ fn dialect_gated_passes_observe_active_dialect() {
     );
     // And should NOT fire for plain tcl.
     let tcl = tcl_registry::model::ingress::static_context_for("tcl8.6");
-    let tcl_opts = optimise_with_dialect(src, tcl.commands(), tcl.commands().profile());
+    let tcl_opts = optimise_with_dialect(src, tcl.commands().facts(), tcl.commands().profile());
     assert!(
         tcl_opts.iter().all(|o| o.code != DiagCode::O124),
         "O124 should be gated on irules dialect, got {tcl_opts:?}",
@@ -610,8 +617,12 @@ fn dialect_gated_passes_observe_active_dialect() {
 /// not assert that an optimiser pass emits these proposals for the source.
 fn guarded_removal(source: &str, command: &str, replacement: &str) -> Vec<Optimisation> {
     let registry = tcl_registry::model::ingress::static_context_for("tcl9.0").commands();
-    let cu =
-        CompilationUnit::build_for_profile(source, registry, false, registry.profile().unwrap());
+    let cu = CompilationUnit::build_for_profile(
+        source,
+        registry.facts(),
+        false,
+        registry.profile().unwrap(),
+    );
     let start = u32::try_from(source.find(command).unwrap()).unwrap();
     let end = start + u32::try_from(command.len()).unwrap();
     let raw = vec![
@@ -631,7 +642,7 @@ fn guarded_removal(source: &str, command: &str, replacement: &str) -> Vec<Optimi
             replacement,
         ),
     ];
-    finalise_optimisations(&raw, &cu, registry, registry.profile())
+    finalise_optimisations(&raw, &cu, registry.facts(), registry.profile())
 }
 
 #[test]
@@ -682,7 +693,7 @@ fn a_tcl_precision_store_is_kept_where_the_release_formats_with_it() {
             tcl_registry::model::ingress::resolve_environment(dialect).default_context_registry();
         let opts = optimise_with_dialect(
             src,
-            context.commands(),
+            context.commands().facts(),
             tcl_dialect::DialectProfile::find(dialect),
         );
         let deletes_store = opts
@@ -708,7 +719,7 @@ fn a_break_in_a_for_step_leaves_the_code_after_the_loop_live() {
             tcl_registry::model::ingress::resolve_environment(dialect).default_context_registry();
         let opts = optimise_with_dialect(
             src,
-            context.commands(),
+            context.commands().facts(),
             tcl_dialect::DialectProfile::find(dialect),
         );
         let deletions: Vec<_> = opts
@@ -746,7 +757,7 @@ fn applied_rewrites_never_intersect_on_the_probe_overlap_fixtures() {
                 .default_context_registry();
             let mut spans: Vec<_> = optimise_with_dialect(
                 &src,
-                context.commands(),
+                context.commands().facts(),
                 tcl_dialect::DialectProfile::find(dialect),
             )
             .into_iter()
@@ -787,8 +798,13 @@ fn group_mate_replacement_does_not_resurrect_a_paired_deletion() {
     // lands twice.
     let source = "set msg \"error\"\nif {$ok} { return } else { log $msg }";
     let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
-    let cu = CompilationUnit::build_for_dialect(source, registry, false, "f5-irules");
-    let selected = finalise_optimisations(&sink_group(source), &cu, registry, registry.profile());
+    let cu = CompilationUnit::build_for_dialect(source, registry.facts(), false, "f5-irules");
+    let selected = finalise_optimisations(
+        &sink_group(source),
+        &cu,
+        registry.facts(),
+        registry.profile(),
+    );
     assert_eq!(
         selected.len(),
         2,
@@ -814,8 +830,8 @@ fn a_dropped_deletion_takes_its_whole_group_with_it() {
         "puts $msg",
     ));
     let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
-    let cu = CompilationUnit::build_for_dialect(source, registry, false, "f5-irules");
-    let selected = finalise_optimisations(&raw, &cu, registry, registry.profile());
+    let cu = CompilationUnit::build_for_dialect(source, registry.facts(), false, "f5-irules");
+    let selected = finalise_optimisations(&raw, &cu, registry.facts(), registry.profile());
     assert_eq!(
         selected.len(),
         1,

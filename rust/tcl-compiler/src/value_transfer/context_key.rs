@@ -19,7 +19,7 @@
 //! `AnalysisContextKey`: the analysis context's hashable identity as a per-function memo key, with the connection-scoped names it covers.
 
 use crate::command_binding::CommandTrustSnapshot;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 use tcl_registry::value_transfer::AnalysisTier;
 
 /// The analysis context's hashable identity, as a per-function memo key
@@ -43,7 +43,7 @@ pub struct AnalysisContextKey {
     /// The precision tier the request runs at.
     pub tier: AnalysisTier,
     /// The generation of the building thread's evaluator host
-    /// ([`tcl_registry::pack_hooks::evaluator_generation`]): which host
+    /// ([`tcl_registry::facts::HookDispatch::evaluator_generation`]): which host
     /// serves the declared implementations, and in what health, so a
     /// host-present and a host-absent worker never share a lattice.
     pub evaluator_revision: u64,
@@ -90,14 +90,18 @@ impl AnalysisContextKey {
     #[must_use]
     pub fn for_module(
         mutations: &crate::command_binding::ModuleCommandMutations,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Self {
         Self {
             registry_generation: registry.generation(),
             overlay_generation: registry.overlay_generation(),
             bindings: mutations.snapshot(),
             tier: AnalysisTier::Deep,
-            evaluator_revision: u64::from(tcl_registry::pack_hooks::evaluator_generation().0),
+            evaluator_revision: u64::from(
+                tcl_registry::facts::HookDispatch::thread()
+                    .evaluator_generation()
+                    .0,
+            ),
             connection_scoped: ConnectionScoped::default(),
             deferred_writes: crate::ir::DeferredWrites::default(),
         }
@@ -135,7 +139,7 @@ impl AnalysisContextKey {
     pub fn detached() -> Self {
         Self::for_module(
             &crate::command_binding::ModuleCommandMutations::default(),
-            tcl_registry::default_registry(),
+            tcl_registry::default_registry().facts(),
         )
     }
 }

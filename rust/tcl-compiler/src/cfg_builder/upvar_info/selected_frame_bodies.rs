@@ -26,7 +26,7 @@ use super::{UpvarBindings, UpvarInfo};
 use crate::command_binding::{ResolvedBindingInvocation, ResolvedFrameBody};
 use crate::ir::{CommandTokens, ExecutionNamespace, Script, Statement};
 use std::collections::BTreeSet;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 use tcl_registry::frame_effect::FrameLevel;
 
 /// Consume the shared binding/registry projection of an evaluated body.  The
@@ -38,7 +38,7 @@ pub(super) fn record_resolved_frame_body(
     invocation: &ResolvedBindingInvocation,
     current: FrameContext,
     params: &[String],
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     bindings: UpvarBindings<'_>,
     namespace: &tcl_names::namespace::SourceNamespaceKey,
     execution_namespace: &ExecutionNamespace,
@@ -83,7 +83,7 @@ fn record_readable_frame_body(
     source: &str,
     selected: FrameContext,
     params: &[String],
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     bindings: UpvarBindings<'_>,
     namespace: &tcl_names::namespace::SourceNamespaceKey,
     info: &mut UpvarInfo,
@@ -135,7 +135,7 @@ fn record_readable_frame_body(
 pub(super) fn record_upframe_body_at_depth(
     body: &Script,
     source_body_is_braced: bool,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     bindings: Option<UpvarBindings<'_>>,
     namespace: &tcl_names::namespace::SourceNamespaceKey,
     info: &mut UpvarInfo,
@@ -210,7 +210,7 @@ fn compose_selected_frame_alias_writes(
     script: &Script,
     projected_names: &BTreeSet<String>,
     opaque_write: bool,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     bindings: UpvarBindings<'_>,
     info: &mut UpvarInfo,
     depth: u32,
@@ -285,7 +285,7 @@ fn compose_selected_statement_aliases(
     tokens: Option<&CommandTokens>,
     projected_names: &BTreeSet<String>,
     any_write: bool,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     bindings: UpvarBindings<'_>,
     info: &mut UpvarInfo,
 ) {
@@ -386,7 +386,7 @@ enum SelectedAliasTarget {
 
 fn selected_alias_target(
     target: &tcl_registry::VariableAliasTarget,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: Option<tcl_native_model::InvocationDialect>,
 ) -> SelectedAliasTarget {
     use crate::cfg_builder::frame_effects::{CallerAliasSelection, caller_alias_selection};
@@ -423,7 +423,7 @@ fn compose_selected_alias_facts(
     facts: &tcl_registry::InvocationFacts,
     projected_names: &BTreeSet<String>,
     any_write: bool,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: Option<tcl_native_model::InvocationDialect>,
     info: &mut UpvarInfo,
 ) {
@@ -442,7 +442,7 @@ fn compose_selected_alias(
     alias: &tcl_registry::state_transition::VariableCellAliasTransition,
     projected_names: &BTreeSet<String>,
     any_write: bool,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: Option<tcl_native_model::InvocationDialect>,
     info: &mut UpvarInfo,
 ) {
@@ -475,7 +475,7 @@ fn compose_selected_alias(
 /// missing frame transform.
 fn record_nested_upframe_effects(
     script: &Script,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     bindings: Option<UpvarBindings<'_>>,
     namespace: &tcl_names::namespace::SourceNamespaceKey,
     info: &mut UpvarInfo,

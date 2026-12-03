@@ -21,8 +21,8 @@
 use super::{Lowerer, lower_with};
 use crate::command_binding::SourceCommandBindings;
 use crate::ir::{Module, Script};
-use tcl_registry::CommandRegistry;
 use tcl_registry::events::IrulesExecutionContext;
+use tcl_registry::facts::FactView;
 
 /// Lower a single `proc` body in isolation at `proc_depth == 1` (a fresh
 /// [`Lowerer`] with an empty const-map frame), returning the **offset-0** body
@@ -40,7 +40,7 @@ use tcl_registry::events::IrulesExecutionContext;
 pub fn lower_proc_body_isolated(
     body_text: &str,
     namespace: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Script {
@@ -132,7 +132,7 @@ fn contains_word_followed_by_ws(source: &str, word: &str) -> bool {
 #[must_use]
 pub fn lower_to_ir_with_body_cache(
     source: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     body_cache: &dyn Fn(&str, &str) -> Script,

@@ -57,7 +57,7 @@ fn mixed_source_word_reuses_the_retained_nested_command_invocation() {
         "set input [gets stdin]\nset payload \"prefix[string length $input]\"",
         &context,
     );
-    let unit = unit.with_interprocedural(registry, None);
+    let unit = unit.with_interprocedural(registry.facts(), None);
     let payload = unit.top_level.ssa.var_symbol("payload").unwrap();
     assert!(
         unit.top_level
@@ -98,7 +98,7 @@ fn interpolated_string_word_propagates_taint() {
     let registry = CommandRegistry::build_default();
     let cu = CompilationUnit::build_for(
         "set x [gets stdin]\nset out \"prefix_${x}_suffix\"",
-        &registry,
+        registry.facts(),
         false,
     );
     let fu = cu.function("::top").unwrap();

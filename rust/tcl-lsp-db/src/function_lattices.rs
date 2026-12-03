@@ -257,7 +257,7 @@ pub fn function_lattice<'db>(db: &'db dyn TclDb, key: FnLatticeKey<'db>) -> Arc<
     };
     if let Some(unit) = key
         .body(db)
-        .original_function_lattice(&original_inputs, registry)
+        .original_function_lattice(&original_inputs, registry.facts())
     {
         return Arc::new(unit);
     }
@@ -294,7 +294,7 @@ fn function_lattice_fallback<'db>(
             context.command_bindings(db).bindings().clone(),
             context.procedure_summary_owners(db).clone(),
         ),
-        registry,
+        registry.facts(),
         tcl_compiler::registry_invocation::InvocationMetadataInput::Retained(
             &key.entry(db).metadata_context,
         ),
@@ -303,7 +303,7 @@ fn function_lattice_fallback<'db>(
         key.qname(db),
         key.body(db).body(),
         true,
-        registry,
+        registry.facts(),
         key.entry(db).plain_command_dispatch,
         &prepared,
         config,
@@ -326,7 +326,7 @@ fn function_lattice_fallback<'db>(
     };
     let inputs = tcl_compiler::compilation_unit::FunctionLatticeInputs {
         dialect: tcl_compiler::compilation_unit::UnitDialect {
-            registry,
+            registry: registry.facts(),
             config,
             source_metadata_input: key.entry(db).source_metadata_input.as_ref(),
         },
@@ -357,7 +357,7 @@ fn function_lattice_fallback<'db>(
         FunctionUnit::build_for_lattice(key.qname(db), cfg, key.params(db), inputs)
     };
     Arc::new(unit.with_retained_semantic_analysis(
-        registry,
+        registry.facts(),
         Some(key.body(db).body()),
         // A procedure body runs only after arbitrary interposed history,
         // so its dispatch proofs start from an unknown world.

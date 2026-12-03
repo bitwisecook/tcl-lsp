@@ -524,14 +524,15 @@ impl DeclaredSemantics {
             depends: capability.depends,
         };
         let _earlier = pack_hooks::take_commands_spent();
-        let dispatched = pack_hooks::dispatch(slot, &call);
+        let hooks = crate::facts::HookDispatch::thread();
+        let dispatched = hooks.answer(slot, &call);
         // The body already ran, so its commands are charged whatever it
         // answered, one unit each; a request this exhausts declines the
         // evaluations after this one, not the answer it paid for.
         let _charged = budget.charge_work(pack_hooks::take_commands_spent());
         let answer = match dispatched {
             HookAnswer::Evaluation(answer) => answer,
-            HookAnswer::Abstain if !pack_hooks::slot_available(slot) => {
+            HookAnswer::Abstain if !hooks.slot_available(slot) => {
                 // The call itself cost the body its slot: its budget blew
                 // or it panicked, and the host quarantined it.
                 return EvalAnswer::Declined(DeclineReason::Transient);

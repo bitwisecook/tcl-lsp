@@ -126,7 +126,7 @@ impl OriginalConditionalRegistryMetadata {
     }
     /// Same actual command-store contents, independent of presentation labels.
     #[must_use]
-    pub fn matches_registry(&self, registry: &tcl_registry::CommandRegistry) -> bool {
+    pub fn matches_registry(&self, registry: tcl_registry::facts::FactView<'_>) -> bool {
         self.catalogue.matches_registry(registry)
     }
 }
@@ -145,7 +145,7 @@ pub fn original_conditional_registry_metadata(
     let catalogue = tokens
         .source_binding
         .as_ref()?
-        .original_catalogue_source_candidate(tokens, head, namespace, registry)?;
+        .original_catalogue_source_candidate(tokens, head, namespace, registry.facts())?;
     original_catalogue_registry_metadata(context, catalogue)
 }
 
@@ -157,7 +157,7 @@ pub(crate) fn original_catalogue_registry_metadata(
     let head = catalogue.original_head();
     context
         .context()
-        .resolve_spec(registry, &catalogue.candidate().name)?;
+        .resolve_spec(registry.facts(), &catalogue.candidate().name)?;
     let captured = tcl_registry::native_compiler_words::NativeCompilerWords::capture(
         catalogue.original_words(),
         head.name_input().policy().string_protocol(),
@@ -184,7 +184,7 @@ pub(crate) fn original_catalogue_registry_metadata(
     );
     let resolution =
         tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-            registry,
+            registry.facts(),
             Some(context.context()),
             tcl_registry::InvocationWords::structured(words[0], &words[1..]),
             tcl_dialect::model::InvocationRealm::RuleLoader,
@@ -193,6 +193,7 @@ pub(crate) fn original_catalogue_registry_metadata(
     let (roles, roles_complete) = selected.authored_source_argument_roles();
     let facts = selected.facts();
     let symbol = registry
+        .facts()
         .defines_symbol(
             &facts.canonical_command,
             Some(context.context().authoring_query()),
@@ -234,7 +235,7 @@ impl crate::analyser::AnalysisResult {
             .as_ref()?;
         let context = self.resolved_input.as_ref()?.context_registry();
         (metadata.matches_source(image, config)
-            && metadata.matches_registry(context.commands())
+            && metadata.matches_registry(context.commands().facts())
             && metadata.context() == context.context()
             && metadata.original_words().first().is_some_and(|word| {
                 word.span().start() == head_offset

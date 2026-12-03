@@ -30,10 +30,10 @@ use tcl_lexer::{ExecutablePart, SourceImage};
 use tcl_native_model::native_control_compilation::{
     NativeControlCompilation, NativeControlOutcome,
 };
-use tcl_registry::native_control_instructions::{
+use tcl_native_model::native_control_instructions::{
     NativeControlBody, NativeControlInstruction, NativeControlTest,
 };
-use tcl_registry::native_expression_program::{NativeExpressionProgram, NativeExpressionTree};
+use tcl_native_model::native_expression_program::{NativeExpressionProgram, NativeExpressionTree};
 use tcl_syntax::expr::ExprNode;
 #[cfg(have_tommath)]
 use tcl_syntax::value::ValueError;
@@ -190,7 +190,7 @@ pub(super) struct ControlOperation {
     zero: Option<usize>,
 }
 pub(super) struct ExpressionOperation {
-    recipe: tcl_registry::native_expression_program::NativeExpressionInstruction,
+    recipe: tcl_native_model::native_expression_program::NativeExpressionInstruction,
     pub(super) prepared: super::native_control_preparation::PreparedControlOperands,
     static_program: Option<PreparedNativeExpression>,
     separator: Option<usize>,
@@ -215,7 +215,7 @@ impl Builder<'_> {
     pub(super) fn expression_operation(
         &mut self,
         captured: &NativeCompilerWords<'_>,
-        recipe: tcl_registry::native_expression_program::NativeExpressionInstruction,
+        recipe: tcl_native_model::native_expression_program::NativeExpressionInstruction,
         depth: u32,
     ) -> Result<ExpressionOperation, tcl_cmd_core::CmdError> {
         let static_program = recipe
@@ -325,11 +325,11 @@ impl Builder<'_> {
             return Ok(prepared);
         };
         let physical = tcl_native_model::InvocationDialect::for_version(self.stamp.physical);
-        if tcl_registry::native_expression_program::expression_program_emission_for_policy(
+        if tcl_native_model::native_expression_program::expression_program_emission_for_policy(
             program,
             self.stamp.expression_policy.as_ref(),
             physical,
-        ) != tcl_registry::native_expression_program::ExpressionProgramEmission::Native
+        ) != tcl_native_model::native_expression_program::ExpressionProgramEmission::Native
         {
             return Err((unavailable("native expression evaluation policy")).into());
         }
@@ -365,7 +365,7 @@ impl Builder<'_> {
                 );
                 let folded = match value {
                     Ok(original) => {
-                        let index = if tcl_registry::native_expression_program::native_expression_boolean_operator(node) {
+                        let index = if tcl_native_model::native_expression_program::native_expression_boolean_operator(node) {
                             let boolean = crate::typed_value::native_boolean_for_interp(self.interp, original.as_ptr(),
                                 tcl_native_model::native_boolean_truth::NativeBooleanTruthPurpose::ConditionalJump).map_err(|error| {
                                     if let Some(first) = error.native_execution_refusal().cloned().or_else(|| error.native_access_refusal().map(tcl_runtime_api::NativeExecutionError::from)) {
@@ -375,7 +375,7 @@ impl Builder<'_> {
                                         || unavailable("native folded Boolean producer"),
                                         ValueError::from)
                                 })?;
-                            if tcl_registry::native_expression_program::native_expression_private_logical_boolean85(node, self.stamp.physical) {
+                            if tcl_native_model::native_expression_program::native_expression_private_logical_boolean85(node, self.stamp.physical) {
                                 self.literals.register_private_logical_boolean85(boolean)
                             } else {
                                 self.literals.intern_bytes(if boolean { b"1" } else { b"0" })
@@ -475,7 +475,7 @@ impl Builder<'_> {
                             self.literals.intern_bytes(text)
                         }
                     } else {
-                        if tcl_registry::native_expression_program::native_expression_boolean_word84(text)
+                        if tcl_native_model::native_expression_program::native_expression_boolean_word84(text)
                         {
                             self.literals.intern_expression_boolean84(text)
                         } else {
@@ -529,9 +529,9 @@ impl Builder<'_> {
                 ExprNode::Unary { operand, .. } => pending.push(Preparation::Node(operand)),
                 ExprNode::Binary { op, left, right }
                     if matches!(op, tcl_syntax::expr::BinOp::And | tcl_syntax::expr::BinOp::Or)
-                        && tcl_registry::native_expression_program::native_logical_expression_compilation(
+                        && tcl_native_model::native_expression_program::native_logical_expression_compilation(
                             program.context.native_syntax,
-                        ) == Some(tcl_registry::native_expression_program::NativeLogicalExpressionCompilation::NormalizedLeft84) => {
+                        ) == Some(tcl_native_model::native_expression_program::NativeLogicalExpressionCompilation::NormalizedLeft84) => {
                     pending.push(Preparation::Node(right));
                     pending.push(Preparation::LogicalLeft84(node));
                     pending.push(Preparation::Node(left));
@@ -555,7 +555,7 @@ impl Builder<'_> {
                     start,
                     ..
                 } => {
-                    if tcl_registry::native_expression_program::expression_function_dispatch(
+                    if tcl_native_model::native_expression_program::expression_function_dispatch(
                         self.stamp.expression_policy.as_ref(), physical,
                     ) == Some(tcl_registry::mathfunc::NativeMathFunctionDispatch::CommandTable) {
                         let mut head = b"tcl::mathfunc::".to_vec();
@@ -713,7 +713,7 @@ impl crate::expr::ExprCtx for CompiledExpressionContext<'_> {
     fn f5_string_predicate_provider(
         &self,
     ) -> Option<tcl_syntax::expr::operators::AuthoredF5StringPredicateProvider> {
-        tcl_registry::native_expression_program::authored_f5_string_predicate_provider(
+        tcl_native_model::native_expression_program::authored_f5_string_predicate_provider(
             self.artifact.stamp.expression_policy.as_ref(),
         )
     }
@@ -897,7 +897,7 @@ impl crate::expr::ExprCtx for CompiledExpressionContext<'_> {
         args: &[obj::Owned],
     ) -> Result<obj::Owned, crate::expr_error::ExprError> {
         let pointers = args.iter().map(obj::Owned::as_ptr).collect::<Vec<_>>();
-        let dispatch = tcl_registry::native_expression_program::expression_function_dispatch(
+        let dispatch = tcl_native_model::native_expression_program::expression_function_dispatch(
             self.artifact.stamp.expression_policy.as_ref(),
             tcl_native_model::InvocationDialect::for_version(self.artifact.stamp.physical),
         )
@@ -932,7 +932,7 @@ impl crate::expr::ExprCtx for CompiledExpressionContext<'_> {
         args: &[obj::Owned],
         start: u32,
     ) -> Result<obj::Owned, crate::expr_error::ExprError> {
-        let dispatch = tcl_registry::native_expression_program::expression_function_dispatch(
+        let dispatch = tcl_native_model::native_expression_program::expression_function_dispatch(
             self.artifact.stamp.expression_policy.as_ref(),
             tcl_native_model::InvocationDialect::for_version(self.artifact.stamp.physical),
         )

@@ -20,7 +20,7 @@
 
 use crate::ir::{CommandTokens, Module, Script, Statement};
 use crate::registry_invocation::InvocationMetadataContext;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 /// A closed source edit, including any original literal normalization that
 /// must remain executed. Type labels cannot construct this witness.
@@ -49,7 +49,7 @@ enum OperandNormalisation {
 pub(crate) fn assess_increment_rewrite(
     script: &Script,
     statement: &Statement,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     module: &Module,
 ) -> Option<SourceIncrementRewrite> {
     use crate::registry_invocation::{
@@ -136,7 +136,7 @@ pub(crate) fn assess_increment_rewrite(
 
 #[derive(Clone, Copy)]
 struct SelectionContext<'a> {
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     metadata: Option<InvocationMetadataContext<'a>>,
     config: tcl_lexer::LexerConfig,
 }
@@ -147,7 +147,7 @@ struct SelectionContext<'a> {
 fn original_increment_metadata<'a>(
     tokens: &'a CommandTokens,
     module: &'a Module,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<crate::registry_invocation::InvocationMetadataSelection<'a>> {
     let owner = module.retained_source_bindings.as_deref()?;
     if !owner.matches_module(module, registry) {
@@ -184,7 +184,7 @@ fn prove_integer_read_store(
     operand: &crate::expr_ast::ExprNode,
     amount: i64,
     dialect: tcl_native_model::InvocationDialect,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<OperandNormalisation> {
     let binding = tokens.source_binding.as_ref()?;
     let (_, source) = preparation.original_variable_source(operand)?;
@@ -237,7 +237,7 @@ fn prove_observed_integer_conversion(
     observation: &crate::command_binding::SourceReadStoreObservation,
     amount: i64,
     dialect: tcl_native_model::InvocationDialect,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<OperandNormalisation> {
     let before = observation.read_context();
     let place = observation.read_place();

@@ -59,7 +59,7 @@ mod tests {
                     0,
                     u32::try_from(source.len()).unwrap(),
                     &analysis,
-                    Some(registry),
+                    Some(registry.facts()),
                 )
                 .unwrap();
                 assert!(
@@ -81,7 +81,7 @@ mod tests {
                         0,
                         u32::try_from(source.len()).unwrap(),
                         &analysis,
-                        Some(registry)
+                        Some(registry.facts())
                     )
                     .is_none(),
                     "{dialect} {source:?}"
@@ -246,7 +246,7 @@ mod tests {
         let src = "puts \n";
         let analysis = analyse(src);
         let registry = CommandRegistry::build_default();
-        let h = signature_help(src, 0, 5, &analysis, Some(&registry))
+        let h = signature_help(src, 0, 5, &analysis, Some(registry.facts()))
             .expect("expected built-in signature help");
         assert_eq!(h.signatures.len(), 1);
         // Synopsis starts with the command word.
@@ -272,7 +272,7 @@ mod tests {
         let src = "puts arg1 arg2 \n";
         let analysis = analyse(src);
         let registry = CommandRegistry::build_default();
-        let h = signature_help(src, 0, 15, &analysis, Some(&registry))
+        let h = signature_help(src, 0, 15, &analysis, Some(registry.facts()))
             .expect("expected built-in signature help");
         // Active parameter is clamped to the last known param;
         // exact value depends on the synopsis shape, but it
@@ -296,7 +296,7 @@ mod tests {
         let src = "puts \n";
         let analysis = analyse(src);
         let registry = CommandRegistry::build_default();
-        let h = signature_help(src, 0, 5, &analysis, Some(&registry))
+        let h = signature_help(src, 0, 5, &analysis, Some(registry.facts()))
             .expect("expected built-in signature help");
         let doc = h.signatures[0]
             .documentation
@@ -314,7 +314,7 @@ mod tests {
         let src = "proc puts {custom_arg} {}\nputs \n";
         let analysis = analyse(src);
         let registry = CommandRegistry::build_default();
-        let h = signature_help(src, 1, 5, &analysis, Some(&registry))
+        let h = signature_help(src, 1, 5, &analysis, Some(registry.facts()))
             .expect("expected user proc signature help");
         // User-proc label uses `proc ` prefix; built-in label
         // The user-proc label is `<name> <params>` (short name, no `proc`
@@ -359,7 +359,8 @@ mod tests {
         let analysis = analyse(src);
         let registry = CommandRegistry::build_default();
         let (l, c) = pos_after(src, "A::greet ", 1);
-        let h = signature_help(src, l, c, &analysis, Some(&registry)).expect("signature help");
+        let h =
+            signature_help(src, l, c, &analysis, Some(registry.facts())).expect("signature help");
         assert!(
             h.signatures[0]
                 .parameters
@@ -381,7 +382,8 @@ mod tests {
         let analysis = analyse(src);
         let registry = CommandRegistry::build_default();
         let (l, c) = pos_after(src, "puts ", 2);
-        let h = signature_help(src, l, c, &analysis, Some(&registry)).expect("signature help");
+        let h =
+            signature_help(src, l, c, &analysis, Some(registry.facts())).expect("signature help");
         assert!(
             !h.signatures[0]
                 .parameters
@@ -399,7 +401,7 @@ mod tests {
         let analysis = analyse(src);
         let registry = CommandRegistry::build_default();
         let (line, character) = pos_after(src, "greet ", 3);
-        assert!(signature_help(src, line, character, &analysis, Some(&registry)).is_none());
+        assert!(signature_help(src, line, character, &analysis, Some(registry.facts())).is_none());
     }
 
     #[test]
@@ -409,7 +411,7 @@ mod tests {
         let analysis = analyse(src);
         let registry = CommandRegistry::build_default();
         let (line, character) = pos_after(src, "greet ", 3);
-        let help = signature_help(src, line, character, &analysis, Some(&registry))
+        let help = signature_help(src, line, character, &analysis, Some(registry.facts()))
             .expect("the actual namespace path selects A");
         assert!(
             help.signatures[0]
@@ -483,13 +485,13 @@ mod tests {
         ] {
             let (line, character) = pos_after(src, needle, occurrence);
             assert!(
-                signature_help(src, line, character, &analysis, Some(&registry)).is_none(),
+                signature_help(src, line, character, &analysis, Some(registry.facts())).is_none(),
                 "a body comment must close the outer proc signature: {needle}",
             );
         }
 
         let (line, character) = pos_after(src, "set evenWhenWritingCode", 1);
-        let help = signature_help(src, line, character, &analysis, Some(&registry))
+        let help = signature_help(src, line, character, &analysis, Some(registry.facts()))
             .expect("the nested set call has its own signature");
         assert!(
             help.signatures[0].label.starts_with("set "),
@@ -509,7 +511,7 @@ mod tests {
             let analysis = analyse(src);
             let (line, character) = pos_after(src, delimiter, occurrence);
             assert!(
-                signature_help(src, line, character, &analysis, Some(&registry)).is_none(),
+                signature_help(src, line, character, &analysis, Some(registry.facts())).is_none(),
                 "the containing command signature leaked into an empty script: {src}",
             );
         }
@@ -524,7 +526,7 @@ mod tests {
         let analysis = analyse(src);
         let registry = CommandRegistry::build_default();
         let (line, character) = pos_after(src, "puts ", 1);
-        let help = signature_help(src, line, character, &analysis, Some(&registry))
+        let help = signature_help(src, line, character, &analysis, Some(registry.facts()))
             .expect("quoted body command signature");
         assert!(
             help.signatures[0].label.starts_with("puts "),
@@ -534,7 +536,7 @@ mod tests {
         let src = "proc p {} \"puts ";
         let analysis = analyse(src);
         let (line, character) = pos_after(src, "puts ", 1);
-        let help = signature_help(src, line, character, &analysis, Some(&registry))
+        let help = signature_help(src, line, character, &analysis, Some(registry.facts()))
             .expect("unterminated quoted body command signature");
         assert!(
             help.signatures[0].label.starts_with("puts "),
@@ -557,7 +559,7 @@ mod tests {
             let analysis = analyse(src);
             let (line, character) = pos_after(src, "puts ", 1);
             assert!(
-                signature_help(src, line, character, &analysis, Some(&registry)).is_none(),
+                signature_help(src, line, character, &analysis, Some(registry.facts())).is_none(),
                 "an unowned body child must not receive Registry advice: {src}",
             );
         }
@@ -567,7 +569,9 @@ mod tests {
         ] {
             let analysis = analyse(src);
             let (line, character) = pos_after(src, "puts ", occurrence);
-            if let Some(help) = signature_help(src, line, character, &analysis, Some(&registry)) {
+            if let Some(help) =
+                signature_help(src, line, character, &analysis, Some(registry.facts()))
+            {
                 assert!(
                     !help.signatures[0].label.starts_with("puts ?-nonewline?"),
                     "a shadowed command must not receive the builtin synopsis: {help:?}",
@@ -586,7 +590,7 @@ mod tests {
                 character,
                 &analysis,
                 tcl_lsp_core::definition::CallResolution {
-                    registry: Some(&registry),
+                    registry: Some(registry.facts()),
                     program: None,
                 },
                 SignatureHelpOptions {
@@ -615,14 +619,20 @@ mod tests {
             header_line,
             header_character,
             &analysis,
-            Some(&registry),
+            Some(registry.facts()),
         )
         .expect("proc declaration header signature");
         assert!(header.signatures[0].label.starts_with("proc "));
 
         let (call_line, call_character) = pos_after(src, "helper ", 2);
-        let call = signature_help(src, call_line, call_character, &analysis, Some(&registry))
-            .expect("nested proc call signature");
+        let call = signature_help(
+            src,
+            call_line,
+            call_character,
+            &analysis,
+            Some(registry.facts()),
+        )
+        .expect("nested proc call signature");
         assert_eq!(call.signatures[0].label, "helper value");
     }
 
@@ -643,7 +653,7 @@ mod tests {
                 character,
                 &analysis,
                 tcl_lsp_core::definition::CallResolution {
-                    registry: Some(&registry),
+                    registry: Some(registry.facts()),
                     program: None,
                 },
                 SignatureHelpOptions {
@@ -725,7 +735,7 @@ mod tests {
         let src = "string length \n";
         let analysis = analyse(src);
         let registry = CommandRegistry::build_default();
-        let h = signature_help(src, 0, 14, &analysis, Some(&registry))
+        let h = signature_help(src, 0, 14, &analysis, Some(registry.facts()))
             .expect("expected subcommand signature");
         // The synopsis label should contain `string length`.
         assert!(
@@ -745,7 +755,7 @@ mod tests {
         let analysis = analyse(src);
         let registry = CommandRegistry::build_default();
         assert!(
-            signature_help(src, 0, 16, &analysis, Some(&registry)).is_none(),
+            signature_help(src, 0, 16, &analysis, Some(registry.facts())).is_none(),
             "unknown subcommand should yield no signature",
         );
     }

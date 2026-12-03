@@ -190,9 +190,10 @@ fn apply_inherited_priorities(
 #[must_use]
 pub fn top_level_when_handler_candidates_with_registry_and_head_resolver(
     source: &str,
-    registry: &crate::CommandRegistry,
+    registry: crate::facts::FactView<'_>,
     resolver: &dyn CommandHeadResolver,
 ) -> Vec<tcl_syntax::event_handler::EventHandler> {
+    let registry = registry.registry();
     let config = registry.profile().map_or_else(
         || LexerConfig::for_file_dialect("f5-irules"),
         |profile| LexerConfig::from_grammar(profile.grammar),

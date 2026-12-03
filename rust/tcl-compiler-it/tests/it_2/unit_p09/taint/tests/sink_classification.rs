@@ -211,7 +211,7 @@ fn arch3_tcl_core_source_is_registry_driven() {
     }
     // Same fact via the registry-side taint helper.
     assert!(tcl_registry::taint::is_taint_source(
-        &registry,
+        registry.facts(),
         "gets",
         &["stdin"],
         None,
@@ -220,8 +220,8 @@ fn arch3_tcl_core_source_is_registry_driven() {
     // End-to-end: `gets` → `eval` raises T100. The fact reaches
     // the diagnostic via the registry, not via a compiler-side
     // command-name table.
-    let cu = CompilationUnit::build_for("set x [gets stdin]\neval $x", &registry, false)
-        .with_interprocedural(&registry, None);
+    let cu = CompilationUnit::build_for("set x [gets stdin]\neval $x", registry.facts(), false)
+        .with_interprocedural(registry.facts(), None);
     let mut warnings: Vec<TaintWarning> = Vec::new();
     for fu in cu.analysable_functions() {
         warnings.extend(find_taint_warnings(
@@ -229,7 +229,7 @@ fn arch3_tcl_core_source_is_registry_driven() {
             &fu.ssa,
             &fu.taints,
             &fu.sccp.executable_blocks,
-            &registry,
+            registry.facts(),
             None,
             &HashSet::new(),
         ));

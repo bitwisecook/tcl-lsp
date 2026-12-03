@@ -43,7 +43,7 @@ fn retained_scope_fixture(source: &str, registry: &CommandRegistry) -> IrModule 
     );
     let config = tcl_lexer::LexerConfig::for_profile(Some(profile));
     tcl_compiler::lowering::lower_to_ir_with(
-        tcl_compiler::lowering::Lowerer::with_config(registry, config)
+        tcl_compiler::lowering::Lowerer::with_config(registry.facts(), config)
             .with_dialect(Some(profile))
             .with_resolved_analysis_input(tcl_compiler::analyser::ResolvedAnalysisInput::new(
                 profile, profile, context, config,
@@ -114,7 +114,7 @@ fn evidence_for_dialect(
         config,
     );
     let ir = tcl_compiler::lowering::lower_to_ir_with(
-        tcl_compiler::lowering::Lowerer::with_config(reg, config)
+        tcl_compiler::lowering::Lowerer::with_config(reg.facts(), config)
             .with_dialect(Some(dialect))
             .with_resolved_analysis_input(input),
         src,
@@ -124,7 +124,7 @@ fn evidence_for_dialect(
         .values()
         .map(|procedure| procedure.qualified_name.clone())
         .collect();
-    tcl_compiler::unit_scope::scan_source_call_sites(src, reg, None, dialect, &known, &[])
+    tcl_compiler::unit_scope::scan_source_call_sites(src, reg.facts(), None, dialect, &known, &[])
 }
 
 fn evidence(src: &str) -> CallSiteEvidence {
@@ -162,7 +162,7 @@ fn supplied_unit_fixture(
     let registry = context.commands();
     tcl_compiler::lowering::lower_to_ir_with(
         tcl_compiler::lowering::Lowerer::with_config(
-            registry,
+            registry.facts(),
             tcl_lexer::LexerConfig::for_profile(registry.profile()),
         )
         .with_dialect(registry.profile())
@@ -203,7 +203,7 @@ fn native_argument_caller_unit(
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_context_registry(
         source,
         tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry: context.commands(),
+            registry: context.commands().facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::for_profile(Some(profile)),
             dialect: Some(profile),

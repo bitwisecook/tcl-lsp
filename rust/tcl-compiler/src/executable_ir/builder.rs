@@ -33,7 +33,7 @@ use crate::ir::Statement;
 use crate::registry_invocation::InvocationMetadataContext;
 use std::collections::BTreeMap;
 use tcl_core_types::Code as CompletionCode;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 use tcl_source::words::NodeId;
 use tcl_source::words::SourceSite;
 
@@ -241,7 +241,7 @@ impl FunctionBuilder {
     /// itself can return its tail, so this always falls through to a block.
     fn emit_nested(
         &mut self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         context: Option<InvocationMetadataContext<'_>>,
         script: &Script,
         path: &[u32],
@@ -263,7 +263,7 @@ impl FunctionBuilder {
     #[allow(clippy::too_many_arguments)]
     pub(super) fn emit_script(
         &mut self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         context: Option<InvocationMetadataContext<'_>>,
         script: &Script,
         path: &[u32],
@@ -310,7 +310,7 @@ impl FunctionBuilder {
     #[allow(clippy::too_many_arguments)]
     fn emit_statement(
         &mut self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         context: Option<InvocationMetadataContext<'_>>,
         statement: &Statement,
         original_tokens: Option<&crate::ir::CommandTokens>,

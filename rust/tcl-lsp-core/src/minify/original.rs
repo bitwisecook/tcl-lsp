@@ -19,10 +19,10 @@
 //! Current source/configuration eligibility and independent minifier purposes.
 
 use std::sync::Arc;
+use tcl_registry::facts::FactView;
 
 use tcl_compiler::analyser::{Analyser, AnalysisResult, ResolvedAnalysisInput};
 use tcl_lexer::{LexerConfig, LineIndex, SourceImage, Span, Utf16Col};
-use tcl_registry::CommandRegistry;
 
 use super::{MinifyResult, SymbolMap};
 
@@ -302,7 +302,7 @@ struct ScalarAlphaPlan {
 fn scalar_alpha_compaction(
     source: &str,
     analysis: &AnalysisResult,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Result<ScalarAlphaPlan, MinifyRefusal> {
     use tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableSlot;
 
@@ -437,7 +437,7 @@ fn scalar_alpha_byte_edits(
 pub(super) fn analysis_for_profile(
     source: &str,
     profile: &'static tcl_dialect::DialectProfile,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> AnalysisResult {
     // Implementation contract: naming.minifier.lexical-authoring-passes
     // docs/design/analysis/name-resolution-proofs/minifier-lexical-authoring-passes.md
@@ -718,7 +718,7 @@ fn syntax_compaction(source: &str, analysis: &AnalysisResult) -> Result<String, 
         input,
         dialect: input.unit_profile(),
         config,
-        registry: context.commands(),
+        registry: context.commands().facts(),
         context: &context,
         identities: analysis
             .retained_command_realm()
@@ -942,7 +942,7 @@ fn append_command_expression_gaps(
             inventory.expression_gaps(source, analysis, command, argument, &compacted_candidate)
         })) else { continue; };
             if !proof.matches_source(image, config)
-                || !proof.matches_registry(env.context.commands())
+                || !proof.matches_registry(env.context.commands().facts())
             {
                 return Err(MinifyRefusal::SourceCorrespondenceChanged);
             }

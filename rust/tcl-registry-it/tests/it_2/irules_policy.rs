@@ -109,7 +109,11 @@ fn explicit_runtime_phase_admits_only_the_measured_native_table() {
         assert!(
             context
                 .context()
-                .resolve_spec_in_realm(registry, command, InvocationRealm::InterpreterRuntime,)
+                .resolve_spec_in_realm(
+                    registry.facts(),
+                    command,
+                    InvocationRealm::InterpreterRuntime,
+                )
                 .is_some(),
             "{command}: contextual runtime"
         );
@@ -131,7 +135,11 @@ fn explicit_runtime_phase_admits_only_the_measured_native_table() {
         assert!(
             context
                 .context()
-                .resolve_spec_in_realm(registry, command, InvocationRealm::InterpreterRuntime,)
+                .resolve_spec_in_realm(
+                    registry.facts(),
+                    command,
+                    InvocationRealm::InterpreterRuntime,
+                )
                 .is_none(),
             "{command}: contextual absence"
         );

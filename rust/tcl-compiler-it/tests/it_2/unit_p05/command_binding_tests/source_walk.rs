@@ -41,7 +41,7 @@ fn hypothetical_lookup_does_not_inherit_a_different_selected_operation() {
     let analysis = SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::for_profile(owner.commands().profile()),
-        owner.commands(),
+        owner.commands().facts(),
         SourceAnalysisOptions {
             invocation_dialect: Some(tcl_native_model::InvocationDialect::for_version(
                 tcl_dialect::TclVersion::V8_6,
@@ -638,7 +638,7 @@ fn explicit_availability_phase_is_part_of_retained_point_identity() {
         SourceCommandBindings::analyse_with_options(
             source,
             tcl_lexer::LexerConfig::for_file_grammar(registry.profile().unwrap().grammar),
-            registry,
+            registry.facts(),
             SourceAnalysisOptions {
                 invocation_realm,
                 ..SourceAnalysisOptions::default()

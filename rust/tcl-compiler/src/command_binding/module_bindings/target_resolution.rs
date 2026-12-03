@@ -31,7 +31,7 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 use tcl_names::command::{BindingKind, SourceCommandKey};
 use tcl_names::namespace::SourceNamespaceKey;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 impl ModuleCommandBindings {
     /// Whether `::unknown` is still the fresh interpreter's handler (or
@@ -108,7 +108,7 @@ impl ModuleCommandBindings {
     /// preview, whose effects stay in the preview.
     pub(in super::super) fn receiver_context_head(
         &self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         effective: &[crate::registry_invocation::EffectiveInvocationWord],
         preview: bool,
     ) -> Option<bool> {
@@ -135,7 +135,7 @@ impl ModuleCommandBindings {
     /// names it literally and nothing in this world defines it.
     pub(in super::super) fn declared_command_frame_effect(
         &self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         effective: &[crate::registry_invocation::EffectiveInvocationWord],
     ) -> Option<tcl_registry::model::DeclaredFrameEffect> {
         if self.baseline.native_entry.is_some()

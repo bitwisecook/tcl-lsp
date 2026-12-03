@@ -27,7 +27,7 @@ fn finite_original_iterations_preserve_command_values_and_body_order() {
     let source = "proc first {} {set ::seen FIRST}; proc second {} {set ::seen SECOND}; foreach command {first second} {$command}; set result $::seen";
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let config = tcl_lexer::LexerConfig::from_grammar(registry.profile().unwrap().grammar);
-    let bindings = SourceCommandBindings::analyse(source, config, registry);
+    let bindings = SourceCommandBindings::analyse(source, config, registry.facts());
     let body = u32::try_from(source.find("$command}").unwrap()).unwrap();
     let repeated = bindings.invocation_at_source("", body);
     for command in ["first", "second"] {
@@ -41,7 +41,9 @@ fn finite_original_iterations_preserve_command_values_and_body_order() {
     let after = u32::try_from(source.find("set result").unwrap()).unwrap();
     let binding = bindings.invocation_at_source("set", after);
     assert_eq!(
-        binding.variable_context.literal_value("::seen", registry),
+        binding
+            .variable_context
+            .literal_value("::seen", registry.facts()),
         Some("SECOND")
     );
 }
@@ -61,18 +63,20 @@ fn finite_original_iteration_padding_break_and_store_error_keep_native_order() {
             "one",
         ),
     ] {
-        let bindings = SourceCommandBindings::analyse(source, config, registry);
+        let bindings = SourceCommandBindings::analyse(source, config, registry.facts());
         let after = u32::try_from(source.find("set result").unwrap()).unwrap();
         let binding = bindings.invocation_at_source("set", after);
         assert_eq!(
-            binding.variable_context.literal_value("selected", registry),
+            binding
+                .variable_context
+                .literal_value("selected", registry.facts()),
             Some(expected),
             "{source}"
         );
     }
     let source =
         "array set value {}; foreach value {one two} {set selected ENTERED}; set result LATE";
-    let bindings = SourceCommandBindings::analyse(source, config, registry);
+    let bindings = SourceCommandBindings::analyse(source, config, registry.facts());
     let after = u32::try_from(source.find("set result").unwrap()).unwrap();
     assert!(
         bindings
@@ -112,7 +116,7 @@ fn analyse_entered(
     let bindings = SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-        &registry,
+        registry.facts(),
         tcl_compiler::command_binding::SourceAnalysisOptions {
             host_extensible_command_table,
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
@@ -157,7 +161,7 @@ fn unknown_iteration_input_keeps_conversion_callback_effects_open() {
             "r",
             variables,
             false,
-            &registry,
+            registry.facts(),
             tcl_registry::TraceOperation::Read,
         );
         assert_eq!(
@@ -171,7 +175,7 @@ fn unknown_iteration_input_keeps_conversion_callback_effects_open() {
         );
         assert_eq!(read.context_residual(), residual, "{dialect}");
         assert!(
-            !variables.read_produces_value(&place, &registry),
+            !variables.read_produces_value(&place, registry.facts()),
             "{dialect}"
         );
     }
@@ -212,7 +216,9 @@ fn nonempty_iteration_has_no_initial_skip_successor() {
         let offset = u32::try_from(source.find("puts DONE").unwrap()).unwrap();
         let invocation = bindings.invocation_at_source("puts", offset);
         assert_eq!(
-            invocation.variable_context.literal_value("made", &registry),
+            invocation
+                .variable_context
+                .literal_value("made", registry.facts()),
             Some("YES"),
             "{source}",
         );
@@ -232,7 +238,7 @@ fn proved_initial_condition_seeds_only_completed_first_iteration() {
             bindings
                 .invocation_at_source("puts", offset)
                 .variable_context
-                .literal_value("made", &registry),
+                .literal_value("made", registry.facts()),
             Some("YES"),
             "{source}",
         );
@@ -247,7 +253,7 @@ fn proved_initial_condition_seeds_only_completed_first_iteration() {
             bindings
                 .invocation_at_source("puts", offset)
                 .variable_context
-                .literal_value("made", &registry),
+                .literal_value("made", registry.facts()),
             Some("YES"),
             "{source}",
         );
@@ -302,7 +308,7 @@ fn possibly_empty_iteration_retains_the_unwritten_successor() {
                 read.original_spelling.trim_start_matches('$'),
                 variables,
                 false,
-                &registry,
+                registry.facts(),
             );
             assert_eq!(
                 variables.closed_contents_presence(&place),
@@ -311,7 +317,7 @@ fn possibly_empty_iteration_retains_the_unwritten_successor() {
                 variables.contents_presence(&place)
             );
             assert!(
-                !variables.read_produces_value(&place, &registry),
+                !variables.read_produces_value(&place, registry.facts()),
                 "{dialect}"
             );
         }

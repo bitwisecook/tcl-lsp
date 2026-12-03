@@ -32,7 +32,7 @@ fn unit(source: &str, context: &Arc<tcl_registry::model::ContextRegistry>) -> Co
     CompilationUnit::build_with_analysis_input(
         source,
         UnitBuildOptions {
-            registry: context.commands(),
+            registry: context.commands().facts(),
             defer_top_level: false,
             config,
             dialect: Some(profile),

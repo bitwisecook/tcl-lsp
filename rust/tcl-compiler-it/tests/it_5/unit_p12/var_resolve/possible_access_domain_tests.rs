@@ -29,11 +29,11 @@ fn unknown_namespace_binding_retains_only_a_may_storage_domain() {
     ));
     state.widen();
     assert_eq!(
-        possible_access_domain("err", &state, registry),
+        possible_access_domain("err", &state, registry.facts()),
         PossibleVariableAccessDomain::NamespaceOnly
     );
     assert_eq!(
-        resolve_literal_place("err", &state, false, registry).kind,
+        resolve_literal_place("err", &state, false, registry.facts()).kind,
         PlaceKind::Unknown
     );
 }
@@ -47,33 +47,36 @@ fn native_read_success_requires_contents_kind_lifetime_and_observer_proofs() {
         state.invocation_dialect = Some(tcl_native_model::InvocationDialect::of_profile(
             registry.profile().unwrap(),
         ));
-        state.bind_unknown_incoming("parameter", registry);
-        let parameter = resolve_literal_place("parameter", &state, false, registry);
-        assert!(state.read_produces_value(&parameter, registry));
-        let missing = resolve_literal_place("missing", &state, false, registry);
-        assert!(!state.read_produces_value(&missing, registry));
-        state.define_literal("a(k)", "VALUE", registry);
-        let root = resolve_literal_place("a", &state, false, registry);
-        let element = resolve_literal_place("a(k)", &state, false, registry);
-        assert_eq!(state.read_produces_value(&root, registry), profile == "jim");
-        assert!(state.read_produces_value(&element, registry));
+        state.bind_unknown_incoming("parameter", registry.facts());
+        let parameter = resolve_literal_place("parameter", &state, false, registry.facts());
+        assert!(state.read_produces_value(&parameter, registry.facts()));
+        let missing = resolve_literal_place("missing", &state, false, registry.facts());
+        assert!(!state.read_produces_value(&missing, registry.facts()));
+        state.define_literal("a(k)", "VALUE", registry.facts());
+        let root = resolve_literal_place("a", &state, false, registry.facts());
+        let element = resolve_literal_place("a(k)", &state, false, registry.facts());
+        assert_eq!(
+            state.read_produces_value(&root, registry.facts()),
+            profile == "jim"
+        );
+        assert!(state.read_produces_value(&element, registry.facts()));
         let mut opaque = state.clone();
         opaque.invocation_dialect = None;
-        assert!(!opaque.read_produces_value(&parameter, registry));
+        assert!(!opaque.read_produces_value(&parameter, registry.facts()));
         let mut observed = state.clone();
         observed.trace_registrations.insert(
             trace_key(&parameter),
             vec![(vec![tcl_registry::TraceOperation::Read], "callback".into())],
         );
-        assert!(!observed.read_produces_value(&parameter, registry));
+        assert!(!observed.read_produces_value(&parameter, registry.facts()));
         let mut retired = parameter.clone();
         retired.cell.as_mut().unwrap().generation = CellGeneration::After(999);
-        assert!(!state.read_produces_value(&retired, registry));
+        assert!(!state.read_produces_value(&retired, registry.facts()));
         if profile == "jim" {
-            state.define_literal("a", "odd", registry);
-            assert!(!state.read_produces_value(&element, registry));
-            state.define_literal("a", "other VALUE", registry);
-            assert!(!state.read_produces_value(&element, registry));
+            state.define_literal("a", "odd", registry.facts());
+            assert!(!state.read_produces_value(&element, registry.facts()));
+            state.define_literal("a", "other VALUE", registry.facts());
+            assert!(!state.read_produces_value(&element, registry.facts()));
         }
     }
 }
@@ -92,11 +95,11 @@ fn proved_tcl_variable_policy_does_not_require_native_compiler_identity() {
     state.invocation_dialect = Some(dialect);
     state.widen();
     assert_eq!(
-        possible_access_domain("err", &state, registry),
+        possible_access_domain("err", &state, registry.facts()),
         PossibleVariableAccessDomain::NamespaceOnly
     );
     assert_eq!(
-        resolve_literal_place("err", &state, false, registry).kind,
+        resolve_literal_place("err", &state, false, registry.facts()).kind,
         PlaceKind::Unknown
     );
 }
@@ -111,16 +114,16 @@ fn procedure_local_or_unselected_native_engine_does_not_claim_namespace_domain()
     ));
     state.widen();
     assert_eq!(
-        possible_access_domain("err", &state, registry),
+        possible_access_domain("err", &state, registry.facts()),
         PossibleVariableAccessDomain::Any
     );
     assert_eq!(
-        possible_access_domain("::err", &state, registry),
+        possible_access_domain("::err", &state, registry.facts()),
         PossibleVariableAccessDomain::NamespaceOnly
     );
     state.invocation_dialect = None;
     assert_eq!(
-        possible_access_domain("::err", &state, registry),
+        possible_access_domain("::err", &state, registry.facts()),
         PossibleVariableAccessDomain::Any
     );
 }
@@ -130,12 +133,12 @@ fn deferred_namespace_uncertainty_preserves_local_missing_and_formal_ingress() {
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let mut state = ResolveContext::for_function("::p");
     state.binding_identity = BindingIdentity::Bound;
-    state.define_literal("::N::external", "old", registry);
-    state.bind_unknown_incoming("parameter", registry);
+    state.define_literal("::N::external", "old", registry.facts());
+    state.bind_unknown_incoming("parameter", registry.facts());
     state.widen_deferred_namespace_inputs();
-    let external = resolve_literal_place("::N::external", &state, false, registry);
-    let parameter = resolve_literal_place("parameter", &state, false, registry);
-    let missing = resolve_literal_place("missing", &state, false, registry);
+    let external = resolve_literal_place("::N::external", &state, false, registry.facts());
+    let parameter = resolve_literal_place("parameter", &state, false, registry.facts());
+    let missing = resolve_literal_place("missing", &state, false, registry.facts());
     assert_eq!(
         state.contents_presence(&external),
         ContentsPresence::Unknown
@@ -159,7 +162,7 @@ fn conditional_store_preserves_only_closed_presence_alternatives() {
     state.invocation_dialect = Some(tcl_native_model::InvocationDialect::of_profile(
         registry.profile().unwrap(),
     ));
-    let target = resolve_literal_place("x", &state, false, registry);
+    let target = resolve_literal_place("x", &state, false, registry.facts());
     assert_eq!(
         state.closed_contents_presence(&target),
         Some(ContentsPresence::Undefined)
@@ -170,7 +173,7 @@ fn conditional_store_preserves_only_closed_presence_alternatives() {
         Some(ContentsPresence::DefinedOrUndefined)
     );
     assert_eq!(state.contents_presence(&target), ContentsPresence::Unknown);
-    assert!(!state.read_produces_value(&target, registry));
+    assert!(!state.read_produces_value(&target, registry.facts()));
     state.record_contents_write(&target, 20, false);
     assert_eq!(
         state.closed_contents_presence(&target),
@@ -191,9 +194,9 @@ fn closed_presence_join_does_not_create_a_must_value_or_survive_opacity() {
         registry.profile().unwrap(),
     ));
     let mut defined = missing.clone();
-    defined.define_literal("x", "1", registry);
+    defined.define_literal("x", "1", registry.facts());
     defined.join(&missing);
-    let read = resolve_literal_place("x", &defined, false, registry);
+    let read = resolve_literal_place("x", &defined, false, registry.facts());
     assert_eq!(defined.contents_presence(&read), ContentsPresence::Unknown);
     assert_eq!(
         defined.closed_contents_presence(&read),
@@ -201,11 +204,11 @@ fn closed_presence_join_does_not_create_a_must_value_or_survive_opacity() {
     );
     defined.widen();
     assert_eq!(defined.closed_contents_presence(&read), None);
-    missing.bind_unknown_incoming("x", registry);
+    missing.bind_unknown_incoming("x", registry.facts());
     let mut assigned = missing.clone();
-    assigned.define_literal("x", "2", registry);
+    assigned.define_literal("x", "2", registry.facts());
     assigned.join(&missing);
-    let read = resolve_literal_place("x", &assigned, false, registry);
+    let read = resolve_literal_place("x", &assigned, false, registry.facts());
     assert_eq!(
         assigned.closed_contents_presence(&read),
         Some(ContentsPresence::Defined)

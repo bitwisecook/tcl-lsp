@@ -36,10 +36,10 @@ use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::hash::{Hash as _, Hasher as _};
 use std::rc::Rc;
+use tcl_registry::facts::FactView;
 
 use crate::ir::CommandTokens;
 use tcl_core_types::RecursionLimit;
-use tcl_registry::CommandRegistry;
 use tcl_registry::completion::{CompletionCode, CompletionCodeDomain};
 use tcl_registry::frame_effect::FrameLevel;
 use tcl_registry::value_transfer::{
@@ -241,7 +241,7 @@ pub(crate) struct ModuleInputs<'a> {
     /// Each procedure's caller-frame effects, keyed by every spelling.
     /// Each procedure's writes to global and namespace places.
     /// The registry the module resolved against.
-    pub(crate) registry: &'a CommandRegistry,
+    pub(crate) registry: FactView<'a>,
     /// The module's command mutations.
     pub(crate) mutations: &'a ModuleCommandMutations,
     /// The procedure-binding trust the shared lattice reads.
@@ -296,7 +296,7 @@ pub(crate) struct ModuleProcedures<'a> {
     /// The module's flow graphs.
     cfg: &'a crate::cfg::CfgModule,
     /// The registry the module resolved against.
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     /// The document's lexer configuration.
     config: tcl_lexer::LexerConfig,
     /// The module's variable traces.
@@ -371,7 +371,7 @@ impl<'a> ModuleProcedures<'a> {
     /// O103's argument-sensitive re-run.
     pub(crate) fn of_unit(
         cu: &'a crate::compilation_unit::CompilationUnit,
-        registry: &'a CommandRegistry,
+        registry: FactView<'a>,
     ) -> Self {
         let frame_effects =
             crate::cfg_builder::frame_effects::detect_frame_effect_bodies(&cu.ir_module, registry);

@@ -24,9 +24,10 @@
 //! [`DirectCallerEffects`].
 
 use std::collections::{BTreeSet, HashMap, HashSet};
+use tcl_registry::facts::FactView;
 
 use tcl_registry::frame_effect::FrameLevel;
-use tcl_registry::{CallerFrameSelection, CommandRegistry, VariableAliasTarget};
+use tcl_registry::{CallerFrameSelection, VariableAliasTarget};
 
 use super::OriginalProcedureSummaryOwners;
 use super::global_write_info::{self, GlobalWriteInfo};
@@ -189,7 +190,7 @@ pub(super) type CallEdges = HashMap<ProcedureId, (BTreeSet<ProcedureId>, bool)>;
 fn call_edges(
     module: &Module,
     owners: &OriginalProcedureSummaryOwners,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> CallEdges {
     module
         .summary_procedure_bodies()
@@ -248,10 +249,7 @@ pub struct FrameEffectSummaries {
 /// Both summaries in one pass: one command-binding analysis and one set of
 /// call edges, the caller-frame summary closed first because the
 /// global-frame projection reads it.
-pub fn detect_frame_effect_bodies(
-    module: &Module,
-    registry: &CommandRegistry,
-) -> FrameEffectSummaries {
+pub fn detect_frame_effect_bodies(module: &Module, registry: FactView<'_>) -> FrameEffectSummaries {
     let bindings = ModuleCommandBindings::analyse(module, registry);
     let owners = OriginalProcedureSummaryOwners::for_module(module, registry);
     let edges = call_edges(module, &owners, registry);
@@ -265,7 +263,7 @@ pub fn detect_frame_effect_bodies(
 /// The caller-frame summary alone.
 pub(crate) fn detect_caller_frame_bodies(
     module: &Module,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> HashMap<ProcedureId, UpvarInfo> {
     let bindings = ModuleCommandBindings::analyse(module, registry);
     let owners = OriginalProcedureSummaryOwners::for_module(module, registry);
@@ -289,7 +287,7 @@ pub(super) fn opaque_frame_summary() -> UpvarInfo {
 
 fn caller_frame_summaries(
     module: &Module,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     bindings: &ModuleCommandBindings,
     edges: &CallEdges,
 ) -> HashMap<ProcedureId, UpvarInfo> {

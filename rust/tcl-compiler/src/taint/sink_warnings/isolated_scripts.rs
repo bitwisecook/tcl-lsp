@@ -19,6 +19,7 @@
 //! Analysing a nested script in isolation: the synthetic replay procedure, its outer constants and the ambient command table.
 
 use super::super::*;
+use tcl_registry::facts::FactView;
 
 fn build_isolated_taint_unit<H>(
     source: &str,
@@ -359,7 +360,7 @@ fn ambient_command_setup<H: std::hash::BuildHasher>(
     identities: &crate::realm::CommandBindingRealm,
     at: u32,
     shadowed_builtins: &HashSet<String, H>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
     standalone: bool,
 ) -> Result<String, UnavailableTaintReplayReason> {
@@ -439,7 +440,7 @@ pub(in super::super) struct ScaffoldConstructors<'r> {
 
 impl<'r> ScaffoldConstructors<'r> {
     pub(in super::super) fn required(
-        registry: &'r CommandRegistry,
+        registry: FactView<'r>,
         metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
         standalone: bool,
         needs_procedure: bool,
@@ -513,7 +514,7 @@ impl<'r> ScaffoldConstructors<'r> {
 
     pub(in super::super) fn rebinding_priority(
         &self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
         head: &str,
     ) -> u8 {

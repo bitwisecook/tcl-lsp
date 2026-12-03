@@ -36,7 +36,7 @@ use std::hash::Hash;
 use std::sync::{Arc, OnceLock};
 use tcl_names::command::{BindingKind, CommandAllocationSite};
 use tcl_names::namespace::SourceNamespaceKey;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 impl OriginalCompilationLookupAdvice {
     /// An opaque original command world can contain unrelated handlers. A
@@ -190,7 +190,7 @@ impl OriginalCompilationLookupAdvice {
         tokens: &crate::ir::CommandTokens,
         entry: &SourceConditionalBodyEntry,
         config: tcl_lexer::LexerConfig,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<Vec<tcl_lexer::NativeWord>> {
         (self.config == config).then_some(())?;
         self.closed_body_parameter_source_lookup(entry)
@@ -311,7 +311,7 @@ impl SourceInvocationBinding {
     pub(crate) fn original_authored_source_layout(
         &self,
         tokens: &crate::ir::CommandTokens,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<OriginalCompilationLookupAdvice> {
         let retained = self.retained_registry_for_tokens(tokens)?;
         if retained.snapshot().semantic_key() != registry.snapshot().semantic_key() {
@@ -375,7 +375,7 @@ impl SourceInvocationBinding {
     pub(crate) fn original_conditional_operand_layout_advice(
         &self,
         tokens: &crate::ir::CommandTokens,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<OriginalCompilationLookupAdvice> {
         trace_rbs_operand_option(
             "root.declaration",
@@ -406,7 +406,7 @@ impl SourceInvocationBinding {
     fn original_hosted_source_operand_layout_advice(
         &self,
         tokens: &crate::ir::CommandTokens,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<OriginalCompilationLookupAdvice> {
         if self.compiler_lookup_state.is_some() || self.declaration_layout_observations.is_some() {
             return None;
@@ -449,7 +449,7 @@ impl SourceInvocationBinding {
     pub(super) fn original_logical_source_operand_layout_advice(
         &self,
         tokens: &crate::ir::CommandTokens,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<OriginalCompilationLookupAdvice> {
         if self.compiler_lookup_state.is_some() || self.declaration_layout_observations.is_some() {
             return None;

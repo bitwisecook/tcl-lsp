@@ -70,7 +70,7 @@ impl OriginalSourceRegisteredInstance {
         self.factory.matches_context(context).then_some(())?;
         let descriptor = context
             .context()
-            .resolve_spec(context.commands(), self.descriptor)?;
+            .resolve_spec(context.commands().facts(), self.descriptor)?;
         descriptor.object_class?;
         (descriptor.name == self.descriptor).then_some(descriptor)
     }
@@ -256,6 +256,7 @@ impl OriginalSourceRegisteredInstanceWords {
         let arguments = registry_words(&self.arguments);
         let selected = context
             .commands()
+            .facts()
             .resolve_structured_instance_invocation_for_descriptor_in_context(
                 factory,
                 tcl_registry::InvocationWords::structured(
@@ -302,6 +303,7 @@ impl OriginalSourceRegisteredInstanceWords {
             .ok_or(tcl_registry::registry::InstanceMethodContextUnavailable::FactorySelection)?;
         context
             .commands()
+            .facts()
             .instance_method_selection_for_descriptor_in_context(factory, spelling, context)
             .map(Some)
     }
@@ -333,6 +335,7 @@ impl OriginalSourceRegisteredInstanceWords {
             .ok_or(tcl_registry::registry::InstanceMethodContextUnavailable::FactorySelection)?;
         context
             .commands()
+            .facts()
             .instance_method_providers_for_descriptor_in_context(factory, context)
     }
 }
@@ -483,7 +486,7 @@ impl AdviceInvocationContext<'_> {
         let values = registry_words(&arguments);
         let resolution =
             tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                self.context.commands(),
+                self.context.commands().facts(),
                 Some(self.context.context()),
                 tcl_registry::InvocationWords::structured(
                     tcl_registry::InvocationWord::Literal(&command),
@@ -643,7 +646,7 @@ impl AdviceInvocationContext<'_> {
         let values = registry_words(&arguments);
         let resolution =
             tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                self.context.commands(),
+                self.context.commands().facts(),
                 Some(self.context.context()),
                 tcl_registry::InvocationWords::structured(
                     tcl_registry::InvocationWord::Literal(&command),

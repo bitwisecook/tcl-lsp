@@ -32,7 +32,7 @@ fn authored_path_roles_preserve_namespace_body_and_assignment_layouts() {
     let registry = actual.commands();
     let select = |head, args: &[&str]| {
         let schema = tcl_registry::model::resolve_invocation_in_context(
-            registry,
+            registry.facts(),
             Some(actual.context()),
             head,
             args,
@@ -73,7 +73,7 @@ fn authored_navigation_operands_preserve_actual_templates_and_option_ordinals() 
     let context = tcl_registry::model::ingress::static_context_for("f5-iapps");
     let select = |head, args: &[InvocationWord<'_>]| {
         tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-            context.commands(),
+            context.commands().facts(),
             Some(context.context()),
             tcl_registry::InvocationWords::structured(InvocationWord::Literal(head), args),
             tcl_dialect::model::InvocationRealm::RuleLoader,
@@ -120,7 +120,7 @@ fn authored_navigation_operands_preserve_actual_templates_and_option_ordinals() 
     let args = [InvocationWord::Literal("a.tcl")];
     assert!(
         tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-            tmm.commands(),
+            tmm.commands().facts(),
             Some(tmm.context()),
             tcl_registry::InvocationWords::structured(InvocationWord::Literal("source"), &args),
             tcl_dialect::model::InvocationRealm::RuleLoader,
@@ -135,7 +135,7 @@ fn original_package_registration_ordinals_keep_query_and_expansion_distinct() {
     let context = tcl_registry::model::ingress::static_context_for("tcl8.6");
     let select = |arguments: &[InvocationWord<'_>]| {
         tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-            context.commands(),
+            context.commands().facts(),
             Some(context.context()),
             tcl_registry::InvocationWords::structured(
                 InvocationWord::Literal("package"),
@@ -220,7 +220,7 @@ fn original_package_reference_distinguishes_provision_query_and_selected_options
     let context = tcl_registry::model::ingress::static_context_for("tcl8.6");
     let select = |args: &[InvocationWord<'_>]| {
         tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-            context.commands(),
+            context.commands().facts(),
             Some(context.context()),
             tcl_registry::InvocationWords::structured(InvocationWord::Literal("package"), args),
             tcl_dialect::model::InvocationRealm::InterpreterRuntime,
@@ -274,7 +274,7 @@ fn selected_builtin_queries_keep_complete_ordinals_and_options() {
     let context = tcl_registry::model::ingress::static_context_for("tcl8.6");
     let select = |args: &[&str]| {
         tcl_registry::model::resolve_invocation_in_context(
-            context.commands(),
+            context.commands().facts(),
             Some(context.context()),
             "package",
             args,
@@ -318,7 +318,7 @@ fn selected_builtin_queries_keep_complete_ordinals_and_options() {
     ];
     assert!(
         tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-            context.commands(),
+            context.commands().facts(),
             Some(context.context()),
             tcl_registry::InvocationWords::structured(
                 tcl_registry::InvocationWord::Literal("package"),

@@ -191,7 +191,7 @@ fn original_source_schema_keeps_named_selector_and_handler_argument_shape() {
     assert!(binding.named_invocation().is_some());
     let context = input.context_registry();
     let handler_advice = tcl_compiler::registry_invocation::registry_invocation_assistance(
-        context.commands(),
+        context.commands().facts(),
         None,
         &tokens,
     )
@@ -334,7 +334,10 @@ fn original_logical_schema_matches_selected_descriptors_without_slot_label_equal
         let expected = input
             .borrowed_context_registry()
             .context()
-            .resolve_spec(input.borrowed_context_registry().commands(), expected)
+            .resolve_spec(
+                input.borrowed_context_registry().commands().facts(),
+                expected,
+            )
             .unwrap();
         let selected = words
             .with_source_schema(input.borrowed_context_registry(), |schema| {

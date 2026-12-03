@@ -25,7 +25,7 @@ fn dollar_labels(source: &str, line: u32, character: u32) -> Vec<String> {
         line,
         character,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     )
@@ -54,7 +54,7 @@ fn array_element_completion_does_not_eat_trailing_text_when_unclosed() {
         1,
         12,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -81,7 +81,7 @@ fn array_element_completion_swallows_existing_close_paren() {
         1,
         12,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );

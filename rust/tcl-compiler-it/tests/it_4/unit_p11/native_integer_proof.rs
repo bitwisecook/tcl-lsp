@@ -61,7 +61,7 @@ fn native_unit(
     let unit = CompilationUnit::build_with_analysis_input(
         source,
         tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry,
+            registry: registry.facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::from_grammar(dialect.grammar),
             dialect: Some(dialect),
@@ -84,12 +84,19 @@ fn prove(
     let unit = native_unit(source, dialect, registry);
     let plan = CommonAotProofPlan::build(
         &unit,
-        registry,
+        registry.facts(),
         Some(SemanticContext::for_profile(dialect)),
         optimisations,
         CommonAotEnvironment::Hosted,
     );
-    prove_native_integer_adds(&unit, "::add", registry, optimisations, policy, &plan)
+    prove_native_integer_adds(
+        &unit,
+        "::add",
+        registry.facts(),
+        optimisations,
+        policy,
+        &plan,
+    )
 }
 
 fn checked_i64() -> NativeIntegerPolicy {
@@ -142,13 +149,20 @@ fn native_integer_consumer_retains_implicit_math_validation_obligation() {
     .push(proof);
     let plan = CommonAotProofPlan::build(
         &unit,
-        registry,
+        registry.facts(),
         Some(SemanticContext::for_profile(dialect)),
         enabled(),
         CommonAotEnvironment::Hosted,
     );
     assert_eq!(
-        prove_native_integer_adds(&unit, "::add", registry, enabled(), checked_i64(), &plan),
+        prove_native_integer_adds(
+            &unit,
+            "::add",
+            registry.facts(),
+            enabled(),
+            checked_i64(),
+            &plan
+        ),
         NativeIntegerProof::MathBindingPrerequisiteRequired,
     );
     let direct = plan.direct_calls().collect::<Vec<_>>();
@@ -270,7 +284,7 @@ fn assert_captured_writer_uses_original_point_tokens(
     )
     .unwrap();
     let contents = view
-        .read_word_contents(&nested[0].words()[argument + 1], registry)
+        .read_word_contents(&nested[0].words()[argument + 1], registry.facts())
         .unwrap();
     let [(block, index)] = contents.writes.as_slice() else {
         panic!("one original earlier argv-value writer");
@@ -358,11 +372,15 @@ fn native_integer_requires_entry_call_and_selected_expression_handler() {
     crate::install_surfaces();
     let dialect = tcl_dialect::DialectProfile::find("tcl9.0").unwrap();
     let registry = tcl_registry::model::ingress::static_context_for_profile(dialect).commands();
-    let missing_entry =
-        CompilationUnit::build_for_profile(&format!("{ADD_BODY}add 1 2"), registry, false, dialect);
+    let missing_entry = CompilationUnit::build_for_profile(
+        &format!("{ADD_BODY}add 1 2"),
+        registry.facts(),
+        false,
+        dialect,
+    );
     let missing_plan = CommonAotProofPlan::build(
         &missing_entry,
-        registry,
+        registry.facts(),
         Some(SemanticContext::for_profile(dialect)),
         enabled(),
         CommonAotEnvironment::Hosted,
@@ -370,7 +388,7 @@ fn native_integer_requires_entry_call_and_selected_expression_handler() {
     let NativeIntegerProof::Analysed(decisions) = prove_native_integer_adds(
         &missing_entry,
         "::add",
-        registry,
+        registry.facts(),
         enabled(),
         checked_i64(),
         &missing_plan,

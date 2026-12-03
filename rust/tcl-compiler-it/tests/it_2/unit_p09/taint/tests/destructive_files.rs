@@ -28,14 +28,15 @@ fn w313_warnings(source: &str) -> Vec<TaintWarning> {
         tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     let registry = context.commands();
     let (_owner, unit) = retained_warning_unit(source, &context);
-    let unit = unit.with_interprocedural(registry, None);
-    let solved = tcl_compiler::taint_interproc::solve_interprocedural_taints(&unit, registry, None);
+    let unit = unit.with_interprocedural(registry.facts(), None);
+    let solved =
+        tcl_compiler::taint_interproc::solve_interprocedural_taints(&unit, registry.facts(), None);
     find_destructive_file_warnings(
         &unit.top_level.cfg,
         &unit.top_level.ssa,
         &solved.top_taints,
         &unit.top_level.sccp.executable_blocks,
-        registry,
+        registry.facts(),
         None,
     )
 }

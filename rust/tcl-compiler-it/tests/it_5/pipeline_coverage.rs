@@ -119,7 +119,7 @@ fn w210_for(src: &str, var: &str) -> usize {
 
 /// Build a `CompilationUnit` under the default registry/dialect.
 fn build(src: &str) -> CompilationUnit {
-    CompilationUnit::build_for(src, static_context_for(D).commands(), false)
+    CompilationUnit::build_for(src, static_context_for(D).commands().facts(), false)
 }
 
 /// Build a `CompilationUnit` under a registry with iRules loaded, so `when`
@@ -127,7 +127,7 @@ fn build(src: &str) -> CompilationUnit {
 /// `lower_default` and no `::when::*` procedure is produced).
 fn build_irules(src: &str) -> CompilationUnit {
     let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
-    CompilationUnit::build_for_dialect(src, registry, false, "f5-irules")
+    CompilationUnit::build_for_dialect(src, registry.facts(), false, "f5-irules")
 }
 
 // interval_bounds.rs — the `classify` *negative*-index reason.
@@ -331,7 +331,7 @@ mod defs_from_expr_out_vars {
 
     fn defs(expr_src: &str) -> Vec<String> {
         let reg = CommandRegistry::build_default();
-        let mut d = defs_from_expr(&parse_expr(expr_src, Some(D)), &reg);
+        let mut d = defs_from_expr(&parse_expr(expr_src, Some(D)), reg.facts());
         d.sort();
         d.dedup();
         d
@@ -789,7 +789,7 @@ mod compilation_unit_build {
         // unit; the unit must still be well-formed afterwards.
         let cu = build("proc src {} { return [exec cat /etc/passwd] }\nproc f {} { set x [src] }")
             .with_interprocedural(
-                static_context_for(D).commands(),
+                static_context_for(D).commands().facts(),
                 Some(tcl_registry::model::ingress::resolve_environment(D).analyser_profile()),
             );
         assert!(
@@ -805,7 +805,7 @@ mod compilation_unit_build {
     fn with_memory_ssa_populates_top_and_procs() {
         crate::install_surfaces();
         let cu = build("proc f {} { set x 1; return $x }").with_memory_ssa(
-            &CommandRegistry::build_default(),
+            CommandRegistry::build_default().facts(),
             Some(SemanticContext::for_environment("tcl8.6")),
         );
         assert!(cu.top_level.memory_ssa.is_some());

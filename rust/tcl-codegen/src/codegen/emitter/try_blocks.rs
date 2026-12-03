@@ -112,7 +112,7 @@ pub struct CatchRegionInfo {
 pub fn detect_catch_regions(
     cfg: &CfgFunction,
     block_order: &[String],
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> HashMap<String, CatchRegionInfo> {
     let mut result: HashMap<String, CatchRegionInfo> = HashMap::new();
 
@@ -144,7 +144,7 @@ pub fn detect_catch_regions(
 fn catch_region_outputs(
     cfg: &CfgFunction,
     catch_end: &str,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<CatchRegionInfo> {
     let block = cfg.block_by_name(catch_end)?;
     let tokens = block.statements.iter().find_map(|statement| {

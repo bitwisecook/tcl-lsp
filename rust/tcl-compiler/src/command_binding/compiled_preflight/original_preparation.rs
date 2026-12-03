@@ -888,7 +888,7 @@ impl CompilerTraversal<'_> {
     fn original_expression_emission(
         &self,
         program: &tcl_registry::native_expression_program::NativeExpressionProgram,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> tcl_registry::native_expression_program::ExpressionProgramEmission {
         use tcl_registry::native_expression_program::{
             ExpressionProgramEmission, expression_program_emission,

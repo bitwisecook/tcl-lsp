@@ -191,18 +191,18 @@ fn dispatch_table_values(
             head,
             None,
             source,
-            registry,
+            registry.facts(),
         );
     }
     let module = &compilation.ir_module;
     let owner = module.retained_source_bindings.as_deref()?;
-    if !owner.matches_module(module, registry) {
+    if !owner.matches_module(module, registry.facts()) {
         return None;
     }
     let binding = tokens.source_binding.as_ref()?;
     let metadata = if module.source_metadata_input.is_some() {
-        unit.invocation_metadata_context_for_module(registry, module)?;
-        Some(binding.original_invocation_metadata_for_module(tokens, module, registry)?)
+        unit.invocation_metadata_context_for_module(registry.facts(), module)?;
+        Some(binding.original_invocation_metadata_for_module(tokens, module, registry.facts())?)
     } else {
         if !module.source_entry.metadata_context.is_standalone()
             || !owner.owns_original_tokens(tokens)
@@ -210,14 +210,17 @@ fn dispatch_table_values(
             return None;
         }
         binding
-            .original_invocation_metadata_for_function(tokens, unit, registry)?
+            .original_invocation_metadata_for_function(tokens, unit, registry.facts())?
             .context()
     };
     let config = unit.source_lexer_config();
     let calls =
         if let Some(actual) = metadata.filter(|actual| actual.source_analysis_input().is_some()) {
             crate::word_subst::checked_original_lifted_calls_with_metadata_context(
-                tokens, config, registry, actual,
+                tokens,
+                config,
+                registry.facts(),
+                actual,
             )?
         } else {
             crate::word_subst::checked_lifted_calls(tokens, config)?
@@ -232,18 +235,24 @@ fn dispatch_table_values(
     }
     let nested_binding = nested.source_binding.as_ref()?;
     let metadata = if module.source_metadata_input.is_some() {
-        Some(nested_binding.original_invocation_metadata_for_module(&nested, module, registry)?)
+        Some(nested_binding.original_invocation_metadata_for_module(
+            &nested,
+            module,
+            registry.facts(),
+        )?)
     } else {
         if !owner.owns_original_tokens(&nested) {
             return None;
         }
         nested_binding
-            .original_invocation_metadata_for_function(&nested, unit, registry)?
+            .original_invocation_metadata_for_function(&nested, unit, registry.facts())?
             .context()
     };
     let (input, keys) =
         crate::registry_invocation::normal_representation_invocation_with_metadata_context(
-            registry, metadata, &nested,
+            registry.facts(),
+            metadata,
+            &nested,
         )?
         .dictionary_lookup()?;
     if keys.is_empty() {
@@ -256,7 +265,7 @@ fn dispatch_table_values(
         &input,
         Some(&keys),
         source,
-        registry,
+        registry.facts(),
     )
 }
 

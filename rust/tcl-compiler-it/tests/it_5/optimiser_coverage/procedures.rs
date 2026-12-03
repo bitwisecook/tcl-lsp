@@ -91,7 +91,7 @@ fn o103_alias_resolved_proc_replacement_is_not_folded_as_the_original() {
     // not see through the alias).
     let registry = static_context_for(TCL).commands();
     let profile = tcl_registry::model::ingress::resolve_environment(TCL).analyser_profile();
-    for o in optimise_with_dialect(src, registry, Some(profile))
+    for o in optimise_with_dialect(src, registry.facts(), Some(profile))
         .iter()
         .filter(|o| o.code.as_str() == "O103")
     {
@@ -206,7 +206,7 @@ fn multipassed(src: &str) -> String {
     let registry = static_context_for(TCL).commands();
     optimise_source_multipass(
         src,
-        registry,
+        registry.facts(),
         Some(tcl_registry::model::ingress::resolve_environment(TCL).analyser_profile()),
         10,
     )

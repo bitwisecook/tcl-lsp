@@ -89,7 +89,7 @@ fn original_channel_configuration_requires_its_descriptor_and_admitted_option_to
     for (command, arguments, expected) in original_channel_configuration_cases() {
         let selected =
             tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                current.commands(),
+                current.commands().facts(),
                 Some(current.context()),
                 tcl_registry::InvocationWords::structured(Literal(command), &arguments)
                     .with_dialect(dialect),
@@ -112,7 +112,7 @@ fn original_channel_configuration_requires_its_descriptor_and_admitted_option_to
     ];
     assert!(
         tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-            older.commands(),
+            older.commands().facts(),
             Some(older.context()),
             tcl_registry::InvocationWords::structured(Literal("chan"), &arguments)
                 .with_dialect(dialect),

@@ -27,7 +27,7 @@ mod controls {
     const SOURCE: &str = "proc do_eval {x} { eval $x }\nset data [read $fd]\ndo_eval $data\n";
 
     fn fixture(source: &str, registry: &CommandRegistry) -> CompilationUnit {
-        CompilationUnit::build_standalone_for(source, registry, false)
+        CompilationUnit::build_standalone_for(source, registry.facts(), false)
     }
 
     fn function(unit: &CompilationUnit) -> &FunctionUnit {
@@ -51,9 +51,9 @@ mod controls {
             tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile();
         // Dialect build with a defined channel: tclsh errors on an undefined `$fd`.
         let channel = format!("set fd stdin\n{SOURCE}");
-        let unit = CompilationUnit::build_for_dialect(&channel, registry, false, "tcl8.6");
+        let unit = CompilationUnit::build_for_dialect(&channel, registry.facts(), false, "tcl8.6");
         let warnings =
-            tcl_compiler::taint::find_taint_warnings_for_cu(&unit, registry, Some(dialect));
+            tcl_compiler::taint::find_taint_warnings_for_cu(&unit, registry.facts(), Some(dialect));
         assert!(
             warnings
                 .iter()
