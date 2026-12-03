@@ -27,6 +27,8 @@ use super::namespace_imports::{
 };
 use super::{CallResolution, namespace_context_at};
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_model::expr_context::mathfunc_call_at;
+use tcl_ide_model::original_context::CurrentSourceContext;
 
 /// Resolve a written call `word` to the user proc C Tcl's command resolution
 /// would pick (`Tcl_FindCommand`, `tclNamesp.c`): each candidate qualified name
@@ -39,7 +41,7 @@ use tcl_compiler::analyser::AnalysisResult;
 /// `analysis.namespace_paths`) is what lets a bare call reach a proc on the
 /// path before a same-named global — matching how call-site settling already
 /// resolves, so definition / hover / signature help agree with references.
-pub(super) fn proc_visible_from_namespace<'a>(
+fn proc_visible_from_namespace<'a>(
     analysis: &'a AnalysisResult,
     namespace: &str,
     word: &str,
@@ -85,7 +87,7 @@ pub(super) fn proc_visible_from_namespace<'a>(
 /// spelled (verified against tclsh 8.6.14 / 9.0.4).
 ///
 /// This is the single namespace-resolution primitive behind the bare
-/// object-command / classmethod dispatch matcher and the [incr Tcl]
+/// object-command / classmethod dispatch matcher and the `[incr Tcl]`
 /// class-proc resolver, so those two cannot disagree about
 /// which definition a written word reaches.
 ///
@@ -94,7 +96,8 @@ pub(super) fn proc_visible_from_namespace<'a>(
 /// candidate here (the cross-document layer supplies its own predicate), and
 /// runtime-only bindings — `rename`, `interp alias`, `unknown` — are not
 /// modelled.
-pub(crate) fn resolved_command_name(
+#[must_use]
+pub fn resolved_command_name(
     analysis: &AnalysisResult,
     namespace: &str,
     word: &str,
@@ -110,12 +113,12 @@ pub(crate) fn resolved_command_name(
 }
 
 /// Resolve a call `word` written in `namespace` to the proc it denotes:
-/// C Tcl's rule first ([`proc_visible_from_namespace`]); then, unless the
+/// C Tcl's rule first (`proc_visible_from_namespace`); then, unless the
 /// word names a `registry` builtin — which C Tcl would resolve instead, so a
 /// same-named proc in an unrelated namespace must not shadow it — the
 /// lenient tail match kept for procs whose defining namespace isn't
 /// statically visible at the call, made deterministic by
-/// [`fallback_proc_by_simple_name`].
+/// `fallback_proc_by_simple_name`.
 ///
 /// A candidate whose own declaration is nested inside another proc's (or
 /// class's) body is never allowed to win this gate: nested code runs only
@@ -138,7 +141,8 @@ pub(crate) fn resolved_command_name(
 /// its [`CallResolution::program`], when `Some`, supplies the whole-program
 /// export oracle the `-force` shadow needs. Both absent is the document-only
 /// behaviour.
-pub(crate) fn resolve_called_proc<'a>(
+#[must_use]
+pub fn resolve_called_proc<'a>(
     analysis: &'a AnalysisResult,
     source: &str,
     namespace: &str,
@@ -148,7 +152,7 @@ pub(crate) fn resolve_called_proc<'a>(
 ) -> Option<&'a tcl_compiler::analyser::ProcDef> {
     if !analysis.allows_lexical_declaration_advice() {
         let std::ops::ControlFlow::Break(Some(identity)) =
-            crate::original_declaration::select_at_offset(ctx.uri(), source, analysis, call_off)
+            crate::declarations::select_at_offset(ctx.uri(), source, analysis, call_off)
         else {
             return None;
         };
@@ -347,7 +351,8 @@ pub(super) fn same_namespace(a: &str, b: &str) -> bool {
 /// same-named proc in an unrelated namespace (`HashMap` order) and rewrite the
 /// wrong definition while leaving the one under the cursor untouched.  The
 /// returned key equals `ProcDef::qualified_name` (the map is keyed by it).
-pub(crate) fn resolve_proc_target_at<'a>(
+#[must_use]
+pub fn resolve_proc_target_at<'a>(
     analysis: &'a AnalysisResult,
     source: &str,
     cursor_off: u32,
@@ -365,7 +370,7 @@ pub(crate) fn resolve_proc_target_at<'a>(
     }
     if !analysis.allows_lexical_declaration_advice() {
         let std::ops::ControlFlow::Break(Some(identity)) =
-            crate::original_declaration::select_at_offset(ctx.uri(), source, analysis, cursor_off)
+            crate::declarations::select_at_offset(ctx.uri(), source, analysis, cursor_off)
         else {
             return None;
         };
@@ -376,7 +381,7 @@ pub(crate) fn resolve_proc_target_at<'a>(
         ));
     }
     if analysis.allows_retained_logical_declaration_advice() {
-        crate::original_context::CurrentSourceContext::capture(source, analysis)?;
+        CurrentSourceContext::capture(source, analysis)?;
         let header = logical_procedure_header_at(analysis, cursor_off)
             .or_else(|| logical_called_procedure_at(analysis, source, cursor_off))?;
         return Some((&header.metadata().qualified_name, header.metadata()));
@@ -407,7 +412,7 @@ pub(crate) fn resolve_proc_target_at<'a>(
     // *at a call site* reach the same `proc ::tcl::mathfunc::NAME` a query
     // from the declaration reaches. `word` is unusable at such a cursor
     // anyway — the word-span scan hands back `li(`.
-    if let Some(inv) = crate::expr_context::mathfunc_call_at(analysis, cursor_off) {
+    if let Some(inv) = mathfunc_call_at(analysis, cursor_off) {
         if !analysis.allows_lexical_declaration_advice() {
             return None;
         }
@@ -442,7 +447,8 @@ pub(crate) fn resolve_proc_target_at<'a>(
 /// the same `bareword_resolution_candidates` order applies: caller namespace,
 /// then global).  Never a namespace-blind `c.name == word` scan.  The returned
 /// key equals `ClassDef::qualified_name`.
-pub(crate) fn resolve_class_target_at<'a>(
+#[must_use]
+pub fn resolve_class_target_at<'a>(
     analysis: &'a AnalysisResult,
     source: &str,
     ctx: CallResolution<'_>,
@@ -451,7 +457,7 @@ pub(crate) fn resolve_class_target_at<'a>(
 ) -> Option<(&'a String, &'a tcl_compiler::analyser::ClassDef)> {
     if !analysis.allows_lexical_declaration_advice() {
         let std::ops::ControlFlow::Break(Some(identity)) =
-            crate::original_declaration::select_at_offset(ctx.uri(), source, analysis, cursor_off)
+            crate::declarations::select_at_offset(ctx.uri(), source, analysis, cursor_off)
         else {
             return None;
         };
@@ -519,13 +525,13 @@ pub(crate) fn resolve_class_target_at<'a>(
 /// to the mathfunc proc.  The namespace fact
 /// is the registry's ([`tcl_registry::mathfunc::is_in_mathfunc_namespace`]),
 /// not a name test written here.
-pub(crate) fn fallback_proc_by_simple_name<'a>(
+fn fallback_proc_by_simple_name<'a>(
     analysis: &'a AnalysisResult,
     source: &str,
     word: &str,
 ) -> Option<&'a tcl_compiler::analyser::ProcDef> {
     if analysis.allows_retained_logical_declaration_advice() {
-        crate::original_context::CurrentSourceContext::capture(source, analysis)?;
+        CurrentSourceContext::capture(source, analysis)?;
         // Reporting assistance only: actual call/target selection is terminal
         // through its independent original source receipt before this path.
         return analysis

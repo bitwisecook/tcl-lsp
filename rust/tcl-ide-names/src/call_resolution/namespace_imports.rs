@@ -27,14 +27,14 @@ use crate::namespace_import::ExportVerdict;
 use tcl_compiler::analyser::{AnalysisResult, indirection};
 
 /// Resolve a bareword `word` (`namespace` context, honouring `namespace
-/// path` exactly like [`proc_visible_from_namespace`]) through an
+/// path` exactly like `proc_visible_from_namespace`) through an
 /// in-document `namespace import NS::*` — a glob (or exact) pattern
 /// recorded in `analysis.namespace_imports`, as the call at `call_off` sees
 /// it.
 ///
 /// For each candidate qualified name Tcl's own lookup would try (the
 /// caller's namespace, then each `namespace path` entry, then global — the
-/// same order [`proc_visible_from_namespace`] walks), this checks whether
+/// same order `proc_visible_from_namespace` walks), this checks whether
 /// that candidate's namespace **still holds a live imported alias** for
 /// `word` at `call_off` — see [`live_import_at`] for the lifecycle that
 /// question covers, and
@@ -44,7 +44,7 @@ use tcl_compiler::analyser::{AnalysisResult, indirection};
 /// Only resolves a source namespace defined in **this** document
 /// (`analysis.all_procs`); a source namespace defined in another file is
 /// the cross-document oracle's job
-/// (`tcl_lsp_core::workspace_index::WorkspaceIndex::resolve_wildcard_import`).
+/// (`WorkspaceIndex::resolve_wildcard_import`).
 pub(super) fn proc_visible_via_wildcard_import<'a>(
     analysis: &'a AnalysisResult,
     ctx: CallResolution<'_>,
@@ -68,18 +68,19 @@ pub(super) fn proc_visible_via_wildcard_import<'a>(
 /// {namespace import -force ::src::*}` makes `::dst::p` return `SRC` and
 /// `namespace origin ::dst::p` answer `::src::p`. Without `-force` the same
 /// import raises `can't import command "p": already exists` and installs
-/// nothing at all — which [`live_import_at`] models by declining the import
+/// nothing at all — which `live_import_at` models by declining the import
 /// outright, so the two cases agree by construction.
 ///
-/// Consulted *before* [`proc_visible_from_namespace`] in
-/// [`resolve_called_proc`], because that is the whole point of `-force`:
+/// Consulted *before* `proc_visible_from_namespace` in
+/// [`resolve_called_proc`](super::resolve_called_proc), because `-force` means
 /// from the import's own position onward, the local definition is gone. It
 /// answers a plain boolean rather than a `ProcDef` because the shadow holds
 /// whether or not this document can see the source — a `-force` import of a
 /// namespace defined in *another* file still deletes the local command, and
 /// answering with that local definition would be wrong; the cross-document
 /// resolver takes it from there.
-pub(crate) fn forced_import_shadows(
+#[must_use]
+pub fn forced_import_shadows(
     analysis: &AnalysisResult,
     ctx: CallResolution<'_>,
     namespace: &str,
@@ -109,8 +110,8 @@ pub(crate) fn forced_import_shadows(
 /// the shape the cross-document resolver has in hand.
 ///
 /// `resolve_workspace_symbols` (`tcl-lsp-server`) is a separate resolver, not
-/// a caller of [`resolve_called_proc`], so it needs its own application of the
-/// same rule: a candidate naming this document's own `proc bar` must not
+/// a caller of [`resolve_called_proc`](super::resolve_called_proc), so it needs
+/// its own application of the rule: a candidate naming this document's own `proc bar` must not
 /// settle the call while a live `namespace import -force ::Lib::*` has
 /// replaced it — the call reaches `::Lib::bar`, which only the workspace tier
 /// can find. Without this the two resolvers disagree, and the one that answers
@@ -245,7 +246,7 @@ impl ImportQuery {
 /// while the one `namespace export` that covers this name sits in another
 /// file. The false-positive and the true-negative then have **byte-identical**
 /// single-document inputs and opposite correct answers (transcript on
-/// [`NamespaceExportOracle`]), so no rule reading only this document can
+/// [`crate::namespace_import::NamespaceExportOracle`]), so no rule reading only this document can
 /// separate them — hence the oracle, and hence its optionality: a caller with
 /// no workspace keeps the document-only fallback.
 pub(super) fn export_verdict(
@@ -310,7 +311,7 @@ pub(super) fn export_verdict_for_slot_in(
 /// document holding some of the namespace's exports but not the covering one
 /// still reads the gap as a fact — is precisely what the oracle removes when
 /// one is available, and what remains, deliberately, when one is not.
-pub(super) fn namespace_exports_observable(
+fn namespace_exports_observable(
     analysis: &AnalysisResult,
     scope: &tcl_names::namespace::SignatureNamespaceScope,
     policy: tcl_syntax::naming::NamePolicyProtocol,
@@ -353,9 +354,9 @@ fn original_export_command<'a>(
     found
 }
 
-/// Shared candidate walk behind [`proc_visible_via_wildcard_import`],
-/// [`proc_visible_via_forced_import`] and [`resolve_class_target_at`]'s
-/// import fallback: find the namespace whose command `word` really names
+/// Shared candidate walk behind [`proc_visible_via_wildcard_import`] and
+/// [`resolve_class_target_at`](super::resolve_class_target_at)'s import
+/// fallback: find the namespace whose command `word` really names
 /// when the call at `call_off` reaches it through one or more import edges,
 /// or `None`.
 ///
@@ -490,7 +491,8 @@ fn live_import_over_candidates<'c>(
 ///
 /// Returns the terminal source namespace the chain lands on, which the caller
 /// compares against the definition it is gathering references for.
-pub(crate) fn import_chain_target(
+#[must_use]
+pub fn import_chain_target(
     analysis: &AnalysisResult,
     ctx: CallResolution<'_>,
     namespace: &str,

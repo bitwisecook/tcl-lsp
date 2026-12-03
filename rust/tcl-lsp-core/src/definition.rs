@@ -60,38 +60,32 @@ pub use tcl_ide_model::positions::{LspRange, span_to_range};
 pub(crate) use tcl_ide_model::positions::{byte_offset_at, utf16_col_to_char_col, utf16_len};
 use tcl_lexer::LineIndex;
 
-pub use crate::call_resolution::{CallResolution, ProgramExports};
 use crate::original_context::CurrentSourcePosition;
 
-mod call_resolution;
 mod command_heads;
-mod import_slot_events;
 mod itcl_class_procs;
 mod method_receivers;
-mod namespace_imports;
 mod variables;
 
-pub(crate) use call_resolution::{
-    resolve_called_proc, resolve_class_target_at, resolve_proc_target_at,
-};
-use command_heads::resolved_indirect_head_target;
-pub use command_heads::{
-    OriginalAutoloadRequest, command_head_and_namespace_at, indirection_pending_at,
-    original_autoload_request_at,
-};
-pub(crate) use command_heads::{
-    command_indirection, ensemble_called_procedure, ensemble_subcommand_target, invocation_head_at,
-    invocation_reference_at, offset_is_command_head, proc_declaration_at,
-    resolved_indirect_head_proc,
-};
+pub use command_heads::{OriginalAutoloadRequest, original_autoload_request_at};
 use itcl_class_procs::itcl_class_proc_declaration;
 pub(crate) use itcl_class_procs::itcl_class_proc_target;
 pub use itcl_class_procs::itcl_class_proc_target_at;
 #[cfg(test)]
 pub(crate) use method_receivers::instance_method_at_cursor;
 use method_receivers::next_dispatch_target;
-pub(crate) use namespace_imports::{forced_import_shadows, import_chain_target};
-pub use namespace_imports::{forced_import_shadows_call, program_forced_import_abstains};
+use tcl_ide_names::call_resolution::{self, resolved_indirect_head_target};
+pub use tcl_ide_names::call_resolution::{
+    CallResolution, ProgramExports, command_head_and_namespace_at, forced_import_shadows_call,
+    indirection_pending_at, program_forced_import_abstains,
+};
+pub(crate) use tcl_ide_names::call_resolution::{
+    command_indirection, ensemble_called_procedure, ensemble_subcommand_target,
+    forced_import_shadows, import_chain_target, innermost_namespace_at, invocation_head_at,
+    namespace_context_at, offset_is_command_head, proc_declaration_at, resolve_called_proc,
+    resolve_class_target_at, resolve_proc_target_at, resolved_indirect_head_proc,
+};
+pub(crate) use tcl_ide_names::command_invocation::invocation_reference_at;
 pub(crate) use tcl_ide_names::method_receivers::{
     MethodBucket, canonicalise_class, enclosing_class_at, lattice_singleton_class,
     logical_receiver_candidate_at, original_instance_method_at_cursor,
@@ -124,7 +118,7 @@ pub use variables::{
 /// Document-only: equivalent to [`definition_with`] with no whole-program
 /// view. A host that has a workspace index should call that instead — a
 /// `namespace import -force` whose export lives in another file is invisible
-/// here (see [`NamespaceExportOracle`]).
+/// here (see [`crate::namespace_import::NamespaceExportOracle`]).
 #[must_use]
 pub fn definition(
     source: &str,
@@ -756,66 +750,6 @@ fn caller_frame_definition(
     );
     crate::caller_frame::primary_binding(&bindings)
         .map_or_default(|binding| vec![span_to_range(source, line_index, binding.arg_span)])
-}
-
-/// Namespace an unqualified command invoked at `byte_offset` resolves
-/// against (without the leading `::`), or `""` at global scope.  Used to
-/// attribute an unqualified call to the proc in its own namespace when the
-/// analyser's resolution falls back to the global guess.
-///
-/// Thin wrapper over [`tcl_compiler::analyser::command_resolution_namespace_at`]
-/// — the single canonical implementation of Tcl's command-resolution
-/// namespace rule, shared with the analyser's own `resolved_qualified_name`
-/// computation (`Analyser::command_resolution_namespace`) so the two can
-/// never disagree.  Correctly accumulates through every enclosing
-/// `namespace eval` (however deeply nested — a non-accumulating "just the
-/// innermost segment" reading misidentifies a 2+-level nested namespace, e.g.
-/// `::a::b` read back as just `b`) and resets to a
-/// proc's/method's own defining namespace inside its body, even when that
-/// proc was declared with a fully-qualified name with no enclosing
-/// `namespace eval` at all.
-///
-/// `overrides` is checked *first*: a runtime-context
-/// namespace pin (`apply {{params} body ns}` runs `body` in `ns`, not its
-/// lexical home) that the ordinary span-containment walk above can never
-/// see, since `handle_apply_command` roots that `Scope` subtree under
-/// fresh, `body_span`-less namespace wrapper nodes. On multiple containing
-/// entries (nested `apply` calls), the smallest span wins — innermost,
-/// mirroring the lexical walk's own innermost-scope preference. Pass `&[]`
-/// to opt out (e.g. variable lookups, which the override deliberately does
-/// not cover — see `lookup_var_in_scope_chain`).
-pub(crate) fn innermost_namespace_at(
-    scope: &tcl_compiler::analyser::Scope,
-    byte_offset: u32,
-    overrides: &[(tcl_lexer::Span, String)],
-) -> String {
-    let pinned = overrides
-        .iter()
-        .filter(|(span, _)| span.start() <= byte_offset && byte_offset < span.end())
-        .min_by_key(|(span, _)| span.end() - span.start());
-    if let Some((_, ns)) = pinned {
-        return tcl_syntax::naming::unroot_rooted_key(ns)
-            .unwrap_or(ns)
-            .to_owned();
-    }
-    let namespace = tcl_compiler::analyser::command_resolution_namespace_at(scope, byte_offset);
-    tcl_syntax::naming::unroot_rooted_key(&namespace)
-        .unwrap_or(&namespace)
-        .to_owned()
-}
-
-/// The `::`-prefixed namespace context at `byte_offset` (`"::"` at global
-/// scope), in the shape [`tcl_syntax::naming::bareword_resolution_candidates`]
-/// expects.  Built on [`innermost_namespace_at`] so call attribution here
-/// agrees with the reference / rename gates
-/// (`references::invocation_references_proc`).
-pub(crate) fn namespace_context_at(
-    scope: &tcl_compiler::analyser::Scope,
-    byte_offset: u32,
-    overrides: &[(tcl_lexer::Span, String)],
-) -> String {
-    let ns = innermost_namespace_at(scope, byte_offset, overrides);
-    tcl_syntax::naming::root_unrooted_key(&ns)
 }
 
 /// The declaration name span of the class the cursor names: the class whose
