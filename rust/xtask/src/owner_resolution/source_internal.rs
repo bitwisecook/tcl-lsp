@@ -128,7 +128,8 @@ pub(super) fn validate(root: &Path, markdown: &str) -> (Coverage, Vec<String>) {
             }
             let cache_key = (package_root.clone(), CrateModules::direct_self_scope(&row));
             if !cached.contains_key(&cache_key) {
-                let modules = CrateModules::load_for_route(root, &package_root, &row)?;
+                let mut modules = CrateModules::load_for_route(root, &package_root, &row)?;
+                modules.load_alias_dependencies(root, &package_root)?;
                 cached.insert(cache_key.clone(), modules);
             }
             let modules = cached.get(&cache_key).ok_or("missing parsed crate")?;
@@ -222,6 +223,54 @@ fn check_foreign_route(
         return Err("declaration, visibility or actual consumer route does not resolve".into());
     }
     Ok(())
+}
+
+/// The repository-relative crate root of `crate_root`'s ordinary, unrenamed
+/// `[dependencies]` entry `dependency = { path = "..." }`, if it has one.
+fn dependency_root(
+    root: &Path,
+    crate_root: &Path,
+    dependency: &str,
+) -> Result<Option<PathBuf>, String> {
+    let cargo = std::fs::read_to_string(root.join(crate_root).join("Cargo.toml"))
+        .map_err(|error| error.to_string())?;
+    let mut section = "";
+    for raw in cargo.lines() {
+        let line = raw.trim();
+        if line.starts_with('[') {
+            section = line;
+            continue;
+        }
+        if section != "[dependencies]" {
+            continue;
+        }
+        let Some((key, value)) = line.split_once('=') else {
+            continue;
+        };
+        if key.trim() != dependency || value.contains("package") {
+            continue;
+        }
+        let Some(path) = value
+            .split_once("path")
+            .and_then(|(_, tail)| tail.trim_start().strip_prefix('='))
+            .and_then(|tail| tail.trim_start().strip_prefix('"'))
+            .and_then(|tail| tail.split_once('"'))
+            .map(|(path, _)| path)
+        else {
+            return Ok(None);
+        };
+        let mut resolved = crate_root.to_path_buf();
+        for part in Path::new(path).components() {
+            match part {
+                Component::ParentDir if resolved.pop() => {}
+                Component::Normal(part) => resolved.push(part),
+                Component::CurDir => {}
+                _ => return Err("unsupported dependency path".into()),
+            }
+        }
+        return Ok(Some(resolved));
+    }
+    Ok(None)
 }
 
 /// Whether `crate_root`'s manifest names `dependency` as an ordinary,

@@ -40,7 +40,6 @@ intervals	value_transfer::queries	1
 ir_helpers	ssa	1
 ir_helpers	value_transfer::queries	1
 ir_helpers	var_escape	2
-lattice_rebase	compilation_unit	1
 lowering	value_transfer	4
 lowering	value_transfer::queries	2
 math_function_binding	optimiser	1

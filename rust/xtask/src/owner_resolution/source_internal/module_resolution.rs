@@ -107,6 +107,55 @@ impl CrateModules {
         })
     }
 
+    /// Load, as externs, the path dependencies that this crate's type aliases
+    /// name (`type Name = dependency::Type<...>;`), so a binding alias of
+    /// another crate's IR type resolves to that crate's declaration.
+    pub(super) fn load_alias_dependencies(
+        &mut self,
+        root: &Path,
+        crate_root: &Path,
+    ) -> Result<(), String> {
+        let mut named = BTreeSet::new();
+        for module in self.modules.values() {
+            for item in &module.file.items {
+                if let syn::Item::Type(alias) = item
+                    && let syn::Type::Path(ty) = alias.ty.as_ref()
+                    && ty.qself.is_none()
+                    && ty.path.leading_colon.is_none()
+                    && ty.path.segments.len() > 1
+                    && ty.path.segments.last().is_some_and(|last| {
+                        matches!(last.arguments, syn::PathArguments::AngleBracketed(_))
+                    })
+                {
+                    named.insert(ty.path.segments[0].ident.to_string());
+                }
+            }
+        }
+        for name in named {
+            if self.externs.contains_key(&name)
+                || matches!(name.as_str(), "crate" | "self" | "super" | "std" | "core")
+            {
+                continue;
+            }
+            let Some(dependency_root) =
+                super::dependency_root(root, crate_root, &name.replace('_', "-"))?
+            else {
+                continue;
+            };
+            // A dependency that cannot be modelled stays unresolved, as before.
+            let Ok(dependency) =
+                Self::load_with_scope(root, &dependency_root, ["crate", "crate"], false)
+            else {
+                continue;
+            };
+            if dependency.name.replace('-', "_") != name {
+                continue;
+            }
+            self.externs.insert(name, dependency);
+        }
+        Ok(())
+    }
+
     fn crate_source(root: &Path, crate_root: &Path, cargo: &str) -> Result<PathBuf, String> {
         let library = crate_root.join("src/lib.rs");
         if root.join(&library).is_file() {

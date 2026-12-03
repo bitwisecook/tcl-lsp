@@ -18,7 +18,6 @@ signature_scan::scope::SignatureSourceCommand	tcl-model	4
 taint::is_irules_dialect	tcl-model	4
 target_contract	tcl-model	4
 types	tcl-model	4
-lattice_rebase	tcl-ir	5
 allocated_instance	tcl-binding	6
 array_destruction	tcl-binding	6
 captured_cell	tcl-binding	6
@@ -89,7 +88,7 @@ durable_inventory	tcl-unit	9
 gvn	tcl-unit	9
 inline_uplevel	tcl-unit	9
 interprocedural	tcl-unit	9
-lattice_rebase::rebase_function_unit	tcl-unit	9
+lattice_rebase	tcl-unit	9
 object_types	tcl-unit	9
 optimiser::elimination	tcl-unit	9
 optimiser::method_barrier	tcl-unit	9

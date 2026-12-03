@@ -80,6 +80,7 @@ const GRAMMAR_CONSUMERS: &[&str] = &[
     "tcl-compiler",
     "tcl-names",
     "tcl-model",
+    "tcl-ir",
     "tcl-source",
     "tcl-source-store",
     "tcl-values",

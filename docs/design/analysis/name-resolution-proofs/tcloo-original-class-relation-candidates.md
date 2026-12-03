@@ -64,7 +64,7 @@ No external bigip execution is attached. This is a bounded software source-contr
 
 ## Consumer bindings
 
-- [rust/tcl-compiler/src/ir.rs](../../../../rust/tcl-ir/src/lib.rs), `ClassRelation`: Complete original source vectors and selected ordinals; reporting class label supplies no identity.
+- [rust/tcl-ir/src/definitions.rs](../../../../rust/tcl-ir/src/definitions.rs), `ClassRelation`: Complete original source vectors and selected ordinals; reporting class label supplies no identity.
 - [rust/tcl-compiler/src/lowering/mod.rs](../../../../rust/tcl-compiler/src/lowering/mod.rs), `record_class_relation_member`: Retain the original selected class-reference member under its original enclosing definer, without lexical substitution heuristics.
 - [rust/tcl-compiler/src/command_binding/source_command_world.rs](../../../../rust/tcl-compiler/src/command_binding/source_command_world.rs), `original_class_relation_candidates`: Current same-source selected schema/class allocation and existing completed inheritance dependencies projected as MAY candidates; unavailable obligations remain unknown.
 - [rust/tcl-compiler/src/optimiser/method_barrier.rs](../../../../rust/tcl-compiler/src/optimiser/method_barrier.rs), `hierarchy_components`: Union only retained local allocation candidates; no written-name/tail lookup and no silent external empty set.

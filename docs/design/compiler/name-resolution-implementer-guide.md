@@ -9014,8 +9014,8 @@ snapshot cannot construct replacement input.
 
 ```rust
 fn selected_metadata(
-    module: &tcl_compiler::ir::Module,
-    tokens: &tcl_compiler::ir::CommandTokens,
+    module: &tcl_compiler::command_binding::ir::Module,
+    tokens: &tcl_compiler::command_binding::ir::CommandTokens,
 ) -> Option<tcl_compiler::registry_invocation::ResolvedStatementInvocation> {
     let registry = module.resolved_registry();
     let metadata = tcl_compiler::registry_invocation::InvocationMetadataContext::for_module(
@@ -9197,7 +9197,7 @@ ordinary and method CFGs. The public ordinary-body entry is
 command classes for every body. For example:
 
 ```rust
-fn top_level_cfg(module: &tcl_compiler::ir::Module) -> tcl_compiler::cfg::Function {
+fn top_level_cfg(module: &tcl_compiler::command_binding::ir::Module) -> tcl_compiler::command_binding::cfg::Function {
     use tcl_compiler::cfg_builder::{
         build_cfg_function_with_prepared_context, prepare_cfg_context_with_registry,
         PreparedCfgContext,
@@ -10452,7 +10452,7 @@ grants no authority to replace it, select availability or admit execution.
 fn function_metadata<'a>(
     function: &'a tcl_compiler::compilation_unit::FunctionUnit,
     registry: &tcl_registry::CommandRegistry,
-    module: &tcl_compiler::ir::Module,
+    module: &tcl_compiler::command_binding::ir::Module,
 ) -> Option<tcl_compiler::registry_invocation::InvocationMetadataContext<'a>> {
     function.invocation_metadata_context_for_module(registry, module)
 }

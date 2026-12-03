@@ -32,7 +32,9 @@
 //! lattice with its root re-exports, the analysis inputs, the class
 //! factories, the procedure and class records, the side-effect and
 //! analysis-result records, the namespace declaration records, the
-//! scope records and the code fixes).
+//! scope records and the code fixes), and the IR and CFG data types now in
+//! `tcl-ir` (`tcl_compiler::{ir, cfg}`, the root IR re-exports and
+//! `rebase_script`).
 //!
 //! It also holds the `one-loader` retirements: the CST pack-loader front
 //! end (`load_pack`, `load_pack_cached`, `expand_includes`,
@@ -311,6 +313,28 @@ const RETIRED: &[RetiredPattern] = &[
     },
     RetiredPattern {
         needle: "tcl_compiler::signature_scan::original_name::SignatureSourceNameKey",
+        outside_registry_only: false,
+    },
+    // The IR and CFG data types are owned by tcl-ir; the compiler keeps only
+    // the binding aliases under `command_binding::{ir, cfg}`.
+    RetiredPattern {
+        needle: "tcl_compiler::ir::",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::cfg::",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::{ir",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::rebase_script",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::{Module, Procedure, Script, Statement}",
         outside_registry_only: false,
     },
     // The value kernel is owned by tcl-values.

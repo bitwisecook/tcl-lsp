@@ -28,8 +28,9 @@ tcl-source = { path = "../tcl-source" }
 tcl-syntax = { path = "../tcl-syntax" }
 
 [features]
-# Test fixtures (`#[cfg(any(test, feature = "test-support"))]`) for the
-# integration crates that build IR by hand.
+# Fixture accessors (`#[cfg(any(test, feature = "test-support"))]`) for the
+# integration crates that inspect IR by hand, through `tcl-compiler`'s own
+# `test-support`. Never a production dependency.
 test-support = []
 
 [lints]

@@ -34,6 +34,34 @@ mod tailcall;
 mod word_dispatch;
 
 impl Vm {
+    /// Follow consecutive Jim caller aliases in the same lookup context.
+    /// Entering any other command starts a new chain for its own invocations.
+    fn with_jim_caller_alias<R>(
+        &mut self,
+        alias: Option<(
+            u64,
+            crate::interp::namespace_context::NamespaceExecutionContext,
+        )>,
+        dispatch: impl FnOnce(&mut Self) -> R,
+    ) -> Result<R, Completion<Value>> {
+        if let Some(alias) = alias {
+            if self.jim_errors.caller_aliases.contains(&alias) {
+                return Err(err("Infinite eval recursion"));
+            }
+            self.jim_errors.caller_aliases.push(alias);
+            let result = dispatch(self);
+            self.jim_errors.caller_aliases.pop();
+            return Ok(result);
+        }
+        if self.jim_errors.caller_aliases.is_empty() {
+            return Ok(dispatch(self));
+        }
+        let aliases = std::mem::take(&mut self.jim_errors.caller_aliases);
+        let result = dispatch(self);
+        self.jim_errors.caller_aliases = aliases;
+        Ok(result)
+    }
+
     /// Execute one command-invoking instruction (`f.pc` is already past it):
     /// `INVOKE_*` and the compiled `next`/`nextto` forms. Its frame is on the
     /// native stack for the whole invoked command, so it holds only these arms.
