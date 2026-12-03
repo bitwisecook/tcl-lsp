@@ -29,7 +29,7 @@
 //! updated) as documents open / change / close from its cached
 //! `AnalysisResult` map.  The index stores owned data (so it
 //! can move into a `spawn_blocking` worker) and keeps the byte
-//! [`Span`] of each definition; converting a span to an LSP
+//! [`Span`](tcl_lexer::Span) of each definition; converting a span to an LSP
 //! range needs the *target* document's source, which the
 //! server resolves at query time.
 //!
@@ -77,7 +77,6 @@ use std::sync::Arc;
 
 use crate::workspace_symbols::IndexedWorkspaceSymbol;
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_lexer::Span;
 
 pub use tcl_ide_model::original_context::WorkspaceDiagnosticSourceContext;
 pub use tcl_ide_names::workspace_classes::WorkspaceClass;

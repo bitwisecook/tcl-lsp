@@ -646,7 +646,7 @@ fn syntax_variable_references(
         match part.part {
             ExecutablePart::Variable { .. } => {
                 let bytes = arena.bytes(part.span)?;
-                let root = tcl_syntax::naming::variable_reference_root_bytes(bytes, config).ok()?;
+                let root = tcl_syntax::naming::variable_reference_root_bytes(bytes, config).ok()??;
                 let name = std::str::from_utf8(root).ok()?;
                 references.push((name.to_owned(), part.span));
             }
