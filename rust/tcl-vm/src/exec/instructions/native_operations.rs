@@ -102,24 +102,24 @@ impl Vm {
         Ok(())
     }
 
-    /// Whether the release keeps running `instr`'s command as `f` compiled it
-    /// across the command-table change that outdated `f`'s bindings, where
-    /// this VM would otherwise evaluate the command afresh: the release
-    /// compiled every command the command's specialised instructions rely on
-    /// into a unit `f` entered before the change ([`crate::release_units`]).
-    pub(super) fn release_keeps_running(
+    /// Whether Tcl retains this compiled command across a table change.
+    /// Compact compiler passes omit the command-start epoch checks; Tcl 8.4
+    /// also retains the unit's compiled commands until its next entry.
+    pub(super) fn compiled_command_keeps_running(
         &self,
         f: &Frame,
         asm: &FunctionAsm,
         instr: &Instruction,
     ) -> bool {
-        !self.runtime_version().revalidates_running_bytecode()
-            && instr.evaluation == tcl_runtime_api::CommandEvaluation::Compiled
-            && !self.step_trace_active()
-            && f.release_units.current(instr).is_some_and(|unit| {
-                !unit.entry.stale && instr.release_hold.is_some_and(|hold| hold.binds(unit.kind))
-            })
-            && self.function_inlined_facts_hold(asm, f.manifest.as_deref())
+        asm.literals.compiler_replay_environment().is_some()
+            || (!self.runtime_version().revalidates_running_bytecode()
+                && instr.evaluation == tcl_runtime_api::CommandEvaluation::Compiled
+                && !self.step_trace_active()
+                && f.release_units.current(instr).is_some_and(|unit| {
+                    !unit.entry.stale
+                        && instr.release_hold.is_some_and(|hold| hold.binds(unit.kind))
+                })
+                && self.function_inlined_facts_hold(asm, f.manifest.as_deref()))
     }
 
     pub(in super::super) fn active_native_bindings_match(

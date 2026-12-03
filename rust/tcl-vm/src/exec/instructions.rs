@@ -437,10 +437,8 @@ impl Vm {
         }
         // Generic invokes already hold their evaluated words and resolve their
         // live target at dispatch. Replaying here would repeat substitutions.
-        // A compact compiler pass omitted command-start epoch checks entirely.
         if instr.op != Op::START_CMD
             && instr.source_command_boundary.is_start()
-            && asm.literals.compiler_replay_environment().is_none()
             && !matches!(instr.op, Op::INVOKE_STK1 | Op::INVOKE_STK4 | Op::INVOKE_EXPANDED)
             && !f
                 .entered_commands
@@ -457,7 +455,7 @@ impl Vm {
                 .iter()
                 .any(|entered| entered.start < f.pc && f.pc < entered.end)
             && f.command_epoch != self.trace_deopt_epoch()
-            && !self.release_keeps_running(f, &asm, instr)
+            && !self.compiled_command_keeps_running(f, &asm, instr)
         {
             if self.active_native_bindings_match(f, &asm) && !self.step_trace_active() {
                 f.command_epoch = self.trace_deopt_epoch();
