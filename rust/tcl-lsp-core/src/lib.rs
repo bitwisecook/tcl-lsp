@@ -67,6 +67,7 @@ pub mod diagnostic_policy;
 pub mod diagnostic_report;
 pub mod diagnostic_subject;
 pub use tcl_ide_model::document_floor;
+mod dispatch_regions;
 pub mod document_links;
 pub mod document_symbols;
 mod executable_regions;
@@ -114,6 +115,7 @@ pub mod signature_help;
 pub mod snippets;
 pub mod source_graph;
 mod source_structure;
+mod source_walk;
 pub use source_structure::{
     SourceSyntaxCoverage, SourceSyntaxCoverageApplicability, SourceSyntaxRegion,
     SourceSyntaxStructure,

@@ -37,6 +37,35 @@ use crate::original_declaration::{
 };
 use crate::rename::WorkspaceTextEdit;
 
+fn structure_for_rename_coverage(
+    walk: &crate::source_walk::FrameWalk<'_>,
+    source: &str,
+    command: &tcl_source::segment::SegmentedCommand,
+) -> Option<tcl_compiler::registry_invocation::ResolvedStatementInvocation> {
+    let observe = structure_coverage_trace_enabled();
+    let trace = observe.then(tcl_compiler::registry_invocation::begin_host_structure_trace);
+    let context = walk.metadata_context();
+    let metadata = context.is_some();
+    let selected = context.and_then(|context| {
+        tcl_compiler::registry_invocation::original_structured_invocation_with_metadata_context(
+            walk.registry_facts(),
+            context,
+            &walk.tokens(source, command),
+        )
+    });
+    if let Some(trace) = trace {
+        let rows = trace.finish();
+        if selected.is_none() {
+            trace_structure_coverage(
+                command.argv.first().map_or(0, |word| word.span.start()),
+                metadata,
+                &rows,
+            );
+        }
+    }
+    selected
+}
+
 /// An independent obligation missing from an atomic original command edit.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum OriginalCommandRenameRefusal {
@@ -561,7 +590,7 @@ fn coverage_region(
 }
 
 fn quiet_store_coverage(
-    walk: &crate::refactor::FrameWalk<'_>,
+    walk: &crate::source_walk::FrameWalk<'_>,
     document: OriginalDeclarationDocument<'_>,
     command: &tcl_source::segment::SegmentedCommand,
     offset: u32,
@@ -580,7 +609,7 @@ fn quiet_store_coverage(
 }
 
 fn authored_result_completion_coverage(
-    walk: &crate::refactor::FrameWalk<'_>,
+    walk: &crate::source_walk::FrameWalk<'_>,
     document: OriginalDeclarationDocument<'_>,
     command: &tcl_source::segment::SegmentedCommand,
     offset: u32,
@@ -605,7 +634,7 @@ fn authored_result_completion_coverage(
 }
 
 fn queue_source_coverage(
-    walk: &crate::refactor::FrameWalk<'_>,
+    walk: &crate::source_walk::FrameWalk<'_>,
     document: OriginalDeclarationDocument<'_>,
     command: &tcl_source::segment::SegmentedCommand,
     receiver: Option<ReceiverNames<'_>>,
@@ -627,7 +656,7 @@ fn queue_source_coverage(
 }
 
 fn queue_declaration(
-    walk: &crate::refactor::FrameWalk<'_>,
+    walk: &crate::source_walk::FrameWalk<'_>,
     document: OriginalDeclarationDocument<'_>,
     command: &tcl_source::segment::SegmentedCommand,
     receiver: Option<ReceiverNames<'_>>,
@@ -759,7 +788,7 @@ fn document_requests(
     context: &source_coverage::RequestContext<'_, '_>,
 ) -> Result<Vec<(SignatureSourceNameInput, NameBytes)>, OriginalCommandRenameRefusal> {
     trace_coverage_document(&document);
-    let walk = crate::refactor::FrameWalk::new(document.source, document.analysis)
+    let walk = crate::source_walk::FrameWalk::new(document.source, document.analysis)
         .ok_or(OriginalCommandRenameRefusal::IncompleteCoverage)?;
     let syntax =
         crate::source_structure::SourceSyntaxStructure::capture(document.source, document.analysis)
@@ -768,7 +797,7 @@ fn document_requests(
     let mut pending = vec![(0_usize, document.source.len(), 0_u32)];
     let mut visited = HashSet::new();
     while let Some((start, end, depth)) = pending.pop() {
-        if crate::references::MAX_DISPATCH_SCAN_DEPTH.exceeded(depth)
+        if crate::dispatch_regions::MAX_DISPATCH_SCAN_DEPTH.exceeded(depth)
             || start > end
             || end > document.source.len()
         {
@@ -821,7 +850,8 @@ fn document_requests(
             if queue_source_coverage(&walk, document, &command, receiver, (depth, &mut pending))? {
                 continue;
             }
-            if let Some(selected) = walk.structure_for_rename_coverage(document.source, &command) {
+            if let Some(selected) = structure_for_rename_coverage(&walk, document.source, &command)
+            {
                 reject_selected_command_link_coverage(&selected, command_offset)?;
                 if let Some(receiver) = receiver {
                     receiver.reject_publication(&selected, command_offset)?;

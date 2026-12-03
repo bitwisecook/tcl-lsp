@@ -330,7 +330,7 @@ pub(crate) fn registry_commands_in_source(
     source: &str,
     analysis: &AnalysisResult,
 ) -> Option<Vec<(tcl_source::segment::SegmentedCommand, OriginalRegistryWords)>> {
-    let walk = crate::refactor::FrameWalk::new(source, analysis)?;
+    let walk = crate::source_walk::FrameWalk::new(source, analysis)?;
     let selector = RegistrySourceWalk {
         source,
         analysis,
@@ -345,7 +345,7 @@ pub(crate) fn registry_commands_in_source(
 struct RegistrySourceWalk<'a> {
     source: &'a str,
     analysis: &'a AnalysisResult,
-    walk: crate::refactor::FrameWalk<'a>,
+    walk: crate::source_walk::FrameWalk<'a>,
 }
 impl RegistrySourceWalk<'_> {
     fn in_region(
@@ -355,7 +355,7 @@ impl RegistrySourceWalk<'_> {
         depth: u32,
         out: &mut Vec<(tcl_source::segment::SegmentedCommand, OriginalRegistryWords)>,
     ) {
-        if crate::references::MAX_DISPATCH_SCAN_DEPTH.exceeded(depth) {
+        if crate::dispatch_regions::MAX_DISPATCH_SCAN_DEPTH.exceeded(depth) {
             return;
         }
         for command in if depth == 0 {

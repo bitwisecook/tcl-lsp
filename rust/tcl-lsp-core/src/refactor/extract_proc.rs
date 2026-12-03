@@ -46,7 +46,7 @@
 //! its top-level commands: `foreach n {1 2 3} {set total …}` writes `total`
 //! from inside the loop body, and a top-level-only reading of it hands back a
 //! proc that silently drops the assignment.  Which nested words are part of
-//! that tree is [`crate::references::nested_dispatch_regions`]'s answer — the
+//! that tree is [`crate::dispatch_regions::nested_dispatch_regions`]'s answer — the
 //! same-frame walker Find-References uses — so a `proc` body or an
 //! `apply` lambda inside the selection, which opens a frame of its own, stays
 //! out of it.  The three outcomes are:
@@ -285,8 +285,8 @@ fn original_enclosing_scope(
         start: 0,
         end: u32::try_from(source.len()).ok()?,
     };
-    for depth in 0..=crate::references::MAX_DISPATCH_SCAN_DEPTH.0 {
-        if crate::references::MAX_DISPATCH_SCAN_DEPTH.exceeded(depth) {
+    for depth in 0..=crate::dispatch_regions::MAX_DISPATCH_SCAN_DEPTH.0 {
+        if crate::dispatch_regions::MAX_DISPATCH_SCAN_DEPTH.exceeded(depth) {
             return None;
         }
         let mut next = None;
@@ -696,7 +696,7 @@ fn observing_regions(
     let mut enclosing: Vec<(u32, u32)> = Vec::new();
     let mut search = frame;
     let mut depth = 0;
-    while !crate::references::MAX_DISPATCH_SCAN_DEPTH.exceeded(depth) {
+    while !crate::dispatch_regions::MAX_DISPATCH_SCAN_DEPTH.exceeded(depth) {
         let Some((region, opens_frame)) =
             containing_region(source, walk, search, block_start, depth)
         else {

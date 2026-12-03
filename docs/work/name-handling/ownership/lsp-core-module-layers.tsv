@@ -3,6 +3,8 @@
 # mode: reporting
 # module	crate	rank
 executable_regions	tcl-ide-model	1
+dispatch_regions	tcl-ide-model	1
+source_walk	tcl-ide-model	1
 expr_context	tcl-ide-model	1
 format_template	tcl-ide-model	1
 inert_text	tcl-ide-model	1
@@ -78,4 +80,3 @@ definition::CallResolution	tcl-ide-names	2
 definition::ProgramExports	tcl-ide-names	2
 definition::innermost_namespace_at	tcl-ide-names	2
 definition::namespace_context_at	tcl-ide-names	2
-refactor::FrameWalk	tcl-ide-names	2

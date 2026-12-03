@@ -479,7 +479,7 @@ struct MemberRenameScan<'a, 'b> {
     syntax: &'b crate::source_structure::SourceSyntaxStructure,
     method: &'b OriginalSourceMethodMetadata,
     wanted: &'b [u8],
-    walk: &'b crate::refactor::FrameWalk<'a>,
+    walk: &'b crate::source_walk::FrameWalk<'a>,
     classmethod: bool,
     census: bool,
 }
@@ -870,7 +870,7 @@ fn requests(
     wanted: &[u8],
     (classmethod, census): (bool, bool),
 ) -> Result<Vec<(SignatureSourceNameInput, NameBytes)>, OriginalMemberRenameRefusal> {
-    let walk = crate::refactor::FrameWalk::new(document.source, document.analysis)
+    let walk = crate::source_walk::FrameWalk::new(document.source, document.analysis)
         .ok_or(OriginalMemberRenameRefusal::IncompleteCoverage)?;
     let definitions = family
         .records
@@ -912,7 +912,7 @@ fn requests(
     };
     while let Some(region) = pending.pop() {
         let (start, end, depth, owner) = region;
-        if crate::references::MAX_DISPATCH_SCAN_DEPTH.exceeded(depth)
+        if crate::dispatch_regions::MAX_DISPATCH_SCAN_DEPTH.exceeded(depth)
             || start > end
             || end > document.source.len()
         {

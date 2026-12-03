@@ -252,11 +252,11 @@ pub fn logical_lens_reference_advice(
                 document.source,
                 document.analysis,
             )?;
-            let walk = crate::refactor::FrameWalk::new(document.source, document.analysis)?;
+            let walk = crate::source_walk::FrameWalk::new(document.source, document.analysis)?;
             let lines = LineIndex::new_lsp(document.source);
             for command in coverage.commands(document.source, document.analysis)? {
                 let Some(words) =
-                    crate::refactor::FrameWalk::native_words(&walk, document.source, command)
+                    crate::source_walk::FrameWalk::native_words(&walk, document.source, command)
                 else {
                     continue;
                 };

@@ -49,13 +49,13 @@ pub(crate) fn strip_outer_braces(source: &str, span: tcl_lexer::Span) -> (usize,
 pub(crate) const MAX_DISPATCH_SCAN_DEPTH: tcl_core_types::RecursionLimit =
     tcl_core_types::RecursionLimit(256);
 
-pub(super) struct RetainedDispatchContext {
-    pub(super) dialect: &'static tcl_dialect::DialectProfile,
-    pub(super) config: tcl_lexer::LexerConfig,
-    pub(super) context: std::sync::Arc<tcl_registry::model::ContextRegistry>,
+pub(crate) struct RetainedDispatchContext {
+    pub(crate) dialect: &'static tcl_dialect::DialectProfile,
+    pub(crate) config: tcl_lexer::LexerConfig,
+    pub(crate) context: std::sync::Arc<tcl_registry::model::ContextRegistry>,
 }
 
-pub(super) fn retained_dispatch_context(
+pub(crate) fn retained_dispatch_context(
     source: &str,
     analysis: &AnalysisResult,
 ) -> Option<RetainedDispatchContext> {
@@ -181,15 +181,15 @@ pub(crate) fn frame_shifted_dispatch_regions(
 /// Complete potential-source traversal with its actual per-command positive
 /// child projections. Completeness belongs to the checked source walker;
 /// neither an empty projection nor a missing command can issue a census.
-pub(super) struct RetainedDispatchRegions {
-    pub(super) command: tcl_source::segment::SegmentedCommand,
+pub(crate) struct RetainedDispatchRegions {
+    pub(crate) command: tcl_source::segment::SegmentedCommand,
     regions: Vec<(usize, usize)>,
 }
 
 pub(crate) struct DispatchRegionCensus {
     image: tcl_lexer::SourceImage,
     input: tcl_model::input::ResolvedAnalysisInput,
-    pub(super) commands: std::collections::BTreeMap<(u32, u32), Vec<RetainedDispatchRegions>>,
+    pub(crate) commands: std::collections::BTreeMap<(u32, u32), Vec<RetainedDispatchRegions>>,
 }
 
 impl DispatchRegionCensus {

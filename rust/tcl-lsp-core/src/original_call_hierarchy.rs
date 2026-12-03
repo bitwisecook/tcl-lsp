@@ -298,12 +298,12 @@ fn enclosing(
 
 struct OriginalProcedureCalls<'a> {
     document: OriginalCallDocument<'a>,
-    walk: crate::refactor::FrameWalk<'a>,
+    walk: crate::source_walk::FrameWalk<'a>,
     commands: Vec<tcl_source::segment::SegmentedCommand>,
 }
 impl<'a> OriginalProcedureCalls<'a> {
     fn capture(document: OriginalCallDocument<'a>) -> Option<Self> {
-        let walk = crate::refactor::FrameWalk::new(document.source, document.analysis)?;
+        let walk = crate::source_walk::FrameWalk::new(document.source, document.analysis)?;
         let commands = crate::source_structure::SourceSyntaxStructure::capture_commands(
             document.source,
             document.analysis,
@@ -316,7 +316,7 @@ impl<'a> OriginalProcedureCalls<'a> {
     }
     fn at_cursor(&self, cursor: u32) -> Option<&tcl_source::segment::SegmentedCommand> {
         let mut selected = self.commands.iter().filter(|command| {
-            crate::refactor::FrameWalk::native_words(&self.walk, self.document.source, command)
+            crate::source_walk::FrameWalk::native_words(&self.walk, self.document.source, command)
                 .and_then(|words| words.first().map(tcl_lexer::NativeWord::span))
                 .is_some_and(|span| span.start() <= cursor && cursor < span.end())
         });
@@ -335,7 +335,7 @@ impl<'a> OriginalProcedureCalls<'a> {
         });
         let command = commands.next()?;
         commands.all(|other| other == command).then_some(())?;
-        Some(crate::refactor::FrameWalk::tokens(
+        Some(crate::source_walk::FrameWalk::tokens(
             &self.walk,
             self.document.source,
             command,

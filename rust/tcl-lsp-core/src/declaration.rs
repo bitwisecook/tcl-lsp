@@ -328,7 +328,7 @@ fn original_declaration_body_content(
     analysis: &AnalysisResult,
     region: Span,
 ) -> Option<Span> {
-    let walk = crate::refactor::FrameWalk::new(source, analysis)?;
+    let walk = crate::source_walk::FrameWalk::new(source, analysis)?;
     let mut selected = None;
     let mut unavailable = false;
     crate::executable_regions::visit_analysis_executable_commands(

@@ -71,7 +71,6 @@ mod member_metadata;
 
 mod call_sites;
 mod callback_targets;
-mod dispatch_regions;
 mod highlights;
 mod member_references;
 mod next_dispatch;
@@ -79,6 +78,11 @@ mod object_method_sites;
 mod self_dispatch_scan;
 mod unentered_callbacks;
 
+pub(crate) use crate::dispatch_regions::DispatchRegionCensus;
+pub(crate) use crate::dispatch_regions::{
+    MAX_DISPATCH_SCAN_DEPTH, dispatch_scan_regions, dispatch_source_context,
+    frame_shifted_dispatch_regions, nested_dispatch_regions,
+};
 use call_sites::logical_proc_at_cursor;
 pub(crate) use call_sites::{
     class_reference_spans, invocation_calls_named, invocation_calls_proc,
@@ -88,10 +92,6 @@ pub use callback_targets::callback_prefix_method_receiver_at_cursor;
 pub(crate) use callback_targets::{
     authored_callback_reference_spans, list_built_self_method_target_at_cursor,
     unproved_callback_method_selector,
-};
-pub(crate) use dispatch_regions::{
-    DispatchRegionCensus, MAX_DISPATCH_SCAN_DEPTH, dispatch_scan_regions, dispatch_source_context,
-    frame_shifted_dispatch_regions, nested_dispatch_regions,
 };
 #[cfg(test)]
 use highlights::variable_occurrence_highlights;

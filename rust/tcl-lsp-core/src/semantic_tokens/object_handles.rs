@@ -144,7 +144,7 @@ pub(super) fn augment_snit_handles(
             false
         },
     );
-    let Some(walk) = crate::refactor::FrameWalk::new(source, analysis) else {
+    let Some(walk) = crate::source_walk::FrameWalk::new(source, analysis) else {
         return;
     };
     for (region, grammar) in selected_member_handle_regions(source, analysis, &context) {

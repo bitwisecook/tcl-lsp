@@ -838,11 +838,11 @@ impl<'a> Inventory<'a> {
             )?;
             self.incomplete |= coverage.applicability(document.source, document.analysis)?
                 == crate::source_structure::SourceSyntaxCoverageApplicability::Incomplete;
-            let walk = crate::refactor::FrameWalk::new(document.source, document.analysis)?;
+            let walk = crate::source_walk::FrameWalk::new(document.source, document.analysis)?;
             let mut seen = std::collections::HashSet::new();
             for command in coverage.commands(document.source, document.analysis)? {
                 let Some(words) =
-                    crate::refactor::FrameWalk::native_words(&walk, document.source, command)
+                    crate::source_walk::FrameWalk::native_words(&walk, document.source, command)
                 else {
                     self.incomplete = true;
                     continue;
@@ -1035,10 +1035,10 @@ pub fn prepare_logical_from_inventory(
         )?;
         inventory.incomplete |= coverage.applicability(document.source, document.analysis)?
             == crate::source_structure::SourceSyntaxCoverageApplicability::Incomplete;
-        let walk = crate::refactor::FrameWalk::new(document.source, document.analysis)?;
+        let walk = crate::source_walk::FrameWalk::new(document.source, document.analysis)?;
         for command in coverage.commands(document.source, document.analysis)? {
             let Some(words) =
-                crate::refactor::FrameWalk::native_words(&walk, document.source, command)
+                crate::source_walk::FrameWalk::native_words(&walk, document.source, command)
             else {
                 inventory.incomplete = true;
                 continue;
