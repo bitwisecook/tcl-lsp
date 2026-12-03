@@ -114,7 +114,7 @@
 //! self-dispatch keyword ([`tcl_registry::Traits::TCLOO_SELF_DISPATCH`]),
 //! the definition-body member grammar (`definition_body` /
 //! [`tcl_registry::MemberRefKind`]), the same-frame and frame-shifted body
-//! roles ([`crate::references::nested_dispatch_regions`]), and the
+//! roles ([`crate::dispatch_regions::nested_dispatch_regions`]), and the
 //! variable-name argument roles.  There is no command-name string match in
 //! this file.
 
@@ -179,7 +179,7 @@ pub fn method_rename_hazard(
     target: MethodRenameTarget<'_>,
     line_index: &LineIndex,
 ) -> Option<RenameRefusal> {
-    if crate::references::dispatch_source_context(source, analysis).is_none() {
+    if crate::dispatch_regions::dispatch_source_context(source, analysis).is_none() {
         return Some(refusal_at(
             format!(
                 "cannot rename `{}`: the complete original source and metadata are unavailable",
@@ -697,7 +697,7 @@ fn dispatch_hazard(
     target: MethodRenameTarget<'_>,
     line_index: &LineIndex,
 ) -> Option<RenameRefusal> {
-    let (config, _) = crate::references::dispatch_source_context(source, analysis)?;
+    let (config, _) = crate::dispatch_regions::dispatch_source_context(source, analysis)?;
     let hierarchy = analysis.class_hierarchy();
     let family: FxHashSet<&str> = target.family.iter().map(String::as_str).collect();
     let in_family = |class: &str| -> bool {
@@ -827,7 +827,7 @@ pub(crate) fn walk_document(
     analysis: &AnalysisResult,
     visit: &mut impl FnMut(&SegmentedCommand),
 ) -> crate::executable_regions::PotentialSourceVisit {
-    if crate::references::dispatch_source_context(source, analysis).is_none() {
+    if crate::dispatch_regions::dispatch_source_context(source, analysis).is_none() {
         return crate::executable_regions::PotentialSourceVisit::Unavailable;
     }
     crate::executable_regions::visit_checked_analysis_executable_commands(
@@ -862,7 +862,8 @@ fn walk_self_dispatch(
     target: MethodRenameTarget<'_>,
     hit: &mut impl FnMut(Span),
 ) -> crate::executable_regions::PotentialSourceVisit {
-    let Some((_, context)) = crate::references::dispatch_source_context(source, analysis) else {
+    let Some((_, context)) = crate::dispatch_regions::dispatch_source_context(source, analysis)
+    else {
         return crate::executable_regions::PotentialSourceVisit::Unavailable;
     };
     let mut coverage = crate::executable_regions::PotentialSourceVisit::Complete;
@@ -939,7 +940,7 @@ fn walk_body(
     body_span: Span,
     visit: &mut impl FnMut(&SegmentedCommand),
 ) -> crate::executable_regions::PotentialSourceVisit {
-    if crate::references::dispatch_source_context(source, analysis).is_none() {
+    if crate::dispatch_regions::dispatch_source_context(source, analysis).is_none() {
         return crate::executable_regions::PotentialSourceVisit::Unavailable;
     }
     crate::executable_regions::visit_checked_analysis_executable_commands(
@@ -1018,7 +1019,8 @@ pub fn namespace_variable_rename_hazard(
     cell: &str,
     line_index: &LineIndex,
 ) -> Option<RenameRefusal> {
-    let Some((config, context)) = crate::references::dispatch_source_context(source, analysis)
+    let Some((config, context)) =
+        crate::dispatch_regions::dispatch_source_context(source, analysis)
     else {
         return Some(refusal_at(
             format!(

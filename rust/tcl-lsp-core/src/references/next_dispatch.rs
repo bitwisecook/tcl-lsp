@@ -18,7 +18,7 @@
 
 //! `next` and `nextto` call sites: method super-dispatch and constructor and destructor chains.
 
-use super::dispatch_regions::{
+use crate::dispatch_regions::{
     MAX_DISPATCH_SCAN_DEPTH, RetainedDispatchContext, nested_dispatch_regions,
     retained_dispatch_context, strip_outer_braces,
 };

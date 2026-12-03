@@ -363,7 +363,7 @@ pub(crate) fn source_expression_operand_at(
         source,
         analysis,
         registry,
-        walk: crate::refactor::FrameWalk::new(source, analysis)?,
+        walk: crate::source_walk::FrameWalk::new(source, analysis)?,
     };
     selector.in_region(source, 0, offset, 0)
 }
@@ -372,7 +372,7 @@ struct ExpressionOperandSelector<'a> {
     source: &'a str,
     analysis: &'a AnalysisResult,
     registry: FactView<'a>,
-    walk: crate::refactor::FrameWalk<'a>,
+    walk: crate::source_walk::FrameWalk<'a>,
 }
 impl ExpressionOperandSelector<'_> {
     fn in_region(
@@ -382,7 +382,7 @@ impl ExpressionOperandSelector<'_> {
         offset: u32,
         depth: u32,
     ) -> Option<SourceExpressionOperand> {
-        if crate::references::MAX_DISPATCH_SCAN_DEPTH.exceeded(depth) {
+        if crate::dispatch_regions::MAX_DISPATCH_SCAN_DEPTH.exceeded(depth) {
             return None;
         }
         for command in if depth == 0 {

@@ -67,6 +67,7 @@ pub mod definition;
 pub mod diagnostic_policy;
 pub mod diagnostic_report;
 pub mod diagnostic_subject;
+mod dispatch_regions;
 pub mod document_floor;
 pub mod document_links;
 pub mod document_symbols;
@@ -117,6 +118,7 @@ pub mod signature_help;
 pub mod snippets;
 pub mod source_graph;
 mod source_structure;
+mod source_walk;
 pub use source_structure::{
     SourceSyntaxCoverage, SourceSyntaxCoverageApplicability, SourceSyntaxRegion,
     SourceSyntaxStructure,

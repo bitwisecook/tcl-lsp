@@ -18,14 +18,14 @@
 
 //! Method words captured into callbacks: stored selectors, command prefixes and list-built self dispatch.
 
-use super::dispatch_regions::{
-    MAX_DISPATCH_SCAN_DEPTH, RetainedDispatchContext, nested_dispatch_regions,
-    retained_dispatch_context, strip_outer_braces,
-};
 use super::member_references::collect_member_bodies;
 use super::next_dispatch::span_contains_offset;
 use super::self_dispatch_scan::{MyMethodScan, scan_method_sites_by_kind};
 use super::strip_var_decoration;
+use crate::dispatch_regions::{
+    MAX_DISPATCH_SCAN_DEPTH, RetainedDispatchContext, nested_dispatch_regions,
+    retained_dispatch_context, strip_outer_braces,
+};
 use tcl_compiler::analyser::AnalysisResult;
 
 /// Readonly stored selectors under a genuine original method-body issuer.

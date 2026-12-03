@@ -615,7 +615,8 @@ fn namespace_rename_hazard(
         let nested = if let Some(regions) = retained {
             regions
         } else {
-            positive = crate::references::dispatch_scan_regions(source, analysis, dialect, cmd);
+            positive =
+                crate::dispatch_regions::dispatch_scan_regions(source, analysis, dialect, cmd);
             positive.as_slice()
         };
         let words = tcl_compiler::registry_invocation::source_structure::source_registry_words(

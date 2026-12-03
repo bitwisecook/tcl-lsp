@@ -388,7 +388,7 @@ impl<'a> Task<'a> {
     }
     fn nested(
         document: OriginalDeclarationDocument<'a>,
-        walk: &crate::refactor::FrameWalk<'a>,
+        walk: &crate::source_walk::FrameWalk<'a>,
         (start, end, depth): (usize, usize, u32),
         purpose: Purpose,
     ) -> Result<Self, OriginalCommandRenameRefusal> {
@@ -406,7 +406,7 @@ impl<'a> Task<'a> {
     }
     fn tokens(
         &self,
-        walk: &crate::refactor::FrameWalk<'a>,
+        walk: &crate::source_walk::FrameWalk<'a>,
         command: &SegmentedCommand,
     ) -> Result<tcl_compiler::ir::CommandTokens, OriginalCommandRenameRefusal> {
         let mut tokens = walk.tokens(self.document.source, command);
@@ -467,7 +467,7 @@ impl<'a> SourceCut<'a> {
                 Task::issued(self.prefix, self.survey.prefix_commands(), Purpose::Prefix),
             ]
         } else {
-            let walk = crate::refactor::FrameWalk::new(self.child.source, self.child.analysis)
+            let walk = crate::source_walk::FrameWalk::new(self.child.source, self.child.analysis)
                 .ok_or(OriginalCommandRenameRefusal::IncompleteCoverage)?;
             vec![Task::issued(
                 self.child,
@@ -481,7 +481,7 @@ impl<'a> SourceCut<'a> {
         };
         let mut visited = HashSet::new();
         while let Some(task) = output.pending.pop() {
-            if crate::references::MAX_DISPATCH_SCAN_DEPTH.exceeded(task.depth) {
+            if crate::dispatch_regions::MAX_DISPATCH_SCAN_DEPTH.exceeded(task.depth) {
                 return Err(OriginalCommandRenameRefusal::IncompleteCoverage);
             }
             if !visited.insert(task.key()) {
@@ -491,7 +491,7 @@ impl<'a> SourceCut<'a> {
             reject_readonly_math_references(task.document, &context.owner, context.declaration)
                 .inspect_err(|_| coverage_trace(0, "cut.math"))?;
             let walk = require_coverage(
-                crate::refactor::FrameWalk::new(task.document.source, task.document.analysis),
+                crate::source_walk::FrameWalk::new(task.document.source, task.document.analysis),
                 0,
                 "cut.frame",
             )?;
@@ -545,7 +545,7 @@ impl<'a> SourceCut<'a> {
     fn command_requests(
         &self,
         task: &Task<'a>,
-        walk: &crate::refactor::FrameWalk<'a>,
+        walk: &crate::source_walk::FrameWalk<'a>,
         command: &SegmentedCommand,
         context: &RequestContext<'_, 'a>,
         output: &mut Output<'a>,
@@ -646,7 +646,7 @@ struct CommandSubject<'a> {
 fn queue_cut_declaration<'a>(
     survey: &OriginalSingleSourceCutSurvey<'_>,
     task: &Task<'a>,
-    walk: &crate::refactor::FrameWalk<'a>,
+    walk: &crate::source_walk::FrameWalk<'a>,
     command: &SegmentedCommand,
     output: &mut Output<'a>,
 ) -> Result<bool, OriginalCommandRenameRefusal> {
@@ -726,7 +726,7 @@ impl SourceCut<'_> {
 fn collect_command_regions<'a>(
     cut: &SourceCut<'_>,
     task: &Task<'a>,
-    walk: &crate::refactor::FrameWalk<'a>,
+    walk: &crate::source_walk::FrameWalk<'a>,
     command: &SegmentedCommand,
     subject: &CommandSubject<'_>,
     output: &mut Output<'a>,
@@ -799,7 +799,7 @@ impl<'a> Output<'a> {
     fn nested(
         &mut self,
         parent: &Task<'a>,
-        walk: &crate::refactor::FrameWalk<'a>,
+        walk: &crate::source_walk::FrameWalk<'a>,
         regions: Vec<(usize, usize, u32)>,
         purpose: Purpose,
     ) -> Result<(), OriginalCommandRenameRefusal> {

@@ -927,7 +927,7 @@ fn original_coverage(
     let structure =
         crate::source_structure::SourceStructure::capture(source, Some(analysis), config)?;
     if structure.scripts.iter().any(|(_, depth)| {
-        crate::references::MAX_DISPATCH_SCAN_DEPTH.exceeded(depth.saturating_add(1))
+        crate::dispatch_regions::MAX_DISPATCH_SCAN_DEPTH.exceeded(depth.saturating_add(1))
     }) {
         return None;
     }

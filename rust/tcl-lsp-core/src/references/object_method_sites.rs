@@ -18,11 +18,11 @@
 
 //! External `$obj method` and class-command call sites, matched through their receivers.
 
-use super::dispatch_regions::{
+use crate::definition::class_definition_grammar;
+use crate::dispatch_regions::{
     MAX_DISPATCH_SCAN_DEPTH, frame_shifted_dispatch_regions, nested_dispatch_regions,
     strip_outer_braces,
 };
-use crate::definition::class_definition_grammar;
 use rustc_hash::{FxHashMap, FxHashSet};
 use tcl_compiler::analyser::AnalysisResult;
 

@@ -359,7 +359,7 @@ struct BindingScan<'a> {
 /// runs `setdef` in the very frame the `if` is written in, so the variable it
 /// creates through `upvar` belongs here and navigation must find it.  Which
 /// nested arguments are same-frame is the registry's answer, not a keyword
-/// list — [`crate::references::nested_dispatch_regions`] is the existing
+/// list — [`crate::dispatch_regions::nested_dispatch_regions`] is the existing
 /// walker for exactly this question (`ArgRole::Body` gated on a `Plain`
 /// [`tcl_registry::BodyKind`], plus `[…]` substitutions, plus `switch`-style
 /// clause lists via the registry's own `CaseListSpec`).  Reusing it means a
@@ -369,7 +369,7 @@ struct BindingScan<'a> {
 /// requires: a `setdef x` inside a nested `proc` body creates *that* proc's
 /// variable, never this frame's.
 ///
-/// `depth` uses the same [`crate::references::MAX_DISPATCH_SCAN_DEPTH`] guard
+/// `depth` uses the same [`crate::dispatch_regions::MAX_DISPATCH_SCAN_DEPTH`] guard
 /// the sibling dispatch scans use.
 fn collect_bindings_in_region(
     ctx: &BindingScan<'_>,
@@ -381,16 +381,19 @@ fn collect_bindings_in_region(
 ) {
     if start >= end
         || end > ctx.source.len()
-        || crate::references::MAX_DISPATCH_SCAN_DEPTH.exceeded(depth)
+        || crate::dispatch_regions::MAX_DISPATCH_SCAN_DEPTH.exceeded(depth)
     {
         return;
     }
     let commands = binding_region_commands(ctx.source, start, end, ctx.config, nested);
     for cmd in &commands {
         bindings_from_call(ctx, cmd, out);
-        for (inner_start, inner_end) in
-            crate::references::nested_dispatch_regions(ctx.source, ctx.analysis, ctx.dialect, cmd)
-        {
+        for (inner_start, inner_end) in crate::dispatch_regions::nested_dispatch_regions(
+            ctx.source,
+            ctx.analysis,
+            ctx.dialect,
+            cmd,
+        ) {
             collect_bindings_in_region(ctx, inner_start, inner_end, true, depth + 1, out);
         }
     }
@@ -842,7 +845,7 @@ fn substituted_read_spans(
         return Vec::new();
     };
     let frame = crate::definition::source_frame_extent(analysis, cursor_off);
-    let Some(walk) = crate::refactor::FrameWalk::new(source, analysis) else {
+    let Some(walk) = crate::source_walk::FrameWalk::new(source, analysis) else {
         return Vec::new();
     };
     let config = current.config();

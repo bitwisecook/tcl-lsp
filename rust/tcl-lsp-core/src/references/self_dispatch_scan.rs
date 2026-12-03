@@ -22,11 +22,11 @@ use super::callback_targets::{
     StoredCallbackTarget, list_built_self_reference_spans, original_self_receiver_word,
     stored_callback_targets,
 };
-use super::dispatch_regions::{
+use super::object_method_sites::SpanSink;
+use crate::dispatch_regions::{
     MAX_DISPATCH_SCAN_DEPTH, RetainedDispatchContext, nested_dispatch_regions,
     retained_dispatch_context, strip_outer_braces,
 };
-use super::object_method_sites::SpanSink;
 use rustc_hash::FxHashSet;
 use tcl_compiler::analyser::AnalysisResult;
 
