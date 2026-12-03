@@ -47,7 +47,7 @@
 //! UTF-16 character columns, matching the existing `extract_proc` /
 //! `inline_proc` transforms in [`crate::code_actions`].  Internally a
 //! transform works in **byte offsets** (so it can slice `&str` directly)
-//! and converts to UTF-16 [`LspRange`] only when building the final
+//! and converts to UTF-16 [`tcl_ide_model::positions::LspRange`] only when building the final
 //! edits, via the document's [`LineIndex`].
 
 mod brace_expr;
@@ -91,41 +91,7 @@ use tcl_registry::ArgRole;
 use tcl_source::segment::SegmentedCommand;
 use tcl_source::segment::segment_commands_with_offset_and_config;
 
-use crate::definition::LspRange;
-
-/// A single text replacement, in byte-offset space.
-///
-/// The transform layer composes edits in byte offsets and only converts
-/// to LSP [`LspRange`] coordinates at the boundary, via
-/// [`RefactorEdit::to_lsp`].
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct RefactorEdit {
-    /// Inclusive start byte offset.
-    pub start: u32,
-    /// Exclusive end byte offset.
-    pub end: u32,
-    /// Replacement text.
-    pub new_text: String,
-}
-
-impl RefactorEdit {
-    /// Convert this byte-offset edit to an LSP `(line, character)` edit
-    /// with UTF-16 character columns.
-    #[must_use]
-    pub fn to_lsp(&self, source: &str, line_index: &LineIndex) -> crate::rename::TextEdit {
-        let start = line_index.position_at_utf16(self.start, source);
-        let end = line_index.position_at_utf16(self.end, source);
-        crate::rename::TextEdit {
-            range: LspRange {
-                start_line: start.line,
-                start_character: start.character.get(),
-                end_line: end.line,
-                end_character: end.character.get(),
-            },
-            new_text: self.new_text.clone(),
-        }
-    }
-}
+pub use tcl_ide_names::refactor_edit::RefactorEdit;
 
 /// The outcome of a refactoring transform — a titled set of edits plus
 /// the LSP code-action kind.
