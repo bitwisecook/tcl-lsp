@@ -35,7 +35,7 @@
  */
 
 import { Range, Uri, workspace, WorkspaceEdit } from "vscode";
-import type { Disposable } from "vscode";
+import type { Disposable, Location, LocationLink, TextEdit } from "vscode";
 import type { BaseLanguageClient, LanguageClientOptions } from "vscode-languageclient";
 import type { DiffDiagnosticsSuppressor } from "./diffAnalysis";
 import { TCL_LANGUAGE_IDS } from "./languageIds";
@@ -244,6 +244,76 @@ export function resolveAllFeatureToggles(): Record<string, boolean> {
 export const DESKTOP_DOCUMENT_SCHEMES = ["file", "untitled"] as const;
 
 /**
+ * The `tclLsp.viewOnlySchemes` setting: URI schemes other extensions use to
+ * show Tcl that is not part of the workspace — a Git revision (`git`), a
+ * merge-request diff (`gl-review`), a remote file (`gitlab-remote`), and so on.
+ *
+ * The desktop client attaches to them so they get semantic highlighting and
+ * hover, but drops their diagnostics, and navigation from the workspace never
+ * lands in them. `file` and `untitled` are the workspace itself and are ignored
+ * here, so a mistyped entry cannot silence the real files' diagnostics.
+ * Schemes are case-insensitive and VS Code spells them in lower case, so the
+ * entries are lower-cased to match.
+ */
+function viewOnlySchemes(): string[] {
+  const configured = workspace.getConfiguration("tclLsp").get<unknown>("viewOnlySchemes", []);
+  const desktop: readonly string[] = DESKTOP_DOCUMENT_SCHEMES;
+  return Array.isArray(configured)
+    ? configured
+        .filter((s): s is string => typeof s === "string")
+        .map((s) => s.toLowerCase())
+        .filter((s) => !desktop.includes(s))
+    : [];
+}
+
+/**
+ * Whether `uri` is a view-only document other than `origin`.
+ *
+ * The server keeps views out of its workspace index (it is told the schemes
+ * in `initializationOptions.viewOnlySchemes`); this filter also covers a
+ * server that does not, and requests that reach a view directly. Navigation
+ * keeps results inside the view the request came from.
+ */
+function isForeignView(uri: Uri, origin: Uri | undefined, schemes: readonly string[]) {
+  return schemes.includes(uri.scheme) && uri.toString() !== origin?.toString();
+}
+
+type NavigationTarget = Location | LocationLink;
+
+/** Drop foreign views from a definition / references style answer. */
+export function dropForeignViews<R extends NavigationTarget | NavigationTarget[]>(
+  result: R | null | undefined,
+  origin?: Uri,
+  schemes: readonly string[] = viewOnlySchemes(),
+): R | undefined {
+  const foreign = (t: NavigationTarget) =>
+    isForeignView("targetUri" in t ? t.targetUri : t.uri, origin, schemes);
+  if (!result) {
+    return undefined;
+  }
+  if (Array.isArray(result)) {
+    return result.filter((t) => !foreign(t)) as R;
+  }
+  return foreign(result as NavigationTarget) ? undefined : result;
+}
+
+/**
+ * Drop rename edits aimed at foreign views, which are read-only anyway. The
+ * edit is changed in place so its file operations and metadata survive.
+ * `set(uri, [])` appends nothing; only a missing edit list removes the URI's
+ * text edits, which the typings do not admit.
+ */
+function dropForeignEdits(edit: WorkspaceEdit | null | undefined, origin: Uri) {
+  const schemes = viewOnlySchemes();
+  for (const [uri] of edit?.entries() ?? []) {
+    if (isForeignView(uri, origin, schemes)) {
+      edit?.set(uri, undefined as unknown as TextEdit[]);
+    }
+  }
+  return edit;
+}
+
+/**
  * Match Tcl documents on any URI scheme.
  *
  * Spelled `null` rather than `undefined` on purpose: `undefined` is exactly
@@ -262,7 +332,12 @@ export const ANY_SCHEME = null;
  */
 export function buildClientOptions(
   diffSuppressor: DiffDiagnosticsSuppressor,
-  schemes: readonly string[] | typeof ANY_SCHEME = DESKTOP_DOCUMENT_SCHEMES,
+  // Read once: the selector is fixed for the client's lifetime, so a changed
+  // `tclLsp.viewOnlySchemes` needs a window reload (extension.ts offers one).
+  schemes: readonly string[] | typeof ANY_SCHEME = [
+    ...DESKTOP_DOCUMENT_SCHEMES,
+    ...viewOnlySchemes(),
+  ],
 ): LanguageClientOptions {
   return {
     documentSelector: [
@@ -271,8 +346,13 @@ export function buildClientOptions(
       ),
     ],
     // A function, so every start — the first and each restart — reads the
-    // trust state as it is then.
-    initializationOptions: () => ({ workspaceTrust: workspaceTrustState() }),
+    // trust state as it is then. `viewOnlySchemes` keeps the server from
+    // indexing views, so an old revision's procs never reach the workspace's
+    // own diagnostics.
+    initializationOptions: () => ({
+      workspaceTrust: workspaceTrustState(),
+      viewOnlySchemes: viewOnlySchemes(),
+    }),
     synchronize: {
       configurationSection: "tclLsp",
       // No `fileEvents` watchers here on purpose. The server registers
@@ -286,6 +366,36 @@ export function buildClientOptions(
     middleware: {
       handleDiagnostics: (uri, diagnostics, next) =>
         diffSuppressor.handleDiagnostics(uri, diagnostics, next),
+      provideDefinition: async (document, position, token, next) =>
+        dropForeignViews(await next(document, position, token), document.uri),
+      provideDeclaration: async (document, position, token, next) =>
+        dropForeignViews(await next(document, position, token), document.uri),
+      provideTypeDefinition: async (document, position, token, next) =>
+        dropForeignViews(await next(document, position, token), document.uri),
+      provideImplementation: async (document, position, token, next) =>
+        dropForeignViews(await next(document, position, token), document.uri),
+      provideReferences: async (document, position, options, token, next) =>
+        dropForeignViews(await next(document, position, options, token), document.uri),
+      provideRenameEdits: async (document, position, newName, token, next) =>
+        dropForeignEdits(await next(document, position, newName, token), document.uri),
+      provideWorkspaceSymbols: async (query, token, next) => {
+        const schemes = viewOnlySchemes();
+        return (await next(query, token))?.filter(
+          (s) => !isForeignView(s.location.uri, undefined, schemes),
+        );
+      },
+      provideCallHierarchyIncomingCalls: async (item, token, next) => {
+        const schemes = viewOnlySchemes();
+        return (await next(item, token))?.filter(
+          (c) => !isForeignView(c.from.uri, item.uri, schemes),
+        );
+      },
+      provideCallHierarchyOutgoingCalls: async (item, token, next) => {
+        const schemes = viewOnlySchemes();
+        return (await next(item, token))?.filter(
+          (c) => !isForeignView(c.to.uri, item.uri, schemes),
+        );
+      },
       workspace: {
         // Pull path: server requests configuration via workspace/configuration
         // for each workspace folder (plus an unscoped fallback request).

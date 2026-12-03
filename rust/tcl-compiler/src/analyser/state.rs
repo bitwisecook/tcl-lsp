@@ -841,6 +841,8 @@ pub struct Analyser {
     /// existence is then unknowable and the W140 unknown-interpreter
     /// diagnostic abstains file-wide.
     pub(super) dynamic_interp_ops: bool,
+    /// Named children created by a procedure that may execute in another body.
+    pub(super) possible_interp_creates: HashSet<String>,
     /// Per-interpreter **deletion epochs** (temporal identity): `interp
     /// delete` bumps the path's epoch, so a later
     /// re-creation of the same path is a *fresh* domain — its evaluation
@@ -1642,6 +1644,7 @@ impl Analyser {
             objdefine_unresolved_receiver: false,
             interpreters: HashMap::new(),
             dynamic_interp_ops: false,
+            possible_interp_creates: HashSet::new(),
             interp_epochs: HashMap::new(),
             interp_path_stack: Vec::new(),
             safe_interp_stack: Vec::new(),
@@ -2411,7 +2414,7 @@ impl Analyser {
             ),
             self.lexer_config(),
         );
-        let Ok((_tokens, warnings)) = lexer.tokenise_all_with_warnings() else {
+        let Ok((tokens, warnings)) = lexer.tokenise_all_with_warnings() else {
             return;
         };
         for w in warnings {
@@ -2430,6 +2433,35 @@ impl Analyser {
                     code,
                     Span::new(w.offset, w.offset),
                     w.message,
+                    super::types::Severity::Error,
+                ));
+        }
+        // The flat warning stream does not descend into command substitutions.
+        // Parse cuts do, while retaining the document's original offsets.
+        let commands = tcl_lexer::group_commands(&tokens, &self.source, self.file_lexer_config());
+        let cuts =
+            tcl_lexer::parse_cuts_in(&commands, &tokens, &self.source, self.file_lexer_config());
+        let mut emitted: HashSet<_> = self
+            .result
+            .diagnostics
+            .iter()
+            .map(|diagnostic| (diagnostic.code, diagnostic.span.start()))
+            .collect();
+        for cut in cuts {
+            let code = match cut.message {
+                tcl_lexer::EXTRA_AFTER_CLOSE_BRACE => DiagCode::E204,
+                tcl_lexer::EXTRA_AFTER_CLOSE_QUOTE => DiagCode::E205,
+                _ => continue,
+            };
+            if !emitted.insert((code, cut.offset)) {
+                continue;
+            }
+            self.result
+                .diagnostics
+                .push(crate::analyser::types::Diagnostic::new(
+                    code,
+                    Span::new(cut.offset, cut.offset),
+                    cut.message.to_owned(),
                     super::types::Severity::Error,
                 ));
         }
@@ -3240,6 +3272,7 @@ impl Analyser {
 
     pub(super) fn clear_run_state(&mut self) {
         self.registry = None;
+        self.possible_interp_creates.clear();
         self.context = None;
         self.environment = None;
         self.command_trust = None;
@@ -6596,8 +6629,14 @@ mod tests {
         // ``[list a; set x $user]`` — multi-command script can't be
         // proven safe (last command's result wins, and that's
         // ``set``, not ``list``).
-        let diags = w101_diags("eval [list a\\; set x $user]\n");
+        let diags = w101_diags("proc p {user} {\n    eval [list a; set x $user]\n}\n");
         assert_eq!(diags.len(), 1, "got {diags:?}");
+    }
+
+    #[test]
+    fn analyse_no_w101_for_list_with_escaped_semicolon() {
+        let diags = w101_diags("proc p {user} {\n    eval [list a\\; set x $user]\n}\n");
+        assert!(diags.is_empty(), "got {diags:?}");
     }
 
     #[test]

@@ -782,71 +782,13 @@ mod t105_cross_interp {
     }
 }
 
-// T106 double-encode — every encoder family (URL via URI::encode /
-// URI::encode_component / URI::escape, HTML via HTML::encode / html_encode /
-// html_escape, regex via the four quote spellings) re-applied to its own
-// already-stamped colour. taint.rs covers URI::encode; this adds the
-// sibling spellings and the message label.
-// f5-dialect for URI::/HTML::; regex quotes are core/tcllib.
+// T106 double-encode — each encoder family BIG-IP has (URL via URI::encode,
+// regex via the quote spellings) re-applied to its own already-stamped
+// colour. BIG-IP 21.1 has no HTML::encode, URI::escape or
+// URI::encode_component (TMM's 21.1 command table). f5-dialect for URI::; regex
+// quotes are core/tcllib.
 mod t106_double_encode_breadth {
     use super::*;
-
-    #[test]
-    fn uri_encode_component_double_warns() {
-        // f5-dialect.
-        let ws = of_code(
-            "set x [HTTP::query]\nset a [URI::encode_component $x]\nset b [URI::encode_component $a]",
-            IR,
-            "T106",
-        );
-        assert!(ws.iter().any(|w| w.variable == "a"));
-    }
-
-    #[test]
-    fn uri_escape_double_warns() {
-        // f5-dialect.
-        let ws = of_code(
-            "set x [HTTP::query]\nset a [URI::escape $x]\nset b [URI::escape $a]",
-            IR,
-            "T106",
-        );
-        assert!(!ws.is_empty());
-    }
-
-    #[test]
-    fn url_then_url_via_mixed_spellings_warns() {
-        // URI::encode stamps URL_ENCODED; URI::escape's double-encode colour is
-        // also URL_ENCODED → re-encoding across spellings is still T106.
-        let ws = of_code(
-            "set x [HTTP::query]\nset a [URI::encode $x]\nset b [URI::escape $a]",
-            IR,
-            "T106",
-        );
-        assert!(ws.iter().any(|w| w.variable == "a"));
-    }
-
-    #[test]
-    fn html_encode_double_warns_with_label() {
-        // f5-dialect: the T106 message labels the prior encoding "HTML-escaped".
-        let ws = of_code(
-            "set x [HTTP::query]\nset a [HTML::encode $x]\nset b [HTML::encode $a]",
-            IR,
-            "T106",
-        );
-        assert!(!ws.is_empty());
-        assert!(ws[0].message.contains("HTML-escaped"));
-    }
-
-    #[test]
-    fn html_escape_alias_double_warns() {
-        // f5-dialect: `html_escape` alias carries the same HTML_ESCAPED colour.
-        let ws = of_code(
-            "set x [HTTP::query]\nset a [html_escape $x]\nset b [html_escape $a]",
-            IR,
-            "T106",
-        );
-        assert!(!ws.is_empty());
-    }
 
     #[test]
     fn regexp_quote_double_warns_with_label() {
@@ -869,12 +811,12 @@ mod t106_double_encode_breadth {
     }
 
     #[test]
-    fn url_encode_then_html_encode_is_not_double() {
+    fn url_encode_then_html_escape_is_not_double() {
         // Different colours: URL_ENCODED input into an HTML encoder is a
         // different transform, not a re-encode → no T106.
         assert!(
             of_code(
-                "set x [HTTP::query]\nset a [URI::encode $x]\nset b [HTML::encode $a]",
+                "set x [HTTP::query]\nset a [URI::encode $x]\nset b [string map {& &amp; < &lt; > &gt; {\"} &quot; \' &#39;} $a]",
                 IR,
                 "T106",
             )
@@ -890,10 +832,11 @@ mod irule3001_depth {
 
     #[test]
     fn html_escaped_body_suppresses() {
-        // f5-dialect: HTML::encode stamps HTML_ESCAPED → IRULE3001 cleared.
+        // f5-dialect: an HTML-escaping `string map` stamps HTML_ESCAPED →
+        // IRULE3001 cleared.
         assert!(
             of_code(
-                "set raw [HTTP::query]\nset safe [HTML::encode $raw]\nHTTP::respond 200 content $safe",
+                "set raw [HTTP::query]\nset safe [string map {& &amp; < &lt; > &gt; {\"} &quot; \' &#39;} $raw]\nHTTP::respond 200 content $safe",
                 IR,
                 "IRULE3001",
             )
@@ -988,15 +931,26 @@ mod irule3002_depth {
     }
 
     #[test]
-    fn html_encode_value_clears_header_via_crlf_free_component() {
-        // The HTML_ESCAPED *colour alone* is not in CRLF_SAFE, but the
-        // `HTML::encode` *command* stamps `HTML_ESCAPED | CRLF_FREE` (its
-        // `taint_transform`). The CRLF_FREE component IS in CRLF_SAFE → the
-        // encoded value clears IRULE3002 in the header value position. This pins
-        // the command-transform (not bare-colour) suppression path.
+    fn html_and_crlf_map_clears_header_via_crlf_free_component() {
+        // A mapping that deletes CR and LF and escapes & < > " ' earns both
+        // colours (`MappingSanitises`). The CRLF_FREE component IS in CRLF_SAFE
+        // → the value clears IRULE3002 in the header value position.
         assert!(
             of_code(
-                "set raw [HTTP::header Host]\nset e [HTML::encode $raw]\nHTTP::header insert X-H $e",
+                "set raw [HTTP::header Host]\nset e [string map {\\r {} \\n {} & &amp; < &lt; > &gt; {\"} &quot; \' &#39;} $raw]\nHTTP::header insert X-H $e",
+                IR,
+                "IRULE3002",
+            )
+            .is_empty()
+        );
+    }
+
+    #[test]
+    fn html_only_map_does_not_clear_header() {
+        // HTML_ESCAPED alone leaves CR and LF, so IRULE3002 still fires.
+        assert!(
+            !of_code(
+                "set raw [HTTP::header Host]\nset e [string map {& &amp; < &lt; > &gt; {\"} &quot; \' &#39;} $raw]\nHTTP::header insert X-H $e",
                 IR,
                 "IRULE3002",
             )
@@ -1040,8 +994,8 @@ mod irule3002_depth {
     }
 }
 
-// IRULE3003 (log) — the CRLF_SAFE suppression family and the URI::/HTML::encode
-// CRLF_FREE augmentation, exercised through `log` value positions beyond
+// IRULE3003 (log) — the CRLF_SAFE suppression family and the URI::encode and
+// CR/LF-deleting `string map` CRLF_FREE augmentation, exercised through `log` value positions beyond
 // taint.rs's IP/PORT/SNI/URI/HTML set. f5-dialect, IR-gated.
 mod irule3003_depth {
     use super::*;
@@ -1055,11 +1009,11 @@ mod irule3003_depth {
     }
 
     #[test]
-    fn uri_escape_clears_log_via_crlf_free() {
-        // f5-dialect: URI::escape augments CRLF_FREE → IRULE3003 cleared.
+    fn uri_encode_clears_log_via_crlf_free() {
+        // f5-dialect: URI::encode augments CRLF_FREE → IRULE3003 cleared.
         assert!(
             of_code(
-                "set raw [HTTP::query]\nset e [URI::escape $raw]\nlog local0. $e",
+                "set raw [HTTP::query]\nset e [URI::encode $raw]\nlog local0. $e",
                 IR,
                 "IRULE3003",
             )
@@ -1068,11 +1022,11 @@ mod irule3003_depth {
     }
 
     #[test]
-    fn html_escape_clears_log_via_crlf_free() {
-        // f5-dialect: html_escape's transform includes CRLF_FREE.
+    fn html_and_crlf_map_clears_log_via_crlf_free() {
+        // f5-dialect: the combined mapping earns CRLF_FREE as well.
         assert!(
             of_code(
-                "set raw [HTTP::query]\nset e [html_escape $raw]\nlog local0. $e",
+                "set raw [HTTP::query]\nset e [string map {\\r {} \\n {} & &amp; < &lt; > &gt; {\"} &quot; \' &#39;} $raw]\nlog local0. $e",
                 IR,
                 "IRULE3003",
             )
@@ -1392,13 +1346,13 @@ mod transform_propagation {
     }
 
     #[test]
-    fn html_escaped_interpolation_clears_double_encode() {
-        // Interpolation `"<p>${a}</p>"` invalidates HTML_ESCAPED
+    fn url_encoded_interpolation_clears_double_encode() {
+        // Interpolation `"/p?q=${a}"` invalidates URL_ENCODED
         // (`interpolation_carve_out`), so passing the interpolated value through
-        // HTML::encode is a FRESH encode, not a double-encode → no T106.
+        // URI::encode is a FRESH encode, not a double-encode → no T106.
         assert!(
             of_code(
-                "set x [HTTP::query]\nset a [HTML::encode $x]\nset b \"<p>${a}</p>\"\nset c [HTML::encode $b]",
+                "set x [HTTP::query]\nset a [URI::encode $x]\nset b \"/p?q=${a}\"\nset c [URI::encode $b]",
                 IR,
                 "T106",
             )

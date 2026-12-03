@@ -3436,17 +3436,22 @@ impl<'a> LatticeDriver<'a> {
             self.explain(head, None, "declined: rebinding-suspected".to_owned());
             return DefValues::PerDef(widened(&defs));
         }
-        if foreach_groups.is_none() {
+        let Some(groups) = foreach_groups else {
             let cooked = call_arguments(args, tokens.as_ref(), &self.lexer_config);
             return self.evaluate_source_call(head, &cooked, &defs, (uses, values, ssa), true);
-        }
+        };
+        // Extra definitions mirror qualified binders in the namespace frame.
+        let binder_count = groups.iter().sum::<usize>();
+        let (binders, aliases) = binders
+            .split_at_checked(binder_count)
+            .unwrap_or((binders, &[]));
         let (bound, existence) = self.evaluate_loop_header(head, args, binders, uses, values, ssa);
         DefValues::PerDef(
             defs.iter()
                 .map(|(name, key)| {
                     let value = bound
                         .iter()
-                        .find(|(binder, _)| binder == name)
+                        .find(|(binder, _)| binder == name && !aliases.contains(name))
                         .map_or(LatticeValue::Overdefined, |(_, value)| value.clone());
                     DefAnswer {
                         existence,
@@ -3702,10 +3707,9 @@ impl<'a> LatticeDriver<'a> {
                 // `foreach v [list a b c]` — fold the command substitution
                 // to a constant list string, then split into elements.
                 let arg = list.trim();
-                if arg.starts_with('[')
-                    && arg.ends_with(']')
+                if let Some(inner) = self.whole_command_substitution(arg)
                     && let Some((LatticeValue::Const(ConstValue::String(s)), _)) =
-                        self.fold_cmd_subst_routes(arg, uses, values, ssa)
+                        self.fold_cmd_subst_routes(inner, uses, values, ssa)
                 {
                     return Some(split_list_values(&s, rules));
                 }
@@ -3797,7 +3801,8 @@ impl<'a> LatticeDriver<'a> {
         values: &HashMap<ValueKey, LatticeValue, S2>,
         ssa: &SsaFunction,
     ) -> Option<(LatticeValue, Option<FoldedType>)> {
-        if let Some(folded) = self.fold_cmd_subst_routes(value, uses, values, ssa) {
+        let inner = self.whole_command_substitution(value)?;
+        if let Some(folded) = self.fold_cmd_subst_routes(inner, uses, values, ssa) {
             return Some(folded);
         }
         // Registry const-fold fallback: the fold's `$var` words resolve at
@@ -3808,7 +3813,6 @@ impl<'a> LatticeDriver<'a> {
         // turns the engine on: the shared per-unit lattice holds the trust
         // fact with the engine off, so its fold surface stays the routes'.
         let f = self.folds.filter(|f| f.registry_engine)?;
-        let inner = value.strip_prefix('[')?.strip_suffix(']')?;
         let trusts = |name: &str| f.mutations.trusts(name);
         let lookup = |name: &str| lattice_const_text(name, uses, values, ssa);
         let folded = crate::const_subst::ConstSubstCtx {
@@ -3820,9 +3824,19 @@ impl<'a> LatticeDriver<'a> {
             defining_class: f.defining_class,
             trusts: &trusts,
             lookup_var: &lookup,
+            availability: None,
         }
         .fold_cmd_subst(inner)?;
         Some((exact_to_lattice(&ExactValue::from_literal(&folded)), None))
+    }
+
+    fn whole_command_substitution<'w>(&self, word: &'w str) -> Option<&'w str> {
+        use tcl_lexer::word_parts::{SubstFlags, command_subst_close};
+
+        let inner = word.strip_prefix('[')?.strip_suffix(']')?;
+        (command_subst_close(word.as_bytes(), 0, SubstFlags::default(), self.lexer_config)
+            == Ok(word.len()))
+        .then_some(inner)
     }
 
     /// The declared-route half of [`Self::fold_cmd_subst`]: the one command
@@ -3831,12 +3845,11 @@ impl<'a> LatticeDriver<'a> {
     /// folded type every member's result states ([`FoldedType::join_all`]).
     fn fold_cmd_subst_routes<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher>(
         &self,
-        value: &str,
+        inner: &str,
         uses: &HashMap<Symbol, Version, S1>,
         values: &HashMap<ValueKey, LatticeValue, S2>,
         ssa: &SsaFunction,
     ) -> Option<(LatticeValue, Option<FoldedType>)> {
-        let inner = value.strip_prefix('[')?.strip_suffix(']')?;
         let run = self.run_script(
             inner,
             (uses, values, ssa),
@@ -8156,6 +8169,30 @@ mod tests {
                 value(text, braced).as_deref(),
                 expected,
                 "{text:?} braced: {braced}"
+            );
+        }
+    }
+
+    #[test]
+    fn adjacent_command_substitutions_do_not_fold_as_one_call() {
+        let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
+        for (word, expected) in [
+            ("[string length ab][string length cde]", "23"),
+            (r#""[string length ab][string length cde]""#, "23"),
+            (r#""[string length ab]x[string length c]""#, "2x1"),
+        ] {
+            let source = format!("proc p {{}} {{ set x {word}; return $x }}");
+            let unit = crate::compilation_unit::CompilationUnit::build_for_dialect(
+                &source, registry, false, "tcl8.6",
+            );
+            let function = unit.procedures.get("::p").expect("the procedure");
+            let symbol = function.ssa.var_symbol("x").expect("the variable");
+            let value = function.sccp.values.get(&(symbol, 1));
+            assert!(
+                matches!(value, Some(LatticeValue::Overdefined))
+                    || matches!(value, Some(LatticeValue::Const(c))
+                        if const_text(c).as_deref() == Some(expected)),
+                "{word}: {value:?}"
             );
         }
     }

@@ -206,13 +206,15 @@ Shared in `tcl-cmd-core`:
   and `add` (count/unit arithmetic incl. calendar months/years). The civil↔days
   math is Hinnant's branch-free algorithm. The command stays **host-free**: the
   per-runtime adapter reads the current time from its host's
-  `Clock` capability and passes it in as a `Now` plus a
-  `local_offset(ts)` callback, so the core never touches the host (resolving the
-  same `ops`+host borrow the `exec` slice hit, via each runtime's owned
-  `Rc<dyn Host>`). The `Clock` trait grew `now_micros` + `local_offset_secs`; the
-  std host has no timezone database, so local time currently equals UTC (a host
-  with TZ data plugs in later) — `format`/`scan` against a fixed instant use
-  `-gmt 1` for determinism. `clock scan -format` (the inverse — parse an input
+  `Clock` capability and passes it in as a `Now` plus the `Clock` itself, so
+  the core never touches the host directly (resolving the same `ops`+host
+  borrow the `exec` slice hit, via each runtime's owned `Rc<dyn Host>`). The
+  `Clock` trait supplies `now_micros`, `local_time_zone` and `time_zone(name)`
+  (jiff `TimeZone`s): the native host reports the system zone, the `js-clock`
+  browser host the page's `Intl` zone, and every other host UTC. `-timezone`,
+  DST gaps and folds, and `%Z` abbreviations resolve through jiff; the
+  calendar itself stays hand-written, since Tcl's range is wider than jiff's.
+  `format`/`scan` against a fixed instant use `-gmt 1` for determinism. `clock scan -format` (the inverse — parse an input
   per a format with the `%b`/`%s` etc. specifiers, base-date defaulting, and the
   `invalid month` / `does not match` errors) is implemented; only **free-form**
   `clock scan "next tuesday"` (Tcl's natural-language date grammar) remains.

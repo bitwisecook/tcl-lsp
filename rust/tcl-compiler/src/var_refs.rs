@@ -306,7 +306,12 @@ impl VarReferenceScanner {
             return result;
         }
 
-        let result = scan_tokens(source, registry, self.options, quoted_body, self.config);
+        let mode = if quoted_body {
+            ScanMode::Value
+        } else {
+            ScanMode::Script
+        };
+        let result = scan_tokens(source, registry, self.options, mode, self.config, 0);
 
         // Insert into cache.
         self.cache.insert(key.clone(), result.clone());
@@ -349,12 +354,19 @@ fn var_token_name(source_map: &SourceMap, tok: &Token, options: VarScanOptions) 
     (!name.is_empty()).then(|| name.to_owned())
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ScanMode {
+    Value,
+    Script,
+    ArrayIndex,
+}
+
 /// Scan `source` for `Var`/`Cmd` tokens, recursing into every `[…]`
 /// substitution found.
 ///
-/// `quoted_body` selects how `source` itself is tokenised:
+/// `mode` selects how `source` itself is tokenised:
 ///
-/// - `true` — *value body* mode: `source` is already-extracted word/value
+/// - `Value` and `ArrayIndex` — *value body* mode: `source` is extracted word/value
 ///   text whose own enclosing quotes (if any) were stripped by whatever
 ///   produced it, so it's tokenised via [`Lexer::as_quoted_body`] — no
 ///   top-level word-splitting/brace-quoting, since a `{`/`}` here is
@@ -365,26 +377,30 @@ fn var_token_name(source_map: &SourceMap, tok: &Token, options: VarScanOptions) 
 ///   quoted string; re-tokenising the extracted text with ordinary
 ///   top-level rules instead mis-read it as a fresh, non-substituting
 ///   brace-quoted word).
-/// - `false` — *command words* mode: `source` is a nested `[…]`
+/// - `Script` — *command words* mode: `source` is a nested `[…]`
 ///   substitution's own inner content, itself a fresh Tcl command, so
 ///   ordinary top-level word-splitting/brace-quoting rules apply (Tcl
 ///   really does treat e.g. `[foo {$bar}]`'s `{$bar}` as a literal,
 ///   non-substituting argument — tclsh-verified).
 ///
 /// Every `[…]` substitution found, in *either* mode, recurses in command-
-/// words mode (`quoted_body: false`): its content is always a fresh
-/// command, regardless of what mode enclosed it.
+/// words mode. Array indexes themselves are value bodies without command-role
+/// reads at their outer level.
 fn scan_tokens(
     source: &str,
     registry: &CommandRegistry,
     options: VarScanOptions,
-    quoted_body: bool,
+    mode: ScanMode,
     config: LexerConfig,
+    depth: u32,
 ) -> BTreeSet<String> {
     let mut vars_found = BTreeSet::new();
+    if crate::depth_guard::MAX_BRACKET_TEXT_DEPTH.exceeded(depth) {
+        return vars_found;
+    }
     let source_map = SourceMap::new(source);
     let mut lexer = Lexer::with_config(source, config);
-    if quoted_body {
+    if mode != ScanMode::Script {
         lexer = lexer.as_quoted_body();
     }
 
@@ -398,11 +414,31 @@ fn scan_tokens(
                 if let Some(name) = var_token_name(&source_map, tok, options) {
                     vars_found.insert(name);
                 }
+                if !source_map.text(tok.span).starts_with("${")
+                    && let Some((_, index)) =
+                        crate::naming::split_element_ref(source_map.token_text(*tok))
+                {
+                    vars_found.extend(scan_tokens(
+                        index,
+                        registry,
+                        options,
+                        ScanMode::ArrayIndex,
+                        config,
+                        depth + 1,
+                    ));
+                }
             }
             TokenType::Cmd if options.recurse_cmd_substitutions => {
                 let text = source_map.token_text(*tok);
                 if !text.is_empty() {
-                    vars_found.extend(scan_tokens(text, registry, options, false, config));
+                    vars_found.extend(scan_tokens(
+                        text,
+                        registry,
+                        options,
+                        ScanMode::Script,
+                        config,
+                        depth + 1,
+                    ));
                 }
             }
             // `JimTcl`'s `$(…)`. Its body is an *expression*, not a nested
@@ -414,14 +450,21 @@ fn scan_tokens(
             TokenType::ExprSugar => {
                 let text = source_map.token_text(*tok);
                 if !text.is_empty() {
-                    vars_found.extend(scan_tokens(text, registry, options, false, config));
+                    vars_found.extend(scan_tokens(
+                        text,
+                        registry,
+                        options,
+                        ScanMode::Script,
+                        config,
+                        depth + 1,
+                    ));
                 }
             }
             _ => {}
         }
     }
 
-    if options.include_var_read_roles {
+    if options.include_var_read_roles && mode != ScanMode::ArrayIndex {
         let role_vars = scan_var_read_role_names(
             source,
             registry,

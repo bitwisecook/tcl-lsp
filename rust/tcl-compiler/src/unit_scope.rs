@@ -879,6 +879,13 @@ fn record_invocation(
             continue;
         };
         match args {
+            // A procedure's call to itself is no evidence of what its outside
+            // callers pass: when it is the only call in the file, the real
+            // callers are elsewhere and its literals would seed the body with
+            // values no outside call gives (#2522).
+            IndirectArgs::Words(_) if target == caller.scope => {
+                out.record_opaque_caller(&target);
+            }
             IndirectArgs::Words(words) => out.record_call(target, words),
             IndirectArgs::Unknowable => out.record_opaque_caller(&target),
         }
@@ -1579,13 +1586,32 @@ fn scan_cfg_callers<'a>(
                     config,
                     &ctx.surface(),
                 ) {
-                    record_call_site_evidence(out, ctx, &caller, &lifted.command, &lifted.args, 0);
+                    let args = lifted_argument_values(&lifted);
+                    record_call_site_evidence(out, ctx, &caller, &lifted.command, &args, 0);
                 }
                 record_surface_call_sites(out, ctx, &caller, config, stmt);
             }
             record_terminator_call_sites(out, ctx, &caller, config, block.terminator.as_ref());
         }
     }
+}
+
+/// A nested call's argument words as the values the callee receives: a
+/// lifted call keeps each word as spelled, so a braced literal still carries
+/// its braces, which a statement's own arguments never do (#2386).
+fn lifted_argument_values(lifted: &crate::word_subst::LiftedCall) -> Vec<String> {
+    if lifted.arg_words.len() != lifted.args.len() {
+        return lifted.args.clone();
+    }
+    lifted
+        .args
+        .iter()
+        .zip(&lifted.arg_words)
+        .map(|(spelled, word)| match word {
+            crate::ir::WordExpr::BracedLiteral { text, .. } => text.clone(),
+            _ => spelled.clone(),
+        })
+        .collect()
 }
 
 /// Record the call sites a statement runs through a surface its **words** do
@@ -1627,7 +1653,8 @@ fn record_surface_call_sites(
         _ => return,
     };
     for lifted in lifted {
-        record_call_site_evidence(out, ctx, caller, &lifted.command, &lifted.args, 0);
+        let args = lifted_argument_values(&lifted);
+        record_call_site_evidence(out, ctx, caller, &lifted.command, &args, 0);
     }
 }
 
@@ -1675,7 +1702,8 @@ fn record_terminator_call_sites(
         Some(crate::cfg::Terminator::Goto { .. }) | None => return,
     };
     for lifted in lifted {
-        record_call_site_evidence(out, ctx, caller, &lifted.command, &lifted.args, 0);
+        let args = lifted_argument_values(&lifted);
+        record_call_site_evidence(out, ctx, caller, &lifted.command, &args, 0);
     }
 }
 

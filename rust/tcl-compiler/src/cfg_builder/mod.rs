@@ -340,9 +340,9 @@ pub(crate) struct CfgBuilder<'a> {
     /// opaque call that writes it, not as an ordinary untouched local.
     global_write_procs: HashMap<String, GlobalWriteInfo>,
     /// Whether any procedure's [`Self::global_write_procs`] summary names
-    /// an outer-scope write, so a module with none skips the per-statement
+    /// an outer-scope read or write, so a module with none skips the per-statement
     /// scan [`Self::record_alias_observed`] makes for them.
-    global_writers: bool,
+    global_observers: bool,
     /// Closed module command state used to resolve direct and parsed embedded
     /// spellings to effective user-procedure targets, including alias chains.
     command_bindings: ModuleCommandBindings,
@@ -560,9 +560,9 @@ impl<'a> CfgBuilder<'a> {
         registry: &'a CommandRegistry,
         command_classes: CfgCommandClasses,
     ) -> Self {
-        let global_writers = global_write_procs
+        let global_observers = global_write_procs
             .values()
-            .any(|info| !info.names.is_empty());
+            .any(|info| !info.names.is_empty() || !info.observed.is_empty());
         Self {
             counter: 0,
             blocks: HashMap::new(),
@@ -575,7 +575,7 @@ impl<'a> CfgBuilder<'a> {
             upvar_procs,
             proc_params,
             global_write_procs,
-            global_writers,
+            global_observers,
             command_bindings,
             source_binding_timeline: None,
             invocation_namespace: crate::ir::ExecutionNamespace::exact("::"),
@@ -873,21 +873,19 @@ impl<'a> CfgBuilder<'a> {
     /// *reads* on the call statement instead would fabricate
     /// read-before-set uses (a false W210) for the pure out-param shape.
     fn record_alias_observed(&mut self, stmt: &Statement) {
-        if self.upvar_procs.is_empty() && !self.global_writers {
+        if self.upvar_procs.is_empty() && !self.global_observers {
             return;
         }
         let embedded = crate::ir_helpers::evaluated_command_substitutions(stmt, self.registry);
-        if self.global_writers {
-            // A callee that writes an outer-scope name may read it first —
-            // `incr ::hits`, `global g; incr g 5` — so a store the caller
-            // made to it is observed, not dead: O109 deleted `set hits 0`
-            // ahead of a `bump` whose body is `set y [incr ::hits]`
-            // (#2214). The summary records writes, not reads, so every
-            // name it holds counts as observed.
-            let observed: Vec<String> = self
-                .direct_global_writes(stmt)
+        if self.global_observers {
+            let embedded_effects = self.global_effects_from_commands(&embedded.commands);
+            let observed: Vec<_> = self
+                .direct_global_effects(stmt)
                 .into_iter()
-                .chain(self.global_write_defs_from_commands(&embedded.commands).0)
+                .flat_map(|info| info.names.iter().chain(&info.observed))
+                .cloned()
+                .chain(embedded_effects.names)
+                .chain(embedded_effects.observed)
                 .collect();
             self.alias_observed_vars.extend(observed);
         }
@@ -1208,21 +1206,18 @@ impl<'a> CfgBuilder<'a> {
         })
     }
 
-    /// The outer-scope names the procedure a direct call statement reaches
-    /// writes ([`GlobalWriteInfo::names`]).
-    fn direct_global_writes(&self, stmt: &Statement) -> Vec<String> {
+    /// The outer-scope effects of the procedure a direct call reaches.
+    fn direct_global_effects(&self, stmt: &Statement) -> Option<&GlobalWriteInfo> {
         let Statement::Call {
             command,
             canonical_command,
             ..
         } = stmt
         else {
-            return Vec::new();
+            return None;
         };
         let target = canonical_command.as_deref().unwrap_or(command.as_str());
-        self.global_write_procs
-            .get(target)
-            .map_or_default(|info| info.names.iter().cloned().collect())
+        self.global_write_procs.get(target)
     }
 
     /// Whole-frame blindness the statement's calls impose on *this*
@@ -1461,9 +1456,13 @@ impl<'a> CfgBuilder<'a> {
                 extras.push(name);
             }
         }
-        for name in self.direct_global_writes(stmt) {
-            if !extras.contains(&name) {
-                extras.push(name);
+        for name in self
+            .direct_global_effects(stmt)
+            .into_iter()
+            .flat_map(|info| &info.names)
+        {
+            if !extras.contains(name) {
+                extras.push(name.clone());
             }
         }
         extras
@@ -1513,9 +1512,9 @@ impl<'a> CfgBuilder<'a> {
                 embedded_extras.push(d);
             }
         }
-        let (global_defs, opaque) = self.global_write_defs_from_commands(&embedded.commands);
-        embedded_opaque_global |= opaque;
-        for d in global_defs {
+        let global = self.global_effects_from_commands(&embedded.commands);
+        embedded_opaque_global |= global.opaque_global_frame;
+        for d in global.names {
             if !embedded_extras.contains(&d) {
                 embedded_extras.push(d);
             }
@@ -1675,54 +1674,40 @@ impl<'a> CfgBuilder<'a> {
         combined
     }
 
-    /// Accumulate the outer-scope (global/namespace) names any embedded call
-    /// to a known global-writing proc writes. A
-    /// global write reached via `set y [mutate]` is just as real as one
-    /// reached via a bare `mutate` statement.
-    ///
-    /// The second return is `true` when any embedded callee's summary
-    /// carries [`GlobalWriteInfo::opaque_global_frame`] (`uplevel #0 $body`)
-    /// — no def list can enumerate that, so the caller must
-    /// widen with an opaque barrier.
-    fn global_write_defs_from_commands(
+    /// Merge the outer-scope effects of procedures reached by substitutions.
+    fn global_effects_from_commands(
         &self,
         commands: &[Vec<crate::ir_helpers::CommandWord>],
-    ) -> (Vec<String>, bool) {
-        let mut defs: Vec<String> = Vec::new();
-        let mut opaque = false;
+    ) -> GlobalWriteInfo {
+        let mut effects = GlobalWriteInfo::default();
         for words in commands {
             let Some(cmd) = words.first() else {
                 continue;
             };
             let Some(cmd_name) = cmd.literal() else {
-                opaque = true;
+                effects.opaque_global_frame = true;
                 continue;
             };
             let Some(namespace) = self.invocation_namespace.for_head(cmd_name) else {
-                opaque = true;
+                effects.opaque_global_frame = true;
                 continue;
             };
-            opaque |= self
+            effects.opaque_global_frame |= self
                 .command_bindings
                 .target_resolution_may_be_unknown(cmd_name, namespace);
             for target in self.command_bindings.targets(cmd_name, namespace) {
                 if let Some(info) = self.global_write_procs.get(&target.command) {
-                    opaque |= info.opaque_global_frame;
-                    for name in &info.names {
-                        if !defs.contains(name) {
-                            defs.push(name.clone());
-                        }
-                    }
+                    effects.union_from(info);
                 }
             }
         }
-        (defs, opaque)
+        effects
     }
 
     /// Condition-position effects combine registry variable roles, resolved
     /// procedure summaries, and whether a command the condition's
     /// substitutions run, in source order, is one the module cannot see.
-    fn condition_out_vars(&self, condition: &ExprNode, span: Span) -> ConditionEffects {
+    fn condition_out_vars(&mut self, condition: &ExprNode, span: Span) -> ConditionEffects {
         let mut defs = crate::ir_helpers::condition_command_out_vars(condition, self.registry);
         let bindings = self
             .source_binding_timeline
@@ -1753,9 +1738,9 @@ impl<'a> CfgBuilder<'a> {
                 defs.push(name);
             }
         }
-        let (global_defs, mut opaque_global) =
-            self.global_write_defs_from_commands(&embedded.commands);
-        opaque_global |= embedded.opaque || opaque_upvar;
+        let global = self.global_effects_from_commands(&embedded.commands);
+        self.alias_observed_vars.extend(global.observed);
+        let mut opaque_global = global.opaque_global_frame || embedded.opaque || opaque_upvar;
         let writes = crate::ir_helpers::variable_write_effects_from_commands(
             embedded.all_commands(),
             self.registry,
@@ -1766,7 +1751,7 @@ impl<'a> CfgBuilder<'a> {
                 defs.push(name);
             }
         }
-        for name in global_defs {
+        for name in global.names {
             if !defs.contains(&name) {
                 defs.push(name);
             }
@@ -2817,7 +2802,11 @@ impl<'a> CfgBuilder<'a> {
             .iter()
             .any(|it| it.vars.iter().any(|v| v.starts_with("::")));
 
-        if (!self.inline_loops && !raw_args.is_empty()) || has_qualified_vars {
+        // Keep qualified binders opaque for codegen, which needs to preserve
+        // the namespace variable rather than allocate a local slot.
+        if (!self.inline_loops && !raw_args.is_empty())
+            || (has_qualified_vars && !self.faithful_exceptions)
+        {
             let cmd = if *is_lmap { "lmap" } else { "foreach" };
             let loop_vars: Vec<String> = iterators.iter().flat_map(|it| it.vars.clone()).collect();
             self.block_mut(current).statements.push(Statement::Call {
@@ -4519,12 +4508,19 @@ pub(crate) fn foreach_runs_at_least_once(
     stmt: &Statement,
     rules: tcl_syntax::word_rules::WordValueRules,
 ) -> bool {
-    let Statement::Foreach { iterators, .. } = stmt else {
+    let Statement::Foreach {
+        iterators,
+        is_array_iteration,
+        ..
+    } = stmt
+    else {
         return false;
     };
-    iterators
-        .iter()
-        .any(|it| list_literal_nonempty(&it.list_arg, rules))
+    // `array for`'s word names an array, which may be empty.
+    !*is_array_iteration
+        && iterators
+            .iter()
+            .any(|it| list_literal_nonempty(&it.list_arg, rules))
 }
 
 impl CfgBuilder<'_> {

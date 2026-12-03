@@ -448,13 +448,28 @@ fn try_rewrite_expr(
         if folded == original.trim() {
             return;
         }
+        // The span covers the whole `expr …` command, so the replacement
+        // must still be a command: a bare value would run as one (#2334).
+        // Only a numeric value is spelled back as an `expr` operand; any
+        // other value would need quoting the expression grammar may reject.
+        if !is_numeric_literal(&folded) {
+            return;
+        }
         ctx.report(Optimisation::new(
             DiagCode::O101,
             "Fold constant expression",
             span,
-            folded,
+            format!("expr {{{folded}}}"),
         ));
     }
+}
+
+fn is_numeric_literal(text: &str) -> bool {
+    let digits = text.strip_prefix('-').unwrap_or(text);
+    digits.bytes().next().is_some_and(|b| b.is_ascii_digit())
+        && digits
+            .bytes()
+            .all(|b| b.is_ascii_digit() || matches!(b, b'.' | b'e' | b'E' | b'+' | b'-'))
 }
 
 #[cfg(test)]
@@ -494,8 +509,21 @@ mod tests {
         let opts = run_pass("expr {1 + 2}");
         assert!(
             opts.iter()
-                .any(|o| o.code == DiagCode::O101 && o.replacement == "3"),
+                .any(|o| o.code == DiagCode::O101 && o.replacement == "expr {3}"),
             "expected O101 fold, got {opts:?}",
+        );
+    }
+
+    /// #2334: the folded statement is still an `expr` command; a bare value
+    /// would run as a command name.
+    #[test]
+    fn standalone_expr_fold_keeps_the_command() {
+        let opts = run_pass("proc p {} {expr {\"a\" eq \"a\"}}\nexpr {\"abc\"}");
+        assert!(
+            opts.iter()
+                .filter(|o| o.code == DiagCode::O101)
+                .all(|o| o.replacement.starts_with("expr ")),
+            "{opts:?}",
         );
     }
 
@@ -541,7 +569,7 @@ mod tests {
         let opts = run_pass("expr {abs(-5)}");
         assert!(
             opts.iter()
-                .any(|o| o.code == DiagCode::O101 && o.replacement == "5"),
+                .any(|o| o.code == DiagCode::O101 && o.replacement == "expr {5}"),
             "expected O101 fold of abs(-5), got {opts:?}",
         );
     }
@@ -576,7 +604,7 @@ mod tests {
         let opts = run_pass_with_mutations("expr {1 + 2}");
         assert!(
             opts.iter()
-                .any(|o| o.code == DiagCode::O101 && o.replacement == "3"),
+                .any(|o| o.code == DiagCode::O101 && o.replacement == "expr {3}"),
             "expected O101 fold under an unrelated mutation scan, got {opts:?}",
         );
     }

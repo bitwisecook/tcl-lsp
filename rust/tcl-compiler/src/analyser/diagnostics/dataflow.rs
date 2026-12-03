@@ -528,10 +528,18 @@ file; this call falls through to the 'unknown' handler."
                 | crate::ir::Statement::ExprEval { expr, .. } = stmt
                 {
                     collect_expr_command_texts(expr, &mut cmd_texts);
+                    cmd_texts.extend(
+                        crate::ir_helpers::expression_command_substitutions(expr, registry, None)
+                            .in_frame_texts,
+                    );
                 }
             }
             if let Some(crate::cfg::Terminator::Branch { condition, .. }) = &block.terminator {
                 collect_expr_command_texts(condition, &mut cmd_texts);
+                cmd_texts.extend(
+                    crate::ir_helpers::expression_command_substitutions(condition, registry, None)
+                        .in_frame_texts,
+                );
             }
         }
         for text in &cmd_texts {
@@ -638,18 +646,16 @@ file; this call falls through to the 'unknown' handler."
             if !var.contains('(') && def_is_element_write(fu, &chain.definition) {
                 continue;
             }
-            // Scope-aliased vars (introduced via ``global`` or
-            // ``upvar``) write through to a different scope — the
-            // local "no use" verdict is unsafe. Policy sets hold *base*
-            // names, so an element symbol (`a(k)`) checks its base too.
+            // Aliases and cross-event names can be read outside this scope.
+            // Other observations, such as a scalar used by an element store,
+            // are also absent from the SSA def-use chains.
             let var_base = crate::naming::normalise_var_name(var);
-            if scope_aliases.contains(var) || scope_aliases.contains(var_base) {
-                continue;
-            }
-            // Cross-event vars (iRules ``::when::*`` defs/imports
-            // or ``pkgIndex.tcl`` ``$dir``) may be read in
-            // another event/scope at runtime.
-            if cross_event_vars.contains(var) || cross_event_vars.contains(var_base) {
+            if [var.as_str(), var_base].into_iter().any(|name| {
+                scope_aliases.contains(name)
+                    || fu.cfg.alias_observed_vars.contains(name)
+                    || cross_event_vars.contains(name)
+            }) || crate::optimiser::elimination::store_observed_outside_ssa(fu, var)
+            {
                 continue;
             }
             // Suppress dead stores in SCCP-unreachable blocks —
@@ -919,6 +925,9 @@ file; this call falls through to the 'unknown' handler."
                 continue;
             }
             if observed_by_unseen_calls.contains(var.as_str()) {
+                continue;
+            }
+            if crate::optimiser::elimination::store_observed_outside_ssa(fu, var) {
                 continue;
             }
             // A synthetic may-def (base refresh / element fan) is not a
@@ -1573,7 +1582,13 @@ file; this call falls through to the 'unknown' handler."
                     &fu.ssa,
                     block,
                     use_site.statement_index,
-                )
+                ) || (!ctx.supp.killed.contains(&chain.key)
+                    && ctx.supp.written_by_dictionary_before(
+                        var,
+                        &fu.ssa,
+                        block,
+                        use_site.statement_index,
+                    ))
             }) {
                 continue;
             }
@@ -1629,6 +1644,7 @@ file; this call falls through to the 'unknown' handler."
                 var,
                 self.registry.as_deref(),
                 self.lexer_config(),
+                (&self.head_identities, span.start()),
             ) {
                 continue;
             }
@@ -1954,6 +1970,7 @@ file; this call falls through to the 'unknown' handler."
             || ctx.extra_known_defined.contains(name)
             || (name.contains("::") && !known_killed)
             || ctx.supp.suppresses_read(&(name.to_owned(), ver))
+            || (!known_killed && ctx.supp.written_by_dictionary_before(name, &fu.ssa, bn, -1))
             || ctx
                 .supp
                 .written_by_substitution_before(name, &fu.ssa, bn, -1)
@@ -1982,9 +1999,9 @@ file; this call falls through to the 'unknown' handler."
     /// path is feasible), emit an Info-level diagnostic so the
     /// LSP can highlight the dead arm.
     ///
-    /// Code selection:
-    /// - Block name starts with ``switch_`` → I231 (switch-arm).
-    /// - Block name starts with ``if_`` → I230 (constant if).
+    /// Code selection, by the branch's own target blocks:
+    /// - a target named ``switch_…`` → I231 (switch-arm).
+    /// - a target named ``if_…`` → I230 (constant if).
     /// - Otherwise → I230 with the generic
     ///   ``"Branch condition '...' is constant"`` message.
     ///
@@ -2039,13 +2056,17 @@ file; this call falls through to the 'unknown' handler."
             // is no loop test, whatever its block's name.
             let is_loop = fu.cfg.loop_nodes.contains_key(false_target);
 
-            let names = [
-                branch.block.as_str(),
+            // The lowering names a branch's own targets after the command
+            // that built it (`if_then` / `if_next`, `switch_arm_body` /
+            // `switch_next` / `switch_default`); the block the branch sits
+            // in names whatever encloses it, so an `if` inside a switch arm
+            // or at the switch's join is still an `if`.
+            let targets = [
                 branch.taken_target.as_str(),
                 branch.not_taken_target.as_str(),
             ];
-            let is_switch = names.iter().any(|n| n.starts_with("switch_"));
-            let is_if = names.iter().any(|n| n.starts_with("if_"));
+            let is_switch = targets.iter().any(|n| n.starts_with("switch_"));
+            let is_if = targets.iter().any(|n| n.starts_with("if_"));
             // Suppress the idiomatic infinite loop `while 1 { … }`:
             // a constant-TRUE loop condition is intentional, not a bug (a
             // constant-FALSE loop still flags its unreachable body).
@@ -2079,7 +2100,7 @@ file; this call falls through to the 'unknown' handler."
                 } else {
                     format!(
                         "Condition '{}' is always false; \
-                         the alternate branch is unreachable",
+                         the consequent branch is unreachable",
                         branch.condition,
                     )
                 };
@@ -2883,10 +2904,32 @@ fn barrier_body_locally_sets(
     var: &str,
     registry: Option<&tcl_registry::CommandRegistry>,
     config: tcl_lexer::LexerConfig,
+    (realm, offset): (&crate::realm::CommandBindingRealm, u32),
 ) -> bool {
     use crate::ir::Statement;
-    let (Some(Statement::Barrier { command, args, .. }), Some(registry)) = (stmt, registry) else {
+    let (Some(stmt), Some(registry)) = (stmt, registry) else {
         return false;
+    };
+    let (command, args, ownership) = match stmt {
+        Statement::Barrier { command, args, .. } => (
+            command.as_str(),
+            args,
+            crate::script_binds::Ownership::BindingsOrNameReads,
+        ),
+        Statement::Call { command, args, .. } => {
+            let resolved = realm.resolve(command, offset).spec_name();
+            if !registry
+                .get(resolved)
+                .and_then(|spec| spec.defines_symbol)
+                .is_some_and(|symbol| {
+                    symbol.kind == tcl_registry::symbol_def::DefinedSymbolKind::Test
+                })
+            {
+                return false;
+            }
+            (resolved, args, crate::script_binds::Ownership::Bindings)
+        }
+        _ => return false,
     };
     let arg_strs: Vec<&str> = args.iter().map(String::as_str).collect();
     registry
@@ -2894,13 +2937,7 @@ fn barrier_body_locally_sets(
         .into_iter()
         .filter_map(|idx| args.get(idx))
         .any(|body_text| {
-            crate::script_binds::script_binds_name(
-                body_text,
-                var,
-                crate::script_binds::Ownership::BindingsOrNameReads,
-                registry,
-                config,
-            )
+            crate::script_binds::script_binds_name(body_text, var, ownership, registry, config)
         })
 }
 
@@ -3264,12 +3301,14 @@ mod issue996_tests {
             "x",
             Some(&registry),
             tcl_lexer::LexerConfig::for_dialect("f5-irules"),
+            (&crate::realm::CommandBindingRealm::default(), 0),
         ));
         assert!(!barrier_body_locally_sets(
             Some(&stmt),
             "x",
             Some(&registry),
             tcl_lexer::LexerConfig::for_dialect("tcl9.0"),
+            (&crate::realm::CommandBindingRealm::default(), 0),
         ));
     }
 }

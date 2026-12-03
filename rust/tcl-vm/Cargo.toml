@@ -72,6 +72,8 @@ num-traits = "0.2"
 # `wasm32-wasip1` build, where std time works — carries wasm-bindgen.
 [target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
 js-sys = { version = "0.3", optional = true }
+# The browser's zone for `clock` (`Intl` via jiff's `js` feature), on with `js-clock`.
+jiff = { version = "1", optional = true, features = ["js"] }
 
 [features]
 # `js-clock` sources that wall clock from JavaScript's `Date.now()`, which is
@@ -90,7 +92,7 @@ js-sys = { version = "0.3", optional = true }
 # `default-features = false`, and `tests/wasm_coro_e2e.rs` is the gate that
 # fails loudly if anything reintroduces an import.
 default = ["js-clock"]
-js-clock = ["dep:js-sys"]
+js-clock = ["dep:js-sys", "dep:jiff"]
 
 [dev-dependencies]
 # End-to-end tests compile real Tcl to bytecode then run it. Dev-only, so the

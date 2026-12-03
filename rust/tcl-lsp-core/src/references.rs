@@ -696,7 +696,7 @@ pub fn references_in_program(
     if let Some((provider, is_classmethod)) =
         list_built_self_method_target_at_cursor(source, dialect, analysis, &word, cursor_offset)
         && let Some((decl, mut sites)) =
-            method_references_for_class(source, dialect, analysis, &provider, &word, is_classmethod)
+            method_references_readonly(source, dialect, analysis, &provider, &word, is_classmethod)
     {
         sites.extend(method_next_dispatch_spans(
             analysis,
@@ -1263,7 +1263,7 @@ fn instance_method_references(ctx: &RefCtx<'_>) -> Option<Vec<LspRange>> {
     // `$obj method` dispatch is always an instance-method receiver — a
     // `classmethod` is never reached this way.
     let (decl_span, mut call_spans) =
-        method_references_for_class(source, dialect, analysis, &provider_q, &method, false)?;
+        method_references_readonly(source, dialect, analysis, &provider_q, &method, false)?;
     // `next` / `nextto` super-dispatch is a reference (but never a rename site).
     call_spans.extend(method_next_dispatch_spans(
         analysis,
@@ -1514,6 +1514,25 @@ pub(crate) fn resolve_member_span(
 /// inheriting subclass's bodies) and external (`$obj method` across the
 /// document).  Returns `None` when `class_q` has no method / classmethod
 /// named `method`.
+pub(crate) fn method_references_readonly(
+    source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    analysis: &AnalysisResult,
+    class_q: &str,
+    method: &str,
+    is_classmethod: bool,
+) -> Option<(tcl_lexer::Span, Vec<tcl_lexer::Span>)> {
+    method_references_with_inherited_bodies(
+        source,
+        dialect,
+        analysis,
+        class_q,
+        method,
+        is_classmethod,
+        true,
+    )
+}
+
 pub(crate) fn method_references_for_class(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
@@ -1521,6 +1540,26 @@ pub(crate) fn method_references_for_class(
     class_q: &str,
     method: &str,
     is_classmethod: bool,
+) -> Option<(tcl_lexer::Span, Vec<tcl_lexer::Span>)> {
+    method_references_with_inherited_bodies(
+        source,
+        dialect,
+        analysis,
+        class_q,
+        method,
+        is_classmethod,
+        false,
+    )
+}
+
+fn method_references_with_inherited_bodies(
+    source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    analysis: &AnalysisResult,
+    class_q: &str,
+    method: &str,
+    is_classmethod: bool,
+    include_ancestor_calls: bool,
 ) -> Option<(tcl_lexer::Span, Vec<tcl_lexer::Span>)> {
     use tcl_lexer::Span;
     let class_def = analysis.all_classes.get(class_q)?;
@@ -1622,6 +1661,34 @@ pub(crate) fn method_references_for_class(
                 // dispatch reaches; when that is a different class, only the
                 // deferred captures are this declaration's.
                 !dispatches_internally,
+            ));
+        }
+    }
+    if include_ancestor_calls
+        && !is_classmethod
+        && method_def.visibility != DeclaredMemberVisibility::Private.as_str()
+    {
+        let bucket = crate::definition::MethodBucket::Instance;
+        for ancestor in analysis.class_hierarchy().mro_or_self(class_q) {
+            let Some(ancestor_def) = analysis.all_classes.get(&ancestor) else {
+                continue;
+            };
+            if crate::oo_dispatch::method_dispatch_provider(
+                analysis, &ancestor, method, false, bucket,
+            )
+            .is_some()
+            {
+                continue;
+            }
+            let bodies = collect_member_bodies_scoped(ancestor_def, false);
+            call_spans.extend(scan_method_sites_by_kind(
+                source,
+                dialect,
+                &bodies,
+                method,
+                Some(decl_span),
+                false,
+                false,
             ));
         }
     }
@@ -1958,7 +2025,7 @@ pub fn method_reference_spans_in_document(
     include_decl: bool,
     is_classmethod: bool,
 ) -> Vec<tcl_lexer::Span> {
-    match method_references_for_class(source, dialect, analysis, class_q, method, is_classmethod) {
+    match method_references_readonly(source, dialect, analysis, class_q, method, is_classmethod) {
         Some((decl, mut calls)) => {
             if include_decl {
                 calls.push(decl);
@@ -2999,7 +3066,7 @@ fn find_class_member_references(
         // `$obj method` / bare `objcmd method` sites, and the call sites of
         // any subclass that inherits (does not override) this definition
         // (which the class-local scan below would miss).
-        let (decl, mut calls) = method_references_for_class(
+        let (decl, mut calls) = method_references_readonly(
             source,
             dialect,
             analysis,

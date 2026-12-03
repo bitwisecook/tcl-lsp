@@ -2423,7 +2423,8 @@ mod setter_constraints {
 }
 
 // CRLF_FREE colour suppresses IRULE3002 (header) and IRULE3003
-// (log). Produced by IP/PORT/FQDN sources and URI::/HTML::encode. f5-dialect.
+// (log). Produced by IP/PORT/FQDN sources and URI::encode; an HTML-escaping
+// `string map` does not produce it. f5-dialect.
 mod crlf_free {
     use super::*;
 
@@ -2470,10 +2471,12 @@ mod crlf_free {
     }
 
     #[test]
-    fn html_encode_adds_crlf_free() {
+    fn html_escape_map_keeps_crlf() {
+        // HTML_ESCAPED does not imply CRLF_FREE: the five-character map leaves
+        // CR and LF in place, so the log sink still fires.
         assert!(
-            of_code(
-                "set raw [HTTP::query]\nset enc [HTML::encode $raw]\nlog local0. $enc",
+            !of_code(
+                "set raw [HTTP::query]\nset enc [string map {& &amp; < &lt; > &gt; {\"} &quot; \' &#39;} $raw]\nlog local0. $enc",
                 IR,
                 "IRULE3003",
             )
@@ -2759,15 +2762,15 @@ mod path_normalised {
     }
 }
 
-// HTML::encode / html_encode produce HTML_ESCAPED (+ CRLF_FREE);
-// suppress IRULE3001; lost on interpolation; T106 on double-encode. f5-dialect.
+// A literal `string map` escaping & < > " ' produces HTML_ESCAPED (BIG-IP has
+// no HTML::encode); suppresses IRULE3001; lost on interpolation. f5-dialect.
 mod html_escaped {
     use super::*;
 
     #[test]
-    fn html_encode_produces_colour() {
+    fn html_escape_map_produces_colour() {
         assert!(of_code(
-            "set raw [HTTP::query]\nset safe [HTML::encode $raw]\nHTTP::respond 200 content $safe",
+            "set raw [HTTP::query]\nset safe [string map {& &amp; < &lt; > &gt; {\"} &quot; \' &#39;} $raw]\nHTTP::respond 200 content $safe",
             IR,
             "IRULE3001",
         )
@@ -2787,7 +2790,7 @@ mod html_escaped {
     #[test]
     fn interpolation_invalidates_html_escaped() {
         let ws = of_code(
-            "set raw [HTTP::query]\nset safe [HTML::encode $raw]\nset broken \"<b>${safe}</b>\"\nHTTP::respond 200 content $broken",
+            "set raw [HTTP::query]\nset safe [string map {& &amp; < &lt; > &gt; {\"} &quot; \' &#39;} $raw]\nset broken \"<b>${safe}</b>\"\nHTTP::respond 200 content $broken",
             IR,
             "IRULE3001",
         );
@@ -2798,7 +2801,7 @@ mod html_escaped {
     fn html_escaped_propagates_through_copy() {
         assert!(
             of_code(
-                "set raw [HTTP::query]\nset safe [HTML::encode $raw]\nset copy $safe\nHTTP::respond 200 content $copy",
+                "set raw [HTTP::query]\nset safe [string map {& &amp; < &lt; > &gt; {\"} &quot; \' &#39;} $raw]\nset copy $safe\nHTTP::respond 200 content $copy",
                 IR,
                 "IRULE3001",
             )
@@ -2807,53 +2810,19 @@ mod html_escaped {
     }
 
     #[test]
-    fn html_encode_also_sets_crlf_free() {
+    fn partial_html_map_earns_nothing() {
         assert!(
-            of_code(
-                "set raw [HTTP::query]\nset safe [HTML::encode $raw]\nlog local0. $safe",
+            !of_code(
+                "set raw [HTTP::query]\nset safe [string map {< &lt; > &gt;} $raw]\nHTTP::respond 200 content $safe",
                 IR,
-                "IRULE3003",
+                "IRULE3001",
             )
             .is_empty()
         );
-    }
-
-    #[test]
-    fn html_encode_recognised_as_sanitiser() {
-        // f5-dialect: html_encode (portable helper) produces HTML_ESCAPED.
-        assert!(of_code(
-            "set raw [HTTP::query]\nset safe [html_encode $raw]\nHTTP::respond 200 content $safe",
-            IR,
-            "IRULE3001",
-        )
-        .is_empty());
-    }
-
-    #[test]
-    fn html_encode_produces_crlf_free() {
-        assert!(
-            of_code(
-                "set raw [HTTP::query]\nset safe [html_encode $raw]\nlog local0. $safe",
-                IR,
-                "IRULE3003",
-            )
-            .is_empty()
-        );
-    }
-
-    #[test]
-    fn html_encode_double_encode_detected() {
-        // T106: html_encode on already HTML_ESCAPED data.
-        let ws = of_code(
-            "set raw [read $fd]\nset safe [HTML::encode $raw]\nset dup [html_encode $safe]",
-            IR,
-            "T106",
-        );
-        assert!(!ws.is_empty());
     }
 }
 
-// URI::encode / encode_component / escape produce URL_ENCODED
+// URI::encode produces URL_ENCODED
 // (+ CRLF_FREE); lost on interpolation; propagated through copies. f5-dialect.
 mod url_encoded {
     use super::*;
@@ -2862,26 +2831,6 @@ mod url_encoded {
     fn uri_encode_produces_colour() {
         let ws = of_code(
             "set raw [read $fd]\nset enc [URI::encode $raw]\neval $enc",
-            D,
-            "T100",
-        );
-        assert!(!ws.is_empty());
-    }
-
-    #[test]
-    fn uri_encode_component_produces_colour() {
-        let ws = of_code(
-            "set raw [read $fd]\nset enc [URI::encode_component $raw]\neval $enc",
-            D,
-            "T100",
-        );
-        assert!(!ws.is_empty());
-    }
-
-    #[test]
-    fn uri_escape_produces_colour() {
-        let ws = of_code(
-            "set raw [read $fd]\nset enc [URI::escape $raw]\neval $enc",
             D,
             "T100",
         );
@@ -3086,10 +3035,10 @@ mod interprocedural_colours {
     }
 
     #[test]
-    fn helper_returning_html_encode_suppresses_irule3001() {
-        // A proc returning `[HTML::encode $x]` returns HTML_ESCAPED →
+    fn helper_returning_html_escape_suppresses_irule3001() {
+        // A proc returning an HTML-escaping `string map` returns HTML_ESCAPED →
         // caller's HTTP::respond is IRULE3001-suppressed.
-        let source = "proc html_safe {x} { return [HTML::encode $x] }\nset raw [HTTP::query]\nset safe [html_safe $raw]\nHTTP::respond 200 content $safe\n";
+        let source = "proc html_safe {x} { return [string map {& &amp; < &lt; > &gt; {\"} &quot; \' &#39;} $x] }\nset raw [HTTP::query]\nset safe [html_safe $raw]\nHTTP::respond 200 content $safe\n";
         // FIXED (lattice-join identity): the HTML_ESCAPED return scenario now
         // survives the summary join into the caller, so IRULE3001 stays
         // suppressed.
@@ -3159,7 +3108,7 @@ mod interpolation_colour_invalidation {
 
     #[test]
     fn html_escaped_stripped() {
-        let source = "set raw [HTTP::query]\nset safe [HTML::encode $raw]\nset broken \"<b>$safe</b>\"\nHTTP::respond 200 content $broken";
+        let source = "set raw [HTTP::query]\nset safe [string map {& &amp; < &lt; > &gt; {\"} &quot; \' &#39;} $raw]\nset broken \"<b>$safe</b>\"\nHTTP::respond 200 content $broken";
         assert!(!of_code(source, IR, "IRULE3001").is_empty());
     }
 
@@ -3241,8 +3190,7 @@ mod sink_suppression_matrix {
 
     #[test]
     fn irule3001_suppressed_by_html_escaped() {
-        let source =
-            "set raw [HTTP::query]\nset enc [HTML::encode $raw]\nHTTP::respond 200 content $enc";
+        let source = "set raw [HTTP::query]\nset enc [string map {& &amp; < &lt; > &gt; {\"} &quot; \' &#39;} $raw]\nHTTP::respond 200 content $enc";
         assert!(of_code(source, IR, "IRULE3001").is_empty());
     }
 
@@ -3272,7 +3220,7 @@ mod sink_suppression_matrix {
 
     #[test]
     fn t102_not_suppressed_by_html_escaped() {
-        let source = "set raw [read $fd]\nset enc [HTML::encode $raw]\nregexp $enc test";
+        let source = "set raw [read $fd]\nset enc [string map {& &amp; < &lt; > &gt; {\"} &quot; \' &#39;} $raw]\nregexp $enc test";
         assert!(!of_code(source, D, "T102").is_empty());
     }
 
@@ -3525,7 +3473,7 @@ mod irule3004_open_redirect {
     #[test]
     fn html_escaped_does_not_suppress_irule3004() {
         // HTML_ESCAPED is the wrong encoding for a redirect target.
-        let source = "set raw [HTTP::query]\nset safe [HTML::encode $raw]\nHTTP::redirect $safe";
+        let source = "set raw [HTTP::query]\nset safe [string map {& &amp; < &lt; > &gt; {\"} &quot; \' &#39;} $raw]\nHTTP::redirect $safe";
         assert!(!of_code(source, IR, "IRULE3004").is_empty());
     }
 
@@ -3565,15 +3513,6 @@ mod t106_double_encoding {
     use super::*;
 
     #[test]
-    fn double_html_encode() {
-        let source =
-            "set raw [read $fd]\nset safe [HTML::encode $raw]\nset double [HTML::encode $safe]";
-        let ws = of_code(source, IR, "T106");
-        assert!(!ws.is_empty());
-        assert!(ws[0].message.contains("HTML-escaped"));
-    }
-
-    #[test]
     fn double_uri_encode() {
         let source =
             "set raw [read $fd]\nset enc [URI::encode $raw]\nset double [URI::encode $enc]";
@@ -3593,14 +3532,14 @@ mod t106_double_encoding {
 
     #[test]
     fn cross_encode_no_fire() {
-        // HTML::encode on URL_ENCODED data is a different colour → no T106.
-        let source = "set raw [read $fd]\nset enc [URI::encode $raw]\nset html [HTML::encode $enc]";
+        // HTML-escaping URL_ENCODED data is a different encoding → no T106.
+        let source = "set raw [read $fd]\nset enc [URI::encode $raw]\nset html [string map {& &amp; < &lt; > &gt; {\"} &quot; \' &#39;} $enc]";
         assert!(of_code(source, IR, "T106").is_empty());
     }
 
     #[test]
     fn first_encode_no_fire() {
-        let source = "set raw [read $fd]\nset safe [HTML::encode $raw]";
+        let source = "set raw [read $fd]\nset safe [URI::encode $raw]";
         assert!(of_code(source, IR, "T106").is_empty());
     }
 
@@ -3629,7 +3568,7 @@ mod t106_double_encoding {
     #[test]
     fn untainted_no_fire() {
         // Literal data through an encoder does not fire T106.
-        let source = "set x [HTML::encode \"hello\"]\nset y [HTML::encode $x]";
+        let source = "set x [URI::encode \"hello\"]\nset y [URI::encode $x]";
         assert!(of_code(source, IR, "T106").is_empty());
     }
 
@@ -3644,12 +3583,12 @@ mod t106_double_encoding {
 
     #[test]
     fn message_format() {
-        let source = "set raw [read $fd]\nset enc [HTML::encode $raw]\nset dup [HTML::encode $enc]";
+        let source = "set raw [read $fd]\nset enc [URI::encode $raw]\nset dup [URI::encode $enc]";
         let ws = of_code(source, IR, "T106");
         assert!(!ws.is_empty());
         assert!(ws[0].message.contains("$enc"));
-        assert!(ws[0].message.contains("HTML::encode"));
-        assert!(ws[0].message.contains("HTML-escaped"));
+        assert!(ws[0].message.contains("URI::encode"));
+        assert!(ws[0].message.contains("URL-encoded"));
     }
 }
 

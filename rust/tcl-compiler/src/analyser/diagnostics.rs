@@ -384,8 +384,7 @@ impl Analyser {
         }));
     }
 
-    /// The compilation-unit-derived object-fact seam, run before any emitter
-    /// that reads those facts.
+    /// Settle diagnostics and object facts that need the whole compilation unit.
     ///
     /// The pending `$class`-headed `TclOO`
     /// instance-creation sites must settle against `cu`'s flow-sensitive value
@@ -393,11 +392,12 @@ impl Analyser {
     /// `instance_classes` to suppress W307 / validate W308, so the settle must
     /// land before that read, not after (unlike `settle_const_dispatches`,
     /// which only feeds `command_invocations` and has no such in-pass reader).
-    fn settle_cu_derived_object_facts(
+    fn settle_cu_derived_facts(
         &mut self,
         cu: &crate::compilation_unit::CompilationUnit,
         registry: &tcl_registry::CommandRegistry,
     ) {
+        self.refine_w103_paths(cu, registry);
         self.settle_pending_instance_class_sites(cu);
         self.produce_object_handle_facts(cu, registry);
     }
@@ -432,7 +432,7 @@ impl Analyser {
         cu: &crate::compilation_unit::CompilationUnit,
         registry: &tcl_registry::CommandRegistry,
     ) {
-        self.settle_cu_derived_object_facts(cu, registry);
+        self.settle_cu_derived_facts(cu, registry);
         self.settle_w123_widening(cu);
         self.loop_unseen_writes = super::bounds_checks::ModuleUnseenWrites::of(&cu.ir_module);
 
@@ -1098,6 +1098,8 @@ impl Analyser {
     }
 }
 
+#[cfg(test)]
+mod release_diagnostic_reports;
 #[cfg(test)]
 mod tests;
 

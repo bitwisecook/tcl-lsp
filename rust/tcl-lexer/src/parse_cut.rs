@@ -172,6 +172,31 @@ pub fn first_parse_cut_in(
     })
 }
 
+/// Return the first parse cut in each top-level command, in source order.
+///
+/// The caller's token stream and command grouping are reused so diagnostics
+/// retain the original source offsets, including cuts nested in `[…]` words.
+#[must_use]
+pub fn parse_cuts_in(
+    commands: &[CommandSpan],
+    tokens: &[Token],
+    src: &str,
+    config: LexerConfig,
+) -> Vec<ParseCut> {
+    commands
+        .iter()
+        .enumerate()
+        .filter_map(|(command, span)| {
+            command_cut(span, tokens, src, config).map(|(offset, term, message)| ParseCut {
+                command,
+                offset,
+                term,
+                message,
+            })
+        })
+        .collect()
+}
+
 /// Lex and group `src`, or `None` when the lexer could not produce a stream
 /// at all.
 ///

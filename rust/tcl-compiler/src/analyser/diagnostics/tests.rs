@@ -200,6 +200,24 @@ fn w121_flags_noncontiguous_subnet_mask() {
 }
 
 #[test]
+fn nested_welded_brace_reports_e204() {
+    assert!(has_code("puts [list {a b}c]\n", "tcl8.6", "E204"));
+}
+
+#[test]
+fn procedure_body_does_not_duplicate_subnet_warning() {
+    let source = "proc p {} { set m 255.0.255.0; return $m }\n";
+    let diagnostics = Analyser::new().analyse(source, "tcl8.6").diagnostics;
+    assert_eq!(
+        diagnostics
+            .iter()
+            .filter(|diagnostic| diagnostic.code == DiagCode::W121)
+            .count(),
+        2
+    );
+}
+
+#[test]
 fn subnet_mask_helpers() {
     assert!(is_valid_subnet_mask(255, 255, 255, 0));
     assert!(is_valid_subnet_mask(0, 0, 0, 0));
@@ -2155,6 +2173,54 @@ fn e003_not_emitted_for_leading_switches() {
             .collect();
         assert!(e003.is_empty(), "unexpected E003 for {snippet:?}: {e003:?}");
     }
+}
+
+/// #2233, #2247: a relative or rooted spelling of an ensemble's
+/// implementation command is the builtin, available wherever `dict` is.
+#[test]
+fn qualified_dict_implementation_spellings_are_available() {
+    for source in [
+        "set d {a 1}\ntcl::dict::set d k v\nputs $d",
+        "set d {a 1}\n::tcl::dict::with d {puts $a}",
+    ] {
+        assert!(!has_code(source, "tcl8.6", "W002"), "{source}");
+    }
+}
+
+/// #2260, #2350, #2351, #2412: stores a later read observes in a way the
+/// SSA does not record are neither dead nor unused.
+#[test]
+fn observed_stores_draw_no_dead_or_unused_hint() {
+    for source in [
+        "proc p {} {set {} 5; puts [set {}]}; p",
+        "set y 0; set y(c) 3; puts [array exists y]",
+        "proc p {} {catch {set y 1; set y(a) 2} m; return $m}\nputs [p]",
+        "proc init2 {} {variable ::cfg2; set cfg2 2}\ninit2\nputs $cfg2",
+    ] {
+        for code in ["W211", "W220"] {
+            assert!(!has_code(source, "tcl8.6", code), "{code}: {source}");
+        }
+    }
+}
+
+#[test]
+fn socket_server_form_counts_only_its_port_as_positional() {
+    assert!(
+        !has_code("socket -server accept 1234", "tcl8.6", "E002"),
+        "the server callback is the value of -server; only the port is positional"
+    );
+    assert!(
+        has_code("socket -server accept", "tcl8.6", "E002"),
+        "the server form still requires its port"
+    );
+    assert!(
+        !has_code("socket example.com 80", "tcl8.6", "E002"),
+        "the client form still accepts host and port"
+    );
+    assert!(
+        has_code("socket example.com", "tcl8.6", "E002"),
+        "the client form still requires both host and port"
+    );
 }
 
 #[test]
@@ -5507,6 +5573,7 @@ fn emit_cfg_ssa_diagnostics_w220_suppressed_for_substitution_hidden_reads() {
     for src in [
         // read in an `if` condition substitution
         "proc f {} { set x 1\nif {[string length $x]} { puts hi } }",
+        "proc q {} { set s abc; if {[expr {[string length $s] * 2}] == 6} {return yes}; return no }",
         // read in an expr value substitution
         "proc f {} { set x 1\nset y [expr {[string length $x]}]\nreturn $y }",
         // read-modify-write buried in a substitution keeps the feed alive
@@ -5554,6 +5621,13 @@ fn emit_cfg_ssa_diagnostics_w220_dead_store_overwritten() {
 }
 
 #[test]
+fn w220_counts_computed_array_index_reads() {
+    let src = "array set a {x 1}\nset k x\nputs $a($k)";
+    assert!(!has_code(src, "tcl8.6", "W220"));
+    assert!(!has_code(src, "tcl8.6", "W211"));
+}
+
+#[test]
 fn w220_array_element_overwrite_not_dead() {
     // `set a(k) 1` is NOT a dead store even
     // though the later `set a(j) 2` bumps the name-level SSA version of the
@@ -5568,6 +5642,20 @@ fn w220_array_element_overwrite_not_dead() {
         "no W220 expected — a(k) is read by `puts $a(k)`; got {:?}",
         r.diagnostics,
     );
+}
+
+#[test]
+fn w220_counts_caller_frame_reads_through_upvar() {
+    let src = "proc p {} {upvar 1 go go; while {$go} {set go 0}}\nset go 1\np";
+    assert!(!has_code(src, "tcl8.6", "W220"));
+}
+
+#[test]
+fn w220_keeps_local_read_after_same_named_namespace_write() {
+    let src = "namespace eval ns {variable n 0; proc inc {} {variable n; incr n}}\n\
+               proc q {} {set n 1; ns::inc; return $n}\n\
+               puts [q]";
+    assert!(!has_code(src, "tcl8.6", "W220"));
 }
 
 #[test]
@@ -7467,6 +7555,24 @@ fn i231_messages(source: &str, dialect: &str) -> Vec<String> {
     let per_item = collect(Analyser::new().analyse_per_item(source, dialect));
     assert_eq!(whole, per_item, "{dialect}: the two walks agree\n{source}");
     whole
+}
+
+/// #2375: a decided `if` inside a switch arm or at the switch's join is an
+/// `if`: it is never I231, whatever block the lowering placed it in. tclsh
+/// 8.4 to 9.1 print `A` for each program.
+#[test]
+fn a_decided_if_beside_a_switch_is_never_a_switch_arm() {
+    for source in [
+        "set x a\nswitch -- $x { a {puts A} b {puts B} }\nif {$x eq \"z\"} {puts never}",
+        "set x a\nswitch -- $x { a {puts A; if {$x eq \"z\"} {puts never}} b {puts B} }",
+    ] {
+        let body = in_proc(source);
+        let messages = i231_messages(&body, "tcl8.6");
+        assert!(
+            messages.iter().all(|m| !m.contains("$x eq")),
+            "{body}: {messages:?}"
+        );
+    }
 }
 
 /// `source` as the body of a procedure, which the per-item walk analyses on
@@ -13067,12 +13173,10 @@ mod irule2002_drop_in_fix {
 
     #[test]
     fn non_mechanical_replacements_get_no_fix() {
-        // FP guards: `ip_addr` → `IP::addr` restructures its arguments
-        // (`… mask …`); `matchclass` → `class` needs the `match`
+        // FP guards: `matchclass` → `class` needs the `match`
         // subcommand (IRULE2001 carries the correct arity-aware fix);
         // `use` → `virtual` changes the statement shape entirely.
         for src in [
-            "when HTTP_REQUEST {\n  set m [ip_addr 10.0.0.1 255.0.0.0]\n}\n",
             "when HTTP_REQUEST {\n  matchclass $u ::lib\n}\n",
             "when HTTP_REQUEST {\n  use pool aol_pool\n}\n",
         ] {

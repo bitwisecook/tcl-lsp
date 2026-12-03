@@ -134,8 +134,8 @@ fn lifecycle_at(version: &str, today: Date) -> Option<J> {
     let entry = branch_for(version)?;
     let eosd = parse_date(entry.eosd);
     let eots = parse_date(entry.eots);
-    let days_until_eosd = eosd.duration_since(today).as_secs() / 86_400;
-    let days_until_eots = eots.duration_since(today).as_secs() / 86_400;
+    let days_until_eosd = i64::from((eosd - today).get_days());
+    let days_until_eots = i64::from((eots - today).get_days());
 
     let (status, level, text) = if days_until_eots <= 0 {
         let days = -days_until_eots;

@@ -1684,6 +1684,7 @@ The argument-shape proofs a command can require before its taint transform colou
 | Value | Meaning |
 |---|---|
 | `MappingDeletesCrlf` | the call's braced mapping provably deletes every CR and LF (`string map`) |
+| `MappingSanitises` | the call's braced mapping earns each declared colour it proves: CRLF_FREE when it deletes CR and LF, HTML_ESCAPED when it escapes & < > " ' (`string map`) |
 
 ### Value types
 

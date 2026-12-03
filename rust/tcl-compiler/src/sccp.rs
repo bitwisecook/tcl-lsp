@@ -1078,7 +1078,7 @@ fn solve(inputs: &SolveInputs<'_>, round: &Round) -> Solved {
         || crate::dynamic_names::lexer_config_for(trace.registry),
         |entry| entry.config,
     );
-    let facts = branch_facts(cfg, (trace.registry, config, policy), &driver);
+    let facts = branch_facts(cfg, &preds, (trace, config, policy), &driver);
     // The existence rung runs beside the values, over the same executable
     // blocks and edges, when the caller asks for it.
     let mut existence = trace
@@ -1253,10 +1253,7 @@ fn escaping_names(
     owned: Option<&HashSet<String>>,
 ) -> HashSet<String> {
     let mut escaping = crate::var_observability::analyse_var_observability(cfg, trace.registry)
-        .escaping_var_names();
-    if let Some(owned) = owned {
-        escaping.retain(|name| !owned.contains(name));
-    }
+        .escaping_var_names_with_owned(owned);
     escaping.extend(extra_escaping.iter().cloned());
     trace.extend_module_escaping(&mut escaping);
     escaping
@@ -2126,9 +2123,13 @@ struct BranchFact {
 /// fold policy, with the commands `driver` trusts.
 fn branch_facts(
     cfg: &CfgFunction,
-    (registry, config, policy): (&CommandRegistry, tcl_lexer::LexerConfig, FoldPolicy),
+    predecessors: &HashMap<BlockId, HashSet<BlockId>>,
+    (trace, config, policy): (TraceInputs<'_>, tcl_lexer::LexerConfig, FoldPolicy),
     driver: &LatticeDriver<'_>,
 ) -> Vec<BranchFact> {
+    let registry = trace.registry;
+    let without_variable_traces =
+        !trace.has_dynamic_variable_trace && trace.traced_variables.is_empty();
     let trusted = |head: &str| driver.trusted(head);
     let reading = crate::tcl_expr_eval::ConditionReading {
         registry,
@@ -2150,7 +2151,24 @@ fn branch_facts(
         if true_target == false_target {
             continue;
         }
-        let facts = crate::tcl_expr_eval::condition_edge_facts(condition, reading);
+        let facts = crate::tcl_expr_eval::condition_edge_facts(
+            if without_variable_traces {
+                stored_existence_predicate(condition, &block.statements, reading)
+                    .unwrap_or(condition)
+            } else {
+                condition
+            },
+            reading,
+        );
+        if without_variable_traces
+            && let Some((pred, fact)) =
+                last_remaining_existence_test(cfg, predecessors, block_id, reading)
+        {
+            out.push(BranchFact {
+                edge: (pred, block_id),
+                fact,
+            });
+        }
         for (target, facts) in [
             (*true_target, facts.on_true),
             (*false_target, facts.on_false),
@@ -2162,6 +2180,153 @@ fn branch_facts(
         }
     }
     out
+}
+
+fn local_existence_test(
+    node: &ExprNode,
+    reading: crate::tcl_expr_eval::ConditionReading<'_>,
+) -> Option<String> {
+    let ExprNode::Command { text, .. } = node else {
+        return None;
+    };
+    let (head, _) =
+        crate::value_shapes::parse_command_substitution_with_config(text, reading.config)?;
+    if !(reading.trusted)(&head) {
+        return None;
+    }
+    let (name, kind) = crate::existence_query::in_text(text, reading.registry, reading.config)?;
+    (kind == crate::existence_query::ExistenceKind::AnyVariable && simple_local_name(&name))
+        .then_some(name)
+}
+
+fn simple_local_name(name: &str) -> bool {
+    !name.is_empty() && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+}
+
+/// Recover `if {$flag}` when a preceding scalar assignment stored an
+/// existence test and the intervening statements cannot alter its input.
+fn stored_existence_predicate<'a>(
+    condition: &ExprNode,
+    statements: &'a [Statement],
+    reading: crate::tcl_expr_eval::ConditionReading<'_>,
+) -> Option<&'a ExprNode> {
+    let ExprNode::Var { name, .. } = condition else {
+        return None;
+    };
+    let mut intervening = HashSet::new();
+    for statement in statements.iter().rev() {
+        match statement {
+            Statement::AssignExpr {
+                name: assigned,
+                expr,
+                ..
+            } if assigned == name => {
+                let test = match expr {
+                    ExprNode::Unary {
+                        op: tcl_syntax::expr::UnaryOp::Not,
+                        operand,
+                    } => operand,
+                    _ => expr,
+                };
+                let queried = local_existence_test(test, reading)?;
+                return (!intervening.contains(queried.as_str()) && queried != *name)
+                    .then_some(expr);
+            }
+            Statement::AssignConst { name: written, .. } if simple_local_name(written) => {
+                intervening.insert(written.as_str());
+            }
+            Statement::AssignValue {
+                name: written,
+                value,
+                ..
+            } if simple_local_name(written) && !crate::naming::is_dynamic_word(value) => {
+                intervening.insert(written.as_str());
+            }
+            _ => return None,
+        }
+        if intervening.contains(name.as_str()) {
+            return None;
+        }
+    }
+    None
+}
+
+/// In a chain of tests under a disjunction, the last remaining alternative
+/// must be true if each of the others was already tested and found false.
+fn last_remaining_existence_test(
+    cfg: &CfgFunction,
+    predecessors: &HashMap<BlockId, HashSet<BlockId>>,
+    block_id: BlockId,
+    reading: crate::tcl_expr_eval::ConditionReading<'_>,
+) -> Option<(BlockId, crate::tcl_expr_eval::PlaceFact)> {
+    let branch = |block: BlockId| {
+        let block = cfg.blocks.get(&block)?;
+        if !block.statements.iter().all(|stmt| matches!(stmt,
+            Statement::Call { defs, tokens: Some(tokens), .. }
+                if defs.is_empty() && tokens.synthetic == Some(crate::ir::SyntheticMarker::Condition))) {
+            return None;
+        }
+        let Terminator::Branch {
+            condition,
+            true_target,
+            false_target,
+            ..
+        } = block.terminator.as_ref()?
+        else {
+            return None;
+        };
+        (true_target != false_target).then_some((condition, *true_target, *false_target))
+    };
+    let sole_predecessor = |block| {
+        let incoming = predecessors.get(&block)?;
+        (incoming.len() == 1)
+            .then(|| incoming.iter().next().copied())
+            .flatten()
+    };
+    let (test, _, _) = branch(block_id)?;
+    let name = local_existence_test(test, reading)?;
+    let pred = sole_predecessor(block_id)?;
+    let mut node = block_id;
+    let mut rejected = HashSet::new();
+    for _ in 0..16 {
+        let parent = sole_predecessor(node)?;
+        let (condition, yes, no) = branch(parent)?;
+        if no == node {
+            let other = local_existence_test(condition, reading)?;
+            if other == name || !rejected.insert(other) {
+                return None;
+            }
+        } else if yes == node {
+            let mut remaining = vec![condition];
+            let mut includes_test = false;
+            while let Some(expr) = remaining.pop() {
+                if let ExprNode::Binary {
+                    op: tcl_syntax::expr::BinOp::Or,
+                    left,
+                    right,
+                } = expr
+                {
+                    remaining.extend([left.as_ref(), right.as_ref()]);
+                } else {
+                    let input = local_existence_test(expr, reading)?;
+                    includes_test |= input == name;
+                    if input != name && !rejected.contains(&input) {
+                        return None;
+                    }
+                }
+            }
+            return crate::tcl_expr_eval::condition_edge_facts(test, reading)
+                .on_true
+                .into_iter()
+                .next()
+                .filter(|_| includes_test)
+                .map(|fact| (pred, fact));
+        } else {
+            return None;
+        }
+        node = parent;
+    }
+    None
 }
 
 /// The version of `symbol` `block` leaves: its exit version, or the entry's
@@ -6001,6 +6166,34 @@ mod tests {
         assert_eq!(values.get(&(x, 2)), Some(&LatticeValue::Overdefined));
     }
 
+    #[test]
+    fn a_callees_namespace_eval_can_change_a_global_branch() {
+        let cu = cu(
+            "set done 0\nproc p {} {namespace eval :: {set done 1}}\np\nif {$done eq 0} {puts zero} else {puts changed}",
+        );
+        assert!(cu.top_level.sccp.constant_branches.is_empty());
+    }
+
+    #[test]
+    fn a_same_frame_upvar_alias_can_change_a_branch_or_loop_condition() {
+        let procedure = cu(
+            "proc p {} {set go 1; upvar 0 go alias; set alias 0; if {$go} {puts a} else {puts b}}\np",
+        );
+        assert!(
+            procedure
+                .function("::p")
+                .expect("procedure analysed")
+                .sccp
+                .constant_branches
+                .is_empty()
+        );
+
+        let top = cu(
+            "set go 1\nif {[gets stdin] eq \"q\"} {upvar 0 go alias; set alias 0}\nwhile {$go} {puts x}",
+        );
+        assert!(top.top_level.sccp.constant_branches.is_empty());
+    }
+
     /// A call to a command the module cannot see may create or destroy a plain
     /// top-level name as it may a `::` one, and a procedure's local through
     /// `upvar 1`, so `[info exists]` after it decides nothing; a call the
@@ -7263,10 +7456,17 @@ mod tests {
         // assigned, so over `a b` the first binder, `v`, holds `a`.
         let mut ssa = bare_ssa();
         let mut stmt = foreach_stmt(&mut ssa, "v", "a b", 1);
-        let Statement::Call { defs, .. } = &mut stmt.statement else {
+        let Statement::Call {
+            defs,
+            foreach_groups,
+            ..
+        } = &mut stmt.statement
+        else {
             panic!();
         };
         defs.push("w".into());
+        *foreach_groups = Some(vec![2]);
+        stmt.defs.insert(ssa.intern_var("w"), 1);
         let result = evaluate_pristine(&stmt, &HashMap::new(), &ssa, FoldPolicy::default());
         assert_eq!(result, LatticeValue::Const(ConstValue::String("a".into())));
     }

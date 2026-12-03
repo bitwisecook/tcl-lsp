@@ -680,6 +680,28 @@ fn option_keyword_table(
     )
 }
 
+/// The arity of the invocation form whose literal argument prefix the
+/// call spells exactly (`socket -server cmd port`), the longest such prefix
+/// winning. An expanded word in the prefix selects nothing.
+fn literal_form_arity(
+    sig: &super::dispatch::CommandSig,
+    args: &[String],
+    arg_expand: &[bool],
+) -> Option<Arity> {
+    sig.command_forms
+        .iter()
+        .filter_map(|form| {
+            let words = form.literal_argument_prefix?.words;
+            let matches = words.len() <= args.len()
+                && words.iter().enumerate().all(|(i, word)| {
+                    !arg_expand.get(i).copied().unwrap_or(false) && args[i] == *word
+                });
+            matches.then_some((words.len(), form.arity))
+        })
+        .max_by_key(|(len, _)| *len)
+        .map(|(_, arity)| arity)
+}
+
 fn shape_exempt_from_w001(sig: &super::dispatch::SubcommandSig, first_arg: &str) -> bool {
     // A command may declare a *default* form selected by a first word of a
     // particular value shape rather than a subcommand — `after` dispatches
@@ -1365,9 +1387,12 @@ impl Analyser {
         {
             return Some(super::dispatch::signature_for_scoped_command(scoped));
         }
-        let registry = self.registry.as_deref()?;
         let generation = self.analysis_context();
-        super::dispatch::signature_for_command(registry, cmd_name, generation.context())
+        super::dispatch::signature_for_command(
+            generation.commands(),
+            cmd_name,
+            generation.context(),
+        )
     }
 
     /// **W001.** Emit "Unknown subcommand" warning for commands
@@ -2282,7 +2307,7 @@ impl Analyser {
 
         if let Some(diag) = arity_verdict(
             display_name,
-            sig.arity,
+            literal_form_arity(sig, args, arg_expand).unwrap_or(sig.arity),
             nargs_min,
             positional_any_expand,
             full_span,
@@ -3879,7 +3904,7 @@ options. To unset a variable whose name begins with `-`, put `--` before it \
     /// the same argument list, e.g. `client_addr` → `IP::client_addr`),
     /// the diagnostic carries a quick fix swapping exactly the command
     /// head token for the replacement name.  Non-mechanical replacements
-    /// (`ip_addr` → `IP::addr … mask …`, `use pool` → `pool`, prose like
+    /// (`use pool` → `pool`, prose like
     /// `"(removed)"`) keep the message-only warning.
     pub(in crate::analyser) fn emit_irule2002_deprecated_command(
         &mut self,

@@ -2609,7 +2609,15 @@ fn scan_control_flow_statement(
             note_params_in_expr(expr, params, facts, 0);
             scan_expr_for_calls(expr, ctx, facts, 0);
         }
-        Statement::Foreach { body, .. } | Statement::Catch { body, .. } => {
+        Statement::Foreach {
+            iterators, body, ..
+        } => {
+            for name in iterators.iter().flat_map(|iterator| &iterator.vars) {
+                note_assign_global_write(crate::naming::normalise_var_name(name), facts);
+            }
+            scan_script(body, ctx, facts, depth + 1);
+        }
+        Statement::Catch { body, .. } => {
             scan_script(body, ctx, facts, depth + 1);
         }
         Statement::Try {
@@ -5018,24 +5026,42 @@ mod tests {
             .any(|stmt| statement_may_return(stmt, &registry, 0))
     }
 
-    /// A call holding a word the registry gives the Body role may run a
-    /// `return` there: the flow graph keeps a loop over a qualified variable
-    /// as a call holding its body, and a barrier's code is unseen. A `catch`
-    /// absorbs its body's `return`, and the header of a loop the flow graph
-    /// lowers holds only the list words.
+    /// Opaque body calls and barriers can hide a return. Protected bodies
+    /// absorb it, and a lowered loop's header holds only its list words.
     #[test]
     fn a_call_running_a_body_word_may_return() {
         assert!(p_may_return(
-            "proc p {} {foreach ::x {1} {return 1}; return 2}"
-        ));
-        assert!(p_may_return(
-            "proc p {} {lmap ::x {1} {return 1}; return 2}"
+            "proc p {body} {foreach x {1} $body; return 2}"
         ));
         assert!(p_may_return("proc p {} {time {return 1}; return 2}"));
         assert!(!p_may_return("proc p {} {catch {return 1}; return 2}"));
         assert!(!p_may_return(
             "proc p {} {set s 0; foreach x {1 2} y {3 4} z {5 6} {incr s}; return $s}"
         ));
+    }
+
+    #[test]
+    fn a_qualified_loop_preserves_its_return_and_global_write() {
+        let registry = CommandRegistry::build_default();
+        for head in ["foreach", "lmap"] {
+            let source = format!("proc p {{}} {{{head} ::x {{1}} {{return 1}}; return 2}}");
+            let unit = CompilationUnit::build_for(&source, &registry, false)
+                .with_interprocedural(&registry, None);
+            let function = &unit.procedures["::p"];
+            assert!(
+                function.cfg.blocks.iter().any(|(id, block)| {
+                    function.sccp.executable_blocks.contains(id)
+                        && matches!(
+                            &block.terminator,
+                            Some(crate::cfg::Terminator::Return { value: Some(value), .. })
+                                if value == "1"
+                        )
+                }),
+                "{source}"
+            );
+            let summary = &unit.interproc.as_ref().unwrap().procedures["::p"];
+            assert!(summary.writes_global && !summary.pure, "{source}");
+        }
     }
 }
 

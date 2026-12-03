@@ -1581,6 +1581,13 @@ impl Analyser {
                 let transitions = self
                     .source_call(cmd_name, args, arg_tokens, words.expanded)
                     .state_transitions();
+                if self.scope_path_in_proc_body(scope_path)
+                    && let Some((Some(tcl_registry::TransitionSubject::Literal(path)), _)) =
+                        super::handlers::created_interpreter(&transitions)
+                {
+                    self.possible_interp_creates
+                        .insert(self.qualified_interp_key(&path));
+                }
                 self.handle_interp_create_command(&transitions);
                 false
             }
@@ -1975,7 +1982,7 @@ impl Analyser {
         self.emit_w106_unbraced_switch_body(cmd_name, args, arg_tokens);
         self.emit_w311_encoding_mismatch(cmd_name, args, arg_tokens);
         self.emit_binary_field_version_gates(cmd_name, cmd_tok, args, arg_tokens, arg_single);
-        self.emit_w121_invalid_subnet_mask(args, arg_tokens);
+        self.emit_w121_invalid_subnet_mask(cmd_name, args, arg_tokens);
         self.emit_w108_non_ascii(arg_tokens);
         self.emit_w148_numeral_release(args, arg_tokens);
         self.emit_w151_range_numerals(args, arg_tokens);

@@ -274,6 +274,15 @@ struct DocumentState {
     /// go-to-definition to a path the editor cannot open.  Cleared when the
     /// path comes back (`didOpen`, a save, or a watched `CREATED`/`CHANGED`).
     backing_file_deleted: bool,
+    /// The document is a read-only view of code outside the workspace — a Git
+    /// revision or a merge-request diff, on a scheme the client listed in
+    /// `initializationOptions.viewOnlySchemes`. Fixed at `didOpen`.
+    ///
+    /// It is analysed for its own providers (semantic tokens, hover) exactly
+    /// like an orphaned buffer, and like one it never joins the cross-document
+    /// index or the Salsa project: an old revision's procs must not resolve,
+    /// or widen the arity of, calls in the workspace's own files.
+    view_only: bool,
     /// How far deferred publication has caught up with this exact live
     /// revision. Semantic tokens need the Salsa boundary; cross-document
     /// providers need the indexed boundary.
@@ -304,6 +313,7 @@ impl DocumentState {
             revision: 0,
             version: None,
             backing_file_deleted: false,
+            view_only: false,
             publication: DocumentPublication::Indexed,
             dialect_resolution_generation: 0,
             resolved_dialect_generation: 0,
@@ -324,6 +334,7 @@ impl DocumentState {
             revision: 0,
             version: Some(version),
             backing_file_deleted: false,
+            view_only: false,
             publication: DocumentPublication::Indexed,
             dialect_resolution_generation: 0,
             resolved_dialect_generation: 0,
@@ -335,6 +346,18 @@ impl DocumentState {
     fn with_language_id(mut self, language_id: String) -> Self {
         self.language_id = language_id;
         self
+    }
+
+    fn with_view_only(mut self, view_only: bool) -> Self {
+        self.view_only = view_only;
+        self
+    }
+
+    /// Whether this buffer is kept out of the cross-document index and the
+    /// Salsa project: an orphan ([`Self::backing_file_deleted`]) or a view
+    /// ([`Self::view_only`]).
+    fn outside_index(&self) -> bool {
+        self.backing_file_deleted || self.view_only
     }
 
     fn with_publication_pending(mut self) -> Self {
@@ -6848,7 +6871,7 @@ fn unindexed_open_documents(
     docs: &HashMap<Uri, DocumentState>,
 ) -> Vec<String> {
     docs.iter()
-        .filter(|(_, doc)| !doc.backing_file_deleted)
+        .filter(|(_, doc)| !doc.outside_index())
         .map(|(uri, _)| uri.as_str())
         .filter(|uri| !index.contains_document(uri))
         .map(ToOwned::to_owned)
@@ -6911,7 +6934,7 @@ fn orphaned_fact_consumers(
         .filter(|tail| !tail.is_empty())
         .collect();
     docs.iter()
-        .filter(|(_, doc)| doc.backing_file_deleted)
+        .filter(|(_, doc)| doc.outside_index())
         .filter(|(_, doc)| {
             change.source_or_package_changed || tails.iter().any(|tail| doc.text.contains(tail))
         })
@@ -7132,7 +7155,7 @@ async fn publish_diagnostics_result(
         // `did_change_watched_files` has just retired.
         let orphaned = docs
             .get(delivery.uri)
-            .is_some_and(|doc| doc.backing_file_deleted);
+            .is_some_and(DocumentState::outside_index);
         let (change, mut consumers) = {
             docs.retag("publish_diagnostics_result: index update");
             let before = IndexedDiagnosticFacts::capture(&index, delivery.uri.as_str());
@@ -7701,6 +7724,10 @@ pub struct Backend {
     /// pulled or synchronised `tclLsp` setting, which a workspace's own
     /// settings file can write. A client that says nothing is trusted.
     workspace_trust: Mutex<tcl_dialect::model::WorkspaceTrust>,
+    /// `initializationOptions.viewOnlySchemes`: URI schemes whose documents
+    /// are read-only views of code outside the workspace (see
+    /// [`DocumentState::view_only`]). Lower-case; never `file` or `untitled`.
+    view_only_schemes: std::sync::Mutex<Vec<String>>,
     /// The workspace's loaded `SpecTcl` packs (`docs/design/registry/spec-packs.md`).
     ///
     /// Workspace scope, deliberately: the set is loaded at `initialized` and
@@ -9237,6 +9264,7 @@ impl Backend {
             signature_help_disabled_commands: Mutex::new(Vec::new()),
             spec_pack_paths: Mutex::new(Vec::new()),
             workspace_trust: Mutex::new(tcl_dialect::model::WorkspaceTrust::default()),
+            view_only_schemes: std::sync::Mutex::new(Vec::new()),
             spec_packs: Arc::new(Mutex::new(PublishedPackSet::default())),
             spec_pack_reload: Arc::new(Mutex::new(())),
             spec_pack_reload_seq: std::sync::atomic::AtomicU64::new(0),
@@ -10150,13 +10178,16 @@ impl Backend {
         );
     }
 
-    /// Mark the matching `didOpen` revision safe for Salsa-backed providers.
-    async fn mark_open_salsa_published_if_current(
+    /// Advance the matching `didOpen` revision to `publication`: `Salsa` for a
+    /// workspace document still awaiting its index seed, `Indexed` for a view,
+    /// which has no index seed to wait for.
+    async fn mark_open_published_if_current(
         &self,
         uri: &Uri,
         text: &str,
         dialect: &str,
         version: i32,
+        publication: DocumentPublication,
     ) -> bool {
         let mut docs = self.documents.lock("did_open_salsa_published").await;
         let Some(doc) = docs.get_mut(uri) else {
@@ -10165,7 +10196,7 @@ impl Backend {
         if !doc.matches_open_publication(text, dialect, version) {
             return false;
         }
-        doc.publication = DocumentPublication::Salsa;
+        doc.publication = publication;
         drop(docs);
         self.live_publication_advanced.notify_waiters();
         true
@@ -10329,7 +10360,7 @@ impl Backend {
             if !doc.matches_live_source_publication(text, dialect, revision) {
                 return false;
             }
-            if doc.backing_file_deleted {
+            if doc.outside_index() {
                 return true;
             }
         }
@@ -10417,7 +10448,7 @@ impl Backend {
     where
         F: Future<Output = FreshAnalysisSeed>,
     {
-        {
+        let view_only = {
             let mut publication = self.live_publication_gate.lock().await;
             let generation = self
                 .live_publication_generation
@@ -10468,12 +10499,13 @@ impl Backend {
                     continue;
                 };
 
-                let current = docs
+                let Some(view_only) = docs
                     .get(uri)
-                    .is_some_and(|doc| doc.matches_open_publication(text, dialect, version));
-                if !current {
+                    .filter(|doc| doc.matches_open_publication(text, dialect, version))
+                    .map(|doc| doc.view_only)
+                else {
                     return false;
-                }
+                };
                 drop(docs);
 
                 {
@@ -10483,7 +10515,7 @@ impl Backend {
                         mut semantic_tokens_refresh_asked,
                         mut workspace_class_analyses,
                     } = locks;
-                    Self::set_live_db_source_locked(source, uri, text, dialect, true);
+                    Self::set_live_db_source_locked(source, uri, text, dialect, !view_only);
                     last_semantic_tokens.remove(uri);
                     semantic_tokens_refresh_asked.remove(uri);
                     workspace_class_analyses.remove(uri);
@@ -10495,15 +10527,21 @@ impl Backend {
                 // is budgeted and their fallback tokenises these same live bytes.
                 // Publish that narrower readiness boundary now, so a cold large
                 // file can paint promptly while its cross-document facts finish.
+                // A view never gets those facts, so it is complete here.
+                let reached = if view_only {
+                    DocumentPublication::Indexed
+                } else {
+                    DocumentPublication::Salsa
+                };
                 if !self
-                    .mark_open_salsa_published_if_current(uri, text, dialect, version)
+                    .mark_open_published_if_current(uri, text, dialect, version, reached)
                     .await
                 {
                     return false;
                 }
-                break;
+                break view_only;
             }
-        }
+        };
 
         // The immediate post-turn retirement above deliberately leaves a
         // short *missing* index slot rather than a stale one while Salsa is
@@ -10512,6 +10550,9 @@ impl Backend {
         // future owns no Salsa snapshot and runs after the publication gate is
         // released, so a newer edit can publish and make this seed obsolete.
         // The diagnostics worker may later replace it with its refined view.
+        if view_only {
+            return true;
+        }
         let seed = seed.await;
         self.publish_open_index_if_current(uri, text, dialect, version, seed)
             .await
@@ -10590,7 +10631,7 @@ impl Backend {
             }) else {
                 return false;
             };
-            let orphaned = current.backing_file_deleted;
+            let orphaned = current.outside_index();
             drop(docs);
 
             Self::set_live_db_source_locked(locks, uri, text, dialect, !orphaned);
@@ -10604,7 +10645,7 @@ impl Backend {
             {
                 return false;
             }
-            doc.publication = if index_needs_seed && !doc.backing_file_deleted {
+            doc.publication = if index_needs_seed && !doc.outside_index() {
                 DocumentPublication::Salsa
             } else {
                 DocumentPublication::Indexed
@@ -10689,7 +10730,7 @@ impl Backend {
             else {
                 return false;
             };
-            let orphaned = current.backing_file_deleted;
+            let orphaned = current.outside_index();
             drop(docs);
 
             {
@@ -10707,12 +10748,12 @@ impl Backend {
             {
                 return false;
             }
-            doc.publication = if doc.backing_file_deleted {
+            doc.publication = if doc.outside_index() {
                 DocumentPublication::Indexed
             } else {
                 DocumentPublication::Salsa
             };
-            let orphaned = doc.backing_file_deleted;
+            let orphaned = doc.outside_index();
             drop(docs);
             self.live_publication_advanced.notify_waiters();
             if orphaned {
@@ -11486,6 +11527,15 @@ impl Backend {
     /// Trust state ([`workspace_trust_in`]). Read here, before `initialized`
     /// starts the first pack load, so an untrusted workspace's hook bodies
     /// never run even once; a client that sends nothing is trusted.
+    fn is_view_only(&self, uri: &Uri) -> bool {
+        let scheme = uri.scheme().as_str();
+        self.view_only_schemes
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .iter()
+            .any(|listed| listed.eq_ignore_ascii_case(scheme))
+    }
+
     async fn apply_initialization_options(&self, params: &InitializeParams) {
         let Some(opts) = &params.initialization_options else {
             return;
@@ -11493,6 +11543,10 @@ impl Backend {
         if let Some(trust) = workspace_trust_in(opts) {
             *self.workspace_trust.lock().await = trust;
         }
+        *self
+            .view_only_schemes
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = view_only_schemes_in(opts);
         // `folderDialects` map (per-folder dialect overrides).
         if let Some(entries) = opts
             .as_object()
@@ -12410,6 +12464,7 @@ impl Backend {
                     if let Ok(Some(tokens)) = result {
                         // The enriched tier won the race and is being served as-is:
                         // settled, nothing to converge to.
+                        self.semantic_tokens_refresh_asked.lock().await.remove(uri);
                         log_full_convergence_settled(
                             &self.client,
                             uri,
@@ -12481,6 +12536,7 @@ impl Backend {
         // After the first forced-coarse response, make the refresh-driven
         // re-request await the genuine enriched arm without a timing race.
         if let Ok(Some(tokens)) = enriched.await {
+            self.semantic_tokens_refresh_asked.lock().await.remove(uri);
             log_full_convergence_settled(
                 &self.client,
                 uri,
@@ -13081,6 +13137,7 @@ impl Backend {
             signature_help_disabled_commands: _,
             spec_pack_paths: _,
             workspace_trust: _,
+            view_only_schemes: _,
             spec_packs: _,
             spec_pack_reload: _,
             spec_pack_reload_seq: _,
@@ -16600,6 +16657,17 @@ impl Backend {
         new_name: &str,
         changes: &mut std::collections::HashMap<Uri, Vec<TextEdit>>,
     ) {
+        // The commit below would put a buffer that is kept out of the index
+        // (an orphan or a view) back into it.
+        if self
+            .documents
+            .lock("workspace_resolved_rename")
+            .await
+            .get(uri)
+            .is_some_and(DocumentState::outside_index)
+        {
+            return;
+        }
         let (rehoming_guard, symbols) = self
             .resolved_symbol_index_snapshot(uri, source, analysis, pos)
             .await;
@@ -20520,8 +20588,13 @@ impl Backend {
     /// Whether `uri` matches the resolved `tclLsp.diagnostics.exclude` glob
     /// list. Path patterns are matched against the workspace-folder-
     /// relative path; name patterns against the file name alone, so a
-    /// no-folder document can still be excluded by name.
+    /// no-folder document can still be excluded by name. A view-only
+    /// document ([`DocumentState::view_only`]) is always excluded: an old
+    /// revision's findings are not the workspace's.
     async fn diagnostics_excluded(&self, uri: &Uri) -> bool {
+        if self.is_view_only(uri) {
+            return true;
+        }
         let (patterns, folder_root) = self.diagnostics_exclude_config(uri).await;
         if patterns.is_empty() {
             return false;
@@ -21632,6 +21705,7 @@ impl Backend {
         // already does the code-lens/folding half for its own path only.
         // Best-effort: a client without refresh support rejects the request.
         if changed {
+            self.semantic_tokens_refresh_asked.lock().await.clear();
             self.request_semantic_tokens_retry(SemanticTokensRefreshReason::PackReload);
             let _ =
                 bounded_client_request(self.client.send_request::<FoldingRangeRefreshRequest>(()))
@@ -22464,7 +22538,7 @@ impl Backend {
                 let unindexed: Vec<(Uri, DocumentState)> = docs
                     .iter()
                     .filter(|(uri, doc)| {
-                        !doc.backing_file_deleted && !index.contains_document(uri.as_str())
+                        !doc.outside_index() && !index.contains_document(uri.as_str())
                     })
                     .map(|(uri, doc)| (uri.clone(), doc.clone()))
                     .collect();
@@ -22476,7 +22550,7 @@ impl Backend {
                     query,
                     limit,
                     docs.iter()
-                        .filter_map(|(uri, doc)| doc.backing_file_deleted.then_some(uri.as_str())),
+                        .filter_map(|(uri, doc)| doc.outside_index().then_some(uri.as_str())),
                 );
                 // An indexed hit names the bytes current at this index
                 // snapshot. Open sources can be captured atomically under the
@@ -23732,8 +23806,10 @@ impl LanguageServer for Backend {
         // store. Retaining this turn while suspended on a shared store blocks
         // every request in `edits_settled()` even though the transport is
         // still alive.
+        let view_only = self.is_view_only(&uri);
         let state = DocumentState::with_version(params.text_document.text, dialect, version)
             .with_language_id(params.text_document.language_id.clone())
+            .with_view_only(view_only)
             .with_publication_pending();
         turn.at("did_open: documents.lock");
         let mut documents = self.documents.lock("did_open").await;
@@ -27946,6 +28022,21 @@ fn settings_environment_kind_enabled(settings: &serde_json::Value) -> Option<boo
     nested
         .or_else(|| settings.get("tclLsp.notifications.environmentKind"))
         .and_then(serde_json::Value::as_bool)
+}
+
+/// The `viewOnlySchemes` list a client states in `initializationOptions`,
+/// lower-cased. `file` and `untitled` are the workspace itself and are
+/// dropped, so a stray entry cannot take real files out of the index.
+fn view_only_schemes_in(payload: &serde_json::Value) -> Vec<String> {
+    payload
+        .get("viewOnlySchemes")
+        .and_then(serde_json::Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(serde_json::Value::as_str)
+        .map(str::to_ascii_lowercase)
+        .filter(|scheme| scheme != "file" && scheme != "untitled")
+        .collect()
 }
 
 /// The editor's Workspace Trust state a client message states, when it
@@ -36525,6 +36616,7 @@ mod tests {
             signature_help_disabled_commands: Mutex::new(Vec::new()),
             spec_pack_paths: Mutex::new(Vec::new()),
             workspace_trust: Mutex::new(tcl_dialect::model::WorkspaceTrust::default()),
+            view_only_schemes: std::sync::Mutex::new(Vec::new()),
             spec_packs: Arc::new(Mutex::new(PublishedPackSet::default())),
             spec_pack_reload: Arc::new(Mutex::new(())),
             spec_pack_reload_seq: std::sync::atomic::AtomicU64::new(0),

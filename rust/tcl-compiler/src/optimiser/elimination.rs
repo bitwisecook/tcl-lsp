@@ -326,6 +326,7 @@ struct RaiseProof<'a> {
     /// Names a scope alias binds, which another frame may unset.
     scope_aliases: HashSet<String>,
     /// Names a module-wide trace guards; a read trace may raise.
+    deferred_reads: Option<&'a crate::ir::DeferredWrites>,
     module_traced: Option<&'a std::collections::BTreeSet<String>>,
     /// Whether every release the profile names creates the cell an `incr`
     /// of an absent place reads (8.5 onwards); 8.4 raises `can't read`.
@@ -454,6 +455,11 @@ impl<'a> RaiseProof<'a> {
             fu,
             scope_aliases: scan_scope_aliases(&fu.cfg, registry),
             module_traced: ctx.ir_module.map(|m| &m.traced_variables),
+            deferred_reads: ctx.ir_module.and_then(|module| {
+                module
+                    .top_level_deferred_reads()
+                    .filter(|_| fu.name == "::top")
+            }),
             incr_creates_absent: ctx
                 .registry
                 .is_some_and(crate::value_transfer::typed_incr_creates_absent),
@@ -895,6 +901,18 @@ fn emit_unreachable(ctx: &mut PassContext<'_>, fu: &FunctionUnit) {
             if encloses_live_code(stmt.span(), &live) {
                 continue;
             }
+            // An empty script word (`for {} {0} {} {}`'s step or body) is
+            // the word itself, not a command in it: deleting it would leave
+            // the loop a word short (#2307, #2403).
+            if ctx
+                .source
+                .get(span.start() as usize..span.end() as usize)
+                .and_then(|text| text.trim().strip_prefix('{'))
+                .and_then(|text| text.strip_suffix('}'))
+                .is_some_and(|inner| inner.trim().is_empty())
+            {
+                continue;
+            }
             ctx.report(Optimisation::new(
                 DiagCode::O107,
                 "Eliminate unreachable dead code",
@@ -1097,6 +1115,15 @@ fn emit_dead_stores_and_unused(
         if store_is_seen_elsewhere(fu, chain, &scope_aliases) {
             continue;
         }
+        if raise_proof
+            .deferred_reads
+            .is_some_and(|reads| reads.may_read(var))
+        {
+            continue;
+        }
+        if store_observed_outside_ssa(fu, var) {
+            continue;
+        }
         // Traced anywhere in the module, under the canonical `::`-stripped
         // spelling — the store is observed by the trace
         // callback, so it is neither dead nor unused.
@@ -1122,16 +1149,6 @@ fn emit_dead_stores_and_unused(
         if call_by_name.contains(var) || call_by_name.contains(var_base) {
             continue;
         }
-        // Skip a caller-local a callee touches through an upvar alias whose
-        // caller-side name is spelled in the CALLEE (`upvar 1 callervar m;
-        // return $m`) or written through `uplevel` — the alias hands the
-        // callee both directions, so no store to it is provably dead
-        // — deleting `set callervar 5` before a `get` that upvar-reads it
-        // changes the program's behaviour.
-        if fu.cfg.alias_observed_vars.contains(var) || fu.cfg.alias_observed_vars.contains(var_base)
-        {
-            continue;
-        }
         let Some((code, msg)) = dead_chain_code(fu, chain, is_top_level, &textually_referenced)
         else {
             continue;
@@ -1148,6 +1165,20 @@ fn emit_dead_stores_and_unused(
     }
 
     emit_dse_entries(ctx, fu, entries)
+}
+
+/// Whether a store to `var` is observed in a way the SSA records no use for:
+/// the empty name's by-name reads (`[set {}]`, #2260), and a scalar a later
+/// element store of the same base observes, since that store raises while
+/// the name is a scalar (`set y 0; set y(c) 3`, #2350, #2351).
+pub(crate) fn store_observed_outside_ssa(fu: &FunctionUnit, var: &str) -> bool {
+    crate::naming::normalise_var_name(var).is_empty()
+        || (!var.contains('(')
+            && fu
+                .def_use
+                .chains
+                .keys()
+                .any(|(other, _)| other.split_once('(').is_some_and(|(base, _)| base == var)))
 }
 
 /// Whether the store `chain` defines is one the name-level SSA cannot call
@@ -1169,6 +1200,8 @@ pub(super) fn store_is_seen_elsewhere(
         var,
     ) || scope_aliases.contains(var)
         || scope_aliases.contains(var_base)
+        || fu.cfg.alias_observed_vars.contains(var)
+        || fu.cfg.alias_observed_vars.contains(var_base)
         || fu.ssa.name_is_observed_by_unseen_call(var, *version)
 }
 
@@ -1423,7 +1456,12 @@ fn run_adce_fixpoint(
                 continue;
             }
             let key = &chain.key;
-            if removed.contains(key) || keep_forever.contains(key) {
+            if removed.contains(key)
+                || keep_forever.contains(key)
+                || raise_proof
+                    .deferred_reads
+                    .is_some_and(|reads| reads.may_read(&key.0))
+            {
                 continue;
             }
             let Some(def_block) = fu.cfg.block_id(&chain.definition.block) else {
@@ -2064,6 +2102,13 @@ pub(crate) fn scan_scope_aliases(
                 for i in crate::var_scoping::scope_alias_local_indices(registry, command, args) {
                     if let Some(a) = args.get(i) {
                         aliases.insert(a.clone());
+                        // `variable ::cfg` / `global ::ns::cfg` bind the
+                        // local tail `cfg` (#2412).
+                        if let Some((_, tail)) = a.rsplit_once("::")
+                            && !tail.is_empty()
+                        {
+                            aliases.insert(tail.to_owned());
+                        }
                     }
                 }
                 // A dynamic `$`-target names no static local and is skipped;
@@ -2297,6 +2342,23 @@ mod tests {
         ctx.optimisations
     }
 
+    /// #2350, #2351: an element store raises while its base is a scalar, so
+    /// the scalar store before it is observed and stays.
+    #[test]
+    fn scalar_store_before_an_element_store_is_kept() {
+        for src in [
+            "set y 0; set y(c) 3; puts [array exists y]",
+            "proc p {} {catch {set y 1; set y(a) 2} m; return $m}\nputs [p]",
+        ] {
+            let opts = run_pass_with_module(src);
+            assert!(
+                opts.iter()
+                    .all(|o| !matches!(o.code, DiagCode::O109 | DiagCode::O126)),
+                "{src}: {opts:?}",
+            );
+        }
+    }
+
     /// The trace names `::g`, the store is spelled `g`, and
     /// both name the same top-level global; the write trace observes
     /// `set g 1`, so it is not a dead store.
@@ -2417,6 +2479,62 @@ mod tests {
                     opt.code,
                     DiagCode::O108 | DiagCode::O109 | DiagCode::O126
                 )),
+                "{source}: {opts:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn qualified_foreach_keeps_body_writes_visible() {
+        for (source, stale_read) in [
+            (
+                "set i 0\nforeach ::x {1 2} { incr i $::x }\nputs $i\n",
+                "puts 0",
+            ),
+            ("set x 42\nforeach ::x {1 2} {}\nputs $x\n", "puts 42"),
+            ("foreach {x ::x} {1 2} {}\nputs $x\n", "puts 1"),
+        ] {
+            let opts = crate::optimiser::optimise(source, &registry());
+            let rewritten = crate::optimiser::apply_optimisations(source, &opts);
+            assert!(!rewritten.contains(stale_read), "{rewritten}");
+            if source.starts_with("set i") {
+                assert!(rewritten.contains("set i 0"), "{rewritten}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_procedure_call_observes_read_only_globals() {
+        for body in [
+            "global g; return $g",
+            "return $::g",
+            "return [set ::g]",
+            "upvar #0 g v; return $v",
+            "return [info exists ::g]",
+        ] {
+            let source = format!(
+                "proc p {{}} {{{body}}}\nset g 6\nset r [p]; puts \"<$r>\"\nset g 123\nset r [p]; puts \"<$r>\"\nunset g\n"
+            );
+            let opts = crate::optimiser::optimise(&source, &registry());
+            assert!(
+                opts.iter().all(|opt| opt.code != DiagCode::O109
+                    || !source[opt.span.start() as usize..opt.span.end() as usize]
+                        .contains("set g 6")),
+                "{source}: {opts:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_deferred_callback_can_read_an_earlier_store() {
+        for source in [
+            "set x 5\nafter 0 {incr x}\nvwait x\nputs $x\n",
+            "set x 5\nafter 0 {puts $x}\nupdate\nset x 6\nputs $x\n",
+        ] {
+            let opts = crate::optimiser::optimise(source, &registry());
+            assert!(
+                opts.iter()
+                    .all(|opt| opt.code != DiagCode::O109 || opt.span.start() != 0),
                 "{source}: {opts:?}"
             );
         }
