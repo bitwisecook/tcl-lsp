@@ -18,6 +18,8 @@
 
 //! Source facts supplied by a semantic-token host.
 
+use std::panic::RefUnwindSafe;
+
 use rustc_hash::FxHashSet;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::compilation_unit::CompilationUnit;
@@ -70,8 +72,9 @@ impl<'a> TokenDocument<'a> {
 }
 
 /// A host's source classifications. Results must be deterministic for the
-/// supplied input so the host can memoise a token stream.
-pub trait TokenContributor: Send + Sync {
+/// supplied input so the host can memoise a token stream. The host may keep
+/// the contributor across unwinds caused by Salsa query cancellation.
+pub trait TokenContributor: Send + Sync + RefUnwindSafe {
     /// Command head offsets admitted as source declarations by the host.
     fn declaration_heads(&self, input: &TokenDocument<'_>) -> FxHashSet<u32>;
 
