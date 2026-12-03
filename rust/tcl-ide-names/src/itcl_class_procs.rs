@@ -18,11 +18,10 @@
 
 //! [incr Tcl] class-scoped procedures and the class-definer family they are read under.
 
-use super::call_resolution::resolved_command_name;
-use super::namespace_context_at;
-use crate::original_context::CurrentSourcePosition;
+use crate::call_resolution::{namespace_context_at, resolved_command_name};
+use crate::workspace_classes::{class_definition_grammar, class_family_registry};
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_ide_names::workspace_classes::{class_definition_grammar, class_family_registry};
+use tcl_ide_model::original_context::CurrentSourcePosition;
 use tcl_registry::facts::FactView;
 
 /// Read `qname` as an [incr Tcl] class-scoped `proc` — itcl's equivalent of
@@ -77,7 +76,7 @@ pub(super) fn itcl_class_proc_at_in_registry<'a>(
 ///    `namespace path`, then global) for every other call site, so a call is
 ///    attributed to the class the runtime would actually reach and an ordinary
 ///    proc or class command shadows it exactly as it would at runtime.
-pub(crate) fn itcl_class_proc_target<'a>(
+pub fn itcl_class_proc_target<'a>(
     analysis: &'a AnalysisResult,
     namespace: &str,
     word: &str,
@@ -150,7 +149,7 @@ pub(super) fn itcl_self_qualified_candidate(
 ///
 /// Family metadata comes from the analysis-owned command store, independently
 /// of the written member prefix and the original declaration-name span.
-pub(super) fn itcl_class_proc_declaration(
+pub fn itcl_class_proc_declaration(
     analysis: &AnalysisResult,
     namespace: &str,
     word: &str,
@@ -179,9 +178,10 @@ pub fn itcl_class_proc_target_at(
     character: u32,
     analysis: &AnalysisResult,
 ) -> Option<(String, String)> {
-    crate::original_context::CurrentSourceContext::capture(source, analysis)?;
+    tcl_ide_model::original_context::CurrentSourceContext::capture(source, analysis)?;
     let cursor = CurrentSourcePosition::capture(source, analysis, line, character)?.offset();
-    let word = crate::source_structure::original_cursor_word_value(source, analysis, cursor)?;
+    let word =
+        tcl_ide_model::source_structure::original_cursor_word_value(source, analysis, cursor)?;
     let namespace = namespace_context_at(
         &analysis.global_scope,
         cursor,

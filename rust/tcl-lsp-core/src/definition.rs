@@ -63,14 +63,10 @@ use tcl_lexer::LineIndex;
 use crate::original_context::CurrentSourcePosition;
 
 mod command_heads;
-mod itcl_class_procs;
 mod method_receivers;
 mod variables;
 
 pub use command_heads::{OriginalAutoloadRequest, original_autoload_request_at};
-use itcl_class_procs::itcl_class_proc_declaration;
-pub(crate) use itcl_class_procs::itcl_class_proc_target;
-pub use itcl_class_procs::itcl_class_proc_target_at;
 #[cfg(test)]
 pub(crate) use method_receivers::instance_method_at_cursor;
 use method_receivers::next_dispatch_target;
@@ -86,6 +82,9 @@ pub(crate) use tcl_ide_names::call_resolution::{
     resolve_class_target_at, resolve_proc_target_at, resolved_indirect_head_proc,
 };
 pub(crate) use tcl_ide_names::command_invocation::invocation_reference_at;
+use tcl_ide_names::itcl_class_procs::itcl_class_proc_declaration;
+pub(crate) use tcl_ide_names::itcl_class_procs::itcl_class_proc_target;
+pub use tcl_ide_names::itcl_class_procs::itcl_class_proc_target_at;
 pub(crate) use tcl_ide_names::method_receivers::{
     MethodBucket, canonicalise_class, enclosing_class_at, lattice_singleton_class,
     logical_receiver_candidate_at, original_instance_method_at_cursor,

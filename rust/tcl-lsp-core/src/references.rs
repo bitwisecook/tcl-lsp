@@ -73,7 +73,7 @@ mod call_sites;
 mod callback_targets;
 mod highlights;
 mod member_references;
-mod next_dispatch;
+use tcl_ide_names::next_dispatch;
 mod object_method_sites;
 mod self_dispatch_scan;
 mod unentered_callbacks;

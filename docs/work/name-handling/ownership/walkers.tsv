@@ -396,7 +396,7 @@ rust/tcl-lsp-core/src/references/callback_targets.rs	source-reader	command_prefi
 rust/tcl-lsp-core/src/references/callback_targets.rs	source-reader	command_prefix_targets_from_word:segment_commands_with_offset_and_config	-	1
 rust/tcl-lsp-core/src/references/callback_targets.rs	source-reader	original_self_receiver_word:segment_commands_with_offset_and_config	-	1
 rust/tcl-lsp-core/src/references/callback_targets.rs	source-reader	stored_callback_is_consumed:segment_commands_with_offset_and_config	-	1
-rust/tcl-lsp-core/src/references/next_dispatch.rs	source-reader	scan_next_dispatch_region_with_target:segment_commands_with_offset_and_config	-	1
+rust/tcl-ide-names/src/next_dispatch.rs	source-reader	scan_next_dispatch_region_with_target:segment_commands_with_offset_and_config	-	1
 rust/tcl-lsp-core/src/references/object_method_sites.rs	source-reader	original_obj_method_call_sites:visit_analysis_executable_commands	-	1
 rust/tcl-lsp-core/src/references/object_method_sites.rs	source-reader	scan_obj_method_region:segment_commands_with_offset_and_config	-	1
 rust/tcl-lsp-core/src/references/self_dispatch_scan.rs	source-reader	scan_my_method_region:segment_commands_with_offset_and_config	-	1

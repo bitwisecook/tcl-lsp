@@ -18,15 +18,15 @@
 
 //! `next` and `nextto` call sites: method super-dispatch and constructor and destructor chains.
 
-use crate::dispatch_regions::{
-    MAX_DISPATCH_SCAN_DEPTH, RetainedDispatchContext, nested_dispatch_regions,
-    retained_dispatch_context, strip_outer_braces,
-};
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::analyser::types::OriginalSourceSpecialMemberMetadata;
 use tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata;
+use tcl_ide_model::dispatch_regions::{
+    MAX_DISPATCH_SCAN_DEPTH, RetainedDispatchContext, nested_dispatch_regions,
+    retained_dispatch_context, strip_outer_braces,
+};
 
-pub(super) fn span_contains_offset(span: tcl_lexer::Span, offset: u32) -> bool {
+pub fn span_contains_offset(span: tcl_lexer::Span, offset: u32) -> bool {
     span.start() <= offset && offset < span.end()
 }
 
@@ -91,7 +91,7 @@ pub fn method_next_dispatch_spans(
 /// *does* consult the retained definer family for an unrelated concern), so gating only
 /// the constructor/destructor path here would be inconsistent: scoping the
 /// whole next/nextto reference system by family is the coherent alternative.
-pub(crate) fn constructor_next_chain_references(
+pub fn constructor_next_chain_references(
     source: &str,
     _dialect: &'static tcl_dialect::DialectProfile,
     analysis: &AnalysisResult,
@@ -112,9 +112,11 @@ pub(crate) fn constructor_next_chain_references(
         {
             let start_from = match target {
                 Some(target) => {
-                    let Some(target) =
-                        crate::definition::canonicalise_class(analysis, span.start(), &target)
-                    else {
+                    let Some(target) = crate::method_receivers::canonicalise_class(
+                        analysis,
+                        span.start(),
+                        &target,
+                    ) else {
                         continue;
                     };
                     Some(target)
@@ -139,7 +141,7 @@ pub(crate) fn constructor_next_chain_references(
 /// other original class's effective body of the same kind is scanned; a site
 /// counts when the shared MRO provider walk from that class reaches `class`,
 /// and a `nextto` must name `class` itself, after the scanning class.
-pub(crate) fn original_special_next_chain_spans(
+pub fn original_special_next_chain_spans(
     source: &str,
     analysis: &AnalysisResult,
     class: &SourceDeclarationMetadata<tcl_compiler::analyser::ClassDef>,
@@ -173,9 +175,11 @@ pub(crate) fn original_special_next_chain_spans(
         {
             let start_from = match target {
                 Some(target) => {
-                    let Some(target) =
-                        crate::definition::canonicalise_class(analysis, span.start(), &target)
-                    else {
+                    let Some(target) = crate::method_receivers::canonicalise_class(
+                        analysis,
+                        span.start(),
+                        &target,
+                    ) else {
                         continue;
                     };
                     let reachable = target == class_q
@@ -223,7 +227,7 @@ fn effective_special_member<'a>(
 
 /// The destructor counterpart of [`constructor_next_chain_references`].
 /// Returns `None` when `class_q` declares no explicit destructor.
-pub(crate) fn destructor_next_chain_references(
+pub fn destructor_next_chain_references(
     source: &str,
     _dialect: &'static tcl_dialect::DialectProfile,
     analysis: &AnalysisResult,
@@ -244,9 +248,11 @@ pub(crate) fn destructor_next_chain_references(
         {
             let start_from = match target {
                 Some(target) => {
-                    let Some(target) =
-                        crate::definition::canonicalise_class(analysis, span.start(), &target)
-                    else {
+                    let Some(target) = crate::method_receivers::canonicalise_class(
+                        analysis,
+                        span.start(),
+                        &target,
+                    ) else {
                         continue;
                     };
                     Some(target)
@@ -277,7 +283,7 @@ pub(crate) fn destructor_next_chain_references(
 /// reference purely by presence, never MRO-resolved, so the target is
 /// irrelevant here (unlike the constructor/destructor next-chain resolvers,
 /// which need it to disambiguate `nextto`).
-pub(crate) fn scan_next_dispatch_sites(
+pub fn scan_next_dispatch_sites(
     source: &str,
     analysis: &AnalysisResult,
     body: tcl_lexer::Span,
@@ -295,7 +301,7 @@ pub(crate) fn scan_next_dispatch_sites(
 /// ([`constructor_next_chain_references`] / [`destructor_next_chain_references`]),
 /// which must know *which* class a `nextto` names to decide whether it
 /// chains to the class under a given lens.
-pub(crate) fn scan_next_dispatch_sites_with_target(
+pub fn scan_next_dispatch_sites_with_target(
     source: &str,
     analysis: &AnalysisResult,
     body: tcl_lexer::Span,
