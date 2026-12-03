@@ -19,7 +19,9 @@ body-report trait over these types.
 `rust/tcl-model` holds the result lattices, the analysis inputs, the
 generic `ProcDef<R>` and `ClassDef<R>` with their records, the side-effect
 and analysis-result records and the plain scope and namespace records.
-277 is not started. See *As built* below.
+277 is part built: `CodeFix` and `FixSafety` are in `tcl_model::diagnostic`;
+the merged `Diagnostic` and the golden diff are not started. See *As built*
+below.
 
 ## Problem
 
@@ -530,4 +532,12 @@ package require, provide and ifneeded records stay too: they hold
 `SignaturePackageRequire` has an inherent `impl` over binding, so they wait
 for a package-name receipt. The registry's `Knowledge` and
 `tcl-core-types`' `Knowledge` still share a name until item 261.
+
+### 277, part built (3 December 2026)
+
+`CodeFix` and `FixSafety` moved unchanged to `tcl_model::diagnostic`, with
+no re-export; the analyser and the compiler checks name them there. The
+golden script, the merged `Diagnostic`, `Producer`, `Issued`, `Evidence`
+and `Finding`'s single conversion are not yet built; the item-277 handover
+lists them.
 

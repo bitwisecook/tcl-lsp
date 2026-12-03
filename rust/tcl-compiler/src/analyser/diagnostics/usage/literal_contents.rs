@@ -293,14 +293,14 @@ impl Analyser {
                 let end = start + u32::try_from(ch.len_utf8()).unwrap_or(1);
                 let span = tcl_lexer::Span::new(start, end);
                 let fixes = fix.map_or_default(|repl| {
-                    vec![super::super::types::CodeFix {
+                    vec![tcl_model::diagnostic::CodeFix {
                         span,
                         new_text: repl.to_string(),
                         description: "Replace with ASCII equivalent".to_string(),
                         // W108: substituting the ASCII look-alike changes the character's
                         // value. In an identifier that is the repair; inside a string literal
                         // it rewrites the program's data.
-                        safety: crate::irules_checks::FixSafety::BehaviourHardening,
+                        safety: tcl_model::diagnostic::FixSafety::BehaviourHardening,
                     }]
                 });
                 self.result.diagnostics.push(crate::analyser::types::Diagnostic::new(

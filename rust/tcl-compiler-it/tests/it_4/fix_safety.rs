@@ -18,7 +18,7 @@
 
 //! Quick-fix safety-classification suite.
 //!
-//! Every [`CodeFix`](tcl_compiler::analyser::CodeFix) records how much its
+//! Every [`CodeFix`](tcl_model::diagnostic::CodeFix) records how much its
 //! rewrite changes behaviour.  "Fix All Safe Issues" applies only the
 //! `SemanticsEquivalent` class, so a misclassification here is a silent,
 //! unattended change to a user's program — which is exactly what the
@@ -34,8 +34,9 @@
 //! * **FN** — an equivalent rewrite is not over-classified into a stricter
 //!   class than it needs, so genuinely safe work still gets done.
 
-use tcl_compiler::analyser::{Analyser, FixSafety};
+use tcl_compiler::analyser::Analyser;
 use tcl_core_types::DiagCode;
+use tcl_model::diagnostic::FixSafety;
 
 /// `(code, description, safety)` for every fix the analyser attaches to
 /// `src` under `dialect`.
@@ -221,7 +222,7 @@ fn tn_clean_source_carries_no_fixes_at_all() {
         [] as [(
             tcl_core_types::DiagCode,
             std::string::String,
-            tcl_compiler::analyser::FixSafety
+            tcl_model::diagnostic::FixSafety
         ); 0]
     );
 }

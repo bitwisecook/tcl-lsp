@@ -255,7 +255,7 @@ impl Analyser {
                     &replacement,
                     operand.config(),
                 )?;
-                Some(vec![crate::analyser::types::CodeFix::review(
+                Some(vec![tcl_model::diagnostic::CodeFix::review(
                     span,
                     replacement,
                     format!("Remove invalid member(s) {invalid_description}"),

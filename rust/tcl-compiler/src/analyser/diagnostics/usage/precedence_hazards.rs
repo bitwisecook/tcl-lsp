@@ -19,9 +19,10 @@
 //! W154/W155: an unparenthesised operand whose other grouping gives a different result.
 
 use crate::analyser::state::Analyser;
-use crate::analyser::types::{CodeFix, Diagnostic, Severity};
-use crate::irules_checks::FixSafety;
+use crate::analyser::types::{Diagnostic, Severity};
 use tcl_core_types::DiagCode;
+use tcl_model::diagnostic::CodeFix;
+use tcl_model::diagnostic::FixSafety;
 use tcl_syntax::expr::precedence::HazardTier;
 
 impl Analyser {

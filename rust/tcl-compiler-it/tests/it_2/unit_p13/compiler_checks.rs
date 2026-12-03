@@ -203,10 +203,7 @@ fn proof_gated_o105_is_a_hint_with_no_auto_fix() {
     for diagnostic in o105 {
         assert_eq!(diagnostic.severity, Severity::Suggestion);
         assert!(diagnostic.replacement.is_none());
-        assert_eq!(
-            diagnostic.fixes,
-            [] as [tcl_compiler::irules_checks::CodeFix; 0]
-        );
+        assert_eq!(diagnostic.fixes, [] as [tcl_model::diagnostic::CodeFix; 0]);
     }
 }
 

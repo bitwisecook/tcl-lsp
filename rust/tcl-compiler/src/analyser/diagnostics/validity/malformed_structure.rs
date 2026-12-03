@@ -78,7 +78,7 @@ pub(in crate::analyser) fn emit_invalid_formal_parameter_list_diagnostics(
             .then_some(())?;
             let replacement =
                 tcl_syntax::word_rules::lexical_unicode_source_word(&repaired, original.config())?;
-            Some(vec![crate::analyser::types::CodeFix::review(
+            Some(vec![tcl_model::diagnostic::CodeFix::review(
                 span,
                 replacement,
                 "Split the grouped fields into separate parameters",
@@ -192,7 +192,7 @@ pub(in crate::analyser) fn emit_invalid_lambda_parameter_list_diagnostics(
                 &repaired_lambda,
                 original.config(),
             )?;
-            Some(vec![crate::analyser::types::CodeFix::review(
+            Some(vec![tcl_model::diagnostic::CodeFix::review(
                 span,
                 replacement,
                 "Split the grouped fields into separate parameters",
@@ -296,7 +296,7 @@ impl Analyser {
         &self,
         argument_spans: &[tcl_lexer::Span],
         repair: Option<tcl_registry::ClauseShapeRepair>,
-    ) -> Vec<super::super::types::CodeFix> {
+    ) -> Vec<tcl_model::diagnostic::CodeFix> {
         use tcl_registry::ClauseShapeRepair;
         let Some(repair) = repair else {
             return Vec::new();
@@ -324,12 +324,12 @@ impl Analyser {
                 (String::new(), "Remove incomplete trailing clause")
             }
         };
-        vec![super::super::types::CodeFix {
+        vec![tcl_model::diagnostic::CodeFix {
             span,
             new_text,
             description: description.to_owned(),
             // Merging or deleting written code requires choosing its intended meaning.
-            safety: crate::irules_checks::FixSafety::RequiresReview,
+            safety: tcl_model::diagnostic::FixSafety::RequiresReview,
         }]
     }
 }

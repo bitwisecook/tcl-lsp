@@ -218,10 +218,7 @@ mod coverage {
             .find(|d| d.code == DiagCode::W154)
             .unwrap();
         assert_eq!(&"expr 1 & 1 == 1"[diagnostic.span.as_range()], "1 & 1 == 1");
-        assert_eq!(
-            diagnostic.fixes,
-            [] as [tcl_compiler::irules_checks::CodeFix; 0]
-        );
+        assert_eq!(diagnostic.fixes, [] as [tcl_model::diagnostic::CodeFix; 0]);
         assert_eq!(
             codes("tcl8.6", "if \"$a & 1 == 1\" {puts x}"),
             [] as [(tcl_core_types::DiagCode, String); 0]

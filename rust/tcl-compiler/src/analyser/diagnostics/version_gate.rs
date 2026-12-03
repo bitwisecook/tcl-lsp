@@ -1233,7 +1233,7 @@ impl Analyser {
 fn lifecycle_deprecation_fix(
     site: &VersionGateSite,
     floor: &str,
-) -> Option<super::super::types::CodeFix> {
+) -> Option<tcl_model::diagnostic::CodeFix> {
     if site.fix_payload.word_spans.iter().any(Option::is_none) {
         return None;
     }
@@ -1261,8 +1261,8 @@ fn lifecycle_deprecation_fix(
     };
     // Source applicability establishes no entered handler or equivalent
     // rewrite. The hook supplies a proposal for explicit review only.
-    let safety = crate::irules_checks::FixSafety::RequiresReview;
-    Some(super::super::types::CodeFix {
+    let safety = tcl_model::diagnostic::FixSafety::RequiresReview;
+    Some(tcl_model::diagnostic::CodeFix {
         span,
         new_text: resolved.new_text,
         description: resolved.description,

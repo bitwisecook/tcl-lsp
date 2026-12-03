@@ -21,8 +21,8 @@
 use super::flow_inventory::original_irules_flow_commands;
 use super::flow_walk::{unreached_statements, walk_flow};
 use super::{
-    CodeFix, DropFlowState, FlowDispatch, IrulesCheckPayload, IrulesCheckWarning,
-    IrulesSourceQuery, OriginalIrulesFlowCommand, is_irules,
+    DropFlowState, FlowDispatch, IrulesCheckPayload, IrulesCheckWarning, IrulesSourceQuery,
+    OriginalIrulesFlowCommand, is_irules,
 };
 use crate::compilation_unit::CompilationUnit;
 use crate::ir::{Script, Statement};
@@ -30,6 +30,7 @@ use std::collections::HashSet;
 use tcl_core_types::DiagCode;
 use tcl_dialect::model::SurfaceQuery;
 use tcl_lexer::Span;
+use tcl_model::diagnostic::CodeFix;
 
 /// Deduplicate drop states by `(dropped, dns_returned)`, keeping the first.
 pub(super) fn dedupe_drop_states(states: Vec<DropFlowState>) -> Vec<DropFlowState> {
@@ -149,7 +150,7 @@ pub fn find_unguarded_drop_warnings(
                         description: "Add 'event disable all' + 'return'".to_owned(),
                         // IRULE5002: adding `event disable all` + `return` stops later
                         // iRules and priorities running — the fix, and a control-flow change.
-                        safety: crate::irules_checks::FixSafety::BehaviourHardening,
+                        safety: tcl_model::diagnostic::FixSafety::BehaviourHardening,
                     }],
                 });
             }
@@ -170,7 +171,7 @@ pub fn find_unguarded_drop_warnings(
                         description: "Add 'return' after DNS::return".to_owned(),
                         // IRULE5004: adding `return` stops iRule processing after
                         // `DNS::return` — a control-flow change.
-                        safety: crate::irules_checks::FixSafety::BehaviourHardening,
+                        safety: tcl_model::diagnostic::FixSafety::BehaviourHardening,
                     }],
                 });
             }

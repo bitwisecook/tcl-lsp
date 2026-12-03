@@ -292,18 +292,18 @@ impl Analyser {
             tcl_source::text::scaled_max_distance(method),
         );
         let mut message = format!("Unknown method '{method}' on class '{cls_display}'");
-        let mut fixes: Vec<super::super::types::CodeFix> = Vec::new();
+        let mut fixes: Vec<tcl_model::diagnostic::CodeFix> = Vec::new();
         let span = site.method_span.unwrap_or(site.cmd_span);
         if let Some(best) = suggestions.first() {
             use std::fmt::Write as _;
             let _ = write!(message, "; did you mean '{best}'?");
             if let Some((fix_span, new_text)) = self.w308_configured_method_proposal(site, best) {
-                fixes.push(super::super::types::CodeFix {
+                fixes.push(tcl_model::diagnostic::CodeFix {
                     span: fix_span,
                     new_text,
                     description: format!("Replace with '{best}'"),
                     // W308: an edit-distance guess at the intended method.
-                    safety: crate::irules_checks::FixSafety::RequiresReview,
+                    safety: tcl_model::diagnostic::FixSafety::RequiresReview,
                 });
             }
         }

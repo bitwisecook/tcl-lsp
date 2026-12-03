@@ -75,10 +75,7 @@ fn w144_core_subcommand_lifecycle_uses_registry_safe_fix() {
         let fix = &diagnostic.fixes[0];
         assert_eq!(&src[fix.span.as_range()], "slaves");
         assert_eq!(fix.new_text, "children");
-        assert_eq!(
-            fix.safety,
-            tcl_compiler::irules_checks::FixSafety::RequiresReview
-        );
+        assert_eq!(fix.safety, tcl_model::diagnostic::FixSafety::RequiresReview);
     }
 
     let legacy = tcl_compiler::analyser::Analyser::new().analyse(src, "tcl8.5");
@@ -524,7 +521,7 @@ fn original_deprecation_advice_preserves_whole_source_words_and_declines_capture
     );
     assert_eq!(
         diagnostic.fixes[0].safety,
-        tcl_compiler::irules_checks::FixSafety::RequiresReview
+        tcl_model::diagnostic::FixSafety::RequiresReview
     );
     // The default TMM source grammar does not enable {*} expansion. A single
     // opaque original operand has no declared two/three-word replacement.
@@ -535,10 +532,7 @@ fn original_deprecation_advice_preserves_whole_source_words_and_declines_capture
         .iter()
         .find(|d| d.code == DiagCode::Irule2001)
         .expect("advice has no incomplete-shape edit");
-    assert_eq!(
-        diagnostic.fixes,
-        [] as [tcl_compiler::irules_checks::CodeFix; 0]
-    );
+    assert_eq!(diagnostic.fixes, [] as [tcl_model::diagnostic::CodeFix; 0]);
     let shadow = "proc matchclass args {}; matchclass item paths";
     assert!(!has_code(shadow, "f5-irules", "IRULE2001"));
 }
@@ -575,7 +569,7 @@ fn original_expression_diagnostics_keep_effective_roles_and_whole_written_words(
         // form and raises on the braced one (`tests/it_4/fix_safety.rs`).
         assert_eq!(
             diagnostic.fixes[0].safety,
-            tcl_compiler::irules_checks::FixSafety::BehaviourHardening
+            tcl_model::diagnostic::FixSafety::BehaviourHardening
         );
     }
     for source in [
@@ -632,7 +626,7 @@ fn original_source_arity_and_relationships_keep_effective_counts_and_written_suf
         );
         assert_eq!(
             diagnostic.fixes[0].safety,
-            tcl_compiler::irules_checks::FixSafety::RequiresReview
+            tcl_model::diagnostic::FixSafety::RequiresReview
         );
     }
     for source in [
@@ -672,10 +666,7 @@ fn original_source_arity_and_relationships_keep_effective_counts_and_written_suf
             RegistrySourceDiagnosticKind::ArgumentRelationship
         );
         assert_eq!(subject.span(), diagnostic.span);
-        assert_eq!(
-            diagnostic.fixes,
-            [] as [tcl_compiler::irules_checks::CodeFix; 0]
-        );
+        assert_eq!(diagnostic.fixes, [] as [tcl_model::diagnostic::CodeFix; 0]);
     }
 }
 #[test]
@@ -704,7 +695,7 @@ fn declared_source_diagnostics_use_only_the_declared_roles_and_signature() {
         );
         assert_eq!(
             diagnostic.fixes[0].safety,
-            tcl_compiler::irules_checks::FixSafety::RequiresReview
+            tcl_model::diagnostic::FixSafety::RequiresReview
         );
         assert!(diagnostic.registry_source().is_none());
         let source = "# tcl-lsp: stubs-begin\n# tcl-lsp: stub select {value}\n# tcl-lsp: stubs-end\nselect one {extra value}";
@@ -1089,7 +1080,7 @@ fn w216_literal_root_replacement_preserves_bytes_and_index_source() {
             );
             assert_eq!(
                 diagnostic.fixes[0].safety,
-                tcl_compiler::irules_checks::FixSafety::RequiresReview
+                tcl_model::diagnostic::FixSafety::RequiresReview
             );
             assert!(
                 diagnostic

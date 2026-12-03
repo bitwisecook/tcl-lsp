@@ -36,6 +36,7 @@
 //! - [`scope`]: scope kinds, variable records and registry-defined symbols.
 //! - [`declaration_records`]: namespace import, forget and export records
 //!   and package preference declarations.
+//! - [`diagnostic`]: the code fixes diagnostics offer and their safety.
 //! - [`side_effects`]: what a command invocation reads and writes.
 //! - [`class_factories`]: the manufacturer layouts metaclasses publish and the
 //!   workspace indices built from them.
@@ -47,6 +48,7 @@ pub mod class_factories;
 pub mod class_members;
 pub mod completion;
 pub mod declaration_records;
+pub mod diagnostic;
 pub mod input;
 pub mod procedure;
 pub mod receipts;

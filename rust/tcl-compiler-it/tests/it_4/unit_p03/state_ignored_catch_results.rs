@@ -260,7 +260,7 @@ fn w302_fixes_are_never_bulk_applicable() {
         .iter()
         .find(|d| d.code == DiagCode::W302)
         .expect("W302");
-    assert_ne!(w302.fixes, [] as [tcl_compiler::irules_checks::CodeFix; 0]);
+    assert_ne!(w302.fixes, [] as [tcl_model::diagnostic::CodeFix; 0]);
     assert!(
         w302.fixes.iter().all(|f| !f.safety.is_bulk_applicable()),
         "got {:?}",

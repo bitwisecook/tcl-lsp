@@ -847,16 +847,16 @@ impl Analyser {
                 tcl_source::text::scaled_max_distance(&arg),
             );
             let mut message = format!("Unknown option '{arg}' for {cmd_name}.");
-            let mut fixes: Vec<super::types::CodeFix> = Vec::new();
+            let mut fixes: Vec<tcl_model::diagnostic::CodeFix> = Vec::new();
             if let Some(best) = suggestions.first() {
                 use std::fmt::Write as _;
                 let _ = write!(message, " Did you mean '{best}'?");
-                fixes.push(super::types::CodeFix {
+                fixes.push(tcl_model::diagnostic::CodeFix {
                     span,
                     new_text: (*best).to_string(),
                     description: format!("Replace with '{best}'"),
                     // TK1003: an edit-distance guess at the intended option.
-                    safety: crate::irules_checks::FixSafety::RequiresReview,
+                    safety: tcl_model::diagnostic::FixSafety::RequiresReview,
                 });
             }
             self.tk_pending_diags.push(

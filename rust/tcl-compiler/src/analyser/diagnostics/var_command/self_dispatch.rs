@@ -318,11 +318,11 @@ impl Analyser {
                 },
                 best,
             ) {
-                fixes.push(super::super::types::CodeFix {
+                fixes.push(tcl_model::diagnostic::CodeFix {
                     span,
                     new_text,
                     description: format!("Replace with '{best}'"),
-                    safety: crate::irules_checks::FixSafety::RequiresReview,
+                    safety: tcl_model::diagnostic::FixSafety::RequiresReview,
                 });
             }
         }

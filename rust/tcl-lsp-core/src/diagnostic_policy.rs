@@ -54,7 +54,7 @@ use crate::config_ini::{DEFAULT_OFF_CODES, parse_severity_value};
 use crate::source_decode::{DecodeReport, should_abstain};
 use crate::source_style::{StyleDiagnostic, StyleFix, StyleSeverity};
 
-pub use tcl_compiler::analyser::FixSafety;
+pub use tcl_model::diagnostic::FixSafety;
 
 /// The truth table every adapter runs (`docs/design/compiler/diagnostic-policy.md`
 /// § The truth table) — built for this crate's tests and, through the
@@ -115,8 +115,8 @@ pub struct Fix {
     pub safety: FixSafety,
 }
 
-impl From<analyser::CodeFix> for Fix {
-    fn from(fix: analyser::CodeFix) -> Self {
+impl From<tcl_model::diagnostic::CodeFix> for Fix {
+    fn from(fix: tcl_model::diagnostic::CodeFix) -> Self {
         Self {
             span: fix.span,
             new_text: fix.new_text,

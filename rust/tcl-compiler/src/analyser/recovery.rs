@@ -57,7 +57,7 @@
 //!   the inner ``{`` consumed the enclosing scope's ``}``,
 //!   emits E103 instead of the generic E200.
 //!
-//! Both E101 and E103 emit a [`super::types::CodeFix`]
+//! Both E101 and E103 emit a [`tcl_model::diagnostic::CodeFix`]
 //! payload pointing at the exact insertion offset — range,
 //! insertion text, and description.
 //!
@@ -372,13 +372,13 @@ impl Analyser {
                     "Missing '{' after switch — body cases follow without braces".to_string(),
                     super::types::Severity::Error,
                 )
-                .with_fixes(vec![super::types::CodeFix {
+                .with_fixes(vec![tcl_model::diagnostic::CodeFix {
                     span: insert_span,
                     new_text: " {".to_string(),
                     description: "Insert missing '{'".to_string(),
                     // E101: the source does not parse; where the missing brace belongs
                     // is a recovery heuristic, not a proof.
-                    safety: crate::irules_checks::FixSafety::RequiresReview,
+                    safety: tcl_model::diagnostic::FixSafety::RequiresReview,
                 }]),
             );
         }
@@ -520,12 +520,12 @@ impl Analyser {
                     "Missing '}' — a nested body consumed this closing brace".to_string(),
                     super::types::Severity::Error,
                 )
-                .with_fixes(vec![super::types::CodeFix {
+                .with_fixes(vec![tcl_model::diagnostic::CodeFix {
                     span: insert_span,
                     new_text: format!("{indent}}}\n"),
                     description: "Insert missing '}'".to_string(),
                     // E103: as E101 — a brace-recovery heuristic.
-                    safety: crate::irules_checks::FixSafety::RequiresReview,
+                    safety: tcl_model::diagnostic::FixSafety::RequiresReview,
                 }]),
             );
         }

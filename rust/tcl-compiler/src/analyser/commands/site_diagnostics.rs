@@ -19,10 +19,11 @@
 //! The diagnostic emitters run at each dispatch site: procedure resolution, injection, registry arguments, bounds, numerals and expression operands.
 
 use super::super::state::Analyser;
-use super::super::types::{CodeFix, Severity};
+use super::super::types::Severity;
 use super::DispatchSite;
 use tcl_core_types::DiagCode;
 use tcl_lexer::{Span, Token, TokenType};
+use tcl_model::diagnostic::CodeFix;
 use tcl_registry::ArgRole;
 
 impl Analyser {
@@ -136,7 +137,7 @@ impl Analyser {
                     // IRULE5005: routing the call through `call` is required for an
                     // iRules proc, but the analyser cannot prove the head resolves to a
                     // proc rather than to a renamed or aliased command.
-                    safety: crate::irules_checks::FixSafety::RequiresReview,
+                    safety: tcl_model::diagnostic::FixSafety::RequiresReview,
                 }]),
             );
         }

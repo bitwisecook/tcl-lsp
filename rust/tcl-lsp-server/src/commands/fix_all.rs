@@ -67,7 +67,7 @@ impl Backend {
     /// the source stabilises.
     ///
     /// "Safe" is a property of the individual fix, read from the
-    /// [`FixSafety`](tcl_compiler::analyser::FixSafety) the emitter attached
+    /// [`FixSafety`](tcl_model::diagnostic::FixSafety) the emitter attached
     /// to it — not of the diagnostic's code.  A whitelist of codes (`W100`,
     /// `W110`, …) would promise a guarantee it cannot establish: the same code
     /// emits an equivalent rewrite for one call and a behaviour-changing one

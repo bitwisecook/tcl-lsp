@@ -105,7 +105,7 @@ impl Analyser {
         &self,
         original: &OriginalDiagnosticInvocation,
         argument: usize,
-    ) -> Vec<crate::analyser::CodeFix> {
+    ) -> Vec<tcl_model::diagnostic::CodeFix> {
         let Some(word) = original.word(argument) else {
             return Vec::new();
         };
@@ -135,11 +135,11 @@ impl Analyser {
         {
             return Vec::new();
         }
-        vec![crate::analyser::CodeFix {
+        vec![tcl_model::diagnostic::CodeFix {
             span: word.span(),
             new_text: format!("[list {inner}]"),
             description: "Rewrite as a list; review the list command binding and intended argument boundaries".to_owned(),
-            safety: crate::analyser::FixSafety::RequiresReview,
+            safety: tcl_model::diagnostic::FixSafety::RequiresReview,
         }]
     }
 

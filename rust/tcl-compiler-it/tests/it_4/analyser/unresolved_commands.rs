@@ -525,7 +525,7 @@ mod unresolved_command {
             .collect();
         assert_eq!(d.len(), 1);
         assert!(d[0].message.contains("puts"));
-        assert_ne!(d[0].fixes, [] as [tcl_compiler::analyser::CodeFix; 0]);
+        assert_ne!(d[0].fixes, [] as [tcl_model::diagnostic::CodeFix; 0]);
         assert_eq!(d[0].fixes[0].new_text, "puts");
     }
 

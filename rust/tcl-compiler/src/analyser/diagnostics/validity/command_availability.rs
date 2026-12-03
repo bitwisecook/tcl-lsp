@@ -170,11 +170,11 @@ impl Analyser {
                             best,
                             original.word(0)?.config(),
                         )?;
-                        Some(vec![super::super::types::CodeFix {
+                        Some(vec![tcl_model::diagnostic::CodeFix {
                             span,
                             new_text,
                             description: format!("Replace with '{best}'"),
-                            safety: crate::irules_checks::FixSafety::RequiresReview,
+                            safety: tcl_model::diagnostic::FixSafety::RequiresReview,
                         }])
                     })
                     .unwrap_or_default();
@@ -194,11 +194,11 @@ impl Analyser {
                             candidate,
                             original.word(0)?.config(),
                         )?;
-                        Some(super::super::types::CodeFix {
+                        Some(tcl_model::diagnostic::CodeFix {
                             span,
                             new_text,
                             description: format!("Expand to '{command} {candidate}'"),
-                            safety: crate::irules_checks::FixSafety::RequiresReview,
+                            safety: tcl_model::diagnostic::FixSafety::RequiresReview,
                         })
                     })
                     .collect();

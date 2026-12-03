@@ -224,7 +224,7 @@ impl Analyser {
             );
             let mut fixes = Vec::new();
             if let Some(new_text) = fix_text.clone() {
-                fixes.push(super::super::types::CodeFix {
+                fixes.push(tcl_model::diagnostic::CodeFix {
                     span: tcl_lexer::Span::new(
                         content_span.start(),
                         content_span.start() + u32::try_from(expr_text.len()).unwrap_or(0),
@@ -236,7 +236,7 @@ impl Analyser {
                     ),
                     // W003: the older-dialect spelling of an operator is rarely exact —
                     // `lt` compares as strings where `<` coerces numerically.
-                    safety: crate::irules_checks::FixSafety::RequiresReview,
+                    safety: tcl_model::diagnostic::FixSafety::RequiresReview,
                 });
             }
             self.result.diagnostics.push(crate::analyser::types::Diagnostic::new(

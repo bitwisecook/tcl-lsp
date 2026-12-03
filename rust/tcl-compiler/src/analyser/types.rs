@@ -83,19 +83,6 @@ pub use tcl_core_types::DiagCode;
 /// analyser, compiler-checks, and LSP/CLI layers speak one type.
 pub use tcl_core_types::Severity;
 
-/// A suggested fix for a [`Diagnostic`] — maps to an LSP `TextEdit`.
-///
-/// Re-exported from [`crate::irules_checks`] (the canonical, lower-level
-/// definition shared with the iRules-flow / compiler-checks layer) so the
-/// analyser and those passes speak one `CodeFix` type.  Populated by
-/// emitters that know exactly *what* the user should change (E101
-/// inserts a missing ``{``, E103
-/// inserts a missing ``}``, W123 may suggest a similarly-named command, etc.).
-/// Each fix carries a [`FixSafety`] classification recording how much the
-/// rewrite changes behaviour; "Fix All Safe Issues" applies only the
-/// provably equivalent ones.
-pub use crate::irules_checks::{CodeFix, FixSafety};
-
 /// A lexical region whose body runs in a scoped command environment.
 ///
 /// Recorded by the analyser when it recurses into the

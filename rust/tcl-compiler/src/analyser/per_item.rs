@@ -645,7 +645,7 @@ pub struct BodyFragment {
     w304: Vec<(
         tcl_lexer::Token,
         String,
-        Vec<super::types::CodeFix>,
+        Vec<tcl_model::diagnostic::CodeFix>,
         tcl_lexer::Span,
     )>,
     /// Captured `TclOO` instance-creation candidates (`(command, args,

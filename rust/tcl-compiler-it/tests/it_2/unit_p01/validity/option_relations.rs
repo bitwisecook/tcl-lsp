@@ -63,7 +63,7 @@ fn w146_mixed_operation_list_fix_preserves_valid_members_and_requires_review() {
     assert_eq!(diagnostic.fixes[0].new_text, "{read write}");
     assert_eq!(
         diagnostic.fixes[0].safety,
-        tcl_compiler::irules_checks::FixSafety::RequiresReview
+        tcl_model::diagnostic::FixSafety::RequiresReview
     );
     assert_eq!(
         &source[diagnostic.fixes[0].span.as_range()],

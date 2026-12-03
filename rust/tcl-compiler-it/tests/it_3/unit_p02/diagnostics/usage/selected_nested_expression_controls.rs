@@ -82,10 +82,7 @@ fn nested_expression_advice_uses_actual_renamed_descriptor_and_refuses_shadow_an
         .iter()
         .find(|finding| finding.code == DiagCode::W114)
         .unwrap();
-    assert_eq!(
-        finding.fixes,
-        [] as [tcl_compiler::irules_checks::CodeFix; 0]
-    );
+    assert_eq!(finding.fixes, [] as [tcl_model::diagnostic::CodeFix; 0]);
     // tclsh8.6.18/9.0.4: `expr {[expr {42}] + 1}` -> 43.
     let source = "expr {[expr {42}] + 1}";
     let result = Analyser::new().analyse(source, "tcl8.6");

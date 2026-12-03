@@ -232,10 +232,7 @@ pub(in super::super) fn w003_fires_on_unbraced_multiword_expr_at_a_tight_span() 
     assert_eq!(hits.len(), 1, "{hits:?}");
     assert_eq!(hits[0].0, "in");
     // No fix is offered for this shape (see doc comment on the emitter).
-    assert_eq!(
-        hits[0].1.fixes,
-        [] as [tcl_compiler::irules_checks::CodeFix; 0]
-    );
+    assert_eq!(hits[0].1.fixes, [] as [tcl_model::diagnostic::CodeFix; 0]);
 }
 #[test]
 fn w003_offers_lsearch_fix_for_in() {
@@ -291,24 +288,15 @@ fn w003_no_fix_when_operator_nested_in_a_larger_expression() {
     // exactly the "nested" shape the fix deliberately declines.
     let hits = w003_hits("if {$a in $b && $c} { puts hi }", "tcl8.4");
     assert_eq!(hits.len(), 1, "{hits:?}");
-    assert_eq!(
-        hits[0].1.fixes,
-        [] as [tcl_compiler::irules_checks::CodeFix; 0]
-    );
+    assert_eq!(hits[0].1.fixes, [] as [tcl_model::diagnostic::CodeFix; 0]);
 }
 #[test]
 fn w003_no_fix_when_more_than_one_occurrence() {
     crate::install_surfaces();
     let hits = w003_hits("if {$a lt $b && $c in $d} { puts hi }", "tcl8.4");
     assert_eq!(hits.len(), 2);
-    assert_eq!(
-        hits[0].1.fixes,
-        [] as [tcl_compiler::irules_checks::CodeFix; 0]
-    );
-    assert_eq!(
-        hits[1].1.fixes,
-        [] as [tcl_compiler::irules_checks::CodeFix; 0]
-    );
+    assert_eq!(hits[0].1.fixes, [] as [tcl_model::diagnostic::CodeFix; 0]);
+    assert_eq!(hits[1].1.fixes, [] as [tcl_model::diagnostic::CodeFix; 0]);
 }
 #[test]
 fn w003_no_fix_when_operand_is_a_call() {
@@ -320,10 +308,7 @@ fn w003_no_fix_when_operand_is_a_call() {
     // top-level occurrence.
     let hits = w003_hits("expr {max($a, $b) in $list}", "tcl8.4");
     assert_eq!(hits.len(), 1, "{hits:?}");
-    assert_eq!(
-        hits[0].1.fixes,
-        [] as [tcl_compiler::irules_checks::CodeFix; 0]
-    );
+    assert_eq!(hits[0].1.fixes, [] as [tcl_model::diagnostic::CodeFix; 0]);
 }
 #[test]
 fn w003_silent_on_variable_named_like_a_gated_operator() {

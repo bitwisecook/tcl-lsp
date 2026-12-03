@@ -215,7 +215,7 @@ fn e006_offers_only_the_structurally_unambiguous_parameter_repair() {
     assert_eq!(diagnostic.fixes[0].new_text, "{a b c}");
     assert_eq!(
         diagnostic.fixes[0].safety,
-        tcl_compiler::analyser::types::FixSafety::RequiresReview
+        tcl_model::diagnostic::FixSafety::RequiresReview
     );
 
     for source in ["proc invalid {a::b} {}\n", "proc invalid {a(x)} {}\n"] {
