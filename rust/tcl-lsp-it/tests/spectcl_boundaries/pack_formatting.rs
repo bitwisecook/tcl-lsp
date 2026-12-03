@@ -58,6 +58,10 @@
 
 use std::path::{Path, PathBuf};
 
+#[path = "../common/formatting.rs"]
+mod formatting_host;
+
+use formatting_host::analyse_for_formatting;
 use tcl_spectcl::discovery::{Origin, PackFile, Tier};
 
 /// The frozen syntax's worked examples — the richest packs in the tree, and
@@ -132,6 +136,7 @@ fn formatting_a_pack_does_not_change_the_pack_it_loads() {
             &source,
             &tcl_ide_format::formatting::FormatterConfig::default(),
             registry.facts(),
+            analyse_for_formatting,
         );
         let before = loaded(&path, &source);
         let after = loaded(&path, &formatted);
@@ -176,6 +181,7 @@ fn formatting_leaves_a_packs_prose_byte_for_byte() {
         &source,
         &tcl_ide_format::formatting::FormatterConfig::default(),
         tcl_lsp_core::registry_for_dialect("spectcl").facts(),
+        analyse_for_formatting,
     );
     assert!(
         formatted.contains(PROSE),

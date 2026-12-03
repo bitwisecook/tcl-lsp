@@ -39,6 +39,10 @@
 //! where a `}` lands, which column a chunk starts) are structural and need no
 //! interpreter proof.
 
+#[path = "../common/formatting.rs"]
+mod formatting_host;
+
+use formatting_host::analyse_for_formatting;
 use tcl_ide_format::formatting::{
     FormatterConfig, IndentStyle, format_tcl, formatting, formatting_with, range_formatting,
 };
@@ -51,11 +55,16 @@ fn reg() -> &'static CommandRegistry {
 }
 
 fn fmt(src: &str) -> String {
-    format_tcl(src, &FormatterConfig::default(), reg().facts())
+    format_tcl(
+        src,
+        &FormatterConfig::default(),
+        reg().facts(),
+        analyse_for_formatting,
+    )
 }
 
 fn fmt_with(src: &str, cfg: &FormatterConfig) -> String {
-    format_tcl(src, cfg, reg().facts())
+    format_tcl(src, cfg, reg().facts(), analyse_for_formatting)
 }
 
 // UTF-8 reconstruction: 2/3/4-byte characters round-trip byte-for-byte,
@@ -628,7 +637,7 @@ fn formatting_returns_single_full_document_edit_when_dirty() {
     crate::common::install_surfaces();
     // `formatting` builds one whole-document `TextEdit` spanning to the
     // computed end position when the document is not already normalised.
-    let edits = formatting("set x 1   \n", reg().facts());
+    let edits = formatting("set x 1   \n", reg().facts(), analyse_for_formatting);
     assert_eq!(edits.len(), 1, "{edits:?}");
     assert_eq!(edits[0].range.start_line, 0);
     assert_eq!(edits[0].range.start_character, 0);
@@ -640,7 +649,11 @@ fn formatting_returns_no_edit_when_already_normalised() {
     crate::common::install_surfaces();
     // The no-op path: an already-canonical document yields an empty edit list.
     assert_eq!(
-        formatting("proc f {} {\n    set x 1\n}\n", reg().facts()),
+        formatting(
+            "proc f {} {\n    set x 1\n}\n",
+            reg().facts(),
+            analyse_for_formatting
+        ),
         [] as [tcl_lsp_core::rename::TextEdit; 0]
     );
 }
@@ -654,7 +667,12 @@ fn formatting_with_honours_explicit_config() {
         indent_size: 2,
         ..FormatterConfig::default()
     };
-    let edits = formatting_with("proc f {} {\nset x 1\n}\n", &cfg, reg().facts());
+    let edits = formatting_with(
+        "proc f {} {\nset x 1\n}\n",
+        &cfg,
+        reg().facts(),
+        analyse_for_formatting,
+    );
     assert_eq!(edits.len(), 1, "{edits:?}");
     assert!(
         edits[0].new_text.contains("\n  set x 1"),
@@ -679,6 +697,7 @@ fn range_formatting_inside_proc_picks_up_prefix_brace_depth() {
         },
         &FormatterConfig::default(),
         reg().facts(),
+        analyse_for_formatting,
     );
     assert_eq!(edits.len(), 1, "{edits:?}");
     assert_eq!(edits[0].new_text, "    set x 1\n");
@@ -702,6 +721,7 @@ fn range_formatting_no_edit_when_slice_already_clean() {
         },
         &FormatterConfig::default(),
         reg().facts(),
+        analyse_for_formatting,
     );
     assert!(edits.is_empty(), "{edits:?}");
 }
@@ -721,6 +741,7 @@ fn range_formatting_clamps_end_past_eof_to_last_line() {
         },
         &FormatterConfig::default(),
         reg().facts(),
+        analyse_for_formatting,
     );
     assert_eq!(edits.len(), 1, "{edits:?}");
     assert!(edits[0].new_text.starts_with("set x 1\n"), "{edits:?}");
@@ -742,6 +763,7 @@ fn range_formatting_last_line_without_trailing_newline_anchors_at_eof() {
         },
         &FormatterConfig::default(),
         reg().facts(),
+        analyse_for_formatting,
     );
     assert_eq!(edits.len(), 1, "{edits:?}");
     assert_eq!(edits[0].new_text, "set y 2\n");
@@ -766,6 +788,7 @@ fn range_formatting_crlf_finalisation() {
         },
         &cfg,
         reg().facts(),
+        analyse_for_formatting,
     );
     assert_eq!(edits.len(), 1, "{edits:?}");
     assert_eq!(edits[0].new_text, "set x 1\r\n");
@@ -787,6 +810,7 @@ fn range_formatting_brace_delta_ignores_string_braces_in_prefix() {
         },
         &FormatterConfig::default(),
         reg().facts(),
+        analyse_for_formatting,
     );
     assert_eq!(edits.len(), 1, "{edits:?}");
     // depth 0 → no leading indentation.
@@ -844,7 +868,7 @@ fn formatting_edit_range_spans_a_lone_cr_document() {
     // index would end it at 0:39 — one line, the whole file — so the client
     // would replace only line 0 and leave lines 1..5 behind, doubling the file.
     let src = "proc  p {a  b} {\rif {$a} {\rputs $b\r}\r}\r";
-    let edits = formatting(src, reg().facts());
+    let edits = formatting(src, reg().facts(), analyse_for_formatting);
     assert_eq!(edits.len(), 1, "{edits:?}");
     assert_eq!(edits[0].range.start_line, 0);
     assert_eq!(edits[0].range.start_character, 0);
@@ -865,7 +889,15 @@ fn formatting_edit_range_spans_a_mixed_line_ending_document() {
     // `\n`-only model counts 5, which would stop the edit one line short and
     // leave the document's last `}` behind as a stray line.
     let src = "proc  p {a  b} {\r\nif {$a} {\nputs $b\r}\n}\n";
-    let edits = formatting(src, reg().facts());
+    let registry = reg().facts();
+    let edits = formatting(src, registry, |source, input| {
+        assert_eq!(source, "proc  p {a  b} {\nif {$a} {\nputs $b\n}\n}\n");
+        assert!(std::sync::Arc::ptr_eq(
+            input.borrowed_context_registry().commands(),
+            &registry.snapshot().shared_registry(),
+        ));
+        analyse_for_formatting(source, input)
+    });
     assert_eq!(edits.len(), 1, "{edits:?}");
     assert_eq!(edits[0].range.end_line, 5);
     assert_eq!(edits[0].range.end_character, 0);
@@ -887,6 +919,7 @@ fn range_formatting_cuts_the_slice_on_the_client_line_model() {
         },
         &FormatterConfig::default(),
         reg().facts(),
+        analyse_for_formatting,
     );
     assert_eq!(edits.len(), 1, "{edits:?}");
     assert_eq!(edits[0].range.start_line, 2);
@@ -912,6 +945,7 @@ fn range_formatting_reports_no_edit_for_an_already_formatted_crlf_slice() {
         },
         &FormatterConfig::default(),
         reg().facts(),
+        analyse_for_formatting,
     );
     assert!(edits.is_empty(), "{edits:?}");
 }

@@ -23,7 +23,7 @@
 //!
 //! - `event-order` — firing-order event metadata from [`tcl_registry::events`].
 //! - `extract` — per-rule bodies from the [`tcl_bigip`] model.
-//! - `format` / `minify` — the [`tcl_lsp_core`] formatter / minifier engines,
+//! - `format` / `minify` — the [`tcl_ide_format`] engines,
 //!   driven with the `f5-irules` dialect.
 //! - `event-info` — event metadata + the `validCommands` cross-product over
 //!   the reconciled command registry, `CommandRegistry::event_info`.
@@ -1174,7 +1174,12 @@ fn run_format(
         .inputs
         .iter()
         .map(|entry| {
-            let edits = formatting_with(&entry.source, &config, registry.facts());
+            let edits = formatting_with(
+                &entry.source,
+                &config,
+                registry.facts(),
+                tcl_cli_support::environment::analyse_for_formatting,
+            );
             edits
                 .into_iter()
                 .next()

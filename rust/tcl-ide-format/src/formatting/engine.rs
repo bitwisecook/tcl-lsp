@@ -27,9 +27,11 @@
 //! The entry point is [`format_tcl`]; everything else is the
 //! private machinery [`format_tcl`] drives.
 
+use tcl_compiler::analyser::AnalysisResult;
 #[cfg(test)]
 use tcl_lexer::TokenType;
 use tcl_lexer::{Lexer, SourceMap, Token};
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::facts::FactView;
 use tcl_registry::{ArgRole, CaseListSpec, Traits};
 
@@ -189,8 +191,8 @@ struct ParsedCommand {
 /// value-equivalence permission; individual expression rewrites remain separate.
 pub(crate) struct FormattingSourceLayout {
     realm: tcl_compiler::realm::CommandBindingRealm,
-    analysis: Option<tcl_compiler::analyser::AnalysisResult>,
-    input: tcl_model::input::ResolvedAnalysisInput,
+    analysis: Option<AnalysisResult>,
+    input: ResolvedAnalysisInput,
     original: Option<super::analysis_layout::AnalysisFormattingLayout>,
     decoded_phase: Option<tcl_compiler::lambda_literal::OriginalDecodedLambdaFormattingBody>,
     conditional_phase: Option<
@@ -199,28 +201,31 @@ pub(crate) struct FormattingSourceLayout {
 }
 
 impl FormattingSourceLayout {
-    pub(crate) fn new(source: &str, config: &FormatterConfig, registry: FactView<'_>) -> Self {
+    pub(super) fn new(
+        source: &str,
+        config: &FormatterConfig,
+        registry: FactView<'_>,
+        analyse_source: impl FnOnce(&str, &ResolvedAnalysisInput) -> AnalysisResult,
+    ) -> Self {
         let generation = tcl_registry::model::ingress::context_for_profile(config.profile);
         let context = std::sync::Arc::new(
             generation.with_command_store(registry.snapshot().shared_registry()),
         );
-        let input = tcl_model::input::ResolvedAnalysisInput::new(
+        let input = ResolvedAnalysisInput::new(
             config.profile,
             config.profile,
             context,
             config.lexer_config(),
         );
-        Self::with_input(source, &input)
+        Self::with_input(source, &input, analyse_source)
     }
 
-    pub(crate) fn with_input(
+    pub(super) fn with_input(
         source: &str,
-        input: &tcl_model::input::ResolvedAnalysisInput,
+        input: &ResolvedAnalysisInput,
+        analyse_source: impl FnOnce(&str, &ResolvedAnalysisInput) -> AnalysisResult,
     ) -> Self {
-        let profile = input.analyser_profile();
-        let mut analyser =
-            tcl_compiler::analyser::Analyser::new().with_resolved_input(input.clone());
-        let analysis = analyser.analyse(source, profile.name);
+        let analysis = analyse_source(source, input);
         Self {
             realm: analysis
                 .retained_command_realm()
@@ -234,10 +239,7 @@ impl FormattingSourceLayout {
         }
     }
 
-    pub(crate) fn with_analysis(
-        source: &str,
-        analysis: &tcl_compiler::analyser::AnalysisResult,
-    ) -> Option<Self> {
+    pub(super) fn with_analysis(source: &str, analysis: &AnalysisResult) -> Option<Self> {
         let original = super::analysis_layout::AnalysisFormattingLayout::capture(source, analysis)?;
         Some(Self {
             realm: analysis.retained_command_realm()?.clone(),
@@ -509,30 +511,39 @@ pub(crate) fn trim_trailing_ws_preserving_literals(text: &str, config: &Formatte
     super::source_layout::trim_trailing_whitespace(text, config.lexer_config())
 }
 
-/// Format a Tcl source string.  Pure function: source in,
-/// formatted source out.
+/// Format a Tcl source string with fresh whole-document analysis from the host.
+///
+/// The host must analyse the LF-normalised source with the supplied resolved
+/// input, which retains the caller's registry and the formatter's full grammar.
+/// The callback runs only after the source passes the formatting budget.
 #[must_use]
-pub fn format_tcl(source: &str, config: &FormatterConfig, registry: FactView<'_>) -> String {
-    format_tcl_impl(source, config, registry, None, None)
+pub fn format_tcl(
+    source: &str,
+    config: &FormatterConfig,
+    registry: FactView<'_>,
+    analyse_source: impl FnOnce(&str, &ResolvedAnalysisInput) -> AnalysisResult,
+) -> String {
+    format_tcl_impl(source, config, registry, |source| {
+        FormattingSourceLayout::new(source, config, registry, analyse_source)
+    })
 }
 
 /// Format using the caller's actual complete availability context and grammar.
 /// Style settings come from `config`; naming and lexer rules come from `input`.
+/// The host analyses the LF-normalised source with that input after the
+/// formatting budget check.
 #[must_use]
 pub fn format_tcl_with_input(
     source: &str,
     config: &FormatterConfig,
-    input: &tcl_model::input::ResolvedAnalysisInput,
+    input: &ResolvedAnalysisInput,
+    analyse_source: impl FnOnce(&str, &ResolvedAnalysisInput) -> AnalysisResult,
 ) -> String {
     let config = config.for_resolved_input(input);
     let context = input.context_registry();
-    format_tcl_impl(
-        source,
-        &config,
-        context.commands().facts(),
-        Some(input),
-        None,
-    )
+    format_tcl_impl(source, &config, context.commands().facts(), |source| {
+        FormattingSourceLayout::with_input(source, input, analyse_source)
+    })
 }
 
 pub(crate) fn format_tcl_with_layout(
@@ -541,15 +552,14 @@ pub(crate) fn format_tcl_with_layout(
     registry: FactView<'_>,
     layout: FormattingSourceLayout,
 ) -> String {
-    format_tcl_impl(source, config, registry, None, Some(layout))
+    format_tcl_impl(source, config, registry, |_| layout)
 }
 
 fn format_tcl_impl(
     source: &str,
     config: &FormatterConfig,
     registry: FactView<'_>,
-    input: Option<&tcl_model::input::ResolvedAnalysisInput>,
-    layout: Option<FormattingSourceLayout>,
+    build_layout: impl FnOnce(&str) -> FormattingSourceLayout,
 ) -> String {
     // Resolve this from the original document, before canonicalising its input
     // for Tcl parsing; output still honours the document's established EOL.
@@ -565,14 +575,7 @@ fn format_tcl_impl(
         return source.to_owned();
     }
     let source = normalised;
-    // The document's command-identity facts, computed once for the whole
-    // file.  Empty — and lookup-free — unless the document binds something.
-    let identities = layout.unwrap_or_else(|| {
-        input.map_or_else(
-            || FormattingSourceLayout::new(&source, config, registry),
-            |input| FormattingSourceLayout::with_input(&source, input),
-        )
-    });
+    let identities = build_layout(&source);
     let mut result = format_body(
         &source,
         config,

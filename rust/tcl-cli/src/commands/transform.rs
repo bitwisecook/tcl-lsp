@@ -18,7 +18,7 @@
 
 //! Source-transformation verbs: `format`, `minify`, `unminify-error`.
 //!
-//! Drive the formatter / minifier engines in `tcl-lsp-core`.
+//! Drive Tcl formatting and minification for native CLI inputs.
 
 use std::path::Path;
 
@@ -103,6 +103,7 @@ pub fn run_format(
                 &document.source,
                 &config,
                 registry.facts(),
+                tcl_cli_support::environment::analyse_for_formatting,
             ))
         })
         .collect::<anyhow::Result<Vec<_>>>()?
