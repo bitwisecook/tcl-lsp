@@ -661,7 +661,7 @@ impl Vm {
                 argv,
                 Some(trace_key),
                 None,
-                usage,
+                (usage, None),
             );
         }
         let mut words = Vec::with_capacity(argv.len() + 1);
@@ -733,7 +733,7 @@ impl Vm {
             argv,
             Some(live_key),
             Some(&sidecar),
-            usage,
+            (usage, None),
         );
         self.settle_original_exec_leave(ctx, c)
     }
@@ -899,7 +899,14 @@ impl Vm {
                 let sidecar = Some(CommandSidecarKey::visible(key));
                 let handle =
                     sidecar_handle.filter(|handle| handle.key().as_ref() == sidecar.as_ref());
-                self.invoke_resolved_command_inner(original, command, argv, sidecar, handle, usage)
+                self.invoke_resolved_command_inner(
+                    original,
+                    command,
+                    argv,
+                    sidecar,
+                    handle,
+                    (usage, Some(context)),
+                )
             }
             Ok(None) => match context.resolved_token() {
                 Some(namespace) => {
@@ -920,8 +927,12 @@ impl Vm {
         argv: &[Value],
         sidecar: Option<CommandSidecarKey>,
         sidecar_handle: Option<&CommandSidecarHandle>,
-        usage: &[crate::command::NativeArgumentUsageRewrite],
+        dispatch: (
+            &[crate::command::NativeArgumentUsageRewrite],
+            Option<&crate::interp::namespace_context::NamespaceExecutionContext>,
+        ),
     ) -> Completion<Value> {
+        let (usage, context) = dispatch;
         self.invoke_resolved_command_with_entry(
             original,
             command,
@@ -932,6 +943,7 @@ impl Vm {
                 direct_import: None,
             },
             usage,
+            context,
         )
     }
 
@@ -959,6 +971,7 @@ impl Vm {
                     direct_import: Some(selected),
                 },
                 &[],
+                None,
             );
             original.current_for_value(self, head)?;
             original.current_for_value(self, operand)?;
@@ -975,6 +988,7 @@ impl Vm {
         argv: &[Value],
         entry: ResolvedCommandEntry<'_>,
         usage: &[crate::command::NativeArgumentUsageRewrite],
+        context: Option<&crate::interp::namespace_context::NamespaceExecutionContext>,
     ) -> Completion<Value> {
         let ResolvedCommandEntry {
             sidecar,
@@ -1021,14 +1035,25 @@ impl Vm {
             drop(retired);
             return crate::command::completion_from_cmd_error(self, error);
         }
-        let result = self.invoke_selected_command_worker(
-            original,
-            command,
-            argv,
-            sidecar,
-            sidecar_handle,
-            usage,
-        );
+        let context = context
+            .cloned()
+            .unwrap_or_else(|| self.current_namespace_execution_context());
+        let caller_alias = jim_lease
+            .as_ref()
+            .filter(|_| matches!(command, Command::CallerAlias(_)))
+            .map(|lease| (lease.token(), context.clone()));
+        let result = self
+            .with_jim_caller_alias(caller_alias, |vm| {
+                vm.invoke_selected_command_worker(
+                    original,
+                    command,
+                    argv,
+                    sidecar,
+                    sidecar_handle,
+                    (usage, &context),
+                )
+            })
+            .unwrap_or_else(std::convert::identity);
         self.leave_native_usage_scope(usage_scope);
         self.restore_native_handler_metadata(saved_handler);
         let completion = self
@@ -1050,8 +1075,12 @@ impl Vm {
         argv: &[Value],
         sidecar: Option<CommandSidecarKey>,
         sidecar_handle: Option<&CommandSidecarHandle>,
-        usage: &[crate::command::NativeArgumentUsageRewrite],
+        dispatch: (
+            &[crate::command::NativeArgumentUsageRewrite],
+            &crate::interp::namespace_context::NamespaceExecutionContext,
+        ),
     ) -> Completion<Value> {
+        let (usage, context) = dispatch;
         match command {
             Command::Builtin(bf) => {
                 let saved = std::mem::replace(&mut self.native_invocation.sidecar, sidecar);
@@ -1105,6 +1134,7 @@ impl Vm {
                     &full,
                     tcl_registry::AliasTargetLookup::CallerNamespace,
                     &usage,
+                    Some(context),
                 )
             }
             Command::Alias { words: target, .. } => {
@@ -1119,6 +1149,7 @@ impl Vm {
                     &full,
                     tcl_registry::AliasTargetLookup::Global,
                     &usage,
+                    None,
                 )
             }
             // Cross-interp alias: switch to the target interp and run the words
@@ -1144,6 +1175,7 @@ impl Vm {
                         &full,
                         tcl_registry::AliasTargetLookup::Global,
                         &usage,
+                        None,
                     )
                 }
             }

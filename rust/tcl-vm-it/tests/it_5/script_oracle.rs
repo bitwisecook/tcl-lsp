@@ -218,7 +218,7 @@ macro_rules! jimsh_group {
 }
 
 tclsh_group!(namespace_scripts_match_tclsh, "namespace", &[]);
-jimsh_group!(jim_scripts_match_jimsh, "jim", JIM_DIVERGENCES);
+jimsh_group!(jim_scripts_match_jimsh, "jim", &[]);
 tclsh_group!(binary_scripts_match_tclsh, "binary", &[]);
 tclsh_group!(command_scripts_match_tclsh, "command", &[]);
 tclsh_group!(expr_scripts_match_tclsh, "expr", &[]);
@@ -235,20 +235,6 @@ tclsh_group!(control_scripts_match_tclsh, "control", CONTROL_DIVERGENCES);
 
 /// Known divergences of the `control` group.
 const CONTROL_DIVERGENCES: &[Divergence] = &[];
-
-/// Known divergences of the `jim` group.
-const JIM_DIVERGENCES: &[Divergence] = &[
-    Divergence {
-        case: "jim_catch_with_an_unsupported_mask",
-        shell: "jimsh-0.84",
-        plan_item: 527,
-    },
-    Divergence {
-        case: "jim_info_body_of_a_procedure",
-        shell: "jimsh-0.84",
-        plan_item: 527,
-    },
-];
 
 /// Known divergences of the `lists_strings` group.
 const LISTS_STRINGS_DIVERGENCES: &[Divergence] = &[
