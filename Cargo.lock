@@ -5294,6 +5294,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "tcl-ide-assist"
+version = "0.1.0"
+dependencies = [
+ "tcl-dialect",
+ "tcl-registry",
+]
+
+[[package]]
 name = "tcl-ide-diagnostics"
 version = "0.1.0"
 dependencies = [
@@ -5390,11 +5398,13 @@ dependencies = [
 name = "tcl-ide-names"
 version = "0.1.0"
 dependencies = [
+ "rustc-hash",
  "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
  "tcl-ide-model",
  "tcl-lexer",
+ "tcl-model",
  "tcl-names",
  "tcl-native-model",
  "tcl-registry",
@@ -7231,6 +7241,7 @@ dependencies = [
  "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
+ "tcl-ide-assist",
  "tcl-ide-diagnostics",
  "tcl-ide-format",
  "tcl-ide-model",

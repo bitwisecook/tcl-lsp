@@ -34,6 +34,7 @@ tcl-ide-format = { path = "../tcl-ide-format" }
 tcl-ide-symbols = { path = "../tcl-ide-symbols" }
 tcl-ide-tokens = { path = "../tcl-ide-tokens" }
 tcl-ide-names = { path = "../tcl-ide-names" }
+tcl-ide-assist = { path = "../tcl-ide-assist" }
 tcl-ide-model = { path = "../tcl-ide-model" }
 tcl-source-store = { path = "../tcl-source-store" }
 tcl-model = { path = "../tcl-model" }

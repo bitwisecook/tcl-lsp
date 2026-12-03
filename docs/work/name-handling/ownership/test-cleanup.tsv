@@ -1559,9 +1559,6 @@ tcl-lsp-core	rust/tcl-lsp-core/src/semantic_tokens/tests/script_walk.rs	2	0	0	2
 tcl-lsp-core	rust/tcl-lsp-core/src/signature_help.rs::original_logical_query_tests	7	7	0	10
 tcl-lsp-core	rust/tcl-lsp-core/src/signature_help.rs::original_schema_tests	5	8	0	18
 tcl-lsp-core	rust/tcl-lsp-core/src/signature_help.rs::tests	18	0	0	25
-tcl-lsp-core	rust/tcl-lsp-core/src/snippets.rs::tests	5	1	0	5
-tcl-lsp-core	rust/tcl-lsp-core/src/source_graph/original_package_alternative_owner_tests.rs	1	0	0	19
-tcl-lsp-core	rust/tcl-lsp-core/src/source_graph/original_source_navigation_order_tests.rs	4	3	0	10
 tcl-lsp-core	rust/tcl-lsp-core/src/source_graph/project_source_action_tests.rs	1	0	0	11
 tcl-lsp-core	rust/tcl-lsp-core/src/source_graph/tests.rs	9	0	0	15
 tcl-lsp-core	rust/tcl-lsp-core/src/type_definition.rs::logical_member_type_tests	1	1	0	0

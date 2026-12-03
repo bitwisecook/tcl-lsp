@@ -291,6 +291,7 @@ tcl-lib-websocket	3	2	surface
 tcl-lib-yaml	3	2	surface
 tcl-lib-yencode	3	2	surface
 tcl-lib-zipfile-decode	3	2	surface
+tcl-ide-assist	7	5	generic
 tcl-ide-diagnostics	7	3	generic
 tcl-ide-diagnostics-fixtures	8	2	test
 tcl-ide-f5	8	1	adapter

@@ -95,7 +95,7 @@ pub mod rename_safety;
 pub mod selection_range;
 pub mod semantic_tokens;
 pub mod signature_help;
-pub mod snippets;
+pub use tcl_ide_assist::snippets;
 pub mod source_graph;
 pub use source_structure::{
     SourceSyntaxCoverage, SourceSyntaxCoverageApplicability, SourceSyntaxRegion,

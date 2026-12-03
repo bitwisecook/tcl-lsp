@@ -48,6 +48,7 @@ rust/tcl-f5mku
 rust/tcl-fuzz
 rust/tcl-host-c-abi
 rust/tcl-host-native
+rust/tcl-ide-assist
 rust/tcl-ide-diagnostics
 rust/tcl-ide-diagnostics-fixtures
 rust/tcl-ide-f5
