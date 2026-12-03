@@ -38,6 +38,7 @@ tcl-ide-tokens = { path = "../tcl-ide-tokens" }
 tcl-ide-names = { path = "../tcl-ide-names" }
 tcl-ide-assist = { path = "../tcl-ide-assist" }
 tcl-ide-model = { path = "../tcl-ide-model" }
+tcl-ide-workspace = { path = "../tcl-ide-workspace" }
 tcl-source-store = { path = "../tcl-source-store" }
 tcl-model = { path = "../tcl-model" }
 tcl-source = { path = "../tcl-source" }
@@ -58,7 +59,6 @@ serde = { workspace = true }
 serde_json = "1"
 # Existing URI parser used by ls-types, with typed authority components and
 # strict percent decoding for the explicit native document/workspace purpose.
-fluent-uri = { version = "0.4.1", features = ["net"] }
 
 [dev-dependencies]
 # Pinned C Tcl provider validation and byte-preserving oracle invocation for

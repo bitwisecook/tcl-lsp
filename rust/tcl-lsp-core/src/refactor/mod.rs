@@ -88,6 +88,7 @@ use tcl_lexer::{LexerConfig, LineIndex};
 #[cfg(test)]
 use tcl_lexer::{Token, TokenType};
 use tcl_registry::ArgRole;
+use tcl_registry::facts::FactView;
 use tcl_source::segment::SegmentedCommand;
 use tcl_source::segment::segment_commands_with_offset_and_config;
 

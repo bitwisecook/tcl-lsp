@@ -18,7 +18,7 @@
 
 //! Tcl semantic tokens from host-supplied analysis and optional contributions.
 
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::FxHashMap;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_ide_model::positions::LspRange;

@@ -79,10 +79,7 @@ mod self_dispatch_scan;
 mod unentered_callbacks;
 
 pub(crate) use crate::dispatch_regions::DispatchRegionCensus;
-pub(crate) use crate::dispatch_regions::{
-    MAX_DISPATCH_SCAN_DEPTH, dispatch_scan_regions, dispatch_source_context,
-    frame_shifted_dispatch_regions, nested_dispatch_regions,
-};
+pub(crate) use crate::dispatch_regions::MAX_DISPATCH_SCAN_DEPTH;
 use call_sites::logical_proc_at_cursor;
 pub(crate) use call_sites::{
     class_reference_spans, invocation_calls_named, invocation_calls_proc,

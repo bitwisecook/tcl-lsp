@@ -18,13 +18,14 @@
 
 //! Filling one document's record tables from its analysis, and clearing them.
 
+use super::WorkspaceDiagnosticSourceContext;
 use super::records::{
     WorkspaceCommandDeletion, WorkspaceCommandLink, WorkspaceCommandRetirement,
-    WorkspaceDefinedSymbol, WorkspaceDiagnosticSourceContext, WorkspaceGlobImport,
-    WorkspaceImportGate, WorkspaceMethod, WorkspaceNamespaceExport, WorkspaceNamespaceForget,
-    WorkspaceNamespaceRef, WorkspacePackageIfneeded, WorkspacePackagePrefer,
-    WorkspacePackageProvide, WorkspacePackageRequire, WorkspaceProc, WorkspaceSource,
-    WorkspaceVariable, WorkspaceVariableRef,
+    WorkspaceDefinedSymbol, WorkspaceGlobImport, WorkspaceImportGate, WorkspaceMethod,
+    WorkspaceNamespaceExport, WorkspaceNamespaceForget, WorkspaceNamespaceRef,
+    WorkspacePackageIfneeded, WorkspacePackagePrefer, WorkspacePackageProvide,
+    WorkspacePackageRequire, WorkspaceProc, WorkspaceSource, WorkspaceVariable,
+    WorkspaceVariableRef,
 };
 use super::{
     DocumentRecords, WorkspaceClass, WorkspaceIndex, WorkspaceInvocation,

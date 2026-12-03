@@ -18,11 +18,11 @@
 
 //! `Add 'package require <pkg>'` suggestions for an unresolved command head.
 
-use super::context_diagnostics::ContextDiagnostic;
 use super::{ActionKind, CodeAction, diagnostic_context, ranges_overlap};
 use crate::definition::LspRange;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::compiler_checks::DiagCode;
+use tcl_ide_diagnostics::source_advice::ContextDiagnostic;
 use tcl_lexer::LineIndex;
 
 /// Reviewed package-loading suggestions for an original unresolved,

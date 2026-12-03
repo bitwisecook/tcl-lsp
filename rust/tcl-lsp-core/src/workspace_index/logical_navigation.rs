@@ -18,7 +18,7 @@
 
 //! Logical source views: command calls, declaration candidates, and variable, namespace and member locations.
 
-use super::records::WorkspaceDiagnosticSourceContext;
+use super::WorkspaceDiagnosticSourceContext;
 use super::{WorkspaceClass, WorkspaceIndex, WorkspaceLogicalCommandCall};
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_lexer::Span;

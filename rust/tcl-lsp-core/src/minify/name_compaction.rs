@@ -530,11 +530,11 @@ pub(super) fn variable_reference_name_spans(
         if let Some(original) = geometry.reference_at(span.start()) {
             if original.root() != name
                 || (original.token_span() != span && original.whole_span() != span)
-                || source.get(original.name_span.as_range()) != Some(name)
+                || source.get(original.name_span().as_range()) != Some(name)
             {
                 return None;
             }
-            names.push(original.name_span);
+            names.push(original.name_span());
         } else if source.get(span.as_range()) == Some(name) {
             names.push(span);
         } else {

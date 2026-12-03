@@ -21,7 +21,10 @@ tcl-ide-names = { path = "../tcl-ide-names" }
 tcl-ide-model = { path = "../tcl-ide-model" }
 tcl-lexer = { path = "../tcl-lexer" }
 tcl-model = { path = "../tcl-model" }
+tcl-names = { path = "../tcl-names" }
 tcl-registry = { path = "../tcl-registry" }
+tcl-source = { path = "../tcl-source" }
+tcl-syntax = { path = "../tcl-syntax" }
 
 [lints]
 workspace = true

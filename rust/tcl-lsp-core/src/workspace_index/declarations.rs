@@ -18,7 +18,8 @@
 
 //! Procedure, class and namespace-variable declarations in the index: listings, live definitions, source candidates and lookups by name.
 
-use super::records::{WorkspaceDiagnosticSourceContext, WorkspaceProc, WorkspaceVariable};
+use super::WorkspaceDiagnosticSourceContext;
+use super::records::{WorkspaceProc, WorkspaceVariable};
 use super::{WorkspaceClass, WorkspaceIndex};
 use std::collections::HashSet;
 use std::sync::Arc;

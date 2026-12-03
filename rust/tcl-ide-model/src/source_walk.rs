@@ -114,6 +114,26 @@ pub struct FrameWalk<'a> {
 }
 
 impl<'a> FrameWalk<'a> {
+    /// Complete lexer configuration retained by this frame walk.
+    pub const fn config(&self) -> LexerConfig {
+        self.config
+    }
+
+    /// Authoring profile selected by the retained analysis.
+    pub const fn profile(&self) -> &'static tcl_dialect::DialectProfile {
+        self.dialect
+    }
+
+    /// Analysis that owns this frame walk's original source facts.
+    pub const fn analysis(&self) -> &'a tcl_compiler::analyser::AnalysisResult {
+        self.analysis
+    }
+
+    /// Registry facts used to select nested source roles.
+    pub const fn registry(&self) -> FactView<'a> {
+        self.nesting
+    }
+
     pub fn new(source: &str, analysis: &'a tcl_compiler::analyser::AnalysisResult) -> Option<Self> {
         let current = crate::original_context::CurrentSourceContext::capture(source, analysis)?;
         let config = current.config();

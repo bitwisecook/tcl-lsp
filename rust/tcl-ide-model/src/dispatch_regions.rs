@@ -181,15 +181,15 @@ pub fn frame_shifted_dispatch_regions(
 /// Complete potential-source traversal with its actual per-command positive
 /// child projections. Completeness belongs to the checked source walker;
 /// neither an empty projection nor a missing command can issue a census.
-pub(crate) struct RetainedDispatchRegions {
-    pub command: tcl_source::segment::SegmentedCommand,
+struct RetainedDispatchRegions {
+    command: tcl_source::segment::SegmentedCommand,
     regions: Vec<(usize, usize)>,
 }
 
 pub struct DispatchRegionCensus {
     image: tcl_lexer::SourceImage,
     input: tcl_model::input::ResolvedAnalysisInput,
-    pub commands: std::collections::BTreeMap<(u32, u32), Vec<RetainedDispatchRegions>>,
+    commands: std::collections::BTreeMap<(u32, u32), Vec<RetainedDispatchRegions>>,
 }
 
 impl DispatchRegionCensus {

@@ -993,7 +993,7 @@ fn classify_command_words(
             }
             ArgRole::LoopVarList => {
                 let names = tcl_syntax::word_rules::WordValueRules::from_grammar(
-                    &walk.config.grammar_over(walk.dialect.grammar),
+                    &walk.config().grammar_over(walk.profile().grammar),
                 )
                 .split_list(name)
                 .map_err(|_| unavailable())?;

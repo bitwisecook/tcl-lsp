@@ -494,14 +494,14 @@ fn bind_arguments(
     let original =
         tcl_compiler::registry_invocation::source_structure::original_logical_procedure_arguments(
             source,
-            walk.analysis,
+            walk.analysis(),
             call,
         )
         .ok_or_else(unavailable)?;
     let image = tcl_lexer::SourceImage::document(source);
     let header = original.declaration();
-    if !original.matches_source(&image, walk.config)
-        || !original.matches_registry(walk.nesting)
+    if !original.matches_source(&image, walk.config())
+        || !original.matches_registry(walk.registry())
         || original.original_words() != words
         || header.metadata().name_span != proc_def.name_span
         || header.metadata().body_span != proc_def.body_span
@@ -624,7 +624,7 @@ fn reject_body_variable_writes(
                 .ok_or_else(|| "the body's written variable name is unavailable".to_owned())?;
             let names = if role == ArgRole::LoopVarList {
                 tcl_syntax::word_rules::WordValueRules::from_grammar(
-                    &walk.config.grammar_over(walk.dialect.grammar),
+                    &walk.config().grammar_over(walk.profile().grammar),
                 )
                 .split_list(word)
                 .map_err(|_| "the body's variable list is malformed".to_owned())?
@@ -755,7 +755,7 @@ fn substitute_bindings(
         if !tcl_syntax::word_rules::lexical_unicode_source_word_matches(
             &binding.value,
             &binding.value,
-            walk.config.nested(),
+            walk.config().nested(),
         ) {
             return Err(format!(
                 "'{}' is bound to `{}`, which is not a plain word — writing it \
@@ -797,7 +797,7 @@ fn substitute_bindings(
             }
             let fragment = literal_substitution_container(
                 source,
-                walk.analysis,
+                walk.analysis(),
                 walk,
                 body,
                 nested,
@@ -1164,7 +1164,7 @@ fn inline_bound_value_replacement(
             tcl_syntax::word_rules::lexical_unicode_source_word_matches(
                 text,
                 text,
-                walk.config.nested(),
+                walk.config().nested(),
             )
         })
         .ok_or_else(|| {

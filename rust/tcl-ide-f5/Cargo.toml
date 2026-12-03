@@ -14,6 +14,7 @@ repository.workspace = true
 authors.workspace = true
 
 [dependencies]
+fluent-uri = { version = "0.4.1", features = ["net"] }
 rustc-hash = { workspace = true }
 tcl-bigip = { path = "../tcl-bigip" }
 tcl-ide-tokens = { path = "../tcl-ide-tokens" }

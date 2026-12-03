@@ -5356,6 +5356,7 @@ dependencies = [
 name = "tcl-ide-f5"
 version = "0.1.0"
 dependencies = [
+ "fluent-uri",
  "rustc-hash",
  "tcl-bigip",
  "tcl-compiler",
@@ -5469,7 +5470,10 @@ dependencies = [
  "tcl-ide-names",
  "tcl-lexer",
  "tcl-model",
+ "tcl-names",
  "tcl-registry",
+ "tcl-source",
+ "tcl-syntax",
 ]
 
 [[package]]
@@ -7304,7 +7308,6 @@ dependencies = [
 name = "tcl-lsp-core"
 version = "0.1.0"
 dependencies = [
- "fluent-uri",
  "regex",
  "rustc-hash",
  "serde",
@@ -7323,6 +7326,7 @@ dependencies = [
  "tcl-ide-symbols",
  "tcl-ide-tokens",
  "tcl-ide-views",
+ "tcl-ide-workspace",
  "tcl-lexer",
  "tcl-model",
  "tcl-names",
