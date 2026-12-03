@@ -167,21 +167,20 @@ fn exact_jim_config_places_and_versions_phi_for_expr_sugar_return() {
         id_of(&func, "end"),
     );
     for (block, value) in [(then, "1"), (els, "2")] {
-        func.blocks
-            .get_mut(&block)
-            .unwrap()
-            .statements
-            .push(Statement::AssignConst {
+        let statements = &mut func.blocks.get_mut(&block).unwrap().statements;
+        for name in ["a", "b"] {
+            statements.push(Statement::AssignConst {
                 span: Span::new(10, 20),
-                name: "a".into(),
+                name: name.into(),
                 name_braced: false,
                 value: value.into(),
                 value_span: None,
             });
+        }
     }
     func.blocks.get_mut(&end).unwrap().terminator = Some(Terminator::Return {
         tokens: None,
-        value: Some("$($a)".into()),
+        value: Some("$($a eq {$b})".into()),
         value_word: None,
         span: None,
         expr: None,
@@ -222,11 +221,18 @@ fn exact_jim_config_places_and_versions_phi_for_expr_sugar_return() {
         "the Jim return must read the merged SSA version: {chain:?}"
     );
 
-    let tcl = build_ssa_with_config(&func, &reg, tcl_lexer::LexerConfig::for_dialect("tcl9.0"));
     assert!(
-        tcl.var_symbol("a")
-            .is_none_or(|symbol| { !tcl.blocks[&end].phis.iter().any(|phi| phi.name == symbol) }),
-        "Tcl must not reinterpret Jim's `$()` expression sugar as a read"
+        ssa.var_symbol("b")
+            .is_none_or(|symbol| { !ssa.blocks[&end].phis.iter().any(|phi| phi.name == symbol) })
+    );
+    // Tcl 8.6 substitutes both names in the empty-named array's index.
+    let tcl = build_ssa_with_config(&func, &reg, tcl_lexer::LexerConfig::for_dialect("tcl8.6"));
+    assert!(
+        ["a", "b"].into_iter().all(|name| {
+            tcl.var_symbol(name)
+                .is_some_and(|symbol| tcl.blocks[&end].phis.iter().any(|phi| phi.name == symbol))
+        }),
+        "Tcl array index substitution reads both versions"
     );
 }
 

@@ -147,6 +147,15 @@ fn recommendation_preserves_w100_and_o111() {
             3,
             "{dialect}"
         );
+        assert_eq!(
+            report
+                .shown()
+                .filter(|shown| shown.finding.code == DiagCode::O111
+                    && shown.finding.message.contains("scan with %x"))
+                .count(),
+            3,
+            "{dialect}"
+        );
     }
 }
 

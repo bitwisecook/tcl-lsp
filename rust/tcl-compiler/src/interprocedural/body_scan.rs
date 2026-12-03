@@ -419,7 +419,15 @@ pub(super) fn scan_control_flow_statement(
             note_original_expression_params(expr, *expr_base, ctx, facts);
             scan_expr_for_calls(expr, ctx, facts, 0);
         }
-        Statement::Foreach { body, .. } | Statement::Catch { body, .. } => {
+        Statement::Foreach {
+            iterators, body, ..
+        } => {
+            for name in iterators.iter().flat_map(|iterator| &iterator.vars) {
+                note_assign_global_write(crate::naming::normalise_var_name(name), facts);
+            }
+            scan_script(body, ctx, facts, depth + 1);
+        }
+        Statement::Catch { body, .. } => {
             scan_script(body, ctx, facts, depth + 1);
         }
         Statement::Try {

@@ -93,6 +93,10 @@ fn semantic_diagnostic_blocks(
     }
 }
 
+/// The advice W100 appends for a hexadecimal prefix joined to one
+/// substitution (`expr 0x$hex`), which bracing would make a syntax error.
+pub const W100_HEXADECIMAL_ADVICE: &str = " This conversion cannot be braced directly. To convert a hexadecimal string to an integer, consider `scan $hex %x var`.";
+
 // Re-export the sibling analyser modules the family submodules reference by
 // relative path (`super::types::Diagnostic`, `super::utils::…`, …) so those
 // references resolve from `analyser::diagnostics::<family>`.
@@ -495,16 +499,17 @@ impl Analyser {
         }));
     }
 
-    /// Settle explicitly Logical constructor reporting labels, then produce
-    /// typed object-handle facts from this compilation unit before diagnostics
-    /// consume them. W307/W308 read `object_handle_facts`, whose implementation
+    /// Refine path advice, settle explicitly Logical constructor reporting
+    /// labels, then produce typed object-handle facts from this compilation
+    /// unit before diagnostics consume them. W307/W308 read `object_handle_facts`, whose implementation
     /// and construction obligations remain separate from reporting labels.
     /// `instance_classes` supplies no Native diagnostic admission.
-    fn settle_cu_derived_object_facts(
+    fn settle_cu_derived_facts(
         &mut self,
         cu: &crate::compilation_unit::CompilationUnit,
         registry: &tcl_registry::CommandRegistry,
     ) {
+        self.refine_w103_paths(cu, registry);
         self.settle_pending_instance_class_sites(cu);
         self.produce_object_handle_facts(cu, registry);
     }
@@ -579,7 +584,7 @@ impl Analyser {
             }
         };
         trace_phase("initial");
-        self.settle_cu_derived_object_facts(cu, registry);
+        self.settle_cu_derived_facts(cu, registry);
         self.settle_w123_widening(cu);
         self.loop_unseen_writes = super::bounds_checks::ModuleUnseenWrites::of(&cu.ir_module);
 

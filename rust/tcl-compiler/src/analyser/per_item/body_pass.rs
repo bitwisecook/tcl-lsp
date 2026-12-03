@@ -208,6 +208,10 @@ impl Analyser {
             // the shell.  Methods reconstruct a `Method` scope with the class's
             // instance variables pre-bound (see `analyse_proc_body_isolated`).
             let frag = body_fn(db);
+            if frag.creates_named_interpreter {
+                self.per_item_fallback = Some(PerItemFallback::InterpreterCreation);
+                return Err(Box::new(self.fresh_full_analyse(source, dialect)));
+            }
             // A body that defines a proc whose name is defined elsewhere is a
             // duplicate at the shared `all_procs` key — the graft can't reproduce
             // last-definition-wins there, so fall back.

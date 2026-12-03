@@ -25,6 +25,7 @@ use super::statements::held_value;
 use super::{ExistenceRun, is_externally_mutable};
 use crate::analyses::{ConstValue, LatticeValue};
 use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
+use crate::expr_ast::ExprNode;
 use crate::ir::Statement;
 use crate::ssa::{SsaFunction, Symbol, ValueKey};
 use crate::tcl_expr_eval::FoldPolicy;
@@ -65,10 +66,20 @@ pub(in super::super) struct BranchFact {
 /// fold policy, with the commands `driver` trusts.
 pub(super) fn branch_facts(
     cfg: &CfgFunction,
-    (registry, config, policy): (&CommandRegistry, tcl_lexer::LexerConfig, FoldPolicy),
+    predecessors: &HashMap<BlockId, HashSet<BlockId>>,
+    (trace, config, policy): (TraceInputs<'_>, tcl_lexer::LexerConfig, FoldPolicy),
     driver: &LatticeDriver<'_>,
 ) -> Vec<BranchFact> {
     let trusted = |head: &str| driver.trusted(head);
+    let readings = Readings {
+        cfg,
+        registry: trace.registry,
+        config,
+        policy,
+        trusted: &trusted,
+    };
+    let without_variable_traces =
+        !trace.has_dynamic_variable_trace && trace.traced_variables.is_empty();
     let mut out = Vec::new();
     for (&block_id, block) in &cfg.blocks {
         let Some(Terminator::Branch {
@@ -84,20 +95,25 @@ pub(super) fn branch_facts(
         if true_target == false_target {
             continue;
         }
-        let reading = crate::tcl_expr_eval::ConditionReading {
-            registry,
-            config,
-            policy,
-            trusted: &trusted,
-            existence: crate::existence_query::QueryReading::for_cfg(
-                cfg,
-                registry,
-                config,
-                cfg.source_tokens_at(block_id, usize::MAX),
-                *condition_base,
+        let stored = without_variable_traces
+            .then(|| stored_existence_predicate(condition, block_id, &block.statements, readings))
+            .flatten();
+        let facts = match stored {
+            Some((expr, reading)) => crate::tcl_expr_eval::condition_edge_facts(expr, reading),
+            None => crate::tcl_expr_eval::condition_edge_facts(
+                condition,
+                readings.at(block_id, usize::MAX, *condition_base),
             ),
         };
-        let facts = crate::tcl_expr_eval::condition_edge_facts(condition, reading);
+        if without_variable_traces
+            && let Some((pred, fact)) =
+                last_remaining_existence_test(cfg, predecessors, block_id, readings)
+        {
+            out.push(BranchFact {
+                edge: (pred, block_id),
+                fact,
+            });
+        }
         for (target, facts) in [
             (*true_target, facts.on_true),
             (*false_target, facts.on_false),
@@ -109,6 +125,198 @@ pub(super) fn branch_facts(
         }
     }
     out
+}
+
+/// What a condition read at one original source site needs.
+#[derive(Clone, Copy)]
+struct Readings<'a> {
+    cfg: &'a CfgFunction,
+    registry: &'a CommandRegistry,
+    config: tcl_lexer::LexerConfig,
+    policy: FoldPolicy,
+    trusted: &'a dyn Fn(&str) -> bool,
+}
+
+impl<'a> Readings<'a> {
+    fn at(
+        self,
+        block: BlockId,
+        statement: usize,
+        base: Option<u32>,
+    ) -> crate::tcl_expr_eval::ConditionReading<'a> {
+        crate::tcl_expr_eval::ConditionReading {
+            registry: self.registry,
+            config: self.config,
+            policy: self.policy,
+            trusted: self.trusted,
+            existence: crate::existence_query::QueryReading::for_cfg(
+                self.cfg,
+                self.registry,
+                self.config,
+                self.cfg.source_tokens_at(block, statement),
+                base,
+            ),
+        }
+    }
+}
+
+fn local_existence_test(
+    node: &ExprNode,
+    reading: crate::tcl_expr_eval::ConditionReading<'_>,
+) -> Option<String> {
+    if !matches!(node, ExprNode::Command { .. }) {
+        return None;
+    }
+    let query = reading.existence.in_expr(node)?;
+    (!query.negated
+        && query.kind == crate::existence_query::ExistenceKind::AnyVariable
+        && simple_local_name(&query.var))
+    .then_some(query.var)
+}
+
+fn simple_local_name(name: &str) -> bool {
+    !name.is_empty() && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+}
+
+/// Recover `if {$flag}` when a preceding scalar assignment in the block
+/// stored an existence test and the intervening statements cannot alter
+/// its input.
+fn stored_existence_predicate<'s, 'a>(
+    condition: &ExprNode,
+    block: BlockId,
+    statements: &'s [Statement],
+    readings: Readings<'a>,
+) -> Option<(&'s ExprNode, crate::tcl_expr_eval::ConditionReading<'a>)> {
+    let ExprNode::Var { name, .. } = condition else {
+        return None;
+    };
+    let mut intervening = HashSet::new();
+    for (index, statement) in statements.iter().enumerate().rev() {
+        match statement {
+            Statement::AssignExpr {
+                name: assigned,
+                expr,
+                expr_base,
+                ..
+            } if assigned == name => {
+                let reading = readings.at(block, index, *expr_base);
+                let test = match expr {
+                    ExprNode::Unary {
+                        op: tcl_syntax::expr::UnaryOp::Not,
+                        operand,
+                    } => operand,
+                    _ => expr,
+                };
+                let queried = local_existence_test(test, reading)?;
+                return (!intervening.contains(queried.as_str()) && queried != *name)
+                    .then_some((expr, reading));
+            }
+            Statement::AssignConst { name: written, .. } if simple_local_name(written) => {
+                intervening.insert(written.as_str());
+            }
+            Statement::AssignValue {
+                name: written,
+                value,
+                ..
+            } if simple_local_name(written) && !crate::naming::is_dynamic_word(value) => {
+                intervening.insert(written.as_str());
+            }
+            _ => return None,
+        }
+        if intervening.contains(name.as_str()) {
+            return None;
+        }
+    }
+    None
+}
+
+/// In a chain of tests under a disjunction, the last remaining alternative
+/// must be true if each of the others was already tested and found false.
+fn last_remaining_existence_test(
+    cfg: &CfgFunction,
+    predecessors: &HashMap<BlockId, HashSet<BlockId>>,
+    block_id: BlockId,
+    readings: Readings<'_>,
+) -> Option<(BlockId, crate::tcl_expr_eval::PlaceFact)> {
+    let branch = |id: BlockId| {
+        let block = cfg.blocks.get(&id)?;
+        if !block.statements.iter().all(|stmt| {
+            matches!(stmt,
+                Statement::Call { defs, tokens: Some(tokens), .. }
+                    if defs.is_empty()
+                        && tokens.synthetic == Some(crate::ir::SyntheticMarker::Condition))
+        }) {
+            return None;
+        }
+        let Terminator::Branch {
+            condition,
+            true_target,
+            false_target,
+            condition_base,
+            ..
+        } = block.terminator.as_ref()?
+        else {
+            return None;
+        };
+        (true_target != false_target).then(|| {
+            (
+                condition,
+                readings.at(id, usize::MAX, *condition_base),
+                *true_target,
+                *false_target,
+            )
+        })
+    };
+    let sole_predecessor = |block| {
+        let incoming = predecessors.get(&block)?;
+        (incoming.len() == 1)
+            .then(|| incoming.iter().next().copied())
+            .flatten()
+    };
+    let (test, test_reading, _, _) = branch(block_id)?;
+    let name = local_existence_test(test, test_reading)?;
+    let pred = sole_predecessor(block_id)?;
+    let mut node = block_id;
+    let mut rejected = HashSet::new();
+    for _ in 0..16 {
+        let parent = sole_predecessor(node)?;
+        let (condition, reading, yes, no) = branch(parent)?;
+        if no == node {
+            let other = local_existence_test(condition, reading)?;
+            if other == name || !rejected.insert(other) {
+                return None;
+            }
+        } else if yes == node {
+            let mut remaining = vec![condition];
+            let mut includes_test = false;
+            while let Some(expr) = remaining.pop() {
+                if let ExprNode::Binary {
+                    op: tcl_syntax::expr::BinOp::Or,
+                    left,
+                    right,
+                } = expr
+                {
+                    remaining.extend([left.as_ref(), right.as_ref()]);
+                } else {
+                    let input = local_existence_test(expr, reading)?;
+                    includes_test |= input == name;
+                    if input != name && !rejected.contains(&input) {
+                        return None;
+                    }
+                }
+            }
+            return crate::tcl_expr_eval::condition_edge_facts(test, test_reading)
+                .on_true
+                .into_iter()
+                .next()
+                .filter(|_| includes_test)
+                .map(|fact| (pred, fact));
+        } else {
+            return None;
+        }
+        node = parent;
+    }
+    None
 }
 
 /// The version of `symbol` `block` leaves: its exit version, or the entry's

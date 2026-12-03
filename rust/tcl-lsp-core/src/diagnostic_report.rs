@@ -358,7 +358,15 @@ pub fn brace_expr_hints(produced: &[Finding]) -> Vec<Finding> {
             code: DiagCode::O111,
             span: w100.span,
             severity: Severity::Info,
-            message: BRACE_EXPR_HINT.to_owned(),
+            message: if w100
+                .message
+                .ends_with(tcl_compiler::analyser::diagnostics::W100_HEXADECIMAL_ADVICE)
+            {
+                HEXADECIMAL_CONVERSION_HINT
+            } else {
+                BRACE_EXPR_HINT
+            }
+            .to_owned(),
             fixes: Vec::new(),
             data: None,
             producer: Producer::Optimiser,
@@ -370,6 +378,10 @@ pub fn brace_expr_hints(produced: &[Finding]) -> Vec<Finding> {
 const BRACE_EXPR_HINT: &str = "Brace expression text (for example, `expr {...}` / `if {...}`) to pass \
                                a single static argument, enabling bytecode compilation and avoiding \
                                per-evaluation substitution/parsing overhead.";
+
+/// The O111 message for a hexadecimal conversion W100 cannot brace.
+const HEXADECIMAL_CONVERSION_HINT: &str = "Consider using scan with %x for hexadecimal conversion. \
+                                           Direct bracing changes the expression's syntax.";
 
 /// What [`optimise_under_policy`] produced.
 #[derive(Debug, Clone, PartialEq, Eq)]

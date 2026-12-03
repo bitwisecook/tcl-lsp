@@ -406,7 +406,7 @@ fn capture(
         })
     };
     let own = original_instance_metadata_order_for_inventory(records, body_index, occupied)?;
-    match first_source_method(records, &own, &selector) {
+    match first_source_method(records, &own, &selector, body_index) {
         SourceMethodLookup::Found(index, method) => return Some(vec![row(index, *method)?]),
         SourceMethodLookup::Ambiguous => return None,
         SourceMethodLookup::Absent => {}
@@ -424,7 +424,7 @@ fn capture(
         if !order.contains(&body_index) {
             continue;
         }
-        let (index, method) = match first_source_method(records, &order, &selector) {
+        let (index, method) = match first_source_method(records, &order, &selector, body_index) {
             SourceMethodLookup::Found(index, method) => (index, *method),
             SourceMethodLookup::Ambiguous => return None,
             SourceMethodLookup::Absent => continue,
@@ -449,18 +449,23 @@ enum SourceMethodLookup {
     Ambiguous,
 }
 
+/// A private method is visible only to bodies its own class declares, so
+/// lookup from `body_class` passes over another class's private method.
 fn first_source_method(
     records: &[&SourceDeclarationMetadata<ClassDef>],
     order: &[usize],
     selector: &SignatureSourceNameInput,
+    body_class: usize,
 ) -> SourceMethodLookup {
     for &index in order {
-        let Some(methods) = records.get(index).and_then(|class| {
-            class
-                .metadata()
-                .original_members
-                .methods(MemberSide::Instance)
-        }) else {
+        let Some(class) = records.get(index) else {
+            return SourceMethodLookup::Ambiguous;
+        };
+        let Some(methods) = class
+            .metadata()
+            .original_members
+            .methods(MemberSide::Instance)
+        else {
             return SourceMethodLookup::Ambiguous;
         };
         let mut methods = methods.into_iter().filter(|method| {
@@ -470,6 +475,15 @@ fn first_source_method(
                 && method
                     .name_purpose()
                     .admits(selector.policy().recipe(), selector.bytes())
+                && (index == body_class
+                    || class
+                        .metadata()
+                        .methods
+                        .get(&method.metadata().name)
+                        .is_none_or(|declared| {
+                            declared.visibility
+                                != tcl_registry::definer::DeclaredMemberVisibility::Private.as_str()
+                        }))
         });
         let Some(method) = methods.next() else {
             continue;

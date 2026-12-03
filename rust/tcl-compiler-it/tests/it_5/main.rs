@@ -32,6 +32,7 @@ mod lsp_external_taint_validation;
 mod optimiser_coverage;
 mod pipeline_coverage;
 mod recovery_positions;
+mod release_diagnostic_reports;
 mod slot_dispatch;
 mod tcl_namespace_probe;
 mod unused_var_tricky_features;

@@ -1,0 +1,404 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+use tcl_compiler::analyser::Analyser;
+use tcl_core_types::DiagCode;
+
+fn assert_absent(source: &str, codes: &[DiagCode], names: &[&str]) {
+    let result = Analyser::new().analyse(source, "tcl8.6");
+    let wrong: Vec<_> = result
+        .diagnostics
+        .iter()
+        .filter(|d| {
+            codes.contains(&d.code)
+                && (names.is_empty() || names.iter().any(|name| d.message.contains(name)))
+        })
+        .collect();
+    assert!(wrong.is_empty(), "{wrong:?}");
+}
+
+fn compiler_findings(
+    source: &str,
+    codes: &[DiagCode],
+) -> Vec<tcl_compiler::compiler_checks::Diagnostic> {
+    let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
+    let registry =
+        tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
+    let registry = registry.commands();
+    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
+        source, registry, false, profile,
+    );
+    tcl_compiler::compiler_checks::run_all_checks(&unit, registry, Some(profile))
+        .into_iter()
+        .filter(|d| codes.contains(&d.code))
+        .collect()
+}
+
+fn assert_no_compiler_findings(source: &str, codes: &[DiagCode]) {
+    let findings = compiler_findings(source, codes);
+    assert!(findings.is_empty(), "{findings:?}");
+}
+
+#[test]
+fn normalised_file_path_2555() {
+    crate::install_surfaces();
+    assert_absent(
+        r#"set targetdir [file normalize [file join [file dirname [info script]] grill]]
+
+file mkdir $targetdir
+set foobar [open [file join $targetdir foo_bar.txt] w]
+puts $foobar "foo bar"
+close $foobar
+"#,
+        &[DiagCode::W103],
+        &[],
+    );
+}
+
+#[test]
+fn tcl84_keeps_open_warning_after_normalisation_2555() {
+    crate::install_surfaces();
+    let source = "set base [file normalize ~]; open [file join $base output.txt]";
+    let result = Analyser::new().analyse(source, "tcl8.4");
+    assert!(
+        result.diagnostics.iter().any(|d| d.code == DiagCode::W103),
+        "{:?}",
+        result.diagnostics
+    );
+    assert_absent(source, &[DiagCode::W103], &[]);
+}
+
+#[test]
+fn comparison_result_2506() {
+    crate::install_surfaces();
+    assert_no_compiler_findings(
+        r##"set line [gets stdin]
+set trimmed [string trimleft $line]
+set is_empty [expr {$trimmed eq ""}]
+set is_comment [expr {!$is_empty && [string index $trimmed 0] eq "#"}]
+set is_code [expr {!$is_empty && !$is_comment}]
+"##,
+        &[DiagCode::T100],
+    );
+}
+
+#[test]
+fn multiline_list_script_2505() {
+    crate::install_surfaces();
+    assert_absent(
+        r"uplevel #0 [list \
+    puts hello \
+]
+",
+        &[DiagCode::W301],
+        &[],
+    );
+}
+
+#[test]
+fn numeric_foreach_values_2504() {
+    crate::install_surfaces();
+    assert_no_compiler_findings(
+        r"proc rgbToLab {{r 255} {g 255} {b 255}} {
+    foreach c [list $r $g $b] {
+        set cs [expr {$c / 255.0}]
+    }
+}
+
+rgbToLab 200 150 90
+",
+        &[DiagCode::S101],
+    );
+}
+
+#[test]
+fn quoted_operand_2503() {
+    crate::install_surfaces();
+    assert_absent(
+        r#"set progress ""
+expr {$progress eq "" ? "" : "[expr {round($progress * 100)}]%"}
+"#,
+        &[DiagCode::W114],
+        &[],
+    );
+}
+
+#[test]
+fn dict_with_2502() {
+    crate::install_surfaces();
+    assert_absent(
+        r#"set style [dict create \
+    bg #ffffff \
+    bc #cbd5e1 \
+    bw 1 \
+    radius {8 8 8 8} \
+    pad {0 0 0 0} \
+    shadow {} \
+    snap 1]
+
+dict with style {}
+
+set radius [lmap r $radius {
+    expr {min(1, 2 / 2.0, 3 / 2.0)}
+}]
+
+if {$bg ne ""} {
+    # do something...
+    set bg ""
+}
+"#,
+        &[DiagCode::W210],
+        &["'radius'", "'bg'"],
+    );
+}
+
+#[test]
+fn lassign_after_regexp_2501() {
+    crate::install_surfaces();
+    assert_absent(
+        r#"set pos 0
+set re {\{([A-Za-z0-9_]+)\|([^{}]*)\}}
+set line "line"
+
+while {[regexp -start $pos -indices $re $line all nameIdx textIdx]} {
+    lassign $all start end
+    if {$start > $pos} {
+        # do something
+    }
+}
+"#,
+        &[DiagCode::W210],
+        &["'start'"],
+    );
+}
+
+#[test]
+fn infinite_loop_initialisers_2500() {
+    crate::install_surfaces();
+    assert_no_compiler_findings(
+        r"set x0 Inf
+set x1 -Inf
+
+foreach child {1 2 3 4} {
+    lassign {10 20 30 40} x y w h
+    set x0 [expr {min($x0, $x)}]
+    set x1 [expr {max($x1, $x + $w)}]
+}
+",
+        &[DiagCode::S100, DiagCode::S102],
+    );
+}
+
+#[test]
+fn computed_name_read_2499() {
+    crate::install_surfaces();
+    assert_absent(
+        r"foreach side $sides {
+    set value [set $side]
+}
+",
+        &[DiagCode::W212],
+        &[],
+    );
+}
+
+#[test]
+fn numeric_list_element_2498() {
+    crate::install_surfaces();
+    assert_no_compiler_findings(
+        r"set steps {
+    0.001 0.002 0.005 0.01 0.02 0.05 0.1 0.2 0.5
+    1 2 5 10 15 30 60 120 300 600 900 1800
+    3600 7200 10800 21600 43200 86400
+}
+
+set hi [lindex $steps end]
+
+set pow  [expr {pow(10, floor(log10(5)))}]
+set e    [expr {5 / $pow}]
+set mult [expr {$e >= 5 ? 5 : ($e >= 2 ? 2 : 1)}]
+set step [expr {$mult * $pow * $hi}]
+",
+        &[DiagCode::S100, DiagCode::S101],
+    );
+}
+
+#[test]
+fn additive_tk_binding_2288() {
+    crate::install_surfaces();
+    assert_absent(
+        r"package require Tk
+bind $frameName <Destroy> +[list [self] destroy]
+",
+        &[DiagCode::W105],
+        &[],
+    );
+}
+
+#[test]
+fn created_child_interpreter_2289() {
+    crate::install_surfaces();
+    assert_absent(
+        r"proc New {} {
+    catch {interp delete vectorCoreChild}
+    interp create vectorCoreChild
+    interp eval vectorCoreChild [list set auto_path $::auto_path]
+}
+proc Clean {} {catch {interp delete vectorCoreChild}}
+New
+interp eval vectorCoreChild {set value VALUE}
+",
+        &[DiagCode::W140],
+        &[],
+    );
+}
+
+#[test]
+fn conditional_list_append_940() {
+    crate::install_surfaces();
+    assert_no_compiler_findings(
+        r"set ys {}
+set pts {}
+foreach pt {{1 2} {3 4} {5 6}} {
+    set y [lindex $pt 1]
+    if {$y > 2} {
+        lappend ys $y
+        lappend pts $pt
+    }
+}
+",
+        &[DiagCode::S102],
+    );
+}
+
+#[test]
+fn diagnostics_still_report_genuine_problems() {
+    crate::install_surfaces();
+    for (code, src) in [
+        (
+            DiagCode::W105,
+            r#"package require Tk; proc f {x} {bind .b <Destroy> "puts $x"}"#,
+        ),
+        (DiagCode::W114, "expr {[expr {1+1}] + 1}"),
+        (DiagCode::W140, "interp eval missing {set x 1}"),
+        (
+            DiagCode::W210,
+            "proc f {} {set style [dict create other 1]; dict with style {}; puts $missing}",
+        ),
+        (DiagCode::W212, "proc f {name} {set $name 1}"),
+        (DiagCode::W301, r#"proc f {x} {uplevel #0 "puts $x"}"#),
+        (
+            DiagCode::W103,
+            "set base [file normalize {}]; open [file join $base $name]",
+        ),
+        (
+            DiagCode::W103,
+            "set base [file normalize /tmp]; set base $name; open [file join $base tail]",
+        ),
+    ] {
+        let diagnostics = Analyser::new().analyse(src, "tcl8.6").diagnostics;
+        assert!(
+            diagnostics.iter().any(|d| d.code == code),
+            "{code} for {src}: {diagnostics:?}"
+        );
+    }
+
+    let src = "set raw [gets stdin]; expr {$raw + 1}";
+    assert!(
+        !compiler_findings(src, &[DiagCode::T100]).is_empty(),
+        "T100 for {src}"
+    );
+}
+
+#[test]
+fn hexadecimal_conversion_has_advice_without_a_brace_edit_2507() {
+    crate::install_surfaces();
+    for (source, hexadecimal) in [
+        ("set r [expr 0x[string range $hex 0 1]]", true),
+        ("set g [expr 0X$hex]", true),
+        ("set b [expr $hex + 1]", false),
+    ] {
+        let diagnostics = Analyser::new().analyse(source, "tcl8.6").diagnostics;
+        let warnings: Vec<_> = diagnostics
+            .iter()
+            .filter(|d| d.code == DiagCode::W100)
+            .collect();
+        let [warning] = warnings.as_slice() else {
+            panic!("{source}: {warnings:?}");
+        };
+        assert_eq!(warning.message.contains("%x"), hexadecimal, "{warning:?}");
+        assert_eq!(warning.fixes.is_empty(), hexadecimal, "{warning:?}");
+    }
+}
+
+#[test]
+fn tcltest_setup_body_and_cleanup_share_variables_2286() {
+    crate::install_surfaces();
+    let source = "package require tcltest
+namespace import ::tcltest::*
+        test shared-1 {} -setup {set prepared 1; set result {}} \
+        -body {lappend result $prepared} -cleanup {set value $result; unset prepared result}
+";
+    for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+        let diagnostics = Analyser::new().analyse(source, dialect).diagnostics;
+        assert!(
+            diagnostics.iter().all(|d| d.code != DiagCode::W210),
+            "{dialect}: {diagnostics:?}"
+        );
+    }
+}
+
+#[test]
+fn existence_tests_cover_initialisation_paths_2290() {
+    crate::install_surfaces();
+    let source = r"
+        proc measure {use_min use_max use_other args} {
+            if {$use_min} {set min 1}
+            if {$use_max} {set max 1}
+            if {$use_other} {set other 1}
+            if {[llength $args]} {set data [lindex $args 0]}
+            set use_default [expr {![info exists data]}]
+            set mode {}
+            if {$use_default} {
+                set data {}
+                set mode default
+            }
+            if {[info exists min] || [info exists max]} {
+                if {[info exists min]} {
+                    set type min
+                } elseif {[info exists max]} {
+                    set type max
+                }
+                return [list $data $type]
+            }
+            return $data
+        }
+    ";
+    assert_absent(source, &[DiagCode::W210], &[]);
+    for changed in [
+        source.replace("|| [info exists max]", "|| [info exists other]"),
+        source.replace("set mode {}", "unset -nocomplain data"),
+    ] {
+        let diagnostics = Analyser::new().analyse(&changed, "tcl8.6").diagnostics;
+        assert!(
+            diagnostics.iter().any(|d| d.code == DiagCode::W210),
+            "{changed}: {diagnostics:?}"
+        );
+    }
+}

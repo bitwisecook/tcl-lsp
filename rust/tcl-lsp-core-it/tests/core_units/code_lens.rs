@@ -1247,6 +1247,39 @@ fn lens_counts_superclass_my_dispatch_to_a_subclass_method_2497() {
     assert_lens_matches_references(src, 7);
 }
 
+/// A private method is invisible to a superclass `my` dispatch (tclsh 9.0.4:
+/// `unknown method`), so that call is no reference to it.
+#[test]
+fn lens_skips_superclass_my_dispatch_to_a_private_subclass_method_2497() {
+    super::install_surfaces();
+    let src = concat!(
+        "oo::class create BaseAxis {\n",
+        "    method preparePosition {bj} {\n",
+        "        my CalculateAxisPosition\n",
+        "    }\n",
+        "}\n",
+        "oo::class create YAxis {\n",
+        "    superclass BaseAxis\n",
+        "    private method CalculateAxisPosition {} {}\n",
+        "}\n",
+    );
+    let analysis = analyse90(src);
+    let lenses = code_lenses(
+        src,
+        tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
+        Some(&analysis),
+        None,
+        "",
+    );
+    let target = lenses
+        .iter()
+        .find(|l| l.range.start_line == 7)
+        .expect("CalculateAxisPosition lens");
+    // The superclass selector then dispatches to nothing, so the census
+    // cannot be complete.
+    assert_eq!(target.command_title, "References unavailable", "{lenses:?}");
+}
+
 #[test]
 fn lens_counts_namespaced_class_method() {
     super::install_surfaces();

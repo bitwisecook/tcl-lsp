@@ -338,9 +338,7 @@ impl Analyser {
             )
         };
         if hex_conversion {
-            message.push_str(
-                " This conversion cannot be braced directly. To convert a hexadecimal string to an integer, consider `scan $hex %x var`.",
-            );
+            message.push_str(super::super::W100_HEXADECIMAL_ADVICE);
         }
         // Bracing a word nothing substitutes hands `expr` the same string.
         let safety = super::super::helpers::brace_wrap_fix_safety(&text, has_sub);

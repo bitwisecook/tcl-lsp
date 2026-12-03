@@ -456,6 +456,10 @@ impl Analyser {
                     cmd_name, args, arg_tokens, words, cmd_tok, scope_path,
                 ) {
                     if let Some(path) = self.handle_interp_create_command(&transitions) {
+                        if self.scope_path_in_proc_body(scope_path) {
+                            let key = self.qualified_interp_key(&path);
+                            self.possible_interp_creates.insert(key);
+                        }
                         self.retain_interp_visibility_declaration(&path, cmd_tok, arg_tokens);
                     }
                 } else {

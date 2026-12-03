@@ -157,16 +157,15 @@ fn classify_verify_kind(msg: &str) -> String {
 
 /// Build the probe's `rustls` client config, naming its crypto provider.
 ///
-/// Both providers are linked in — `rustls`'s own default features select
-/// `aws-lc-rs` and `ureq` pulls `ring` — so rustls cannot infer one from the
-/// feature set, and the plain [`rustls::ClientConfig::builder`] panics with
-/// "Could not automatically determine the process-level `CryptoProvider`".
+/// Another dependency can enable `ring` alongside `rustls`'s default
+/// `aws-lc-rs`, making the plain [`rustls::ClientConfig::builder`] unable to
+/// infer a process-level `CryptoProvider`.
 ///
 /// The provider is therefore passed to *this* config rather than installed as
 /// the process default: a library that calls `install_default` would decide
 /// for the whole process, so an embedder wanting `ring` or its own provider
-/// gets `AlreadyInstalled`, and every other rustls user in the process —
-/// `ureq` included — silently switches to ours. `aws-lc-rs` is what this
+/// gets `AlreadyInstalled`, and every other rustls user in the process
+/// silently switches to ours. `aws-lc-rs` is what this
 /// crate's own `rustls` dependency asks for, and the choice stops here.
 fn client_config(ca_bundle: Option<&str>) -> Result<rustls::ClientConfig, rustls::Error> {
     let mut roots = rustls::RootCertStore::empty();

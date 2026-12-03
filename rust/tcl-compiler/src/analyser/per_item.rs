@@ -117,6 +117,8 @@ pub enum PerItemFallback {
     /// An `E…` diagnostic was emitted — `analyse` would have run recovery
     /// machinery the per-item walk only partially reproduces.
     ErrorDiagnostic,
+    /// An isolated body creates a child interpreter another body may use.
+    InterpreterCreation,
     /// A deferred body is too large for the isolated-body decomposition to be
     /// worth taking ([`OVERSIZED_BODY_BYTES`]).
     OversizedBody,
@@ -162,6 +164,7 @@ impl PerItemFallback {
             Self::GhostRecovery => "ghost-recovery",
             Self::PartialCommand => "partial-command",
             Self::ErrorDiagnostic => "error-diagnostic",
+            Self::InterpreterCreation => "interpreter-creation",
             Self::OversizedBody => "oversized-body",
             Self::DuplicateMethod => "duplicate-method",
             Self::EnclosingContext => "enclosing-context",
@@ -689,6 +692,7 @@ pub struct BodyFragment {
     /// the whole-file DFS's "declaration precedes the call site" visibility
     /// rule to an ensemble created inside a proc body.
     ensemble_offsets: std::collections::HashMap<String, u32>,
+    creates_named_interpreter: bool,
     /// The conditional loops the body's walk examined
     /// ([`super::state::Analyser::loop_candidates`]), body-relative until the
     /// graft rebases them, so the shell's CFG/SSA pass resolves a loop inside

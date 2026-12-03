@@ -166,6 +166,7 @@ impl Analyser {
             // then unknowable).
             if !self.interpreters.contains_key(&key)
                 && !self.dynamic_interp_ops
+                && !self.possible_interp_creates.contains(&key)
                 && let Some(tok) = arg_tokens.get(1)
             {
                 self.result

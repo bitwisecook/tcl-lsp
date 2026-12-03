@@ -164,6 +164,43 @@ fn upframe_body_models_upvar_alias_unset_in_the_caller_frame() {
     }));
 }
 
+#[test]
+fn a_callees_namespace_eval_can_change_a_global_branch() {
+    crate::install_surfaces();
+    let cu = cu(
+        "set done 0\nproc p {} {namespace eval :: {set done 1}}\np\nif {$done eq 0} {puts zero} else {puts changed}",
+    );
+    assert!(
+        cu.top_level.sccp.constant_branches.is_empty(),
+        "the callee may change done"
+    );
+}
+
+#[test]
+fn a_same_frame_upvar_alias_can_change_a_branch_or_loop_condition() {
+    crate::install_surfaces();
+    let procedure = cu(
+        "proc p {} {set go 1; upvar 0 go alias; set alias 0; if {$go} {puts a} else {puts b}}\np",
+    );
+    assert!(
+        procedure
+            .function("::p")
+            .expect("procedure analysed")
+            .sccp
+            .constant_branches
+            .is_empty(),
+        "the alias may change go"
+    );
+
+    let top = cu(
+        "set go 1\nif {[gets stdin] eq \"q\"} {upvar 0 go alias; set alias 0}\nwhile {$go} {puts x}",
+    );
+    assert!(
+        top.top_level.sccp.constant_branches.is_empty(),
+        "the alias may change go"
+    );
+}
+
 /// A call to a command the module cannot see may create or destroy a plain
 /// top-level name as it may a `::` one, and a procedure's local through
 /// `upvar 1`, so `[info exists]` after it decides nothing; a call the
