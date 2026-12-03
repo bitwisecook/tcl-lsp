@@ -31,6 +31,7 @@ authors.workspace = true
 tcl-ide-nav = { path = "../tcl-ide-nav" }
 tcl-ide-views = { path = "../tcl-ide-views" }
 tcl-ide-diagnostics = { path = "../tcl-ide-diagnostics" }
+tcl-ide-edit = { path = "../tcl-ide-edit" }
 tcl-ide-format = { path = "../tcl-ide-format" }
 tcl-ide-symbols = { path = "../tcl-ide-symbols" }
 tcl-ide-tokens = { path = "../tcl-ide-tokens" }

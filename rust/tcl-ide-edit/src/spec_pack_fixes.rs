@@ -21,6 +21,8 @@
 use super::{ActionKind, CodeAction};
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_ide_diagnostics::source_advice::{ContextDiagnostic, SPEC_PACK_DIAGNOSTIC_CODE};
+use tcl_ide_model::positions::{TextEdit, span_to_range};
+use tcl_ide_model::source_structure::{SourceDefinitionGrammar, SourceStructure};
 use tcl_lexer::LineIndex;
 use tcl_source::spectcl::SpecPackNoticeKind;
 
@@ -61,12 +63,8 @@ pub fn spec_pack_quick_fixes(
         let Some(head) = statement_head_at(source, offset, config) else {
             continue;
         };
-        let vocabulary = crate::oo_body::definition_grammar_from_analysis(source, analysis, offset);
-        let grammar = crate::source_structure::SourceDefinitionGrammar::for_selected_source(
-            &vocabulary,
-            source,
-            analysis,
-        );
+        let vocabulary = SourceStructure::definition_grammar_at(source, analysis, offset);
+        let grammar = SourceDefinitionGrammar::for_selected_source(&vocabulary, source, analysis);
         let candidates: Vec<&str> = match subject.kind() {
             SpecPackNoticeKind::Property if head == word => {
                 grammar.map(|g| g.members.iter().map(|m| m.keyword).collect())
@@ -88,8 +86,8 @@ pub fn spec_pack_quick_fixes(
         };
         out.push(CodeAction::new(
             format!("Change `{word}` to `{suggestion}`"),
-            vec![crate::rename::TextEdit {
-                range: crate::definition::span_to_range(source, &line_index, subject.span()),
+            vec![TextEdit {
+                range: span_to_range(source, &line_index, subject.span()),
                 new_text: suggestion.into(),
             }],
             ActionKind::QuickFix,
@@ -111,11 +109,7 @@ pub fn spec_pack_quick_fixes(
 /// `None` when no statement covers the offset (a word inside a comment, a
 /// nest deeper than the walk follows), which costs an action rather than
 /// offering one computed against the wrong row.
-pub(super) fn statement_head_at(
-    source: &str,
-    offset: u32,
-    config: tcl_lexer::LexerConfig,
-) -> Option<String> {
+fn statement_head_at(source: &str, offset: u32, config: tcl_lexer::LexerConfig) -> Option<String> {
     fn walk(
         source: &str,
         slice: &str,

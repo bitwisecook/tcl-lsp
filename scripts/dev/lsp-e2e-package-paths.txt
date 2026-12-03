@@ -30,6 +30,7 @@ rust/tcl-lexer
 rust/tcl-ide-assist
 rust/tcl-ide-diagnostics
 rust/tcl-ide-diagnostics-fixtures
+rust/tcl-ide-edit
 rust/tcl-ide-f5
 rust/tcl-ide-format
 rust/tcl-ide-model

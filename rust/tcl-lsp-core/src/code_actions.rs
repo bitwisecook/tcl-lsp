@@ -93,7 +93,6 @@ mod docstring_stub;
 mod expression_rewrites;
 mod irules_profiles;
 mod package_suggestions;
-mod spec_pack_fixes;
 
 #[cfg(test)]
 use context_diagnostics::{context_action, deduplicate_context_actions};
@@ -107,142 +106,9 @@ pub use package_suggestions::{
     PackageRequireSource, package_require_actions, package_require_actions_in_program,
     package_require_source,
 };
-pub use spec_pack_fixes::spec_pack_quick_fixes;
+pub use tcl_ide_edit::spec_pack_quick_fixes;
 
-/// LSP code-action kind.  Maps to the dotted strings the editor / e2e
-/// `only` filter use (`quickfix`, `refactor.extract`, …).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum ActionKind {
-    /// `quickfix` — a diagnostic fix.
-    QuickFix,
-    /// `refactor.extract` — extract proc.
-    RefactorExtract,
-    /// `refactor.inline` — inline proc.
-    RefactorInline,
-    /// `refactor.rewrite` — expression rewrites (De Morgan, invert).
-    RefactorRewrite,
-    /// `refactor` — generic refactor (IP conversion).
-    Refactor,
-    /// `source` — generic source action.
-    Source,
-    /// `source.generateDocstring` — generate a procedure docstring.
-    GenerateDocstring,
-}
-
-impl ActionKind {
-    /// The dotted LSP kind string.
-    #[must_use]
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::QuickFix => "quickfix",
-            Self::RefactorExtract => "refactor.extract",
-            Self::RefactorInline => "refactor.inline",
-            Self::RefactorRewrite => "refactor.rewrite",
-            Self::Refactor => "refactor",
-            Self::Source => "source",
-            Self::GenerateDocstring => "source.generateDocstring",
-        }
-    }
-}
-
-/// A command attached to a code action (e.g. the post-extract rename).
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct ActionCommand {
-    /// Command identifier (e.g. `tclLsp.renameSymbolAtPosition`).
-    pub command: String,
-    /// Integer arguments (line / start / end for the rename command).
-    pub args: Vec<u32>,
-    /// String arguments — used by the BIG-IP actions whose command takes
-    /// textual arguments rather than integer positions: the document `uri`
-    /// (plus a bare partition name for `tclLsp.renamePartition`, or `uri`
-    /// alone for `editor.action.rename`). Source-bound generated renames carry
-    /// the complete generated source and original Name token before `args`.
-    pub string_args: Vec<String>,
-}
-
-/// One code-action entry.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct CodeAction {
-    /// Title shown in the editor.
-    pub title: String,
-    /// Edits the action would apply.
-    pub edits: Vec<crate::rename::TextEdit>,
-    /// LSP kind (drives the editor's `only` filter).
-    pub kind: ActionKind,
-    /// Optional command run after the edit (e.g. trigger a rename).
-    pub command: Option<ActionCommand>,
-    /// Optional structured payload surfaced as the LSP code action's
-    /// `data` field.  Currently carries the rendered tmsh `ltm
-    /// data-group internal …` definition for the extract-to-datagroup
-    /// refactor; the iRule text rewrite is the action's `edits`, and this field
-    /// lets tooling (MCP, AI, clipboard) consume the data-group
-    /// definition without injecting comment blocks into the source.
-    pub data_group_definition: Option<String>,
-    /// Why this action cannot be applied here, when it cannot.
-    ///
-    /// Lifted to LSP's `CodeAction.disabled.reason`, which the editor shows
-    /// on a greyed-out menu entry.  A refactoring that finds its subject but
-    /// cannot preserve behaviour reports *why* rather than disappearing: the
-    /// user otherwise cannot tell "does not apply here" from "is broken".
-    /// `edits` is empty whenever this is set.
-    pub disabled: Option<String>,
-}
-
-impl CodeAction {
-    /// Construct an applicable `CodeAction` with no `data_group_definition`.
-    ///
-    /// The common path: every action except the extract-to-datagroup
-    /// refactor leaves the structured payload unset, and only a refusing
-    /// refactoring sets `disabled`, so this keeps the call sites free of
-    /// both fields.
-    #[must_use]
-    pub fn new(
-        title: String,
-        edits: Vec<crate::rename::TextEdit>,
-        kind: ActionKind,
-        command: Option<ActionCommand>,
-    ) -> Self {
-        Self {
-            title,
-            edits,
-            kind,
-            command,
-            data_group_definition: None,
-            disabled: None,
-        }
-    }
-}
-
-/// Rewrite every newline an action's inserted text carries onto `line_ending`.
-///
-/// The action builders compose their inserted text with plain `\n` — a
-/// docstring block, a `package require` line, a `# noqa` suppression, an
-/// extracted `set` assignment.  Applied verbatim to a CRLF (or old-Mac)
-/// document that silently mixes terminators into the file, so the server
-/// resolves the document's own line ending
-/// ([`tcl_ide_format::formatting::FormatterConfig::resolved_line_ending`]) and passes
-/// it here before the actions go on the wire.
-///
-/// Any terminator already present in the text — a `\r\n` or lone `\r` copied
-/// out of the source by a block-rewriting action — is folded to `\n` first, so
-/// the result is uniform rather than doubled.  A `"\n"` line ending is the
-/// no-op every LF document takes.
-pub fn retarget_newlines(actions: &mut [CodeAction], line_ending: &str) {
-    if line_ending == "\n" {
-        return;
-    }
-    for action in actions {
-        for edit in &mut action.edits {
-            // presentation-ok: line-ending normalisation of the edit being applied.
-            if !edit.new_text.contains('\n') && !edit.new_text.contains('\r') {
-                continue;
-            }
-            edit.new_text = tcl_lexer::normalise_lone_cr(&edit.new_text)
-                .replace("\r\n", "\n")
-                .replace('\n', line_ending);
-        }
-    }
-}
+pub use tcl_ide_edit::{ActionCommand, ActionKind, CodeAction, retarget_newlines};
 
 /// Lift every [`CodeFix`] a shown finding carries into a quick-fix
 /// [`CodeAction`] — one action per fix, with the fix's own `(span, new_text)`

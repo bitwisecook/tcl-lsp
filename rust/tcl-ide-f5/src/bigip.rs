@@ -46,10 +46,10 @@ use tcl_bigip::parser::{ObjectTypeIndex, block_spans, brace_regions, parse_gener
 use tcl_bigip::schema::{BigipPropertySpec, BigipRegistry, ValueKind};
 use tcl_lexer::LineIndex;
 
+use tcl_ide_edit::{ActionCommand, ActionKind, CodeAction};
 use tcl_ide_model::positions::LspRange;
 use tcl_ide_symbols::document_symbols::{DocumentSymbol, LineRange, SymbolKind};
 use tcl_ide_symbols::folding::{FoldKind, FoldingRange};
-use tcl_lsp_core::code_actions::{ActionCommand, ActionKind, CodeAction};
 
 /// Return `true` when `uri`'s basename is a canonical BIG-IP config
 /// name (`bigip.conf`, `bigip_base.conf`, …).
@@ -65,7 +65,7 @@ pub fn is_bigip_conf_name(uri: &str) -> bool {
     let lower = basename.to_ascii_lowercase();
     // Filename claims live on the canonical profile; DetectionFacts only
     // carries extensions and shebangs.
-    tcl_lsp_core::profile_for_dialect("f5-bigip")
+    tcl_registry::model::ingress::profile_for_dialect("f5-bigip")
         .filenames
         .contains(&lower.as_str())
 }
@@ -90,7 +90,7 @@ pub fn is_bigip_conf_uri(uri: &str) -> bool {
     let Ok(basename) = segment.decode().to_string() else {
         return false;
     };
-    tcl_lsp_core::profile_for_dialect("f5-bigip")
+    tcl_registry::model::ingress::profile_for_dialect("f5-bigip")
         .filenames
         .contains(&basename.to_ascii_lowercase().as_str())
 }
@@ -187,8 +187,9 @@ fn collect_extracted_comment_folds(
         );
     }
 
-    let irules_profile = tcl_lsp_core::profile_for_dialect("f5-irules");
-    let irules_registry = tcl_lsp_core::registry_for_dialect_profile(irules_profile);
+    let irules_profile = tcl_registry::model::ingress::profile_for_dialect("f5-irules");
+    let irules_registry =
+        tcl_registry::model::ingress::registry_for_dialect_profile(irules_profile);
     for rule in tcl_bigip::rule_extract::find_embedded_rules(source) {
         let Some(body) = source.get(rule.body_start_offset..rule.body_end_offset) else {
             continue;

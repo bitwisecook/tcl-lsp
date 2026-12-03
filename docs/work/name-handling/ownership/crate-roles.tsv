@@ -323,6 +323,7 @@ tcl-irule-test	generic
 tcl-irules	generic
 tcl-ide-assist	generic
 tcl-ide-diagnostics	generic
+tcl-ide-edit	generic
 tcl-ide-f5	generic
 tcl-ide-format	generic
 tcl-ide-model	generic

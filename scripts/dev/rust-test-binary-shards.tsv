@@ -276,6 +276,7 @@
 2	tcl-ide-assist::snippets	test	tcl-ide-assist	snippets
 2	tcl-ide-diagnostics	lib	tcl-ide-diagnostics	tcl_ide_diagnostics
 2	tcl-ide-diagnostics::diagnostic_subject	test	tcl-ide-diagnostics	diagnostic_subject
+2	tcl-ide-edit	lib	tcl-ide-edit	tcl_ide_edit
 2	tcl-ide-f5	lib	tcl-ide-f5	tcl_ide_f5
 2	tcl-ide-f5::bigip	test	tcl-ide-f5	bigip
 2	tcl-ide-f5::config_diagnostics	test	tcl-ide-f5	config_diagnostics

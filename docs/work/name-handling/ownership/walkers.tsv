@@ -272,6 +272,7 @@ rust/tcl-diagram/src/data.rs	source-walk	walk_switch:walk_switch	-	1
 rust/tcl-diagram/src/data.rs	source-walk	walk_try:walk_try	-	1
 rust/tcl-explorer/src/serialise/annotations.rs	source-walk	walk_barriers:walk_barriers	-	1
 rust/tcl-explorer/src/serialise/front_end.rs	source-reader	serialise_segments:segment_commands_with_offset_and_config	-	1
+rust/tcl-ide-edit/src/spec_pack_fixes.rs	source-reader	walk:segment_commands_with_offset_and_config	-	1
 rust/tcl-ide-format/src/formatting/analysis_layout.rs	source-reader	projected_commands:native_script_words_in	-	2
 rust/tcl-ide-format/src/formatting/engine/argument_roles.rs	source-reader	identify_body_args:segment_commands_with_offset_and_config	-	1
 rust/tcl-ide-format/src/formatting/engine/word_source.rs	source-reader	original_static_spelling_value:native_script_words_in	-	1
@@ -319,7 +320,6 @@ rust/tcl-lsp-core/src/caller_frame.rs	source-reader	substituted_read_spans:visit
 rust/tcl-lsp-core/src/code_actions/context_diagnostics.rs	source-reader	selected_event_handlers:native_script_words_in	-	1
 rust/tcl-lsp-core/src/code_actions/expression_rewrites.rs	source-reader	original_operator_rewrite_allowed:segment_commands_with_offset_and_config	-	1
 rust/tcl-lsp-core/src/code_actions/package_suggestions.rs	source-reader	package_require_source:segment_commands_with_offset_and_config	-	1
-rust/tcl-lsp-core/src/code_actions/spec_pack_fixes.rs	source-reader	walk:segment_commands_with_offset_and_config	-	1
 rust/tcl-lsp-core/src/completion.rs	source-reader	command_context_on_line:native_script_words_in	-	1
 rust/tcl-lsp-core/src/completion.rs	source-reader	original_word_completion_edits:native_script_words_in	-	1
 rust/tcl-lsp-core/src/declaration.rs	source-reader	original_declaration_body_content:visit_analysis_executable_commands	-	1

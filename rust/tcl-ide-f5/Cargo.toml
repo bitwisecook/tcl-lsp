@@ -18,6 +18,7 @@ rustc-hash = { workspace = true }
 tcl-bigip = { path = "../tcl-bigip" }
 tcl-lsp-core = { path = "../tcl-lsp-core" }
 tcl-ide-diagnostics = { path = "../tcl-ide-diagnostics" }
+tcl-ide-edit = { path = "../tcl-ide-edit" }
 tcl-core-types = { path = "../tcl-core-types" }
 tcl-compiler = { path = "../tcl-compiler" }
 tcl-ide-symbols = { path = "../tcl-ide-symbols" }

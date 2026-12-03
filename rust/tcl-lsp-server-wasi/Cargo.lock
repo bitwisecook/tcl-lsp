@@ -2062,6 +2062,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "tcl-ide-edit"
+version = "0.1.0"
+dependencies = [
+ "tcl-compiler",
+ "tcl-ide-diagnostics",
+ "tcl-ide-model",
+ "tcl-lexer",
+ "tcl-source",
+]
+
+[[package]]
 name = "tcl-ide-f5"
 version = "0.1.0"
 dependencies = [
@@ -2070,6 +2081,7 @@ dependencies = [
  "tcl-compiler",
  "tcl-core-types",
  "tcl-ide-diagnostics",
+ "tcl-ide-edit",
  "tcl-ide-model",
  "tcl-ide-symbols",
  "tcl-irules",
@@ -3923,6 +3935,7 @@ dependencies = [
  "tcl-dialect",
  "tcl-ide-assist",
  "tcl-ide-diagnostics",
+ "tcl-ide-edit",
  "tcl-ide-format",
  "tcl-ide-model",
  "tcl-ide-names",
