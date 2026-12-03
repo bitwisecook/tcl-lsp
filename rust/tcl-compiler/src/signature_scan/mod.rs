@@ -68,6 +68,7 @@ mod handlers;
 pub(crate) mod name_value;
 pub mod original_name;
 pub mod params;
+pub mod receipts;
 pub mod scope;
 pub mod symbol_name;
 pub mod types;

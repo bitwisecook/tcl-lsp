@@ -68,8 +68,8 @@ use tcl_registry::facts::FactView;
 
 use tcl_registry::model::DocumentCommandSurface;
 
-use super::types::{ProcArgTrait, ScriptParameter};
 use tcl_lexer::LexerConfig;
+use tcl_model::procedure::{ProcArgTrait, ScriptParameter};
 
 mod body_scan;
 mod caller_frame;

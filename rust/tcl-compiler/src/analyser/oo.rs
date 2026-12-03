@@ -66,7 +66,7 @@ use super::types::{ClassDef, MemberSide, MethodDef};
 #[cfg(test)]
 use super::types::{DefinitionAbort, DefinitionAbortKind};
 use crate::ir::MethodKind;
-use crate::signature_scan::types::ParamDef;
+use tcl_model::procedure::ParamDef;
 
 mod definition_body;
 mod itcl;

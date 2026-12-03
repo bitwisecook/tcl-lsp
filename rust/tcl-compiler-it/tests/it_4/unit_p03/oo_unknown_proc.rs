@@ -20,7 +20,7 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_compiler::analyser::Analyser;
-use tcl_compiler::signature_scan::types::ParamDef;
+use tcl_model::procedure::ParamDef;
 
 fn param(name: &str) -> ParamDef {
     ParamDef {

@@ -18,7 +18,6 @@
 
 //! The walk over a procedure body: the shallow command scan, the bounded descent into substitutions and the deep scan through bodies and lambda literals.
 
-use super::super::types::{ProcArgTrait, ScriptParameter};
 use super::caller_frame::record_direct_caller_effects;
 use super::command_traits::scan_command;
 use super::{
@@ -27,6 +26,7 @@ use super::{
 use crate::cfg_builder::frame_effects::DirectCallerEffects;
 use std::collections::{HashMap, HashSet};
 use tcl_lexer::{LexerConfig, TokenType};
+use tcl_model::procedure::{ProcArgTrait, ScriptParameter};
 use tcl_registry::arg_role::ArgRole;
 use tcl_source::segment::segment_commands_with_offset_and_config;
 
@@ -298,7 +298,7 @@ fn deep_lambda_parts(
     ctx: &ScanCtx<'_, '_>,
     idx: usize,
     selected_lambda: Option<crate::registry_invocation::OriginalSourceScriptBody>,
-) -> Option<(Vec<crate::signature_scan::types::ParamDef>, String, u32)> {
+) -> Option<(Vec<tcl_model::procedure::ParamDef>, String, u32)> {
     let parts = if let Some(body) = selected_lambda {
         let (params_text, body_text) =
             selected_logical_lambda_texts(source, ctx.source_base, &body, ctx.config)?;
@@ -451,7 +451,7 @@ pub(super) fn selected_lambda_source(
     command_offset: Option<u32>,
     argument: usize,
     config: LexerConfig,
-) -> Option<(Vec<crate::signature_scan::types::ParamDef>, String, u32)> {
+) -> Option<(Vec<tcl_model::procedure::ParamDef>, String, u32)> {
     let command_offset = command_offset?;
     if analysis.body_lexer_config != Some(config) {
         return None;
@@ -503,7 +503,7 @@ pub(super) fn selected_lambda_source(
 fn lambda_input_bindings<'p>(
     view: Option<&crate::registry_invocation::InvocationBodyAssistance>,
     lambda: usize,
-    parameters: &[crate::signature_scan::types::ParamDef],
+    parameters: &[tcl_model::procedure::ParamDef],
     values: &ArgumentValues<'p>,
 ) -> Vec<(String, &'p str)> {
     use tcl_syntax::formal_params::{

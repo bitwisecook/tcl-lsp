@@ -288,7 +288,7 @@ impl Analyser {
     /// OO-method param walks.
     pub(in super::super) fn emit_w218_args_not_final(
         &mut self,
-        params: &[crate::signature_scan::types::ParamDef],
+        params: &[tcl_model::procedure::ParamDef],
         param_spans: &[tcl_lexer::Span],
         fallback_tok: Token,
     ) {

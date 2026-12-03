@@ -22,8 +22,8 @@ use super::super::state::Analyser;
 use super::super::types::ProcDef;
 use super::super::utils::{param_name_spans_for_token, parse_param_list};
 use super::scope_name_for_routine;
-use crate::signature_scan::types::ParamDef;
 use tcl_lexer::{Span, Token, TokenType};
+use tcl_model::procedure::ParamDef;
 
 impl Analyser {
     fn bind_opt_proc_locals(
@@ -230,27 +230,26 @@ impl Analyser {
         optlist_text: &str,
         rules: tcl_syntax::word_rules::WordValueRules,
     ) -> (
-        Vec<crate::signature_scan::types::ParamDef>,
-        Vec<crate::signature_scan::types::ParamDef>,
+        Vec<tcl_model::procedure::ParamDef>,
+        Vec<tcl_model::procedure::ParamDef>,
     ) {
-        let real_params = vec![crate::signature_scan::types::ParamDef {
+        let real_params = vec![tcl_model::procedure::ParamDef {
             name: "args".to_string(),
             has_default: false,
             default_value: None,
         }];
-        let opt_locals: Vec<crate::signature_scan::types::ParamDef> =
-            parse_param_list(optlist_text, rules)
-                .into_iter()
-                .map(|p| crate::signature_scan::types::ParamDef {
-                    name: p
-                        .name
-                        .strip_prefix('-')
-                        .map(str::to_string)
-                        .unwrap_or(p.name),
-                    has_default: p.has_default,
-                    default_value: p.default_value,
-                })
-                .collect();
+        let opt_locals: Vec<tcl_model::procedure::ParamDef> = parse_param_list(optlist_text, rules)
+            .into_iter()
+            .map(|p| tcl_model::procedure::ParamDef {
+                name: p
+                    .name
+                    .strip_prefix('-')
+                    .map(str::to_string)
+                    .unwrap_or(p.name),
+                has_default: p.has_default,
+                default_value: p.default_value,
+            })
+            .collect();
         (real_params, opt_locals)
     }
 }

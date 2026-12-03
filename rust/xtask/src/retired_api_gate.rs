@@ -29,8 +29,8 @@
 //! now in `tcl-values` (`tcl_expr_eval`, the lattice types of `analyses`,
 //! the root expression re-exports and the variable-reference cells), and the
 //! analysis vocabulary now in `tcl-model` (`bounded_set` and the completion
-//! lattice with its root re-exports, the analysis inputs and the class
-//! factories).
+//! lattice with its root re-exports, the analysis inputs, the class
+//! factories and the procedure records).
 //!
 //! It also holds the `one-loader` retirements: the CST pack-loader front
 //! end (`load_pack`, `load_pack_cached`, `expand_includes`,
@@ -410,6 +410,38 @@ const RETIRED: &[RetiredPattern] = &[
     },
     RetiredPattern {
         needle: "tcl_compiler::analyser::FactoryWord",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyser::ProcArgTrait",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyser::ScriptParameter",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyser::ScriptParameterFrame",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyser::ScriptParameterTiming",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyser::types::ProcArgTrait",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::signature_scan::types::ParamDef",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::signature_scan::formal_count::SourceFormalCountProjection",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::signature_scan::formal_count::SourceFormalCountOrigin",
         outside_registry_only: false,
     },
     // Literal algorithms are owned by tcl-cmd-core; registry adapters project policy.
@@ -1154,12 +1186,14 @@ mod tests {
             "use tcl_compiler::CompletionObligations;",
             "use tcl_compiler::analyser::ResolvedAnalysisInput;",
             "use tcl_compiler::command_binding::TrustedSourceModuleLoader;",
+            "use tcl_compiler::signature_scan::types::ParamDef;",
         ] {
             assert_eq!(super::scan(line, false).len(), 1, "{line}");
         }
         for line in [
             "use tcl_model::completion::CompletionCodeLattice;",
             "use tcl_model::input::ResolvedAnalysisInput;",
+            "use tcl_compiler::analyser::ProcDef;",
             "use crate::completion::CompletionItem;",
         ] {
             assert!(super::scan(line, false).is_empty(), "{line}");

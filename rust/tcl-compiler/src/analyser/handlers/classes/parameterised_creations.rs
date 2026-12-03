@@ -22,8 +22,8 @@ use super::super::super::state::Analyser;
 use super::super::super::types::{ClassDef, MetaclassProvenance};
 use super::{ControlArm, MAX_UNKNOWN_BODY_DEPTH};
 use crate::signature_scan::params::bind_proc_formals;
-use crate::signature_scan::types::ParamDef;
 use tcl_lexer::{Span, TokenType};
+use tcl_model::procedure::ParamDef;
 
 /// One creation call inside a proc body whose name word reads a parameter —
 /// see [`Analyser::record_literal_parameter_definitions`].

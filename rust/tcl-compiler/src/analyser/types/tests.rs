@@ -105,7 +105,7 @@ fn method(name: &str, params: &[&str]) -> MethodDef {
         name: name.to_owned(),
         params: params
             .iter()
-            .map(|p| crate::signature_scan::types::ParamDef {
+            .map(|p| tcl_model::procedure::ParamDef {
                 name: (*p).to_owned(),
                 has_default: false,
                 default_value: None,

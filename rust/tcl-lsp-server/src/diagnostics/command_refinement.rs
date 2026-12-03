@@ -328,7 +328,7 @@ pub(in super::super) fn settle_cross_file_calls(
                     candidate
                         .procedure_declaration()?
                         .formal_count_projection()
-                        .map(tcl_compiler::signature_scan::formal_count::SourceFormalCountProjection::arity)
+                        .map(tcl_model::procedure::SourceFormalCountProjection::arity)
                 })
                 .collect::<Option<Vec<_>>>();
             if let Some(ranges) = ranges {

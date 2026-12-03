@@ -25,11 +25,10 @@ use tcl_compiler::analyser::param_traits::infer_param_traits;
 use tcl_compiler::analyser::param_traits::infer_param_traits_deep;
 use tcl_compiler::analyser::param_traits::merge_traits;
 use tcl_compiler::analyser::param_traits::take_script_parameters;
-use tcl_compiler::analyser::types::*;
-use tcl_compiler::analyser::types::{
-    ScriptParameterFrame as Frame, ScriptParameterTiming as Timing,
-};
 use tcl_lexer::LexerConfig;
+use tcl_model::procedure::ScriptParameterFrame as Frame;
+use tcl_model::procedure::ScriptParameterTiming as Timing;
+use tcl_model::procedure::*;
 use tcl_registry::model::DocumentCommandSurface;
 use tcl_source::segment::segment_commands_with_offset_and_config;
 

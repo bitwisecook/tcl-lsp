@@ -216,7 +216,7 @@ pub struct DeferredBody {
     /// duplicate detector.
     pub scope_name: String,
     /// The proc / method's declared parameters (locals in the body).
-    pub params: Vec<crate::signature_scan::types::ParamDef>,
+    pub params: Vec<tcl_model::procedure::ParamDef>,
     /// Variables pre-bound in the body before it is walked: the class
     /// instance variables of every method body (`variable` declarations at
     /// class level), or the static variables a procedure's static-variable

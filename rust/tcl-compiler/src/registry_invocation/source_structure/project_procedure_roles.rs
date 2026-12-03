@@ -140,7 +140,7 @@ impl OriginalProjectProcedureRoles {
     pub fn has_roles(&self) -> bool {
         self.headers.iter().any(|header| {
             header.metadata.as_ref().is_some_and(|row| {
-                use crate::analyser::types::ProcArgTrait;
+                use tcl_model::procedure::ProcArgTrait;
                 row.metadata().param_traits.values().any(|traits| {
                     traits.iter().any(|kind| {
                         matches!(

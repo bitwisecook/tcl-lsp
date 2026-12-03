@@ -19,12 +19,11 @@
 //! Retained formal count contracts and body-free descriptive projections.
 
 use super::formal_parameters::SignatureSourceFormalParameters;
-use super::types::ParamDef;
 use std::sync::Arc;
 use tcl_dialect::ParameterGrammar;
+use tcl_model::procedure::{ParamDef, SourceFormalCountOrigin, SourceFormalCountProjection};
 use tcl_names::word::SignatureSourceNameKey;
 use tcl_native_model::InvocationDialect;
-use tcl_registry::Arity;
 
 /// The source of a declaration's count contract. Original formal bytes retain
 /// their selected grammar; authored metadata supplies no original/native issuer.
@@ -38,77 +37,35 @@ pub enum SourceFormalCount {
     Authored(ParameterGrammar),
 }
 
-/// Reporting provenance of body-free count metadata, never a source capability.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SourceFormalCountOrigin {
-    /// No count restriction can be asserted.
-    Unknown,
-    /// Projected from an authentic original formal topology.
-    OriginalSource,
-    /// Projected from explicit authored declaration metadata.
-    Authored,
-    /// Unanimous descriptive count from a current Logical declaration header.
-    LogicalSource,
-}
-
-/// Stable declaration header metadata, independent of source-image/body bytes.
-/// This cannot recreate formals, bind an argv, select a command or enter a frame.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct SourceFormalCountProjection {
-    arity: Arity,
-    origin: SourceFormalCountOrigin,
-    grammar: Option<ParameterGrammar>,
-}
-
-impl SourceFormalCountProjection {
-    pub(crate) fn from_logical_formals(
-        text: &str,
-        parameters: &[tcl_syntax::formal_params::FormalParameter],
-    ) -> Self {
-        if !logical_formals_agree(text, parameters) {
-            return SourceFormalCount::unknown_projection();
-        }
-        let shape = |grammar| {
-            tcl_syntax::formal_params::formal_argument_count_shape(
-                parameters.iter().map(|parameter| {
-                    (
-                        tcl_syntax::formal_params::is_variadic_formal_name(&parameter.name),
-                        parameter.default.is_some(),
-                    )
-                }),
-                grammar,
-            )
-        };
-        let c_shape = shape(ParameterGrammar::Tcl);
-        let jim_shape = shape(ParameterGrammar::Jim);
-        if c_shape != jim_shape {
-            return SourceFormalCount::unknown_projection();
-        }
-        let Some(arity) = super::arity::arity_from_count_shape(c_shape) else {
-            return SourceFormalCount::unknown_projection();
-        };
-        Self {
-            arity,
-            origin: SourceFormalCountOrigin::LogicalSource,
-            grammar: None,
-        }
+/// Count metadata for a Logical declaration header, when both formal
+/// grammars agree on its parameters.
+pub(crate) fn logical_formals_projection(
+    text: &str,
+    parameters: &[tcl_syntax::formal_params::FormalParameter],
+) -> SourceFormalCountProjection {
+    if !logical_formals_agree(text, parameters) {
+        return SourceFormalCountProjection::unknown();
     }
-
-    /// Inclusive descriptive count bounds; unknown contracts remain open.
-    #[must_use]
-    pub const fn arity(self) -> Arity {
-        self.arity
+    let shape = |grammar| {
+        tcl_syntax::formal_params::formal_argument_count_shape(
+            parameters.iter().map(|parameter| {
+                (
+                    tcl_syntax::formal_params::is_variadic_formal_name(&parameter.name),
+                    parameter.default.is_some(),
+                )
+            }),
+            grammar,
+        )
+    };
+    let c_shape = shape(ParameterGrammar::Tcl);
+    let jim_shape = shape(ParameterGrammar::Jim);
+    if c_shape != jim_shape {
+        return SourceFormalCountProjection::unknown();
     }
-    /// The retained count producer's reporting classification.
-    #[must_use]
-    pub const fn origin(self) -> SourceFormalCountOrigin {
-        self.origin
-    }
-    /// Independently selected or explicitly authored formal grammar.
-    #[must_use]
-    pub const fn parameter_grammar(self) -> Option<ParameterGrammar> {
-        self.grammar
-    }
+    let Some(arity) = super::arity::arity_from_count_shape(c_shape) else {
+        return SourceFormalCountProjection::unknown();
+    };
+    SourceFormalCountProjection::new(arity, SourceFormalCountOrigin::LogicalSource, None)
 }
 
 impl SourceFormalCount {
@@ -160,19 +117,11 @@ impl SourceFormalCount {
         let Some(arity) = arity else {
             return Self::unknown_projection();
         };
-        SourceFormalCountProjection {
-            arity,
-            origin,
-            grammar: Some(grammar),
-        }
+        SourceFormalCountProjection::new(arity, origin, Some(grammar))
     }
 
     fn unknown_projection() -> SourceFormalCountProjection {
-        SourceFormalCountProjection {
-            arity: Arity::any(),
-            origin: SourceFormalCountOrigin::Unknown,
-            grammar: None,
-        }
+        SourceFormalCountProjection::unknown()
     }
 }
 

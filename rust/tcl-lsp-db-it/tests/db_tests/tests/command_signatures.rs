@@ -25,7 +25,7 @@ fn formal_count_project_headers_keep_the_selected_c_and_jim_contract() {
     // naming.database.original-formal-count-header
     // docs/design/analysis/name-resolution-proofs/database-original-formal-count-header.md
     use salsa::Setter as _;
-    use tcl_compiler::signature_scan::formal_count::SourceFormalCountOrigin;
+    use tcl_model::procedure::SourceFormalCountOrigin;
     crate::common::install_surfaces();
     for (dialect, minimum, grammar) in [
         ("tcl8.4", 3, tcl_dialect::ParameterGrammar::Tcl),

@@ -24,8 +24,8 @@ use super::super::types::ProcDef;
 use super::super::utils::{param_name_spans_for_token, parse_param_list};
 use super::finite_foreach_source::FiniteNameLookup;
 use super::{qualify, scope_name_for_routine};
-use crate::signature_scan::types::ParamDef;
 use tcl_lexer::{Span, Token, TokenType};
+use tcl_model::procedure::ParamDef;
 
 struct ResolvedProcedureReportingName {
     pub(super) finite: Option<(crate::signature_scan::scope::SignatureSourceCommand, String)>,
@@ -39,10 +39,13 @@ struct ResolvedProcedureReportingName {
 /// ([`super::super::types::ProcDef::caller_frame_literals`], name → written-through-alias),
 /// and the script contracts ([`super::super::types::ProcDef::script_parameters`]).
 pub(super) type ProcParamFacts = (
-    std::collections::HashMap<String, std::collections::HashSet<super::super::types::ProcArgTrait>>,
+    std::collections::HashMap<
+        String,
+        std::collections::HashSet<tcl_model::procedure::ProcArgTrait>,
+    >,
     std::collections::HashSet<String>,
     std::collections::HashMap<String, bool>,
-    std::collections::HashMap<String, super::super::types::ScriptParameter>,
+    std::collections::HashMap<String, tcl_model::procedure::ScriptParameter>,
 );
 
 /// Bundled arguments for [`Analyser::walk_proc_body_in_new_scope`] — kept
@@ -60,7 +63,7 @@ struct ProcBodyWalkArgs<'a> {
     /// The parameter-list word's token.
     params_tok: Token,
     name_tok: Token,
-    pub(super) params: &'a [crate::signature_scan::types::ParamDef],
+    pub(super) params: &'a [tcl_model::procedure::ParamDef],
     /// The static-variable list word and its token, when the definer takes one
     /// and the call supplies it.
     statics: Option<(&'a str, Token)>,
@@ -338,7 +341,7 @@ impl Analyser {
     /// derived from different views of the proc.
     pub(super) fn infer_proc_param_traits(
         &self,
-        params: &[crate::signature_scan::types::ParamDef],
+        params: &[tcl_model::procedure::ParamDef],
         body_text: &str,
         body_span: tcl_lexer::Span,
     ) -> ProcParamFacts {
@@ -397,7 +400,7 @@ impl Analyser {
     /// the body for a later call's on-demand script-parameter contract.
     fn declared_proc_param_traits(
         &mut self,
-        params: &[crate::signature_scan::types::ParamDef],
+        params: &[tcl_model::procedure::ParamDef],
         body_text: &str,
         body_span: tcl_lexer::Span,
     ) -> ProcParamFacts {
@@ -412,7 +415,7 @@ impl Analyser {
     /// executed source cannot be read.
     pub(super) fn with_proc_trait_scan<R>(
         &self,
-        params: &[crate::signature_scan::types::ParamDef],
+        params: &[tcl_model::procedure::ParamDef],
         body_text: &str,
         body_span: tcl_lexer::Span,
         scan: impl FnOnce(&[&str], &str, super::super::param_traits::TraitScanEnv<'_>, Option<u32>) -> R,

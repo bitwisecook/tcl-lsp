@@ -490,10 +490,7 @@ mod tests {
         resolve_factory_defs(&mut ctx);
         let proc = ctx.result.procs.get("::tcllib::Foo").expect("emitted");
         assert_eq!(proc.name, "Foo");
-        assert_eq!(
-            proc.params,
-            [] as [crate::signature_scan::types::ParamDef; 0]
-        );
+        assert_eq!(proc.params, [] as [tcl_model::procedure::ParamDef; 0]);
         assert_eq!(proc.name_range, Span::new(10, 13));
         assert_eq!(proc.body_range, Span::new(20, 30));
     }
@@ -534,7 +531,7 @@ mod tests {
                     "::".to_owned(),
                 ),
                 qualified_name: "::Foo".to_string(),
-                params: vec![super::super::types::ParamDef {
+                params: vec![tcl_model::procedure::ParamDef {
                     name: "real".to_string(),
                     has_default: false,
                     default_value: None,

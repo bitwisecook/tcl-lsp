@@ -16,7 +16,8 @@ it: the IR's module records name `ResolvedAnalysisInput` and `ClassDef`
 body-report trait over these types.
 
 **State, 3 December 2026: in progress.** 249 is built: `rust/tcl-model`
-holds the result lattices. 275, 276 and 277 are not yet. See *As built*
+holds the result lattices. 275 is part built (the inputs and `ProcDef<R>`;
+`ClassDef` is not yet), and 276 and 277 are not started. See *As built*
 below.
 
 ## Problem
@@ -452,3 +453,26 @@ owners plus `tcl-source`, `tcl-names` and `tcl-values`, and `deny.toml`
 allows only `tcl-compiler` to depend on it so far. `types.rs` stays with
 `type_infer`, as designed. The release-build measurements are CI-only and
 were not taken.
+
+### 275, part built (3 December 2026)
+
+The analysis inputs are in `tcl_model::input` (`ResolvedAnalysisInput`,
+`EntryProcedureFrame`, `TrustedSourceModuleLoader`,
+`OriginalAnalyserSourceSettings`), with the class-factory records in
+`tcl_model::class_factories` because the settings name them. The settings'
+`capture` and `apply` read the analyser's private state, so they stay in the
+compiler as functions, and the settings' fields are public.
+`tcl_model::procedure` holds `ParamDef`, the count projection, the
+parameter-use records and `ProcDef<R: Receipts>`; binding's
+`BindingReceipts` implements `Receipts`, and `analyser::ProcDef` is its alias.
+
+The receipt trait departs from the design: its associated types are
+`Command` (`SignatureSourceCommand`) and `FormalCount` (`SourceFormalCount`),
+each behind a small read trait, not `NameInput` and `Lookup`. `ProcDef`
+holds no `SignatureSourceNameInput` at this base, and the two types the
+design lists as receipt-free have inherent methods over binding
+(`formal_topology`, `registry_invocation`), so they cannot move without
+binding. `Lookup` and `NameInput` join the trait with `ClassDef` and 276's
+`DefinedSymbol`. `ClassDef<R>` is not yet built; its four source ledgers
+and `MethodDef` need associated types or moves, which the item-275 handover
+lists.

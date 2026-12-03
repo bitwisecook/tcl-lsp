@@ -20,9 +20,9 @@
 
 use super::class_def::ClassDef;
 use super::logical_object_members::LogicalSourceObjectMemberState;
-use crate::signature_scan::types::ParamDef;
 use std::collections::{HashMap, HashSet};
 use tcl_lexer::Span;
+use tcl_model::procedure::ParamDef;
 
 /// Method definition inside a `TclOO` class.
 ///
@@ -102,9 +102,7 @@ impl MethodDef {
 
     /// Stable descriptive header count, without source bytes or runtime grants.
     #[must_use]
-    pub fn formal_count_projection(
-        &self,
-    ) -> crate::signature_scan::formal_count::SourceFormalCountProjection {
+    pub fn formal_count_projection(&self) -> tcl_model::procedure::SourceFormalCountProjection {
         self.formal_count
             .projection(&self.params, self.params_computed)
     }

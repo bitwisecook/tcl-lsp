@@ -196,7 +196,7 @@ fn original_registry_symbol_advice_preserves_hosted_source_event_declarations() 
 fn original_formal_counts_survive_procedure_and_signature_records() {
     // naming.procedure.original-formal-count-shape
     // docs/design/analysis/name-resolution-proofs/procedure-original-formal-count-shape.md
-    use tcl_compiler::signature_scan::formal_count::SourceFormalCountOrigin;
+    use tcl_model::procedure::SourceFormalCountOrigin;
     crate::install_surfaces();
     let cases: &[(&str, &[usize], &[usize])] = &[
         ("", &[0], &[0]),
