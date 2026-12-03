@@ -2231,8 +2231,11 @@ dependencies = [
  "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
+ "tcl-ide-model",
  "tcl-ide-names",
  "tcl-lexer",
+ "tcl-names",
+ "tcl-registry",
  "tcl-syntax",
 ]
 

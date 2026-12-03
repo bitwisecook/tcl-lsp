@@ -18,7 +18,7 @@
 
 //! Workspace-symbols provider.
 //!
-//! Answers `workspace/symbol` from the [`crate::workspace_index::WorkspaceIndex`]:
+//! Projects `workspace/symbol` candidates from indexed workspace facts:
 //! every proc, class, method, `classmethod`, constructor, and registry
 //! symbol-definer definition (a `tcltest::test` case, a `testConstraint`, a
 //! `customMatch` mode, an iRules `when EVENT` handler) the **whole workspace**
@@ -26,13 +26,14 @@
 //!
 //! This module owns the wire contract — what counts as a workspace symbol,
 //! what kind it reports, and how a query matches.  The scan itself is
-//! [`crate::workspace_index::WorkspaceIndex::symbols_matching`], which walks
-//! the index document by document so that a capped answer is a slice of the
-//! workspace rather than a slice of one symbol table.
+//! performed by the index, document by document, so a capped answer can include
+//! each indexed declaration kind.
 
 use tcl_lexer::Span;
 
-use crate::workspace_index::WorkspaceDiagnosticSourceContext;
+use tcl_ide_model::original_context::WorkspaceDiagnosticSourceContext;
+use tcl_ide_model::source_declaration::{OriginalDeclarationIdentity, OriginalDeclarationRole};
+use tcl_ide_names::original_indexed_location::OriginalIndexedSourceLocation;
 
 /// The most symbols one `workspace/symbol` answer carries.
 ///
@@ -97,7 +98,7 @@ pub struct LogicalWorkspaceSymbolSource {
 impl LogicalWorkspaceSymbolSource {
     /// Capture one report span from the selected Logical document context.
     #[must_use]
-    pub(crate) fn capture(
+    pub fn capture(
         uri: impl Into<String>,
         context: &WorkspaceDiagnosticSourceContext,
         span: Span,
@@ -167,24 +168,25 @@ pub struct IndexedWorkspaceSymbol {
     pub name_span: Span,
     /// Original source ownership to revalidate before projecting navigation.
     /// None belongs to explicitly logical compatibility records only.
-    pub original_location: Option<crate::original_indexed_location::OriginalIndexedSourceLocation>,
+    pub original_location: Option<OriginalIndexedSourceLocation>,
     /// Source-owned Logical compatibility location, distinct from Native facts.
     pub logical_source: Option<LogicalWorkspaceSymbolSource>,
 }
 
-pub(crate) fn original_symbols(
+/// Project current original declaration and registry-backed symbol cards.
+#[must_use]
+pub fn original_symbols(
     uri: &str,
     source: &str,
     analysis: &tcl_compiler::analyser::AnalysisResult,
-    context: &crate::workspace_index::WorkspaceDiagnosticSourceContext,
+    context: &WorkspaceDiagnosticSourceContext,
+    declarations: impl FnOnce() -> Vec<OriginalDeclarationIdentity>,
 ) -> Vec<IndexedWorkspaceSymbol> {
-    use crate::original_declaration::{OriginalDeclarationRole, declarations};
-    use crate::original_indexed_location::OriginalIndexedSourceLocation;
     let mut symbols = Vec::new();
     if append_vendor_workspace_symbols(uri, source, analysis, context, &mut symbols) {
         return symbols;
     }
-    for identity in declarations(uri, source, analysis).unwrap_or_default() {
+    for identity in declarations() {
         let (kind, name, container_name) = match identity.role() {
             OriginalDeclarationRole::Document => continue,
             OriginalDeclarationRole::Procedure => {
@@ -272,13 +274,13 @@ fn append_vendor_workspace_symbols(
     uri: &str,
     source: &str,
     analysis: &tcl_compiler::analyser::AnalysisResult,
-    context: &crate::workspace_index::WorkspaceDiagnosticSourceContext,
+    context: &WorkspaceDiagnosticSourceContext,
     symbols: &mut Vec<IndexedWorkspaceSymbol>,
 ) -> bool {
-    use crate::original_indexed_location::OriginalIndexedSourceLocation;
-    if let Some(cards) = crate::vendor_declaration::declarations(source, analysis) {
+    if let Some(cards) = tcl_ide_names::vendor_declaration::declarations(source, analysis) {
         for card in cards {
-            let Some(name) = crate::vendor_declaration::source_label(card.input(), card.purpose())
+            let Some(name) =
+                tcl_ide_names::vendor_declaration::source_label(card.input(), card.purpose())
             else {
                 continue;
             };
@@ -331,7 +333,7 @@ fn command_labels(
 
 /// Whether `name` satisfies `lower_query`: a case-insensitive substring
 /// match, with an empty query matching everything.
-pub(crate) fn matches_query(name: &str, lower_query: &str) -> bool {
+pub fn matches_query(name: &str, lower_query: &str) -> bool {
     if lower_query.is_empty() {
         return true;
     }
@@ -340,7 +342,7 @@ pub(crate) fn matches_query(name: &str, lower_query: &str) -> bool {
 
 /// The enclosing namespace of a qualified name, or `None` when it names a
 /// global.
-pub(crate) fn namespace_of(qname: &str) -> Option<String> {
+pub fn namespace_of(qname: &str) -> Option<String> {
     let (holder, _) = tcl_syntax::naming::key_holder_and_tail(qname);
     (!holder.is_empty() && holder != "::").then(|| holder.to_string())
 }

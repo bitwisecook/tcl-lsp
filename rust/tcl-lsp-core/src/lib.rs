@@ -109,7 +109,7 @@ pub mod type_hierarchy;
 pub mod variable_symbol;
 pub use tcl_ide_names::vendor_declaration;
 pub mod workspace_index;
-pub mod workspace_symbols;
+pub use tcl_ide_workspace::workspace_symbols;
 
 pub use tcl_ide_model::{profile_for_analysis, registry_for_analysis};
 pub use tcl_registry::model::ingress::{

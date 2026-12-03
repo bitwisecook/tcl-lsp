@@ -233,7 +233,14 @@ impl DocumentRecords {
             );
             self.original_symbols
                 .extend(crate::workspace_symbols::original_symbols(
-                    uri, source, analysis, context,
+                    uri,
+                    source,
+                    analysis,
+                    context,
+                    || {
+                        crate::original_declaration::declarations(uri, source, analysis)
+                            .unwrap_or_default()
+                    },
                 ));
         }
         self.original_method_queries

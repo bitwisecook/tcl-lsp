@@ -21,3 +21,4 @@
 pub mod config_ini;
 pub mod source_graph;
 pub mod tcl_install;
+pub mod workspace_symbols;
