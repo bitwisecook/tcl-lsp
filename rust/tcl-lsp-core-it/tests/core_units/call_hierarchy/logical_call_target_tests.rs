@@ -18,9 +18,9 @@
 
 use tcl_compiler::analyser::Analyser;
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::analyser::types::MemberSide;
 use tcl_lexer::LineIndex;
 use tcl_lsp_core::call_hierarchy::*;
+use tcl_model::class_members::MemberSide;
 use tcl_model::input::ResolvedAnalysisInput;
 
 fn analysed(source: &str) -> AnalysisResult {

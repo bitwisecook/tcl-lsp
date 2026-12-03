@@ -21,15 +21,16 @@
 use super::{CallHierarchyItem, LogicalMethodProcedureSelection, logical_method_procedure_at};
 use crate::definition::{LspRange, span_to_range};
 use crate::original_declaration::OriginalDeclarationDocument;
+use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::analyser::types::{
     LogicalSourceMemberDeclaration, LogicalSourceProcedureDeclaration,
 };
-use tcl_compiler::analyser::{AnalysisResult, MemberSide};
 use tcl_compiler::command_binding::{
     OriginalDeclaredSourceBodyFrame, OriginalLogicalAbsoluteCommandCandidate,
     OriginalLogicalCommandCandidates,
 };
 use tcl_lexer::{LineIndex, NativeWord, SourceImage, Span};
+use tcl_model::class_members::MemberSide;
 use tcl_model::input::ResolvedAnalysisInput;
 
 #[derive(Debug, Clone, PartialEq, Eq)]

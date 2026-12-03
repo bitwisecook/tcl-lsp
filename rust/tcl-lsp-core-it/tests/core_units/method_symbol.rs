@@ -17,11 +17,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use std::ops::ControlFlow;
-use tcl_compiler::analyser::types::MemberSide;
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_lexer::SourceImage;
 use tcl_lsp_core::method_symbol::*;
 use tcl_lsp_core::workspace_index::WorkspaceIndex;
+use tcl_model::class_members::MemberSide;
 
 fn analysis(source: &str) -> AnalysisResult {
     let mut result = Analyser::new().analyse(source, "tcl8.6").clone();

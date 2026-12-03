@@ -21,9 +21,9 @@
 use super::records::{MethodAccess, WorkspaceMethod};
 use super::{WorkspaceClass, WorkspaceIndex};
 use std::collections::HashSet;
-use tcl_compiler::analyser::{MemberRetractionRecord, MemberSide};
 use tcl_compiler::ir::MethodKind;
 use tcl_lexer::Span;
+use tcl_model::class_members::{MemberRetractionRecord, MemberSide};
 
 /// Which receiver side a [`WorkspaceMethod`] is declared on — the same split
 /// [`WorkspaceClass::instance_method`] / [`WorkspaceClass::class_method`] make,

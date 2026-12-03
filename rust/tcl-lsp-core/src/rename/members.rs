@@ -465,7 +465,7 @@ pub fn method_target_with_access_in_workspace(
         return Some((
             linked.class_declaration().metadata().qualified_name.clone(),
             linked.target().metadata().name.clone(),
-            linked.target().side() == tcl_compiler::analyser::MemberSide::ClassObject,
+            linked.target().side() == tcl_model::class_members::MemberSide::ClassObject,
             MethodAccess::Internal,
         ));
     }

@@ -22,7 +22,7 @@
 use tcl_compiler::analyser::class_hierarchy::*;
 
 use tcl_compiler::analyser::Analyser;
-use tcl_compiler::analyser::types::MemberSide;
+use tcl_model::class_members::MemberSide;
 use tcl_registry::definer::DefinitionSpecialMemberKind;
 
 #[test]

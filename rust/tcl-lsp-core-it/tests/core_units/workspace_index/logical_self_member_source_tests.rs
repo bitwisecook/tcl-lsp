@@ -41,7 +41,7 @@ fn original_self_selector_keeps_member_side_and_saved_source_owner() {
         .unwrap();
     assert_eq!(
         target.source_member().side(),
-        tcl_compiler::analyser::types::MemberSide::Instance
+        tcl_model::class_members::MemberSide::Instance
     );
     assert_eq!(
         target

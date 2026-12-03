@@ -53,7 +53,7 @@ pub enum SourceMemberKind {
         /// Retained source name value, not a lifecycle display label.
         name: String,
         /// Instance versus class-object definition table.
-        side: super::types::MemberSide,
+        side: tcl_model::class_members::MemberSide,
     },
     /// Native source naming units retain their genuine original producer and
     /// policy; they are not decoded as Unicode report text.
@@ -61,7 +61,7 @@ pub enum SourceMemberKind {
         /// Actual canonical declared name input, without a new byte recipe.
         input: Box<crate::signature_scan::scope::SignatureSourceNameInput>,
         /// Actual definition receiver table, independent of receiver entry.
-        side: super::types::MemberSide,
+        side: tcl_model::class_members::MemberSide,
     },
     /// Independently selected Registry lifecycle declaration role.
     Special(tcl_registry::definer::DefinitionSpecialMemberKind),
@@ -71,7 +71,7 @@ pub enum SourceMemberKind {
 /// This supplies reporting metadata, without entered receiver or MRO authority.
 #[must_use]
 pub fn class_member_def(class_def: &ClassDef, member: &SourceMemberKind) -> Option<MethodDef> {
-    use super::types::MemberSide;
+    use tcl_model::class_members::MemberSide;
     use tcl_registry::definer::DefinitionSpecialMemberKind;
     match member {
         SourceMemberKind::Special(DefinitionSpecialMemberKind::Constructor) => {
@@ -96,7 +96,7 @@ pub fn class_member_def(class_def: &ClassDef, member: &SourceMemberKind) -> Opti
 
 fn native_source_member_def(
     class: &ClassDef,
-    side: super::types::MemberSide,
+    side: tcl_model::class_members::MemberSide,
     input: &crate::signature_scan::scope::SignatureSourceNameInput,
 ) -> Option<tcl_core_types::Answer<MethodDef>> {
     // Missing source inventory is not absence and cannot skip a provider.
@@ -339,12 +339,12 @@ impl ClassHierarchy {
         &self,
         class: &str,
         name: &str,
-        side: super::types::MemberSide,
+        side: tcl_model::class_members::MemberSide,
     ) -> Option<(&ClassDef, &MethodDef)> {
         let class = self.classes.get(class)?;
         let method = match side {
-            super::types::MemberSide::Instance => class.methods.get(name),
-            super::types::MemberSide::ClassObject => class.class_methods.get(name),
+            tcl_model::class_members::MemberSide::Instance => class.methods.get(name),
+            tcl_model::class_members::MemberSide::ClassObject => class.class_methods.get(name),
         }?;
         Some((class, method))
     }

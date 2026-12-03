@@ -115,7 +115,7 @@ pub(in super::super) struct PendingEnsembleSubcommand {
 #[derive(Debug, Clone, PartialEq)]
 pub(in super::super) struct ObjdefineAbortCandidate {
     /// The definition-aborting word, as the seeded walk recorded it.
-    pub abort: super::super::types::DefinitionAbort,
+    pub abort: tcl_model::class_members::DefinitionAbort,
     /// The receiver key the block was recorded under (variable simple name
     /// or resolved object name).
     pub receiver: String,

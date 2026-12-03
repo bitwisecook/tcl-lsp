@@ -24,7 +24,8 @@ use super::{
     OriginalSourceCommandTransitionAdvice, OriginalSourceTransitionAdviceTape,
     SourceAdviceNameInput, SourceAdviceWord, SourceCommandTransitionObligation,
 };
-use crate::analyser::{AnalysisResult, ClassDef};
+use crate::analyser::AnalysisResult;
+use crate::analyser::ClassDef;
 use crate::signature_scan::original_name::SourceDeclarationMetadata;
 use std::{collections::BTreeMap, sync::Arc};
 use tcl_core_types::ByteCommandSlot;
@@ -165,7 +166,7 @@ impl OriginalSourceClassDeclaration {
         let declaration = declarations.next();
         declarations.next().is_none().then_some(())?;
         let mut matching = analysis.all_classes.values().filter(|class| {
-            class.metaclass_provenance == crate::analyser::MetaclassProvenance::Observed
+            class.metaclass_provenance == tcl_model::class_def::MetaclassProvenance::Observed
                 && class.source_name.as_ref().is_none_or(|key| {
                     declaration.is_some_and(|record| {
                         record.name() == key
@@ -446,10 +447,12 @@ impl OriginalSourceConstructorCall {
                 .obligations
                 .contains(&SourceCommandTransitionObligation::DeferredLogicalBodyApplicability);
         if deferred {
-            members.methods(crate::analyser::MemberSide::ClassObject)
+            members.methods(tcl_model::class_members::MemberSide::ClassObject)
         } else {
-            members
-                .methods_before_source_call(crate::analyser::MemberSide::ClassObject, self.site())
+            members.methods_before_source_call(
+                tcl_model::class_members::MemberSide::ClassObject,
+                self.site(),
+            )
         }
     }
 
@@ -1312,9 +1315,11 @@ impl OriginalSourceClassDeclaration {
         (input.policy() == self.name_input().native_input()?.policy()).then_some(())?;
         let members = &class.original_members;
         let methods = match before {
-            Some(call) => members
-                .methods_before_source_call(crate::analyser::MemberSide::ClassObject, call)?,
-            None => members.methods(crate::analyser::MemberSide::ClassObject)?,
+            Some(call) => members.methods_before_source_call(
+                tcl_model::class_members::MemberSide::ClassObject,
+                call,
+            )?,
+            None => members.methods(tcl_model::class_members::MemberSide::ClassObject)?,
         };
         let names = methods
             .iter()
@@ -1327,13 +1332,13 @@ impl OriginalSourceClassDeclaration {
             let exported = method.visibility == MemberVisibility::Exported;
             let visible = match before {
                 Some(call) => members.inherited_visibility_before_source_call(
-                    crate::analyser::MemberSide::ClassObject,
+                    tcl_model::class_members::MemberSide::ClassObject,
                     input,
                     exported,
                     call,
                 )?,
                 None => members.inherited_visibility_for_input(
-                    crate::analyser::MemberSide::ClassObject,
+                    tcl_model::class_members::MemberSide::ClassObject,
                     input,
                     exported,
                 )?,

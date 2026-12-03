@@ -716,7 +716,7 @@ fn class_object_member_names(analysis: &tcl_compiler::analyser::AnalysisResult) 
     record
         .metadata()
         .original_members
-        .methods(tcl_compiler::analyser::MemberSide::ClassObject)
+        .methods(tcl_model::class_members::MemberSide::ClassObject)
         .expect("complete class-object member inventory")
         .iter()
         .map(|method| method.original_name_input().bytes().to_vec())

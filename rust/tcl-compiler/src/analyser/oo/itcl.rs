@@ -105,7 +105,7 @@ impl Analyser {
             name_span,
             body_span: body_tok.span,
             metaclass: cmd_name.to_string(),
-            metaclass_provenance: super::super::types::MetaclassProvenance::Observed,
+            metaclass_provenance: tcl_model::class_def::MetaclassProvenance::Observed,
             doc,
             ..Default::default()
         };

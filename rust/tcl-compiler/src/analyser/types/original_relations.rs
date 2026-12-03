@@ -18,8 +18,8 @@
 
 //! Original class relation operands and their ordered source-metadata effects.
 
-use super::MemberSide;
 use crate::signature_scan::scope::{SignatureSourceLookup, SignatureSourceNameInput};
+use tcl_model::class_members::MemberSide;
 use tcl_names::command::CommandAllocationSite;
 use tcl_registry::definer::{SlotOp, SlotSpec};
 
@@ -159,26 +159,6 @@ impl OriginalSourceClassRelationLedger {
     pub(crate) fn effect(&mut self, effect: OriginalSourceClassRelationEffect) {
         self.effects.push(effect);
     }
-    pub(crate) fn absorb(&mut self, other: &Self, other_ran_second: bool) {
-        self.initial_declaration |= other.initial_declaration;
-        self.unavailable |= other.unavailable;
-        let mut effects = if other_ran_second {
-            std::mem::take(&mut self.effects)
-        } else {
-            other.effects.clone()
-        };
-        let tail = if other_ran_second {
-            &other.effects
-        } else {
-            &self.effects
-        };
-        for effect in tail {
-            if !effects.contains(effect) {
-                effects.push(effect.clone());
-            }
-        }
-        self.effects = effects;
-    }
     /// Effects in the observed definition walk order, including unknown barriers.
     pub fn effects(&self) -> impl Iterator<Item = &OriginalSourceClassRelationEffect> {
         self.effects.iter()
@@ -226,5 +206,28 @@ impl OriginalSourceClassRelationLedger {
             }
         }
         current
+    }
+}
+
+impl tcl_model::receipts::ClassLedger for OriginalSourceClassRelationLedger {
+    fn absorb(&mut self, other: &Self, other_ran_second: bool) {
+        self.initial_declaration |= other.initial_declaration;
+        self.unavailable |= other.unavailable;
+        let mut effects = if other_ran_second {
+            std::mem::take(&mut self.effects)
+        } else {
+            other.effects.clone()
+        };
+        let tail = if other_ran_second {
+            &other.effects
+        } else {
+            &self.effects
+        };
+        for effect in tail {
+            if !effects.contains(effect) {
+                effects.push(effect.clone());
+            }
+        }
+        self.effects = effects;
     }
 }

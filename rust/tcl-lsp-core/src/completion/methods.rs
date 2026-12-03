@@ -39,7 +39,7 @@ pub(super) fn original_class_method_items(
         analysis,
         root,
         partial,
-        tcl_compiler::analyser::types::MemberSide::ClassObject,
+        tcl_model::class_members::MemberSide::ClassObject,
     )
 }
 
@@ -49,7 +49,7 @@ pub(super) fn original_method_candidate_items(
         tcl_compiler::analyser::ClassDef,
     >,
     partial: &str,
-    side: tcl_compiler::analyser::types::MemberSide,
+    side: tcl_model::class_members::MemberSide,
 ) -> Vec<CompletionItem> {
     original_method_candidate_items_at(analysis, root, partial, side, None)
 }
@@ -83,7 +83,7 @@ pub(super) fn original_instance_method_candidate_items_at(
             analysis,
             root,
             "",
-            tcl_compiler::analyser::types::MemberSide::Instance,
+            tcl_model::class_members::MemberSide::Instance,
             OriginalMethodEditContext {
                 position: edit_context,
                 receiver: receiver.as_ref(),
@@ -99,7 +99,7 @@ pub(super) fn original_method_candidate_items_at(
         tcl_compiler::analyser::ClassDef,
     >,
     partial: &str,
-    side: tcl_compiler::analyser::types::MemberSide,
+    side: tcl_model::class_members::MemberSide,
     edit_context: Option<(&str, u32, u32)>,
 ) -> Vec<CompletionItem> {
     rank_original_method_candidates(
@@ -152,12 +152,12 @@ fn original_method_candidate_items_with_own_at(
         tcl_compiler::analyser::ClassDef,
     >,
     partial: &str,
-    side: tcl_compiler::analyser::types::MemberSide,
+    side: tcl_model::class_members::MemberSide,
     edit_context: OriginalMethodEditContext<'_, '_>,
     own: &[crate::original_oo::OwnObjectMethodCandidate<'_>],
 ) -> Vec<CompletionItem> {
     use tcl_compiler::analyser::class_hierarchy::original_metadata::original_instance_metadata_order;
-    use tcl_compiler::analyser::types::MemberSide;
+    use tcl_model::class_members::MemberSide;
     let providers = original_instance_metadata_order(analysis, root).unwrap_or_else(|| vec![root]);
     if side == MemberSide::Instance
         && providers.iter().any(|provider| {
@@ -447,8 +447,8 @@ pub(super) fn method_items(
             }
         };
         let side = match bucket {
-            MethodBucket::Instance => tcl_compiler::analyser::MemberSide::Instance,
-            MethodBucket::Class => tcl_compiler::analyser::MemberSide::ClassObject,
+            MethodBucket::Instance => tcl_model::class_members::MemberSide::Instance,
+            MethodBucket::Class => tcl_model::class_members::MemberSide::ClassObject,
         };
         let mut methods = bucketed
             .into_iter()
@@ -717,7 +717,7 @@ fn extend_original_property_method_items(
     provider: &tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata<
         tcl_compiler::analyser::ClassDef,
     >,
-    side: tcl_compiler::analyser::types::MemberSide,
+    side: tcl_model::class_members::MemberSide,
     partial: &str,
     edit_context: OriginalMethodEditContext<'_, '_>,
     names: &mut Vec<(
@@ -726,7 +726,7 @@ fn extend_original_property_method_items(
     )>,
     items: &mut Vec<CompletionItem>,
 ) {
-    use tcl_compiler::analyser::types::MemberSide;
+    use tcl_model::class_members::MemberSide;
     if side == MemberSide::Instance
         && let Some(properties) = provider
             .metadata()

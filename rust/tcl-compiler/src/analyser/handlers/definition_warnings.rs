@@ -232,7 +232,7 @@ impl Analyser {
         if !aborts.is_empty() {
             class.retracted_members.retain(|record| {
                 !aborts.iter().any(|a| {
-                    a.kind == super::super::types::DefinitionAbortKind::MissingMember
+                    a.kind == tcl_model::class_members::DefinitionAbortKind::MissingMember
                         && a.member == record.member
                 })
             });

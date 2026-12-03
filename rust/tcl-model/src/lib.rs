@@ -28,13 +28,17 @@
 //!   availability and lexer configuration, the entry frame, the workspace
 //!   source modules and the analyser's naming and recovery settings.
 //! - [`procedure`]: procedure declaration records and [`procedure::ProcDef`].
+//! - [`class_def`] and [`class_members`]: class declaration records,
+//!   [`class_def::ClassDef`] and its members.
 //! - [`receipts`]: the receipt parameter binding implements for the records
 //!   that carry its proofs.
 //! - [`class_factories`]: the manufacturer layouts metaclasses publish and the
 //!   workspace indices built from them.
 
 pub mod bounded_set;
+pub mod class_def;
 pub mod class_factories;
+pub mod class_members;
 pub mod completion;
 pub mod input;
 pub mod procedure;

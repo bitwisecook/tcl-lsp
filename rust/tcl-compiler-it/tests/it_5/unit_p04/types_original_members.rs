@@ -22,7 +22,7 @@
 mod input_purpose_tests {}
 
 mod primary_source_declaration_tests {
-    use tcl_compiler::analyser::MemberSide;
+    use tcl_model::class_members::MemberSide;
 
     use tcl_compiler::analyser::Analyser;
 

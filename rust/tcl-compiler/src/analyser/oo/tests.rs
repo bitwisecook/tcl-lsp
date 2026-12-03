@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
-use crate::analyser::types::MemberRetractionRecord;
+use tcl_model::class_members::MemberRetractionRecord;
 
 mod definition_aborts;
 mod member_effects;

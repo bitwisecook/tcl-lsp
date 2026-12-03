@@ -23,8 +23,8 @@ mod tests {
     use tcl_compiler::analyser::types::AnalysisResult;
     use tcl_model::input::ResolvedAnalysisInput;
 
-    use tcl_compiler::analyser::types::MemberSide;
     use tcl_compiler::analyser::types::OriginalLexicalMemberContext;
+    use tcl_model::class_members::MemberSide;
 
     use tcl_lexer::SourceImage;
 

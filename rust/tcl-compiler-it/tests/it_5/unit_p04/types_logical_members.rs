@@ -21,7 +21,7 @@
 
 mod tests {
 
-    use tcl_compiler::analyser::MemberSide;
+    use tcl_model::class_members::MemberSide;
 
     use tcl_lexer::SourceImage;
 
@@ -263,7 +263,7 @@ mod logical_relation_navigation_debt_tests {
 }
 
 mod logical_class_object_source_visibility_tests {
-    use tcl_compiler::analyser::MemberSide;
+    use tcl_model::class_members::MemberSide;
 
     use tcl_compiler::analyser::Analyser;
 
@@ -304,7 +304,7 @@ mod logical_class_object_source_visibility_tests {
 }
 
 mod unicode_member_insertion_controls {
-    use tcl_compiler::analyser::MemberSide;
+    use tcl_model::class_members::MemberSide;
 
     use tcl_compiler::analyser::Analyser;
 

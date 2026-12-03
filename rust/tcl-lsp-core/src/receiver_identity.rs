@@ -216,7 +216,7 @@ pub(crate) fn original_own_method_metadata<'a>(
         .filter(|configuration| configuration.target().instance().allocation() == allocation)
         .flat_map(|configuration| configuration.members().declarations())
         .filter(|declaration| {
-            declaration.side() == tcl_compiler::analyser::types::MemberSide::ClassObject
+            declaration.side() == tcl_model::class_members::MemberSide::ClassObject
                 && declaration.declaration().site() == entry.declaration()
                 && declaration.metadata().name_span == entry.name_source().span
         });
@@ -249,8 +249,8 @@ fn original_method_in_class<'a>(
     let class = original_class(analysis, source, targets.1)?;
     let receiver_class = original_class(analysis, source, targets.0)?;
     let side = match entry.receiver() {
-        SourceMethodReceiver::Instance => tcl_compiler::analyser::types::MemberSide::Instance,
-        SourceMethodReceiver::Class => tcl_compiler::analyser::types::MemberSide::ClassObject,
+        SourceMethodReceiver::Instance => tcl_model::class_members::MemberSide::Instance,
+        SourceMethodReceiver::Class => tcl_model::class_members::MemberSide::ClassObject,
     };
     let mut declarations = class.original_members.declarations().filter(|declaration| {
         declaration.side() == side
@@ -387,7 +387,7 @@ pub(crate) fn method_at_command<'a>(
 pub(crate) struct ForeignReceiverMethod {
     pub(crate) declaration: tcl_names::command::CommandAllocationSite,
     pub(crate) name_span: Span,
-    pub(crate) side: tcl_compiler::analyser::types::MemberSide,
+    pub(crate) side: tcl_model::class_members::MemberSide,
     pub(crate) selector: Span,
     pub(crate) selector_input: SignatureSourceNameInput,
 }
@@ -454,8 +454,8 @@ pub(crate) fn foreign_method_at_command(
         declaration: entry.declaration().clone(),
         name_span: entry.name_source().span,
         side: match entry.receiver() {
-            SourceMethodReceiver::Instance => tcl_compiler::analyser::types::MemberSide::Instance,
-            SourceMethodReceiver::Class => tcl_compiler::analyser::types::MemberSide::ClassObject,
+            SourceMethodReceiver::Instance => tcl_model::class_members::MemberSide::Instance,
+            SourceMethodReceiver::Class => tcl_model::class_members::MemberSide::ClassObject,
         },
         selector,
         selector_input: method,

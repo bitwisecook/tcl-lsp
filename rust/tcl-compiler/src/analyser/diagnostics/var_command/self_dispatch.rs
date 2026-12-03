@@ -379,7 +379,7 @@ impl Analyser {
         reach: tcl_registry::definer::MethodReach,
         names: &mut std::collections::BTreeSet<String>,
     ) -> Option<&'static tcl_registry::definer::DefinitionBodyGrammar> {
-        use super::super::super::types::MemberSide;
+        use tcl_model::class_members::MemberSide;
         let input = self.result.resolved_input.as_ref()?;
         let context = input.context_registry();
         let owner = self.result.logical_source_class_declaration(class)?;

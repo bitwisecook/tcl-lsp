@@ -401,7 +401,7 @@ impl Analyser {
     ) -> Option<&'static tcl_registry::definer::DefinitionBodyGrammar> {
         let class = self.result.all_classes.get(class_q)?;
         if require_observed
-            && class.metaclass_provenance != super::super::types::MetaclassProvenance::Observed
+            && class.metaclass_provenance != tcl_model::class_def::MetaclassProvenance::Observed
         {
             return None;
         }
@@ -410,7 +410,7 @@ impl Analyser {
         }
         let meta = self.metaclass_def(class_q)?;
         if require_observed
-            && meta.metaclass_provenance != super::super::types::MetaclassProvenance::Observed
+            && meta.metaclass_provenance != tcl_model::class_def::MetaclassProvenance::Observed
         {
             return None;
         }

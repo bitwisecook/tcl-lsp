@@ -325,7 +325,7 @@ fn context_aware_completions(
             analysis,
             record,
             partial,
-            tcl_compiler::analyser::types::MemberSide::ClassObject,
+            tcl_model::class_members::MemberSide::ClassObject,
             Some((source, cursor, line)),
         ));
     }

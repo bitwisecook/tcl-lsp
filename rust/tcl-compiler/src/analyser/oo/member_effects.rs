@@ -19,10 +19,7 @@
 //! What one member row does to its `ClassDef`: declared methods and forwards, properties, relations and slots, visibility and retraction.
 
 use super::super::diagnostics::helpers::has_substitution;
-use super::super::types::{
-    ClassDef, DefinitionAbort, DefinitionAbortKind, MemberSide, MethodDef, PropertyDef,
-    RenamedMember,
-};
+use super::super::types::{ClassDef, MethodDef};
 use super::super::utils::parse_param_list;
 use super::{
     CollectedMethodBody, MemberDialect, MemberLanding, MemberStatement, member_side, record_method,
@@ -30,6 +27,9 @@ use super::{
 use crate::ir::MethodKind;
 use tcl_dialect::model::SurfaceQuery;
 use tcl_lexer::{Span, Token, TokenType};
+use tcl_model::class_members::{
+    DefinitionAbort, DefinitionAbortKind, MemberSide, PropertyDef, RenamedMember,
+};
 use tcl_registry::arg_role::ArgRole;
 use tcl_registry::definer::{
     DefinitionBodyGrammar, MemberEffect, MemberSpec, MemberVisibility, RelationSlot,
@@ -146,7 +146,7 @@ fn retract_named_members(
             // declaration site, exactly as it is for a same-file move.
             class_def
                 .retracted_members
-                .push(crate::analyser::types::MemberRetractionRecord {
+                .push(tcl_model::class_members::MemberRetractionRecord {
                     member: name.clone(),
                     side,
                     arrival: arrival.map(|(new_name, _)| new_name.clone()),

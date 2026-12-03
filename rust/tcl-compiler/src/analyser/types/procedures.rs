@@ -74,9 +74,6 @@ pub struct PendingNextArity {
     pub display_name: String,
 }
 
-/// Proc definition record, with binding's receipts.
-pub type ProcDef = tcl_model::procedure::ProcDef<crate::signature_scan::receipts::BindingReceipts>;
-
 /// A lightweight *named definition* introduced by a registry
 /// symbol-definer command (a `tcltest::test NAME …` case, …).
 ///

@@ -24,9 +24,9 @@ use super::{
     invocation_targets_declaration, math_function_targets_declaration_in,
 };
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::analyser::types::MemberSide;
 use tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata;
 use tcl_lexer::Span;
+use tcl_model::class_members::MemberSide;
 
 /// `superclass` / `mixin` operands in this document's original class bodies
 /// that select `identity`'s class, through the same first-publication relation

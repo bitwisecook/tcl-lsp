@@ -30,7 +30,7 @@
 //! the root expression re-exports and the variable-reference cells), and the
 //! analysis vocabulary now in `tcl-model` (`bounded_set` and the completion
 //! lattice with its root re-exports, the analysis inputs, the class
-//! factories and the procedure records).
+//! factories, the procedure records and the class records).
 //!
 //! It also holds the `one-loader` retirements: the CST pack-loader front
 //! end (`load_pack`, `load_pack_cached`, `expand_includes`,
@@ -442,6 +442,110 @@ const RETIRED: &[RetiredPattern] = &[
     },
     RetiredPattern {
         needle: "tcl_compiler::signature_scan::formal_count::SourceFormalCountOrigin",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyser::MetaclassProvenance",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyser::SourceNameAmbiguity",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyser::ClassCommandFallback",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyser::PropertyDef",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyser::MemberSide",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyser::DefinitionAbort",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyser::DefinitionAbortKind",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyser::MemberRetractionRecord",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyser::RenamedMember",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyser::class_member_key",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyser::class_property_key",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyser::class_constructor_key",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyser::class_destructor_key",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyser::types::MetaclassProvenance",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyser::types::SourceNameAmbiguity",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyser::types::ClassCommandFallback",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyser::types::PropertyDef",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyser::types::MemberSide",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyser::types::DefinitionAbort",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyser::types::DefinitionAbortKind",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyser::types::MemberRetractionRecord",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyser::types::RenamedMember",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyser::types::class_member_key",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyser::types::class_property_key",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyser::types::class_constructor_key",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyser::types::class_destructor_key",
         outside_registry_only: false,
     },
     // Literal algorithms are owned by tcl-cmd-core; registry adapters project policy.
@@ -1187,6 +1291,8 @@ mod tests {
             "use tcl_compiler::analyser::ResolvedAnalysisInput;",
             "use tcl_compiler::command_binding::TrustedSourceModuleLoader;",
             "use tcl_compiler::signature_scan::types::ParamDef;",
+            "use tcl_compiler::analyser::MemberSide;",
+            "use tcl_compiler::analyser::types::class_member_key;",
         ] {
             assert_eq!(super::scan(line, false).len(), 1, "{line}");
         }
@@ -1194,6 +1300,8 @@ mod tests {
             "use tcl_model::completion::CompletionCodeLattice;",
             "use tcl_model::input::ResolvedAnalysisInput;",
             "use tcl_compiler::analyser::ProcDef;",
+            "use tcl_compiler::analyser::ClassDef;",
+            "use tcl_model::class_members::MemberSide;",
             "use crate::completion::CompletionItem;",
         ] {
             assert!(super::scan(line, false).is_empty(), "{line}");

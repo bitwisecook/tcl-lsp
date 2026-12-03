@@ -18,10 +18,11 @@
 
 //! The scope tree: `ScopeKind`, `Scope` and the `VarDef` records it holds.
 
-use super::class_def::ClassDef;
+use super::ClassDef;
+use super::ProcDef;
 use super::original_member_context::OriginalLexicalMemberContext;
 use super::original_receiver_body::OriginalSourceReceiverBodyDeclaration;
-use super::procedures::{DefinedSymbol, ProcDef};
+use super::procedures::DefinedSymbol;
 use std::collections::HashMap;
 use tcl_lexer::Span;
 

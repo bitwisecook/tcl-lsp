@@ -19,7 +19,7 @@
 //! `AnalysisResult` queries for renaming a variable: the original symbol, root and frame at a cursor, alias coverage and the alpha-rename equivalences.
 
 use super::AnalysisResult;
-use super::procedures::ProcDef;
+use super::ProcDef;
 use tcl_lexer::Span;
 
 #[derive(Clone, Copy)]

@@ -195,7 +195,7 @@ fn original_class_factory_initialisers_withdraw_earlier_members_and_callback_hea
         assert!(
             !class
                 .original_members
-                .methods(tcl_compiler::analyser::MemberSide::Instance)
+                .methods(tcl_model::class_members::MemberSide::Instance)
                 .unwrap()
                 .iter()
                 .any(|method| method.original_name_input().bytes() == member.as_bytes()),
@@ -246,7 +246,7 @@ fn original_class_factory_initialisers_withdraw_earlier_members_and_callback_hea
             .unwrap()
             .metadata()
             .original_members
-            .methods(tcl_compiler::analyser::MemberSide::Instance)
+            .methods(tcl_model::class_members::MemberSide::Instance)
             .unwrap()
             .iter()
             .any(|method| method.original_name_input().bytes() == b"get")

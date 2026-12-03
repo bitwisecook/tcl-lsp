@@ -594,10 +594,8 @@ impl WorkspaceIndex {
                     continue;
                 }
                 let members = match request.caller().side() {
-                    tcl_compiler::analyser::types::MemberSide::Instance => {
-                        &class.metadata().methods
-                    }
-                    tcl_compiler::analyser::types::MemberSide::ClassObject => {
+                    tcl_model::class_members::MemberSide::Instance => &class.metadata().methods,
+                    tcl_model::class_members::MemberSide::ClassObject => {
                         &class.metadata().class_methods
                     }
                 };
@@ -689,10 +687,9 @@ impl WorkspaceIndex {
                 }
                 represented_class = true;
                 for method in declaration.metadata().class_methods.values() {
-                    let Some(member) = declaration.member(
-                        tcl_compiler::analyser::types::MemberSide::ClassObject,
-                        method,
-                    ) else {
+                    let Some(member) = declaration
+                        .member(tcl_model::class_members::MemberSide::ClassObject, method)
+                    else {
                         continue;
                     };
                     if member

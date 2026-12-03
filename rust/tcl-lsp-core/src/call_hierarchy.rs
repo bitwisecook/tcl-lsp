@@ -40,8 +40,9 @@
 //! original callers and assertions. Their reporting fields cannot construct a
 //! production Logical CALL identity or cast to Native source authority.
 
-use tcl_compiler::analyser::{AnalysisResult, ClassDef, MemberSide, MethodDef, ProcDef};
+use tcl_compiler::analyser::{AnalysisResult, ClassDef, MethodDef, ProcDef};
 use tcl_lexer::LineIndex;
+use tcl_model::class_members::MemberSide;
 
 use crate::definition::LspRange;
 

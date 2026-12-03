@@ -49,9 +49,8 @@ fn append_class_hierarchy_details(
             let mut subclasses = analysis
                 .original_class_declarations()
                 .filter_map(|candidate| {
-                    use tcl_compiler::analyser::types::{
-                        MemberSide, OriginalSourceClassRelationKind,
-                    };
+                    use tcl_compiler::analyser::types::OriginalSourceClassRelationKind;
+                    use tcl_model::class_members::MemberSide;
                     let parents = candidate.metadata().original_relations.resolve(
                         MemberSide::Instance,
                         OriginalSourceClassRelationKind::Superclass,
@@ -306,12 +305,9 @@ pub(super) fn class_hover_text(analysis: &AnalysisResult, class_def: &ClassDef) 
     let mut parts = vec![format!("```tcl\n{sig}\n```")];
     let mut details: Vec<String> = Vec::new();
     for (side, title) in [
+        (tcl_model::class_members::MemberSide::Instance, "Methods"),
         (
-            tcl_compiler::analyser::types::MemberSide::Instance,
-            "Methods",
-        ),
-        (
-            tcl_compiler::analyser::types::MemberSide::ClassObject,
+            tcl_model::class_members::MemberSide::ClassObject,
             "Class methods",
         ),
     ] {
@@ -319,8 +315,8 @@ pub(super) fn class_hover_text(analysis: &AnalysisResult, class_def: &ClassDef) 
             crate::original_oo::own_method_labels(class_def, side)
         } else if analysis.allows_lexical_declaration_advice() {
             let table = match side {
-                tcl_compiler::analyser::types::MemberSide::Instance => &class_def.methods,
-                tcl_compiler::analyser::types::MemberSide::ClassObject => &class_def.class_methods,
+                tcl_model::class_members::MemberSide::Instance => &class_def.methods,
+                tcl_model::class_members::MemberSide::ClassObject => &class_def.class_methods,
             };
             let mut names = table.keys().cloned().collect::<Vec<_>>();
             names.sort();

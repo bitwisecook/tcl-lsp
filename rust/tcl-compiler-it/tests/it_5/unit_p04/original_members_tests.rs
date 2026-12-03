@@ -21,8 +21,8 @@
 
 use tcl_compiler::analyser::state::Analyser;
 use tcl_compiler::analyser::types::ClassDef;
-use tcl_compiler::analyser::types::MemberSide;
 use tcl_compiler::analyser::types::OriginalSourceClassRelationKind;
+use tcl_model::class_members::MemberSide;
 
 use tcl_compiler::signature_scan::scope::SignatureSourceNameInput;
 use tcl_lexer::SourceImage;

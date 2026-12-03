@@ -73,16 +73,28 @@ fn declared_member_keeps_reported_side_and_declaring_class_separate() {
     class.class_methods.insert("same".to_owned(), class_method);
     let hierarchy = build_class_hierarchy(map(vec![class, cls("::Sub", &["::C"], &[], &[])]));
     let (_, instance) = hierarchy
-        .declared_member("::C", "same", super::super::types::MemberSide::Instance)
+        .declared_member(
+            "::C",
+            "same",
+            tcl_model::class_members::MemberSide::Instance,
+        )
         .unwrap();
     let (_, class_object) = hierarchy
-        .declared_member("::C", "same", super::super::types::MemberSide::ClassObject)
+        .declared_member(
+            "::C",
+            "same",
+            tcl_model::class_members::MemberSide::ClassObject,
+        )
         .unwrap();
     assert_ne!(instance.name_span, class_object.name_span);
     assert_eq!(hierarchy.method_target("::Sub", "same"), Some("::C"));
     assert!(
         hierarchy
-            .declared_member("::Sub", "same", super::super::types::MemberSide::Instance)
+            .declared_member(
+                "::Sub",
+                "same",
+                tcl_model::class_members::MemberSide::Instance
+            )
             .is_none()
     );
 }

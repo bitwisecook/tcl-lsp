@@ -21,6 +21,7 @@
 use super::super::super::state::Analyser;
 use tcl_core_types::DiagCode;
 use tcl_lexer::Token;
+use tcl_model::receipts::ClassLedger as _;
 
 /// Where a class-manufacturing call's words sit, and what its manufacturer
 /// contributes on top of the written body.
@@ -586,11 +587,11 @@ impl Analyser {
         let mut diagnostics = Vec::new();
         for cand in &candidates {
             let emit = match cand.abort.kind {
-                super::super::super::types::DefinitionAbortKind::RenameToItself => true,
-                super::super::super::types::DefinitionAbortKind::DestinationExists => {
+                tcl_model::class_members::DefinitionAbortKind::RenameToItself => true,
+                tcl_model::class_members::DefinitionAbortKind::DestinationExists => {
                     !cand.prior_state_conditional
                 }
-                super::super::super::types::DefinitionAbortKind::MissingMember => {
+                tcl_model::class_members::DefinitionAbortKind::MissingMember => {
                     !cand.prior_state_conditional
                         && !declared_anywhere.contains(cand.abort.member.as_str())
                         && (self.result.instance_classes.contains_key(&cand.receiver)

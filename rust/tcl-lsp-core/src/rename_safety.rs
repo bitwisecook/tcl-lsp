@@ -119,8 +119,9 @@
 //! this file.
 
 use rustc_hash::FxHashSet;
-use tcl_compiler::analyser::{AnalysisResult, MemberSide};
+use tcl_compiler::analyser::AnalysisResult;
 use tcl_lexer::{LineIndex, Span, TokenType};
+use tcl_model::class_members::MemberSide;
 use tcl_source::segment::SegmentedCommand;
 
 use crate::definition::LspRange;
@@ -210,9 +211,9 @@ pub fn method_rename_hazard(
                 class,
                 method,
                 if target.is_classmethod {
-                    tcl_compiler::analyser::MemberSide::ClassObject
+                    tcl_model::class_members::MemberSide::ClassObject
                 } else {
-                    tcl_compiler::analyser::MemberSide::Instance
+                    tcl_model::class_members::MemberSide::Instance
                 },
             )
             .is_none()
@@ -537,14 +538,14 @@ fn renamed_member_would_abort(
 /// The user-facing reason for a refused rename of a moved member, naming the
 /// interpreter error the edit would cause.
 fn abort_refusal_reason(
-    kind: tcl_compiler::analyser::DefinitionAbortKind,
+    kind: tcl_model::class_members::DefinitionAbortKind,
     target: MethodRenameTarget<'_>,
     source_name: &str,
     class_q: &str,
 ) -> String {
     let new = target.new_name;
     match kind {
-        tcl_compiler::analyser::DefinitionAbortKind::RenameToItself => format!(
+        tcl_model::class_members::DefinitionAbortKind::RenameToItself => format!(
             "cannot rename `{method}` to `{new}`: `{method}` is declared by a \
              `renamemethod {source_name} {method}` in class `{class_q}`, so the edit would \
              make it `renamemethod {new} {new}` — which fails with `cannot rename method to \

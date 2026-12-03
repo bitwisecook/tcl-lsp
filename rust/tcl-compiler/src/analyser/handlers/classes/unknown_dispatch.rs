@@ -19,9 +19,10 @@
 //! The proof that a metaclass's unknown-dispatch member creates and names an instance.
 
 use super::super::super::state::Analyser;
-use super::super::super::types::{ClassDef, MemberSide};
+use super::super::super::types::ClassDef;
 use super::{MAX_UNKNOWN_BODY_DEPTH, UserMetaclass};
 use tcl_lexer::Span;
+use tcl_model::class_members::MemberSide;
 use tcl_source::segment::SegmentedCommand;
 
 /// What one statement of an unknown-dispatch body proves — see

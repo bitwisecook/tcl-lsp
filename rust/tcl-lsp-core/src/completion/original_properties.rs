@@ -20,12 +20,12 @@
 //! accessor protocol. This does not establish property installation or lookup.
 
 use super::{CompletionEdit, CompletionItem, CompletionKind};
-use tcl_compiler::analyser::types::MemberSide;
 use tcl_compiler::analyser::{AnalysisResult, ClassDef};
 use tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata;
 use tcl_compiler::signature_scan::scope::SignatureSourceNameInput;
 use tcl_core_types::NameBytes;
 use tcl_lexer::{SourceImage, Span};
+use tcl_model::class_members::MemberSide;
 use tcl_names::word::SignatureSourceNameKey;
 use tcl_registry::definer::SourcePropertyCompletionRole;
 use tcl_registry::definer::TclOoPropertyKind;

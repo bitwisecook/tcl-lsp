@@ -22,9 +22,8 @@
 //! actually populates. Each handler fills in the variant fields of
 //! the records it owns as it walks.
 
+use crate::signature_scan::receipts::BindingReceipts;
 use std::collections::HashMap;
-#[cfg(test)]
-use std::collections::HashSet;
 
 mod original_configurations;
 mod original_constructor_call;
@@ -807,15 +806,20 @@ mod stubs;
 mod variable_renames;
 
 pub use channel_handlers::ChannelHandlerUse;
-pub use class_def::{
-    ClassCommandFallback, ClassDef, MetaclassProvenance, OriginalCountedBodyMethod,
-    OriginalCountedClass, SourceNameAmbiguity,
-};
-pub use class_members::{
-    DefinitionAbort, DefinitionAbortKind, MemberRetractionRecord, MemberSide, MethodDef,
-    ObjectMemberState, ObjectMethodDef, PropertyDef, RenamedMember, class_constructor_key,
-    class_destructor_key, class_member_key, class_property_key,
-};
+pub use class_def::{OriginalCountedBodyMethod, OriginalCountedClass};
+pub use class_members::ObjectMemberState;
+
+/// A procedure declaration with binding's receipts.
+pub type ProcDef = tcl_model::procedure::ProcDef<BindingReceipts>;
+
+/// A class record with binding's receipts and the analyser's ledgers.
+pub type ClassDef = tcl_model::class_def::ClassDef<BindingReceipts>;
+
+/// A class member method with binding's receipts.
+pub type MethodDef = tcl_model::class_members::MethodDef<BindingReceipts>;
+
+/// A per-object method with binding's receipts.
+pub type ObjectMethodDef = tcl_model::class_members::ObjectMethodDef<BindingReceipts>;
 pub use diagnostic::{Diagnostic, SignedDataGroupComparison};
 pub use occurrence_records::{
     AutoPathEntry, AutoPathForm, DynamicVariableNameSite, InstanceCommandBinding, NamespaceRef,
@@ -823,7 +827,7 @@ pub use occurrence_records::{
 };
 pub use procedures::{
     DefinedSymbol, EnsembleSubcommandTarget, PendingCtorArity, PendingNextArity,
-    PendingUserCallArity, ProcDef, UnknownProcInfo,
+    PendingUserCallArity, UnknownProcInfo,
 };
 pub use result_caches::{HierarchyCache, SourceWordsMemo};
 pub(super) use scopes::InterpreterSourceBody;
