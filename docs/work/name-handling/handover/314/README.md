@@ -35,3 +35,22 @@ are recorded.
 ## Verification
 
 Pending at base `2e1941cd5480`. This handover precedes the gate changes.
+
+## State on 3 December 2026
+
+The rank and exception ledgers and gate implementation are in the shallow
+`work` checkout. `module-layers` checks test dependency cycles directly.
+The crate rank gate checks upward dev edges. The former `tcl-pkg` dev
+dependency entry in the module ledger described a path to the lower-ranked
+registry and has been removed.
+
+The compiled gate passes with 336 crate rows, 297 generated deny entries
+and 82 current exceptions, including 36 dependency exceptions. A second
+`cargo xtask crate-layer --write` produced identical bytes. Using the CLI
+on temporary ledger changes, the gate rejected a missing crate, an
+equal-rank dependency, an unlisted upward dev edge and a stale exception.
+The original ledgers were restored and the gate passed again.
+
+The supply-chain audit passes. The batch exposed stale ownership and
+contract-evidence paths, which were updated. The batch rerun and
+integration comparisons are in progress. Items 289, 290, 293, 296 and 318 own exceptions in their areas.

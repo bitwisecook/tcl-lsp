@@ -35,8 +35,8 @@
 use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
 
-use tcl_lsp_core::vfs::SourceStore;
 use tcl_registry::{BodySource, RuntimeBacking};
+use tcl_source_store::SourceStore;
 
 use crate::discovery::PACKAGE_MANIFEST;
 use crate::loader::PackCommand;

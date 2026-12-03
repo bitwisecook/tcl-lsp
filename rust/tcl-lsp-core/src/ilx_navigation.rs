@@ -138,7 +138,7 @@ pub struct IlxDocument<'a> {
 /// store and this crate stays free of the server's types; the native server
 /// implements it over the very map `read_document` consults.
 ///
-/// `Send + Sync` for the same reason [`crate::vfs::SourceStore`] is: the native
+/// `Send + Sync` for the same reason [`tcl_source_store::SourceStore`] is: the native
 /// server holds one across an `await`, so a non-thread-safe implementation
 /// would make the request future itself non-`Send`.
 pub trait OpenDocuments: Send + Sync {
@@ -169,8 +169,8 @@ pub trait OpenDocuments: Send + Sync {
 /// which end of the relation it is on.
 #[derive(Clone, Copy)]
 pub struct IlxFiles<'a> {
-    /// Where closed files are read from (see [`crate::vfs`]).
-    pub store: &'a dyn crate::vfs::SourceStore,
+    /// Where closed files are read from (see [`tcl_source_store`]).
+    pub store: &'a dyn tcl_source_store::SourceStore,
     /// What the editor holds for files that are open, consulted first.
     ///
     /// `None` is the "no editor" case — the CLI, a unit test — where the store
@@ -181,7 +181,7 @@ pub struct IlxFiles<'a> {
 impl<'a> IlxFiles<'a> {
     /// Files read from `store` alone.
     #[must_use]
-    pub const fn new(store: &'a dyn crate::vfs::SourceStore) -> Self {
+    pub const fn new(store: &'a dyn tcl_source_store::SourceStore) -> Self {
         Self { store, open: None }
     }
 
@@ -280,7 +280,7 @@ impl<'a> IlxContext<'a> {
     /// A context that reads every other file from `store`, with no configured
     /// plugin associations.
     #[must_use]
-    pub const fn new(registry: FactView<'a>, store: &'a dyn crate::vfs::SourceStore) -> Self {
+    pub const fn new(registry: FactView<'a>, store: &'a dyn tcl_source_store::SourceStore) -> Self {
         Self {
             registry,
             analysis: None,
@@ -1160,7 +1160,7 @@ fn entry_file(dir: &Path, files: IlxFiles<'_>) -> Option<PathBuf> {
 fn rule_files(
     workspace: &Path,
     extra: &[PathBuf],
-    store: &dyn crate::vfs::SourceStore,
+    store: &dyn tcl_source_store::SourceStore,
 ) -> Vec<PathBuf> {
     let mut out: Vec<PathBuf> = store
         .read_dir(&workspace.join(RULES_DIR))
@@ -1183,7 +1183,7 @@ fn rule_files(
 /// directories visited (`budget`, shared across the roots of one request).
 fn collect_tcl_sources(
     dir: &Path,
-    store: &dyn crate::vfs::SourceStore,
+    store: &dyn tcl_source_store::SourceStore,
     depth: usize,
     budget: &mut usize,
     out: &mut Vec<PathBuf>,

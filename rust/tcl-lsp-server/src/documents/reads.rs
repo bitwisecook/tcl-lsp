@@ -114,8 +114,10 @@ impl Backend {
             }
             Err(_) => return Err(DocumentSourceUnavailable::Worker { uri: url.clone() }),
         };
-        let (text, decode_report) =
-            tcl_lsp_core::source_decode::decode_source_as(&bytes, self.declared_script_encoding());
+        let (text, decode_report) = tcl_source_store::source_decode::decode_source_as(
+            &bytes,
+            self.declared_script_encoding(),
+        );
         // The same selected decoded source and original URI drive the
         // closed-file dialect owner used by indexing and diagnostics. Its
         // document override, source detection and configured fallbacks remain
@@ -177,8 +179,8 @@ impl Backend {
         store: &Arc<dyn vfs::SourceStore>,
         uri: &Uri,
         text: &str,
-        encoding: tcl_registry::value_transfer::ScriptEncoding,
-    ) -> Option<tcl_lsp_core::source_decode::DecodeReport> {
+        encoding: tcl_cmd_core::encoding::ScriptEncoding,
+    ) -> Option<tcl_source_store::source_decode::DecodeReport> {
         let path = uri.document_path()?.into_owned();
         let store = Arc::clone(store);
         let (decoded, report) =

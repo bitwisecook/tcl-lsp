@@ -270,9 +270,12 @@ pub fn repair_uri_string(raw: &str) -> Option<String> {
 #[cfg(test)]
 #[must_use]
 pub fn rooted_file_uri(path: &std::path::Path) -> Option<Uri> {
-    tcl_lsp_core::file_uri::from_path(path, tcl_lsp_core::file_uri::FileUriEscaping::Unreserved)?
-        .parse()
-        .ok()
+    tcl_source_store::file_uri::from_path(
+        path,
+        tcl_source_store::file_uri::FileUriEscaping::Unreserved,
+    )?
+    .parse()
+    .ok()
 }
 
 /// The legacy provider spelling for ingress compatibility controls.
@@ -283,15 +286,15 @@ pub(crate) fn legacy_provider_file_uri(path: impl AsRef<std::path::Path>) -> Opt
 
 /// A document/workspace URI was unavailable under the selected native policy.
 /// The result supplies no file/provider absence, source freshness or edit grant.
-pub use tcl_lsp_core::file_uri::FileUriPathUnavailable as DocumentFilePathUnavailable;
+pub use tcl_source_store::file_uri::FileUriPathUnavailable as DocumentFilePathUnavailable;
 
 /// Decode the original parsed LSP URI using the shared native document owner.
 /// VS Code authority interoperability is explicit and distinct from host file
 /// actions; this does not widen [`file_action_path`]'s nonlocal refusal.
 pub fn document_file_path(uri: &Uri) -> Result<std::path::PathBuf, DocumentFilePathUnavailable> {
-    tcl_lsp_core::file_uri::to_path(
+    tcl_source_store::file_uri::to_path(
         uri.as_str(),
-        tcl_lsp_core::file_uri::FileUriPathPurpose::VsCodeDocument,
+        tcl_source_store::file_uri::FileUriPathPurpose::VsCodeDocument,
     )
 }
 
@@ -299,7 +302,7 @@ pub fn document_file_path(uri: &Uri) -> Result<std::path::PathBuf, DocumentFileP
 ///
 /// A `file:` URI keeps its native path. A hierarchical virtual-workspace URI
 /// (`vscode-vfs://github/o/r/a.tcl`) maps into the store's
-/// [`tcl_lsp_core::file_uri::VIRTUAL_URI_MOUNT`], the same path the browser
+/// [`tcl_source_store::file_uri::VIRTUAL_URI_MOUNT`], the same path the browser
 /// `MemoryStore` files it under, and `canonical_file_uri` maps it back. An
 /// opaque URI (`untitled:Untitled-1`) has none. This grants no file action:
 /// that is [`file_action_path`].
@@ -313,7 +316,7 @@ impl DocumentPath for Uri {
         if self.scheme().as_str().eq_ignore_ascii_case("file") {
             self.to_file_path()
         } else {
-            tcl_lsp_core::file_uri::to_virtual_uri_path(self.as_str())
+            tcl_source_store::file_uri::to_virtual_uri_path(self.as_str())
                 .ok()
                 .map(Cow::Owned)
         }

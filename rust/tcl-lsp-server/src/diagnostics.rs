@@ -135,7 +135,7 @@ pub(super) struct DiagJob {
     pub(super) text: Arc<str>,
     /// Decoding evidence for precisely this text, when it came from matching
     /// on-disk bytes. See [`DocumentState::decode_report`].
-    pub(super) decode_report: Option<tcl_lsp_core::source_decode::DecodeReport>,
+    pub(super) decode_report: Option<tcl_source_store::source_decode::DecodeReport>,
     pub(super) dialect: String,
     /// The document's editor `language_id`, carried so the diagnostics worker
     /// can dispatch F5 dialect documents (iApp APL presentations are detected
@@ -297,7 +297,7 @@ pub(super) struct DiagInputs {
     pub(super) style_line_length: u32,
     pub(super) non_ascii_mode: NonAsciiMode,
     /// `tclLsp.sourceEncoding`, for reading saved sources the run compares.
-    pub(super) script_encoding: tcl_registry::value_transfer::ScriptEncoding,
+    pub(super) script_encoding: tcl_cmd_core::encoding::ScriptEncoding,
     pub(super) documents: Arc<DocumentStore>,
     /// Open-document diagnostic workers, used to invalidate only consumers of
     /// workspace facts changed by this publication.
@@ -400,7 +400,7 @@ pub(super) struct AnalyserPathInputs<'a> {
     pub(super) extra_commands: &'a HashSet<String>,
     pub(super) generic_variable_patterns: Option<&'a [String]>,
     pub(super) non_ascii_mode: NonAsciiMode,
-    pub(super) script_encoding: tcl_registry::value_transfer::ScriptEncoding,
+    pub(super) script_encoding: tcl_cmd_core::encoding::ScriptEncoding,
     pub(super) db_project: &'a Arc<Mutex<Option<tcl_lsp_db::Project>>>,
     pub(super) workspace_index: &'a Arc<TrackedRwLock<core_workspace_index::WorkspaceIndex>>,
     /// The applied source-site seed record; the publish path invalidates
@@ -430,7 +430,7 @@ pub(super) struct AnalyserPathInputs<'a> {
 pub(super) struct LiftInputs<'a> {
     pub(super) rewrite_source: Option<rewrite_wire::RewriteWireSource>,
     pub(super) text: &'a str,
-    pub(super) decode_report: Option<tcl_lsp_core::source_decode::DecodeReport>,
+    pub(super) decode_report: Option<tcl_source_store::source_decode::DecodeReport>,
     pub(super) dialect: &'static tcl_dialect::DialectProfile,
     /// The analyser's production-time skip — the codes it may leave
     /// uncomputed (`docs/design/compiler/diagnostic-policy.md` § Producers
@@ -461,7 +461,7 @@ struct RefinementInputs<'a> {
 pub(super) struct F5ModelDocument<'a> {
     pub(super) text: &'a str,
     pub(super) analysis_text: &'a str,
-    pub(super) decode_report: Option<&'a tcl_lsp_core::source_decode::DecodeReport>,
+    pub(super) decode_report: Option<&'a tcl_source_store::source_decode::DecodeReport>,
     pub(super) dialect: &'static tcl_dialect::DialectProfile,
 }
 

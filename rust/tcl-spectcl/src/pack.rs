@@ -73,7 +73,7 @@ pub struct PackNotice {
     /// How loudly to show it.
     pub severity: Severity,
     /// Actual loader-issued source subject, independent of rendered notice text.
-    pub subject: Option<tcl_lsp_core::code_actions::SpecPackNoticeSubject>,
+    pub subject: Option<tcl_source::spectcl::SpecPackNoticeSubject>,
 }
 
 impl PackNotice {
@@ -428,7 +428,7 @@ pub fn load(files: &[PackFile]) -> PackSet {
 /// register), then groups by `speclib` name.
 #[must_use]
 pub fn load_under(files: &[PackFile], trust: WorkspaceTrust) -> PackSet {
-    let store = tcl_lsp_core::vfs::NativeStore;
+    let store = tcl_source_store::NativeStore;
     let (sources, notices) = read_sources(&store, files);
     load_sources(sources, notices, trust, Some(&store))
 }
@@ -445,7 +445,7 @@ pub struct LoadedSourceInputs {
 
 struct LoadedSourceInput {
     path: std::path::PathBuf,
-    origin: Option<tcl_lsp_core::vfs::SourcePathOrigin>,
+    origin: Option<tcl_source_store::SourcePathOrigin>,
     source: String,
 }
 
@@ -458,7 +458,7 @@ pub(crate) struct LoadedSourceRead {
 impl LoadedSourceInputs {
     pub(crate) fn retain_manifest_selection(
         &mut self,
-        store: &dyn tcl_lsp_core::vfs::SourceStore,
+        store: &dyn tcl_source_store::SourceStore,
         selection: &crate::discovery::ManifestSelectionInputs,
     ) {
         self.selection_unavailable |= !selection.issues.is_empty();
@@ -491,7 +491,7 @@ impl LoadedSourceInputs {
     pub fn selected<'a>(
         &'a self,
         paths: &[std::path::PathBuf],
-    ) -> Option<Vec<(&'a tcl_lsp_core::vfs::SourcePathOrigin, &'a [u8])>> {
+    ) -> Option<Vec<(&'a tcl_source_store::SourcePathOrigin, &'a [u8])>> {
         if self.unretained_nested_inputs || self.selection_unavailable {
             return None;
         }
@@ -522,7 +522,7 @@ impl LoadedSourceInputs {
 /// embedded bundled sources to the same vec before the merge, instead of
 /// merging twice and reconciling two content keys.
 pub(crate) fn read_sources(
-    store: &dyn tcl_lsp_core::vfs::SourceStore,
+    store: &dyn tcl_source_store::SourceStore,
     files: &[PackFile],
 ) -> (Vec<(PackFile, String)>, Vec<PackNotice>) {
     let read = read_sources_with_inputs(store, files);
@@ -530,7 +530,7 @@ pub(crate) fn read_sources(
 }
 
 pub(crate) fn read_sources_with_inputs(
-    store: &dyn tcl_lsp_core::vfs::SourceStore,
+    store: &dyn tcl_source_store::SourceStore,
     files: &[PackFile],
 ) -> LoadedSourceRead {
     let mut sources: Vec<(PackFile, String)> = Vec::with_capacity(files.len());
@@ -598,7 +598,7 @@ pub(crate) fn load_sources(
     sources: Vec<(PackFile, String)>,
     notices: Vec<PackNotice>,
     trust: WorkspaceTrust,
-    store: Option<&dyn tcl_lsp_core::vfs::SourceStore>,
+    store: Option<&dyn tcl_source_store::SourceStore>,
 ) -> PackSet {
     let set = load_sources_unpublished(sources, notices, trust, store);
     crate::registration::publish_pack_extension_routes(&set);
@@ -611,7 +611,7 @@ pub(crate) fn load_sources_unpublished(
     sources: Vec<(PackFile, String)>,
     notices: Vec<PackNotice>,
     trust: WorkspaceTrust,
-    store: Option<&dyn tcl_lsp_core::vfs::SourceStore>,
+    store: Option<&dyn tcl_source_store::SourceStore>,
 ) -> PackSet {
     load_sources_unpublished_inner(sources, notices, trust, store, None, None)
 }
@@ -620,9 +620,9 @@ pub(crate) fn load_sources_unpublished_with_inputs(
     sources: Vec<(PackFile, String)>,
     notices: Vec<PackNotice>,
     trust: WorkspaceTrust,
-    store: Option<&dyn tcl_lsp_core::vfs::SourceStore>,
+    store: Option<&dyn tcl_source_store::SourceStore>,
     inputs: &mut LoadedSourceInputs,
-    owned_store: Option<std::sync::Arc<dyn tcl_lsp_core::vfs::SourceStore>>,
+    owned_store: Option<std::sync::Arc<dyn tcl_source_store::SourceStore>>,
 ) -> PackSet {
     load_sources_unpublished_inner(sources, notices, trust, store, Some(inputs), owned_store)
 }
@@ -633,9 +633,9 @@ fn load_sources_unpublished_inner(
     sources: Vec<(PackFile, String)>,
     mut notices: Vec<PackNotice>,
     trust: WorkspaceTrust,
-    store: Option<&dyn tcl_lsp_core::vfs::SourceStore>,
+    store: Option<&dyn tcl_source_store::SourceStore>,
     mut inputs: Option<&mut LoadedSourceInputs>,
-    owned_store: Option<std::sync::Arc<dyn tcl_lsp_core::vfs::SourceStore>>,
+    owned_store: Option<std::sync::Arc<dyn tcl_source_store::SourceStore>>,
 ) -> PackSet {
     // Keyed from the bytes, before anything is parsed: the key must describe
     // the input, not what the loader made of it.
@@ -683,7 +683,7 @@ fn load_sources_unpublished_inner(
         let pack = {
             let reader = owned_store
                 .clone()
-                .or_else(|| store.and_then(tcl_lsp_core::vfs::SourceStore::retained_source_reader));
+                .or_else(|| store.and_then(tcl_source_store::SourceStore::retained_source_reader));
             let observations = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
             let context = if let Some(reader) = reader {
                 crate::loader::IncludeContext::for_source_store(
@@ -855,7 +855,7 @@ fn load_sources_unpublished_inner(
 /// it read anything.
 fn provision_beside(
     merged: &mut MergedPack,
-    store: Option<&dyn tcl_lsp_core::vfs::SourceStore>,
+    store: Option<&dyn tcl_source_store::SourceStore>,
     provisioned: &mut xxhash_rust::xxh3::Xxh3,
     notices: &mut Vec<PackNotice>,
 ) -> bool {
@@ -1419,7 +1419,7 @@ mod tests {
 #[cfg(test)]
 mod loaded_source_input_tests {
     use super::*;
-    use tcl_lsp_core::vfs::{MemoryStore, SourceStore, SourceUriPathUnavailable};
+    use tcl_source_store::{MemoryStore, SourceStore, SourceUriPathUnavailable};
 
     #[test]
     fn actual_loader_images_reject_changed_and_foreign_provider_sources() {
@@ -1466,7 +1466,7 @@ mod loaded_source_input_tests {
 #[cfg(test)]
 mod complete_retained_loader_input_tests {
     use super::*;
-    use tcl_lsp_core::vfs::{MemoryStore, SourceStore, SourceUriPathUnavailable};
+    use tcl_source_store::{MemoryStore, SourceStore, SourceUriPathUnavailable};
 
     fn selected_file(path: &str) -> PackFile {
         PackFile {
@@ -1552,7 +1552,7 @@ mod opaque_path_cache_key_tests {
 #[cfg(test)]
 mod actual_include_input_controls {
     use super::*;
-    use tcl_lsp_core::vfs::MemoryStore;
+    use tcl_source_store::MemoryStore;
 
     #[test]
     fn borrowed_foreign_provider_cannot_resolve_an_include_through_host_filesystem() {

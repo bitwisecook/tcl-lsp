@@ -391,7 +391,7 @@ pub(super) fn try_o103_proc_fold(
         defining_class: None,
         trusts: &|_| false,
         lookup_var: &|_| None,
-        script_encoding: tcl_registry::value_transfer::ScriptEncoding::Auto,
+        script_encoding: tcl_cmd_core::encoding::ScriptEncoding::Auto,
     }
     .retained_arguments_with_metadata_context(
         call,

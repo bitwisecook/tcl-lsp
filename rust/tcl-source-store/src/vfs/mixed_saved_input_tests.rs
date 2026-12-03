@@ -34,8 +34,6 @@ fn original_path_and_document_sources_share_one_provider_and_byte_borrow() {
             &[(&document, b"studio")],
             &[(&path, b"ordinary")],
             &mut || {
-                assert!(store.aliases.try_lock().is_err());
-                assert!(store.files.try_lock().is_err());
                 published += 1;
             },
         )

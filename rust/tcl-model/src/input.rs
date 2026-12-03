@@ -43,7 +43,7 @@ pub struct ResolvedAnalysisInput {
     config: tcl_lexer::LexerConfig,
     vendor_source_policy: Option<tcl_syntax::naming::VendorSourceNamePolicy>,
     workspace_source_modules: Option<Arc<Vec<TrustedSourceModuleLoader>>>,
-    script_encoding: tcl_registry::value_transfer::ScriptEncoding,
+    script_encoding: tcl_cmd_core::encoding::ScriptEncoding,
     entry_procedure_frame: Option<Arc<EntryProcedureFrame>>,
 }
 
@@ -66,7 +66,7 @@ impl ResolvedAnalysisInput {
             config,
             vendor_source_policy: None,
             workspace_source_modules: None,
-            script_encoding: tcl_registry::value_transfer::ScriptEncoding::Auto,
+            script_encoding: tcl_cmd_core::encoding::ScriptEncoding::Auto,
             entry_procedure_frame: None,
         }
     }
@@ -97,7 +97,7 @@ impl ResolvedAnalysisInput {
     #[must_use]
     pub const fn with_script_encoding(
         mut self,
-        encoding: tcl_registry::value_transfer::ScriptEncoding,
+        encoding: tcl_cmd_core::encoding::ScriptEncoding,
     ) -> Self {
         self.script_encoding = encoding;
         self
@@ -105,7 +105,7 @@ impl ResolvedAnalysisInput {
 
     /// The declared script encoding; `Auto` when the driver declared none.
     #[must_use]
-    pub const fn script_encoding(&self) -> tcl_registry::value_transfer::ScriptEncoding {
+    pub const fn script_encoding(&self) -> tcl_cmd_core::encoding::ScriptEncoding {
         self.script_encoding
     }
 

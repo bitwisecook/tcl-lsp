@@ -114,7 +114,7 @@ impl Backend {
     /// The session's declared script encoding (`tclLsp.sourceEncoding`).
     pub(in super::super) fn declared_script_encoding(
         &self,
-    ) -> tcl_registry::value_transfer::ScriptEncoding {
+    ) -> tcl_cmd_core::encoding::ScriptEncoding {
         *self
             .script_encoding
             .read()

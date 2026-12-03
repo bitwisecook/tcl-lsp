@@ -165,7 +165,7 @@ pub(super) fn fold_assign_value<'a, S1: std::hash::BuildHasher, S2: std::hash::B
                 defining_class: f.defining_class,
                 trusts: &trusts,
                 lookup_var: &lookup,
-                script_encoding: tcl_registry::value_transfer::ScriptEncoding::Auto,
+                script_encoding: tcl_cmd_core::encoding::ScriptEncoding::Auto,
             };
             if let Some(dialect) = policy.invocation_dialect
                 && let Some(folded) =
@@ -290,7 +290,7 @@ pub(super) fn try_fold_cmd_subst<'a, S1: std::hash::BuildHasher, S2: std::hash::
             defining_class: folds.defining_class,
             trusts: &direct_trust,
             lookup_var: &lookup,
-            script_encoding: tcl_registry::value_transfer::ScriptEncoding::Auto,
+            script_encoding: tcl_cmd_core::encoding::ScriptEncoding::Auto,
         };
         let inner = value.strip_prefix('[')?.strip_suffix(']')?;
         let folded = policy.invocation_dialect.map_or_else(

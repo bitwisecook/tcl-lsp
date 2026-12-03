@@ -579,9 +579,9 @@ mod issued_optimiser_rewrites;
 mod spec_notice_subjects {
     use tcl_compiler::analyser::Analyser;
     use tcl_lsp_core::code_actions::{
-        ContextDiagnostic, ContextDiagnosticData, SPEC_PACK_DIAGNOSTIC_CODE, SpecPackNoticeKind,
-        SpecPackNoticeSubject,
+        ContextDiagnostic, ContextDiagnosticData, SPEC_PACK_DIAGNOSTIC_CODE,
     };
+    use tcl_source::spectcl::{SpecPackNoticeKind, SpecPackNoticeSubject};
 
     #[test]
     fn original_spec_notice_actions_use_typed_subjects_and_current_owners_instead_of_prose() {

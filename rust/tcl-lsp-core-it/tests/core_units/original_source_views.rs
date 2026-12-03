@@ -561,7 +561,7 @@ mod region_call_cursor_tests {
 mod conditional_external_autoload_tests {
     use super::*;
     use tcl_compiler::analyser::Analyser;
-    use tcl_lsp_core::vfs::SourceStore as _;
+    use tcl_source_store::SourceStore as _;
 
     const SOURCE: &str = "source lib/helpers.tcl\n\nproc run {} {\n    puts [greet_helper world]\n    puts [mypkg_autoloaded]\n}\n";
     const CHILD: &str = "proc greet_helper {who} {return \"hi $who\"}\n";
@@ -664,7 +664,7 @@ mod conditional_external_autoload_tests {
                     .obligations()
                     .contains(&Debt::UnknownEarlierMutation)
             );
-            let store = tcl_lsp_core::vfs::MemoryStore::new();
+            let store = tcl_source_store::MemoryStore::new();
             store.upsert("/library/impl.tcl", PROVIDER.as_bytes().to_vec());
             let mut resolver = tcl_lsp_core::package_resolver::PackageResolver::default();
             resolver.add_original_tcl_index("# Tcl autoload index file, version 2.0\nset auto_index(mypkg_autoloaded) [list source [file join $dir impl.tcl]]\n",std::path::Path::new("/library"),&|path|store.is_file(path));

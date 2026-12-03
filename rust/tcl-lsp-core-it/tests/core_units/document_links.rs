@@ -17,7 +17,7 @@ use std::path::Path;
 use tcl_lexer::LineIndex;
 pub use tcl_lsp_core::document_links::DocumentLink;
 use tcl_lsp_core::document_links::*;
-pub use tcl_lsp_core::file_uri;
+pub use tcl_source_store::file_uri;
 
 fn profile_for_dialect(dialect: &str) -> &'static tcl_dialect::DialectProfile {
     tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile()

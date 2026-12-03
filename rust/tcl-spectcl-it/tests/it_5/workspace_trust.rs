@@ -209,7 +209,7 @@ fn a_client_that_reports_nothing_is_trusted() {
     };
     let files = tcl_spectcl::discover(&options);
     let set = tcl_spectcl::bundled::load_discovered_in(
-        &tcl_lsp_core::vfs::NativeStore,
+        &tcl_source_store::NativeStore,
         &files,
         options.workspace_trust,
     );

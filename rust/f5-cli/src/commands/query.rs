@@ -67,7 +67,7 @@ use tcl_cli_support::difflib;
 
 /// Resolve the config provider's local file URI or an already native path.
 fn ucs_uri_to_path(config_uri: &str) -> Option<String> {
-    use tcl_lsp_core::file_uri::{FileUriPathPurpose, to_path};
+    use tcl_source_store::file_uri::{FileUriPathPurpose, to_path};
 
     let file_scheme = config_uri
         .split_once(':')
@@ -1198,7 +1198,7 @@ mod provider_source_tests {
 mod ucs_cert_tests {
     use super::{ProviderSources, make_ucs_cert_reader, ucs_uri_to_path};
     use tcl_bigip_query::value::Value;
-    use tcl_lsp_core::file_uri::{FileUriEscaping, from_path};
+    use tcl_source_store::file_uri::{FileUriEscaping, from_path};
 
     // Generate the filestore certificate locally; recover its identity from
     // the certificate rather than the metadata-free configuration stanza.

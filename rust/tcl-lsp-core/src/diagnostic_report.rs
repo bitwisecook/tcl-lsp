@@ -52,12 +52,12 @@ use tcl_compiler::unit_scope::CallSiteEvidence;
 use tcl_core_types::{DiagCode, Severity};
 use tcl_dialect::DialectProfile;
 use tcl_lexer::{LexerConfig, LineIndex};
+use tcl_model::diagnostic::{Diagnostic, Producer};
+use tcl_source_store::source_decode::DecodeReport;
 
 use crate::diagnostic_policy::{Directives, Finding, Policy, Report, apply};
-use crate::source_decode::{DecodeReport, encoding_integrity_diagnostics};
-use crate::source_style::{DEFAULT_LINE_ENDING, style_diagnostics};
+use crate::source_style::{DEFAULT_LINE_ENDING, encoding_integrity_diagnostics, style_diagnostics};
 use crate::sslictcl_diagnostics;
-use tcl_model::diagnostic::{Diagnostic, Producer};
 
 /// Which source-text producers run for a document.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -183,8 +183,8 @@ pub struct StandaloneDocument<'a> {
     /// Cross-file call-site evidence, when the surface gathered any.
     pub external_call_sites: Option<&'a CallSiteEvidence>,
     /// The script encoding the text was decoded with
-    /// ([`DecodeReport::encoding`](crate::source_decode::DecodeReport)).
-    pub script_encoding: tcl_registry::value_transfer::ScriptEncoding,
+    /// ([`DecodeReport::encoding`](tcl_source_store::source_decode::DecodeReport)).
+    pub script_encoding: tcl_cmd_core::encoding::ScriptEncoding,
 }
 
 /// What [`standalone_findings`] produced.

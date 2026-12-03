@@ -28,7 +28,7 @@ fn a_host_mount_pack_does_not_displace_the_shipped_loadables() {
     // `load_discovered_in`'s embedded fallback keys on a *shipped
     // directory*, not on the bundled tier being empty, so a host that
     // upserts one vendor pack still gets the EDA libraries.
-    let store = tcl_lsp_core::vfs::MemoryStore::new();
+    let store = tcl_source_store::MemoryStore::new();
     store.upsert(
         PathBuf::from(VIRTUAL_PACK_MOUNT).join("vendor.tclspec"),
         b"speclib hostvendor 1 {}\n".to_vec(),

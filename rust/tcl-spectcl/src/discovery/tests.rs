@@ -276,7 +276,7 @@ fn discovery_of_nothing_is_empty_not_an_error() {
 
 #[test]
 fn a_host_filled_store_supplies_the_bundled_tier_at_the_virtual_mount() {
-    let store = tcl_lsp_core::vfs::MemoryStore::new();
+    let store = tcl_source_store::MemoryStore::new();
     let mount = PathBuf::from(VIRTUAL_PACK_MOUNT);
     // Nested, to prove the mount is walked recursively like any other
     // bundled directory and that MemoryStore's implied ancestors list.
@@ -318,7 +318,7 @@ fn a_host_filled_store_supplies_the_bundled_tier_at_the_virtual_mount() {
 fn an_on_disk_bundled_directory_still_wins_over_the_virtual_mount() {
     let root = tmpdir("mount-vs-disk");
     write(&root.join("bundled/b.tclspec"), "speclib b 1 {}\n");
-    let store = tcl_lsp_core::vfs::MemoryStore::new();
+    let store = tcl_source_store::MemoryStore::new();
     store.upsert(
         PathBuf::from(VIRTUAL_PACK_MOUNT).join("ignored.tclspec"),
         b"speclib ignored 1 {}\n".to_vec(),
@@ -711,7 +711,7 @@ fn nested_workspace_roots_take_the_outermost_in_either_order() {
 /// a host with bytes and no filesystem places its packs the same way.
 #[test]
 fn a_host_filled_store_places_its_packs_too() {
-    let store = tcl_lsp_core::vfs::MemoryStore::new();
+    let store = tcl_source_store::MemoryStore::new();
     let root = PathBuf::from("/host/ws");
     store.upsert(root.join("tclpkg.tcl"), ROOT_MANIFEST.as_bytes().to_vec());
     store.upsert(

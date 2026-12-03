@@ -186,8 +186,8 @@ fn catalogs() -> Vec<(&'static str, String)> {
     vec![
         (
             "editors/vscode/src/generated/fileUriPathPolicy.json",
-            to_json(&tcl_lsp_core::file_uri::file_uri_path_byte_projection(
-                tcl_lsp_core::file_uri::FileUriEscaping::Unreserved,
+            to_json(&tcl_source_store::file_uri::file_uri_path_byte_projection(
+                tcl_source_store::file_uri::FileUriEscaping::Unreserved,
             )),
         ),
         (

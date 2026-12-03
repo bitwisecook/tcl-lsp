@@ -268,7 +268,7 @@ impl Analyser {
             defining_class: None,
             trusts: &trusts,
             lookup_var: &|_| None,
-            script_encoding: tcl_registry::value_transfer::ScriptEncoding::Auto,
+            script_encoding: tcl_cmd_core::encoding::ScriptEncoding::Auto,
         }
         .fold_original_source_substitution(&operand, &lookup)
     }

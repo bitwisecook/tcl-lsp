@@ -84,7 +84,7 @@ async fn closed_read_retains_actual_decoder_report_and_pre_normalised_text() {
     let uri = Uri::from_str("file:///decode.tcl").unwrap();
     let mut bytes = "# 😀\rputs \u{fffd}\rputs ".as_bytes().to_vec();
     bytes.extend_from_slice(b"\xff\r");
-    let (decoded, report) = tcl_lsp_core::source_decode::decode_source(&bytes);
+    let (decoded, report) = tcl_source_store::source_decode::decode_source(&bytes);
     store.upsert_uri(uri.as_str(), "/actual/decode.tcl", bytes.clone());
     let mut backend = tests::test_backend();
     backend.state_mut_for_test().store = store;
@@ -140,7 +140,7 @@ async fn closed_read_retains_actual_decoder_report_and_pre_normalised_text() {
         .await
         .unwrap()
         .unwrap();
-    assert!(tcl_lsp_core::source_decode::should_abstain(
+    assert!(tcl_source_store::source_decode::should_abstain(
         document.decode_report.as_ref()
     ));
 }

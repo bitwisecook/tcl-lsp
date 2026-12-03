@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
-use tcl_lsp_core::vfs::{MemoryStore, NativeStore};
+use tcl_source_store::{MemoryStore, NativeStore};
 
 #[test]
 fn virtual_source_spelling_cannot_borrow_coincident_host_canonical_path() {

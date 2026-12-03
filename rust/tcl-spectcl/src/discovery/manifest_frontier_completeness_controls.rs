@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
-use tcl_lsp_core::vfs::MemoryStore;
+use tcl_source_store::MemoryStore;
 
 #[test]
 fn actual_scan_bound_cannot_donate_unvisited_nested_manifest_subtrees_to_parent() {

@@ -54,7 +54,7 @@
 //! upserted file under a declared workspace folder, the package database is
 //! built from upserted `pkgIndex.tcl` / `tclIndex` files, and `.tclspec` packs
 //! the host registers with [`LspWorker::vfs_upsert_spec_pack`] load as the
-//! bundled tier. See [`tcl_lsp_core::vfs`] for the seam itself.
+//! bundled tier. See [`tcl_source_store`] for the seam itself.
 //!
 //! Ordering is the host's job and the protocol already says it: upsert before
 //! `initialize`, because `initialized` is what loads the packs and runs the
@@ -71,8 +71,8 @@ use futures::StreamExt as _;
 use futures::channel::mpsc;
 use futures::sink::SinkExt as _;
 use tcl_lsp_server::service::{inject_type_hierarchy_provider, normalise_request_uris};
-use tcl_lsp_server::vfs::{MemoryStore, SourceStore as _};
 use tcl_lsp_server::{Backend, vfs};
+use tcl_source_store::{MemoryStore, SourceStore as _};
 use tower::Service as _;
 use tower_lsp_server::LspService;
 use tower_lsp_server::jsonrpc::{Request, Response};
@@ -111,7 +111,8 @@ impl LspWorker {
     #[must_use]
     pub fn new(post: js_sys::Function) -> Self {
         console_error_panic_hook::set_once();
-        tcl_catalogue::install_with!(&tcl_spectcl::core_surfaces::JIM).expect("the shipped list with Jim's surface installs");
+        tcl_catalogue::install_with!(&tcl_spectcl::core_surfaces::JIM)
+            .expect("the shipped list with Jim's surface installs");
 
         let store = Arc::new(MemoryStore::new());
         let backend_store: Arc<dyn vfs::SourceStore> = store.clone();
@@ -187,7 +188,7 @@ impl LspWorker {
     /// `uri` must be admitted by the MemoryStore's strict virtual URI policy:
     /// a `file:` URI, or a hierarchical virtual-workspace URI such as
     /// `vscode-vfs://github/o/r/a.tcl`, filed under
-    /// `tcl_lsp_core::file_uri::VIRTUAL_URI_MOUNT`. The original and service-canonical URI select one retained
+    /// `tcl_source_store::file_uri::VIRTUAL_URI_MOUNT`. The original and service-canonical URI select one retained
     /// registration; invalid data is refused before any map or bytes change.
     pub fn vfs_upsert(&self, uri: &str, text: &str) -> bool {
         self.vfs_upsert_bytes(uri, text.as_bytes().to_vec())

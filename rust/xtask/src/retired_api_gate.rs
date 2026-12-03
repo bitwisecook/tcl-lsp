@@ -114,6 +114,31 @@ const RETIRED: &[RetiredPattern] = &[
         needle: "tcl_registry::commands::",
         outside_registry_only: false,
     },
+    // The source store, pack notice geometry and script encoding have lower owners.
+    RetiredPattern {
+        needle: "tcl_lsp_core::vfs",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_lsp_core::file_uri",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_lsp_core::source_decode",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_lsp_core::code_actions::SpecPackNoticeKind",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_lsp_core::code_actions::SpecPackNoticeSubject",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_registry::value_transfer::ScriptEncoding",
+        outside_registry_only: false,
+    },
     // Configured source syntax and geometry are owned by tcl-source.
     RetiredPattern {
         needle: "tcl_compiler::parsing",
