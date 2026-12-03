@@ -21,46 +21,6 @@ use crate::definition::LspRange;
 use tcl_model::diagnostic::{Category, CodeFix};
 
 #[test]
-fn default_off_codes_match_the_catalogue() {
-    let expected: BTreeSet<_> = DiagCode::ALL
-        .iter()
-        .copied()
-        .filter(|code| !code.is_optimisation() && !code.default_on())
-        .collect();
-    assert_eq!(PolicyBuilder::new().build().disabled_codes(), expected);
-}
-
-#[test]
-fn severity_settings_are_case_insensitive_and_reject_unknown_values() {
-    let code = DiagCode::W210;
-    let span = Span::new(4, 9);
-    for (setting, expected) in [
-        ("Error", Severity::Error),
-        ("WARNING", Severity::Warning),
-        ("information", Severity::Info),
-        ("info", Severity::Info),
-        ("hint", Severity::Hint),
-        ("default", Severity::Warning),
-        ("", Severity::Warning),
-        ("loud", Severity::Warning),
-        ("suggestion", Severity::Warning),
-    ] {
-        let settings = serde_json::json!({ "diagnosticSeverity": { "W210": setting } });
-        let policy = PolicyBuilder::new()
-            .layer(PolicyLayer::Global, &settings)
-            .build();
-        let finding =
-            analyser::Diagnostic::new(code, span, "Variable read before set", Severity::Warning);
-        let report = apply(vec![Finding::from(finding)], &policy);
-        assert_eq!(
-            report.shown().next().map(|shown| shown.severity),
-            Some(expected),
-            "{setting:?}"
-        );
-    }
-}
-
-#[test]
 fn analyser_diagnostic_converts_one_to_one() {
     let d = analyser::Diagnostic::new(
         DiagCode::W210,

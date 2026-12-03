@@ -290,7 +290,8 @@ tcl-engine-tclvm-it	test
 tcl-explorer-it	test
 tcl-irule-test-it	test
 tcl-irules-it	test
-tcl-lsp-core-it	test
+tcl-ide-diagnostics-fixtures	test
+tcl-lsp-it	test
 tcl-lsp-db-it	test
 tcl-lsp-server-it	test
 tcl-registry-it	test

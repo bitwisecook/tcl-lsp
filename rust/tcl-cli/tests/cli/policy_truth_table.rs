@@ -33,9 +33,9 @@ use super::*;
 fn truth_table_scratch(
     scratch: &Scratch,
     xdg: &Scratch,
-    row: &tcl_lsp_core::diagnostic_policy::truth_table::Row,
+    row: &tcl_ide_diagnostics_fixtures::diagnostic_policy::truth_table::Row,
 ) -> (String, std::ffi::OsString) {
-    use tcl_lsp_core::diagnostic_policy::truth_table::Row;
+    use tcl_ide_diagnostics_fixtures::diagnostic_policy::truth_table::Row;
 
     xdg.write("tcl-lsp/config.ini", &Row::ini(row.global));
     let xdg = xdg.0.clone().into_os_string();
@@ -53,7 +53,7 @@ fn truth_table_scratch(
 /// appended to `args`.
 fn push_slot_flags(
     args: &mut Vec<String>,
-    flags: &tcl_lsp_core::diagnostic_policy::truth_table::SlotFlags,
+    flags: &tcl_ide_diagnostics_fixtures::diagnostic_policy::truth_table::SlotFlags,
 ) {
     for code in &flags.disable {
         args.push("--disable".to_owned());
@@ -74,7 +74,7 @@ fn push_slot_flags(
 fn truth_table_rows_render_through_tcl_diag() {
     use tcl_compiler::analyser::Severity;
     use tcl_compiler::compiler_checks::DiagCode;
-    use tcl_lsp_core::diagnostic_policy::truth_table::{
+    use tcl_ide_diagnostics_fixtures::diagnostic_policy::truth_table::{
         Observed, ObservedState, ROWS, Surface, check,
     };
 
@@ -182,7 +182,7 @@ fn truth_table_rows_render_through_tcl_diag() {
 /// spawn per row; not in the smoke tier.
 #[test]
 fn truth_table_rewrite_rows_render_through_tcl_opt() {
-    use tcl_lsp_core::diagnostic_policy::truth_table::{
+    use tcl_ide_diagnostics_fixtures::diagnostic_policy::truth_table::{
         Observed, ObservedState, ROWS, Surface, check,
     };
 

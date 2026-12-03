@@ -8,27 +8,19 @@
 //
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
 // GNU Affero General Public License for more details.
 //
 // You should have received a copy of the GNU Affero General Public License
-// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+// along with this program. If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! `tcl-lsp-core-it` integration tests assigned to CI shard 3, one module per
-//! former test binary, linked once instead of 9 times
-//! (`scripts/dev/rust-test-binary-shards.tsv`). Add a test file here as a
-//! module; a new top-level `tests/*.rs` is a binary of its own.
+//! Cross-crate SpecTcl/LSP contracts assigned to CI shard 5.
 
-mod authoring_dialect_completion;
-mod call_hierarchy;
-#[path = "../common/registry.rs"]
-mod common;
-mod hover_residual;
-mod lsp_core_residual;
-mod lsp_edit_workspace;
-mod lsp_lens_links_symbols;
-mod name_resolution;
-mod oo_mro_parity;
-mod selection_range;
+mod cached_notice_actions;
+mod pack_formatting;
+
+fn install_surfaces() {
+    tcl_catalogue::install().expect("the shipped surface set installs");
+}

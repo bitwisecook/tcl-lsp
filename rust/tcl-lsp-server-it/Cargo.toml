@@ -37,7 +37,8 @@ serde_json = "1"
 
 [dev-dependencies]
 tcl-core-types = { path = "../tcl-core-types" }
-tcl-lsp-core = { path = "../tcl-lsp-core", features = ["truth-table"] }
+tcl-lsp-core = { path = "../tcl-lsp-core" }
+tcl-ide-diagnostics-fixtures = { path = "../tcl-ide-diagnostics-fixtures" }
 
 [lints]
 workspace = true

@@ -16,17 +16,17 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 use serde_json::json;
 use tcl_compiler::analyser::{self, FILE_SUPPRESS_KEY};
 use tcl_compiler::optimiser::{Optimisation, profiles::OptimisationProfile};
 use tcl_core_types::{DiagCode, Severity};
 use tcl_dialect::DialectProfile;
-use tcl_lexer::{LineIndex, Span};
-use tcl_lsp_core::diagnostic_policy::truth_table::{
+use tcl_ide_diagnostics_fixtures::diagnostic_policy::truth_table::{
     Expect, Observed, ObservedState, ROWS, Row, Surface, Want, check, core_report,
 };
+use tcl_lexer::{LineIndex, Span};
 use tcl_lsp_core::diagnostic_policy::{
     CodeDecision, Directives, DocumentGates, Finding, OptimiserPolicy, Outcome, Overlap,
     OverlapOwner, OverlapScope, Policy, PolicyBuilder, PolicyLayer, Reason, Report,
@@ -36,6 +36,46 @@ use tcl_lsp_core::source_style::{
     DEFAULT_LINE_ENDING, DEFAULT_LINE_LENGTH, StyleDiagnostic, style_diagnostics,
 };
 use tcl_model::diagnostic::Producer;
+
+#[test]
+fn default_off_codes_match_the_catalogue() {
+    let expected: BTreeSet<_> = DiagCode::ALL
+        .iter()
+        .copied()
+        .filter(|code| !code.is_optimisation() && !code.default_on())
+        .collect();
+    assert_eq!(PolicyBuilder::new().build().disabled_codes(), expected);
+}
+
+#[test]
+fn severity_settings_are_case_insensitive_and_reject_unknown_values() {
+    let code = DiagCode::W210;
+    let span = Span::new(4, 9);
+    for (setting, expected) in [
+        ("Error", Severity::Error),
+        ("WARNING", Severity::Warning),
+        ("information", Severity::Info),
+        ("info", Severity::Info),
+        ("hint", Severity::Hint),
+        ("default", Severity::Warning),
+        ("", Severity::Warning),
+        ("loud", Severity::Warning),
+        ("suggestion", Severity::Warning),
+    ] {
+        let settings = json!({ "diagnosticSeverity": { "W210": setting } });
+        let policy = PolicyBuilder::new()
+            .layer(PolicyLayer::Global, &settings)
+            .build();
+        let finding =
+            analyser::Diagnostic::new(code, span, "Variable read before set", Severity::Warning);
+        let report = apply(vec![Finding::from(finding)], &policy);
+        assert_eq!(
+            report.shown().next().map(|shown| shown.severity),
+            Some(expected),
+            "{setting:?}"
+        );
+    }
+}
 
 fn optimiser_off() -> Policy {
     let mut policy = Policy::default();

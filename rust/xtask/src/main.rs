@@ -850,7 +850,7 @@ fn conformance(update: bool, harness: &[String]) -> anyhow::Result<ExitCode> {
             "test",
             "--locked",
             "-p",
-            "tcl-lsp-core-it",
+            "tcl-lsp-it",
             "--test",
             "conformance",
             "--",

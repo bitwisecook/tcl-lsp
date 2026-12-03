@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! `tcl-lsp-core-it` integration tests assigned to CI shard 2, one module per
+//! `tcl-lsp-it` integration tests assigned to CI shard 2, one module per
 //! former test binary, linked once instead of 6 times
 //! (`scripts/dev/rust-test-binary-shards.tsv`). Add a test file here as a
 //! module; a new top-level `tests/*.rs` is a binary of its own.

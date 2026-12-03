@@ -197,6 +197,9 @@ rust/tcl-compiler/src/sccp/original_value_facts/assignment_folds.rs	scripts	try_
 rust/tcl-compiler/src/sccp/original_value_facts/definition_values.rs	scripts	evaluate_def_with_math:trim	-	1
 rust/tcl-compiler/src/sccp/original_value_facts/definition_values.rs	scripts	fold_iteration_value:trim	-	1
 rust/tcl-compiler/src/sccp/solver/frame_clobbers.rs	scripts	expr:trim	-	1
+rust/tcl-ide-diagnostics-fixtures/src/diagnostic_policy/truth_table.rs	scripts	offered:trim	-	1
+rust/tcl-ide-f5/src/bigip.rs	scripts	collect_tmsh_comment_folds:trim_end	-	1
+rust/tcl-ide-f5/src/bigip.rs	scripts	collect_tmsh_comment_folds:trim_start	-	1
 rust/tcl-ide-model/src/positions.rs	encodings	utf16_col_to_char_col:chars	-	1
 rust/tcl-source/src/segment.rs	scripts	segment_commands_with_recovery_and_config:trim	-	1
 rust/tcl-compiler/src/semantic_optimisation.rs	scripts	from_names:trim	-	1
@@ -253,8 +256,6 @@ rust/tcl-irules/src/ilx.rs	scripts	extension_entry_file:trim	-	1
 rust/tcl-lexer/src/jim_script_tokens.rs	elements	token_kind:contains	-	1
 rust/tcl-lexer/src/lexer.rs	elements	next:contains	-	1
 rust/tcl-lexer/src/script.rs	scripts	comment_text:trim	-	1
-rust/tcl-lsp-core/src/bigip.rs	scripts	collect_tmsh_comment_folds:trim_end	-	1
-rust/tcl-lsp-core/src/bigip.rs	scripts	collect_tmsh_comment_folds:trim_start	-	1
 rust/tcl-lsp-core/src/code_actions.rs	encodings	continuation_comment_actions:chars	-	1
 rust/tcl-lsp-core/src/code_actions.rs	scripts	continuation_comment_actions:trim_end	-	2
 rust/tcl-lsp-core/src/code_actions.rs	scripts	continuation_comment_actions:trim_start	-	1
@@ -280,7 +281,6 @@ rust/tcl-lsp-core/src/config_ini.rs	scripts	settings_from_ini:trim	-	3
 rust/tcl-lsp-core/src/declaration.rs	scripts	bare_name:trim	-	1
 rust/tcl-lsp-core/src/definition/method_receivers.rs	lists	instance_method_at_cursor:split_whitespace	-	1
 rust/tcl-lsp-core/src/definition/method_receivers.rs	scripts	instance_method_at_cursor:trim	-	2
-rust/tcl-lsp-core/src/diagnostic_policy/truth_table.rs	scripts	offered:trim	-	1
 rust/tcl-lsp-core/src/formatting/docstring.rs	scripts	parse_docstring:trim	-	4
 rust/tcl-lsp-core/src/formatting/engine.rs	scripts	format_body:trim_start	-	1
 rust/tcl-lsp-core/src/formatting/engine.rs	scripts	format_comment:trim	-	1

@@ -4839,6 +4839,7 @@ dependencies = [
  "tcl-diagram",
  "tcl-dialect",
  "tcl-explorer",
+ "tcl-ide-diagnostics-fixtures",
  "tcl-lexer",
  "tcl-lsp-core",
  "tcl-model",
@@ -5284,6 +5285,21 @@ dependencies = [
  "tcl-dialect",
  "tcl-host-c-abi",
  "tcl-platform",
+]
+
+[[package]]
+name = "tcl-ide-diagnostics-fixtures"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "tcl-cmd-core",
+ "tcl-compiler",
+ "tcl-core-types",
+ "tcl-lexer",
+ "tcl-lsp-core",
+ "tcl-model",
+ "tcl-registry",
+ "tcl-source-store",
 ]
 
 [[package]]
@@ -7104,40 +7120,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "tcl-lsp-core-it"
-version = "0.1.0"
-dependencies = [
- "insta",
- "libtest-mimic",
- "regex",
- "rustc-hash",
- "serde_json",
- "tcl-catalogue",
- "tcl-cmd-core",
- "tcl-compiler",
- "tcl-core-types",
- "tcl-dialect",
- "tcl-ide-f5",
- "tcl-ide-model",
- "tcl-irules",
- "tcl-lexer",
- "tcl-lib-itcl",
- "tcl-lib-sslictcl",
- "tcl-lsp-core",
- "tcl-model",
- "tcl-names",
- "tcl-native-model",
- "tcl-platform",
- "tcl-regex",
- "tcl-registry",
- "tcl-source",
- "tcl-source-store",
- "tcl-syntax",
- "tcl-test-support",
- "tower-lsp-server",
-]
-
-[[package]]
 name = "tcl-lsp-db"
 version = "0.1.0"
 dependencies = [
@@ -7184,6 +7166,42 @@ dependencies = [
 ]
 
 [[package]]
+name = "tcl-lsp-it"
+version = "0.1.0"
+dependencies = [
+ "insta",
+ "libtest-mimic",
+ "regex",
+ "rustc-hash",
+ "serde_json",
+ "tcl-catalogue",
+ "tcl-cmd-core",
+ "tcl-compiler",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-ide-diagnostics-fixtures",
+ "tcl-ide-f5",
+ "tcl-ide-model",
+ "tcl-irules",
+ "tcl-lexer",
+ "tcl-lib-itcl",
+ "tcl-lib-sslictcl",
+ "tcl-lsp-core",
+ "tcl-model",
+ "tcl-names",
+ "tcl-native-model",
+ "tcl-platform",
+ "tcl-regex",
+ "tcl-registry",
+ "tcl-source",
+ "tcl-source-store",
+ "tcl-spectcl",
+ "tcl-syntax",
+ "tcl-test-support",
+ "tower-lsp-server",
+]
+
+[[package]]
 name = "tcl-lsp-server"
 version = "0.1.0"
 dependencies = [
@@ -7204,6 +7222,7 @@ dependencies = [
  "tcl-diagram",
  "tcl-dialect",
  "tcl-explorer",
+ "tcl-ide-diagnostics-fixtures",
  "tcl-ide-f5",
  "tcl-ide-model",
  "tcl-lexer",
@@ -7233,6 +7252,7 @@ dependencies = [
  "serde_json",
  "tcl-catalogue",
  "tcl-core-types",
+ "tcl-ide-diagnostics-fixtures",
  "tcl-lsp-core",
  "tcl-lsp-server",
  "tcl-registry",
@@ -7258,6 +7278,7 @@ dependencies = [
  "tcl-compiler",
  "tcl-diagram",
  "tcl-dialect",
+ "tcl-ide-diagnostics-fixtures",
  "tcl-irules",
  "tcl-lexer",
  "tcl-lsp-core",
@@ -7610,7 +7631,6 @@ dependencies = [
  "tcl-lib-itcl",
  "tcl-lib-spectcl",
  "tcl-lib-sslictcl",
- "tcl-lsp-core",
  "tcl-model",
  "tcl-native-model",
  "tcl-pkg-model",
