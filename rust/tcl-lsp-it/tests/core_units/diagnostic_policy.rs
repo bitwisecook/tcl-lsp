@@ -23,10 +23,10 @@ use tcl_compiler::analyser::{self, FILE_SUPPRESS_KEY};
 use tcl_compiler::optimiser::{Optimisation, profiles::OptimisationProfile};
 use tcl_core_types::{DiagCode, Severity};
 use tcl_dialect::DialectProfile;
-use tcl_lexer::{LineIndex, Span};
-use tcl_lsp_core::diagnostic_policy::truth_table::{
+use tcl_ide_diagnostics_fixtures::diagnostic_policy::truth_table::{
     Expect, Observed, ObservedState, ROWS, Row, Surface, Want, check, core_report,
 };
+use tcl_lexer::{LineIndex, Span};
 use tcl_lsp_core::diagnostic_policy::{
     CodeDecision, Directives, DocumentGates, Finding, OptimiserPolicy, Outcome, Overlap,
     OverlapOwner, OverlapScope, Policy, PolicyBuilder, PolicyLayer, Reason, Report,

@@ -25,10 +25,10 @@ use std::str::FromStr;
 use serde_json::{Value, json};
 use support::Session;
 use tcl_core_types::{DiagCode, Severity};
-use tcl_lsp_core::{
-    config_ini::merge_settings,
-    diagnostic_policy::truth_table::{Observed, ObservedState, ROWS, Row, Surface, Want, check},
+use tcl_ide_diagnostics_fixtures::diagnostic_policy::truth_table::{
+    Observed, ObservedState, ROWS, Row, Surface, Want, check,
 };
+use tcl_lsp_core::config_ini::merge_settings;
 
 fn merged_settings(row: &Row) -> Value {
     let global = Row::layer(row.global);

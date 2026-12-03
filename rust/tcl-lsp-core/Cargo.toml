@@ -27,14 +27,6 @@ license.workspace = true
 repository.workspace = true
 authors.workspace = true
 
-[features]
-# The diagnostic-policy truth table (`diagnostic_policy::truth_table`), for
-# the adapter crates' tests: each enables it from its `[dev-dependencies]`,
-# so no shipped build carries the table.
-truth-table = []
-# `check_payload::family_fixtures`, for the adapter crates' wire tests.
-transport-fixtures = []
-
 [dependencies]
 tcl-source-store = { path = "../tcl-source-store" }
 tcl-model = { path = "../tcl-model" }

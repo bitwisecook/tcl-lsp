@@ -23,7 +23,7 @@
 
 use std::str::FromStr;
 
-use tcl_lsp_core::diagnostic_policy::truth_table::{
+use tcl_ide_diagnostics_fixtures::diagnostic_policy::truth_table::{
     ActionView, Observed, ObservedState, ROWS, Row, Surface, check, offered,
 };
 use tower_lsp_server::LanguageServer;

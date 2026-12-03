@@ -58,12 +58,6 @@ use tcl_compiler::issued::Issued;
 pub use tcl_model::diagnostic::FixSafety;
 use tcl_model::diagnostic::{Diagnostic, Producer};
 
-/// The truth table every adapter runs (`docs/design/compiler/diagnostic-policy.md`
-/// § The truth table) — built for this crate's tests and, through the
-/// `truth-table` feature, for the adapter crates' tests.
-#[cfg(any(test, feature = "truth-table"))]
-pub mod truth_table;
-
 /// The extra payload an adapter may need beyond the finding itself.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FindingData {

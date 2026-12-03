@@ -758,7 +758,8 @@ mod original_document_signature_tests {
 #[cfg(test)]
 mod check_payload_wire_tests {
     use super::*;
-    use tcl_lsp_core::check_payload::{CheckPayloadData, family_fixtures};
+    use tcl_ide_diagnostics_fixtures::check_payload::family_fixtures;
+    use tcl_lsp_core::check_payload::CheckPayloadData;
     use tcl_lsp_core::diagnostic_policy::{Finding, Outcome};
 
     /// Implementation contract: every compiler-check family's payload

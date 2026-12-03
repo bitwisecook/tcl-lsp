@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! The diagnostic-policy truth table: one table from `(program, policy)` to
-//! the report, beside [`super::apply`], that every adapter runs
+//! the report. Every adapter runs the table
 //! (`docs/design/compiler/diagnostic-policy.md` § The truth table).
 //!
 //! Each [`Row`] is a small program, the configuration by slot, and what the
@@ -37,9 +37,7 @@
 //! to what they render today, and fails the day the wanted outcome holds, so
 //! the fix removes the marker.
 //!
-//! Compiled for this crate's tests and, through the `truth-table` feature,
-//! for the adapter crates' tests, which enable the feature from their
-//! `[dev-dependencies]`; no shipped build carries it.
+//! Adapter tests share this table through a dev-dependency.
 
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
@@ -49,14 +47,14 @@ use tcl_compiler::optimiser::optimise_with_dialect;
 use tcl_compiler::optimiser::profiles::OptimisationProfile;
 use tcl_core_types::{DiagCode, Severity};
 
-use super::{
+use tcl_lsp_core::diagnostic_policy::{
     Directives, Finding, OverlapOwner, PRODUCED_WITHOUT_THE_OPTIMISER, PolicyBuilder, PolicyLayer,
     Reason, Report,
 };
-use crate::diagnostic_report::{
+use tcl_lsp_core::diagnostic_report::{
     DocumentSource, SourcePass, StandaloneDocument, document_report, standalone_findings,
 };
-use crate::source_style::DEFAULT_LINE_LENGTH;
+use tcl_lsp_core::source_style::DEFAULT_LINE_LENGTH;
 use tcl_model::diagnostic::Producer;
 use tcl_source_store::source_decode::{DecodeReport, decode_source};
 
@@ -78,7 +76,7 @@ pub enum Want {
     Absent,
     /// No finding: the surface did not run the producer, which alone emits
     /// the code, and renders the code in that producer's one row for this
-    /// reason ([`crate::diagnostic_policy::Report::not_run`]). Derived by
+    /// reason ([`tcl_lsp_core::diagnostic_policy::Report::not_run`]). Derived by
     /// [`Row::expected`] for a diagnostics surface; a row never writes it.
     NotRun(Producer, Reason),
     /// The finding's fix is offered as a code action, or is not. Derived by
@@ -266,7 +264,7 @@ impl Row {
     /// A layer written as an INI file — `[diagnostics]` per-code keys and
     /// `exclude`, `[diagnosticSeverity]`, `[optimiser]`, `[shimmer]`,
     /// `[features]` — for the CLI's `config.ini` / `.tcl-lsp.ini`, which
-    /// [`crate::config_ini::settings_from_ini`] reads back as the same layer.
+    /// [`tcl_lsp_core::config_ini::settings_from_ini`] reads back as the same layer.
     #[must_use]
     pub fn ini(json: Option<&str>) -> String {
         let layer = Self::layer(json);
@@ -683,7 +681,7 @@ fn satisfies(expect: Expect, observed: &Observed) -> bool {
 pub fn core_report(row: &Row) -> (String, Report) {
     let (text, decode) = row.text();
     let analysis_text = tcl_lexer::normalise_lone_cr(&text).into_owned();
-    let dialect = crate::profile_for_dialect(row.dialect);
+    let dialect = tcl_lsp_core::profile_for_dialect(row.dialect);
     let registry = tcl_registry::model::ingress::static_context_for(row.dialect).commands();
     let [global, slot, project] = row.layers();
     let builder = PolicyBuilder::new()
@@ -1506,7 +1504,7 @@ mod tests {
 
     #[test]
     fn a_layer_round_trips_through_its_ini_file() {
-        use crate::config_ini::{Layer, settings_from_ini};
+        use tcl_lsp_core::config_ini::{Layer, settings_from_ini};
         for row in ROWS {
             for json in [row.global, row.slot, row.project] {
                 let layer = Row::layer(json);

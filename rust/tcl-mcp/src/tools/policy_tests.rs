@@ -798,10 +798,10 @@ fn code_actions_offer_a_shown_rewrite_as_a_quickfix() {
 /// observation per code it lists.
 fn observed_from_analyze(
     result: &Value,
-) -> Vec<tcl_lsp_core::diagnostic_policy::truth_table::Observed> {
+) -> Vec<tcl_ide_diagnostics_fixtures::diagnostic_policy::truth_table::Observed> {
     use tcl_compiler::analyser::Severity;
     use tcl_compiler::compiler_checks::DiagCode;
-    use tcl_lsp_core::diagnostic_policy::truth_table::{Observed, ObservedState};
+    use tcl_ide_diagnostics_fixtures::diagnostic_policy::truth_table::{Observed, ObservedState};
 
     fn severity_of(label: &str) -> Option<Severity> {
         match label {
@@ -863,7 +863,7 @@ fn observed_from_analyze(
 /// `Row::ini`, the slot as the call's `disable` / `enable` arguments.
 #[test]
 fn every_row_renders_through_analyze() {
-    use tcl_lsp_core::diagnostic_policy::truth_table::{ROWS, Row, Surface, check};
+    use tcl_ide_diagnostics_fixtures::diagnostic_policy::truth_table::{ROWS, Row, Surface, check};
     crate::install_surfaces();
 
     let mut failures: Vec<String> = Vec::new();
@@ -891,7 +891,7 @@ fn every_row_renders_through_analyze() {
 /// quick-fix, O101's fold).
 #[test]
 fn every_row_offers_fixes_for_shown_findings_only() {
-    use tcl_lsp_core::diagnostic_policy::truth_table::{
+    use tcl_ide_diagnostics_fixtures::diagnostic_policy::truth_table::{
         ActionView, Observed, ObservedState, ROWS, Row, Surface, check, offered,
     };
     crate::install_surfaces();
@@ -955,7 +955,7 @@ fn every_row_offers_fixes_for_shown_findings_only() {
 /// slot's `profile` and per-code keys as the call's own arguments.
 #[test]
 fn every_rewrite_row_renders_through_optimize() {
-    use tcl_lsp_core::diagnostic_policy::truth_table::{
+    use tcl_ide_diagnostics_fixtures::diagnostic_policy::truth_table::{
         Observed, ObservedState, ROWS, Row, Surface, check,
     };
     crate::install_surfaces();

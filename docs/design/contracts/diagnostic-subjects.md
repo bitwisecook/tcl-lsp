@@ -67,8 +67,9 @@ retained source context for an action, the process-local `sourceAdvice`
 handle. Decoding requires version 1, the expected code, and a payload family
 that code is assigned; anything else stays unknown. The source sink of a
 taint payload does not travel. Each adapter has a round-trip test over
-`check_payload::family_fixtures`, which holds one diagnostic per family with
-quoted, spaced, qualified, control-character and non-ASCII names.
+`tcl_ide_diagnostics_fixtures::check_payload::family_fixtures`. It holds one
+diagnostic per family with quoted, spaced, qualified, control-character
+and non-ASCII names.
 
 ## Adding a subject
 

@@ -35,10 +35,10 @@ below both of them.
 > `tcl_lsp_core::diagnostic_report` — `document_report`,
 > `standalone_findings`, `brace_expr_hints` and `optimise_under_policy`;
 > `tcl_lsp_core::config_ini`; the truth table,
-> `diagnostic_policy::truth_table`; the `--show-suppressed` flag on
-> `tcl diag` and `tcl lint`; and the `suppressed` array on the MCP
-> diagnostic payloads. The modules' own docs are the compilable form of the
-> shapes below, which are sketches in the tree's names.
+> `tcl_ide_diagnostics_fixtures::diagnostic_policy::truth_table`; the
+> `--show-suppressed` flag on `tcl diag` and `tcl lint`; and the `suppressed`
+> array on the MCP diagnostic payloads. The modules' own docs are the compilable form
+> of the shapes below, which are sketches in the tree's names.
 
 ## Rules
 
@@ -831,11 +831,10 @@ same way (§ Adapters).
 
 ## The truth table
 
-One table from `(program, policy)` to `Report`, in `tcl-lsp-core` beside
-`apply`, is the parity gate: `rust/tcl-lsp-core/src/diagnostic_policy/truth_table.rs`,
-compiled for that crate's tests and, through its `truth-table` feature, for
-the adapter crates' tests, which enable the feature from their
-`[dev-dependencies]`, so no shipped build carries it. Each row is a small
+The parity gate is a shared table from `(program, policy)` to `Report`.
+Adapter tests take `tcl-ide-diagnostics-fixtures` as a dev-dependency. The
+fixture runner uses `tcl-lsp-core`'s public policy and report APIs until item
+289 moves those APIs to `tcl-ide-diagnostics`. Each row is a small
 program, the configuration by slot — the global file, the editor slot and
 the project file — and what the editor's report holds for the codes the row
 names: shown, shown at a severity, suppressed for a reason, absent with the
@@ -966,7 +965,7 @@ row records one.
   `OptimiserPolicy`, `Overlap`, `OverlapOwner`, `OverlapScope`,
   `Directives`, `apply`, `dialect_overlaps`, `WHOLE_FILE_CODES`,
   `FACT_CODES`, `PRODUCED_WITHOUT_THE_OPTIMISER`
-- `rust/tcl-lsp-core/src/diagnostic_policy/truth_table.rs` — `Row`,
+- `rust/tcl-ide-diagnostics-fixtures/src/diagnostic_policy/truth_table.rs` — `Row`,
   `ROWS`, `Surface`, `Want`, `Expect`, `Defect`, `check`, `offered`,
   `core_report`
 - `rust/tcl-lsp-core/src/diagnostic_report.rs` — `document_report`,
