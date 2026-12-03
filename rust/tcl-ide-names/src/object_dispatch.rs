@@ -19,48 +19,17 @@
 //! Method declarations a receiver dispatches to: class members, per-object state, visibility masks and self-dispatch.
 
 use super::method_receivers::{enclosing_class_at, original_instance_method_at_cursor};
-use super::{LspRange, span_to_range};
-use crate::original_context::CurrentSourcePosition;
+use crate::variable_queries::source_frame_extent;
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_ide_names::variable_queries::source_frame_extent;
+use tcl_ide_model::original_context::CurrentSourceContext;
+use tcl_ide_model::original_context::CurrentSourcePosition;
 use tcl_lexer::LineIndex;
 use tcl_registry::definer::DeclaredMemberVisibility;
 
-/// Go-to-definition for an instance-method call site (`$obj method` /
-/// `[$obj method]` / `my method`).  Extracted from [`definition`] to keep
-/// that function within the line budget.
-///
-/// `None` means the cursor isn't on an instance-method call at all — the
-/// caller falls through to the remaining checks (proc / class / alias).
-/// `Some` is definitive: once the receiver's per-object override or class
-/// is resolved, the call reaches exactly what this returns (possibly an
-/// empty vector for an unexported/undefined method), never a same-named proc.
-pub(super) fn instance_method_definition(
-    analysis: &AnalysisResult,
-    source: &str,
-    line_index: &LineIndex,
-    line: u32,
-    character: u32,
-) -> Option<Vec<LspRange>> {
-    let cursor = CurrentSourcePosition::capture(source, analysis, line, character)?.offset();
-    if let Some(selected) = crate::receiver_identity::method_at_cursor(analysis, source, cursor) {
-        return Some(vec![span_to_range(
-            source,
-            line_index,
-            selected.method().name_span,
-        )]);
-    }
-    if !analysis.allows_lexical_declaration_advice()
-        && let Some((_, _, method)) = declared_self_dispatch_at(source, analysis, cursor)
-    {
-        return Some(vec![span_to_range(source, line_index, method.name_span)]);
-    }
-    None
-}
-
 /// Original linked command heads select their retained method declaration.
 /// Constructor and destructor keywords retain their own declaration path.
-pub(super) fn lookup_class_member(
+#[must_use]
+pub fn lookup_class_member(
     source: &str,
     analysis: &AnalysisResult,
     word: &str,
@@ -111,7 +80,8 @@ pub(super) fn lookup_class_member(
 /// same lexical variable-scope extent used by the object-state summary. `None`
 /// when no `oo::objdefine` touched the receiver, or when the binding is
 /// ambiguous (several same-scope states — abstain rather than guess).
-pub(crate) fn object_member_state_at<'a>(
+#[must_use]
+pub fn object_member_state_at<'a>(
     analysis: &'a AnalysisResult,
     source: &str,
     receiver: &str,
@@ -142,8 +112,7 @@ pub fn object_dispatch_mask(
     line: u32,
     character: u32,
 ) -> ExternalObjectDispatchMask {
-    let Some(current) = crate::original_context::CurrentSourceContext::capture(source, analysis)
-    else {
+    let Some(current) = CurrentSourceContext::capture(source, analysis) else {
         return ExternalObjectDispatchMask::Unavailable;
     };
     let Some(position) = CurrentSourcePosition::capture(source, analysis, line, character) else {
@@ -151,7 +120,7 @@ pub fn object_dispatch_mask(
     };
     let cursor = position.offset();
     let mut mask = ExternalObjectDispatchMask::Clear;
-    crate::executable_regions::visit_analysis_executable_commands(
+    tcl_ide_model::executable_regions::visit_analysis_executable_commands(
         source,
         analysis,
         &mut |command, _, _| {
@@ -198,7 +167,7 @@ fn object_dispatch_mask_at_command(
     analysis: &AnalysisResult,
     source: &str,
     command: &tcl_source::segment::SegmentedCommand,
-    current: &crate::original_context::CurrentSourceContext<'_>,
+    current: &CurrentSourceContext<'_>,
     cursor: u32,
 ) -> ExternalObjectDispatchMask {
     use tcl_names::origin::SourceOriginKind;
@@ -277,7 +246,7 @@ fn object_dispatch_mask_at_command(
 fn object_dispatch_configuration_mask(
     analysis: &AnalysisResult,
     source: &str,
-    current: &crate::original_context::CurrentSourceContext<'_>,
+    current: &CurrentSourceContext<'_>,
     cursor: u32,
 ) -> ExternalObjectDispatchMask {
     let position = LineIndex::new(source).position_at_utf16(cursor, source);
@@ -331,12 +300,12 @@ fn original_object_configuration_anchor(
     source: &str,
     analysis: &AnalysisResult,
     anchor: u32,
-    current: &crate::original_context::CurrentSourceContext<'_>,
+    current: &CurrentSourceContext<'_>,
 ) -> bool {
     use tcl_compiler::registry_invocation::source_structure;
     let context = current.context();
     let mut selected = false;
-    crate::executable_regions::visit_analysis_executable_commands(
+    tcl_ide_model::executable_regions::visit_analysis_executable_commands(
         source,
         analysis,
         &mut |command, _, _| {
@@ -373,11 +342,11 @@ fn original_object_configuration_anchor(
 
 /// Conditional internal dispatch through the original selected descriptor.
 /// Self identity alone never changes an external call's visibility purpose.
-pub(super) fn original_internal_dispatch(
+fn original_internal_dispatch(
     source: &str,
     analysis: &AnalysisResult,
     command: &tcl_source::segment::SegmentedCommand,
-    current: &crate::original_context::CurrentSourceContext<'_>,
+    current: &CurrentSourceContext<'_>,
 ) -> bool {
     use tcl_compiler::registry_invocation::source_structure;
     let context = current.context();
@@ -394,7 +363,8 @@ pub(super) fn original_internal_dispatch(
 /// The analysed class whose body holds `offset`, when its declared member set
 /// is complete. A definition vocabulary that may rewrite or add members (Clay)
 /// records an incomplete set, which answers no dispatch.
-pub(crate) fn declared_class_at(
+#[must_use]
+pub fn declared_class_at(
     analysis: &AnalysisResult,
     offset: u32,
 ) -> Option<&tcl_compiler::analyser::types::ClassDef> {
@@ -409,7 +379,8 @@ pub(crate) fn declared_class_at(
 /// the method. A method body the analysis never entered still belongs to its
 /// class, so hover and go-to-definition read the class's declared members
 /// there. This names no receiver and grants no edit.
-pub(crate) fn declared_self_dispatch_at<'a>(
+#[must_use]
+pub fn declared_self_dispatch_at<'a>(
     source: &str,
     analysis: &'a AnalysisResult,
     offset: u32,
@@ -418,10 +389,10 @@ pub(crate) fn declared_self_dispatch_at<'a>(
     &'a tcl_compiler::analyser::types::ClassDef,
     &'a tcl_compiler::analyser::types::MethodDef,
 )> {
-    let current = crate::original_context::CurrentSourceContext::capture(source, analysis)?;
+    let current = CurrentSourceContext::capture(source, analysis)?;
     let receiver = declared_class_at(analysis, offset)?;
     let mut selector = None;
-    crate::executable_regions::visit_analysis_executable_commands(
+    tcl_ide_model::executable_regions::visit_analysis_executable_commands(
         source,
         analysis,
         &mut |command, _, _| {
@@ -454,7 +425,7 @@ fn command_head_is_self_receiver(
     source: &str,
     analysis: &AnalysisResult,
     command: &tcl_source::segment::SegmentedCommand,
-    current: &crate::original_context::CurrentSourceContext<'_>,
+    current: &CurrentSourceContext<'_>,
 ) -> bool {
     let Some(head) = command.argv.first() else {
         return false;
@@ -484,7 +455,7 @@ fn original_self_receiver_head(
     source: &str,
     analysis: &AnalysisResult,
     head: &tcl_lexer::NativeWord,
-    current: &crate::original_context::CurrentSourceContext<'_>,
+    current: &CurrentSourceContext<'_>,
 ) -> bool {
     use tcl_compiler::registry_invocation::source_structure;
     let context = current.context();

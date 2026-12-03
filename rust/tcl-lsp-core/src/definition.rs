@@ -69,7 +69,6 @@ mod import_slot_events;
 mod itcl_class_procs;
 mod method_receivers;
 mod namespace_imports;
-mod object_dispatch;
 mod variables;
 
 pub(crate) use call_resolution::{
@@ -94,17 +93,18 @@ pub(crate) use itcl_class_procs::{
 #[cfg(test)]
 pub(crate) use method_receivers::instance_method_at_cursor;
 use method_receivers::next_dispatch_target;
-pub(crate) use method_receivers::{
+pub(crate) use namespace_imports::{forced_import_shadows, import_chain_target};
+pub use namespace_imports::{forced_import_shadows_call, program_forced_import_abstains};
+pub(crate) use tcl_ide_names::method_receivers::{
     MethodBucket, canonicalise_class, enclosing_class_at, lattice_singleton_class,
     logical_receiver_candidate_at, original_instance_method_at_cursor,
 };
-pub(crate) use namespace_imports::{forced_import_shadows, import_chain_target};
-pub use namespace_imports::{forced_import_shadows_call, program_forced_import_abstains};
-pub use object_dispatch::{ExternalObjectDispatchMask, object_dispatch_mask};
-pub(crate) use object_dispatch::{
+use tcl_ide_names::object_dispatch::lookup_class_member;
+pub use tcl_ide_names::object_dispatch::{ExternalObjectDispatchMask, object_dispatch_mask};
+pub(crate) use tcl_ide_names::object_dispatch::{
     declared_class_at, declared_self_dispatch_at, object_member_state_at,
 };
-use object_dispatch::{instance_method_definition, lookup_class_member};
+use tcl_ide_nav::method_definition::instance_method_definition;
 pub(crate) use variables::{
     ParamListPosition, SourceScopeBodySpans, global_vars_needing_qualification,
     linked_var_reference_spans, lookup_var_in_scope_chain, lookup_var_read_at,

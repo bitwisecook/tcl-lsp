@@ -19,3 +19,4 @@
 //! Readonly navigation projections for Tcl editors.
 
 pub mod document_links;
+pub mod method_definition;
