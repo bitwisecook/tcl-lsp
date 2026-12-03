@@ -224,7 +224,7 @@ the WASM runtime lacks is a *known gap* when `KNOWN_UNBACKED` in
 | `lset` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `lsort` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `modf` | 9.1 | shipped-builtin | absent (known gap) | absent | TIP 745 (Tcl 9.1) integer/fractional split; unsupported in runtime/rust |
-| `my` | 9.0 | shipped-builtin | object | builtin |  |
+| `my` | 9.0 | shipped-builtin | object | absent |  |
 | `mymethod` | 9.0 | shipped-builtin | absent (known gap) | absent | TclOO oo::Helpers::mymethod (issue #923 idx 51) — `callback` under its Tcllib-compatibility name; same missing runtime handler |
 | `namespace` | 9.0 | shipped-builtin | builtin | absent |  |
 | `next` | 9.0 | shipped-builtin | builtin | builtin | registered implementation `::oo::Helpers::next`; source spelling requires its lookup context |
