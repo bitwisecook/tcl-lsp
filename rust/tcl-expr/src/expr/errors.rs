@@ -519,7 +519,7 @@ mod tests {
                 b"+",
                 TclVersion::V9_0
             ),
-            b"cannot use non-numeric string \"a\xc0\x80\xff\" as left operand of \"+\""
+            b"cannot use non-numeric string \"a\xc0\x80\xff\0tail\" as left operand of \"+\""
         );
     }
 
