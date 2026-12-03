@@ -23,21 +23,27 @@ mod file_candidates;
 pub(super) mod index_loader;
 pub use file_candidates::{OriginalPackageFileCandidate, OriginalPackageFileCandidateKind};
 
-use super::PackageResolver;
+use super::{LoaderIndexAnalysis, PackageResolver};
 use std::{
+    any::TypeId,
     collections::{BTreeMap, HashSet},
     path::{Path, PathBuf},
     sync::Arc,
 };
+use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::command_binding::SourceInvocationBinding;
+use tcl_compiler::registry_invocation::source_structure::OriginalSourceRegistryContext;
 use tcl_compiler::signature_scan::scope::{SignatureSourceCommand, SignatureSourceNameValue};
 use tcl_core_types::NameBytes;
 use tcl_ide_names::package_advice::{PackageRequirementAdvice, PackageRequirementAdviceKey};
 use tcl_lexer::{LexerConfig, SourceImage, Span};
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_names::word::SignatureSourceNameKey;
+use tcl_registry::facts::FactView;
+use tcl_registry::model::ingress::static_context_for_profile;
 use tcl_syntax::{naming::NamePolicyProtocol, word_rules::WordValueRules};
 
-impl PackageResolver {
+impl<Host: LoaderIndexAnalysis> PackageResolver<Host> {
     /// Retain exact original package operands under each C loader release.
     /// Registration guards remain symbolic; this inventory supplies source
     /// candidates and does not prove an index or loader executed.
@@ -75,9 +81,9 @@ impl PackageResolver {
         // offered for that release.
         let decided = super::parse_pkg_index(content, directory, index, exists, list_files);
         for &version in releases {
-            for info in
-                original_package_entries(content, directory, index, exists, list_files, version)
-            {
+            for info in original_package_entries::<Host>(
+                content, directory, index, exists, list_files, version,
+            ) {
                 if guard_excludes(&decided, &info.info, version) {
                     continue;
                 }
@@ -444,9 +450,8 @@ impl PackageResolver {
                 (config, policy)
             })
             .collect();
-        for ((_, policy), entries) in requests.iter().copied().zip(original_index_entries_batch(
-            content, index_dir, exists, &requests,
-        )) {
+        let surveyed = original_index_entries_batch::<Host>(content, index_dir, exists, &requests);
+        for ((_, policy), entries) in requests.into_iter().zip(surveyed) {
             for entry in entries {
                 self.original_auto_index
                     .entry((policy.recipe(), NameBytes::from(entry.input.bytes())))
@@ -548,17 +553,18 @@ impl PackageResolver {
 /// Survey independent release inputs in pairs while preserving release and
 /// directory order. The caller owns the rescan memo and all existence checks;
 /// workers receive only immutable source and return their exact release rows.
-fn original_index_entries_batch(
+fn original_index_entries_batch<Host: LoaderIndexAnalysis>(
     content: &str,
     index_dir: &Path,
     exists: &dyn Fn(&Path) -> bool,
     requests: &[(LexerConfig, NamePolicyProtocol)],
 ) -> Vec<Vec<OriginalAutoIndexRegistration>> {
+    let host = TypeId::of::<Host>();
     let mut results = Vec::with_capacity(requests.len());
     for pair in requests.chunks(2) {
         let mut rows: Vec<Option<Vec<OriginalAutoIndexRegistration>>> = pair
             .iter()
-            .map(|&(config, policy)| cached_index_survey(content, index_dir, config, policy))
+            .map(|&(config, policy)| cached_index_survey(host, content, index_dir, config, policy))
             .collect();
         #[cfg(not(target_family = "wasm"))]
         if pair.len() == 2
@@ -567,10 +573,11 @@ fn original_index_entries_batch(
         {
             let (left, right) = std::thread::scope(|scope| {
                 match std::thread::Builder::new().spawn_scoped(scope, || {
-                    survey_index_entries(content, index_dir, pair[0].0, pair[0].1)
+                    survey_index_entries::<Host>(content, index_dir, pair[0].0, pair[0].1)
                 }) {
                     Ok(left) => {
-                        let right = survey_index_entries(content, index_dir, pair[1].0, pair[1].1);
+                        let right =
+                            survey_index_entries::<Host>(content, index_dir, pair[1].0, pair[1].1);
                         (
                             left.join()
                                 .unwrap_or_else(|error| std::panic::resume_unwind(error)),
@@ -578,8 +585,8 @@ fn original_index_entries_batch(
                         )
                     }
                     Err(_) => (
-                        survey_index_entries(content, index_dir, pair[0].0, pair[0].1),
-                        survey_index_entries(content, index_dir, pair[1].0, pair[1].1),
+                        survey_index_entries::<Host>(content, index_dir, pair[0].0, pair[0].1),
+                        survey_index_entries::<Host>(content, index_dir, pair[1].0, pair[1].1),
                     ),
                 }
             });
@@ -587,10 +594,11 @@ fn original_index_entries_batch(
             rows[1] = Some(right);
         }
         for (&(config, policy), row) in pair.iter().zip(rows.drain(..)) {
-            let entries =
-                row.unwrap_or_else(|| survey_index_entries(content, index_dir, config, policy));
-            if cached_index_survey(content, index_dir, config, policy).is_none() {
-                remember_index_survey(content, index_dir, config, policy, &entries);
+            let entries = row.unwrap_or_else(|| {
+                survey_index_entries::<Host>(content, index_dir, config, policy)
+            });
+            if cached_index_survey(host, content, index_dir, config, policy).is_none() {
+                remember_index_survey(host, content, index_dir, config, policy, &entries);
             }
             results.push(
                 entries
@@ -638,16 +646,6 @@ impl OriginalPackageInfo {
     }
 }
 
-/// Which loader evaluates an index, and how much of it the analysis keeps.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum IndexAnalysis {
-    /// A `pkgIndex.tcl`, whole-document analysis.
-    Package,
-    /// A `tclIndex` inside `auto_load_index`; `structure_only` keeps only
-    /// the source-owned registration structure.
-    Autoload { structure_only: bool },
-}
-
 /// The frame `auto_load_index` evaluates a `tclIndex` in (`eval [read $f]`
 /// inside the procedure): `global auto_index auto_path`, and the local `dir`
 /// naming the index directory. tclsh 8.4.20 to 9.1.0: a bare `set` in the
@@ -661,34 +659,30 @@ fn tcl_index_entry_frame(index_dir: &Path) -> Arc<tcl_model::input::EntryProcedu
     )
 }
 
-fn analyse_package_index(
-    content: &str,
+fn loader_analysis_input(
     profile: &'static tcl_dialect::DialectProfile,
-    registry: tcl_registry::facts::FactView<'_>,
+    registry: FactView<'_>,
     config: LexerConfig,
-    path: &Path,
-    native_commands: Option<usize>,
-) -> tcl_compiler::analyser::AnalysisResult {
-    analyse_index_with(
-        content,
-        profile,
-        registry,
-        config,
-        path,
-        native_commands,
-        IndexAnalysis::Package,
-    )
+) -> ResolvedAnalysisInput {
+    let generation = static_context_for_profile(profile);
+    let context = Arc::new(generation.with_command_store(registry.snapshot().shared_registry()));
+    ResolvedAnalysisInput::new(profile, profile, context, config)
 }
 
-fn analyse_index_with(
+enum IndexAnalysis {
+    Package,
+    Autoload,
+}
+
+fn analyse_index_with<Host: LoaderIndexAnalysis>(
     content: &str,
     profile: &'static tcl_dialect::DialectProfile,
-    registry: tcl_registry::facts::FactView<'_>,
+    registry: FactView<'_>,
     config: LexerConfig,
     path: &Path,
     native_commands: Option<usize>,
-    analyse: IndexAnalysis,
-) -> tcl_compiler::analyser::AnalysisResult {
+    mode: IndexAnalysis,
+) -> AnalysisResult {
     let trace = std::env::var_os("TCL_LSP_TRACE_WORKSPACE_SCAN").is_some();
     let started = trace.then(std::time::Instant::now);
     if trace {
@@ -699,20 +693,15 @@ fn analyse_index_with(
             profile.name
         );
     }
-    let analysis = crate::standalone_analysis::analyse_loader_index(
-        content,
-        profile,
-        registry,
-        config,
-        match analyse {
-            IndexAnalysis::Package => None,
-            IndexAnalysis::Autoload { .. } => Some(tcl_index_entry_frame(path)),
-        },
-        analyse
-            == IndexAnalysis::Autoload {
-                structure_only: true,
-            },
-    );
+    let input = loader_analysis_input(profile, registry, config);
+    let analysis = match mode {
+        IndexAnalysis::Package => Host::analyse_index(content, input, false),
+        IndexAnalysis::Autoload => Host::analyse_index(
+            content,
+            input.with_entry_procedure_frame(tcl_index_entry_frame(path)),
+            true,
+        ),
+    };
     if let Some(started) = started {
         eprintln!(
             "[workspace_scan] package.analysis.end path={} elapsed_ms={} commands={} procedures={} classes={}",
@@ -741,21 +730,7 @@ fn guard_excludes(
         })
 }
 
-fn original_package_entries(
-    content: &str,
-    directory: &Path,
-    index: &Path,
-    exists: &dyn Fn(&Path) -> bool,
-    list_files: &dyn Fn(&Path) -> Vec<PathBuf>,
-    version: tcl_dialect::TclVersion,
-) -> Vec<OriginalPackageInfo> {
-    if !advertisement_eligibility::may_advertise(content, version) {
-        return Vec::new();
-    }
-    original_package_entries_full(content, directory, index, exists, list_files, version)
-}
-
-fn original_package_entries_full(
+fn original_package_entries<Host: LoaderIndexAnalysis>(
     content: &str,
     directory: &Path,
     index: &Path,
@@ -765,6 +740,10 @@ fn original_package_entries_full(
 ) -> Vec<OriginalPackageInfo> {
     use tcl_registry::model::binding::PackageTransition;
     use tcl_registry::{InvocationWord, InvocationWords, StateTransition};
+
+    if !advertisement_eligibility::may_advertise(content, version) {
+        return Vec::new();
+    }
     let dialect = tcl_native_model::InvocationDialect::for_version(version);
     let config = LexerConfig::for_file_grammar(dialect.lexer_grammar);
     let policy = dialect
@@ -774,7 +753,15 @@ fn original_package_entries_full(
         tcl_registry::model::ingress::static_context_for(version.dialect_profile_name()).commands();
     let profile = tcl_dialect::DialectProfile::find(version.dialect_profile_name())
         .expect("C loader release");
-    let analysis = analyse_package_index(content, profile, registry.facts(), config, index, None);
+    let analysis = analyse_index_with::<Host>(
+        content,
+        profile,
+        registry.facts(),
+        config,
+        index,
+        None,
+        IndexAnalysis::Package,
+    );
     let Some(bindings) = analysis.retained_command_realm() else {
         return Vec::new();
     };
@@ -940,6 +927,7 @@ type IndexSurveyCacheRow = (
     PathBuf,
     LexerConfig,
     NamePolicyProtocol,
+    TypeId,
     Vec<OriginalAutoIndexRegistration>,
 );
 
@@ -954,6 +942,7 @@ fn with_index_survey_cache<R>(
 }
 
 fn cached_index_survey(
+    host: TypeId,
     content: &str,
     dir: &Path,
     config: LexerConfig,
@@ -961,17 +950,19 @@ fn cached_index_survey(
 ) -> Option<Vec<OriginalAutoIndexRegistration>> {
     with_index_survey_cache(|memo| {
         memo.iter()
-            .find(|(bytes, cached_dir, grammar, naming, _)| {
+            .find(|(bytes, cached_dir, grammar, naming, cached_host, _)| {
                 bytes.as_ref() == content
                     && cached_dir.as_path() == dir
                     && *grammar == config
                     && *naming == policy
+                    && *cached_host == host
             })
-            .map(|row| row.4.clone())
+            .map(|(_, _, _, _, _, entries)| entries.clone())
     })
 }
 
 fn remember_index_survey(
+    host: TypeId,
     content: &str,
     dir: &Path,
     config: LexerConfig,
@@ -986,6 +977,7 @@ fn remember_index_survey(
             dir.to_path_buf(),
             config,
             policy,
+            host,
             entries.to_vec(),
         ));
         while memo.len() > MAX_ENTRIES
@@ -997,8 +989,8 @@ fn remember_index_survey(
 }
 
 enum IndexSurveyContext {
-    Analysed(Box<tcl_compiler::analyser::AnalysisResult>),
-    Source(Box<tcl_compiler::registry_invocation::source_structure::OriginalSourceRegistryContext>),
+    Analysed(Box<AnalysisResult>),
+    Source(Box<OriginalSourceRegistryContext>),
 }
 
 impl IndexSurveyContext {
@@ -1032,23 +1024,14 @@ impl IndexSurveyContext {
     }
 }
 
-fn survey_index_entries(
+fn survey_index_entries<Host: LoaderIndexAnalysis>(
     content: &str,
     index_dir: &Path,
     config: LexerConfig,
     policy: NamePolicyProtocol,
 ) -> Vec<OriginalAutoIndexRegistration> {
-    survey_index_entries_from_source(content, index_dir, config, policy).unwrap_or_else(|| {
-        survey_index_entries_with(
-            content,
-            index_dir,
-            config,
-            policy,
-            IndexAnalysis::Autoload {
-                structure_only: true,
-            },
-        )
-    })
+    survey_index_entries_from_source(content, index_dir, config, policy)
+        .unwrap_or_else(|| survey_index_entries_with::<Host>(content, index_dir, config, policy))
 }
 
 fn survey_index_entries_from_source(
@@ -1075,29 +1058,20 @@ fn survey_index_entries_from_source(
             {
                 return None;
             }
-            let generation = crate::context_for_dialect_profile(profile);
-            let loader_context = std::sync::Arc::new(
-                generation.with_command_store(registry.snapshot().shared_registry()),
-            );
-            let input = tcl_model::input::ResolvedAnalysisInput::new(
-                profile,
-                profile,
-                loader_context,
-                config,
-            )
-            .with_entry_procedure_frame(tcl_index_entry_frame(index_dir));
-            let source = tcl_compiler::registry_invocation::source_structure::OriginalSourceRegistryContext::capture_standalone_structure(content, input);
+            let input = loader_analysis_input(profile, registry, config)
+                .with_entry_procedure_frame(tcl_index_entry_frame(index_dir));
+            let source =
+                OriginalSourceRegistryContext::capture_standalone_structure(content, input);
             Some(IndexSurveyContext::Source(Box::new(source)))
         },
     )
 }
 
-fn survey_index_entries_with(
+fn survey_index_entries_with<Host: LoaderIndexAnalysis>(
     content: &str,
     index_dir: &Path,
     config: LexerConfig,
     policy: NamePolicyProtocol,
-    analyse: IndexAnalysis,
 ) -> Vec<OriginalAutoIndexRegistration> {
     survey_index_entries_using(
         content,
@@ -1105,15 +1079,17 @@ fn survey_index_entries_with(
         config,
         policy,
         |profile, registry, count| {
-            Some(IndexSurveyContext::Analysed(Box::new(analyse_index_with(
-                content,
-                profile,
-                registry,
-                config,
-                index_dir,
-                Some(count),
-                analyse,
-            ))))
+            Some(IndexSurveyContext::Analysed(Box::new(
+                analyse_index_with::<Host>(
+                    content,
+                    profile,
+                    registry,
+                    config,
+                    index_dir,
+                    Some(count),
+                    IndexAnalysis::Autoload,
+                ),
+            )))
         },
     )
     .unwrap_or_default()
@@ -1126,7 +1102,7 @@ fn survey_index_entries_using(
     policy: NamePolicyProtocol,
     capture: impl FnOnce(
         &'static tcl_dialect::DialectProfile,
-        tcl_registry::facts::FactView<'_>,
+        FactView<'_>,
         usize,
     ) -> Option<IndexSurveyContext>,
 ) -> Option<Vec<OriginalAutoIndexRegistration>> {

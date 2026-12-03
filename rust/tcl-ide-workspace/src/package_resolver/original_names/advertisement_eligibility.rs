@@ -19,7 +19,6 @@
 //! Negative-only static registration eligibility before full package analysis.
 
 use std::collections::{BTreeSet, VecDeque};
-use std::sync::Arc;
 use tcl_lexer::{ExecutablePart, LexerConfig, NativeWord, SourceImage, Span, WordKind};
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_names::word::SignatureSourceNameKey;
@@ -51,10 +50,7 @@ pub(super) fn may_advertise(content: &str, version: tcl_dialect::TclVersion) -> 
     };
     let registry =
         tcl_registry::model::ingress::static_context_for(version.dialect_profile_name()).commands();
-    let generation = crate::context_for_dialect_profile(profile);
-    let loader_context =
-        Arc::new(generation.with_command_store(registry.snapshot().shared_registry()));
-    let input = ResolvedAnalysisInput::new(profile, profile, loader_context, config);
+    let input = super::loader_analysis_input(profile, registry.facts(), config);
     let mut queries = 64 * 1024;
     vectors
         .iter()
