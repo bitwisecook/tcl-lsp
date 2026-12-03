@@ -27,7 +27,7 @@ string map [list $f CHAN] $r
 
 ## encoding_system_names
 set before [encoding system]
-set r [list [catch {encoding system \xff} m] $m [expr {[encoding system] eq $before}]]
+set r [list [catch {encoding system \xff} m] $m $::errorCode [expr {[encoding system] eq $before}]]
 encoding system $before
 set r
 
@@ -74,5 +74,14 @@ set f [open $name w]
 puts -nonewline $f "\nset x ONE\nset y \[error TWO\]"
 close $f
 set r [list [catch {source $name} m] $m [string map [list $name FILE] $::errorInfo]]
+file delete $name
+set r
+
+## file_channels_inventory_and_patterns
+set name /tmp/tcl-vm-oracle-channels.txt
+set f [open $name w]
+set r [list [expr {[lsearch -exact [file channels] $f] >= 0}] [expr {[lsearch -exact [file channels file*] $f] >= 0}] [llength [file channels no-such-channel*]] [lsort [file channels std*]] [catch {file channels a b} m] $m]
+close $f
+lappend r [expr {[lsearch -exact [file channels] $f] < 0}]
 file delete $name
 set r
