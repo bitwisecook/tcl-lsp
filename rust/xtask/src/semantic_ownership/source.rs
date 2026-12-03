@@ -55,6 +55,7 @@ const ANALYSIS: &[&str] = &[
     "tcl-cli-support",
     "tcl-codegen",
     "tcl-compiler",
+    "tcl-ir",
     "tcl-names",
     "tcl-model",
     "tcl-source",

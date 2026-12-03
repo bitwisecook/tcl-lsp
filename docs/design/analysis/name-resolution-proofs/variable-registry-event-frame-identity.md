@@ -28,7 +28,7 @@ This is a Rust implementation contract; no native or appliance observation for t
 
 ## Consumer bindings
 
-- [rust/tcl-compiler/src/ir.rs](../../../../rust/tcl-compiler/src/ir.rs), `SourceIrulesEventBody`: Retain genuine event lowering body, full original source/configuration and selected Registry; no name label reconstruction or entered execution grant.
+- [rust/tcl-compiler/src/ir.rs](../../../../rust/tcl-ir/src/lib.rs), `SourceIrulesEventBody`: Retain genuine event lowering body, full original source/configuration and selected Registry; no name label reconstruction or entered execution grant.
 - [rust/tcl-compiler/src/lowering/mod.rs](../../../../rust/tcl-compiler/src/lowering/mod.rs), `Lowerer::lower_when`: Issue the source descriptor only from the independently selected actual event-declaration lowering path.
 - [rust/tcl-compiler/src/compilation_unit.rs](../../../../rust/tcl-compiler/src/compilation_unit.rs), `build_procedure_units`: Authenticate the exact current original procedure body before conditional entry and carry the sealed complete descriptor into the lattice memo independently of normalized spans.
 - [rust/tcl-compiler/src/connection_scope.rs](../../../../rust/tcl-compiler/src/connection_scope.rs), `build_connection_scope_with_registry`: Retain the selected event identity independently of function report names and exact byte-cell execution keys.
