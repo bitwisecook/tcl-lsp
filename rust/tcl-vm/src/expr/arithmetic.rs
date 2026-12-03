@@ -24,6 +24,7 @@ use crate::value::Value;
 use num_bigint::BigInt;
 use num_integer::Integer;
 use num_traits::{Signed, ToPrimitive, Zero};
+use tcl_dialect::TclVersion;
 use tcl_syntax::expr::{BinOp, errors};
 use tcl_syntax::number::Number;
 use tcl_syntax::{number, number_tower};
@@ -304,7 +305,7 @@ fn is_list_operand(s: &str) -> bool {
 }
 
 pub(super) fn divzero() -> TclError {
-    TclError::with_error_code("divide by zero", "ARITH DIVZERO {divide by zero}")
+    TclError::with_error_code(errors::DIVZERO_MESSAGE, errors::DIVZERO_CODE)
 }
 
 /// `0 ** negative` on either the integer or the float tier — C's
@@ -426,13 +427,23 @@ fn int_arith(op: BinOp, x: i128, y: i128) -> Result<Value, TclError> {
     Ok(int_value(r))
 }
 
-pub(super) fn dbl_arith(op: BinOp, x: f64, y: f64) -> Result<Value, TclError> {
+pub(super) fn dbl_arith(
+    op: BinOp,
+    x: f64,
+    y: f64,
+    release: Option<TclVersion>,
+) -> Result<Value, TclError> {
     use BinOp::{Add, Div, Mul, Pow, Sub};
     let r = match op {
         Add => x + y,
         Sub => x - y,
         Mul => x * y,
-        Div => x / y,
+        Div => {
+            if y == 0.0 && release.is_some_and(TclVersion::raises_float_range_errors) {
+                return Err(divzero());
+            }
+            x / y
+        }
         Pow => {
             // C raises the domain error before computing (`tclExecute.c`
             // EXPONENT_OF_ZERO): `0.0 ** -1` is an error, never Inf.
@@ -447,12 +458,13 @@ pub(super) fn dbl_arith(op: BinOp, x: f64, y: f64) -> Result<Value, TclError> {
             ));
         }
     };
-    // A double op that produces NaN from non-NaN operands (`0.0/0.0`,
-    // `Inf - Inf`, `Inf/Inf`) is a domain error in C (`tclExecute.c` checks the
-    // result via `TclExprFloatError`), not a silent `NaN`. A NaN operand can't
-    // reach here — `to_num_operand` rejects it with its own message — so an
-    // operand check is belt-and-braces. (The `ARITH DOMAIN` errorCode is not
-    // threaded, as noted for the operand errors above.)
+    if let Some((message, code)) =
+        release.and_then(|release| errors::float_result_error(r, release))
+    {
+        return Err(TclError::with_error_code(message, code));
+    }
+    // C also rejects a NaN produced by non-NaN operands in later releases.
+    // The operand checks report their own errors before this calculation.
     if r.is_nan() && !x.is_nan() && !y.is_nan() {
         return Err(TclError::with_error_code(
             errors::DOMAIN_MESSAGE,
@@ -508,6 +520,6 @@ pub(super) fn arith_numbers(
         // Float contagion: the integer operand — bignum included — converts to
         // its nearest double (`num_f`), then the operation is pure `f64`
         // (tclsh: `2**200 + 1.5` is `1.6069380442589903e+60`, not an error).
-        dbl_arith(op, num_f(x), num_f(y))
+        dbl_arith(op, num_f(x), num_f(y), None)
     }
 }

@@ -221,7 +221,7 @@ tclsh_group!(namespace_scripts_match_tclsh, "namespace", &[]);
 jimsh_group!(jim_scripts_match_jimsh, "jim", JIM_DIVERGENCES);
 tclsh_group!(binary_scripts_match_tclsh, "binary", &[]);
 tclsh_group!(command_scripts_match_tclsh, "command", COMMAND_DIVERGENCES);
-tclsh_group!(expr_scripts_match_tclsh, "expr", EXPR_DIVERGENCES);
+tclsh_group!(expr_scripts_match_tclsh, "expr", &[]);
 tclsh_group!(
     variable_scripts_match_tclsh,
     "variables",
@@ -278,30 +278,6 @@ const COMMAND_DIVERGENCES: &[Divergence] = &[
 
 /// Known divergences of the `control` group.
 const CONTROL_DIVERGENCES: &[Divergence] = &[];
-
-/// Known divergences of the `expr` group.
-const EXPR_DIVERGENCES: &[Divergence] = &[
-    Divergence {
-        case: "cached_double_normalises_its_string",
-        shell: "tclsh-8.4.20",
-        plan_item: 521,
-    },
-    Divergence {
-        case: "fixed_math_compiled_before_a_replacement",
-        shell: "tclsh-8.4.20",
-        plan_item: 521,
-    },
-    Divergence {
-        case: "fixed_math_is_independent_of_same_spelled_commands",
-        shell: "tclsh-8.4.20",
-        plan_item: 521,
-    },
-    Divergence {
-        case: "tcl84_expr_sees_a_replaced_mathfunc_command",
-        shell: "tclsh-8.4.20",
-        plan_item: 521,
-    },
-];
 
 /// Known divergences of the `io` group.
 const IO_DIVERGENCES: &[Divergence] = &[
