@@ -69,8 +69,7 @@ mod written_variables;
 
 #[cfg(test)]
 use classes::{
-    ParameterisedCreation, ProloguePiece, join_parameterised_class_observations, prologue_pieces,
-    resolve_factory_member,
+    ProloguePiece, join_parameterised_class_observations, prologue_pieces, resolve_factory_member,
 };
 
 /// Build a fully-qualified Tcl proc / class name from a namespace
@@ -293,6 +292,3 @@ impl Analyser {
 
 #[cfg(test)]
 mod tests;
-
-#[cfg(test)]
-mod constructed_projection_tests;

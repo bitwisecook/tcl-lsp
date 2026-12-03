@@ -55,9 +55,9 @@ use assignment_folds::{resolve_const_string, split_head, strip_one_level};
 pub use branch_decisions::evaluate_branch;
 use branch_decisions::materialised_branch_bindings;
 #[cfg(test)]
-use definition_values::resolve_simple_var_ref;
+pub(super) use definition_values::evaluate_fixture_def;
 #[cfg(test)]
-pub(super) use definition_values::{evaluate_fixture_def, evaluate_fixture_def_with_folds};
+use definition_values::resolve_simple_var_ref;
 pub use existence_branches::{
     ExistenceFrame, ExistenceMetadataInputs, existence_constant_branches,
     existence_constant_branches_with_metadata_context, existence_constant_branches_with_ssa,

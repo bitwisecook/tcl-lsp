@@ -44,9 +44,10 @@ expect_invalid() {
 expect_relevant rust/tcl-lsp-server/src/lib.rs
 expect_relevant rust/tcl-lsp-server/tests/e2e/completion.rs
 for package in tcl-bigip tcl-bigip-query tcl-diagram tcl-explorer tcl-irules \
-    tcl-lsp-core tcl-lsp-db tcl-lsp-server; do
+    tcl-lsp-db tcl-lsp-server; do
     expect_relevant "rust/$package-it/Cargo.toml"
 done
+expect_relevant rust/tcl-lsp-it/Cargo.toml
 expect_relevant rust/tcl-compiler/src/lib.rs
 expect_relevant rust/tcl-registry/src/spec.rs
 expect_relevant rust/tcl-vm/src/lib.rs
@@ -145,6 +146,7 @@ def package_path(package_id):
 closure = {package_path(package_id) for package_id in seen}
 workspace = {package_path(package_id) for package_id in metadata["workspace_members"]}
 siblings = {f"{path}-it" for path in closure} & workspace
+siblings |= {"rust/tcl-lsp-it"} & workspace
 classified = {
     line.strip()
     for line in manifest.read_text(encoding="utf-8").splitlines()

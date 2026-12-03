@@ -51,8 +51,19 @@ Files naming `crate::ir`, `crate::cfg`, `tcl_compiler::ir` or `tcl_compiler::cfg
 | Package | What | State |
 |---|---|---|
 | P0 | This survey | done |
-| L | The `tcl-compiler` lib tests that read the registry (separate commit) | |
+| L | The `tcl-compiler` lib tests that read the registry (separate commit) | done |
 | P1 | `rust/tcl-ir`: `Facts`, the generic IR and CFG types, the IR half of `lattice_rebase`; binding's facts records and aliases; every consumer rewritten; old paths deleted | |
 | P2 | Ledgers and gates: `deny.toml` (`crate-layer --write`), `crate-roles.tsv`, layering owners, `module-layers.tsv`, `module-back-edges.tsv`, retired-api-gate needles, owner-resolution manifest, test-cleanup, project layout, host lockfiles | |
 | P3 | Tests (item 499): the moved inline tests against `tcl-ir`'s public API with a local test `Facts`, or recorded | |
 | P4 | Close-out: bytecode and explorer comparison, clippy, `make xtask-gates`, the `-it` comparison, measurement record, design *As built*, plan | |
+
+## L: the `tcl-compiler` lib tests that read the registry
+
+At base, `cargo test -p tcl-compiler --lib` passed 1,484 and failed 28. Each failing test was rerun alone: three panic with `NOT_INSTALLED`, and 25 fail at their own assertions because no surface set is installed (several only after another test's panic poisoned the registry cache in the full run).
+
+- All 28 existed, unchanged, at item 264's close (`56418386e5`): `git log -S` over `56418386e5..e3bdc0ba28` finds none of their functions added or changed, so items 480, 275–277 and 558 did not introduce them.
+- 26 are rows of the 264a survey's compiler baseline (`ownership/split-tests/compiler-baseline.tsv`, at `84e054b9df`): 23 failed with the old test-install fallback on as well as off (`other_fail`), and 264a's survey selected only tests that panicked `NOT_INSTALLED`, so it never moved them; three were `NOT_INSTALLED` rows of package P04 that stayed in `src`. Of the other two, `unavailable_overlay_is_retained_before_every_analysis_walk` passed alone with the fallback off and `missing_requirements_description_reports_the_unmet_stack_requirements` is not in that baseline.
+- Fixed per item 499: eight tests that use only public items moved to `tcl-compiler-it` `it_5::unit_l499` (one file per source module; paths rewritten, `install_surfaces` added, the lowering tests' two rule constants copied); 20 that assert private items were deleted, with the test-only helpers and emptied files they leave. The plan's item-499 bullet lists every name and reason; item 564 tracks public coverage for the deleted ones and the five moved ones that still fail.
+- Proof pages naming the moved tests point at the new paths; the lines naming deleted tests are removed.
+
+After: `cargo test -p tcl-compiler --lib` passes 1,484 and fails none. `cargo test -p tcl-compiler-it --test it_5 -- unit_l499`: three pass (the three `NOT_INSTALLED` rows) and five fail, each failing with the fallback on in the 264a baseline too (`other_fail`).

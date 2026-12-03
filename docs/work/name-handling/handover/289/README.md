@@ -58,5 +58,8 @@ The F5 adapter owns ILX navigation, BIG-IP configuration outlines, folds
 and actions, model diagnostic conversion, and BIG-IP and APL token routing.
 The adapter uses the current core for shared action, symbol and token
 projection APIs. The core's normal manifest no longer names `tcl-bigip`.
-The remaining iRules and ssl::tcl edges and the integration suites are
-pending.
+The ssl::tcl adapter supplies declaration findings and overlap rules to
+the hosts that register it. Diagnostic payloads and subjects are in
+`tcl-ide-diagnostics`. The shared source walk is separated from
+refactoring. The remaining iRules token edge, feature crates and
+integration verification are pending.

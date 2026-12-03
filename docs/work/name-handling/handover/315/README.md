@@ -32,4 +32,8 @@ the VM, and the Rust runtime.
 
 ## State on 3 December 2026
 
-Survey recorded before the test moves. Item 289 provides the owner APIs.
+The local integration branch renames the old host to `tcl-lsp-it`, keeps
+the conformance target and row names, and moves the SpecTcl formatter and
+notice-to-action tests into `spectcl_boundaries`. The loader retains its
+cold and warm geometry checks. Per-feature partitioning and the named
+outcome comparison remain pending.

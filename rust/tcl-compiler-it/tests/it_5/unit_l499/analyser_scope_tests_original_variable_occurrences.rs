@@ -16,15 +16,17 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! The original source symbols kept for variable inputs, receivers, formals, aliases and stores.
+//! Moved from `tcl-compiler/src/analyser/scope/tests/original_variable_occurrences.rs` (item 499): these tests read the
+//! command registry, so they run here with the shipped surfaces installed.
 
-use super::*;
+use tcl_compiler::analyser::Analyser;
 
 #[test]
 // Implementation contract: naming.variable.byte-cell-correspondence
 // docs/design/analysis/name-resolution-proofs/variable.byte-cell-correspondence.md
 fn qualified_variable_inputs_keep_document_units_and_producer_kind() {
-    use crate::signature_scan::scope::SignatureSourceNameInput;
+    crate::install_surfaces();
+    use tcl_compiler::signature_scan::scope::SignatureSourceNameInput;
     for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jimtcl"] {
         let source = "namespace eval N {}; set {::N::v\0tail} 1; puts ${::N::v\0tail}";
         let result = Analyser::new().analyse(source, dialect);

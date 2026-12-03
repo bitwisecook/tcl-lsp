@@ -23,24 +23,6 @@ use tcl_native_model::{
 use tcl_syntax::naming::{NativeCompiledVariableAuthority, NativeCompiledVariableRecipe};
 
 #[test]
-fn supplied_live_entry_withdraws_missing_compiler_local_policy() {
-    let profile = tcl_dialect::DialectProfile::plain_tcl();
-    let mut entry: crate::environment_ingress::CapturedNativeEntry =
-        crate::environment_ingress::captured_native_entry(profile);
-    assert!(entry.compiled_variable_protocol.is_some());
-    entry.compiled_variable_protocol = None;
-    let options = SourceAnalysisOptions {
-        native_entry: Some(&entry),
-        invocation_dialect: Some(InvocationDialect::for_version(
-            tcl_dialect::TclVersion::V9_0,
-        )),
-        compiled_variable_provider: Some(LogicalCompiledVariableProvider::Tcl84CoreSimulation),
-        ..Default::default()
-    };
-    assert!(options.compiled_variable_protocol().is_none());
-}
-
-#[test]
 fn explicit_local_compiler_provider_participates_in_owned_baseline_identity() {
     let mut ordinary = super::BindingBaseline::default();
     ordinary.refresh_fingerprint();

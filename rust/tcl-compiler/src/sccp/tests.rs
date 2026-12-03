@@ -17,10 +17,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
-use tcl_registry::CommandRegistry;
 
 mod assignment_folds;
-mod cell_updates;
 mod definition_values;
 mod foreach_lists;
 mod lattice;
@@ -29,49 +27,6 @@ mod statements;
 
 use crate::cfg::{Block, BlockId, Function, Terminator};
 use crate::expr_ast::ExprNode;
-
-/// The Tcl 8.6 registry: a fixture here is release-invariant unless it
-/// names another release.
-fn registry() -> CommandRegistry {
-    CommandRegistry::build_default()
-        .facts()
-        .project_for_profile(
-            tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
-        )
-}
-
-/// [`evaluate_fixture_def_with_folds`] under a module that mutates no command
-/// binding — the stance the shared per-unit lattice takes for an
-/// untouched file ([`FoldTrust::ObservedBindings`] over
-/// [`crate::command_binding::ModuleCommandMutations`]'s `Default`).
-///
-/// Plain [`evaluate_fixture_def`] holds no whole-module command view at all and
-/// therefore folds no builtin command substitution, so a fold-arm test
-/// has to state the trust fact it folds under.
-fn evaluate_pristine<S: std::hash::BuildHasher>(
-    stmt: &SsaStatement,
-    values: &HashMap<ValueKey, LatticeValue, S>,
-    ssa: &SsaFunction,
-    policy: FoldPolicy,
-) -> LatticeValue {
-    evaluate_fixture_def_with_folds(
-        stmt,
-        values,
-        ssa,
-        policy,
-        Some(BuiltinFoldInputs {
-            source_metadata_input: None,
-            registry: registry().facts(),
-            mutations: &crate::command_binding::ModuleCommandMutations::default(),
-            dialect: None,
-            defining_class: None,
-            registry_engine: false,
-            trust: FoldTrust::ObservedBindings,
-            proven_pure_parameters: false,
-        }),
-        tcl_lexer::LexerConfig::default(),
-    )
-}
 
 /// Intern `name` and insert a fresh block; returns its [`BlockId`].
 fn block(f: &mut Function, name: &str) -> BlockId {

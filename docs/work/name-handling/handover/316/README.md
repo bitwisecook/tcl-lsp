@@ -29,4 +29,9 @@ for consumption through public diagnostic payload projections.
 
 ## State on 3 December 2026
 
-Survey recorded before moving the fixtures or changing any feature flags.
+The local integration branch moves the shared truth table and payload
+constructors to `tcl-ide-diagnostics-fixtures`. Cargo metadata shows five
+consumers, all dev dependencies, and neither legacy flag. The fixture
+uses `tcl-ide-diagnostics` for wire payloads and the remaining core for
+policy and reporting. Compilation and the feature-variant measurement
+remain pending.

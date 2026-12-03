@@ -341,18 +341,7 @@ pub(crate) fn arith_in<'a>(
         }
         return Ok(Value::int(integer));
     }
-    // 8.4 refuses a double division by zero before dividing
-    // (`tclExecute.c` 8.4 `INST_DIV`), where later releases return `Inf`.
-    if op == BinOp::Div
-        && num_f(&y) == 0.0
-        && context_release(dialect).is_some_and(tcl_dialect::TclVersion::raises_float_range_errors)
-    {
-        return Err(TclError::with_error_code(
-            errors::DIVZERO_MESSAGE,
-            errors::DIVZERO_CODE,
-        ));
-    }
-    dbl_arith(op, num_f(&x), num_f(&y))
+    dbl_arith(op, num_f(&x), num_f(&y), context_release(dialect))
 }
 
 /// The release whose numeric semantics `context` selects, if any.

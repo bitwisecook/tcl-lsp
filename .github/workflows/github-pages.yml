@@ -90,6 +90,8 @@ on:
       - "rust/tcl-compiler/**"
       - "rust/tcl-codegen/**"
       - "rust/tcl-lsp-core/**"
+      - "rust/tcl-source-store/**"
+      - "rust/tcl-ide-*/**"
       - ".github/workflows/github-pages.yml"
   workflow_dispatch:
 

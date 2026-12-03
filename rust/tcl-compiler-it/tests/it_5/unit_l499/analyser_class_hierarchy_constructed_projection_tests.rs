@@ -16,10 +16,15 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use super::*;
+//! Moved from `tcl-compiler/src/analyser/class_hierarchy/constructed_projection_tests.rs` (item 499): these tests read the
+//! command registry, so they run here with the shipped surfaces installed.
+
+use std::collections::HashMap;
+use tcl_compiler::analyser::class_hierarchy::*;
 
 #[test]
 fn constructed_class_graph_lookup_preserves_literal_colon_holder() {
+    crate::install_surfaces();
     // Implementation contract: naming.analysis.constructed-key-consumer-projections
     // docs/design/analysis/name-resolution-proofs/constructed-key-consumer-projections.md
     // Explicit constructed graph assistance; no retained source lookup exists here.

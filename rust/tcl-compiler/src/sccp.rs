@@ -38,6 +38,8 @@ use tcl_values::lattice::{ConstValue, LatticeValue, MAX_CONSTSET_SIZE};
 
 mod original_value_facts;
 pub(crate) use original_value_facts::DiagnosticValueFacts;
+#[cfg(test)]
+use original_value_facts::evaluate_fixture_def;
 pub use original_value_facts::{
     ExistenceFrame, ExistenceMetadataInputs, ExpressionAnalysis, ExpressionEvaluationPoint,
     SemanticValueFacts, SemanticValueProjection, ValueFactInputs, evaluate_branch,
@@ -45,8 +47,6 @@ pub use original_value_facts::{
     existence_constant_branches_with_metadata_context, existence_constant_branches_with_ssa,
     existence_constant_branches_with_ssa_with_metadata_context, semantic_value_facts,
 };
-#[cfg(test)]
-use original_value_facts::{evaluate_fixture_def, evaluate_fixture_def_with_folds};
 
 mod block_sweep;
 mod evaluation;
