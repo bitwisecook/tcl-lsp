@@ -83,7 +83,7 @@ impl<'a> DiagnosticEditSource<'a> {
         }
         matches!(
             finding.producer,
-            crate::diagnostic_policy::Producer::SourceStyle
+            tcl_model::diagnostic::Producer::SourceStyle
         ) && self.contains_span(finding.span)
     }
 
@@ -108,7 +108,7 @@ impl<'a> DiagnosticEditSource<'a> {
             let Some(issuer) = original.original_rewrite_batch() else {
                 return false;
             };
-            finding.producer == crate::diagnostic_policy::Producer::Optimiser
+            finding.producer == tcl_model::diagnostic::Producer::Optimiser
                 && finding.code == original.code
                 && finding.span == original.span
                 && finding.fixes.is_empty()
@@ -146,7 +146,7 @@ impl<'a> DiagnosticEditSource<'a> {
     /// Missing or foreign provenance cannot issue a fix or suppression edit.
     #[must_use]
     pub fn matches_compiler_diagnostic(&self, diagnostic: &CompilerDiagnostic) -> bool {
-        let Some(issuer) = diagnostic.source_context.as_ref() else {
+        let Some(issuer) = diagnostic.evidence.source_context.as_ref() else {
             return false;
         };
         self.contains_span(diagnostic.span)

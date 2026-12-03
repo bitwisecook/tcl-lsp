@@ -39,6 +39,7 @@ use crate::irules_checks::{
     IrulesCheckWarning, find_conditional_collection_source_pairing_advice,
     find_generic_static_name_warnings, find_hoistable_set_warnings,
 };
+use crate::issued::Issued;
 use crate::path_concat::PathConcatWarning;
 use crate::sccp::{BranchFactKind, ConstantBranch};
 use crate::shimmer::{
@@ -52,7 +53,7 @@ use crate::taint::{
     find_setter_constraint_warnings_for_module_function, is_irules_dialect,
 };
 use crate::uri_split::find_uri_split_suggestions;
-use tcl_model::diagnostic::CodeFix;
+use tcl_model::diagnostic::{Category, CodeFix, FixSafety, Producer};
 
 mod payload;
 #[cfg(test)]
@@ -197,57 +198,80 @@ impl TaintDiagnosticSubject {
     }
 }
 
-/// A unified diagnostic emitted by the compiler-checks pipeline.
-///
-/// Downstream consumers (LSP, CLI) lower this into their native
-/// diagnostic types.
+/// What a compiler check keeps beside a diagnostic.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct Diagnostic {
-    /// Source span.
-    pub span: Span,
-    /// Diagnostic code (e.g. `"O105"`, `"S100"`, `"T100"`).
-    pub code: DiagCode,
-    /// Short category name (`"gvn"`, `"shimmer"`, `"taint"`, …).
-    pub category: String,
-    /// Severity.
-    pub severity: Severity,
-    /// Formatted message.
-    pub message: String,
-    /// Optional replacement text for a code-action fix that rewrites
-    /// the diagnostic's span. `None` when the check has no suggested
-    /// fix or could not build one. Consumers that surface code actions
-    /// (LSP `CodeAction`, CLI auto-fix) should plumb this through.
-    pub replacement: Option<String>,
-    /// Suggested fixes whose range is independent of `span` — insertions or
-    /// out-of-span replacements that `replacement` (a same-span rewrite) cannot
-    /// express (e.g. the IRULE5002/5004 "insert `return`" fixes). Empty when the
-    /// check has no such fix. Consumers emit one `TextEdit` per fix at its own
-    /// `span`.
-    pub fixes: Vec<CodeFix>,
+pub struct CheckEvidence {
     /// Exact issuer inputs for a context-driven source action, when retained.
     pub source_context: Option<DiagnosticSourceContext>,
     /// Typed family payload; the message is rendered from it.
     pub payload: CheckPayload,
 }
 
+/// A diagnostic emitted by the compiler-checks pipeline: a
+/// [`tcl_model::diagnostic::Diagnostic`] from
+/// [`Producer::CompilerCheck`] with its [`CheckEvidence`].
+pub type Diagnostic = Issued<CheckEvidence>;
+
+/// One check's findings before they become a [`Diagnostic`].
+struct CheckFields {
+    span: Span,
+    code: DiagCode,
+    category: Category,
+    severity: Severity,
+    message: String,
+    fixes: Vec<CodeFix>,
+    /// A same-span rewrite; it becomes the last fix, titled with the
+    /// message and classified [`FixSafety::RequiresReview`], because the
+    /// check never proved more.
+    replacement: Option<String>,
+    payload: CheckPayload,
+}
+
+impl CheckFields {
+    fn issue(self) -> Diagnostic {
+        let mut fixes = self.fixes;
+        if let Some(replacement) = self.replacement {
+            fixes.push(CodeFix::review(
+                self.span,
+                replacement,
+                self.message.clone(),
+            ));
+        }
+        Issued {
+            diagnostic: tcl_model::diagnostic::Diagnostic {
+                code: self.code,
+                span: self.span,
+                severity: self.severity,
+                message: self.message,
+                fixes,
+                producer: Producer::CompilerCheck(self.category),
+            },
+            evidence: CheckEvidence {
+                source_context: None,
+                payload: self.payload,
+            },
+        }
+    }
+}
+
 impl Diagnostic {
     /// Taint fields of a taint-family diagnostic.
     #[must_use]
     pub fn taint_subject(&self) -> Option<&TaintDiagnosticSubject> {
-        match &self.payload {
+        match &self.evidence.payload {
             CheckPayload::Taint(subject) => Some(subject),
             _ => None,
         }
     }
 
     fn from_constant_branch(cb: &ConstantBranch) -> Self {
-        Self {
+        CheckFields {
             // Use the branch terminator's span when available so
             // editors / CLIs can highlight the condition that was
             // folded, rather than the start of the file.
             span: cb.span.unwrap_or_else(|| Span::new(0, 0)),
             code: DiagCode::O100,
-            category: "sccp".into(),
+            category: Category::Sccp,
             severity: Severity::Hint,
             message: format!(
                 "condition in block {} is {} on normal completion — target `{}`",
@@ -255,21 +279,20 @@ impl Diagnostic {
             ),
             replacement: None,
             fixes: Vec::new(),
-            source_context: None,
             payload: CheckPayload::ConstantBranch { value: cb.value },
         }
+        .issue()
     }
 
     fn from_shimmer(w: &ShimmerWarning) -> Self {
-        Self {
+        CheckFields {
             span: w.span,
             code: w.code,
-            category: "shimmer".into(),
+            category: Category::Shimmer,
             severity: w.code.shimmer_taint_severity(),
             message: w.message.clone(),
             replacement: None,
             fixes: Vec::new(),
-            source_context: None,
             payload: CheckPayload::Representation {
                 variable: w.variable.clone(),
                 from_type: w.from_type,
@@ -278,60 +301,61 @@ impl Diagnostic {
                 in_loop: w.in_loop,
             },
         }
+        .issue()
     }
 
     fn from_thunking(w: &ThunkingWarning) -> Self {
-        Self {
+        CheckFields {
             span: w.span,
             code: w.code,
-            category: "shimmer".into(),
+            category: Category::Shimmer,
             severity: w.code.shimmer_taint_severity(),
             message: w.message.clone(),
             replacement: None,
             fixes: Vec::new(),
-            source_context: None,
             payload: CheckPayload::Oscillation {
                 variable: w.variable.clone(),
                 first_type: w.type_a,
                 second_type: w.type_b,
             },
         }
+        .issue()
     }
 
     fn from_sharing(w: &SharingWarning) -> Self {
-        Self {
+        CheckFields {
             span: w.span,
             code: w.code,
-            category: "shimmer".into(),
+            category: Category::Shimmer,
             severity: w.code.shimmer_taint_severity(),
             message: w.message.clone(),
             replacement: None,
             fixes: Vec::new(),
-            source_context: None,
             payload: CheckPayload::SharedCopy {
                 variable: w.variable.clone(),
                 shared_with: w.shared_with.clone(),
                 command: w.command.clone(),
             },
         }
+        .issue()
     }
 
     fn from_taint(w: &TaintWarning) -> Self {
-        Self {
+        CheckFields {
             span: w.span,
             code: w.code,
-            category: "taint".into(),
+            category: Category::Taint,
             severity: w.code.shimmer_taint_severity(),
             message: w.message.clone(),
             replacement: w.replacement.clone(),
             fixes: w.fixes.clone(),
-            source_context: None,
             payload: CheckPayload::Taint(TaintDiagnosticSubject {
                 variable: w.variable.clone(),
                 sink_command: w.sink_command.clone(),
                 source_sink: w.source_sink.clone(),
             }),
         }
+        .issue()
     }
 
     fn from_conditional_collection_source_pairing(
@@ -348,7 +372,7 @@ impl Diagnostic {
             pairing.payload(),
         )?;
         if matches!(pairing.code(), DiagCode::Irule1005 | DiagCode::Irule1006)
-            && let Some(context) = diagnostic.source_context.as_mut()
+            && let Some(context) = diagnostic.evidence.source_context.as_mut()
         {
             context.authoring_purpose =
                 DiagnosticSourceAuthoringPurpose::ConditionalSourceSingleAction;
@@ -381,24 +405,26 @@ impl Diagnostic {
     ) -> Option<Self> {
         let mut context = DiagnosticSourceContext::for_unit(unit, registry)?;
         context.authoring_purpose = DiagnosticSourceAuthoringPurpose::ConditionalSourceNoAction;
-        Some(Self {
+        let mut diagnostic = CheckFields {
             span,
             code,
-            category: "irules".to_owned(),
+            category: Category::Irules,
             severity: Severity::Warning,
             message: message.to_owned(),
             replacement: None,
             fixes: Vec::new(),
-            source_context: Some(context),
             payload: CheckPayload::Irules(payload.clone()),
-        })
+        }
+        .issue();
+        diagnostic.evidence.source_context = Some(context);
+        Some(diagnostic)
     }
 
     fn from_irules_check(w: &IrulesCheckWarning) -> Self {
-        Self {
+        CheckFields {
             span: w.span,
             code: w.code,
-            category: "irules".into(),
+            category: Category::Irules,
             // IRULE1007/1008 (collect-without-release / release-without-
             // collect) are hard connection-state errors; IRULE4004 is
             // informational. Everything else is a Warning.
@@ -410,26 +436,26 @@ impl Diagnostic {
             message: w.message.clone(),
             replacement: w.replacement.clone(),
             fixes: w.fixes.clone(),
-            source_context: None,
             payload: CheckPayload::Irules(w.payload.clone()),
         }
+        .issue()
     }
 
     fn from_redundant(r: &crate::gvn::RedundantComputation) -> Self {
-        Self {
+        CheckFields {
             span: r.span,
             code: r.code,
-            category: "gvn".into(),
+            category: Category::Gvn,
             severity: Severity::Suggestion,
             message: r.message.clone(),
             replacement: None,
             fixes: Vec::new(),
-            source_context: None,
             payload: CheckPayload::Redundancy {
                 first_span: r.first_span,
                 expression: r.expression_text.clone(),
             },
         }
+        .issue()
     }
 
     fn from_path_concat(w: &PathConcatWarning) -> Self {
@@ -445,13 +471,13 @@ impl Diagnostic {
                 // W201: `file join` normalises separators and absolute-path
                 // segments, so the joined result is not always the concatenated
                 // string it replaces.
-                safety: tcl_model::diagnostic::FixSafety::RequiresReview,
+                safety: FixSafety::RequiresReview,
             }]
         });
-        Self {
+        CheckFields {
             span: w.span,
             code: w.code,
-            category: "taint".into(),
+            category: Category::Taint,
             // W201 (path concatenation) is a Hint, not a Warning.
             severity: match w.code.as_str() {
                 "W201" => Severity::Hint,
@@ -460,11 +486,11 @@ impl Diagnostic {
             message: w.message.clone(),
             replacement: w.replacement.clone(),
             fixes,
-            source_context: None,
             payload: CheckPayload::PathConcatenation {
                 variable: w.variable.clone(),
             },
         }
+        .issue()
     }
 }
 
@@ -843,7 +869,7 @@ fn append_conditional_source_diagnostic(
         return;
     };
     context.authoring_purpose = DiagnosticSourceAuthoringPurpose::ConditionalSourceNoAction;
-    diagnostic.source_context = Some(context);
+    diagnostic.evidence.source_context = Some(context);
     out.push(diagnostic);
 }
 
@@ -859,12 +885,12 @@ pub fn retain_diagnostic_source_context(
     // docs/design/analysis/name-resolution-proofs/original-diagnostic-edit-currency.md
     let context = DiagnosticSourceContext::for_unit(cu, registry);
     for diagnostic in diagnostics {
-        let purpose = diagnostic.source_context.as_ref().map_or(
+        let purpose = diagnostic.evidence.source_context.as_ref().map_or(
             DiagnosticSourceAuthoringPurpose::OrdinarySourceSubject,
             |current| current.authoring_purpose,
         );
-        let previous = diagnostic.source_context.take();
-        diagnostic.source_context = context
+        let previous = diagnostic.evidence.source_context.take();
+        diagnostic.evidence.source_context = context
             .clone()
             .map(|mut current| {
                 current.authoring_purpose = purpose;
@@ -939,42 +965,49 @@ fn out_of_contract(diagnostics: &[Diagnostic]) -> Option<(DiagCode, &CheckPayloa
         .iter()
         .find(|diagnostic| {
             !CheckPayload::CODES.contains(&diagnostic.code)
-                || !diagnostic.payload.accepts(diagnostic.code)
+                || !diagnostic.evidence.payload.accepts(diagnostic.code)
         })
-        .map(|diagnostic| (diagnostic.code, &diagnostic.payload))
+        .map(|diagnostic| (diagnostic.code, &diagnostic.evidence.payload))
 }
 
 /// Impose a deterministic total order on diagnostics.
 ///
 /// See [`run_all_checks`] — the per-pass producers emit in `HashMap`-iteration
 /// order, so a stable sort on `(span, code, category, severity, message,
-/// replacement)` is what makes the output byte-identical between the memoised
+/// fix texts)` is what makes the output byte-identical between the memoised
 /// per-procedure build and the whole-module build.
 pub fn sort_diagnostics(out: &mut [Diagnostic]) {
+    fn key(
+        d: &Diagnostic,
+    ) -> (
+        u32,
+        u32,
+        &DiagCode,
+        Option<&'static str>,
+        &'static str,
+        &str,
+    ) {
+        (
+            d.span.start(),
+            d.span.end(),
+            &d.code,
+            d.producer.category().map(Category::as_str),
+            d.severity.as_str(),
+            &d.message,
+        )
+    }
     debug_assert!(
         out_of_contract(out).is_none(),
         "compiler-check payload outside its code's family: {:?}",
         out_of_contract(out)
     );
     out.sort_by(|a, b| {
-        (
-            a.span.start(),
-            a.span.end(),
-            &a.code,
-            &a.category,
-            a.severity.as_str(),
-            &a.message,
-            &a.replacement,
-        )
-            .cmp(&(
-                b.span.start(),
-                b.span.end(),
-                &b.code,
-                &b.category,
-                b.severity.as_str(),
-                &b.message,
-                &b.replacement,
-            ))
+        key(a).cmp(&key(b)).then_with(|| {
+            a.fixes
+                .iter()
+                .map(|fix| fix.new_text.as_str())
+                .cmp(b.fixes.iter().map(|fix| fix.new_text.as_str()))
+        })
     });
 }
 
@@ -994,6 +1027,6 @@ mod tests {
         );
         let d = Diagnostic::from_redundant(&r);
         assert_eq!(d.code, DiagCode::O105);
-        assert_eq!(d.category, "gvn");
+        assert_eq!(d.producer, Producer::CompilerCheck(Category::Gvn));
     }
 }

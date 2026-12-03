@@ -300,7 +300,7 @@ fn the_percent_n_count_witness() {
                 .diagnostics
                 .into_iter()
                 .filter(|d| d.code == DiagCode::W210 && d.message.contains("'n'"))
-                .map(|d| d.message)
+                .map(|d| d.diagnostic.message)
                 .collect();
             assert!(reported.is_empty(), "{dialect}: {source}{reported:?}");
         }

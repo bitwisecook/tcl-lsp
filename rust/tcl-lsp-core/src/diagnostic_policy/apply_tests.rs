@@ -18,16 +18,19 @@
 
 use super::*;
 use serde_json::json;
+use tcl_model::diagnostic::Category;
 
 fn finding(code: DiagCode, span: Span, producer: Producer) -> Finding {
     Finding {
-        code,
-        span,
-        severity: Severity::Warning,
-        message: format!("{code}"),
-        fixes: Vec::new(),
+        diagnostic: tcl_model::diagnostic::Diagnostic {
+            code,
+            span,
+            severity: Severity::Warning,
+            message: format!("{code}"),
+            fixes: Vec::new(),
+            producer,
+        },
         data: None,
-        producer,
     }
 }
 
@@ -176,9 +179,21 @@ fn a_layer_names_itself_and_the_seed_reports_default_off() {
 #[test]
 fn the_shimmer_switch_hides_the_family_only() {
     let findings = vec![
-        finding(DiagCode::S100, Span::new(0, 3), Producer::CompilerCheck),
-        finding(DiagCode::S110, Span::new(4, 8), Producer::CompilerCheck),
-        finding(DiagCode::T100, Span::new(9, 12), Producer::CompilerCheck),
+        finding(
+            DiagCode::S100,
+            Span::new(0, 3),
+            Producer::CompilerCheck(Category::Shimmer),
+        ),
+        finding(
+            DiagCode::S110,
+            Span::new(4, 8),
+            Producer::CompilerCheck(Category::Shimmer),
+        ),
+        finding(
+            DiagCode::T100,
+            Span::new(9, 12),
+            Producer::CompilerCheck(Category::Taint),
+        ),
     ];
     let policy = Policy {
         shimmer: false,
@@ -417,7 +432,7 @@ fn a_gap_is_a_declared_skip_no_finding_explains() {
         vec![finding(
             DiagCode::T100,
             Span::new(0, 1),
-            Producer::CompilerCheck,
+            Producer::CompilerCheck(Category::Taint),
         )],
         &policy,
     );

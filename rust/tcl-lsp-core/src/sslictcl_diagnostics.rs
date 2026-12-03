@@ -41,7 +41,8 @@ use tcl_core_types::{DiagCode, Severity};
 use tcl_dialect::DialectProfile;
 use tcl_sslictcl::dsl::{DslSeverity, load_with_diagnostics};
 
-use crate::diagnostic_policy::{Finding, Producer};
+use crate::diagnostic_policy::Finding;
+use tcl_model::diagnostic::{Diagnostic, Producer};
 
 /// The authoring surface package the `sslictcl` environment carries.
 ///
@@ -74,18 +75,22 @@ pub fn diagnostics(source: &str) -> Vec<Finding> {
     load_with_diagnostics(source)
         .diagnostics
         .into_iter()
-        .map(|d| Finding {
-            code: d.code,
-            span: d.range,
-            severity: match d.severity {
+        .map(|d| {
+            let severity = match d.severity {
                 DslSeverity::Error => Severity::Error,
                 DslSeverity::Warning => Severity::Warning,
                 DslSeverity::Hint => Severity::Hint,
-            },
-            message: d.message,
-            fixes: Vec::new(),
-            data: None,
-            producer: Producer::SslicTcl,
+            };
+            Finding {
+                diagnostic: Diagnostic::new(
+                    Producer::SslicTcl,
+                    d.code,
+                    d.range,
+                    d.message,
+                    severity,
+                ),
+                data: None,
+            }
         })
         .collect()
 }

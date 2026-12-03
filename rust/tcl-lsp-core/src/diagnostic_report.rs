@@ -53,10 +53,11 @@ use tcl_core_types::{DiagCode, Severity};
 use tcl_dialect::DialectProfile;
 use tcl_lexer::{LexerConfig, LineIndex};
 
-use crate::diagnostic_policy::{Directives, Finding, Policy, Producer, Report, apply};
+use crate::diagnostic_policy::{Directives, Finding, Policy, Report, apply};
 use crate::source_decode::{DecodeReport, encoding_integrity_diagnostics};
 use crate::source_style::{DEFAULT_LINE_ENDING, style_diagnostics};
 use crate::sslictcl_diagnostics;
+use tcl_model::diagnostic::{Diagnostic, Producer};
 
 /// Which source-text producers run for a document.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -354,22 +355,25 @@ pub fn brace_expr_hints(produced: &[Finding]) -> Vec<Finding> {
     produced
         .iter()
         .filter(|f| f.producer == Producer::Analyser && f.code == DiagCode::W100)
-        .map(|w100| Finding {
-            code: DiagCode::O111,
-            span: w100.span,
-            severity: Severity::Info,
-            message: if w100
+        .map(|w100| {
+            let message = if w100
                 .message
                 .ends_with(tcl_compiler::analyser::diagnostics::W100_HEXADECIMAL_ADVICE)
             {
                 HEXADECIMAL_CONVERSION_HINT
             } else {
                 BRACE_EXPR_HINT
+            };
+            Finding {
+                diagnostic: Diagnostic::new(
+                    Producer::Optimiser,
+                    DiagCode::O111,
+                    w100.span,
+                    message,
+                    Severity::Info,
+                ),
+                data: None,
             }
-            .to_owned(),
-            fixes: Vec::new(),
-            data: None,
-            producer: Producer::Optimiser,
         })
         .collect()
 }

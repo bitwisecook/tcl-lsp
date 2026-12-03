@@ -307,7 +307,7 @@ impl CheckPayloadData {
         Self {
             version: VERSION,
             code: diagnostic.code.as_str().to_owned(),
-            payload: PayloadDescription::from(&diagnostic.payload),
+            payload: PayloadDescription::from(&diagnostic.evidence.payload),
             source_advice: None,
         }
     }
@@ -427,16 +427,20 @@ pub fn family_fixtures() -> Vec<Diagnostic> {
         .enumerate()
         .map(|(index, (code, payload))| {
             let start = u32::try_from(index).expect("fixture index fits u32");
-            Diagnostic {
-                span: Span::new(start, start + 1),
-                code,
-                category: "fixture".to_owned(),
-                severity: Severity::Warning,
-                message: format!("presentation {QUOTED}"),
-                replacement: None,
-                fixes: Vec::new(),
-                source_context: None,
-                payload,
+            tcl_compiler::issued::Issued {
+                diagnostic: tcl_model::diagnostic::Diagnostic::new(
+                    tcl_model::diagnostic::Producer::CompilerCheck(
+                        tcl_model::diagnostic::Category::Taint,
+                    ),
+                    code,
+                    Span::new(start, start + 1),
+                    format!("presentation {QUOTED}"),
+                    Severity::Warning,
+                ),
+                evidence: tcl_compiler::compiler_checks::CheckEvidence {
+                    source_context: None,
+                    payload,
+                },
             }
         })
         .collect()
@@ -543,8 +547,8 @@ mod tests {
             let parsed: serde_json::Value = serde_json::from_str(&text).unwrap();
             let decoded = CheckPayloadData::from_value(&parsed, diagnostic.code.as_str())
                 .unwrap_or_else(|| panic!("{} did not decode: {text}", diagnostic.code));
-            assert!(decoded.describes(&diagnostic.payload), "{text}");
-            assert_eq!(decoded.kind(), diagnostic.payload.kind());
+            assert!(decoded.describes(&diagnostic.evidence.payload), "{text}");
+            assert_eq!(decoded.kind(), diagnostic.evidence.payload.kind());
             kinds.insert(decoded.kind());
         }
         assert_eq!(kinds.len(), 18, "one fixture per payload family");
@@ -554,12 +558,12 @@ mod tests {
     fn names_travel_as_their_exact_bytes() {
         let fixture = family_fixtures()
             .into_iter()
-            .find(|d| matches!(d.payload, CheckPayload::Taint(_)))
+            .find(|d| matches!(d.evidence.payload, CheckPayload::Taint(_)))
             .unwrap();
         let value = CheckPayloadData::from_diagnostic(&fixture)
             .to_value()
             .unwrap();
-        let CheckPayload::Taint(subject) = &fixture.payload else {
+        let CheckPayload::Taint(subject) = &fixture.evidence.payload else {
             unreachable!()
         };
         assert_eq!(

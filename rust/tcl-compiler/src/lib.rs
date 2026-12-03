@@ -132,6 +132,7 @@ pub mod intervals;
 pub mod ir;
 pub mod ir_helpers;
 pub mod irules_checks;
+pub mod issued;
 pub mod lambda_literal;
 #[doc(hidden)]
 pub mod lattice_rebase;

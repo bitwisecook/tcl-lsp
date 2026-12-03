@@ -18,6 +18,7 @@
 
 use super::*;
 use crate::definition::LspRange;
+use tcl_model::diagnostic::{Category, CodeFix};
 
 #[test]
 fn analyser_diagnostic_converts_one_to_one() {
@@ -75,27 +76,30 @@ fn report_retains_typed_subjects_independently_of_diagnostic_presentation() {
 }
 
 #[test]
-fn compiler_check_replacement_becomes_a_same_span_fix() {
+fn compiler_check_finding_reports_its_diagnostic_and_keeps_the_issuer() {
+    let fix = CodeFix::review(Span::new(0, 7), "[file join a b]", "Use file join");
+    let mut diagnostic = tcl_model::diagnostic::Diagnostic::new(
+        Producer::CompilerCheck(Category::Taint),
+        DiagCode::W201,
+        Span::new(0, 7),
+        "Use file join",
+        Severity::Hint,
+    );
+    diagnostic.fixes.push(fix.clone());
     let d = compiler_checks::Diagnostic {
-        span: Span::new(0, 7),
-        code: DiagCode::W201,
-        source_context: None,
-        category: "path".to_owned(),
-        payload: compiler_checks::CheckPayload::PathConcatenation {
-            variable: "p".to_owned(),
+        diagnostic: diagnostic.clone(),
+        evidence: compiler_checks::CheckEvidence {
+            source_context: None,
+            payload: compiler_checks::CheckPayload::PathConcatenation {
+                variable: "p".to_owned(),
+            },
         },
-        severity: Severity::Warning,
-        message: "Use file join".to_owned(),
-        replacement: Some("[file join a b]".to_owned()),
-        fixes: Vec::new(),
     };
-    let f = Finding::from(d);
-    assert_eq!(f.producer, Producer::CompilerCheck);
-    assert_eq!(f.fixes.len(), 1);
-    assert_eq!(f.fixes[0].span, Span::new(0, 7));
-    assert_eq!(f.fixes[0].new_text, "[file join a b]");
-    assert_eq!(f.fixes[0].safety, FixSafety::RequiresReview);
-    assert!(f.original_compiler_diagnostic().is_some());
+    let f = Finding::from(d.clone());
+    assert_eq!(f.diagnostic, diagnostic);
+    assert_eq!(f.fixes, vec![fix]);
+    assert_eq!(f.producer.as_str(), "compiler-check");
+    assert_eq!(f.original_compiler_diagnostic(), Some(&d));
 }
 
 #[test]
@@ -113,7 +117,7 @@ fn optimisation_carries_its_rewrite_as_data() {
             hint_only: false,
         })
     );
-    assert_eq!(f.fixes, [] as [crate::diagnostic_policy::Fix; 0]);
+    assert_eq!(f.fixes, [] as [tcl_model::diagnostic::CodeFix; 0]);
 }
 
 #[test]
@@ -201,13 +205,15 @@ fn config_diagnostic_normalises_its_inclusive_end() {
 
 fn finding(code: DiagCode, span: Span) -> Finding {
     Finding {
-        code,
-        span,
-        severity: Severity::Warning,
-        message: String::new(),
-        fixes: Vec::new(),
+        diagnostic: tcl_model::diagnostic::Diagnostic {
+            code,
+            span,
+            severity: Severity::Warning,
+            message: String::new(),
+            fixes: Vec::new(),
+            producer: Producer::Analyser,
+        },
         data: None,
-        producer: Producer::Analyser,
     }
 }
 
@@ -312,7 +318,8 @@ fn every_reason_has_one_stable_spelling() {
     }
     for (producer, spelling) in [
         (Producer::Analyser, "analyser"),
-        (Producer::CompilerCheck, "compiler-check"),
+        (Producer::CompilerCheck(Category::Sccp), "compiler-check"),
+        (Producer::CompilerCheck(Category::Irules), "compiler-check"),
         (Producer::Optimiser, "optimiser"),
         (Producer::SourceStyle, "source-style"),
         (Producer::SourceDecode, "source-decode"),

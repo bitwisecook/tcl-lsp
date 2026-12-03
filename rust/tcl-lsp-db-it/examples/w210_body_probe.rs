@@ -54,7 +54,7 @@ fn analyse_w210(source: &str) -> Vec<ReadBeforeSet> {
         .filter(|diagnostic| diagnostic.code == DiagCode::W210)
         .map(|diagnostic| ReadBeforeSet {
             span: diagnostic.span,
-            message: diagnostic.message,
+            message: diagnostic.diagnostic.message,
         })
         .collect();
     warnings.sort_unstable_by(|a, b| {

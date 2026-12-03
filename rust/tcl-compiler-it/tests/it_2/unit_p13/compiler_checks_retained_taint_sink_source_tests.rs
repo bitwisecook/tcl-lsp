@@ -58,7 +58,8 @@ fn taint_sink_retains_original_invocation_independently_of_report_labels() {
         .into_iter()
         .find(|diagnostic| diagnostic.code == DiagCode::T101)
         .expect("the original output sink warning");
-        let tcl_compiler::compiler_checks::CheckPayload::Taint(subject) = &diagnostic.payload
+        let tcl_compiler::compiler_checks::CheckPayload::Taint(subject) =
+            &diagnostic.evidence.payload
         else {
             panic!("T101 carries a taint payload");
         };

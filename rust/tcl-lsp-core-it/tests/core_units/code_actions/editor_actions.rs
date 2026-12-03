@@ -850,20 +850,20 @@ fn empty_description_falls_back_to_diagnostic_message() {
     crate::install_surfaces();
     let mut r = Analyser::new().analyse("set x 1\n", "tcl8.6");
     r.diagnostics.clear();
-    r.diagnostics.push(Diagnostic {
-        subject: None,
-        signed_data_group_comparison: None,
-        code: DiagCode::W210,
-        message: "Variable read before set".to_string(),
-        severity: tcl_compiler::analyser::Severity::Warning,
-        span: Span::new(0, 5),
-        fixes: vec![CodeFix {
+    r.diagnostics.push(
+        Diagnostic::new(
+            DiagCode::W210,
+            Span::new(0, 5),
+            "Variable read before set".to_string(),
+            tcl_compiler::analyser::Severity::Warning,
+        )
+        .with_fixes(vec![CodeFix {
             span: Span::new(0, 5),
             new_text: "x".to_string(),
             description: String::new(), // No description.
             safety: tcl_model::diagnostic::FixSafety::RequiresReview,
-        }],
-    });
+        }]),
+    );
     let actions = code_actions(
         "set x 1\n",
         whole_document_range("set x 1\n"),
@@ -940,20 +940,20 @@ fn fix_attached_to_diagnostic_surfaces_as_action() {
     // This checks transport; semantic fix permission remains its issuer's.
     let mut r = Analyser::new().analyse("set x 1\n", "tcl8.6");
     r.diagnostics.clear();
-    r.diagnostics.push(Diagnostic {
-        subject: None,
-        signed_data_group_comparison: None,
-        code: DiagCode::W210,
-        message: "Variable read before set".to_string(),
-        severity: tcl_compiler::analyser::Severity::Warning,
-        span: Span::new(0, 5),
-        fixes: vec![CodeFix {
+    r.diagnostics.push(
+        Diagnostic::new(
+            DiagCode::W210,
+            Span::new(0, 5),
+            "Variable read before set".to_string(),
+            tcl_compiler::analyser::Severity::Warning,
+        )
+        .with_fixes(vec![CodeFix {
             span: Span::new(0, 5),
             new_text: "set var 0".to_string(),
             description: "Initialise `var`".to_string(),
             safety: tcl_model::diagnostic::FixSafety::RequiresReview,
-        }],
-    });
+        }]),
+    );
     let actions = code_actions(
         "set x 1\n",
         whole_document_range("set x 1\n"),
@@ -1134,14 +1134,14 @@ fn multiple_fixes_on_one_diagnostic_each_become_an_action() {
     crate::install_surfaces();
     let mut r = Analyser::new().analyse("set x 1\n", "tcl8.6");
     r.diagnostics.clear();
-    r.diagnostics.push(Diagnostic {
-        subject: None,
-        signed_data_group_comparison: None,
-        code: DiagCode::W210,
-        message: "msg".to_string(),
-        severity: tcl_compiler::analyser::Severity::Warning,
-        span: Span::new(0, 5),
-        fixes: vec![
+    r.diagnostics.push(
+        Diagnostic::new(
+            DiagCode::W210,
+            Span::new(0, 5),
+            "msg".to_string(),
+            tcl_compiler::analyser::Severity::Warning,
+        )
+        .with_fixes(vec![
             CodeFix {
                 span: Span::new(0, 5),
                 new_text: "a".into(),
@@ -1154,8 +1154,8 @@ fn multiple_fixes_on_one_diagnostic_each_become_an_action() {
                 description: "B".into(),
                 safety: tcl_model::diagnostic::FixSafety::RequiresReview,
             },
-        ],
-    });
+        ]),
+    );
     let actions = code_actions(
         "set x 1\n",
         whole_document_range("set x 1\n"),
@@ -1176,20 +1176,20 @@ fn no_action_when_range_outside_diagnostic() {
     crate::install_surfaces();
     let mut r = Analyser::new().analyse("set x 1\n", "tcl8.6");
     r.diagnostics.clear();
-    r.diagnostics.push(Diagnostic {
-        subject: None,
-        signed_data_group_comparison: None,
-        code: DiagCode::W210,
-        message: "msg".to_string(),
-        severity: tcl_compiler::analyser::Severity::Warning,
-        span: Span::new(0, 5),
-        fixes: vec![CodeFix {
+    r.diagnostics.push(
+        Diagnostic::new(
+            DiagCode::W210,
+            Span::new(0, 5),
+            "msg".to_string(),
+            tcl_compiler::analyser::Severity::Warning,
+        )
+        .with_fixes(vec![CodeFix {
             span: Span::new(0, 5),
             new_text: "fix".to_string(),
             description: "Fix".to_string(),
             safety: tcl_model::diagnostic::FixSafety::RequiresReview,
-        }],
-    });
+        }]),
+    );
     // Request range on line 99 — far away from the
     // diagnostic's line 0.
     let far_range = LspRange {

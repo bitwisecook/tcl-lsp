@@ -56,7 +56,7 @@ fn every_check_family_payload_survives_the_tool_object() {
             .iter()
             .find(|diagnostic| diagnostic.code.as_str() == code)
             .unwrap();
-        assert!(decoded.describes(&original.payload), "{text}");
+        assert!(decoded.describes(&original.evidence.payload), "{text}");
         seen += 1;
     }
     assert_eq!(seen, fixtures.len());

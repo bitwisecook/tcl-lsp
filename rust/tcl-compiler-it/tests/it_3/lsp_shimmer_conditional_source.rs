@@ -132,9 +132,10 @@ fn compiler_checks_preserve_conditional_shimmer_without_action_authority() {
                     .find(|diagnostic| diagnostic.span == warning.span)
                     .expect("same original use span");
                 assert_eq!(diagnostic.message, warning.message);
-                assert!(diagnostic.replacement.is_none() && diagnostic.fixes.is_empty());
+                assert_eq!(diagnostic.fixes, [] as [tcl_model::diagnostic::CodeFix; 0]);
                 assert!(
                     diagnostic
+                        .evidence
                         .source_context
                         .as_ref()
                         .is_some_and(|context| !context.allows_context_action_subject())
@@ -362,9 +363,13 @@ fn fixed_count_dependent_increment_and_list_index_report_thunking() {
                     "a proved cycle must not duplicate its own single-conversion diagnostic"
                 );
                 assert_eq!(diagnostics[0].message, warning.message);
-                assert!(diagnostics[0].replacement.is_none() && diagnostics[0].fixes.is_empty());
+                assert_eq!(
+                    diagnostics[0].fixes,
+                    [] as [tcl_model::diagnostic::CodeFix; 0]
+                );
                 assert!(
                     diagnostics[0]
+                        .evidence
                         .source_context
                         .as_ref()
                         .is_some_and(|context| !context.allows_context_action_subject())

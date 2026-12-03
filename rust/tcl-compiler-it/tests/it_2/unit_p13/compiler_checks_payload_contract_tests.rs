@@ -166,10 +166,10 @@ fn every_emitted_diagnostic_carries_its_code_family_payload() {
         for diagnostic in &found {
             assert!(
                 CheckPayload::CODES.contains(&diagnostic.code)
-                    && diagnostic.payload.accepts(diagnostic.code),
+                    && diagnostic.evidence.payload.accepts(diagnostic.code),
                 "{} carries {:?}",
                 diagnostic.code,
-                diagnostic.payload
+                diagnostic.evidence.payload
             );
         }
     }
@@ -192,7 +192,7 @@ fn payload_fields_are_the_producer_subjects() {
         "set a [lrepeat 1000 x]\nset b $a\nlappend b y\nputs [llength $a]",
     );
     assert!(
-        shared.iter().any(|d| d.payload
+        shared.iter().any(|d| d.evidence.payload
             == CheckPayload::SharedCopy {
                 variable: "b".to_owned(),
                 shared_with: "a".to_owned(),
@@ -203,7 +203,7 @@ fn payload_fields_are_the_producer_subjects() {
 
     let drop = diagnostics("f5-irules", "when CLIENT_ACCEPTED { drop }");
     assert!(
-        drop.iter().any(|d| d.payload
+        drop.iter().any(|d| d.evidence.payload
             == CheckPayload::Irules(IrulesCheckPayload::UnguardedDrop {
                 command: "drop".to_owned(),
             })),

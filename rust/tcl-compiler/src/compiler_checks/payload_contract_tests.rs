@@ -216,10 +216,10 @@ fn every_contract_code_converts_to_its_family_payload() {
     assert_eq!(sorted, expected);
     for diagnostic in converted {
         assert!(
-            diagnostic.payload.accepts(diagnostic.code),
+            diagnostic.evidence.payload.accepts(diagnostic.code),
             "{} carries {:?}",
             diagnostic.code,
-            diagnostic.payload
+            diagnostic.evidence.payload
         );
     }
     assert!(

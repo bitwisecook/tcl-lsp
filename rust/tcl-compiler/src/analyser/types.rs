@@ -813,7 +813,7 @@ pub type DefinedSymbol = tcl_model::scope::DefinedSymbol<BindingReceipts>;
 
 /// A per-object method with binding's receipts.
 pub type ObjectMethodDef = tcl_model::class_members::ObjectMethodDef<BindingReceipts>;
-pub use diagnostic::{Diagnostic, SignedDataGroupComparison};
+pub use diagnostic::{AnalyserEvidence, Diagnostic, SignedDataGroupComparison};
 pub use occurrence_records::{
     AutoPathEntry, AutoPathForm, DynamicVariableNameSite, InstanceCommandBinding, NamespaceRef,
     PackageIfneeded, PackageProvide, QualifiedVarRef, RegexPattern,

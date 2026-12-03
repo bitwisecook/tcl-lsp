@@ -86,7 +86,8 @@ use tcl_compiler::compiler_checks::DiagCode;
 use tcl_lexer::{LineIndex, Utf16Col};
 
 use crate::definition::{LspRange, utf16_col_to_char_col};
-use crate::diagnostic_policy::{Finding, Fix, Report};
+use crate::diagnostic_policy::{Finding, Report};
+use tcl_model::diagnostic::CodeFix;
 
 mod context_diagnostics;
 mod docstring_stub;
@@ -246,7 +247,7 @@ pub fn retarget_newlines(actions: &mut [CodeAction], line_ending: &str) {
     }
 }
 
-/// Lift every [`Fix`] a shown finding carries into a quick-fix
+/// Lift every [`CodeFix`] a shown finding carries into a quick-fix
 /// [`CodeAction`] — one action per fix, with the fix's own `(span, new_text)`
 /// as a single-edit workspace edit.  The title is the fix's `description`,
 /// falling back to the (truncated) finding message when the emitter supplied
@@ -256,7 +257,7 @@ pub fn retarget_newlines(actions: &mut [CodeAction], line_ending: &str) {
 /// fixes-bearing families lift through this helper.
 fn lift_fixes(
     actions: &mut Vec<CodeAction>,
-    fixes: &[Fix],
+    fixes: &[CodeFix],
     diag_message: &str,
     current: &DiagnosticEditSource<'_>,
     line_index: &LineIndex,

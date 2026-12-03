@@ -164,6 +164,7 @@ fn uncached_compiler_advice_preserves_original_diagnostic_context() {
         .find(|diagnostic| diagnostic.code == DiagCode::O100)
         .expect("the selected Logical source branch supplies conditional advice");
     let original = branch
+        .evidence
         .source_context
         .as_ref()
         .expect("original compiler source context");

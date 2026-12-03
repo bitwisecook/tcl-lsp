@@ -656,7 +656,7 @@ fn a_no_match_keeps_the_store_it_preserves() {
                 .diagnostics
                 .into_iter()
                 .filter(|d| matches!(d.code, DiagCode::W210 | DiagCode::W220))
-                .map(|d| (d.code, d.message))
+                .map(|d| (d.code, d.diagnostic.message))
                 .collect();
             assert!(
                 !reported.iter().any(|(_, message)| message.contains(&named)),

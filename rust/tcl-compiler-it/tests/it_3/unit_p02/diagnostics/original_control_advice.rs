@@ -41,7 +41,7 @@ fn original_control_shape_keeps_unknown_payload_and_selected_alias() {
             .find(|diagnostic| diagnostic.code == DiagCode::E004)
             .unwrap();
         assert!(
-            matches!(&diagnostic.subject, Some(DiagnosticSubject::RegistrySource(subject)) if subject.kind() == RegistrySourceDiagnosticKind::ClauseShape)
+            matches!(&diagnostic.evidence.subject, Some(DiagnosticSubject::RegistrySource(subject)) if subject.kind() == RegistrySourceDiagnosticKind::ClauseShape)
         );
     }
 }
@@ -75,7 +75,7 @@ fn original_control_capture_keeps_alias_body_and_whole_edit_extent() {
         .find(|diagnostic| diagnostic.code == DiagCode::W302)
         .unwrap();
     assert!(
-        matches!(&diagnostic.subject, Some(DiagnosticSubject::RegistrySource(subject)) if subject.kind() == RegistrySourceDiagnosticKind::ErrorCapture)
+        matches!(&diagnostic.evidence.subject, Some(DiagnosticSubject::RegistrySource(subject)) if subject.kind() == RegistrySourceDiagnosticKind::ErrorCapture)
     );
     assert_ne!(diagnostic.fixes, [] as [tcl_model::diagnostic::CodeFix; 0]);
     for fix in &diagnostic.fixes {
@@ -118,7 +118,7 @@ fn original_control_context_uses_count_without_guessing_operand_values() {
         .find(|diagnostic| diagnostic.code == DiagCode::W142)
         .unwrap();
     assert!(
-        matches!(&diagnostic.subject, Some(DiagnosticSubject::RegistrySource(subject)) if subject.kind() == RegistrySourceDiagnosticKind::ContextGate)
+        matches!(&diagnostic.evidence.subject, Some(DiagnosticSubject::RegistrySource(subject)) if subject.kind() == RegistrySourceDiagnosticKind::ContextGate)
     );
     let procedure = Analyser::new().analyse("proc f {} {return $unknown}", "f5-irules");
     assert!(

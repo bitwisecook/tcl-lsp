@@ -15,9 +15,11 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-//! Diagnostic vocabulary shared by every producer: the code fixes a
-//! diagnostic offers and how safe each is to apply.
+//! Diagnostic vocabulary shared by every producer: the one [`Diagnostic`]
+//! every surface reports, the [`Producer`] that issued it, the code fixes it
+//! offers and how safe each is to apply.
 
+use tcl_core_types::{DiagCode, Severity};
 use tcl_lexer::Span;
 
 /// How much a [`CodeFix`] changes the behaviour of the program it rewrites.
@@ -167,6 +169,125 @@ impl CodeFix {
             new_text: new_text.into(),
             description: description.into(),
             safety,
+        }
+    }
+}
+
+/// The compiler-check family a diagnostic came from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum Category {
+    /// Sparse conditional constant propagation (constant branches).
+    Sccp,
+    /// Global value numbering (redundant and loop-invariant computations).
+    Gvn,
+    /// Value representation changes (shimmer, thunking, shared copies, byte arrays).
+    Shimmer,
+    /// Taint flow, path concatenation and destructive file operations.
+    Taint,
+    /// iRules connection-flow and naming checks.
+    Irules,
+}
+
+impl Category {
+    /// The family's short name.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Sccp => "sccp",
+            Self::Gvn => "gvn",
+            Self::Shimmer => "shimmer",
+            Self::Taint => "taint",
+            Self::Irules => "irules",
+        }
+    }
+}
+
+/// Which producer issued a diagnostic: for a report's explanation and the
+/// policy's overlap table, never for ranking.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Producer {
+    /// The semantic analyser.
+    Analyser,
+    /// The compiler-checks pipeline, by check family.
+    CompilerCheck(Category),
+    /// The optimiser's rewrites.
+    Optimiser,
+    /// The source-text style pass.
+    SourceStyle,
+    /// The byte-integrity pass.
+    SourceDecode,
+    /// The `SslicTcl` loader's projection.
+    SslicTcl,
+    /// The F5 Distributed Cloud translatability walk.
+    Xc,
+    /// The BIG-IP configuration and iApp model validators.
+    BigipModel,
+}
+
+impl Producer {
+    /// The compiler-check family, for a compiler check.
+    #[must_use]
+    pub const fn category(self) -> Option<Category> {
+        match self {
+            Self::CompilerCheck(category) => Some(category),
+            _ => None,
+        }
+    }
+
+    /// The spelling a policy reason renders (`overlap:<producer>`). Every
+    /// compiler-check family renders as one producer.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Analyser => "analyser",
+            Self::CompilerCheck(_) => "compiler-check",
+            Self::Optimiser => "optimiser",
+            Self::SourceStyle => "source-style",
+            Self::SourceDecode => "source-decode",
+            Self::SslicTcl => "sslictcl",
+            Self::Xc => "xc",
+            Self::BigipModel => "bigip-model",
+        }
+    }
+}
+
+/// One diagnostic, as every surface reports it.
+///
+/// A producer's own evidence (the analyser's semantic subject, a compiler
+/// check's typed payload) stays with the producer beside this record.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct Diagnostic {
+    /// The code, as the one catalogue spells it.
+    pub code: DiagCode,
+    /// Source span the diagnostic anchors to.
+    pub span: Span,
+    /// The producer's default severity; policy may relabel what a surface shows.
+    pub severity: Severity,
+    /// One-line user-facing message.
+    pub message: String,
+    /// Suggested edits, each at its own span (zero or more).
+    pub fixes: Vec<CodeFix>,
+    /// Which producer issued it.
+    pub producer: Producer,
+}
+
+impl Diagnostic {
+    /// A diagnostic with no suggested fix.
+    #[must_use]
+    pub fn new(
+        producer: Producer,
+        code: DiagCode,
+        span: Span,
+        message: impl Into<String>,
+        severity: Severity,
+    ) -> Self {
+        Self {
+            code,
+            span,
+            severity,
+            message: message.into(),
+            fixes: Vec::new(),
+            producer,
         }
     }
 }

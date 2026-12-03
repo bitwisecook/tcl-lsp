@@ -541,7 +541,7 @@ fn w146_messages(source: &str, dialect: &str) -> Vec<String> {
         .diagnostics
         .into_iter()
         .filter(|diagnostic| diagnostic.code == tcl_core_types::DiagCode::W146)
-        .map(|diagnostic| diagnostic.message)
+        .map(|diagnostic| diagnostic.diagnostic.message)
         .collect()
 }
 

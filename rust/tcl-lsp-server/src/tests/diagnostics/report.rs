@@ -58,24 +58,39 @@ fn report_publication_retains_unavailable_generation_status() {
 #[test]
 fn the_report_keeps_one_squiggle_where_w110_and_o120_coincide() {
     use tcl_lexer::Span;
-    let finding =
-        |code: DiagCode, span: Span, producer: core_policy::Producer| core_policy::Finding {
-            code,
-            span,
-            severity: tcl_core_types::Severity::Warning,
-            message: code.to_string(),
-            fixes: Vec::new(),
+    let finding = |code: DiagCode, span: Span, producer: tcl_model::diagnostic::Producer| {
+        core_policy::Finding {
+            diagnostic: tcl_model::diagnostic::Diagnostic {
+                code,
+                span,
+                severity: tcl_core_types::Severity::Warning,
+                message: code.to_string(),
+                fixes: Vec::new(),
+                producer,
+            },
             data: None,
-            producer,
-        };
+        }
+    };
     let same = Span::new(2, 4);
     let other = Span::new(10, 12);
     let policy = open_policy();
     let report = core_policy::apply(
         vec![
-            finding(DiagCode::W110, same, core_policy::Producer::Analyser),
-            finding(DiagCode::O120, same, core_policy::Producer::Optimiser),
-            finding(DiagCode::O120, other, core_policy::Producer::Optimiser),
+            finding(
+                DiagCode::W110,
+                same,
+                tcl_model::diagnostic::Producer::Analyser,
+            ),
+            finding(
+                DiagCode::O120,
+                same,
+                tcl_model::diagnostic::Producer::Optimiser,
+            ),
+            finding(
+                DiagCode::O120,
+                other,
+                tcl_model::diagnostic::Producer::Optimiser,
+            ),
         ],
         &policy,
     );
@@ -85,7 +100,7 @@ fn the_report_keeps_one_squiggle_where_w110_and_o120_coincide() {
         vec![finding(
             DiagCode::O120,
             same,
-            core_policy::Producer::Optimiser,
+            tcl_model::diagnostic::Producer::Optimiser,
         )],
         &policy,
     );
@@ -162,7 +177,7 @@ mod check_payload_wire_tests {
                 .iter()
                 .find(|fixture| fixture.code.as_str() == code)
                 .unwrap();
-            assert!(decoded.describes(&original.payload), "{text}");
+            assert!(decoded.describes(&original.evidence.payload), "{text}");
         }
     }
 }

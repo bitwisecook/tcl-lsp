@@ -51,13 +51,14 @@ use tcl_core_types::{DiagCode, Severity};
 
 use super::{
     Directives, Finding, OverlapOwner, PRODUCED_WITHOUT_THE_OPTIMISER, PolicyBuilder, PolicyLayer,
-    Producer, Reason, Report,
+    Reason, Report,
 };
 use crate::diagnostic_report::{
     DocumentSource, SourcePass, StandaloneDocument, document_report, standalone_findings,
 };
 use crate::source_decode::{DecodeReport, decode_source};
 use crate::source_style::DEFAULT_LINE_LENGTH;
+use tcl_model::diagnostic::Producer;
 
 /// What a row expects of one code at one line.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

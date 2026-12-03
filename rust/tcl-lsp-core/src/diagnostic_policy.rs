@@ -54,77 +54,15 @@ use crate::config_ini::{DEFAULT_OFF_CODES, parse_severity_value};
 use crate::source_decode::{DecodeReport, should_abstain};
 use crate::source_style::{StyleDiagnostic, StyleFix, StyleSeverity};
 
+use tcl_compiler::issued::Issued;
 pub use tcl_model::diagnostic::FixSafety;
+use tcl_model::diagnostic::{Diagnostic, Producer};
 
 /// The truth table every adapter runs (`docs/design/compiler/diagnostic-policy.md`
 /// § The truth table) — built for this crate's tests and, through the
 /// `truth-table` feature, for the adapter crates' tests.
 #[cfg(any(test, feature = "truth-table"))]
 pub mod truth_table;
-
-/// Which producer emitted a finding — for the report's explanation and for
-/// the overlap table, never for ranking.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Producer {
-    /// The semantic analyser (`tcl_compiler::analyser`).
-    Analyser,
-    /// The compiler-checks pipeline (`run_all_checks`).
-    CompilerCheck,
-    /// The optimiser's rewrites.
-    Optimiser,
-    /// The source-text style pass (`source_style`).
-    SourceStyle,
-    /// The byte-integrity pass (`source_decode`).
-    SourceDecode,
-    /// The `SslicTcl` loader's projection (`sslictcl_diagnostics`).
-    SslicTcl,
-    /// The F5 Distributed Cloud translatability walk (`f5_xc`).
-    Xc,
-    /// The BIG-IP configuration and iApp model validators (`tcl_bigip`).
-    BigipModel,
-}
-
-impl Producer {
-    /// The spelling an `overlap:<producer>` [`Reason`] renders.
-    #[must_use]
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Analyser => "analyser",
-            Self::CompilerCheck => "compiler-check",
-            Self::Optimiser => "optimiser",
-            Self::SourceStyle => "source-style",
-            Self::SourceDecode => "source-decode",
-            Self::SslicTcl => "sslictcl",
-            Self::Xc => "xc",
-            Self::BigipModel => "bigip-model",
-        }
-    }
-}
-
-/// An edit a finding offers, whose range is independent of the finding's
-/// span.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Fix {
-    /// Byte range the edit replaces — zero-width for an insertion.
-    pub span: Span,
-    /// The replacement text.
-    pub new_text: String,
-    /// The action title.
-    pub description: String,
-    /// How much the edit changes the program's behaviour.
-    pub safety: FixSafety,
-}
-
-impl From<tcl_model::diagnostic::CodeFix> for Fix {
-    fn from(fix: tcl_model::diagnostic::CodeFix) -> Self {
-        Self {
-            span: fix.span,
-            new_text: fix.new_text,
-            description: fix.description,
-            safety: fix.safety,
-        }
-    }
-}
 
 /// The extra payload an adapter may need beyond the finding itself.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -153,65 +91,58 @@ pub enum FindingData {
     },
 }
 
-/// One producer's finding, before any policy.
+/// One producer's finding, before any policy: the reported
+/// [`Diagnostic`] and the payload an adapter may need. It reads as its
+/// diagnostic (through `Deref`). Its `severity` is the producer's default;
+/// policy may relabel it, and the producer never chooses the displayed one.
+/// Spans are byte offsets in the *analysis form* of the text (lone `\r`
+/// rewritten), which is what every producer reads.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Finding {
-    /// The code, as the one catalogue spells it.
-    pub code: DiagCode,
-    /// Byte offsets in the *analysis form* of the text (lone `\r`
-    /// rewritten), which is what every producer reads.
-    pub span: Span,
-    /// The producer's default severity. Policy may relabel it; the producer
-    /// never chooses the displayed one.
-    pub severity: Severity,
-    /// The one-line message.
-    pub message: String,
-    /// Edits whose range is independent of `span`.
-    pub fixes: Vec<Fix>,
+    /// What the producer reported.
+    pub diagnostic: Diagnostic,
     /// The extra payload an adapter may need.
     pub data: Option<FindingData>,
-    /// Which producer emitted it.
-    pub producer: Producer,
 }
 
-impl From<analyser::Diagnostic> for Finding {
-    fn from(d: analyser::Diagnostic) -> Self {
-        let original = Box::new(d.clone());
-        Self {
-            code: d.code,
-            span: d.span,
-            severity: d.severity,
-            message: d.message,
-            fixes: d.fixes.into_iter().map(Fix::from).collect(),
-            data: Some(FindingData::Analyser(original)),
-            producer: Producer::Analyser,
-        }
+impl core::ops::Deref for Finding {
+    type Target = Diagnostic;
+
+    fn deref(&self) -> &Diagnostic {
+        &self.diagnostic
     }
 }
 
-impl From<compiler_checks::Diagnostic> for Finding {
-    /// `category` is dropped; a same-span `replacement` becomes a [`Fix`]
-    /// titled with the message, classified [`FixSafety::RequiresReview`]
-    /// because the check never proved more.
-    fn from(d: compiler_checks::Diagnostic) -> Self {
-        let original = Box::new(d.clone());
-        let mut fixes: Vec<Fix> = d.fixes.into_iter().map(Fix::from).collect();
-        if let Some(replacement) = d.replacement {
-            fixes.push(Fix {
-                span: d.span,
-                new_text: replacement,
-                description: d.message.clone(),
-                safety: FixSafety::RequiresReview,
-            });
-        }
+impl core::ops::DerefMut for Finding {
+    fn deref_mut(&mut self) -> &mut Diagnostic {
+        &mut self.diagnostic
+    }
+}
+
+/// The evidence of a compiler-side issuer whose original a finding keeps.
+pub trait IssuerEvidence: Sized {
+    /// The payload that retains the original issuer.
+    fn finding_data(original: Box<Issued<Self>>) -> FindingData;
+}
+
+impl IssuerEvidence for analyser::types::AnalyserEvidence {
+    fn finding_data(original: Box<Issued<Self>>) -> FindingData {
+        FindingData::Analyser(original)
+    }
+}
+
+impl IssuerEvidence for compiler_checks::CheckEvidence {
+    fn finding_data(original: Box<Issued<Self>>) -> FindingData {
+        FindingData::CompilerCheck(original)
+    }
+}
+
+impl<E: IssuerEvidence + Clone> From<Issued<E>> for Finding {
+    /// The issuer's diagnostic as reported, keeping the original issuer.
+    fn from(issued: Issued<E>) -> Self {
         Self {
-            code: d.code,
-            span: d.span,
-            severity: d.severity,
-            message: d.message,
-            fixes,
-            data: Some(FindingData::CompilerCheck(original)),
-            producer: Producer::CompilerCheck,
+            diagnostic: issued.diagnostic.clone(),
+            data: Some(E::finding_data(Box::new(issued))),
         }
     }
 }
@@ -226,11 +157,13 @@ impl From<Optimisation> for Finding {
             .is_some()
             .then(|| Box::new(o.clone()));
         Self {
-            code: o.code,
-            span: o.span,
-            severity: Severity::Hint,
-            message: o.message,
-            fixes: Vec::new(),
+            diagnostic: Diagnostic::new(
+                Producer::Optimiser,
+                o.code,
+                o.span,
+                o.message,
+                Severity::Hint,
+            ),
             data: Some(match original {
                 Some(original) => FindingData::IssuedOptimiser(original),
                 None => FindingData::Rewrite {
@@ -239,7 +172,6 @@ impl From<Optimisation> for Finding {
                     hint_only: o.hint_only,
                 },
             }),
-            producer: Producer::Optimiser,
         }
     }
 }
@@ -322,17 +254,19 @@ impl Finding {
             DiagCode::W107 | DiagCode::W109 => Producer::SourceDecode,
             _ => Producer::SourceStyle,
         };
+        let severity = match d.severity {
+            StyleSeverity::Warning => Severity::Warning,
+            StyleSeverity::Hint => Severity::Hint,
+        };
         Self {
-            code: d.code,
-            span: Span::new(start, end),
-            severity: match d.severity {
-                StyleSeverity::Warning => Severity::Warning,
-                StyleSeverity::Hint => Severity::Hint,
-            },
-            message: d.message,
-            fixes: Vec::new(),
+            diagnostic: Diagnostic::new(
+                producer,
+                d.code,
+                Span::new(start, end),
+                d.message,
+                severity,
+            ),
             data: d.fix.map(|fix| FindingData::StyleFix { fix }),
-            producer,
         }
     }
 }
@@ -348,17 +282,19 @@ impl TryFrom<&ConfigDiagnostic> for Finding {
         let code = DiagCode::from_str(&d.code)?;
         let start = d.range.start.offset;
         let end = d.range.end.offset.saturating_add(1).max(start);
+        let severity = match d.severity {
+            DiagSeverity::Warning => Severity::Warning,
+            DiagSeverity::Hint => Severity::Hint,
+        };
         Ok(Self {
-            code,
-            span: Span::new(start, end),
-            severity: match d.severity {
-                DiagSeverity::Warning => Severity::Warning,
-                DiagSeverity::Hint => Severity::Hint,
-            },
-            message: d.message.clone(),
-            fixes: Vec::new(),
+            diagnostic: Diagnostic::new(
+                Producer::BigipModel,
+                code,
+                Span::new(start, end),
+                d.message.clone(),
+                severity,
+            ),
             data: None,
-            producer: Producer::BigipModel,
         })
     }
 }

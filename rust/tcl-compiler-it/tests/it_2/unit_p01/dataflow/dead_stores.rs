@@ -658,7 +658,7 @@ fn dead_store_hints_on_both_paths(src: &str) -> (Hints, Hints) {
             .diagnostics
             .into_iter()
             .filter(|d| matches!(d.code, DiagCode::W220 | DiagCode::W211))
-            .map(|d| (d.code, d.message))
+            .map(|d| (d.code, d.diagnostic.message))
             .collect()
     };
     (hints(false), hints(true))

@@ -22,6 +22,7 @@
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::compiler_checks::*;
 use tcl_core_types::DiagCode;
+use tcl_model::diagnostic::{Category, FixSafety, Producer};
 use tcl_registry::CommandRegistry;
 
 fn registry() -> CommandRegistry {
@@ -65,9 +66,10 @@ fn conditional_pairing_diagnostic_keeps_its_withdrawn_authoring_subject_across_r
         .into_iter()
         .find(|diagnostic| diagnostic.code == DiagCode::Irule1006)
         .expect("IRULE1006 for HTTP::payload without HTTP::collect");
-    assert!(diagnostic.replacement.is_none() && diagnostic.fixes.is_empty());
+    assert_eq!(diagnostic.fixes, [] as [tcl_model::diagnostic::CodeFix; 0]);
     assert!(
         !diagnostic
+            .evidence
             .source_context
             .as_ref()
             .unwrap()
@@ -82,7 +84,7 @@ fn conditional_pairing_diagnostic_keeps_its_withdrawn_authoring_subject_across_r
             registry.facts(),
             std::slice::from_mut(&mut diagnostic),
         );
-        let retained = diagnostic.source_context.as_ref().unwrap();
+        let retained = diagnostic.evidence.source_context.as_ref().unwrap();
         assert!(!retained.allows_context_action_subject());
         assert_eq!(
             retained.context_action_tier(),
@@ -126,9 +128,10 @@ fn conditional_source_flow_diagnostic_has_no_authoring_subject_in_any_registry()
         .into_iter()
         .find(|diagnostic| diagnostic.code == DiagCode::Irule1201)
         .expect("IRULE1201 for a header insert after HTTP::respond");
-    assert!(diagnostic.fixes.is_empty() && diagnostic.replacement.is_none());
+    assert_eq!(diagnostic.fixes, [] as [tcl_model::diagnostic::CodeFix; 0]);
     assert_eq!(
         diagnostic
+            .evidence
             .source_context
             .as_ref()
             .unwrap()
@@ -146,6 +149,7 @@ fn conditional_source_flow_diagnostic_has_no_authoring_subject_in_any_registry()
         );
         assert!(
             !diagnostic
+                .evidence
                 .source_context
                 .as_ref()
                 .unwrap()
@@ -202,7 +206,6 @@ fn proof_gated_o105_is_a_hint_with_no_auto_fix() {
     assert!(!o105.is_empty(), "the proven replay must be reported");
     for diagnostic in o105 {
         assert_eq!(diagnostic.severity, Severity::Suggestion);
-        assert!(diagnostic.replacement.is_none());
         assert_eq!(diagnostic.fixes, [] as [tcl_model::diagnostic::CodeFix; 0]);
     }
 }
@@ -325,9 +328,8 @@ fn run_all_checks_reports_irule3001_end_to_end() {
     .with_interprocedural(registry.facts(), Some(profile));
     let diagnostics = run_all_checks(&cu, registry.facts(), Some(profile));
     assert!(
-        diagnostics
-            .iter()
-            .any(|d| d.code == DiagCode::Irule3001 && d.category == "taint"),
+        diagnostics.iter().any(|d| d.code == DiagCode::Irule3001
+            && d.producer == Producer::CompilerCheck(Category::Taint)),
         "expected IRULE3001, got {diagnostics:?}",
     );
 }
@@ -350,9 +352,8 @@ fn run_all_checks_reports_irule3101_end_to_end() {
         Some(tcl_dialect::DialectProfile::irules()),
     );
     assert!(
-        diagnostics
-            .iter()
-            .any(|d| d.code == DiagCode::Irule3101 && d.category == "taint"),
+        diagnostics.iter().any(|d| d.code == DiagCode::Irule3101
+            && d.producer == Producer::CompilerCheck(Category::Taint)),
         "expected IRULE3101, got {diagnostics:?}",
     );
 }
@@ -375,7 +376,7 @@ fn run_all_checks_reports_s110_payload_roundtrip_end_to_end() {
         .iter()
         .find(|d| d.code == DiagCode::S110)
         .unwrap_or_else(|| panic!("expected S110, got {diagnostics:?}"));
-    assert_eq!(hit.category, "shimmer");
+    assert_eq!(hit.producer, Producer::CompilerCheck(Category::Shimmer));
     assert_eq!(hit.severity, Severity::Warning, "S110 must be a Warning");
 }
 
@@ -389,7 +390,9 @@ fn run_all_checks_reports_sccp_constant_branch() {
     );
     let diagnostics = run_all_checks(&cu, registry().facts(), None);
     // SCCP should have flagged the constant-true branch.
-    let has_sccp = diagnostics.iter().any(|d| d.category == "sccp");
+    let has_sccp = diagnostics
+        .iter()
+        .any(|d| d.producer == Producer::CompilerCheck(Category::Sccp));
     assert!(has_sccp, "expected an SCCP diagnostic, got {diagnostics:?}");
 }
 
@@ -401,25 +404,27 @@ fn run_all_checks_reports_w201_path_concat() {
     let diagnostics = run_all_checks(&cu, registry().facts(), None);
     let w201 = diagnostics
         .iter()
-        .find(|d| d.code == DiagCode::W201 && d.category == "taint")
+        .find(|d| {
+            d.code == DiagCode::W201 && d.producer == Producer::CompilerCheck(Category::Taint)
+        })
         .unwrap_or_else(|| panic!("expected W201 path-concat diagnostic, got {diagnostics:?}"));
-    // The `[file join …]` suggestion must survive the lowering
-    // from `PathConcatWarning` to `Diagnostic`.
-    let replacement = w201
-        .replacement
-        .as_deref()
-        .expect("W201 diagnostic should carry a [file join] replacement");
+    // The `[file join …]` suggestion survives the lowering from
+    // `PathConcatWarning` as two same-span fixes for review: the check's own
+    // `file join` rewrite and the replacement titled with the message.
+    assert_eq!(w201.fixes.len(), 2, "expected two fixes: {:?}", w201.fixes);
+    let replacement = w201.fixes[0].new_text.as_str();
     assert!(
         replacement.starts_with("[file join /tmp ") && replacement.ends_with(']'),
         "unexpected replacement text: {replacement:?}",
     );
-    // The replacement is also lifted into a same-span quick fix that
-    // replaces exactly the quoted value word.
-    assert_eq!(w201.fixes.len(), 1, "expected one fix: {:?}", w201.fixes);
+    assert_eq!(w201.fixes[0].description, "Rewrite with `file join`");
+    assert_eq!(w201.fixes[1].description, w201.message);
+    for fix in &w201.fixes {
+        assert_eq!(fix.new_text, replacement);
+        assert_eq!(fix.safety, FixSafety::RequiresReview);
+        assert_eq!(fix.span, w201.span);
+    }
     let fix = &w201.fixes[0];
-    assert_eq!(fix.description, "Rewrite with `file join`");
-    assert_eq!(fix.new_text, replacement);
-    assert_eq!(fix.span, w201.span);
     assert_eq!(
         &src[fix.span.start() as usize..fix.span.end() as usize],
         "\"/tmp/$x\"",

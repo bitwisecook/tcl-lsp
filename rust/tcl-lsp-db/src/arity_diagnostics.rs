@@ -77,15 +77,7 @@ fn cross_file_arity_diagnostic(
     } else {
         return None;
     };
-    Some(Diagnostic {
-        subject: None,
-        signed_data_group_comparison: None,
-        code,
-        span,
-        message,
-        severity: Severity::Error,
-        fixes: Vec::new(),
-    })
+    Some(Diagnostic::new(code, span, message, Severity::Error))
 }
 
 /// Diagnose one exact callback argument count when no visible proc candidate
@@ -109,17 +101,14 @@ fn callback_exact_arity_diagnostic(
     if let Some(diag) = cross_file_arity_diagnostic(name, span, (argc, Some(argc)), candidates) {
         return Some(diag);
     }
-    Some(Diagnostic {
-        subject: None,
-        signed_data_group_comparison: None,
-        code: DiagCode::E005,
+    Some(Diagnostic::new(
+        DiagCode::E005,
         span,
-        message: format!(
+        format!(
             "Wrong argument count for callback '{name}': no visible definition accepts {argc} arguments"
         ),
-        severity: Severity::Error,
-        fixes: Vec::new(),
-    })
+        Severity::Error,
+    ))
 }
 
 /// Local canonical signatures do not read the project table. Authenticated
