@@ -176,10 +176,14 @@ const HEAD_BINDINGS: &[&str] = &[
     "subcommand",
 ];
 
-/// The registry's portable list and dictionary fold callbacks are kernel
-/// re-exports. SCCP is held to registry dispatch by the source lint below.
+/// The Tcl surface's portable list and dictionary fold callbacks are the
+/// kernel's own functions: each is named as `tcl_cmd_core::literal_value::<fold>`
+/// in `tcl-dialect-tcl`, and neither that crate nor the registry core defines a
+/// function of the same name. SCCP is held to registry dispatch by the source
+/// lint below.
 fn container_fold_owner_problems(root: &Path) -> Result<Vec<String>> {
-    const SOURCE: &str = "rust/tcl-registry/src/literal_folds.rs";
+    const SURFACE: &str = "rust/tcl-dialect-tcl/src";
+    const SHADOWED: &[&str] = &["rust/tcl-dialect-tcl/src", "rust/tcl-registry/src"];
     const OWNED: &[&str] = &[
         "fold_dict_create",
         "fold_dict_exists",
@@ -196,18 +200,45 @@ fn container_fold_owner_problems(root: &Path) -> Result<Vec<String>> {
         "fold_lreverse",
         "fold_lsort",
     ];
-    let source =
-        fs::read_to_string(root.join(SOURCE)).with_context(|| format!("reading {SOURCE}"))?;
-    let exports = source
-        .split_once("use tcl_cmd_core::literal_value::{")
-        .and_then(|(_, rest)| rest.split_once("};"))
-        .map_or("", |(exports, _)| exports);
-    let exported: BTreeSet<_> = exports.split(',').map(str::trim).collect();
-    Ok(OWNED
-        .iter()
-        .filter(|name| !exported.contains(*name))
-        .map(|name| format!("{SOURCE} must re-export {name} from tcl_cmd_core::literal_value"))
-        .collect())
+    let read = |dir: &str| -> Result<Vec<(PathBuf, String)>> {
+        let mut files = Vec::new();
+        collect_rs_files(&root.join(dir), &mut files);
+        files
+            .into_iter()
+            .map(|path| {
+                let text = fs::read_to_string(&path)
+                    .with_context(|| format!("reading {}", path.display()))?;
+                Ok((path, text))
+            })
+            .collect()
+    };
+    let surface = read(SURFACE)?;
+    let mut shadowing = Vec::new();
+    for dir in SHADOWED {
+        shadowing.extend(read(dir)?);
+    }
+    let mut problems = Vec::new();
+    for name in OWNED {
+        let kernel = format!("tcl_cmd_core::literal_value::{name}");
+        let named = surface.iter().any(|(_, text)| {
+            text.match_indices(&kernel).any(|(at, _)| {
+                !text[at + kernel.len()..].starts_with(|c: char| c == '_' || c.is_alphanumeric())
+            })
+        });
+        if !named {
+            problems.push(format!("{SURFACE} must name {kernel} as its fold callback"));
+        }
+        let definition = format!("fn {name}(");
+        for (path, text) in &shadowing {
+            if text.contains(&definition) {
+                let relative = path.strip_prefix(root).unwrap_or(path).display();
+                problems.push(format!(
+                    "{relative} defines {name}; the fold belongs to tcl_cmd_core::literal_value"
+                ));
+            }
+        }
+    }
+    Ok(problems)
 }
 
 /// Run the gate: the lint, then the enumeration, written or verified.

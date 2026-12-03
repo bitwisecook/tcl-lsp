@@ -6,7 +6,7 @@ encodings	rust/tcl-cmd-core/src/encoding/original_names.rs#resolve_original_enco
 expressions	rust/tcl-expr/src/expr/checked.rs#parse_expr_checked_with_context	rust/tcl-expr/src/ast.rs#render_expr
 globs	rust/tcl-syntax/src/native_glob.rs#NativeGlobProtocol	rust/tcl-syntax/src/glob.rs#literal_pattern
 indices	rust/tcl-cmd-core/src/index.rs#read_under	rust/tcl-syntax/src/native_compiled_index.rs#encoded
-interp-create	rust/tcl-registry/src/commands/tcl/interp.rs#interp_create_state_transitions	rust/tcl-registry/src/commands/tcl/interp.rs#spec
+interp-create	rust/tcl-dialect-tcl/src/interp.rs#interp_create_state_transitions	rust/tcl-dialect-tcl/src/interp.rs#spec
 interp-paths	rust/tcl-vm/src/interp/native_interpreter_paths.rs#native_interpreter_path_elements	rust/tcl-value-syntax/src/list.rs#join_list
 levels	rust/tcl-syntax/src/frame_level.rs#parse_supplied_level	rust/tcl-syntax/src/frame_level.rs#LiteralLevel
 lists	rust/tcl-value-syntax/src/list.rs#split_list_in	rust/tcl-value-syntax/src/list.rs#join_list

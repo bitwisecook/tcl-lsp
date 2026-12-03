@@ -279,7 +279,7 @@ effects. The explicit `value` setter also exposes its credential operand.
 The taint sink still uses the subcommand list. It needs form-specific
 name and value positions to cover both setter spellings.
 [TMM header evidence](../../../../evidence/tcl/bigip-name-handling-tls-http.md) ·
-[Current header spec](../../../../rust/tcl-registry/src/commands/irules/http__header.rs) ·
+[Current header spec](../../../../rust/tcl-lib-irules/src/http__header.rs) ·
 [Resolved credential arguments](../../../../rust/tcl-registry/src/resolved_invocation/source_options.rs)
 
 ## Q10. Release scope

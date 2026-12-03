@@ -43,7 +43,7 @@ The list/names catch results are both 0 and contain the identical printed packag
 
 ## Consumer bindings
 
-- [rust/tcl-registry/src/commands/tcl/package_.rs](../../../../rust/tcl-registry/src/commands/tcl/package_.rs), `commands::tcl::package_::tests::jim_package_inventory_keeps_hidden_list_and_excludes_ifneeded` (linked): Authored genuine Jim-point inventory keeps list and names with zero-argument List metadata; the native error text and returned package sequence are evidence-only, not reproduced by this Rust test.
+- [rust/tcl-registry/src/commands/tcl/package_.rs](../../../../rust/tcl-dialect-tcl/src/package_.rs), `commands::tcl::package_::tests::jim_package_inventory_keeps_hidden_list_and_excludes_ifneeded` (linked): Authored genuine Jim-point inventory keeps list and names with zero-argument List metadata; the native error text and returned package sequence are evidence-only, not reproduced by this Rust test.
 
 ## Evidence
 

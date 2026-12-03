@@ -1131,24 +1131,24 @@ Commands and subcommands that declare no semantics, write no variable, and decla
 |---|---|
 | bpf | 2550 |
 | cadence-eda-tcl | 1165 |
-| expect | 2496 |
+| expect | 2500 |
 | f5-bigip | 1 |
 | f5-iapps | 991 |
 | f5-irules | 1046 |
 | f5-tmsh | 972 |
-| intel-quartus-eda-tcl | 2546 |
-| mentor-eda-tcl | 2793 |
-| microchip-libero-eda-tcl | 2728 |
+| intel-quartus-eda-tcl | 2553 |
+| mentor-eda-tcl | 2797 |
+| microchip-libero-eda-tcl | 2735 |
 | spectcl | 2648 |
 | sslictcl | 2588 |
-| synopsys-eda-tcl | 2698 |
+| synopsys-eda-tcl | 2702 |
 | tcl8.4 | 942 |
-| tcl8.5 | 2321 |
-| tcl8.6 | 2482 |
+| tcl8.5 | 2328 |
+| tcl8.6 | 2486 |
 | tcl9.0 | 2526 |
 | tcl9.1 | 2537 |
-| tk | 2696 |
-| xilinx-eda-tcl | 3259 |
+| tk | 2700 |
+| xilinx-eda-tcl | 3266 |
 
 ## Hand-written command knowledge outside the registry
 
@@ -1156,7 +1156,7 @@ Every reviewed site the source lint found, with the waiver that names the axis i
 
 | Axis | Site | Waiver | Reason |
 |---|---|---|---|
-| arg_roles | `rust/tcl-compiler/src/analyser/bounds_checks.rs:1295` | site | the W230–W232 index positions await an index-argument role on the registry |
+| arg_roles | `rust/tcl-compiler/src/analyser/bounds_checks.rs:1297` | site | the W230–W232 index positions await an index-argument role on the registry |
 | irreducible | `rust/tcl-compiler/src/command_binding/source_transition_advice/transition_capture.rs:295` | site | selects which calls a debug trace logs. |
 | irreducible | `rust/tcl-compiler/src/command_binding/source_transition_advice/transition_capture.rs:305` | site | selects which calls a debug trace logs. |
 | irreducible | `rust/tcl-compiler/src/optimiser/propagation/command_substitution_folds.rs:292` | site | names the reported |
