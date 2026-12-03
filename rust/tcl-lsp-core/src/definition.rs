@@ -60,7 +60,7 @@ pub use tcl_ide_model::positions::{LspRange, span_to_range};
 pub(crate) use tcl_ide_model::positions::{byte_offset_at, utf16_col_to_char_col, utf16_len};
 use tcl_lexer::LineIndex;
 
-use crate::namespace_import::NamespaceExportOracle;
+pub use crate::call_resolution::{CallResolution, ProgramExports};
 use crate::original_context::CurrentSourcePosition;
 
 mod call_resolution;
@@ -84,7 +84,6 @@ pub(crate) use command_heads::{
     invocation_reference_at, offset_is_command_head, proc_declaration_at,
     resolved_indirect_head_proc,
 };
-use import_slot_events::IN_DOCUMENT_URI;
 use itcl_class_procs::itcl_class_proc_declaration;
 pub(crate) use itcl_class_procs::itcl_class_proc_target;
 pub use itcl_class_procs::itcl_class_proc_target_at;
@@ -114,78 +113,6 @@ pub(crate) use variables::{
 pub use variables::{
     original_variable_cursor_retained, original_variable_occurrence_at, qualified_variable_cell_at,
 };
-
-/// Whole-program export knowledge, paired with the URI of the document being
-/// resolved.
-///
-/// The two travel together because neither is usable alone: the oracle ranks
-/// the workspace's `namespace export` events against the *importing* statement,
-/// and that statement is a byte offset in a named document. Handed the wrong
-/// URI — or the placeholder one the document-only tier uses — an export
-/// written **after** the import in this very file becomes unrankable, which
-/// [`crate::namespace_import::exported_at_import_site`] reads as "in effect",
-/// silently reversing the per-import-site export rule. Pairing them
-/// structurally makes that unrepresentable.
-#[derive(Clone, Copy)]
-pub struct ProgramExports<'a> {
-    /// The document being resolved, spelled as the workspace index knows it.
-    pub uri: &'a str,
-    /// The workspace's export records — typically
-    /// `crate::workspace_index::WorkspaceIndex::export_snapshot`.
-    pub oracle: &'a dyn NamespaceExportOracle,
-}
-
-/// Request-local compatibility context for [`resolve_called_proc`].
-/// The optional Registry protects builtin bindings. Without a program export
-/// oracle, in-document export records decide; absence is evidence only when
-/// this document records an export for that namespace.
-#[derive(Clone, Copy, Default)]
-pub struct CallResolution<'a> {
-    /// The dialect's command registry, when the caller has one.
-    pub registry: Option<tcl_registry::facts::FactView<'a>>,
-    /// Whole-program export knowledge, when the caller has a workspace index.
-    pub program: Option<ProgramExports<'a>>,
-}
-
-impl<'a> CallResolution<'a> {
-    /// The document-only context: no registry, no oracle.
-    #[must_use]
-    pub const fn document_only() -> Self {
-        Self {
-            registry: None,
-            program: None,
-        }
-    }
-
-    /// This context with `registry` installed — how the providers add the
-    /// builtin gate to whatever whole-program view their caller handed them.
-    #[must_use]
-    pub const fn with_registry(self, registry: tcl_registry::facts::FactView<'a>) -> Self {
-        Self {
-            registry: Some(registry),
-            ..self
-        }
-    }
-
-    /// This context with whole-program export knowledge installed.
-    #[must_use]
-    pub const fn in_program(self, program: ProgramExports<'a>) -> Self {
-        Self {
-            program: Some(program),
-            ..self
-        }
-    }
-
-    /// The URI to stamp on this document's own run points — the real one when
-    /// a workspace view is attached, else the placeholder
-    /// [`IN_DOCUMENT_URI`].
-    const fn uri(self) -> &'a str {
-        match self.program {
-            Some(p) => p.uri,
-            None => IN_DOCUMENT_URI,
-        }
-    }
-}
 
 /// Compute "go-to-definition" locations for the symbol at the
 /// cursor.
