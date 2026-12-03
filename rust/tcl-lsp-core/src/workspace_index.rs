@@ -81,6 +81,8 @@ use tcl_compiler::ir::MethodKind;
 use tcl_lexer::Span;
 use tcl_model::class_members::{MemberRetractionRecord, MemberSide};
 
+pub use tcl_ide_model::original_context::WorkspaceDiagnosticSourceContext;
+
 mod class_dispatch;
 mod command_settlement;
 mod declarations;
@@ -106,11 +108,10 @@ pub use namespace_imports::{
 use records::WorkspaceCommandRetirement;
 pub use records::{
     MethodAccess, WorkspaceCommandDeletion, WorkspaceCommandLink, WorkspaceDefinedSymbol,
-    WorkspaceDiagnosticSourceContext, WorkspaceGlobImport, WorkspaceImportGate, WorkspaceMethod,
-    WorkspaceNamespaceExport, WorkspaceNamespaceForget, WorkspaceNamespaceRef,
-    WorkspacePackageIfneeded, WorkspacePackagePrefer, WorkspacePackageProvide,
-    WorkspacePackageRequire, WorkspaceProc, WorkspaceSource, WorkspaceVariable,
-    WorkspaceVariableRef,
+    WorkspaceGlobImport, WorkspaceImportGate, WorkspaceMethod, WorkspaceNamespaceExport,
+    WorkspaceNamespaceForget, WorkspaceNamespaceRef, WorkspacePackageIfneeded,
+    WorkspacePackagePrefer, WorkspacePackageProvide, WorkspacePackageRequire, WorkspaceProc,
+    WorkspaceSource, WorkspaceVariable, WorkspaceVariableRef,
 };
 
 /// One class definition recorded in the workspace index.
@@ -528,10 +529,7 @@ impl DocumentRecords {
     fn registry(&self) -> Option<tcl_registry::facts::FactView<'_>> {
         let input = self.original_source_input.as_ref()?;
         let source = self.diagnostic_source.as_ref()?;
-        let registry = input.borrowed_context_registry().commands().as_ref();
-        (input.lexer_config() == source.config
-            && registry.snapshot().semantic_key() == source.registry)
-            .then_some(registry.facts())
+        source.registry_for_input(input)
     }
 }
 

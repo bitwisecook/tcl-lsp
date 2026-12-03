@@ -28,12 +28,12 @@ use tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableOccurr
 use tcl_lexer::{SourceImage, Span};
 
 use crate::namespace_symbol::OriginalNamespaceSymbol;
-use crate::workspace_index::WorkspaceDiagnosticSourceContext;
+use tcl_ide_model::original_context::WorkspaceDiagnosticSourceContext;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum SourceFact {
     RegistrySymbol(tcl_compiler::signature_scan::symbol_name::OriginalSourceSymbolDeclaration),
-    Declaration(crate::original_declaration::OriginalDeclarationIdentity),
+    Declaration(tcl_ide_model::source_declaration::OriginalDeclarationIdentity),
     VendorDeclaration {
         input: tcl_compiler::signature_scan::vendor_name::VendorSourceNameInput,
         purpose: tcl_syntax::naming::VendorSourceNamePurpose,
@@ -95,7 +95,7 @@ impl OriginalIndexedSourceLocation {
     #[must_use]
     pub fn from_declaration(
         context: &WorkspaceDiagnosticSourceContext,
-        identity: &crate::original_declaration::OriginalDeclarationIdentity,
+        identity: &tcl_ide_model::source_declaration::OriginalDeclarationIdentity,
     ) -> Option<Self> {
         (identity.image() == context.image() && identity.config() == context.config())
             .then_some(())?;
@@ -310,7 +310,7 @@ enum LogicalDeclaration {
 }
 
 impl LogicalIndexedDeclarationLocation {
-    pub(crate) fn procedure(
+    pub fn procedure(
         uri: &str,
         context: &WorkspaceDiagnosticSourceContext,
         input: &tcl_model::input::ResolvedAnalysisInput,
@@ -329,7 +329,7 @@ impl LogicalIndexedDeclarationLocation {
         })
     }
 
-    pub(crate) fn class(
+    pub fn class(
         uri: &str,
         context: &WorkspaceDiagnosticSourceContext,
         input: &tcl_model::input::ResolvedAnalysisInput,
@@ -353,7 +353,7 @@ impl LogicalIndexedDeclarationLocation {
         &self.uri
     }
 
-    pub(crate) fn retains_procedure(
+    pub fn retains_procedure(
         &self,
         current: &tcl_compiler::analyser::types::LogicalSourceProcedureDeclaration,
     ) -> bool {
@@ -367,7 +367,7 @@ impl LogicalIndexedDeclarationLocation {
                 .is_some_and(|(current, held)| std::ptr::eq(current, held))
     }
 
-    pub(crate) fn retains_class(
+    pub fn retains_class(
         &self,
         current: &tcl_compiler::analyser::types::LogicalSourceClassDeclaration,
     ) -> bool {
@@ -423,17 +423,17 @@ pub struct LogicalIndexedVariableLocation {
 }
 
 impl LogicalIndexedVariableLocation {
-    pub(crate) fn input(&self) -> &tcl_model::input::ResolvedAnalysisInput {
+    pub fn input(&self) -> &tcl_model::input::ResolvedAnalysisInput {
         &self.input
     }
 
-    pub(crate) fn symbol(
+    pub fn symbol(
         &self,
     ) -> &tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableSymbol {
         self.occurrence.symbol()
     }
 
-    pub(crate) fn capture(
+    pub fn capture(
         uri: &str,
         context: &WorkspaceDiagnosticSourceContext,
         input: &tcl_model::input::ResolvedAnalysisInput,
@@ -461,7 +461,7 @@ impl LogicalIndexedVariableLocation {
         self.occurrence.is_declaration()
     }
 
-    pub(crate) fn retains(&self, occurrence: &SignatureSourceVariableOccurrence) -> bool {
+    pub fn retains(&self, occurrence: &SignatureSourceVariableOccurrence) -> bool {
         self.occurrence.shares_logical_source_allocation(occurrence)
     }
 
@@ -499,11 +499,7 @@ pub struct LogicalIndexedNamespaceLocation {
 }
 
 impl LogicalIndexedNamespaceLocation {
-    pub(crate) fn capture(
-        uri: &str,
-        analysis: &AnalysisResult,
-        row: &NamespaceRef,
-    ) -> Option<Self> {
+    pub fn capture(uri: &str, analysis: &AnalysisResult, row: &NamespaceRef) -> Option<Self> {
         let context = WorkspaceDiagnosticSourceContext::for_analysis(analysis)?;
         let occurrence =
             tcl_compiler::signature_scan::original_name::LogicalSourceNamespaceOccurrence::capture(
@@ -529,16 +525,16 @@ impl LogicalIndexedNamespaceLocation {
         self.occurrence.row().declares
     }
 
-    pub(crate) fn input(&self) -> &tcl_model::input::ResolvedAnalysisInput {
+    pub fn input(&self) -> &tcl_model::input::ResolvedAnalysisInput {
         self.occurrence.input()
     }
 
-    pub(crate) fn names(&self, symbol: &OriginalNamespaceSymbol) -> bool {
+    pub fn names(&self, symbol: &OriginalNamespaceSymbol) -> bool {
         self.occurrence.row().source_namespace.as_ref() == Some(symbol.scope())
             && self.occurrence.row().name_policy == Some(symbol.policy())
     }
 
-    pub(crate) fn for_implicit_parent(&self, parent: &OriginalNamespaceSymbol) -> Option<Self> {
+    pub fn for_implicit_parent(&self, parent: &OriginalNamespaceSymbol) -> Option<Self> {
         let row = self.occurrence.row();
         (row.declares
             && row.name_policy == Some(parent.policy())
@@ -552,7 +548,7 @@ impl LogicalIndexedNamespaceLocation {
         Some(location)
     }
 
-    pub(crate) fn retains(&self, current: &Self) -> bool {
+    pub fn retains(&self, current: &Self) -> bool {
         self.uri == current.uri
             && self.context == current.context
             && self
@@ -593,7 +589,7 @@ pub struct LogicalIndexedMemberLocation {
 }
 
 impl LogicalIndexedMemberLocation {
-    pub(crate) fn capture(
+    pub fn capture(
         uri: &str,
         context: &WorkspaceDiagnosticSourceContext,
         input: &tcl_model::input::ResolvedAnalysisInput,
@@ -617,7 +613,7 @@ impl LogicalIndexedMemberLocation {
         })
     }
 
-    pub(crate) fn capture_self_source(
+    pub fn capture_self_source(
         uri: &str,
         context: &WorkspaceDiagnosticSourceContext,
         input: &tcl_model::input::ResolvedAnalysisInput,
@@ -652,7 +648,7 @@ impl LogicalIndexedMemberLocation {
         &self.uri
     }
 
-    pub(crate) fn retains_class(
+    pub fn retains_class(
         &self,
         current: &tcl_compiler::analyser::types::LogicalSourceClassDeclaration,
     ) -> bool {

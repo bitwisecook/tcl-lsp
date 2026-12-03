@@ -27,10 +27,10 @@ use std::path::Path;
 // inventory excludes syntax issuers and explicitly selected lexical adapters.
 const COUNTED_NAME_FACADES: &[&str] = &[
     "rust/tcl-lsp-core/src/original_declaration.rs",
-    "rust/tcl-lsp-core/src/original_indexed_location.rs",
+    "rust/tcl-ide-names/src/original_indexed_location.rs",
     "rust/tcl-lsp-core/src/original_invocation.rs",
     "rust/tcl-lsp-core/src/method_symbol.rs",
-    "rust/tcl-lsp-core/src/namespace_symbol.rs",
+    "rust/tcl-ide-names/src/namespace_symbol.rs",
     "rust/tcl-lsp-core/src/variable_symbol.rs",
     "rust/tcl-lsp-core/src/variable_symbol/rename.rs",
     "rust/tcl-lsp-core/src/original_command_rename.rs",

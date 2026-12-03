@@ -21,6 +21,8 @@
 pub mod declaration_outline;
 pub mod declarations;
 pub mod math_function_symbol;
+pub mod namespace_symbol;
+pub mod original_indexed_location;
 pub mod original_name_edit;
 pub mod procedure_symbol;
 pub mod registered_instance;

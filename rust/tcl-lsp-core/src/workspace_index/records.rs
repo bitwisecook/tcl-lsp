@@ -18,7 +18,6 @@
 
 //! The record types one document contributes: procedures, methods, symbols, variables, sources, packages and command links.
 
-use tcl_compiler::analyser::AnalysisResult;
 use tcl_lexer::Span;
 
 /// One proc definition recorded in the workspace index.
@@ -630,52 +629,4 @@ pub struct WorkspaceNamespaceExport {
     pub enclosing_body: Option<Span>,
     /// `true` for a `namespace export -clear` tombstone.
     pub clears: bool,
-}
-
-/// Exact source/configuration/Registry currency and selected declaration advice.
-/// This readonly invalidation context supplies no lookup, publication, Normal
-/// completion, execution frame or native command-table capability.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct WorkspaceDiagnosticSourceContext {
-    pub(super) image: tcl_lexer::SourceImage,
-    pub(super) config: tcl_lexer::LexerConfig,
-    pub(super) registry: tcl_registry::RegistrySemanticKey,
-    pub(super) original_names: bool,
-}
-
-impl WorkspaceDiagnosticSourceContext {
-    /// Retain complete source/configuration, Registry identity and advice mode.
-    /// This readonly currency does not issue a lookup or native capability.
-    #[must_use]
-    pub fn for_analysis(analysis: &AnalysisResult) -> Option<Self> {
-        let config = analysis.body_lexer_config?;
-        let registry = analysis.resolved_registry()?.snapshot().semantic_key();
-        let image = analysis
-            .retained_command_realm()?
-            .original_source_image()?
-            .clone();
-        analysis
-            .matches_original_source_image(&image, config)
-            .then_some(Self {
-                image,
-                config,
-                registry,
-                original_names: !analysis.allows_lexical_declaration_advice(),
-            })
-    }
-    /// Complete actual source bytes and input channel retained at ingress.
-    #[must_use]
-    pub fn image(&self) -> &tcl_lexer::SourceImage {
-        &self.image
-    }
-    /// Full scanner configuration, without profile-name reconstruction.
-    #[must_use]
-    pub const fn config(&self) -> tcl_lexer::LexerConfig {
-        self.config
-    }
-    /// Independently selected original versus logical compatibility advice.
-    #[must_use]
-    pub const fn uses_original_names(&self) -> bool {
-        self.original_names
-    }
 }

@@ -90,7 +90,7 @@
 //!   needing a textual gate — a `NamespaceRef` exists only because the
 //!   analyser walked the command as live code, and the walk descends neither
 //!   comments nor braced data words.  See [`namespace_cell_at_offset`] for
-//!   why [`crate::inert_text::offset_in_data_brace_in_analysis`] specifically must *not*
+//!   why [`tcl_ide_model::inert_text::offset_in_data_brace_in_analysis`] specifically must *not*
 //!   be applied: a namespace name may legitimately be a braced word
 //!   (`namespace eval {my ns} { … }` creates a real namespace on both
 //!   interpreters).
@@ -108,7 +108,7 @@ pub struct OriginalNamespaceSymbol {
 }
 
 impl OriginalNamespaceSymbol {
-    pub(crate) fn from_retained(
+    pub fn from_retained(
         scope: tcl_names::namespace::SignatureNamespaceScope,
         policy: tcl_syntax::naming::NamePolicyProtocol,
     ) -> Self {
@@ -394,7 +394,7 @@ pub fn namespace_cell_at(
     character: u32,
 ) -> Option<String> {
     let line_index = tcl_lexer::LineIndex::new(source);
-    let cursor_off = crate::definition::byte_offset_at(&line_index, source, line, character);
+    let cursor_off = tcl_ide_model::positions::byte_offset_at(&line_index, source, line, character);
     namespace_cell_at_offset(source, analysis, cursor_off)
 }
 
@@ -423,7 +423,7 @@ pub fn namespace_cell_at_offset(
     // descends a comment or a braced data word (`set d {namespace children
     // ::mypkg}` records nothing at all — see the TN test).
     //
-    // Applying [`crate::inert_text::offset_in_data_brace_in_analysis`] here would be
+    // Applying [`tcl_ide_model::inert_text::offset_in_data_brace_in_analysis`] here would be
     // actively wrong, because a namespace-name argument may legitimately *be*
     // a braced word.  Pinned on tclsh 9.0.4 and 8.6.16, byte-identical:
     // `namespace eval {my ns} { variable v 7; proc p {} {return P} }` creates
@@ -436,7 +436,9 @@ pub fn namespace_cell_at_offset(
     // The actual retained physical-comment inventory supplies source syntax
     // only. A stale or unavailable original analysis cannot sustain this
     // reporting fallback; multiline quoting is never reconstructed by line.
-    if crate::inert_text::offset_in_physical_comment_in_analysis(source, analysis, cursor_off)? {
+    if tcl_ide_model::inert_text::offset_in_physical_comment_in_analysis(
+        source, analysis, cursor_off,
+    )? {
         return None;
     }
     let (scope, policy) = retained_namespace_for_report(analysis, &hit.qualified_name)?;
@@ -754,7 +756,7 @@ pub fn namespace_facts(analysis: &AnalysisResult, cell: &str) -> NamespaceFacts 
 /// `None` when nothing in the gathered set **declares** it — hover then
 /// abstains rather than describing a namespace nothing in view creates, the
 /// same rule the variable tier follows
-/// ([`crate::hover::qualified_variable_hover`]).  The abstention is what lets
+/// (the qualified-variable hover provider).  The abstention is what lets
 /// the server's cross-document tier answer; it must never become a
 /// fall-through to *command* hover, because the cursor is provably on a
 /// namespace-name argument.
