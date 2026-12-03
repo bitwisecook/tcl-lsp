@@ -175,7 +175,7 @@ impl Backend {
                 name,
             )
         })?;
-        let target = tcl_lsp_core::source_graph::resolve_source_target(path, &folded);
+        let target = tcl_ide_workspace::source_graph::resolve_source_target(path, &folded);
         super::super::super::canonical_file_uri(&target)
     }
 

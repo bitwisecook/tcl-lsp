@@ -441,11 +441,11 @@ pub(in super::super) fn resolve_ilx_specs(
         .iter()
         .map(|spec| core_ilx::IlxPluginRoot {
             plugin: spec.plugin.clone(),
-            workspace: tcl_lsp_core::source_graph::resolve_under(root, &spec.workspace),
+            workspace: tcl_ide_workspace::source_graph::resolve_under(root, &spec.workspace),
             extra_rule_dirs: spec
                 .extra_rule_dirs
                 .iter()
-                .map(|dir| tcl_lsp_core::source_graph::resolve_under(root, dir))
+                .map(|dir| tcl_ide_workspace::source_graph::resolve_under(root, dir))
                 .collect(),
         })
         .collect()

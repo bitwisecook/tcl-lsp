@@ -18,9 +18,9 @@
 
 //! The `package require`s a document gains from its source ancestors and descendants, and the `package prefer latest` latch.
 
-use super::{RunEdge, RunEdgeKind};
 use std::collections::{HashMap, HashSet};
 use std::hash::BuildHasher;
+use tcl_ide_names::source_graph::{RunEdge, RunEdgeKind};
 
 /// The union of `package require` names from every node that transitively
 /// reaches `target` through the `source` graph.

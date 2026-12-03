@@ -2228,8 +2228,11 @@ name = "tcl-ide-workspace"
 version = "0.1.0"
 dependencies = [
  "serde_json",
+ "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
+ "tcl-ide-names",
+ "tcl-lexer",
  "tcl-syntax",
 ]
 

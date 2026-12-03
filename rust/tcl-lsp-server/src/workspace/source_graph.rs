@@ -35,7 +35,8 @@ use crate::uri_norm::DocumentPath as _;
 pub(in super::super) fn resolve_source_uri(parent_uri: &str, raw_path: &str) -> Option<String> {
     let parent = Uri::from_str(parent_uri).ok()?;
     let parent_path = parent.document_path()?;
-    let child = tcl_lsp_core::source_graph::resolve_source_target(parent_path.as_ref(), raw_path);
+    let child =
+        tcl_ide_workspace::source_graph::resolve_source_target(parent_path.as_ref(), raw_path);
     canonical_file_uri(&child).map(|u| u.as_str().to_owned())
 }
 
@@ -112,7 +113,8 @@ pub(in super::super) fn resolve_source_edge(
             name,
         )
     })?;
-    let child = tcl_lsp_core::source_graph::resolve_source_target(parent_path.as_ref(), &folded);
+    let child =
+        tcl_ide_workspace::source_graph::resolve_source_target(parent_path.as_ref(), &folded);
     canonical_file_uri(&child).map(|u| u.as_str().to_owned())
 }
 
@@ -123,7 +125,7 @@ pub(in super::super) fn entry_point_uri(entry: &str, folder_root: Option<&Path>)
     let path = if raw.is_absolute() {
         raw.to_path_buf()
     } else {
-        tcl_lsp_core::source_graph::resolve_under(folder_root?, entry)
+        tcl_ide_workspace::source_graph::resolve_under(folder_root?, entry)
     };
     canonical_file_uri(&path).map(|u| u.as_str().to_owned())
 }

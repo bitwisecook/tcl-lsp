@@ -629,10 +629,12 @@ pub(in super::super) fn compute_source_inheritance(
         original: Some(OriginalSourceInheritance {
             prefer,
             ambient: original_ambient,
-            placed: tcl_lsp_core::source_graph::descendant_requirements(uri_str, &edges, &advice),
+            placed: tcl_ide_workspace::source_graph::descendant_requirements(
+                uri_str, &edges, &advice,
+            ),
         }),
         ambient,
-        placed: tcl_lsp_core::source_graph::descendant_requires(uri_str, &edges, &requires),
+        placed: tcl_ide_workspace::source_graph::descendant_requires(uri_str, &edges, &requires),
         unresolvable_source,
     }
 }
@@ -649,7 +651,7 @@ fn original_ambient_requirements(
             .into_iter()
             .map(|edge| (edge.parent, edge.child))
             .collect::<Vec<_>>();
-        tcl_lsp_core::source_graph::ancestor_requirements(uri.as_str(), &edges, advice)
+        tcl_ide_workspace::source_graph::ancestor_requirements(uri.as_str(), &edges, advice)
     } else {
         let mut roots = Vec::new();
         for entry in entry_points {

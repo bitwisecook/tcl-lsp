@@ -520,7 +520,7 @@ pub struct SourceInheritance {
     pub(super) ambient: Vec<String>,
     /// Requires this document acquires by `source`ing other files, each at the
     /// offset of the `source` statement that brings it in.
-    pub(super) placed: Vec<tcl_lsp_core::source_graph::PlacedRequire>,
+    pub(super) placed: Vec<tcl_ide_workspace::source_graph::PlacedRequire>,
     /// This document has a `source` whose target the server could not pin to
     /// an indexed document — a path it cannot fold statically, a file outside
     /// the workspace, or one that does not exist.
@@ -539,7 +539,7 @@ pub(super) struct OriginalSourceInheritance {
     pub(super) prefer: tcl_lsp_core::package_resolver::PackagePrefer,
     ambient: Vec<tcl_lsp_core::package_resolver::PackageRequirementAdvice>,
     pub(super) placed: Vec<
-        tcl_lsp_core::source_graph::PlacedRequirement<
+        tcl_ide_workspace::source_graph::PlacedRequirement<
             tcl_lsp_core::package_resolver::PackageRequirementAdvice,
         >,
     >,

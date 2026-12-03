@@ -287,10 +287,12 @@ pub(super) async fn recompute_call_site_evidence(projection: &mut Projection) ->
             };
             if targets.iter().all(|site| {
                 site.is_literal
-                    && known_paths.contains(&tcl_lsp_core::source_graph::resolve_source_target(
-                        parent,
-                        &site.raw_path,
-                    ))
+                    && known_paths.contains(
+                        &tcl_ide_workspace::source_graph::resolve_source_target(
+                            parent,
+                            &site.raw_path,
+                        ),
+                    )
             }) {
                 covered.insert(uri.clone());
             }

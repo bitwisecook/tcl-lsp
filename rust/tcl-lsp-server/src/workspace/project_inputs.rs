@@ -621,10 +621,12 @@ pub(in super::super) fn files_with_covered_load_targets(
             };
             targets.iter().all(|site| {
                 site.is_literal
-                    && known_paths.contains(&tcl_lsp_core::source_graph::resolve_source_target(
-                        &parent,
-                        &site.raw_path,
-                    ))
+                    && known_paths.contains(
+                        &tcl_ide_workspace::source_graph::resolve_source_target(
+                            &parent,
+                            &site.raw_path,
+                        ),
+                    )
             })
         })
         .map(|(uri, _)| uri.clone())
