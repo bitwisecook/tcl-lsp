@@ -70,7 +70,7 @@
 //!   edit list when nothing changed); a stale / unknown previous
 //!   id falls back to a fresh full stream.
 //!
-//! Two **document-mode** grammars are handled here too, because neither is Tcl
+//! Two **document-mode** grammars use the F5 adapter, because neither is Tcl
 //! and running the Tcl tokeniser over them mis-colours the file rather than
 //! merely under-colouring it (each braced block reads as one literal word, so
 //! whole *lines* come out as `string`):
@@ -87,53 +87,69 @@
 //! taxonomy) applies inside embedded rule bodies exactly as it does in a
 //! standalone `.irul`.
 
-use rustc_hash::{FxHashMap, FxHashSet};
 use tcl_compiler::analyser::{AnalysisResult, ClassHierarchy};
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_lexer::{LineIndex, Span};
+use tcl_ide_tokens::semantic_tokens::{self as walker, TokenAnalysis};
 use tcl_registry::facts::FactView;
 
-mod original;
-mod receiver_source;
-
-mod argument_override;
-mod argument_tokens;
-mod command_roles;
-mod command_tokens;
-mod contributions;
-mod emission;
-mod format_subtokens;
-mod object_dispatch;
-mod object_handles;
 pub mod projection;
-mod regex_subtokens;
-mod script_walk;
-mod variable_name_roles;
 
-use argument_override::{ArgOverride, subspec_content};
-#[cfg(test)]
-use argument_tokens::keyword_operand_content;
-use command_tokens::classify_and_push_if;
-pub use contributions::{ObjectTokenSource, TokenContributor, TokenDocument, TokenHighlighter};
-use emission::{
-    Entry, encode_entries, end_over_terminator, push_comment_tokens, push_entered_comment_tokens,
-    push_object_token, push_span_entries, push_token,
+pub use tcl_ide_tokens::semantic_tokens::{
+    NamedInstanceMap, ObjectTokenSource, TokenContributor, TokenDocument, VarNameArgRoles,
 };
-use legend::{MOD_DECLARATION, MOD_DEFAULT_LIBRARY, TokenKind};
-pub use legend::{legend_custom_token_types, legend_token_modifiers, legend_token_types};
-pub use object_dispatch::{NamedInstanceMap, WorkspaceTokenFacts};
-use object_dispatch::{
-    ObjectClassMap, insert_user_configure_options, mark_method_word, named_instances_from_analysis,
-    retag_original_variable_argument,
+pub use tcl_ide_tokens::{
+    SemanticTokens, TokenEdit, diff, legend_custom_token_types, legend_token_modifiers,
+    legend_token_types,
 };
-#[cfg(test)]
-use object_handles::static_loop_var_names;
-use object_handles::{augment_loop_var_handles, augment_snit_handles};
-use regex_subtokens::mark_literal_fragments;
-use script_walk::{MAX_TOKEN_RECURSION, ScriptCtx, WalkFacts, collect_script};
-use tcl_ide_tokens::legend;
-pub use tcl_ide_tokens::{SemanticTokens, TokenEdit, diff};
-pub use variable_name_roles::VarNameArgRoles;
+
+/// The optional workspace-merged facts a semantic-tokens request can enrich
+/// its object-dispatch resolution with — [`ClassHierarchy`] (cross-file
+/// classes), [`VarNameArgRoles`] (cross-file proc parameter roles), and
+/// [`NamedInstanceMap`] (cross-file `CLASS create NAME` bindings).
+/// Bundled into one `Copy` struct so the `range_*` full-arity entry
+/// point stays within budget instead of growing a ninth positional
+/// parameter.
+#[derive(Clone, Copy, Default)]
+pub struct WorkspaceTokenFacts<'a> {
+    /// The workspace-merged class hierarchy, or the local single-file one.
+    pub classes: Option<&'a ClassHierarchy>,
+    /// Original project class/factory/instance display cards. Present means
+    /// user-class roles require this typed owner, including after refusal.
+    pub project_classes: Option<
+        &'a [tcl_compiler::registry_invocation::source_structure::OriginalProjectClassCards],
+    >,
+    /// The workspace-merged (or local) inferred proc parameter roles.
+    pub proc_roles: Option<&'a VarNameArgRoles>,
+    /// The workspace-merged (or local) `CLASS create NAME` bareword
+    /// instance-command index.
+    pub named_instances: Option<&'a NamedInstanceMap>,
+    /// Local analysis, when available. Package-require floors are document
+    /// facts used to resolve lifecycle-gated registry methods.
+    pub analysis: Option<&'a AnalysisResult>,
+}
+
+impl<'a> WorkspaceTokenFacts<'a> {
+    fn workspace(self) -> walker::WorkspaceTokenFacts<'a> {
+        walker::WorkspaceTokenFacts {
+            classes: self.classes,
+            project_classes: self.project_classes,
+            proc_roles: self.proc_roles,
+            named_instances: self.named_instances,
+        }
+    }
+}
+
+/// Semantic token highlighter with the host's selected contributors.
+#[derive(Clone, Copy, Default)]
+pub struct TokenHighlighter<'a>(walker::TokenHighlighter<'a>);
+
+impl<'a> TokenHighlighter<'a> {
+    /// Use the given contributors for semantic-token requests.
+    #[must_use]
+    pub const fn new(contributors: &'a [&'a dyn TokenContributor]) -> Self {
+        Self(walker::TokenHighlighter::new(contributors))
+    }
+}
 
 /// Compute semantic tokens for the entire document.
 #[must_use]
@@ -422,7 +438,7 @@ impl TokenHighlighter<'_> {
         analysis: Option<&AnalysisResult>,
     ) -> SemanticTokens {
         let proc_roles = analysis.map(VarNameArgRoles::from_analysis);
-        let named_instances = analysis.map(named_instances_from_analysis);
+        let named_instances = analysis.map(NamedInstanceMap::from_analysis);
         self.full_with_cu_and_facts(
             source,
             dialect,
@@ -448,8 +464,9 @@ impl TokenHighlighter<'_> {
         cu: Option<&CompilationUnit>,
         facts: WorkspaceTokenFacts<'_>,
     ) -> SemanticTokens {
-        let entries = collect_entries(source, dialect, registry, cu, facts, self);
-        encode_entries(&entries)
+        with_token_analysis(source, dialect, registry, facts.analysis, |analysis| {
+            self.0.full(source, cu, analysis, facts.workspace())
+        })
     }
 
     /// Highlight the viewport using its available unit and analysis.
@@ -464,7 +481,7 @@ impl TokenHighlighter<'_> {
         analysis: Option<&AnalysisResult>,
     ) -> SemanticTokens {
         let proc_roles = analysis.map(VarNameArgRoles::from_analysis);
-        let named_instances = analysis.map(named_instances_from_analysis);
+        let named_instances = analysis.map(NamedInstanceMap::from_analysis);
         self.range_with_cu_and_facts(
             source,
             dialect,
@@ -492,136 +509,25 @@ impl TokenHighlighter<'_> {
         cu: Option<&CompilationUnit>,
         facts: WorkspaceTokenFacts<'_>,
     ) -> SemanticTokens {
-        let mut entries = collect_entries(source, dialect, registry, cu, facts, self);
-        entries.retain(|(line, col, _, _, _)| {
-            // Half-open interval per LSP `Range` semantics: start is
-            // inclusive, end is exclusive.
-            let pos = (*line, *col);
-            let start = (range.start_line, range.start_character);
-            let end = (range.end_line, range.end_character);
-            pos >= start && pos < end
-        });
-        encode_entries(&entries)
+        with_token_analysis(source, dialect, registry, facts.analysis, |analysis| {
+            self.0.range(source, range, cu, analysis, facts.workspace())
+        })
     }
 }
 
-fn collect_entries(
+fn with_token_analysis<T>(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
     registry: FactView<'_>,
-    cu: Option<&CompilationUnit>,
-    facts: WorkspaceTokenFacts<'_>,
-    highlighter: TokenHighlighter<'_>,
-) -> Vec<Entry> {
-    let WorkspaceTokenFacts {
-        classes,
-        proc_roles,
-        named_instances: _,
-        project_classes,
-        analysis,
-    } = facts;
-    let fresh_analysis;
-    let analysis = if let Some(analysis) = analysis {
-        analysis
-    } else {
-        fresh_analysis = standalone_token_analysis(source, dialect, registry);
-        &fresh_analysis
-    };
-    let Some(current) = crate::original_context::CurrentSourceContext::capture(source, analysis)
-    else {
-        return Vec::new();
-    };
-    let config = current.config();
-    let registry = current.registry();
-    let dialect = current.profile();
-    let generation = current.context();
-    // A source shell interpreted nothing, so every command reads its written
-    // words; any analysis query would interpret the document after all.
-    let retained = analysis;
-    let shell = retained.is_source_shell().then_some(retained);
-    let lexical = shell.is_none() && retained.allows_lexical_declaration_advice();
-    let analysis = shell.is_none().then_some(retained);
-    let mut entries: Vec<Entry> = Vec::new();
-    let line_index = LineIndex::new(source);
-
-    // Regex-source spans: the def-site literal words (`set my_re ".*"`) whose
-    // variable flows into a `regexp`/`regsub` pattern, keyed by word start so
-    // the walk can retag the matching argument.  Empty (no map lookups) when
-    // there is no analysis or no such flow. The compiler decides the spans
-    // under the unit's own profile, so every profile reads them.
-    let regex_sources: FxHashMap<u32, Span> = cu.map_or_else(FxHashMap::default, |cu| {
-        tcl_compiler::regex_source::regex_source_literal_spans(source, cu, registry, dialect)
-            .into_iter()
-            .map(|span| (span.start(), span))
-            .collect()
-    });
-
-    let object_source = lexical.then_some(match facts.analysis {
-        Some(analysis) => ObjectTokenSource::Analysed { analysis, unit: cu },
-        None => ObjectTokenSource::Standalone,
-    });
-    let Some(document) = TokenDocument::from_current(source, &current, retained, object_source)
-    else {
-        return Vec::new();
-    };
-    let declaration_heads = highlighter
-        .contributors
-        .iter()
-        .flat_map(|contributor| contributor.declaration_heads(&document))
-        .collect();
-
-    let (object_classes, _object_collections) =
-        token_object_maps(source, registry, cu, retained, lexical, facts);
-
-    // Walk every segmented command (recursing into braced bodies, braced
-    // expressions, and `[…]` command substitutions) and classify each token.
-    let original_collections = cu
-        .filter(|_| lexical || project_classes.is_some())
-        .and_then(|unit| {
-            tcl_compiler::object_types::OriginalObjectCollectionSources::capture(
-                source, analysis?, unit,
-            )
-        });
-    let original_roles = original::OriginalTokenRoles::capture(source, analysis);
-    let walk = WalkFacts::new(shell, analysis);
-    let ctx = ScriptCtx {
-        full_source: source,
-        dialect,
-        config,
-        context: generation.context(),
-        generation: &generation,
-        operand: None,
-        original_words: None,
-        declared_words: None,
-        written_members: false,
-        walk: &walk,
-        lexical,
-        numbers: dialect.grammar.numbers,
-        registry,
-        line_index: &line_index,
-        // The root of a document is itself a definition body when the dialect
-        // says so: a `.sslictcl` document's legal top-level words are exactly
-        // its document grammar's members, painted from membership like every
-        // level below. An ordinary Tcl document has no such grammar.
-        oo_grammar: registry.document_grammar(),
-        receiver_grammar: None,
-        original_definition_parent: None,
-        original_definition_members: None,
-        scoped_env: None,
-        regex_sources: &regex_sources,
-        object_classes: &object_classes,
-        classes,
-        project_classes,
-        analysis,
-        original_collections: original_collections.as_ref(),
-        original_roles: &original_roles,
-        proc_roles,
-        enclosing_class: None,
-        declaration_heads: &declaration_heads,
-        token_contributors: highlighter.contributors,
-    };
-    collect_context_entries(ctx, &document, &mut entries);
-    entries
+    analysis: Option<&AnalysisResult>,
+    highlight: impl FnOnce(TokenAnalysis<'_>) -> T,
+) -> T {
+    match analysis {
+        Some(analysis) => highlight(TokenAnalysis::Analysed(analysis)),
+        None => highlight(TokenAnalysis::Standalone(&standalone_token_analysis(
+            source, dialect, registry,
+        ))),
+    }
 }
 
 fn standalone_token_analysis(
@@ -649,106 +555,3 @@ fn standalone_analyser(
     );
     tcl_compiler::analyser::Analyser::new().with_resolved_input(input)
 }
-
-fn token_object_maps(
-    source: &str,
-    registry: FactView<'_>,
-    cu: Option<&CompilationUnit>,
-    retained: &AnalysisResult,
-    lexical: bool,
-    facts: WorkspaceTokenFacts<'_>,
-) -> (ObjectClassMap, ObjectClassMap) {
-    let WorkspaceTokenFacts {
-        classes,
-        named_instances,
-        project_classes,
-        ..
-    } = facts;
-    let analysis = Some(retained);
-    // Source candidates retain the same complete analysis/Module inputs as
-    // their shared producer. A release profile colours handles from the unit's
-    // own map; the map is display data and proves no receiver.
-    let mut object_classes: ObjectClassMap = cu
-        .and_then(|cu| {
-            if lexical {
-                tcl_compiler::object_types::logical_source_object_handle_classes(
-                    cu, registry, analysis?,
-                )
-            } else {
-                Some(tcl_compiler::object_types::object_handle_classes(
-                    cu, registry,
-                ))
-            }
-        })
-        .unwrap_or_default();
-
-    // Logical object classification shares this compatibility handle map.
-    // Native source roles never recover receiver identity from its labels.
-    if project_classes.is_none()
-        && let Some(named) = named_instances
-    {
-        for (name, class) in named.compatibility_rows() {
-            object_classes
-                .entry(name.clone())
-                .or_default()
-                .insert(class.clone());
-        }
-    }
-
-    // Object-*collection* → element-class map (`dict set Pins $k [Pin new]` →
-    // `Pins` is a `Dict` of `Pin`), so a `[dict get $Pins $k] method …`
-    // retrieval dispatch resolves the element's method.  Empty
-    // without a `CompilationUnit`.
-    let object_collections: ObjectClassMap = cu.map_or_else(ObjectClassMap::default, |cu| {
-        tcl_compiler::object_types::object_collection_classes(cu)
-    });
-
-    // A loop that iterates an object collection binds its value variable to an
-    // element, so `$v method …` in the body resolves like `[dict get $coll $k]
-    // method …`.  A *syntactic* scan of the source catches every loop shape —
-    // including `return [dict map {k v} $coll {…}]` / `set x [dict map …]`,
-    // where the loop is nested in a command substitution and the IR never
-    // surfaces it as a loop — and feeds the value variable(s) into the handle
-    // map (the SpiceGenTcl `allNodes` / `actOnParam` shape).
-    augment_loop_var_handles(source, retained, &object_collections, &mut object_classes);
-
-    // snit object-handle bindings the compiler CFG doesn't surface — `install
-    // NAME using TYPE` components and `set NAME [Type inst]` bare constructors —
-    // via a source scan, since snit method bodies (where these live) are not
-    // lowered into the CFG `object_handle_classes` reads.
-    augment_snit_handles(source, retained, classes, &mut object_classes);
-
-    (object_classes, object_collections)
-}
-
-fn collect_context_entries(
-    ctx: ScriptCtx<'_>,
-    document: &TokenDocument<'_>,
-    entries: &mut Vec<Entry>,
-) {
-    let source = ctx.full_source;
-    let analysis = ctx.analysis;
-    let line_index = ctx.line_index;
-    collect_script(ctx, source, 0, entries, 0, false);
-
-    // The shared original source walker retains comment phase independently
-    // of the semantic colours already emitted for other source roles.
-    push_comment_tokens(source, line_index, analysis, entries);
-    // A body the analysis did not enter is still coloured as script by the
-    // walk above; its comments are read from the same regions.
-    push_entered_comment_tokens(ctx, &ctx.walk.entered_scripts.borrow(), entries);
-
-    for span in ctx
-        .token_contributors
-        .iter()
-        .flat_map(|contributor| contributor.document_tokens(document))
-    {
-        push_object_token(source, line_index, span, entries);
-    }
-
-    // Sort by (line, column) so the delta encoding works.
-    entries.sort_by_key(|(line, col, _, _, _)| (*line, *col));
-}
-
-#[cfg(test)]
-mod tests;

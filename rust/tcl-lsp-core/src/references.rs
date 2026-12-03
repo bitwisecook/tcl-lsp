@@ -353,15 +353,15 @@ fn lexical_references(ctx: &RefCtx<'_>) -> Vec<LspRange> {
 
     if let Some(selected) =
         crate::receiver_identity::method_at_cursor(analysis, source, cursor_offset)
-        && selected.method.name == word
+        && selected.method().name == word
     {
         let (decl, sites) = method_references_for_declaration(
             source,
             dialect,
             analysis,
-            selected.class,
-            selected.method,
-            selected.receiver == tcl_compiler::command_binding::SourceMethodReceiver::Class,
+            selected.class(),
+            selected.method(),
+            selected.receiver() == tcl_compiler::command_binding::SourceMethodReceiver::Class,
         );
         let mut out = Vec::new();
         if include_declaration {
@@ -927,16 +927,16 @@ fn instance_method_references(ctx: &RefCtx<'_>) -> Option<Vec<LspRange>> {
     let cursor = crate::definition::byte_offset_at(&line_index_local, source, line, character);
     if let Some(selected) = crate::receiver_identity::method_at_cursor(analysis, source, cursor) {
         let is_classmethod =
-            selected.receiver == tcl_compiler::command_binding::SourceMethodReceiver::Class;
+            selected.receiver() == tcl_compiler::command_binding::SourceMethodReceiver::Class;
         let (decl_span, call_spans) = method_references_for_declaration(
             source,
             dialect,
             analysis,
-            selected.class,
-            selected.method,
+            selected.class(),
+            selected.method(),
             is_classmethod,
         );
-        if decl_span != selected.method.name_span {
+        if decl_span != selected.method().name_span {
             return None;
         }
         return Some(build_member_ranges(
@@ -969,18 +969,18 @@ fn classmethod_call_site_references(ctx: &RefCtx<'_>) -> Option<Vec<LspRange>> {
     } = *ctx;
     let cursor = crate::definition::byte_offset_at(line_index, source, line, character);
     let selected = crate::receiver_identity::method_at_cursor(analysis, source, cursor)?;
-    if selected.receiver != tcl_compiler::command_binding::SourceMethodReceiver::Class {
+    if selected.receiver() != tcl_compiler::command_binding::SourceMethodReceiver::Class {
         return None;
     }
     let (decl_span, call_spans) = method_references_for_declaration(
         source,
         dialect,
         analysis,
-        selected.class,
-        selected.method,
+        selected.class(),
+        selected.method(),
         true,
     );
-    if decl_span != selected.method.name_span {
+    if decl_span != selected.method().name_span {
         return None;
     }
     Some(build_member_ranges(

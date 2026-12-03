@@ -499,18 +499,19 @@ impl MemberRenameScan<'_, '_> {
             wanted,
             ..
         } = *self;
-        let receiver_admitted = selected.receiver
+        let receiver_admitted = selected.receiver()
             == tcl_compiler::command_binding::SourceMethodReceiver::Instance
             || (self.classmethod
-                && selected.receiver == tcl_compiler::command_binding::SourceMethodReceiver::Class);
+                && selected.receiver()
+                    == tcl_compiler::command_binding::SourceMethodReceiver::Class);
         let (Some(class), Some(receiver_class)) = (
-            family.index_of(selected.class),
-            family.index_of(selected.receiver_class),
+            family.index_of(selected.class()),
+            family.index_of(selected.receiver_class()),
         ) else {
             return Err(OriginalMemberRenameRefusal::IncompleteFamily);
         };
         let related = family.in_component(class);
-        if selected.own_entry.is_some()
+        if selected.own_entry().is_some()
             || !receiver_admitted
             || related != family.in_component(receiver_class)
             || (self.classmethod && (class != family.owner || receiver_class != family.owner))
@@ -523,7 +524,7 @@ impl MemberRenameScan<'_, '_> {
                 document.source,
                 document.analysis,
                 input,
-                selected.selector,
+                selected.selector(),
             )
         {
             return Err(OriginalMemberRenameRefusal::UneditableInput);
@@ -542,9 +543,9 @@ impl MemberRenameScan<'_, '_> {
             return Err(OriginalMemberRenameRefusal::IncompleteCoverage);
         }
         let selects = if self.classmethod {
-            same_member(selected.metadata, method, true)
+            same_member(selected.metadata(), method, true)
         } else {
-            related && family.contains(selected.metadata)
+            related && family.contains(selected.metadata())
         };
         if selects {
             requests.push((input.clone(), wanted.into()));
@@ -1305,29 +1306,30 @@ fn consumer_requests(
                 return false;
             };
             proved.borrow_mut().insert(command.span);
-            if foreign.declaration.source != site.source {
+            if foreign.declaration().source != site.source {
                 return false;
             }
             touched = true;
             if !members.iter().any(|member| {
-                foreign.declaration == *member.declaration().site()
-                    && foreign.name_span == member.metadata().name_span
-                    && (foreign.side == member.side() || classmethod)
+                foreign.declaration() == member.declaration().site()
+                    && foreign.name_span() == member.metadata().name_span
+                    && (foreign.side() == member.side() || classmethod)
             }) {
                 return false;
             }
-            if foreign.selector_input.original_word_key().is_none()
+            if foreign.selector_input().original_word_key().is_none()
                 || !crate::original_name_edit::original_input_matches_source(
                     document.source,
                     document.analysis,
-                    &foreign.selector_input,
-                    foreign.selector,
+                    foreign.selector_input(),
+                    foreign.selector(),
                 )
             {
                 refusal = Some(OriginalMemberRenameRefusal::UneditableInput);
                 return true;
             }
-            requests.push((foreign.selector_input, wanted.into()));
+            let (_, input) = foreign.into_declaration_and_selector_input();
+            requests.push((input, wanted.into()));
             false
         },
         |span| proved.borrow().contains(&span),
@@ -1825,7 +1827,7 @@ pub fn original_member_prepare_span_in(
         let selected =
             crate::receiver_identity::method_at_cursor(document.analysis, document.source, cursor)
                 .ok_or(OriginalMemberRenameRefusal::IncompleteCoverage)?;
-        if !same_member(selected.metadata, method, classmethod) {
+        if !same_member(selected.metadata(), method, classmethod) {
             return Err(OriginalMemberRenameRefusal::IncompleteFamily);
         }
         selected.original_selector_input().clone()
@@ -1852,13 +1854,14 @@ fn consumer_selector_at(
                 document.analysis,
                 document.source,
                 command,
-            ) && foreign.selector.start() <= cursor
-                && cursor <= foreign.selector.end()
-                && foreign.declaration == *method.declaration().site()
-                && foreign.name_span == method.metadata().name_span
-                && (foreign.side == method.side() || classmethod)
+            ) && foreign.selector().start() <= cursor
+                && cursor <= foreign.selector().end()
+                && foreign.declaration() == method.declaration().site()
+                && foreign.name_span() == method.metadata().name_span
+                && (foreign.side() == method.side() || classmethod)
             {
-                selected = Some(foreign.selector_input);
+                let (_, input) = foreign.into_declaration_and_selector_input();
+                selected = Some(input);
                 return true;
             }
             false

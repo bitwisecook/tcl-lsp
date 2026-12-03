@@ -402,8 +402,9 @@ fn computed_method_selector(
 ) -> Option<RenameRefusal> {
     let (selector, coverage) =
         crate::receiver_identity::uneditable_method_selector(analysis, source, |selected| {
-            selected.method.name == target.method
-                && (selected.receiver == tcl_compiler::command_binding::SourceMethodReceiver::Class)
+            selected.method().name == target.method
+                && (selected.receiver()
+                    == tcl_compiler::command_binding::SourceMethodReceiver::Class)
                     == target.is_classmethod
                 && target.family.iter().any(|class| {
                     analysis.all_classes.get(class).is_some_and(|class| {
@@ -414,7 +415,7 @@ fn computed_method_selector(
                         };
                         members
                             .get(target.method)
-                            .is_some_and(|method| method.name_span == selected.method.name_span)
+                            .is_some_and(|method| method.name_span == selected.method().name_span)
                     })
                 })
         });

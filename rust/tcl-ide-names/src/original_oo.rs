@@ -18,15 +18,20 @@
 
 //! Original OO declaration assistance, separate from temporal dispatch.
 
+//! Original-source class and method names for IDE features.
+
 use std::ops::ControlFlow;
 use tcl_compiler::analyser::types::OriginalSourceMethodMetadata;
 use tcl_compiler::analyser::{AnalysisResult, ClassDef};
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 use tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata;
 use tcl_compiler::signature_scan::types::SignatureCommandInvocation;
 use tcl_lexer::{SourceImage, Span};
 use tcl_model::class_members::MemberSide;
 
-pub(crate) fn counted_class_for_invocation<'a>(
+/// Find the original class declaration retained for a counted constructor call.
+#[must_use]
+pub fn counted_class_for_invocation<'a>(
     source: &str,
     analysis: &'a AnalysisResult,
     invocation: &tcl_compiler::signature_scan::types::SignatureCommandInvocation,
@@ -83,12 +88,14 @@ pub(crate) fn counted_class_for_invocation<'a>(
     records.next().is_none().then_some(record)
 }
 
-pub(crate) fn positioned_class_at<'a>(
+/// Find the original class declaration selected by a positioned source read.
+#[must_use]
+pub fn positioned_class_at<'a>(
     source: &str,
     analysis: &'a AnalysisResult,
     cursor: u32,
 ) -> Option<&'a SourceDeclarationMetadata<ClassDef>> {
-    let current = crate::original_context::CurrentSourceContext::capture(source, analysis)?;
+    let current = tcl_ide_model::original_context::CurrentSourceContext::capture(source, analysis)?;
     let mut invocations = analysis.command_invocations.iter().filter(|invocation| {
         invocation.lookup.is_execution_site()
             && invocation.range.as_range().contains(&(cursor as usize))
@@ -103,7 +110,7 @@ pub(crate) fn positioned_class_at<'a>(
         .then_some(())?;
     let mut selected = None;
     let mut conflict = false;
-    crate::executable_regions::visit_analysis_executable_commands(
+    tcl_ide_model::executable_regions::visit_analysis_executable_commands(
         source,
         analysis,
         &mut |command, _, _| {
@@ -158,7 +165,8 @@ pub(crate) fn positioned_class_at<'a>(
 
 /// The `superclass` / `mixin` relation word written at `cursor`, under the
 /// document's current source and grammar.
-pub(crate) fn relation_word_at<'a>(
+#[must_use]
+pub fn relation_word_at<'a>(
     source: &str,
     analysis: &'a AnalysisResult,
     cursor: u32,
@@ -187,7 +195,8 @@ pub(crate) fn relation_word_at<'a>(
 /// from the realm at the head. [`class_for_invocation`] answers the same
 /// question from the analysis's invocation list, which the structure-only
 /// tier does not record.
-pub(crate) fn command_head_names_class(
+#[must_use]
+pub fn command_head_names_class(
     analysis: &AnalysisResult,
     source: &str,
     segment: &tcl_source::segment::SegmentedCommand,
@@ -239,7 +248,9 @@ pub(crate) fn command_head_names_class(
         .is_some_and(|call| call.class_declaration().source_class(analysis).is_some())
 }
 
-pub(crate) fn class_for_invocation<'a>(
+/// Find the original class declaration selected by a recorded command invocation.
+#[must_use]
+pub fn class_for_invocation<'a>(
     analysis: &'a AnalysisResult,
     source: &str,
     invocation: &SignatureCommandInvocation,
@@ -296,7 +307,9 @@ pub(crate) fn class_for_invocation<'a>(
     ControlFlow::Break(selected)
 }
 
-pub(crate) fn class_at_cursor<'a>(
+/// Resolve the retained class declaration at a command or name operand.
+#[must_use]
+pub fn class_at_cursor<'a>(
     analysis: &'a AnalysisResult,
     source: &str,
     cursor: u32,
@@ -369,7 +382,8 @@ pub(crate) fn class_at_cursor<'a>(
 /// An original class-command completion position. The retained invocation owns
 /// the head; parsing only identifies its first argument geometry. Declaration
 /// matching supplies candidates, never an installed class or future dispatch.
-pub(crate) fn class_completion_context<'a>(
+#[must_use]
+pub fn class_completion_context<'a>(
     analysis: &'a AnalysisResult,
     source: &str,
     cursor: u32,
@@ -451,7 +465,9 @@ pub(crate) fn class_completion_context<'a>(
     class_for_invocation(analysis, source, invocation)
 }
 
-pub(crate) fn method_selector_replacement(
+/// Render an edit for a class command's written or missing method selector.
+#[must_use]
+pub fn method_selector_replacement(
     analysis: &AnalysisResult,
     source: &str,
     cursor: u32,
@@ -521,23 +537,42 @@ pub(crate) fn method_selector_replacement(
     ))
 }
 
-pub(crate) mod instance_completion;
-pub(crate) use instance_completion::{
-    instance_completion_source, instance_method_completion_record,
-};
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
+/// Original instance completion and selector geometry.
+pub mod instance_completion;
+pub use instance_completion::{instance_completion_source, instance_method_completion_record};
 
 /// Current own-table route, with canonical source metadata retained separately.
-pub(crate) struct OwnObjectMethodCandidate<'a> {
-    pub(crate) input: tcl_compiler::signature_scan::scope::SignatureSourceNameInput,
-    pub(crate) metadata: &'a OriginalSourceMethodMetadata,
-    pub(crate) exported: bool,
+pub struct OwnObjectMethodCandidate<'a> {
+    input: tcl_compiler::signature_scan::scope::SignatureSourceNameInput,
+    metadata: &'a OriginalSourceMethodMetadata,
+    exported: bool,
+}
+
+impl<'a> OwnObjectMethodCandidate<'a> {
+    /// Original selector input from the receiver's own table.
+    #[must_use]
+    pub fn input(&self) -> &tcl_compiler::signature_scan::scope::SignatureSourceNameInput {
+        &self.input
+    }
+
+    /// The canonical source declaration retained for this candidate.
+    #[must_use]
+    pub fn metadata(&self) -> &'a OriginalSourceMethodMetadata {
+        self.metadata
+    }
+
+    /// Whether the receiver's current own table exports this selector.
+    #[must_use]
+    pub fn exported(&self) -> bool {
+        self.exported
+    }
 }
 
 /// Original own-object candidates at the exact positioned head. A missing
 /// own-table receipt does not prove absence; a failed canonical join cannot
 /// borrow a class table or reporting object ledger.
-pub(crate) fn own_object_completion_methods<'a>(
+#[must_use]
+pub fn own_object_completion_methods<'a>(
     analysis: &'a AnalysisResult,
     source: &str,
     cursor: u32,
@@ -602,7 +637,8 @@ pub(crate) fn own_object_completion_methods<'a>(
 }
 
 /// Source method names, kept distinct even when their display text collides.
-pub(crate) fn method_word(method: &OriginalSourceMethodMetadata) -> Option<String> {
+#[must_use]
+pub fn method_word(method: &OriginalSourceMethodMetadata) -> Option<String> {
     let input = method.original_name_input();
     let (tcl_compiler::signature_scan::scope::SignatureSourceNameInput::OriginalWord(_)
     | tcl_compiler::signature_scan::scope::SignatureSourceNameInput::OriginalValue(_)) = input
@@ -624,9 +660,11 @@ pub(crate) fn method_word(method: &OriginalSourceMethodMetadata) -> Option<Strin
     )
 }
 
-pub(crate) use tcl_ide_names::declarations::method_label;
+pub use crate::declarations::method_label;
 
-pub(crate) fn own_method_labels(class: &ClassDef, side: MemberSide) -> Option<Vec<String>> {
+/// Collect the rendered names of methods declared on the selected member side.
+#[must_use]
+pub fn own_method_labels(class: &ClassDef, side: MemberSide) -> Option<Vec<String>> {
     let mut labels = class
         .original_members
         .methods(side)?

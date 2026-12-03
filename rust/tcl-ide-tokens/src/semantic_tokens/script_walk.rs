@@ -119,8 +119,9 @@ pub(super) struct ScriptCtx<'a> {
     pub(super) config: tcl_lexer::LexerConfig,
     pub(super) context: &'a tcl_registry::model::ResolvedContext,
     pub(super) generation: &'a tcl_registry::model::ContextRegistry,
-    pub(super) operand: Option<&'a crate::original_invocation::OriginalOperandSource>,
-    pub(super) original_words: Option<&'a crate::original_invocation::OriginalRegistryWords>,
+    pub(super) operand: Option<&'a tcl_ide_model::original_invocation::OriginalOperandSource>,
+    pub(super) original_words:
+        Option<&'a tcl_ide_model::original_invocation::OriginalRegistryWords>,
     pub(super) declared_words:
         Option<&'a tcl_compiler::command_binding::OriginalDeclaredCommandWords>,
     /// The enclosing definition body was opened by a command with no retained
@@ -143,7 +144,7 @@ pub(super) struct ScriptCtx<'a> {
     /// `oo::define … { … }` block) and the grammar's member sub-keywords
     /// (`method`, `typemethod`, `constructor`, `variable`, …) carry the script
     /// bodies / parameter lists / variable declarations to recurse and
-    /// highlight — see [`crate::oo_body`].  Outside one, a same-named user proc
+    /// highlight — see [`tcl_ide_model::oo_body`].  Outside one, a same-named user proc
     /// is never treated as a member.
     pub(super) oo_grammar: Option<&'static DefinitionBodyGrammar>,
     /// Selected source member receiver vocabulary, without an entered frame.
@@ -510,7 +511,7 @@ pub(super) fn collect_script(
         // Source descriptors retain their independently selected domain. Logical
         // advice uses the same original word/context owner as other source roles.
         let original = ctx.analysis.and_then(|analysis| {
-            crate::original_invocation::source_registry_words(full_source, analysis, &seg)
+            tcl_ide_model::original_invocation::source_registry_words(full_source, analysis, &seg)
         });
         let member_head = original::definition_member_head_word(ctx, &seg)
             .and_then(|word| Some((word, word.content_span().ok()?)));

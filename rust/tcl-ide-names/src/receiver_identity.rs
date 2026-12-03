@@ -33,37 +33,81 @@ use tcl_names::origin::SourceOriginKind;
 use tcl_source::segment::SegmentedCommand;
 
 /// Original class and member selected by a retained temporal receiver receipt.
-pub(crate) struct RetainedReceiverMethod<'a> {
-    pub(crate) class: &'a ClassDef,
-    pub(crate) receiver_class: &'a ClassDef,
-    pub(crate) method: &'a MethodDef,
-    pub(crate) metadata: &'a tcl_compiler::analyser::types::OriginalSourceMethodMetadata,
-    pub(crate) own_entry: Option<(SourceReceiverMethodEntry, u64)>,
-    pub(crate) receiver: SourceMethodReceiver,
-    pub(crate) selector: Span,
+pub struct RetainedReceiverMethod<'a> {
+    class: &'a ClassDef,
+    receiver_class: &'a ClassDef,
+    method: &'a MethodDef,
+    metadata: &'a tcl_compiler::analyser::types::OriginalSourceMethodMetadata,
+    own_entry: Option<(SourceReceiverMethodEntry, u64)>,
+    receiver: SourceMethodReceiver,
+    selector: Span,
     editable_selector: bool,
     selector_input: tcl_compiler::signature_scan::scope::SignatureSourceNameInput,
 }
 
-impl RetainedReceiverMethod<'_> {
-    /// An original static written selector, independently of dispatch identity.
-    /// Computed and expanded operands retain navigation but cannot be replaced.
+impl<'a> RetainedReceiverMethod<'a> {
+    /// The class containing the selected declaration.
+    #[must_use]
+    pub fn class(&self) -> &'a ClassDef {
+        self.class
+    }
+
+    /// The class of the receiver at this dispatch.
+    #[must_use]
+    pub fn receiver_class(&self) -> &'a ClassDef {
+        self.receiver_class
+    }
+
+    /// The selected method declaration.
+    #[must_use]
+    pub fn method(&self) -> &'a MethodDef {
+        self.method
+    }
+
+    /// The canonical source metadata for the selected declaration.
+    #[must_use]
+    pub fn metadata(&self) -> &'a tcl_compiler::analyser::types::OriginalSourceMethodMetadata {
+        self.metadata
+    }
+
+    /// The selected own-table entry and generation for an object method.
+    #[must_use]
+    pub fn own_entry(&self) -> Option<(&SourceReceiverMethodEntry, u64)> {
+        self.own_entry
+            .as_ref()
+            .map(|(entry, generation)| (entry, *generation))
+    }
+
+    /// The kind of receiver used for this dispatch.
+    #[must_use]
+    pub fn receiver(&self) -> SourceMethodReceiver {
+        self.receiver
+    }
+
+    /// The location of the written selector at this dispatch.
+    #[must_use]
+    pub fn selector(&self) -> Span {
+        self.selector
+    }
+
     /// Immutable original queried selector, independent of the canonical body
     /// name and the separate editable geometry receipt.
-    pub(crate) fn original_selector_input(
-        &self,
-    ) -> &tcl_compiler::signature_scan::scope::SignatureSourceNameInput {
+    #[must_use]
+    pub fn original_selector_input(&self) -> &SignatureSourceNameInput {
         &self.selector_input
     }
 
-    pub(crate) fn editable_selector(&self) -> Option<Span> {
+    /// The static written selector eligible for a source edit.
+    #[must_use]
+    pub fn editable_selector(&self) -> Option<Span> {
         self.editable_selector.then_some(self.selector)
     }
 }
 
 /// Match the original class allocation, including overwritten declarations.
 /// Neither the current slot nor a nominal class name can substitute for it.
-pub(crate) fn original_class<'a>(
+#[must_use]
+pub fn original_class<'a>(
     analysis: &'a AnalysisResult,
     source: &str,
     target: &SourceCommandTarget,
@@ -85,7 +129,8 @@ pub(crate) fn original_class<'a>(
 
 /// Whether every lookup of this dispatch reaches the same class command, so
 /// its words are the class's own method operands rather than a script.
-pub(crate) fn class_command_at(
+#[must_use]
+pub fn class_command_at(
     analysis: &AnalysisResult,
     source: &str,
     command: &SegmentedCommand,
@@ -109,7 +154,8 @@ pub(crate) fn class_command_at(
 
 /// Original instance class at the authentic post-argument command head,
 /// independently of whether its written selector names an existing method.
-pub(crate) fn class_at_command_head<'a>(
+#[must_use]
+pub fn class_at_command_head<'a>(
     analysis: &'a AnalysisResult,
     source: &str,
     command: &SegmentedCommand,
@@ -276,7 +322,8 @@ fn original_method_in_class<'a>(
 }
 
 /// Resolve the original method declaration at this actual command, after argv.
-pub(crate) fn method_at_command<'a>(
+#[must_use]
+pub fn method_at_command<'a>(
     analysis: &'a AnalysisResult,
     source: &str,
     command: &SegmentedCommand,
@@ -383,19 +430,64 @@ pub(crate) fn method_at_command<'a>(
 /// document's source, reached through a sibling class the document
 /// auto-loaded. Only its declaration site, name extent and side are retained:
 /// the declaring document's own analysis owns the metadata.
+/// A method dispatch whose declaration belongs to a different source.
 #[derive(Debug, Clone)]
-pub(crate) struct ForeignReceiverMethod {
-    pub(crate) declaration: tcl_names::command::CommandAllocationSite,
-    pub(crate) name_span: Span,
-    pub(crate) side: tcl_model::class_members::MemberSide,
-    pub(crate) selector: Span,
-    pub(crate) selector_input: SignatureSourceNameInput,
+pub struct ForeignReceiverMethod {
+    declaration: tcl_names::command::CommandAllocationSite,
+    name_span: Span,
+    side: tcl_model::class_members::MemberSide,
+    selector: Span,
+    selector_input: SignatureSourceNameInput,
+}
+
+impl ForeignReceiverMethod {
+    /// The allocation site of the selected declaration.
+    #[must_use]
+    pub fn declaration(&self) -> &tcl_names::command::CommandAllocationSite {
+        &self.declaration
+    }
+
+    /// The declaration's method-name span in its own source.
+    #[must_use]
+    pub fn name_span(&self) -> Span {
+        self.name_span
+    }
+
+    /// The member side selected by the dispatch.
+    #[must_use]
+    pub fn side(&self) -> tcl_model::class_members::MemberSide {
+        self.side
+    }
+
+    /// The written selector span in the consumer source.
+    #[must_use]
+    pub fn selector(&self) -> Span {
+        self.selector
+    }
+
+    /// The retained original selector input.
+    #[must_use]
+    pub fn selector_input(&self) -> &SignatureSourceNameInput {
+        &self.selector_input
+    }
+
+    /// Consume the receipt and take its owned declaration site and selector input.
+    #[must_use]
+    pub fn into_declaration_and_selector_input(
+        self,
+    ) -> (
+        tcl_names::command::CommandAllocationSite,
+        SignatureSourceNameInput,
+    ) {
+        (self.declaration, self.selector_input)
+    }
 }
 
 /// [`method_at_command`]'s selection for a method declared in another
 /// document's authored source. The dispatch proof is the same retained
 /// receiver entry; only the declaration's owner differs.
-pub(crate) fn foreign_method_at_command(
+#[must_use]
+pub fn foreign_method_at_command(
     analysis: &AnalysisResult,
     source: &str,
     command: &SegmentedCommand,
@@ -465,12 +557,14 @@ pub(crate) fn foreign_method_at_command(
 /// Captured prefix names in independently selected deferred operands. The
 /// original capture supplies declaration identity; registration supplies only
 /// its role, never proof that a future callback executes this method.
-pub(crate) fn captured_methods_at_command<'a>(
+#[must_use]
+pub fn captured_methods_at_command<'a>(
     analysis: &'a AnalysisResult,
     source: &str,
     command: &SegmentedCommand,
 ) -> Vec<RetainedReceiverMethod<'a>> {
-    let Some(current) = crate::original_context::CurrentSourceContext::capture(source, analysis)
+    let Some(current) =
+        tcl_ide_model::original_context::CurrentSourceContext::capture(source, analysis)
     else {
         return Vec::new();
     };
@@ -556,17 +650,18 @@ pub(crate) fn captured_methods_at_command<'a>(
 
 /// Locate a written method selector with the shared executable-region walker.
 /// The walker supplies source shape; the temporal receipt supplies identity.
-pub(crate) fn method_at_cursor<'a>(
+#[must_use]
+pub fn method_at_cursor<'a>(
     analysis: &'a AnalysisResult,
     source: &str,
     offset: u32,
 ) -> Option<RetainedReceiverMethod<'a>> {
-    crate::original_context::CurrentSourceContext::capture(source, analysis)?;
+    tcl_ide_model::original_context::CurrentSourceContext::capture(source, analysis)?;
     if let Some(reference) = definition_reference_at_cursor(analysis, source, offset) {
         return original_definition_reference(analysis, source, reference);
     }
     let mut selected = None;
-    crate::executable_regions::visit_analysis_executable_commands(
+    tcl_ide_model::executable_regions::visit_analysis_executable_commands(
         source,
         analysis,
         &mut |command, _, _| {
@@ -593,7 +688,8 @@ pub(crate) fn method_at_cursor<'a>(
 
 /// The original phase consumed this written metadata name. A known operand
 /// with no method entry must not fall back to the document's later class map.
-pub(crate) fn definition_reference_at_cursor<'a>(
+#[must_use]
+pub fn definition_reference_at_cursor<'a>(
     analysis: &'a AnalysisResult,
     source: &str,
     offset: u32,
@@ -633,7 +729,8 @@ fn original_definition_reference<'a>(
 
 /// Definition-phase uses belonging to one original method. Its own declaration
 /// remains available to cursor navigation and is added by declaration consumers.
-pub(crate) fn definition_method_reference_spans(
+#[must_use]
+pub fn definition_method_reference_spans(
     analysis: &AnalysisResult,
     source: &str,
     class: &ClassDef,
@@ -664,7 +761,8 @@ pub(crate) fn definition_method_reference_spans(
 
 /// Editable executed selectors belonging to one original declaration.
 /// Receiver names and the document's final class map never select this set.
-pub(crate) fn method_call_spans(
+#[must_use]
+pub fn method_call_spans(
     analysis: &AnalysisResult,
     source: &str,
     class: &ClassDef,
@@ -685,7 +783,8 @@ pub(crate) fn method_call_spans(
 
 /// Calls on one original receiver class, including inherited member entries.
 /// A workspace class-name candidate cannot replace this local allocation.
-pub(crate) fn method_calls_on_receiver(
+#[must_use]
+pub fn method_calls_on_receiver(
     analysis: &AnalysisResult,
     source: &str,
     class: &ClassDef,
@@ -711,7 +810,8 @@ enum MethodReferencePurpose {
 }
 
 /// Original names frozen for deferred registration, independently of calls.
-pub(crate) fn captured_method_reference_spans(
+#[must_use]
+pub fn captured_method_reference_spans(
     analysis: &AnalysisResult,
     source: &str,
     class: &ClassDef,
@@ -737,7 +837,7 @@ fn selected_method_reference_spans(
     accepts: impl Fn(&RetainedReceiverMethod<'_>) -> bool,
 ) -> Vec<Span> {
     let mut spans = Vec::new();
-    crate::executable_regions::visit_analysis_executable_commands(
+    tcl_ide_model::executable_regions::visit_analysis_executable_commands(
         source,
         analysis,
         &mut |command, _, _| {
@@ -766,16 +866,17 @@ fn selected_method_reference_spans(
 
 /// A selected method whose original selector lacks an editable literal.
 /// This supplies a whole-rename hazard, never a replacement source span.
-pub(crate) fn uneditable_method_selector(
+#[must_use]
+pub fn uneditable_method_selector(
     analysis: &AnalysisResult,
     source: &str,
     accepts: impl Fn(&RetainedReceiverMethod<'_>) -> bool,
 ) -> (
     Option<Span>,
-    crate::executable_regions::PotentialSourceVisit,
+    tcl_ide_model::executable_regions::PotentialSourceVisit,
 ) {
     let mut found = None;
-    let coverage = crate::executable_regions::visit_checked_analysis_executable_commands(
+    let coverage = tcl_ide_model::executable_regions::visit_checked_analysis_executable_commands(
         source,
         analysis,
         &mut |command, _, _| {
@@ -793,14 +894,15 @@ pub(crate) fn uneditable_method_selector(
 }
 
 /// Type navigation at the original object read, independently of later argv.
-pub(crate) fn class_at_read<'a>(
+#[must_use]
+pub fn class_at_read<'a>(
     analysis: &'a AnalysisResult,
     source: &str,
     offset: u32,
 ) -> Option<&'a ClassDef> {
     let realm = analysis.retained_command_realm()?;
     let mut selected = None;
-    crate::executable_regions::visit_analysis_executable_commands(
+    tcl_ide_model::executable_regions::visit_analysis_executable_commands(
         source,
         analysis,
         &mut |command, _, _| {

@@ -5476,7 +5476,22 @@ dependencies = [
 name = "tcl-ide-tokens"
 version = "0.1.0"
 dependencies = [
+ "rustc-hash",
  "serde_json",
+ "tcl-cmd-core",
+ "tcl-compiler",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-ide-model",
+ "tcl-ide-names",
+ "tcl-lexer",
+ "tcl-model",
+ "tcl-names",
+ "tcl-native-model",
+ "tcl-regex",
+ "tcl-registry",
+ "tcl-source",
+ "tcl-syntax",
 ]
 
 [[package]]

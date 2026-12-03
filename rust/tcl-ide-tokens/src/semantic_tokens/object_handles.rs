@@ -44,7 +44,8 @@ pub(super) fn augment_loop_var_handles(
     if object_collections.is_empty() {
         return;
     }
-    let Some(current) = crate::original_context::CurrentSourceContext::capture(source, analysis)
+    let Some(current) =
+        tcl_ide_model::original_context::CurrentSourceContext::capture(source, analysis)
     else {
         return;
     };
@@ -52,7 +53,7 @@ pub(super) fn augment_loop_var_handles(
     let rules = tcl_syntax::word_rules::WordValueRules::from_grammar(
         &current.config().grammar_over(current.profile().grammar),
     );
-    crate::executable_regions::visit_analysis_executable_commands(
+    tcl_ide_model::executable_regions::visit_analysis_executable_commands(
         source,
         analysis,
         &mut |command, _, _| {
@@ -124,12 +125,13 @@ pub(super) fn augment_snit_handles(
     classes: Option<&ClassHierarchy>,
     object_classes: &mut ObjectClassMap,
 ) {
-    let Some(current) = crate::original_context::CurrentSourceContext::capture(source, analysis)
+    let Some(current) =
+        tcl_ide_model::original_context::CurrentSourceContext::capture(source, analysis)
     else {
         return;
     };
     let context = current.context();
-    crate::executable_regions::visit_analysis_executable_commands(
+    tcl_ide_model::executable_regions::visit_analysis_executable_commands(
         source,
         analysis,
         &mut |command, _, _| {
@@ -144,7 +146,7 @@ pub(super) fn augment_snit_handles(
             false
         },
     );
-    let Some(walk) = crate::source_walk::FrameWalk::new(source, analysis) else {
+    let Some(walk) = tcl_ide_model::source_walk::FrameWalk::new(source, analysis) else {
         return;
     };
     for (region, grammar) in selected_member_handle_regions(source, analysis, &context) {
@@ -216,7 +218,7 @@ pub(super) fn selected_member_handle_regions(
 ) -> Vec<(Span, &'static tcl_registry::definer::DefinitionBodyGrammar)> {
     use tcl_compiler::registry_invocation::source_structure;
     let mut pending = Vec::new();
-    crate::executable_regions::visit_analysis_executable_commands(
+    tcl_ide_model::executable_regions::visit_analysis_executable_commands(
         source,
         analysis,
         &mut |command, _, _| {

@@ -36,7 +36,7 @@ pub(super) struct OriginalTokenRoles {
     names: FxHashMap<u32, (Span, ArgOverride)>,
     heads: FxHashSet<u32>,
     class_heads: FxHashSet<u32>,
-    operands: FxHashMap<u32, crate::original_invocation::OriginalOperandSource>,
+    operands: FxHashMap<u32, tcl_ide_model::original_invocation::OriginalOperandSource>,
     formal_dialects: FxHashMap<u32, Option<tcl_native_model::InvocationDialect>>,
     current: bool,
     lexical_oo: bool,
@@ -150,10 +150,12 @@ impl OriginalTokenRoles {
     fn capture_class_heads(&mut self, source: &str, analysis: &AnalysisResult) {
         for invocation in &analysis.command_invocations {
             if matches!(
-                crate::original_oo::class_for_invocation(analysis, source, invocation),
+                tcl_ide_names::original_oo::class_for_invocation(analysis, source, invocation),
                 std::ops::ControlFlow::Break(Some(_))
-            ) || crate::original_oo::counted_class_for_invocation(source, analysis, invocation)
-                .is_some()
+            ) || tcl_ide_names::original_oo::counted_class_for_invocation(
+                source, analysis, invocation,
+            )
+            .is_some()
             {
                 self.class_heads.insert(invocation.range.start());
             }
@@ -266,7 +268,7 @@ impl OriginalTokenRoles {
                 member.declaration().original_name_input().policy(),
             )
             .map(tcl_compiler::signature_scan::scope::SignatureSourceNameInput::OriginalWord);
-            let operand = crate::original_invocation::OriginalOperandSource {
+            let operand = tcl_ide_model::original_invocation::OriginalOperandSource {
                 span: token.span,
                 input,
                 word: Some(word.clone()),
@@ -289,7 +291,7 @@ impl OriginalTokenRoles {
     pub(super) fn operand_at(
         &self,
         span: Span,
-    ) -> Option<&crate::original_invocation::OriginalOperandSource> {
+    ) -> Option<&tcl_ide_model::original_invocation::OriginalOperandSource> {
         let operand = self.operands.get(&span.start())?;
         (self.current && operand.span == span).then_some(operand)
     }
@@ -336,7 +338,11 @@ impl OriginalTokenRoles {
         self.current
             && !self.recorded_heads.contains(&head.span.start())
             && ctx.analysis.is_some_and(|analysis| {
-                crate::original_oo::command_head_names_class(analysis, ctx.full_source, command)
+                tcl_ide_names::original_oo::command_head_names_class(
+                    analysis,
+                    ctx.full_source,
+                    command,
+                )
             })
     }
 
@@ -360,7 +366,7 @@ impl OriginalTokenRoles {
             return;
         };
         let Some(selected) =
-            crate::receiver_identity::method_at_command(analysis, ctx.full_source, command)
+            tcl_ide_names::receiver_identity::method_at_command(analysis, ctx.full_source, command)
         else {
             return;
         };
@@ -372,7 +378,7 @@ impl OriginalTokenRoles {
             .is_some()
         {
             overrides.insert(
-                selected.selector.start(),
+                selected.selector().start(),
                 ArgOverride::Kind(TokenKind::Method),
             );
         }
@@ -384,7 +390,7 @@ impl OriginalTokenRoles {
 pub(super) fn registry_head(
     ctx: ScriptCtx<'_>,
     command: &SegmentedCommand,
-    words: &crate::original_invocation::OriginalRegistryWords,
+    words: &tcl_ide_model::original_invocation::OriginalRegistryWords,
     entries: &mut Vec<super::Entry>,
 ) {
     let Some(&head) = command.argv.first() else {
@@ -441,7 +447,7 @@ pub(super) fn registry_head(
 /// domain and source components; a Registry target label supplies no spelling.
 fn original_head_split(
     ctx: ScriptCtx<'_>,
-    words: &crate::original_invocation::OriginalRegistryWords,
+    words: &tcl_ide_model::original_invocation::OriginalRegistryWords,
 ) -> Option<(Span, Span)> {
     // naming.core.original-inlay-retained-context
     // docs/design/analysis/name-resolution-proofs/original-inlay-retained-context.md
@@ -455,9 +461,11 @@ fn original_head_split(
         (key.original_word() == word).then_some(())?;
         let tail = input.policy().recipe().command_tail_extent(input.bytes())?;
         (tail.start != 0).then_some(())?;
-        let prefix =
-            crate::original_name_edit::original_static_name_value_span(input, 0..tail.start)?;
-        let tail = crate::original_name_edit::original_static_name_value_span(input, tail)?;
+        let prefix = tcl_ide_names::original_name_edit::original_static_name_value_span(
+            input,
+            0..tail.start,
+        )?;
+        let tail = tcl_ide_names::original_name_edit::original_static_name_value_span(input, tail)?;
         return (prefix.end() == tail.start()).then_some((prefix, tail));
     }
     let word = original_logical_head(ctx, words)?;
@@ -475,11 +483,11 @@ fn original_head_split(
 /// multiple lexical escape components do not make that whole word dynamic.
 pub(super) fn original_logical_head<'a>(
     ctx: ScriptCtx<'_>,
-    words: &'a crate::original_invocation::OriginalRegistryWords,
+    words: &'a tcl_ide_model::original_invocation::OriginalRegistryWords,
 ) -> Option<&'a tcl_lexer::NativeWord> {
     // naming.core.original-inlay-retained-context
     // docs/design/analysis/name-resolution-proofs/original-inlay-retained-context.md
-    let crate::original_invocation::OriginalRegistrySource::SourceTransitions(advice) =
+    let tcl_ide_model::original_invocation::OriginalRegistrySource::SourceTransitions(advice) =
         &words.source
     else {
         return None;
@@ -529,11 +537,13 @@ fn original_definition_member_words<'a>(
 pub(super) fn receiver_grammar_for_body(
     ctx: ScriptCtx<'_>,
     command: &SegmentedCommand,
-    original: Option<&crate::original_invocation::OriginalRegistryWords>,
+    original: Option<&tcl_ide_model::original_invocation::OriginalRegistryWords>,
     body: tcl_lexer::Token,
 ) -> Option<&'static tcl_registry::definer::DefinitionBodyGrammar> {
-    let current =
-        crate::original_context::CurrentSourceContext::capture(ctx.full_source, ctx.analysis?)?;
+    let current = tcl_ide_model::original_context::CurrentSourceContext::capture(
+        ctx.full_source,
+        ctx.analysis?,
+    )?;
     if current.config() != ctx.config || current.context().context() != ctx.context {
         return None;
     }
@@ -628,7 +638,7 @@ fn member_source_role_kinds() -> [(tcl_registry::ArgRole, ArgOverride); 6] {
 pub(super) fn definition_member_parameter_operands(
     ctx: ScriptCtx<'_>,
     command: &SegmentedCommand,
-) -> Vec<crate::original_invocation::OriginalOperandSource> {
+) -> Vec<tcl_ide_model::original_invocation::OriginalOperandSource> {
     let Some(words) = original_definition_member_words(ctx, command).and_then(|original| {
         ctx.original_definition_members?
             .argument_words_for_role(original, tcl_registry::ArgRole::ParamList)
@@ -639,7 +649,7 @@ pub(super) fn definition_member_parameter_operands(
         .into_iter()
         .filter_map(|word| {
             let [token] = word.tokens() else { return None };
-            Some(crate::original_invocation::OriginalOperandSource {
+            Some(tcl_ide_model::original_invocation::OriginalOperandSource {
                 span: token.span,
                 input: None,
                 word: Some(word.clone()),
@@ -689,26 +699,26 @@ pub(super) fn insert_definition_member_overrides(
 pub(super) fn registry_overrides(
     ctx: ScriptCtx<'_>,
     command: &SegmentedCommand,
-    words: &crate::original_invocation::OriginalRegistryWords,
+    words: &tcl_ide_model::original_invocation::OriginalRegistryWords,
 ) -> FxHashMap<u32, ArgOverride> {
     let mut overrides = FxHashMap::default();
     match &words.source {
-        crate::original_invocation::OriginalRegistrySource::Selected => {}
-        crate::original_invocation::OriginalRegistrySource::ConditionalNativeSource(_)
-        | crate::original_invocation::OriginalRegistrySource::DefinitionMember(_) => {
+        tcl_ide_model::original_invocation::OriginalRegistrySource::Selected => {}
+        tcl_ide_model::original_invocation::OriginalRegistrySource::ConditionalNativeSource(_)
+        | tcl_ide_model::original_invocation::OriginalRegistrySource::DefinitionMember(_) => {
             return overrides;
         }
-        crate::original_invocation::OriginalRegistrySource::Scoped(scoped) => {
+        tcl_ide_model::original_invocation::OriginalRegistrySource::Scoped(scoped) => {
             if scoped.body().context() != ctx.context {
                 return overrides;
             }
         }
-        crate::original_invocation::OriginalRegistrySource::SourceTransitions(advice) => {
+        tcl_ide_model::original_invocation::OriginalRegistrySource::SourceTransitions(advice) => {
             if advice.context() != ctx.context {
                 return overrides;
             }
         }
-        crate::original_invocation::OriginalRegistrySource::ProducedPrefix(prefix) => {
+        tcl_ide_model::original_invocation::OriginalRegistrySource::ProducedPrefix(prefix) => {
             if !prefix.matches_source_context(
                 &SourceImage::document(ctx.full_source),
                 ctx.config,
@@ -717,12 +727,12 @@ pub(super) fn registry_overrides(
                 return overrides;
             }
         }
-        crate::original_invocation::OriginalRegistrySource::Conditional(metadata) => {
+        tcl_ide_model::original_invocation::OriginalRegistrySource::Conditional(metadata) => {
             if metadata.context() != ctx.context {
                 return overrides;
             }
         }
-        crate::original_invocation::OriginalRegistrySource::Vendor(metadata) => {
+        tcl_ide_model::original_invocation::OriginalRegistrySource::Vendor(metadata) => {
             if metadata.shape().context() != ctx.context {
                 return overrides;
             }
@@ -770,7 +780,7 @@ pub(super) fn registry_overrides(
 /// no invocation for.
 #[derive(Clone, Copy)]
 enum ArgumentWords<'a> {
-    Original(&'a crate::original_invocation::OriginalRegistryWords),
+    Original(&'a tcl_ide_model::original_invocation::OriginalRegistryWords),
     Written,
 }
 
@@ -902,7 +912,7 @@ pub(super) fn insert_written_overrides(
 fn insert_written_word_roles(
     ctx: ScriptCtx<'_>,
     command: &SegmentedCommand,
-    words: &crate::original_invocation::OriginalRegistryWords,
+    words: &tcl_ide_model::original_invocation::OriginalRegistryWords,
     overrides: &mut FxHashMap<u32, ArgOverride>,
 ) {
     use tcl_registry::ArgRole;
@@ -1280,7 +1290,7 @@ fn source_class_ordinal(
 pub(super) fn definition_class_name<'a>(
     ctx: ScriptCtx<'a>,
     command: &SegmentedCommand,
-    words: &crate::original_invocation::OriginalRegistryWords,
+    words: &tcl_ide_model::original_invocation::OriginalRegistryWords,
 ) -> Option<&'a str> {
     original_logical_head(ctx, words)?;
     let ordinal = words
@@ -1299,7 +1309,7 @@ pub(super) fn definition_class_name<'a>(
 fn insert_inline_member_keywords(
     ctx: ScriptCtx<'_>,
     command: &SegmentedCommand,
-    words: &crate::original_invocation::OriginalRegistryWords,
+    words: &tcl_ide_model::original_invocation::OriginalRegistryWords,
     schema: &tcl_registry::resolved_invocation::ResolvedInvocation<'_, '_>,
     overrides: &mut FxHashMap<u32, ArgOverride>,
 ) {
@@ -1336,7 +1346,7 @@ fn insert_inline_member_keywords(
 fn insert_logical_inline_member_overrides(
     ctx: ScriptCtx<'_>,
     command: &SegmentedCommand,
-    words: &crate::original_invocation::OriginalRegistryWords,
+    words: &tcl_ide_model::original_invocation::OriginalRegistryWords,
     schema: &tcl_registry::resolved_invocation::ResolvedInvocation<'_, '_>,
     overrides: &mut FxHashMap<u32, ArgOverride>,
 ) {
@@ -1430,7 +1440,7 @@ fn insert_logical_inline_member_overrides(
 /// prefixes and unmatched source extents have no current written anchor.
 fn original_argument_token(
     command: &SegmentedCommand,
-    words: &crate::original_invocation::OriginalRegistryWords,
+    words: &tcl_ide_model::original_invocation::OriginalRegistryWords,
     ordinal: usize,
 ) -> Option<tcl_lexer::Token> {
     let operand = words.operands.get(ordinal)?.as_ref()?;
@@ -1823,7 +1833,7 @@ pub(super) fn collect_lambda(
 }
 
 pub(super) fn expanded_role_extents(
-    words: &crate::original_invocation::OriginalRegistryWords,
+    words: &tcl_ide_model::original_invocation::OriginalRegistryWords,
 ) -> Vec<(Span, TokenKind, u32)> {
     let Some(roles) = words.roles.as_deref() else {
         return Vec::new();

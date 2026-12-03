@@ -18,12 +18,12 @@
 
 //! Source facts supplied by a semantic-token host.
 
-use crate::original_context::CurrentSourceContext;
 use rustc_hash::FxHashSet;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::realm::CommandBindingRealm;
 use tcl_dialect::DialectProfile;
+use tcl_ide_model::original_context::CurrentSourceContext;
 use tcl_lexer::{LexerConfig, Span};
 use tcl_registry::facts::FactView;
 use tcl_registry::resolved_invocation::ResolvedInvocation;

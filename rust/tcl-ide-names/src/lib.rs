@@ -18,13 +18,16 @@
 
 //! Source name and declaration services for Tcl IDE features.
 
+pub mod command_invocation;
 pub mod declaration_outline;
 pub mod declarations;
 pub mod math_function_symbol;
 pub mod namespace_symbol;
 pub mod original_indexed_location;
 pub mod original_name_edit;
+pub mod original_oo;
 pub mod procedure_symbol;
+pub mod receiver_identity;
 pub mod refactor_edit;
 pub mod registered_instance;
 pub mod source_graph;

@@ -154,12 +154,12 @@ fn original_obj_method_call_sites(
             if !self_dispatch
                 && let Some(selected) =
                     crate::receiver_identity::method_at_command(analysis, source, command)
-                && selected.receiver == receiver
-                && selected.class.qualified_name == class_q
-                && selected.method.name == method
-                && !sites.contains(&selected.selector)
+                && selected.receiver() == receiver
+                && selected.class().qualified_name == class_q
+                && selected.method().name == method
+                && !sites.contains(&selected.selector())
             {
-                sites.push(selected.selector);
+                sites.push(selected.selector());
             }
             false
         },
@@ -402,15 +402,15 @@ impl CommandReceivers {
         selected: &crate::receiver_identity::RetainedReceiverMethod<'_>,
     ) -> bool {
         use tcl_compiler::command_binding::SourceMethodReceiver;
-        let expected = match selected.receiver {
+        let expected = match selected.receiver() {
             SourceMethodReceiver::Instance => self.instance_target,
             SourceMethodReceiver::Class => self
                 .class_targets
-                .get(&selected.class.qualified_name)
+                .get(&selected.class().qualified_name)
                 .copied()
                 .flatten(),
         };
-        expected == Some((selected.class.name_span, selected.method.name_span))
+        expected == Some((selected.class().name_span, selected.method().name_span))
     }
 }
 
@@ -512,7 +512,7 @@ pub(super) fn scan_obj_method_region(
                         .is_some_and(|selected| {
                             selected.editable_selector().is_some()
                                 && (ctx.var_receivers_in_scope
-                                || selected.receiver
+                                || selected.receiver()
                                     == tcl_compiler::command_binding::SourceMethodReceiver::Class)
                                 && ctx.receivers.matches(&selected)
                         });

@@ -141,13 +141,7 @@ impl NamedInstanceMap {
     }
 }
 
-/// The optional workspace-merged facts a semantic-tokens request can enrich
-/// its object-dispatch resolution with — [`ClassHierarchy`] (cross-file
-/// classes), [`VarNameArgRoles`] (cross-file proc parameter roles), and
-/// [`NamedInstanceMap`] (cross-file `CLASS create NAME` bindings).
-/// Bundled into one `Copy` struct so the `range_*` full-arity entry
-/// point stays within budget instead of growing a ninth positional
-/// parameter.
+/// Optional local or workspace facts used to classify names and object dispatch.
 #[derive(Clone, Copy, Default)]
 pub struct WorkspaceTokenFacts<'a> {
     /// The workspace-merged class hierarchy, or the local single-file one.
@@ -162,16 +156,6 @@ pub struct WorkspaceTokenFacts<'a> {
     /// The workspace-merged (or local) `CLASS create NAME` bareword
     /// instance-command index.
     pub named_instances: Option<&'a NamedInstanceMap>,
-    /// Local analysis, when available. Package-require floors are document
-    /// facts used to resolve lifecycle-gated registry methods.
-    pub analysis: Option<&'a AnalysisResult>,
-}
-
-/// Build a [`NamedInstanceMap`] from `analysis` — `None` when `analysis`
-/// created no named instances, so the merge in [`collect_entries`] is a
-/// no-op lookup-free skip for the overwhelming majority of documents.
-pub(super) fn named_instances_from_analysis(analysis: &AnalysisResult) -> NamedInstanceMap {
-    NamedInstanceMap::from_analysis(analysis)
 }
 
 /// Precise `$obj method …` highlighting via the registry's object-class model.
@@ -210,7 +194,7 @@ pub(super) fn insert_object_method_overrides(
     let object_classes = ctx.object_classes;
     let document_floor = ctx
         .analysis
-        .map(|analysis| crate::document_floor::DocumentFloor::new(analysis, ctx.dialect));
+        .map(|analysis| tcl_ide_model::document_floor::DocumentFloor::new(analysis, ctx.dialect));
     let dialect = Some(ctx.context.authoring_query());
     let (Some(head_tok), Some(head_text), Some(method)) =
         (seg.argv.first(), seg.texts.first(), seg.texts.get(1))
@@ -310,12 +294,12 @@ fn insert_registered_instance_method(
         return false;
     };
     let Some(words) =
-        crate::registered_instance::words_at(ctx.full_source, analysis, head.span.start())
+        tcl_ide_names::registered_instance::words_at(ctx.full_source, analysis, head.span.start())
     else {
         return false;
     };
     let Some((_spec, method)) =
-        crate::registered_instance::selected_method(analysis, &words, ctx.dialect)
+        tcl_ide_names::registered_instance::selected_method(analysis, &words, ctx.dialect)
     else {
         return false;
     };
@@ -545,7 +529,7 @@ pub(super) fn resolve_class_in_hierarchy(hierarchy: &ClassHierarchy, name: &str)
 pub(super) fn insert_self_method_overrides(
     ctx: ScriptCtx<'_>,
     seg: &tcl_source::segment::SegmentedCommand,
-    original: Option<&crate::original_invocation::OriginalRegistryWords>,
+    original: Option<&tcl_ide_model::original_invocation::OriginalRegistryWords>,
     overrides: &mut FxHashMap<u32, ArgOverride>,
 ) {
     let (Some(hierarchy), Some(class_name), Some(head)) =
@@ -625,8 +609,11 @@ fn original_self_accessor(ctx: ScriptCtx<'_>, head: Token) -> bool {
     let Some(analysis) = ctx.analysis else {
         return false;
     };
-    let regions =
-        crate::executable_regions::command_substitution_regions(ctx.full_source, ctx.config, head);
+    let regions = tcl_ide_model::executable_regions::command_substitution_regions(
+        ctx.full_source,
+        ctx.config,
+        head,
+    );
     let [(start, end)] = regions.as_slice() else {
         return false;
     };

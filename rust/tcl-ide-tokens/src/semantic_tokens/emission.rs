@@ -21,9 +21,9 @@
 use super::SemanticTokens;
 use super::legend::TokenKind;
 use super::script_walk::ScriptCtx;
-use crate::definition::utf16_len;
 use rustc_hash::FxHashMap;
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_model::positions::utf16_len;
 use tcl_lexer::{LineIndex, Span, Token, TokenType};
 
 /// One collected token: `(line, col, length, kind, modifiers)` with

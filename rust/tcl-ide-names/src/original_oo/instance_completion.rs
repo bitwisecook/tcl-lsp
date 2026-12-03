@@ -27,8 +27,8 @@ use tcl_names::word::SignatureSourceNameKey;
 
 /// Complete source geometry retains either its conditional constructor receipt
 /// or the separate positioned current receiver. Neither is an editable member.
-pub(crate) struct InstanceCompletionSource<'a> {
-    pub(crate) class: &'a SourceDeclarationMetadata<ClassDef>,
+pub struct InstanceCompletionSource<'a> {
+    class: &'a SourceDeclarationMetadata<ClassDef>,
     words: InstanceCompletionWords,
 }
 
@@ -37,15 +37,25 @@ enum InstanceCompletionWords {
     Conditional(Box<OriginalSourceClassInstanceWords>),
 }
 
-impl InstanceCompletionSource<'_> {
-    pub(crate) fn original_words(&self) -> &[NativeWord] {
+impl<'a> InstanceCompletionSource<'a> {
+    /// The canonical declaration of the selected instance class.
+    #[must_use]
+    pub fn class(&self) -> &'a SourceDeclarationMetadata<ClassDef> {
+        self.class
+    }
+
+    /// Written words at the retained instance call.
+    #[must_use]
+    pub fn original_words(&self) -> &[NativeWord] {
         match &self.words {
             InstanceCompletionWords::Current(words) => words,
             InstanceCompletionWords::Conditional(receipt) => receipt.original_words(),
         }
     }
 
-    pub(crate) fn argument_count(&self) -> Option<usize> {
+    /// The number of effective arguments when each is unexpanded.
+    #[must_use]
+    pub fn argument_count(&self) -> Option<usize> {
         let count = match &self.words {
             InstanceCompletionWords::Current(words) => words.len().checked_sub(1)?,
             InstanceCompletionWords::Conditional(receipt) => receipt.arguments().len(),
@@ -58,14 +68,18 @@ impl InstanceCompletionSource<'_> {
             .then_some(count)
     }
 
-    pub(crate) fn argument_word(&self, ordinal: usize) -> Option<&NativeWord> {
+    /// The original word for an effective argument ordinal.
+    #[must_use]
+    pub fn argument_word(&self, ordinal: usize) -> Option<&NativeWord> {
         match &self.words {
             InstanceCompletionWords::Current(words) => words.get(ordinal.checked_add(1)?),
             InstanceCompletionWords::Conditional(receipt) => receipt.argument_word(ordinal),
         }
     }
 
-    pub(crate) fn is_written_argument(&self, ordinal: usize) -> bool {
+    /// Whether the effective argument comes from this call.
+    #[must_use]
+    pub fn is_written_argument(&self, ordinal: usize) -> bool {
         self.argument_word(ordinal).is_some_and(|word| {
             self.original_words()
                 .iter()
@@ -74,7 +88,9 @@ impl InstanceCompletionSource<'_> {
         })
     }
 
-    pub(crate) fn argument_input(&self, ordinal: usize) -> Option<SignatureSourceNameInput> {
+    /// The retained name input for an effective argument ordinal.
+    #[must_use]
+    pub fn argument_input(&self, ordinal: usize) -> Option<SignatureSourceNameInput> {
         if let InstanceCompletionWords::Conditional(receipt) = &self.words {
             // A canonical class cannot donate a Native naming purpose to
             // Logical source operands or an unretained conditional input.
@@ -89,7 +105,9 @@ impl InstanceCompletionSource<'_> {
         Some(SignatureSourceNameInput::OriginalWord(key))
     }
 
-    pub(crate) fn selector_replacement(
+    /// The source edit for a method selector at this position.
+    #[must_use]
+    pub fn selector_replacement(
         &self,
         source: &str,
         cursor: u32,
@@ -151,7 +169,8 @@ impl InstanceCompletionSource<'_> {
 
 /// Conditional source candidates keep their whole receipt and canonical class
 /// join. Missing dispatch cannot be reconstructed from document-final maps.
-pub(crate) fn instance_completion_source<'a>(
+#[must_use]
+pub fn instance_completion_source<'a>(
     analysis: &'a AnalysisResult,
     source: &str,
     cursor: u32,
@@ -160,7 +179,7 @@ pub(crate) fn instance_completion_source<'a>(
     // docs/design/analysis/name-resolution-proofs/core-original-source-instance-completion.md
     let config = analysis.body_lexer_config?;
     let structure =
-        crate::source_structure::SourceStructure::capture(source, Some(analysis), config)?;
+        tcl_ide_model::source_structure::SourceStructure::capture(source, Some(analysis), config)?;
     let command = structure
         .commands()
         .iter()
@@ -218,7 +237,9 @@ pub(crate) fn instance_completion_source<'a>(
     })
 }
 
-pub(crate) fn instance_method_completion_record<'a>(
+/// The retained class declaration when the cursor selects the method position.
+#[must_use]
+pub fn instance_method_completion_record<'a>(
     analysis: &'a AnalysisResult,
     source: &str,
     cursor: u32,
@@ -234,7 +255,8 @@ pub(crate) fn instance_method_completion_record<'a>(
 /// Bytes are read the way the parser reads the document
 /// ([`tcl_lexer::SourceChannel::script_byte`]), so a lone CR that the
 /// dialect's `source` translates ends the command here as it does there.
-pub(crate) fn completion_gap(source: &str, start: u32, cursor: u32, config: LexerConfig) -> bool {
+#[must_use]
+pub fn completion_gap(source: &str, start: u32, cursor: u32, config: LexerConfig) -> bool {
     let Some(gap) = source.get(start as usize..cursor as usize) else {
         return false;
     };
