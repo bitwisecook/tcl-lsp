@@ -349,7 +349,8 @@ fn the_family_switches_and_the_document_gates_resolve() {
 
 #[test]
 fn the_decode_report_drives_abstention() {
-    let (_, report) = crate::source_decode::decode_source(&[0xFF, 0xFE, b'p', 0, b'u', 0]);
+    let (_, report) =
+        tcl_source_store::source_decode::decode_source(&[0xFF, 0xFE, b'p', 0, b'u', 0]);
     assert!(
         PolicyBuilder::new()
             .decode(Some(&report))
@@ -357,7 +358,7 @@ fn the_decode_report_drives_abstention() {
             .document
             .abstain
     );
-    let (_, clean) = crate::source_decode::decode_source(b"puts ok\n");
+    let (_, clean) = tcl_source_store::source_decode::decode_source(b"puts ok\n");
     assert!(
         !PolicyBuilder::new()
             .decode(Some(&clean))

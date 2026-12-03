@@ -1199,7 +1199,7 @@ speclib mylib 1 {
     #[test]
     fn include_segmentation_memo_retains_current_provider_inputs() {
         use std::sync::Arc;
-        use tcl_lsp_core::vfs::{MemoryStore, SourceStore};
+        use tcl_source_store::{MemoryStore, SourceStore};
 
         let _guard = LOCK
             .lock()

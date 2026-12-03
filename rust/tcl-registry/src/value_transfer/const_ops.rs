@@ -358,7 +358,7 @@ impl TargetSemantics {
     pub fn for_context(context: &AnalysisContext) -> Self {
         let mut target = Self::of(context.profile);
         target.grammar = context.grammar;
-        if let super::ScriptEncoding::Declared(_) = context.script_encoding {
+        if let tcl_cmd_core::encoding::ScriptEncoding::Declared(_) = context.script_encoding {
             target.source_utf8 = true;
         }
         target.numerals = target

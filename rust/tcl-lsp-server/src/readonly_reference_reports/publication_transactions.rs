@@ -380,7 +380,7 @@ impl Backend {
                     let Ok(bytes) = self.store.read(path) else {
                         return Ok(ReadonlyTransaction::PublishRefused);
                     };
-                    let (text, _) = tcl_lsp_core::source_decode::decode_source_as(
+                    let (text, _) = tcl_source_store::source_decode::decode_source_as(
                         &bytes,
                         self.declared_script_encoding(),
                     );

@@ -27,9 +27,9 @@
 
 use std::path::{Path, PathBuf};
 
-use tcl_lsp_core::vfs::SourceStore;
 use tcl_pkg_model::lockfile::format_spec_integrity;
 use tcl_pkg_model::manifest::SpecDirective;
+use tcl_source_store::SourceStore;
 
 pub use crate::loader::pack_file_hash;
 

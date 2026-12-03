@@ -38,7 +38,7 @@
 //!   diagnostic.
 //!
 //! [`style_diagnostics`] additionally runs the byte-backed integrity checks in
-//! [`crate::source_decode`] — **W107** (the source is not valid UTF-8) and
+//! [`tcl_source_store::source_decode`] — **W107** (the source is not valid UTF-8) and
 //! **W109** (the source is not UTF-8 text at all). **W305** is a Unicode-text
 //! analyser diagnostic instead, so analyser-only consumers such as MCP see the
 //! same whole-source security finding without depending on an LSP style pass.
@@ -65,6 +65,10 @@
 //! findings are returned, and `# noqa`, `# tcl-lsp: disable` and the
 //! `tclLsp.diagnostics.<CODE>` set reach them through
 //! [`crate::diagnostic_policy::apply`] like every other code.
+
+mod encoding_integrity;
+
+pub use encoding_integrity::encoding_integrity_diagnostics;
 
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_core_types::DiagCode;
@@ -452,7 +456,7 @@ pub fn style_diagnostics(
     source: &str,
     line_length: usize,
     line_ending: &str,
-    decode: Option<&crate::source_decode::DecodeReport>,
+    decode: Option<&tcl_source_store::source_decode::DecodeReport>,
     dialect: &'static tcl_dialect::DialectProfile,
 ) -> Vec<StyleDiagnostic> {
     style_diagnostics_with_comment_check(source, line_length, line_ending, decode, |text| {
@@ -467,7 +471,7 @@ pub fn style_facts_from_analysis(
     source: &str,
     line_length: usize,
     line_ending: &str,
-    decode: Option<&crate::source_decode::DecodeReport>,
+    decode: Option<&tcl_source_store::source_decode::DecodeReport>,
     analysis: &AnalysisResult,
 ) -> Vec<StyleDiagnostic> {
     style_diagnostics_with_comment_check(source, line_length, line_ending, decode, |text| {
@@ -489,7 +493,7 @@ pub fn style_diagnostics_from_analysis<
     line_ending: &str,
     disabled: &std::collections::HashSet<String, SD>,
     suppressed: &std::collections::HashMap<i32, std::collections::HashSet<String, I>, H>,
-    decode: Option<&crate::source_decode::DecodeReport>,
+    decode: Option<&tcl_source_store::source_decode::DecodeReport>,
     analysis: &AnalysisResult,
 ) -> Vec<StyleDiagnostic> {
     style_facts_from_analysis(source, line_length, line_ending, decode, analysis)
@@ -510,7 +514,7 @@ fn style_diagnostics_with_comment_check(
     source: &str,
     line_length: usize,
     line_ending: &str,
-    decode: Option<&crate::source_decode::DecodeReport>,
+    decode: Option<&tcl_source_store::source_decode::DecodeReport>,
     comment_check: impl FnOnce(&str) -> Vec<StyleDiagnostic>,
 ) -> Vec<StyleDiagnostic> {
     // The line-oriented lints below split on `\n`, so a lone `\r` — a line
@@ -529,9 +533,7 @@ fn style_diagnostics_with_comment_check(
     // Source-text *integrity*.  These run on `source`, not
     // `lines_source`: a mis-decoded file's byte offsets must not be shifted by
     // a lone-CR rewrite.
-    out.extend(crate::source_decode::encoding_integrity_diagnostics(
-        source, decode,
-    ));
+    out.extend(encoding_integrity_diagnostics(source, decode));
     out
 }
 

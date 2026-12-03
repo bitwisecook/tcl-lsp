@@ -73,7 +73,7 @@ impl Analyser {
             library_versions: tcl_dialect::LibraryVersionOverrides::default(),
             declared_targets: Vec::new(),
             package_provides: Vec::new(),
-            script_encoding: tcl_registry::value_transfer::ScriptEncoding::Auto,
+            script_encoding: tcl_cmd_core::encoding::ScriptEncoding::Auto,
             directive_provides: Vec::new(),
             range_context: None,
             range_numeral_grammars: Vec::new(),
@@ -250,7 +250,7 @@ impl Analyser {
     #[must_use]
     pub const fn with_script_encoding(
         mut self,
-        encoding: tcl_registry::value_transfer::ScriptEncoding,
+        encoding: tcl_cmd_core::encoding::ScriptEncoding,
     ) -> Self {
         self.script_encoding = encoding;
         self

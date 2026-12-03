@@ -428,7 +428,7 @@ fn proven_command_word(
         defining_class: None,
         trusts: &trust,
         lookup_var: &lookup,
-        script_encoding: tcl_registry::value_transfer::ScriptEncoding::Auto,
+        script_encoding: tcl_cmd_core::encoding::ScriptEncoding::Auto,
     }
     .fold_retained_call_with_metadata_context(
         call,

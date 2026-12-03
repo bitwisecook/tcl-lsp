@@ -22,8 +22,8 @@ use tcl_lsp_core::ilx_navigation::{
     IlxContext, IlxDocument, IlxPluginRoot, IlxSite, IlxTarget, IlxUnresolved, definition,
     is_extension_entry, method_call_at, references, references_from_registration, registration_at,
 };
-use tcl_lsp_core::vfs::MemoryStore;
 use tcl_registry::CommandRegistry;
+use tcl_source_store::MemoryStore;
 
 const RULE: &str = concat!(
     "when HTTP_REQUEST {\n",

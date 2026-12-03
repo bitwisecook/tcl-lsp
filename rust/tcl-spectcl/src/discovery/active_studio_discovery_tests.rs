@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
-use tcl_lsp_core::vfs::MemoryStore;
+use tcl_source_store::MemoryStore;
 
 #[test]
 fn checked_studio_discovery_requires_explicit_paths_and_preserves_ordinary_tiers() {

@@ -169,7 +169,7 @@ fn an_unavailable_overlay_is_not_a_successfully_empty_report() {
             registry: registry.facts(),
             pack_overlay: u64::MAX,
             external_call_sites: None,
-            script_encoding: tcl_registry::value_transfer::ScriptEncoding::Auto,
+            script_encoding: tcl_cmd_core::encoding::ScriptEncoding::Auto,
         },
         &BTreeSet::new(),
     );
@@ -203,7 +203,7 @@ fn an_unavailable_overlay_is_not_a_successfully_empty_report() {
             registry: registry.facts(),
             pack_overlay: 0,
             external_call_sites: None,
-            script_encoding: tcl_registry::value_transfer::ScriptEncoding::Auto,
+            script_encoding: tcl_cmd_core::encoding::ScriptEncoding::Auto,
         },
         &BTreeSet::new(),
     );
@@ -331,7 +331,7 @@ fn original_standalone_candidates_keep_the_shared_unit_and_source_currency() {
             registry: registry.facts(),
             pack_overlay: 0,
             external_call_sites: None,
-            script_encoding: tcl_registry::value_transfer::ScriptEncoding::Auto,
+            script_encoding: tcl_cmd_core::encoding::ScriptEncoding::Auto,
         },
         &BTreeSet::new(),
     );
@@ -396,7 +396,7 @@ fn original_standalone_candidates_refuse_current_foreign_availability_config_and
             registry: registry.facts(),
             pack_overlay: 0,
             external_call_sites: None,
-            script_encoding: tcl_registry::value_transfer::ScriptEncoding::Auto,
+            script_encoding: tcl_cmd_core::encoding::ScriptEncoding::Auto,
         },
         &BTreeSet::new(),
     );
@@ -477,7 +477,7 @@ fn standalone_findings_keep_actual_file_boundary_for_directives_and_unit() {
                 registry: registry.facts(),
                 pack_overlay: 0,
                 external_call_sites: None,
-                script_encoding: tcl_registry::value_transfer::ScriptEncoding::Auto,
+                script_encoding: tcl_cmd_core::encoding::ScriptEncoding::Auto,
             },
             &BTreeSet::new(),
         );
@@ -531,7 +531,7 @@ fn standalone_optimiser_group_keeps_actual_producer_settings() {
             registry: registry.facts(),
             pack_overlay: 0,
             external_call_sites: None,
-            script_encoding: tcl_registry::value_transfer::ScriptEncoding::Auto,
+            script_encoding: tcl_cmd_core::encoding::ScriptEncoding::Auto,
         },
         &BTreeSet::new(),
     );
@@ -874,7 +874,7 @@ fn the_style_pass_and_the_produced_findings_share_one_report() {
 fn w107_sits_at_the_replacement_character_in_a_lone_cr_file() {
     super::install_surfaces();
     let (text, decode) =
-        tcl_lsp_core::source_decode::decode_source(b"set a 1\rset b 2\rputs \"\xff bad\"\n");
+        tcl_source_store::source_decode::decode_source(b"set a 1\rset b 2\rputs \"\xff bad\"\n");
     let analysis_text = tcl_lexer::normalise_lone_cr(&text);
     let doc = DocumentSource {
         text: &text,

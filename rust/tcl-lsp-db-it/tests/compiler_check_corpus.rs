@@ -623,8 +623,8 @@ fn compiler_check_memo_matches_uncached_for_irules_flow_checks() {
 /// folds to what tclsh 8.6.18 prints under `LC_ALL=C` (`89 61`).
 #[test]
 fn a_declared_script_encoding_invalidates_and_admits_the_8x_fold() {
+    use tcl_cmd_core::encoding::ScriptEncoding;
     use tcl_compiler::compiler_checks::DiagCode;
-    use tcl_registry::value_transfer::ScriptEncoding;
     crate::common::install_surfaces();
     let dialect = "tcl8.6";
     let mut db = TclDatabase::default();

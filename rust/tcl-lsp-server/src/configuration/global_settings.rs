@@ -164,7 +164,7 @@ impl Backend {
         if let Some(encoding) = cfg
             .get("sourceEncoding")
             .and_then(serde_json::Value::as_str)
-            .and_then(tcl_registry::value_transfer::ScriptEncoding::parse)
+            .and_then(tcl_cmd_core::encoding::ScriptEncoding::parse)
         {
             let mut guard = self
                 .script_encoding

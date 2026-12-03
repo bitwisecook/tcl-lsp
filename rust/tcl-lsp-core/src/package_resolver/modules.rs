@@ -26,7 +26,7 @@ use tcl_syntax::native_string::NativeStringProtocol;
 
 use super::reachability::Conditions;
 use super::{PackageInfo, PackagePrefer, PackageResolver, candidate_package_infos, sorted_subdirs};
-use crate::vfs::SourceStore;
+use tcl_source_store::SourceStore;
 
 /// Module file advertisements keyed by the release's package name bytes.
 ///

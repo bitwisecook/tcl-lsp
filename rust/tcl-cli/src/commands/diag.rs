@@ -743,7 +743,7 @@ mod original_document_signature_tests {
             label: "<original-document>".to_owned(),
             source: "\u{feff}proc visible {} {}\rif 1 {\u{feff}proc hidden {} {}}\rif 1 {proc nested {} {}}".to_owned(),
             path: None,
-            decode: tcl_lsp_core::source_decode::DecodeReport::default(),
+            decode: tcl_source_store::source_decode::DecodeReport::default(),
         };
         let environment = tcl_registry::model::resolve_known_environment("tcl9.1").unwrap();
         let names = document_proc_names(&document, environment.unit_profile());

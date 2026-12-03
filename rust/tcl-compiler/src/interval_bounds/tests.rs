@@ -38,7 +38,9 @@ fn deeply_nested_walk_eager_survives() {
         };
     }
     let mut count = 0usize;
-    super::walk_eager(&node, &mut |_| count += 1);
+    super::walk_eager(&node, tcl_dialect::NumberSyntax::default(), &mut |_| {
+        count += 1;
+    });
     // The visitor ran without overflowing the native stack; it stops
     // descending at the cap, so it visits at most ~257 nodes here.
     assert!(count >= 1);

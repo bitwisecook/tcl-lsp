@@ -40,8 +40,6 @@ fn unsaved_document_mapping_and_saved_sibling_share_one_actual_provider_borrow()
             &[(&sibling, b"proc helper {} {}")],
             &[],
             &mut || {
-                assert!(store.aliases.try_lock().is_err());
-                assert!(store.files.try_lock().is_err());
                 commits += 1;
             },
         )

@@ -290,3 +290,22 @@ Record:
 - The plan item says the notice types "move into `tcl-spectcl`". They move
   into the pack-source grammar module instead (see Decisions), so that
   `tcl-lsp-core` does not take the VM through `tcl-spectcl`.
+
+## As built
+
+3 December 2026. `tcl-source-store` owns the native and memory providers,
+file URI projection and decoding. `tcl_cmd_core::encoding::ScriptEncoding`
+is the script reader's encoding vocabulary. LSP core renders W107/W109
+under `source_style`. `tcl_source::spectcl` owns the pack notice subject and
+validates its exact source site against the consumer's grammar. The action
+payload and its memo stay in LSP core.
+
+The existing formatter/loader and notice-to-quick-fix tests were already in
+`tcl-spectcl-it` at the base. The loader retains its separate cold/warm
+notice geometry test. Item 315 owns the remaining LSP integration test
+partition.
+
+At base `2e1941cd54804`, the deduplicated normal tree for `tcl-spectcl` had
+141 packages (27 workspace packages) and the browser explorer had 395
+(269 workspace packages). The corresponding trees after extraction have
+79 (23) and 327 (265). Both omit `tcl-lsp-core`.

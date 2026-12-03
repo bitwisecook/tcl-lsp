@@ -293,7 +293,7 @@ rust/tcl-lsp-core/src/caller_frame.rs	source-reader	substituted_read_spans:visit
 rust/tcl-lsp-core/src/code_actions/context_diagnostics.rs	source-reader	selected_event_handlers:native_script_words_in	-	1
 rust/tcl-lsp-core/src/code_actions/expression_rewrites.rs	source-reader	original_operator_rewrite_allowed:segment_commands_with_offset_and_config	-	1
 rust/tcl-lsp-core/src/code_actions/package_suggestions.rs	source-reader	package_require_source:segment_commands_with_offset_and_config	-	1
-rust/tcl-lsp-core/src/code_actions/spec_notice.rs	source-reader	collect_loader_notice_sites:native_script_words_in	-	1
+rust/tcl-source/src/spectcl/spec_notice.rs	source-reader	collect_loader_notice_sites:native_script_words_in	-	1
 rust/tcl-lsp-core/src/code_actions/spec_pack_fixes.rs	source-reader	walk:segment_commands_with_offset_and_config	-	1
 rust/tcl-lsp-core/src/completion.rs	source-reader	command_context_on_line:native_script_words_in	-	1
 rust/tcl-lsp-core/src/completion.rs	source-reader	original_word_completion_edits:native_script_words_in	-	1
