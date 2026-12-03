@@ -1537,6 +1537,8 @@ dependencies = [
 name = "tcl-ide-format"
 version = "0.1.0"
 dependencies = [
+ "rustc-hash",
+ "serde",
  "serde_json",
  "tcl-compiler",
  "tcl-core-types",
@@ -1549,6 +1551,7 @@ dependencies = [
  "tcl-registry",
  "tcl-source",
  "tcl-syntax",
+ "tcl-values",
 ]
 
 [[package]]

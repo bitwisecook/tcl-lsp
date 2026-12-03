@@ -279,6 +279,11 @@ rust/tcl-ide-format/src/formatting/engine/argument_roles.rs	source-reader	identi
 rust/tcl-ide-format/src/formatting/engine/word_source.rs	source-reader	original_static_spelling_value:native_script_words_in	-	1
 rust/tcl-ide-format/src/formatting/engine/word_source.rs	source-reader	same_variable_word_components:native_script_words_in	-	1
 rust/tcl-ide-format/src/formatting/source_layout.rs	source-reader	words_in:native_script_words_in	-	1
+rust/tcl-ide-format/src/minify.rs	source-reader	minify_body:native_script_words_in_with_purpose	-	1
+rust/tcl-ide-format/src/minify/aliasing.rs	source-reader	standalone_alias_word:native_script_words_in	-	1
+rust/tcl-ide-format/src/minify/command_rendering.rs	source-reader	lexical_script_words:native_script_words_in	-	1
+rust/tcl-ide-format/src/minify/original.rs	source-reader	syntax_compaction:native_script_words_in	-	1
+rust/tcl-ide-format/src/minify/original.rs	source-reader	validate_emitted_script_gap_plan:native_script_words_in	-	1
 rust/tcl-ide-model/src/executable_regions.rs	source-reader	live_substitutions:native_script_words_in	-	1
 rust/tcl-ide-model/src/executable_regions.rs	source-reader	region:segment_commands_with_offset_and_config	-	1
 rust/tcl-ide-model/src/executable_regions.rs	source-walk	visit_analysis_executable_commands:visit_analysis_executable_commands	-	1
@@ -348,11 +353,6 @@ rust/tcl-lsp-core/src/hover/original_registry.rs	source-reader	scoped_hover:nati
 rust/tcl-lsp-core/src/inlay_hints.rs	source-walk	walk_scope_type_hints:walk_scope_type_hints	-	1
 rust/tcl-lsp-core/src/method_symbol.rs	source-reader	select_at_offset:visit_analysis_executable_commands	-	1
 rust/tcl-lsp-core/src/method_symbol.rs	source-reader	source_queries:visit_analysis_executable_commands	-	1
-rust/tcl-lsp-core/src/minify.rs	source-reader	minify_body:native_script_words_in_with_purpose	-	1
-rust/tcl-lsp-core/src/minify/aliasing.rs	source-reader	standalone_alias_word:native_script_words_in	-	1
-rust/tcl-lsp-core/src/minify/command_rendering.rs	source-reader	lexical_script_words:native_script_words_in	-	1
-rust/tcl-lsp-core/src/minify/original.rs	source-reader	syntax_compaction:native_script_words_in	-	1
-rust/tcl-lsp-core/src/minify/original.rs	source-reader	validate_emitted_script_gap_plan:native_script_words_in	-	1
 rust/tcl-lsp-core/src/namespace_rename/original.rs	source-reader	literal_may_name_namespace:native_script_words_in	-	1
 rust/tcl-lsp-core/src/namespace_rename/original.rs	source-reader	original_coverage:native_script_words_in	-	2
 rust/tcl-lsp-core/src/original_member_rename.rs	source-reader	consumer_selector_at:visit_analysis_executable_commands	-	1

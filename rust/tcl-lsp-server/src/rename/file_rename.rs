@@ -270,7 +270,7 @@ impl Backend {
                 let index = self.workspace_index.read().await;
                 if !edits.iter().all(|edit| {
                     uri_norm::file_action_path(&uri)
-                        .is_some_and(|path| edit.matches_current(&index, &analysis, &path))
+                        .is_some_and(|path| edit.matches_current(&*index, &analysis, &path))
                 }) {
                     return Ok(None);
                 }

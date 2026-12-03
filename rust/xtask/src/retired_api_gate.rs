@@ -1146,7 +1146,7 @@ const OWNED: &[OwnedPattern] = &[
     // contracts; binding and invocation consumers still query only the surface.
     // `optimiser/branch_folding.rs` is on the list for a test fixture that
     // hand-builds a `CompilationUnit` and so has to name the field's type.
-    // `tcl-lsp-core`'s `minify.rs` is a carrier too (its rename-barrier walk
+    // `tcl-ide-format`'s `minify.rs` is a carrier too (its rename-barrier walk
     // hands `build_declared_surface`'s set to `DocumentCommandSurface`), but
     // it never spells `DeclaredSurface` itself, so it is not listed as an
     // owner: an inert entry would silence a future hand-built

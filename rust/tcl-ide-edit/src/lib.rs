@@ -23,3 +23,4 @@ mod spec_pack_fixes;
 
 pub use action::{ActionCommand, ActionKind, CodeAction, retarget_newlines};
 pub use spec_pack_fixes::spec_pack_quick_fixes;
+pub mod file_ops;

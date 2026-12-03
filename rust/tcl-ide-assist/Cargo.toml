@@ -14,10 +14,12 @@ repository.workspace = true
 authors.workspace = true
 
 [dependencies]
+tcl-compiler = { path = "../tcl-compiler" }
 tcl-dialect = { path = "../tcl-dialect" }
-
-[dev-dependencies]
+tcl-ide-model = { path = "../tcl-ide-model" }
+tcl-lexer = { path = "../tcl-lexer" }
 tcl-registry = { path = "../tcl-registry" }
+tcl-syntax = { path = "../tcl-syntax" }
 
 [lints]
 workspace = true

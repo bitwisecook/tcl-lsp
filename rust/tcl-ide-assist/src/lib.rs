@@ -19,4 +19,5 @@
 //! Tcl editor assistance and completion results.
 
 pub mod completion;
+pub mod irules_context;
 pub mod snippets;

@@ -108,6 +108,7 @@ const CLEAN_FILES: &[&str] = &[
     "rust/tcl-ide-format/src/formatting/docstring.rs",
     "rust/tcl-ide-format/src/formatting/engine.rs",
     "rust/tcl-ide-format/src/formatting/keywords.rs",
+    "rust/tcl-ide-format/src/minify.rs",
     "rust/tcl-lsp-core/src/minify.rs",
     "rust/tcl-lsp-core/src/refactor/datagroup.rs",
     "rust/tcl-lsp-core/src/refactor/if_to_switch.rs",

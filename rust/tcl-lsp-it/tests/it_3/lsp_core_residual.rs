@@ -675,7 +675,9 @@ fn st_diff_appends_a_single_token_via_provider() {
         reg().facts(),
     )
     .data;
-    let edit = diff(&before, &after).expect("a single append edit");
+    let edit = diff(&before, &after)
+        .expect("valid encoded token streams")
+        .expect("a single append edit");
     // Token-aligned: every field is a multiple of 5.
     assert_eq!(edit.start % 5, 0, "{edit:?}");
     assert_eq!(edit.delete_count, 0, "append deletes nothing: {edit:?}");
@@ -691,7 +693,7 @@ fn st_diff_appends_a_single_token_via_provider() {
     .data;
     assert_eq!(
         diff(&before, &same_len),
-        None,
+        Ok(None),
         "1->2 leaves the stream unchanged"
     );
 }
