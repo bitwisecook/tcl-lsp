@@ -36,7 +36,7 @@ No native provider run establishes this Rust source-edit invariant. Native name/
 - [rust/tcl-lsp-core/src/original_name_edit.rs](../../../../rust/tcl-lsp-core/src/original_name_edit.rs), `original_variable_root_name_edit`: Checks original written lexical delimiters and root extent before issuing one immutable source edit.
 - [rust/tcl-lsp-core/src/original_name_edit.rs](../../../../rust/tcl-lsp-core/src/original_name_edit.rs), `original_name_input_edits`: Retains genuine original list-container geometry and refuses overlapping or unrelated-child edits.
 - [rust/tcl-lsp-core/src/original_name_edit.rs](../../../../rust/tcl-lsp-core/src/original_name_edit.rs), `original_input_matches_source`: Checks original input/source-span correspondence under the consumer complete source and grammar; shared by namespace and variable editors.
-- [rust/tcl-lsp-core-it/tests/core_units/variable_symbol/rename_tests.rs](../../../../rust/tcl-lsp-core-it/tests/core_units/variable_symbol/rename_tests.rs#L131), `original_variable_rename_accounts_for_derived_and_independent_alias_reads` (linked): The public rename postimage updates the namespace declaration, global target, derived $v read and upvar target while leaving alias and $alias intact.
+- [rust/tcl-lsp-it/tests/core_units/variable_symbol/rename_tests.rs](../../../../rust/tcl-lsp-it/tests/core_units/variable_symbol/rename_tests.rs#L131), `original_variable_rename_accounts_for_derived_and_independent_alias_reads` (linked): The public rename postimage updates the namespace declaration, global target, derived $v read and upvar target while leaving alias and $alias intact.
 
 ## Evidence
 

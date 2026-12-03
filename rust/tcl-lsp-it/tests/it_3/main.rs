@@ -16,19 +16,19 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! `tcl-lsp-core-it` integration tests assigned to CI shard 4, one module per
+//! `tcl-lsp-it` integration tests assigned to CI shard 3, one module per
 //! former test binary, linked once instead of 9 times
 //! (`scripts/dev/rust-test-binary-shards.tsv`). Add a test file here as a
 //! module; a new top-level `tests/*.rs` is a binary of its own.
 
-mod code_actions_depth;
-mod command_table_mutation;
+mod authoring_dialect_completion;
+mod call_hierarchy;
 #[path = "../common/registry.rs"]
 mod common;
-mod completion_residual;
-mod folding;
-mod formatting_engine_residual;
-mod formatting_keywords;
-mod hover_completion;
-mod inlay_hints;
-mod lsp_navigation;
+mod hover_residual;
+mod lsp_core_residual;
+mod lsp_edit_workspace;
+mod lsp_lens_links_symbols;
+mod name_resolution;
+mod oo_mro_parity;
+mod selection_range;

@@ -47,7 +47,6 @@ tcl-dialect = { path = "../tcl-dialect" }
 tcl-lexer = { path = "../tcl-lexer" }
 tcl-engine-api = { path = "../tcl-engine-api" }
 tcl-engine-tclvm = { path = "../tcl-engine-tclvm" }
-tcl-lsp-core = { path = "../tcl-lsp-core" }
 tcl-native-model = { path = "../tcl-native-model" }
 tcl-pkg-model = { path = "../tcl-pkg-model" }
 tcl-runtime-api = { path = "../tcl-runtime-api" }

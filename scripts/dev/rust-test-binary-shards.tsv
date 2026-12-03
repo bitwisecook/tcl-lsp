@@ -256,7 +256,7 @@
 @exclude	tcl-lib-thread
 @exclude	tcl-lib-ticklecharts
 @exclude	tcl-lib-argparse
-@dedicated	tcl-lsp-core-it::conformance	test	tcl-lsp-core-it	conformance	.github/workflows/command-definitions.yml	scripts/dev/run-conformance.sh	conformance
+@dedicated	tcl-lsp-it::conformance	test	tcl-lsp-it	conformance	.github/workflows/command-definitions.yml	scripts/dev/run-conformance.sh	conformance
 1	tcl-compiler	lib	tcl-compiler	tcl_compiler
 2	bigip-report-gen-rust	lib	bigip-report-gen-rust	bigip_report_gen_rust
 2	bpf-tcl-codegen	lib	bpf-tcl-codegen	bpf_tcl_codegen
@@ -515,11 +515,12 @@
 4	tcl-explorer-it::snapshots	test	tcl-explorer-it	snapshots
 4	tcl-explorer-it::view_tree	test	tcl-explorer-it	view_tree
 4	tcl-explorer-it::wasm	test	tcl-explorer-it	wasm
-2	tcl-lsp-core-it::it_2	test	tcl-lsp-core-it	it_2
-3	tcl-lsp-core-it::it_3	test	tcl-lsp-core-it	it_3
-4	tcl-lsp-core-it::it_4	test	tcl-lsp-core-it	it_4
-5	tcl-lsp-core-it::it_5	test	tcl-lsp-core-it	it_5
-4	tcl-lsp-core-it::core_units	test	tcl-lsp-core-it	core_units
+2	tcl-lsp-it::it_2	test	tcl-lsp-it	it_2
+3	tcl-lsp-it::it_3	test	tcl-lsp-it	it_3
+4	tcl-lsp-it::it_4	test	tcl-lsp-it	it_4
+5	tcl-lsp-it::it_5	test	tcl-lsp-it	it_5
+5	tcl-lsp-it::spectcl_boundaries	test	tcl-lsp-it	spectcl_boundaries
+4	tcl-lsp-it::core_units	test	tcl-lsp-it	core_units
 4	tcl-lsp-server-it::smoke	test	tcl-lsp-server-it	smoke
 4	tcl-lsp-server-it::preview_tickets_e2e	test	tcl-lsp-server-it	preview_tickets_e2e
 2	tcl-lsp-db-it::compiler_check_corpus	test	tcl-lsp-db-it	compiler_check_corpus
@@ -570,5 +571,5 @@
 4	tcl-lsp-server-it::command_refinement_workspace_public	test	tcl-lsp-server-it	command_refinement_workspace_public
 4	tcl-lsp-server-it::policy_truth_table_public	test	tcl-lsp-server-it	policy_truth_table_public
 4	tcl-lsp-server-it::library_shadow_public	test	tcl-lsp-server-it	library_shadow_public
-4	tcl-lsp-core-it	lib	tcl-lsp-core-it	tcl_lsp_core_it
+4	tcl-lsp-it	lib	tcl-lsp-it	tcl_lsp_it
 4	tcl-lsp-server-it	lib	tcl-lsp-server-it	tcl_lsp_server_it

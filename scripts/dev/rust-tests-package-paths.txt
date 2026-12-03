@@ -290,7 +290,7 @@ rust/tcl-lib-sslictcl
 rust/tcl-lib-thread
 rust/tcl-lib-ticklecharts
 rust/tcl-lsp-core
-rust/tcl-lsp-core-it
+rust/tcl-lsp-it
 rust/tcl-lsp-db
 rust/tcl-lsp-db-it
 rust/tcl-lsp-server

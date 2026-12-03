@@ -29,4 +29,4 @@ This is a Rust source-consumer implementation contract. No native provider obser
 ## Consumer bindings
 
 - [rust/tcl-lsp-core/src/completion.rs](../../../../rust/tcl-lsp-core/src/completion.rs), `completions`: Select closed document grammar suggestions only after complete current source/configuration correspondence; preserve independently selected parser axes.
-- `original_document_grammar_completion_preserves_full_source_configuration` (linked): BOM Skip offers the nested `max-age` keyword and BOM Content offers the root `endpoint` keyword. This fixture keeps the source fixed, so it does not test stale-source refusal. [rust/tcl-lsp-core-it/tests/core_units/completion.rs](../../../../rust/tcl-lsp-core-it/tests/core_units/completion.rs)
+- `original_document_grammar_completion_preserves_full_source_configuration` (linked): BOM Skip offers the nested `max-age` keyword and BOM Content offers the root `endpoint` keyword. This fixture keeps the source fixed, so it does not test stale-source refusal. [rust/tcl-lsp-it/tests/core_units/completion.rs](../../../../rust/tcl-lsp-it/tests/core_units/completion.rs)
