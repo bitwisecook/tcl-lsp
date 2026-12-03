@@ -21,8 +21,8 @@
 use super::super::cmd_subst::parse_script_parts_with_config;
 use super::super::{CodegenCtx, Op, Operand, bytecode_imm};
 use super::{InlineBodyEmitter, TryHandlerBindings, is_inline_local_scalar_name};
-use tcl_compiler::cfg::Function as CfgFunction;
-use tcl_compiler::ir::Statement;
+use tcl_compiler::command_binding::cfg::Function as CfgFunction;
+use tcl_compiler::command_binding::ir::Statement;
 use tcl_registry::TryClauseKind;
 use tcl_registry::completion::CompletionCode;
 use tcl_registry::hooks::{InlineCodegenHookId, LoweringHookId};
@@ -97,7 +97,7 @@ impl CodegenCtx<'_> {
         &mut self,
         command: &str,
         values: &[String],
-        tokens: Option<&tcl_compiler::ir::CommandTokens>,
+        tokens: Option<&tcl_compiler::command_binding::ir::CommandTokens>,
     ) -> bool {
         if self.native_entry.is_some() || !self.compiles_locals() {
             return false;

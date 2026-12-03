@@ -253,7 +253,7 @@ impl OriginalDeclaredCommandWords {
 impl SourceInvocationBinding {
     pub(crate) fn original_declared_source_selection(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         input: &ResolvedAnalysisInput,
         original: &[NativeWord],
     ) -> Option<DeclaredSourceSelection> {

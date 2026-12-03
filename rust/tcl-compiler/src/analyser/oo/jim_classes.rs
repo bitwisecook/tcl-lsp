@@ -21,7 +21,7 @@
 use super::super::state::Analyser;
 use super::super::types::{ClassDef, MethodDef};
 use super::{ClassBodyCtx, MemberForm};
-use crate::ir::MethodKind;
+use crate::command_binding::ir::MethodKind;
 use tcl_lexer::Token;
 use tcl_registry::definer::DefinitionBodyGrammar;
 

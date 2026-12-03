@@ -46,7 +46,7 @@
 use std::collections::HashSet;
 use tcl_core_types::DiagCode;
 
-use crate::cfg::Terminator;
+use crate::command_binding::cfg::Terminator;
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::expr_ast::{BinOp, ExprNode};
 use crate::sccp::{BranchFactKind, ConstantBranch};
@@ -239,7 +239,7 @@ struct BranchConditionSource<'a> {
 fn branch_condition_source<'a>(
     source: &'a str,
     fu: &FunctionUnit,
-    block: crate::cfg::BlockId,
+    block: crate::command_binding::cfg::BlockId,
     expected: tcl_lexer::Span,
 ) -> Option<BranchConditionSource<'a>> {
     let edit_span = fu.cfg.terminator_source_edit_span(block)?;
@@ -581,7 +581,7 @@ mod tests {
 
     use tcl_lexer::Span;
 
-    use crate::cfg::{Block, BlockId, Function as CfgFunction, Terminator};
+    use crate::command_binding::cfg::{Block, BlockId, Function as CfgFunction, Terminator};
     use crate::compilation_unit::{CompilationUnit, FunctionUnit};
     use crate::expr_ast::{BinOp, ExprNode};
     use crate::interprocedural::InterproceduralAnalysis;

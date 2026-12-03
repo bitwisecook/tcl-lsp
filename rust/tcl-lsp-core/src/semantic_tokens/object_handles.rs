@@ -443,7 +443,7 @@ fn bind_loop_vars_for_call(
     let Some(argument_roles) = words.roles() else {
         return;
     };
-    let original_words = tcl_compiler::ir::CommandTokens::from_segmented(
+    let original_words = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(source),
         config,
         command,

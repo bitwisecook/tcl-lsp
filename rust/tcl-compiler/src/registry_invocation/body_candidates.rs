@@ -38,7 +38,8 @@ use super::{
     InvocationBodyAssistance, InvocationWordOrigin, ParameterRoleAdvice, ReceiverTraitInvocation,
     RegistryInvocationShape, ResolvedStatementInvocation,
 };
-use crate::ir::CommandTokens;
+use crate::command_binding::ir::CommandTokens;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::InvocationFacts;
 use tcl_registry::facts::FactView;
 use tcl_registry::model::semantic::SemanticContext;
@@ -82,7 +83,7 @@ pub(super) fn prepare_body_candidates<'a>(
     if tokens.synthetic.is_some() {
         return None;
     }
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let actual = binding.variable_context.invocation_dialect;
     let possible = actual.or_else(|| {
         registry
@@ -348,8 +349,7 @@ pub(super) fn prepared_body_invocation<'a>(
     let context = context.into();
     let effective = candidate.effective.clone();
     let dialect = tokens
-        .source_binding
-        .as_ref()
+        .source_binding()
         .and_then(|binding| binding.variable_context.invocation_dialect)
         .or_else(|| {
             context
@@ -435,8 +435,7 @@ pub(super) fn body_assistance_context(
         return Some(packaged);
     }
     tokens
-        .source_binding
-        .as_ref()
+        .source_binding()
         .and_then(|binding| binding.variable_context.invocation_dialect)
         .and_then(tcl_native_model::InvocationDialect::execution_point)
         .and_then(|point| {
@@ -477,7 +476,7 @@ pub(crate) fn segmented_body_assistance(
     }
     let mut tokens =
         CommandTokens::from_segmented(&tcl_lexer::SourceMap::new(source), config, command);
-    crate::lattice_rebase::rebase_command_tokens(&mut tokens, i64::from(base));
+    tcl_ir::rebase::rebase_command_tokens(&mut tokens, i64::from(base));
     bindings.stamp_original_tokens(&mut tokens);
     bindings.attach_declared_body_assistance(&mut tokens, surface);
     let context = match metadata {
@@ -525,7 +524,7 @@ pub(super) fn original_body_parameter_source_invocation(
     config: tcl_lexer::LexerConfig,
 ) -> Option<BodyParameterSourceInvocation> {
     context.matches_registry(registry).then_some(())?;
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let site = binding.invocation_site()?;
     (bindings.source_origin() == Some(&site.source)).then_some(())?;
     let entry = binding.original_body_parameter_source_scope(tokens)?;
@@ -580,7 +579,7 @@ fn receiver_source_trait_invocation<'a>(
 ) -> Option<ReceiverTraitInvocation> {
     // naming.tcloo.original-declared-receiver-caller-traits
     // docs/design/analysis/name-resolution-proofs/tcloo-original-declared-receiver-caller-traits.md
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let site = binding.invocation_site()?;
     let entry = bindings.declared_receiver_body_entry_at(&site.source, site.offset)?;
     native_compiler_replay_source(tokens, site)?;
@@ -620,13 +619,13 @@ pub(super) fn owned_body_layout_invocation<'a>(
     if !context.matches_registry(registry) {
         return None;
     }
-    let site = tokens.source_binding.as_ref()?.invocation_site()?;
+    let site = tokens.source_binding()?.invocation_site()?;
     let entry = bindings.conditional_body_entry_at(&site.source, site.offset)?;
     native_compiler_replay_source(tokens, site)?;
     let mut conditional = tokens.clone();
-    conditional.source_binding =
+    conditional.facts.source_binding =
         Some(bindings.conditional_invocation_at_source(&entry, site.offset));
-    if !entry.owns_invocation(conditional.source_binding.as_ref()?) {
+    if !entry.owns_invocation(conditional.source_binding()?) {
         return None;
     }
     let invocation =
@@ -689,16 +688,14 @@ fn retain_conditional_body_invocation(
     view: &mut InvocationBodyAssistance,
 ) {
     let Some(site) = tokens
-        .source_binding
-        .as_ref()
+        .source_binding()
         .and_then(|binding| binding.invocation_site())
     else {
         return;
     };
     if !entry.owns_source(&site.source, site.offset)
         || !tokens
-            .source_binding
-            .as_ref()
+            .source_binding()
             .is_some_and(|binding| entry.owns_invocation(binding))
     {
         return;

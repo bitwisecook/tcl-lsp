@@ -42,6 +42,7 @@ use tcl_lexer::Span;
 use tcl_model::diagnostic::CodeFix;
 use tcl_registry::events::{CollectionReleaseRequirement, PayloadCollectionRequirement};
 
+use crate::command_binding::ir_facts::ModuleBinding;
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use tcl_dialect::model::SurfaceQuery;
 
@@ -193,12 +194,15 @@ struct IrulesSourceQuery<'a> {
 struct ConditionalSourcePairingAdvice<'query, 'unit> {
     _source: &'query IrulesSourceQuery<'unit>,
     handlers: Vec<(
-        crate::ir::ProcedureId,
+        crate::command_binding::ir::ProcedureId,
         crate::registry_invocation::OriginalSourceScriptBody,
     )>,
     schemas: Vec<crate::registry_invocation::RegistryInvocationShape>,
     completions: Vec<tcl_registry::registry::InvocationCompletion>,
-    flow_commands: Vec<(crate::ir::ProcedureId, Vec<OriginalIrulesFlowCommand>)>,
+    flow_commands: Vec<(
+        crate::command_binding::ir::ProcedureId,
+        Vec<OriginalIrulesFlowCommand>,
+    )>,
     _obligations: &'query HashSet<CollectionSourceObligationKind>,
 }
 
@@ -222,13 +226,16 @@ struct ConditionalIruleSourceOwner<'unit> {
     unit: &'unit CompilationUnit,
     registry: FactView<'unit>,
     _handlers: Vec<(
-        crate::ir::ProcedureId,
+        crate::command_binding::ir::ProcedureId,
         crate::registry_invocation::OriginalSourceScriptBody,
     )>,
     _schemas: Vec<crate::registry_invocation::RegistryInvocationShape>,
     obligations: HashSet<CollectionSourceObligationKind>,
     _completions: Vec<tcl_registry::registry::InvocationCompletion>,
-    flow_commands: Vec<(crate::ir::ProcedureId, Vec<OriginalIrulesFlowCommand>)>,
+    flow_commands: Vec<(
+        crate::command_binding::ir::ProcedureId,
+        Vec<OriginalIrulesFlowCommand>,
+    )>,
 }
 
 impl<'unit> ConditionalCollectionSourcePairingAdvice<'unit> {
@@ -355,22 +362,22 @@ impl ConditionalCollectionSourcePairing {
 
 /// Original conditional source event, without an executing event or worker.
 struct OriginalEvent<'a> {
-    body: &'a crate::ir::SourceIrulesEventBody,
-    procedure: &'a crate::ir::Procedure,
+    body: &'a crate::command_binding::ir::SourceIrulesEventBody,
+    procedure: &'a crate::command_binding::ir::Procedure,
 }
 
 /// Select the actual function's complete config before choosing parser purpose.
 /// Standalone assistance requires explicit standalone Module and CFG owners.
 fn irules_function_source_config(
-    module: &crate::ir::Module,
+    module: &crate::command_binding::ir::Module,
     function: &FunctionUnit,
     registry: FactView<'_>,
     standalone_module: bool,
 ) -> Option<tcl_lexer::LexerConfig> {
     if standalone_module {
-        if !module.source_entry.metadata_context.is_standalone()
+        if !module.source_entry().metadata_context.is_standalone()
             || module.source_metadata_input.is_some()
-            || !function.cfg.metadata_context.is_standalone()
+            || !function.cfg.facts.metadata_context.is_standalone()
             || function.source_metadata_input().is_some()
         {
             return None;
@@ -438,7 +445,10 @@ struct OriginalIrulesFlowCommand {
 struct CollectFlowState {
     /// Runtime lookup and widening remain independent of positive source calls.
     obligations: HashSet<CollectionSourceObligationKind>,
-    source_argv: Vec<(crate::ir::ProcedureId, Vec<tcl_lexer::NativeWord>)>,
+    source_argv: Vec<(
+        crate::command_binding::ir::ProcedureId,
+        Vec<tcl_lexer::NativeWord>,
+    )>,
     /// `protocol -> {side, ...}` for each protocol with a collect call.
     collected: std::collections::HashMap<String, std::collections::HashSet<String>>,
     /// Same shape for release calls.
@@ -455,7 +465,7 @@ struct CollectFlowState {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum CollectionSourceObligationKind {
     /// A genuine no-own-argv widening phase retains unknown effects.
-    EffectOnly(crate::ir::SyntheticMarker),
+    EffectOnly(crate::command_binding::ir::SyntheticMarker),
     /// Runtime command selection retains an unknown alternative.
     UnknownTarget,
     /// Runtime lookup may select no command.
@@ -542,7 +552,7 @@ struct FlowDispatch<'a, L, D> {
     /// Whether a statement ends its path, for a walk that has no converged
     /// handler to ask: conditional advice answers from the statement's
     /// possible source schemas. `None` asks the handler's completion route.
-    terminates: Option<&'a dyn Fn(&crate::ir::CommandTokens) -> bool>,
+    terminates: Option<&'a dyn Fn(&crate::command_binding::ir::CommandTokens) -> bool>,
 }
 
 // Tests

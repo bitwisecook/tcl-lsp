@@ -19,7 +19,7 @@
 //! Widening a call statement's defs with the caller-frame names its callees write, and the barriers where no per-name list is sound.
 
 use super::{CfgBuilder, EmbeddedSubstExtras, global_write_info};
-use crate::ir::{CommandTokens, Statement};
+use crate::command_binding::ir::{CommandTokens, Statement};
 
 impl CfgBuilder<'_> {
     /// Augment a statement's effective `defs` with caller-side
@@ -130,7 +130,7 @@ impl CfgBuilder<'_> {
     /// unused-assignment passes never delete a store such a callee can
     /// observe (`set callervar 5; get` where `get` runs `upvar 1 callervar
     /// m; return $m`).  The names land on
-    /// [`crate::cfg::Function::alias_observed_vars`]; recording them as
+    /// [`crate::command_binding::cfg::Function::alias_observed_vars`]; recording them as
     /// *reads* on the call statement instead would fabricate
     /// read-before-set uses (a false W210) for the pure out-param shape.
     pub(super) fn record_alias_observed(&mut self, stmt: &Statement) {
@@ -332,8 +332,8 @@ impl CfgBuilder<'_> {
             command: "<global-frame-script>".to_owned(),
             canonical_command: None,
             args: Vec::new(),
-            tokens: Some(crate::ir::CommandTokens::marker(
-                crate::ir::SyntheticMarker::GlobalFrameScript,
+            tokens: Some(crate::command_binding::ir::CommandTokens::marker(
+                crate::command_binding::ir::SyntheticMarker::GlobalFrameScript,
             )),
         });
 
@@ -379,7 +379,7 @@ impl CfgBuilder<'_> {
             out.push(Statement::word_effects(
                 stmt.span(),
                 (embedded_extras, embedded_reads),
-                crate::ir::WordEffectsHost::Statement,
+                crate::command_binding::ir::WordEffectsHost::Statement,
             ));
         }
         out.push(stmt);
@@ -446,7 +446,7 @@ impl CfgBuilder<'_> {
     /// names a known upvar proc / global-writing proc defines at this call.
     /// Extras are merged as DEFS only; the "the callee may also *read* the
     /// aliased cell" half is recorded on
-    /// [`crate::cfg::Function::alias_observed_vars`] by
+    /// [`crate::command_binding::cfg::Function::alias_observed_vars`] by
     /// [`Self::record_alias_observed`] (a read here would fabricate
     /// read-before-set uses — a false W210 — for the pure out-param shape).
     fn direct_call_extras(&self, stmt: &Statement) -> Vec<String> {

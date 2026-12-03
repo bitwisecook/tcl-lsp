@@ -25,7 +25,8 @@ use super::command_substitution_folds::{
 };
 use super::render_propagation_word;
 use crate::command_binding::SourceOriginLexical;
-use crate::ir::{CommandTokens, Statement};
+use crate::command_binding::ir::{CommandTokens, Statement};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_core_types::DiagCode;
 use tcl_syntax::naming::whole_scalar_variable_reference_name;
 
@@ -75,7 +76,7 @@ pub(super) fn original_return_word_replacement(
     let registry = ctx.registry?;
     let config = ctx.lexer_config();
     let span = original_statement_rewrite_span(ctx, statement.span())?;
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     binding.original_invocation_metadata_for_module(tokens, module, registry)?;
     let site = binding.invocation_site()?;
     if site.offset != span.start() || site.source.source_image() != &module.source {
@@ -117,7 +118,7 @@ pub(super) fn original_return_word_replacement(
 
 fn fold_return_builtin(
     ctx: &PassContext<'_>,
-    module: &crate::ir::Module,
+    module: &crate::command_binding::ir::Module,
     tokens: &CommandTokens,
     value_word: &tcl_source::words::WordExpr,
     constants: &std::collections::HashMap<String, String>,
@@ -170,7 +171,7 @@ pub(super) fn try_fold_return_terminator(
     ctx: &mut PassContext<'_>,
     statement: &Statement,
     constants: &std::collections::HashMap<String, String>,
-    module: &crate::ir::Module,
+    module: &crate::command_binding::ir::Module,
     tokens: Option<&CommandTokens>,
 ) {
     let Statement::Return {

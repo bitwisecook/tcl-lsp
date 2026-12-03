@@ -19,8 +19,9 @@
 //! The cell and completion footprint of a lowered operation and of the operands it retains.
 
 use super::{CellReference, LoweredFootprint};
+use crate::command_binding::ir::Statement;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::expr_ast::ExprNode;
-use crate::ir::Statement;
 use tcl_core_types::Code as CompletionCode;
 
 /// Project the exact cell and completion footprint of an already-lowered
@@ -31,7 +32,7 @@ use tcl_core_types::Code as CompletionCode;
 #[allow(clippy::too_many_lines)]
 pub(super) fn lowered_operation_footprint(
     statement: &Statement,
-    original_tokens: Option<&crate::ir::CommandTokens>,
+    original_tokens: Option<&crate::command_binding::ir::CommandTokens>,
 ) -> LoweredFootprint {
     match statement {
         Statement::AssignConst { name, .. } => {
@@ -154,16 +155,13 @@ pub(super) fn lowered_operation_footprint(
 
 fn lowered_source_name_reference(
     statement: &Statement,
-    original_tokens: Option<&crate::ir::CommandTokens>,
+    original_tokens: Option<&crate::command_binding::ir::CommandTokens>,
     name: &str,
 ) -> CellReference {
     let original_name = || {
         let tokens = original_tokens?;
         (tokens.argv_texts.get(1).map(String::as_str) == Some(name)).then_some(())?;
-        let (command, _) = tokens
-            .source_binding
-            .as_ref()?
-            .original_recorded_command()?;
+        let (command, _) = tokens.source_binding()?.original_recorded_command()?;
         (command.span == statement.span()).then_some(())?;
         crate::registry_invocation::original_literal_argument_data(tokens, 0)
     };
@@ -214,7 +212,7 @@ fn operand_text_footprint(text: &str) -> OperandFootprint {
 pub(super) fn expr_footprint(
     expr: &ExprNode,
     expression_base: Option<u32>,
-    original_tokens: Option<&crate::ir::CommandTokens>,
+    original_tokens: Option<&crate::command_binding::ir::CommandTokens>,
 ) -> OperandFootprint {
     let mut result = OperandFootprint::exact();
     let syntax = original_tokens.and_then(|tokens| {

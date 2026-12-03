@@ -19,7 +19,7 @@
 //! `build_ssa` end to end: linear code, diamonds, loops, setter reads, the complexity guard and destruction predecessors.
 
 use super::*;
-use tcl_compiler::Statement;
+use tcl_compiler::command_binding::ir::Statement;
 
 // build_ssa tests
 
@@ -385,7 +385,7 @@ fn setter_source_reads_use_selected_child_expression_owners() {
                 .unwrap_or_else(|| {
                     panic!("{dialect}: original aliased setter carrier missing: {call:?}")
                 });
-            assert!(tokens.source_binding.is_some(), "{dialect}: {source}");
+            assert!(tokens.facts.source_binding.is_some(), "{dialect}: {source}");
             assert!(
                 defs_of_with_registry(call, Some(registry.facts())).contains(&"output".to_owned()),
                 "{dialect}: actual setter definition is an independent positive: {call:?}",

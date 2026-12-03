@@ -20,6 +20,7 @@
 
 use super::super::config::FormatterConfig;
 use super::{ArgKind, FormattingSourceLayout, ParsedCommand};
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 use tcl_lexer::SourceMap;
 use tcl_registry::facts::FactView;
 use tcl_registry::{ArgRole, Traits};
@@ -281,13 +282,13 @@ fn apply_expression_bracing(
     config: &FormatterConfig,
     registry: FactView<'_>,
 ) {
-    let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+    let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
         &SourceMap::new(whole),
         config.lexer_config(),
         segment,
     );
     identities.realm.stamp_original_tokens(&mut tokens);
-    cmd.expression_bracing = tokens.source_binding.as_ref().and_then(|binding| {
+    cmd.expression_bracing = tokens.source_binding().and_then(|binding| {
         let proof = binding.original_literal_expression_bracing(&tokens, registry)?;
         let original = proof.original_operand();
         let written = segment

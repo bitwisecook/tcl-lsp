@@ -19,8 +19,9 @@
 //! Moved from `tcl-compiler/src/lowering_hooks.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::Statement;
 use tcl_compiler::alias::CommandAliasMap;
+use tcl_compiler::command_binding::ir::Statement;
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 use tcl_compiler::interprocedural::test_body_identity::fixture_id;
 use tcl_compiler::lowering_hooks::*;
 use tcl_lexer::LexerConfig;
@@ -408,7 +409,7 @@ fn conditional_original_expression_topology_is_analysis_only() {
         );
         for site in body.command_binding_sites.iter() {
             let tokens = site.source_tokens.as_ref().unwrap();
-            let binding = tokens.source_binding.as_ref().unwrap();
+            let binding = tokens.source_binding().unwrap();
             assert!(binding.proved_execution_target().is_none());
             assert!(!binding.original_invocation_completes_normally(tokens));
             assert!(binding.original_normal_result(tokens).is_none());

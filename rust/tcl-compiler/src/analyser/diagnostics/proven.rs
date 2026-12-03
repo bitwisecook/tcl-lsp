@@ -43,12 +43,14 @@ use tcl_lexer::{Span, Token, TokenType};
 
 use crate::analyser::state::Analyser;
 use crate::analyser::types::Diagnostic;
+use crate::command_binding::ModuleInvocationSource;
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::value_transfer::{
     OriginalDiagnosticValues, ProvenReadFacts, StatementId, SubstitutionHost,
     proven_return_word_value_with_facts, proven_substituted_word_value_with_facts,
     proven_word_value_with_facts, return_command_tokens, substitution_calls,
 };
+use crate::variable_bindings::FunctionSourceTokens;
 use crate::word_subst::LiftedCall;
 
 /// The codes the pass may report, each at a proven word.
@@ -146,7 +148,11 @@ struct WordIndex<'u> {
     hosts: Vec<(SubstitutionHost, Vec<LiftedCall>, Option<Span>)>,
     /// Each reached `return` terminator's block and words
     /// ([`return_command_tokens`]), with its absolute span.
-    returns: Vec<(crate::cfg::BlockId, crate::ir::CommandTokens, Span)>,
+    returns: Vec<(
+        crate::command_binding::cfg::BlockId,
+        crate::command_binding::ir::CommandTokens,
+        Span,
+    )>,
 }
 
 impl<'u> WordIndex<'u> {
@@ -177,6 +183,7 @@ impl<'u> WordIndex<'u> {
         let registry = surface.commands();
         if !cu
             .ir_module
+            .facts
             .retained_source_bindings
             .as_ref()
             .is_some_and(|owner| owner.matches_module(&cu.ir_module, registry.facts()))
@@ -244,7 +251,7 @@ impl<'u> WordIndex<'u> {
     fn add_function_blocks(
         &mut self,
         fu: &'u FunctionUnit,
-        blocks: Vec<crate::cfg::BlockId>,
+        blocks: Vec<crate::command_binding::cfg::BlockId>,
         holds: &impl Fn(Option<Span>) -> bool,
         source: &str,
         (config, surface): (
@@ -258,8 +265,10 @@ impl<'u> WordIndex<'u> {
             };
             for (at, statement) in cfg_block.statements.iter().enumerate() {
                 let id = StatementId { block, index: at };
-                if matches!(statement, crate::ir::Statement::Call { .. })
-                    && let Some(tokens) = fu.cfg.source_tokens_at(block, at)
+                if matches!(
+                    statement,
+                    crate::command_binding::ir::Statement::Call { .. }
+                ) && let Some(tokens) = fu.cfg.source_tokens_at(block, at)
                     && tokens.synthetic.is_none()
                 {
                     for (word, &span) in tokens.argv.iter().enumerate() {
@@ -273,8 +282,8 @@ impl<'u> WordIndex<'u> {
             }
             let span = match &cfg_block.terminator {
                 Some(
-                    crate::cfg::Terminator::Return { span, .. }
-                    | crate::cfg::Terminator::Branch { span, .. },
+                    crate::command_binding::cfg::Terminator::Return { span, .. }
+                    | crate::command_binding::cfg::Terminator::Branch { span, .. },
                 ) => span.map(|span| fu.abs_span(span)),
                 _ => None,
             };
@@ -294,7 +303,7 @@ impl<'u> WordIndex<'u> {
     fn add_return(
         &mut self,
         fu: &'u FunctionUnit,
-        block: crate::cfg::BlockId,
+        block: crate::command_binding::cfg::BlockId,
         source: &str,
         config: tcl_lexer::LexerConfig,
     ) {

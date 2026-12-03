@@ -34,10 +34,10 @@ use tcl_registry::SemanticOperationId;
 use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::model::semantic::SemanticContext;
 
+use crate::command_binding::ir::Script;
+use crate::command_binding::ir::Statement;
+use crate::command_binding::ir::SwitchMode;
 use crate::expr_ast::ExprNode;
-use crate::ir::Script;
-use crate::ir::Statement;
-use crate::ir::SwitchMode;
 use crate::registry_invocation::InvocationMetadataContext;
 pub use crate::registry_invocation::{
     OwnedInvocationResolutionUnresolved, RegistryInvocationResolution as InvocationResolution,
@@ -285,7 +285,7 @@ pub struct LoweredOperation {
     pub statement: Statement,
     /// Whole original command words retained by the actual Script statement.
     /// Missing source ownership cannot be reconstructed from the name field.
-    pub original_tokens: Option<std::sync::Arc<crate::ir::CommandTokens>>,
+    pub original_tokens: Option<std::sync::Arc<crate::command_binding::ir::CommandTokens>>,
     /// Stable source-semantic node that originated the operation.
     pub node: NodeId,
     /// Full source site and provenance.
@@ -849,7 +849,7 @@ impl ExecutableBlock {
 // This owner supplies source effects only, never a handler or entered cell.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct OriginalExecutableArgvSource {
-    tokens: crate::ir::CommandTokens,
+    tokens: crate::command_binding::ir::CommandTokens,
     words: Vec<tcl_lexer::NativeWord>,
     metadata: crate::registry_invocation::OwnedInvocationMetadataContext,
 }
@@ -863,7 +863,7 @@ struct OriginalExecutableWordSource {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum OriginalExpressionEffectOwner {
-    Source(std::sync::Arc<crate::ir::CommandTokens>),
+    Source(std::sync::Arc<crate::command_binding::ir::CommandTokens>),
     TrapPrefix,
 }
 
@@ -989,7 +989,7 @@ impl ExecutableFunction {
         }
         match (&retained.owner, retained.runs_commands) {
             (Some(OriginalExpressionEffectOwner::Source(tokens)), Some(effect))
-                if tokens.source_binding.is_some() =>
+                if tokens.facts.source_binding.is_some() =>
             {
                 Some(OriginalCommandEffect::Known(effect))
             }

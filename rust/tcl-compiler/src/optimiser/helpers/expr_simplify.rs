@@ -50,6 +50,7 @@
 
 use std::collections::HashSet;
 
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::compilation_unit::FunctionUnit;
 use crate::expr_ast::{BinOp, ExprNode, ExprOffset, render_expr};
 #[cfg(test)]
@@ -152,13 +153,13 @@ pub fn operand_types(fu: &FunctionUnit) -> OperandTypes {
     for (&block, body) in &fu.cfg.blocks {
         for (index, statement) in body.statements.iter().enumerate() {
             let (expression, base) = match statement {
-                crate::ir::Statement::AssignExpr {
+                crate::command_binding::ir::Statement::AssignExpr {
                     expr, expr_base, ..
                 }
-                | crate::ir::Statement::ExprEval {
+                | crate::command_binding::ir::Statement::ExprEval {
                     expr, expr_base, ..
                 }
-                | crate::ir::Statement::Return {
+                | crate::command_binding::ir::Statement::Return {
                     expr: Some(expr),
                     expr_base,
                     ..
@@ -174,12 +175,12 @@ pub fn operand_types(fu: &FunctionUnit) -> OperandTypes {
             );
         }
         let (expression, base) = match body.terminator.as_ref() {
-            Some(crate::cfg::Terminator::Branch {
+            Some(crate::command_binding::cfg::Terminator::Branch {
                 condition,
                 condition_base,
                 ..
             }) => (condition, *condition_base),
-            Some(crate::cfg::Terminator::Return {
+            Some(crate::command_binding::cfg::Terminator::Return {
                 expr: Some(expr),
                 expr_base,
                 ..
@@ -247,7 +248,7 @@ pub fn operand_types_with_original_advice(
             else {
                 continue;
             };
-            let Some(binding) = tokens.source_binding.as_ref() else {
+            let Some(binding) = tokens.source_binding() else {
                 continue;
             };
             let Some(reads) = binding.declaration_expression_reads(registry, tokens) else {

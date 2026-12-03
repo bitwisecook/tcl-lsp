@@ -19,7 +19,8 @@
 //! Names written where the SSA form does not look: unseen calls, command substitutions in expressions and concatenated scripts.
 
 use super::undef_suppression::UndefSuppressionSemantics;
-use crate::cfg::BlockId;
+use crate::command_binding::cfg::BlockId;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::collections::HashSet;
 
@@ -41,7 +42,7 @@ pub(super) fn collect_unseen_call_sites(
     let Some(metadata) = fu.invocation_metadata_context(registry.facts()) else {
         return Vec::new();
     };
-    let sources = |statement: &crate::ir::Statement| {
+    let sources = |statement: &crate::command_binding::ir::Statement| {
         crate::registry_invocation::resolved_statement_invocation_with_metadata_context(
             registry.facts(),
             Some(metadata),
@@ -99,7 +100,7 @@ pub(super) fn collect_expr_cmd_sub_writes(
             continue;
         };
         for (index, statement) in block.statements.iter().enumerate() {
-            let crate::ir::Statement::AssignExpr {
+            let crate::command_binding::ir::Statement::AssignExpr {
                 expr_base: Some(base),
                 ..
             } = &statement.statement
@@ -117,7 +118,7 @@ pub(super) fn collect_expr_cmd_sub_writes(
                 out.entry(name).or_default().push((block_id, index));
             }
         }
-        if let Some(crate::cfg::Terminator::Branch {
+        if let Some(crate::command_binding::cfg::Terminator::Branch {
             condition_base: Some(base),
             ..
         }) = fu
@@ -142,7 +143,7 @@ pub(super) fn collect_expr_cmd_sub_writes(
 /// Select the authentic Expr operand at its own original source site. An
 /// outer assignment's post-substitution lookup cannot replace a child lookup.
 fn collect_original_expression_writes(
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     expression_base: u32,
     semantics: UndefSuppressionSemantics<'_>,
     metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
@@ -154,10 +155,11 @@ fn collect_original_expression_writes(
         return;
     };
     let positions = tokens
+        .facts
         .source_binding
         .iter()
         .filter_map(|binding| binding.invocation_site().map(|site| site.offset))
-        .chain(tokens.nested_bindings.iter().map(|(offset, _)| *offset));
+        .chain(tokens.nested_bindings().iter().map(|(offset, _)| *offset));
     let mut visited = FxHashSet::default();
     for offset in positions.filter(|offset| visited.insert(*offset)) {
         let Some(words) = crate::registry_invocation::source_structure::source_registry_words_at(
@@ -203,8 +205,11 @@ fn collect_original_expression_body_writes(
         semantics.lexer_config.nested(),
     );
     for segment in segments {
-        let tokens =
-            crate::ir::CommandTokens::from_segmented(&source, semantics.lexer_config, &segment);
+        let tokens = crate::command_binding::ir::CommandTokens::from_segmented(
+            &source,
+            semantics.lexer_config,
+            &segment,
+        );
         let Some(head) = tokens.argv.first() else {
             continue;
         };
@@ -295,7 +300,10 @@ pub(super) fn collect_script_concat_writes(
             continue;
         };
         for (index, statement) in block.statements.iter().enumerate() {
-            if !matches!(statement.statement, crate::ir::Statement::Barrier { .. }) {
+            if !matches!(
+                statement.statement,
+                crate::command_binding::ir::Statement::Barrier { .. }
+            ) {
                 continue;
             }
             let Some(tokens) =
@@ -349,7 +357,7 @@ pub(super) fn collect_script_concat_writes(
             {
                 continue;
             }
-            let Some(binding) = tokens.source_binding.as_ref() else {
+            let Some(binding) = tokens.source_binding() else {
                 continue;
             };
             let Some(footprint) = binding.original_materialized_footprint(

@@ -19,7 +19,8 @@
 //! The locals a body assigns a literal to, and the written value of an argument read through them.
 
 use super::super::Lowerer;
-use crate::ir::Statement;
+use crate::command_binding::ir::Statement;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use std::collections::HashMap;
 use tcl_lexer::TokenType;
 use tcl_source::segment::SegmentedCommand;
@@ -122,7 +123,7 @@ impl Lowerer<'_> {
         }
         let quiet_store = if matches!(stmt, Statement::AssignConst { .. }) {
             let tokens = self.cmd_tokens(seg);
-            tokens.source_binding.as_ref().and_then(|binding| {
+            tokens.source_binding().and_then(|binding| {
                 binding.original_conditional_logical_scalar_store(
                     &tokens,
                     self.invocation_metadata_context()?,
@@ -156,7 +157,7 @@ impl Lowerer<'_> {
     ) -> Option<String> {
         self.native_entry.as_ref()?;
         let tokens = self.cmd_tokens(seg);
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         (binding.original_invocation_source_purpose(
             &tokens,
             self.invocation_metadata_context()?,
@@ -175,8 +176,7 @@ impl Lowerer<'_> {
     ) -> Option<String> {
         let tokens = self.cmd_tokens(seg);
         tokens
-            .source_binding
-            .as_ref()?
+            .source_binding()?
             .original_authored_written_argument_value(
                 &tokens,
                 argument,

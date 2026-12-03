@@ -20,7 +20,8 @@
 
 use super::InvocationWordOrigin;
 use super::source_model_operations::resolve_original_declared_layout;
-use crate::ir::CommandTokens;
+use crate::command_binding::ir::CommandTokens;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::facts::FactView;
 use tcl_source::words::WordExpr;
 
@@ -85,7 +86,7 @@ fn original_expression_context_advice_selected_word(
     tokens: &CommandTokens,
     written: Option<usize>,
 ) -> Option<OriginalExpressionContextAdvice> {
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     // Availability comes from this unchanged original point. Supplied missing
     // or stale ownership cannot be replaced by a catalogue/profile context.
     let context = binding
@@ -162,7 +163,7 @@ fn original_expression_operand_advice_selected_word(
     written: Option<usize>,
 ) -> Option<OriginalExpressionOperandAdvice> {
     let context = original_expression_context_advice_selected_word(registry, tokens, written)?;
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let index = context.written;
     let (WordExpr::BracedLiteral { text, source } | WordExpr::Literal { text, source }) =
         tokens.words().get(index)?

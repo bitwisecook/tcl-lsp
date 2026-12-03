@@ -21,7 +21,7 @@
 use super::SeedlessUnits;
 use super::return_summaries::statement_may_return;
 use super::transfer::ModuleProcedures;
-use crate::ir::ProcedureId;
+use crate::command_binding::ir::ProcedureId;
 use std::collections::{HashMap, HashSet};
 use tcl_registry::value_transfer::ExactValue;
 
@@ -36,7 +36,7 @@ use tcl_registry::value_transfer::ExactValue;
 /// fixed point, and a return that passes through a recursive call is
 /// computed.
 pub(super) fn seedless_returns(
-    ir_module: &crate::ir::Module,
+    ir_module: &crate::command_binding::ir::Module,
     units: SeedlessUnits<'_>,
     pure: &HashMap<ProcedureId, bool>,
     registry: tcl_registry::facts::FactView<'_>,
@@ -57,13 +57,14 @@ pub(super) fn seedless_returns(
                 .and_then(
                     crate::registry_invocation::InvocationMetadataContext::source_analysis_input,
                 );
-            if source_metadata_input.is_none() && !fu.cfg.metadata_context.is_standalone() {
+            if source_metadata_input.is_none() && !fu.cfg.facts.metadata_context.is_standalone() {
                 return (*qname, None);
             }
             let dialect = source_metadata_input
                 .map(tcl_model::input::ResolvedAnalysisInput::unit_profile)
                 .or_else(|| {
                     fu.cfg
+                        .facts
                         .metadata_context
                         .is_standalone()
                         .then_some(dialect)
@@ -143,7 +144,7 @@ pub(crate) struct ExitReading<'a> {
 #[derive(Clone, Copy)]
 pub(crate) struct ExitBody<'b> {
     /// The flow graph.
-    pub(crate) cfg: &'b crate::cfg::Function,
+    pub(crate) cfg: &'b crate::command_binding::cfg::Function,
     /// Its SSA.
     pub(crate) ssa: &'b crate::ssa::SsaFunction,
 }
@@ -188,7 +189,7 @@ pub(crate) fn exit_value(
     result: &crate::sccp::SccpResult,
     reading: ExitReading<'_>,
 ) -> Option<ExactValue> {
-    use crate::cfg::Terminator;
+    use crate::command_binding::cfg::Terminator;
     if !result.completion.is_decided() {
         return None;
     }
@@ -237,7 +238,7 @@ pub(crate) fn exit_value(
 /// shared expression route; a bare `return` (no word) gives none.
 fn return_value(
     fu: ExitBody<'_>,
-    bn: crate::cfg::BlockId,
+    bn: crate::command_binding::cfg::BlockId,
     (value, braced, expr): (Option<&str>, bool, Option<&crate::expr_ast::ExprNode>),
     result: &crate::sccp::SccpResult,
     reading: ExitReading<'_>,
@@ -279,9 +280,12 @@ fn return_value(
 /// through the empty `if`-body block back to the preceding `set x 1`.)
 fn fallthrough_value(
     fu: ExitBody<'_>,
-    bn: crate::cfg::BlockId,
+    bn: crate::command_binding::cfg::BlockId,
     result: &crate::sccp::SccpResult,
-    preds: &HashMap<crate::cfg::BlockId, HashSet<crate::cfg::BlockId>>,
+    preds: &HashMap<
+        crate::command_binding::cfg::BlockId,
+        HashSet<crate::command_binding::cfg::BlockId>,
+    >,
     reading: ExitReading<'_>,
 ) -> Option<ExactValue> {
     let mut executable_preds = preds
@@ -310,12 +314,12 @@ fn fallthrough_value(
 /// won't fold that path, never mis-folds it.
 fn tail_value(
     fu: ExitBody<'_>,
-    bn: crate::cfg::BlockId,
-    stmt: &crate::ir::Statement,
+    bn: crate::command_binding::cfg::BlockId,
+    stmt: &crate::command_binding::ir::Statement,
     result: &crate::sccp::SccpResult,
     reading: ExitReading<'_>,
 ) -> Option<ExactValue> {
-    use crate::ir::Statement;
+    use crate::command_binding::ir::Statement;
     match stmt {
         Statement::ExprEval { expr, .. } => expr_value(fu, bn, expr, result, reading),
         Statement::AssignConst { name, .. }
@@ -353,7 +357,7 @@ fn tail_value(
 /// ([`crate::sccp::SccpResult::materialises`]).
 fn var_value(
     fu: ExitBody<'_>,
-    bn: crate::cfg::BlockId,
+    bn: crate::command_binding::cfg::BlockId,
     name: &str,
     result: &crate::sccp::SccpResult,
 ) -> Option<ExactValue> {
@@ -395,7 +399,7 @@ fn var_value(
 /// past the target's integer tower.
 fn expr_value(
     fu: ExitBody<'_>,
-    bn: crate::cfg::BlockId,
+    bn: crate::command_binding::cfg::BlockId,
     expr: &crate::expr_ast::ExprNode,
     result: &crate::sccp::SccpResult,
     reading: ExitReading<'_>,

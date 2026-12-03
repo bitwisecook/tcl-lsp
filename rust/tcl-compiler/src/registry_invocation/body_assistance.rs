@@ -26,7 +26,7 @@ use super::{
     LogicalLambdaSourceOwner, LogicalTraitInvocation, ParameterRoleAdvice, RegistryInvocationShape,
     ResolvedStatementInvocation, original_literal_argument_data, source_structure,
 };
-use crate::ir::CommandTokens;
+use crate::command_binding::ir::CommandTokens;
 
 impl ParameterRoleAdvice {
     pub(crate) fn is_closed(&self) -> bool {

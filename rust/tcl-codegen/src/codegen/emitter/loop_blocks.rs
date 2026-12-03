@@ -26,8 +26,8 @@
 
 use std::collections::{HashMap, HashSet};
 
-use tcl_compiler::cfg::{Function as CfgFunction, Terminator};
-use tcl_compiler::ir::Statement;
+use tcl_compiler::command_binding::cfg::{Function as CfgFunction, Terminator};
+use tcl_compiler::command_binding::ir::Statement;
 
 /// Metadata about a foreach loop detected in the CFG.
 #[derive(Debug, Clone)]
@@ -162,9 +162,11 @@ pub fn detect_foreach(cfg: &CfgFunction) -> Option<HashMap<String, ForeachInfo>>
         for (index, statement) in contents.statements.iter().enumerate() {
             if statement.tokens().is_some_and(|tokens| {
                 tokens.synthetic
-                    == Some(tcl_compiler::ir::SyntheticMarker::IterationBindings(Some(
-                        tcl_registry::TclType::List,
-                    )))
+                    == Some(
+                        tcl_compiler::command_binding::ir::SyntheticMarker::IterationBindings(
+                            Some(tcl_registry::TclType::List),
+                        ),
+                    )
             }) && !retained_headers.contains(&(*block, index))
             {
                 return None;

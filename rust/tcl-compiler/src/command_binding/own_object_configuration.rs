@@ -241,7 +241,7 @@ fn inline_member_definition(
     let [command] = commands.as_slice() else {
         return None;
     };
-    let words = crate::ir::CommandTokens::from_segmented(&map, config, command);
+    let words = crate::command_binding::ir::CommandTokens::from_segmented(&map, config, command);
     (!command.is_partial && words.words() == members).then_some(definition)
 }
 
@@ -313,7 +313,11 @@ fn own_object_method_transfers(
         if command.is_partial {
             return None;
         }
-        let words = crate::ir::CommandTokens::from_segmented(&map, context.config, command);
+        let words = crate::command_binding::ir::CommandTokens::from_segmented(
+            &map,
+            context.config,
+            command,
+        );
         let values = super::source_effective_words(words.words(), Some(dialect), None);
         let member = grammar.member(values.first()?.as_registry_word().literal()?)?;
         let query = dialect

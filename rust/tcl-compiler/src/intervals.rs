@@ -39,6 +39,7 @@
 //! reality) matters far more than precision, because the only consumers turn a
 //! *proven* fact (index in range) into a diagnostic decision.
 
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use std::collections::{HashMap, HashSet};
 
 #[cfg(test)]
@@ -49,7 +50,7 @@ use tcl_syntax::expr::ast::UnaryOp;
 use tcl_syntax::expr::ast::{BinOp, ExprNode};
 use tcl_syntax::number::{Number, ParseFlags, parse_whole_with};
 
-use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
+use crate::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
 use crate::ssa::{SsaFunction, SsaSourceView, Symbol, ValueKey, Version};
 use crate::types::{TypeKind, TypeLattice};
 use tcl_registry::TclType;
@@ -106,8 +107,8 @@ fn parse_whole_int(t: &str, numbers: NumberSyntax) -> Option<i64> {
     }
 }
 
-/// Parse a literal IR value word (an [`crate::ir::Statement::AssignConst`]
-/// value, an [`crate::ir::Statement::Incr`] amount) as an int, if it is
+/// Parse a literal IR value word (an [`crate::command_binding::ir::Statement::AssignConst`]
+/// value, an [`crate::command_binding::ir::Statement::Incr`] amount) as an int, if it is
 /// exactly a **canonical** decimal one.
 ///
 /// Deliberately *not* the full numeral grammar, and deliberately not
@@ -613,14 +614,14 @@ fn seed_const<S: std::hash::BuildHasher>(
 /// evaluator.
 #[must_use]
 fn transfer(
-    stmt: &crate::ir::Statement,
+    stmt: &crate::command_binding::ir::Statement,
     env: &HashMap<String, Interval>,
     old: Interval,
     numbers: NumberSyntax,
     read: &impl Fn(&ExprNode) -> Interval,
     amount_read: Interval,
 ) -> Interval {
-    use crate::ir::Statement;
+    use crate::command_binding::ir::Statement;
     use tcl_registry::native_lowering::CellUpdate;
     use tcl_registry::value_transfer::RangeModel;
     match stmt {
@@ -649,10 +650,10 @@ fn transfer(
 
 fn increment_amount_read(
     view: SsaSourceView<'_>,
-    statement: &crate::ir::Statement,
+    statement: &crate::command_binding::ir::Statement,
     intervals: &HashMap<ValueKey, Interval>,
 ) -> Interval {
-    let crate::ir::Statement::Incr {
+    let crate::command_binding::ir::Statement::Incr {
         amount: Some(amount),
         amount_braced: false,
         ..
@@ -664,7 +665,7 @@ fn increment_amount_read(
         return TOP;
     };
     let mut selected = None;
-    for access in &tokens.variable_accesses {
+    for access in &tokens.facts.variable_accesses {
         if &access.original_spelling != amount {
             continue;
         }
@@ -707,7 +708,7 @@ fn loop_headers(cfg: &CfgFunction, ssa: &SsaFunction) -> HashSet<BlockId> {
 }
 
 /// The numeric-literal grammar of a lowered module's dialect — the
-/// [`crate::ir::Module::dialect`] name resolved through its
+/// [`crate::command_binding::ir::Module::dialect`] name resolved through its
 /// [`tcl_dialect::DialectProfile`].
 ///
 /// `None` — and an unknown name — resolve through `by_opt_name` to the plain-Tcl
@@ -793,8 +794,7 @@ fn declaration_increment_input(
     let tokens = view.source_tokens()?;
     let increment = crate::registry_invocation::declaration_increment_advice(registry, tokens)?;
     let operand = tokens
-        .source_binding
-        .as_ref()?
+        .source_binding()?
         .declaration_source_variable_operand_advice(registry, tokens, &increment.operand)?;
     let (selected, version) = operand.diagnostic_version(ssa, block, index, registry)?;
     if selected != symbol {
@@ -898,7 +898,9 @@ fn compute_intervals_kernel<S: std::hash::BuildHasher>(
                             return add(cur(&result, &input), constant(amount));
                         }
                         let base = match &s.statement {
-                            crate::ir::Statement::AssignExpr { expr_base, .. } => *expr_base,
+                            crate::command_binding::ir::Statement::AssignExpr {
+                                expr_base, ..
+                            } => *expr_base,
                             _ => None,
                         };
                         transfer(

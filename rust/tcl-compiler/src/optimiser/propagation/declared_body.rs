@@ -19,10 +19,12 @@
 //! Closed retained calls in original declaration syntax.
 
 use super::{CompilationUnit, DiagCode, Optimisation, PassContext};
-use crate::ir::CommandTokens;
-use crate::ir::Procedure;
-use crate::ir::ProcedureId;
-use crate::ir::Statement;
+use crate::command_binding::ir::CommandTokens;
+use crate::command_binding::ir::Procedure;
+use crate::command_binding::ir::ProcedureId;
+use crate::command_binding::ir::Statement;
+use crate::command_binding::ir_facts::CommandTokensBinding;
+use crate::command_binding::ir_facts::ModuleBinding;
 use crate::registry_invocation::InvocationMetadataContext;
 use tcl_registry::facts::FactView;
 use tcl_source::words::WordExpr;
@@ -63,7 +65,10 @@ impl<'a> CurrentSourceUnit<'a> {
         let unit = self.unit;
         let module = &unit.ir_module;
         let procedure = module.body_units.get(&body)?;
-        let card = module.original_native_declaration_body_units.get(&body)?;
+        let card = module
+            .facts
+            .original_native_declaration_body_units
+            .get(&body)?;
         if procedure.body.is_authored_source()
             || !module.procedure_ids.owns(body)
             || unit.function_for_body(Some(body))?.body_id != Some(body)
@@ -93,8 +98,7 @@ impl OriginalBodyCallSource<'_> {
         if tokens.synthetic.is_some()
             || !tokens.original_words_match_argv_text()
             || !tokens
-                .source_binding
-                .as_ref()?
+                .source_binding()?
                 .original_native_source_owner_for_card(
                     tokens,
                     self.metadata.source_analysis_input()?,

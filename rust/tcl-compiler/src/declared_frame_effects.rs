@@ -18,7 +18,7 @@
 
 //! Document-declared frame metadata, separate from original source or runtime lookup.
 
-use crate::ir::DeclaredFrameEffects;
+use crate::command_binding::ir::DeclaredFrameEffects;
 use tcl_registry::FrameEffectSpec;
 use tcl_registry::facts::FactView;
 use tcl_registry::model::{DeclaredSurface, DocumentCommandSurface};

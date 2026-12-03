@@ -28,8 +28,8 @@ const LITERAL_RULES: WordValueRules = WordValueRules::JIM;
 /// silently left at its `Strict` default for a Jim document.
 #[test]
 fn list_word_rules_come_from_the_dialect() {
-    crate::install_surfaces();
     use tcl_dialect::model::{Family, grammar};
+    crate::install_surfaces();
     for &release in Family::Jim.releases() {
         let config = tcl_lexer::LexerConfig::from_grammar(grammar(Family::Jim, release));
         assert_eq!(

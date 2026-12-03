@@ -24,8 +24,9 @@ use super::super::{
 };
 use super::VarInterner;
 use super::phi_placement::authored_scalar_source_variable;
-use crate::cfg::BlockId;
-use crate::ir::Statement;
+use crate::command_binding::cfg::BlockId;
+use crate::command_binding::ir::Statement;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::var_refs::{VarReferenceScanner, VarScanOptions};
 use crate::var_resolve::{ContentsOrigin, ResolveContext};
 use crate::variable_bindings::PointResolveContexts;
@@ -210,7 +211,7 @@ pub(super) fn original_script_source_points(
 ) -> HashMap<(BlockId, usize), OriginalScriptSourcePoint> {
     let mut rows = HashMap::new();
     for (&(block, index), tokens) in points.source_token_inventory() {
-        let Some(binding) = tokens.source_binding.as_ref() else {
+        let Some(binding) = tokens.source_binding() else {
             continue;
         };
         if binding
@@ -230,7 +231,7 @@ pub(super) fn original_script_source_points(
             continue;
         };
         let mut original = tokens.clone();
-        crate::lattice_rebase::rebase_command_tokens(
+        tcl_ir::rebase::rebase_command_tokens(
             &mut original,
             i64::from(site.offset) - i64::from(offset),
         );
@@ -383,11 +384,11 @@ fn retain_cached_input_references(
     for (&(block, index), tokens) in points.source_token_inventory() {
         if !matches!(
             tokens.synthetic,
-            Some(crate::ir::SyntheticMarker::IterationBindings(_))
+            Some(crate::command_binding::ir::SyntheticMarker::IterationBindings(_))
         ) {
             continue;
         }
-        for access in &tokens.variable_accesses {
+        for access in &tokens.facts.variable_accesses {
             let mut selected = None;
             let mut conflict = false;
             for &(origin_block, origin_index, read) in by_source

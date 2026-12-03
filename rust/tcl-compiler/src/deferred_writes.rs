@@ -59,6 +59,7 @@
 
 mod supplied;
 
+use crate::command_binding::ir;
 use std::cell::OnceCell;
 use std::collections::HashMap;
 use tcl_registry::facts::FactView;
@@ -76,10 +77,11 @@ use crate::cfg_builder::global_write_info::{
     own_frame_global_writes_with_metadata_context,
 };
 use crate::command_binding::ModuleCommandBindings;
-use crate::ir::DeferredWrites;
-use crate::ir::Module;
-use crate::ir::Script;
-use crate::ir::Statement;
+use crate::command_binding::ir::DeferredWrites;
+use crate::command_binding::ir::Module;
+use crate::command_binding::ir::Script;
+use crate::command_binding::ir::Statement;
+use crate::command_binding::ir_facts::ModuleBinding;
 use crate::ir_helpers::{CommandWord, evaluated_command_substitutions, tokenise_command_words};
 use crate::registry_invocation::{EffectiveInvocationWord, InvocationMetadataContext};
 use tcl_source::limits::MAX_BRACKET_TEXT_DEPTH;
@@ -94,7 +96,7 @@ use tcl_source::words::WordExpr;
 #[must_use]
 pub(crate) fn scan_module(module: &Module, registry: FactView<'_>) -> DeferredWrites {
     if module.source_metadata_input.is_some()
-        || !module.source_entry.metadata_context.is_standalone()
+        || !module.source_entry().metadata_context.is_standalone()
     {
         let mut effects = supplied::scan_module(module, registry);
         include_original_callback_procedure_writes(module, registry, &mut effects);
@@ -169,6 +171,7 @@ fn include_original_callback_procedure_writes(
                 if !module.procedure_ids.owns(id)
                     || procedure.declaration_site.as_ref() != Some(declaration.site())
                     || !module
+                        .facts
                         .retained_source_bindings
                         .as_ref()
                         .is_some_and(|owner| {
@@ -248,7 +251,7 @@ struct Scan<'r> {
     config: LexerConfig,
     /// What each procedure of the module writes in the global frame, taken
     /// the first time a callback names one.
-    procedure_writes: OnceCell<HashMap<crate::ir::ProcedureId, GlobalWriteInfo>>,
+    procedure_writes: OnceCell<HashMap<ir::ProcedureId, GlobalWriteInfo>>,
     /// What the module binds each command name to, taken the first time a
     /// callback command that is no procedure of the module needs placing.
     bindings: OnceCell<ModuleCommandBindings>,
@@ -259,7 +262,7 @@ impl Scan<'_> {
     /// Every command `script` runs, its nested bodies and substitutions
     /// included, for the callback words among its own.
     fn registrations(&mut self, script: &Script) {
-        crate::ir::for_each_statement(script, &mut |stmt| self.statement(stmt));
+        ir::for_each_statement(script, &mut |stmt| self.statement(stmt));
     }
 
     fn statement(&mut self, stmt: &Statement) {
@@ -649,7 +652,7 @@ impl Scan<'_> {
         let metadata = InvocationMetadataContext::for_module(self.registry, self.module);
         if metadata.is_none()
             && (self.module.source_metadata_input.is_some()
-                || !self.module.source_entry.metadata_context.is_standalone())
+                || !self.module.source_entry().metadata_context.is_standalone())
         {
             self.out.any = true;
             return;

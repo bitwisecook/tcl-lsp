@@ -27,8 +27,8 @@ use super::{
     named_defs, widened,
 };
 use crate::codegen_helpers::split_list_values;
+use crate::command_binding::ir::{CommandTokens, Statement};
 use crate::expr_ast::ExprNode;
-use crate::ir::{CommandTokens, Statement};
 use crate::sccp::{
     DefValues, RaisedDefs, extract_foreach_elements, resolve_foreach_list_via_lattice,
 };
@@ -50,7 +50,7 @@ mod plans_and_selections;
 
 impl LatticeDriver<'_> {
     /// Hand the driver the function's flattened `catch` regions.
-    pub(crate) fn catch_ends(&self, cfg: &crate::cfg::Function) {
+    pub(crate) fn catch_ends(&self, cfg: &crate::command_binding::cfg::Function) {
         *self.catch_ends.borrow_mut() = cfg
             .catch_ends
             .iter()
@@ -79,7 +79,7 @@ impl LatticeDriver<'_> {
         (block, index): (&crate::ssa::SsaBlock, usize),
         values: &HashMap<ValueKey, LatticeValue, S>,
         ssa: &SsaFunction,
-        exit_of: impl FnOnce(crate::cfg::BlockId) -> Option<Vec<Existence>>,
+        exit_of: impl FnOnce(crate::command_binding::cfg::BlockId) -> Option<Vec<Existence>>,
     ) -> Option<DefValues> {
         if index != 0 {
             return None;

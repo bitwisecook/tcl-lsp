@@ -680,7 +680,7 @@ pub enum NativeOp {
         /// Dispatch proof or independently validated runtime candidate.
         dispatch: DefinitionDispatch,
         /// Internal compiled-body selection key, never a publication operand.
-        entry_key: crate::ir::ProcedureId,
+        entry_key: crate::command_binding::ir::ProcedureId,
         /// Already evaluated original arguments, including the command head.
         argv: Vec<NativeValueId>,
     },

@@ -28,7 +28,7 @@ use super::binding_walk::BindingInvocationMetadata;
 use super::evaluated_bodies::{apply_readable_evaluated_body, procedure_publication_key};
 use super::namespace_transitions::apply_namespace_transition;
 use super::{ResolvedBindingInvocation, recovered_procedure_source};
-use crate::ir::{Module, Statement};
+use crate::command_binding::ir::{Module, Statement};
 use std::sync::Arc;
 use tcl_registry::facts::FactView;
 use tcl_registry::{
@@ -86,7 +86,7 @@ fn join_transition_alternative(
 /// Whether every procedure a recovered definition installs, `qname` among
 /// them, already has a retained body, with no unretained executable root.
 fn procedure_inventory_complete(
-    module: &crate::ir::Module,
+    module: &crate::command_binding::ir::Module,
     qname: &str,
     bindings: &ModuleCommandBindings,
 ) -> bool {

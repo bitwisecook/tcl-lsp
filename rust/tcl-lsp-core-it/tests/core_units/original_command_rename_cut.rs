@@ -17,10 +17,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_compiler::command_binding::ir::CommandTokens;
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 use tcl_compiler::command_binding::{
     OriginalSourceConditionalOutcome, OriginalSourceConditionalRegion,
 };
-use tcl_compiler::ir::CommandTokens;
 use tcl_lexer::{SourceImage, SourceMap};
 use tcl_lsp_core::original_command_rename::{
     OriginalCommandRenameRefusal, OriginalConditionalCommandWorld,
@@ -92,7 +93,7 @@ impl Fixture {
         &self,
         check: impl FnOnce(
             &tcl_compiler::registry_invocation::OriginalSourceCutBodyLayout<'_>,
-            &tcl_compiler::ir::CommandTokens,
+            &tcl_compiler::command_binding::ir::CommandTokens,
         ),
     ) {
         self.with_body_layout(None, check);
@@ -103,7 +104,7 @@ impl Fixture {
         child_command: Option<usize>,
         check: impl FnOnce(
             &tcl_compiler::registry_invocation::OriginalSourceCutBodyLayout<'_>,
-            &tcl_compiler::ir::CommandTokens,
+            &tcl_compiler::command_binding::ir::CommandTokens,
         ),
     ) {
         let survey = self
@@ -703,7 +704,7 @@ fn cut_body_result_coverage_keeps_inherited_purpose_and_selects_registered_resul
         "proc helper {} {return VALUE}",
     );
     fixture.with_body_layout(Some(0), |layout, tokens| {
-            let before = tokens.source_binding.clone();
+            let before = tokens.facts.source_binding.clone();
             assert!(tcl_compiler::registry_invocation::original_authored_result_completion_for_source_coverage(
                 fixture.child_source, &fixture.child, tokens,
             ).is_none());
@@ -713,8 +714,8 @@ fn cut_body_result_coverage_keeps_inherited_purpose_and_selects_registered_resul
             assert_eq!(coverage.invocation().written_argument_roles(), [(0, tcl_registry::ArgRole::Result)]);
             assert_eq!(coverage.invocation().facts.native_result,
                 Some(tcl_registry::native_result::NativeResultContract::ReturnResult));
-            assert_eq!(tokens.source_binding, before);
-            assert!(!tokens.source_binding.as_ref().unwrap().unobserved_native_dispatch());
+            assert_eq!(tokens.facts.source_binding, before);
+            assert!(!tokens.source_binding().unwrap().unobserved_native_dispatch());
             assert!(fixture.child.original_completed_command_world().is_none());
             assert!(tcl_compiler::registry_invocation::original_authored_result_completion_for_source_coverage(
                 fixture.child_source, &fixture.child, tokens,
@@ -767,7 +768,7 @@ fn cut_body_reference_is_exact_and_leaves_ordinary_dispatch_unavailable() {
         "proc helper {} {return VALUE}",
     );
     fixture.with_suffix_body_layout(|layout, tokens| {
-        let binding = tokens.source_binding.as_ref().unwrap();
+        let binding = tokens.source_binding().unwrap();
         let before = binding.clone();
         assert!(binding.original_command_reference(tokens).is_none());
         let reference = layout
@@ -783,7 +784,7 @@ fn cut_body_reference_is_exact_and_leaves_ordinary_dispatch_unavailable() {
                 .unwrap(),
             false,
         ));
-        assert_eq!(tokens.source_binding.as_ref(), Some(&before));
+        assert_eq!(tokens.source_binding(), Some(&before));
         assert!(binding.original_command_reference(tokens).is_none());
         assert!(fixture.child.original_completed_command_world().is_none());
         let foreign = fixture.suffix.clone();
@@ -798,15 +799,20 @@ fn cut_body_reference_is_exact_and_leaves_ordinary_dispatch_unavailable() {
                 .is_none()
         );
         let mut uncertain = tokens.clone();
-        assert!(!uncertain.source_binding.as_ref().unwrap().may_be_absent);
-        uncertain.source_binding.as_mut().unwrap().may_be_absent = true;
-        assert_ne!(uncertain.source_binding.as_ref(), Some(&before));
+        assert!(!uncertain.source_binding().unwrap().may_be_absent);
+        uncertain
+            .facts
+            .source_binding
+            .as_mut()
+            .unwrap()
+            .may_be_absent = true;
+        assert_ne!(uncertain.source_binding(), Some(&before));
         assert!(
             layout
                 .source_command_reference(fixture.source, &fixture.suffix, &uncertain)
                 .is_none()
         );
-        assert!(uncertain.source_binding.as_ref().unwrap().may_be_absent);
+        assert!(uncertain.source_binding().unwrap().may_be_absent);
     });
     let foreign = Fixture::new(fixture.source, fixture.child_source);
     fixture.with_suffix_body_layout(|layout, _| {

@@ -19,6 +19,8 @@
 //! Original excluded command syntax retains its independently selected domain.
 
 use crate::analyser::AnalysisResult;
+use crate::command_binding::ir;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::command_binding::{OriginalCatalogueSourceObligation, OriginalCommandLookup};
 use crate::signature_scan::vendor_name::{VendorSourceNameInput, VendorSourceNameOccurrence};
 use std::sync::Arc;
@@ -61,7 +63,7 @@ pub struct OriginalSourceCommandAvailability {
     original: Arc<[NativeWord]>,
     input: ResolvedAnalysisInput,
     origin: AvailabilityOrigin,
-    invocation: Arc<crate::ir::CommandTokens>,
+    invocation: Arc<ir::CommandTokens>,
     realm: tcl_dialect::model::InvocationRealm,
 }
 impl OriginalSourceCommandAvailability {
@@ -207,14 +209,14 @@ impl OriginalSourceCommandAvailability {
                             &self.invocation,
                         )
                         .is_some_and(|tokens| {
-                            tokens.source_binding == self.invocation.source_binding
+                            tokens.facts.source_binding == self.invocation.facts.source_binding
                         })
                 })
         })
     }
 }
 
-struct SourceAvailabilityTrace<'a>(&'a crate::ir::CommandTokens);
+struct SourceAvailabilityTrace<'a>(&'a ir::CommandTokens);
 
 impl SourceAvailabilityTrace<'_> {
     fn refused(&self, stage: &'static str) {
@@ -238,7 +240,7 @@ impl SourceAvailabilityTrace<'_> {
             realm.retained_original_tokens_for_command(image, config, offset, self.0),
             "source.retained-tokens",
         )?;
-        Some(expected.source_binding.as_ref() == Some(binding))
+        Some(expected.source_binding() == Some(binding))
     }
 
     fn required<T>(&self, value: Option<T>, stage: &'static str) -> Option<T> {
@@ -255,7 +257,7 @@ impl SourceAvailabilityTrace<'_> {
 pub fn original_source_command_availability(
     source: &str,
     analysis: &AnalysisResult,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &ir::CommandTokens,
 ) -> Option<OriginalSourceCommandAvailability> {
     let trace = SourceAvailabilityTrace(tokens);
 
@@ -279,7 +281,7 @@ pub fn original_source_command_availability(
         trace.refused("source.synthetic-vector");
         return None;
     }
-    let binding = trace.required(tokens.source_binding.as_ref(), "source.original-binding")?;
+    let binding = trace.required(tokens.source_binding(), "source.original-binding")?;
     let offset = trace
         .required(tokens.argv.first(), "source.head-word")?
         .start();
@@ -385,7 +387,7 @@ fn source_availability_realm(
 fn hosted_unavailability(
     analysis: &AnalysisResult,
     binding: &crate::command_binding::SourceInvocationBinding,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &ir::CommandTokens,
     original: &[NativeWord],
     input: &ResolvedAnalysisInput,
     invocation_realm: tcl_dialect::model::InvocationRealm,
@@ -471,14 +473,24 @@ fn hosted_unavailability(
 }
 
 fn retained_report_tokens_eq(
-    left: &crate::ir::CommandTokens,
-    right: &crate::ir::CommandTokens,
+    left: &ir::CommandTokens,
+    right: &ir::CommandTokens,
     output: &crate::analyser::authenticated_report::ReportOutputCorrespondence<'_>,
 ) -> Option<()> {
     macro_rules! same_fields {
         ($($field:ident),+ $(,)?) => {
-            let crate::ir::CommandTokens { source_binding: _, nested_bindings: _, $($field: _),+ } = left;
+            let ir::CommandTokens { facts: _, $($field: _),+ } = left;
             $(if left.$field != right.$field { return None; })+
+        };
+    }
+    macro_rules! same_facts {
+        ($($field:ident),+ $(,)?) => {
+            let crate::command_binding::ir_facts::InvocationBinding {
+                source_binding: _,
+                nested_bindings: _,
+                $($field: _),+
+            } = &left.facts;
+            $(if left.facts.$field != right.facts.$field { return None; })+
         };
     }
     same_fields!(
@@ -490,21 +502,18 @@ fn retained_report_tokens_eq(
         all_tokens,
         expand_word,
         synthetic,
-        evaluated_body,
-        variable_accesses,
-        hosted_taint_context,
         source_bpf_command,
     );
-    left.source_binding
-        .as_ref()?
-        .authenticated_availability_report_eq(right.source_binding.as_ref()?, output)?;
-    if left.nested_bindings.len() != right.nested_bindings.len() {
+    same_facts!(evaluated_body, variable_accesses, hosted_taint_context);
+    left.source_binding()?
+        .authenticated_availability_report_eq(right.source_binding()?, output)?;
+    if left.nested_bindings().len() != right.nested_bindings().len() {
         return None;
     }
     for ((left_offset, left), (right_offset, right)) in left
-        .nested_bindings
+        .nested_bindings()
         .iter()
-        .zip(right.nested_bindings.iter())
+        .zip(right.nested_bindings().iter())
     {
         if left_offset != right_offset {
             return None;

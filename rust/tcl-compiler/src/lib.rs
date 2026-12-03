@@ -22,16 +22,15 @@
 //!
 //! - [`expr_ast`] — structured AST for `[expr]` expressions, including
 //!   operator enums, expression nodes, and rendering.
-//! - [`ir`] — intermediate representation: [`Statement`], [`Script`],
-//!   [`Procedure`], [`Module`], and supporting types. Every node
-//!   carries a [`Span`](tcl_lexer::Span) for position tracking.
+//! - [`command_binding::ir`] — the `tcl-ir` intermediate representation
+//!   with binding's facts in its slots: [`Statement`](command_binding::ir::Statement),
+//!   [`Script`](command_binding::ir::Script), [`Module`](command_binding::ir::Module)
+//!   and supporting types.
 //! - [`expr_parser`] — Pratt parser that converts expression tokens
 //!   into [`ExprNode`] trees.
 //! - [`naming`] — variable and command name normalisation utilities.
-//! - [`cfg`](mod@cfg) — control-flow graph types: [`Block`](cfg::Block),
-//!   [`Function`](cfg::Function), [`CfgModule`](cfg::CfgModule),
-//!   [`Terminator`](cfg::Terminator), plus graph traversal utilities
-//!   (predecessors, reachability, reverse post-order).
+//! - [`command_binding::cfg`] — the `tcl-ir` control-flow graph with
+//!   binding's facts in its slots.
 //! - [`ssa`] — SSA data structures ([`Phi`](ssa::Phi),
 //!   [`SsaBlock`](ssa::SsaBlock), [`SsaFunction`](ssa::SsaFunction)),
 //!   dominator algorithms, dominance frontier, phi placement, and
@@ -82,7 +81,6 @@ pub mod analysis_control;
 pub mod auto_path_eval;
 pub mod backend_registry;
 pub mod body_analysis_capsule;
-pub mod cfg;
 pub mod cfg_builder;
 pub mod cfg_layout;
 pub mod codegen_helpers;
@@ -129,15 +127,12 @@ pub mod inline_uplevel;
 pub mod interprocedural;
 pub mod interval_bounds;
 pub mod intervals;
-pub mod ir;
 pub mod ir_helpers;
 pub mod irules_checks;
 pub mod issued;
 pub mod lambda_literal;
 #[doc(hidden)]
 pub mod lattice_rebase;
-pub mod realm;
-pub use lattice_rebase::rebase_script;
 pub mod loops;
 pub mod lowering;
 pub mod lowering_hooks;
@@ -151,6 +146,7 @@ pub mod native_integer_proof;
 pub mod native_lowering;
 pub mod native_numeric;
 pub mod object_types;
+pub mod realm;
 // Name normalisation lives in the shared `tcl-syntax` crate; re-exported so
 // `crate::naming::*` resolves across the compiler.
 pub use tcl_syntax::naming;
@@ -209,7 +205,6 @@ pub mod world_state_ssa;
 // Re-export key types for convenience.
 pub use expr_ast::ExprNode;
 pub use expr_parser::{parse_expr, parse_expr_for_profile};
-pub use ir::{Module, Procedure, Script, Statement};
 pub use tcl_expr::{BinOp, ExprOffset, UnaryOp};
 
 /// Crate version string.

@@ -20,6 +20,7 @@
 
 use super::direct_calls::DirectProcDecision;
 use super::{AotMetadataSelection, CallCandidate, DirectCallSiteId, call_sites, function_units};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::registry_invocation::{
     InvocationMetadataContext, RegistryInvocationResolution,
@@ -205,7 +206,7 @@ fn semantic_call_decision(input: &SemanticCallInputs<'_>) -> SemanticCallDecisio
     if facts.operation == SemanticOperationId::Invoke {
         return decline(SemanticCallDecline::GenericInvocation);
     }
-    let binding = tokens.source_binding.as_ref();
+    let binding = tokens.source_binding();
     if binding
         .and_then(|binding| binding.direct_registry_target(&input.site.command))
         .is_none()

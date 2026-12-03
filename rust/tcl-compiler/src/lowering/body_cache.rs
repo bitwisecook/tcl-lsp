@@ -20,7 +20,8 @@
 
 use super::{Lowerer, lower_with};
 use crate::command_binding::SourceCommandBindings;
-use crate::ir::{Module, Script};
+use crate::command_binding::ir::{Module, Script};
+use crate::command_binding::ir_facts::ModuleBinding;
 use tcl_registry::events::IrulesExecutionContext;
 use tcl_registry::facts::FactView;
 
@@ -57,7 +58,7 @@ pub fn lower_proc_body_isolated(
             &frame,
             config,
             registry,
-            lowerer.module.source_entry.options(),
+            lowerer.module.source_entry().options(),
         )
         .into(),
     );

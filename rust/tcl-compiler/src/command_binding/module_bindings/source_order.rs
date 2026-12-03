@@ -23,7 +23,7 @@ use super::super::{ModuleCommandBindings, NamespaceResolutionProjection};
 use super::binding_walk::collect_binding_states;
 use super::invocation_transitions::apply_resolved_may_transitions;
 use super::{BindingWalkContext, RetainedBindingRoots};
-use crate::ir::Script;
+use crate::command_binding::ir::Script;
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 use tcl_registry::facts::FactView;
@@ -139,7 +139,7 @@ impl ModuleCommandBindings {
         &self,
         script: &Script,
         registry: FactView<'_>,
-        namespace: &crate::ir::ExecutionNamespace,
+        namespace: &crate::command_binding::ir::ExecutionNamespace,
     ) -> SourceBindingTimeline {
         let effects = self.source_order_call_boundary();
         let mut initial = effects.as_ref().clone();
@@ -156,7 +156,7 @@ impl ModuleCommandBindings {
         &self,
         script: &Script,
         registry: FactView<'_>,
-        namespace: &crate::ir::ExecutionNamespace,
+        namespace: &crate::command_binding::ir::ExecutionNamespace,
         top_level_root: bool,
     ) -> SourceBindingTimeline {
         let mut initial = self.clone();
@@ -200,7 +200,7 @@ impl ModuleCommandBindings {
     pub(crate) fn source_binding_timeline_from_initial(
         script: &Script,
         registry: FactView<'_>,
-        namespace: &crate::ir::ExecutionNamespace,
+        namespace: &crate::command_binding::ir::ExecutionNamespace,
         initial: &ModuleCommandBindings,
     ) -> SourceBindingTimeline {
         let mut timeline = SourceBindingTimeline::default();
@@ -288,7 +288,7 @@ impl SourceBindingTimeline {
     }
 
     pub(super) fn join_region(&mut self, script: &Script, state: &ModuleCommandBindings) {
-        crate::ir::for_each_statement(script, &mut |stmt| {
+        crate::command_binding::ir::for_each_statement(script, &mut |stmt| {
             self.record_before_substitutions(stmt.span(), state);
             self.record_before_direct_call(stmt.span(), state);
         });

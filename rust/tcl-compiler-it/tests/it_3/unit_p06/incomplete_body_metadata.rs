@@ -20,6 +20,7 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_compiler::command_binding::SourceCommandBindings;
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 use tcl_lexer::LexerConfig;
 use tcl_lexer::SourceImage;
 use tcl_lexer::Span;
@@ -75,7 +76,10 @@ fn inspect(
     source: &str,
     child: &str,
     unknown_entry: bool,
-) -> (SourceCommandBindings, tcl_compiler::ir::CommandTokens) {
+) -> (
+    SourceCommandBindings,
+    tcl_compiler::command_binding::ir::CommandTokens,
+) {
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let dialect = tcl_native_model::InvocationDialect::of_profile(registry.profile().unwrap());
     let config = LexerConfig::from_grammar(dialect.lexer_grammar);
@@ -92,7 +96,7 @@ fn inspect(
     let offset = u32::try_from(source.find(child).unwrap()).unwrap();
     let segments =
         tcl_source::segment::segment_commands_with_offset_and_config(child, offset, config);
-    let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+    let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(source),
         config,
         &segments[0],
@@ -122,7 +126,7 @@ fn incomplete_original_body_prefix_has_grammar_without_a_complete_body() {
     // Editor recovery flags do not supply the original parser's cut.
     assert!(!segments[0].is_partial);
     let (_bindings, tokens) = inspect(source, "puts ", false);
-    let binding = tokens.source_binding.as_ref().unwrap();
+    let binding = tokens.source_binding().unwrap();
     assert!(binding.original_normal_result(&tokens).is_none());
     assert!(!binding.original_invocation_completes_normally(&tokens));
     let mut changed = tokens.clone();

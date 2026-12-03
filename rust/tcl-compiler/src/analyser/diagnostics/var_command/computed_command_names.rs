@@ -20,6 +20,7 @@
 
 use super::{W307Ctx, W307FunctionRange};
 use crate::analyser::state::Analyser;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use rustc_hash::FxHashMap;
 use std::collections::{HashMap, HashSet};
 use tcl_core_types::BodyFrameId;
@@ -733,7 +734,7 @@ fn w307_precise_cmd_values(
 /// No represented SSA use, executed lookup or physical read is created.
 fn declaration_head_value_version(
     fu: &crate::compilation_unit::FunctionUnit,
-    block: crate::cfg::BlockId,
+    block: crate::command_binding::cfg::BlockId,
     index: usize,
     offset: u32,
     name: &str,
@@ -748,7 +749,7 @@ fn declaration_head_value_version(
     let tcl_source::words::WordExpr::Variable { spelling, .. } = head else {
         return None;
     };
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let reads = binding.declaration_read_occurrences(registry, tokens)?;
     let mut exact = reads.iter().filter(|read| {
         read.name() == name && read.source() == head.source() && read.spelling() == spelling

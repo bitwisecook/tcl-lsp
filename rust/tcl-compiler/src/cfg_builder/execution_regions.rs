@@ -19,14 +19,15 @@
 //! Compatibility CFG projection of shared evaluated-body completion plans.
 
 use super::CfgBuilder;
-use crate::cfg::Terminator;
+use crate::command_binding::cfg::Terminator;
+use crate::command_binding::ir::CommandTokens;
+use crate::command_binding::ir::Script;
+use crate::command_binding::ir::Statement;
+use crate::command_binding::ir::SyntheticMarker;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::execution_region::{
     EvaluatedBodyRegion, RegionRepetition, RegionSelection, RegionTarget,
 };
-use crate::ir::CommandTokens;
-use crate::ir::Script;
-use crate::ir::Statement;
-use crate::ir::SyntheticMarker;
 use tcl_source::words::SourceSite;
 use tcl_source::words::WordExpr;
 
@@ -218,9 +219,9 @@ impl CfgBuilder<'_> {
             .expect("possible conditional");
         let mut dispatch = entry.to_owned();
         let site = statement.tokens().and_then(|tokens| {
-            let source = tokens.source_binding.as_ref()?;
+            let source = tokens.source_binding()?;
             let target = source.proved_handler_target()?;
-            Some(crate::ir::CommandBindingSite {
+            Some(crate::command_binding::ir::CommandBindingSite {
                 span: statement.span(),
                 binding: tcl_runtime_api::CommandBindingIdentity::in_rooted_namespace(
                     &source.lookup_namespace,
@@ -707,7 +708,7 @@ impl CfgBuilder<'_> {
     ) {
         let previous_source =
             std::mem::replace(&mut self.current_source, script.executed_source.clone());
-        if script.native_compilation_failure.is_some() {
+        if script.facts.native_compilation_failure.is_some() {
             self.lower_script(script, entry);
             if let Some(target) = abrupt {
                 self.capture_region_returns(
@@ -744,10 +745,12 @@ impl CfgBuilder<'_> {
             let before_blocks = self.block_ids.len();
             let mut one = Script::from_statements(vec![statement.clone()]);
             one.executed_source.clone_from(&script.executed_source);
-            one.implicit_math_invocations
-                .clone_from(&script.implicit_math_invocations);
-            one.expression_preparations
-                .clone_from(&script.expression_preparations);
+            one.facts
+                .implicit_math_invocations
+                .clone_from(&script.facts.implicit_math_invocations);
+            one.facts
+                .expression_preparations
+                .clone_from(&script.facts.expression_preparations);
             let tail = self.lower_script(&one, &before);
             let terminal = self.last_terminal_block.take();
             if let Some(target) = abrupt.filter(|_| !process_exit) {

@@ -384,7 +384,7 @@ impl Analyser {
         written: usize,
     ) -> Option<bool> {
         let context = self.retained_static_source_context()?;
-        let mut tokens = crate::ir::CommandTokens::from_segmented(
+        let mut tokens = crate::command_binding::ir::CommandTokens::from_segmented(
             &self.cached_source_map(),
             self.file_lexer_config(),
             seg,
@@ -561,7 +561,11 @@ impl Analyser {
             {
                 return UnknownBodyEvidence::Nothing;
             }
-            let tokens = crate::ir::CommandTokens::from_segmented(&image.source_map(), config, seg);
+            let tokens = crate::command_binding::ir::CommandTokens::from_segmented(
+                &image.source_map(),
+                config,
+                seg,
+            );
             let original = crate::registry_invocation::original_native_compiler_words(
                 image,
                 tokens.words(),

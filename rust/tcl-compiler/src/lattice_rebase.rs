@@ -16,7 +16,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Offset rebasing for a memoised [`FunctionUnit`].
+//! Offset rebasing for a memoised [`FunctionUnit`]; the IR and CFG walks are
+//! [`tcl_ir::rebase`]'s.
 //!
 //! The per-procedure lattice cache keys on a procedure's **body source** (not
 //! its position), so a body that is unchanged but *shifted* (lines inserted
@@ -36,15 +37,7 @@
 //! so it needs no rebasing — but the absolute `expr_base` / `condition_base`
 //! anchors those offsets map through do.
 
-use tcl_lexer::Span;
-
-use crate::cfg::Terminator;
 use crate::compilation_unit::FunctionUnit;
-use crate::ir::CommandTokens;
-use crate::ir::Script;
-use crate::ir::Statement;
-use tcl_source::words::WordExpr;
-use tcl_source::words::WordPart;
 
 /// Shift every absolute span in `fu` by `delta` bytes (signed).  A no-op for
 /// `delta == 0`.
@@ -53,431 +46,37 @@ pub(crate) fn rebase_function_unit(fu: &mut FunctionUnit, delta: i64) {
         return;
     }
     fu.invalidate_semantic_values();
-    for block in fu.cfg.blocks.values_mut() {
-        for stmt in &mut block.statements {
-            rebase_statement(stmt, delta);
-        }
-        if let Some(term) = &mut block.terminator {
-            rebase_terminator(term, delta);
-        }
-    }
-    for loop_node in fu.cfg.loop_nodes.values_mut() {
-        shift(&mut loop_node.span, delta);
-        rebase_statement(&mut loop_node.statement, delta);
-    }
-    fu.cfg.opaque_catch_bodies = std::mem::take(&mut fu.cfg.opaque_catch_bodies)
-        .into_iter()
-        .map(|(mut span, mut body)| {
-            shift(&mut span, delta);
-            for stmt in &mut body.statements {
-                rebase_statement(stmt, delta);
-            }
-            (span, body)
-        })
-        .collect();
-    // Inlined-body error sites carry absolute spans too; without shifting them
-    // a cache-hit, offset-rebased unit keeps stale offsets for error-region
-    // mapping and explorer views.
-    for site in &mut fu.cfg.inline_body_error_sites {
-        shift(&mut site.span, delta);
-        shift(&mut site.region, delta);
-        if let crate::cfg::BodyErrorContext::Arm(pattern) = &mut site.context {
-            shift(pattern, delta);
-        }
-    }
-    for site in &mut fu.cfg.command_binding_sites {
-        shift(&mut site.span, delta);
-        if let Some(tokens) = &mut site.source_tokens {
-            rebase_command_tokens(tokens, delta);
-        }
-    }
-    for site in fu
-        .cfg
-        .command_boundary_sites
-        .values_mut()
-        .chain(fu.cfg.condition_binding_sites.values_mut())
-    {
-        shift(&mut site.span, delta);
-        if let Some(tokens) = &mut site.source_tokens {
-            rebase_command_tokens(tokens, delta);
-        }
-    }
-    fu.cfg.condition_owners = std::mem::take(&mut fu.cfg.condition_owners)
-        .into_iter()
-        .map(|(mut condition, mut owner)| {
-            shift(&mut condition, delta);
-            shift(&mut owner.command, delta);
-            (condition, owner)
-        })
-        .collect();
+    tcl_ir::rebase::rebase_function(&mut fu.cfg, delta);
     // SSA holds its own clones of the IR statements; some emitters read spans
     // from them (`stmt.statement.span()`), so rebase those too.
     for block in fu.ssa.blocks.values_mut() {
         for ssa_stmt in &mut block.statements {
-            rebase_statement(&mut ssa_stmt.statement, delta);
+            tcl_ir::rebase::rebase_statement(&mut ssa_stmt.statement, delta);
         }
     }
     if let Some(points) = &mut fu.ssa.point_contexts {
         points.rebase_source_tokens(delta);
     }
     for cb in &mut fu.sccp.constant_branches {
-        shift_opt(&mut cb.span, delta);
+        tcl_ir::rebase::rebase_optional_span(&mut cb.span, delta);
     }
     for explanation in &mut fu.sccp.explanations {
-        shift(&mut explanation.span, delta);
+        tcl_ir::rebase::rebase_span(&mut explanation.span, delta);
     }
     // A template plan's own spans are offsets into its word; only the
     // word's span is absolute.
     for record in &mut fu.sccp.template_plans {
-        shift(&mut record.span, delta);
+        tcl_ir::rebase::rebase_span(&mut record.span, delta);
     }
     // A selection's statement span and every arm's pattern span.
     for record in &mut fu.sccp.selections {
-        shift(&mut record.span, delta);
+        tcl_ir::rebase::rebase_span(&mut record.span, delta);
         for span in &mut record.arm_pattern_spans {
-            shift(span, delta);
+            tcl_ir::rebase::rebase_span(span, delta);
         }
     }
     // An enumerated loop's statement span.
     for record in &mut fu.sccp.loop_enumerations {
-        shift(&mut record.span, delta);
-    }
-}
-
-pub(crate) fn rebase_span(span: &mut Span, delta: i64) {
-    shift(span, delta);
-}
-
-fn shift(span: &mut Span, delta: i64) {
-    let start = (i64::from(span.start()) + delta).max(0);
-    let end = (i64::from(span.end()) + delta).max(0);
-    // `start`/`end` are clamped to `>= 0`; spans are `u32` offsets, so a
-    // shifted offset past `u32::MAX` is degenerate and clamps to the max.
-    let start = u32::try_from(start).unwrap_or(u32::MAX);
-    let end = u32::try_from(end).unwrap_or(u32::MAX);
-    *span = Span::new(start, end);
-}
-
-fn shift_opt(span: &mut Option<Span>, delta: i64) {
-    if let Some(span) = span {
-        shift(span, delta);
-    }
-}
-
-/// Shift an absolute expression-text anchor (`expr_base` / `condition_base`)
-/// — same clamping as [`shift`].
-fn shift_base(base: &mut Option<u32>, delta: i64) {
-    if let Some(b) = base {
-        let shifted = (i64::from(*b) + delta).max(0);
-        *b = u32::try_from(shifted).unwrap_or(u32::MAX);
-    }
-}
-
-fn rebase_tokens(tokens: &mut Option<CommandTokens>, delta: i64) {
-    if let Some(tokens) = tokens {
-        rebase_command_tokens(tokens, delta);
-    }
-}
-
-pub(crate) fn rebase_command_tokens(tokens: &mut CommandTokens, delta: i64) {
-    let bpf = tokens
-        .source_bpf_command
-        .take()
-        .filter(|binding| binding.matches_tokens(tokens));
-    for span in &mut tokens.argv {
-        shift(span, delta);
-    }
-    for span in &mut tokens.all_tokens {
-        shift(span, delta);
-    }
-    for word in &mut tokens.word_exprs {
-        rebase_source_word(word, delta);
-    }
-    for (offset, _) in tokens.nested_bindings_mut() {
-        *offset = u32::try_from((i64::from(*offset) + delta).max(0)).unwrap_or(u32::MAX);
-    }
-    for access in &mut tokens.variable_accesses {
-        shift(&mut access.source.span, delta);
-    }
-    tokens.source_bpf_command = bpf.and_then(|binding| binding.rebased(delta));
-}
-
-/// Rebase the source sites retained by the structured word compatibility view.
-pub(crate) fn rebase_source_word(word: &mut WordExpr, delta: i64) {
-    match word {
-        WordExpr::Literal { source, .. }
-        | WordExpr::BracedLiteral { source, .. }
-        | WordExpr::Variable { source, .. }
-        | WordExpr::CommandSubstitution { source, .. }
-        | WordExpr::Opaque { source, .. } => shift(&mut source.span, delta),
-        WordExpr::Template { parts, source, .. } => {
-            shift(&mut source.span, delta);
-            for part in parts {
-                rebase_word_part(part, delta);
-            }
-        }
-        WordExpr::Expand { source, word } => {
-            shift(&mut source.span, delta);
-            rebase_source_word(word, delta);
-        }
-    }
-}
-
-/// Rebase one lexical template part.
-fn rebase_word_part(part: &mut WordPart, delta: i64) {
-    match part {
-        WordPart::Text { source, .. }
-        | WordPart::Variable { source, .. }
-        | WordPart::CommandSubstitution { source, .. }
-        | WordPart::Opaque { source, .. } => shift(&mut source.span, delta),
-    }
-}
-
-/// Shift every absolute span in `script`'s statements by `delta` bytes.  Used
-/// to normalise a procedure body to offset 0 before interning it as a
-/// salsa-native [`crate::compilation_unit`] lattice key (and reused for nested
-/// `Try` bodies during unit rebasing).
-pub fn rebase_script(script: &mut Script, delta: i64) {
-    if delta == 0 {
-        return;
-    }
-    for stmt in &mut script.statements {
-        rebase_statement(stmt, delta);
-    }
-    for site in script.command_binding_sites.iter_mut() {
-        shift(&mut site.span, delta);
-        if let Some(tokens) = &mut site.source_tokens {
-            rebase_command_tokens(tokens, delta);
-        }
-    }
-}
-
-fn rebase_terminator(term: &mut Terminator, delta: i64) {
-    match term {
-        Terminator::Goto { span, .. } | Terminator::Complete { span, .. } => shift_opt(span, delta),
-        Terminator::Return {
-            span,
-            value_word,
-            expr_base,
-            ..
-        } => {
-            shift_opt(span, delta);
-            shift_base(expr_base, delta);
-            if let Some(word) = value_word {
-                rebase_source_word(word, delta);
-            }
-        }
-        Terminator::Branch {
-            span,
-            condition_base,
-            ..
-        } => {
-            shift_opt(span, delta);
-            shift_base(condition_base, delta);
-        }
-    }
-}
-
-fn rebase_statement(stmt: &mut Statement, delta: i64) {
-    match stmt {
-        Statement::AssignConst {
-            span, value_span, ..
-        } => {
-            shift(span, delta);
-            shift_opt(value_span, delta);
-        }
-        Statement::Incr { span, .. } | Statement::NativeCall { span, .. } => shift(span, delta),
-        Statement::Return {
-            span,
-            value_word,
-            tokens,
-            expr_base,
-            ..
-        } => {
-            shift(span, delta);
-            shift_base(expr_base, delta);
-            rebase_tokens(tokens, delta);
-            if let Some(word) = value_word {
-                rebase_source_word(word, delta);
-            }
-        }
-        Statement::AssignExpr {
-            span, expr_base, ..
-        }
-        | Statement::ExprEval {
-            span, expr_base, ..
-        } => {
-            shift(span, delta);
-            shift_base(expr_base, delta);
-        }
-        Statement::AssignValue { span, tokens, .. }
-        | Statement::Call { span, tokens, .. }
-        | Statement::Barrier { span, tokens, .. } => {
-            shift(span, delta);
-            rebase_tokens(tokens, delta);
-        }
-        Statement::Block {
-            span, body, tokens, ..
-        }
-        | Statement::UpFrame {
-            span, body, tokens, ..
-        } => {
-            shift(span, delta);
-            rebase_script(body, delta);
-            rebase_tokens(tokens, delta);
-        }
-        Statement::If { .. } | Statement::Try { .. } | Statement::Switch { .. } => {
-            rebase_branching_statement(stmt, delta);
-        }
-        Statement::For { .. }
-        | Statement::While { .. }
-        | Statement::Foreach { .. }
-        | Statement::Catch { .. } => {
-            rebase_loop_statement(stmt, delta);
-        }
-    }
-}
-
-/// Rebase the span-bearing looping/catch statements (`For` / `While` /
-/// `Foreach` / `Catch`).  Split out of [`rebase_statement`] so each function
-/// stays small.
-fn rebase_loop_statement(stmt: &mut Statement, delta: i64) {
-    match stmt {
-        Statement::For {
-            span,
-            init,
-            init_span,
-            next,
-            next_span,
-            condition_span,
-            condition_base,
-            body,
-            body_span,
-            raw_tokens,
-            ..
-        } => {
-            shift(span, delta);
-            shift(init_span, delta);
-            shift(condition_span, delta);
-            shift_base(condition_base, delta);
-            shift(next_span, delta);
-            shift(body_span, delta);
-            rebase_script(init, delta);
-            rebase_script(next, delta);
-            rebase_script(body, delta);
-            if let Some(tokens) = raw_tokens.as_deref_mut() {
-                rebase_command_tokens(tokens, delta);
-            }
-        }
-        Statement::While {
-            span,
-            condition_span,
-            condition_base,
-            body,
-            body_span,
-            raw_tokens,
-            ..
-        } => {
-            shift(span, delta);
-            shift(condition_span, delta);
-            shift_base(condition_base, delta);
-            shift(body_span, delta);
-            rebase_script(body, delta);
-            rebase_tokens(raw_tokens, delta);
-        }
-        Statement::Foreach {
-            span,
-            body,
-            body_span,
-            raw_tokens,
-            ..
-        } => {
-            shift(span, delta);
-            shift(body_span, delta);
-            rebase_script(body, delta);
-            rebase_tokens(raw_tokens, delta);
-        }
-        Statement::Catch {
-            span,
-            body,
-            body_span,
-            tokens,
-            ..
-        } => {
-            shift(span, delta);
-            shift(body_span, delta);
-            rebase_script(body, delta);
-            rebase_tokens(tokens, delta);
-        }
-        _ => unreachable!("rebase_loop_statement called on non-loop statement"),
-    }
-}
-
-/// Rebase the span-bearing branching statements (`If` / `Try` / `Switch`).
-/// Split out of [`rebase_statement`] so each function stays small.
-fn rebase_branching_statement(stmt: &mut Statement, delta: i64) {
-    match stmt {
-        Statement::If {
-            span,
-            clauses,
-            else_body,
-            else_span,
-        } => {
-            shift(span, delta);
-            shift_opt(else_span, delta);
-            for clause in clauses {
-                shift(&mut clause.condition_span, delta);
-                shift_base(&mut clause.condition_base, delta);
-                shift(&mut clause.body_span, delta);
-                rebase_script(&mut clause.body, delta);
-            }
-            if let Some(body) = else_body {
-                rebase_script(body, delta);
-            }
-        }
-        Statement::Try {
-            span,
-            body,
-            body_span,
-            handlers,
-            finally_body,
-            finally_span,
-            ..
-        } => {
-            shift(span, delta);
-            shift(body_span, delta);
-            shift_opt(finally_span, delta);
-            rebase_script(body, delta);
-            for handler in handlers {
-                shift(&mut handler.body_span, delta);
-                rebase_script(&mut handler.body, delta);
-            }
-            if let Some(finally) = finally_body {
-                rebase_script(finally, delta);
-            }
-        }
-        Statement::Switch {
-            span,
-            subject_span,
-            arms,
-            default_body,
-            default_span,
-            ..
-        } => {
-            shift(span, delta);
-            shift(subject_span, delta);
-            shift_opt(default_span, delta);
-            for arm in arms {
-                shift(&mut arm.pattern_span, delta);
-                shift_opt(&mut arm.body_span, delta);
-                if let Some(body) = &mut arm.body {
-                    rebase_script(body, delta);
-                }
-            }
-            if let Some(body) = default_body {
-                rebase_script(body, delta);
-            }
-        }
-        _ => unreachable!("rebase_branching_statement called on non-branching statement"),
+        tcl_ir::rebase::rebase_span(&mut record.span, delta);
     }
 }

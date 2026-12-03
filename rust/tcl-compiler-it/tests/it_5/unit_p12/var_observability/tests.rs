@@ -19,7 +19,8 @@
 //! Moved from `tcl-compiler/src/var_observability.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::Statement;
+use tcl_compiler::command_binding::ir::Statement;
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::var_observability::*;
 use tcl_registry::CommandRegistry;
@@ -151,7 +152,7 @@ fn exception_edge_join_retains_proved_alias_and_trace_transitions() {
     let origins: Vec<_> = graph.blocks.keys().copied().collect();
     graph.blocks.insert(
         handler,
-        tcl_compiler::cfg::Block::new("observer_exception_handler"),
+        tcl_compiler::command_binding::cfg::Block::new("observer_exception_handler"),
     );
     graph
         .exception_edges
@@ -406,7 +407,7 @@ fn scan_module_global_names_finds_declaration_in_method_body() {
                     .map(|statement| (
                         statement.span(),
                         statement.tokens().map(|tokens| (
-                            tokens.source_binding.as_ref().map(|binding| (
+                            tokens.source_binding().map(|binding| (
                                 binding.variable_frame.clone(),
                                 binding
                                     .execution_targets()
@@ -807,14 +808,20 @@ trait UniqueMethodDisplay {
     fn unique_display(
         &self,
         label: &str,
-    ) -> Option<(tcl_compiler::ir::ProcedureId, &tcl_compiler::ir::MethodDef)>;
+    ) -> Option<(
+        tcl_compiler::command_binding::ir::ProcedureId,
+        &tcl_compiler::command_binding::ir::MethodDef,
+    )>;
 }
 
-impl UniqueMethodDisplay for tcl_compiler::ir::MethodInventory {
+impl UniqueMethodDisplay for tcl_compiler::command_binding::ir::MethodInventory {
     fn unique_display(
         &self,
         label: &str,
-    ) -> Option<(tcl_compiler::ir::ProcedureId, &tcl_compiler::ir::MethodDef)> {
+    ) -> Option<(
+        tcl_compiler::command_binding::ir::ProcedureId,
+        &tcl_compiler::command_binding::ir::MethodDef,
+    )> {
         let mut matches = self
             .into_iter()
             .filter(|(_, method)| method.reporting_label() == label);

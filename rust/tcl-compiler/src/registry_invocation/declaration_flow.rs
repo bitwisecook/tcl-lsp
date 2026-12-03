@@ -23,6 +23,7 @@ use super::{
     RegistryInvocationResolution, effective_invocation_word, effective_words_for_target,
     frozen_argument_words, resolve_registry_words_in_realm_with_metadata_context,
 };
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::facts::FactView;
 use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::script_body_flow::ScriptBodyFlow;
@@ -198,8 +199,7 @@ pub(crate) fn declaration_lifecycle_invocation(
     tokens: &CommandTokens,
 ) -> Option<DeclarationLifecycleInvocation> {
     let advice = tokens
-        .source_binding
-        .as_ref()?
+        .source_binding()?
         .declaration_operand_layout_advice(tokens)?;
     DeclarationLifecycleInvocation::for_layout(registry, tokens, &advice)
 }
@@ -376,7 +376,7 @@ pub(crate) fn declaration_source_flow_corresponds(
     if !std::ptr::eq(metadata.context(), context.context()) {
         return None;
     }
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let site = binding.invocation_site()?;
     let config = binding.original_lexer_config_for_tokens(tokens)?;
     let image = site.source.source_image();
@@ -629,7 +629,7 @@ pub(crate) fn declaration_dictionary_scope_advice(
     registry: FactView<'_>,
     tokens: &CommandTokens,
 ) -> Option<DeclarationDictionaryScopeAdvice> {
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let advice = binding.declaration_operand_layout_advice(tokens)?;
     let selected = declaration_invocation_flow(registry, tokens, &advice)?;
     let ScriptBodyFlow::DictionaryScope(
@@ -1146,7 +1146,7 @@ mod tests {
             let effective = effective_command_words(&tokens).unwrap();
             let mut binding = crate::command_binding::SourceInvocationBinding::default();
             binding.evaluated_argument_words = vec![EffectiveInvocationWord::Dynamic; 2].into();
-            tokens.source_binding = Some(binding);
+            tokens.facts.source_binding = Some(binding);
             assert_eq!(
                 declared_argument_words(&tokens, &effective, dialect),
                 expected,

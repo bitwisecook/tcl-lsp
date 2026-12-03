@@ -64,10 +64,10 @@ use tcl_codegen::codegen::format::{esc, format_function_asm, format_module_asm};
 use tcl_codegen::codegen::{
     FunctionAsm, LiteralTable, LocalVarTable, Op, Operand, codegen_function, codegen_module,
 };
-use tcl_compiler::cfg::{CfgModule, Function as CfgFunction, Terminator};
 use tcl_compiler::cfg_builder::{build_cfg, build_cfg_codegen};
+use tcl_compiler::command_binding::cfg::{CfgModule, Function as CfgFunction, Terminator};
+use tcl_compiler::command_binding::ir::{Module as IrModule, Statement};
 use tcl_compiler::expr_ast::{BinOp, ExprNode, UnaryOp};
-use tcl_compiler::ir::{Module as IrModule, Statement};
 use tcl_compiler::lowering::lower_to_ir;
 use tcl_lexer::Span;
 use tcl_registry::CommandRegistry;

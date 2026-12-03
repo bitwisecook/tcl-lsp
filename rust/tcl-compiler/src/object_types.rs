@@ -57,8 +57,10 @@ use tcl_registry::facts::FactView;
 
 use tcl_lexer::Span;
 
+use crate::command_binding::ir::{MethodKind, ProcedureId};
+use crate::command_binding::ir_facts::CommandTokensBinding;
+use crate::command_binding::ir_facts::ModuleBinding;
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
-use crate::ir::{MethodKind, ProcedureId};
 use tcl_core_types::BodyFrameId;
 
 mod constructor_harvest;
@@ -645,7 +647,7 @@ fn proven_object_reads(
                 let Some(tokens) = source.source_tokens() else {
                     continue;
                 };
-                for access in &tokens.variable_accesses {
+                for access in &tokens.facts.variable_accesses {
                     let Some(dialect) = access.variable_context.invocation_dialect else {
                         continue;
                     };
@@ -680,16 +682,14 @@ fn proven_object_reads(
                     // Numeric document offsets cannot select a read in an independently
                     // materialised script, even when its bytes/variable spelling agree.
                     if tokens
-                        .source_binding
-                        .as_ref()
+                        .source_binding()
                         .and_then(|binding| binding.source_origin())
                         != document_origin
                     {
                         continue;
                     }
                     let instance = tokens
-                        .source_binding
-                        .as_ref()
+                        .source_binding()
                         .filter(|binding| binding.retains_object_instance_at_dispatch(access))
                         .and_then(|_| access.proved_object_instance())
                         .cloned();
@@ -806,6 +806,7 @@ impl OwnerIndex {
                 ObjectScopeReceiver::Instance
             };
             let class_owner = method
+                .facts
                 .original_receiver_context
                 .as_deref()
                 .and_then(|context| context.declaring_allocation())
@@ -942,7 +943,8 @@ impl FactSink<'_> {
 /// in — the scope a `$var` read in it resolves against.
 #[derive(Clone, Copy)]
 struct ScanContext<'a> {
-    ctor_params: &'a HashMap<&'a str, Vec<(ProcedureId, &'a crate::ir::MethodDef)>>,
+    ctor_params:
+        &'a HashMap<&'a str, Vec<(ProcedureId, &'a crate::command_binding::ir::MethodDef)>>,
     out: &'a HashMap<String, HashSet<String>>,
     by_scope: Option<&'a HashMap<(ObjectFactOwner, String), HashSet<String>>>,
     owners: &'a OwnerIndex,
@@ -950,7 +952,7 @@ struct ScanContext<'a> {
     metadata_context: Option<crate::registry_invocation::InvocationMetadataContext<'a>>,
     source_analysis: Option<&'a crate::analyser::AnalysisResult>,
     unit: BodyFrameId,
-    tokens: Option<&'a crate::ir::CommandTokens>,
+    tokens: Option<&'a crate::command_binding::ir::CommandTokens>,
 }
 
 /// Map every variable that holds an object *collection* — a `List`/`Dict`

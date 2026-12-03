@@ -20,11 +20,12 @@
 
 use super::math_expressions::{FoldedExpressionContents, env_from_uses, fold_math_expression};
 use super::{BranchFold, ExpressionEvaluationPoint, MathFoldContext, SolverPurpose};
-use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
+use crate::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
+use crate::command_binding::ir::Statement;
 use crate::expr_ast::ExprNode;
-use crate::ir::Statement;
 use crate::math_function_binding::ExpressionMathBindings;
 use crate::ssa::{SsaFunction, SsaSourceView, ValueKey};
+use crate::variable_bindings::FunctionSourceTokens;
 use std::collections::HashMap;
 use tcl_values::expr::{FoldPolicy, TclValue, const_to_env_value};
 use tcl_values::lattice::LatticeValue;
@@ -83,13 +84,13 @@ fn branch_math_bindings(cfg: &CfgFunction, block: BlockId) -> ExpressionMathBind
         _ => None,
     };
     ExpressionMathBindings::for_origin(
-        &cfg.implicit_math_invocations,
+        &cfg.facts.implicit_math_invocations,
         cfg.terminator_sources
             .get(&block)
             .and_then(Option::as_deref),
         base,
     )
-    .with_preparations(&cfg.expression_preparations)
+    .with_preparations(&cfg.facts.expression_preparations)
 }
 
 /// A dynamic condition word is prepared from its actual evaluated bytes.
@@ -150,15 +151,15 @@ fn loop_summary_decision(
         }
     }
     let condition_base = match &node.statement {
-        crate::ir::Statement::For { condition_base, .. } => *condition_base,
+        crate::command_binding::ir::Statement::For { condition_base, .. } => *condition_base,
         _ => None,
     };
     let loop_math = ExpressionMathBindings::for_origin(
-        &cfg.implicit_math_invocations,
+        &cfg.facts.implicit_math_invocations,
         node.executed_source.as_deref(),
         condition_base,
     )
-    .with_preparations(&cfg.expression_preparations);
+    .with_preparations(&cfg.facts.expression_preparations);
     if fold
         .math_dependencies
         .is_some_and(|ledger| ledger.purpose == SolverPurpose::SemanticAnalysis)
@@ -179,7 +180,7 @@ fn loop_summary_decision(
         crate::static_loops::DEFAULT_MAX_STATIC_LOOP_ITERS,
         policy,
         Some(loop_math),
-        crate::static_loops::StaticLoopSource::new(fold.registry, &cfg.metadata_context),
+        crate::static_loops::StaticLoopSource::new(fold.registry, &cfg.facts.metadata_context),
     )?;
     let v =
         crate::static_loops::evaluate_expr_with_constants(condition, &summarised.values, policy)?;
@@ -212,7 +213,7 @@ fn semantic_loop_summary_decision(
         crate::static_loops::DEFAULT_MAX_STATIC_LOOP_ITERS,
         fold.policy,
         Some(bindings),
-        crate::static_loops::StaticLoopSource::new(fold.registry, &cfg.metadata_context),
+        crate::static_loops::StaticLoopSource::new(fold.registry, &cfg.facts.metadata_context),
     )?;
     let environment = analysis
         .values

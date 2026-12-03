@@ -20,6 +20,7 @@
 
 use super::super::{CodegenCtx, Op, Operand, bytecode_imm};
 use tcl_bytecode::EnteredCommandSite;
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 
 impl CodegenCtx<'_> {
     /// Literal command whose registry-described bytecode specialisation this
@@ -40,7 +41,7 @@ impl CodegenCtx<'_> {
         let (identity, guard) = if let Some(proof) = self
             .invocation_tokens
             .as_deref()
-            .and_then(|tokens| tokens.source_binding.as_ref())
+            .and_then(|tokens| tokens.source_binding())
         {
             let compiled = proof.admitted_inline_invocation()?;
             if !compiled.target.prepended.is_empty() {

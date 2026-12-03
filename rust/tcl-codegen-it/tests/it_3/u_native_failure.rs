@@ -23,7 +23,7 @@ use tcl_registry::native_compilation::{
 use tcl_runtime_api::CommandBindingGuard;
 
 fn module() -> (
-    crate::test_support::RetainedNativeFixture<tcl_compiler::ir::Module>,
+    crate::test_support::RetainedNativeFixture<tcl_compiler::command_binding::ir::Module>,
     std::sync::Arc<tcl_registry::CommandRegistry>,
 ) {
     module_for("set earlier 1; set x extra bad")
@@ -32,7 +32,7 @@ fn module() -> (
 fn module_for(
     source: &str,
 ) -> (
-    crate::test_support::RetainedNativeFixture<tcl_compiler::ir::Module>,
+    crate::test_support::RetainedNativeFixture<tcl_compiler::command_binding::ir::Module>,
     std::sync::Arc<tcl_registry::CommandRegistry>,
 ) {
     let profile = tcl_dialect::DialectProfile::find("tcl8.4").unwrap();
@@ -48,7 +48,7 @@ fn module_for_entry(
     source: &str,
     native_entry: Option<&std::sync::Arc<tcl_runtime_api::NativeCompilationEntry>>,
 ) -> (
-    tcl_compiler::ir::Module,
+    tcl_compiler::command_binding::ir::Module,
     std::sync::Arc<tcl_registry::CommandRegistry>,
 ) {
     module_for_entry_history(source, native_entry, false)
@@ -61,7 +61,7 @@ fn module_for_entry_history(
     native_entry: Option<&std::sync::Arc<tcl_runtime_api::NativeCompilationEntry>>,
     unknown_entry: bool,
 ) -> (
-    tcl_compiler::ir::Module,
+    tcl_compiler::command_binding::ir::Module,
     std::sync::Arc<tcl_registry::CommandRegistry>,
 ) {
     let profile = tcl_dialect::DialectProfile::find("tcl8.4").unwrap();
@@ -176,7 +176,8 @@ fn unknown_entry_keeps_compiler_rejection_as_an_admission_obligation() {
 #[test]
 fn an_entry_less_fresh_compile_presents_its_own_compiler_rejection() {
     crate::install_surfaces();
-    let present = |module: &tcl_compiler::ir::Module, registry: &tcl_registry::CommandRegistry| {
+    let present = |module: &tcl_compiler::command_binding::ir::Module,
+                   registry: &tcl_registry::CommandRegistry| {
         let execution = tcl_compiler::cfg_builder::build_cfg_codegen_with_registry(
             module,
             false,
@@ -250,7 +251,7 @@ fn compiler_rejection_retains_undispatched_native_guard_and_no_analysis_effects(
     let entry = &analysis.top_level.blocks[&analysis.top_level.entry];
     assert!(matches!(
         entry.terminator,
-        Some(tcl_compiler::cfg::Terminator::Complete { .. })
+        Some(tcl_compiler::command_binding::cfg::Terminator::Complete { .. })
     ));
 
     let execution = tcl_compiler::cfg_builder::build_cfg_codegen_with_registry(
@@ -509,6 +510,7 @@ fn unpresented_failure_is_a_host_admission_obligation() {
     );
     execution
         .top_level
+        .facts
         .native_compilation_failure
         .as_mut()
         .unwrap()

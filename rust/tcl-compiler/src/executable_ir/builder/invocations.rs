@@ -26,7 +26,8 @@ use super::super::{
 use super::{
     ControlContext, FunctionBuilder, IdAllocator, RegionEmissionSite, StatementTail, child_path,
 };
-use crate::ir::Statement;
+use crate::command_binding::ir::Statement;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::registry_invocation::{
     InvocationMetadataContext, RegistryInvocationDecline,
     RegistryInvocationResolution as InvocationResolution,
@@ -42,11 +43,11 @@ impl FunctionBuilder {
         &mut self,
         registry: FactView<'_>,
         context: Option<InvocationMetadataContext<'_>>,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         stages: &[Stage],
     ) {
         let owner = (|| {
-            let binding = tokens.source_binding.as_ref()?;
+            let binding = tokens.source_binding()?;
             if let Some(context) = context {
                 context.matches_registry(registry).then_some(())?;
                 if let Some(input) = context.source_analysis_input() {
@@ -138,7 +139,12 @@ impl FunctionBuilder {
             completion: self.allocator.completion(),
             resolution,
             original_words: words,
-            source_binding: source_call.tokens.source_binding.clone().map(Box::new),
+            source_binding: source_call
+                .tokens
+                .facts
+                .source_binding
+                .clone()
+                .map(Box::new),
             effective_words: crate::registry_invocation::effective_command_words(
                 source_call.tokens,
             ),
@@ -227,7 +233,7 @@ impl FunctionBuilder {
                     argv,
                     resolution,
                     original_words: words,
-                    source_binding: call.tokens.source_binding.clone(),
+                    source_binding: call.tokens.facts.source_binding.clone(),
                     effective_words: crate::registry_invocation::effective_command_words(
                         call.tokens,
                     ),
@@ -364,7 +370,7 @@ fn plan_word_entry(
 struct SourceCall<'a> {
     command: &'a str,
     args: &'a [String],
-    pub(in super::super) tokens: &'a crate::ir::CommandTokens,
+    pub(in super::super) tokens: &'a crate::command_binding::ir::CommandTokens,
 }
 
 fn source_call(
@@ -399,7 +405,7 @@ fn source_call(
 }
 
 fn exact_words(
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     statement_index: usize,
     command: &str,
     args: &[String],
@@ -424,7 +430,7 @@ fn exact_words(
 fn resolve_invocation_facts(
     registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     statement_index: usize,
 ) -> Result<InvocationResolution, SourceCompatibilityDecline> {
     match resolve_command_tokens_with_metadata_context(registry, context, tokens) {

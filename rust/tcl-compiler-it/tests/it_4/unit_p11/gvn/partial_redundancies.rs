@@ -16,9 +16,9 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use super::support::*;
-use tcl_compiler::cfg::Block;
-use tcl_compiler::cfg::Function;
-use tcl_compiler::cfg::Terminator;
+use tcl_compiler::command_binding::cfg::Block;
+use tcl_compiler::command_binding::cfg::Function;
+use tcl_compiler::command_binding::cfg::Terminator;
 use tcl_compiler::compiler_checks::DiagCode;
 use tcl_compiler::gvn::*;
 use tcl_compiler::ssa::SsaFunction;

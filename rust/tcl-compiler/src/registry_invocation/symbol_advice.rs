@@ -21,6 +21,8 @@
 use super::{
     CommandTokens, InvocationWordOrigin, RegistryInvocationShape, catalogue_invocation_assistance,
 };
+#[cfg(test)]
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::facts::FactView;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -140,10 +142,9 @@ fn trace_symbol_advice(stage: &str, tokens: &CommandTokens, command: Option<&str
                 .map(|word| word.source().span.start()),
             tokens.words().len(),
             tokens
-                .source_binding
-                .as_ref()
+                .source_binding()
                 .is_some_and(|binding| binding.catalogue_command.is_some()),
-            tokens.source_binding.is_some()
+            tokens.facts.source_binding.is_some()
         );
     }
     let _ = (stage, tokens, command, admitted);

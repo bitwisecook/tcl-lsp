@@ -24,7 +24,7 @@ use super::super::argument_words::{
 use super::super::lattice_inputs::Words;
 use super::super::queries::written_before;
 use super::super::{ArgWord, LatticeDriver, LatticeInputs};
-use crate::ir::{CommandTokens, Statement};
+use crate::command_binding::ir::{CommandTokens, Statement};
 use crate::ssa::{SsaFunction, SsaStatement, ValueKey};
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -43,7 +43,7 @@ impl LatticeDriver<'_> {
     pub(crate) fn template_plans_in<S: std::hash::BuildHasher>(
         &self,
         ssa: &SsaFunction,
-        (block_id, block): (crate::cfg::BlockId, &crate::ssa::SsaBlock),
+        (block_id, block): (crate::command_binding::cfg::BlockId, &crate::ssa::SsaBlock),
         values: &HashMap<ValueKey, LatticeValue, S>,
     ) -> Vec<crate::sccp::TemplatePlanRecord> {
         let mut records = Vec::new();
@@ -111,7 +111,10 @@ impl LatticeDriver<'_> {
         (head, command): (&str, &String),
         args: &[String],
         (tokens, nested): (&CommandTokens, bool),
-        (stmt_ssa, point): (&crate::ssa::SsaStatement, (crate::cfg::BlockId, usize)),
+        (stmt_ssa, point): (
+            &crate::ssa::SsaStatement,
+            (crate::command_binding::cfg::BlockId, usize),
+        ),
         (values, ssa): (&HashMap<ValueKey, LatticeValue, S>, &SsaFunction),
     ) -> Option<crate::sccp::TemplatePlanRecord> {
         if !self.trusted(head) {
@@ -175,9 +178,9 @@ impl LatticeDriver<'_> {
     /// reaches ([`unreached_arm_facts`]).
     pub(crate) fn selection_facts_in<S: std::hash::BuildHasher>(
         &self,
-        cfg: &crate::cfg::Function,
+        cfg: &crate::command_binding::cfg::Function,
         ssa: &SsaFunction,
-        (block_id, block): (crate::cfg::BlockId, &crate::ssa::SsaBlock),
+        (block_id, block): (crate::command_binding::cfg::BlockId, &crate::ssa::SsaBlock),
         values: &HashMap<ValueKey, LatticeValue, S>,
     ) -> (
         Vec<crate::sccp::SelectionRecord>,
@@ -210,7 +213,7 @@ impl LatticeDriver<'_> {
     /// transfer declines, has none.
     fn selection_of<S: std::hash::BuildHasher>(
         &self,
-        cfg: &crate::cfg::Function,
+        cfg: &crate::command_binding::cfg::Function,
         ssa: &SsaFunction,
         values: &HashMap<ValueKey, LatticeValue, S>,
         stmt_ssa: &SsaStatement,
@@ -301,7 +304,7 @@ impl LatticeDriver<'_> {
 fn unreached_arm_facts(
     block: &str,
     record: &crate::sccp::SelectionRecord,
-    arms: &[crate::ir::SwitchArm],
+    arms: &[crate::command_binding::ir::SwitchArm],
 ) -> Vec<crate::sccp::ConstantBranch> {
     if record.fact.selected.is_empty() {
         return Vec::new();

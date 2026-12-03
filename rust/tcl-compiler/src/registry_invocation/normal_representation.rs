@@ -29,7 +29,8 @@ use super::{
     EffectiveCommandWords, InvocationWordOrigin, NormalRepresentationInvocation,
     ResolvedStatementInvocation, resolved_tokens_invocation_with_metadata_context,
 };
-use crate::ir::CommandTokens;
+use crate::command_binding::ir::CommandTokens;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::facts::FactView;
 use tcl_registry::model::semantic::SemanticContext;
 use tcl_source::words::WordExpr;
@@ -77,8 +78,7 @@ pub(crate) fn conditional_index_access_advice_with_metadata_context(
     use NormalIndexAccessKind as Kind;
     use tcl_registry::{IntrinsicId, SemanticOperationId};
     let advice = tokens
-        .source_binding
-        .as_ref()?
+        .source_binding()?
         .declaration_operand_layout_advice(tokens)?;
     let dialect = advice.dialect();
     let mut unanimous = None;
@@ -826,7 +826,9 @@ pub fn normal_representation_invocation_with_metadata_context(
     context: Option<InvocationMetadataContext<'_>>,
     tokens: &CommandTokens,
 ) -> Option<NormalRepresentationInvocation> {
-    if let Some(crate::ir::SyntheticMarker::IterationBindings(expected)) = tokens.synthetic {
+    if let Some(crate::command_binding::ir::SyntheticMarker::IterationBindings(expected)) =
+        tokens.synthetic
+    {
         // Minted only by the typed iterator lowering. This selects input value
         // conversion, never an invocation of the synthetic diagnostic label.
         return Some(NormalRepresentationInvocation {
@@ -925,7 +927,7 @@ pub(super) fn pattern_operand_alternatives(
         .filter_map(|(index, word)| {
             let (_, source) = word.sole_variable_substitution()?;
             let access = crate::command_binding::SourceVariableAccess::find_at_site(
-                &tokens.variable_accesses,
+                &tokens.facts.variable_accesses,
                 source,
             )?;
             closed_read_literals(access, registry).map(|values| (index, values))
@@ -958,7 +960,7 @@ fn closed_read_literals(
 }
 
 fn compiled_pattern_source_argument(tokens: &CommandTokens) -> Option<usize> {
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let proof = binding.native_operand_layout()?;
     // Layout and normal handler identities have independent authority. An
     // argv mutation or conflicting registration cannot borrow this layout.
@@ -1048,7 +1050,7 @@ pub(crate) fn normal_taint_invocation_with_metadata_context(
 pub fn normal_statement_representation(
     registry: FactView<'_>,
     context: Option<SemanticContext>,
-    statement: &crate::ir::Statement,
+    statement: &crate::command_binding::ir::Statement,
 ) -> Option<NormalRepresentationInvocation> {
     normal_statement_representation_with_metadata_context(
         registry,
@@ -1060,7 +1062,7 @@ pub fn normal_statement_representation(
 pub(crate) fn normal_statement_representation_with_metadata_context(
     registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,
-    statement: &crate::ir::Statement,
+    statement: &crate::command_binding::ir::Statement,
 ) -> Option<NormalRepresentationInvocation> {
     normal_representation_invocation_with_metadata_context(registry, context, statement.tokens()?)
 }

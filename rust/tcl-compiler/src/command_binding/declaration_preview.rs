@@ -79,7 +79,7 @@ enum OriginalAuthoredDeclarationSourceObligation {
 /// The original row supplies syntax, not an entered lookup or completed prefix.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct OriginalAuthoredProcedureSourceGeometry {
-    header: crate::ir::CommandTokens,
+    header: crate::command_binding::ir::CommandTokens,
     declaration: super::source_transition_advice::OriginalConditionalProcedureDeclaration,
     namespace: tcl_names::namespace::SourceNamespaceKey,
     name: String,
@@ -128,7 +128,7 @@ impl super::SourceInvocationBinding {
     /// Eligibility of a present owner remains separate from conditional syntax.
     fn original_authored_declaration_point_eligibility(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<()> {
         // A present reached metadata owner remains terminal even though its
@@ -172,7 +172,7 @@ impl super::SourceInvocationBinding {
 
     pub(crate) fn original_authored_procedure_source_geometry(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<OriginalAuthoredProcedureSourceGeometry> {
         if self.has_original_native_source_command()
@@ -342,7 +342,7 @@ pub(super) struct OriginalDeclarationSourceOperandAttachment {
 
 struct NestedLayoutCommand {
     site: CommandAllocationSite,
-    tokens: Box<crate::ir::CommandTokens>,
+    tokens: Box<crate::command_binding::ir::CommandTokens>,
     /// Shared by every visit: a braced body word carries its whole body text.
     words: Arc<[tcl_source::words::WordExpr]>,
 }

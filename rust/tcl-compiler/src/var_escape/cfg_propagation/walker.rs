@@ -33,9 +33,10 @@
 
 use std::collections::HashMap;
 
-use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
+use crate::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
+use crate::command_binding::ir::{CommandTokens, Script, Statement};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::expr_ast::ExprNode;
-use crate::ir::{CommandTokens, Script, Statement};
 use crate::ssa::{SsaBlock, SsaFunction, SsaStatement, Version};
 use crate::var_escape::cfg_propagation::handlers::{
     handle_normal_variable_aliases, handle_source_introspection, handle_source_name_first,
@@ -122,8 +123,7 @@ fn handle_call(
 
     if let Some(normal) = tokens.as_ref().and_then(|tokens| {
         let metadata = tokens
-            .source_binding
-            .as_ref()?
+            .source_binding()?
             .original_source_metadata_for_advice(tokens, registry)
             .ok()?;
         crate::registry_invocation::normal_transfer_invocation_with_metadata_context(

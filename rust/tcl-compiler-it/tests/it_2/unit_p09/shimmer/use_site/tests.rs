@@ -40,7 +40,7 @@ fn captured_read_summary(
                 summary.push(format!("{block:?}/{index}: no carrier"));
                 continue;
             };
-            for access in &tokens.variable_accesses {
+            for access in &tokens.facts.variable_accesses {
                 let read = view.read_reference(&access.source, &access.original_spelling);
                 let semantic = read.and_then(|read| {
                     read.version

@@ -21,6 +21,8 @@
 use super::w102_diagnostic;
 use crate::analyser::diagnostic_registry::OriginalDiagnosticInvocation;
 use crate::analyser::state::Analyser;
+use crate::command_binding::ModuleInvocationSource;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_core_types::DiagCode;
 
 impl Analyser {
@@ -99,6 +101,7 @@ impl Analyser {
         let module = &cu.ir_module;
         if module.source.bytes() != self.source.as_bytes()
             || !module
+                .facts
                 .retained_source_bindings
                 .as_ref()
                 .is_some_and(|owner| owner.matches_module(module, registry.facts()))
@@ -286,10 +289,10 @@ fn original_template_segment(
                 .blocks
                 .values()
                 .flat_map(|block| block.statements.iter())
-                .filter_map(crate::ir::Statement::tokens),
+                .filter_map(crate::command_binding::ir::Statement::tokens),
         )
         .filter(|tokens| tokens.synthetic.is_none());
-    let holds = |tokens: &crate::ir::CommandTokens| {
+    let holds = |tokens: &crate::command_binding::ir::CommandTokens| {
         tokens.argv.iter().skip(1).any(|span| *span == record.span)
     };
     let mut sites = statements.clone().filter(|tokens| holds(tokens)).cloned();
@@ -309,7 +312,7 @@ fn original_template_segment(
         only(nested, first)?
     };
     let tokens = &tokens;
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     binding.original_lexer_config_for_tokens(tokens)?;
     let (segment, recorded) = binding.original_recorded_command()?;
     (recorded.words() == tokens.words() && recorded.argv == tokens.argv).then_some(segment)

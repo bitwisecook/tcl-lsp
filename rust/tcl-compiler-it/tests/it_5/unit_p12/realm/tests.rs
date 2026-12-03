@@ -102,7 +102,7 @@ fn original_module_realm_refuses_missing_and_same_store_foreign_availability() {
     let realm = document_realm_bindings_for_module(&original, current.commands().facts()).unwrap();
     assert!(realm.matches_resolved_analysis_input(&input));
     let mut missing = original.clone();
-    missing.retained_source_bindings = None;
+    missing.facts.retained_source_bindings = None;
     assert!(document_realm_bindings_for_module(&missing, current.commands().facts()).is_none());
     missing = original.clone();
     missing.source_metadata_input = None;
@@ -111,8 +111,8 @@ fn original_module_realm_refuses_missing_and_same_store_foreign_availability() {
     let mut changed = original.clone();
     changed.source_metadata_input = Some(old_input.clone());
     assert!(document_realm_bindings_for_module(&changed, current.commands().facts()).is_none());
-    changed.source_entry.logical_source_input = Some(old_input.clone());
-    changed.source_entry.metadata_context =
+    changed.facts.source_entry.logical_source_input = Some(old_input.clone());
+    changed.facts.source_entry.metadata_context =
         tcl_compiler::registry_invocation::OwnedInvocationMetadataContext::for_source_input(Some(
             &old_input,
         ));
@@ -952,7 +952,7 @@ fn original_module_realm_matches_its_source_entry_realm_across_native_engine_pro
             source,
             module.lexer_config,
             registry.facts(),
-            &module.source_entry,
+            &module.facts.source_entry,
         );
         assert_eq!(*projected, independent, "{engine}");
     }

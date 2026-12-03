@@ -18,8 +18,9 @@
 
 //! One conditional Registry schema owner for source cards and variable advice.
 
+use crate::command_binding::ir::CommandTokens;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::command_binding::{OriginalCatalogueSourceCandidate, OriginalCatalogueSourceObligation};
-use crate::ir::CommandTokens;
 use crate::signature_scan::original_name::SourceOriginalNameOccurrence;
 use tcl_lexer::{LexerConfig, NativeWord, SourceImage};
 use tcl_names::namespace::SignatureNamespaceScope;
@@ -143,8 +144,7 @@ pub fn original_conditional_registry_metadata(
 ) -> Option<OriginalConditionalRegistryMetadata> {
     let registry = context.commands();
     let catalogue = tokens
-        .source_binding
-        .as_ref()?
+        .source_binding()?
         .original_catalogue_source_candidate(tokens, head, namespace, registry.facts())?;
     original_catalogue_registry_metadata(context, catalogue)
 }

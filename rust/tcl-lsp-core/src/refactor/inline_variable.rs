@@ -25,6 +25,7 @@ use tcl_source::segment::SegmentedCommand;
 
 use super::{RefactorEdit, Refactoring};
 use crate::code_actions::ActionKind;
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 
 /// Inline the variable defined by the `set` command at byte offset
 /// `cursor`.
@@ -421,7 +422,7 @@ struct OriginalInlineContext<'a> {
     config: LexerConfig,
     registry: FactView<'a>,
     metadata: Option<tcl_compiler::registry_invocation::InvocationMetadataContext<'a>>,
-    original: tcl_compiler::ir::CommandTokens,
+    original: tcl_compiler::command_binding::ir::CommandTokens,
     offset: u32,
 }
 
@@ -441,7 +442,7 @@ fn original_inline_binding(
         config: analysis.body_lexer_config?,
         registry: analysis.resolved_registry()?,
         metadata: None,
-        original: tcl_compiler::ir::CommandTokens::from_segmented(
+        original: tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
             &tcl_lexer::SourceMap::new(source),
             analysis.body_lexer_config?,
             command,
@@ -495,7 +496,7 @@ fn original_inline_binding(
 fn point_inline_binding(
     context: &OriginalInlineContext<'_>,
     function: &tcl_compiler::compilation_unit::FunctionUnit,
-    block: tcl_compiler::cfg::BlockId,
+    block: tcl_compiler::command_binding::cfg::BlockId,
     index: usize,
 ) -> Option<OriginalInlineBinding> {
     use tcl_compiler::ssa::SsaSourceView;
@@ -522,14 +523,12 @@ fn point_inline_binding(
             "ORIGINAL_INLINE_POINT offset={} normal={} binding={} handler={} continuation={}",
             context.offset,
             normal.is_some(),
-            tokens.source_binding.is_some(),
+            tokens.facts.source_binding.is_some(),
             tokens
-                .source_binding
-                .as_ref()
+                .source_binding()
                 .is_some_and(|binding| binding.proved_handler_target().is_some()),
             tokens
-                .source_binding
-                .as_ref()
+                .source_binding()
                 .is_some_and(|binding| binding.normal_variable_continuation().is_some())
         );
     }
@@ -545,10 +544,7 @@ fn point_inline_binding(
     {
         return None;
     }
-    normal.stored_value_word(
-        &tokens.source_binding.as_ref()?.variable_context,
-        context.registry,
-    )?;
+    normal.stored_value_word(&tokens.source_binding()?.variable_context, context.registry)?;
     let statement = function.ssa.blocks.get(&block)?.statements.get(index)?;
     let mut selected = None;
     for (&symbol, &version) in &statement.defs {
@@ -568,7 +564,7 @@ fn value_read_binding(
     context: &OriginalInlineContext<'_>,
     function: &tcl_compiler::compilation_unit::FunctionUnit,
     view: tcl_compiler::ssa::SsaSourceView<'_>,
-    block: tcl_compiler::cfg::BlockId,
+    block: tcl_compiler::command_binding::cfg::BlockId,
     index: usize,
     symbol: tcl_compiler::ssa::Symbol,
     version: tcl_compiler::ssa::Version,
@@ -605,7 +601,7 @@ fn value_read_binding(
         .filter(|use_index| *use_index > index)?;
     let use_view = SsaSourceView::at_statement(&function.ssa, block, use_index);
     let use_tokens = use_view.source_tokens()?;
-    let mut reads = use_tokens.variable_accesses.iter().filter(|access| {
+    let mut reads = use_tokens.facts.variable_accesses.iter().filter(|access| {
         use_view
             .replaceable_read_at(&access.source, &access.original_spelling, context.registry)
             .is_some_and(|reference| {

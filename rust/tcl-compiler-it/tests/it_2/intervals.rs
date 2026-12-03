@@ -96,7 +96,7 @@ use crate::body_identity;
 use body_identity::fixture_id;
 
 use tcl_compiler::analyser::Analyser;
-use tcl_compiler::cfg::Terminator;
+use tcl_compiler::command_binding::cfg::Terminator;
 use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
 use tcl_compiler::intervals::{
     Interval, compute_intervals_with, constant, numbers_for_dialect, refine_interval,
@@ -146,7 +146,12 @@ fn messages(src: &str, code: &str) -> Vec<String> {
 
 /// Build `src` and return its `::f` `FunctionUnit` (the lower→cfg→ssa→sccp
 /// pipeline collapsed into the shared `CompilationUnit` build).
-fn func(src: &str) -> (CompilationUnit, tcl_compiler::ir::ProcedureId) {
+fn func(
+    src: &str,
+) -> (
+    CompilationUnit,
+    tcl_compiler::command_binding::ir::ProcedureId,
+) {
     let unit = CompilationUnit::build_for(src, static_context_for(D).commands().facts(), false);
     let id = fixture_id(&unit.ir_module.procedures, "::f");
     (unit, id)
@@ -166,7 +171,7 @@ fn intervals_of(fu: &FunctionUnit) -> impl Fn(&str, u32) -> Option<Interval> + '
 /// real comparison (`$i < N`/`$i < [llength …]`), i.e. the loop's exit test.
 /// (`for` lowers to a rotated loop where the latch — not the synthetic
 /// `for_header` with its constant `1` guard — carries the comparison.)
-fn loop_body_block(fu: &FunctionUnit) -> tcl_compiler::cfg::BlockId {
+fn loop_body_block(fu: &FunctionUnit) -> tcl_compiler::command_binding::cfg::BlockId {
     fu.cfg
         .blocks
         .values()
@@ -915,7 +920,7 @@ mod guard_narrowing {
     use super::*;
 
     /// The version of `i` the loop body of `fu` reads, with the body.
-    fn body_read(fu: &FunctionUnit) -> (tcl_compiler::cfg::BlockId, u32) {
+    fn body_read(fu: &FunctionUnit) -> (tcl_compiler::command_binding::cfg::BlockId, u32) {
         let body = loop_body_block(fu);
         let sym = fu.ssa.var_symbol("i").expect("i interned");
         let version = fu

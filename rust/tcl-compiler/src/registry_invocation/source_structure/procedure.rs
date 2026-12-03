@@ -22,6 +22,7 @@ use super::{OriginalOperandSource, effective_operand_sources};
 use crate::analyser::{AnalysisResult, ProcDef};
 use crate::command_binding::SourceCommandReference;
 use crate::command_binding::SourceOriginLexical;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::registry_invocation::EffectiveInvocationWord;
 use crate::signature_scan::formal_parameters::SignatureSourceFormalParameters;
 use crate::signature_scan::original_name::SourceDeclarationMetadata;
@@ -114,13 +115,13 @@ pub fn original_procedure_source_descriptor<'a>(
     let registry = analysis.resolved_registry()?;
     let realm = analysis.retained_command_realm()?;
     realm.matches_resolved_analysis_input(input).then_some(())?;
-    let mut tokens = crate::ir::CommandTokens::from_segmented(
+    let mut tokens = crate::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(source),
         config,
         segment,
     );
     realm.stamp_original_tokens(&mut tokens);
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let head = binding.original_head_name_input(&tokens)?;
     let lookup = binding.original_command_lookup(&tokens, &head)?;
     let reference = binding.original_command_reference(&tokens)?;
@@ -302,13 +303,13 @@ pub fn original_logical_procedure_arguments<'a>(
         return None;
     }
     candidates.argument_count()?;
-    let mut tokens = crate::ir::CommandTokens::from_segmented(
+    let mut tokens = crate::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(source),
         config,
         segment,
     );
     realm.stamp_original_tokens(&mut tokens);
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let projection = binding.invocation_site()?.source.original_lexical_command(
         tokens.words(),
         offset,

@@ -74,14 +74,16 @@ use tcl_registry::facts::FactView;
 
 use tcl_lexer::LexerConfig;
 
+use crate::command_binding::ir::{CommandTokens, Script, Statement};
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
-use crate::ir::{CommandTokens, Script, Statement};
 use crate::registry_invocation::InvocationMetadataContext;
 use crate::var_observability::analyse_var_observability_with_metadata_context;
 
 use super::helpers::literals::render_static_string_word_in;
 use super::helpers::spans::{original_statement_rewrite_span, statement_delete_rewrite_range};
 use super::{Optimisation, PassContext};
+use crate::command_binding::ir_facts::CommandTokensBinding;
+use crate::variable_bindings::FunctionSourceTokens;
 
 /// Run the chain-fold pass over the whole compilation unit.
 pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
@@ -146,7 +148,7 @@ struct FunctionLattice<'a> {
 /// index there.
 #[derive(Clone, Copy)]
 struct LocatedStatement {
-    block: crate::cfg::BlockId,
+    block: crate::command_binding::cfg::BlockId,
     index: usize,
 }
 
@@ -443,7 +445,7 @@ fn classify_write(
     semantics: ChainSourceContext<'_>,
     span: tcl_lexer::Span,
 ) -> Option<Write> {
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     if binding
         .original_lexer_config_for_tokens(tokens)?
         .normalized()
@@ -589,8 +591,7 @@ fn try_fold_chain_at(
     let original = script.retained_source_tokens_for_statement(&stmts[start])?;
     let write = classify_write(original, semantics, stmts[start].span())?;
     let logical = original
-        .source_binding
-        .as_ref()?
+        .source_binding()?
         .original_invocation_source_purpose(original, semantics.metadata, semantics.registry)?
         == crate::command_binding::OriginalInvocationSourcePurpose::Logical;
     let InitialChainValue {

@@ -22,8 +22,8 @@ use super::{
     Phi, SourceCfgBlockSnapshot, SourceMayClobber, SourceMaySsaCall, SsaFunction, Symbol, Version,
     is_unseen_call_marker,
 };
-use crate::cfg::BlockId;
-use crate::ir::Statement;
+use crate::command_binding::cfg::BlockId;
+use crate::command_binding::ir::Statement;
 use std::collections::HashMap;
 
 #[derive(Debug, Clone)]

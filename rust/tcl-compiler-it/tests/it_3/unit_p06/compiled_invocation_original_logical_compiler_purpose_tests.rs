@@ -55,7 +55,7 @@ fn original_logical_unknown_callback_stays_open_without_compiler_admission() {
         0,
         input.lexer_config(),
     );
-    let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+    let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(source),
         input.lexer_config(),
         segments.last().unwrap(),

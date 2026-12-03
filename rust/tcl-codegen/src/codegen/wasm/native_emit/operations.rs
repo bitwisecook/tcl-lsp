@@ -633,7 +633,7 @@ impl Emitter<'_, '_> {
     /// The `entry` argument of a proc definition: the module's own table
     /// index for a body it compiled and installed, or `0` — the ABI's
     /// "source body only" — for one it did not.
-    fn push_entry_index(&mut self, id: &tcl_compiler::ir::ProcedureId) {
+    fn push_entry_index(&mut self, id: &tcl_compiler::command_binding::ir::ProcedureId) {
         match self.table.slot(id) {
             Some(slot) => {
                 self.body.push(WasmInstruction::with_operands(

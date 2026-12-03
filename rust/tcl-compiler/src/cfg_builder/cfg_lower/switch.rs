@@ -19,9 +19,10 @@
 //! Flattening `switch`: the subject operand, the arm tests and the opaque form that keeps the original invocation.
 
 use super::super::CfgBuilder;
-use crate::cfg::Terminator;
+use crate::command_binding::cfg::Terminator;
+use crate::command_binding::ir::Statement;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::expr_ast::{BinOp, ExprNode};
-use crate::ir::Statement;
 use crate::lowering::structured::parse_switch_options;
 use crate::value_transfer::recorded_word_value;
 use tcl_dialect::TclVersion;
@@ -363,7 +364,7 @@ impl CfgBuilder<'_> {
                     .source_tokens
                     .as_deref()
                     .filter(|tokens| {
-                        tokens.source_binding.as_ref().is_some_and(|binding| {
+                        tokens.source_binding().is_some_and(|binding| {
                             binding.original_switch_compilation(tokens).is_some()
                         })
                     })

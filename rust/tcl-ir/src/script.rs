@@ -18,9 +18,10 @@
 
 //! A script of statements, its command-resolution namespace, the binding sites kept beside it and the statement visitors.
 
-use super::command_tokens::CommandTokens;
-use super::statement::Statement;
-use super::with_structured_ir_stack;
+use crate::Facts;
+use crate::command_tokens::CommandTokens;
+use crate::statement::Statement;
+use crate::with_structured_ir_stack;
 use tcl_lexer::Span;
 
 // IR node types
@@ -72,24 +73,24 @@ impl ExecutionNamespace {
 
     /// Use the original evaluated head with the same identity-aware selector.
     #[must_use]
-    pub fn for_invocation_context(
+    pub fn for_invocation_context<F: Facts>(
         &self,
         head: &str,
-        tokens: Option<&CommandTokens>,
+        tokens: Option<&CommandTokens<F>>,
     ) -> Option<std::borrow::Cow<'_, tcl_names::namespace::SourceNamespaceKey>> {
-        let evaluated = tokens
-            .and_then(|tokens| tokens.source_binding.as_ref())
-            .and_then(crate::command_binding::SourceInvocationBinding::evaluated_command_word);
+        let evaluated = tokens.and_then(|tokens| F::evaluated_command_word(&tokens.facts));
         self.for_head_context(evaluated.unwrap_or(head))
     }
 
     /// Select the lookup route from the captured evaluated head. A lowered
     /// implementation name does not replace an absolute original invocation.
     #[must_use]
-    pub fn for_invocation(&self, head: &str, tokens: Option<&CommandTokens>) -> Option<&str> {
-        let evaluated = tokens
-            .and_then(|tokens| tokens.source_binding.as_ref())
-            .and_then(crate::command_binding::SourceInvocationBinding::evaluated_command_word);
+    pub fn for_invocation<F: Facts>(
+        &self,
+        head: &str,
+        tokens: Option<&CommandTokens<F>>,
+    ) -> Option<&str> {
+        let evaluated = tokens.and_then(|tokens| F::evaluated_command_word(&tokens.facts));
         self.for_head(evaluated.unwrap_or(head))
     }
 
@@ -110,7 +111,8 @@ impl ExecutionNamespace {
         }
     }
 
-    pub(crate) fn selected_frame(&self, absolute: bool, frame_shift: i32) -> Self {
+    #[must_use]
+    pub fn selected_frame(&self, absolute: bool, frame_shift: i32) -> Self {
         match (absolute, frame_shift) {
             (true, 0) => Self::exact("::"),
             (false, 0) => self.clone(),
@@ -124,33 +126,24 @@ impl ExecutionNamespace {
 /// Using `Vec` rather than a tuple because scripts are built incrementally
 /// during lowering.
 #[derive(Debug, Eq, Default)]
-pub struct Script {
+pub struct Script<F: Facts> {
     /// Actual namespace owner for this retained executable body.
     pub namespace_context: Option<Box<tcl_names::namespace::SourceNamespaceKey>>,
     /// Exact evaluated source instance. Absence means no source mapping proof.
     pub executed_source: Option<std::sync::Arc<tcl_names::origin::ExecutedScriptSource>>,
-    /// Original function occurrences, with reached proofs or conditional
-    /// topology retaining an unmet actual binding-validation obligation.
-    pub implicit_math_invocations: Vec<crate::command_binding::SourceMathInvocation>,
-    /// Successful native expression preparation, before reached operand effects.
-    pub expression_preparations: Vec<crate::command_binding::SourceExpressionPreparation>,
+    /// Binding's per-script records: function occurrences and expression
+    /// preparations, and the chunk's native compilation verdicts.
+    pub facts: F::Script,
     /// Statements in execution order.
-    pub statements: Vec<Statement>,
+    pub statements: Vec<Statement<F>>,
     /// Registry-resolved command heads consumed by typed lowering.
     ///
     /// Keeping these sites beside the script makes the dependency explicit in
     /// IR and lets CFG/codegen preserve it without re-parsing source fragments.
-    pub command_binding_sites: CommandBindingSites,
+    pub command_binding_sites: CommandBindingSites<F>,
     /// Exact user-procedure definitions whose bodies were copied into this
     /// script by an executable inlining transform.
     pub procedure_binding_requirements: ProcedureBindingRequirements,
-    /// Rejection proved at this chunk's actual native compilation entry.
-    /// An inventory of possible failures cannot populate this field.
-    pub native_compilation_failure:
-        Option<Box<crate::command_binding::SourceNativeCompilationFailure>>,
-    /// Target-neutral chunk admission, preserving unresolved compiler paths.
-    pub native_compilation_admission:
-        Option<std::sync::Arc<crate::native_compilation_admission::NativeCompilationAdmission>>,
 }
 
 // A derived `Clone` or `PartialEq` of structured IR recurses several native
@@ -158,34 +151,28 @@ pub struct Script {
 // `IfClause` -> `Script`), which overflowed a 2 MiB thread at the
 // structured-lowering depth cap. Each nested `Script` therefore continues on
 // a fresh stack segment once a bounded number of levels share one stack.
-impl Clone for Script {
+impl<F: Facts> Clone for Script<F> {
     fn clone(&self) -> Self {
         with_structured_ir_stack(|| Self {
             namespace_context: self.namespace_context.clone(),
+            facts: self.facts.clone(),
             executed_source: self.executed_source.clone(),
-            implicit_math_invocations: self.implicit_math_invocations.clone(),
-            expression_preparations: self.expression_preparations.clone(),
             statements: self.statements.clone(),
             command_binding_sites: self.command_binding_sites.clone(),
             procedure_binding_requirements: self.procedure_binding_requirements.clone(),
-            native_compilation_failure: self.native_compilation_failure.clone(),
-            native_compilation_admission: self.native_compilation_admission.clone(),
         })
     }
 }
 
-impl PartialEq for Script {
+impl<F: Facts> PartialEq for Script<F> {
     fn eq(&self, other: &Self) -> bool {
         with_structured_ir_stack(|| {
             self.namespace_context == other.namespace_context
+                && self.facts == other.facts
                 && self.executed_source == other.executed_source
-                && self.implicit_math_invocations == other.implicit_math_invocations
-                && self.expression_preparations == other.expression_preparations
                 && self.statements == other.statements
                 && self.command_binding_sites == other.command_binding_sites
                 && self.procedure_binding_requirements == other.procedure_binding_requirements
-                && self.native_compilation_failure == other.native_compilation_failure
-                && self.native_compilation_admission == other.native_compilation_admission
         })
     }
 }
@@ -193,17 +180,14 @@ impl PartialEq for Script {
 // Hashes exactly the fields `PartialEq` compares. A `Hasher` need not be
 // `Send`, so this traversal stays on the caller's stack, as the derived
 // implementation did.
-impl std::hash::Hash for Script {
+impl<F: Facts> std::hash::Hash for Script<F> {
     fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
         self.namespace_context.hash(state);
+        self.facts.hash(state);
         self.executed_source.hash(state);
-        self.implicit_math_invocations.hash(state);
-        self.expression_preparations.hash(state);
         self.statements.hash(state);
         self.command_binding_sites.hash(state);
         self.procedure_binding_requirements.hash(state);
-        self.native_compilation_failure.hash(state);
-        self.native_compilation_admission.hash(state);
     }
 }
 
@@ -214,16 +198,16 @@ impl std::hash::Hash for Script {
 /// inflating every recursively nested [`Script`] (and the [`Statement`]
 /// variants which contain several of them).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default)]
-pub struct CommandBindingSites(Box<[CommandBindingSite]>);
+pub struct CommandBindingSites<F: Facts>(Box<[CommandBindingSite<F>]>);
 
-impl CommandBindingSites {
+impl<F: Facts> CommandBindingSites<F> {
     /// Iterate over the retained typed-lowering dependencies.
-    pub fn iter(&self) -> impl Iterator<Item = &CommandBindingSite> {
+    pub fn iter(&self) -> impl Iterator<Item = &CommandBindingSite<F>> {
         self.0.iter()
     }
 
     /// Mutably iterate over the retained typed-lowering dependencies.
-    pub fn iter_mut(&mut self) -> impl Iterator<Item = &mut CommandBindingSite> {
+    pub fn iter_mut(&mut self) -> impl Iterator<Item = &mut CommandBindingSite<F>> {
         self.0.iter_mut()
     }
 
@@ -232,9 +216,9 @@ impl CommandBindingSites {
     /// same wrapper span cannot donate or contradict that different phase.
     #[doc(hidden)]
     pub fn unanimous_statement_source_tokens<'a>(
-        sites: impl IntoIterator<Item = &'a CommandBindingSite>,
-        statement: &'a Statement,
-    ) -> Option<&'a CommandTokens> {
+        sites: impl IntoIterator<Item = &'a CommandBindingSite<F>>,
+        statement: &'a Statement<F>,
+    ) -> Option<&'a CommandTokens<F>> {
         if let Some(tokens) = statement.tokens()
             && tokens.synthetic.is_some()
         {
@@ -250,24 +234,6 @@ impl CommandBindingSites {
         candidates
             .all(|candidate| candidate == first)
             .then_some(first)
-    }
-}
-
-impl CommandBindingSite {
-    /// Relocate physical variable proof while retaining the consumed dispatch and lexical site.
-    pub fn relocate_variable_proofs(
-        &mut self,
-        relocation: &crate::var_resolve::VariableProofRelocation,
-    ) {
-        if let Some(context) = &self.variable_context {
-            self.variable_context = Some(std::sync::Arc::new(context.relocated(relocation)));
-        }
-        if let Some(frame) = &self.variable_frame {
-            self.variable_frame = Some(relocation.frame(frame));
-        }
-        if let Some(tokens) = &mut self.source_tokens {
-            tokens.relocate_variable_proofs(relocation);
-        }
     }
 }
 
@@ -288,15 +254,15 @@ impl From<Vec<tcl_runtime_api::ProcedureBindingIdentity>> for ProcedureBindingRe
     }
 }
 
-impl From<Vec<CommandBindingSite>> for CommandBindingSites {
-    fn from(sites: Vec<CommandBindingSite>) -> Self {
+impl<F: Facts> From<Vec<CommandBindingSite<F>>> for CommandBindingSites<F> {
+    fn from(sites: Vec<CommandBindingSite<F>>) -> Self {
         Self(sites.into_boxed_slice())
     }
 }
 
 /// One command dependency retained after typed lowering consumes its head.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct CommandBindingSite {
+pub struct CommandBindingSite<F: Facts> {
     /// Exact source span of the complete owning Tcl command.
     pub span: Span,
     /// Source spelling and registry-resolved implementation identity.
@@ -307,12 +273,12 @@ pub struct CommandBindingSite {
     /// Actual variable activation proved at this dispatch site.
     pub variable_frame: Option<tcl_names::variable::VariableExecutionFrame>,
     /// Complete shared variable binding snapshot, including aliases and generations.
-    pub variable_context: Option<std::sync::Arc<crate::var_resolve::ResolveContext>>,
+    pub variable_context: Option<std::sync::Arc<F::VariableContext>>,
     /// Namespace cells allocated on every reaching path at this site.
     pub existing_namespace_cells: Option<Vec<tcl_names::variable::VariableCellKey>>,
     /// Original source words and exact nested/read proofs consumed by typed IR.
     /// Generated dependencies have no source carrier and retain `None`.
-    pub source_tokens: Option<Box<CommandTokens>>,
+    pub source_tokens: Option<Box<CommandTokens<F>>>,
     /// The invocation's words after the command, as far as a release's
     /// choice to compile the command depends on them.
     pub shape: tcl_registry::release_compilation::InvocationShape,
@@ -329,7 +295,7 @@ pub enum StatementResultUse {
     Unknown,
 }
 
-impl Script {
+impl<F: Facts> Script<F> {
     /// Prefer a retained namespace owner over a presentation-derived default.
     #[must_use]
     pub fn execution_namespace(&self, fallback: ExecutionNamespace) -> ExecutionNamespace {
@@ -344,8 +310,8 @@ impl Script {
     #[must_use]
     pub fn retained_source_tokens_for_statement<'a>(
         &'a self,
-        statement: &'a Statement,
-    ) -> Option<&'a CommandTokens> {
+        statement: &'a Statement<F>,
+    ) -> Option<&'a CommandTokens<F>> {
         if !self
             .statements
             .iter()
@@ -422,47 +388,38 @@ impl Script {
             statements: Vec::new(),
             command_binding_sites: CommandBindingSites::default(),
             procedure_binding_requirements: ProcedureBindingRequirements::default(),
-            native_compilation_failure: None,
-            native_compilation_admission: None,
             namespace_context: None,
             executed_source: None,
-            implicit_math_invocations: Vec::new(),
-            expression_preparations: Vec::new(),
+            facts: F::Script::default(),
         }
     }
 
     /// Create a script from a list of statements.
     #[must_use]
-    pub fn from_statements(statements: Vec<Statement>) -> Self {
+    pub fn from_statements(statements: Vec<Statement<F>>) -> Self {
         Self {
             statements,
             command_binding_sites: CommandBindingSites::default(),
             procedure_binding_requirements: ProcedureBindingRequirements::default(),
-            native_compilation_failure: None,
-            native_compilation_admission: None,
             namespace_context: None,
             executed_source: None,
-            implicit_math_invocations: Vec::new(),
-            expression_preparations: Vec::new(),
+            facts: F::Script::default(),
         }
     }
 
     /// Create a lowered script with explicit typed-lowering dependencies.
     #[must_use]
     pub fn from_lowered_parts(
-        statements: Vec<Statement>,
-        command_binding_sites: Vec<CommandBindingSite>,
+        statements: Vec<Statement<F>>,
+        command_binding_sites: Vec<CommandBindingSite<F>>,
     ) -> Self {
         Self {
             statements,
             command_binding_sites: command_binding_sites.into(),
             procedure_binding_requirements: ProcedureBindingRequirements::default(),
-            native_compilation_failure: None,
-            native_compilation_admission: None,
             namespace_context: None,
             executed_source: None,
-            implicit_math_invocations: Vec::new(),
-            expression_preparations: Vec::new(),
+            facts: F::Script::default(),
         }
     }
 
@@ -470,20 +427,17 @@ impl Script {
     /// binding dependencies retained explicitly.
     #[must_use]
     pub fn from_transformed_parts(
-        statements: Vec<Statement>,
-        command_binding_sites: Vec<CommandBindingSite>,
+        statements: Vec<Statement<F>>,
+        command_binding_sites: Vec<CommandBindingSite<F>>,
         procedure_binding_requirements: Vec<tcl_runtime_api::ProcedureBindingIdentity>,
     ) -> Self {
         Self {
             statements,
             command_binding_sites: command_binding_sites.into(),
             procedure_binding_requirements: procedure_binding_requirements.into(),
-            native_compilation_failure: None,
-            native_compilation_admission: None,
             namespace_context: None,
             executed_source: None,
-            implicit_math_invocations: Vec::new(),
-            expression_preparations: Vec::new(),
+            facts: F::Script::default(),
         }
     }
 
@@ -516,7 +470,7 @@ impl Script {
 /// `if`/`for`/`while`/`foreach`/`catch`/`try`/`switch`/`uplevel` bodies.
 /// Transitively bounded via `MAX_LOWER_NEST_DEPTH` (every
 /// `Script` this crate hands to `for_each_statement` was built by
-/// [`crate::lowering`], which already caps its own construction at 256 and
+/// `tcl_compiler::lowering`, which already caps its own construction at 256 and
 /// emits a `Statement::Barrier` past that point), capped here independently
 /// for defence-in-depth and consistency with every other full-tree walker in
 /// this crate (`optimiser::MAX_OPTIMISER_WALK_DEPTH`,
@@ -533,20 +487,23 @@ const MAX_FOR_EACH_STATEMENT_DEPTH: tcl_core_types::RecursionLimit =
 ///
 /// Shared traversal for whole-module / whole-body scans that need "every
 /// statement anywhere in this script" without each re-deriving the same
-/// nested-body match arms (e.g. [`crate::var_observability::scan_module_global_names`]).
+/// nested-body match arms (e.g. `crate::var_observability::scan_module_global_names`).
 ///
-/// Nesting past [`MAX_FOR_EACH_STATEMENT_DEPTH`] (256) is silently not
+/// Nesting past `MAX_FOR_EACH_STATEMENT_DEPTH` (256) is silently not
 /// descended into — `visit` still runs for every statement up to and
 /// including that depth, matching this function's existing "best-effort
 /// scan" contract (callers already tolerate this visitor skipping statements
 /// it cannot reach, e.g. inside opaque `Statement::Barrier`s).
-pub fn for_each_statement(script: &Script, visit: &mut impl FnMut(&Statement)) {
+pub fn for_each_statement<F: Facts>(script: &Script<F>, visit: &mut impl FnMut(&Statement<F>)) {
     for_each_statement_inner(script, visit, 0);
 }
 
 /// Visit every retained script, including nested bodies, without native-stack
 /// recursion. The visitor may update metadata; it must retain the body tree.
-pub fn for_each_script_mut(script: &mut Script, visit: &mut impl FnMut(&mut Script)) {
+pub fn for_each_script_mut<F: Facts>(
+    script: &mut Script<F>,
+    visit: &mut impl FnMut(&mut Script<F>),
+) {
     let mut pending = vec![script];
     while let Some(script) = pending.pop() {
         visit(script);
@@ -556,7 +513,11 @@ pub fn for_each_script_mut(script: &mut Script, visit: &mut impl FnMut(&mut Scri
     }
 }
 
-fn for_each_statement_inner(script: &Script, visit: &mut impl FnMut(&Statement), depth: u32) {
+fn for_each_statement_inner<F: Facts>(
+    script: &Script<F>,
+    visit: &mut impl FnMut(&Statement<F>),
+    depth: u32,
+) {
     if MAX_FOR_EACH_STATEMENT_DEPTH.exceeded(depth) {
         return;
     }

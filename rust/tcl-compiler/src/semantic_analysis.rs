@@ -36,6 +36,7 @@ use tcl_registry::facts::FactView;
 use tcl_registry::model::semantic::SemanticContext;
 use tcl_registry::{EffectFootprint, RegistrySemanticKey};
 
+use crate::command_binding::ir::Script;
 use crate::dispatch_proof::DispatchEntryAssumption;
 use crate::executable_ir::{
     EvaluatedRegionCompletion, ExecutableFunction, ExecutableFunctionId,
@@ -43,7 +44,6 @@ use crate::executable_ir::{
     OpaqueRegion, SourceCompatibilityDecline, StructuredRegion,
     build_linear_executable_ir_with_metadata_context,
 };
-use crate::ir::Script;
 use crate::mixed_region_plan::{MixedPlanBuildError, MixedRegionPlan};
 use crate::registry_invocation::InvocationMetadataContext;
 use crate::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
@@ -110,8 +110,17 @@ impl RetainedSemanticMetadataContext {
 
 /// Source carrier rewrites remain private to the complete-bundle comparison.
 struct BodySemanticSourceTransport {
-    statements: Vec<(crate::ir::Statement, crate::ir::Statement)>,
-    tokens: std::collections::BTreeMap<u32, (crate::ir::CommandTokens, crate::ir::CommandTokens)>,
+    statements: Vec<(
+        crate::command_binding::ir::Statement,
+        crate::command_binding::ir::Statement,
+    )>,
+    tokens: std::collections::BTreeMap<
+        u32,
+        (
+            crate::command_binding::ir::CommandTokens,
+            crate::command_binding::ir::CommandTokens,
+        ),
+    >,
 }
 
 impl BodySemanticSourceTransport {
@@ -131,10 +140,10 @@ impl BodySemanticSourceTransport {
             .collect::<Option<std::collections::BTreeMap<_, _>>>()?;
         let mut original_statements = Vec::new();
         let mut target_statements = Vec::new();
-        crate::ir::for_each_script_mut(&mut original, &mut |script| {
+        crate::command_binding::ir::for_each_script_mut(&mut original, &mut |script| {
             original_statements.extend(script.statements.iter().cloned());
         });
-        crate::ir::for_each_script_mut(&mut target_body, &mut |script| {
+        crate::command_binding::ir::for_each_script_mut(&mut target_body, &mut |script| {
             target_statements.extend(script.statements.iter().cloned());
         });
         if original_statements.len() != target_statements.len() {

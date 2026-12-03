@@ -29,8 +29,8 @@ fn selected_analysis_policy() -> FoldPolicy {
         &tcl_lexer::LexerConfig::from_grammar(profile.grammar),
     )
 }
-use tcl_compiler::Script;
-use tcl_compiler::Statement;
+use tcl_compiler::command_binding::ir::Script;
+use tcl_compiler::command_binding::ir::Statement;
 use tcl_lexer::Span;
 use tcl_values::expr::FoldPolicy;
 

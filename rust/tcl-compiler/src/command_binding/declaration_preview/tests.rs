@@ -47,7 +47,7 @@ fn original_declared_body_parse_cut_keeps_only_the_complete_original_prefix() {
         base + u32::try_from(body.find('\u{feff}').unwrap()).unwrap()
     );
     assert_eq!(prefix[0].tokens.argv[0].start(), prefix[0].site.offset);
-    assert!(prefix[0].tokens.source_binding.is_none());
+    assert!(prefix[0].tokens.facts.source_binding.is_none());
     assert!(Arc::ptr_eq(
         &prefix,
         &syntax.commands(&source, config).unwrap()
@@ -199,7 +199,7 @@ fn original_declared_body_parser_keeps_bom_value_and_complete_parent_cache_key()
     assert_eq!(first[0].tokens.argv_texts, ["\u{feff}puts", "done"]);
     assert_eq!(first[0].site.offset, 0);
     assert_eq!(first[0].site.source, body.origin);
-    assert!(first[0].tokens.source_binding.is_none());
+    assert!(first[0].tokens.facts.source_binding.is_none());
     assert!(Arc::ptr_eq(
         &first,
         &syntax.commands(&body, config).unwrap()

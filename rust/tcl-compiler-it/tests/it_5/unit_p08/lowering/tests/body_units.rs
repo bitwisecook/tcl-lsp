@@ -41,7 +41,9 @@ fn crlf_namespace_eval_body_unit_spans_its_written_region() {
     let spans = module
         .body_units
         .values()
-        .filter(|unit| unit.body_kind == tcl_compiler::ir::ProcedureBodyKind::NamespaceScript)
+        .filter(|unit| {
+            unit.body_kind == tcl_compiler::command_binding::ir::ProcedureBodyKind::NamespaceScript
+        })
         .map(|unit| unit.span)
         .collect::<Vec<_>>();
     assert_eq!(spans, vec![tcl_lexer::Span::new(open, close)]);

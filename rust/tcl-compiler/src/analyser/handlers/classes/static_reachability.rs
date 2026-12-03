@@ -20,6 +20,7 @@
 
 use super::super::super::state::Analyser;
 use super::{ControlArm, MAX_UNKNOWN_BODY_DEPTH};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::signature_scan::params::bind_proc_formals;
 use tcl_lexer::Span;
 use tcl_source::segment::SegmentedCommand;
@@ -28,7 +29,7 @@ impl Analyser {
     fn logical_segment_invocation_completion(
         registry: tcl_registry::facts::FactView<'_>,
         metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         #[cfg(test)] trace: &impl Fn(&str, bool),
     ) -> Option<(
         crate::registry_invocation::ResolvedStatementInvocation,
@@ -41,7 +42,7 @@ impl Analyser {
         #[cfg(test)]
         trace("operation.selected", invocation.is_some());
         let invocation = invocation?;
-        let realm = tokens.source_binding.as_ref().and_then(|binding| {
+        let realm = tokens.source_binding().and_then(|binding| {
             binding.original_source_realm_for_input(
                 tokens,
                 metadata.source_analysis_input()?,
@@ -97,15 +98,15 @@ impl Analyser {
         logical_source: bool,
         retained: Option<&tcl_model::input::ResolvedAnalysisInput>,
         metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         registry: tcl_registry::facts::FactView<'_>,
         trace: &impl Fn(&str, bool),
     ) {
         trace("source.logical", logical_source);
         trace("source.retained", retained.is_some());
         trace("metadata.request", metadata.is_some());
-        trace("tokens.binding", tokens.source_binding.is_some());
-        let binding = tokens.source_binding.as_ref();
+        trace("tokens.binding", tokens.facts.source_binding.is_some());
+        let binding = tokens.source_binding();
         trace(
             "tokens.config",
             binding.and_then(|binding| binding.original_lexer_config_for_tokens(tokens))
@@ -136,7 +137,7 @@ impl Analyser {
         use tcl_registry::registry::InvocationCompletion;
         let context = self.analysis_context();
         let registry = context.commands();
-        let mut tokens = crate::ir::CommandTokens::from_segmented(
+        let mut tokens = crate::command_binding::ir::CommandTokens::from_segmented(
             &self.cached_source_map(),
             self.file_lexer_config(),
             seg,
@@ -167,10 +168,11 @@ impl Analyser {
             )
         });
         let purpose = metadata.and_then(|metadata| {
-            tokens
-                .source_binding
-                .as_ref()?
-                .original_source_advice_purpose(&tokens, metadata, registry.facts())
+            tokens.source_binding()?.original_source_advice_purpose(
+                &tokens,
+                metadata,
+                registry.facts(),
+            )
         });
         let Some(purpose) = purpose else {
             return InvocationCompletion::Unknown;

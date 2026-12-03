@@ -33,22 +33,23 @@ mod structured_hooks;
 mod trace_facts;
 
 use crate::body_identity::{fixture_id, fixture_id_if_present};
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 
 fn fixture_method<'a>(
-    methods: &'a tcl_compiler::ir::MethodInventory,
+    methods: &'a tcl_compiler::command_binding::ir::MethodInventory,
     label: &str,
-) -> Option<&'a tcl_compiler::ir::MethodDef> {
+) -> Option<&'a tcl_compiler::command_binding::ir::MethodDef> {
     methods.unique_display(label).map(|(_, method)| method)
 }
 
 /// An opaque invocation retains its original evaluated argv without licensing
 /// native instructions, a known normal store, or an invented entered body.
 pub(super) fn assert_runtime_opaque_call(
-    statement: &tcl_compiler::ir::Statement,
+    statement: &tcl_compiler::command_binding::ir::Statement,
     registry: &tcl_registry::CommandRegistry,
     expected_head: &str,
 ) {
-    let tcl_compiler::ir::Statement::Call {
+    let tcl_compiler::command_binding::ir::Statement::Call {
         command,
         args,
         tokens: Some(tokens),
@@ -59,7 +60,10 @@ pub(super) fn assert_runtime_opaque_call(
     };
     assert_eq!(command, expected_head);
     assert_eq!(tokens.words().len(), args.len() + 1);
-    assert!(tokens.source_binding.is_some(), "missing dispatch receipt");
+    assert!(
+        tokens.facts.source_binding.is_some(),
+        "missing dispatch receipt"
+    );
     assert!(tcl_compiler::registry_invocation::proved_native_inline_operation(tokens).is_none());
     if let Some(region) = tokens.evaluated_body() {
         assert!(
@@ -75,7 +79,7 @@ pub(super) fn assert_runtime_opaque_call(
             tcl_compiler::execution_region::WrapperEffectProjection::OpaqueResidual
         );
     }
-    let context = &tokens.source_binding.as_ref().unwrap().variable_context;
+    let context = &tokens.source_binding().unwrap().variable_context;
     let mutations =
         tcl_compiler::place_bridge::statement_mutation_places(statement, context, registry.facts());
     assert!(

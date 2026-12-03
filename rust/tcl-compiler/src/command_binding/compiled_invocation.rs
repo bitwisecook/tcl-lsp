@@ -20,6 +20,7 @@
 
 use super::{Arc, ModuleCommandBindings, SourceCommandTarget, SourceInvocationBinding};
 use crate::command_binding::SourceOriginLexical;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_names::command::CommandAllocationSite;
 use tcl_registry::NativeCompiledBodySelection;
 use tcl_registry::native_compilation::{
@@ -250,11 +251,11 @@ impl SourceInvocationBinding {
     /// no entered handler, body owner, frame, cell or native instruction.
     pub(crate) fn original_compiler_point_words_for_source_metadata(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         input: &tcl_model::input::ResolvedAnalysisInput,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<Vec<tcl_lexer::NativeWord>> {
-        if tokens.source_binding.as_ref() != Some(self)
+        if tokens.source_binding() != Some(self)
             || tokens.synthetic.is_some()
             || !tokens.original_words_match_argv_text()
             || !self.has_original_source_layout_owner()

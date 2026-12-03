@@ -130,7 +130,7 @@ fn native_parent_store_uses_the_actual_pack_implementation_normal_outcome() {
         let function = unit.function_for_body(Some(*body)).unwrap();
         assert_eq!(function.body_id, Some(*body));
         assert!(procedure.body.executed_source.is_none());
-        assert!(procedure.body.native_compilation_admission.is_none());
+        assert!(procedure.body.facts.native_compilation_admission.is_none());
         let symbol = function.ssa.var_symbol("known").unwrap();
         let value = match function.sccp.values.get(&(symbol, 1)) {
             Some(LatticeValue::Const(ConstValue::Number(NumericValue::Int(value)))) => {

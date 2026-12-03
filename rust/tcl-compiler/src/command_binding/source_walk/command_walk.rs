@@ -49,10 +49,10 @@ pub(in super::super) fn source_command_tokens_boxed(
     base: u32,
     config: tcl_lexer::LexerConfig,
     segment: &tcl_source::segment::SegmentedCommand,
-) -> Box<crate::ir::CommandTokens> {
+) -> Box<crate::command_binding::ir::CommandTokens> {
     #[cfg(any(test, debug_assertions))]
     let _timing = root_owner_work::Timing::at(root_owner_work::Query::SourceWordTokens);
-    Box::new(crate::ir::CommandTokens::from_segmented(
+    Box::new(crate::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::from_image(image).with_base(base, 0, 0),
         config,
         segment,

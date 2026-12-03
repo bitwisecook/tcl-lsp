@@ -19,7 +19,8 @@
 //! Bodies retained as their own analysis unit: `apply` lambdas, `array for` and `namespace eval` bodies.
 
 use super::super::{Lowerer, join_namespace, seg_word_substitutes};
-use crate::ir::{CommandTokens, ForeachIterator, Procedure, Script, Statement};
+use crate::command_binding::ir::{CommandTokens, ForeachIterator, Procedure, Script, Statement};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::hooks::LoweringHookId;
 use tcl_source::segment::SegmentedCommand;
 
@@ -51,9 +52,9 @@ impl Lowerer<'_> {
                 }
             }),
             body_kind: if is_lambda {
-                crate::ir::ProcedureBodyKind::Lambda
+                crate::command_binding::ir::ProcedureBodyKind::Lambda
             } else {
-                crate::ir::ProcedureBodyKind::NamespaceScript
+                crate::command_binding::ir::ProcedureBodyKind::NamespaceScript
             },
             params,
             span,
@@ -267,8 +268,7 @@ impl Lowerer<'_> {
         if invocation.facts.operation
             != tcl_registry::SemanticOperationId::StructuredLowering(LoweringHookId::NamespaceEval)
             || tokens
-                .source_binding
-                .as_ref()
+                .source_binding()
                 .and_then(|binding| binding.proved_execution_target())
                 .is_none_or(|target| !target.prepended.is_empty())
         {

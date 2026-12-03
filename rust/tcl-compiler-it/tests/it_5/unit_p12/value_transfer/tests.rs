@@ -15,7 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use tcl_compiler::Statement;
+use tcl_compiler::command_binding::ir::Statement;
 use tcl_compiler::interprocedural::test_body_identity::fixture_id_if_present;
 use tcl_compiler::value_transfer::*;
 use tcl_lexer::LexerConfig;

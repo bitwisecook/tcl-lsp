@@ -77,7 +77,7 @@ impl FunctionUnit {
         self,
         registry: FactView<'_>,
         context: Option<SemanticContext>,
-        script: &crate::ir::Script,
+        script: &crate::command_binding::ir::Script,
     ) -> Self {
         self.with_semantic_analysis(
             registry,
@@ -99,7 +99,7 @@ impl FunctionUnit {
         mut self,
         registry: FactView<'_>,
         context: Option<SemanticContext>,
-        script: Option<&crate::ir::Script>,
+        script: Option<&crate::command_binding::ir::Script>,
         entry_assumption: crate::dispatch_proof::DispatchEntryAssumption,
     ) -> Self {
         self.semantic_facts = script.map_or_else(
@@ -123,7 +123,7 @@ impl FunctionUnit {
     pub fn with_retained_semantic_analysis(
         mut self,
         registry: FactView<'_>,
-        script: Option<&crate::ir::Script>,
+        script: Option<&crate::command_binding::ir::Script>,
         entry_assumption: crate::dispatch_proof::DispatchEntryAssumption,
     ) -> Self {
         self.semantic_facts = self.retained_semantic_facts(
@@ -138,7 +138,7 @@ impl FunctionUnit {
     fn retained_semantic_facts(
         &self,
         registry: FactView<'_>,
-        script: Option<&crate::ir::Script>,
+        script: Option<&crate::command_binding::ir::Script>,
         entry_assumption: crate::dispatch_proof::DispatchEntryAssumption,
         depth: RetainedSemanticDepth,
     ) -> SemanticAnalysisBundle {
@@ -154,7 +154,7 @@ impl FunctionUnit {
     fn semantic_facts_with_metadata(
         registry: FactView<'_>,
         metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
-        script: Option<&crate::ir::Script>,
+        script: Option<&crate::command_binding::ir::Script>,
         entry_assumption: crate::dispatch_proof::DispatchEntryAssumption,
         depth: RetainedSemanticDepth,
     ) -> SemanticAnalysisBundle {

@@ -149,7 +149,7 @@ impl super::super::CommandBindingRealm {
     pub(crate) fn original_source_callback_targets_for_tokens(
         &self,
         input: &tcl_model::input::ResolvedAnalysisInput,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Option<Vec<crate::command_binding::OriginalSourceCallbackProcedureLookup>> {
         if tokens.synthetic.is_some() || !self.matches_resolved_analysis_input(input) {
             return None;

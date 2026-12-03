@@ -19,6 +19,7 @@
 //! Original procedure argument roles and argv: native and Logical owners and their refusals.
 
 use super::*;
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 
 #[test]
 fn original_logical_procedure_roles_keep_declaration_layout_separate_from_allocation_advice() {
@@ -36,11 +37,12 @@ fn original_logical_procedure_roles_keep_declaration_layout_separate_from_alloca
         let (analysis, tokens) = logical_original_tokens(source, &context);
         let input = analysis.resolved_input.as_ref().unwrap();
         assert!(input.has_logical_source_name_context());
-        let binding = tokens.source_binding.as_ref().unwrap();
+        let binding = tokens.source_binding().unwrap();
         assert!(binding.proved_execution_target().is_none());
         assert!(binding.proved_handler_target().is_none());
         let mut changed = tokens.clone();
-        changed.synthetic = Some(tcl_compiler::ir::SyntheticMarker::EvaluatedArguments);
+        changed.synthetic =
+            Some(tcl_compiler::command_binding::ir::SyntheticMarker::EvaluatedArguments);
         let mut altered_config = input.lexer_config();
         altered_config.strict_quoting = !altered_config.strict_quoting;
     }
@@ -55,7 +57,7 @@ fn original_logical_procedure_argv_keeps_unentered_alias_prefix_and_literal_chil
     let context = logical_script_context();
     let source = "proc café {prefix value} {}; interp alias {} forwarded {} café PREFIX; return DONE; forwarded {[inert CHILD]}";
     let (_analysis, tokens) = logical_original_tokens(source, &context);
-    let binding = tokens.source_binding.as_ref().unwrap();
+    let binding = tokens.source_binding().unwrap();
     assert!(binding.unknown);
     assert_eq!(
         binding.targets,
@@ -85,7 +87,7 @@ fn original_logical_procedure_argv_cannot_repair_open_or_registry_targets() {
         "proc selected {value} {}; return DONE; list VALUE",
     ] {
         let (_analysis, tokens) = logical_original_tokens(source, &context);
-        let binding = tokens.source_binding.as_ref().unwrap();
+        let binding = tokens.source_binding().unwrap();
         assert!(binding.proved_execution_target().is_none());
         assert!(binding.proved_handler_target().is_none());
     }

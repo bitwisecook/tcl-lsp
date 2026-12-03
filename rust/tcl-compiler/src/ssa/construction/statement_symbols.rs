@@ -23,8 +23,9 @@ use super::super::source_view::original_written_source_variable_name;
 use super::super::{Symbol, UseClass};
 use super::phi_placement::authored_scalar_source_variable;
 use super::{RenameWalk, SsaVariableIdentity};
-use crate::cfg::BlockId;
-use crate::ir::Statement;
+use crate::command_binding::cfg::BlockId;
+use crate::command_binding::ir::Statement;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::var_resolve::{ResolveContext, canonical_variable_key};
 use crate::variable_bindings::PointResolveContexts;
 use std::collections::{HashMap, HashSet};
@@ -199,7 +200,7 @@ impl RenameWalk<'_> {
             .metadata
             .and_then(crate::registry_invocation::InvocationMetadataContext::source_analysis_input)
             && let Some(tokens) = self.points.source_tokens_at(point.0, point.1)
-            && let Some(binding) = tokens.source_binding.as_ref()
+            && let Some(binding) = tokens.source_binding()
         {
             let words = if binding.has_original_logical_source_advice() {
                 binding
@@ -271,7 +272,7 @@ impl RenameWalk<'_> {
                 && metadata.source_analysis_input().is_some_and(
                     tcl_model::input::ResolvedAnalysisInput::has_logical_source_name_context,
                 )
-                && tokens.source_binding.as_ref().is_some_and(|binding| {
+                && tokens.source_binding().is_some_and(|binding| {
                     !binding.has_original_logical_source_advice()
                         && !binding.has_original_native_source_command()
                 }) {

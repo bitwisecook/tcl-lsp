@@ -19,8 +19,10 @@
 //! Flattening `try`: the body region, handler dispatch, completion codes and the `finally` exits.
 
 use super::super::CfgBuilder;
-use crate::cfg::Terminator;
-use crate::ir::Statement;
+use crate::command_binding::cfg;
+use crate::command_binding::cfg::Terminator;
+use crate::command_binding::ir;
+use crate::command_binding::ir::Statement;
 use tcl_registry::value_transfer::completion::{HandlerChain, HandlerLink};
 
 impl CfgBuilder<'_> {
@@ -361,7 +363,7 @@ impl CfgBuilder<'_> {
     /// 9.0 dropped a live 8.x handler — found in review). Which handler a
     /// completion reaches, which can never run and which scripts a `-` handler
     /// shares are the chain's answers; nothing here reads the list again.
-    pub(super) fn handler_chain(&self, handlers: &[crate::ir::TryHandler]) -> HandlerChain {
+    pub(super) fn handler_chain(&self, handlers: &[ir::TryHandler]) -> HandlerChain {
         HandlerChain::new(
             handlers.iter().map(|handler| HandlerLink {
                 matches: handler.kind,
@@ -442,13 +444,13 @@ impl CfgBuilder<'_> {
         // The body's blocks *and* the handlers': both are lowered after
         // `first_body_id`, and a handler that leaves — `on error {} {return
         // handled}` — is as much an exit as the body's own `return`.
-        let in_body = |id: crate::cfg::BlockId| {
+        let in_body = |id: cfg::BlockId| {
             id == body_block_id || usize::try_from(id.0).is_ok_and(|i| i >= first_body_id)
         };
         // Normal completion already reaches `try_end`, directly or through
         // `try_ok`; a jump there is not an exit to wire a second time.
         let completion = [end_id, self.bid(post_body)];
-        let leaves = |t: crate::cfg::BlockId| !in_body(t) && !completion.contains(&t);
+        let leaves = |t: cfg::BlockId| !in_body(t) && !completion.contains(&t);
         // A `return` a nested `catch` or `try … finally` inside this body
         // already intercepts is not an exit of *this* body: the inner one was
         // lowered first and recorded its own edge, and control reaches this
@@ -481,9 +483,7 @@ impl CfgBuilder<'_> {
                 // result or options variable: a write trace, or an `upvar` to
                 // an array, rejects it before the body runs (found in review).
                 // The shared source context owns exact process completion.
-                Some(
-                    crate::cfg::Terminator::Return { .. } | crate::cfg::Terminator::Complete { .. },
-                ) => {
+                Some(cfg::Terminator::Return { .. } | cfg::Terminator::Complete { .. }) => {
                     if !intercepted.contains(name.as_str())
                         && !self.caught_by_handler(name, body_block, chain, handler_blocks)
                         && !((name == body_block || handler_blocks.contains(name))
@@ -493,10 +493,10 @@ impl CfgBuilder<'_> {
                         sources.push(name.clone());
                     }
                 }
-                Some(crate::cfg::Terminator::Goto { target, .. }) if leaves(*target) => {
+                Some(cfg::Terminator::Goto { target, .. }) if leaves(*target) => {
                     jumps.push(name.clone());
                 }
-                Some(crate::cfg::Terminator::Branch {
+                Some(cfg::Terminator::Branch {
                     true_target,
                     false_target,
                     ..
@@ -507,13 +507,13 @@ impl CfgBuilder<'_> {
             }
         }
         drop(resolve_head);
-        let names: rustc_hash::FxHashMap<crate::cfg::BlockId, String> = self
+        let names: rustc_hash::FxHashMap<cfg::BlockId, String> = self
             .block_ids
             .iter()
             .map(|(name, id)| (*id, name.clone()))
             .collect();
         let mut targets: Vec<String> = Vec::new();
-        let mut resume = |t: &mut crate::cfg::BlockId| {
+        let mut resume = |t: &mut cfg::BlockId| {
             if leaves(*t) {
                 targets.push(names[t].clone());
                 *t = end_id;
@@ -522,8 +522,8 @@ impl CfgBuilder<'_> {
         jumps.sort();
         for name in &jumps {
             match &mut self.block_mut(name).terminator {
-                Some(crate::cfg::Terminator::Goto { target, .. }) => resume(target),
-                Some(crate::cfg::Terminator::Branch {
+                Some(cfg::Terminator::Goto { target, .. }) => resume(target),
+                Some(cfg::Terminator::Branch {
                     true_target,
                     false_target,
                     ..
@@ -776,7 +776,7 @@ impl CfgBuilder<'_> {
     /// and 9.0.4 fail on (found in review).
     fn finish_try_finally(
         &mut self,
-        body: &crate::ir::Script,
+        body: &ir::Script,
         fin_span: Option<tcl_lexer::Span>,
         end_block: &str,
         falls_through: Option<bool>,
@@ -829,10 +829,10 @@ impl CfgBuilder<'_> {
             return;
         }
         let body_block_id = self.bid(body_block);
-        let in_try = |id: crate::cfg::BlockId| {
+        let in_try = |id: cfg::BlockId| {
             id == body_block_id || usize::try_from(id.0).is_ok_and(|i| i >= first_body_id)
         };
-        let in_body = |id: crate::cfg::BlockId| {
+        let in_body = |id: cfg::BlockId| {
             id == body_block_id
                 || usize::try_from(id.0).is_ok_and(|i| i >= first_body_id && i < first_handler_id)
         };
@@ -929,7 +929,7 @@ impl CfgBuilder<'_> {
     /// sent its own caught jumps into its handler.
     pub(in super::super) fn totally_intercepted(
         &self,
-        inside: &dyn Fn(crate::cfg::BlockId) -> bool,
+        inside: &dyn Fn(cfg::BlockId) -> bool,
         with_handler_catches: bool,
     ) -> std::collections::HashSet<&str> {
         let caught = self
@@ -974,10 +974,10 @@ impl CfgBuilder<'_> {
         // the code after it (found in review).
         let ok_id = self.bid(post_body);
         let body_block_id = self.bid(body_block);
-        let in_body = |id: crate::cfg::BlockId| {
+        let in_body = |id: cfg::BlockId| {
             id == body_block_id || usize::try_from(id.0).is_ok_and(|i| i >= first_body_id)
         };
-        let names: rustc_hash::FxHashMap<crate::cfg::BlockId, &str> = self
+        let names: rustc_hash::FxHashMap<cfg::BlockId, &str> = self
             .block_ids
             .iter()
             .map(|(name, id)| (*id, name.as_str()))
@@ -992,7 +992,7 @@ impl CfgBuilder<'_> {
                 .blocks
                 .get(name)
                 .and_then(|b| b.terminator.as_ref())
-                .map_or_default(crate::cfg::Terminator::successors);
+                .map_or_default(cfg::Terminator::successors);
             if terminator_succs.contains(&end_id) || terminator_succs.contains(&ok_id) {
                 return true;
             }
@@ -1052,7 +1052,7 @@ impl CfgBuilder<'_> {
     /// finally {}; set x 1 }` never runs `set x 1` (found in review).
     fn lower_try_finally(
         &mut self,
-        body: &crate::ir::Script,
+        body: &ir::Script,
         fin_span: Option<tcl_lexer::Span>,
         end_block: &str,
         falls_through: bool,
@@ -1071,7 +1071,7 @@ impl CfgBuilder<'_> {
             if falls_through {
                 self.ensure_goto(tail, &after_finally, fin_span);
             } else {
-                self.set_terminator(tail, crate::cfg::Terminator::Complete {
+                self.set_terminator(tail, cfg::Terminator::Complete {
                     route: tcl_registry::completion_route::InvocationCompletionRoute::UnknownAbrupt,
                     span: fin_span,
                 });
@@ -1105,7 +1105,7 @@ struct TryBody {
 /// names on to the shared body; the target of a `-` chain may run with any
 /// group member's names bound, so it defines them all.
 fn handler_var_defs(
-    handler: &crate::ir::TryHandler,
+    handler: &ir::TryHandler,
     pending_fallthrough_defs: &mut Vec<String>,
 ) -> Vec<String> {
     let own_defs: Vec<String> = handler

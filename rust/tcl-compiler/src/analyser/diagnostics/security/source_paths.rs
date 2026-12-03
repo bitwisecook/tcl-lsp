@@ -110,7 +110,9 @@ fn reaching_path_assignment<'a>(
         .min_by_key(|statement| statement.statement.span().len())?;
     let version = usage.uses.get(&symbol)?;
     let definition = statements().find(|statement| statement.defs.get(&symbol) == Some(version))?;
-    let crate::ir::Statement::AssignValue { value, span, .. } = &definition.statement else {
+    let crate::command_binding::ir::Statement::AssignValue { value, span, .. } =
+        &definition.statement
+    else {
         return None;
     };
     let span = function.abs_span(*span);

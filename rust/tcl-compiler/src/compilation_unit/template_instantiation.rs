@@ -19,7 +19,9 @@
 //! Instantiating a body template: restoring source proofs and relocating variable proofs through an alpha-renaming.
 
 use super::FunctionUnit;
-use crate::ir::Statement;
+use crate::command_binding::ir::Statement;
+use crate::command_binding::ir_facts::CommandBindingSiteBinding;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::semantic_analysis::SemanticAnalysisBundle;
 
 fn relocate_statement_variable_proofs(
@@ -136,7 +138,7 @@ impl FunctionUnit {
             for statement in &mut block.statements {
                 relocate_statement_variable_proofs(statement, relocation);
             }
-            if let Some(crate::cfg::Terminator::Return {
+            if let Some(crate::command_binding::cfg::Terminator::Return {
                 tokens: Some(tokens),
                 ..
             }) = &mut block.terminator

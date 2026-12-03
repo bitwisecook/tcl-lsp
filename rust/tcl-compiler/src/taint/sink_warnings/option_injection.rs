@@ -123,7 +123,7 @@ pub(in super::super) fn arg_index_span(
         | Statement::Barrier {
             tokens: Some(t), ..
         } => {
-            let written = if t.source_binding.is_some() {
+            let written = if t.facts.source_binding.is_some() {
                 crate::registry_invocation::effective_command_words(t)?
                     .written_argument(arg_index)?
             } else {

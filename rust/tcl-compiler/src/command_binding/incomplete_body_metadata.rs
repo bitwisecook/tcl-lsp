@@ -34,8 +34,8 @@ use tcl_lexer::{
 use tcl_names::command::CommandAllocationSite;
 
 struct IncompleteHeader {
-    tokens: Box<crate::ir::CommandTokens>,
-    prefix: Box<crate::ir::CommandTokens>,
+    tokens: Box<crate::command_binding::ir::CommandTokens>,
+    prefix: Box<crate::command_binding::ir::CommandTokens>,
     content: Span,
 }
 
@@ -433,7 +433,7 @@ impl SourceCommandBindings {
 
     pub(crate) fn incomplete_body_operand_layout_advice(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<OriginalCompilationLookupAdvice> {
         // Implementation contract: naming.source.incomplete-body-header-metadata
@@ -530,7 +530,7 @@ fn incomplete_child_layout_advice(
     site: &CommandAllocationSite,
     row: &super::declaration_layout::DeclarationLayoutObservation,
     header: &IncompleteHeader,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     origin: &Arc<tcl_names::origin::SourceOriginId>,
     config: LexerConfig,
     registry: tcl_registry::facts::FactView<'_>,

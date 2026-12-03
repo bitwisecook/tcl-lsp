@@ -36,8 +36,8 @@ use tcl_registry::value_transfer::{
     LoopStep, PlaceKind, PlaceRef, StoreOutcome,
 };
 
+use crate::command_binding::ir::{Script, Statement};
 use crate::expr_ast::ExprNode;
-use crate::ir::{Script, Statement};
 #[cfg(test)]
 use crate::naming::normalise_var_name;
 use crate::value_transfer::{LatticeDriver, StateStep, const_into_exact, exact_to_const};
@@ -454,7 +454,7 @@ impl Enumerator<'_> {
     /// over `state` under the target's list rules.
     fn list_groups(
         &self,
-        iterators: &[crate::ir::ForeachIterator],
+        iterators: &[crate::command_binding::ir::ForeachIterator],
         state: &LoopState,
     ) -> Result<Vec<ListGroupRun>, DeclineReason> {
         iterators

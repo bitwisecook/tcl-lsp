@@ -113,7 +113,9 @@ pub(in super::super) fn original_command_head_input(
 impl super::super::SourceInvocationBinding {
     /// Reborrow the complete original command through its retained vector.
     /// This projects tokens only and supplies no dispatch or completion grant.
-    pub(crate) fn original_recorded_command_tokens(&self) -> Option<crate::ir::CommandTokens> {
+    pub(crate) fn original_recorded_command_tokens(
+        &self,
+    ) -> Option<crate::command_binding::ir::CommandTokens> {
         self.with_original_recorded_command(|_, tokens| tokens)
     }
 
@@ -121,7 +123,7 @@ impl super::super::SourceInvocationBinding {
         &self,
     ) -> Option<(
         tcl_source::segment::SegmentedCommand,
-        crate::ir::CommandTokens,
+        crate::command_binding::ir::CommandTokens,
     )> {
         self.with_original_recorded_command(|command, tokens| (command.clone(), tokens))
     }
@@ -130,7 +132,10 @@ impl super::super::SourceInvocationBinding {
     /// or tokens alone. The immutable lexical owner outlives the projection.
     fn with_original_recorded_command<T>(
         &self,
-        project: impl FnOnce(&tcl_source::segment::SegmentedCommand, crate::ir::CommandTokens) -> T,
+        project: impl FnOnce(
+            &tcl_source::segment::SegmentedCommand,
+            crate::command_binding::ir::CommandTokens,
+        ) -> T,
     ) -> Option<T> {
         let site = self.invocation_site()?;
         let (words, config) = self.original_recorded_name_words()?;
@@ -139,7 +144,7 @@ impl super::super::SourceInvocationBinding {
             .source
             .original_lexical_command(words, site.offset, config)?;
         let command = original.command();
-        let tokens = crate::ir::CommandTokens::from_segmented_reusing_words(
+        let tokens = crate::command_binding::ir::CommandTokens::from_segmented_reusing_words(
             &tcl_lexer::SourceMap::from_image(image),
             config,
             command,
@@ -154,7 +159,7 @@ impl super::super::SourceInvocationBinding {
     #[must_use]
     pub fn original_lexer_config_for_tokens(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Option<tcl_lexer::LexerConfig> {
         if !OriginalWordSourcePurpose::Invocation.accepts(tokens) {
             return None;
@@ -166,7 +171,7 @@ impl super::super::SourceInvocationBinding {
     /// retains its producer's vector, but never selects the original handler.
     pub(crate) fn original_argument_lexer_config(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Option<tcl_lexer::LexerConfig> {
         if !OriginalWordSourcePurpose::ArgumentEvaluation.accepts(tokens) {
             return None;
@@ -178,7 +183,7 @@ impl super::super::SourceInvocationBinding {
     /// Compiler-only syntax keeps its own image without issuing an invocation.
     pub(crate) fn original_argument_source_image(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Option<&tcl_lexer::SourceImage> {
         Some(self.original_argument_source(tokens)?.source_image())
     }
@@ -187,7 +192,7 @@ impl super::super::SourceInvocationBinding {
     /// whose lexical memo serves every capture of its commands.
     pub(crate) fn original_argument_source(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Option<&tcl_names::origin::SourceOriginId> {
         self.original_argument_lexer_config(tokens)?;
         let source = if let Some(original) = &self.original_written_words {
@@ -202,7 +207,7 @@ impl super::super::SourceInvocationBinding {
 
     fn original_word_vector_config(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Option<tcl_lexer::LexerConfig> {
         #[cfg(test)]
         if tcl_dialect::trace_env::var_os("TCL_LSP_TRACE_ORIGINAL_CHILD_GUARDS").is_some() {
@@ -287,7 +292,7 @@ impl super::super::SourceInvocationBinding {
     }
     fn original_compiler_word_vector_config(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Option<tcl_lexer::LexerConfig> {
         let original = self.original_compiler_words.as_ref()?;
         // A compiler visit can own this vector after an abrupt runtime
@@ -339,7 +344,7 @@ impl super::super::SourceInvocationBinding {
     /// declaration owner. This does not select a physical compiler engine.
     pub(crate) fn original_source_word_dialect_for_tokens(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Option<tcl_native_model::InvocationDialect> {
         self.original_lexer_config_for_tokens(tokens)?;
         if let Some(original) = &self.original_written_words {
@@ -366,7 +371,7 @@ impl super::super::SourceInvocationBinding {
     #[must_use]
     pub fn original_written_name_input(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         written: usize,
     ) -> Option<SignatureSourceNameInput> {
         if tokens.synthetic.is_some() || !tokens.original_words_match_argv_text() {
@@ -381,7 +386,7 @@ impl super::super::SourceInvocationBinding {
     /// original vector. Logical source syntax supplies no Native name recipe.
     pub(crate) fn original_variable_reference_policy(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Option<NamePolicyProtocol> {
         let config = self.original_lexer_config_for_tokens(tokens)?;
         let (words, original_config) = self.original_recorded_name_words()?;
@@ -396,7 +401,7 @@ impl super::super::SourceInvocationBinding {
 
     pub(crate) fn original_compound_array_argument(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         written: usize,
         escapes: tcl_dialect::EscapeSyntax,
         rules: tcl_syntax::word_rules::WordValueRules,
@@ -613,7 +618,7 @@ impl super::super::SourceInvocationBinding {
     /// (#2422).
     pub(crate) fn original_written_name_inputs(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Option<Vec<Option<SignatureSourceNameInput>>> {
         if tokens.synthetic.is_some() || !tokens.original_words_match_argv_text() {
             return None;
@@ -714,7 +719,7 @@ impl super::super::SourceInvocationBinding {
             return Some(OriginalRecordedNamePurpose::Native);
         };
         let (_, mut tokens) = self.original_recorded_command()?;
-        tokens.source_binding = Some(self.clone());
+        tokens.facts.source_binding = Some(self.clone());
         (tokens.words() == words && self.original_lexer_config_for_tokens(&tokens)? == config)
             .then_some(())?;
         let registry = candidate.borrowed_context_registry().commands();
@@ -749,7 +754,7 @@ impl super::super::SourceInvocationBinding {
     #[must_use]
     pub fn original_head_name_input(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Option<SignatureSourceNameInput> {
         if tokens.synthetic.is_some() || !tokens.original_words_match_argv_text() {
             return None;
@@ -764,7 +769,7 @@ impl super::super::SourceInvocationBinding {
     #[must_use]
     pub fn original_head_name_input_with_decline_stage(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> (Option<SignatureSourceNameInput>, &'static str) {
         let mut stage = OriginalHeadInputDecline::Tokens;
         let input = (|| {

@@ -54,13 +54,13 @@ fn original_tokens(
     source: &str,
     offset: usize,
     config: tcl_lexer::LexerConfig,
-) -> tcl_compiler::ir::CommandTokens {
+) -> tcl_compiler::command_binding::ir::CommandTokens {
     let commands = tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config);
     let command = commands
         .iter()
         .find(|command| usize::try_from(command.span.start()).unwrap() == offset)
         .unwrap();
-    tcl_compiler::ir::CommandTokens::from_segmented(
+    tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(source),
         config,
         command,

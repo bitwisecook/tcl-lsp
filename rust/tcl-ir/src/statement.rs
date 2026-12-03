@@ -18,17 +18,18 @@
 
 //! The IR statement, its clause types and `switch` modes.
 
-use super::command_tokens::CommandTokens;
-use super::script::Script;
-use super::synthetic_marker::{OriginalArgvInventoryDisposition, SyntheticMarker, WordEffectsHost};
-use crate::expr_ast::ExprNode;
+use crate::Facts;
+use crate::command_tokens::CommandTokens;
+use crate::script::Script;
+use crate::synthetic_marker::{OriginalArgvInventoryDisposition, SyntheticMarker, WordEffectsHost};
+use tcl_expr::ast::ExprNode;
 use tcl_lexer::Span;
 use tcl_registry::value_transfer::HandlerMatch;
 use tcl_source::words::WordExpr;
 
 /// An `if` clause: condition + body.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct IfClause {
+pub struct IfClause<F: Facts> {
     /// The parsed condition expression.
     pub condition: ExprNode,
     /// Source span of the condition text.
@@ -41,7 +42,7 @@ pub struct IfClause {
     /// multi-token words) — consumers fall back to `condition_span`.
     pub condition_base: Option<u32>,
     /// Body script to execute when the condition is true.
-    pub body: Script,
+    pub body: Script<F>,
     /// Source span of the body text.
     pub body_span: Span,
 }
@@ -49,7 +50,7 @@ pub struct IfClause {
 /// A `try` handler clause — a clause of the command's clause plan that is
 /// selected by its pattern word.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct TryHandler {
+pub struct TryHandler<F: Facts> {
     /// The vocabulary the handler's pattern word selects it by — the clause
     /// row's [`HandlerMatch`]: a completion code (`try`'s `on`) or an
     /// `-errorcode` prefix (`trap`).
@@ -69,7 +70,7 @@ pub struct TryHandler {
     /// Variable bound to the options dict, if any.
     pub options_var: Option<String>,
     /// Handler body.
-    pub body: Script,
+    pub body: Script<F>,
     /// Source span of the handler body.
     pub body_span: Span,
     /// `true` when the handler body is the literal `-` fallthrough
@@ -81,7 +82,7 @@ pub struct TryHandler {
 
 /// A `switch` arm: pattern + body.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct SwitchArm {
+pub struct SwitchArm<F: Facts> {
     /// Pattern text: an element of a braced arm list is its decoded value,
     /// and a pattern given as a separate word is its spelling with the
     /// delimiters removed, as the subject of a `Statement::Switch` is —
@@ -99,7 +100,7 @@ pub struct SwitchArm {
     /// Source span of the pattern.
     pub pattern_span: Span,
     /// Body script (`None` for fall-through arms).
-    pub body: Option<Script>,
+    pub body: Option<Script<F>>,
     /// Source span of the body (`None` for fall-through arms).
     pub body_span: Option<Span>,
     /// Whether this arm falls through to the next.
@@ -124,7 +125,7 @@ pub struct ForeachIterator {
     ///
     /// [`list_arg`](Self::list_arg) stores the word's *content* (braces
     /// already stripped), which cannot tell `{$b}` from `$b`; this flag
-    /// is the same distinction [`Statement::AssignConst::braced`],
+    /// is the same distinction `Statement::AssignConst::braced`,
     /// [`Statement::Return::braced`] and
     /// [`CommandTokens::arg_is_braced_literal`] carry for their own
     /// words.
@@ -137,7 +138,7 @@ pub struct ForeachIterator {
 /// carries a [`Span`] for position tracking. The span is resolved
 /// to text or `(line, character)` via a `SourceMap` on demand.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub enum Statement {
+pub enum Statement<F: Facts> {
     /// Exact native words evaluated by the ordinary runtime dispatcher.
     /// Their byte/source identities grant no catalogue or inline authority.
     NativeCall {
@@ -221,7 +222,7 @@ pub enum Statement {
         /// Whether the value contains backslash substitutions.
         value_needs_backsubst: bool,
         /// Command tokens for downstream analysis.
-        tokens: Option<CommandTokens>,
+        tokens: Option<CommandTokens<F>>,
     },
 
     /// Increment: `incr name ?amount?`.
@@ -290,7 +291,7 @@ pub enum Statement {
         /// Whether it is safe if defined variables are uninitialised.
         safe_on_uninit: bool,
         /// Command tokens for downstream analysis.
-        tokens: Option<CommandTokens>,
+        tokens: Option<CommandTokens<F>>,
         /// Per-iterator-group sizes for synthetic `foreach` /
         /// `lmap` / `dict for` / `dict map` header calls produced
         /// by the CFG builder.  ``Some([n0, n1, …])`` encodes that
@@ -306,7 +307,7 @@ pub enum Statement {
         /// Source span.
         span: Span,
         /// Original return invocation and nested substitution lookup proofs.
-        tokens: Option<CommandTokens>,
+        tokens: Option<CommandTokens<F>>,
         /// Return value text, if any.
         value: Option<String>,
         /// Canonical source word for [`Self::Return::value`], when the simple
@@ -347,12 +348,12 @@ pub enum Statement {
         /// Original argument texts.
         args: Vec<String>,
         /// Command tokens for downstream analysis.
-        tokens: Option<CommandTokens>,
+        tokens: Option<CommandTokens<F>>,
     },
 
     /// Inline group of statements to splice into the enclosing
     /// script *without* introducing a separate scope. Produced by
-    /// [`crate::inline_uplevel`] when a passthrough callsite is
+    /// `crate::inline_uplevel` when a passthrough callsite is
     /// rewritten — the callee's body runs in the caller's frame, so
     /// it can be flattened directly into the parent block stream.
     /// Also produced by const-propagation when an `eval` /
@@ -361,12 +362,12 @@ pub enum Statement {
         /// Source span of the original call that produced this block.
         span: Span,
         /// The pre-lowered body, evaluated in the enclosing scope.
-        body: Script,
+        body: Script<F>,
         /// Fully-qualified namespace the body was lowered in.
         namespace: String,
         /// Original command-tokens snapshot for downstream analysis
         /// (lets diagnostics still report the source surface form).
-        tokens: Option<CommandTokens>,
+        tokens: Option<CommandTokens<F>>,
         /// Registry-owned Tcl error context contributed by this inlined body.
         /// `None` for transparent passthrough and synthetic blocks.
         error_context: Option<tcl_registry::InlineBodyErrorContext>,
@@ -404,9 +405,9 @@ pub enum Statement {
         /// (tclsh8.6/9.0-confirmed).
         absolute: bool,
         /// The pre-lowered body, evaluated at the shifted frame.
-        body: Script,
+        body: Script<F>,
         /// Original command tokens for downstream analysis.
-        tokens: Option<CommandTokens>,
+        tokens: Option<CommandTokens<F>>,
     },
 
     /// Conditional: `if cond body ?elseif cond body ...? ?else body?`.
@@ -414,9 +415,9 @@ pub enum Statement {
         /// Source span.
         span: Span,
         /// `if`/`elseif` clauses in order.
-        clauses: Vec<IfClause>,
+        clauses: Vec<IfClause<F>>,
         /// Optional `else` body.
-        else_body: Option<Script>,
+        else_body: Option<Script<F>>,
         /// Source span of the `else` body.
         else_span: Option<Span>,
     },
@@ -426,7 +427,7 @@ pub enum Statement {
         /// Source span.
         span: Span,
         /// Initialisation script.
-        init: Script,
+        init: Script<F>,
         /// Source span of the init script.
         init_span: Span,
         /// Loop condition expression.
@@ -437,11 +438,11 @@ pub enum Statement {
         /// [`IfClause::condition_base`].
         condition_base: Option<u32>,
         /// Next-iteration script.
-        next: Script,
+        next: Script<F>,
         /// Source span of the next script.
         next_span: Span,
         /// Loop body.
-        body: Script,
+        body: Script<F>,
         /// Source span of the body.
         body_span: Span,
         /// Raw argument texts for generic fallback.
@@ -452,7 +453,7 @@ pub enum Statement {
         /// braced `{cond}` / `{body}` words verbatim and substituted words
         /// (`$body`) interpolated — exactly as written. `None` for
         /// synthetically-constructed loops that never take the fallback.
-        raw_tokens: Option<Box<CommandTokens>>,
+        raw_tokens: Option<Box<CommandTokens<F>>>,
     },
 
     /// `while` loop: `while cond body`.
@@ -467,14 +468,14 @@ pub enum Statement {
         /// [`IfClause::condition_base`].
         condition_base: Option<u32>,
         /// Loop body.
-        body: Script,
+        body: Script<F>,
         /// Source span of the body.
         body_span: Span,
         /// Raw argument texts for generic fallback.
         raw_args: Vec<String>,
         /// Per-word source token metadata for the generic ("frozen") runtime
         /// fallback — see [`Statement::For::raw_tokens`].
-        raw_tokens: Option<CommandTokens>,
+        raw_tokens: Option<CommandTokens<F>>,
     },
 
     /// `foreach`/`lmap`/`dict for`/`dict map` loop.
@@ -484,7 +485,7 @@ pub enum Statement {
         /// Iterator groups: `(var_list, list_arg)` pairs.
         iterators: Vec<ForeachIterator>,
         /// Loop body.
-        body: Script,
+        body: Script<F>,
         /// Source span of the body.
         body_span: Span,
         /// Whether this is an `lmap` (returns a list).
@@ -503,7 +504,7 @@ pub enum Statement {
         /// (the `dict for`/`map` barrier and the runtime `foreach`/`lmap`
         /// call), so braced var-lists / bodies are pushed verbatim and
         /// `$list` arguments substituted — see [`Statement::For::raw_tokens`].
-        raw_tokens: Option<CommandTokens>,
+        raw_tokens: Option<CommandTokens<F>>,
     },
 
     /// `catch script ?resultVar? ?optionsVar?`.
@@ -511,7 +512,7 @@ pub enum Statement {
         /// Source span.
         span: Span,
         /// Body script to evaluate.
-        body: Script,
+        body: Script<F>,
         /// Source span of the body.
         body_span: Span,
         /// Variable for the result, if any.
@@ -528,7 +529,7 @@ pub enum Statement {
         /// be reconstructed as ``catch $undef msg`` and the
         /// unset-var read would fire before catch could intercept
         /// it.
-        tokens: Option<CommandTokens>,
+        tokens: Option<CommandTokens<F>>,
     },
 
     /// `try body ?on/trap ...? ?finally body?`.
@@ -536,13 +537,13 @@ pub enum Statement {
         /// Source span.
         span: Span,
         /// Body script.
-        body: Script,
+        body: Script<F>,
         /// Source span of the body.
         body_span: Span,
         /// Handler clauses.
-        handlers: Vec<TryHandler>,
+        handlers: Vec<TryHandler<F>>,
         /// Optional `finally` body.
-        finally_body: Option<Script>,
+        finally_body: Option<Script<F>>,
         /// Source span of the `finally` body.
         finally_span: Option<Span>,
         /// Raw argument texts for generic fallback.
@@ -573,9 +574,9 @@ pub enum Statement {
         /// Source span of the subject.
         subject_span: Span,
         /// Pattern/body arms.
-        arms: Vec<SwitchArm>,
+        arms: Vec<SwitchArm<F>>,
         /// Optional default body.
-        default_body: Option<Script>,
+        default_body: Option<Script<F>>,
         /// Source span of the default body.
         default_span: Option<Span>,
         /// Match mode: `"exact"`, `"glob"`, or `"regexp"`.
@@ -619,8 +620,8 @@ pub enum Statement {
 }
 
 /// Traverse only retained child scripts; opaque operands are never reparsed.
-pub(crate) fn statements_have_opaque_native_accesses<'a>(
-    statements: impl IntoIterator<Item = &'a Statement>,
+pub fn statements_have_opaque_native_accesses<'a, F: Facts>(
+    statements: impl IntoIterator<Item = &'a Statement<F>>,
 ) -> bool {
     let mut nested = Vec::new();
     for statement in statements {
@@ -640,7 +641,7 @@ pub(crate) fn statements_have_opaque_native_accesses<'a>(
     false
 }
 
-impl Statement {
+impl<F: Facts> Statement<F> {
     /// The statement standing where code the module cannot see runs
     /// ([`SyntheticMarker::UnseenCall`]): it carries no name and is no command
     /// to run. The SSA gives the names live past it fresh versions and records
@@ -719,7 +720,7 @@ impl Statement {
     /// invocation owns an evaluated region; synthetic phase boundaries carry
     /// provenance without owning another copy of its scripts.
     #[must_use]
-    pub fn child_scripts(&self) -> Vec<&Script> {
+    pub fn child_scripts(&self) -> Vec<&Script<F>> {
         match self {
             Self::Block { body, .. }
             | Self::UpFrame { body, .. }
@@ -759,18 +760,14 @@ impl Statement {
             | Self::Barrier {
                 tokens: Some(tokens),
                 ..
-            } if tokens.synthetic.is_none() => {
-                tokens.evaluated_body().map_or_else(Vec::new, |region| {
-                    region.phases.iter().map(|phase| &phase.script).collect()
-                })
-            }
+            } if tokens.synthetic.is_none() => F::evaluated_body_scripts(&tokens.facts),
             _ => Vec::new(),
         }
     }
 
     /// Mutable projection of the same owned scripts as [`Self::child_scripts`].
     /// Visitors may change metadata while preserving the retained phase graph.
-    pub fn child_scripts_mut(&mut self) -> Vec<&mut Script> {
+    pub fn child_scripts_mut(&mut self) -> Vec<&mut Script<F>> {
         match self {
             Self::Block { body, .. }
             | Self::UpFrame { body, .. }
@@ -810,17 +807,7 @@ impl Statement {
             | Self::Barrier {
                 tokens: Some(tokens),
                 ..
-            } if tokens.synthetic.is_none() => tokens
-                .evaluated_body
-                .as_deref_mut()
-                .filter(|region| region.valid())
-                .map_or_else(Vec::new, |region| {
-                    region
-                        .phases
-                        .iter_mut()
-                        .map(|phase| &mut phase.script)
-                        .collect()
-                }),
+            } if tokens.synthetic.is_none() => F::evaluated_body_scripts_mut(&mut tokens.facts),
             _ => Vec::new(),
         }
     }
@@ -828,7 +815,7 @@ impl Statement {
     /// Original invocation words when retained by lowering. Typed operations
     /// without this carrier retain their consumed proof in `CommandBindingSite`.
     #[must_use]
-    pub fn tokens(&self) -> Option<&CommandTokens> {
+    pub fn tokens(&self) -> Option<&CommandTokens<F>> {
         match self {
             Self::AssignValue { tokens, .. }
             | Self::Return { tokens, .. }
@@ -906,17 +893,17 @@ impl Statement {
     }
 
     /// Lowering diagnosed a script operand that runs without a represented CFG.
-    pub(crate) const OPAQUE_SCRIPT_BODY: &'static str = "unsupported body command";
+    pub const OPAQUE_SCRIPT_BODY: &'static str = "unsupported body command";
 
     /// A selected command can run its script operand, regardless of whether
     /// the command's own frame is declared independent of its caller.
-    pub(crate) fn is_opaque_script_body(&self) -> bool {
+    pub fn is_opaque_script_body(&self) -> bool {
         matches!(self, Self::Barrier { reason, .. } if reason == Self::OPAQUE_SCRIPT_BODY)
     }
 
     /// Whether this is the barrier a `return` lowers to when it leaves the
     /// procedure or its completion is not known — `return` with options
-    /// ([`crate::lowering::hooks::control::try_lower_return`]) or with an
+    /// (`tcl_compiler::lowering::hooks::control::try_lower_return`) or with an
     /// expanded word. The CFG takes it for a procedure exit, and it writes
     /// no variable.
     #[must_use]
@@ -929,7 +916,7 @@ impl Statement {
     }
 
     /// Mutable invocation carrier, for owner-controlled provenance transfer.
-    pub fn tokens_mut(&mut self) -> Option<&mut CommandTokens> {
+    pub fn tokens_mut(&mut self) -> Option<&mut CommandTokens<F>> {
         match self {
             Self::AssignValue { tokens, .. }
             | Self::Return { tokens, .. }
@@ -958,17 +945,7 @@ impl Statement {
             return None;
         }
         if self.tokens().is_some_and(|tokens| {
-            tokens.synthetic.is_some()
-                || tokens
-                    .source_binding
-                    .as_ref()
-                    .and_then(|binding| binding.source_origin())
-                    .is_some_and(|origin| {
-                        matches!(
-                            origin.kind(),
-                            tcl_names::origin::SourceOriginKind::Derived { .. }
-                        )
-                    })
+            tokens.synthetic.is_some() || F::invocation_source_is_derived(&tokens.facts)
         }) {
             return None;
         }

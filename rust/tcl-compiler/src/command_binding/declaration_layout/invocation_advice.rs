@@ -25,6 +25,7 @@ use super::{
     OriginalBodyParameterSourceScope, OriginalDeclarationCallLayoutAdvice,
     OriginalDiagnosticFrameEntry, original_declaration_layouts,
 };
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use std::sync::Arc;
 use tcl_names::command::CommandAllocationSite;
 
@@ -42,7 +43,7 @@ impl OriginalDeclarationCallLayoutAdvice {
     /// Observer applicability, successful lookup and body entry stay separate.
     pub(crate) fn original_authored_source_targets(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<&[super::super::SourceCommandTarget]> {
         if !self.layout.is_authored_standalone_source() || !self.source_targets_are_closed() {
@@ -84,12 +85,12 @@ impl DeclarationReadOccurrenceAdvice {
     pub(crate) fn diagnostic_version(
         &self,
         ssa: &crate::ssa::SsaFunction,
-        block: crate::cfg::BlockId,
+        block: crate::command_binding::cfg::BlockId,
         index: usize,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<(crate::ssa::Symbol, crate::ssa::Version)> {
         let tokens = crate::ssa::SsaSourceView::at_statement(ssa, block, index).source_tokens()?;
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         if binding.invocation_site()? != &self.invocation
             || !binding
                 .declaration_read_occurrences(registry, tokens)?
@@ -109,12 +110,12 @@ impl DeclarationVariableOperandAdvice {
     pub(crate) fn diagnostic_version(
         &self,
         ssa: &crate::ssa::SsaFunction,
-        block: crate::cfg::BlockId,
+        block: crate::command_binding::cfg::BlockId,
         index: usize,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<(crate::ssa::Symbol, crate::ssa::Version)> {
         let tokens = crate::ssa::SsaSourceView::at_statement(ssa, block, index).source_tokens()?;
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         if binding.invocation_site()? != &self.invocation
             || binding
                 .declaration_variable_operand_advice(registry, tokens, &self.word)?
@@ -129,7 +130,7 @@ impl DeclarationVariableOperandAdvice {
 
 pub(in super::super) fn symbolic_version(
     ssa: &crate::ssa::SsaFunction,
-    block: crate::cfg::BlockId,
+    block: crate::command_binding::cfg::BlockId,
     index: usize,
     name: &str,
 ) -> Option<(crate::ssa::Symbol, crate::ssa::Version)> {
@@ -154,9 +155,9 @@ impl SourceCommandBindings {
     /// runtime alternatives are deliberately not removed by this projection.
     pub(crate) fn declaration_operand_layout_advice(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Option<OriginalCompilationLookupAdvice> {
-        let mut binding = tokens.source_binding.as_ref()?.clone();
+        let mut binding = tokens.source_binding()?.clone();
         if binding.declaration_layout_observations.is_none() {
             let site = binding.invocation_site()?;
             binding.declaration_layout_observations = self
@@ -172,9 +173,9 @@ impl SourceCommandBindings {
     /// for the independent native formal binder and supplies no handler facts.
     pub(crate) fn declaration_call_layout_advice(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Option<OriginalDeclarationCallLayoutAdvice> {
-        let mut binding = tokens.source_binding.as_ref()?.clone();
+        let mut binding = tokens.source_binding()?.clone();
         if binding.declaration_layout_observations.is_none() {
             let site = binding.invocation_site()?;
             binding.declaration_layout_observations = self
@@ -193,7 +194,7 @@ impl super::super::SourceInvocationBinding {
     /// declaration. Reached, Native and supplied source owners cannot borrow it.
     pub(crate) fn original_authored_declaration_scalar_layout(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<super::super::OriginalCompilationLookupAdvice> {
         if self.lookup_state.is_some()
@@ -255,7 +256,7 @@ impl super::super::SourceInvocationBinding {
     /// pre-operand table. No entered target or successful call is supplied.
     pub(crate) fn declaration_call_layout_advice(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Option<OriginalDeclarationCallLayoutAdvice> {
         Some(OriginalDeclarationCallLayoutAdvice {
             layout: self.original_declared_layout_advice(tokens, true)?,
@@ -268,7 +269,7 @@ impl super::super::SourceInvocationBinding {
     /// the caller's current table. This grants no Must destruction or Normal.
     pub(crate) fn declaration_variable_argument_keys(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         arguments: &[usize],
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<Vec<tcl_names::variable::VariableCellKey>> {
@@ -318,7 +319,7 @@ impl super::super::SourceInvocationBinding {
     pub(crate) fn declaration_read_occurrences(
         &self,
         registry: tcl_registry::facts::FactView<'_>,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Option<Vec<DeclarationReadOccurrenceAdvice>> {
         let layout = self.declaration_operand_layout_advice(tokens)?;
         let site = self.invocation_site()?;
@@ -327,7 +328,7 @@ impl super::super::SourceInvocationBinding {
         let end = tokens.words().last()?.source().span.end();
         let config = layout.config;
         let mut reads = Vec::new();
-        for access in &tokens.variable_accesses {
+        for access in &tokens.facts.variable_accesses {
             if !direct_declaration_operand_owner(&access.owner, site)
                 || access.source.span.start() < site.offset
                 || access.source.span.end() > end
@@ -415,7 +416,7 @@ impl super::super::SourceInvocationBinding {
     /// runtime frame and cannot replace the normal variable context.
     pub(crate) fn declaration_alias_frame_advice(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Option<tcl_registry::VariableAliasFrame> {
         self.declaration_operand_layout_advice(tokens)?;
         let observations =
@@ -438,7 +439,7 @@ impl super::super::SourceInvocationBinding {
     pub(crate) fn declaration_variable_operand_advice(
         &self,
         registry: tcl_registry::facts::FactView<'_>,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         word: &tcl_source::words::WordExpr,
     ) -> Option<DeclarationVariableOperandAdvice> {
         let layout = self.declaration_operand_layout_advice(tokens)?;
@@ -497,7 +498,7 @@ impl super::super::SourceInvocationBinding {
     /// from an uninstalled declaration or replace a present reached owner.
     pub(crate) fn original_body_parameter_source_scope(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Option<OriginalBodyParameterSourceScope> {
         let rows = original_declaration_layouts(self.declaration_layout_observations.as_deref()?)?;
         let first = rows.clone().next()?;
@@ -523,14 +524,14 @@ impl super::super::SourceInvocationBinding {
     /// Exact declaration owner, original geometry and every observation agree.
     pub(crate) fn declaration_operand_layout_advice(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Option<OriginalCompilationLookupAdvice> {
         self.original_declared_layout_advice(tokens, false)
     }
 
     pub(in super::super) fn original_declared_layout_advice(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         source_calls: bool,
     ) -> Option<OriginalCompilationLookupAdvice> {
         self.original_unanimous_declared_layout_advice(
@@ -549,7 +550,7 @@ impl super::super::SourceInvocationBinding {
     /// callers separately join its original declaration/body inventory.
     pub(crate) fn original_logical_declaration_call_targets(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         input: &tcl_model::input::ResolvedAnalysisInput,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<Vec<super::super::SourceCommandTarget>> {
@@ -585,7 +586,7 @@ impl super::super::SourceInvocationBinding {
     /// cannot use this purpose for Native formal storage or actual activation.
     pub(in super::super) fn original_logical_declaration_layout_advice(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Option<OriginalCompilationLookupAdvice> {
         self.original_unanimous_declared_layout_advice(
             tokens,
@@ -595,10 +596,10 @@ impl super::super::SourceInvocationBinding {
 
     fn original_unanimous_declared_layout_advice(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         project: fn(
             &super::super::SourceInvocationBinding,
-            &crate::ir::CommandTokens,
+            &crate::command_binding::ir::CommandTokens,
             &Arc<super::super::SourceLookupSnapshot>,
             &tcl_names::namespace::SourceNamespaceKey,
             tcl_lexer::LexerConfig,
@@ -651,7 +652,7 @@ impl super::super::SourceInvocationBinding {
 
 fn original_body_parameter_source_layout(
     binding: &super::super::SourceInvocationBinding,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     snapshot: &Arc<SourceLookupSnapshot>,
     namespace: &tcl_names::namespace::SourceNamespaceKey,
     config: tcl_lexer::LexerConfig,

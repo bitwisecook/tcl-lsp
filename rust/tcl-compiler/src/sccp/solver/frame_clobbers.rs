@@ -19,9 +19,9 @@
 //! Whole-frame effects on the existence rung: the places a statement, a terminator or a body run in this frame may define or destroy.
 
 use super::Clobber;
-use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
+use crate::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
+use crate::command_binding::ir::Statement;
 use crate::expr_ast::ExprNode;
-use crate::ir::Statement;
 use crate::ssa::{SsaFunction, Symbol};
 use std::collections::{HashMap, HashSet};
 use tcl_registry::facts::FactView;
@@ -134,12 +134,12 @@ impl BodyTouch {
     /// the substitutions its own words run.
     pub(in super::super) fn script(
         &mut self,
-        script: &crate::ir::Script,
+        script: &crate::command_binding::ir::Script,
         registry: FactView<'_>,
         config: tcl_lexer::LexerConfig,
         depth: u32,
     ) {
-        crate::ir::for_each_statement(script, &mut |inner| {
+        crate::command_binding::ir::for_each_statement(script, &mut |inner| {
             if matches!(inner, Statement::Barrier { .. } | Statement::UpFrame { .. }) {
                 self.all = true;
             }
@@ -277,7 +277,7 @@ fn lower_substitution(
     script: &str,
     registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
-) -> Box<crate::ir::Module> {
+) -> Box<crate::command_binding::ir::Module> {
     Box::new(crate::lowering::lower_to_ir_with_dialect(
         script,
         registry,

@@ -215,7 +215,7 @@ fn object_dispatch_mask_at_command(
         return ExternalObjectDispatchMask::Unavailable;
     }
     let image = tcl_lexer::SourceImage::document(source);
-    let tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+    let tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::from_image(&image),
         current.config(),
         command,
@@ -460,7 +460,7 @@ fn command_head_is_self_receiver(
         return false;
     };
     let image = tcl_lexer::SourceImage::document(source);
-    let tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+    let tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::from_image(&image),
         current.config(),
         command,

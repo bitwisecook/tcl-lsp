@@ -101,7 +101,8 @@ pub fn select_application_folds(
         // The ordinary O129 visitor's sites only.
         if !matches!(
             statement,
-            crate::ir::Statement::Call { .. } | crate::ir::Statement::AssignValue { .. }
+            crate::command_binding::ir::Statement::Call { .. }
+                | crate::command_binding::ir::Statement::AssignValue { .. }
         ) {
             continue;
         }
@@ -370,9 +371,9 @@ fn candidate_inventory(
     for statement in &module.top_level.statements {
         if !matches!(
             statement,
-            crate::ir::Statement::Call { .. }
-                | crate::ir::Statement::AssignValue { .. }
-                | crate::ir::Statement::AssignConst { .. }
+            crate::command_binding::ir::Statement::Call { .. }
+                | crate::command_binding::ir::Statement::AssignValue { .. }
+                | crate::command_binding::ir::Statement::AssignConst { .. }
         ) {
             return Err(ClosedSourceRefusal::Source);
         }

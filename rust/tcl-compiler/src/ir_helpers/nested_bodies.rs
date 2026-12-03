@@ -20,7 +20,7 @@
 
 use super::command_words::CommandWord;
 use super::evaluated_substitutions::evaluated_command_substitutions;
-use crate::ir::{ExecutionNamespace, Script, Statement};
+use crate::command_binding::ir::{ExecutionNamespace, Script, Statement};
 use tcl_registry::facts::FactView;
 
 /// The nested script bodies a structured-control-flow statement contains —

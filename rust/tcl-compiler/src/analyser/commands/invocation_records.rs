@@ -20,6 +20,7 @@
 
 use super::super::state::Analyser;
 use super::{DispatchSite, VarOrCmdSite, WorkspaceCommandPhases};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_lexer::{Token, TokenType};
 
 impl Analyser {
@@ -184,7 +185,7 @@ impl Analyser {
         let (original_name_input, original_lookup) = self
             .retained_invocation_tokens(cmd_tok.span.start(), arg_tokens_in)
             .and_then(|tokens| {
-                let binding = tokens.source_binding.as_ref()?;
+                let binding = tokens.source_binding()?;
                 let input = binding.original_head_name_input(&tokens)?;
                 let lookup = binding.original_command_lookup(&tokens, &input);
                 Some((Some(input), lookup))

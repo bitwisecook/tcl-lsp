@@ -50,8 +50,9 @@ use tcl_registry::{
     VariableAliasTarget,
 };
 
-use crate::cfg::BlockId;
-use crate::ir::Statement;
+use crate::command_binding::cfg::BlockId;
+use crate::command_binding::ir::Statement;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::registry_invocation::{
     InvocationMetadataContext, RegistryInvocationResolution,
     resolve_command_tokens_with_metadata_context,
@@ -424,7 +425,7 @@ struct RegistryAliasPair {
     reason: &'static str,
 }
 
-fn command_tokens(stmt: &Statement) -> Option<&crate::ir::CommandTokens> {
+fn command_tokens(stmt: &Statement) -> Option<&crate::command_binding::ir::CommandTokens> {
     match stmt {
         Statement::Call {
             tokens: Some(tokens),
@@ -461,7 +462,7 @@ fn original_alias_frame(
     context: Option<InvocationMetadataContext<'_>>,
 ) -> Option<FrameLevel> {
     let dialect = command_tokens(statement)
-        .and_then(|tokens| tokens.source_binding.as_ref())
+        .and_then(|tokens| tokens.source_binding())
         .and_then(|binding| binding.variable_context.invocation_dialect)
         .or_else(|| {
             context?
@@ -607,8 +608,8 @@ fn has_projected_boundary_effects(
         return false;
     };
     match tokens.synthetic {
-        Some(crate::ir::SyntheticMarker::IterationBindings(_)) => true,
-        Some(crate::ir::SyntheticMarker::CapturedCatchOutputs) => {
+        Some(crate::command_binding::ir::SyntheticMarker::IterationBindings(_)) => true,
+        Some(crate::command_binding::ir::SyntheticMarker::CapturedCatchOutputs) => {
             let Some(context) = context else {
                 return false;
             };
@@ -619,7 +620,7 @@ fn has_projected_boundary_effects(
             )
             .is_some()
         }
-        Some(crate::ir::SyntheticMarker::EvaluatedArguments) => {
+        Some(crate::command_binding::ir::SyntheticMarker::EvaluatedArguments) => {
             let Some(substitutions) =
                 crate::place_bridge::argument_calls(tokens, registry, argument_input)
             else {
@@ -643,7 +644,7 @@ fn has_projected_boundary_effects(
                             !place.observed && place.kind != tcl_names::place::PlaceKind::Unknown
                         })
                 })
-                && !tokens.variable_accesses.iter().any(|access| {
+                && !tokens.facts.variable_accesses.iter().any(|access| {
                     crate::var_resolve::resolve_substitution_access(
                         &access.original_spelling,
                         &access.variable_context,
@@ -1132,7 +1133,7 @@ pub(crate) fn build_memory_ssa_with_metadata_context(
 /// are projections of cell-state SSA and do not use whole-function unions.
 #[must_use]
 pub fn build_memory_ssa_with_cfg(
-    cfg: &crate::cfg::Function,
+    cfg: &crate::command_binding::cfg::Function,
     ssa: &SsaFunction,
     points: &crate::variable_bindings::PointResolveContexts,
     registry: FactView<'_>,
@@ -1150,7 +1151,7 @@ pub fn build_memory_ssa_with_cfg(
 }
 
 pub(crate) fn build_memory_ssa_with_cfg_with_metadata_context(
-    cfg: &crate::cfg::Function,
+    cfg: &crate::command_binding::cfg::Function,
     ssa: &SsaFunction,
     points: &crate::variable_bindings::PointResolveContexts,
     registry: FactView<'_>,

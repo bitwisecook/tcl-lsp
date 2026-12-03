@@ -19,6 +19,7 @@
 //! Attempted original scalar-update syntax, before a rejected operand read.
 
 use super::{CommandTokens, InvocationMetadataContext, LogicalStructuredInvocation};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::facts::FactView;
 
 /// Immutable attempted syntax. This receipt proves neither a completed argv,
@@ -52,8 +53,7 @@ pub(crate) fn original_operand_evaluation_update(
     use tcl_registry::{ArgRole, BodyInterpreter, BodyKind};
     if !bindings.original_arguments_rejected_before_handler(tokens)
         || tokens
-            .source_binding
-            .as_ref()?
+            .source_binding()?
             .original_source_advice_purpose(tokens, metadata, registry)?
             != OriginalInvocationSourcePurpose::Execution
     {

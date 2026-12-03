@@ -41,8 +41,8 @@
 use std::collections::HashSet;
 use tcl_core_types::DiagCode;
 
+use crate::command_binding::ir::{Module, Script, Statement};
 use crate::compilation_unit::CompilationUnit;
-use crate::ir::{Module, Script, Statement};
 use crate::naming::normalise_var_name;
 
 use super::helpers::literals::is_safe_word;

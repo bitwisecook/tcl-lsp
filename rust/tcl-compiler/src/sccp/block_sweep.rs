@@ -20,7 +20,7 @@
 
 use super::statement_transfer::held_value;
 use super::{join, set_value};
-use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
+use crate::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
 use crate::ssa::{SsaBlock, SsaFunction, Symbol, ValueKey};
 use rustc_hash::FxHashSet;
 use std::collections::{HashMap, HashSet};

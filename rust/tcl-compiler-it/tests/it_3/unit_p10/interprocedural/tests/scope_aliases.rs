@@ -36,7 +36,7 @@ fn source_point_trace(source: &str, body: &str) -> Vec<String> {
             let Some(tokens) = body.retained_source_tokens_for_statement(statement) else {
                 return format!("no source carrier {:?}", statement.span());
             };
-            let Some(binding) = &tokens.source_binding else {
+            let Some(binding) = &tokens.facts.source_binding else {
                 return format!("{:?}: no source binding", tokens.argv_texts);
             };
             let normal = tcl_compiler::registry_invocation::normal_transfer_invocation(

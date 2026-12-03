@@ -19,6 +19,7 @@
 //! Program-point variable bindings. Registry transitions select the grammar;
 //! this owner follows cell links and joins state along executable CFG edges.
 
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 use tcl_registry::facts::FactView;
 
@@ -26,8 +27,8 @@ use tcl_registry::facts::FactView;
 use tcl_registry::FrameLevel;
 use tcl_registry::{VariableAliasTarget, VariableCellAliasTransition};
 
-use crate::cfg::{BlockId, Function};
-use crate::ir::Statement;
+use crate::command_binding::cfg::{BlockId, Function};
+use crate::command_binding::ir::Statement;
 use crate::var_resolve::{ResolveContext, cell_key, resolve_literal_access};
 use tcl_names::place;
 use tcl_names::place::{CellGeneration, CellOwner, Place, PlaceKind};
@@ -389,57 +390,76 @@ pub struct PointResolveContexts {
     terminators: BTreeMap<BlockId, ResolveContext>,
     after: BTreeMap<(BlockId, usize), ResolveContext>,
     reads: BTreeMap<(BlockId, usize), Vec<crate::command_binding::SourceVariableAccess>>,
-    source_tokens: BTreeMap<(BlockId, usize), crate::ir::CommandTokens>,
+    source_tokens: BTreeMap<(BlockId, usize), crate::command_binding::ir::CommandTokens>,
     metadata_context: crate::registry_invocation::OwnedInvocationMetadataContext,
     unknown_argument_points: BTreeSet<(BlockId, usize)>,
     logical_scalar_stores: BTreeMap<(BlockId, usize), ConditionalLogicalScalarStore>,
 }
 
-impl Function {
+/// The source tokens binding retained for a CFG function's statements.
+pub trait FunctionSourceTokens {
     /// Borrow the original evaluated words for an exact statement or terminator.
     /// `usize::MAX` selects the terminator. Generated boundaries that do not
     /// evaluate original words and absent source projections yield no carrier.
     /// Transforms replacing an operation must invalidate its retained binding site.
     #[must_use]
-    pub fn source_tokens_at(
+    fn source_tokens_at(
         &self,
         block: BlockId,
         index: usize,
-    ) -> Option<&crate::ir::CommandTokens> {
-        self.source_input_tokens_at(block, index)
-            .filter(|tokens| tokens.evaluates_words())
-    }
+    ) -> Option<&crate::command_binding::ir::CommandTokens>;
 
     /// Borrow evaluated words or previously captured iteration value inputs.
     /// Iteration input carriers describe pre-loop values; they do not license
     /// invoking a command, reevaluating words or adding new variable reads.
     #[must_use]
-    pub fn source_input_tokens_at(
+    fn source_input_tokens_at(
         &self,
         block: BlockId,
         index: usize,
-    ) -> Option<&crate::ir::CommandTokens> {
+    ) -> Option<&crate::command_binding::ir::CommandTokens>;
+}
+
+impl FunctionSourceTokens for Function {
+    fn source_tokens_at(
+        &self,
+        block: BlockId,
+        index: usize,
+    ) -> Option<&crate::command_binding::ir::CommandTokens> {
+        self.source_input_tokens_at(block, index)
+            .filter(|tokens| tokens.evaluates_words())
+    }
+
+    fn source_input_tokens_at(
+        &self,
+        block: BlockId,
+        index: usize,
+    ) -> Option<&crate::command_binding::ir::CommandTokens> {
         let block_data = self.blocks.get(&block)?;
         let tokens = if index == usize::MAX {
             match &block_data.terminator {
-                Some(crate::cfg::Terminator::Branch { .. })
+                Some(crate::command_binding::cfg::Terminator::Branch { .. })
                     if block_data.statements.iter().any(|statement| {
                         statement.tokens().is_some_and(|tokens| {
                             matches!(
                                 tokens.synthetic,
-                                Some(crate::ir::SyntheticMarker::IterationBindings(_))
+                                Some(
+                                    crate::command_binding::ir::SyntheticMarker::IterationBindings(
+                                        _
+                                    )
+                                )
                             )
                         })
                     }) =>
                 {
                     None
                 }
-                Some(crate::cfg::Terminator::Branch { .. }) => self
+                Some(crate::command_binding::cfg::Terminator::Branch { .. }) => self
                     .condition_binding_sites
                     .get(&block)
                     .or_else(|| self.command_boundary_sites.get(&block))
                     .and_then(|site| site.source_tokens.as_deref()),
-                Some(crate::cfg::Terminator::Return {
+                Some(crate::command_binding::cfg::Terminator::Return {
                     tokens: Some(tokens),
                     ..
                 }) => Some(tokens.as_ref()),
@@ -450,9 +470,9 @@ impl Function {
                 // a jump. Runtime replay ownership is independent of operand
                 // evaluation; explicit argument markers own cached loop inputs.
                 Some(
-                    crate::cfg::Terminator::Return { tokens: None, .. }
-                    | crate::cfg::Terminator::Complete { .. }
-                    | crate::cfg::Terminator::Goto { .. },
+                    crate::command_binding::cfg::Terminator::Return { tokens: None, .. }
+                    | crate::command_binding::cfg::Terminator::Complete { .. }
+                    | crate::command_binding::cfg::Terminator::Goto { .. },
                 ) => None,
                 _ => self
                     .command_boundary_sites
@@ -461,7 +481,7 @@ impl Function {
             }
         } else {
             let statement = block_data.statements.get(index)?;
-            crate::ir::CommandBindingSites::unanimous_statement_source_tokens(
+            crate::command_binding::ir::CommandBindingSites::unanimous_statement_source_tokens(
                 &self.command_binding_sites,
                 statement,
             )
@@ -471,14 +491,14 @@ impl Function {
                 && (tokens.evaluates_words()
                     || matches!(
                         tokens.synthetic,
-                        Some(crate::ir::SyntheticMarker::IterationBindings(_))
+                        Some(crate::command_binding::ir::SyntheticMarker::IterationBindings(_))
                     ))
         })
     }
 }
 
-fn source_free_effect_marker(tokens: &crate::ir::CommandTokens) -> bool {
-    use crate::ir::SyntheticMarker;
+fn source_free_effect_marker(tokens: &crate::command_binding::ir::CommandTokens) -> bool {
+    use crate::command_binding::ir::SyntheticMarker;
     match tokens.synthetic {
         Some(
             marker @ (SyntheticMarker::Condition
@@ -490,7 +510,7 @@ fn source_free_effect_marker(tokens: &crate::ir::CommandTokens) -> bool {
             | SyntheticMarker::CallerFrameOpaque
             | SyntheticMarker::UnseenCall
             | SyntheticMarker::ArmWrites),
-        ) => tokens == &crate::ir::CommandTokens::marker(marker),
+        ) => tokens == &crate::command_binding::ir::CommandTokens::marker(marker),
         _ => false,
     }
 }
@@ -525,12 +545,10 @@ impl PointResolveContexts {
         let tokens = self.source_tokens_at(block, index)?;
         (tokens.words() == store.words.as_ref()).then_some(())?;
         let metadata = tokens
-            .source_binding
-            .as_ref()?
+            .source_binding()?
             .original_invocation_metadata_for_input(tokens, &store.input, registry)?;
         let purpose = tokens
-            .source_binding
-            .as_ref()?
+            .source_binding()?
             .original_invocation_source_purpose(tokens, metadata, registry)?;
         (purpose == crate::command_binding::OriginalInvocationSourcePurpose::Logical
             || (purpose
@@ -575,7 +593,7 @@ impl PointResolveContexts {
 
     pub(crate) fn source_token_inventory(
         &self,
-    ) -> &BTreeMap<(BlockId, usize), crate::ir::CommandTokens> {
+    ) -> &BTreeMap<(BlockId, usize), crate::command_binding::ir::CommandTokens> {
         &self.source_tokens
     }
 
@@ -583,11 +601,11 @@ impl PointResolveContexts {
     /// Immutable source issuers and physical binding identities remain unchanged.
     pub(crate) fn rebase_source_tokens(&mut self, delta: i64) {
         for tokens in self.source_tokens.values_mut() {
-            crate::lattice_rebase::rebase_command_tokens(tokens, delta);
+            tcl_ir::rebase::rebase_command_tokens(tokens, delta);
         }
         for accesses in self.reads.values_mut() {
             for access in accesses {
-                crate::lattice_rebase::rebase_span(&mut access.source.span, delta);
+                tcl_ir::rebase::rebase_span(&mut access.source.span, delta);
             }
         }
     }
@@ -596,7 +614,7 @@ impl PointResolveContexts {
     /// Lexical coordinates must already agree; missing sites decline the artifact.
     pub fn restore_source_tokens(
         &mut self,
-        originals: &BTreeMap<u32, crate::ir::CommandTokens>,
+        originals: &BTreeMap<u32, crate::command_binding::ir::CommandTokens>,
     ) -> bool {
         let mut replacements = BTreeMap::new();
         for (&point, tokens) in &self.source_tokens {
@@ -622,7 +640,7 @@ impl PointResolveContexts {
             .source_tokens
             .iter()
             .filter(|(_, tokens)| tokens.evaluates_words())
-            .map(|(&point, tokens)| (point, tokens.variable_accesses.clone()))
+            .map(|(&point, tokens)| (point, tokens.facts.variable_accesses.clone()))
             .collect();
         true
     }
@@ -682,7 +700,7 @@ impl PointResolveContexts {
         &self,
         block: BlockId,
         index: usize,
-    ) -> Option<&crate::ir::CommandTokens> {
+    ) -> Option<&crate::command_binding::ir::CommandTokens> {
         self.source_tokens.get(&(block, index))
     }
 
@@ -730,7 +748,7 @@ pub fn build_point_resolve_contexts_with_entry(
         after: BTreeMap::new(),
         reads: BTreeMap::new(),
         source_tokens: BTreeMap::new(),
-        metadata_context: cfg.metadata_context.clone(),
+        metadata_context: cfg.facts.metadata_context.clone(),
         unknown_argument_points: BTreeSet::new(),
         logical_scalar_stores: BTreeMap::new(),
     };
@@ -748,7 +766,7 @@ pub fn build_point_resolve_contexts_with_entry(
             result.statements.insert((id, index), state.clone());
             let logical_store = cfg
                 .source_input_tokens_at(id, index)
-                .and_then(|tokens| tokens.source_binding.as_ref().zip(Some(tokens)))
+                .and_then(|tokens| tokens.source_binding().zip(Some(tokens)))
                 .and_then(|(binding, tokens)| {
                     let metadata = result
                         .metadata_context
@@ -805,7 +823,7 @@ fn retain_source_tokens(result: &mut PointResolveContexts, cfg: &Function, regis
                 if tokens.evaluates_words() {
                     result
                         .reads
-                        .insert((block_id, index), tokens.variable_accesses.clone());
+                        .insert((block_id, index), tokens.facts.variable_accesses.clone());
                 }
                 result
                     .source_tokens
@@ -815,9 +833,15 @@ fn retain_source_tokens(result: &mut PointResolveContexts, cfg: &Function, regis
                     matches!(
                         block.terminator,
                         Some(
-                            crate::cfg::Terminator::Branch { .. }
-                                | crate::cfg::Terminator::Return { value: Some(_), .. }
-                                | crate::cfg::Terminator::Return { expr: Some(_), .. }
+                            crate::command_binding::cfg::Terminator::Branch { .. }
+                                | crate::command_binding::cfg::Terminator::Return {
+                                    value: Some(_),
+                                    ..
+                                }
+                                | crate::command_binding::cfg::Terminator::Return {
+                                    expr: Some(_),
+                                    ..
+                                }
                         )
                     )
                 } else {
@@ -839,9 +863,9 @@ fn refresh_source_context(state: &mut ResolveContext, statement: &Statement, cfg
         matches!(
             tokens.synthetic,
             Some(
-                crate::ir::SyntheticMarker::EvaluatedWrapper
-                    | crate::ir::SyntheticMarker::CapturedCatchOutputs
-                    | crate::ir::SyntheticMarker::DictionaryScopeWriteback(_)
+                crate::command_binding::ir::SyntheticMarker::EvaluatedWrapper
+                    | crate::command_binding::ir::SyntheticMarker::CapturedCatchOutputs
+                    | crate::command_binding::ir::SyntheticMarker::DictionaryScopeWriteback(_)
             )
         )
     }) {
@@ -857,7 +881,7 @@ fn refresh_source_context(state: &mut ResolveContext, statement: &Statement, cfg
     }
     if let Some(binding) = statement
         .tokens()
-        .and_then(|tokens| tokens.source_binding.as_ref())
+        .and_then(|tokens| tokens.source_binding())
     {
         replace_source_context(state, &binding.variable_context);
         return;

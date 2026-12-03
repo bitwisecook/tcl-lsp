@@ -31,7 +31,7 @@ use tcl_registry::facts::FactView;
 use tcl_lexer::{SourceMap, Span, Token};
 use tcl_registry::Traits;
 
-use crate::ir::Statement;
+use crate::command_binding::ir::Statement;
 
 pub use crate::signature_scan::params::{
     param_name_spans, param_name_spans_for_token, parse_param_list,

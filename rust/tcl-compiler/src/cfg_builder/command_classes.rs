@@ -20,7 +20,8 @@
 
 use super::CfgCommandClasses;
 use super::flow_facts::{Completion, exact_statement_completion};
-use crate::ir::{CommandTokens, Statement};
+use crate::command_binding::ir::{CommandTokens, Statement};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::registry_invocation::OwnedInvocationMetadataContext as CfgMetadataContext;
 use std::sync::Arc;
 use tcl_registry::CommandRegistry;
@@ -28,11 +29,7 @@ use tcl_registry::facts::FactView;
 
 impl CfgCommandClasses {
     fn proved_statement_command(stmt: &Statement) -> Option<&str> {
-        let target = stmt
-            .tokens()?
-            .source_binding
-            .as_ref()?
-            .proved_execution_target()?;
+        let target = stmt.tokens()?.source_binding()?.proved_execution_target()?;
         target.registry_backed.then_some(target.command.as_str())
     }
     pub(super) fn from_registry(registry: FactView<'_>) -> Self {

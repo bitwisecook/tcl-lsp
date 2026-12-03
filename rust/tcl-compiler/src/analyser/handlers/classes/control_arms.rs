@@ -113,7 +113,7 @@ impl Analyser {
     pub(in super::super) fn control_arm_body_index(&self, arm: &ControlArm) -> Option<usize> {
         let context = self.retained_static_source_context()?;
         let config = self.file_lexer_config();
-        let tokens = crate::ir::CommandTokens::from_segmented(
+        let tokens = crate::command_binding::ir::CommandTokens::from_segmented(
             &self.cached_source_map(),
             config,
             &arm.controller,

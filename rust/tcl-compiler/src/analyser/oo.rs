@@ -63,7 +63,7 @@ use super::diagnostics::helpers::has_substitution;
 #[cfg(test)]
 use super::state::Analyser;
 use super::types::{ClassDef, MethodDef};
-use crate::ir::MethodKind;
+use crate::command_binding::ir::MethodKind;
 use tcl_model::class_members::MemberSide;
 #[cfg(test)]
 use tcl_model::class_members::{DefinitionAbort, DefinitionAbortKind};

@@ -20,8 +20,9 @@
 
 use super::ObjectHandleFacts;
 use super::constructor_harvest::constructor_class;
+use crate::command_binding::ir::ProcedureId;
+use crate::command_binding::ir_facts::ModuleBinding;
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
-use crate::ir::ProcedureId;
 use std::collections::HashMap;
 use tcl_registry::facts::FactView;
 
@@ -89,7 +90,7 @@ fn procedure_implementation_units(
     cu: &CompilationUnit,
 ) -> Vec<(&tcl_names::command::CommandAllocation, &FunctionUnit)> {
     let mut units = Vec::new();
-    for implementation in cu.ir_module.procedure_implementation_bodies.iter() {
+    for implementation in cu.ir_module.facts.procedure_implementation_bodies.iter() {
         let parameters = implementation
             .parameters
             .iter()

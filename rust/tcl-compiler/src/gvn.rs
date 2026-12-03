@@ -33,8 +33,9 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use tcl_lexer::Span;
 use tcl_registry::{ResultStability, StateTransitionKnowledge, Traits};
 
-use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
-use crate::ir::Statement;
+use crate::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
+use crate::command_binding::ir::Statement;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::side_effects::classify_side_effects;
 use crate::ssa::{SsaFunction, SsaStatement};
 use tcl_model::side_effects::EffectRegion;
@@ -305,7 +306,7 @@ fn original_call_key(
 ) -> Option<ExprKey> {
     use tcl_lexer::word_parts::ExecutablePart;
     let tokens = statement.statement.tokens()?;
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let config = binding.original_lexer_config_for_tokens(tokens)?;
     let site = binding.invocation_site()?;
     let original = site
@@ -464,7 +465,7 @@ fn arg_substitutions_pure(
 /// Same purity classification as [`is_pure_command`] but additionally
 /// returns `false` for any command targeted by an active execution
 /// trace (`trace add execution NAME enter|leave HANDLER`) AND for
-/// every command when [`crate::ir::Module::has_dynamic_trace`] is set.
+/// every command when [`crate::command_binding::ir::Module::has_dynamic_trace`] is set.
 ///
 /// Calls to a command with an active execution trace are never pure
 /// because the trace body composes side-effects in.
@@ -495,7 +496,7 @@ pub fn is_pure_command_with_traces(
 pub(crate) fn is_pure_tokens_with_metadata_context(
     registry: FactView<'_>,
     metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     traced_commands: &std::collections::BTreeSet<String>,
     has_dynamic_trace: bool,
 ) -> bool {
@@ -925,7 +926,7 @@ fn statement_occurrences_for_gvn(
 ) -> Vec<ExprOccurrence> {
     let legacy_config = || {
         if let Some(tokens) = stmt_ssa.statement.tokens()
-            && let Some(binding) = &tokens.source_binding
+            && let Some(binding) = &tokens.facts.source_binding
         {
             return binding.original_lexer_config_for_tokens(tokens);
         }

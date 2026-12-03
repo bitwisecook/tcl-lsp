@@ -225,7 +225,7 @@ pub(super) fn insert_object_method_overrides(
     // `object_classes` is name-keyed regardless of whether the name came from a
     // `set` LHS or a bareword factory, so the same map already carries these —
     // see `object_types::harvest_unit`'s `Statement::Call` arm).
-    let original_words = tcl_compiler::ir::CommandTokens::from_segmented(
+    let original_words = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(ctx.full_source),
         ctx.config,
         seg,
@@ -569,7 +569,7 @@ pub(super) fn insert_self_method_overrides(
         };
         *written
     } else {
-        let original_words = tcl_compiler::ir::CommandTokens::from_segmented(
+        let original_words = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
             &tcl_lexer::SourceMap::new(ctx.full_source),
             ctx.config,
             seg,

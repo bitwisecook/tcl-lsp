@@ -20,7 +20,7 @@
 //! Call once after `build_for_dialect` and before `clear_host` in `proved_under`.
 //! No evaluator invocation, fallback, new source analysis, or authority grant.
 
-use tcl_compiler::ir::Statement;
+use tcl_compiler::command_binding::ir::Statement;
 use tcl_compiler::registry_invocation::{
     InvocationMetadataContext, normal_transfer_invocation_with_metadata_context,
     resolved_tokens_invocation_with_metadata_context,
@@ -244,7 +244,7 @@ fn report_children(
     registry: &tcl_registry::CommandRegistry,
     input: &tcl_model::input::ResolvedAnalysisInput,
     metadata: Option<InvocationMetadataContext<'_>>,
-    tokens: &tcl_compiler::ir::CommandTokens,
+    tokens: &tcl_compiler::command_binding::ir::CommandTokens,
 ) {
     // Written word is only a candidate when parent-store proof declined.
     let written_candidate = tokens
@@ -294,7 +294,7 @@ fn report_children(
 }
 
 fn report_ssa(function: &tcl_compiler::compilation_unit::FunctionUnit) {
-    use tcl_compiler::ir::Statement;
+    use tcl_compiler::command_binding::ir::Statement;
     if std::env::var("TCL_LSP_TRACE_N17_FOLD").as_deref() != Ok("first-gate-v1") {
         return;
     }
@@ -326,11 +326,11 @@ fn report_ssa(function: &tcl_compiler::compilation_unit::FunctionUnit) {
     }
 }
 
-fn report_parent_call(statement: &tcl_compiler::ir::Statement) {
+fn report_parent_call(statement: &tcl_compiler::command_binding::ir::Statement) {
     if std::env::var("TCL_LSP_TRACE_N17_FOLD").as_deref() != Ok("first-gate-v1") {
         return;
     }
-    let tcl_compiler::ir::Statement::Call { defs, reads, .. } = statement else {
+    let tcl_compiler::command_binding::ir::Statement::Call { defs, reads, .. } = statement else {
         return;
     };
     eprintln!("N17G2 parent-call defs={defs:?} reads={reads:?}");

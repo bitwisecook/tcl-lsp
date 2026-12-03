@@ -19,6 +19,7 @@
 //! Hosted declaration bodies retain source scope without publication or entry.
 
 use super::{SourceCommandBindings, SourceRuleDeclarationCandidate};
+use crate::command_binding::ir_facts::ModuleBinding;
 use crate::signature_scan::vendor_name::VendorSourceNameInput;
 use std::sync::Arc;
 use tcl_lexer::{NativeWord, SourceImage, Span};
@@ -44,7 +45,7 @@ pub struct OriginalHostedProcedureBody {
     parameters: Vec<VendorSourceFormalExtent>,
     parameter_word: NativeWord,
     span: Span,
-    lowered_body: Option<Arc<crate::ir::Script>>,
+    lowered_body: Option<Arc<crate::command_binding::ir::Script>>,
     retained_entry: Option<super::SourceAnalysisEntry>,
 }
 impl OriginalHostedProcedureBody {
@@ -84,7 +85,7 @@ impl OriginalHostedProcedureBody {
     }
     pub(crate) fn retain_lowered_body(
         mut self,
-        body: &crate::ir::Script,
+        body: &crate::command_binding::ir::Script,
         entry: &super::SourceAnalysisEntry,
     ) -> Self {
         self.lowered_body = Some(Arc::new(body.clone()));
@@ -115,15 +116,15 @@ impl OriginalHostedProcedureBody {
 
     pub(crate) fn matches_procedure(
         &self,
-        module: &crate::ir::Module,
-        procedure: &crate::ir::Procedure,
+        module: &crate::command_binding::ir::Module,
+        procedure: &crate::command_binding::ir::Procedure,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> bool {
         let Some(input) = module.source_metadata_input.as_ref() else {
             return false;
         };
-        self.retained_entry.as_ref() == Some(&module.source_entry)
-            && module.source_entry.native_entry.is_none()
+        self.retained_entry.as_ref() == Some(&module.facts.source_entry)
+            && module.source_entry().native_entry.is_none()
             && module.lexer_config == input.lexer_config()
             && module.registry_snapshot.as_ref().is_some_and(|snapshot| {
                 snapshot.semantic_key() == registry.snapshot().semantic_key()
@@ -132,13 +133,14 @@ impl OriginalHostedProcedureBody {
     }
     pub(crate) fn owns_procedure(
         &self,
-        procedure: &crate::ir::Procedure,
+        procedure: &crate::command_binding::ir::Procedure,
         image: &SourceImage,
         input: &ResolvedAnalysisInput,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> bool {
         self.matches_source(image, input, registry)
-            && procedure.body_kind == crate::ir::ProcedureBodyKind::OriginalDeclaration
+            && procedure.body_kind
+                == crate::command_binding::ir::ProcedureBodyKind::OriginalDeclaration
             && procedure.publication.is_none()
             && procedure.declaration_site.as_ref() == Some(&self.site)
             && procedure.span == self.span

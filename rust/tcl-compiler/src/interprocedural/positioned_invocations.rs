@@ -24,6 +24,8 @@ use super::call_targets::command_prefix_head;
 use super::parameter_observations::note_original_command_params;
 use super::substitution_calls::scan_value_substitutions;
 use super::{LocalFacts, ProcArgTrait, ScanCtx};
+use crate::command_binding::ir_facts::CommandTokensBinding;
+use crate::command_binding::ir_facts::ModuleBinding;
 use std::collections::{BTreeSet, HashSet};
 use tcl_model::side_effects::EffectRegion;
 
@@ -141,14 +143,14 @@ fn scan_resolved_aliases(
 /// Project normal physical writes without licensing native execution. The
 /// selected handler may still carry a compiler-error or unknown completion.
 pub(super) fn scan_normal_visible_writes(
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     ctx: ScanCtx<'_>,
     facts: &mut LocalFacts,
 ) {
     let Some(context) = ctx.metadata_context() else {
         return;
     };
-    let Some(binding) = tokens.source_binding.as_ref() else {
+    let Some(binding) = tokens.source_binding() else {
         return;
     };
     let Some(normal) = crate::registry_invocation::normal_transfer_invocation_with_metadata_context(
@@ -176,14 +178,14 @@ pub(super) fn scan_normal_visible_writes(
 /// state: `set ::seen` and `[set ::seen]` read the global as `$::seen` does
 /// (#2332). An unnamed or dynamic place is an unknown read.
 pub(super) fn scan_normal_visible_reads(
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     ctx: ScanCtx<'_>,
     facts: &mut LocalFacts,
 ) {
     let Some(context) = ctx.metadata_context() else {
         return;
     };
-    let Some(binding) = tokens.source_binding.as_ref() else {
+    let Some(binding) = tokens.source_binding() else {
         return;
     };
     let Some(normal) = crate::registry_invocation::normal_transfer_invocation_with_metadata_context(
@@ -264,7 +266,7 @@ pub(super) fn scan_candidate_method_callbacks(
 /// Whole installer, builder, frame descriptor and declaration geometry retain
 /// their own obligations; receiver labels never select a callback procedure.
 fn scan_positioned_candidate_callbacks(
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     ctx: ScanCtx<'_>,
     facts: &mut LocalFacts,
 ) {
@@ -289,7 +291,7 @@ fn scan_positioned_candidate_callbacks(
 /// Successful handler entry can contribute a possible call edge without
 /// withdrawing a compiler or completion obligation from its statement.
 fn scan_normal_procedure_caller(
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     ctx: ScanCtx<'_>,
     facts: &mut LocalFacts,
 ) {
@@ -312,11 +314,11 @@ fn scan_normal_procedure_caller(
 
 /// Possible call edges are independent of the later strict effect proof.
 fn scan_positioned_reachability(
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     ctx: ScanCtx<'_>,
     facts: &mut LocalFacts,
 ) {
-    let Some(binding) = &tokens.source_binding else {
+    let Some(binding) = &tokens.facts.source_binding else {
         return;
     };
     scan_normal_procedure_caller(tokens, ctx, facts);
@@ -388,7 +390,7 @@ fn scan_positioned_reachability(
 
 pub(super) fn scan_positioned_registry_facts(
     resolved: &crate::registry_invocation::ResolvedStatementInvocation,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     args: &[String],
     ctx: ScanCtx<'_>,
     facts: &mut LocalFacts,
@@ -426,11 +428,11 @@ pub(super) fn scan_positioned_registry_facts(
 
 /// Consume positioned implementation facts before assistance projections.
 pub(super) fn scan_positioned_invocation(
-    stmt: &crate::ir::Statement,
+    stmt: &crate::command_binding::ir::Statement,
     ctx: ScanCtx<'_>,
     facts: &mut LocalFacts,
 ) -> bool {
-    use crate::ir::Statement;
+    use crate::command_binding::ir::Statement;
     let (args, defs, tokens) = match stmt {
         Statement::Call {
             args,
@@ -445,7 +447,7 @@ pub(super) fn scan_positioned_invocation(
         } => (args, &[][..], tokens),
         _ => return false,
     };
-    let Some(binding) = &tokens.source_binding else {
+    let Some(binding) = &tokens.facts.source_binding else {
         return false;
     };
     scan_positioned_reachability(tokens, ctx, facts);
@@ -517,12 +519,12 @@ pub(super) fn scan_positioned_invocation(
 }
 
 pub(super) fn scan_retained_substitutions<'a>(
-    tokens: Option<&crate::ir::CommandTokens>,
+    tokens: Option<&crate::command_binding::ir::CommandTokens>,
     ctx: ScanCtx<'a>,
     facts: &mut LocalFacts,
 ) -> ScanCtx<'a> {
-    use crate::ir::Statement;
-    if let Some(tokens) = tokens.filter(|tokens| tokens.source_binding.is_some()) {
+    use crate::command_binding::ir::Statement;
+    if let Some(tokens) = tokens.filter(|tokens| tokens.facts.source_binding.is_some()) {
         let positioned = ScanCtx {
             positioned_substitutions: true,
             ..ctx
@@ -558,7 +560,7 @@ pub(super) fn scan_retained_substitutions<'a>(
 }
 
 pub(super) fn scan_original_variable_read_effects(
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     ctx: ScanCtx<'_>,
     facts: &mut LocalFacts,
 ) {
@@ -568,25 +570,25 @@ pub(super) fn scan_original_variable_read_effects(
         facts.effect_reads |= EffectRegion::GLOBAL_STATE | EffectRegion::UNKNOWN_STATE;
     };
     let Some(input) = ctx.source_input else {
-        if !tokens.variable_accesses.is_empty() {
+        if !tokens.facts.variable_accesses.is_empty() {
             unknown_read(facts);
         }
         return;
     };
-    let Some((binding, site, config)) = tokens.source_binding.as_ref().and_then(|binding| {
+    let Some((binding, site, config)) = tokens.source_binding().and_then(|binding| {
         Some((
             binding,
             binding.invocation_site()?,
             binding.original_lexer_config_for_tokens(tokens)?,
         ))
     }) else {
-        if !tokens.variable_accesses.is_empty() {
+        if !tokens.facts.variable_accesses.is_empty() {
             unknown_read(facts);
         }
         return;
     };
     let Some(image) = ctx.identities.original_source_image() else {
-        if !tokens.variable_accesses.is_empty() {
+        if !tokens.facts.variable_accesses.is_empty() {
             unknown_read(facts);
         }
         return;
@@ -614,7 +616,7 @@ pub(super) fn scan_original_variable_read_effects(
             .original_recorded_command()
             .is_some_and(|(_, original)| original.words() == tokens.words());
     if !corresponding {
-        if !tokens.variable_accesses.is_empty() {
+        if !tokens.facts.variable_accesses.is_empty() {
             unknown_read(facts);
         }
         return;

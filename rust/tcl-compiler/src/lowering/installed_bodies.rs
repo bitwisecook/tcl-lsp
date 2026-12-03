@@ -19,6 +19,7 @@
 //! Analysis coverage for exact installed and original declaration bodies.
 
 use super::{IrulesExecutionContext, Lowerer, Procedure};
+use crate::command_binding::ir_facts::ModuleBinding;
 
 impl Lowerer<'_> {
     pub(super) fn retain_installed_procedure_body_units(&mut self) {
@@ -204,14 +205,14 @@ impl Lowerer<'_> {
         let card = std::sync::Arc::new(
             card.as_ref()
                 .clone()
-                .retain_lowered_body(&body, &self.module.source_entry),
+                .retain_lowered_body(&body, &self.module.facts.source_entry),
         );
         let id = self.module.retain_body_unit(Procedure {
             name,
             qualified_name: label,
             publication: None,
             declaration_site: Some(card.site().clone()),
-            body_kind: crate::ir::ProcedureBodyKind::OriginalDeclaration,
+            body_kind: crate::command_binding::ir::ProcedureBodyKind::OriginalDeclaration,
             params: card.parameters().iter().map(|p| p.name.clone()).collect(),
             span: tcl_lexer::Span::new(card.site().offset, span.end()),
             body,
@@ -222,6 +223,7 @@ impl Lowerer<'_> {
             base_priority: 500,
         });
         self.module
+            .facts
             .original_native_declaration_body_units
             .insert(id, card);
     }
@@ -276,7 +278,7 @@ impl Lowerer<'_> {
         let card = std::sync::Arc::new(
             card.as_ref()
                 .clone()
-                .retain_module_entry(&self.module.source_entry),
+                .retain_module_entry(&self.module.facts.source_entry),
         );
         let label = format!("::original-logical-body#{}", self.body_unit_count);
         self.body_unit_count += 1;
@@ -285,7 +287,7 @@ impl Lowerer<'_> {
             qualified_name: label,
             publication: None,
             declaration_site: Some(card.site().clone()),
-            body_kind: crate::ir::ProcedureBodyKind::OriginalDeclaration,
+            body_kind: crate::command_binding::ir::ProcedureBodyKind::OriginalDeclaration,
             params: card.parameters().iter().map(|p| p.name.clone()).collect(),
             span,
             body,
@@ -296,6 +298,7 @@ impl Lowerer<'_> {
             base_priority: 500,
         });
         self.module
+            .facts
             .original_logical_declaration_body_units
             .insert(id, card);
     }
@@ -331,9 +334,9 @@ impl Lowerer<'_> {
             publication: None,
             declaration_site: Some(installed.allocation.site.clone()),
             body_kind: if original_declaration {
-                crate::ir::ProcedureBodyKind::OriginalDeclaration
+                crate::command_binding::ir::ProcedureBodyKind::OriginalDeclaration
             } else {
-                crate::ir::ProcedureBodyKind::Installed
+                crate::command_binding::ir::ProcedureBodyKind::Installed
             },
             params: installed
                 .parameters

@@ -23,9 +23,9 @@ use super::source_lowering::module_source_metadata_input;
 use super::{
     FunctionUnit, ModuleTraceFacts, ProcedureBuildContext, UnitDialect, original_lattice_worker,
 };
-use crate::cfg::{CfgModule, Function as CfgFunction};
 use crate::cfg_builder::PreparedCfgContext;
-use crate::ir::Module as IrModule;
+use crate::command_binding::cfg::{CfgModule, Function as CfgFunction};
+use crate::command_binding::ir::Module as IrModule;
 use std::collections::HashMap;
 use std::sync::Arc;
 use tcl_registry::facts::FactView;
@@ -33,12 +33,12 @@ use tcl_registry::facts::FactView;
 #[derive(Clone, Copy)]
 struct ProcedureMemoInputs<'a> {
     ctx: &'a ProcedureBuildContext<'a>,
-    id: &'a crate::ir::ProcedureId,
+    id: &'a crate::command_binding::ir::ProcedureId,
     pub(super) cfg: &'a CfgFunction,
-    proc: Option<&'a crate::ir::Procedure>,
+    proc: Option<&'a crate::command_binding::ir::Procedure>,
     pub(super) params: &'a [String],
     pub(super) qname: &'a str,
-    pub(super) event_body: Option<&'a Arc<crate::ir::SourceIrulesEventBody>>,
+    pub(super) event_body: Option<&'a Arc<crate::command_binding::ir::SourceIrulesEventBody>>,
     original_request_scope: Option<&'a original_lattice_worker::OriginalLatticeRequestScope>,
     memo_config: tcl_lexer::LexerConfig,
     memo_input: Option<&'a tcl_model::input::ResolvedAnalysisInput>,
@@ -84,7 +84,7 @@ fn memoized_procedure_unit(
             Some(source),
         ) => {
             let mut body = proc.body.clone();
-            crate::lattice_rebase::rebase_script(&mut body, -i64::from(body_offset));
+            tcl_ir::rebase::rebase_script(&mut body, -i64::from(body_offset));
             let mut request = LatticeRequest {
                 original_worker_request: None,
                 module: ctx.ir_module,
@@ -164,10 +164,10 @@ pub(super) fn module_procedures<'a>(
 
 fn retained_procedure_event_body(
     ctx: &ProcedureBuildContext<'_>,
-    id: &crate::ir::ProcedureId,
-    proc: Option<&crate::ir::Procedure>,
+    id: &crate::command_binding::ir::ProcedureId,
+    proc: Option<&crate::command_binding::ir::Procedure>,
     config: tcl_lexer::LexerConfig,
-) -> Option<Arc<crate::ir::SourceIrulesEventBody>> {
+) -> Option<Arc<crate::command_binding::ir::SourceIrulesEventBody>> {
     ctx.ir_module
         .irules_event_bodies
         .get(id)
@@ -179,7 +179,10 @@ fn retained_procedure_event_body(
         .cloned()
 }
 
-fn procedure_is_complexity_guarded(proc: Option<&crate::ir::Procedure>, cfg: &CfgFunction) -> bool {
+fn procedure_is_complexity_guarded(
+    proc: Option<&crate::command_binding::ir::Procedure>,
+    cfg: &CfgFunction,
+) -> bool {
     let body_bytes = proc.map_or(0usize, |p| {
         p.span.end().saturating_sub(p.span.start()) as usize
     });
@@ -189,7 +192,7 @@ fn procedure_is_complexity_guarded(proc: Option<&crate::ir::Procedure>, cfg: &Cf
 fn retain_procedure_source_analysis(
     unit: FunctionUnit,
     context: &ProcedureBuildContext<'_>,
-    procedure: Option<&crate::ir::Procedure>,
+    procedure: Option<&crate::command_binding::ir::Procedure>,
 ) -> FunctionUnit {
     unit.with_retained_semantic_analysis(
         context.registry,
@@ -199,24 +202,24 @@ fn retain_procedure_source_analysis(
 }
 
 struct ProcedureBuildInfo<'a> {
-    id: &'a crate::ir::ProcedureId,
+    id: &'a crate::command_binding::ir::ProcedureId,
     pub(super) cfg: &'a CfgFunction,
     pub(super) params: &'a [String],
-    proc: Option<&'a crate::ir::Procedure>,
+    proc: Option<&'a crate::command_binding::ir::Procedure>,
     pub(super) qname: &'a str,
-    pub(super) event_body: Option<Arc<crate::ir::SourceIrulesEventBody>>,
+    pub(super) event_body: Option<Arc<crate::command_binding::ir::SourceIrulesEventBody>>,
     pub(super) body_offset: u32,
     has_instance_global_writes: bool,
 }
 
 enum PreparedProcedureBuild<'a> {
-    Guarded(crate::ir::ProcedureId, Box<FunctionUnit>),
+    Guarded(crate::command_binding::ir::ProcedureId, Box<FunctionUnit>),
     Ready(ProcedureBuildInfo<'a>),
 }
 
 fn prepare_procedure_build<'a>(
     ctx: &'a ProcedureBuildContext<'a>,
-    id: &'a crate::ir::ProcedureId,
+    id: &'a crate::command_binding::ir::ProcedureId,
     cfg: &'a CfgFunction,
     config: tcl_lexer::LexerConfig,
 ) -> PreparedProcedureBuild<'a> {
@@ -262,7 +265,7 @@ pub(super) fn build_procedure_units(
     ctx: &ProcedureBuildContext<'_>,
     mut cache: Option<&mut ProcLatticeCache<'_>>,
     config: tcl_lexer::LexerConfig,
-) -> HashMap<crate::ir::ProcedureId, FunctionUnit> {
+) -> HashMap<crate::command_binding::ir::ProcedureId, FunctionUnit> {
     let original_request_scope = cache.as_ref().and(ctx.cfg_context).map(|context| {
         original_lattice_worker::OriginalLatticeRequestScope::capture(ctx.ir_module, context)
     });
@@ -272,7 +275,8 @@ pub(super) fn build_procedure_units(
     let memo_config = config.nested().normalized();
     let memo_input = module_source_metadata_input(ctx.ir_module, ctx.registry)
         .map(tcl_model::input::ResolvedAnalysisInput::for_nested_source);
-    let mut procedures: HashMap<crate::ir::ProcedureId, FunctionUnit> = HashMap::new();
+    let mut procedures: HashMap<crate::command_binding::ir::ProcedureId, FunctionUnit> =
+        HashMap::new();
     for (id, cfg) in &ctx.cfg_module.procedures {
         let build = match prepare_procedure_build(ctx, id, cfg, config) {
             PreparedProcedureBuild::Guarded(id, unit) => {
@@ -312,7 +316,9 @@ pub(super) fn build_procedure_units(
             FunctionUnit::build_procedure_in_module(
                 (
                     *id,
-                    proc.is_some_and(|body| body.body_kind == crate::ir::ProcedureBodyKind::Event),
+                    proc.is_some_and(|body| {
+                        body.body_kind == crate::command_binding::ir::ProcedureBodyKind::Event
+                    }),
                     qname,
                 ),
                 cfg.clone(),

@@ -78,7 +78,7 @@
 //! The first three are visible in the function's own statements, so the walk
 //! below raises the flags itself: a command the document declares as a plain
 //! call brings the frame effect its declaration states where the catalogue
-//! holds no command of that name ([`crate::ir::DeclaredFrameEffects`]), which
+//! holds no command of that name ([`crate::command_binding::ir::DeclaredFrameEffects`]), which
 //! the CFG builder records on the function for this walk.  The last two are visible only with the
 //! module-wide proc summaries, which the CFG builder holds and this
 //! per-function walk does not — so it records them on
@@ -120,9 +120,11 @@ use tcl_registry::facts::FactView;
 use tcl_registry::frame_effect::{FrameArgLayout, FrameEffectSpec};
 use tcl_registry::{ArgRole, Traits};
 
-use crate::cfg::{Function as CfgFunction, Terminator};
+use crate::command_binding::cfg::{Function as CfgFunction, Terminator};
+use crate::command_binding::ir::{DeclaredFrameEffects, Statement};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::expr_ast::ExprNode;
-use crate::ir::{DeclaredFrameEffects, Statement};
+use crate::variable_bindings::FunctionSourceTokens;
 use tcl_source::limits::MAX_BRACKET_TEXT_DEPTH;
 
 /// Whether a function accesses variables whose *name* is computed at run
@@ -718,9 +720,9 @@ pub fn dynamic_name_barrier_in(
     cfg: &CfgFunction,
     registry: FactView<'_>,
     config: LexerConfig,
-    executable: impl Fn(&crate::cfg::BlockId) -> bool,
+    executable: impl Fn(&crate::command_binding::cfg::BlockId) -> bool,
 ) -> DynamicNameBarrier {
-    let mut barrier = cfg.caller_frame_barrier_in(&executable);
+    let mut barrier = cfg.facts.caller_frame_barrier_in(&executable);
     for (id, block) in &cfg.blocks {
         if !executable(id) {
             continue;
@@ -760,7 +762,7 @@ pub fn statement_barrier(
 #[must_use]
 pub fn statement_barrier_for_cfg(
     stmt: &Statement,
-    (cfg, block, index): (&CfgFunction, crate::cfg::BlockId, usize),
+    (cfg, block, index): (&CfgFunction, crate::command_binding::cfg::BlockId, usize),
     registry: FactView<'_>,
     config: LexerConfig,
 ) -> DynamicNameBarrier {
@@ -777,14 +779,14 @@ pub fn statement_barrier_for_cfg(
 /// (`set n [expr {[string length $s]}]`, #2454).
 fn statement_barrier_with_commands(
     stmt: &Statement,
-    point: Option<&crate::ir::CommandTokens>,
+    point: Option<&crate::command_binding::ir::CommandTokens>,
     commands: Commands<'_>,
     config: LexerConfig,
 ) -> DynamicNameBarrier {
     let mut barrier = DynamicNameBarrier::default();
     scan_statement(stmt, point, commands, &mut barrier, config);
     for script in crate::ir_helpers::nested_bodies(stmt) {
-        crate::ir::for_each_statement(script, &mut |inner| {
+        crate::command_binding::ir::for_each_statement(script, &mut |inner| {
             scan_statement(inner, None, commands, &mut barrier, config);
         });
     }
@@ -896,7 +898,7 @@ impl<'a> Commands<'a> {
     }
 
     fn for_cfg(cfg: &'a CfgFunction, registry: FactView<'a>, config: LexerConfig) -> Self {
-        let owner = &cfg.metadata_context;
+        let owner = &cfg.facts.metadata_context;
         let metadata = if owner
             .source_analysis_input()
             .is_some_and(|input| input.lexer_config().normalized() != config.normalized())
@@ -931,7 +933,7 @@ impl<'a> Commands<'a> {
 fn scan_call_with_tokens(
     command: &str,
     args: &[String],
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     commands: Commands<'_>,
     barrier: &mut DynamicNameBarrier,
     config: LexerConfig,
@@ -946,15 +948,14 @@ fn scan_call_with_tokens(
         return;
     }
     if !commands.standalone
-        && tokens.synthetic == Some(crate::ir::SyntheticMarker::EvaluatedArguments)
+        && tokens.synthetic == Some(crate::command_binding::ir::SyntheticMarker::EvaluatedArguments)
     {
         // A structured command's argument evaluation: its own head and
         // bodies are separate statements and phases, so what it can do
         // to names is what its written words' substitutions do, read
         // under the argument-evaluation word owner.
         if tokens
-            .source_binding
-            .as_ref()
+            .source_binding()
             .and_then(|binding| binding.original_argument_lexer_config(tokens))
             .is_none_or(|original| original.normalized() != config.normalized())
         {
@@ -966,8 +967,7 @@ fn scan_call_with_tokens(
     }
     if !commands.standalone
         && tokens
-            .source_binding
-            .as_ref()
+            .source_binding()
             .and_then(|binding| binding.original_lexer_config_for_tokens(tokens))
             .is_none_or(|original| original.normalized() != config.normalized())
     {
@@ -1009,7 +1009,7 @@ fn scan_call_with_tokens(
             && names.as_ref().is_none_or(
                 crate::registry_invocation::PossibleVariableNameOperands::unknown_residual,
             )
-            && !tokens.source_binding.as_ref().is_some_and(
+            && !tokens.source_binding().is_some_and(
                 crate::command_binding::SourceInvocationBinding::targets_only_source_procedures,
             )
             && !commands.declares_no_caller_frame(command)
@@ -1023,7 +1023,7 @@ fn scan_call_with_tokens(
 fn scan_standalone_template(
     command: &str,
     args: &[String],
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     commands: Commands<'_>,
     barrier: &mut DynamicNameBarrier,
     config: LexerConfig,
@@ -1053,7 +1053,7 @@ fn scan_standalone_template(
 fn scan_call(
     command: &str,
     args: &[String],
-    tokens: Option<&crate::ir::CommandTokens>,
+    tokens: Option<&crate::command_binding::ir::CommandTokens>,
     commands: Commands<'_>,
     barrier: &mut DynamicNameBarrier,
     config: LexerConfig,
@@ -1082,12 +1082,12 @@ fn scan_call(
 }
 
 fn scan_materialized_names(
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     commands: Commands<'_>,
     barrier: &mut DynamicNameBarrier,
 ) {
     let footprint = (|| {
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         let source = binding
             .invocation_site()?
             .source
@@ -1111,7 +1111,7 @@ fn scan_materialized_names(
 
 /// Original child dispatch receipts retain their own lookup horizon.
 fn scan_original_substitutions(
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     commands: Commands<'_>,
     barrier: &mut DynamicNameBarrier,
     config: LexerConfig,
@@ -1164,7 +1164,7 @@ fn scan_original_substitutions(
             && names.as_ref().is_none_or(
                 crate::registry_invocation::PossibleVariableNameOperands::unknown_residual,
             )
-            && !tokens.source_binding.as_ref().is_some_and(
+            && !tokens.source_binding().is_some_and(
                 crate::command_binding::SourceInvocationBinding::targets_only_source_procedures,
             )
             && !tokens
@@ -1179,7 +1179,7 @@ fn scan_original_substitutions(
 
 fn scan_statement(
     stmt: &Statement,
-    point: Option<&crate::ir::CommandTokens>,
+    point: Option<&crate::command_binding::ir::CommandTokens>,
     commands: Commands<'_>,
     barrier: &mut DynamicNameBarrier,
     config: LexerConfig,
@@ -1278,7 +1278,7 @@ fn scan_statement(
 fn scan_original_expression(
     expression: &ExprNode,
     base: Option<u32>,
-    parent: Option<&crate::ir::CommandTokens>,
+    parent: Option<&crate::command_binding::ir::CommandTokens>,
     commands: Commands<'_>,
     barrier: &mut DynamicNameBarrier,
     config: LexerConfig,

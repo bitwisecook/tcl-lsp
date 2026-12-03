@@ -19,7 +19,9 @@
 //! Original source owners for procedure-effect summary selection.
 
 use crate::command_binding::SourceOriginLexical;
-use crate::ir::{CommandTokens, Module, ProcedureId};
+use crate::command_binding::ir::{CommandTokens, Module, ProcedureId};
+use crate::command_binding::ir_facts::CommandTokensBinding;
+use crate::command_binding::ir_facts::ModuleBinding;
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 use tcl_registry::facts::FactView;
@@ -50,6 +52,7 @@ impl OriginalProcedureSummaryOwners {
     pub fn for_module(module: &Module, registry: FactView<'_>) -> Self {
         Self(
             module
+                .facts
                 .retained_source_bindings
                 .as_ref()
                 .filter(|owner| owner.matches_module(module, registry))
@@ -60,6 +63,7 @@ impl OriginalProcedureSummaryOwners {
     pub(super) fn module(&self, registry: FactView<'_>) -> Option<&Module> {
         let module = self.0.as_deref()?;
         module
+            .facts
             .retained_source_bindings
             .as_ref()?
             .matches_module(module, registry)
@@ -76,7 +80,7 @@ impl OriginalProcedureSummaryOwners {
             crate::registry_invocation::EffectiveCommandWords,
         )>,
     > {
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         let module = self.module(registry);
         let metadata = match module {
             Some(module) => {
@@ -146,7 +150,7 @@ impl OriginalProcedureSummaryOwners {
         tokens: &CommandTokens,
         registry: FactView<'_>,
     ) -> Option<Vec<CommandTokens>> {
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         let metadata = match self.module(registry) {
             Some(module) => {
                 crate::registry_invocation::InvocationMetadataContext::for_module(registry, module)?
@@ -166,7 +170,7 @@ impl OriginalProcedureSummaryOwners {
 }
 
 pub(super) fn original_head(tokens: &CommandTokens) -> Option<String> {
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let site = binding.invocation_site()?;
     let config = binding.original_lexer_config_for_tokens(tokens)?;
     let original = site

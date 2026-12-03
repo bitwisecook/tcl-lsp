@@ -197,7 +197,8 @@ pub(super) fn summarised_pattern_taint<S: std::hash::BuildHasher>(
     word: &str,
 ) -> Option<TaintLattice> {
     let summaries = env.source.procedure_summaries()?;
-    let known: HashSet<crate::ir::ProcedureId> = summaries.keys().copied().collect();
+    let known: HashSet<crate::command_binding::ir::ProcedureId> =
+        summaries.keys().copied().collect();
     let ctx = TaintCtx {
         registry,
         ssa: env.ssa,

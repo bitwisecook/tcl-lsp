@@ -23,7 +23,7 @@ use super::invocation_transitions::{
     apply_may_invocation_transitions, apply_resolved_may_transitions,
 };
 use super::{BindingWalkContext, RetainedBindingRoots};
-use crate::ir::{Script, Statement};
+use crate::command_binding::ir::{Script, Statement};
 use crate::ir_helpers::{evaluated_command_substitutions_with_replay, nested_bodies};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -86,7 +86,7 @@ pub(super) fn collect_normal_binding_states(
     script: &Script,
     registry: FactView<'_>,
     initial: &ModuleCommandBindings,
-    namespace: &crate::ir::ExecutionNamespace,
+    namespace: &crate::command_binding::ir::ExecutionNamespace,
     retained_roots: &mut RetainedBindingRoots,
 ) -> BindingWalkOutcome {
     let mut context = BindingWalkContext {
@@ -103,7 +103,7 @@ pub(super) fn collect_binding_states(
     script: &Script,
     context: &mut BindingWalkContext<'_>,
     initial: &ModuleCommandBindings,
-    namespace: &crate::ir::ExecutionNamespace,
+    namespace: &crate::command_binding::ir::ExecutionNamespace,
 ) -> BindingWalkOutcome {
     // Recursive walker keeps branch joins and side effects together.
     #[allow(clippy::too_many_lines)]
@@ -332,7 +332,7 @@ pub(super) fn collect_binding_states(
 /// Whether one typed-lowering dependency still denotes exactly the registry
 /// implementation consumed by the compiler at this execution point.
 fn command_binding_site_is_exact(
-    site: &crate::ir::CommandBindingSite,
+    site: &crate::command_binding::ir::CommandBindingSite,
     bindings: &ModuleCommandBindings,
     namespace: &crate::ir_helpers::ExecutionNamespace,
 ) -> bool {

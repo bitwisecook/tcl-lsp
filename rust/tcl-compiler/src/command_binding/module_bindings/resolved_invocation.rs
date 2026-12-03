@@ -22,7 +22,8 @@ use super::super::namespace_context::NamespaceKeyQuery;
 use super::super::{ModuleCommandBindings, ResolvedCommandTarget, SourceInvocationBinding};
 use super::ResolvedBindingInvocation;
 use super::evaluated_bodies::readable_script_argument_with_optional_metadata;
-use crate::ir::Statement;
+use crate::command_binding::ir::Statement;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::facts::FactView;
 
 impl ModuleCommandBindings {
@@ -283,7 +284,7 @@ impl ModuleCommandBindings {
 
         let realm = tokens
             .as_ref()
-            .and_then(|tokens| tokens.source_binding.as_ref())
+            .and_then(|tokens| tokens.source_binding())
             .and_then(SourceInvocationBinding::invocation_realm)
             .unwrap_or(self.baseline.invocation_realm);
         let mut resolved = Vec::new();
@@ -335,8 +336,7 @@ impl ModuleCommandBindings {
                         return None;
                     }
                     let config = tokens
-                        .source_binding
-                        .as_ref()?
+                        .source_binding()?
                         .original_lexer_config_for_tokens(tokens)?;
                     let (spelling, source) = word.sole_variable_substitution()?;
                     if source.provenance != tcl_source::words::Provenance::Source {
@@ -620,10 +620,7 @@ impl ModuleCommandBindings {
             return tcl_registry::VariableWriteProjection::default();
         }
 
-        let realm = match stmt
-            .tokens()
-            .and_then(|tokens| tokens.source_binding.as_ref())
-        {
+        let realm = match stmt.tokens().and_then(|tokens| tokens.source_binding()) {
             Some(binding) => {
                 // A site the walk never reached retains no phase. Only the
                 // hosted loader world has more than one to choose from.

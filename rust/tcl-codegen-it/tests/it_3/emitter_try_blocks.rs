@@ -38,7 +38,7 @@ fn captured_outputs_retain_argument_positions_when_a_definition_is_withdrawn() {
     let tokens = marker.tokens().unwrap();
     assert!(!tokens.evaluates_words());
     assert_eq!(tokens.argv_texts.len(), 4);
-    if let tcl_compiler::ir::Statement::Call { defs, .. } = marker {
+    if let tcl_compiler::command_binding::ir::Statement::Call { defs, .. } = marker {
         *defs = vec!["options".to_owned()];
     }
     let order: Vec<_> = cfg
@@ -64,7 +64,7 @@ fn captured_outputs_retain_argument_positions_when_a_definition_is_withdrawn() {
         tcl_compiler::registry_invocation::OwnedInvocationMetadataContext::Supplied(foreign),
     ] {
         let mut withheld = cfg.clone();
-        withheld.metadata_context = owner;
+        withheld.facts.metadata_context = owner;
         assert!(detect_catch_regions(&withheld, &order, registry.facts()).is_empty());
     }
 }

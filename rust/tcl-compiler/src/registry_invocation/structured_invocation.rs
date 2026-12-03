@@ -28,7 +28,8 @@ use super::{
     AuthoredSourceCaseBodySelection, InvocationWordOrigin, ResolvedStatementInvocation,
     host_structure_observer, source_structure,
 };
-use crate::ir::CommandTokens;
+use crate::command_binding::ir::CommandTokens;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::facts::FactView;
 use tcl_source::words::WordExpr;
 use tcl_source::words::WordPart;
@@ -308,7 +309,7 @@ fn authored_simulation_structure_is_supported(
     selected: &ResolvedStatementInvocation,
     source_roles: Option<&StructuredSourceRoles>,
 ) -> Option<()> {
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     // A reached point whose registered handler is proved in its own closed
     // world needs no simulated declaration lookup; only bodies need modelling.
     let reached = binding.reached_in_closed_world()
@@ -557,8 +558,7 @@ fn original_structured_operands_are_supported_untraced(
     if selected.facts.successful_handler
         == Some(tcl_registry::native_compilation::SuccessfulHandlerSpec::ExpressionArguments)
         && tokens
-            .source_binding
-            .as_ref()?
+            .source_binding()?
             .conditional_expression_evaluation(registry, tokens)
             .is_none_or(|expression| !expression.semantic_lookup_closed())
     {
@@ -581,7 +581,7 @@ fn traced_original_source_purpose(
         "jim.body.purpose",
         host_structure_observer::option(
             "source.purpose",
-            host_structure_observer::option("source.binding", tokens.source_binding.as_ref())?
+            host_structure_observer::option("source.binding", tokens.source_binding())?
                 .original_source_advice_purpose(tokens, context, registry),
         ),
     )
@@ -617,8 +617,7 @@ pub(crate) fn logical_structured_invocation_with_metadata_context(
         source_structure::trace_jim_source_option(
             "jim.body.metadata",
             tokens
-                .source_binding
-                .as_ref()?
+                .source_binding()?
                 .original_invocation_metadata_for_input(
                     tokens,
                     host_structure_observer::option(
@@ -638,7 +637,7 @@ pub(crate) fn logical_structured_invocation_with_metadata_context(
     }
     let selected = original_structured_source_selection(registry, context, tokens, bindings)?;
     let source_roles = if logical_source {
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         let realm = binding.original_source_realm_for_input(
             tokens,
             host_structure_observer::option("metadata.input", context.source_analysis_input())?,
@@ -653,7 +652,7 @@ pub(crate) fn logical_structured_invocation_with_metadata_context(
         // Case syntax retains its independently selected source purpose.
         // Native lookup requires its original compiler observation; authored
         // simulation retains its source namespace without a physical frame.
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         let authored_simulation = source_purpose
             == crate::command_binding::OriginalInvocationSourcePurpose::AuthoredSimulation;
         let lookup = if authored_simulation {
@@ -742,8 +741,7 @@ pub(super) fn original_declared_structured_invocation<'a>(
 ) -> Option<ResolvedStatementInvocation> {
     let context = context.into();
     let source_purpose = tokens
-        .source_binding
-        .as_ref()?
+        .source_binding()?
         .original_source_advice_purpose(tokens, context, registry)?;
     let logical_source =
         source_purpose == crate::command_binding::OriginalInvocationSourcePurpose::Logical;
@@ -751,7 +749,7 @@ pub(super) fn original_declared_structured_invocation<'a>(
         trace_original_structure("declaration_registry", tokens, false);
         return None;
     }
-    let Some(binding) = tokens.source_binding.as_ref() else {
+    let Some(binding) = tokens.source_binding() else {
         trace_original_structure("declaration_binding", tokens, false);
         return None;
     };
@@ -823,15 +821,14 @@ fn original_inline_control_structured_invocation(
     tokens: &CommandTokens,
 ) -> Option<ResolvedStatementInvocation> {
     let source_purpose = tokens
-        .source_binding
-        .as_ref()?
+        .source_binding()?
         .original_source_advice_purpose(tokens, context, registry)?;
     let logical_source =
         source_purpose == crate::command_binding::OriginalInvocationSourcePurpose::Logical;
     if !context.matches_registry(registry) || logical_source {
         return None;
     }
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let metadata = binding.original_inline_control_metadata_for_input(
         tokens,
         host_structure_observer::option("metadata.input", context.source_analysis_input())?,

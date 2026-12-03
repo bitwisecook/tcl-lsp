@@ -19,7 +19,8 @@
 //! Effective and registry words: alias composition, literals, compiled local names and dynamics.
 
 use super::*;
-use tcl_compiler::ir::CommandTokens;
+use tcl_compiler::command_binding::ir::CommandTokens;
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 
 #[test]
 fn alias_composition_preserves_original_evaluation_and_inserted_origins() {
@@ -86,8 +87,7 @@ fn document_target_composes_arguments_without_registry_semantics() {
         effective_command_words(&tokens).expect("unique document procedure through alias");
     assert_eq!(
         tokens
-            .source_binding
-            .as_ref()
+            .source_binding()
             .unwrap()
             .proved_target()
             .unwrap()

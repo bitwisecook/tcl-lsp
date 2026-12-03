@@ -133,7 +133,7 @@ impl SourceCommandBindings {
         &self,
         image: &tcl_lexer::SourceImage,
         config: tcl_lexer::LexerConfig,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         registry: FactView<'_>,
     ) -> Option<super::OriginalCatalogueSourceCandidate> {
         self.matches_original_source_image(image, config)
@@ -155,7 +155,7 @@ impl SourceCommandBindings {
             }
             let binding = future.bindings.invocation_at_source("", offset);
             let mut original = tokens.clone();
-            original.source_binding = Some(binding.clone());
+            original.facts.source_binding = Some(binding.clone());
             let candidate = binding
                 .original_catalogue_source_candidate_from_tokens(&original, registry)?
                 .with_unknown_future_entry();

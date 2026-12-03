@@ -23,7 +23,7 @@ use super::{EQUALITY_OPS, EnclosingContext, NEGATED_EQUALITY_OPS, is_http_path_c
 use crate::model::{
     XCCookieMatch, XCHeaderMatch, XCHostMatch, XCMethodMatch, XCPathMatch, XCQueryMatch,
 };
-use tcl_compiler::ir::SwitchMode;
+use tcl_compiler::command_binding::ir::SwitchMode;
 use tcl_syntax::expr::ast::{BinOp, ExprNode, UnaryOp};
 
 /// Classify what a switch subject switches on.

@@ -22,6 +22,7 @@
 use crate::unit_support::provider_fixtures::Provider;
 use crate::unit_support::provider_fixtures::entry;
 use tcl_compiler::command_binding::SourceAnalysisEntry;
+use tcl_compiler::command_binding::ir_facts::ModuleBinding;
 
 #[test]
 fn provider_surface_requires_selection_loading_and_an_unchanged_handler() {
@@ -119,11 +120,11 @@ fn compilation_unit_retains_the_explicit_provider_entry() {
         &selected,
     );
     assert_eq!(
-        cu.ir_module.source_entry.trusted_package_loaders,
+        cu.ir_module.source_entry().trusted_package_loaders,
         selected.trusted_package_loaders
     );
     assert_eq!(
-        cu.ir_module.source_entry.invocation_dialect,
+        cu.ir_module.source_entry().invocation_dialect,
         selected.invocation_dialect
     );
 }

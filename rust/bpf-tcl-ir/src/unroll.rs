@@ -26,7 +26,7 @@
 //! is left in place and rejected later by the typed lowering — loops must
 //! appear at the statement level.
 
-use tcl_compiler::{Script, Statement};
+use tcl_compiler::command_binding::ir::{Script, Statement};
 use tcl_lexer::Span;
 use tcl_registry::registry::CommandRegistry;
 use tcl_syntax::number::NumberSyntax;
@@ -133,7 +133,7 @@ fn expand_loop(
         .map_err(|error| error.offset(body_base))?;
     let mut body =
         unroll_loops(&body, registry, &body_source).map_err(|error| error.offset(body_base))?;
-    tcl_compiler::rebase_script(&mut body, i64::from(body_base));
+    tcl_ir::rebase::rebase_script(&mut body, i64::from(body_base));
 
     for k in 0..count {
         out.push(synthetic_operation_call(

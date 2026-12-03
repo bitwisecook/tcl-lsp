@@ -18,8 +18,8 @@
 
 //! Moved from `rust/tcl-compiler/src/lowering/structured/retained_expression_lexer_configuration_tests.rs` (item 264a, package P08).
 
+use tcl_compiler::command_binding::ir::Statement;
 use tcl_compiler::expr_ast::ExprNode;
-use tcl_compiler::ir::Statement;
 
 #[test]
 fn structured_conditions_preserve_the_actual_braced_variable_override() {

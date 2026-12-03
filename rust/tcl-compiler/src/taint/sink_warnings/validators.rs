@@ -48,7 +48,7 @@ impl<'a> ValidatorGuards<'a> {
             for successor in block
                 .terminator
                 .iter()
-                .flat_map(crate::cfg::Terminator::successors)
+                .flat_map(crate::command_binding::cfg::Terminator::successors)
             {
                 predecessors.entry(successor).or_default().push(id);
             }
@@ -77,7 +77,7 @@ impl<'a> ValidatorGuards<'a> {
         let mut current = Some(block);
         while let Some(at) = current {
             if let Some([guard]) = self.predecessors.get(&at).map(Vec::as_slice)
-                && let Some(crate::cfg::Terminator::Branch {
+                && let Some(crate::command_binding::cfg::Terminator::Branch {
                     condition,
                     true_target,
                     false_target,

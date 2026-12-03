@@ -97,52 +97,63 @@ impl NativeCompilationAdmission {
 /// a definite failure. Missing source never becomes an empty successful eval.
 #[must_use]
 pub fn script_admission_plan(
-    script: &crate::ir::Script,
+    script: &crate::command_binding::ir::Script,
     scope: NativeCompilationAdmissionScope,
 ) -> NativeCompilationAdmissionPlan<'_> {
-    script.native_compilation_admission.as_ref().map_or_else(
-        || {
-            if script.native_compilation_failure.is_some() {
-                NativeCompilationAdmissionPlan::RefuseMissingSource
-            } else {
-                NativeCompilationAdmissionPlan::NoRetainedObligation
-            }
-        },
-        |admission| {
-            admission.plan_with_requirement(
-                scope,
-                admission.requires_native_provider() || script.native_compilation_failure.is_some(),
-            )
-        },
-    )
+    script
+        .facts
+        .native_compilation_admission
+        .as_ref()
+        .map_or_else(
+            || {
+                if script.facts.native_compilation_failure.is_some() {
+                    NativeCompilationAdmissionPlan::RefuseMissingSource
+                } else {
+                    NativeCompilationAdmissionPlan::NoRetainedObligation
+                }
+            },
+            |admission| {
+                admission.plan_with_requirement(
+                    scope,
+                    admission.requires_native_provider()
+                        || script.facts.native_compilation_failure.is_some(),
+                )
+            },
+        )
 }
 
 /// Retain the canonical obligation when crossing into CFG or executable IR.
 /// Legacy producers with only a proved failure cannot silently lose admission.
 #[must_use]
 pub fn retained_script_admission(
-    script: &crate::ir::Script,
+    script: &crate::command_binding::ir::Script,
 ) -> Option<Arc<NativeCompilationAdmission>> {
-    if let Some(admission) = &script.native_compilation_admission
-        && (admission.requires_native_provider() || script.native_compilation_failure.is_none())
+    if let Some(admission) = &script.facts.native_compilation_admission
+        && (admission.requires_native_provider()
+            || script.facts.native_compilation_failure.is_none())
     {
         return Some(Arc::clone(admission));
     }
-    script.native_compilation_failure.as_deref().map(|failure| {
-        Arc::new(NativeCompilationAdmission {
-            source: script
-                .native_compilation_admission
-                .as_ref()
-                .and_then(|admission| admission.source.clone()),
-            failure: Some(Arc::new(failure.clone())),
-            provider_required: true,
+    script
+        .facts
+        .native_compilation_failure
+        .as_deref()
+        .map(|failure| {
+            Arc::new(NativeCompilationAdmission {
+                source: script
+                    .facts
+                    .native_compilation_admission
+                    .as_ref()
+                    .and_then(|admission| admission.source.clone()),
+                failure: Some(Arc::new(failure.clone())),
+                provider_required: true,
+            })
         })
-    })
 }
 
 /// Whether a direct/native body would bypass a retained compiler entry.
 #[must_use]
-pub fn script_requires_admission(script: &crate::ir::Script) -> bool {
+pub fn script_requires_admission(script: &crate::command_binding::ir::Script) -> bool {
     script_admission_plan(script, NativeCompilationAdmissionScope::Script)
         != NativeCompilationAdmissionPlan::NoRetainedObligation
 }

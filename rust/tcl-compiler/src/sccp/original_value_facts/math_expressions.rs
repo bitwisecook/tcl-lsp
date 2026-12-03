@@ -24,7 +24,7 @@ use super::{
     ExpressionAnalysis, ExpressionEvaluationPoint, MathDependencies, MathFoldContext,
     SolvedValueFacts, SolverPurpose,
 };
-use crate::cfg::BlockId;
+use crate::command_binding::cfg::BlockId;
 use crate::expr_ast::ExprNode;
 use crate::ssa::{SsaSourceView, Symbol, ValueKey};
 use std::collections::{HashMap, HashSet};

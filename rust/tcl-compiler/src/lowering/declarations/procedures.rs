@@ -20,7 +20,8 @@
 
 use super::super::Lowerer;
 use super::super::script_bodies::over_depth_script;
-use crate::ir::{CommandTokens, Procedure, Script, Statement};
+use crate::command_binding::ir::{CommandTokens, Procedure, Script, Statement};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::events::{IrulesCommandPlacement, IrulesExecutionContext};
 use tcl_source::segment::SegmentedCommand;
 use tcl_syntax::word_rules::WordValueRules;
@@ -132,7 +133,7 @@ fn original_procedure_publication(
     tokens: &CommandTokens,
 ) -> Option<crate::signature_scan::scope::SignatureSourceCommand> {
     use crate::signature_scan::scope::{SignatureSourceCommand, SignatureSourceNameInput};
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let input = binding.original_written_name_input(tokens, 1)?;
     let SignatureSourceNameInput::OriginalWord(key) = &input else {
         return None;
@@ -190,11 +191,10 @@ impl Lowerer<'_> {
                 qualified_name: qualified,
                 publication,
                 declaration_site: tokens
-                    .source_binding
-                    .as_ref()
+                    .source_binding()
                     .and_then(|binding| binding.invocation_site())
                     .cloned(),
-                body_kind: crate::ir::ProcedureBodyKind::Named,
+                body_kind: crate::command_binding::ir::ProcedureBodyKind::Named,
                 params,
                 span: seg.span,
                 body,
@@ -361,11 +361,10 @@ impl Lowerer<'_> {
                 qualified_name: qualified,
                 publication: Some(publication),
                 declaration_site: tokens
-                    .source_binding
-                    .as_ref()
+                    .source_binding()
                     .and_then(|binding| binding.invocation_site())
                     .cloned(),
-                body_kind: crate::ir::ProcedureBodyKind::Named,
+                body_kind: crate::command_binding::ir::ProcedureBodyKind::Named,
                 params,
                 span: seg.span,
                 body,
@@ -429,7 +428,7 @@ impl Lowerer<'_> {
                 // yet `proc` created it from this exact script: C Tcl runs it in
                 // the declaration's namespace if a caller reaches it first.
                 let tokens = self.cmd_tokens(seg);
-                let declaration = tokens.source_binding.as_ref()?.invocation_site()?;
+                let declaration = tokens.source_binding()?.invocation_site()?;
                 let mut bodies = self
                     .source_bindings
                     .as_ref()?
@@ -441,8 +440,7 @@ impl Lowerer<'_> {
         if let Some(source) = retained {
             let declaration = self
                 .cmd_tokens(seg)
-                .source_binding
-                .as_ref()
+                .source_binding()
                 .and_then(|binding| binding.invocation_site())
                 .cloned();
             let body_namespace = self
@@ -540,7 +538,7 @@ impl Lowerer<'_> {
                         false,
                     )
                 };
-                crate::lattice_rebase::rebase_script(&mut script, i64::from(body_offset));
+                tcl_ir::rebase::rebase_script(&mut script, i64::from(body_offset));
                 if lowerer
                     .source_bindings
                     .as_ref()

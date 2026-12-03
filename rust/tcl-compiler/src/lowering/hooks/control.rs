@@ -36,8 +36,8 @@
 //! can emit the value directly.
 
 use crate::alias::CommandAliasMap;
+use crate::command_binding::ir::Statement;
 use crate::expr_parser::parse_expr_for_profile_with_lexer_config;
-use crate::ir::Statement;
 use crate::lowering_hooks::{
     ArgTokenKind, LoweringCommand, extract_proved_expr_arg, has_expansion,
 };

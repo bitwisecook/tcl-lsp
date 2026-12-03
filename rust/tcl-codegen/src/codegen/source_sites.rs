@@ -103,7 +103,7 @@ impl CodegenCtx<'_> {
     /// be used for plain-dispatch replay.
     pub(crate) fn set_command_boundary_site(
         &mut self,
-        site: Option<&tcl_compiler::ir::CommandBindingSite>,
+        site: Option<&tcl_compiler::command_binding::ir::CommandBindingSite>,
     ) {
         self.clear_source_site();
         if let Some(site) = site {
@@ -123,7 +123,7 @@ impl CodegenCtx<'_> {
     pub(crate) fn stamp_command_boundary(
         &mut self,
         instruction: usize,
-        site: Option<&tcl_compiler::ir::CommandBindingSite>,
+        site: Option<&tcl_compiler::command_binding::ir::CommandBindingSite>,
     ) {
         let (span, text, line) =
             site.map_or((None, tcl_lexer::SourceImage::default(), 0), |site| {

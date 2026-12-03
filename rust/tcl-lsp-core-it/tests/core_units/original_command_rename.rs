@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
-use tcl_compiler::ir::CommandTokens;
+use tcl_compiler::command_binding::ir::CommandTokens;
 use tcl_compiler::registry_invocation::{
     original_authored_quiet_store_for_source_coverage,
     original_authored_result_completion_for_source_coverage,

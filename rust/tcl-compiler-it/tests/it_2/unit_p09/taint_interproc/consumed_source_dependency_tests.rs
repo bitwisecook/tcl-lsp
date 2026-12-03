@@ -16,6 +16,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+use tcl_compiler::command_binding::ir_facts::ModuleBinding;
+
 #[test]
 fn native_consumed_source_heads_do_not_read_unrelated_procedure_summaries() {
     crate::install_surfaces();
@@ -59,9 +61,9 @@ fn native_consumed_source_heads_do_not_read_unrelated_procedure_summaries() {
                 .flat_map(|block| &block.statements)
                 .all(|statement| !matches!(
                     statement,
-                    tcl_compiler::ir::Statement::Call { .. }
-                        | tcl_compiler::ir::Statement::Barrier { .. }
-                        | tcl_compiler::ir::Statement::NativeCall { .. }
+                    tcl_compiler::command_binding::ir::Statement::Call { .. }
+                        | tcl_compiler::command_binding::ir::Statement::Barrier { .. }
+                        | tcl_compiler::command_binding::ir::Statement::NativeCall { .. }
                 ))
         );
         assert_eq!(

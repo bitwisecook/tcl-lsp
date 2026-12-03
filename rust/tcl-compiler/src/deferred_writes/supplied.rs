@@ -31,7 +31,10 @@ use crate::cfg_builder::global_write_info::{
     own_frame_global_writes_with_metadata_context,
 };
 use crate::command_binding::ModuleCommandBindings;
-use crate::ir::{CommandTokens, DeferredWrites, ExecutionNamespace, Module, Script, Statement};
+use crate::command_binding::ir::{
+    CommandTokens, DeferredWrites, ExecutionNamespace, Module, Script, Statement,
+};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::ir_helpers::{CommandWord, VariableWriteEffects, tokenise_command_words};
 use crate::registry_invocation::{
     InvocationMetadataContext, original_callback_invocation_with_metadata_context,
@@ -74,7 +77,7 @@ pub(super) fn scan_module(module: &Module, registry: FactView<'_>) -> DeferredWr
 struct SourceScan<'a> {
     module: &'a Module,
     registry: FactView<'a>,
-    procedures: OnceCell<HashMap<crate::ir::ProcedureId, GlobalWriteInfo>>,
+    procedures: OnceCell<HashMap<crate::command_binding::ir::ProcedureId, GlobalWriteInfo>>,
     original_frame_declarations:
         OnceCell<std::collections::HashSet<&'a tcl_names::command::CommandAllocationSite>>,
     out: DeferredWrites,
@@ -103,8 +106,7 @@ struct ValueContext<'a> {
 impl SourceScan<'_> {
     fn retains_original_frame_definition(&self, tokens: &CommandTokens) -> bool {
         let Some(site) = tokens
-            .source_binding
-            .as_ref()
+            .source_binding()
             .and_then(|binding| binding.invocation_site())
         else {
             return false;
@@ -113,6 +115,7 @@ impl SourceScan<'_> {
             .original_frame_declarations
             .get_or_init(|| {
                 self.module
+                    .facts
                     .original_native_declaration_body_units
                     .iter()
                     .filter_map(|(id, card)| {
@@ -139,6 +142,7 @@ impl SourceScan<'_> {
                 && procedure.declaration_site.as_ref() == Some(site)
                 && self
                     .module
+                    .facts
                     .retained_source_bindings
                     .as_ref()
                     .is_some_and(|owner| owner.matches_original_procedure_summary(*id, procedure))
@@ -150,7 +154,7 @@ impl SourceScan<'_> {
     /// from its own body. An alias prefix, a registry-backed target, an
     /// unknown or possibly absent binding keeps the call opaque.
     fn calls_scanned_procedures_only(&self, tokens: &CommandTokens) -> bool {
-        tokens.source_binding.as_ref().is_some_and(|binding| {
+        tokens.source_binding().is_some_and(|binding| {
             binding.targets_only_source_procedures()
                 && binding.targets.iter().all(|target| {
                     target
@@ -171,7 +175,7 @@ impl SourceScan<'_> {
         if self.out.any {
             let site = script
                 .retained_source_tokens_for_statement(statement)
-                .and_then(|tokens| tokens.source_binding.as_ref()?.invocation_site())
+                .and_then(|tokens| tokens.source_binding()?.invocation_site())
                 .cloned();
             match site {
                 Some(site) => {
@@ -207,7 +211,7 @@ impl SourceScan<'_> {
             .retains_original_frame_definition(tokens)
             .then(|| tokens.words().last().map(|word| word.source().span))
             .flatten();
-        for (offset, binding) in tokens.nested_bindings.iter() {
+        for (offset, binding) in tokens.nested_bindings() {
             if lowered_children.contains(offset)
                 || retained_body.is_some_and(|body| body.start() <= *offset && *offset < body.end())
             {
@@ -219,7 +223,7 @@ impl SourceScan<'_> {
             };
             // The original vector comes from this exact nested source receipt.
             // Setting its retained binding restores that receipt, not a new lookup.
-            nested.source_binding = Some(binding.clone());
+            nested.facts.source_binding = Some(binding.clone());
             self.original_registration(&nested);
         }
     }
@@ -239,6 +243,7 @@ impl SourceScan<'_> {
             .declared_frame_effects
             .get(&tcl_registry::rooted_command_descriptor_label(head))?;
         self.module
+            .facts
             .retained_source_bindings
             .as_ref()?
             .names_only_a_declared_command(head, &binding.lookup_namespace_key)
@@ -250,7 +255,7 @@ impl SourceScan<'_> {
     }
 
     fn original_registration(&mut self, tokens: &CommandTokens) {
-        let Some(binding) = tokens.source_binding.as_ref() else {
+        let Some(binding) = tokens.source_binding() else {
             self.out.any = true;
             return;
         };

@@ -25,6 +25,7 @@
 // p07-parent-use
 // p07-parent-use
 
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 use tcl_compiler::compilation_unit::CompilationUnit;
 fn native_unit(
     source: &str,
@@ -91,7 +92,10 @@ fn native_profile_unit_from_entry(
     retained
 }
 
-fn tokens_at(unit: &CompilationUnit, offset: usize) -> &tcl_compiler::ir::CommandTokens {
+fn tokens_at(
+    unit: &CompilationUnit,
+    offset: usize,
+) -> &tcl_compiler::command_binding::ir::CommandTokens {
     let offset = u32::try_from(offset).unwrap();
     let function = unit.function_unit_at(offset);
     function
@@ -100,7 +104,7 @@ fn tokens_at(unit: &CompilationUnit, offset: usize) -> &tcl_compiler::ir::Comman
         .values()
         .flat_map(|block| &block.statements)
         .filter_map(|statement| {
-            tcl_compiler::ir::CommandBindingSites::unanimous_statement_source_tokens(
+            tcl_compiler::command_binding::ir::CommandBindingSites::unanimous_statement_source_tokens(
                 &function.cfg.command_binding_sites,
                 statement,
             )
@@ -173,7 +177,7 @@ fn original_native_token_observers_follow_add_remove_and_rename() {
     ] {
         let unit = native_unit(source, std::sync::Arc::clone(&context));
         let offset = source.rfind(command).unwrap();
-        let binding = tokens_at(&unit, offset).source_binding.as_ref().unwrap();
+        let binding = tokens_at(&unit, offset).source_binding().unwrap();
         assert_eq!(!binding.unobserved_native_dispatch(), observed, "{source}");
     }
 }
@@ -237,7 +241,7 @@ fn captured_native_trace_flag_is_reached_before_empty_module_inventory() {
             native_unit_from_entry(&source, std::sync::Arc::clone(&context), owner, captured);
         assert!(unit.ir_module.traced_commands.is_empty());
         let tokens = tokens_at(&unit, 0);
-        if let Some(target) = tokens.source_binding.as_ref().unwrap().proved_target() {
+        if let Some(target) = tokens.source_binding().unwrap().proved_target() {
             let runtime = target.identity.as_ref().unwrap().runtime.unwrap();
             assert_eq!(runtime.token, original_token);
             assert_eq!(runtime.interpreter, original_interpreter);

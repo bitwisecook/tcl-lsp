@@ -20,7 +20,8 @@
 
 use super::super::{SsaInvocationContext, UseClass};
 use super::ClassifiedUses;
-use crate::ir::CommandTokens;
+use crate::command_binding::ir::CommandTokens;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::var_refs::VarReferenceScanner;
 use std::collections::{BTreeSet, HashSet};
 use tcl_registry::facts::FactView;
@@ -319,7 +320,7 @@ pub(super) fn scan_nested_substitution_words(
     {
         return;
     }
-    if tokens.is_some_and(|tokens| tokens.source_binding.is_some()) {
+    if tokens.is_some_and(|tokens| tokens.facts.source_binding.is_some()) {
         for evaluation in
             crate::word_subst::entered_expression_evaluations(tokens, config, registry)
         {
@@ -336,7 +337,7 @@ pub(super) fn scan_nested_substitution_words(
     }
     for lifted in crate::word_subst::lifted_calls(tokens, config) {
         if let Some(child) = lifted.tokens.as_ref()
-            && child.source_binding.is_some()
+            && child.facts.source_binding.is_some()
         {
             scan_selected_expression_roles(child, scanner, selection, substituted);
             if let Some(invocation) = selection.normal(child) {
@@ -392,7 +393,7 @@ pub(in super::super) fn scan_selected_expression_roles(
     let Some(metadata) = selection.token_metadata(tokens) else {
         return;
     };
-    let Some(binding) = tokens.source_binding.as_ref() else {
+    let Some(binding) = tokens.source_binding() else {
         return;
     };
     let Some(config) = binding.original_lexer_config_for_tokens(tokens) else {

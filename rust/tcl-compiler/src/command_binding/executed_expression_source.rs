@@ -306,7 +306,7 @@ mod tests {
                 .into_iter()
                 .next()
                 .unwrap();
-        let words = crate::ir::CommandTokens::from_segmented(
+        let words = crate::command_binding::ir::CommandTokens::from_segmented(
             &tcl_lexer::SourceMap::new(source),
             config,
             &command,

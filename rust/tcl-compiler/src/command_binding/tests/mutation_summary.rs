@@ -44,7 +44,7 @@ fn opaque_namespace_imports_preserve_empty_command_tails() {
 fn rebound_candidates_include_relative_qualified_names() {
     // naming.analysis.constructed-key-consumer-projections
     // docs/design/analysis/name-resolution-proofs/constructed-key-consumer-projections.md
-    let namespace = crate::ir::ExecutionNamespace::exact("::ns");
+    let namespace = crate::command_binding::ir::ExecutionNamespace::exact("::ns");
     for (written, expected) in [
         ("inner::p", vec!["::inner::p", "::ns::inner::p"]),
         ("p", vec!["::ns::p", "::p"]),

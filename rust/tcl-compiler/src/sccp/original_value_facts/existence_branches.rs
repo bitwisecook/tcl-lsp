@@ -19,8 +19,8 @@
 //! Folding `info exists` and `array exists` conditions into constant branches, from the names a body may define or unset.
 
 use super::super::ConstantBranch;
-use crate::cfg::{Function as CfgFunction, Terminator};
-use crate::ir::Statement;
+use crate::command_binding::cfg::{Function as CfgFunction, Terminator};
+use crate::command_binding::ir::Statement;
 use crate::ssa::SsaFunction;
 use rustc_hash::FxHashSet;
 use std::collections::HashSet;
@@ -28,7 +28,7 @@ use tcl_registry::facts::FactView;
 
 fn retain_source_call_name_coverage(
     registry: FactView<'_>,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     defined: &mut FxHashSet<String>,
     unset: &mut FxHashSet<String>,
 ) {
@@ -77,8 +77,9 @@ pub(super) fn scan_defined_and_unset(
     else {
         return (defined, unset, DynamicNameBarrier::OPAQUE_SCRIPT);
     };
-    if cfg.metadata_context.source_analysis_input() != context.source_analysis_input()
-        && (!cfg.metadata_context.is_standalone() || context.source_analysis_input().is_some())
+    if cfg.facts.metadata_context.source_analysis_input() != context.source_analysis_input()
+        && (!cfg.facts.metadata_context.is_standalone()
+            || context.source_analysis_input().is_some())
     {
         return (defined, unset, DynamicNameBarrier::OPAQUE_SCRIPT);
     }
@@ -247,7 +248,9 @@ fn retain_call_name_writes(
                 }
             }
         }
-    } else if cfg.metadata_context.is_standalone() && context.source_analysis_input().is_none() {
+    } else if cfg.facts.metadata_context.is_standalone()
+        && context.source_analysis_input().is_none()
+    {
         retain_nominal_call_name_writes(
             command,
             args,
@@ -262,8 +265,8 @@ fn retain_call_name_writes(
 
 /// The entry facts one function frame contributes to the existence fold
 /// ([`existence_constant_branches`]), sourced from the typed IR for whichever
-/// kind of body it is — a [`crate::ir::Procedure`], a
-/// [`crate::ir::MethodDef`], or neither (the top level, a lambda).
+/// kind of body it is — a [`crate::command_binding::ir::Procedure`], a
+/// [`crate::command_binding::ir::MethodDef`], or neither (the top level, a lambda).
 ///
 /// Bundled rather than passed positionally so a new fact reaches both
 /// consumers of the fold — the analyser's I230 and the optimiser's O101 — by
@@ -276,7 +279,7 @@ pub struct ExistenceFrame<'a> {
     /// Empty for the top level and for any body with no parameter list.
     pub params: &'a [String],
     /// Names auto-bound to out-of-frame *object* storage on entry — a
-    /// `TclOO` method body's [`crate::ir::MethodDef::instance_vars`].
+    /// `TclOO` method body's [`crate::command_binding::ir::MethodDef::instance_vars`].
     /// `None` for every body kind that has none.
     pub object_state: Option<&'a HashSet<String>>,
     /// Whether this body is the document's **initial global frame** (the
@@ -545,7 +548,7 @@ fn array_element_base(var: &str) -> Option<&str> {
 ///
 /// [`ExistenceFrame::object_state`] carries the frame's *auto-bound*
 /// out-of-frame names — a `TclOO` method body's
-/// [`crate::ir::MethodDef::instance_vars`].
+/// [`crate::command_binding::ir::MethodDef::instance_vars`].
 /// A class-level `variable x` declaration binds `x` in **every**
 /// method's frame with no `variable` statement in the body itself, so
 /// [`crate::optimiser::elimination::scan_scope_aliases`] (which only sees the

@@ -18,12 +18,14 @@
 
 //! Retained compilation owners for per-body analysis and source edits.
 
+use crate::command_binding::ir;
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 use tcl_registry::facts::FactView;
 
+use crate::command_binding::ir::{Procedure, ProcedureId};
+use crate::command_binding::ir_facts::ModuleBinding;
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
-use crate::ir::{Procedure, ProcedureId};
 use crate::optimiser::Optimisation;
 
 mod readonly_authored_coverage;
@@ -55,7 +57,7 @@ pub struct BodyAnalysisCapsule {
 #[derive(Debug, Clone)]
 struct ClosedBodyProjection {
     declaration: NeutralDeclaration,
-    body: crate::ir::Script,
+    body: ir::Script,
     function: FunctionUnit,
     summary: Option<crate::interprocedural::ProcSummary>,
     instance_classes: Option<crate::taint::InstanceClassState>,
@@ -115,7 +117,7 @@ fn validate_body_request_input(
 }
 
 fn original_neutral_declaration(
-    procedure: &crate::ir::Procedure,
+    procedure: &ir::Procedure,
     native_card: Option<&crate::command_binding::OriginalNativeProcedureBody>,
 ) -> Option<NeutralDeclaration> {
     Some(NeutralDeclaration {
@@ -155,7 +157,7 @@ struct NeutralDeclaration {
     parameters: Vec<String>,
     parameters_text: String,
     body_text: String,
-    kind: crate::ir::ProcedureBodyKind,
+    kind: ir::ProcedureBodyKind,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -168,9 +170,9 @@ struct BodyModuleFacts {
     dynamic_trace: bool,
     traced_variables: std::collections::BTreeSet<String>,
     dynamic_variable_trace: bool,
-    deferred_writes: crate::ir::DeferredWrites,
-    declared_frame_effects: crate::ir::DeclaredFrameEffects,
-    oo_evidence: crate::ir::OoDefinitionEvidence,
+    deferred_writes: ir::DeferredWrites,
+    declared_frame_effects: ir::DeclaredFrameEffects,
+    oo_evidence: ir::OoDefinitionEvidence,
 }
 
 impl BodyModuleFacts {
@@ -206,7 +208,7 @@ impl BodyAnalysisCapsule {
         }
         let procedure = unit.original_procedure_for_body(body)?;
         let function = unit.function_for_body(Some(body))?;
-        let retained = module.retained_source_bindings.as_deref()?;
+        let retained = module.facts.retained_source_bindings.as_deref()?;
         retained.positioned_for_module(module, registry)?;
         if function.body_id != Some(body)
             || unit.original_procedure_cfg_for_body(body) != Some(&function.cfg)
@@ -398,7 +400,7 @@ fn native_closed_projection(
         kind: procedure.body_kind,
     };
     let mut original = procedure.body.clone();
-    crate::lattice_rebase::rebase_script(&mut original, -i64::from(procedure.span.start()));
+    tcl_ir::rebase::rebase_script(&mut original, -i64::from(procedure.span.start()));
     let bindings = crate::command_binding::ModuleCommandBindings::analyse(module, registry);
     let function = unit.procedures.get(&body_id)?;
     let scope = crate::command_binding::BodyProofScope {
@@ -411,7 +413,7 @@ fn native_closed_projection(
         ),
         config: function.source_lexer_config(),
     };
-    let scope = if module.source_entry.metadata_context.is_standalone() {
+    let scope = if module.source_entry().metadata_context.is_standalone() {
         crate::command_binding::BodyProofScope {
             metadata: crate::registry_invocation::InvocationMetadataInput::Standalone,
             ..scope
@@ -472,10 +474,13 @@ fn native_closed_projection(
 }
 
 fn authored_source_slot(
-    module: &crate::ir::Module,
+    module: &ir::Module,
     id: ProcedureId,
 ) -> Option<tcl_core_types::ByteCommandSlot> {
-    let card = module.original_authored_declaration_body_units.get(&id)?;
+    let card = module
+        .facts
+        .original_authored_declaration_body_units
+        .get(&id)?;
     let procedure = module.body_units.get(&id)?;
     if !module.procedure_ids.owns(id) || !card.matches_procedure(module, procedure) {
         return None;
@@ -485,6 +490,7 @@ fn authored_source_slot(
     let root = tcl_core_types::ByteNamespacePath::root();
     let slot = tcl_syntax::naming::authored_source_command_slot(&root, card.name().as_bytes())?;
     let count = module
+        .facts
         .original_authored_declaration_body_units
         .iter()
         .filter(|(body, candidate)| {
@@ -514,6 +520,7 @@ fn closed_source_body_inventory(
             |coverage| {
                 unit.body_lowering_functions().all(|(id, _)| {
                     module
+                        .facts
                         .original_authored_declaration_body_units
                         .contains_key(id)
                         || coverage.source_for(*id).is_some()
@@ -523,9 +530,11 @@ fn closed_source_body_inventory(
     } else {
         unit.body_lowering_functions().all(|(id, _)| {
             module
+                .facts
                 .original_native_declaration_body_units
                 .contains_key(id)
                 || module
+                    .facts
                     .original_authored_declaration_body_units
                     .contains_key(id)
         })
@@ -533,7 +542,7 @@ fn closed_source_body_inventory(
 }
 
 fn closed_source_declaration(
-    module: &crate::ir::Module,
+    module: &ir::Module,
     procedure: &Procedure,
     body_id: ProcedureId,
     native_card: Option<&crate::command_binding::OriginalNativeProcedureBody>,
@@ -541,6 +550,7 @@ fn closed_source_declaration(
 ) -> Option<NeutralDeclaration> {
     let publication = if let Some(card) = native_card {
         if module
+            .facts
             .original_native_declaration_body_units
             .values()
             .filter(|candidate| {
@@ -613,14 +623,14 @@ fn rebase_closed_summary(
 
 fn closed_function_metadata(
     function: &FunctionUnit,
-    module: &crate::ir::Module,
+    module: &ir::Module,
     registry: FactView<'_>,
     authored: bool,
 ) -> Option<()> {
     if authored {
         if function.source_metadata_input().is_some()
-            || !function.cfg.metadata_context.is_standalone()
-            || !module.source_entry.metadata_context.is_standalone()
+            || !function.cfg.facts.metadata_context.is_standalone()
+            || !module.source_entry().metadata_context.is_standalone()
             || function.source_lexer_config() != module.native_lexer_config().nested().normalized()
         {
             return None;
@@ -639,15 +649,17 @@ fn analytical_closed_projection(
     let module = &unit.ir_module;
     let procedure = unit.original_procedure_for_body(body_id)?;
     let native_card = module
+        .facts
         .original_native_declaration_body_units
         .get(&body_id)
         .filter(|card| card.matches_procedure(module, procedure));
     let authored_card = module
+        .facts
         .original_authored_declaration_body_units
         .get(&body_id)
         .filter(|card| card.matches_procedure(module, procedure));
     let readonly_source = native_card.is_some() || authored_card.is_some();
-    if (!readonly_source && procedure.body_kind != crate::ir::ProcedureBodyKind::Named)
+    if (!readonly_source && procedure.body_kind != ir::ProcedureBodyKind::Named)
         || !unit.methods.is_empty()
         || (!readonly_source && !unit.body_units.is_empty())
         || !closed_source_body_inventory(unit, registry, authored_card.is_some())
@@ -655,7 +667,7 @@ fn analytical_closed_projection(
         || !module.class_relations.is_empty()
         || !module.oo_unanalysed_classes.is_empty()
         || !module.redefined_methods.is_empty()
-        || module.reference_bodies != crate::ir::ReferenceBodies::default()
+        || module.reference_bodies != ir::ReferenceBodies::default()
     {
         return None;
     }
@@ -669,7 +681,7 @@ fn analytical_closed_projection(
     let function = unit.function_for_body(Some(body_id))?;
     closed_function_metadata(function, module, registry, authored_card.is_some())?;
     let mut body = procedure.body.clone();
-    crate::lattice_rebase::rebase_script(&mut body, -i64::from(procedure.span.start()));
+    tcl_ir::rebase::rebase_script(&mut body, -i64::from(procedure.span.start()));
     let bindings = crate::command_binding::ModuleCommandBindings::analyse(module, registry);
     let scope = crate::command_binding::BodyProofScope {
         source: &unit.source,
@@ -678,7 +690,7 @@ fn analytical_closed_projection(
         executable_body_offset: procedure.body_offset,
         metadata: if authored_card.is_some() {
             crate::registry_invocation::InvocationMetadataInput::Retained(
-                &module.source_entry.metadata_context,
+                &module.source_entry().metadata_context,
             )
         } else {
             crate::registry_invocation::InvocationMetadataInput::SuppliedSource(
@@ -743,7 +755,7 @@ fn analytical_closed_projection(
 pub struct BodyLatticeInputs {
     pub(crate) original_worker_recipe:
         Option<Arc<crate::compilation_unit::original_lattice_worker::OriginalLatticeWorkerRecipe>>,
-    body: crate::ir::Script,
+    body: ir::Script,
     bindings: Option<crate::command_binding::ModuleCommandBindings>,
     certificate: Option<Arc<BodyLatticeCertificate>>,
 }
@@ -775,8 +787,8 @@ impl Hash for BodyLatticeCertificate {
     }
 }
 
-impl From<crate::ir::Script> for BodyLatticeInputs {
-    fn from(body: crate::ir::Script) -> Self {
+impl From<ir::Script> for BodyLatticeInputs {
+    fn from(body: ir::Script) -> Self {
         Self {
             original_worker_recipe: None,
             body,
@@ -812,29 +824,32 @@ impl BodyLatticeInputs {
         }
         let procedure = request.original_source_procedure()?;
         let native_card = module
+            .facts
             .original_native_declaration_body_units
             .get(&request.body_id)
             .filter(|card| card.matches_procedure(module, procedure));
         let logical_card = module
+            .facts
             .original_logical_declaration_body_units
             .get(&request.body_id)
             .filter(|card| card.matches_procedure(module, procedure));
         if module
+            .facts
             .original_authored_declaration_body_units
             .contains_key(&request.body_id)
         {
             return Self::retain_authored_source(request, registry);
         }
         validate_body_request_input(request)?;
-        let retained = module.retained_source_bindings.as_ref()?;
+        let retained = module.facts.retained_source_bindings.as_ref()?;
         retained.positioned_for_module(module, registry)?;
         let mut original = procedure.body.clone();
-        crate::lattice_rebase::rebase_script(&mut original, -i64::from(procedure.span.start()));
+        tcl_ir::rebase::rebase_script(&mut original, -i64::from(procedure.span.start()));
         if !retained.matches_original_procedure_summary(request.body_id, procedure)
             || !module
                 .original_source_procedure_bodies()
                 .any(|(id, owned)| *id == request.body_id && std::ptr::eq(owned, procedure))
-            || (procedure.body_kind != crate::ir::ProcedureBodyKind::Named
+            || (procedure.body_kind != ir::ProcedureBodyKind::Named
                 && native_card.is_none()
                 && logical_card.is_none())
             || procedure.qualified_name != request.qname
@@ -848,6 +863,7 @@ impl BodyLatticeInputs {
         }
         if logical_card.is_some()
             || (!module
+                .facts
                 .original_native_declaration_body_units
                 .contains_key(&request.body_id)
                 && procedure.publication.is_none())
@@ -908,18 +924,21 @@ impl BodyLatticeInputs {
         let module = request.module;
         let procedure = request.original_source_procedure()?;
         let card = module
+            .facts
             .original_authored_declaration_body_units
             .get(&request.body_id)?;
-        let retained = module.retained_source_bindings.as_ref()?;
+        let retained = module.facts.retained_source_bindings.as_ref()?;
         retained.positioned_for_module(module, registry)?;
         if !card.matches_procedure(module, procedure)
             || !request.original_metadata_context(registry).is_standalone()
             || request.source_metadata_input.is_some()
             || module.source_metadata_input.is_some()
             || module
+                .facts
                 .original_native_declaration_body_units
                 .contains_key(&request.body_id)
             || module
+                .facts
                 .original_logical_declaration_body_units
                 .contains_key(&request.body_id)
             || !retained.matches_original_procedure_summary(request.body_id, procedure)
@@ -927,7 +946,7 @@ impl BodyLatticeInputs {
             return None;
         }
         let mut original = procedure.body.clone();
-        crate::lattice_rebase::rebase_script(&mut original, -i64::from(procedure.span.start()));
+        tcl_ir::rebase::rebase_script(&mut original, -i64::from(procedure.span.start()));
         if &original != request.body {
             return None;
         }
@@ -949,7 +968,7 @@ impl BodyLatticeInputs {
             original_body_offset: request.original_body_offset,
             executable_body_offset: request.executable_body_offset,
             metadata: crate::registry_invocation::InvocationMetadataInput::Retained(
-                &module.source_entry.metadata_context,
+                &module.source_entry().metadata_context,
             ),
             config: request.lexer_config,
         };
@@ -980,7 +999,7 @@ impl BodyLatticeInputs {
     /// Original offset-zero IR retained by the genuine request.
     /// Original source body retained for this lattice input.
     #[must_use]
-    pub fn body(&self) -> &crate::ir::Script {
+    pub fn body(&self) -> &ir::Script {
         &self.body
     }
 

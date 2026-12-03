@@ -187,7 +187,7 @@ impl OriginalCompilationLookupAdvice {
     /// metadata owner and actual body/frame join. No executed read is issued.
     pub(crate) fn original_body_parameter_source_words(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         entry: &SourceConditionalBodyEntry,
         config: tcl_lexer::LexerConfig,
         registry: FactView<'_>,
@@ -310,7 +310,7 @@ impl SourceInvocationBinding {
     /// Present Native, hosted or supplied-source ownership cannot enter this route.
     pub(crate) fn original_authored_source_layout(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<OriginalCompilationLookupAdvice> {
         let retained = self.retained_registry_for_tokens(tokens)?;
@@ -352,7 +352,7 @@ impl SourceInvocationBinding {
     /// This query supplies no normal handler, entered body or absence proof.
     pub(crate) fn original_compilation_lookup_advice(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Option<OriginalCompilationLookupAdvice> {
         let snapshot = self.compiler_lookup_state.as_ref()?;
         let site = CommandAllocationSite {
@@ -374,7 +374,7 @@ impl SourceInvocationBinding {
     /// This supplies no compiler preparation, Native handler or Normal result.
     pub(crate) fn original_conditional_operand_layout_advice(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         registry: FactView<'_>,
     ) -> Option<OriginalCompilationLookupAdvice> {
         trace_rbs_operand_option(
@@ -405,7 +405,7 @@ impl SourceInvocationBinding {
     /// advisory walk of a hosted F5 rule, never an entered handler.
     fn original_hosted_source_operand_layout_advice(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         registry: FactView<'_>,
     ) -> Option<OriginalCompilationLookupAdvice> {
         if self.compiler_lookup_state.is_some() || self.declaration_layout_observations.is_some() {
@@ -448,7 +448,7 @@ impl SourceInvocationBinding {
     /// A refused present compiler/declaration owner cannot use this sibling.
     pub(super) fn original_logical_source_operand_layout_advice(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         registry: FactView<'_>,
     ) -> Option<OriginalCompilationLookupAdvice> {
         if self.compiler_lookup_state.is_some() || self.declaration_layout_observations.is_some() {
@@ -494,7 +494,7 @@ impl SourceInvocationBinding {
 /// Validate original geometry and logical word rules before projecting candidate layout.
 pub(super) fn original_operand_layout_advice(
     binding: &SourceInvocationBinding,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     snapshot: &Arc<SourceLookupSnapshot>,
     namespace: &SourceNamespaceKey,
     config: tcl_lexer::LexerConfig,
@@ -510,7 +510,7 @@ pub(super) fn original_operand_layout_advice(
 
 pub(super) fn original_declaration_call_layout_advice(
     binding: &SourceInvocationBinding,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     snapshot: &Arc<SourceLookupSnapshot>,
     namespace: &SourceNamespaceKey,
     config: tcl_lexer::LexerConfig,
@@ -530,7 +530,7 @@ pub(super) fn original_declaration_call_layout_advice(
 // while the allocation-bearing declaration/formal purpose stays separate.
 pub(super) fn original_logical_declaration_call_layout_advice(
     binding: &SourceInvocationBinding,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     snapshot: &Arc<SourceLookupSnapshot>,
     namespace: &SourceNamespaceKey,
     config: tcl_lexer::LexerConfig,
@@ -547,7 +547,7 @@ pub(super) fn original_logical_declaration_call_layout_advice(
 
 pub(super) fn original_site_operand_layout_advice(
     site: &CommandAllocationSite,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     snapshot: &Arc<SourceLookupSnapshot>,
     namespace: &SourceNamespaceKey,
     config: tcl_lexer::LexerConfig,
@@ -606,7 +606,7 @@ pub(super) fn trace_rbs_operand_option<T>(stage: &str, value: Option<T>) -> Opti
 
 fn original_site_layout_advice(
     site: &CommandAllocationSite,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     snapshot: &Arc<SourceLookupSnapshot>,
     namespace: &SourceNamespaceKey,
     purpose: OriginalOperandLayoutPurpose,

@@ -34,7 +34,9 @@ pub(crate) use source_may::OriginalSourceCallMayWrites;
 use std::collections::{BTreeSet, HashMap};
 
 use crate::command_binding::ModuleCommandBindings;
-use crate::ir::{Module, Script, Statement};
+use crate::command_binding::ir::{Module, Script, Statement};
+use crate::command_binding::ir_facts::CommandTokensBinding;
+use crate::command_binding::ir_facts::ModuleBinding;
 use crate::ir_helpers::{ExecutionNamespace, nested_execution_bodies};
 use crate::registry_invocation::{InvocationMetadataContext, InvocationMetadataInput};
 use crate::var_observability::{State, stmt_gen_with_metadata_context};
@@ -59,7 +61,7 @@ struct GlobalWriteSemantics<'a> {
 #[derive(Clone, Copy)]
 struct CallerFrameWrites<'a> {
     owners: &'a super::OriginalProcedureSummaryOwners,
-    frames: &'a HashMap<crate::ir::ProcedureId, super::upvar_info::UpvarInfo>,
+    frames: &'a HashMap<crate::command_binding::ir::ProcedureId, super::upvar_info::UpvarInfo>,
 }
 
 impl<'a> GlobalWriteSemantics<'a> {
@@ -70,7 +72,7 @@ impl<'a> GlobalWriteSemantics<'a> {
 
     fn logical_footprint(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Option<(
         tcl_registry::VariableWriteProjection,
         Vec<tcl_registry::VariableCellAliasTransition>,
@@ -139,7 +141,7 @@ impl<'a> GlobalWriteSemantics<'a> {
     fn statement_writes(
         &self,
         statement: &Statement,
-        tokens: Option<&crate::ir::CommandTokens>,
+        tokens: Option<&crate::command_binding::ir::CommandTokens>,
         namespace: &(impl crate::command_binding::NamespaceKeyQuery + ?Sized),
     ) -> tcl_registry::VariableWriteProjection {
         if self.logical_source() {
@@ -241,7 +243,10 @@ impl<'a> GlobalWriteSemantics<'a> {
     /// The names the callees of the call `tokens` writes in this frame, by
     /// their caller-frame summaries projected onto its own words; `true` when
     /// one may write a name the summary cannot state.
-    fn callee_caller_frame_writes(&self, tokens: &crate::ir::CommandTokens) -> (Vec<String>, bool) {
+    fn callee_caller_frame_writes(
+        &self,
+        tokens: &crate::command_binding::ir::CommandTokens,
+    ) -> (Vec<String>, bool) {
         let (Some(frames), Some(module)) = (self.caller_frames, self.module) else {
             return (Vec::new(), false);
         };
@@ -294,6 +299,7 @@ fn original_logical_effect_realm(
         .then_some(())?;
     crate::realm::original_logical_realm_from_source_bindings(
         module
+            .facts
             .retained_source_bindings
             .as_deref()?
             .positioned_for_module(module, registry)?,
@@ -384,7 +390,7 @@ impl GlobalWriteInfo {
 pub(crate) fn detect_global_write_bodies_with_registry(
     module: &Module,
     registry: tcl_registry::facts::FactView<'_>,
-) -> HashMap<crate::ir::ProcedureId, GlobalWriteInfo> {
+) -> HashMap<crate::command_binding::ir::ProcedureId, GlobalWriteInfo> {
     super::frame_effects::detect_frame_effect_bodies(module, registry).global
 }
 
@@ -396,9 +402,9 @@ pub(super) fn global_frame_summaries(
     registry: tcl_registry::facts::FactView<'_>,
     bindings: &ModuleCommandBindings,
     owners: &super::OriginalProcedureSummaryOwners,
-    frames: &HashMap<crate::ir::ProcedureId, super::upvar_info::UpvarInfo>,
+    frames: &HashMap<crate::command_binding::ir::ProcedureId, super::upvar_info::UpvarInfo>,
     edges: &super::frame_effects::CallEdges,
-) -> HashMap<crate::ir::ProcedureId, GlobalWriteInfo> {
+) -> HashMap<crate::command_binding::ir::ProcedureId, GlobalWriteInfo> {
     let semantics =
         GlobalWriteSemantics::from_module(module, registry, bindings).map(|semantics| {
             GlobalWriteSemantics {
@@ -426,6 +432,7 @@ pub(super) fn global_frame_summaries(
             (Some(semantics), Some(namespace))
                 if module.procedure_ids.owns(*id)
                     && module
+                        .facts
                         .retained_source_bindings
                         .as_ref()
                         .is_some_and(|owner| owner.matches_summary_body(*id, procedure)) =>
@@ -466,7 +473,7 @@ pub(super) fn global_frame_summaries(
 #[must_use]
 pub fn detect_global_write_procs(
     module: &Module,
-) -> HashMap<crate::ir::ProcedureId, GlobalWriteInfo> {
+) -> HashMap<crate::command_binding::ir::ProcedureId, GlobalWriteInfo> {
     detect_global_write_procs_with_registry(module, module.resolved_registry())
 }
 
@@ -475,7 +482,7 @@ pub fn detect_global_write_procs(
 pub fn detect_global_write_procs_with_registry(
     module: &Module,
     registry: tcl_registry::facts::FactView<'_>,
-) -> HashMap<crate::ir::ProcedureId, GlobalWriteInfo> {
+) -> HashMap<crate::command_binding::ir::ProcedureId, GlobalWriteInfo> {
     detect_global_write_bodies_with_registry(module, registry)
 }
 
@@ -491,7 +498,7 @@ pub(crate) fn own_frame_global_writes_with_metadata_context<'a>(
     registry: tcl_registry::facts::FactView<'a>,
     aliases: &'a ModuleCommandBindings,
     namespace: &str,
-    procedures: &HashMap<crate::ir::ProcedureId, GlobalWriteInfo>,
+    procedures: &HashMap<crate::command_binding::ir::ProcedureId, GlobalWriteInfo>,
     owners: &'a super::OriginalProcedureSummaryOwners,
     (metadata, config): (
         Option<InvocationMetadataContext<'a>>,
@@ -536,7 +543,7 @@ pub(crate) fn own_frame_global_writes_standalone(
     registry: tcl_registry::facts::FactView<'_>,
     aliases: &ModuleCommandBindings,
     namespace: &str,
-    procedures: &HashMap<crate::ir::ProcedureId, GlobalWriteInfo>,
+    procedures: &HashMap<crate::command_binding::ir::ProcedureId, GlobalWriteInfo>,
     owners: &super::OriginalProcedureSummaryOwners,
     config: tcl_lexer::LexerConfig,
 ) -> GlobalWriteInfo {
@@ -561,7 +568,7 @@ fn frame_global_writes(
     body: &Script,
     semantics: &GlobalWriteSemantics<'_>,
     namespace: &str,
-    procedures: &HashMap<crate::ir::ProcedureId, GlobalWriteInfo>,
+    procedures: &HashMap<crate::command_binding::ir::ProcedureId, GlobalWriteInfo>,
     owners: &super::OriginalProcedureSummaryOwners,
 ) -> GlobalWriteInfo {
     let mut info = own_body_global_writes(body, semantics, namespace);
@@ -920,7 +927,7 @@ fn collect_global_frame_effects_in_frame(
 
 fn record_selected_global_body(
     stmt: &Statement,
-    tokens: Option<&crate::ir::CommandTokens>,
+    tokens: Option<&crate::command_binding::ir::CommandTokens>,
     semantics: &GlobalWriteSemantics<'_>,
     namespace: &str,
     frame: FrameContext,
@@ -965,7 +972,7 @@ fn record_selected_global_body(
 }
 
 fn record_original_logical_global_body(
-    tokens: Option<&crate::ir::CommandTokens>,
+    tokens: Option<&crate::command_binding::ir::CommandTokens>,
     semantics: &GlobalWriteSemantics<'_>,
     frame: FrameContext,
     info: &mut GlobalWriteInfo,
@@ -1194,7 +1201,7 @@ fn accumulate_state(
 /// Child words retain their own original lookup and complete source input;
 /// the parent's text cannot select a descriptor for an extracted fragment.
 fn original_nested_footprint(
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     semantics: &GlobalWriteSemantics<'_>,
 ) -> (
     tcl_registry::VariableWriteProjection,
@@ -1215,8 +1222,7 @@ fn original_nested_footprint(
         }
         if depth != 0 {
             let Some(site) = parent
-                .source_binding
-                .as_ref()
+                .source_binding()
                 .and_then(|binding| binding.invocation_site())
             else {
                 writes.opaque_variable_frame = true;
@@ -1327,7 +1333,7 @@ enum OuterAliasTarget {
 
 fn collect_renamed_outer_alias(
     stmt: &Statement,
-    tokens: Option<&crate::ir::CommandTokens>,
+    tokens: Option<&crate::command_binding::ir::CommandTokens>,
     renamed_aliases: &mut OuterAliasProjection,
     semantics: &GlobalWriteSemantics<'_>,
     namespace: &(impl crate::command_binding::NamespaceKeyQuery + ?Sized),
@@ -1695,7 +1701,7 @@ pub(super) fn direct_call_targets(
     body: &Script,
     owners: &super::OriginalProcedureSummaryOwners,
     registry: tcl_registry::facts::FactView<'_>,
-) -> (BTreeSet<crate::ir::ProcedureId>, bool) {
+) -> (BTreeSet<crate::command_binding::ir::ProcedureId>, bool) {
     let mut calls = BTreeSet::new();
     let mut opaque = false;
     let mut pending = vec![body];

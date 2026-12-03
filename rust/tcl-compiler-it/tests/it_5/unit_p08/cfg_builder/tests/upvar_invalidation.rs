@@ -189,7 +189,7 @@ fn substituted_upvar_actual_is_opaque_not_a_literal_def() {
         "substituted source text became a literal caller def: {defs:?}",
     );
     assert_eq!(
-        cfg.top_level.caller_frame_barrier,
+        cfg.top_level.facts.caller_frame_barrier,
         tcl_compiler::dynamic_names::DynamicNameBarrier {
             writes: true,
             destroys: false,
@@ -226,7 +226,7 @@ fn expanded_upvar_actual_is_opaque_not_a_literal_def() {
         "expanded source text became defs: {defs:?}"
     );
     assert_eq!(
-        cfg.top_level.caller_frame_barrier,
+        cfg.top_level.facts.caller_frame_barrier,
         tcl_compiler::dynamic_names::DynamicNameBarrier {
             writes: true,
             destroys: false,
@@ -251,7 +251,7 @@ fn an_omitted_upvar_parameter_defines_its_default() {
         find_call_defs(&cfg.top_level, "setter").expect("setter call should be in top-level CFG");
     assert_eq!(defs, vec!["n".to_owned()]);
     assert_eq!(
-        cfg.top_level.caller_frame_barrier,
+        cfg.top_level.facts.caller_frame_barrier,
         tcl_compiler::dynamic_names::DynamicNameBarrier::default()
     );
     let module = lower_module(
@@ -260,7 +260,7 @@ fn an_omitted_upvar_parameter_defines_its_default() {
     );
     let cfg = build_cfg(&module, false);
     assert_eq!(
-        cfg.top_level.caller_frame_barrier,
+        cfg.top_level.facts.caller_frame_barrier,
         tcl_compiler::dynamic_names::DynamicNameBarrier {
             writes: true,
             destroys: false,
@@ -278,7 +278,7 @@ fn computed_or_expanded_direct_head_is_not_misidentified_as_a_static_callee() {
         ));
         let cfg = build_cfg(&module, false);
         assert_eq!(
-            cfg.top_level.caller_frame_barrier,
+            cfg.top_level.facts.caller_frame_barrier,
             tcl_compiler::dynamic_names::DynamicNameBarrier::default(),
             "call={call}"
         );

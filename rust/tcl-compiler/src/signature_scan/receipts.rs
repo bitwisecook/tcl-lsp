@@ -31,7 +31,7 @@ use crate::analyser::types::{
 };
 
 /// The receipts binding issues.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub struct BindingReceipts;
 
 impl Receipts for BindingReceipts {

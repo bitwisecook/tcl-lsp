@@ -40,6 +40,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 
 use tcl_codegen::compile_service::BytecodeCompileService;
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::optimiser::manager::optimise_raw;
 use tcl_registry::CommandRegistry;
@@ -311,22 +312,21 @@ fn original_reference_evaluation(
     unit: &CompilationUnit,
     registry: &CommandRegistry,
 ) -> Option<String> {
-    let mut candidates = unit
-        .ir_module
-        .procedures
-        .iter()
-        .chain(unit.ir_module.body_lowerings())
-        .filter(|(id, body)| {
-            body.qualified_name == "::p"
-                && matches!(
+    let mut candidates =
+        unit.ir_module
+            .procedures
+            .iter()
+            .chain(unit.ir_module.body_lowerings())
+            .filter(|(id, body)| {
+                body.qualified_name == "::p"
+                    && matches!(
                     body.body_kind,
-                    tcl_compiler::ir::ProcedureBodyKind::Named
-                        | tcl_compiler::ir::ProcedureBodyKind::OriginalDeclaration
-                )
-                && unit
+                    tcl_compiler::command_binding::ir::ProcedureBodyKind::Named
+                        | tcl_compiler::command_binding::ir::ProcedureBodyKind::OriginalDeclaration
+                ) && unit
                     .original_procedure_for_body(**id)
                     .is_some_and(|original| std::ptr::eq(original, *body))
-        });
+            });
     let (id, body) = candidates.next()?;
     assert!(candidates.next().is_none(), "ambiguous original fixture p");
     assert!(unit.ir_module.procedure_ids.owns(*id));
@@ -375,12 +375,12 @@ fn original_reference_evaluation(
 /// Declared evaluation is deliberately independent of storing or replacing its
 /// result. Unknown arguments never become their original source spelling.
 fn original_literal_evaluation(
-    tokens: &tcl_compiler::ir::CommandTokens,
+    tokens: &tcl_compiler::command_binding::ir::CommandTokens,
     registry: &CommandRegistry,
     metadata: tcl_compiler::registry_invocation::InvocationMetadataContext<'_>,
     profile: &'static tcl_dialect::DialectProfile,
 ) -> Option<String> {
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let target = binding
         .proved_handler_target()
         .filter(|target| target.registry_backed && target.prepended.is_empty())?;

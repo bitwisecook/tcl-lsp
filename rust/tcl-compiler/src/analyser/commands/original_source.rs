@@ -192,7 +192,7 @@ impl Analyser {
             return None;
         }
         let segment = commands.pop()?;
-        let mut tokens = crate::ir::CommandTokens::from_segmented(
+        let mut tokens = crate::command_binding::ir::CommandTokens::from_segmented(
             &Self::source_map(
                 &self.source,
                 &self.cached_line_index,

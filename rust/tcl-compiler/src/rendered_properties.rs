@@ -48,10 +48,11 @@ use bitflags::bitflags;
 
 use tcl_registry::Traits;
 
-use crate::cfg::{BlockId, Function as CfgFunction};
-use crate::ir::CommandBindingSites;
-use crate::ir::CommandTokens;
-use crate::ir::Statement;
+use crate::command_binding::cfg::{BlockId, Function as CfgFunction};
+use crate::command_binding::ir::CommandBindingSites;
+use crate::command_binding::ir::CommandTokens;
+use crate::command_binding::ir::Statement;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::registry_invocation::{InvocationMetadataContext, NormalRepresentationInvocation};
 use crate::sccp::{SccpResult, cfg_order};
 use crate::ssa::{SsaFunction, Symbol, ValueKey};
@@ -294,7 +295,7 @@ impl SourceRenderedContext<'_> {
             self.cfg.command_binding_sites.iter(),
             statement,
         )?;
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         (binding.original_lexer_config_for_tokens(tokens)? == self.config?).then_some(())?;
         let (command, _) = binding.original_recorded_command()?;
         (command.span == statement.span()).then_some(tokens)
@@ -303,8 +304,7 @@ impl SourceRenderedContext<'_> {
     fn normal(&self, tokens: &CommandTokens) -> Option<NormalRepresentationInvocation> {
         let metadata = self.metadata?;
         tokens
-            .source_binding
-            .as_ref()?
+            .source_binding()?
             .original_source_advice_purpose(tokens, metadata, self.registry)?;
         crate::registry_invocation::normal_representation_invocation_with_metadata_context(
             self.registry,
@@ -817,7 +817,7 @@ fn evaluate_def(
     ssa: &SsaFunction,
     source: &SourceRenderedContext<'_>,
 ) -> RenderedValueProps {
-    if !source.cfg.metadata_context.is_standalone()
+    if !source.cfg.facts.metadata_context.is_standalone()
         && matches!(stmt, Statement::AssignValue { .. } | Statement::Call { .. })
     {
         return source
@@ -871,11 +871,13 @@ pub fn propagate_rendered_props(
     registry: FactView<'_>,
 ) -> HashMap<ValueKey, RenderedValueProps> {
     let config = cfg
+        .facts
         .metadata_context
         .source_analysis_input()
         .map(tcl_model::input::ResolvedAnalysisInput::lexer_config)
         .or_else(|| {
-            cfg.metadata_context
+            cfg.facts
+                .metadata_context
                 .is_standalone()
                 .then(|| {
                     registry
@@ -896,6 +898,7 @@ pub(crate) fn propagate_rendered_props_with_config(
     config: Option<tcl_lexer::LexerConfig>,
 ) -> HashMap<ValueKey, RenderedValueProps> {
     let metadata = cfg
+        .facts
         .metadata_context
         .source_analysis_input()
         .and_then(|input| {

@@ -19,6 +19,7 @@
 //! Summaries keyed by issued body IDs: authored report labels, declaration receivers and refusal of foreign or changed owners.
 
 use super::*;
+use tcl_compiler::command_binding::ir_facts::ModuleBinding;
 
 fn authored_report_unit() -> (
     std::sync::Arc<tcl_registry::model::ContextRegistry>,
@@ -44,8 +45,12 @@ fn authored_source_report_labels_keep_real_body_ids_and_current_source() {
     let (context, unit) = authored_report_unit();
     let registry = context.commands();
     let module = &unit.ir_module;
-    assert_eq!(module.original_authored_declaration_body_units.len(), 2);
+    assert_eq!(
+        module.facts.original_authored_declaration_body_units.len(),
+        2
+    );
     let ids: Vec<_> = module
+        .facts
         .original_authored_declaration_body_units
         .keys()
         .copied()
@@ -60,7 +65,7 @@ fn authored_source_report_labels_keep_real_body_ids_and_current_source() {
         let procedure = module.body_units.get(&id).unwrap();
         assert!(procedure.publication.is_none());
         assert!(procedure.body.executed_source.is_none());
-        assert!(procedure.body.native_compilation_admission.is_none());
+        assert!(procedure.body.facts.native_compilation_admission.is_none());
     }
     let identities =
         tcl_compiler::realm::document_realm_bindings_for_module(module, registry.facts()).unwrap();
@@ -92,6 +97,7 @@ fn authored_source_report_labels_refuse_foreign_and_changed_owners() {
     let registry = context.commands();
     let module = &unit.ir_module;
     let id = *module
+        .facts
         .original_authored_declaration_body_units
         .keys()
         .next()
@@ -122,7 +128,7 @@ fn authored_source_report_labels_refuse_foreign_and_changed_owners() {
             .is_none()
     );
     let mut detached = module.clone();
-    detached.retained_source_bindings = None;
+    detached.facts.retained_source_bindings = None;
     assert!(
         detached
             .original_procedure_report_label(id, registry.facts())
@@ -138,6 +144,7 @@ fn authored_source_report_labels_refuse_foreign_and_changed_owners() {
     );
     let foreign_id = *other
         .ir_module
+        .facts
         .original_authored_declaration_body_units
         .keys()
         .next()

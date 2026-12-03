@@ -28,7 +28,7 @@ fn empty_source() {
     let m = lower_to_ir("", reg().facts());
     assert_eq!(
         m.top_level.statements,
-        [] as [tcl_compiler::ir::Statement; 0]
+        [] as [tcl_compiler::command_binding::ir::Statement; 0]
     );
 }
 

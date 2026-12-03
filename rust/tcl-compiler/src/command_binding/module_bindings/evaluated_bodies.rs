@@ -116,7 +116,9 @@ pub(super) fn apply_readable_evaluated_body(
             };
             (
                 vec![elements[1].to_string()],
-                Some(crate::ir::ExecutionNamespace::exact(body_namespace)),
+                Some(crate::command_binding::ir::ExecutionNamespace::exact(
+                    body_namespace,
+                )),
                 true,
             )
         }
@@ -151,7 +153,9 @@ pub(super) fn apply_readable_evaluated_body(
             };
             (
                 vec![source],
-                Some(crate::ir::ExecutionNamespace::exact(body_namespace)),
+                Some(crate::command_binding::ir::ExecutionNamespace::exact(
+                    body_namespace,
+                )),
                 false,
             )
         }
@@ -189,9 +193,9 @@ pub(super) fn apply_readable_evaluated_body(
                             };
                             let body = &arg_refs[level_word_len..];
                             let body_namespace = match level {
-                                FrameLevel::Absolute(0) => {
-                                    Some(crate::ir::ExecutionNamespace::exact("::"))
-                                }
+                                FrameLevel::Absolute(0) => Some(
+                                    crate::command_binding::ir::ExecutionNamespace::exact("::"),
+                                ),
                                 level if level.is_current_frame() => Some(namespace.clone()),
                                 // The caller's defining namespace is unavailable in a
                                 // per-procedure root. We can still prove a constructed
@@ -262,14 +266,16 @@ pub(super) fn apply_readable_evaluated_body(
             .all(|source| command_bindings_unchanged_by_script(source, registry, bindings));
     };
 
-    let crate::ir::ExecutionNamespace::Exact(body_namespace) = body_namespace else {
+    let crate::command_binding::ir::ExecutionNamespace::Exact(body_namespace) = body_namespace
+    else {
         return sources
             .iter()
             .all(|source| command_bindings_unchanged_by_script(source, registry, bindings));
     };
 
     for source in sources {
-        let execution_namespace = crate::ir::ExecutionNamespace::exact(&body_namespace);
+        let execution_namespace =
+            crate::command_binding::ir::ExecutionNamespace::exact(&body_namespace);
         if let Some(script) = context.retained_roots.evaluated_body(
             &source,
             &execution_namespace,
@@ -498,7 +504,8 @@ pub(in super::super) fn constructed_script_words_with_optional_metadata(
         return None;
     }
     let source_map = tcl_lexer::SourceMap::new(inner);
-    let tokens = crate::ir::CommandTokens::from_segmented(&source_map, config, command);
+    let tokens =
+        crate::command_binding::ir::CommandTokens::from_segmented(&source_map, config, command);
     let words: Vec<String> = tokens
         .words()
         .iter()

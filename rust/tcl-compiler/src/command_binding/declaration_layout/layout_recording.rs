@@ -28,6 +28,7 @@ use super::{
     original_declaration_layouts,
 };
 use crate::command_binding::SourceOriginLexical;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use tcl_names::command::CommandAllocationSite;
@@ -229,7 +230,7 @@ impl SourceCommandBindings {
             source: Arc::clone(origin),
             offset: command.native_words()[0].span().start(),
         };
-        let tokens = crate::ir::CommandTokens::from_segmented(
+        let tokens = crate::command_binding::ir::CommandTokens::from_segmented(
             &tcl_lexer::SourceMap::from_image(origin.source_image()),
             config,
             command.command(),
@@ -330,7 +331,7 @@ impl SourceCommandBindings {
         state: &ModuleCommandBindings,
         context: &SourceExecutionContext<'_>,
         offset: u32,
-        words: &crate::ir::CommandTokens,
+        words: &crate::command_binding::ir::CommandTokens,
     ) {
         #[cfg(any(test, debug_assertions))]
         let _timing =
@@ -459,11 +460,11 @@ impl SourceCommandBindings {
     /// guards; an absent point retains unknown runtime lookup unchanged.
     pub(in super::super) fn stamp_original_logical_declaration_targets(
         &self,
-        tokens: &mut crate::ir::CommandTokens,
+        tokens: &mut crate::command_binding::ir::CommandTokens,
     ) {
         // naming.compiler.original-positioned-callee-body-availability
         // docs/design/analysis/name-resolution-proofs/original-positioned-callee-body-availability.md
-        let Some(binding) = tokens.source_binding.as_ref() else {
+        let Some(binding) = tokens.source_binding() else {
             return;
         };
         let Some(site) = binding.invocation_site() else {
@@ -487,7 +488,7 @@ impl SourceCommandBindings {
             original_binding: Box::new(binding.clone()),
             targets: advice.targets().to_vec(),
         };
-        if let Some(binding) = tokens.source_binding.as_mut() {
+        if let Some(binding) = tokens.facts.source_binding.as_mut() {
             binding.original_logical_declaration_targets = Some(Arc::new(receipt));
         }
     }

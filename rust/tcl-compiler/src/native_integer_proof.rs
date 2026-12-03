@@ -34,11 +34,12 @@ use tcl_registry::facts::FactView;
 use tcl_registry::value_transfer::NumericValue;
 use tcl_syntax::expr::ast::{BinOp, ExprNode};
 
-use crate::cfg::BlockId;
+use crate::command_binding::cfg::BlockId;
+use crate::command_binding::ir::Statement;
+use crate::command_binding::ir_facts::ModuleBinding;
 use crate::common_aot_plan::{CommonAotProofPlan, DirectCallSiteId, DirectProcDecision};
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::intervals::{Interval, compute_intervals_with};
-use crate::ir::Statement;
 use crate::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
 use crate::ssa::{SsaSourceView, SsaStatement, ValueKey};
 use crate::types::{TypeLattice, TypeShape};
@@ -103,7 +104,7 @@ pub struct NativeAddSite {
     /// Qualified function containing the operation.
     pub function: String,
     /// Retained body identity; the top level has no procedure ID.
-    pub body_id: Option<crate::ir::ProcedureId>,
+    pub body_id: Option<crate::command_binding::ir::ProcedureId>,
     /// CFG/SSA block containing the operation.
     pub block: BlockId,
     /// Statement index within `block`, or `None` for the block terminator.
@@ -333,7 +334,7 @@ pub fn prove_native_integer_adds(
 #[must_use]
 pub fn prove_native_integer_adds_for_body(
     unit: &CompilationUnit,
-    body_id: Option<crate::ir::ProcedureId>,
+    body_id: Option<crate::command_binding::ir::ProcedureId>,
     registry: FactView<'_>,
     optimisations: SemanticOptimisationConfig,
     policy: NativeIntegerPolicy,
@@ -482,7 +483,7 @@ fn prove_return_candidates(
         let Some(cfg_block) = function_unit.cfg.blocks.get(&block) else {
             continue;
         };
-        let Some(crate::cfg::Terminator::Return {
+        let Some(crate::command_binding::cfg::Terminator::Return {
             expr:
                 Some(ExprNode::Binary {
                     op: BinOp::Add,
@@ -539,7 +540,7 @@ struct CallerRangeEvidence {
 )]
 fn collect_caller_ranges(
     unit: &CompilationUnit,
-    body_id: Option<crate::ir::ProcedureId>,
+    body_id: Option<crate::command_binding::ir::ProcedureId>,
     registry: FactView<'_>,
     common_plan: &CommonAotProofPlan,
     params: &[String],
@@ -576,7 +577,7 @@ fn collect_caller_ranges(
         profile,
     );
     numeric_policy.numbers = Some(unit.ir_module.number_syntax());
-    if let Some(dialect) = unit.ir_module.source_entry.invocation_dialect {
+    if let Some(dialect) = unit.ir_module.source_entry().invocation_dialect {
         numeric_policy = numeric_policy.with_invocation_dialect(dialect);
     }
     let mut ranges = std::collections::HashMap::<String, Interval>::new();
@@ -760,7 +761,7 @@ fn collect_candidate_declines(
         };
         if matches!(
             &cfg_block.terminator,
-            Some(crate::cfg::Terminator::Return {
+            Some(crate::command_binding::cfg::Terminator::Return {
                 expr: Some(ExprNode::Binary {
                     op: BinOp::Add,
                     left,

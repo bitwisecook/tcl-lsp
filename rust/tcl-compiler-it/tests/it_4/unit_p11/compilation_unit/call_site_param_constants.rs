@@ -624,7 +624,7 @@ fn knows_condition_mentioning(fu: &FunctionUnit, needle: &str) -> bool {
             .any(|branch| branch.condition.contains(needle));
     };
     fu.cfg.blocks.iter().any(|(id, block)| {
-        let Some(tcl_compiler::cfg::Terminator::Branch {
+        let Some(tcl_compiler::command_binding::cfg::Terminator::Branch {
             condition,
             true_target,
             false_target,
@@ -657,7 +657,7 @@ fn caller_contents_do_not_license_erasing_retained_parameter_coercions() {
         "caller_scope={:?} names={:?} preparations={} branch_bindings={} semantic_expressions={}",
         unit.caller_scope,
         function.ssa.var_names(),
-        function.cfg.expression_preparations.len(),
+        function.cfg.facts.expression_preparations.len(),
         function.cfg.condition_binding_sites.len(),
         function
             .semantic_values()
@@ -769,7 +769,7 @@ fn two_same_namespace_callers_with_uniform_literal_still_folds() {
         cu.caller_scope,
         go.semantic_values()
             .map(|facts| facts.contents_iter().collect::<Vec<_>>()),
-        go.cfg.expression_preparations.len(),
+        go.cfg.facts.expression_preparations.len(),
         go.cfg.condition_binding_sites.len(),
     );
     assert!(

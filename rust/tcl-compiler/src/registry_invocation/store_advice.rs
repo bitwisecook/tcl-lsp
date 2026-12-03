@@ -22,7 +22,8 @@
 //! stores unchanged. It is not a dead-store elimination or replay contract.
 
 use super::InvocationMetadataContext;
-use crate::ir::CommandTokens;
+use crate::command_binding::ir::CommandTokens;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::var_resolve::ContentsOrigin;
 use tcl_names::command::CommandAllocationSite;
 use tcl_names::place::{CellGeneration, CellOwner, Place, PlaceKind};
@@ -86,8 +87,7 @@ impl ConditionalUnreadLocalStoreAdvice {
 
     pub(crate) fn owns(&self, tokens: &CommandTokens) -> bool {
         tokens
-            .source_binding
-            .as_ref()
+            .source_binding()
             .and_then(|binding| binding.invocation_site())
             == Some(&self.site)
     }
@@ -106,7 +106,7 @@ pub(crate) fn conditional_unread_local_store_advice(
     if tokens.synthetic.is_some() {
         return None;
     }
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     if !binding.unobserved_native_dispatch() {
         return None;
     }
@@ -136,16 +136,8 @@ impl OverwrittenLocalStoreAdvice {
     }
 
     pub(crate) fn owns(&self, first: &CommandTokens, next: &CommandTokens) -> bool {
-        first
-            .source_binding
-            .as_ref()
-            .and_then(|b| b.invocation_site())
-            == Some(&self.first)
-            && next
-                .source_binding
-                .as_ref()
-                .and_then(|b| b.invocation_site())
-                == Some(&self.next)
+        first.source_binding().and_then(|b| b.invocation_site()) == Some(&self.first)
+            && next.source_binding().and_then(|b| b.invocation_site()) == Some(&self.next)
     }
 }
 
@@ -199,8 +191,8 @@ fn overwrite_interval(
     if first.synthetic.is_some() || next.synthetic.is_some() {
         return None;
     }
-    let first_binding = first.source_binding.as_ref()?;
-    let next_binding = next.source_binding.as_ref()?;
+    let first_binding = first.source_binding()?;
+    let next_binding = next.source_binding()?;
     let first_site = first_binding.invocation_site()?;
     let next_site = next_binding.invocation_site()?;
     if first_site.source != next_site.source
@@ -248,7 +240,7 @@ fn original_literal_store(
     tokens: &CommandTokens,
 ) -> Option<Place> {
     let context = context?;
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     if let Some(input) = context.source_analysis_input()
         && binding
             .original_lexer_config_for_tokens(tokens)?
@@ -288,17 +280,13 @@ fn original_literal_store(
 }
 
 fn original_gap_is_empty(first: &CommandTokens, next: &CommandTokens) -> bool {
-    let Some(binding) = first.source_binding.as_ref() else {
+    let Some(binding) = first.source_binding() else {
         return false;
     };
     let Some(site) = binding.invocation_site() else {
         return false;
     };
-    let Some(next_site) = next
-        .source_binding
-        .as_ref()
-        .and_then(|b| b.invocation_site())
-    else {
+    let Some(next_site) = next.source_binding().and_then(|b| b.invocation_site()) else {
         return false;
     };
     let Some(end) = first.words().last().map(|word| word.source().span.end()) else {

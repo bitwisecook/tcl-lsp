@@ -282,7 +282,7 @@ struct Composition<'a> {
     common: &'a CommonAotProofPlan,
     coverage: Option<&'a ClosedProgramCoverageEvidence>,
     /// The integer proof per callee, since every call to one asks the same.
-    proofs: BTreeMap<tcl_compiler::ir::ProcedureId, NativeIntegerProof>,
+    proofs: BTreeMap<tcl_compiler::command_binding::ir::ProcedureId, NativeIntegerProof>,
 }
 
 impl Composition<'_> {
@@ -700,7 +700,7 @@ pub(super) fn selected_native_operand_argument(
 
 fn selected_materialisable_int(
     common: &CommonAotProofPlan,
-    body_id: tcl_compiler::ir::ProcedureId,
+    body_id: tcl_compiler::command_binding::ir::ProcedureId,
     value: tcl_compiler::ssa::ValueKey,
 ) -> bool {
     common.materialisable_slots().any(|(identity, decision)| {

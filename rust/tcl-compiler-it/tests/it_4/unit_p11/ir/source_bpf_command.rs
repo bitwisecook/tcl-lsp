@@ -19,7 +19,8 @@
 //! Moved from `tcl-compiler/src/ir/source_bpf_command.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::ir::*;
+use tcl_compiler::command_binding::SourceBpfModuleBinding;
+use tcl_compiler::command_binding::ir::*;
 use tcl_lexer::LexerConfig;
 use tcl_lexer::SourceImage;
 use tcl_lexer::SourceSegmentationPurpose;
@@ -31,7 +32,9 @@ use tcl_registry::bpf_op::BpfScalarWidth;
 use tcl_registry::bpf_op::BpfVerdictKind;
 use tcl_source::words::WordExpr;
 
-fn closed_phase_fixture(registry: &CommandRegistry) -> (Module, tcl_compiler::ir::Script) {
+fn closed_phase_fixture(
+    registry: &CommandRegistry,
+) -> (Module, tcl_compiler::command_binding::ir::Script) {
     let config = LexerConfig::for_profile(registry.profile());
     let module = tcl_compiler::lowering::lower_to_ir_with_dialect(
         "accept",
@@ -47,18 +50,19 @@ fn closed_phase_fixture(registry: &CommandRegistry) -> (Module, tcl_compiler::ir
         registry.facts(),
     )
     .unwrap();
-    let script = tcl_compiler::ir::Script::from_statements(vec![Statement::Call {
-        span: Span::empty(0),
-        command: "accept".to_owned(),
-        canonical_command: None,
-        args,
-        defs: Vec::new(),
-        reads: Vec::new(),
-        reads_own_defs: false,
-        safe_on_uninit: false,
-        tokens: Some(tokens),
-        foreach_groups: None,
-    }]);
+    let script =
+        tcl_compiler::command_binding::ir::Script::from_statements(vec![Statement::Call {
+            span: Span::empty(0),
+            command: "accept".to_owned(),
+            canonical_command: None,
+            args,
+            defs: Vec::new(),
+            reads: Vec::new(),
+            reads_own_defs: false,
+            safe_on_uninit: false,
+            tokens: Some(tokens),
+            foreach_groups: None,
+        }]);
     (module, script)
 }
 
@@ -117,18 +121,19 @@ fn closed_bpf_effects_refuse_missing_selection_and_effectful_conditions() {
             .closed_effects_for(&module, registry.facts(), &unselected, config)
             .is_none()
     );
-    let conditional = tcl_compiler::ir::Script::from_statements(vec![Statement::If {
-        span: Span::empty(0),
-        clauses: vec![tcl_compiler::ir::IfClause {
-            condition: tcl_compiler::parse_expr("[unknown]", None),
-            condition_span: Span::empty(0),
-            condition_base: None,
-            body: script,
-            body_span: Span::empty(0),
-        }],
-        else_body: None,
-        else_span: None,
-    }]);
+    let conditional =
+        tcl_compiler::command_binding::ir::Script::from_statements(vec![Statement::If {
+            span: Span::empty(0),
+            clauses: vec![tcl_compiler::command_binding::ir::IfClause {
+                condition: tcl_compiler::parse_expr("[unknown]", None),
+                condition_span: Span::empty(0),
+                condition_base: None,
+                body: script,
+                body_span: Span::empty(0),
+            }],
+            else_body: None,
+            else_span: None,
+        }]);
     assert!(
         context
             .closed_effects_for(&module, registry.facts(), &conditional, config)
@@ -196,7 +201,7 @@ fn original_bpf_module_context_refuses_replaced_source_configuration_or_registry
         |module| module.source = SourceImage::native(module.source.bytes()),
         |module| module.lexer_config.strict_quoting = !module.lexer_config.strict_quoting,
         |module| module.registry_snapshot = None,
-        |module| module.retained_source_bindings = None,
+        |module| module.facts.retained_source_bindings = None,
     ] {
         let mut changed = module.clone();
         mutate(&mut changed);

@@ -67,9 +67,9 @@
 use crate::body_identity::fixture_id;
 
 use tcl_codegen::inlining::inline_module;
+use tcl_compiler::command_binding::ir::{Module, Statement};
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::expr_ast::ExprNode;
-use tcl_compiler::ir::{Module, Statement};
 use tcl_registry::CommandRegistry;
 
 // Harness (mirrors `inlining.rs`)
@@ -883,7 +883,7 @@ fn try_trap_handler_vars_renamed() {
     let h = &handlers[0];
     assert_eq!(
         h.kind,
-        tcl_compiler::ir::HandlerMatch::ErrorCodePrefix,
+        tcl_compiler::command_binding::ir::HandlerMatch::ErrorCodePrefix,
         "trap handler kind preserved"
     );
     assert_eq!(h.match_arg, "ARITH", "literal error code untouched");

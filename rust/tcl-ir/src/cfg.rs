@@ -38,14 +38,15 @@
 //! [`Terminator::Branch`] condition is the same type produced by the
 //! expression parser.
 
+use crate::Facts;
 use std::collections::{HashMap, HashSet, VecDeque};
 
 use rustc_hash::{FxHashMap, FxHashSet};
 use tcl_lexer::Span;
 
-use crate::expr_ast::ExprNode;
-use crate::ir::CommandBindingSite;
-use crate::ir::Statement;
+use crate::CommandBindingSite;
+use crate::Statement;
+use tcl_expr::ast::ExprNode;
 use tcl_source::words::WordExpr;
 
 // Block identity
@@ -68,7 +69,7 @@ pub struct BlockId(pub u32);
 
 /// How control leaves a basic block.
 #[derive(Debug, Clone, PartialEq)]
-pub enum Terminator {
+pub enum Terminator<F: Facts> {
     /// Unconditional jump to a single successor.
     Goto {
         /// Target block.
@@ -90,7 +91,7 @@ pub enum Terminator {
         span: Option<Span>,
         /// Absolute source offset of the condition *text*'s first byte,
         /// when it is a verbatim source slice — see
-        /// [`crate::ir::IfClause::condition_base`].  Lets consumers map
+        /// [`crate::IfClause::condition_base`].  Lets consumers map
         /// expression-AST leaf offsets to absolute operand spans.
         condition_base: Option<u32>,
     },
@@ -108,7 +109,7 @@ pub enum Terminator {
     /// Procedure exit.
     Return {
         /// Original invocation carrying the returned value's nested lookups.
-        tokens: Option<Box<crate::ir::CommandTokens>>,
+        tokens: Option<Box<crate::CommandTokens<F>>>,
         /// Return value text, if any.
         value: Option<String>,
         /// Canonical source word for the return value, when lowering retained
@@ -125,7 +126,7 @@ pub enum Terminator {
     },
 }
 
-impl Terminator {
+impl<F: Facts> Terminator<F> {
     /// Return the ids of all successor blocks.
     #[must_use]
     pub fn successors(&self) -> Vec<BlockId> {
@@ -161,16 +162,16 @@ impl Terminator {
 /// Statements within a block execute sequentially; control flow
 /// between blocks is explicit via terminators.
 #[derive(Debug, Clone, PartialEq)]
-pub struct Block {
+pub struct Block<F: Facts> {
     /// Unique block name (e.g. `"entry_1"`, `"if_then_2"`).
     pub name: String,
     /// Statements in execution order.
-    pub statements: Vec<Statement>,
+    pub statements: Vec<Statement<F>>,
     /// How control leaves this block (`None` for unreachable/incomplete blocks).
-    pub terminator: Option<Terminator>,
+    pub terminator: Option<Terminator<F>>,
 }
 
-impl Block {
+impl<F: Facts> Block<F> {
     /// Create a new empty block with the given name.
     #[must_use]
     pub fn new(name: impl Into<String>) -> Self {
@@ -200,7 +201,7 @@ impl Block {
 /// bounded loop from it and publishes the state the loop leaves on the edges
 /// into its exit block.
 #[derive(Debug, Clone, PartialEq)]
-pub struct LoopNode {
+pub struct LoopNode<F: Facts> {
     /// Actual source instance owning the condition and original loop statement.
     /// A missing owner cannot borrow math proofs from a surrounding function.
     pub executed_source: Option<std::sync::Arc<tcl_names::origin::ExecutedScriptSource>>,
@@ -216,7 +217,7 @@ pub struct LoopNode {
     /// or [`Statement::Foreach`]), retained so the solver can run the loop
     /// over the state it starts from and fold a branch that reads a
     /// loop-carried variable *after* the loop.
-    pub statement: Statement,
+    pub statement: Statement<F>,
 }
 
 /// The command a branch condition belongs to ([`Function::condition_owners`]).
@@ -307,7 +308,7 @@ pub struct RegionEntry {
 /// defines its result and options variables where the region ends
 /// ([`Function::catch_ends`]).
 #[derive(Debug, Clone, PartialEq)]
-pub struct CatchEnd {
+pub struct CatchEnd<F: Facts> {
     /// The block before the body: what its exit holds is the state the script
     /// runs over.
     pub entry: BlockId,
@@ -316,21 +317,21 @@ pub struct CatchEnd {
     /// The `catch` as a call, with the words it was written with and the
     /// variables it defines: the form the same statement takes when it is not
     /// flattened.
-    pub call: Statement,
+    pub call: Statement<F>,
 }
 
 /// A script body a structured command evaluates.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct BodyScript {
+pub struct BodyScript<F: Facts> {
     /// The command that owns the body.
-    pub owner: CommandBindingSite,
+    pub owner: CommandBindingSite<F>,
     /// The block the body starts in.
     pub entry: BlockId,
     /// The blocks created while lowering the body, which run nothing else.
     pub nested: std::ops::Range<u32>,
 }
 
-impl BodyScript {
+impl<F: Facts> BodyScript<F> {
     /// Whether `block` runs part of this body.
     #[must_use]
     pub fn contains(&self, block: BlockId) -> bool {
@@ -340,54 +341,33 @@ impl BodyScript {
 
 /// A complete control-flow graph for a single procedure or top-level script.
 #[derive(Debug, Clone, PartialEq)]
-pub struct Function {
-    /// Actual availability owner from this CFG construction request. Missing
-    /// supplied input remains unavailable, independently of source names.
-    #[doc(hidden)]
-    pub metadata_context: crate::cfg_builder::CfgMetadataContext,
+pub struct Function<F: Facts> {
+    /// Binding's per-function records: the CFG builder's metadata context,
+    /// function and expression preparation witnesses, hidden-call MAY effects,
+    /// native compilation verdicts and caller-frame barriers.
+    pub facts: F::Function,
     /// Actual namespace owner retained from the executable body.
     pub namespace_context: Option<Box<tcl_names::namespace::SourceNamespaceKey>>,
     /// Exact source instance retained independently of native admission.
     pub executed_source: Option<std::sync::Arc<tcl_names::origin::ExecutedScriptSource>>,
-    /// Original function occurrences across flattened source instances;
-    /// conditional topology retains independent actual validation obligations.
-    pub implicit_math_invocations: Vec<crate::command_binding::SourceMathInvocation>,
-    /// Preparation witnesses from the actual expression-entry source instances.
-    pub expression_preparations: Vec<crate::command_binding::SourceExpressionPreparation>,
-    /// Dependencies consumed by successful transforms, retained even when the
-    /// expression which supplied them has been replaced or removed.
-    pub required_math_invocations: Vec<crate::command_binding::SourceMathInvocation>,
-    /// Whole-expression preparation consumed by a successful transform.
-    pub required_expression_preparations: Vec<crate::command_binding::SourceExpressionPreparation>,
     /// Source instance at each observed branch/return/completion terminator.
     pub terminator_sources:
         HashMap<BlockId, Option<std::sync::Arc<tcl_names::origin::ExecutedScriptSource>>>,
     /// Source instance at every flattened statement, including derived child bodies.
     pub statement_sources:
         HashMap<(BlockId, usize), Option<std::sync::Arc<tcl_names::origin::ExecutedScriptSource>>>,
-    /// Genuine hidden procedure MAY effects retained by their actual call source.
-    pub(crate) source_may_calls: HashMap<
-        (usize, u32),
-        Vec<crate::cfg_builder::global_write_info::OriginalSourceCallMayWrites>,
-    >,
     /// Fully qualified procedure name (e.g. `"::top"`, `"::ns::proc"`).
     pub name: String,
-    /// A proved compiler rejection precedes every executable body instruction.
-    pub native_compilation_failure:
-        Option<Box<crate::command_binding::SourceNativeCompilationFailure>>,
-    /// Target-neutral chunk admission, preserving unresolved compiler paths.
-    pub native_compilation_admission:
-        Option<std::sync::Arc<crate::native_compilation_admission::NativeCompilationAdmission>>,
     /// Id of the entry block.
     pub entry: BlockId,
     /// All blocks in the function, keyed by block id.
-    pub blocks: HashMap<BlockId, Block>,
+    pub blocks: HashMap<BlockId, Block<F>>,
     /// Loop metadata: exit block → loop info.
-    pub loop_nodes: HashMap<BlockId, LoopNode>,
+    pub loop_nodes: HashMap<BlockId, LoopNode<F>>,
     /// The body of each opaque `catch`, by its call's span: the script the
     /// solver runs over exact state where it can, so each name the body
     /// writes takes what the body leaves it holding.
-    pub opaque_catch_bodies: HashMap<Span, crate::ir::Script>,
+    pub opaque_catch_bodies: HashMap<Span, crate::Script<F>>,
     /// `try` body→handler exception edges for control flow the single-
     /// successor terminator can't express.  Consumed by SSA (as extra phi
     /// predecessors so a handler sees the body's versions) and SCCP (as
@@ -409,25 +389,25 @@ pub struct Function {
     /// its own, which the code generator skips, so the words wait here for the
     /// solver, which evaluates the `catch` over the state before its body.
     /// Empty in codegen builds.
-    pub catch_ends: Vec<CatchEnd>,
+    pub catch_ends: Vec<CatchEnd<F>>,
     /// Registry-described error contexts for inlined command bodies flattened
     /// into this function's statement stream. Codegen turns each into a
-    /// [`tcl_bytecode_tables::ErrorRegion`] without re-parsing command text. Empty
+    /// `tcl_bytecode_tables::ErrorRegion` without re-parsing command text. Empty
     /// when no inlined body contributes an error frame.
     pub inline_body_error_sites: Vec<InlineBodyErrorSite>,
     /// Registry-resolved structured command heads consumed while building this
     /// CFG. Codegen records these dependencies directly rather than attempting
     /// to reconstruct them from flattened blocks.
-    pub command_binding_sites: Vec<CommandBindingSite>,
+    pub command_binding_sites: Vec<CommandBindingSite<F>>,
     /// Exact user-procedure definitions whose bodies were inlined into this
     /// function and therefore no longer have a surviving call instruction.
     pub procedure_binding_requirements: Vec<tcl_runtime_api::ProcedureBindingIdentity>,
     /// Exact owning Tcl command for synthetic runtime boundaries emitted at a
     /// block. Absence means compiler-generated control, not a replay point.
-    pub command_boundary_sites: HashMap<BlockId, CommandBindingSite>,
+    pub command_boundary_sites: HashMap<BlockId, CommandBindingSite<F>>,
     /// Original invocation proof owning a native expression at a Branch.
     /// This analysis carrier never creates a runtime command replay boundary.
-    pub condition_binding_sites: HashMap<BlockId, CommandBindingSite>,
+    pub condition_binding_sites: HashMap<BlockId, CommandBindingSite<F>>,
     /// The `if`, `while` or `for` command each branch condition, keyed by its
     /// span, belongs to: an error its evaluation raises logs that command.
     pub condition_owners: HashMap<Span, ConditionOwner>,
@@ -444,32 +424,14 @@ pub struct Function {
     /// step, an `if`/`switch` arm, a `catch` body), each with the command that
     /// owns it and the blocks that run it. A release that does not compile the
     /// owner into the enclosing unit compiles the body as a unit of its own.
-    pub body_scripts: Vec<BodyScript>,
-    /// Caller-frame injection this function is *subject to*: a callee whose
-    /// [frame-effect summary](crate::cfg_builder::upvar_info::UpvarInfo)
-    /// says it writes or reads names in **this** frame that no static
-    /// analysis can enumerate (`helper $x` where `helper` runs
-    /// `uplevel 1 $body`, or `argparse`'s definition-list injection).
-    ///
-    /// Recorded here, on the CFG, because it is the CFG builder — the one
-    /// stage holding the module-wide proc summaries — that can see it, while
-    /// the consumers ([`crate::dynamic_names::dynamic_name_barrier`] and
-    /// everything downstream of it) run per function with only the CFG in
-    /// hand.  Cleared for any CFG built without an upvar context.
-    pub caller_frame_barrier: crate::dynamic_names::DynamicNameBarrier,
-    /// [`Self::caller_frame_barrier`] split by the block whose statement
-    /// raised it, so a consumer that knows which blocks run can discount a
-    /// block that never does ([`Self::caller_frame_barrier_in`]).
-    pub caller_frame_barriers: HashMap<BlockId, crate::dynamic_names::DynamicNameBarrier>,
-    /// The part of [`Self::caller_frame_barrier`] no block owns.
-    pub caller_frame_barrier_unplaced: crate::dynamic_names::DynamicNameBarrier,
+    pub body_scripts: Vec<BodyScript<F>>,
     /// The commands the document declares as plain calls, with the frame
-    /// effect each declaration states ([`crate::ir::DeclaredFrameEffects`]),
+    /// effect each declaration states ([`crate::DeclaredFrameEffects`]),
     /// as the module's command table holds them: the per-function
-    /// computed-name walk ([`crate::dynamic_names`]) reads a call's frame
+    /// computed-name walk (`tcl_compiler::dynamic_names`) reads a call's frame
     /// effect here where the catalogue holds no command of that name. Empty
     /// for a CFG built without a module's command table.
-    pub declared_frame_effects: std::sync::Arc<crate::ir::DeclaredFrameEffects>,
+    pub declared_frame_effects: std::sync::Arc<crate::DeclaredFrameEffects>,
     /// Caller-frame names some callee of this function may **touch through
     /// an `upvar` alias or an `uplevel` write** (`get` running `upvar 1
     /// callervar m` makes `callervar` here observable in both directions).
@@ -489,12 +451,12 @@ pub struct Function {
     name_to_id: FxHashMap<String, BlockId>,
 }
 
-impl Function {
+impl<F: Facts> Function<F> {
     /// Whether any retained invocation has unprojected native variable/effects.
     /// Named-variable consumers must retain this residual alongside their sets.
     #[must_use]
     pub fn has_opaque_native_accesses(&self) -> bool {
-        crate::ir::statements_have_opaque_native_accesses(
+        crate::statements_have_opaque_native_accesses(
             self.blocks.values().flat_map(|block| &block.statements),
         )
     }
@@ -547,49 +509,16 @@ impl Function {
         })
     }
 
-    /// Preserve dependencies consumed by a successful transform separately
-    /// from the source-call inventory. This does not establish new call proof.
-    pub fn retain_math_invocations(
-        &mut self,
-        requirements: &[crate::command_binding::SourceMathInvocation],
-    ) {
-        for requirement in requirements {
-            if !self.required_math_invocations.contains(requirement) {
-                self.required_math_invocations.push(requirement.clone());
-            }
-        }
-    }
-
-    /// Retain whole-expression entry proofs independently of reached calls.
-    pub fn retain_expression_preparations(
-        &mut self,
-        requirements: &[crate::command_binding::SourceExpressionPreparation],
-    ) {
-        for requirement in requirements {
-            if !self.required_expression_preparations.contains(requirement) {
-                self.required_expression_preparations
-                    .push(requirement.clone());
-            }
-        }
-    }
-
     /// Create a new function with a single empty entry block.
     #[must_use]
     pub fn new(name: impl Into<String>, entry: impl Into<String>) -> Self {
         let mut f = Self {
+            facts: F::Function::default(),
             name: name.into(),
             entry: BlockId(0),
-            native_compilation_failure: None,
-            native_compilation_admission: None,
             namespace_context: None,
-            metadata_context: crate::cfg_builder::CfgMetadataContext::Standalone,
             executed_source: None,
-            implicit_math_invocations: Vec::new(),
-            expression_preparations: Vec::new(),
-            required_math_invocations: Vec::new(),
-            required_expression_preparations: Vec::new(),
             statement_sources: HashMap::new(),
-            source_may_calls: HashMap::new(),
             terminator_sources: HashMap::new(),
             blocks: HashMap::new(),
             loop_nodes: HashMap::new(),
@@ -607,9 +536,6 @@ impl Function {
             command_boundary_continuations: HashMap::new(),
             branch_command_joins: HashMap::new(),
             body_scripts: Vec::new(),
-            caller_frame_barrier: crate::dynamic_names::DynamicNameBarrier::default(),
-            caller_frame_barriers: HashMap::new(),
-            caller_frame_barrier_unplaced: crate::dynamic_names::DynamicNameBarrier::default(),
             declared_frame_effects: std::sync::Arc::default(),
             alias_observed_vars: std::collections::BTreeSet::new(),
             block_names: Vec::new(),
@@ -639,21 +565,6 @@ impl Function {
         id
     }
 
-    /// [`Self::caller_frame_barrier`] over the blocks `executable` admits,
-    /// with the part no block owns.
-    #[must_use]
-    pub fn caller_frame_barrier_in(
-        &self,
-        executable: impl Fn(&BlockId) -> bool,
-    ) -> crate::dynamic_names::DynamicNameBarrier {
-        self.caller_frame_barriers
-            .iter()
-            .filter(|(id, _)| executable(id))
-            .fold(self.caller_frame_barrier_unplaced, |barrier, (_, own)| {
-                barrier.union(*own)
-            })
-    }
-
     /// The display name of block `id`.
     ///
     /// # Panics
@@ -677,12 +588,12 @@ impl Function {
 
     /// Borrow a block by its display name, if present.
     #[must_use]
-    pub fn block_by_name(&self, name: &str) -> Option<&Block> {
+    pub fn block_by_name(&self, name: &str) -> Option<&Block<F>> {
         self.block_id(name).and_then(|id| self.blocks.get(&id))
     }
 
     /// Mutably borrow a block by its display name, if present.
-    pub fn block_by_name_mut(&mut self, name: &str) -> Option<&mut Block> {
+    pub fn block_by_name_mut(&mut self, name: &str) -> Option<&mut Block<F>> {
         self.block_id(name).and_then(|id| self.blocks.get_mut(&id))
     }
 
@@ -852,17 +763,17 @@ impl Function {
 
 /// A complete CFG for a module: top-level script + all procedures.
 #[derive(Debug, Clone, PartialEq)]
-pub struct CfgModule {
+pub struct CfgModule<F: Facts> {
     /// CFG for the top-level script.
-    pub top_level: Function,
+    pub top_level: Function<F>,
     /// CFGs joined to their retained module body IDs.
-    pub procedures: HashMap<crate::ir::ProcedureId, Function>,
-    /// Analysis CFGs of [`crate::ir::Module::declared_frame_bodies`], by the
+    pub procedures: HashMap<crate::ProcedureId, Function<F>>,
+    /// Analysis CFGs of [`crate::Module::declared_frame_bodies`], by the
     /// procedure's own ID: each body as its declared frame runs it.
-    pub declared_frame_procedures: HashMap<crate::ir::ProcedureId, Function>,
+    pub declared_frame_procedures: HashMap<crate::ProcedureId, Function<F>>,
 }
 
-impl CfgModule {
+impl<F: Facts> CfgModule<F> {
     /// `(aot_clean, total)` — how many of this module's functions (the top-level
     /// script plus every procedure) are fully AOT-compilable per
     /// [`Function::is_aot_clean`]. The coverage signal for "as much AOT as
@@ -878,381 +789,5 @@ impl CfgModule {
                 .filter(|f| f.is_aot_clean())
                 .count();
         (clean, total)
-    }
-}
-
-#[cfg(test)]
-mod tests {
-
-    use super::*;
-
-    /// Intern `name` into `func` and insert a fresh block for it, returning
-    /// the [`BlockId`]. The shared test idiom for building a CFG by hand.
-    fn block(func: &mut Function, name: &str) -> BlockId {
-        let id = func.intern_block(name);
-        func.blocks.insert(id, Block::new(name));
-        id
-    }
-
-    fn make_goto(target: BlockId) -> Terminator {
-        Terminator::Goto { target, span: None }
-    }
-
-    fn make_branch(cond_text: &str, t: BlockId, f: BlockId) -> Terminator {
-        Terminator::Branch {
-            condition: ExprNode::Raw {
-                text: cond_text.into(),
-            },
-            true_target: t,
-            false_target: f,
-            span: None,
-            condition_base: None,
-        }
-    }
-
-    fn make_return(value: Option<&str>) -> Terminator {
-        Terminator::Return {
-            expr_base: None,
-            tokens: None,
-            value: value.map(String::from),
-            value_word: None,
-            span: None,
-            expr: None,
-            braced: false,
-        }
-    }
-
-    // Terminator tests
-
-    #[test]
-    fn goto_successors() {
-        let t = make_goto(BlockId(2));
-        assert_eq!(t.successors(), vec![BlockId(2)]);
-    }
-
-    #[test]
-    fn branch_successors() {
-        let t = make_branch("$x", BlockId(1), BlockId(2));
-        let mut succs = t.successors();
-        succs.sort_unstable();
-        assert_eq!(succs, vec![BlockId(1), BlockId(2)]);
-    }
-
-    #[test]
-    fn return_successors() {
-        let t = make_return(Some("1"));
-        assert_eq!(t.successors(), [] as [crate::cfg::BlockId; 0]);
-    }
-
-    #[test]
-    fn terminator_span_none() {
-        let t = make_goto(BlockId(0));
-        assert!(t.span().is_none());
-    }
-
-    #[test]
-    fn terminator_span_some() {
-        let t = Terminator::Goto {
-            target: BlockId(0),
-            span: Some(Span::new(0, 5)),
-        };
-        assert_eq!(t.span(), Some(Span::new(0, 5)));
-    }
-
-    // Interner tests
-
-    #[test]
-    fn intern_assigns_creation_order_ids() {
-        let mut func = Function::new("::test", "entry");
-        assert_eq!(func.entry, BlockId(0));
-        assert_eq!(func.block_name(BlockId(0)), "entry");
-        let a = func.intern_block("a");
-        let b = func.intern_block("b");
-        assert_eq!(a, BlockId(1));
-        assert_eq!(b, BlockId(2));
-        // Re-interning a known name returns the existing id.
-        assert_eq!(func.intern_block("a"), a);
-        assert_eq!(func.block_id("b"), Some(b));
-        assert_eq!(func.block_id("missing"), None);
-    }
-
-    // AOT-clean classifier tests
-
-    /// A dynamic barrier (`eval $x`) — the marker that blocks full AOT.
-    fn barrier_stmt() -> Statement {
-        Statement::Barrier {
-            span: Span::new(0, 0),
-            reason: "eval with dynamic body".into(),
-            command: "eval".into(),
-            canonical_command: None,
-            args: vec!["$x".into()],
-            tokens: None,
-        }
-    }
-
-    #[test]
-    fn aot_clean_when_no_barrier() {
-        // A barrier-free function (here: just an empty entry block) is AOT-clean.
-        let f = Function::new("::p", "entry");
-        assert!(f.is_aot_clean());
-    }
-
-    #[test]
-    fn not_aot_clean_with_barrier() {
-        let mut f = Function::new("::p", "entry");
-        let entry = f.entry;
-        f.blocks
-            .get_mut(&entry)
-            .unwrap()
-            .statements
-            .push(barrier_stmt());
-        assert!(!f.is_aot_clean());
-    }
-
-    #[test]
-    fn the_unseen_call_marker_does_not_block_aot() {
-        let mut f = Function::new("::p", "entry");
-        let entry = f.entry;
-        f.blocks
-            .get_mut(&entry)
-            .unwrap()
-            .statements
-            .push(Statement::unseen_call_marker(Span::new(0, 0)));
-        assert!(f.is_aot_clean());
-    }
-
-    #[test]
-    fn module_aot_coverage_counts_clean_functions() {
-        // top-level clean, `::p` has a barrier, `::q` clean → 2 of 3.
-        let mut p = Function::new("::p", "entry");
-        let p_entry = p.entry;
-        p.blocks
-            .get_mut(&p_entry)
-            .unwrap()
-            .statements
-            .push(barrier_stmt());
-        let issuer = crate::ir::Module::default().procedure_ids;
-        let mut procedures = HashMap::new();
-        procedures.insert(issuer.allocate(), p);
-        procedures.insert(issuer.allocate(), Function::new("::q", "entry"));
-        let m = CfgModule {
-            top_level: Function::new("::top", "entry"),
-            procedures,
-            declared_frame_procedures: HashMap::new(),
-        };
-        assert_eq!(m.aot_clean_count(), (2, 3));
-    }
-
-    // Block tests
-
-    #[test]
-    fn empty_block() {
-        let block = Block::new("entry");
-        assert_eq!(block.name, "entry");
-        assert_eq!(block.statements, [] as [crate::ir::Statement; 0]);
-        assert!(block.terminator.is_none());
-        assert_eq!(block.successors(), [] as [crate::cfg::BlockId; 0]);
-    }
-
-    #[test]
-    fn block_with_goto() {
-        let mut block = Block::new("b1");
-        block.terminator = Some(make_goto(BlockId(2)));
-        assert_eq!(block.successors(), vec![BlockId(2)]);
-    }
-
-    #[test]
-    fn block_with_statements() {
-        let mut block = Block::new("b1");
-        block.statements.push(Statement::AssignConst {
-            span: Span::new(0, 10),
-            name: "x".into(),
-            name_braced: false,
-            value: "1".into(),
-            value_span: None,
-        });
-        block.terminator = Some(make_return(None));
-        assert_eq!(block.statements.len(), 1);
-        assert_eq!(block.successors(), [] as [crate::cfg::BlockId; 0]);
-    }
-
-    // Function tests
-
-    #[test]
-    fn new_function_has_entry() {
-        let func = Function::new("::test", "entry_1");
-        assert_eq!(func.name, "::test");
-        assert_eq!(func.block_name(func.entry), "entry_1");
-        assert!(func.blocks.contains_key(&func.entry));
-    }
-
-    #[test]
-    fn predecessors_simple() {
-        // entry → b1 → b2
-        let mut func = Function::new("::test", "entry");
-        let entry = func.entry;
-        let b1 = block(&mut func, "b1");
-        let b2 = block(&mut func, "b2");
-        func.blocks.get_mut(&entry).unwrap().terminator = Some(make_goto(b1));
-        func.blocks.get_mut(&b1).unwrap().terminator = Some(make_goto(b2));
-        func.blocks.get_mut(&b2).unwrap().terminator = Some(make_return(None));
-
-        let preds = func.predecessors();
-        assert_eq!(preds[&entry].len(), 0);
-        assert_eq!(preds[&b1], HashSet::from([entry]));
-        assert_eq!(preds[&b2], HashSet::from([b1]));
-    }
-
-    #[test]
-    fn predecessors_branch() {
-        // entry → (branch) → then / else → end
-        let mut func = Function::new("::test", "entry");
-        let entry = func.entry;
-        let then = block(&mut func, "then");
-        let els = block(&mut func, "else");
-        let end = block(&mut func, "end");
-        func.blocks.get_mut(&entry).unwrap().terminator = Some(make_branch("$x", then, els));
-        func.blocks.get_mut(&then).unwrap().terminator = Some(make_goto(end));
-        func.blocks.get_mut(&els).unwrap().terminator = Some(make_goto(end));
-        func.blocks.get_mut(&end).unwrap().terminator = Some(make_return(None));
-
-        let preds = func.predecessors();
-        assert_eq!(preds[&entry].len(), 0);
-        assert_eq!(preds[&then], HashSet::from([entry]));
-        assert_eq!(preds[&els], HashSet::from([entry]));
-        assert_eq!(preds[&end], HashSet::from([then, els]));
-    }
-
-    #[test]
-    fn reachable_blocks_simple() {
-        let mut func = Function::new("::test", "entry");
-        let entry = func.entry;
-        let b1 = block(&mut func, "b1");
-        let unreachable = block(&mut func, "unreachable");
-        func.blocks.get_mut(&entry).unwrap().terminator = Some(make_goto(b1));
-        func.blocks.get_mut(&b1).unwrap().terminator = Some(make_return(None));
-
-        let reachable = func.reachable_blocks();
-        assert!(reachable.contains(&entry));
-        assert!(reachable.contains(&b1));
-        assert!(!reachable.contains(&unreachable));
-    }
-
-    #[test]
-    fn reachable_blocks_with_loop() {
-        // entry → header → (branch) → body → header / end
-        let mut func = Function::new("::test", "entry");
-        let entry = func.entry;
-        let header = block(&mut func, "header");
-        let body = block(&mut func, "body");
-        let end = block(&mut func, "end");
-        func.blocks.get_mut(&entry).unwrap().terminator = Some(make_goto(header));
-        func.blocks.get_mut(&header).unwrap().terminator = Some(make_branch("$i < 10", body, end));
-        func.blocks.get_mut(&body).unwrap().terminator = Some(make_goto(header));
-        func.blocks.get_mut(&end).unwrap().terminator = Some(make_return(None));
-
-        let reachable = func.reachable_blocks();
-        assert_eq!(reachable.len(), 4);
-        assert!(reachable.contains(&entry));
-        assert!(reachable.contains(&header));
-        assert!(reachable.contains(&body));
-        assert!(reachable.contains(&end));
-    }
-
-    #[test]
-    fn reverse_postorder_diamond() {
-        // entry → (branch) → then / else → end
-        let mut func = Function::new("::test", "entry");
-        let entry = func.entry;
-        let then = block(&mut func, "then");
-        let els = block(&mut func, "else");
-        let end = block(&mut func, "end");
-        func.blocks.get_mut(&entry).unwrap().terminator = Some(make_branch("$x", then, els));
-        func.blocks.get_mut(&then).unwrap().terminator = Some(make_goto(end));
-        func.blocks.get_mut(&els).unwrap().terminator = Some(make_goto(end));
-        func.blocks.get_mut(&end).unwrap().terminator = Some(make_return(None));
-
-        let rpo = func.reverse_postorder();
-        // entry comes first, end comes last
-        assert_eq!(rpo[0], entry);
-        assert_eq!(*rpo.last().unwrap(), end);
-        // then and else are between entry and end
-        let then_pos = rpo.iter().position(|n| *n == then).unwrap();
-        let else_pos = rpo.iter().position(|n| *n == els).unwrap();
-        let end_pos = rpo.iter().position(|n| *n == end).unwrap();
-        assert!(then_pos < end_pos);
-        assert!(else_pos < end_pos);
-    }
-
-    #[test]
-    fn reverse_postorder_loop() {
-        // entry → header → (branch) → body → header / end
-        let mut func = Function::new("::test", "entry");
-        let entry = func.entry;
-        let header = block(&mut func, "header");
-        let body = block(&mut func, "body");
-        let end = block(&mut func, "end");
-        func.blocks.get_mut(&entry).unwrap().terminator = Some(make_goto(header));
-        func.blocks.get_mut(&header).unwrap().terminator = Some(make_branch("$i < 10", body, end));
-        func.blocks.get_mut(&body).unwrap().terminator = Some(make_goto(header));
-        func.blocks.get_mut(&end).unwrap().terminator = Some(make_return(None));
-
-        let rpo = func.reverse_postorder();
-        assert_eq!(rpo[0], entry);
-        // header before body (non-back-edge predecessor)
-        let header_pos = rpo.iter().position(|n| *n == header).unwrap();
-        let body_pos = rpo.iter().position(|n| *n == body).unwrap();
-        assert!(header_pos < body_pos);
-    }
-
-    // Module tests
-
-    // Clone and equality
-
-    #[test]
-    fn clone_preserves_equality() {
-        let mut func = Function::new("::test", "entry");
-        let entry = func.entry;
-        func.blocks.get_mut(&entry).unwrap().terminator = Some(make_return(Some("0")));
-        let cloned = func.clone();
-        assert_eq!(func, cloned);
-    }
-
-    // LoopNode
-
-    #[test]
-    fn loop_node_metadata() {
-        let mut func = Function::new("::test", "entry");
-        let for_header = func.intern_block("for_header_1");
-        let for_end = func.intern_block("for_end_1");
-        func.loop_nodes.insert(
-            for_end,
-            LoopNode {
-                executed_source: None,
-                entry_block: for_header,
-                start: for_header,
-                span: Span::new(0, 30),
-                statement: Statement::For {
-                    span: Span::new(0, 30),
-                    init: crate::ir::Script::new(),
-                    init_span: Span::new(0, 0),
-                    condition: crate::expr_ast::ExprNode::Literal {
-                        text: "1".into(),
-                        start: 0,
-                        end: 0,
-                    },
-                    condition_span: Span::new(0, 0),
-                    next: crate::ir::Script::new(),
-                    next_span: Span::new(0, 0),
-                    body: crate::ir::Script::new(),
-                    body_span: Span::new(0, 0),
-                    raw_args: Vec::new(),
-                    raw_tokens: None,
-                    condition_base: None,
-                },
-            },
-        );
-        assert!(func.loop_nodes.contains_key(&for_end));
-        assert_eq!(func.loop_nodes[&for_end].entry_block, for_header);
     }
 }

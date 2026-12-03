@@ -51,7 +51,7 @@
 use std::collections::{HashMap, HashSet};
 use tcl_registry::facts::FactView;
 
-use crate::cfg::{self, BlockId, Terminator};
+use crate::command_binding::cfg::{self, BlockId, Terminator};
 use crate::ssa::{SsaFunction, SsaStatement, Symbol};
 use tcl_names::place;
 use tcl_names::place::PlaceKind;
@@ -82,7 +82,7 @@ fn terminator_read_symbols(
             .collect::<HashSet<_>>()
     };
     let Some(points) = ssa.point_contexts.as_ref() else {
-        if !cfg.metadata_context.is_standalone() {
+        if !cfg.facts.metadata_context.is_standalone() {
             return all_symbols();
         }
         let config = tcl_lexer::LexerConfig::for_profile(registry.profile());
@@ -372,10 +372,10 @@ pub(crate) fn unproved_store_live_names(
             && stmt.statement.is_executable_invocation()
             && matches!(
                 stmt.statement,
-                crate::ir::Statement::AssignConst { .. }
-                    | crate::ir::Statement::AssignValue { .. }
-                    | crate::ir::Statement::AssignExpr { .. }
-                    | crate::ir::Statement::Incr { .. }
+                crate::command_binding::ir::Statement::AssignConst { .. }
+                    | crate::command_binding::ir::Statement::AssignValue { .. }
+                    | crate::command_binding::ir::Statement::AssignExpr { .. }
+                    | crate::command_binding::ir::Statement::Incr { .. }
             )
     })
 }

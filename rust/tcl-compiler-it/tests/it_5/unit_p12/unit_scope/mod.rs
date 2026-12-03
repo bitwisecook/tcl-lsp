@@ -20,9 +20,9 @@
 
 use std::collections::BTreeSet;
 use std::collections::HashSet;
+use tcl_compiler::command_binding::ir::Module as IrModule;
 use tcl_compiler::interprocedural::test_body_identity::fixture_id;
 use tcl_compiler::interprocedural::test_body_identity::fixture_id_if_present;
-use tcl_compiler::ir::Module as IrModule;
 use tcl_compiler::unit_scope::*;
 use tcl_registry::CommandRegistry;
 use tcl_registry::Traits;

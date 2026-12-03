@@ -43,6 +43,7 @@ tcl-registry = { path = "../tcl-registry" }
 tcl-native-model = { path = "../tcl-native-model" }
 tcl-core-types = { path = "../tcl-core-types" }
 tcl-runtime-api = { path = "../tcl-runtime-api" }
+tcl-ir = { path = "../tcl-ir" }
 bitflags = "2"
 thiserror = "2.0"
 unicode-general-category = "1.1.0"
@@ -63,7 +64,7 @@ num-traits = "0.2"
 # tests supply compiler inputs, including `tcl-codegen`'s emitter tests.
 # Test bodies live in the owning crate's unit tests or external test crates.
 # Never a production dependency.
-test-support = []
+test-support = ["tcl-ir/test-support"]
 
 [lints]
 workspace = true
@@ -76,6 +77,7 @@ tcl-bytecode = { path = "../tcl-bytecode" }
 # `TCL_LSP_REQUIRE_TCLSH` requires and reports any other it skips.
 tcl-test-support = { path = "../tcl-test-support" }
 tcl-vm = { path = "../tcl-vm" }
+tcl-ir = { path = "../tcl-ir", features = ["test-support"] }
 serde_json = { workspace = true }
 temp-env = "0.3"
 # Tests that need `tcl-spectcl` or `tcl-engine-tclvm`, both above this crate,

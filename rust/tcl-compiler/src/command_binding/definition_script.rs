@@ -18,8 +18,9 @@
 
 //! Original definition-script coordinates supply no callable or entered frame.
 
-use super::{CommandTokens, Module, ProcedureId};
+use super::ir::{CommandTokens, Module, ProcedureId};
 use crate::command_binding::SourceAnalysisEntry;
+use crate::command_binding::ir_facts::ModuleBinding;
 use tcl_lexer::{LexerConfig, NativeWord, SourceImage, Span};
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::RegistrySemanticKey;
@@ -92,8 +93,8 @@ impl OriginalDefinitionScriptSource {
         } = *layout;
         let input = module.source_metadata_input.as_ref()?;
         if !input.has_logical_source_name_context()
-            || module.source_entry.native_entry.is_some()
-            || module.source_entry.unknown_entry
+            || module.source_entry().native_entry.is_some()
+            || module.source_entry().unknown_entry
             || !module.procedure_ids.owns(id)
             || name >= tokens.words().len()
             || !tokens.original_words_match_argv_text()
@@ -159,7 +160,7 @@ impl OriginalDefinitionScriptSource {
             id,
             image: module.source.clone(),
             input: input.clone(),
-            entry: module.source_entry.clone(),
+            entry: module.source_entry().clone(),
             registry: registry.snapshot().semantic_key(),
             config,
             tokens: tokens.clone(),
@@ -180,7 +181,7 @@ impl OriginalDefinitionScriptSource {
             && self.image == module.source
             && module.source_metadata_input.as_ref() == Some(&self.input)
             && self.input.has_logical_source_name_context()
-            && self.entry == module.source_entry
+            && self.entry == module.facts.source_entry
             && self.registry == registry.snapshot().semantic_key()
             && module
                 .registry_snapshot
@@ -231,8 +232,40 @@ impl OriginalDefinitionScriptSource {
     }
 }
 
-impl Module {
-    pub(crate) fn retain_definition_script_source(
+/// The original definition scripts binding retains on a module.
+pub trait ModuleDefinitionScripts {
+    /// Reborrow an actually issued current original definition-script coordinate.
+    /// This supplies no callable body, namespace publication or physical frame.
+    #[must_use]
+    fn original_definition_script_source(
+        &self,
+        id: ProcedureId,
+        registry: FactView<'_>,
+    ) -> Option<&OriginalDefinitionScriptSource>;
+}
+
+/// Lowering's retention of original definition scripts on a module.
+pub(crate) trait ModuleDefinitionScriptRetention {
+    /// Issue a coordinate for a definition script and retain its source when
+    /// the selected words still capture it.
+    fn retain_definition_script_source(
+        &mut self,
+        tokens: &CommandTokens,
+        layout: &DefinitionScriptLayout,
+        registry: FactView<'_>,
+    ) -> ProcedureId;
+
+    /// The one retained definition script whose body and name words are the
+    /// class's own; none when no script or more than one matches.
+    fn original_class_definition_body_source(
+        &self,
+        class: &crate::analyser::ClassDef,
+        registry: FactView<'_>,
+    ) -> Option<OriginalDefinitionScriptSource>;
+}
+
+impl ModuleDefinitionScriptRetention for Module {
+    fn retain_definition_script_source(
         &mut self,
         tokens: &CommandTokens,
         layout: &DefinitionScriptLayout,
@@ -242,42 +275,46 @@ impl Module {
         if let Some(source) =
             OriginalDefinitionScriptSource::capture(self, id, tokens, layout, registry)
         {
-            self.original_definition_scripts
+            self.facts
+                .original_definition_scripts
                 .insert(id, std::sync::Arc::new(source));
         }
         id
     }
 
-    pub(crate) fn original_class_definition_body_source(
+    fn original_class_definition_body_source(
         &self,
         class: &crate::analyser::ClassDef,
         registry: FactView<'_>,
     ) -> Option<OriginalDefinitionScriptSource> {
-        let mut selected = self.original_definition_scripts.keys().filter_map(|id| {
-            let source = self.original_definition_script_source(*id, registry)?;
-            if source.body_word().tokens().first()?.span != class.body_span {
-                return None;
-            }
-            if source.per_object
-                || source.words.get(source.name)?.tokens().first()?.span != class.name_span
-            {
-                return None;
-            }
-            Some(source)
-        });
+        let mut selected = self
+            .facts
+            .original_definition_scripts
+            .keys()
+            .filter_map(|id| {
+                let source = self.original_definition_script_source(*id, registry)?;
+                if source.body_word().tokens().first()?.span != class.body_span {
+                    return None;
+                }
+                if source.per_object
+                    || source.words.get(source.name)?.tokens().first()?.span != class.name_span
+                {
+                    return None;
+                }
+                Some(source)
+            });
         let source = selected.next()?;
         selected.next().is_none().then(|| source.clone())
     }
+}
 
-    /// Reborrow an actually issued current original definition-script coordinate.
-    /// This supplies no callable body, namespace publication or physical frame.
-    #[must_use]
-    pub fn original_definition_script_source(
+impl ModuleDefinitionScripts for Module {
+    fn original_definition_script_source(
         &self,
         id: ProcedureId,
         registry: FactView<'_>,
     ) -> Option<&OriginalDefinitionScriptSource> {
-        let source = self.original_definition_scripts.get(&id)?;
+        let source = self.facts.original_definition_scripts.get(&id)?;
         source.matches(self, id, registry).then_some(())?;
         let selected = crate::registry_invocation::source_structure::original_logical_registry_words_for_module(
             self, registry, &source.tokens,

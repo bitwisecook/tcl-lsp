@@ -51,9 +51,9 @@ use crate::function_identity;
 use function_identity::OriginalFixtureFunctions;
 
 use tcl_compiler::analyser::Analyser;
+use tcl_compiler::command_binding::ir::Statement;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::compiler_checks::run_all_checks;
-use tcl_compiler::ir::Statement;
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::ingress::static_context_for;
 

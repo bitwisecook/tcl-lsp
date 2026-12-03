@@ -26,10 +26,11 @@ use tcl_runtime_api::closed_native_consumer::{
     ClosedNativeBackend, ClosedNativeConsumerScope, ClosedSourceRefusal, ClosedSourceRewrite,
 };
 
+use crate::command_binding::ir::CommandTokens;
+use crate::command_binding::ir::Statement;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::compilation_unit::CompilationUnit;
 use crate::expr_ast::{BinOp, ExprNode};
-use crate::ir::CommandTokens;
-use crate::ir::Statement;
 use tcl_source::words::WordExpr;
 use tcl_values::expr::{Env, EnvValue, FoldPolicy, TclValue};
 
@@ -382,7 +383,7 @@ struct PlanBuilder<'a> {
 impl PlanBuilder<'_> {
     fn statement(
         &mut self,
-        script: &crate::ir::Script,
+        script: &crate::command_binding::ir::Script,
         statement: &Statement,
     ) -> Result<(), ClosedSourceRefusal> {
         use tcl_registry::IntrinsicId;
@@ -599,8 +600,7 @@ pub fn optimise_closed_source<'owner, B: ClosedNativeBackend>(
 
 fn original_target(tokens: &CommandTokens) -> Result<(), ClosedSourceRefusal> {
     tokens
-        .source_binding
-        .as_ref()
+        .source_binding()
         .and_then(|binding| binding.proved_execution_target())
         .filter(|target| target.registry_backed)
         .map(|_| ())

@@ -21,8 +21,8 @@
 use super::super::helpers::spans::{line_delete_span, original_statement_rewrite_span};
 use super::super::{Optimisation, PassContext};
 use super::load_forwarding::cell_is_linked_outside_frame;
+use crate::command_binding::ir::{CommandTokens, Statement};
 use crate::compilation_unit::FunctionUnit;
-use crate::ir::{CommandTokens, Statement};
 use tcl_core_types::DiagCode;
 use tcl_syntax::naming::whole_scalar_variable_reference_name;
 use tcl_values::lattice::LatticeValue;
@@ -376,7 +376,7 @@ fn forwarding_value_consumed(
 /// invocation, which Tcl runs after substituting the forwarded variable.
 fn has_non_endpoint_wildcard_aliasing(
     env: &ForwardEnv<'_>,
-    use_block: crate::cfg::BlockId,
+    use_block: crate::command_binding::cfg::BlockId,
     use_idx: usize,
 ) -> bool {
     env.fu.ssa.blocks.iter().any(|(&block_id, block)| {
@@ -474,7 +474,7 @@ fn is_computed_assignment(stmt: &Statement) -> bool {
 /// carried by `env`.
 fn intervening_is_safe(
     env: &ForwardEnv<'_>,
-    block: &crate::cfg::Block,
+    block: &crate::command_binding::cfg::Block,
     ssa_block: &crate::ssa::SsaBlock,
     def_idx: usize,
     use_idx: usize,

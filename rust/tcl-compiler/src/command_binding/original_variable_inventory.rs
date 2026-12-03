@@ -72,7 +72,7 @@ impl SourceCommandBindings {
 impl SourceInvocationBinding {
     pub(crate) fn original_variable_operands_for_tokens(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Option<&Arc<OriginalVariableInvocation>> {
         self.original_lexer_config_for_tokens(tokens)?;
         self.original_variable_operands.as_ref()

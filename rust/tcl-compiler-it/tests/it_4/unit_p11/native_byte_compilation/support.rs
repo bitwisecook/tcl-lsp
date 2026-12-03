@@ -123,7 +123,7 @@ pub(super) fn install_original_target_fixture(entry: &mut NativeCompilationEntry
 pub(super) fn source_module(
     source: &[u8],
     entry: &NativeCompilationEntry,
-) -> tcl_compiler::ir::Module {
+) -> tcl_compiler::command_binding::ir::Module {
     let image = SourceImage::native(source);
     let config = LexerConfig::from_grammar(entry.lexer_grammar.unwrap());
     let tokens = Lexer::with_source_image(&image, config)
@@ -131,16 +131,20 @@ pub(super) fn source_module(
         .unwrap();
     let statements = group_commands_bytes(&tokens, image.bytes(), config)
         .into_iter()
-        .map(|group| tcl_compiler::ir::Statement::NativeCall {
-            span: group.span,
-            words: group
-                .words
-                .iter()
-                .map(|word| NativeWord::from_group(image.clone(), config, &tokens, word).unwrap())
-                .collect(),
-        })
+        .map(
+            |group| tcl_compiler::command_binding::ir::Statement::NativeCall {
+                span: group.span,
+                words: group
+                    .words
+                    .iter()
+                    .map(|word| {
+                        NativeWord::from_group(image.clone(), config, &tokens, word).unwrap()
+                    })
+                    .collect(),
+            },
+        )
         .collect();
-    let mut module = tcl_compiler::ir::Module {
+    let mut module = tcl_compiler::command_binding::ir::Module {
         source: image,
         native_namespace: Some(
             entry
@@ -151,7 +155,7 @@ pub(super) fn source_module(
                 .path
                 .clone(),
         ),
-        ..tcl_compiler::ir::Module::default()
+        ..tcl_compiler::command_binding::ir::Module::default()
     };
     module.top_level.statements = statements;
     module

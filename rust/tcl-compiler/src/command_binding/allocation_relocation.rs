@@ -23,27 +23,30 @@ use std::sync::Arc;
 
 use super::compiled_invocation::SourceNativeCompilerAdmission;
 use super::{SourceInvocationBinding, SourceVariableEvaluationOwner};
-use crate::ir::{CommandTokens, Script};
+use crate::command_binding::ir::{CommandTokens, Script};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_names::command::CommandAllocationSite;
 use tcl_names::origin::SourceOriginId;
 
-impl CommandTokens {
+/// Binding's allocation-site walks over an invocation's retained proofs.
+pub trait CommandTokensAllocationSites {
     /// Visit the allocation site of every invocation these tokens retain for a
     /// native consumer: the dispatch site, each compiled and named candidate,
     /// the admitted compiler selection, and the owners of the variable reads.
-    pub fn for_each_allocation_site_mut(
-        &mut self,
-        visit: &mut impl FnMut(&mut CommandAllocationSite),
-    ) {
-        if let Some(binding) = &mut self.source_binding {
+    fn for_each_allocation_site_mut(&mut self, visit: &mut impl FnMut(&mut CommandAllocationSite));
+}
+
+impl CommandTokensAllocationSites for CommandTokens {
+    fn for_each_allocation_site_mut(&mut self, visit: &mut impl FnMut(&mut CommandAllocationSite)) {
+        if let Some(binding) = &mut self.facts.source_binding {
             binding.for_each_allocation_site_mut(visit);
         }
-        if !self.nested_bindings.is_empty() {
+        if !self.nested_bindings().is_empty() {
             for (_, binding) in self.nested_bindings_mut() {
                 binding.for_each_allocation_site_mut(visit);
             }
         }
-        for access in &mut self.variable_accesses {
+        for access in &mut self.facts.variable_accesses {
             for_each_owner_site_mut(&mut access.owner, visit);
         }
     }
@@ -113,7 +116,7 @@ pub fn relocate_script(
     from: &Arc<SourceOriginId>,
     onto: &Arc<SourceOriginId>,
 ) -> bool {
-    crate::lattice_rebase::rebase_script(script, i64::from(delta));
+    tcl_ir::rebase::rebase_script(script, i64::from(delta));
     let mut closed = true;
     let mut relocate = |site: &mut CommandAllocationSite| {
         if Arc::ptr_eq(&site.source, from) {
@@ -154,7 +157,7 @@ pub fn for_each_script_allocation_site_mut(
     script: &mut Script,
     visit: &mut impl FnMut(&mut CommandAllocationSite),
 ) {
-    crate::ir::for_each_script_mut(script, &mut |script| {
+    crate::command_binding::ir::for_each_script_mut(script, &mut |script| {
         for statement in &mut script.statements {
             if let Some(tokens) = statement.tokens_mut() {
                 tokens.for_each_allocation_site_mut(visit);

@@ -24,6 +24,7 @@ use super::analysis_definitions::{
     owns_original_authored_analysis_tokens,
 };
 use super::{OriginalSourceSsaDefinitionName, SsaSourceView};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::facts::FactView;
 
 /// Current analysis unit and authored SSA symbol selected by original definition geometry.
@@ -148,7 +149,7 @@ pub fn original_source_read_at_unit<'a>(
         return None;
     }
     let input = module.source_metadata_input.as_ref();
-    let retained = module.retained_source_bindings.as_deref()?;
+    let retained = module.facts.retained_source_bindings.as_deref()?;
     let positioned = retained.positioned_for_module(module, registry)?;
     let origin = positioned.source_origin()?;
     let mut selected: Option<OriginalSourceSsaRead<'a>> = None;
@@ -186,8 +187,8 @@ pub fn original_source_read_at_unit<'a>(
                 continue;
             };
             let mut original = tokens.clone();
-            crate::lattice_rebase::rebase_command_tokens(&mut original, function.base_offset);
-            let Some(binding) = original.source_binding.as_ref() else {
+            tcl_ir::rebase::rebase_command_tokens(&mut original, function.base_offset);
+            let Some(binding) = original.source_binding() else {
                 continue;
             };
             if !retained.owns_original_analysis_attachment(&original) {

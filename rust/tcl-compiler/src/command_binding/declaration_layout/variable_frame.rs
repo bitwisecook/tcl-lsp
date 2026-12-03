@@ -19,6 +19,7 @@
 //! The original variable frame of an authored or Logical source and its direct script cursor.
 
 use super::SourceOriginalVariableFrame;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use std::sync::Arc;
 
 impl std::hash::Hash for SourceOriginalVariableFrame {
@@ -32,10 +33,10 @@ impl std::hash::Hash for SourceOriginalVariableFrame {
 impl SourceOriginalVariableFrame {
     // Conditional authored procedure layout only; no entered frame or cell.
     pub(crate) fn from_authored_scalar_source(
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<Self> {
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         let scope = binding.original_authored_scalar_body_scope(tokens, registry)?;
         scope.original_words(tokens, registry)?;
         scope.scalar_name_policy()?;
@@ -69,7 +70,7 @@ impl SourceOriginalVariableFrame {
     /// list must parse strictly to the declaration's own parameters, each a
     /// unique plain local. Conditional layout only; no entered frame or cell.
     pub(crate) fn from_authored_procedure(
-        procedure: &crate::ir::Procedure,
+        procedure: &crate::command_binding::ir::Procedure,
         input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Option<Self> {
         use tcl_syntax::naming::{NamePolicyAuthority, NativeNameProtocol};

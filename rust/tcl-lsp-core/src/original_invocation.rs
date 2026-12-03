@@ -54,6 +54,7 @@ pub(crate) struct OriginalOperandSource {
     pub(crate) word: Option<tcl_lexer::NativeWord>,
 }
 
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 pub(crate) use tcl_compiler::registry_invocation::source_structure::OriginalRegistrySource;
 
 pub(crate) struct OriginalRegistryWords {
@@ -165,13 +166,13 @@ impl OriginalRegistryWords {
 /// Map a procedure argument through the same original expansion and captured
 /// prefix geometry used by Registry advice. This issues only a cursor ordinal.
 pub(crate) fn effective_argument_at(
-    tokens: &tcl_compiler::ir::CommandTokens,
+    tokens: &tcl_compiler::command_binding::ir::CommandTokens,
     effective: &tcl_compiler::registry_invocation::EffectiveCommandWords,
     written: usize,
     cursor: u32,
 ) -> Option<u32> {
     use tcl_compiler::registry_invocation::InvocationWordOrigin;
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let arguments = tcl_compiler::registry_invocation::frozen_argument_words(tokens, effective);
     let words = arguments
         .iter()
