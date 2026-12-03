@@ -40804,7 +40804,7 @@ command tcl::chan::zero {
 }
 
 command tcl::clock::ConvertLocalToUTC {
-    available {tcl 8.5-9.0}
+    available {tcl 8.5-}
     arity 3
 
     return_type Dict
@@ -40817,8 +40817,8 @@ command tcl::clock::ConvertLocalToUTC {
     hover {
         summary {Convert local seconds to UTC for Tcl's clock library.}
         synopsis {::tcl::clock::ConvertLocalToUTC dict tzdata changeover}
-        description {Internal Tcl 8.5 and 8.6 clock worker. Reads the dictionary's localSeconds, converts it through the time zone transition table (or the C library's mktime when the table is empty), and returns the dictionary with seconds set.}
-        source {Tcl 8.5/8.6 generic/tclClock.c: ClockConvertlocaltoutcObjCmd}
+        description {Internal Tcl clock worker. Reads the dictionary's localSeconds, converts it using the time zone data and returns the dictionary with seconds set.}
+        source {Tcl generic/tclClock.c: ClockConvertlocaltoutcObjCmd}
         example {info commands ::tcl::clock::*}
         returns {The dictionary with its seconds entry set.}
     }
@@ -40846,7 +40846,7 @@ command tcl::clock::GetDateFields {
 }
 
 command tcl::clock::GetJulianDayFromEraYearMonthDay {
-    available {tcl 8.5-9.0}
+    available {tcl 8.5-}
     arity 2
 
     return_type Dict
@@ -40859,15 +40859,15 @@ command tcl::clock::GetJulianDayFromEraYearMonthDay {
     hover {
         summary {Compute a Julian day from era, year, month and day for Tcl's clock library.}
         synopsis {::tcl::clock::GetJulianDayFromEraYearMonthDay dict changeover}
-        description {Internal Tcl 8.5 and 8.6 clock worker. Reads the dictionary's era, year, month and dayOfMonth, and returns the dictionary with julianDay set under the given Gregorian changeover.}
-        source {Tcl 8.5/8.6 generic/tclClock.c: ClockGetjuliandayfromerayearmonthdayObjCmd}
+        description {Internal Tcl clock worker. Reads the dictionary's era, year, month and dayOfMonth, and returns the dictionary with julianDay set under the given Gregorian changeover.}
+        source {Tcl generic/tclClock.c: ClockGetjuliandayfromerayearmonthdayObjCmd}
         example {info commands ::tcl::clock::*}
         returns {The dictionary with its julianDay entry set.}
     }
 }
 
 command tcl::clock::GetJulianDayFromEraYearWeekDay {
-    available {tcl 8.5-9.0}
+    available {tcl 8.5-}
     arity 2
 
     return_type Dict
@@ -40880,8 +40880,8 @@ command tcl::clock::GetJulianDayFromEraYearWeekDay {
     hover {
         summary {Compute a Julian day from an ISO 8601 week date for Tcl's clock library.}
         synopsis {::tcl::clock::GetJulianDayFromEraYearWeekDay dict changeover}
-        description {Internal Tcl 8.5 and 8.6 clock worker. Reads the dictionary's era, iso8601Year, iso8601Week and dayOfWeek, and returns the dictionary with julianDay set under the given Gregorian changeover.}
-        source {Tcl 8.5/8.6 generic/tclClock.c: ClockGetjuliandayfromerayearweekdayObjCmd}
+        description {Internal Tcl clock worker. Reads the dictionary's era, iso8601Year, iso8601Week and dayOfWeek, and returns the dictionary with julianDay set under the given Gregorian changeover.}
+        source {Tcl generic/tclClock.c: ClockGetjuliandayfromerayearweekdayObjCmd}
         example {info commands ::tcl::clock::*}
         returns {The dictionary with its julianDay entry set.}
     }
@@ -40910,7 +40910,7 @@ command tcl::clock::Oldscan {
 
 command tcl::clock::ParseFormatArgs {
     available {tcl 8.5-9.0}
-    arity 1..
+    arity 1.. -step 2
 
     return_type List
     # TODO(spectcl): `native_compilation` is set on the source spec. The DSL

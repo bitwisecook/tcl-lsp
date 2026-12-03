@@ -655,7 +655,7 @@ pub fn parse_format_args_spec() -> CommandSpec {
         }),
         runtime_backing: RuntimeBacking::shipped("tcl::clock::ParseFormatArgs"),
         surface: Some(SpecSurface::TCL85_86),
-        arity: Arity::at_least(1),
+        arity: Arity::stepped(1, Arity::UNLIMITED, 2),
         options: PARSE_FORMAT_ARGS_OPTIONS,
         option_prefix_words: 1,
         return_type: Some(TclType::List),
@@ -716,6 +716,7 @@ fn library_worker_spec(
     hover: HoverSnippet,
     arity: Arity,
     return_type: TclType,
+    surface: &'static [SpecSurface],
 ) -> CommandSpec {
     CommandSpec {
         name,
@@ -726,7 +727,7 @@ fn library_worker_spec(
             body: tcl_registry::native_compilation::NativeBodyCompilation::Inherit,
         }),
         runtime_backing: RuntimeBacking::shipped(name),
-        surface: Some(SpecSurface::TCL85_86),
+        surface: Some(surface),
         arity,
         return_type: Some(return_type),
         ..CommandSpec::DEFAULT
@@ -739,13 +740,14 @@ pub fn convert_local_to_utc_spec() -> CommandSpec {
         HoverSnippet {
             summary: "Convert local seconds to UTC for Tcl's clock library.",
             synopsis: &["::tcl::clock::ConvertLocalToUTC dict tzdata changeover"],
-            snippet: "Internal Tcl 8.5 and 8.6 clock worker. Reads the dictionary's localSeconds, converts it through the time zone transition table (or the C library's mktime when the table is empty), and returns the dictionary with seconds set.",
-            source: "Tcl 8.5/8.6 generic/tclClock.c: ClockConvertlocaltoutcObjCmd",
+            snippet: "Internal Tcl clock worker. Reads the dictionary's localSeconds, converts it using the time zone data and returns the dictionary with seconds set.",
+            source: "Tcl generic/tclClock.c: ClockConvertlocaltoutcObjCmd",
             examples: "info commands ::tcl::clock::*",
             return_value: "The dictionary with its seconds entry set.",
         },
         Arity::exact(3),
         TclType::Dict,
+        SpecSurface::TCL85_PLUS,
     )
 }
 
@@ -755,13 +757,14 @@ pub fn julian_day_from_era_year_month_day_spec() -> CommandSpec {
         HoverSnippet {
             summary: "Compute a Julian day from era, year, month and day for Tcl's clock library.",
             synopsis: &["::tcl::clock::GetJulianDayFromEraYearMonthDay dict changeover"],
-            snippet: "Internal Tcl 8.5 and 8.6 clock worker. Reads the dictionary's era, year, month and dayOfMonth, and returns the dictionary with julianDay set under the given Gregorian changeover.",
-            source: "Tcl 8.5/8.6 generic/tclClock.c: ClockGetjuliandayfromerayearmonthdayObjCmd",
+            snippet: "Internal Tcl clock worker. Reads the dictionary's era, year, month and dayOfMonth, and returns the dictionary with julianDay set under the given Gregorian changeover.",
+            source: "Tcl generic/tclClock.c: ClockGetjuliandayfromerayearmonthdayObjCmd",
             examples: "info commands ::tcl::clock::*",
             return_value: "The dictionary with its julianDay entry set.",
         },
         Arity::exact(2),
         TclType::Dict,
+        SpecSurface::TCL85_PLUS,
     )
 }
 
@@ -771,13 +774,14 @@ pub fn julian_day_from_era_year_week_day_spec() -> CommandSpec {
         HoverSnippet {
             summary: "Compute a Julian day from an ISO 8601 week date for Tcl's clock library.",
             synopsis: &["::tcl::clock::GetJulianDayFromEraYearWeekDay dict changeover"],
-            snippet: "Internal Tcl 8.5 and 8.6 clock worker. Reads the dictionary's era, iso8601Year, iso8601Week and dayOfWeek, and returns the dictionary with julianDay set under the given Gregorian changeover.",
-            source: "Tcl 8.5/8.6 generic/tclClock.c: ClockGetjuliandayfromerayearweekdayObjCmd",
+            snippet: "Internal Tcl clock worker. Reads the dictionary's era, iso8601Year, iso8601Week and dayOfWeek, and returns the dictionary with julianDay set under the given Gregorian changeover.",
+            source: "Tcl generic/tclClock.c: ClockGetjuliandayfromerayearweekdayObjCmd",
             examples: "info commands ::tcl::clock::*",
             return_value: "The dictionary with its julianDay entry set.",
         },
         Arity::exact(2),
         TclType::Dict,
+        SpecSurface::TCL85_PLUS,
     )
 }
 
@@ -794,12 +798,38 @@ pub fn oldscan_spec() -> CommandSpec {
         },
         Arity::exact(4),
         TclType::List,
+        SpecSurface::TCL85_86,
     )
 }
 
 #[cfg(test)]
 mod tests {
     use super::TclVersion;
+
+    #[test]
+    fn clock_library_worker_surfaces_and_format_argument_pairs() {
+        crate::install_test_surface();
+        let registry = tcl_registry::CommandRegistry::build_default();
+        for version in TclVersion::ALL {
+            let dialect = tcl_native_model::InvocationDialect::for_version(version);
+            for name in [
+                "tcl::clock::ConvertLocalToUTC",
+                "tcl::clock::GetJulianDayFromEraYearMonthDay",
+                "tcl::clock::GetJulianDayFromEraYearWeekDay",
+            ] {
+                let spec = registry.get_for_surface(name, dialect.authoring_query());
+                assert_eq!(
+                    spec.is_some(),
+                    version >= TclVersion::V8_5,
+                    "{name} {version:?}"
+                );
+            }
+        }
+        let arity = super::parse_format_args_spec().arity;
+        for count in 0..8 {
+            assert_eq!(arity.accepts(count), count % 2 == 1, "{count}");
+        }
+    }
 
     fn c8_library(version: TclVersion) -> bool {
         matches!(version, TclVersion::V8_5 | TclVersion::V8_6)
