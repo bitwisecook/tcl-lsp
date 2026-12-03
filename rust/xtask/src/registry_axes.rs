@@ -99,6 +99,7 @@ const CLEAN_FILES: &[&str] = &[
     "rust/tcl-compiler/src/analyser/recovery.rs",
     "rust/tcl-compiler/src/cfg_builder/cfg_lower.rs",
     "rust/tcl-compiler/src/executable_ir.rs",
+    "rust/tcl-compiler/src/interval_bounds.rs",
     "rust/tcl-compiler/src/signature_scan/walker.rs",
     "rust/tcl-compiler/src/var_escape/slot_resolution.rs",
     "rust/tcl-diagram/src/data.rs",
