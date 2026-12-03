@@ -19,7 +19,7 @@
 //! The whole-program `namespace export` oracle the single-document tier consults.
 
 use super::super::WorkspaceIndex;
-use super::super::records::WorkspaceNamespaceExport;
+use super::super::WorkspaceNamespaceExport;
 use super::{exported_at_site, ns_eq};
 use crate::namespace_import::ExportVerdict;
 use crate::source_graph::RunPoint;

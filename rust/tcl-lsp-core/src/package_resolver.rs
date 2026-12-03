@@ -1349,5 +1349,5 @@ pub use original_names::index_loader::{
 };
 pub use original_names::{
     OriginalPackageFileCandidate, OriginalPackageFileCandidateKind, OriginalPackageInfo,
-    PackageRequirementAdvice, PackageRequirementAdviceKey,
 };
+pub use tcl_ide_names::package_advice::{PackageRequirementAdvice, PackageRequirementAdviceKey};

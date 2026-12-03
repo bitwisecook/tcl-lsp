@@ -18,11 +18,11 @@
 
 //! What each document loads: `source` edges and the host resolver, package declarations, the run order and imported path constants.
 
-use super::records::{
+use super::{ConstantFolder, Derived, SourceResolver, WorkspaceIndex};
+use super::{
     WorkspacePackageIfneeded, WorkspacePackagePrefer, WorkspacePackageProvide,
     WorkspacePackageRequire, WorkspaceSource,
 };
-use super::{ConstantFolder, Derived, SourceResolver, WorkspaceIndex};
 use std::collections::HashMap;
 use std::sync::Arc;
 use tcl_compiler::analyser::AnalysisResult;

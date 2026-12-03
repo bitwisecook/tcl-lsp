@@ -18,7 +18,7 @@
 
 //! The class graph across documents: linearisation, method dispatch chains, effective members and override families.
 
-use super::records::{MethodAccess, WorkspaceMethod};
+use super::{MethodAccess, WorkspaceMethod};
 use super::{WorkspaceClass, WorkspaceIndex};
 use std::collections::HashSet;
 use tcl_compiler::command_binding::ir::MethodKind;

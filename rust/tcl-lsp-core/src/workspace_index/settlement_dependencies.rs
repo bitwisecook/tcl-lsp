@@ -19,7 +19,7 @@
 //! The per-document inputs command settlement reads, compared across an edit to decide what must settle again.
 
 use super::DocumentRecords;
-use super::records::{
+use super::{
     WorkspaceCommandDeletion, WorkspaceCommandLink, WorkspaceCommandRetirement,
     WorkspaceGlobImport, WorkspaceNamespaceExport, WorkspaceNamespaceForget,
     WorkspacePackageIfneeded, WorkspacePackagePrefer, WorkspacePackageProvide,

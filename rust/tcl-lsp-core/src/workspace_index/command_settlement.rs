@@ -18,8 +18,8 @@
 
 //! The command each invocation settles to: live links, the settled-target index and the call sites of a declaration.
 
+use super::WorkspaceCommandLink;
 use super::namespace_imports::{CallSite, WildcardImportIndex, importing_namespace_of};
-use super::records::WorkspaceCommandLink;
 use super::{WorkspaceIndex, WorkspaceInvocation};
 use std::collections::{BTreeSet, HashSet};
 use std::sync::Arc;

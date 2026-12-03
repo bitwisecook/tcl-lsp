@@ -19,7 +19,7 @@
 //! Building the per-namespace import index and answering it: export gates, forced shadows, removal events and alias liveness.
 
 use super::super::WorkspaceIndex;
-use super::super::records::{
+use super::super::{
     WorkspaceCommandDeletion, WorkspaceImportGate, WorkspaceNamespaceExport,
     WorkspaceNamespaceForget,
 };

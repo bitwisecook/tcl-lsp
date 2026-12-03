@@ -19,8 +19,8 @@
 //! Procedure, class and namespace-variable declarations in the index: listings, live definitions, source candidates and lookups by name.
 
 use super::WorkspaceDiagnosticSourceContext;
-use super::records::{WorkspaceProc, WorkspaceVariable};
 use super::{WorkspaceClass, WorkspaceIndex};
+use super::{WorkspaceProc, WorkspaceVariable};
 use std::collections::HashSet;
 use std::sync::Arc;
 use tcl_syntax::naming::{root_unrooted_key, unroot_rooted_key};

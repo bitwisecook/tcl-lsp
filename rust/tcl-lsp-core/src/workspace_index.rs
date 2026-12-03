@@ -106,7 +106,7 @@ pub use namespace_imports::{
     NamespaceExportSnapshot,
 };
 use records::WorkspaceCommandRetirement;
-pub use records::{
+pub use tcl_ide_names::workspace_records::{
     MethodAccess, WorkspaceCommandDeletion, WorkspaceCommandLink, WorkspaceDefinedSymbol,
     WorkspaceGlobImport, WorkspaceImportGate, WorkspaceMethod, WorkspaceNamespaceExport,
     WorkspaceNamespaceForget, WorkspaceNamespaceRef, WorkspacePackageIfneeded,

@@ -19,17 +19,17 @@
 //! Filling one document's record tables from its analysis, and clearing them.
 
 use super::WorkspaceDiagnosticSourceContext;
-use super::records::{
+use super::{
+    DocumentRecords, WorkspaceClass, WorkspaceIndex, WorkspaceInvocation,
+    WorkspaceLogicalCommandCall, WorkspaceVariableAlias,
+};
+use super::{
     WorkspaceCommandDeletion, WorkspaceCommandLink, WorkspaceCommandRetirement,
     WorkspaceDefinedSymbol, WorkspaceGlobImport, WorkspaceImportGate, WorkspaceMethod,
     WorkspaceNamespaceExport, WorkspaceNamespaceForget, WorkspaceNamespaceRef,
     WorkspacePackageIfneeded, WorkspacePackagePrefer, WorkspacePackageProvide,
     WorkspacePackageRequire, WorkspaceProc, WorkspaceSource, WorkspaceVariable,
     WorkspaceVariableRef,
-};
-use super::{
-    DocumentRecords, WorkspaceClass, WorkspaceIndex, WorkspaceInvocation,
-    WorkspaceLogicalCommandCall, WorkspaceVariableAlias,
 };
 use std::sync::Arc;
 use tcl_compiler::analyser::AnalysisResult;

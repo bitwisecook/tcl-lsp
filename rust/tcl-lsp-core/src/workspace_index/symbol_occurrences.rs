@@ -19,7 +19,7 @@
 //! Occurrences across documents: namespaces, namespace variables, aliases and method selectors.
 
 use super::WorkspaceIndex;
-use super::records::{WorkspaceNamespaceRef, WorkspaceVariableRef};
+use super::{WorkspaceNamespaceRef, WorkspaceVariableRef};
 use tcl_lexer::Span;
 use tcl_syntax::naming::{key_holder_and_tail, unroot_rooted_key};
 

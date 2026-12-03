@@ -19,7 +19,7 @@
 //! `namespace import` across documents: wildcard and exact imports, export gates, import chains and the export snapshot.
 
 use super::WorkspaceIndex;
-use super::records::{
+use super::{
     WorkspaceCommandDeletion, WorkspaceGlobImport, WorkspaceImportGate, WorkspaceNamespaceExport,
     WorkspaceNamespaceForget,
 };
