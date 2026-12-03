@@ -445,8 +445,4 @@ const OO_DIVERGENCES: &[Divergence] = &[
 ];
 
 /// Known divergences of the `variables` group.
-const VARIABLES_DIVERGENCES: &[Divergence] = &[Divergence {
-    case: "native_observer_read_trace_error_message",
-    shell: "tclsh-8.4.20",
-    plan_item: 526,
-}];
+const VARIABLES_DIVERGENCES: &[Divergence] = &[];
