@@ -29,13 +29,14 @@ Done when (plan): `rg 'pub struct Diagnostic\b' rust/` finds one definition, in 
 
 ## Item 499
 
-No test moved in P1. Test files changed only by the path rewrite: those under `tcl-compiler-it`, `tcl-lsp-core-it`, `tcl-codegen-it` and inline compiler and LSP-core test modules that named the fix types (`git diff --name-only 9025d1b98a <P1 commit>` filtered to test paths). Their review belongs to item 499's passes.
+No test moved in P1. 26 test files changed only by the path rewrite: those under `tcl-compiler-it`, `tcl-lsp-core-it`, `tcl-codegen-it` and inline compiler and LSP-core test modules that named the fix types (`git diff --name-only 9025d1b98a fd49f7e578` filtered to test paths). Their review belongs to item 499's passes.
 
 ## Checks at the stopping point (P1)
 
 - Workspace clippy `--all-targets -D warnings`: clean.
 - `make xtask-gates`: 48 of 50 (`registry-axes`, item 558; `file-sizes`, `tcl-cmd-core/src/clock.rs`; both at base).
-- `-it` failure sets: see the item-275 to 277 comparison below.
+- `-it` failure sets at `fd49f7e578` compared by failing test name against the item-275 baseline runs (`RUST_MIN_STACK=67108864`, `TCL_LIBRARY` unset, `TCL_LSP_JIMSH` set to the jimtcl oracle): `tcl-compiler-it` 1,577, `tcl-codegen-it` 108, `tcl-vm-it` 59 and `tcl-lsp-core-it` 1,365 failures, each the same set as the baseline (no test fails only at this head, none newly passes). `tcl-lsp-server-it` (P1 rewrote imports in two server files) failed 36 against 39 at the last server baseline, `4cf36ac016`: four baseline failures now pass, and one, `navigation_public::workspace_symbol_finds_a_symbol_in_an_unopened_indexed_file`, failed only here, on its 30-second wait for workspace indexing while the whole suite ran. It passed five times alone and in two further runs of the full `navigation_public` binary at four threads (whose seven failures are the baseline's), so it is load-sensitive timing, not a regression from the import rewrites.
+- The root `Cargo.lock` missed `tcl-model`'s `bitflags` dependency from item 276; it is added with this note.
 
 ## Next
 

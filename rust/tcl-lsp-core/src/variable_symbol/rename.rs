@@ -136,13 +136,15 @@ fn original_variable_rename_edits_impl(
     }
     let mut requests = Vec::<(SignatureSourceNameInput, NameBytes)>::new();
     let mut roots = Vec::new();
-    // Item 191: a cell reached through C8's TIP 278 global fallback offers
-    // only a candidate spelling; the renamed source must be re-analysed.
-    let mut global_fallback = false;
+    // Item 191: under C8's TIP 278 global fallback, whether an unqualified
+    // name in a namespace frame writes `ns::name` or `::name` depends on the
+    // cells that exist at that point. A rename of such an occurrence, or to
+    // the name such an occurrence holds, is proved only by re-analysing the
+    // renamed source.
+    let mut global_fallback = global_fallback_name_holder(analysis, &proposed);
     for occurrence in super::occurrences(analysis, symbol) {
-        let (input, wanted, candidate) =
-            variable_rename_wanted_input(source, analysis, occurrence, &tail)?;
-        global_fallback |= candidate;
+        let (input, wanted) = variable_rename_wanted_input(source, analysis, occurrence, &tail)?;
+        global_fallback |= occurrence.may_take_global_fallback();
         if wanted == input.bytes() {
             continue;
         }
@@ -183,9 +185,9 @@ fn original_variable_rename_edits_impl(
 }
 
 /// Edits checked against the renamed source's own analysis where the
-/// rename needs it: every Logical source input, and native C renames that
-/// touch a TIP 278 global-fallback cell (item 191). Other renames keep the
-/// planned edits without a second analysis.
+/// rename needs it: every Logical source input, and native C renames whose
+/// renamed or same-named occurrences could take the TIP 278 global fallback
+/// (item 191). Other renames keep the planned edits without a second analysis.
 fn reanalysed_variable_rename_edits(
     source: &str,
     analysis: &AnalysisResult,
@@ -209,7 +211,7 @@ fn reanalysed_variable_rename_edits(
     {
         return Ok((edits, None));
     }
-    LogicalVariableSourceRenameIntent::capture(
+    ReanalysedVariableRenameIntent::capture(
         source,
         analysis,
         symbol,
@@ -288,14 +290,33 @@ fn require_original_variable_container(
     Ok(())
 }
 
-/// The occurrence's replacement input, and whether it is only a TIP 278
-/// global-fallback candidate that the renamed source's analysis must confirm.
+/// Whether an occurrence that could take the TIP 278 global fallback already
+/// holds the proposed name: renaming to it can move that occurrence's write.
+fn global_fallback_name_holder(
+    analysis: &AnalysisResult,
+    proposed: &SignatureSourceVariableSymbol,
+) -> bool {
+    use tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableSlot;
+    let SignatureSourceVariableSlot::C { simple: wanted, .. } = proposed.slot() else {
+        return false;
+    };
+    analysis.original_variable_symbols.iter().any(|occurrence| {
+        occurrence.may_take_global_fallback()
+            && matches!(
+                occurrence.symbol().slot(),
+                SignatureSourceVariableSlot::C { simple, .. } if simple == wanted
+            )
+    })
+}
+
+/// The occurrence's replacement input. A TIP 278 global-fallback cell offers
+/// only a candidate, which the renamed source's analysis must confirm.
 fn variable_rename_wanted_input<'a>(
     source: &str,
     analysis: &AnalysisResult,
     occurrence: &'a tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableOccurrence,
     tail: &[u8],
-) -> Result<(&'a SignatureSourceNameInput, Vec<u8>, bool), RenameRefusal> {
+) -> Result<(&'a SignatureSourceNameInput, Vec<u8>), RenameRefusal> {
     let refuse = |reason: &str| RenameRefusal {
         reason: reason.to_owned(),
         range: None,
@@ -311,15 +332,13 @@ fn variable_rename_wanted_input<'a>(
             "a variable occurrence has no current original source correspondence",
         ));
     }
-    if let Some(wanted) = occurrence.renamed_input(tail) {
-        return Ok((input, wanted, false));
-    }
     let wanted = occurrence
-        .global_fallback_rename_candidate(tail)
+        .renamed_input(tail)
+        .or_else(|| occurrence.global_fallback_rename_candidate(tail))
         .ok_or_else(|| {
             refuse("the variable receiver cannot preserve its selected root and index")
         })?;
-    Ok((input, wanted, true))
+    Ok((input, wanted))
 }
 
 fn variable_root_tail_extent<'a>(
@@ -409,11 +428,11 @@ fn variable_occurrence_changed(
 /// Exact generated owners and the original capture remain held until the
 /// existing atomic edit consumer rechecks its full current source/input.
 ///
-/// It serves Logical source inputs and, for native C profiles, renames that
-/// touch a cell selected by the TIP 278 global fallback (item 191): the
-/// renamed source is analysed again and every occurrence must keep its
-/// variable identity, so a fallback that would now land elsewhere refuses.
-struct LogicalVariableSourceRenameIntent {
+/// It serves Logical source inputs and native C renames that could move a
+/// TIP 278 global-fallback write (item 191): the renamed source is analysed
+/// again and every occurrence must keep its variable identity, so a fallback
+/// that would now land elsewhere refuses.
+struct ReanalysedVariableRenameIntent {
     image: SourceImage,
     input: tcl_model::input::ResolvedAnalysisInput,
     original: Vec<tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableOccurrence>,
@@ -496,7 +515,7 @@ fn preserved_formal_topology(
     Some(image)
 }
 
-impl LogicalVariableSourceRenameIntent {
+impl ReanalysedVariableRenameIntent {
     fn capture(
         source: &str,
         analysis: &AnalysisResult,
