@@ -320,6 +320,7 @@ fn tcl_specs_a_through_l() -> Vec<CommandSpec> {
         clock_::getenv_spec(),
         clock_::get_date_fields_spec(),
         clock_::convert_local_to_utc_spec(),
+        clock_::convert_local_to_utc_legacy_spec(),
         clock_::julian_day_from_era_year_month_day_spec(),
         clock_::julian_day_from_era_year_week_day_spec(),
         clock_::oldscan_spec(),

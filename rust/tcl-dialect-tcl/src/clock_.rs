@@ -739,7 +739,7 @@ pub fn convert_local_to_utc_spec() -> CommandSpec {
         "tcl::clock::ConvertLocalToUTC",
         HoverSnippet {
             summary: "Convert local seconds to UTC for Tcl's clock library.",
-            synopsis: &["::tcl::clock::ConvertLocalToUTC dict tzdata changeover"],
+            synopsis: &["tcl::clock::ConvertLocalToUTC dict timezone changeover"],
             snippet: "Internal Tcl clock worker. Reads the dictionary's localSeconds, converts it using the time zone data and returns the dictionary with seconds set.",
             source: "Tcl generic/tclClock.c: ClockConvertlocaltoutcObjCmd",
             examples: "info commands ::tcl::clock::*",
@@ -747,8 +747,21 @@ pub fn convert_local_to_utc_spec() -> CommandSpec {
         },
         Arity::exact(3),
         TclType::Dict,
-        SpecSurface::TCL85_PLUS,
+        SpecSurface::TCL90_PLUS,
     )
+}
+
+pub fn convert_local_to_utc_legacy_spec() -> CommandSpec {
+    CommandSpec {
+        hover: Some(HoverSnippet {
+            synopsis: &["tcl::clock::ConvertLocalToUTC dict tzdata changeover"],
+            ..convert_local_to_utc_spec()
+                .hover
+                .expect("clock worker hover")
+        }),
+        surface: Some(SpecSurface::TCL85_86),
+        ..convert_local_to_utc_spec()
+    }
 }
 
 pub fn julian_day_from_era_year_month_day_spec() -> CommandSpec {
@@ -756,7 +769,7 @@ pub fn julian_day_from_era_year_month_day_spec() -> CommandSpec {
         "tcl::clock::GetJulianDayFromEraYearMonthDay",
         HoverSnippet {
             summary: "Compute a Julian day from era, year, month and day for Tcl's clock library.",
-            synopsis: &["::tcl::clock::GetJulianDayFromEraYearMonthDay dict changeover"],
+            synopsis: &["tcl::clock::GetJulianDayFromEraYearMonthDay dict changeover"],
             snippet: "Internal Tcl clock worker. Reads the dictionary's era, year, month and dayOfMonth, and returns the dictionary with julianDay set under the given Gregorian changeover.",
             source: "Tcl generic/tclClock.c: ClockGetjuliandayfromerayearmonthdayObjCmd",
             examples: "info commands ::tcl::clock::*",
@@ -773,7 +786,7 @@ pub fn julian_day_from_era_year_week_day_spec() -> CommandSpec {
         "tcl::clock::GetJulianDayFromEraYearWeekDay",
         HoverSnippet {
             summary: "Compute a Julian day from an ISO 8601 week date for Tcl's clock library.",
-            synopsis: &["::tcl::clock::GetJulianDayFromEraYearWeekDay dict changeover"],
+            synopsis: &["tcl::clock::GetJulianDayFromEraYearWeekDay dict changeover"],
             snippet: "Internal Tcl clock worker. Reads the dictionary's era, iso8601Year, iso8601Week and dayOfWeek, and returns the dictionary with julianDay set under the given Gregorian changeover.",
             source: "Tcl generic/tclClock.c: ClockGetjuliandayfromerayearweekdayObjCmd",
             examples: "info commands ::tcl::clock::*",
@@ -790,7 +803,7 @@ pub fn oldscan_spec() -> CommandSpec {
         "tcl::clock::Oldscan",
         HoverSnippet {
             summary: "Parse a free-form date for Tcl's clock library.",
-            synopsis: &["::tcl::clock::Oldscan stringToParse baseYear baseMonth baseDay"],
+            synopsis: &["tcl::clock::Oldscan stringToParse baseYear baseMonth baseDay"],
             snippet: "Internal Tcl 8.5 and 8.6 clock worker. Parses a free-form date and time with the pre-8.5 yacc grammar, behind clock scan without -format.",
             source: "Tcl 8.5/8.6 generic/tclClock.c: TclClockOldscanObjCmd",
             examples: "info commands ::tcl::clock::*",
@@ -823,6 +836,17 @@ mod tests {
                     version >= TclVersion::V8_5,
                     "{name} {version:?}"
                 );
+            }
+            if version >= TclVersion::V8_5 {
+                let spec = registry
+                    .get_for_surface("tcl::clock::ConvertLocalToUTC", dialect.authoring_query())
+                    .expect("clock worker on Tcl 8.5 and later");
+                let expected = if version >= TclVersion::V9_0 {
+                    "tcl::clock::ConvertLocalToUTC dict timezone changeover"
+                } else {
+                    "tcl::clock::ConvertLocalToUTC dict tzdata changeover"
+                };
+                assert_eq!(spec.hover.expect("clock worker hover").synopsis, [expected]);
             }
         }
         let arity = super::parse_format_args_spec().arity;
