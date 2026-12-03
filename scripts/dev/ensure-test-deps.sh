@@ -708,7 +708,7 @@ ensure_node() {
             note_missing "corepack ${COREPACK_VERSION}"
         else
             info "Installing corepack ${COREPACK_VERSION}"
-            $SUDO env PATH="$node_path" "$node_dir/npm" install -g --no-audit --no-fund "corepack@${COREPACK_VERSION}" >/dev/null
+            PATH="$node_path" bash "$REPO_ROOT/scripts/dev/install-corepack.sh" "$node_dir" "$SUDO" >/dev/null
         fi
     fi
     if [ "$CHECK_ONLY" -eq 0 ] && [ -x "$node_dir/corepack" ]; then
