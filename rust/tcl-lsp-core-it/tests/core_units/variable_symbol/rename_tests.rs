@@ -266,20 +266,38 @@ mod global_fallback_rename_tests {
     }
 
     const T18: &str = "set ::x global\nnamespace eval ns { set x local }\nputs $::x\n";
+    const C8: [&str; 3] = ["tcl8.4", "tcl8.5", "tcl8.6"];
+    const TCL9: [&str; 2] = ["tcl9.0", "tcl9.1"];
+    /// The renamed source's analysis found an occurrence bound elsewhere.
+    const REANALYSIS: &str = "the generated rename does not preserve";
+
+    fn refused(profile: &str, source: &str, at: &str, new: &str) -> String {
+        rename(profile, source, at, new)
+            .expect_err(&format!("{profile}: {source:?} -> {new}"))
+            .reason
+    }
 
     #[test]
     fn c8_rename_includes_the_namespace_eval_fallback_write() {
         crate::common::install_surfaces();
-        for profile in ["tcl8.4", "tcl8.5", "tcl8.6"] {
+        for profile in C8 {
+            for at in ["::x global", "x local"] {
+                assert_eq!(
+                    rename(profile, T18, at, "y").as_deref(),
+                    Ok("set ::y global\nnamespace eval ns { set y local }\nputs $::y\n"),
+                    "{profile} from {at:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn tcl9_rename_excludes_the_namespace_eval_write() {
+        crate::common::install_surfaces();
+        for profile in TCL9 {
             assert_eq!(
                 rename(profile, T18, "::x global", "y").as_deref(),
-                Ok("set ::y global\nnamespace eval ns { set y local }\nputs $::y\n"),
-                "{profile}"
-            );
-            // From the fallback write itself, the same symbol is renamed.
-            assert_eq!(
-                rename(profile, T18, "x local", "y").as_deref(),
-                Ok("set ::y global\nnamespace eval ns { set y local }\nputs $::y\n"),
+                Ok("set ::y global\nnamespace eval ns { set x local }\nputs $::y\n"),
                 "{profile}"
             );
         }
@@ -288,27 +306,33 @@ mod global_fallback_rename_tests {
     #[test]
     fn c8_rename_refuses_when_the_fallback_would_land_on_an_existing_namespace_variable() {
         crate::common::install_surfaces();
-        // `ns::y` exists before the write, so the renamed `set y` would write
-        // `ns::y`, not `::y`: the renamed source's analysis disagrees.
+        // tclsh 8.4–8.6: with `ns::y` already present, `set y local` writes
+        // `ns::y`, so renaming `::x` to `y` would detach the write.
         let source = "set ::x global\nnamespace eval ns { set ::ns::y 1 }\nnamespace eval ns { set x local }\nputs $::x\n";
-        let refusal = rename("tcl8.6", source, "::x global", "y").unwrap_err();
-        assert!(
-            refusal
-                .reason
-                .starts_with("the generated rename does not preserve"),
-            "{}",
-            refusal.reason
-        );
-        // A name no namespace variable holds keeps the fallback and renames.
-        assert_eq!(
-            rename("tcl8.6", source, "::x global", "z").as_deref(),
-            Ok(
-                "set ::z global\nnamespace eval ns { set ::ns::y 1 }\nnamespace eval ns { set z local }\nputs $::z\n"
-            )
-        );
-        // A `variable y` declaration is refused before any edit is planned.
+        for profile in C8 {
+            assert!(
+                refused(profile, source, "::x global", "y").starts_with(REANALYSIS),
+                "{profile}"
+            );
+            assert_eq!(
+                rename(profile, source, "::x global", "z").as_deref(),
+                Ok(
+                    "set ::z global\nnamespace eval ns { set ::ns::y 1 }\nnamespace eval ns { set z local }\nputs $::z\n"
+                ),
+                "{profile}"
+            );
+        }
+        // A `variable y` declaration is refused by the coverage precondition,
+        // before any edit is planned.
         let declared = "set ::x global\nnamespace eval ns { variable y 1 }\nnamespace eval ns { set x local }\nputs $::x\n";
-        assert!(rename("tcl8.6", declared, "::x global", "y").is_err());
+        for profile in C8 {
+            assert!(
+                refused(profile, declared, "::x global", "y").starts_with(
+                    "cannot account for every original variable name, alias target and read"
+                ),
+                "{profile}"
+            );
+        }
         // `ns::y` created only after the write does not change the hop.
         let later = "set ::x global\nnamespace eval ns { set x local }\nnamespace eval ns { set ::ns::y 1 }\nputs $::x\n";
         assert_eq!(
@@ -317,15 +341,123 @@ mod global_fallback_rename_tests {
                 "set ::y global\nnamespace eval ns { set y local }\nnamespace eval ns { set ::ns::y 1 }\nputs $::y\n"
             )
         );
+        // Under 9.x the write never reached `::x`; the rename leaves it.
+        for profile in TCL9 {
+            assert_eq!(
+                rename(profile, source, "::x global", "y").as_deref(),
+                Ok(
+                    "set ::y global\nnamespace eval ns { set ::ns::y 1 }\nnamespace eval ns { set x local }\nputs $::y\n"
+                ),
+                "{profile}"
+            );
+        }
     }
 
     #[test]
-    fn tcl9_rename_excludes_the_namespace_eval_write() {
+    fn c8_rename_of_a_namespace_variable_refuses_a_name_that_would_fall_back() {
         crate::common::install_surfaces();
-        for profile in ["tcl9.0", "tcl9.1"] {
+        // tclsh 8.4–8.6: `set y 1` in `ns` writes the existing `::y`, so
+        // renaming `ns::x` to `y` would move its write to `::y`.
+        let source = "set ::y g\nnamespace eval ns { set x 1 }\n";
+        for profile in C8 {
+            assert!(
+                refused(profile, source, "x 1", "y").starts_with(REANALYSIS),
+                "{profile}"
+            );
+        }
+        for profile in TCL9 {
             assert_eq!(
-                rename(profile, T18, "::x global", "y").as_deref(),
-                Ok("set ::y global\nnamespace eval ns { set x local }\nputs $::y\n"),
+                rename(profile, source, "x 1", "y").as_deref(),
+                Ok("set ::y g\nnamespace eval ns { set y 1 }\n"),
+                "{profile}"
+            );
+        }
+    }
+
+    #[test]
+    fn c8_rename_to_a_name_an_unrenamed_namespace_write_holds_is_refused() {
+        crate::common::install_surfaces();
+        // tclsh 8.4–8.6: `set y 1` in `ns` creates `ns::y` while `::y` is
+        // absent; renaming `::x` to `y` would make it write `::y` instead.
+        let source = "set ::x g\nnamespace eval ns { set y 1 }\nputs $::x\n";
+        for profile in C8 {
+            assert!(
+                refused(profile, source, "::x g", "y").starts_with(REANALYSIS),
+                "{profile}"
+            );
+        }
+        for profile in TCL9 {
+            assert_eq!(
+                rename(profile, source, "::x g", "y").as_deref(),
+                Ok("set ::y g\nnamespace eval ns { set y 1 }\nputs $::y\n"),
+                "{profile}"
+            );
+        }
+    }
+
+    #[test]
+    fn rename_to_an_existing_global_is_refused_in_every_release() {
+        crate::common::install_surfaces();
+        let source = "set ::x g\nset ::y h\nnamespace eval ns { set x local }\nputs $::x\n";
+        for profile in C8.into_iter().chain(TCL9) {
+            assert_eq!(
+                refused(profile, source, "::x g", "y"),
+                "the replacement names another variable in this document",
+                "{profile}"
+            );
+        }
+    }
+
+    #[test]
+    fn c8_rename_checks_each_namespace_frame_separately() {
+        crate::common::install_surfaces();
+        // tclsh 8.4–8.6: after renaming to `y`, `ns1`'s write would land on
+        // the existing `ns1::y` while `ns2`'s still reaches `::y`.
+        let source = "set ::x g\nnamespace eval ns1 { set ::ns1::y 1 }\nnamespace eval ns1 { set x a }\nnamespace eval ns2 { set x b }\nputs $::x\n";
+        for profile in C8 {
+            assert!(
+                refused(profile, source, "::x g", "y").starts_with(REANALYSIS),
+                "{profile}"
+            );
+            assert_eq!(
+                rename(profile, source, "::x g", "z").as_deref(),
+                Ok(
+                    "set ::z g\nnamespace eval ns1 { set ::ns1::y 1 }\nnamespace eval ns1 { set z a }\nnamespace eval ns2 { set z b }\nputs $::z\n"
+                ),
+                "{profile}"
+            );
+        }
+    }
+
+    #[test]
+    fn fallback_reads_follow_the_release() {
+        crate::common::install_surfaces();
+        // tclsh 8.4–8.6 read `::x` here; 9.0 reports no such variable.
+        let source = "set ::x g\nnamespace eval ns { puts $x }\n";
+        for profile in C8 {
+            assert_eq!(
+                rename(profile, source, "::x g", "y").as_deref(),
+                Ok("set ::y g\nnamespace eval ns { puts $y }\n"),
+                "{profile}"
+            );
+        }
+        for profile in TCL9 {
+            assert_eq!(
+                rename(profile, source, "::x g", "y").as_deref(),
+                Ok("set ::y g\nnamespace eval ns { puts $x }\n"),
+                "{profile}"
+            );
+        }
+    }
+
+    #[test]
+    fn procedure_locals_are_unaffected_by_the_fallback() {
+        crate::common::install_surfaces();
+        let source = "set ::y g\nproc p {} { set x 1; return $x }\n";
+        for profile in C8.into_iter().chain(TCL9) {
+            assert_eq!(
+                rename(profile, source, "x 1", "y").as_deref(),
+                Ok("set ::y g\nproc p {} { set y 1; return $y }\n"),
                 "{profile}"
             );
         }

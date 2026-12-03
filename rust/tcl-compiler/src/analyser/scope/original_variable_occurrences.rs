@@ -460,17 +460,12 @@ impl Analyser {
         let bindings = self.head_identities.source_bindings_ref();
         // Bare names in a namespace frame can select a global table
         // on C8. Only the independently retained point owns that hop.
-        let protocol = input.policy().recipe();
-        let selected = match receiver.input_form(&input)? {
-            tcl_syntax::naming::NativeVariableInputForm::Combined(bytes) => {
-                protocol.combined_variable_input(bytes)
-            }
-            tcl_syntax::naming::NativeVariableInputForm::Separate { root, element } => {
-                protocol.separate_variable_input(root, element)
-            }
-        };
         if matches!(
-            protocol.variable_root_geometry(namespace.context()?, selected.root().selected()),
+            crate::signature_scan::variable_symbol::variable_input_root_geometry(
+                input.policy().recipe(),
+                receiver.input_form(&input)?,
+                namespace,
+            )?,
             tcl_syntax::naming::NativeVariableRootGeometry::Local(_)
         ) {
             if let Some((selected_namespace, simple)) = bindings
