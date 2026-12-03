@@ -22,8 +22,6 @@ use super::object_dispatch::{ObjectClassMap, object_handle_name, resolve_class_i
 use super::script_walk::MAX_TOKEN_RECURSION;
 use tcl_compiler::analyser::{AnalysisResult, ClassHierarchy};
 use tcl_lexer::Span;
-#[cfg(test)]
-use tcl_lexer::TokenType;
 
 /// Walk the segmenter + comment scan and return raw
 /// [`Entry`] tuples sorted by position.  Shared by `full` and `range`.
@@ -476,7 +474,7 @@ fn bind_loop_vars_for_call(
             .word_exprs
             .get(*written)
             .and_then(tcl_source::words::WordExpr::sole_variable_substitution)
-            .and_then(|(spelling, _)| object_handle_name(spelling, Some(config)))
+            .and_then(|(spelling, _)| object_handle_name(spelling, config))
             .and_then(|name| collections.get(name))
         else {
             continue;
@@ -500,48 +498,4 @@ fn bind_loop_vars_for_call(
             }
         }
     }
-}
-
-/// Decode a literal loop-variable-list word using Tcl's canonical list
-/// grammar. Substitutions, expansions, compound words, incomplete commands,
-/// and malformed list values all abstain.
-#[cfg(test)]
-pub(super) fn static_loop_var_names(
-    source: &str,
-    seg: &tcl_source::segment::SegmentedCommand,
-    word_index: usize,
-    rules: tcl_syntax::word_rules::WordValueRules,
-) -> Option<Vec<String>> {
-    if seg.is_partial || seg.single_token_word.get(word_index) != Some(&true) {
-        return None;
-    }
-    let token = *seg.argv.get(word_index)?;
-    if matches!(
-        token.kind,
-        TokenType::Var | TokenType::Cmd | TokenType::Expand
-    ) {
-        return None;
-    }
-    // The segmenter strips a braced/quoted word's delimiters. Validate the
-    // original token too, so incomplete recovery text cannot masquerade as a
-    // valid list value.
-    let raw_start = token.span.start() as usize;
-    let raw_end = token.span.end() as usize;
-    let raw = source.get(raw_start..raw_end)?;
-    if raw.starts_with(['{', '"']) {
-        let closing = if raw.starts_with('{') { b'}' } else { b'"' };
-        let raw = if source.as_bytes().get(raw_end) == Some(&closing) {
-            source.get(raw_start..raw_end + 1)?
-        } else {
-            raw
-        };
-        tcl_syntax::list::find_element(raw, 0).ok()??;
-    }
-    let text = seg.texts.get(word_index)?;
-    rules.split_list(text).ok().map(|elements| {
-        elements
-            .into_iter()
-            .map(std::borrow::Cow::into_owned)
-            .collect()
-    })
 }

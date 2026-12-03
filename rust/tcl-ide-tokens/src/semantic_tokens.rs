@@ -44,8 +44,6 @@ mod variable_name_roles;
 
 use crate::{SemanticTokens, legend};
 use argument_override::{ArgOverride, subspec_content};
-#[cfg(test)]
-use argument_tokens::keyword_operand_content;
 use command_tokens::classify_and_push_if;
 pub use contributions::{ObjectTokenSource, TokenContributor, TokenDocument, TokenHighlighter};
 use emission::{
@@ -58,8 +56,6 @@ use object_dispatch::{
     ObjectClassMap, insert_user_configure_options, mark_method_word,
     retag_original_variable_argument,
 };
-#[cfg(test)]
-use object_handles::static_loop_var_names;
 use object_handles::{augment_loop_var_handles, augment_snit_handles};
 use regex_subtokens::mark_literal_fragments;
 use script_walk::{MAX_TOKEN_RECURSION, ScriptCtx, WalkFacts, collect_script};
@@ -320,6 +316,3 @@ fn collect_context_entries(
     // Sort by (line, column) so the delta encoding works.
     entries.sort_by_key(|(line, col, _, _, _)| (*line, *col));
 }
-
-#[cfg(test)]
-mod tests;

@@ -1238,11 +1238,6 @@ tcl-ide-names	rust/tcl-ide-names/src/receiver_identity.rs::tests	13	21	1	24
 tcl-ide-symbols	rust/tcl-ide-symbols/src/folding.rs::tests	21	0	0	34
 tcl-ide-symbols	rust/tcl-ide-symbols/src/selection_range.rs	1	0	2	1
 tcl-ide-symbols	rust/tcl-ide-symbols/src/selection_range.rs::tests	6	1	0	19
-tcl-ide-tokens	rust/tcl-ide-tokens/src/semantic_tokens/object_handles.rs	1	0	0	1
-tcl-ide-tokens	rust/tcl-ide-tokens/src/semantic_tokens/tests.rs	6	0	0	7
-tcl-ide-tokens	rust/tcl-ide-tokens/src/semantic_tokens/tests/command_identity.rs	1	0	0	1
-tcl-ide-tokens	rust/tcl-ide-tokens/src/semantic_tokens/tests/command_tokens.rs	4	1	0	4
-tcl-ide-tokens	rust/tcl-ide-tokens/src/semantic_tokens/tests/object_dispatch.rs	3	0	0	8
 tcl-ide-workspace	rust/tcl-ide-workspace/src/config_ini/tests.rs	10	0	0	18
 tcl-irule-test	rust/tcl-irule-test/src/live/original_projection_tests.rs	1	1	0	0
 tcl-irule-test	rust/tcl-irule-test/src/live/tests.rs	5	19	0	6

@@ -326,3 +326,17 @@ fn word_form_operator_command_heads_classified_as_operator() {
         assert_eq!(ks.first(), Some(&(token_kind("operator"))), "{op}: {ks:?}");
     }
 }
+
+#[test]
+fn original_keyword_contents_preserve_literal_closing_bytes() {
+    super::super::install_surfaces();
+    let registry = reg();
+    for (word, is_else_keyword) in [("{else{}}", false), ("\"else}\"", false), ("{else}", true)] {
+        let source = format!("if {{1}} {{}} {word} {{}}\n");
+        assert_eq!(
+            keyword_words(&source, &registry).contains("else"),
+            is_else_keyword,
+            "{word}"
+        );
+    }
+}

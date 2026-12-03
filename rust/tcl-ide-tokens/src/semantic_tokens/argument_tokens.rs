@@ -421,7 +421,7 @@ pub(super) fn classify_arg_token(
 
 /// A current original operand owns its content delimiters independently of
 /// keyword selection. Missing retained operands keep the token-only syntax view.
-pub(super) fn keyword_operand_content<'a>(
+fn keyword_operand_content<'a>(
     source: &'a str,
     tok: Token,
     original: Option<&tcl_lexer::NativeWord>,

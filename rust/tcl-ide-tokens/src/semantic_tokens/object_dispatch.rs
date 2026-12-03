@@ -218,7 +218,7 @@ pub(super) fn insert_object_method_overrides(
         .word_exprs
         .first()
         .and_then(tcl_source::words::WordExpr::sole_variable_substitution)
-        .and_then(|(spelling, _)| object_handle_name(spelling, Some(ctx.config)));
+        .and_then(|(spelling, _)| object_handle_name(spelling, ctx.config));
     let mut candidates: Vec<String> = if let Some(name) = variable {
         object_classes
             .get(name)
@@ -487,29 +487,19 @@ pub(super) fn insert_user_configure_options(
 }
 
 /// Project a complete original variable spelling to its metadata-map name.
-/// Supplied configuration validates the whole reference before decoration is
-/// removed; the caller separately requires a sole substitution in its word.
-/// An absent configuration is the explicit standalone decoration convention.
-pub(super) fn object_handle_name(
-    head_text: &str,
-    config: Option<tcl_lexer::LexerConfig>,
-) -> Option<&str> {
+/// The caller separately requires a sole substitution in the command word.
+pub(super) fn object_handle_name(head_text: &str, config: tcl_lexer::LexerConfig) -> Option<&str> {
     if !head_text.starts_with('$') {
         return None;
     }
-    if let Some(config) = config {
-        let reference =
-            tcl_lexer::word_parts::whole_var_ref(head_text.as_bytes(), config).ok()??;
-        if reference.next != head_text.len() {
-            return None;
-        }
-        return Some(tcl_syntax::naming::var_reference_for_style(
-            head_text,
-            config.braced_var,
-        ));
+    let reference = tcl_lexer::word_parts::whole_var_ref(head_text.as_bytes(), config).ok()??;
+    if reference.next != head_text.len() {
+        return None;
     }
-    // Explicit standalone decoration metadata retains its prior convention.
-    Some(tcl_syntax::naming::var_reference(head_text))
+    Some(tcl_syntax::naming::var_reference_for_style(
+        head_text,
+        config.braced_var,
+    ))
 }
 
 /// Resolve a class name *as written* at a definer head to a qualified key in
@@ -562,7 +552,7 @@ pub(super) fn insert_self_method_overrides(
             .word_exprs
             .first()
             .and_then(tcl_source::words::WordExpr::sole_variable_substitution)
-            .and_then(|(spelling, _)| object_handle_name(spelling, Some(ctx.config)))
+            .and_then(|(spelling, _)| object_handle_name(spelling, ctx.config))
             .is_some_and(|name| {
                 ctx.receiver_grammar
                     .is_some_and(|grammar| grammar.is_implicit_receiver_variable(name))

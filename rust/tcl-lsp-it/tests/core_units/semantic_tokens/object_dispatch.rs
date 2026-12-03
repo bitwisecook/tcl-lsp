@@ -814,3 +814,71 @@ fn malformed_braced_object_handle_does_not_resolve_a_method() {
         "malformed `${{p` must not dispatch to Pin: {toks:?}"
     );
 }
+
+#[test]
+fn object_handle_name_shapes() {
+    super::super::install_surfaces();
+    let registry = release_reg("tcl9.0");
+    let profile = tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile();
+    for (receiver, expected) in [("$p", true), ("${p}", true), ("${p", false)] {
+        let source = format!(
+            "oo::configurable create Pin {{ property node }}\nset p [Pin new]\n{receiver} configure -node 5\n"
+        );
+        let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for(
+            &source,
+            registry.facts(),
+            false,
+        );
+        let analysis = tcl_compiler::analyser::Analyser::new().analyse(&source, profile.name);
+        let tokens = full_with_cu_and_analysis(
+            &source,
+            profile,
+            registry.facts(),
+            Some(&unit),
+            Some(&analysis),
+        );
+        assert_eq!(
+            decode_semantic(&tokens)
+                .iter()
+                .any(|&(line, _, _, kind, _)| line == 2 && kind == token_kind("method")),
+            expected,
+            "{receiver}"
+        );
+    }
+}
+
+#[test]
+fn loop_var_binding_uses_tcl_list_grammar_and_abstains_when_dynamic() {
+    super::super::install_surfaces();
+    let registry = release_reg("tcl9.0");
+    let profile = tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile();
+    for (variables, expected) in [
+        ("{pin other}", true),
+        ("\"pin other\"", true),
+        ("$variables", false),
+    ] {
+        let source = format!(
+            "oo::configurable create Pin {{ property node }}\nlappend pins [Pin new]\nforeach {variables} $pins {{\n    $pin configure -node 5\n}}\n"
+        );
+        let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for(
+            &source,
+            registry.facts(),
+            false,
+        );
+        let analysis = tcl_compiler::analyser::Analyser::new().analyse(&source, profile.name);
+        let tokens = full_with_cu_and_analysis(
+            &source,
+            profile,
+            registry.facts(),
+            Some(&unit),
+            Some(&analysis),
+        );
+        assert_eq!(
+            decode_semantic(&tokens)
+                .iter()
+                .any(|&(line, _, _, kind, _)| line == 3 && kind == token_kind("method")),
+            expected,
+            "{variables}"
+        );
+    }
+}
