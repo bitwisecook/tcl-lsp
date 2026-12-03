@@ -17,12 +17,16 @@ authors.workspace = true
 getrandom = { version = "0.2.17", features = ["js"] }
 serde = { workspace = true }
 tcl-cmd-core = { path = "../tcl-cmd-core" }
+tcl-core-types = { path = "../tcl-core-types" }
 tcl-compiler = { path = "../tcl-compiler" }
 tcl-dialect = { path = "../tcl-dialect" }
 tcl-lexer = { path = "../tcl-lexer" }
 tcl-model = { path = "../tcl-model" }
+tcl-names = { path = "../tcl-names" }
+tcl-native-model = { path = "../tcl-native-model" }
 tcl-regex = { path = "../tcl-regex", features = ["cmd-core"] }
 tcl-registry = { path = "../tcl-registry" }
+tcl-source = { path = "../tcl-source" }
 tcl-syntax = { path = "../tcl-syntax" }
 
 [lints]

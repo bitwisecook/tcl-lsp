@@ -146,7 +146,7 @@ impl EventHandlerFacts {
             {
                 continue;
             }
-            let Some(command) = structure.commands.iter().find(|command| {
+            let Some(command) = structure.commands().iter().find(|command| {
                 command.argv.first().is_some_and(|head| {
                     head.span.start() == declaration.original_occurrence().site().offset
                 })

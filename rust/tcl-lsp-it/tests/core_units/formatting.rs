@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_lsp_core::formatting::{FormatterConfig, format_tcl};
+use tcl_ide_format::formatting::{FormatterConfig, format_tcl};
 use tcl_registry::CommandRegistry;
 
 fn profile_of(name: &str) -> &'static tcl_dialect::DialectProfile {
@@ -64,7 +64,7 @@ fn original_formatter_range_uses_the_selected_script_prologue_purpose() {
     let config = FormatterConfig::for_profile(profile);
     let context = tcl_registry::model::ingress::context_for_profile(profile);
     let source = "set x 0\n\u{feff}puts    1\n";
-    let edits = tcl_lsp_core::formatting::range_formatting(
+    let edits = tcl_ide_format::formatting::range_formatting(
         source,
         tcl_lsp_core::definition::LspRange {
             start_line: 1,
@@ -1177,8 +1177,8 @@ fn a_declaration_documents_member_blocks_indent_at_every_depth() {
 }
 
 mod provider_tests {
+    use tcl_ide_format::formatting::*;
     use tcl_lsp_core::definition::LspRange;
-    use tcl_lsp_core::formatting::*;
     use tcl_lsp_core::rename::TextEdit;
     use tcl_registry::CommandRegistry;
 
@@ -1727,7 +1727,7 @@ fn analysed_member_layout_distinguishes_selected_global_and_unavailable_words() 
     super::install_surfaces();
     let source = "oo::class create C {\nmethod good {} {puts ordinary}\nif $condition {puts global}\nmethod missing {}\n}\n";
     let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl");
-    let edits = tcl_lsp_core::formatting::formatting_with_analysis(
+    let edits = tcl_ide_format::formatting::formatting_with_analysis(
         source,
         &FormatterConfig::default(),
         &analysis,
@@ -1776,7 +1776,7 @@ fn original_formatter_body_parsing_keeps_bom_content_and_complete_parent_config(
         "apply {{} {\u{feff}puts    1}}",
         "switch x {x {\u{feff}puts    1}}",
     ] {
-        let result = tcl_lsp_core::formatting::format_tcl_with_input(source, &config, &input);
+        let result = tcl_ide_format::formatting::format_tcl_with_input(source, &config, &input);
         assert_eq!(
             result.matches('\u{feff}').count(),
             1,

@@ -246,7 +246,7 @@ fn collect_parameter_hints(
     else {
         return;
     };
-    let segments = structure.commands;
+    let segments = structure.into_commands();
     for seg in &segments {
         if seg.texts.is_empty() || seg.argv.is_empty() {
             continue;
@@ -725,7 +725,7 @@ fn collect_format_string_hints(
     else {
         return;
     };
-    let segments = structure.commands;
+    let segments = structure.into_commands();
     for seg in &segments {
         for (operand, format) in format_args(source, analysis, seg) {
             let Some(template) = FormatTemplate::from_operand(source, &operand) else {

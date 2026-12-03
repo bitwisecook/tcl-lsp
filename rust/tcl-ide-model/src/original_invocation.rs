@@ -29,53 +29,53 @@ pub(crate) fn schema_script_arguments(
     schema.authored_source_script_arguments()
 }
 
-pub(crate) fn schema_format_arguments(
+pub fn schema_format_arguments(
     schema: &tcl_registry::ResolvedInvocation<'_, '_>,
 ) -> Option<Vec<tcl_registry::FormatStringArg>> {
     schema.authored_source_format_arguments()
 }
 
-pub(crate) fn schema_clause_plan(
+pub fn schema_clause_plan(
     schema: &tcl_registry::ResolvedInvocation<'_, '_>,
 ) -> Option<tcl_registry::ClausePlan> {
     schema.clause_plan()
 }
 
-pub(crate) fn schema_argument_roles(
+pub fn schema_argument_roles(
     schema: &tcl_registry::ResolvedInvocation<'_, '_>,
 ) -> Option<Vec<(usize, tcl_registry::ArgRole)>> {
     schema.arg_roles()
 }
 
 #[derive(Clone)]
-pub(crate) struct OriginalOperandSource {
-    pub(crate) span: tcl_lexer::Span,
-    pub(crate) input: Option<tcl_compiler::signature_scan::scope::SignatureSourceNameInput>,
-    pub(crate) word: Option<tcl_lexer::NativeWord>,
+pub struct OriginalOperandSource {
+    pub span: tcl_lexer::Span,
+    pub input: Option<tcl_compiler::signature_scan::scope::SignatureSourceNameInput>,
+    pub word: Option<tcl_lexer::NativeWord>,
 }
 
-pub(crate) use tcl_compiler::registry_invocation::source_structure::OriginalRegistrySource;
+pub use tcl_compiler::registry_invocation::source_structure::OriginalRegistrySource;
 
-pub(crate) struct OriginalRegistryWords {
-    pub(crate) command: String,
-    pub(crate) dialect: Option<tcl_native_model::InvocationDialect>,
-    pub(crate) arguments: Vec<tcl_compiler::registry_invocation::EffectiveInvocationWord>,
-    pub(crate) operands: Vec<Option<OriginalOperandSource>>,
-    pub(crate) origins: Vec<tcl_compiler::registry_invocation::InvocationWordOrigin>,
-    pub(crate) roles: Option<Vec<(usize, tcl_registry::ArgRole)>>,
-    pub(crate) source: OriginalRegistrySource,
+pub struct OriginalRegistryWords {
+    pub command: String,
+    pub dialect: Option<tcl_native_model::InvocationDialect>,
+    pub arguments: Vec<tcl_compiler::registry_invocation::EffectiveInvocationWord>,
+    pub operands: Vec<Option<OriginalOperandSource>>,
+    pub origins: Vec<tcl_compiler::registry_invocation::InvocationWordOrigin>,
+    pub roles: Option<Vec<(usize, tcl_registry::ArgRole)>>,
+    pub source: OriginalRegistrySource,
     structure: tcl_compiler::registry_invocation::source_structure::OriginalRegistryWords,
 }
 
 impl OriginalRegistryWords {
     /// Compiler-owned written head geometry, independent of the resolved target.
-    pub(crate) fn head_source(
+    pub fn head_source(
         &self,
     ) -> Option<&tcl_compiler::registry_invocation::source_structure::OriginalOperandSource> {
         self.structure.head_source()
     }
 
-    pub(crate) fn decoded_lambda_formatting_body(
+    pub fn decoded_lambda_formatting_body(
         &self,
         input: &tcl_model::input::ResolvedAnalysisInput,
         realm: &tcl_compiler::realm::CommandBindingRealm,
@@ -90,7 +90,7 @@ impl OriginalRegistryWords {
     }
 
     /// Same Compiler-owned source schema; no text head or argv reconstruction.
-    pub(crate) fn with_source_schema<'r, T>(
+    pub fn with_source_schema<'r, T>(
         &'r self,
         context: &'r tcl_registry::model::ContextRegistry,
         project: impl FnOnce(&tcl_registry::ResolvedInvocation<'r, '_>) -> T,
@@ -99,7 +99,7 @@ impl OriginalRegistryWords {
     }
 
     /// Shared original Body/case grammar, independently of runtime entry.
-    pub(crate) fn source_script_bodies(
+    pub fn source_script_bodies(
         &self,
         context: &tcl_registry::model::ContextRegistry,
     ) -> Vec<tcl_compiler::registry_invocation::OriginalSourceScriptBody> {
@@ -110,7 +110,7 @@ impl OriginalRegistryWords {
     }
 
     /// Same source inventory, with its consumer's explicit syntax/evaluation purpose.
-    pub(crate) fn source_script_bodies_for(
+    pub fn source_script_bodies_for(
         &self,
         context: &tcl_registry::model::ContextRegistry,
         purpose: tcl_compiler::registry_invocation::OriginalSourceScriptPurpose,
@@ -127,14 +127,14 @@ impl OriginalRegistryWords {
     }
 
     /// Independent Compiler-owned check of the original argument lookup boundary.
-    pub(crate) fn operands_preserve_source_lookup(&self) -> bool {
+    pub fn operands_preserve_source_lookup(&self) -> bool {
         self.structure.operands_preserve_source_lookup()
     }
 
     /// Select an effective argument from its own written producer. Expanded
     /// children require their independent original extent; a captured prefix
     /// cannot acquire the cursor's source position.
-    pub(crate) fn active_argument_at(&self, written: usize, cursor: u32) -> Option<u32> {
+    pub fn active_argument_at(&self, written: usize, cursor: u32) -> Option<u32> {
         use tcl_compiler::registry_invocation::InvocationWordOrigin;
         let mut selected = None;
         for (ordinal, origin) in self.origins.iter().enumerate().skip(1) {
@@ -164,7 +164,7 @@ impl OriginalRegistryWords {
 
 /// Map a procedure argument through the same original expansion and captured
 /// prefix geometry used by Registry advice. This issues only a cursor ordinal.
-pub(crate) fn effective_argument_at(
+pub fn effective_argument_at(
     tokens: &tcl_compiler::ir::CommandTokens,
     effective: &tcl_compiler::registry_invocation::EffectiveCommandWords,
     written: usize,
@@ -255,7 +255,7 @@ pub(crate) fn selected_registry_words(
 }
 
 /// Same shared argv projection in a retained decoded-lambda source phase.
-pub(crate) fn decoded_lambda_registry_words(
+pub fn decoded_lambda_registry_words(
     phase: &tcl_compiler::lambda_literal::OriginalDecodedLambdaFormattingBody,
     segment: &tcl_source::segment::SegmentedCommand,
     input: &tcl_model::input::ResolvedAnalysisInput,
@@ -263,7 +263,7 @@ pub(crate) fn decoded_lambda_registry_words(
     phase.words(segment, input).map(from_source_words)
 }
 
-pub(crate) fn conditional_lambda_registry_words(
+pub fn conditional_lambda_registry_words(
     phase: &tcl_compiler::command_binding::OriginalConditionalLambdaFormattingBody,
     segment: &tcl_source::segment::SegmentedCommand,
     input: &tcl_model::input::ResolvedAnalysisInput,
@@ -272,7 +272,7 @@ pub(crate) fn conditional_lambda_registry_words(
 }
 
 /// Shared candidate-only structure, retaining all conditional applicability.
-pub(crate) fn source_registry_words(
+pub fn source_registry_words(
     source: &str,
     analysis: &AnalysisResult,
     segment: &tcl_source::segment::SegmentedCommand,
@@ -284,7 +284,7 @@ pub(crate) fn source_registry_words(
 }
 
 /// Preserve the Compiler's actual enclosing closed-document source receipt.
-pub(crate) fn source_registry_words_in_definition_body(
+pub fn source_registry_words_in_definition_body(
     source: &str,
     analysis: &AnalysisResult,
     segment: &tcl_source::segment::SegmentedCommand,
@@ -298,7 +298,7 @@ pub(crate) fn source_registry_words_in_definition_body(
 
 /// Original list-built prefix syntax; every source and context premise stays
 /// owned by the Compiler's deferred parent and complete builder receipts.
-pub(crate) fn source_produced_command_prefix_words(
+pub fn source_produced_command_prefix_words(
     source: &str,
     analysis: &AnalysisResult,
     producer: &tcl_source::segment::SegmentedCommand,
@@ -310,7 +310,7 @@ pub(crate) fn source_produced_command_prefix_words(
 }
 
 /// Shared hosted source selector; no Native recipe or installer context donor.
-pub(crate) fn selected_vendor_registry_words_at(
+pub fn selected_vendor_registry_words_at(
     source: &str,
     analysis: &AnalysisResult,
     cursor: u32,
@@ -326,7 +326,7 @@ pub(crate) fn selected_vendor_registry_words_at(
 /// Available Registry source advice at authentic full command vectors. The
 /// traversal enters only independently retained script/body roles; omitted
 /// unknown commands do not imply complete execution or reference coverage.
-pub(crate) fn registry_commands_in_source(
+pub fn registry_commands_in_source(
     source: &str,
     analysis: &AnalysisResult,
 ) -> Option<Vec<(tcl_source::segment::SegmentedCommand, OriginalRegistryWords)>> {
@@ -384,7 +384,7 @@ impl RegistrySourceWalk<'_> {
 }
 
 /// Conditional value assistance under the document's complete retained input.
-pub(crate) fn source_compilation_unit(
+pub fn source_compilation_unit(
     source: &str,
     analysis: &tcl_compiler::analyser::AnalysisResult,
     registry: tcl_registry::facts::FactView<'_>,
@@ -429,7 +429,7 @@ pub(crate) fn source_compilation_unit(
 }
 
 /// Known source contents at a retained word; no erasure or execution licence.
-pub(crate) fn known_word_contents(
+pub fn known_word_contents(
     unit: &tcl_compiler::compilation_unit::CompilationUnit,
     registry: tcl_registry::facts::FactView<'_>,
     span: tcl_lexer::Span,

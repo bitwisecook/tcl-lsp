@@ -686,9 +686,9 @@ fn syntax_compaction(source: &str, analysis: &AnalysisResult) -> Result<String, 
         "structure.inventory",
         source.len(),
         None,
-        Some(usize::from(structure.compiler_body_syntax.is_some())),
+        Some(usize::from(structure.compiler_body_syntax().is_some())),
     );
-    for command in &structure.commands {
+    for command in structure.commands() {
         trace_minify_source(
             "structure.command",
             source.len(),
@@ -699,7 +699,7 @@ fn syntax_compaction(source: &str, analysis: &AnalysisResult) -> Result<String, 
     let image = SourceImage::document(source);
     let mut plans = Vec::new();
     let mut edits = Vec::new();
-    for (region, _) in structure.scripts {
+    for &(region, _) in structure.scripts() {
         let plan = tcl_lexer::native_script_words_in(image.clone(), region, config)
             .map_err(|_| MinifyRefusal::OriginalSyntaxUnavailable)?;
         if plan.fatal_tail.is_some() {
@@ -726,10 +726,10 @@ fn syntax_compaction(source: &str, analysis: &AnalysisResult) -> Result<String, 
             .ok_or(MinifyRefusal::MissingAnalysisContext)?,
     };
     let mut expressions = Vec::new();
-    for command in &structure.commands {
+    for command in structure.commands() {
         append_command_expression_gaps(
             command,
-            structure.compiler_body_syntax.as_ref(),
+            structure.compiler_body_syntax(),
             env,
             &image,
             &mut edits,

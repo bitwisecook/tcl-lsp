@@ -19,11 +19,8 @@
 //! Bounded readonly original command and body geometry for editor providers.
 
 use std::collections::{BTreeSet, VecDeque};
-use std::sync::Arc;
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_compiler::analyser::AnalysisResult;
 use tcl_lexer::{ExecutablePart, LexerConfig, SourceImage, Span};
-use tcl_model::input::ResolvedAnalysisInput;
-use tcl_registry::facts::FactView;
 use tcl_source::segment::SegmentedCommand;
 use tcl_source::segment::segment_commands_with_offset_and_config;
 
@@ -34,70 +31,21 @@ mod syntax_coverage;
 mod syntax_structure;
 
 use command_bodies::declared_bodies;
-pub(crate) use cursor_syntax::{
+pub use cursor_syntax::{
     OriginalVariableReferences, SourceVariableReference, original_complete_cursor_word,
     original_cursor_word_value, original_method_site_at, original_variable_cursor_prefix,
     original_variable_reference_at, original_variable_word_end, original_word_cursor_prefix,
     template_variable_reference_at,
 };
-pub(crate) use definition_grammar::{DefinitionGrammarUnavailable, SourceDefinitionGrammar};
-pub(crate) use syntax_coverage::SourcePackagePresenceCensus;
+pub use definition_grammar::{DefinitionGrammarUnavailable, SourceDefinitionGrammar};
+pub use syntax_coverage::SourcePackagePresenceCensus;
 pub use syntax_coverage::{SourceSyntaxCoverage, SourceSyntaxCoverageApplicability};
-pub(crate) use syntax_structure::{SourceSyntaxDefinitionMember, SourceSyntaxMemberUnavailable};
+pub use syntax_structure::{SourceSyntaxDefinitionMember, SourceSyntaxMemberUnavailable};
 pub use syntax_structure::{SourceSyntaxRegion, SourceSyntaxStructure};
-
-/// Explicit compatibility ingress retains the supplied store and full grammar
-/// before the analyser sees a presentation label. Existing analyses bypass it.
-pub(crate) fn analyse_document(
-    source: &str,
-    profile: &'static tcl_dialect::DialectProfile,
-    registry: FactView<'_>,
-    config: LexerConfig,
-) -> AnalysisResult {
-    document_analyser(profile, registry, config).analyse(source, profile.name)
-}
-
-/// A loader index analysed inside the procedure frame its C Tcl loader
-/// evaluates it in, when the caller supplies one.
-#[must_use]
-pub(crate) fn analyse_loader_index(
-    source: &str,
-    profile: &'static tcl_dialect::DialectProfile,
-    registry: FactView<'_>,
-    config: LexerConfig,
-    frame: Option<Arc<tcl_model::input::EntryProcedureFrame>>,
-    structure_only: bool,
-) -> AnalysisResult {
-    let generation = crate::context_for_dialect_profile(profile);
-    let context = Arc::new(generation.with_command_store(registry.snapshot().shared_registry()));
-    let input = ResolvedAnalysisInput::new(profile, profile, context, config);
-    let input = match frame {
-        Some(frame) => input.with_entry_procedure_frame(frame),
-        None => input,
-    };
-    let analyser = Analyser::new().with_resolved_input(input);
-    let mut analyser = if structure_only {
-        analyser.structure_only()
-    } else {
-        analyser
-    };
-    analyser.analyse(source, profile.name)
-}
-
-fn document_analyser(
-    profile: &'static tcl_dialect::DialectProfile,
-    registry: FactView<'_>,
-    config: LexerConfig,
-) -> Analyser {
-    let generation = crate::context_for_dialect_profile(profile);
-    let context = Arc::new(generation.with_command_store(registry.snapshot().shared_registry()));
-    let input = ResolvedAnalysisInput::new(profile, profile, context, config);
-    Analyser::new().with_resolved_input(input)
-}
 
 /// Each region is original source geometry, with independently selected source
 /// applicability. None of these spans grants execution, a frame or an edit.
-pub(crate) struct SourceStructure {
+pub struct SourceStructure {
     /// Commands segmented in the actual document root. Descendant scripts
     /// are separately retained below and must not be reinterpreted as new
     /// document-level definition issuers.
@@ -176,7 +124,50 @@ struct SourceCaptureContext<'a> {
 }
 
 impl SourceStructure {
-    pub(crate) fn capture(
+    #[must_use]
+    pub fn root_commands(&self) -> &[SegmentedCommand] {
+        &self.root_commands
+    }
+
+    #[must_use]
+    pub fn commands(&self) -> &[SegmentedCommand] {
+        &self.commands
+    }
+
+    #[must_use]
+    pub fn into_commands(self) -> Vec<SegmentedCommand> {
+        self.commands
+    }
+
+    #[must_use]
+    pub fn bodies(&self) -> &[Span] {
+        &self.bodies
+    }
+
+    #[must_use]
+    pub fn scripts(&self) -> &[(Span, u32)] {
+        &self.scripts
+    }
+
+    #[must_use]
+    pub fn compiler_body_syntax(
+        &self,
+    ) -> Option<&tcl_compiler::registry_invocation::source_structure::OriginalBodySyntaxInventory>
+    {
+        self.compiler_body_syntax.as_ref()
+    }
+
+    #[must_use]
+    pub fn caller_context_unavailable_bodies(&self) -> &[Span] {
+        &self.caller_context_unavailable_bodies
+    }
+
+    #[must_use]
+    pub fn invocation_scoped_bodies(&self) -> &[Span] {
+        &self.invocation_scoped_bodies
+    }
+
+    pub fn capture(
         source: &str,
         analysis: Option<&AnalysisResult>,
         config: LexerConfig,
@@ -187,7 +178,7 @@ impl SourceStructure {
     /// Syntax compaction enters only independently closed original script
     /// roles. Readonly declarations and conditional schemas cannot authorise
     /// changes to descendant operand bytes.
-    pub(crate) fn capture_for_syntax_compaction(
+    pub fn capture_for_syntax_compaction(
         source: &str,
         analysis: &AnalysisResult,
         config: LexerConfig,
@@ -408,7 +399,7 @@ impl SourceStructure {
 
     /// The definition body that directly holds `command`, when it was reached
     /// as a member body of a definition parent.
-    pub(crate) fn definition_parent_of(
+    pub fn definition_parent_of(
         &self,
         command: Span,
     ) -> Option<&tcl_compiler::registry_invocation::OriginalSourceScriptBody> {
@@ -420,7 +411,7 @@ impl SourceStructure {
         parents.all(|(_, other)| other == parent).then_some(parent)
     }
 
-    pub(crate) fn command_at(&self, cursor: u32) -> Option<Span> {
+    pub fn command_at(&self, cursor: u32) -> Option<Span> {
         self.commands
             .iter()
             .map(|command| command.span)

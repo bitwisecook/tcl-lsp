@@ -41,7 +41,8 @@ fn class_relation_reference_spans(
     let Some(target) = identity.class_metadata(analysis) else {
         return Vec::new();
     };
-    let Some((image, config)) = OriginalDeclarationIdentity::current(source, analysis) else {
+    let Some((image, config)) = OriginalDeclarationIdentity::current_source(source, analysis)
+    else {
         return Vec::new();
     };
     let records = analysis.original_class_declarations().collect::<Vec<_>>();
@@ -136,7 +137,7 @@ pub fn reference_spans(
                 else {
                     return None;
                 };
-                (OriginalDeclarationIdentity::for_member_candidate(
+                (crate::original_declaration::member_candidate_identity(
                     identity.uri(),
                     source,
                     analysis,

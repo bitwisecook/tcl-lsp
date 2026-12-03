@@ -18,7 +18,7 @@
 
 //! "Is the cursor inside an `expr` expression, and if so on a math-function
 //! call?" — the one place every provider (hover, go-to-definition,
-//! completion, and through [`crate::definition::resolve_proc_target_at`] also
+//! completion, and through [`crate::positions::resolve_proc_target_at`] also
 //! references / rename / call-hierarchy / linked-editing) asks that question.
 //!
 //! Complete-source Logical math targets consume the Compiler's checked
@@ -49,7 +49,7 @@ use tcl_registry::facts::FactView;
 /// production inside it. A `[…]` substitution nested in an expression
 /// re-enters script context and produces ordinary (non-mathfunc)
 /// invocations, so `expr {[sin 1]}` correctly does not match here.
-pub(crate) fn mathfunc_call_at(
+pub fn mathfunc_call_at(
     analysis: &AnalysisResult,
     cursor_off: u32,
 ) -> Option<&SignatureCommandInvocation> {
@@ -61,16 +61,16 @@ pub(crate) fn mathfunc_call_at(
 /// Conditional metadata from the original Logical expression owner. Every
 /// declaration remains a distinct source allocation; no runtime winner is chosen.
 pub(crate) struct MathFuncTarget<'a> {
-    pub(crate) occurrence: tcl_compiler::command_binding::OriginalLogicalMathFunctionOccurrence,
-    pub(crate) declarations:
+    pub occurrence: tcl_compiler::command_binding::OriginalLogicalMathFunctionOccurrence,
+    pub declarations:
         Option<Vec<&'a tcl_compiler::analyser::types::LogicalSourceProcedureDeclaration>>,
-    pub(crate) builtin: Option<&'a tcl_registry::CommandSpec>,
+    pub builtin: Option<&'a tcl_registry::CommandSpec>,
 }
 
 /// Original Logical math-function source candidates. The actual expression,
 /// parent schema and original header cards supply identity; analyser report
 /// names and command-table displays never select a declaration.
-pub(crate) fn math_function_target_at<'a>(
+pub fn math_function_target_at<'a>(
     source: &str,
     analysis: &'a AnalysisResult,
     cursor_off: u32,
@@ -269,8 +269,7 @@ pub fn expr_arg_context_at(
     line_index: &tcl_lexer::LineIndex,
     registry: FactView<'_>,
 ) -> bool {
-    let cursor_off =
-        crate::definition::byte_offset_at(line_index, source, line, character) as usize;
+    let cursor_off = crate::positions::byte_offset_at(line_index, source, line, character) as usize;
     match innermost_unclosed_opener(source, cursor_off) {
         // Inside a braced word: that word is the candidate argument.
         Some((pos, '{')) => word_at_is_expr_argument(source, pos, registry),
@@ -291,7 +290,7 @@ pub(crate) struct SourceExpressionOperand {
 impl SourceExpressionOperand {
     /// A braced source word preserves expression text until evaluation. A
     /// computed or quoted argument may deliver a different expression.
-    pub(crate) fn original_expression(
+    pub fn original_expression(
         &self,
         source: &str,
         analysis: &AnalysisResult,
@@ -310,7 +309,7 @@ impl SourceExpressionOperand {
         )
     }
 
-    pub(crate) fn content_span(&self) -> Option<tcl_lexer::Span> {
+    pub fn content_span(&self) -> Option<tcl_lexer::Span> {
         self.word.content_span().ok()
     }
 }
@@ -318,7 +317,7 @@ impl SourceExpressionOperand {
 /// The original expression operand covering this cursor under the complete
 /// current source/configuration and actual Registry generation. Reporting
 /// heads cannot select a role after an original command becomes unavailable.
-pub(crate) fn source_expression_operand_at(
+pub fn source_expression_operand_at(
     source: &str,
     analysis: &AnalysisResult,
     offset: u32,
@@ -440,7 +439,7 @@ impl ExpressionOperandSelector<'_> {
 
 /// Completion geometry from the same retained source-role selector used by
 /// expression actions. It grants no native math-function target or evaluation.
-pub(crate) fn source_expr_arg_context_at(
+pub fn source_expr_arg_context_at(
     source: &str,
     analysis: &AnalysisResult,
     line: u32,

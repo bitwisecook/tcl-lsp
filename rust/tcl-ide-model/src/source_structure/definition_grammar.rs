@@ -123,7 +123,7 @@ pub(crate) struct OpaqueScriptAuthoringContext {
 impl OpaqueScriptAuthoringContext {
     /// Select lexical command-position geometry solely inside the retained
     /// opaque operand. No descendant script, scope or variable advice follows.
-    pub(crate) fn command_prefix(
+    pub fn command_prefix(
         &self,
         source: &str,
         analysis: &AnalysisResult,
@@ -151,7 +151,7 @@ impl OpaqueScriptAuthoringContext {
 
 /// Why current source cannot select a nested definition vocabulary.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum DefinitionGrammarUnavailable {
+pub enum DefinitionGrammarUnavailable {
     CurrentSource,
     DepthLimit,
     AmbiguousRegion,
@@ -162,7 +162,7 @@ pub(crate) enum DefinitionGrammarUnavailable {
 
 /// Genuine selected source vocabulary, separate from an entered definition frame.
 /// A standalone document root has no fabricated body or parent declaration.
-pub(crate) struct SourceDefinitionVocabulary {
+pub struct SourceDefinitionVocabulary {
     grammar: &'static tcl_registry::definer::DefinitionBodyGrammar,
     pub(super) image: SourceImage,
     pub(super) input: ResolvedAnalysisInput,
@@ -172,7 +172,7 @@ pub(crate) struct SourceDefinitionVocabulary {
 }
 
 impl SourceDefinitionVocabulary {
-    pub(crate) fn grammar(
+    pub fn grammar(
         &self,
         source: &str,
         analysis: &AnalysisResult,
@@ -204,7 +204,7 @@ impl SourceDefinitionVocabulary {
 }
 
 /// Cursor vocabulary purpose and unavailable nested ownership stay distinct.
-pub(crate) enum SourceDefinitionGrammar {
+pub enum SourceDefinitionGrammar {
     Selected(SourceDefinitionVocabulary),
     /// Root authoring suggestions remain valid for a declaration document even
     /// when a written operand is not a selected child script. The debt cannot
@@ -218,7 +218,7 @@ pub(crate) enum SourceDefinitionGrammar {
 }
 
 impl SourceDefinitionGrammar {
-    pub(crate) const fn unavailable(&self) -> Option<DefinitionGrammarUnavailable> {
+    pub const fn unavailable(&self) -> Option<DefinitionGrammarUnavailable> {
         match self {
             Self::Unavailable(reason) => Some(*reason),
             _ => None,
@@ -227,7 +227,7 @@ impl SourceDefinitionGrammar {
 
     /// Candidate edits require a selected nested vocabulary or an unobstructed
     /// actual standalone root, independently of the caller's edit authority.
-    pub(crate) fn for_selected_source(
+    pub fn for_selected_source(
         &self,
         source: &str,
         analysis: &AnalysisResult,
@@ -244,7 +244,7 @@ impl SourceDefinitionGrammar {
 
     /// Explicit declaration-document authoring projection only. In particular,
     /// a root suggestion with nested debt does not select a child grammar.
-    pub(crate) fn for_authoring(
+    pub fn for_authoring(
         &self,
         source: &str,
         analysis: &AnalysisResult,
@@ -259,7 +259,7 @@ impl SourceDefinitionGrammar {
 
     /// Scoped source documentation at an exact member head in a genuine
     /// selected definition body. This supplies no entered command or dispatch.
-    pub(crate) fn selected_scoped_head(
+    pub fn selected_scoped_head(
         &self,
         source: &str,
         analysis: &AnalysisResult,
@@ -300,7 +300,7 @@ impl SourceDefinitionGrammar {
 impl SourceStructure {
     /// Distinct authoring-only selection; opaque operands never enter the
     /// ordinary script inventory or inherit a definition vocabulary.
-    pub(crate) fn opaque_script_authoring_at(
+    pub fn opaque_script_authoring_at(
         source: &str,
         analysis: &AnalysisResult,
         cursor: u32,
@@ -346,7 +346,7 @@ impl SourceStructure {
 
     /// One purpose-specific cursor query over the existing genuine body walk.
     /// No display head, detached body or report scope selects a vocabulary.
-    pub(crate) fn definition_grammar_at(
+    pub fn definition_grammar_at(
         source: &str,
         analysis: &AnalysisResult,
         cursor: u32,

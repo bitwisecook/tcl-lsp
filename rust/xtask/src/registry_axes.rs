@@ -104,10 +104,10 @@ const CLEAN_FILES: &[&str] = &[
     "rust/tcl-compiler/src/var_escape/slot_resolution.rs",
     "rust/tcl-diagram/src/data.rs",
     "rust/tcl-lsp-core/src/definition.rs",
-    "rust/tcl-lsp-core/src/formatting/config.rs",
-    "rust/tcl-lsp-core/src/formatting/docstring.rs",
-    "rust/tcl-lsp-core/src/formatting/engine.rs",
-    "rust/tcl-lsp-core/src/formatting/keywords.rs",
+    "rust/tcl-ide-format/src/formatting/config.rs",
+    "rust/tcl-ide-format/src/formatting/docstring.rs",
+    "rust/tcl-ide-format/src/formatting/engine.rs",
+    "rust/tcl-ide-format/src/formatting/keywords.rs",
     "rust/tcl-lsp-core/src/minify.rs",
     "rust/tcl-lsp-core/src/refactor/datagroup.rs",
     "rust/tcl-lsp-core/src/refactor/if_to_switch.rs",
@@ -1502,7 +1502,7 @@ mod tests {
             "rust/tcl-dialect-tcl/src/if_.rs",
             "rust/tcl-catalogue/src/lib.rs",
             "rust/tcl-compiler-it/tests/it_4/analyser.rs",
-            "rust/tcl-lsp-core/src/formatting/tests.rs",
+            "rust/tcl-ide-format/src/formatting/tests.rs",
             "rust/tcl-compiler/src/lowering/tests/structured.rs",
         ] {
             assert!(!is_scanned(excluded), "{excluded}");

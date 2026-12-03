@@ -173,7 +173,7 @@ struct ParsedCommand {
     logical_roles: Option<Vec<(usize, ArgRole)>>,
     logical_context: Option<std::sync::Arc<tcl_registry::model::ContextRegistry>>,
     source_traits: Option<Traits>,
-    source_words: Option<crate::original_invocation::OriginalRegistryWords>,
+    source_words: Option<tcl_ide_model::original_invocation::OriginalRegistryWords>,
     source_case: Option<(usize, CaseListSpec)>,
     expression_bracing: Option<(usize, String)>,
     args: Vec<CommandArg>,

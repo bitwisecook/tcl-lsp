@@ -45,7 +45,7 @@ const MAX_EXECUTABLE_REGION_DEPTH: tcl_core_types::RecursionLimit =
 /// Whether source belongs to the direct region or a potential body.
 /// This classification supplies no reached execution, frame, effects or completion.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum ExecutableContext {
+pub enum ExecutableContext {
     /// Top-level source or a live command-substitution source region.
     Direct,
     /// A registry-declared body, case action, definition body, or lambda body.
@@ -59,9 +59,9 @@ pub(crate) enum ExecutableContext {
 /// as [`visit_executable_commands`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct ExecutableRegion {
-    pub(crate) start: usize,
-    pub(crate) end: usize,
-    pub(crate) depth: u32,
+    pub start: usize,
+    pub end: usize,
+    pub depth: u32,
 }
 
 struct RegionProbe {
@@ -84,7 +84,7 @@ impl RegionProbe {
 /// Body applicability stays conditional; this supplies no execution or frame.
 /// Returning `true` stops the complete traversal at the current command;
 /// collectors return `false` to continue through later roots and child regions.
-pub(crate) fn visit_analysis_executable_commands(
+pub fn visit_analysis_executable_commands(
     source: &str,
     analysis: &AnalysisResult,
     visitor: &mut impl FnMut(&SegmentedCommand, HeadWords<'_>, ExecutableContext) -> bool,
@@ -114,7 +114,7 @@ pub(crate) fn visit_analysis_executable_commands(
 /// Outcome of a checked potential-source traversal. A complete inventory
 /// covers original source syntax only, never execution, frames or completion.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum PotentialSourceVisit {
+pub enum PotentialSourceVisit {
     /// Every independently checked region and command was visited.
     Complete,
     /// Positive observations survive an unrepresented or unchecked phase.
@@ -132,7 +132,7 @@ pub(crate) enum PotentialSourceVisit {
 /// shared syntax inventory contains one this traversal excludes, coverage is
 /// conservatively incomplete even when its body is empty.
 #[must_use]
-pub(crate) fn visit_checked_analysis_executable_commands(
+pub fn visit_checked_analysis_executable_commands(
     source: &str,
     analysis: &AnalysisResult,
     visitor: &mut impl FnMut(&SegmentedCommand, HeadWords<'_>, ExecutableContext) -> bool,
@@ -149,7 +149,7 @@ pub(crate) fn visit_checked_analysis_executable_commands(
 /// after independent phase/command/child coverage is complete. Partial visits
 /// cannot publish a complete child-region inventory.
 #[must_use]
-pub(crate) fn visit_checked_analysis_executable_commands_with_regions(
+pub fn visit_checked_analysis_executable_commands_with_regions(
     source: &str,
     analysis: &AnalysisResult,
     visitor: &mut impl FnMut(&SegmentedCommand, HeadWords<'_>, ExecutableContext) -> bool,
@@ -164,7 +164,7 @@ pub(crate) fn visit_checked_analysis_executable_commands_with_regions(
 /// The checked traversal, where commands without a registry schema count as
 /// covered only once `proved` accepts them after the visit.
 #[must_use]
-pub(crate) fn visit_checked_analysis_executable_commands_proving(
+pub fn visit_checked_analysis_executable_commands_proving(
     source: &str,
     analysis: &AnalysisResult,
     visitor: &mut impl FnMut(&SegmentedCommand, HeadWords<'_>, ExecutableContext) -> bool,
@@ -252,7 +252,7 @@ fn checked_visit(
 }
 
 /// Innermost original source region under the actual complete input/Registry.
-pub(crate) fn innermost_analysis_executable_region_at(
+pub fn innermost_analysis_executable_region_at(
     source: &str,
     analysis: &AnalysisResult,
     registry: FactView<'_>,
@@ -810,7 +810,7 @@ fn quoted_literal_body_region(
 /// Locate active bracket substitutions inside one token, preserving absolute
 /// offsets.  The segmenter coalesces compound bare/quoted words into `Esc`,
 /// so those are re-lexed to recover every embedded `Cmd` fragment.
-pub(crate) fn command_substitution_regions(
+pub fn command_substitution_regions(
     source: &str,
     config: LexerConfig,
     token: Token,

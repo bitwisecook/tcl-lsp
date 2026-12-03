@@ -260,7 +260,7 @@ impl Backend {
                 .iter()
                 .find(|(owner, _, _)| owner == candidate.uri())
                 .and_then(|(owner, owner_source, owner_analysis)| {
-                    tcl_lsp_core::original_declaration::OriginalDeclarationIdentity::for_member_candidate(
+                    tcl_lsp_core::original_declaration::member_candidate_identity(
                         owner,
                         owner_source,
                         owner_analysis,

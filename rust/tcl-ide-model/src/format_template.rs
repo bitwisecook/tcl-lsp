@@ -18,8 +18,8 @@
 
 //! Map a selected format string's value offsets back to the written Tcl word.
 
-pub(crate) struct FormatOperand {
-    pub(crate) original: crate::original_invocation::OriginalOperandSource,
+pub struct FormatOperand {
+    pub original: crate::original_invocation::OriginalOperandSource,
     logical: Option<
         std::sync::Arc<tcl_compiler::command_binding::OriginalSourceCommandTransitionAdvice>,
     >,
@@ -34,15 +34,15 @@ enum FormatTemplateMapping {
     Logical(Box<tcl_lexer::NativeWord>),
 }
 
-pub(crate) struct FormatTemplate<'a> {
-    pub(crate) content: std::borrow::Cow<'a, str>,
+pub struct FormatTemplate<'a> {
+    pub content: std::borrow::Cow<'a, str>,
     raw: &'a [u8],
     span: tcl_lexer::Span,
     mapping: FormatTemplateMapping,
 }
 
 impl<'a> FormatTemplate<'a> {
-    pub(crate) fn from_operand(source: &'a str, operand: &FormatOperand) -> Option<Self> {
+    pub fn from_operand(source: &'a str, operand: &FormatOperand) -> Option<Self> {
         let original = &operand.original;
         let Some(input) = &original.input else {
             let logical = operand.logical.as_ref()?.logical_source_input()?;
@@ -93,7 +93,7 @@ impl<'a> FormatTemplate<'a> {
         })
     }
 
-    pub(crate) fn original_offset(&self, offset: usize) -> Option<usize> {
+    pub fn original_offset(&self, offset: usize) -> Option<usize> {
         let (channel, protocol, escapes) = match &self.mapping {
             FormatTemplateMapping::Native {
                 channel,
@@ -130,7 +130,7 @@ impl<'a> FormatTemplate<'a> {
 }
 
 impl FormatOperand {
-    pub(crate) fn capture(
+    pub fn capture(
         selected: &crate::original_invocation::OriginalRegistryWords,
         input: &tcl_model::input::ResolvedAnalysisInput,
         index: usize,

@@ -25,7 +25,7 @@ use tcl_registry::ArgRole;
 
 /// Source labels from one exact original variable component. These labels
 /// describe selected syntax only; they grant no cell, runtime read or edit.
-pub(crate) struct SourceVariableReference<'a> {
+pub struct SourceVariableReference<'a> {
     pub(crate) root: &'a str,
     pub(crate) name_span: Span,
     pub(crate) whole_span: Span,
@@ -114,7 +114,7 @@ fn variable_in_structure<'a>(
 /// Partial cursor syntax from the current source's innermost genuinely owned
 /// lexical script region. Missing source/phase correspondence stays unavailable;
 /// no completed name, variable frame or selected binding follows.
-pub(crate) fn original_variable_cursor_prefix(
+pub fn original_variable_cursor_prefix(
     source: &str,
     analysis: &AnalysisResult,
     cursor: u32,
@@ -157,7 +157,7 @@ pub(crate) fn original_variable_cursor_prefix(
 /// Original word-cursor geometry in the current innermost selected script.
 /// Braced data and unsupported expression/child phases cannot create a script
 /// owner; the returned argv ordinal is lexical source data only.
-pub(crate) fn original_word_cursor_prefix(
+pub fn original_word_cursor_prefix(
     source: &str,
     analysis: &AnalysisResult,
     cursor: u32,
@@ -195,7 +195,7 @@ pub(crate) struct OriginalSourceCursorWord {
 impl OriginalSourceCursorWord {
     /// Prefer the written contents under the cursor. On a grouping delimiter,
     /// use the containing word so the reported range still contains the cursor.
-    pub(crate) fn selection_span(&self, cursor: u32) -> tcl_lexer::Span {
+    pub fn selection_span(&self, cursor: u32) -> tcl_lexer::Span {
         self.word
             .content_span()
             .ok()
@@ -205,7 +205,7 @@ impl OriginalSourceCursorWord {
 
     /// Static Unicode value of the whole original word, never a computed tail
     /// or source-coordinate inverse of that value.
-    pub(crate) fn static_unicode_value(&self) -> Option<String> {
+    pub fn static_unicode_value(&self) -> Option<String> {
         if self.word.span() != self.cursor.container_span()
             || !self
                 .cursor
@@ -222,7 +222,7 @@ impl OriginalSourceCursorWord {
 }
 
 /// Read the configured original word. This decoded value is presentation only.
-pub(crate) fn original_cursor_word_value(
+pub fn original_cursor_word_value(
     source: &str,
     analysis: &AnalysisResult,
     cursor: u32,
@@ -233,7 +233,7 @@ pub(crate) fn original_cursor_word_value(
 /// Rejoin a partial lexical cursor to its actual complete original command
 /// vector. Partial prefixes, malformed commands, computed/expanded words and
 /// source data do not acquire a name identity or binding receipt here.
-pub(crate) fn original_complete_cursor_word(
+pub fn original_complete_cursor_word(
     source: &str,
     analysis: &AnalysisResult,
     cursor: u32,
@@ -313,7 +313,7 @@ pub(crate) fn original_variable_word_end(
 
 /// Reborrowed original variable geometry for one immutable analysis source.
 /// This view owns syntax only; callers retain name resolution and edit guards.
-pub(crate) struct OriginalVariableReferences<'a> {
+pub struct OriginalVariableReferences<'a> {
     pub(super) source: &'a str,
     pub(super) analysis: &'a AnalysisResult,
     pub(super) config: LexerConfig,
@@ -321,7 +321,7 @@ pub(crate) struct OriginalVariableReferences<'a> {
 }
 
 impl<'a> OriginalVariableReferences<'a> {
-    pub(crate) fn capture(source: &'a str, analysis: &'a AnalysisResult) -> Option<Self> {
+    pub fn capture(source: &'a str, analysis: &'a AnalysisResult) -> Option<Self> {
         let config = analysis.body_lexer_config?;
         let structure = SourceStructure::capture(source, Some(analysis), config)?;
         Some(Self {
@@ -332,8 +332,8 @@ impl<'a> OriginalVariableReferences<'a> {
         })
     }
 
-    pub(crate) fn reference_at(&self, cursor: u32) -> Option<SourceVariableReference<'a>> {
-        if crate::definition::offset_is_inert(self.source, self.analysis, cursor)? {
+    pub fn reference_at(&self, cursor: u32) -> Option<SourceVariableReference<'a>> {
+        if crate::positions::offset_is_inert(self.source, self.analysis, cursor)? {
             return None;
         }
         variable_in_structure(self.source, &self.structure, self.config, cursor, true)
@@ -342,7 +342,7 @@ impl<'a> OriginalVariableReferences<'a> {
 
 /// Original receiver and static selector syntax at a current command point.
 /// These values grant no object identity, dispatch, visibility or edit coverage.
-pub(crate) fn original_method_site_at(
+pub fn original_method_site_at(
     source: &str,
     analysis: &AnalysisResult,
     cursor: u32,
@@ -437,13 +437,13 @@ pub(crate) fn original_method_site_at(
 /// Selected original substitution syntax in one complete retained analysis.
 /// Unknown comment/body applicability or stale correspondence declines. The
 /// caller independently chooses lexical or original-variable resolution.
-pub(crate) fn original_variable_reference_at<'a>(
+pub fn original_variable_reference_at<'a>(
     source: &'a str,
     analysis: &AnalysisResult,
     cursor: u32,
 ) -> Option<SourceVariableReference<'a>> {
     let config = analysis.body_lexer_config?;
-    if crate::definition::offset_is_inert(source, analysis, cursor)? {
+    if crate::positions::offset_is_inert(source, analysis, cursor)? {
         return None;
     }
     let structure = SourceStructure::capture(source, Some(analysis), config)?;
@@ -453,7 +453,7 @@ pub(crate) fn original_variable_reference_at<'a>(
 /// Explicit standalone source syntax utility. It has no retained analysis and
 /// offers no resolution, execution or edit authority. Actual editor consumers
 /// use `original_variable_reference_at` instead of recapturing this input.
-pub(crate) fn template_variable_reference_at(
+pub fn template_variable_reference_at(
     source: &str,
     config: LexerConfig,
     cursor: u32,

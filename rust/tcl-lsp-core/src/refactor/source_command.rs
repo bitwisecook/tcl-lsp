@@ -36,7 +36,7 @@ pub fn find_original_command_at(
         crate::source_structure::SourceStructure::capture(source, Some(analysis), config)?;
     let mut selected: Option<SegmentedCommand> = None;
     let mut selected_width = u32::MAX;
-    for command in structure.commands {
+    for command in structure.into_commands() {
         if cursor < command.span.start() {
             continue;
         }

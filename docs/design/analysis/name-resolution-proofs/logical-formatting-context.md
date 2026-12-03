@@ -28,11 +28,11 @@ No interpreter observation establishes this Rust metadata selection invariant.
 
 ## Consumer bindings
 
-- [rust/tcl-lsp-core/src/formatting/engine.rs](../../../../rust/tcl-lsp-core/src/formatting/engine.rs), `FormattingSourceLayout::new`: Retain one whole context, full config and supplied Registry generation for compatibility and original-source layouts.
-- [rust/tcl-lsp-core/src/formatting/engine.rs](../../../../rust/tcl-lsp-core/src/formatting/engine.rs), `identify_body_args`: Select authored source roles, traits and case presentation through the exact actual context; original operands remain separate.
-- [rust/tcl-lsp-core/src/formatting/engine.rs](../../../../rust/tcl-lsp-core/src/formatting/engine.rs), `keyword_rewrites_for`: Retain that same Logical context query for candidate metadata and decline unavailable full-config correspondence.
-- [rust/tcl-lsp-core/src/formatting/engine.rs](../../../../rust/tcl-lsp-core/src/formatting/engine.rs), `case_list_body_index`: Consume the selected contextual case presentation instead of last-registered metadata.
-- [rust/tcl-lsp-core/src/formatting/engine.rs](../../../../rust/tcl-lsp-core/src/formatting/engine.rs), `reconstruct_command`: Consume the same selected source traits without native rewrite grants.
+- [rust/tcl-ide-format/src/formatting/engine.rs](../../../../rust/tcl-ide-format/src/formatting/engine.rs), `FormattingSourceLayout::new`: Retain one whole context, full config and supplied Registry generation for compatibility and original-source layouts.
+- [rust/tcl-ide-format/src/formatting/engine.rs](../../../../rust/tcl-ide-format/src/formatting/engine.rs), `identify_body_args`: Select authored source roles, traits and case presentation through the exact actual context; original operands remain separate.
+- [rust/tcl-ide-format/src/formatting/engine.rs](../../../../rust/tcl-ide-format/src/formatting/engine.rs), `keyword_rewrites_for`: Retain that same Logical context query for candidate metadata and decline unavailable full-config correspondence.
+- [rust/tcl-ide-format/src/formatting/engine.rs](../../../../rust/tcl-ide-format/src/formatting/engine.rs), `case_list_body_index`: Consume the selected contextual case presentation instead of last-registered metadata.
+- [rust/tcl-ide-format/src/formatting/engine.rs](../../../../rust/tcl-ide-format/src/formatting/engine.rs), `reconstruct_command`: Consume the same selected source traits without native rewrite grants.
 - [rust/tcl-compiler/src/lambda_literal.rs](../../../../rust/tcl-compiler/src/lambda_literal.rs), `split_original_lambda_literal_lexical_decoded`: Decode only a genuine complete Document/braced/non-expanded word with its retained full source/list grammar; no Native value, name key or cooked source extent.
-- Implementation reference for retained Logical formatting layout. The removed layout and mismatched-lexer assertions have no direct public replacement. [engine.rs](../../../../rust/tcl-lsp-core/src/formatting/engine.rs)
+- Implementation reference for retained Logical formatting layout. The removed layout and mismatched-lexer assertions have no direct public replacement. [engine.rs](../../../../rust/tcl-ide-format/src/formatting/engine.rs)
 - [rust/tcl-compiler/src/lambda_literal.rs](../../../../rust/tcl-compiler/src/lambda_literal.rs), `lambda_literal::tests::original_lexical_lambda_decoding_retains_word_config_and_channel` (linked): Whole original Document/braced/non-expanded words retain literal-versus-folded continuation grammar; NativeValue channel refuses this lexical view.

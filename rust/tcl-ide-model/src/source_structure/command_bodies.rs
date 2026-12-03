@@ -634,7 +634,7 @@ pub(super) fn declared_bodies(
     image: &SourceImage,
     config: LexerConfig,
 ) -> Option<Vec<BodyGeometry>> {
-    use crate::original_declaration::OriginalDeclarationIdentity;
+    use crate::source_declaration::OriginalDeclarationIdentity;
     let mut bodies = Vec::new();
     for declaration in analysis.original_procedure_declarations() {
         OriginalDeclarationIdentity::for_procedure("", source, analysis, declaration)?;

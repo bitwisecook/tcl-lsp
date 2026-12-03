@@ -26,7 +26,7 @@ use tcl_registry::model::ContextRegistry;
 
 /// Currency of an editor query over the actual Document source channel.
 /// Advice purpose is separate; this grants no execution, identity or editing.
-pub(crate) struct CurrentSourceContext<'a> {
+pub struct CurrentSourceContext<'a> {
     config: LexerConfig,
     profile: &'static tcl_dialect::DialectProfile,
     registry: FactView<'a>,
@@ -34,20 +34,20 @@ pub(crate) struct CurrentSourceContext<'a> {
 }
 
 impl<'a> CurrentSourceContext<'a> {
-    pub(crate) const fn config(&self) -> LexerConfig {
+    pub const fn config(&self) -> LexerConfig {
         self.config
     }
-    pub(crate) const fn profile(&self) -> &'static tcl_dialect::DialectProfile {
+    pub const fn profile(&self) -> &'static tcl_dialect::DialectProfile {
         self.profile
     }
-    pub(crate) const fn registry(&self) -> FactView<'a> {
+    pub const fn registry(&self) -> FactView<'a> {
         self.registry
     }
-    pub(crate) fn context(&self) -> Arc<ContextRegistry> {
+    pub fn context(&self) -> Arc<ContextRegistry> {
         self.context.clone()
     }
 
-    pub(crate) fn capture(source: &str, analysis: &'a AnalysisResult) -> Option<Self> {
+    pub fn capture(source: &str, analysis: &'a AnalysisResult) -> Option<Self> {
         let input = analysis.resolved_input.as_ref()?;
         let config = analysis.body_lexer_config?;
         let realm = analysis.retained_command_realm()?;
@@ -72,7 +72,7 @@ impl<'a> CurrentSourceContext<'a> {
 /// Exact readonly selection position in one retained current Document source.
 /// A clamped line/column or surrogate interior cannot select another occurrence.
 /// This supplies no declaration, lookup, frame, source absence or edit authority.
-pub(crate) struct CurrentSourcePosition<'a> {
+pub struct CurrentSourcePosition<'a> {
     current: CurrentSourceContext<'a>,
     source: &'a str,
     analysis: &'a AnalysisResult,
@@ -80,7 +80,7 @@ pub(crate) struct CurrentSourcePosition<'a> {
 }
 
 impl<'a> CurrentSourcePosition<'a> {
-    pub(crate) fn capture(
+    pub fn capture(
         source: &'a str,
         analysis: &'a AnalysisResult,
         line: u32,
@@ -104,7 +104,7 @@ impl<'a> CurrentSourcePosition<'a> {
     /// A caret exactly after a complete original variable word may select its
     /// last name character. Current right-hand roots, literal tails, malformed
     /// words and invalid UTF-16 positions cannot borrow this affinity.
-    pub(crate) fn capture_variable(
+    pub fn capture_variable(
         source: &'a str,
         analysis: &'a AnalysisResult,
         line: u32,
@@ -161,22 +161,22 @@ impl<'a> CurrentSourcePosition<'a> {
         .then_some(offset)
     }
 
-    pub(crate) fn line_character(&self) -> (u32, u32) {
+    pub fn line_character(&self) -> (u32, u32) {
         let position =
             tcl_lexer::LineIndex::new_lsp(self.source).position_at_utf16(self.offset, self.source);
         (position.line, position.character.get())
     }
 
-    pub(crate) const fn offset(&self) -> u32 {
+    pub const fn offset(&self) -> u32 {
         self.offset
     }
-    pub(crate) const fn source(&self) -> &'a str {
+    pub const fn source(&self) -> &'a str {
         self.source
     }
-    pub(crate) const fn analysis(&self) -> &'a AnalysisResult {
+    pub const fn analysis(&self) -> &'a AnalysisResult {
         self.analysis
     }
-    pub(crate) const fn context(&self) -> &CurrentSourceContext<'a> {
+    pub const fn context(&self) -> &CurrentSourceContext<'a> {
         &self.current
     }
 }

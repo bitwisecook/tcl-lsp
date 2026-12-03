@@ -40,7 +40,7 @@ No appliance capture for this exact source-handler replacement and proposed-body
 
 ## Consumer bindings
 
-- [rust/tcl-lsp-core/src/source_structure.rs](../../../../rust/tcl-lsp-core/src/source_structure.rs), `SourceStructure`: Keep measured body-as-data discriminator separate from source geometry and closed descendant traversal.
+- [rust/tcl-ide-model/src/source_structure.rs](../../../../rust/tcl-ide-model/src/source_structure.rs), `SourceStructure`: Keep measured body-as-data discriminator separate from source geometry and closed descendant traversal.
 
 ## Evidence
 

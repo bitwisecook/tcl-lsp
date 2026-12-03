@@ -2,15 +2,6 @@
 # The longest matching module or item path supplies the rank.
 # mode: reporting
 # module	crate	rank
-executable_regions	tcl-ide-model	1
-dispatch_regions	tcl-ide-model	1
-source_walk	tcl-ide-model	1
-expr_context	tcl-ide-model	1
-format_template	tcl-ide-model	1
-inert_text	tcl-ide-model	1
-original_context	tcl-ide-model	1
-original_invocation	tcl-ide-model	1
-source_structure	tcl-ide-model	1
 caller_frame	tcl-ide-names	2
 declaration_outline	tcl-ide-names	2
 original_declaration	tcl-ide-names	2
@@ -35,9 +26,8 @@ source_graph	tcl-ide-workspace	3
 workspace_index	tcl-ide-workspace	3
 workspace_symbols	tcl-ide-workspace	3
 document_symbols	tcl-ide-symbols	4
-folding	tcl-ide-symbols	4
-selection_range	tcl-ide-symbols	4
-formatting	tcl-ide-format	4
+folding	tcl-lsp-core	7
+selection_range	tcl-lsp-core	7
 minify	tcl-ide-format	4
 call_hierarchy	tcl-ide-nav	5
 code_lens	tcl-ide-nav	5
@@ -73,3 +63,4 @@ definition::CallResolution	tcl-ide-names	2
 definition::ProgramExports	tcl-ide-names	2
 definition::innermost_namespace_at	tcl-ide-names	2
 definition::namespace_context_at	tcl-ide-names	2
+standalone_analysis	tcl-lsp-core	7

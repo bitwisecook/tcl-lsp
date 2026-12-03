@@ -92,6 +92,7 @@ use tcl_compiler::compiler_checks::DiagCode;
 use tcl_compiler::analyser::{Analyser, AnalysisResult, NonAsciiMode};
 use tcl_ide_diagnostics::diagnostic_policy as core_policy;
 use tcl_ide_f5::bigip as core_bigip;
+use tcl_ide_format::formatting as core_formatting;
 use tcl_ide_workspace::tcl_install as core_tcl_install;
 use tcl_lsp_core::code_actions as core_code_actions;
 use tcl_lsp_core::code_lens as core_code_lens;
@@ -106,7 +107,6 @@ use tcl_lsp_core::document_symbols::SymbolKind as CoreSymbolKind;
 use tcl_lsp_core::file_ops as core_file_ops;
 #[cfg(test)]
 use tcl_lsp_core::folding::FoldKind;
-use tcl_lsp_core::formatting as core_formatting;
 use tcl_lsp_core::hover as core_hover;
 use tcl_lsp_core::implementation as core_implementation;
 use tcl_lsp_core::inlay_hints as core_inlay_hints;

@@ -20,8 +20,8 @@ use tcl_ide_f5::bigip::{
     bigip_code_actions, document_symbols, is_bigip_conf_name, is_bigip_conf_uri,
 };
 use tcl_ide_model::positions::LspRange;
+use tcl_ide_symbols::document_symbols::DocumentSymbol;
 use tcl_lsp_core::code_actions::CodeAction;
-use tcl_lsp_core::document_symbols::DocumentSymbol;
 
 const SAMPLE: &str = "\
 auth password-policy {
@@ -151,6 +151,6 @@ fn quoted_header_braces_keep_both_stanzas_and_their_source_ranges() {
 fn empty_source_yields_no_symbols() {
     assert_eq!(
         document_symbols(""),
-        [] as [tcl_lsp_core::document_symbols::DocumentSymbol; 0]
+        [] as [tcl_ide_symbols::document_symbols::DocumentSymbol; 0]
     );
 }

@@ -120,7 +120,7 @@ impl MemberReferenceScan<'_> {
         let mut pending = VecDeque::new();
         let mut complete = true;
         let mut selected_root = false;
-        for command in &structure.root_commands {
+        for command in structure.root_commands() {
             let Some(head) = command.argv.first() else {
                 continue;
             };

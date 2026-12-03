@@ -112,14 +112,12 @@ impl Backend {
         if current.resolved_input.as_ref() != Some(input) {
             return Ok(ControlFlow::Break(None));
         }
-        let Some(identity) =
-            tcl_lsp_core::original_declaration::OriginalDeclarationIdentity::for_member_candidate(
-                uri.as_str(),
-                &document.text,
-                &current,
-                &candidate,
-            )
-        else {
+        let Some(identity) = tcl_lsp_core::original_declaration::member_candidate_identity(
+            uri.as_str(),
+            &document.text,
+            &current,
+            &candidate,
+        ) else {
             return Ok(ControlFlow::Break(None));
         };
         let Some(context) =

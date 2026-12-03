@@ -415,7 +415,11 @@ pub(super) fn case_list_body_index(
         .collect();
     let dialect = registry.profile().map_or_else(
         || config.dialect_query(),
-        |profile| Some(crate::document_context_for_profile(profile).authoring_query()),
+        |profile| {
+            Some(
+                tcl_registry::model::static_document_context_for_profile(profile).authoring_query(),
+            )
+        },
     );
     if let Some(index) = registry
         .case_invocation(&cmd.resolved_name, &args, dialect)

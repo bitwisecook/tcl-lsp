@@ -183,7 +183,7 @@ fn across_selected_releases(
     tcl_registry::version_range::core_releases_in(config.target_range())
         .into_iter()
         .all(|release| {
-            let registry = crate::registry_for_dialect(release);
+            let registry = tcl_registry::model::static_context_for(release).commands();
             let words = tcl_registry::InvocationWords::structured(
                 tcl_registry::InvocationWord::Literal(selected.canonical_command),
                 &arguments,
@@ -191,7 +191,9 @@ fn across_selected_releases(
             registry
                 .resolve_structured_invocation(
                     words,
-                    Some(crate::document_context_for_dialect(release).authoring_query()),
+                    Some(
+                        tcl_registry::model::static_document_context_for(release).authoring_query(),
+                    ),
                 )
                 .resolved()
                 .is_some_and(|current| agrees(&current))

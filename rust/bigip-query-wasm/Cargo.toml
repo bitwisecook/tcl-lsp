@@ -67,7 +67,7 @@ tcl-version = { path = "../tcl-version" }
 tcl-bigip = { path = "../tcl-bigip" }
 # Tcl formatter + highlighter + iRules command registry for the report's iRule
 # Format button — runs the same formatter as the LSP / `tcl` CLI, client-side.
-tcl-lsp-core = { path = "../tcl-lsp-core" }
+tcl-ide-format = { path = "../tcl-ide-format" }
 tcl-lexer = { path = "../tcl-lexer", features = ["html"] }
 tcl-catalogue = { path = "../tcl-catalogue" }
 tcl-registry = { path = "../tcl-registry" }

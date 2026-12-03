@@ -29,7 +29,7 @@ pub(super) fn format_source(args: &Value) -> Value {
     // The tool's resolved dialect drives the formatter as one fact:
     // lexer grammar, rewrite-candidate release, and forward range —
     // otherwise every dialect would format as modern Tcl.
-    let mut config = tcl_lsp_core::formatting::FormatterConfig::for_dialect(&dialect);
+    let mut config = tcl_ide_format::formatting::FormatterConfig::for_dialect(&dialect);
     if let Some(n) = args.get("indent_size").and_then(Value::as_u64) {
         config.indent_size = usize::try_from(n).unwrap_or(config.indent_size);
     }
@@ -37,10 +37,10 @@ pub(super) fn format_source(args: &Value) -> Value {
         config.max_line_length = usize::try_from(n).unwrap_or(config.max_line_length);
     }
     if arg_str(args, "indent_style").eq_ignore_ascii_case("tabs") {
-        config.indent_style = tcl_lsp_core::formatting::IndentStyle::Tabs;
+        config.indent_style = tcl_ide_format::formatting::IndentStyle::Tabs;
     }
     let formatted =
-        tcl_lsp_core::formatting::engine::format_tcl(source, &config, registry(&dialect).facts());
+        tcl_ide_format::formatting::engine::format_tcl(source, &config, registry(&dialect).facts());
     json!({ "formatted": formatted, "changed": formatted != source })
 }
 

@@ -39,10 +39,10 @@
 //! where a `}` lands, which column a chunk starts) are structural and need no
 //! interpreter proof.
 
-use tcl_lsp_core::definition::LspRange;
-use tcl_lsp_core::formatting::{
+use tcl_ide_format::formatting::{
     FormatterConfig, IndentStyle, format_tcl, formatting, formatting_with, range_formatting,
 };
+use tcl_lsp_core::definition::LspRange;
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::ingress::static_context_for;
 

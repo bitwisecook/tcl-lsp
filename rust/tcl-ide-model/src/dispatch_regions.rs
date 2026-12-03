@@ -27,7 +27,7 @@ use tcl_compiler::analyser::AnalysisResult;
 /// refuses to descend into it, so every re-scanned body needs the braces
 /// stripped first.  Out-of-bounds / empty input is returned unchanged — the
 /// caller is expected to bounds-check before segmenting.
-pub(crate) fn strip_outer_braces(source: &str, span: tcl_lexer::Span) -> (usize, usize) {
+pub fn strip_outer_braces(source: &str, span: tcl_lexer::Span) -> (usize, usize) {
     let mut start = span.start() as usize;
     let mut end = span.end() as usize;
     if start >= source.len() || end > source.len() || start > end {
@@ -46,16 +46,16 @@ pub(crate) fn strip_outer_braces(source: &str, span: tcl_lexer::Span) -> (usize,
 /// own `MAX_BODY_DEPTH` (`tcl_compiler::analyser::commands`): a guard against
 /// a stack overflow on pathologically nested / generated / minified Tcl, not
 /// a limit any hand-written script should ever approach.
-pub(crate) const MAX_DISPATCH_SCAN_DEPTH: tcl_core_types::RecursionLimit =
+pub const MAX_DISPATCH_SCAN_DEPTH: tcl_core_types::RecursionLimit =
     tcl_core_types::RecursionLimit(256);
 
-pub(crate) struct RetainedDispatchContext {
-    pub(crate) dialect: &'static tcl_dialect::DialectProfile,
-    pub(crate) config: tcl_lexer::LexerConfig,
-    pub(crate) context: std::sync::Arc<tcl_registry::model::ContextRegistry>,
+pub struct RetainedDispatchContext {
+    pub dialect: &'static tcl_dialect::DialectProfile,
+    pub config: tcl_lexer::LexerConfig,
+    pub context: std::sync::Arc<tcl_registry::model::ContextRegistry>,
 }
 
-pub(crate) fn retained_dispatch_context(
+pub fn retained_dispatch_context(
     source: &str,
     analysis: &AnalysisResult,
 ) -> Option<RetainedDispatchContext> {
@@ -69,7 +69,7 @@ pub(crate) fn retained_dispatch_context(
 
 /// Validated full source context shared by source scans and rename hazards.
 /// This does not select an execution frame, target identity or edit permission.
-pub(crate) fn dispatch_source_context(
+pub fn dispatch_source_context(
     source: &str,
     analysis: &AnalysisResult,
 ) -> Option<(
@@ -84,7 +84,7 @@ pub(crate) fn dispatch_source_context(
 /// at the unchanged original call. The shared source schema retains moved and
 /// captured operands, availability, script timing and known command barriers.
 /// Conditional source regions grant neither runtime dispatch nor edit authority.
-pub(crate) fn nested_dispatch_regions(
+pub fn nested_dispatch_regions(
     source: &str,
     analysis: &AnalysisResult,
     _dialect: &'static tcl_dialect::DialectProfile,
@@ -125,7 +125,7 @@ pub(crate) fn nested_dispatch_regions(
 /// the original source schema. Object scans drop variable receivers across this
 /// boundary; command receivers still require their own positioned identity proof.
 /// These regions describe source topology, never an entered runtime frame.
-pub(crate) fn frame_shifted_dispatch_regions(
+pub fn frame_shifted_dispatch_regions(
     source: &str,
     analysis: &AnalysisResult,
     _dialect: &'static tcl_dialect::DialectProfile,
@@ -182,18 +182,18 @@ pub(crate) fn frame_shifted_dispatch_regions(
 /// child projections. Completeness belongs to the checked source walker;
 /// neither an empty projection nor a missing command can issue a census.
 pub(crate) struct RetainedDispatchRegions {
-    pub(crate) command: tcl_source::segment::SegmentedCommand,
+    pub command: tcl_source::segment::SegmentedCommand,
     regions: Vec<(usize, usize)>,
 }
 
-pub(crate) struct DispatchRegionCensus {
+pub struct DispatchRegionCensus {
     image: tcl_lexer::SourceImage,
     input: tcl_model::input::ResolvedAnalysisInput,
-    pub(crate) commands: std::collections::BTreeMap<(u32, u32), Vec<RetainedDispatchRegions>>,
+    pub commands: std::collections::BTreeMap<(u32, u32), Vec<RetainedDispatchRegions>>,
 }
 
 impl DispatchRegionCensus {
-    pub(crate) fn capture(source: &str, analysis: &AnalysisResult) -> Option<Self> {
+    pub fn capture(source: &str, analysis: &AnalysisResult) -> Option<Self> {
         crate::original_context::CurrentSourceContext::capture(source, analysis)?;
         let input = analysis.resolved_input.as_ref()?.clone();
         let mut commands = std::collections::BTreeMap::<_, Vec<_>>::new();
@@ -250,7 +250,7 @@ impl DispatchRegionCensus {
 
     /// Exact retained source/input/command membership, including genuine empty
     /// children. A source mismatch or absent command remains unavailable.
-    pub(crate) fn regions_for(
+    pub fn regions_for(
         &self,
         source: &str,
         analysis: &AnalysisResult,
@@ -287,7 +287,7 @@ impl DispatchRegionCensus {
 /// dispatch anywhere in this document that this rename cannot account for",
 /// and a hazard written inside a `namespace eval` / `uplevel` / `apply` body
 /// is every bit as unrewritable as one written beside it.
-pub(crate) fn dispatch_scan_regions(
+pub fn dispatch_scan_regions(
     source: &str,
     analysis: &tcl_compiler::analyser::AnalysisResult,
     dialect: &'static tcl_dialect::DialectProfile,

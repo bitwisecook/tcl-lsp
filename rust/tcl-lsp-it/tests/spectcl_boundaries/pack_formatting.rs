@@ -128,9 +128,9 @@ fn formatting_a_pack_does_not_change_the_pack_it_loads() {
     let registry = tcl_lsp_core::registry_for_dialect("spectcl");
     for path in example_packs() {
         let source = std::fs::read_to_string(&path).expect("example pack");
-        let formatted = tcl_lsp_core::formatting::format_tcl(
+        let formatted = tcl_ide_format::formatting::format_tcl(
             &source,
-            &tcl_lsp_core::formatting::FormatterConfig::default(),
+            &tcl_ide_format::formatting::FormatterConfig::default(),
             registry.facts(),
         );
         let before = loaded(&path, &source);
@@ -172,9 +172,9 @@ fn formatting_leaves_a_packs_prose_byte_for_byte() {
          hover {{\n            summary {{One line.}}\n            \
          description {{{PROSE}}}\n        }}\n    }}\n}}\n"
     );
-    let formatted = tcl_lsp_core::formatting::format_tcl(
+    let formatted = tcl_ide_format::formatting::format_tcl(
         &source,
-        &tcl_lsp_core::formatting::FormatterConfig::default(),
+        &tcl_ide_format::formatting::FormatterConfig::default(),
         tcl_lsp_core::registry_for_dialect("spectcl").facts(),
     );
     assert!(

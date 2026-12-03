@@ -47,9 +47,9 @@ use tcl_bigip::schema::{BigipPropertySpec, BigipRegistry, ValueKind};
 use tcl_lexer::LineIndex;
 
 use tcl_ide_model::positions::LspRange;
+use tcl_ide_symbols::document_symbols::{DocumentSymbol, LineRange, SymbolKind};
+use tcl_ide_symbols::folding::{FoldKind, FoldingRange};
 use tcl_lsp_core::code_actions::{ActionCommand, ActionKind, CodeAction};
-use tcl_lsp_core::document_symbols::{DocumentSymbol, LineRange, SymbolKind};
-use tcl_lsp_core::folding::{FoldKind, FoldingRange};
 
 /// Return `true` when `uri`'s basename is a canonical BIG-IP config
 /// name (`bigip.conf`, `bigip_base.conf`, …).
@@ -163,7 +163,7 @@ fn collect_extracted_comment_folds(
     ranges: &mut Vec<FoldingRange>,
 ) {
     let tmsh_config = tcl_lexer::LexerConfig::for_file_dialect("f5-tmsh");
-    tcl_lsp_core::folding::collect_comment_folds(source, tmsh_config, seen, ranges);
+    tcl_ide_symbols::folding::collect_comment_folds(source, tmsh_config, seen, ranges);
     let bigip_registry = BigipRegistry::build();
     let header_types = ObjectTypeIndex::build(&bigip_registry);
     for block in block_spans(source) {
@@ -201,7 +201,7 @@ fn collect_extracted_comment_folds(
         .into_iter()
         .filter_map(|fact| u32::try_from(fact.line).ok())
         .collect();
-        tcl_lsp_core::folding::collect_comment_folds_from_facts(
+        tcl_ide_symbols::folding::collect_comment_folds_from_facts(
             body,
             line_index.line_at(u32::try_from(rule.body_start_offset).unwrap_or(u32::MAX)),
             &facts,
@@ -226,7 +226,7 @@ fn collect_tmsh_comment_folds(
     let facts = tcl_lexer::comment_line_starts(body, config)
         .into_iter()
         .collect();
-    tcl_lsp_core::folding::collect_comment_folds_from_facts(
+    tcl_ide_symbols::folding::collect_comment_folds_from_facts(
         body,
         document_lines.line_at(u32::try_from(body_offset).unwrap_or(u32::MAX)),
         &facts,

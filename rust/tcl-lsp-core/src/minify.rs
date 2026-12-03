@@ -181,7 +181,7 @@ pub use unminify::{remap_line_references, unminify_error};
 /// `compress_expr`/`tokenise_expr`).
 ///
 /// Same reasoning and value as
-/// [`crate::formatting::engine::MAX_FORMAT_DEPTH`] (this crate is also
+/// [`tcl_ide_format::formatting::engine::MAX_FORMAT_DEPTH`] (this crate is also
 /// reachable from a WASM host with no stack-size guarantee, via
 /// `bigip-query-wasm`) — see that constant's doc comment.
 const MAX_MINIFY_DEPTH: tcl_core_types::RecursionLimit = tcl_core_types::RecursionLimit(128);

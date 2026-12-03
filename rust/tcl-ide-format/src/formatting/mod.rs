@@ -62,8 +62,8 @@ pub use docstring::{
 };
 pub use engine::{format_tcl, format_tcl_with_input};
 
-use crate::definition::LspRange;
-use crate::rename::TextEdit;
+use tcl_ide_model::positions::LspRange;
+use tcl_ide_model::positions::TextEdit;
 use tcl_lexer::LineIndex;
 use tcl_registry::facts::FactView;
 
@@ -154,7 +154,7 @@ fn original_formatting_input<'a>(
     // Analysis replaces lone CRs without changing source offsets. Formatter
     // output and client edit coordinates still use the original terminators.
     let analysis_source = tcl_lexer::normalise_lone_cr(source);
-    crate::original_context::CurrentSourceContext::capture(&analysis_source, analysis)?;
+    tcl_ide_model::original_context::CurrentSourceContext::capture(&analysis_source, analysis)?;
     analysis.resolved_input.as_ref()
 }
 

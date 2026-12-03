@@ -28,8 +28,8 @@
 use std::fmt::Write as _;
 
 use tcl_compiler::analyser::Analyser;
+use tcl_ide_format::formatting::{FormatterConfig, format_tcl};
 use tcl_lexer::highlight_ranges_with_config;
-use tcl_lsp_core::formatting::{FormatterConfig, format_tcl};
 
 /// Format an iRule body with the F5 iRules Style Guide formatter in the
 /// `f5-irules` dialect — the dialect matters because TMM accepts `}{` (e.g.

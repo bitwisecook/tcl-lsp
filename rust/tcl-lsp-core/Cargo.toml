@@ -29,6 +29,8 @@ authors.workspace = true
 
 [dependencies]
 tcl-ide-diagnostics = { path = "../tcl-ide-diagnostics" }
+tcl-ide-format = { path = "../tcl-ide-format" }
+tcl-ide-symbols = { path = "../tcl-ide-symbols" }
 tcl-ide-model = { path = "../tcl-ide-model" }
 tcl-source-store = { path = "../tcl-source-store" }
 tcl-model = { path = "../tcl-model" }

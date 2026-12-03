@@ -232,7 +232,7 @@ fn prepare_method_item(
         .iter()
         .filter(|owner| candidate.uri().is_empty() || owner.uri == candidate.uri())
         .filter_map(|owner| {
-            OriginalDeclarationIdentity::for_member_candidate(
+            crate::original_declaration::member_candidate_identity(
                 owner.uri,
                 owner.source,
                 owner.analysis,
@@ -716,7 +716,7 @@ fn edges(
                 .iter()
                 .filter(|owner| candidate.uri().is_empty() || owner.uri == candidate.uri())
                 .filter_map(|owner| {
-                    OriginalDeclarationIdentity::for_member_candidate(
+                    crate::original_declaration::member_candidate_identity(
                         owner.uri,
                         owner.source,
                         owner.analysis,

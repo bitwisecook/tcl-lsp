@@ -2074,12 +2074,31 @@ dependencies = [
  "tcl-core-types",
  "tcl-ide-diagnostics",
  "tcl-ide-model",
+ "tcl-ide-symbols",
  "tcl-irules",
  "tcl-lexer",
  "tcl-lsp-core",
  "tcl-model",
  "tcl-registry",
  "tcl-source-store",
+]
+
+[[package]]
+name = "tcl-ide-format"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "tcl-compiler",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-ide-model",
+ "tcl-lexer",
+ "tcl-model",
+ "tcl-names",
+ "tcl-native-model",
+ "tcl-registry",
+ "tcl-source",
+ "tcl-syntax",
 ]
 
 [[package]]
@@ -2090,11 +2109,15 @@ dependencies = [
  "serde",
  "tcl-cmd-core",
  "tcl-compiler",
+ "tcl-core-types",
  "tcl-dialect",
  "tcl-lexer",
  "tcl-model",
+ "tcl-names",
+ "tcl-native-model",
  "tcl-regex",
  "tcl-registry",
+ "tcl-source",
  "tcl-syntax",
 ]
 
@@ -2108,6 +2131,18 @@ dependencies = [
  "tcl-model",
  "tcl-registry",
  "tcl-sslictcl",
+]
+
+[[package]]
+name = "tcl-ide-symbols"
+version = "0.1.0"
+dependencies = [
+ "rustc-hash",
+ "tcl-compiler",
+ "tcl-dialect",
+ "tcl-ide-model",
+ "tcl-lexer",
+ "tcl-registry",
 ]
 
 [[package]]
@@ -3833,7 +3868,9 @@ dependencies = [
  "tcl-core-types",
  "tcl-dialect",
  "tcl-ide-diagnostics",
+ "tcl-ide-format",
  "tcl-ide-model",
+ "tcl-ide-symbols",
  "tcl-irules",
  "tcl-lexer",
  "tcl-model",
@@ -3886,6 +3923,7 @@ dependencies = [
  "tcl-explorer",
  "tcl-ide-diagnostics",
  "tcl-ide-f5",
+ "tcl-ide-format",
  "tcl-ide-model",
  "tcl-ide-sslictcl",
  "tcl-ide-workspace",

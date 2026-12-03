@@ -926,7 +926,7 @@ fn original_coverage(
     }
     let structure =
         crate::source_structure::SourceStructure::capture(source, Some(analysis), config)?;
-    if structure.scripts.iter().any(|(_, depth)| {
+    if structure.scripts().iter().any(|(_, depth)| {
         crate::dispatch_regions::MAX_DISPATCH_SCAN_DEPTH.exceeded(depth.saturating_add(1))
     }) {
         return None;
@@ -936,19 +936,19 @@ fn original_coverage(
         .iter()
         .map(|span| (span.start() as usize, span.end() as usize))
         .collect::<Vec<_>>();
-    bodies.extend(structure.scripts.iter().filter_map(|(span, depth)| {
+    bodies.extend(structure.scripts().iter().filter_map(|(span, depth)| {
         (*depth > 0).then_some((span.start() as usize, span.end() as usize))
     }));
     bodies.sort_unstable();
     bodies.dedup();
     let mut words = std::collections::HashMap::new();
-    for (region, _) in &structure.scripts {
+    for (region, _) in structure.scripts() {
         let original = tcl_lexer::native_script_words_in(image.clone(), *region, config).ok()?;
         if original.fatal_tail.is_some() {
             return None;
         }
     }
-    for command in &structure.commands {
+    for command in structure.commands() {
         let original = tcl_lexer::native_script_words_in(
             image.clone(),
             command.execution_span(source),
@@ -970,7 +970,7 @@ fn original_coverage(
         }
     }
     Some(OriginalNamespaceCoverage {
-        commands: structure.commands,
+        commands: structure.into_commands(),
         words,
         bodies,
     })

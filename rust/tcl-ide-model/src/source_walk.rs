@@ -26,10 +26,10 @@ use tcl_source::segment::{SegmentedCommand, segment_commands_with_offset_and_con
 /// An original variable component's name data and complete written extent.
 /// Array shape supplies no scalar capture or replacement permission.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct VariableReference {
-    pub(crate) name: String,
-    pub(crate) span: tcl_lexer::Span,
-    pub(crate) array: bool,
+pub struct VariableReference {
+    pub name: String,
+    pub span: tcl_lexer::Span,
+    pub array: bool,
 }
 
 fn component_variable_references(
@@ -77,7 +77,7 @@ fn component_variable_references(
 }
 
 #[cfg(test)]
-pub(crate) fn syntax_variable_references(
+pub fn syntax_variable_references(
     text: &str,
     config: LexerConfig,
 ) -> Option<Vec<VariableReference>> {
@@ -102,7 +102,7 @@ pub(crate) enum TemplateSubstitution {
 
 /// Refactoring traversal over the actual retained document configuration and
 /// positioned command owner. Conditional structure cannot certify execution.
-pub(crate) struct FrameWalk<'a> {
+pub struct FrameWalk<'a> {
     analysis: &'a tcl_compiler::analyser::AnalysisResult,
     dialect: &'static tcl_dialect::DialectProfile,
     nesting: FactView<'a>,
@@ -113,10 +113,7 @@ pub(crate) struct FrameWalk<'a> {
 }
 
 impl<'a> FrameWalk<'a> {
-    pub(crate) fn new(
-        source: &str,
-        analysis: &'a tcl_compiler::analyser::AnalysisResult,
-    ) -> Option<Self> {
+    pub fn new(source: &str, analysis: &'a tcl_compiler::analyser::AnalysisResult) -> Option<Self> {
         let current = crate::original_context::CurrentSourceContext::capture(source, analysis)?;
         let config = current.config();
         let dialect = current.profile();
@@ -131,15 +128,15 @@ impl<'a> FrameWalk<'a> {
         })
     }
 
-    pub(crate) fn complete(&self) -> bool {
+    pub fn complete(&self) -> bool {
         self.complete.get()
     }
 
-    pub(crate) fn registry_facts(&self) -> FactView<'a> {
+    pub fn registry_facts(&self) -> FactView<'a> {
         self.nesting
     }
 
-    pub(crate) fn tokens(
+    pub fn tokens(
         &self,
         source: &str,
         command: &SegmentedCommand,
@@ -153,7 +150,7 @@ impl<'a> FrameWalk<'a> {
         tokens
     }
 
-    pub(crate) fn structure(
+    pub fn structure(
         &self,
         source: &str,
         command: &SegmentedCommand,
@@ -162,7 +159,7 @@ impl<'a> FrameWalk<'a> {
     }
 
     /// Structure of tokens already stamped for this walk's actual owner.
-    pub(crate) fn structure_of_tokens(
+    pub fn structure_of_tokens(
         &self,
         tokens: &tcl_compiler::ir::CommandTokens,
     ) -> Option<tcl_compiler::registry_invocation::ResolvedStatementInvocation> {
@@ -174,7 +171,7 @@ impl<'a> FrameWalk<'a> {
     }
 
     /// Actual quiet-store evidence remains distinct from syntax-only roles.
-    pub(crate) fn quiet_store_for_rename_coverage(
+    pub fn quiet_store_for_rename_coverage(
         &self,
         source: &str,
         command: &SegmentedCommand,
@@ -188,7 +185,7 @@ impl<'a> FrameWalk<'a> {
 
     /// Deferred declaration geometry under its own original source lookup.
     /// The returned body is surveyed separately; no caller frame is inherited.
-    pub(crate) fn procedure_declaration_for_rename_coverage(
+    pub fn procedure_declaration_for_rename_coverage(
         &self,
         source: &str,
         command: &SegmentedCommand,
@@ -209,7 +206,7 @@ impl<'a> FrameWalk<'a> {
 
     /// Exact authored result completion plus every original command argument.
     /// This neither reopens the ordinary structure path nor supplies Normal.
-    pub(crate) fn result_completion_for_rename_coverage(
+    pub fn result_completion_for_rename_coverage(
         &self,
         source: &str,
         command: &SegmentedCommand,
@@ -224,7 +221,7 @@ impl<'a> FrameWalk<'a> {
 
     /// Borrow complete metadata from this actual document owner. Missing,
     /// foreign or changed source policy cannot reopen standalone assistance.
-    pub(crate) fn metadata_context(
+    pub fn metadata_context(
         &self,
     ) -> Option<tcl_compiler::registry_invocation::InvocationMetadataContext<'a>> {
         tcl_compiler::registry_invocation::InvocationMetadataContext::for_source_input(
@@ -237,7 +234,7 @@ impl<'a> FrameWalk<'a> {
 
     /// Selected conditional source roles and captured values at this actual
     /// command point. No Native dispatch or editing permission follows.
-    pub(crate) fn source_words(
+    pub fn source_words(
         &self,
         source: &str,
         command: &SegmentedCommand,
@@ -249,7 +246,7 @@ impl<'a> FrameWalk<'a> {
         )
     }
 
-    pub(crate) fn source_context(&self) -> std::sync::Arc<tcl_registry::model::ContextRegistry> {
+    pub fn source_context(&self) -> std::sync::Arc<tcl_registry::model::ContextRegistry> {
         self.analysis
             .resolved_input
             .as_ref()
@@ -257,7 +254,7 @@ impl<'a> FrameWalk<'a> {
             .context_registry()
     }
 
-    pub(crate) fn source_traits(
+    pub fn source_traits(
         &self,
         source: &str,
         command: &SegmentedCommand,
@@ -293,7 +290,7 @@ impl<'a> FrameWalk<'a> {
         )?
     }
 
-    pub(crate) fn native_words(
+    pub fn native_words(
         &self,
         source: &str,
         command: &SegmentedCommand,
@@ -309,7 +306,7 @@ impl<'a> FrameWalk<'a> {
     /// Complete original command geometry from its unchanged whole words.
     /// Reporting token spans can omit a variable closer; these source extents
     /// supply no command relocation, frame or capture permission.
-    pub(crate) fn command_span_offsets(
+    pub fn command_span_offsets(
         &self,
         source: &str,
         command: &SegmentedCommand,
@@ -323,7 +320,7 @@ impl<'a> FrameWalk<'a> {
 
     /// Exact word and expression components under the selected conditional
     /// grammar. Braced data is never scanned as a variable or script.
-    pub(crate) fn components(
+    pub fn components(
         &self,
         source: &str,
         command: &SegmentedCommand,
@@ -420,7 +417,7 @@ impl<'a> FrameWalk<'a> {
 
     /// References only from this actual command's selected original components.
     /// The same-frame walker owns command/body descent separately.
-    pub(crate) fn variable_references(
+    pub fn variable_references(
         &self,
         source: &str,
         command: &SegmentedCommand,
@@ -547,7 +544,7 @@ impl<'a> FrameWalk<'a> {
     /// their own frame's variables, so counting them would put a stranger's
     /// name in a generated parameter list or an `upvar` against a variable the
     /// moved code never touches.
-    pub(crate) fn nested_same_frame_commands(
+    pub fn nested_same_frame_commands(
         &self,
         source: &str,
         command: &SegmentedCommand,
@@ -588,7 +585,7 @@ impl<'a> FrameWalk<'a> {
     /// Segment the actual complete document under its retained file policy.
     /// Only the initial document traversal calls this method. Currency checks
     /// validate the supplied source; they never select a parsing purpose.
-    pub(crate) fn segment_document(&self, source: &str) -> Vec<SegmentedCommand> {
+    pub fn segment_document(&self, source: &str) -> Vec<SegmentedCommand> {
         if !self
             .analysis
             .matches_original_source_image(&tcl_lexer::SourceImage::document(source), self.config)
@@ -602,7 +599,7 @@ impl<'a> FrameWalk<'a> {
     /// Segment an extracted body, substitution or selection at its real offset.
     /// Even an equal copy or a region at offset zero has nested parsing purpose.
     /// Parent tokens, input and current source receipts retain their full policy.
-    pub(crate) fn segment_nested(&self, text: &str, offset: u32) -> Vec<SegmentedCommand> {
+    pub fn segment_nested(&self, text: &str, offset: u32) -> Vec<SegmentedCommand> {
         segment_commands_with_offset_and_config(text, offset, self.config.nested())
     }
 
@@ -611,7 +608,7 @@ impl<'a> FrameWalk<'a> {
     /// Genuine selected source bodies and original word/expression/template
     /// components own these regions under the complete current input. Unknown
     /// schema, grammar or template switches mark the traversal incomplete.
-    pub(crate) fn same_frame_regions(
+    pub fn same_frame_regions(
         &self,
         source: &str,
         command: &SegmentedCommand,
@@ -691,7 +688,7 @@ impl<'a> FrameWalk<'a> {
 
     /// The regions of `command` that open a variable frame of their own — the
     /// exact complement of [`Self::same_frame_regions`].
-    pub(crate) fn frame_shifted_regions(
+    pub fn frame_shifted_regions(
         &self,
         source: &str,
         command: &SegmentedCommand,

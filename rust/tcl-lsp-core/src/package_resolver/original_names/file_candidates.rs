@@ -234,7 +234,7 @@ impl<'a> FileCandidateScanner<'a> {
         };
         let regions = self.loader_regions(head, loader, &image, config);
         let mut files = Vec::new();
-        for command in &self.structure.commands {
+        for command in self.structure.commands() {
             if !regions.iter().any(|region| {
                 region.start() <= command.span.start() && command.span.end() <= region.end()
             }) {

@@ -144,7 +144,7 @@ fn mixed_control_flow_nesting_survives() {
     lsp.await_diagnostics(&uri);
 }
 
-/// The formatter (`tcl_lsp_core::formatting::engine::format_body`) recurses
+/// The formatter (`tcl_ide_format::formatting::engine::format_body`) recurses
 /// once per nested body, independently of the analyser, and is now
 /// depth-capped (`MAX_FORMAT_DEPTH` = 128) — reachable over the wire via
 /// `textDocument/formatting`. 500 is comfortably past that cap; the request

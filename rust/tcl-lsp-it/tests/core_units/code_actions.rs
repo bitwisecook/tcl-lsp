@@ -29,7 +29,7 @@ mod docstrings {
         source: &str,
         analysis: &AnalysisResult,
         line: u32,
-        style: tcl_lsp_core::formatting::DocstringStyle,
+        style: tcl_ide_format::formatting::DocstringStyle,
     ) -> Vec<CodeAction> {
         code_actions_in_program(
             source,
@@ -63,7 +63,7 @@ mod docstrings {
                 source,
                 &analysis,
                 line,
-                tcl_lsp_core::formatting::DocstringStyle::Preceding,
+                tcl_ide_format::formatting::DocstringStyle::Preceding,
             );
             assert_eq!(found.len(), 1);
             assert!(found[0].edits[0].new_text.contains(formal));
@@ -74,7 +74,7 @@ mod docstrings {
                 &format!("# displaced\n{source}"),
                 &analysis,
                 1,
-                tcl_lsp_core::formatting::DocstringStyle::Preceding
+                tcl_ide_format::formatting::DocstringStyle::Preceding
             ),
             [] as [tcl_lsp_core::code_actions::CodeAction; 0]
         );
@@ -84,7 +84,7 @@ mod docstrings {
                 source,
                 &analysis,
                 0,
-                tcl_lsp_core::formatting::DocstringStyle::Preceding
+                tcl_ide_format::formatting::DocstringStyle::Preceding
             ),
             [] as [tcl_lsp_core::code_actions::CodeAction; 0]
         );
@@ -101,7 +101,7 @@ mod docstrings {
             source,
             &analysis,
             0,
-            tcl_lsp_core::formatting::DocstringStyle::Body,
+            tcl_ide_format::formatting::DocstringStyle::Body,
         );
         assert_eq!(found.len(), 1);
         assert_eq!(found[0].edits[0].range.start_line, 0);
@@ -116,7 +116,7 @@ mod docstrings {
                 computed,
                 &analysis,
                 1,
-                tcl_lsp_core::formatting::DocstringStyle::Preceding
+                tcl_ide_format::formatting::DocstringStyle::Preceding
             )
             .len(),
             1
@@ -126,7 +126,7 @@ mod docstrings {
                 computed,
                 &analysis,
                 1,
-                tcl_lsp_core::formatting::DocstringStyle::Body
+                tcl_ide_format::formatting::DocstringStyle::Body
             ),
             [] as [tcl_lsp_core::code_actions::CodeAction; 0]
         );
@@ -135,7 +135,7 @@ mod docstrings {
                 computed,
                 &analysis,
                 1,
-                tcl_lsp_core::formatting::DocstringStyle::None
+                tcl_ide_format::formatting::DocstringStyle::None
             ),
             [] as [tcl_lsp_core::code_actions::CodeAction; 0]
         );

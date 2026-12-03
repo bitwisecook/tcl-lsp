@@ -1542,9 +1542,8 @@ pub fn readonly_local_reference_report(
     if !target.uri().is_empty() || !current(source, analysis) {
         return None;
     }
-    let identity = crate::original_declaration::OriginalDeclarationIdentity::for_member_candidate(
-        "", source, analysis, target,
-    )?;
+    let identity =
+        crate::original_declaration::member_candidate_identity("", source, analysis, target)?;
     let mut report =
         crate::original_declaration::readonly_reference_report(&identity, source, analysis, true)?;
     report.extend(local_reference_spans(

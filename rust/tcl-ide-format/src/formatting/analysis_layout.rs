@@ -27,7 +27,7 @@ use tcl_source::segment::SegmentedCommand;
 pub(super) struct AnalysisFormattingLayout {
     projection: DocumentLineEndingProjection,
     config: LexerConfig,
-    syntax: crate::source_structure::SourceSyntaxStructure,
+    syntax: tcl_ide_model::source_structure::SourceSyntaxStructure,
     commands: BTreeMap<u32, (SegmentedCommand, Vec<NativeWord>)>,
 }
 
@@ -47,14 +47,16 @@ impl AnalysisFormattingLayout {
         // naming.editor.original-source-formatting
         // docs/design/analysis/name-resolution-proofs/editor-original-source-formatting.md
         let analysis_source = tcl_lexer::normalise_lone_cr(source);
-        crate::original_context::CurrentSourceContext::capture(&analysis_source, analysis)?;
+        tcl_ide_model::original_context::CurrentSourceContext::capture(&analysis_source, analysis)?;
         let image = analysis
             .retained_command_realm()?
             .original_source_image()?
             .clone();
         let projection = DocumentLineEndingProjection::new(image)?;
-        let syntax =
-            crate::source_structure::SourceSyntaxStructure::capture(&analysis_source, analysis)?;
+        let syntax = tcl_ide_model::source_structure::SourceSyntaxStructure::capture(
+            &analysis_source,
+            analysis,
+        )?;
         let config = analysis.body_lexer_config?;
         let commands = projected_commands(&projection, &syntax, config)?;
         Some(Self {
@@ -116,8 +118,9 @@ impl AnalysisFormattingLayout {
         &self,
         head: u32,
         original: &[NativeWord],
-    ) -> Result<MemberBodyArguments, crate::source_structure::SourceSyntaxMemberUnavailable> {
-        use crate::source_structure::SourceSyntaxMemberUnavailable::WordCorrespondence;
+    ) -> Result<MemberBodyArguments, tcl_ide_model::source_structure::SourceSyntaxMemberUnavailable>
+    {
+        use tcl_ide_model::source_structure::SourceSyntaxMemberUnavailable::WordCorrespondence;
         let head = self.original_offset(head).ok_or(WordCorrespondence)?;
         let (_, retained) = self.commands.get(&head).ok_or(WordCorrespondence)?;
         if retained != original {
@@ -160,7 +163,7 @@ impl AnalysisFormattingLayout {
 /// reanalyses the document or reparses all its commands for a single head.
 fn projected_commands(
     projection: &DocumentLineEndingProjection,
-    syntax: &crate::source_structure::SourceSyntaxStructure,
+    syntax: &tcl_ide_model::source_structure::SourceSyntaxStructure,
     config: LexerConfig,
 ) -> Option<BTreeMap<u32, (SegmentedCommand, Vec<NativeWord>)>> {
     let segments: BTreeMap<_, _> = syntax

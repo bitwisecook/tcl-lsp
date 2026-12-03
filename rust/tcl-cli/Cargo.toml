@@ -46,6 +46,7 @@ tcl-cli-support = { path = "../tcl-cli-support" }
 tcl-ide-sslictcl = { path = "../tcl-ide-sslictcl" }
 tcl-ide-diagnostics = { path = "../tcl-ide-diagnostics" }
 tcl-ide-workspace = { path = "../tcl-ide-workspace" }
+tcl-ide-format = { path = "../tcl-ide-format" }
 tcl-lsp-core = { path = "../tcl-lsp-core" }
 tcl-compiler = { path = "../tcl-compiler" }
 tcl-codegen = { path = "../tcl-codegen" }

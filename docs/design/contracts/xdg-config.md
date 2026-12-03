@@ -400,7 +400,7 @@ max_files = 6000
 | Layer application | `rust/tcl-lsp-server/src/lib.rs` — `Backend::apply_global_config`, and the folder-scoped overlay `Backend::resolved_feature_toggles` |
 | Effective-config query | `rust/tcl-lsp-server/src/lib.rs` — `get_effective_config_command` |
 | Inline / file-level suppression | `rust/tcl-compiler/src/analyser/utils.rs` — `parse_noqa_line_suppressions`, `apply_preceding_noqa` |
-| Formatter settings schema | `rust/tcl-lsp-core/src/formatting/config.rs` |
+| Formatter settings schema | `rust/tcl-ide-format/src/formatting/config.rs` |
 | Editor-settings generation | `cargo xtask gen-editor-settings` / `gen-vscode-package` |
 
 ## Discoverability

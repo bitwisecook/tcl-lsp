@@ -220,7 +220,7 @@ impl CodeAction {
 /// extracted `set` assignment.  Applied verbatim to a CRLF (or old-Mac)
 /// document that silently mixes terminators into the file, so the server
 /// resolves the document's own line ending
-/// ([`crate::formatting::FormatterConfig::resolved_line_ending`]) and passes
+/// ([`tcl_ide_format::formatting::FormatterConfig::resolved_line_ending`]) and passes
 /// it here before the actions go on the wire.
 ///
 /// Any terminator already present in the text — a `\r\n` or lone `\r` copied
@@ -421,7 +421,7 @@ fn rewrite_actions(
 /// what let the MCP tool offer a fix an inline `# noqa` silences.
 ///
 /// The "Generate docstring" source action is offered at the
-/// [`crate::formatting::DocstringStyle::Preceding`] placement — the only
+/// [`tcl_ide_format::formatting::DocstringStyle::Preceding`] placement — the only
 /// placement this entry point can offer, since it has no client config to
 /// resolve a `tclLsp.formatting.docstringStyle` setting from. A host that
 /// resolves the setting (the LSP server's `code_action` handler) should call
@@ -439,7 +439,7 @@ pub fn code_actions(
         analysis,
         report,
         None,
-        crate::formatting::DocstringStyle::Preceding,
+        tcl_ide_format::formatting::DocstringStyle::Preceding,
     )
 }
 
@@ -467,7 +467,7 @@ pub fn code_actions_in_program(
     analysis: Option<&AnalysisResult>,
     report: &Report,
     program: Option<crate::definition::ProgramExports<'_>>,
-    docstring_style: crate::formatting::DocstringStyle,
+    docstring_style: tcl_ide_format::formatting::DocstringStyle,
 ) -> Vec<CodeAction> {
     let Some(analysis) = analysis else {
         return Vec::new();

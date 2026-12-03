@@ -47,9 +47,9 @@
 //!   `legend_token_types` order), not against C-Tcl.
 
 use tcl_compiler::analyser::Analyser;
+use tcl_ide_format::formatting::{FormatterConfig, format_tcl};
 use tcl_lexer::LineIndex;
 use tcl_lsp_core::definition::LspRange;
-use tcl_lsp_core::formatting::{FormatterConfig, format_tcl};
 use tcl_lsp_core::minify::minify_tcl;
 use tcl_lsp_core::refactor::inline_variable;
 use tcl_lsp_core::semantic_tokens::{diff, full, legend_token_types, range};

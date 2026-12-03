@@ -20,6 +20,7 @@ tcl-lsp-core = { path = "../tcl-lsp-core" }
 tcl-ide-diagnostics = { path = "../tcl-ide-diagnostics" }
 tcl-core-types = { path = "../tcl-core-types" }
 tcl-compiler = { path = "../tcl-compiler" }
+tcl-ide-symbols = { path = "../tcl-ide-symbols" }
 tcl-ide-model = { path = "../tcl-ide-model" }
 tcl-irules = { path = "../tcl-irules" }
 tcl-lexer = { path = "../tcl-lexer" }

@@ -72,7 +72,7 @@ pub(super) fn current_commands(
     let context = analysis.resolved_input.as_ref()?.context_registry();
     let structure =
         crate::source_structure::SourceStructure::capture(source, Some(analysis), config)?;
-    for segment in structure.commands {
+    for segment in structure.into_commands() {
         let Some(selected) =
             tcl_compiler::registry_invocation::source_structure::source_registry_words(
                 source, analysis, &segment,

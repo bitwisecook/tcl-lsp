@@ -30,11 +30,11 @@ pub(super) fn docstring_actions(
     range: LspRange,
     analysis: &AnalysisResult,
     line_index: &LineIndex,
-    docstring_style: crate::formatting::DocstringStyle,
+    docstring_style: tcl_ide_format::formatting::DocstringStyle,
 ) -> Vec<CodeAction> {
     // `None` — "do not generate or reformat docstrings" — offers no action
     // at all, matching the setting's documented (and default) meaning.
-    if docstring_style == crate::formatting::DocstringStyle::None {
+    if docstring_style == tcl_ide_format::formatting::DocstringStyle::None {
         return Vec::new();
     }
     let mut out = Vec::new();
@@ -51,7 +51,7 @@ pub(super) fn docstring_actions(
             continue;
         }
         let edit = match docstring_style {
-            crate::formatting::DocstringStyle::Body => {
+            tcl_ide_format::formatting::DocstringStyle::Body => {
                 let Some(content) = original_literal_procedure_body(source, analysis, proc_def)
                 else {
                     continue;
@@ -64,9 +64,9 @@ pub(super) fn docstring_actions(
         // The DOXYGEN stub (a `# @brief` placeholder plus one `# @param`
         // line per parameter) is rendered by the shared docstring generator.
         let indent = edit.indent;
-        let doc = crate::formatting::generate_stub_for_proc(
+        let doc = tcl_ide_format::formatting::generate_stub_for_proc(
             proc_def,
-            crate::formatting::DocstringTagStyle::Doxygen,
+            tcl_ide_format::formatting::DocstringTagStyle::Doxygen,
             false,
             '.',
             70,
@@ -128,7 +128,7 @@ struct DocstringInsertion {
     indent: String,
 }
 
-/// [`crate::formatting::DocstringStyle::Preceding`]: insert a zero-indent
+/// [`tcl_ide_format::formatting::DocstringStyle::Preceding`]: insert a zero-indent
 /// comment block on its own line directly above the `proc` declaration.
 fn preceding_docstring_edit(decl_line: u32) -> DocstringInsertion {
     DocstringInsertion {
@@ -144,7 +144,7 @@ fn preceding_docstring_edit(decl_line: u32) -> DocstringInsertion {
     }
 }
 
-/// [`crate::formatting::DocstringStyle::Body`]: insert the comment block as
+/// [`tcl_ide_format::formatting::DocstringStyle::Body`]: insert the comment block as
 /// the first line inside the `proc` body, indented to match the body's
 /// existing content (or four spaces — the formatter's default indent size —
 /// when the body has no other indented line to match, e.g. an empty or

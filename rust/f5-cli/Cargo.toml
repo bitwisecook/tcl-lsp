@@ -44,6 +44,7 @@ tcl-bigip-io = { path = "../tcl-bigip-io" }
 tcl-bigip-query = { path = "../tcl-bigip-query" }
 tcl-irules = { path = "../tcl-irules" }
 tcl-irule-test = { path = "../tcl-irule-test" }
+tcl-ide-format = { path = "../tcl-ide-format" }
 tcl-lsp-core = { path = "../tcl-lsp-core" }
 tcl-catalogue = { path = "../tcl-catalogue" }
 tcl-registry = { path = "../tcl-registry" }

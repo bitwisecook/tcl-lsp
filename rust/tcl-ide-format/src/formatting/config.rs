@@ -321,7 +321,7 @@ impl Default for FormatterConfig {
             expand_abbreviations: true,
             boolean_form: BooleanForm::TrueFalse,
             // The "no dialect stated" ingress, through the one seam.
-            profile: crate::profile_for_dialect(""),
+            profile: tcl_registry::model::resolve_environment("").unit_profile(),
             lexer_config_override: None,
             target_range_override: None,
         }
@@ -375,14 +375,14 @@ impl FormatterConfig {
     }
 
     /// [`Self::for_profile`] from a dialect *name*, resolved through the
-    /// one environment ingress ([`crate::profile_for_dialect`]) — so an
+    /// one environment ingress (`resolve_environment`) — so an
     /// alias spelling (`irules`, `tcl-irule`), an editor language id, and
     /// the canonical name all select the same environment, and an unknown
     /// name lands on the permissive modern-Tcl fallback rather than a
     /// mismatched default.
     #[must_use]
     pub fn for_dialect(dialect: &str) -> Self {
-        Self::for_profile(crate::profile_for_dialect(dialect))
+        Self::for_profile(tcl_registry::model::resolve_environment(dialect).unit_profile())
     }
 
     /// The lexer preset the formatter tokenises with, from the profile's

@@ -117,20 +117,20 @@ pub(super) fn identify_body_args(
             return;
         }
         let selected = if let Some(phase) = &identities.conditional_phase {
-            crate::original_invocation::conditional_lambda_registry_words(
+            tcl_ide_model::original_invocation::conditional_lambda_registry_words(
                 phase,
                 segment,
                 &identities.input,
             )
         } else if let Some(phase) = &identities.decoded_phase {
-            crate::original_invocation::decoded_lambda_registry_words(
+            tcl_ide_model::original_invocation::decoded_lambda_registry_words(
                 phase,
                 segment,
                 &identities.input,
             )
         } else {
             identities.analysis.as_ref().and_then(|analysis| {
-                crate::original_invocation::source_registry_words(whole, analysis, segment)
+                tcl_ide_model::original_invocation::source_registry_words(whole, analysis, segment)
             })
         };
         let Some(selected) = selected else {
@@ -300,7 +300,7 @@ fn apply_expression_bracing(
 
 fn apply_selected_operand_geometry(
     cmd: &mut ParsedCommand,
-    selected: &crate::original_invocation::OriginalRegistryWords,
+    selected: &tcl_ide_model::original_invocation::OriginalRegistryWords,
 ) {
     for (ordinal, operand) in selected.operands.iter().enumerate() {
         let Some(tcl_compiler::registry_invocation::InvocationWordOrigin::Written(written)) =
@@ -326,7 +326,7 @@ type SelectedCommandRoleOwners = (
 
 fn apply_selected_command_roles(
     cmd: &mut ParsedCommand,
-    selected: &crate::original_invocation::OriginalRegistryWords,
+    selected: &tcl_ide_model::original_invocation::OriginalRegistryWords,
     identities: &FormattingSourceLayout,
     config: &FormatterConfig,
     registry: FactView<'_>,
@@ -334,7 +334,7 @@ fn apply_selected_command_roles(
 ) -> Option<SelectedCommandRoleOwners> {
     let (whole, segment) = position;
     let logical = match &selected.source {
-        crate::original_invocation::OriginalRegistrySource::SourceTransitions(advice) => {
+        tcl_ide_model::original_invocation::OriginalRegistrySource::SourceTransitions(advice) => {
             advice.original_head().logical_input().is_some()
                 && advice.logical_source_input() == Some(&identities.input)
         }

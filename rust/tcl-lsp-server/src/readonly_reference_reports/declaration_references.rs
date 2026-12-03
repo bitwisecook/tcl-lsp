@@ -175,7 +175,7 @@ impl Backend {
         let current = self
             .analysis_for(&owner, document.text.clone(), document.dialect)
             .await?;
-        let Some(identity) = OriginalDeclarationIdentity::for_member_candidate(
+        let Some(identity) = tcl_lsp_core::original_declaration::member_candidate_identity(
             owner.as_str(),
             &document.text,
             &current,

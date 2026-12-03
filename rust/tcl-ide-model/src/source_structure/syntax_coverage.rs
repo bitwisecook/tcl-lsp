@@ -171,12 +171,12 @@ impl SourceSyntaxCoverage {
 
 /// Source-only selected package syntax with explicit incomplete coverage.
 /// A complete negative says nothing about installed/runtime package state.
-pub(crate) struct SourcePackagePresenceCensus {
+pub struct SourcePackagePresenceCensus {
     coverage: SourceSyntaxCoverage,
 }
 
 impl SourcePackagePresenceCensus {
-    pub(crate) fn capture(source: &str, analysis: &AnalysisResult) -> Option<Self> {
+    pub fn capture(source: &str, analysis: &AnalysisResult) -> Option<Self> {
         Some(Self {
             coverage: SourceSyntaxCoverage::capture(source, analysis)?,
         })
@@ -185,7 +185,7 @@ impl SourcePackagePresenceCensus {
     /// Explicit authoring-value comparison, separate from Native package keys.
     /// Positive original references survive other incomplete regions; a negative
     /// requires every retained reference to support this exact source purpose.
-    pub(crate) fn already_names_unicode_source_value(
+    pub fn already_names_unicode_source_value(
         &self,
         source: &str,
         analysis: &AnalysisResult,
@@ -211,7 +211,7 @@ impl SourcePackagePresenceCensus {
 
     /// Positive genuine selected references survive incomplete other regions.
     /// Incomplete/no-representation is None, never a complete source negative.
-    pub(crate) fn already_names(
+    pub fn already_names(
         &self,
         source: &str,
         analysis: &AnalysisResult,

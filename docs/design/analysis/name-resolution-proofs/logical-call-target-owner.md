@@ -89,6 +89,6 @@ No original bigip process tests the typed Logical source target contract. Author
 
 - [rust/tcl-lsp-core/src/call_hierarchy.rs](../../../../rust/tcl-lsp-core/src/call_hierarchy.rs)
 - [rust/tcl-lsp-core/src/references.rs](../../../../rust/tcl-lsp-core/src/references.rs)
-- [rust/tcl-lsp-core/src/original_context.rs](../../../../rust/tcl-lsp-core/src/original_context.rs)
+- [rust/tcl-ide-model/src/original_context.rs](../../../../rust/tcl-ide-model/src/original_context.rs)
 - [rust/tcl-lsp-server/src/lib.rs](../../../../rust/tcl-lsp-server/src/lib.rs)
 - [docs/design/contracts/logical-call-targets.md](../../contracts/logical-call-targets.md)

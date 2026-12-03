@@ -29,10 +29,11 @@ use std::ops::ControlFlow;
 use std::sync::Arc;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_ide_diagnostics::{diagnostic_policy as core_policy, diagnostic_report as core_report};
+use tcl_ide_format::formatting as core_formatting;
 use tcl_lsp_core::definition::LspRange as CoreLspRange;
 use tcl_lsp_core::{
     code_actions as core_code_actions, definition as core_definition,
-    formatting as core_formatting, workspace_index as core_workspace_index,
+    workspace_index as core_workspace_index,
 };
 use tcl_registry::CommandRegistry;
 use tower_lsp_server::jsonrpc;

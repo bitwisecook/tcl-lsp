@@ -28,11 +28,11 @@ This original-source implementation contract supplies no native process, reached
 
 ## Consumer bindings
 
-- [rust/tcl-lsp-core/src/source_structure.rs](../../../../rust/tcl-lsp-core/src/source_structure.rs), `SourceSyntaxStructure`: Capture authentic current AnalysisResult Syntax geometry and expose readonly command/script spans without execution authority.
+- [rust/tcl-ide-model/src/source_structure.rs](../../../../rust/tcl-ide-model/src/source_structure.rs), `SourceSyntaxStructure`: Capture authentic current AnalysisResult Syntax geometry and expose readonly command/script spans without execution authority.
 - [rust/tcl-cli-support/src/highlight.rs](../../../../rust/tcl-cli-support/src/highlight.rs), `HighlightPlan::capture`: Combine actual selected source schema/effective operand ordinals and original lexer styling into the shared ANSI/HTML interval plan.
 - [rust/tcl-lexer/src/native_script_words.rs](../../../../rust/tcl-lexer/src/native_script_words.rs), `source_region_tokens_in`: Slice one genuine original region using the selected lexer grammar and share checked whole-image token rebasing; no consumer-local offset reconstruction or execution authority.
-- [rust/tcl-lsp-core/src/source_structure.rs](../../../../rust/tcl-lsp-core/src/source_structure.rs), `SourceSyntaxRegion`: Retain original independently selected script interior and readonly lexical tokens in complete-document coordinates.
-- [rust/tcl-lsp-core/src/source_structure.rs](../../../../rust/tcl-lsp-core/src/source_structure.rs), `SourceSyntaxStructure::lexical_regions`: Expose already joined selected-region lexical geometry to highlighting without child recapture or offset arithmetic.
+- [rust/tcl-ide-model/src/source_structure.rs](../../../../rust/tcl-ide-model/src/source_structure.rs), `SourceSyntaxRegion`: Retain original independently selected script interior and readonly lexical tokens in complete-document coordinates.
+- [rust/tcl-ide-model/src/source_structure.rs](../../../../rust/tcl-ide-model/src/source_structure.rs), `SourceSyntaxStructure::lexical_regions`: Expose already joined selected-region lexical geometry to highlighting without child recapture or offset arithmetic.
 - [rust/tcl-registry/src/commands/tcl/if_.rs](../../../../rust/tcl-dialect-tcl/src/if_.rs), `walk_if_arguments`: Delegate original InvocationArguments clause layout and exact keyword selection to the shared ClauseGrammarSpec; missing or unresolved operands supply no Native branch execution grant.
 - [rust/tcl-cli-support-it/tests/it_4/highlight.rs](../../../../rust/tcl-cli-support-it/tests/it_4/highlight.rs), `highlight::original_highlight_keeps_data_inert_and_single_line_bodies_visible` (linked): Genuine data remains unstyled as commands while selected single-line script bodies retain command spans; ANSI plain source bytes remain exact.
 - [rust/tcl-cli-support-it/tests/it_4/highlight.rs](../../../../rust/tcl-cli-support-it/tests/it_4/highlight.rs), `highlight::original_highlight_html_shares_script_regions_and_source_escaping` (linked): HTML and ANSI share the selected script-region plan; data stays data and Unicode/angle/ampersand source bytes receive explicit HTML escaping.
@@ -45,4 +45,4 @@ This original-source implementation contract supplies no native process, reached
 ## Evidence
 
 - [rust/tcl-cli-support/src/highlight.rs](../../../../rust/tcl-cli-support/src/highlight.rs)
-- [rust/tcl-lsp-core/src/source_structure.rs](../../../../rust/tcl-lsp-core/src/source_structure.rs)
+- [rust/tcl-ide-model/src/source_structure.rs](../../../../rust/tcl-ide-model/src/source_structure.rs)

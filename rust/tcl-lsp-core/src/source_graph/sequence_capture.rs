@@ -401,7 +401,7 @@ impl DocumentSequence {
         let mut next_region = 0;
         let mut current: Option<usize> = None;
         let mut open: Vec<tcl_lexer::Span> = Vec::new();
-        for (index, command) in structure.commands.iter().enumerate() {
+        for (index, command) in structure.commands().iter().enumerate() {
             let at = command.span.start();
             while sequence
                 .regions

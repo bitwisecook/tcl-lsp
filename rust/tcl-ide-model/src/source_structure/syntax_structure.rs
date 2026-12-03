@@ -43,7 +43,7 @@ pub struct SourceSyntaxRegion {
 
 /// Readonly member selected by the genuine captured definition vocabulary.
 /// This owns no global command identity, frame, formal value or edit permission.
-pub(crate) struct SourceSyntaxDefinitionMember<'a> {
+pub struct SourceSyntaxDefinitionMember<'a> {
     pub(super) words: &'a [NativeWord],
     pub(super) bodies:
         Vec<tcl_compiler::registry_invocation::OriginalSourceDefinitionMemberScriptBody>,
@@ -52,7 +52,7 @@ pub(crate) struct SourceSyntaxDefinitionMember<'a> {
 
 /// Missing correspondence within an otherwise genuine member source query.
 #[derive(Debug)]
-pub(crate) enum SourceSyntaxMemberUnavailable {
+pub enum SourceSyntaxMemberUnavailable {
     /// More than one selected parent vocabulary reaches this original head.
     AmbiguousVocabulary,
     /// Supplied whole words or body extents differ from the retained member.
@@ -63,19 +63,19 @@ pub(crate) enum SourceSyntaxMemberUnavailable {
 
 impl SourceSyntaxDefinitionMember<'_> {
     /// Whole original member vector from the selected parent region.
-    pub(crate) const fn original_words(&self) -> &[NativeWord] {
+    pub const fn original_words(&self) -> &[NativeWord] {
         self.words
     }
 
     /// Selected member scripts retain their original containers and ordinals.
-    pub(crate) fn script_bodies(
+    pub fn script_bodies(
         &self,
     ) -> &[tcl_compiler::registry_invocation::OriginalSourceDefinitionMemberScriptBody] {
         &self.bodies
     }
 
     /// The genuine parent vocabulary region that selected this member.
-    pub(crate) const fn region(
+    pub const fn region(
         &self,
     ) -> &tcl_compiler::registry_invocation::OriginalSourceDefinitionMemberRegion {
         self.region
@@ -147,7 +147,7 @@ impl SourceSyntaxStructure {
 
     /// Select a member at its actual original head before any global command
     /// lookup. Ambiguous parent vocabularies decline without nominal fallback.
-    pub(crate) fn definition_member_at(
+    pub fn definition_member_at(
         &self,
         head: u32,
     ) -> Result<Option<SourceSyntaxDefinitionMember<'_>>, SourceSyntaxMemberUnavailable> {

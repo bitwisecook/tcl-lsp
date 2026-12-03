@@ -21,7 +21,7 @@
 use std::collections::HashSet;
 
 use tcl_compiler::analyser::NonAsciiMode;
-use tcl_lsp_core::formatting as core_formatting;
+use tcl_ide_format::formatting as core_formatting;
 use tower_lsp_server::ls_types::Uri;
 
 use crate::Backend;

@@ -27,7 +27,7 @@ use tcl_cli_support::{
     OutputTarget, combine_sources, combine_texts, combined_effective_dialect, registry_for_dialect,
     write_highlighted_output, write_text_output,
 };
-use tcl_lsp_core::formatting::{FormatterConfig, IndentStyle};
+use tcl_ide_format::formatting::{FormatterConfig, IndentStyle};
 use tcl_lsp_core::minify::{
     MinifyOptions as CoreMinifyOptions, MinifyTier as CoreMinifyTier, SymbolMap,
     minify_with_profile, remap_line_references, unminify_error,
@@ -99,7 +99,7 @@ pub fn run_format(
             let profile = document.effective_dialect(input.dialect_profile()?);
             let registry = registry_for_dialect(profile.name);
             let config = format_config(profile.name, indent_size, indent_style, max_line_length);
-            Ok(tcl_lsp_core::formatting::format_tcl(
+            Ok(tcl_ide_format::formatting::format_tcl(
                 &document.source,
                 &config,
                 registry.facts(),
@@ -465,7 +465,7 @@ mod tests {
         assert_eq!(cfg.indent_size, 2);
         assert_eq!(
             cfg.indent_style,
-            tcl_lsp_core::formatting::IndentStyle::Tabs
+            tcl_ide_format::formatting::IndentStyle::Tabs
         );
         assert_eq!(cfg.max_line_length, 70);
     }

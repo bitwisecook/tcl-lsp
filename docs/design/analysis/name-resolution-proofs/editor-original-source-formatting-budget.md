@@ -29,9 +29,9 @@ No interpreter observation is attached to this Rust source resource invariant.
 ## Consumer bindings
 
 - [rust/tcl-lexer/src/lexer.rs](../../../../rust/tcl-lexer/src/lexer.rs), `Lexer::braced_word_nesting_within`: Consume the existing selected scanner and apply a caller resource bound to actual braced-word nesting.
-- [rust/tcl-lsp-core/src/formatting/engine.rs](../../../../rust/tcl-lsp-core/src/formatting/engine.rs), `source_within_formatting_budget`: Use the existing formatter depth limit and complete LexerConfig for source resource admission.
-- [rust/tcl-lsp-core/src/formatting/engine.rs](../../../../rust/tcl-lsp-core/src/formatting/engine.rs), `format_tcl_impl`: Preserve complete original source before semantic owner creation when lexical resources are outside the bound.
-- [rust/tcl-lsp-core/src/formatting/mod.rs](../../../../rust/tcl-lsp-core/src/formatting/mod.rs), `range_formatting_impl`: Withdraw edits before whole-document semantic analysis for an over-budget resource request.
+- [rust/tcl-ide-format/src/formatting/engine.rs](../../../../rust/tcl-ide-format/src/formatting/engine.rs), `source_within_formatting_budget`: Use the existing formatter depth limit and complete LexerConfig for source resource admission.
+- [rust/tcl-ide-format/src/formatting/engine.rs](../../../../rust/tcl-ide-format/src/formatting/engine.rs), `format_tcl_impl`: Preserve complete original source before semantic owner creation when lexical resources are outside the bound.
+- [rust/tcl-ide-format/src/formatting/mod.rs](../../../../rust/tcl-ide-format/src/formatting/mod.rs), `range_formatting_impl`: Withdraw edits before whole-document semantic analysis for an over-budget resource request.
 - [rust/tcl-lexer/src/lexer.rs](../../../../rust/tcl-lexer/src/lexer.rs), `lexer::tests::brace_word_budget_uses_lexical_context_and_escape_boundaries` (linked): Actual nested braced words exceed the selected budget; escaped braces, comment text, quoted bodies and bare-word data do not acquire brace-word nesting.
 - [rust/tcl-lexer/src/lexer.rs](../../../../rust/tcl-lexer/src/lexer.rs), `lexer::tests::brace_word_budget_retains_full_config_and_strict_errors` (linked): C and Jim word-separator geometry differs under the actual supplied grammar; strict malformed-word errors remain errors.
 - Over-budget input preserves exact original CRLF/source bytes despite ordinary whitespace/final-newline options. [`formatting_budget_preserves_complete_source_before_analysis`](../../../../rust/tcl-lsp-it/tests/core_units/formatting.rs#L145)

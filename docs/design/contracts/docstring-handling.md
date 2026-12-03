@@ -38,7 +38,7 @@ Plain-prose docstrings (no tags) are also supported and displayed verbatim.
 ## Shared docstring module
 
 All parsing and rendering lives in one consumer-agnostic module,
-`rust/tcl-lsp-core/src/formatting/docstring.rs`:
+`rust/tcl-ide-format/src/formatting/docstring.rs`:
 
 - `parse_docstring(text) -> DocstringInfo` — parse raw comment text
 - `render_comment_block(info, …)` — render back to Tcl `#` comment lines
@@ -68,7 +68,7 @@ affect a plain format pass — only the explicit generate-docstring action.
 | `docstringDecorationWidth` | 20-120 | 70 | Border width |
 
 They are declared once on `FormatterConfig`
-(`rust/tcl-lsp-core/src/formatting/config.rs`, with `DocstringStyle` and
+(`rust/tcl-ide-format/src/formatting/config.rs`, with `DocstringStyle` and
 `DocstringTagStyle`) and code-generated into the editor extensions by
 `cargo xtask gen-editor-settings`.
 
@@ -119,8 +119,8 @@ next proc.
 
 | File | Role |
 |---|---|
-| `rust/tcl-lsp-core/src/formatting/docstring.rs` | parsing, rendering, stub generation |
-| `rust/tcl-lsp-core/src/formatting/config.rs` | `DocstringStyle`, `DocstringTagStyle`, the five settings |
+| `rust/tcl-ide-format/src/formatting/docstring.rs` | parsing, rendering, stub generation |
+| `rust/tcl-ide-format/src/formatting/config.rs` | `DocstringStyle`, `DocstringTagStyle`, the five settings |
 | `rust/tcl-lsp-server/src/lib.rs` | `Backend::resolved_docstring_style`, the code-action wiring |
 | `rust/tcl-mcp/src/tools.rs` | the three MCP docstring tools |
 | `rust/tcl-lsp-server/tests/e2e/code_actions.rs`, `e2e/hover.rs` | over-the-wire coverage |

@@ -161,7 +161,7 @@ fn continues_previous_line(before: &str) -> bool {
 /// caller must use the independent original word/data query for that purpose.
 /// Missing or stale analysis/source ownership remains unavailable.
 #[must_use]
-pub(crate) fn offset_in_physical_comment_in_analysis(
+pub fn offset_in_physical_comment_in_analysis(
     source: &str,
     analysis: &AnalysisResult,
     off: u32,
@@ -182,7 +182,7 @@ pub(crate) fn offset_in_physical_comment_in_analysis(
 /// The result grants source applicability only, independently of execution,
 /// variable substitution receipts and editable reference coverage.
 #[must_use]
-pub(crate) fn offset_in_data_brace_in_analysis(
+pub fn offset_in_data_brace_in_analysis(
     source: &str,
     analysis: &AnalysisResult,
     off: u32,

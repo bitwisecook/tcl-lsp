@@ -51,8 +51,10 @@ rust/tcl-host-native
 rust/tcl-ide-diagnostics
 rust/tcl-ide-diagnostics-fixtures
 rust/tcl-ide-f5
+rust/tcl-ide-format
 rust/tcl-ide-model
 rust/tcl-ide-sslictcl
+rust/tcl-ide-symbols
 rust/tcl-ide-workspace
 rust/tcl-irule-test
 rust/tcl-irule-test-it

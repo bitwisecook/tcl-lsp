@@ -853,7 +853,7 @@ fn analyse_index_with(
             profile.name
         );
     }
-    let analysis = crate::source_structure::analyse_loader_index(
+    let analysis = crate::standalone_analysis::analyse_loader_index(
         content,
         profile,
         registry,

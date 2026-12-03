@@ -377,11 +377,11 @@ impl SourceOrderContext {
             .map(|command| command.span)
             .collect();
         // One original Registry selection per command, shared by both owners.
-        let mut slots = vec![RegistryWordsSlot::Pending; structure.commands.len()];
+        let mut slots = vec![RegistryWordsSlot::Pending; structure.commands().len()];
         let sequence =
             DocumentSequence::capture(source, analysis, input, image, &structure, &mut slots);
         let mut sites = Vec::new();
-        for (index, command) in structure.commands.iter().enumerate() {
+        for (index, command) in structure.commands().iter().enumerate() {
             let at = command.argv.first()?.span.start();
             let body = analysis.original_definition_body_span(at);
             // A body run during its own invocation (`namespace eval`) is
@@ -397,7 +397,7 @@ impl SourceOrderContext {
                     .any(|span| {
                         span.start() <= at
                             && at < span.end()
-                            && !(straight && structure.invocation_scoped_bodies.contains(span))
+                            && !(straight && structure.invocation_scoped_bodies().contains(span))
                     })
             {
                 continue;
@@ -437,8 +437,8 @@ impl SourceOrderContext {
             sites,
             command_spans,
             literal_head_commands,
-            unavailable_bodies: structure.caller_context_unavailable_bodies.clone(),
-            invocation_scoped_bodies: structure.invocation_scoped_bodies.clone(),
+            unavailable_bodies: structure.caller_context_unavailable_bodies().to_vec(),
+            invocation_scoped_bodies: structure.invocation_scoped_bodies().to_vec(),
             sequence,
         })
     }

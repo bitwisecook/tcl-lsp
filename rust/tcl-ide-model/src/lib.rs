@@ -18,7 +18,19 @@
 
 //! Source positions and editor session values shared by IDE features.
 
+pub mod dispatch_regions;
 pub mod document_floor;
+pub mod executable_regions;
+pub mod expr_context;
+pub mod format_template;
+pub mod inert_text;
+pub mod oo_body;
+pub mod original_context;
+pub mod original_invocation;
 pub mod pattern_components;
 pub mod positions;
+pub mod source_declaration;
+pub mod source_structure;
+pub mod source_walk;
 pub mod wire_session;
+pub use source_structure::{SourceSyntaxCoverage, SourceSyntaxCoverageApplicability};

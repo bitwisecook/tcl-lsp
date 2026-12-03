@@ -326,7 +326,7 @@ pub(crate) fn caller_frame_bindings(
         // Body and bracket grammar supplies readonly candidates only. The
         // existing original caller template independently joins every call to
         // this read's genuine declared or entered frame and namespace.
-        for command in &structure.commands {
+        for command in structure.commands() {
             bindings_from_call(&ctx, command, &mut out);
         }
     }

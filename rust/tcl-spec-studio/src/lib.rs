@@ -92,7 +92,7 @@ pub use tcl_spectcl::loader as spectcl;
 use serde_json::{Value, json};
 use tcl_dialect::DialectProfile;
 use tcl_dialect::model::EnvironmentRegistry;
-use tcl_lsp_core::formatting::{FormatterConfig, format_tcl};
+use tcl_ide_format::formatting::{FormatterConfig, format_tcl};
 
 /// Dialects the studio offers, as `(registry name, label)`, in picker order:
 /// the selectable environments, `Language` before `Packages`, then by name.
