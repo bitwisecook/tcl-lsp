@@ -334,6 +334,7 @@ tcl-spectcl	generic
 tcl-sslictcl	generic
 tcl-test-support	generic
 tcl-userdirs	generic
+tcl-values	generic
 tcl-version	generic
 tcl-vm	generic
 zed-query-check	generic

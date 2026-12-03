@@ -2027,6 +2027,7 @@ dependencies = [
  "tcl-runtime-api",
  "tcl-source",
  "tcl-syntax",
+ "tcl-values",
  "thiserror",
  "unicode-general-category",
 ]
@@ -2115,6 +2116,7 @@ dependencies = [
  "tcl-registry",
  "tcl-source",
  "tcl-syntax",
+ "tcl-values",
 ]
 
 [[package]]
@@ -3937,6 +3939,24 @@ dependencies = [
  "tcl-core-types",
  "tcl-dialect",
  "tcl-lexer",
+]
+
+[[package]]
+name = "tcl-values"
+version = "0.1.0"
+dependencies = [
+ "num-bigint 0.5.1",
+ "num-integer",
+ "num-traits",
+ "tcl-dialect",
+ "tcl-expr",
+ "tcl-lexer",
+ "tcl-names",
+ "tcl-native-model",
+ "tcl-registry",
+ "tcl-runtime-api",
+ "tcl-source",
+ "tcl-syntax",
 ]
 
 [[package]]
