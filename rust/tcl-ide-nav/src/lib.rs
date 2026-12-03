@@ -18,6 +18,7 @@
 
 //! Readonly navigation projections for Tcl editors.
 
+pub mod definition;
 pub mod document_links;
 pub mod implementation;
 pub mod linked_editing_range;

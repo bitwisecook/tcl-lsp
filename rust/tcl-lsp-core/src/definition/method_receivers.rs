@@ -16,60 +16,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Navigation to `next` and `nextto` targets.
+//! Receiver grammar fixtures for the legacy definition tests.
 
-#[cfg(test)]
 use super::utf16_col_to_char_col;
-use crate::original_context::CurrentSourcePosition;
-use tcl_compiler::analyser::AnalysisResult;
-use tcl_ide_names::method_receivers::canonicalise_class;
-use tcl_lexer::LineIndex;
 
-/// Resolve `TclOO` `next` / `nextto` at the cursor to the super-method's
-/// `name_span`.
-///
-/// `next` inside `method m` of class `C` dispatches `m` one step further
-/// down the object's MRO, resolved in `C`'s own MRO (the sound
-/// single-dispatch approximation): the next class after `C` that provides
-/// `m`.  `nextto Base` restarts the search at `Base`.  The enclosing class
-/// and method are found from the cursor's byte offset.
-pub(super) fn next_dispatch_target(
-    analysis: &AnalysisResult,
-    source: &str,
-    _line_index: &LineIndex,
-    line: u32,
-    character: u32,
-) -> Option<tcl_lexer::Span> {
-    let cursor = CurrentSourcePosition::capture(source, analysis, line, character)?.offset();
-    let input = analysis.resolved_input.as_ref()?;
-    let (class_q, method, body) =
-        tcl_compiler::analyser::class_hierarchy::original_source_member_at(
-            analysis,
-            &tcl_lexer::SourceImage::document(source),
-            input.lexer_config(),
-            cursor,
-        )?;
-    let (_, target) =
-        crate::references::scan_next_dispatch_sites_with_target(source, analysis, body)
-            .into_iter()
-            .find(|(head, _)| head.start() <= cursor && cursor < head.end())?;
-    let start_from = match target {
-        Some(target) => Some(canonicalise_class(analysis, cursor, &target)?),
-        None => None,
-    };
-    let hierarchy = analysis.class_hierarchy();
-    let next_class = hierarchy.member_next_provider(
-        &class_q,
-        &method,
-        &class_q,
-        start_from.as_deref(),
-        source,
-    )?;
-    let cd = analysis.all_classes.get(next_class)?;
-    tcl_compiler::analyser::class_hierarchy::class_member_def(cd, &method).map(|md| md.name_span)
-}
-
-#[cfg(test)]
 pub(crate) fn instance_method_at_cursor(
     source: &str,
     line: u32,
