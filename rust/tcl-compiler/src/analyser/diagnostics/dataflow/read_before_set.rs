@@ -1195,7 +1195,7 @@ fn w213_span_and_fix(
     tokens: Option<&crate::ir::CommandTokens>,
     var: &str,
     span: tcl_lexer::Span,
-) -> (tcl_lexer::Span, Vec<super::super::types::CodeFix>) {
+) -> (tcl_lexer::Span, Vec<tcl_model::diagnostic::CodeFix>) {
     let Some(toks) = tokens else {
         return (span, Vec::new());
     };
@@ -1211,14 +1211,14 @@ fn w213_span_and_fix(
     // Insert ` -nocomplain` right after the `unset` word.
     let fixes = toks.argv.first().map_or_else(Vec::new, |&cmd_word| {
         let at = fu.abs_span(cmd_word).end();
-        vec![super::super::types::CodeFix {
+        vec![tcl_model::diagnostic::CodeFix {
             span: tcl_lexer::Span::new(at, at),
             new_text: " -nocomplain".to_string(),
             description: "Add '-nocomplain' to unset".to_string(),
             // W213: `-nocomplain` stops `unset` raising on a missing variable.
             // Suppressing that error is the point of the fix, and a program
             // relying on it (a `catch`ed probe) observes the change.
-            safety: crate::irules_checks::FixSafety::BehaviourHardening,
+            safety: tcl_model::diagnostic::FixSafety::BehaviourHardening,
         }]
     });
     (diag_span, fixes)

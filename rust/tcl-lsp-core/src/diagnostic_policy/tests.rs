@@ -27,7 +27,7 @@ fn analyser_diagnostic_converts_one_to_one() {
         "Variable read before set",
         Severity::Warning,
     )
-    .with_fix(analyser::CodeFix::equivalent(
+    .with_fix(tcl_model::diagnostic::CodeFix::equivalent(
         Span::new(4, 9),
         "x",
         "Rename",

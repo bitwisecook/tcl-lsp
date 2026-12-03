@@ -26,7 +26,8 @@ use tcl_core_types::DiagCode;
 
 #[test]
 fn w105_braces_the_complete_original_quoted_body() {
-    use tcl_compiler::analyser::{FixSafety, Severity};
+    use tcl_compiler::analyser::Severity;
+    use tcl_model::diagnostic::FixSafety;
     crate::install_surfaces();
     for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jimtcl"] {
         for (body, severity, replacement) in [

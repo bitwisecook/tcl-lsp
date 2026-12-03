@@ -351,7 +351,7 @@ pub(super) fn emit_option_injection<S: std::hash::BuildHasher>(
                         description: "Insert '--' option terminator".to_owned(),
                         // T102: `--` stops a tainted value being read as an option — the
                         // fix, and a change for a call that meant it as one.
-                        safety: crate::irules_checks::FixSafety::BehaviourHardening,
+                        safety: tcl_model::diagnostic::FixSafety::BehaviourHardening,
                     }],
                 ),
                 None => (span, Vec::new()),

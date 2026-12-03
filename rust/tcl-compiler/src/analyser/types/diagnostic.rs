@@ -18,9 +18,9 @@
 
 //! `Diagnostic`: one finding with its span, severity, fixes and owned subject.
 
-use crate::irules_checks::CodeFix;
 use tcl_core_types::{DiagCode, Severity};
 use tcl_lexer::Span;
+use tcl_model::diagnostic::CodeFix;
 
 /// Source data-group equality with an item holding a signed scan result.
 #[derive(Debug, Clone, PartialEq, Eq)]

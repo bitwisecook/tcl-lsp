@@ -150,10 +150,7 @@ fn original_credential_metadata_keeps_alias_ordinals_and_original_literal_spans(
             analyser.result.diagnostics
         );
         assert_eq!(&source[found[0].span.as_range()], value);
-        assert_eq!(
-            found[0].fixes,
-            [] as [tcl_compiler::irules_checks::CodeFix; 0]
-        );
+        assert_eq!(found[0].fixes, [] as [tcl_model::diagnostic::CodeFix; 0]);
         let Some(DiagnosticSubject::RegistrySource(subject)) = found[0].subject() else {
             panic!("original credential subject")
         };

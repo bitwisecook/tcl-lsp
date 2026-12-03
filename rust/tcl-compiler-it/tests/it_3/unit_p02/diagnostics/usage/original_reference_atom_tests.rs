@@ -39,6 +39,6 @@ fn nested_expression_fix_retains_current_whole_word_geometry_and_configuration()
     );
     assert_eq!(
         diagnostic.fixes[0].safety,
-        tcl_compiler::irules_checks::FixSafety::RequiresReview
+        tcl_model::diagnostic::FixSafety::RequiresReview
     );
 }

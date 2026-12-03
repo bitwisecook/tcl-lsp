@@ -64,7 +64,7 @@
 //!   the registry, so locally-installed-but-unregistered
 //!   packages aren't suggested.  Applying one loads the package and
 //!   runs its initialisation code — it is a
-//!   [`FixSafety::BehaviourHardening`](tcl_compiler::analyser::FixSafety)-class
+//!   [`FixSafety::BehaviourHardening`](tcl_model::diagnostic::FixSafety)-class
 //!   change, never an unattended one.
 //! * Cross-document refactors (move to file, split namespace)
 //!   are not supported.

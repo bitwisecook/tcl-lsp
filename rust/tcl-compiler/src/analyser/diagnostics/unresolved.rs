@@ -464,7 +464,7 @@ impl Analyser {
                 )
             });
             let mut message = format!("Unresolved command '{name}' at this source point");
-            let mut fixes: Vec<super::types::CodeFix> = Vec::new();
+            let mut fixes: Vec<tcl_model::diagnostic::CodeFix> = Vec::new();
             if let Some(best) = suggestions.first() {
                 use std::fmt::Write as _;
                 let _ = write!(message, "; did you mean '{best}'?");
@@ -757,14 +757,14 @@ impl Analyser {
                 .and_then(|key| key.manifest_atom(self.lexer_config()))
                 .zip(insert_offset)
             {
-                diagnostic.fixes.push(super::types::CodeFix {
+                diagnostic.fixes.push(tcl_model::diagnostic::CodeFix {
                     span: tcl_lexer::Span::new(insert_offset, insert_offset),
                     new_text: format!(
                         "{}package require {atom}\n",
                         package_insert_separator(&self.source, insert_offset)
                     ),
                     description: format!("Add 'package require {package}'"),
-                    safety: crate::irules_checks::FixSafety::BehaviourHardening,
+                    safety: tcl_model::diagnostic::FixSafety::BehaviourHardening,
                 });
             }
             self.result.diagnostics.push(diagnostic);
@@ -876,7 +876,7 @@ fn original_command_suggestion_fix(
     subject: &super::super::DiagnosticSubject,
     candidate: &str,
     config: tcl_lexer::LexerConfig,
-) -> Option<super::types::CodeFix> {
+) -> Option<tcl_model::diagnostic::CodeFix> {
     // naming.diagnostic.original-command-suggestion-source
     // docs/design/analysis/name-resolution-proofs/diagnostic-original-command-suggestion-source.md
     let super::super::DiagnosticSubject::UnresolvedCommand(subject) = subject else {
@@ -899,7 +899,7 @@ fn original_command_suggestion_fix(
                     b';' | b'$' | b'[' | b']' | b'{' | b'}' | b'"' | b'\\' | b'#'
                 )
         });
-    Some(super::types::CodeFix {
+    Some(tcl_model::diagnostic::CodeFix {
         span: original.span(),
         new_text: if safe_atom {
             candidate.to_owned()
@@ -907,6 +907,6 @@ fn original_command_suggestion_fix(
             quoted
         },
         description: format!("Replace with '{candidate}'"),
-        safety: crate::irules_checks::FixSafety::RequiresReview,
+        safety: tcl_model::diagnostic::FixSafety::RequiresReview,
     })
 }

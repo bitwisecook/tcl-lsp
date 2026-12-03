@@ -36,7 +36,7 @@ use crate::gvn::{
     find_redundancies_for_function,
 };
 use crate::irules_checks::{
-    CodeFix, IrulesCheckWarning, find_conditional_collection_source_pairing_advice,
+    IrulesCheckWarning, find_conditional_collection_source_pairing_advice,
     find_generic_static_name_warnings, find_hoistable_set_warnings,
 };
 use crate::path_concat::PathConcatWarning;
@@ -52,6 +52,7 @@ use crate::taint::{
     find_setter_constraint_warnings_for_module_function, is_irules_dialect,
 };
 use crate::uri_split::find_uri_split_suggestions;
+use tcl_model::diagnostic::CodeFix;
 
 mod payload;
 #[cfg(test)]
@@ -444,7 +445,7 @@ impl Diagnostic {
                 // W201: `file join` normalises separators and absolute-path
                 // segments, so the joined result is not always the concatenated
                 // string it replaces.
-                safety: crate::irules_checks::FixSafety::RequiresReview,
+                safety: tcl_model::diagnostic::FixSafety::RequiresReview,
             }]
         });
         Self {

@@ -317,7 +317,7 @@ mod canonicalisation_matrix {
             .filter(|d| d.code.to_string() == "W216")
             .collect();
         assert_eq!(w216.len(), 1);
-        assert_ne!(w216[0].fixes, [] as [tcl_compiler::analyser::CodeFix; 0]);
+        assert_ne!(w216[0].fixes, [] as [tcl_model::diagnostic::CodeFix; 0]);
         assert_eq!(w216[0].fixes[0].new_text, "$arr(name)");
     }
 

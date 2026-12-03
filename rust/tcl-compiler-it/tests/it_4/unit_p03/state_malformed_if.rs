@@ -50,7 +50,7 @@ fn span_text(src: &str, span: tcl_lexer::Span) -> &str {
 
 // -- Code fixes.
 
-fn apply_fix(src: &str, fix: &tcl_compiler::analyser::types::CodeFix) -> String {
+fn apply_fix(src: &str, fix: &tcl_model::diagnostic::CodeFix) -> String {
     let mut fixed = src.to_string();
     fixed.replace_range(
         fix.span.start() as usize..fix.span.end() as usize,

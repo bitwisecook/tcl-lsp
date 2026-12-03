@@ -153,10 +153,7 @@ fn original_reparse_fix_keeps_whole_quoted_unicode_span_and_review_premise() {
     };
     assert_eq!(fix.span, diagnostic.span);
     assert_eq!(fix.new_text, "[list pré $value]");
-    assert_eq!(
-        fix.safety,
-        tcl_compiler::analyser::FixSafety::RequiresReview
-    );
+    assert_eq!(fix.safety, tcl_model::diagnostic::FixSafety::RequiresReview);
     let Some(DiagnosticSubject::RegistrySource(subject)) = diagnostic.subject() else {
         panic!("original quoted subject")
     };

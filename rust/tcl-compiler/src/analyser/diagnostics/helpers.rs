@@ -196,8 +196,8 @@ pub(in crate::analyser) fn has_substitution_of_kind(
 pub(in crate::analyser) fn brace_wrap_fix_safety(
     text: &str,
     has_substitution: bool,
-) -> crate::analyser::types::FixSafety {
-    use crate::analyser::types::FixSafety;
+) -> tcl_model::diagnostic::FixSafety {
+    use tcl_model::diagnostic::FixSafety;
     if has_substitution || text.contains('\\') || text.contains('"') {
         FixSafety::BehaviourHardening
     } else {

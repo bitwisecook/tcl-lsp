@@ -19,8 +19,9 @@
 //! Commands that run but should not be called: deprecated commands (IRULE2002) and Tcl's private namespaces (W143).
 
 use crate::analyser::state::Analyser;
-use crate::analyser::types::{CodeFix, Diagnostic, Severity};
+use crate::analyser::types::{Diagnostic, Severity};
 use tcl_core_types::DiagCode;
+use tcl_model::diagnostic::CodeFix;
 
 /// Deferred original literal-head source policy. It retains the real word and
 /// complete input; it never asserts private implementation execution.
@@ -74,7 +75,7 @@ impl Analyser {
                 span,
                 new_text,
                 description: format!("Replace with '{replacement}'"),
-                safety: crate::irules_checks::FixSafety::RequiresReview,
+                safety: tcl_model::diagnostic::FixSafety::RequiresReview,
             })
             .into_iter()
             .collect();
@@ -242,7 +243,7 @@ impl Analyser {
                     span: head.span(),
                     new_text: format!("{public} {tail}"),
                     description: format!("Replace with '{suggestion}'"),
-                    safety: crate::irules_checks::FixSafety::RequiresReview,
+                    safety: tcl_model::diagnostic::FixSafety::RequiresReview,
                 })
             })
             .into_iter()
@@ -416,7 +417,7 @@ impl Analyser {
                     span: tcl_lexer::Span::new(span.start(), last.span().end()),
                     new_text,
                     description: advice.description().to_owned(),
-                    safety: crate::irules_checks::FixSafety::RequiresReview,
+                    safety: tcl_model::diagnostic::FixSafety::RequiresReview,
                 }])
             })
             .unwrap_or_default();

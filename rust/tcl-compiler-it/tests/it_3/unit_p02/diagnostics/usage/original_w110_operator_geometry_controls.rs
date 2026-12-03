@@ -41,7 +41,7 @@ fn actual_selected_whole_braced_expression_owns_every_operator_edit() {
     assert!(fix.new_text.contains(" ne "));
     assert_eq!(
         fix.safety,
-        tcl_compiler::irules_checks::FixSafety::SemanticsEquivalent
+        tcl_model::diagnostic::FixSafety::SemanticsEquivalent
     );
     let unbraced = Analyser::new().analyse("expr $a == \"literal\"", "tcl8.6");
     assert!(

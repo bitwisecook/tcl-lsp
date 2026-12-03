@@ -61,9 +61,6 @@ fn original_append_uses_conditional_stock_destination_and_configured_words() {
             panic!("original phase-preserving proposal")
         };
         assert_eq!(fix.new_text, "lappend items $item");
-        assert_eq!(
-            fix.safety,
-            tcl_compiler::irules_checks::FixSafety::RequiresReview
-        );
+        assert_eq!(fix.safety, tcl_model::diagnostic::FixSafety::RequiresReview);
     }
 }

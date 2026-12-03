@@ -84,11 +84,11 @@ impl Analyser {
             .written_index(argument)
             .and_then(|_| word.try_text().ok())
             .map_or_default(|spelling| {
-                vec![super::super::types::CodeFix {
+                vec![tcl_model::diagnostic::CodeFix {
                     span: source_extent,
                     new_text: format!("-- {spelling}"),
                     description: "Insert '--' option terminator".to_owned(),
-                    safety: crate::irules_checks::FixSafety::BehaviourHardening,
+                    safety: tcl_model::diagnostic::FixSafety::BehaviourHardening,
                 }]
             });
         self.result.diagnostics.push(
@@ -136,11 +136,11 @@ impl Analyser {
             .filter(|_| original.written_index(arguments.start) == Some(0))
             .and_then(|word| Some((word.span(), word.try_text().ok()?)))
             .map_or_default(|(span, spelling)| {
-                vec![super::super::types::CodeFix {
+                vec![tcl_model::diagnostic::CodeFix {
                     span,
                     new_text: format!("-- {spelling}"),
                     description: "Insert '--' so the following words are variable names".to_owned(),
-                    safety: crate::irules_checks::FixSafety::BehaviourHardening,
+                    safety: tcl_model::diagnostic::FixSafety::BehaviourHardening,
                 }]
             });
         self.result.diagnostics.push(
@@ -239,7 +239,7 @@ impl Analyser {
         original: &super::super::super::diagnostic_registry::OriginalDiagnosticInvocation,
         selected: &tcl_registry::AuthoredSourceOption<'_>,
         spelling: &str,
-    ) -> Vec<super::super::types::CodeFix> {
+    ) -> Vec<tcl_model::diagnostic::CodeFix> {
         let Some(values) = &selected.values else {
             return Vec::new();
         };
@@ -270,11 +270,11 @@ impl Analyser {
                         == Some(written + values.end - selected.argument)
             })
             .map_or(last.span().end(), |next| next.span().start());
-        vec![super::super::types::CodeFix {
+        vec![tcl_model::diagnostic::CodeFix {
             span: tcl_lexer::Span::new(first.span().start(), end),
             new_text: String::new(),
             description: format!("Remove '{spelling}' option"),
-            safety: crate::irules_checks::FixSafety::RequiresReview,
+            safety: tcl_model::diagnostic::FixSafety::RequiresReview,
         }]
     }
 
@@ -299,7 +299,7 @@ impl Analyser {
             .map(|c| format!("'{c}'"))
             .collect::<Vec<_>>()
             .join(", ");
-        let fixes: Vec<super::super::types::CodeFix> = candidates
+        let fixes: Vec<tcl_model::diagnostic::CodeFix> = candidates
             .iter()
             .filter_map(|candidate| {
                 original.written_index(argument)?;
@@ -307,11 +307,11 @@ impl Analyser {
                     candidate,
                     operand.config(),
                 )?;
-                Some(super::super::types::CodeFix {
+                Some(tcl_model::diagnostic::CodeFix {
                     span,
                     new_text,
                     description: format!("Expand to '{candidate}'"),
-                    safety: crate::irules_checks::FixSafety::RequiresReview,
+                    safety: tcl_model::diagnostic::FixSafety::RequiresReview,
                 })
             })
             .collect();

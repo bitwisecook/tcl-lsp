@@ -140,7 +140,7 @@ impl Analyser {
         outer: &tcl_lexer::NativeWord,
         inner: &crate::analyser::diagnostic_registry::OriginalDiagnosticInvocation,
         span: tcl_lexer::Span,
-    ) -> Option<super::super::types::CodeFix> {
+    ) -> Option<tcl_model::diagnostic::CodeFix> {
         if outer.group().kind != tcl_lexer::WordKind::Braced
             || contains_string_comparison_word(outer.try_text().ok()?)
             || inner.words().arguments().len() != 1
@@ -165,11 +165,11 @@ impl Analyser {
         } else {
             format!("({expression})")
         };
-        Some(super::super::types::CodeFix {
+        Some(tcl_model::diagnostic::CodeFix {
             span,
             new_text,
             description: "Unwrap the nested `expr`".to_owned(),
-            safety: crate::irules_checks::FixSafety::RequiresReview,
+            safety: tcl_model::diagnostic::FixSafety::RequiresReview,
         })
     }
 
@@ -287,7 +287,7 @@ numeric/string coercion."
         anchor: &W110Anchor<'_>,
         ops: &[(BinOp, Option<u32>)],
         replacement: &str,
-    ) -> Option<super::super::types::CodeFix> {
+    ) -> Option<tcl_model::diagnostic::CodeFix> {
         let mut spans = Vec::with_capacity(ops.len());
         for (op, off) in ops {
             let (from, to) = match op {
@@ -315,11 +315,11 @@ numeric/string coercion."
             }
             at = end;
         }
-        Some(super::super::types::CodeFix {
+        Some(tcl_model::diagnostic::CodeFix {
             span: tcl_lexer::Span::new(u32::try_from(first).ok()?, u32::try_from(last).ok()?),
             new_text,
             description: format!("Use '{replacement}' for string comparison"),
-            safety: crate::irules_checks::FixSafety::SemanticsEquivalent,
+            safety: tcl_model::diagnostic::FixSafety::SemanticsEquivalent,
         })
     }
 

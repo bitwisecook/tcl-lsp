@@ -691,7 +691,7 @@ fn analyse_w123_no_suggestion_when_far_from_any_known_command() {
         "no suggestion expected for far-away command name; got: {}",
         w123.message,
     );
-    assert_eq!(w123.fixes, [] as [tcl_compiler::irules_checks::CodeFix; 0]);
+    assert_eq!(w123.fixes, [] as [tcl_model::diagnostic::CodeFix; 0]);
 }
 #[test]
 fn analyse_w123_unknown_command() {

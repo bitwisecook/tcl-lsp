@@ -31,8 +31,8 @@
 //! analysis vocabulary now in `tcl-model` (`bounded_set` and the completion
 //! lattice with its root re-exports, the analysis inputs, the class
 //! factories, the procedure and class records, the side-effect and
-//! analysis-result records, the namespace declaration records and the
-//! scope records).
+//! analysis-result records, the namespace declaration records, the
+//! scope records and the code fixes).
 //!
 //! It also holds the `one-loader` retirements: the CST pack-loader front
 //! end (`load_pack`, `load_pack_cached`, `expand_includes`,
@@ -636,6 +636,30 @@ const RETIRED: &[RetiredPattern] = &[
     },
     RetiredPattern {
         needle: "tcl_compiler::analyser::types::VarDef",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::irules_checks::CodeFix",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::irules_checks::FixSafety",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyser::CodeFix",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyser::FixSafety",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyser::types::CodeFix",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyser::types::FixSafety",
         outside_registry_only: false,
     },
     // Literal algorithms are owned by tcl-cmd-core; registry adapters project policy.
@@ -1391,6 +1415,7 @@ mod tests {
             "use tcl_compiler::analyser::types::class_member_key;",
             "use tcl_compiler::side_effects::SideEffectTarget;",
             "use tcl_compiler::analyses::DeadStore;",
+            "use tcl_compiler::irules_checks::CodeFix;",
         ] {
             assert_eq!(super::scan(line, false).len(), 1, "{line}");
         }

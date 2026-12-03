@@ -21,7 +21,8 @@
 use super::*;
 
 fn w120_diag(pkg: &str) -> tcl_compiler::analyser::Diagnostic {
-    use tcl_compiler::analyser::types::{CodeFix, Severity};
+    use tcl_compiler::analyser::types::Severity;
+    use tcl_model::diagnostic::CodeFix;
     tcl_compiler::analyser::Diagnostic {
         signed_data_group_comparison: None,
         subject: Some(tcl_compiler::analyser::DiagnosticSubject::RequiredPackage(
@@ -38,7 +39,7 @@ fn w120_diag(pkg: &str) -> tcl_compiler::analyser::Diagnostic {
             span: tcl_lexer::Span::new(0, 0),
             new_text: format!("package require {pkg}\n"),
             description: format!("Add 'package require {pkg}'"),
-            safety: tcl_compiler::analyser::FixSafety::BehaviourHardening,
+            safety: tcl_model::diagnostic::FixSafety::BehaviourHardening,
         }],
     }
 }

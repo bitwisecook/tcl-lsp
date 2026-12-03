@@ -983,7 +983,7 @@ mod ambiguous_abbreviation {
         for fix in &fixes {
             assert_eq!(
                 fix.safety,
-                tcl_compiler::irules_checks::FixSafety::RequiresReview,
+                tcl_model::diagnostic::FixSafety::RequiresReview,
                 "an ambiguity fix is a manual pick, never auto-applied"
             );
         }

@@ -177,13 +177,13 @@ got {nargs_min}{usage_suffix}"
         let (e003_span, fixes) = match &excess {
             Some(ex) => (
                 ex.span,
-                vec![crate::analyser::types::CodeFix {
+                vec![tcl_model::diagnostic::CodeFix {
                     span: tcl_lexer::Span::new(ex.delete_from, ex.span.end()),
                     new_text: String::new(),
                     description: "Remove surplus argument(s)".to_string(),
                     // E003: deleting the surplus words assumes they were the mistake
                     // rather than a missing option that would have consumed them.
-                    safety: crate::irules_checks::FixSafety::RequiresReview,
+                    safety: tcl_model::diagnostic::FixSafety::RequiresReview,
                 }],
             ),
             None => (span, Vec::new()),

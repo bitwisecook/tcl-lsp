@@ -122,9 +122,9 @@ pub use source_integrity::bidi_control_diagnostics;
 pub use state::{Analyser, NonAsciiMode};
 pub use tcl_syntax::mro::{self, MroError, build_mro_map, tcloo_linearise};
 pub use types::{
-    AnalysisResult, ClassDef, CodeFix, DefinedSymbol, Diagnostic, FixSafety,
-    LogicalSourceObjectMembers, MethodDef, ObjectMemberState, ObjectMethodDef, ProcDef,
-    QualifiedVarRef, Scope, Severity, StubFlags, UnknownProcInfo,
+    AnalysisResult, ClassDef, DefinedSymbol, Diagnostic, LogicalSourceObjectMembers, MethodDef,
+    ObjectMemberState, ObjectMethodDef, ProcDef, QualifiedVarRef, Scope, Severity, StubFlags,
+    UnknownProcInfo,
 };
 // The one `# noqa` / `# tcl-lsp: disable=…` suppression contract, beside the
 // pre-scan that builds the map it reads. Every diagnostic surface — the

@@ -850,7 +850,7 @@ fn embedded_close_brace_no_fix_offered() {
         .into_iter()
         .find(|d| d.code == DiagCode::E102)
         .expect("E102 expected");
-    assert_eq!(d.fixes, [] as [tcl_compiler::irules_checks::CodeFix; 0]);
+    assert_eq!(d.fixes, [] as [tcl_model::diagnostic::CodeFix; 0]);
 }
 
 // Known-name breadth: the bracket-insertion heuristic must

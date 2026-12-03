@@ -77,10 +77,7 @@ fn original_control_capture_keeps_alias_body_and_whole_edit_extent() {
     assert!(
         matches!(&diagnostic.subject, Some(DiagnosticSubject::RegistrySource(subject)) if subject.kind() == RegistrySourceDiagnosticKind::ErrorCapture)
     );
-    assert_ne!(
-        diagnostic.fixes,
-        [] as [tcl_compiler::irules_checks::CodeFix; 0]
-    );
+    assert_ne!(diagnostic.fixes, [] as [tcl_model::diagnostic::CodeFix; 0]);
     for fix in &diagnostic.fixes {
         assert_eq!(fix.span.start() as usize, source.len());
         assert_eq!(fix.span.start(), fix.span.end());

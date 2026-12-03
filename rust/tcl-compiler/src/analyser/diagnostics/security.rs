@@ -118,7 +118,7 @@ impl Analyser {
         &self,
         original: &super::super::diagnostic_registry::OriginalDiagnosticInvocation,
         title_prefix: &str,
-    ) -> Vec<super::types::CodeFix> {
+    ) -> Vec<tcl_model::diagnostic::CodeFix> {
         let Some(documented) = original.with_schema(|schema| {
             schema.authored_source_optional_trailing_names(ArgRole::VarWrite)
         }) else {
@@ -143,11 +143,11 @@ impl Analyser {
                     .iter()
                     .map(|placeholder| variable_name_for_placeholder(placeholder))
                     .collect::<Vec<_>>();
-                super::types::CodeFix {
+                tcl_model::diagnostic::CodeFix {
                     span: tcl_lexer::Span::new(insert_at, insert_at),
                     new_text: format!(" {}", names.join(" ")),
                     description: format!("{title_prefix} {} variable(s)", names.join(" + ")),
-                    safety: super::types::FixSafety::BehaviourHardening,
+                    safety: tcl_model::diagnostic::FixSafety::BehaviourHardening,
                 }
             })
             .collect()
@@ -645,7 +645,7 @@ fn w127_closed_hit(
 struct W127Hit {
     message: String,
     span: tcl_lexer::Span,
-    fixes: Vec<crate::analyser::types::CodeFix>,
+    fixes: Vec<tcl_model::diagnostic::CodeFix>,
 }
 
 /// Append a "; did you mean 'X'?" suffix to `message` and build the
@@ -793,7 +793,7 @@ fn w127_suggestion_fix(
     allowed: &[&str],
     span: tcl_lexer::Span,
     message: &mut String,
-) -> Vec<crate::analyser::types::CodeFix> {
+) -> Vec<tcl_model::diagnostic::CodeFix> {
     use std::fmt::Write as _;
     let suggestions = tcl_source::text::suggest_similar(
         value,
@@ -805,12 +805,12 @@ fn w127_suggestion_fix(
         return Vec::new();
     };
     let _ = write!(message, "; did you mean '{best}'?");
-    vec![crate::analyser::types::CodeFix {
+    vec![tcl_model::diagnostic::CodeFix {
         span,
         new_text: (*best).to_string(),
         description: format!("Replace with '{best}'"),
         // W127: an edit-distance guess at the intended value.
-        safety: crate::irules_checks::FixSafety::RequiresReview,
+        safety: tcl_model::diagnostic::FixSafety::RequiresReview,
     }]
 }
 

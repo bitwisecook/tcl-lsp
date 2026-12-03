@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use std::collections::{HashMap, HashSet};
-use tcl_compiler::analyser::{Analyser, AnalysisResult, CodeFix, Diagnostic};
+use tcl_compiler::analyser::{Analyser, AnalysisResult, Diagnostic};
 use tcl_compiler::compiler_checks::DiagCode;
 use tcl_lexer::{LineIndex, Span, Utf16Col};
 use tcl_lsp_core::code_actions::{
@@ -29,6 +29,7 @@ use tcl_lsp_core::definition::LspRange;
 use tcl_lsp_core::diagnostic_policy::{
     Directives, Finding, Policy, PolicyBuilder, PolicyLayer, apply,
 };
+use tcl_model::diagnostic::CodeFix;
 
 fn whole_document_range(source: &str) -> LspRange {
     let line_count = source.lines().count().max(1);
@@ -860,7 +861,7 @@ fn empty_description_falls_back_to_diagnostic_message() {
             span: Span::new(0, 5),
             new_text: "x".to_string(),
             description: String::new(), // No description.
-            safety: tcl_compiler::analyser::FixSafety::RequiresReview,
+            safety: tcl_model::diagnostic::FixSafety::RequiresReview,
         }],
     });
     let actions = code_actions(
@@ -950,7 +951,7 @@ fn fix_attached_to_diagnostic_surfaces_as_action() {
             span: Span::new(0, 5),
             new_text: "set var 0".to_string(),
             description: "Initialise `var`".to_string(),
-            safety: tcl_compiler::analyser::FixSafety::RequiresReview,
+            safety: tcl_model::diagnostic::FixSafety::RequiresReview,
         }],
     });
     let actions = code_actions(
@@ -1145,13 +1146,13 @@ fn multiple_fixes_on_one_diagnostic_each_become_an_action() {
                 span: Span::new(0, 5),
                 new_text: "a".into(),
                 description: "A".into(),
-                safety: tcl_compiler::analyser::FixSafety::RequiresReview,
+                safety: tcl_model::diagnostic::FixSafety::RequiresReview,
             },
             CodeFix {
                 span: Span::new(0, 5),
                 new_text: "b".into(),
                 description: "B".into(),
-                safety: tcl_compiler::analyser::FixSafety::RequiresReview,
+                safety: tcl_model::diagnostic::FixSafety::RequiresReview,
             },
         ],
     });
@@ -1186,7 +1187,7 @@ fn no_action_when_range_outside_diagnostic() {
             span: Span::new(0, 5),
             new_text: "fix".to_string(),
             description: "Fix".to_string(),
-            safety: tcl_compiler::analyser::FixSafety::RequiresReview,
+            safety: tcl_model::diagnostic::FixSafety::RequiresReview,
         }],
     });
     // Request range on line 99 — far away from the

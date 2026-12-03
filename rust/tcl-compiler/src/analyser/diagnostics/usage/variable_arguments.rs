@@ -88,7 +88,7 @@ impl Analyser {
         &self,
         original: &crate::analyser::diagnostic_registry::OriginalDiagnosticInvocation,
         layout: &tcl_registry::AuthoredSourceAppendArguments,
-    ) -> Option<super::super::types::CodeFix> {
+    ) -> Option<tcl_model::diagnostic::CodeFix> {
         if layout.variable != 0
             || layout.values != (1..2)
             || original.words().arguments().len() != 2
@@ -145,11 +145,11 @@ impl Analyser {
         if layout.variable != 0 || layout.values != (1..2) {
             return None;
         }
-        Some(super::super::types::CodeFix {
+        Some(tcl_model::diagnostic::CodeFix {
             span: original.invocation_span(),
             new_text: proposed_source,
             description: "Rewrite with `lappend`".to_owned(),
-            safety: crate::irules_checks::FixSafety::RequiresReview,
+            safety: tcl_model::diagnostic::FixSafety::RequiresReview,
         })
     }
 
@@ -273,11 +273,11 @@ impl Analyser {
                 "; this suggestion requires `::set` to retain its stock variable-reading meaning"
             } else { "" };
             let _ = write!(message, "; did you mean `{corrected}` for array element access?{premise}");
-            super::super::types::CodeFix {
+            tcl_model::diagnostic::CodeFix {
                 span,
                 new_text: corrected.clone(),
                 description: format!("Replace with `{corrected}`{premise}"),
-                safety: crate::irules_checks::FixSafety::RequiresReview,
+                safety: tcl_model::diagnostic::FixSafety::RequiresReview,
             }
         }).into_iter().collect();
         diagnostics.push(

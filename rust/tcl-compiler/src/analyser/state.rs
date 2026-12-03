@@ -960,7 +960,7 @@ pub struct Analyser {
     pub(super) pending_w304: Vec<(
         tcl_lexer::Token,
         String,
-        Vec<super::types::CodeFix>,
+        Vec<tcl_model::diagnostic::CodeFix>,
         tcl_lexer::Span,
     )>,
     /// **Experimental probe flag.**  When `true`, the per-item path does *not*

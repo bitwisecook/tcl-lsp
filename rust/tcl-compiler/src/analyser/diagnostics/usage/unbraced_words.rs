@@ -21,6 +21,7 @@
 use crate::analyser::state::Analyser;
 use crate::analyser::types::Severity;
 use tcl_core_types::DiagCode;
+use tcl_model::diagnostic::{CodeFix, FixSafety};
 
 /// A proposal prepared from whole original expression words.
 struct UnbracedSourceExpression {
@@ -66,7 +67,7 @@ impl Analyser {
         command: &str,
         word: &tcl_lexer::NativeWord,
     ) {
-        use crate::analyser::types::{CodeFix, Diagnostic, FixSafety};
+        use crate::analyser::types::Diagnostic;
         use tcl_lexer::{ExecutablePart, WordKind};
         use tcl_syntax::word_rules::{
             WordValueRules, original_static_word_unicode_value, whole_braced_word,
@@ -344,7 +345,7 @@ impl Analyser {
         let safety = super::super::helpers::brace_wrap_fix_safety(&text, has_sub);
         let fixes = fix_inner
             .into_iter()
-            .map(|inner| super::super::types::CodeFix {
+            .map(|inner| tcl_model::diagnostic::CodeFix {
                 span,
                 new_text: format!("{{{inner}}}"),
                 description: "Wrap expression in braces".to_owned(),

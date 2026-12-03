@@ -140,7 +140,7 @@ impl Analyser {
         event: Option<&str>,
         statement: &crate::ir::Statement,
         place: &tcl_names::place::Place,
-    ) -> Option<crate::analyser::types::CodeFix> {
+    ) -> Option<tcl_model::diagnostic::CodeFix> {
         let (crate::ir::Statement::AssignConst { name, .. }
         | crate::ir::Statement::AssignValue { name, .. }
         | crate::ir::Statement::AssignExpr { name, .. }
@@ -163,11 +163,11 @@ impl Analyser {
             Some(index) => format!("{replacement}({index})"),
             None => replacement,
         };
-        Some(crate::analyser::types::CodeFix {
+        Some(tcl_model::diagnostic::CodeFix {
             span,
             new_text: replacement.clone(),
             description: format!("Replace '{name}' with '{replacement}'"),
-            safety: crate::irules_checks::FixSafety::RequiresReview,
+            safety: tcl_model::diagnostic::FixSafety::RequiresReview,
         })
     }
 
