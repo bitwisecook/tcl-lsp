@@ -21,9 +21,19 @@
 set -euo pipefail
 
 bin_dir="${1:?pass the Node.js binary directory}"
+elevate="${2:-}"
+case "$elevate" in
+    ""|sudo) ;;
+    *) echo "unsupported privilege helper: $elevate" >&2; exit 1 ;;
+esac
 repo_root="$(cd "$(dirname "$0")/../.." && pwd)"
 package_dir="${repo_root}/scripts/dev/corepack"
 
 npm ci --prefix "$package_dir" --ignore-scripts --no-audit --no-fund
-ln -sfn "${package_dir}/node_modules/.bin/corepack" "${bin_dir}/corepack"
-"${bin_dir}/corepack" enable npm --install-directory "$bin_dir"
+if [ -n "$elevate" ]; then
+    sudo ln -sfn "${package_dir}/node_modules/.bin/corepack" "${bin_dir}/corepack"
+    sudo env PATH="$PATH" "${bin_dir}/corepack" enable npm --install-directory "$bin_dir"
+else
+    ln -sfn "${package_dir}/node_modules/.bin/corepack" "${bin_dir}/corepack"
+    "${bin_dir}/corepack" enable npm --install-directory "$bin_dir"
+fi
