@@ -77,21 +77,6 @@ fn component_variable_references(
     Some(references.into_values().collect())
 }
 
-#[cfg(test)]
-pub fn syntax_variable_references(
-    text: &str,
-    config: LexerConfig,
-) -> Option<Vec<VariableReference>> {
-    let arena = tcl_lexer::ExecutablePartArena::decompose(
-        tcl_lexer::SourceImage::document(text),
-        tcl_lexer::Span::new(0, u32::try_from(text.len()).ok()?),
-        tcl_lexer::SubstFlags::default(),
-        config,
-    )
-    .ok()?;
-    component_variable_references(text, &[arena], config)
-}
-
 /// The selected template facet remains distinct from a non-template command;
 /// unavailable source/options stay in the independent outer Option.
 pub(crate) enum TemplateSubstitution {

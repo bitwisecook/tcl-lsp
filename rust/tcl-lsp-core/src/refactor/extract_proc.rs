@@ -626,7 +626,7 @@ fn collect_observed_variables(
             used_after.extend(
                 command_variable_references(source, &command, walk)?
                     .into_iter()
-                    .map(|reference| reference.name),
+                    .map(|(name, _)| name),
             );
             used_after.extend(role_named_variables(source, &command, walk)?);
             // A read decides `upvar` versus proc local, so a role-named read
@@ -640,7 +640,7 @@ fn collect_observed_variables(
                 used_after.extend(
                     command_variable_references(source, inner, walk)?
                         .into_iter()
-                        .map(|reference| reference.name),
+                        .map(|(name, _)| name),
                 );
                 used_after.extend(role_named_variables(source, inner, walk)?);
             }
@@ -1416,7 +1416,7 @@ fn variable_references(text: &str, style: BracedVarStyle) -> BTreeSet<String> {
     )
     .unwrap_or_default()
     .into_iter()
-    .map(|reference| reference.name)
+    .map(|(name, _)| name)
     .collect()
 }
 

@@ -933,13 +933,7 @@ fn variable_references(text: &str, style: BracedVarStyle) -> Vec<(String, usize,
     )
     .unwrap_or_default()
     .into_iter()
-    .map(|reference| {
-        (
-            reference.name,
-            reference.span.start() as usize,
-            reference.span.end() as usize,
-        )
-    })
+    .map(|(name, span)| (name, span.start() as usize, span.end() as usize))
     .collect()
 }
 
