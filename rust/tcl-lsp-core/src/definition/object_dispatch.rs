@@ -19,10 +19,10 @@
 //! Method declarations a receiver dispatches to: class members, per-object state, visibility masks and self-dispatch.
 
 use super::method_receivers::{enclosing_class_at, original_instance_method_at_cursor};
-use super::variables::variable_scope_extent;
 use super::{LspRange, span_to_range};
 use crate::original_context::CurrentSourcePosition;
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_names::variable_queries::source_frame_extent;
 use tcl_lexer::LineIndex;
 use tcl_registry::definer::DeclaredMemberVisibility;
 
@@ -120,10 +120,10 @@ pub(crate) fn object_member_state_at<'a>(
 ) -> Option<&'a tcl_compiler::analyser::ObjectMemberState> {
     let states = analysis.object_member_state.get(receiver)?;
     let call_offset = CurrentSourcePosition::capture(source, analysis, line, character)?.offset();
-    let call_scope = variable_scope_extent(analysis, receiver, call_offset);
+    let call_scope = source_frame_extent(analysis, call_offset);
     let matched: Vec<&tcl_compiler::analyser::ObjectMemberState> = states
         .iter()
-        .filter(|st| variable_scope_extent(analysis, receiver, st.anchor_offset) == call_scope)
+        .filter(|st| source_frame_extent(analysis, st.anchor_offset) == call_scope)
         .collect();
     match matched.as_slice() {
         [only] => Some(only),

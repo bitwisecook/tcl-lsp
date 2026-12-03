@@ -46,17 +46,17 @@ use tcl_compiler::analyser::AnalysisResult;
 /// ```
 ///
 /// So `W123` — "is this an unknown command" — keys on `resolves` and stays
-/// in the analyser, while completion and hover ask [`Self::admits`], which
+/// in the analyser, while completion and hover ask [`Self::admits_selected_spec`], which
 /// keys on callability. Which commands need which is registry data
 /// (`Traits::TCLOO_METHOD_CONTEXT` / `Traits::TCLOO_REQUIRES_METHOD_FRAME`),
 /// never a name list on this side.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct OoFrame {
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct OoFrame {
     /// The bare `oo::Helpers` family resolves at this offset.
-    pub(crate) resolves: bool,
+    resolves: bool,
     /// This offset is inside a real method invocation, so the family is
     /// callable and not merely resolvable.
-    pub(crate) method: bool,
+    method: bool,
 }
 
 impl OoFrame {
@@ -68,7 +68,7 @@ impl OoFrame {
     /// hover, completion, and the W123 emitter cannot disagree about which
     /// scope is innermost.
     #[must_use]
-    pub(crate) fn at(analysis: &AnalysisResult, byte_offset: u32) -> Self {
+    pub fn at(analysis: &AnalysisResult, byte_offset: u32) -> Self {
         Self {
             resolves: tcl_compiler::analyser::innermost_scope_reaches_oo_helpers(
                 &analysis.global_scope,
@@ -84,7 +84,7 @@ impl OoFrame {
     /// Apply the same frame rule to the already selected source descriptor.
     /// This preserves availability selection without making a second name query.
     #[must_use]
-    pub(crate) fn admits_selected_spec(self, spec: &tcl_registry::CommandSpec) -> bool {
+    pub fn admits_selected_spec(self, spec: &tcl_registry::CommandSpec) -> bool {
         // naming.consumer.selected-catalogue-completion-provider
         // docs/design/analysis/name-resolution-proofs/selected-catalogue-completion-provider.md
         self.admits_requirements(

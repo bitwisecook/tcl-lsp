@@ -55,10 +55,7 @@ pub(super) fn items(
         &rustc_hash::FxHashMap::default(),
         false,
         analysis,
-        crate::oo_dispatch::OoFrame {
-            resolves: false,
-            method: false,
-        },
+        tcl_ide_names::oo_dispatch::OoFrame::default(),
     );
     Some(super::original_word_completion_edits(
         source, line, &prefix, items,

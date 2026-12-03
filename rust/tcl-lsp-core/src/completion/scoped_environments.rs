@@ -78,7 +78,11 @@ pub(super) fn definition_grammar_at_position(
     if !registry.same_facts(position.context().registry()) {
         return SourceDefinitionGrammar::Unavailable(DefinitionGrammarUnavailable::CurrentSource);
     }
-    crate::oo_body::definition_grammar_from_analysis(source, analysis, position.offset())
+    crate::source_structure::SourceStructure::definition_grammar_at(
+        source,
+        analysis,
+        position.offset(),
+    )
 }
 
 /// Completion items for the member words of a definition-body grammar — the

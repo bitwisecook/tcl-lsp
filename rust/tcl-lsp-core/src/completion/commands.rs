@@ -73,9 +73,9 @@ fn oo_frame_at(
     line: u32,
     character: u32,
     line_index: &tcl_lexer::LineIndex,
-) -> crate::oo_dispatch::OoFrame {
+) -> tcl_ide_names::oo_dispatch::OoFrame {
     let offset = crate::definition::byte_offset_at(line_index, source, line, character);
-    crate::oo_dispatch::OoFrame::at(analysis, offset)
+    tcl_ide_names::oo_dispatch::OoFrame::at(analysis, offset)
 }
 
 fn builtin_sort_text(name: &str, usage: usize) -> String {
@@ -93,7 +93,7 @@ pub(super) fn builtin_completions(
     usage: &FxHashMap<String, usize>,
     tk_advice: bool,
     analysis: &AnalysisResult,
-    oo_frame: crate::oo_dispatch::OoFrame,
+    oo_frame: tcl_ide_names::oo_dispatch::OoFrame,
 ) -> Vec<CompletionItem> {
     let Some(input) = analysis.resolved_input.as_ref() else {
         return Vec::new();

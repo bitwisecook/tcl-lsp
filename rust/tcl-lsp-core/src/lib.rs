@@ -39,8 +39,6 @@ const _: fn() = || {
     assert_send_sync::<tcl_compiler::analyser::AnalysisResult>();
 };
 
-pub(crate) use tcl_ide_model::MAX_SCOPE_WALK_DEPTH;
-
 pub mod call_hierarchy;
 mod caller_frame;
 pub mod code_actions;
@@ -58,7 +56,6 @@ pub(crate) use tcl_ide_model::executable_regions;
 pub use tcl_ide_model::expr_context;
 pub mod file_ops;
 pub mod folding;
-pub(crate) use tcl_ide_model::format_template;
 pub mod graphs;
 pub mod hover;
 pub mod implementation;
@@ -73,7 +70,6 @@ pub mod namespace_import;
 pub mod namespace_rename;
 pub use tcl_ide_names::namespace_symbol;
 pub mod oo_body;
-mod oo_dispatch;
 pub mod original_call_hierarchy;
 pub mod original_command_rename;
 pub(crate) use tcl_ide_model::original_context;

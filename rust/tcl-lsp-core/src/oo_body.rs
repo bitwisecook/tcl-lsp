@@ -19,14 +19,3 @@
 //! Current-source selection for OO body grammars.
 
 pub use tcl_ide_model::oo_body::*;
-
-/// Current selected source grammar from the shared original body inventory.
-/// Standalone root authoring, ordinary script positions and unavailable nested
-/// traversal remain different purposes; no rendered head reselects a handler.
-pub(crate) fn definition_grammar_from_analysis(
-    source: &str,
-    analysis: &tcl_compiler::analyser::AnalysisResult,
-    offset: u32,
-) -> crate::source_structure::SourceDefinitionGrammar {
-    crate::source_structure::SourceStructure::definition_grammar_at(source, analysis, offset)
-}
