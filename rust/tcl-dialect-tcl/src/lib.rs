@@ -481,8 +481,7 @@ pub static SURFACE: tcl_registry::Surface = tcl_registry::Surface {
 
 #[cfg(test)]
 fn install_test_surface() {
-    static SURFACES: &[&tcl_registry::Surface] = &[&SURFACE];
-    tcl_registry::install(SURFACES).expect("Tcl test surface");
+    tcl_registry::testing::install!(&SURFACE);
 }
 
 #[cfg(test)]

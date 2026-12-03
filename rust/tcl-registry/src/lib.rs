@@ -265,6 +265,7 @@ pub mod string_is;
 pub mod substitution;
 pub mod symbol_def;
 pub mod taint;
+pub mod testing;
 pub mod tk_geometry;
 pub mod traits;
 pub mod types;
