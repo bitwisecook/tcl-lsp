@@ -476,7 +476,7 @@ fn sweep_document(doc: &SweepDocument, wanted: &[DiagCode], out: &mut Vec<Firing
         doc_path.as_deref(),
         dialect,
     );
-    let context = tcl_lsp_core::context_for_dialect_profile(profile)
+    let context = tcl_catalogue::context_for_dialect_profile(profile)
         .with_command_store(registry.snapshot().shared_registry());
     let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
@@ -500,7 +500,7 @@ fn sweep_document(doc: &SweepDocument, wanted: &[DiagCode], out: &mut Vec<Firing
             config: tcl_lexer::LexerConfig::for_file_grammar(
                 tcl_registry::model::resolve_environment(dialect).grammar(),
             ),
-            dialect: tcl_lsp_core::optional_profile_for_dialect(dialect),
+            dialect: tcl_catalogue::optional_profile_for_dialect(dialect),
             external_call_sites: None,
             declared_commands: Some(&declared),
         },
@@ -527,7 +527,7 @@ fn sweep_document(doc: &SweepDocument, wanted: &[DiagCode], out: &mut Vec<Firing
             config: tcl_lexer::LexerConfig::for_file_grammar(
                 tcl_registry::model::resolve_environment(dialect).grammar(),
             ),
-            dialect: tcl_lsp_core::optional_profile_for_dialect(dialect),
+            dialect: tcl_catalogue::optional_profile_for_dialect(dialect),
             external_call_sites: None,
             declared_commands: Some(&declared),
         },

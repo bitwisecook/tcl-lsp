@@ -95,7 +95,7 @@ fn analyse_source(
     registry: &CommandRegistry,
 ) -> AnalysisResult {
     let config = LexerConfig::for_file_grammar(dialect.grammar);
-    let generation = tcl_lsp_core::context_for_dialect_profile(dialect);
+    let generation = tcl_registry::model::static_context_for_profile(dialect);
     let context = Arc::new(generation.with_command_store(registry.snapshot().shared_registry()));
     let input = ResolvedAnalysisInput::new(dialect, dialect, context, config);
     Analyser::new()
@@ -104,7 +104,7 @@ fn analyse_source(
 }
 
 struct HighlightPlan {
-    structure: tcl_lsp_core::SourceSyntaxStructure,
+    structure: tcl_ide_model::source_structure::SourceSyntaxStructure,
     commands: HashSet<SpanKey>,
     subcommands: HashSet<SpanKey>,
 }
@@ -113,7 +113,8 @@ impl HighlightPlan {
     fn capture(source: &str, analysis: &AnalysisResult) -> Option<Self> {
         // Implementation contract: naming.cli.original-source-highlight-geometry
         // docs/design/analysis/name-resolution-proofs/cli-original-source-highlight-geometry.md
-        let structure = tcl_lsp_core::SourceSyntaxStructure::capture(source, analysis)?;
+        let structure =
+            tcl_ide_model::source_structure::SourceSyntaxStructure::capture(source, analysis)?;
         let context = analysis.resolved_input.as_ref()?.context_registry();
         let mut commands = HashSet::new();
         let mut subcommands = HashSet::new();

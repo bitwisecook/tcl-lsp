@@ -48,3 +48,27 @@ pub use source_structure::{SourceSyntaxCoverage, SourceSyntaxCoverageApplicabili
 /// `docs/design/compiler/recursive-descent-depth-limits.md`.
 pub const MAX_SCOPE_WALK_DEPTH: tcl_core_types::RecursionLimit =
     tcl_core_types::RecursionLimit(256);
+
+use tcl_registry::model::ingress::{profile_for_dialect, registry_for_dialect};
+
+/// Retained analysis profile, with name assistance for legacy records that
+/// carry no editing input. A display label cannot replace an actual profile.
+#[must_use]
+pub fn profile_for_analysis(
+    analysis: &tcl_compiler::analyser::AnalysisResult,
+) -> &'static tcl_dialect::DialectProfile {
+    analysis
+        .resolved_profile()
+        .unwrap_or_else(|| profile_for_dialect(&analysis.dialect))
+}
+
+/// Retained editing store, with legacy name assistance only when absent.
+/// Native handler and execution proofs remain separate queries.
+#[must_use]
+pub fn registry_for_analysis(
+    analysis: &tcl_compiler::analyser::AnalysisResult,
+) -> tcl_registry::facts::FactView<'_> {
+    analysis
+        .resolved_registry()
+        .unwrap_or_else(|| registry_for_dialect(&analysis.dialect).facts())
+}
