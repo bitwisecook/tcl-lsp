@@ -24,13 +24,13 @@ use super::{
     ExpressionAnalysis, ExpressionEvaluationPoint, MathDependencies, MathFoldContext,
     SolvedValueFacts, SolverPurpose,
 };
-use crate::analyses::{ConstValue, LatticeValue};
 use crate::cfg::BlockId;
 use crate::expr_ast::ExprNode;
 use crate::ssa::{SsaSourceView, Symbol, ValueKey};
-use crate::tcl_expr_eval::{Env, FoldPolicy, TclValue, const_to_env_value};
 use std::collections::{HashMap, HashSet};
 use tcl_registry::value_transfer::ExactValue;
+use tcl_values::expr::{Env, FoldPolicy, TclValue, const_to_env_value};
+use tcl_values::lattice::{ConstValue, LatticeValue};
 
 impl MathDependencies {
     pub(super) fn for_parameters(
@@ -332,21 +332,21 @@ fn evaluate_prepared_numeric_expression(
     expression: &ExprNode,
     environment: &Env,
     policy: FoldPolicy,
-    query: &crate::tcl_expr_eval::ResolvedMathQuery<'_>,
-    operands: Option<&crate::tcl_expr_eval::NativeOperandProofs>,
+    query: &tcl_values::expr::ResolvedMathQuery<'_>,
+    operands: Option<&crate::native_numeric::SourceOperandProofs>,
     analysis_purpose: bool,
     branch_result: bool,
 ) -> Option<(
     Option<FoldedExpressionContents>,
-    Option<crate::tcl_expr_eval::FoldEvaluation>,
+    Option<tcl_values::expr::FoldEvaluation>,
 )> {
     if analysis_purpose {
-        let evaluation = crate::tcl_expr_eval::analyse_tcl_expr_with_resolved_math_bindings(
+        let evaluation = tcl_values::expr::analyse_tcl_expr_with_retained_operands(
             expression,
             environment,
             policy,
             query,
-            operands,
+            operands.unwrap_or(&crate::native_numeric::SourceOperandProofs::new()),
         )?;
         let value = if branch_result {
             Some(FoldedExpressionContents::Numeric(evaluation.value.clone()))
@@ -364,12 +364,12 @@ fn evaluate_prepared_numeric_expression(
         }
         Some((
             Some(FoldedExpressionContents::Numeric(
-                crate::tcl_expr_eval::eval_tcl_expr_with_proved_operands(
+                tcl_values::expr::eval_tcl_expr_with_proved_operands(
                     expression,
                     environment,
                     policy,
                     query,
-                    operands.unwrap_or(&crate::tcl_expr_eval::NativeOperandProofs::new()),
+                    operands.unwrap_or(&crate::native_numeric::SourceOperandProofs::new()),
                 )?,
             )),
             None,
@@ -378,9 +378,9 @@ fn evaluate_prepared_numeric_expression(
 }
 
 fn analysis_native_contents(
-    evaluation: &crate::tcl_expr_eval::FoldEvaluation,
+    evaluation: &tcl_values::expr::FoldEvaluation,
 ) -> Option<FoldedExpressionContents> {
-    use crate::tcl_expr_eval::NativeExpressionResultDependency;
+    use tcl_values::expr::NativeExpressionResultDependency;
     match &evaluation.result_dependency {
         Some(NativeExpressionResultDependency::SelectedOperand { existing_value, .. }) => {
             existing_value.clone().map(FoldedExpressionContents::Exact)

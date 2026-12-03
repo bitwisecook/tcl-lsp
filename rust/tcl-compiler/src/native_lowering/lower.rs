@@ -38,7 +38,7 @@ use tcl_registry::model::semantic::SemanticContext;
 use tcl_syntax::expr::ast::render_expr;
 use tcl_syntax::number::Numbers;
 
-use super::cells::{CellPlace, ShadowState};
+use super::cells::ShadowState;
 use super::elide::{BarrierDecision, CellDemotion, TraceLedger};
 use super::ir::{
     EntryProtocol, NativeBlock, NativeBlockId, NativeFunction, NativeOp, NativeStatement,
@@ -66,6 +66,7 @@ use crate::types::TypeShape;
 use crate::var_escape::types::ProcEscapeSummary;
 use tcl_source::words::NodeId;
 use tcl_source::words::SourceSite;
+use tcl_values::references::CellPlace;
 
 mod expressions;
 mod invocations;

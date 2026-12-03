@@ -740,7 +740,7 @@ fn source_expression_truth(
     registry: FactView<'_>,
 ) -> Option<bool> {
     use crate::expr_ast::ExprNode;
-    let mut env = crate::tcl_expr_eval::Env::new();
+    let mut env = tcl_values::expr::Env::new();
     let mut pending = vec![expression];
     while let Some(node) = pending.pop() {
         match node {
@@ -749,7 +749,7 @@ fn source_expression_truth(
                 let value = state
                     .source_variables
                     .substitution_literal_value(text, registry)?;
-                env.insert(name.clone(), crate::tcl_expr_eval::EnvValue::text(value));
+                env.insert(name.clone(), tcl_values::expr::EnvValue::text(value));
             }
             ExprNode::Binary { left, right, .. } => pending.extend([left.as_ref(), right.as_ref()]),
             ExprNode::Unary { operand, .. } => pending.push(operand),
@@ -767,19 +767,18 @@ fn source_expression_truth(
             _ => return None,
         }
     }
-    let mut policy = crate::tcl_expr_eval::FoldPolicy::from_registry(registry);
+    let mut policy = tcl_values::expr::FoldPolicy::from_registry(registry);
     if let Some(dialect) = state.baseline.dialect {
         policy = policy.with_invocation_dialect(dialect);
     }
-    crate::tcl_expr_eval::analyse_tcl_expr_with_resolved_math_bindings(
+    tcl_values::expr::analyse_tcl_expr_with_resolved_math_bindings(
         expression,
         &env,
         policy,
         &|_, _| None,
-        None,
     )
     .and_then(|evaluation| match evaluation.value {
-        crate::tcl_expr_eval::TclValue::Float(value) if value.is_nan() => None,
+        tcl_values::expr::TclValue::Float(value) if value.is_nan() => None,
         value => Some(value.is_truthy()),
     })
 }

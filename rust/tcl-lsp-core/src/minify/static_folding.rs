@@ -20,12 +20,12 @@
 
 use super::{SourceEdit, apply_edits, original};
 use std::collections::BTreeMap;
-use tcl_compiler::analyses::{ConstValue, LatticeValue};
 use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
 use tcl_compiler::taint::TaintColour;
 use tcl_lexer::LexerConfig;
 use tcl_registry::facts::FactView;
 use tcl_registry::value_transfer::NumericValue;
+use tcl_values::lattice::{ConstValue, LatticeValue};
 
 // Static-substring folding: the aggressive tier's pass between the
 // optimiser rewrites and name compaction.

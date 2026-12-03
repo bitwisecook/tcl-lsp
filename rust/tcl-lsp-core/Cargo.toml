@@ -38,6 +38,7 @@ transport-fixtures = []
 [dependencies]
 tcl-source = { path = "../tcl-source" }
 tcl-names = { path = "../tcl-names" }
+tcl-values = { path = "../tcl-values" }
 tcl-core-types = { path = "../tcl-core-types" }
 tcl-platform = { path = "../tcl-platform" }
 tcl-dialect = { path = "../tcl-dialect" }

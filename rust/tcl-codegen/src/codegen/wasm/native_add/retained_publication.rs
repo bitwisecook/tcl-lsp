@@ -145,8 +145,8 @@ fn source_add_shape(procedure: &Procedure, config: tcl_lexer::LexerConfig) -> bo
 }
 
 fn plain_scalar(text: &str, expected: &str, config: tcl_lexer::LexerConfig) -> bool {
-    matches!(tcl_compiler::native_lowering::cells::variable_reference_place(text, config),
-        Ok(tcl_compiler::native_lowering::cells::CellPlace::Named { name }) if name == expected)
+    matches!(tcl_values::references::variable_reference_place(text, config),
+        Ok(tcl_values::references::CellPlace::Named { name }) if name == expected)
 }
 
 // Same actual global definition guard as the existing guarded native definition path.

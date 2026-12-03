@@ -20,10 +20,8 @@
 
 use super::argument_words::OperandSource;
 use super::{LatticeInputs, place_named, record_binding};
-use crate::analyses::{ConstValue, LatticeValue};
 use crate::expr_ast::ExprNode;
 use crate::ssa::ValueKey;
-use crate::tcl_expr_eval::{FoldPolicy, TclValue, format_tcl_value_with_policy};
 use std::cell::RefCell;
 use tcl_lexer::{LexerConfig, Span};
 use tcl_registry::value_transfer::{
@@ -34,6 +32,9 @@ use tcl_registry::value_transfer::{
     ValueIdentity, WordPart, WordStructure, WrittenPlace, written_in,
 };
 use tcl_registry::{ArgRole, FrameLevel, InvocationWordKind, ResolvedInvocation};
+use tcl_values::expr::{FoldPolicy, TclValue, format_tcl_value_with_policy};
+use tcl_values::lattice::{ConstValue, LatticeValue};
+use tcl_values::references::variable_name;
 
 /// The lattice's answer for one SSA value as a fact view.
 fn lattice_to_fact(value: &LatticeValue, identity: Option<ValueIdentity>) -> FactView {
@@ -716,29 +717,6 @@ impl<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher> LatticeInputs<'_, S
         }
         FactView::Exact(ExactValue::from_literal_bytes(bytes), None)
     }
-}
-
-/// A variable reference's element-qualified name: the base, or `base(key)`
-/// for a constant key; a key that substitutes is a computed name. The one
-/// assembly for a substituted word's reads and an expression's quoted
-/// operand (`ExprServices::quoted_string`).
-pub(crate) fn variable_name(
-    reference: &tcl_lexer::word_parts::VarRef<'_>,
-) -> Result<String, DeclineReason> {
-    use tcl_lexer::word_parts::WordPart as Part;
-    let name = std::str::from_utf8(reference.name).map_err(|_| DeclineReason::NotText)?;
-    let Some(index) = &reference.index else {
-        return Ok(name.to_owned());
-    };
-    let mut key = Vec::new();
-    for piece in index {
-        let Part::Text(run) = piece else {
-            return Err(DeclineReason::DynamicName);
-        };
-        key.extend_from_slice(run);
-    }
-    let key = String::from_utf8(key).map_err(|_| DeclineReason::NotText)?;
-    Ok(format!("{name}({key})"))
 }
 
 /// A substituted word's structure: its literal runs (decoded), variable

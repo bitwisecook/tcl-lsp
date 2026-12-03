@@ -31,12 +31,12 @@ use std::collections::{BTreeSet, HashMap};
 
 use tcl_registry::value_transfer::NumericValue;
 
-use crate::analyses::{ConstValue, LatticeValue};
 use crate::def_use::{DefKind, DefUseFacts, UseKind};
 use crate::memory_ssa::{MemoryLocation, MemorySsaFunction};
 use crate::sccp::SccpResult;
 use crate::ssa::{SsaFunction, Symbol, ValueKey};
 use crate::types::{TypeKind, TypeLattice};
+use tcl_values::lattice::{ConstValue, LatticeValue};
 
 /// Classification of a data-flow edge.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

@@ -26,13 +26,13 @@ use super::super::statement_transfer::{
 use super::super::{join, set_value};
 use super::loop_enumeration::catch_body_answer;
 use super::{BlockExit, ExistenceAt, StatementInputs, StatementsRun, is_externally_mutable};
-use crate::analyses::LatticeValue;
 use crate::cfg::BlockId;
 use crate::ir::Statement;
 use crate::ssa::{SsaFunction, SsaStatement, Symbol, ValueKey};
 use crate::value_transfer::LatticeDriver;
 use std::collections::{HashMap, HashSet};
 use tcl_registry::value_transfer::Existence;
+use tcl_values::lattice::LatticeValue;
 
 fn process_early_statement(
     values: &mut HashMap<ValueKey, LatticeValue>,

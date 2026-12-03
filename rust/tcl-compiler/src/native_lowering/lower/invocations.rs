@@ -18,7 +18,7 @@
 
 //! Lowering an invocation: its native recipe, definition-time commands and cell updates such as `incr`.
 
-use super::super::cells::{CellPlace, name_data_place};
+use super::super::cells::name_data_place;
 use super::super::elide::{BarrierDecision, BarrierKept};
 use super::super::ir::{
     CachedIntegerIncrement, DefinitionDispatch, IntOp, NativeOp, NativeType, NativeValueId,
@@ -33,6 +33,7 @@ use crate::registry_invocation::{
 use crate::types::TypeShape;
 use tcl_registry::{CellUpdate, IntrinsicId, NativeLowering};
 use tcl_source::words::WordExpr;
+use tcl_values::references::CellPlace;
 
 impl Lowerer<'_> {
     // Invocations.

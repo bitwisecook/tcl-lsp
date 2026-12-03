@@ -703,9 +703,9 @@ impl CodegenCtx<'_> {
     }
 
     fn native_expression_number(
-        value: tcl_compiler::tcl_expr_eval::TclValue,
+        value: tcl_values::expr::TclValue,
     ) -> tcl_bytecode::NativeExpressionNumberLiteral {
-        use tcl_compiler::tcl_expr_eval::TclValue;
+        use tcl_values::expr::TclValue;
         match value {
             TclValue::Int(value) => tcl_bytecode::NativeExpressionNumberLiteral::Integer(value),
             TclValue::Float(value) => {
@@ -742,19 +742,19 @@ impl CodegenCtx<'_> {
                     String::new()
                 })
             });
-            let policy = tcl_compiler::tcl_expr_eval::FoldPolicy::for_retained_entry(
+            let policy = tcl_values::expr::FoldPolicy::for_retained_entry(
                 self.registry,
                 self.invocation_dialect,
                 &config,
             );
             if valid {
-                use tcl_compiler::tcl_expr_eval::NativeConstantResult;
+                use tcl_values::expr::NativeConstantResult;
                 let version = self
                     .invocation_dialect
                     .and_then(|dialect| dialect.tcl_version)
                     .expect("selected native expression compiler");
 
-                match tcl_compiler::tcl_expr_eval::eval_native_constant(&constant, policy) {
+                match tcl_values::expr::eval_native_constant(&constant, policy) {
                     NativeConstantResult::Number(value) => {
                         if tcl_registry::native_expression_program::native_expression_boolean_operator(node) {
                             if tcl_registry::native_expression_program::native_expression_private_logical_boolean85(node, version) {
@@ -818,13 +818,13 @@ impl CodegenCtx<'_> {
         pending: &mut Vec<NativeEmissionTask>,
     ) {
         use NativeEmissionTask as Task;
-        let policy = tcl_compiler::tcl_expr_eval::FoldPolicy::for_retained_entry(
+        let policy = tcl_values::expr::FoldPolicy::for_retained_entry(
             self.registry,
             self.invocation_dialect,
             &config,
         );
         let value = core::str::from_utf8(&text).ok().map(|text| {
-            tcl_compiler::tcl_expr_eval::eval_native_constant(
+            tcl_values::expr::eval_native_constant(
                 &ExprNode::Literal {
                     text: text.to_owned(),
                     start,
@@ -833,7 +833,7 @@ impl CodegenCtx<'_> {
                 policy,
             )
         });
-        if let Some(tcl_compiler::tcl_expr_eval::NativeConstantResult::Resident {
+        if let Some(tcl_values::expr::NativeConstantResult::Resident {
             number: Some(value),
             ..
         }) = value

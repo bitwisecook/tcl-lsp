@@ -29,12 +29,12 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use tcl_registry::value_transfer::{DependencyEvidence, ExactValue, FactDomain, FactView};
 use tcl_registry::value_transfer::{Existence, NumericValue};
 
-use crate::analyses::{ConstValue, LatticeValue, MAX_CONSTSET_SIZE};
 use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
 use crate::expr_ast::ExprNode;
 use crate::ssa::{SsaBlock, SsaFunction, SsaSourceView, Symbol, ValueKey};
-use crate::tcl_expr_eval::FoldPolicy;
 use crate::value_transfer::{AnalysisContextKey, LatticeDriver};
+use tcl_values::expr::FoldPolicy;
+use tcl_values::lattice::{ConstValue, LatticeValue, MAX_CONSTSET_SIZE};
 
 mod original_value_facts;
 pub(crate) use original_value_facts::DiagnosticValueFacts;

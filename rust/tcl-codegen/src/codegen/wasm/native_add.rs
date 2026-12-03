@@ -36,7 +36,6 @@ use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::value_transfer::NumericValue;
 use tcl_registry::{IntrinsicId, SemanticOperationId};
 
-use tcl_compiler::analyses::{ConstValue, LatticeValue};
 use tcl_compiler::common_aot_plan::{
     ClosedProgramCoverageDecision, ClosedProgramCoverageEvidence, ClosedProgramStatementEvidence,
     CommonAotEnvironment, CommonAotProofPlan, DirectActualValue, DirectCallSiteId,
@@ -52,6 +51,7 @@ use tcl_compiler::native_integer_proof::{
 };
 use tcl_compiler::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
 use tcl_compiler::types::TypeShape;
+use tcl_values::lattice::{ConstValue, LatticeValue};
 
 use super::pipeline::{WasmCompileOptions, WasmNativeI64AddSelection};
 

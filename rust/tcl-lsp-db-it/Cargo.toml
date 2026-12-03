@@ -30,6 +30,7 @@ authors.workspace = true
 [dependencies]
 
 [dev-dependencies]
+tcl-values = { path = "../tcl-values" }
 tcl-lsp-db = { path = "../tcl-lsp-db" }
 tcl-source = { path = "../tcl-source" }
 # Loads workspace packs from SpecTcl text, installs their overlays and

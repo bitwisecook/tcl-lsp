@@ -56,13 +56,13 @@ use tcl_compiler::backend_registry::{
     SelectionFacts, SelectionInput, SelectionRegion, SelectorAttemptFailure, SelectorDecision,
     SelectorPriority, SelectorRequest,
 };
-use tcl_compiler::native_lowering::cells::{CellPlace, VariableWordDecline, variable_word_place};
 use tcl_compiler::target_contract::{
     LegalisationRequirements, TargetCapabilities, TargetContract, TargetFamily,
 };
 use tcl_source::words::SourceSite;
 use tcl_source::words::WordExpr;
 use tcl_source::words::WordPart;
+use tcl_values::references::{CellPlace, VariableWordDecline, variable_word_place};
 
 /// Recursion cap for nested command substitution and compound-word parts.
 ///

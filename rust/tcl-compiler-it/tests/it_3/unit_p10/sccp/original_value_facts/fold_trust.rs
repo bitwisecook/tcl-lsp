@@ -19,7 +19,7 @@
 //! The fold arms answer to the command-binding trust fact: renames, shadowing procedures and unnameable subjects.
 
 use super::*;
-use tcl_compiler::tcl_expr_eval::FoldPolicy;
+use tcl_values::expr::FoldPolicy;
 
 // The fold arms answer to the command-binding trust fact.
 

@@ -20,7 +20,7 @@
 
 use super::*;
 use tcl_compiler::Statement;
-use tcl_compiler::tcl_expr_eval::FoldPolicy;
+use tcl_values::expr::FoldPolicy;
 
 // Foreach constset extraction.
 

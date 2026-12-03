@@ -46,7 +46,6 @@ use tcl_registry::facts::FactView;
 use tcl_lexer::Span;
 use tcl_registry::value_transfer::{EvalRoute, NativeEvalId};
 
-use crate::analyses::LatticeValue;
 use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
 use crate::expr_ast::{BinOp, ExprNode};
 use crate::expr_parser::parse_expr;
@@ -55,6 +54,7 @@ use crate::ssa::{Phi, SsaFunction, SsaStatement, Symbol, ValueKey, Version};
 use crate::taint::{TaintWarning, is_irules_dialect};
 use crate::value_shapes::whole_word_scalar_var_name;
 use tcl_source::limits::MAX_EXPR_NODE_DEPTH;
+use tcl_values::lattice::LatticeValue;
 
 /// Maximum depth for backward SSA tracing (prevents infinite loops on
 /// pathological phi chains).

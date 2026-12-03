@@ -889,7 +889,7 @@ fn native_lowering_cannot_bypass_an_unresolved_chunk_entry() {
 
 #[test]
 fn original_assignment_values_decode_actual_words_without_name_reinterpretation() {
-    use tcl_compiler::native_lowering::cells::CellPlace;
+    use tcl_values::references::CellPlace;
     crate::install_surfaces();
     for environment in ["tcl8.6", "tcl9.0"] {
         for (source, expected) in [
@@ -1226,7 +1226,7 @@ fn original_definition_without_argv_is_rejected_as_invalid_executable_ir() {
 
 #[test]
 fn original_increment_amount_keeps_braced_data_and_actual_scalar_reads_separate() {
-    use tcl_compiler::native_lowering::cells::CellPlace;
+    use tcl_values::references::CellPlace;
     crate::install_surfaces();
     for environment in ["tcl8.6", "tcl9.0"] {
         for (amount, literal, reads_delta) in [

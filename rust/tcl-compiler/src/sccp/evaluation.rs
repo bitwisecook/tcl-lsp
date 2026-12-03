@@ -19,7 +19,6 @@
 //! Evaluating a statement's definitions and a branch condition over the lattice, and the literal and `foreach` list ingress.
 
 use super::BranchFold;
-use crate::analyses::{ConstValue, LatticeValue};
 use crate::codegen_helpers::split_list_values;
 use crate::expr_ast::ExprNode;
 use crate::ir::Statement;
@@ -28,6 +27,7 @@ use crate::value_transfer::LatticeDriver;
 use std::collections::HashMap;
 use tcl_lexer::TokenType;
 use tcl_registry::value_transfer::ExactValue;
+use tcl_values::lattice::{ConstValue, LatticeValue};
 
 /// Evaluate the lattice value produced by an SSA statement's
 /// defs.

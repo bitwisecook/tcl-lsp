@@ -23,7 +23,6 @@ use super::super::{EdgeRefinement, EnumeratedLoop};
 use super::CatchBodies;
 use super::refinements::{Narrowing, restore_values};
 use super::statements::held_value;
-use crate::analyses::LatticeValue;
 use crate::cfg::{BlockId, Function as CfgFunction};
 use crate::ssa::{SsaFunction, Symbol, ValueKey};
 use crate::value_transfer::LatticeDriver;
@@ -31,6 +30,7 @@ use std::collections::{HashMap, HashSet};
 use tcl_registry::value_transfer::{
     BindingKind, DependencyEvidence, Existence, FactDomain, FactView,
 };
+use tcl_values::lattice::LatticeValue;
 
 /// Run each loop whose start state the settled run proves to its exit
 /// ([`crate::static_loops::enumerate_loop`]), and state what it leaves as an

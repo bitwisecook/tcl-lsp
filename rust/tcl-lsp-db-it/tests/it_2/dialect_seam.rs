@@ -23,7 +23,6 @@
 //! object roles and Expect pattern regions, whose source grammar differs.
 
 use salsa::Setter as _;
-use tcl_compiler::analyses::LatticeValue;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::compiler_checks::DiagCode;
 use tcl_lsp_db::{
@@ -32,6 +31,7 @@ use tcl_lsp_db::{
     set_overlay_epoch,
 };
 use tcl_registry::model::OverlayMiss;
+use tcl_values::lattice::LatticeValue;
 
 /// An `expect` document whose `-brace` pattern list and `default` arm are
 /// foldable regions only the `expect` grammar exposes.

@@ -156,12 +156,12 @@ fn fold_return_expression(
         .map(|(name, value)| {
             (
                 name.clone(),
-                crate::tcl_expr_eval::EnvValue::text(value.as_str()),
+                tcl_values::expr::EnvValue::text(value.as_str()),
             )
         })
-        .collect::<crate::tcl_expr_eval::Env>();
+        .collect::<tcl_values::expr::Env>();
     let value = ctx.eval_expression_at(expression, &env, span)?;
-    let folded = crate::tcl_expr_eval::format_tcl_value_with_policy(&value, ctx.fold_policy())?;
+    let folded = tcl_values::expr::format_tcl_value_with_policy(&value, ctx.fold_policy())?;
     (!folded.contains(['$', '['])).then_some(folded)
 }
 

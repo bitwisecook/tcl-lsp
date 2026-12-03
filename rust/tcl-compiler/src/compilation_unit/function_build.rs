@@ -48,11 +48,11 @@ struct FullSccpInputs<'a> {
     pub(super) ssa: &'a SsaFunction,
     pub(super) existence: crate::sccp::ExistenceEntry<'a>,
     pub(super) tier: AnalysisTier,
-    fold_policy: crate::tcl_expr_eval::FoldPolicy,
+    fold_policy: tcl_values::expr::FoldPolicy,
 }
 
 struct FullSccpArtifacts {
-    fold_policy: crate::tcl_expr_eval::FoldPolicy,
+    fold_policy: tcl_values::expr::FoldPolicy,
     pub(super) dynamic_names: crate::dynamic_names::DynamicNameBarrier,
     pub(super) sccp: SccpResult,
 }
@@ -71,9 +71,9 @@ fn build_full_ssa_artifacts(
     cfg: &CfgFunction,
     inputs: FunctionBuildInputs<'_>,
     #[cfg(any(test, debug_assertions))] phase_trace: &mut SourceFunctionPhaseTrace,
-) -> (SsaFunction, DefUseFacts, crate::tcl_expr_eval::FoldPolicy) {
+) -> (SsaFunction, DefUseFacts, tcl_values::expr::FoldPolicy) {
     let entry = function_source_entry(cfg, inputs.entry_context);
-    let fold_policy = crate::tcl_expr_eval::FoldPolicy::for_retained_entry(
+    let fold_policy = tcl_values::expr::FoldPolicy::for_retained_entry(
         inputs.registry,
         entry.invocation_dialect,
         &inputs.config,
@@ -330,7 +330,7 @@ impl FunctionUnit {
         param_constants: Option<
             &std::collections::HashMap<
                 (String, crate::ssa::Version),
-                crate::analyses::LatticeValue,
+                tcl_values::lattice::LatticeValue,
             >,
         >,
         config: tcl_lexer::LexerConfig,
@@ -375,7 +375,7 @@ impl FunctionUnit {
         param_constants: Option<
             &std::collections::HashMap<
                 (String, crate::ssa::Version),
-                crate::analyses::LatticeValue,
+                tcl_values::lattice::LatticeValue,
             >,
         >,
         known_classes: &HashSet<String>,
@@ -572,7 +572,7 @@ impl FunctionUnit {
         param_constants: Option<
             &std::collections::HashMap<
                 (String, crate::ssa::Version),
-                crate::analyses::LatticeValue,
+                tcl_values::lattice::LatticeValue,
             >,
         >,
         known_classes: &HashSet<String>,

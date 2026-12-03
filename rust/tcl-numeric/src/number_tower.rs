@@ -36,7 +36,7 @@
 //!   `mp_int` (its bignum *is* `TCL_BIGNUM_TYPE`, the C-extension ABI — see
 //!   `runtime/rust/src/bignum.rs`);
 //! - the **compiler's const-folder** implements it over `num-bigint`
-//!   (`tcl_compiler::tcl_expr_eval`);
+//!   (`tcl_values::expr`);
 //! - the **VM** (`tcl_vm::expr`) drives the same `num-bigint` shape from its
 //!   bignum tier, hand-rolling only the `i128` fast tier the orphan rule keeps
 //!   out of [`BigIntOps`].

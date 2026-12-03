@@ -253,7 +253,7 @@ pub(super) fn harvest_dict_with_suppression(
             let literal = dictionary_suppression_literal(fu, bn, idx, &dvar, tokens, registry);
             match literal {
                 Some(v) => {
-                    let elems = crate::tcl_expr_eval::split_tcl_list(&v, rules);
+                    let elems = tcl_values::expr::split_tcl_list(&v, rules);
                     match &advice.plan.bindings {
                         tcl_registry::dictionary_scope::DictionaryScopeBindings::Pairs(pairs) => {
                             let present: HashSet<&str> =
@@ -329,9 +329,9 @@ fn dictionary_suppression_literal(
     }
     let mut literal = read.and_then(|(symbol, version)| {
         match fu.diagnostic_value_facts().values().get(&(symbol, version)) {
-            Some(crate::analyses::LatticeValue::Const(crate::analyses::ConstValue::String(
-                value,
-            ))) => Some(value.as_str().to_owned()),
+            Some(tcl_values::lattice::LatticeValue::Const(
+                tcl_values::lattice::ConstValue::String(value),
+            )) => Some(value.as_str().to_owned()),
             _ => None,
         }
     });
@@ -668,7 +668,7 @@ fn foreach_header_provably_empty(
                 if !args.is_empty()
                     && args
                         .iter()
-                        .all(|a| crate::tcl_expr_eval::split_tcl_list(a, rules).is_empty())
+                        .all(|a| tcl_values::expr::split_tcl_list(a, rules).is_empty())
         )
     })
 }

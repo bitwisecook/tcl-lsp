@@ -685,8 +685,8 @@ fn couple_const_dead_store_chain(
     ctx: &CoupleCtx<'_>,
     chain: &crate::def_use::DefUseChain,
 ) -> Option<Optimisation> {
-    use crate::analyses::LatticeValue;
     use crate::def_use::{DefKind, UseKind};
+    use tcl_values::lattice::LatticeValue;
 
     let CoupleCtx {
         fu,
@@ -848,13 +848,14 @@ fn coupled_constant_value(
     Some(match statement {
         crate::ir::Statement::AssignConst { value, .. } => value.clone(),
         crate::ir::Statement::AssignExpr { .. } | crate::ir::Statement::AssignValue { .. } => {
-            let Some(crate::analyses::LatticeValue::Const(c)) = function.sccp.values.get(&value)
+            let Some(tcl_values::lattice::LatticeValue::Const(c)) =
+                function.sccp.values.get(&value)
             else {
                 return None;
             };
             super::helpers::literals::format_constant_with_policy(
                 c,
-                crate::tcl_expr_eval::FoldPolicy::from_registry(registry),
+                tcl_values::expr::FoldPolicy::from_registry(registry),
             )?
         }
         _ => return None,

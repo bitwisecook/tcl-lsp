@@ -664,9 +664,7 @@ impl Analyser {
                 let winner = candidates.into_iter().find(|c| {
                     known_ctx.known(c, call_off)
                         || (*c == global
-                            && crate::tcl_expr_eval::is_known_mathfunc_in_dialect(
-                                &inv.name, dialect,
-                            ))
+                            && tcl_values::expr::is_known_mathfunc_in_dialect(&inv.name, dialect))
                 });
                 if let Some(w) = winner {
                     record_known_winner(inv, &resolved, &w, &known_ctx, call_off);

@@ -38,7 +38,7 @@ use tcl_registry::value_transfer::{NumericValue, RepresentationEvidence};
 use tcl_syntax::boolean::parse_boolean_word;
 use tcl_syntax::number::{self, NumberSyntax, ParseFlags};
 
-use crate::analyses::{ConstValue, LatticeValue};
+use tcl_values::lattice::{ConstValue, LatticeValue};
 
 /// Convert captured native representation facts into conversion-cost advice.
 /// Semantic List/Dict contents alone never establish an internal representation.

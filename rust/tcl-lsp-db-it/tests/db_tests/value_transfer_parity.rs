@@ -26,10 +26,10 @@
 
 use std::sync::Arc;
 use tcl_compiler::analyser::NonAsciiMode;
-use tcl_compiler::analyses::{ConstValue, LatticeValue};
 use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
 use tcl_compiler::compiler_checks::DiagCode;
 use tcl_lsp_db::*;
+use tcl_values::lattice::{ConstValue, LatticeValue};
 
 fn configuration(db: &TclDatabase, overlay: u64) -> AnalyserConfig {
     AnalyserConfig::new(

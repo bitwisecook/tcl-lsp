@@ -52,7 +52,7 @@ pub(crate) type RerunSeeds<'s> = (
 );
 
 struct RerunEntrySeeds {
-    seed: HashMap<(String, crate::ssa::Version), crate::analyses::LatticeValue>,
+    seed: HashMap<(String, crate::ssa::Version), tcl_values::lattice::LatticeValue>,
     entries: HashMap<String, Existence>,
 }
 
@@ -61,7 +61,7 @@ fn rerun_entry_seeds(
     links: &[(usize, String)],
     (params, places): RerunSeeds<'_>,
 ) -> RerunEntrySeeds {
-    let mut seed: HashMap<(String, crate::ssa::Version), crate::analyses::LatticeValue> =
+    let mut seed: HashMap<(String, crate::ssa::Version), tcl_values::lattice::LatticeValue> =
         HashMap::new();
     for (name, value) in declared_params.iter().zip(params) {
         if let Some(value) = value {
@@ -125,7 +125,7 @@ pub(crate) struct PlaceAfter {
 #[derive(Clone, Copy)]
 pub(crate) struct RerunStance<'s> {
     /// The value semantics.
-    pub(crate) policy: crate::tcl_expr_eval::FoldPolicy,
+    pub(crate) policy: tcl_values::expr::FoldPolicy,
     /// The fold inputs.
     pub(crate) folds: BuiltinFoldInputs<'s>,
 }
@@ -350,7 +350,7 @@ fn exit_constant(
     for &exit in exits {
         for version in reaching_versions(cfg, ssa, result, exit, symbol) {
             let key = (symbol, version);
-            let Some(crate::analyses::LatticeValue::Const(value)) = result.value_at(exit, key)
+            let Some(tcl_values::lattice::LatticeValue::Const(value)) = result.value_at(exit, key)
             else {
                 return None;
             };

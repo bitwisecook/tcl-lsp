@@ -664,7 +664,7 @@ fn propagated_operand_values(
     unit: &CompilationUnit,
     commands: &[OriginalIrulesSourceCommand],
 ) -> Vec<(Span, String)> {
-    use tcl_compiler::analyses::{ConstValue, LatticeValue};
+    use tcl_values::lattice::{ConstValue, LatticeValue};
     let mut values = Vec::new();
     for command in commands {
         let function = unit.function_unit_at(command.span.start());

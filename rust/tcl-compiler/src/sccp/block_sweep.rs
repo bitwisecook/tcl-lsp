@@ -20,11 +20,11 @@
 
 use super::statement_transfer::held_value;
 use super::{join, set_value};
-use crate::analyses::LatticeValue;
 use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
 use crate::ssa::{SsaBlock, SsaFunction, Symbol, ValueKey};
 use rustc_hash::FxHashSet;
 use std::collections::{HashMap, HashSet};
+use tcl_values::lattice::LatticeValue;
 
 pub(super) struct BlockSweepState {
     pub(super) values: HashMap<ValueKey, LatticeValue>,

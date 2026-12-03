@@ -18,7 +18,6 @@
 
 //! Lowering expressions natively: conditions and truth, literals, binary and unary operators, math calls and merging arms.
 
-use super::super::cells::variable_reference_place;
 use super::super::ir::{CmpOp, CompareKind, IfElseResult, NativeOp, NativeType, NativeValueId};
 use super::super::representation::{
     Representation, cmp_op, double_op, double_result_defined, exactly_representable_as_double,
@@ -33,6 +32,7 @@ use tcl_native_model::native_boolean_truth::{
 use tcl_syntax::expr::ast::render_expr;
 use tcl_syntax::expr::{BinOp, ExprNode, UnaryOp};
 use tcl_syntax::number::Number;
+use tcl_values::references::variable_reference_place;
 
 impl Lowerer<'_> {
     // Expressions.

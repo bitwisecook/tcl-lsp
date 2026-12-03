@@ -307,9 +307,9 @@ fn g_proves_v_is_three(cu: &CompilationUnit) -> bool {
         *s == sym
             && matches!(
                 lv,
-                tcl_compiler::analyses::LatticeValue::Const(
-                    tcl_compiler::analyses::ConstValue::Number(NumericValue::Int(3))
-                )
+                tcl_values::lattice::LatticeValue::Const(tcl_values::lattice::ConstValue::Number(
+                    NumericValue::Int(3)
+                ))
             )
     })
 }

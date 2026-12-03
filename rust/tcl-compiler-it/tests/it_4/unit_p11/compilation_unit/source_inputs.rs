@@ -597,15 +597,15 @@ fn semantic_value_projection_uses_actual_jim_entry_over_c_catalogue() {
         .expect("retained actual engine inputs");
     assert!(facts.contents_iter().any(|(_, value)| {
         *value
-            == tcl_compiler::analyses::LatticeValue::Const(
-                tcl_compiler::analyses::ConstValue::String("003".into()),
-            )
+            == tcl_values::lattice::LatticeValue::Const(tcl_values::lattice::ConstValue::String(
+                "003".into(),
+            ))
     }));
     assert!(facts.expression_iter().any(|(_, analysis)| {
-        analysis.evaluation.value == tcl_compiler::tcl_expr_eval::TclValue::Int(i64::MIN)
+        analysis.evaluation.value == tcl_values::expr::TclValue::Int(i64::MIN)
     }));
     assert!(facts.expression_iter().any(|(_, analysis)| {
-        analysis.evaluation.value == tcl_compiler::tcl_expr_eval::TclValue::Int(i64::MIN + 1)
+        analysis.evaluation.value == tcl_values::expr::TclValue::Int(i64::MIN + 1)
     }));
     assert_eq!(
         unit.semantic_value_projection,

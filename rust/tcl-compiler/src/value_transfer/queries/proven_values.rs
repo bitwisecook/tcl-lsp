@@ -20,15 +20,16 @@
 
 use super::super::argument_words::{OperandSource, call_arguments};
 use super::super::folded_type::FoldedType;
-use super::super::lattice_inputs::{const_to_exact, variable_name};
+use super::super::lattice_inputs::const_to_exact;
 use super::super::{ArgWord, ProvenReadFacts};
-use crate::analyses::LatticeValue;
 use crate::ir::{CommandTokens, Statement};
 use crate::ssa::{SsaStatement, Symbol, ValueKey, Version};
 use std::collections::{HashMap, HashSet};
 use tcl_lexer::LexerConfig;
 use tcl_registry::facts::FactView;
 use tcl_registry::value_transfer::ExactValue;
+use tcl_values::lattice::LatticeValue;
+use tcl_values::references::variable_name;
 
 /// One statement of a function unit: the block it sits in and its index
 /// there, in the CFG block and the SSA block alike.

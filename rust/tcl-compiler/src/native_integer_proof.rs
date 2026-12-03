@@ -34,7 +34,6 @@ use tcl_registry::facts::FactView;
 use tcl_registry::value_transfer::NumericValue;
 use tcl_syntax::expr::ast::{BinOp, ExprNode};
 
-use crate::analyses::{ConstValue, LatticeValue};
 use crate::cfg::BlockId;
 use crate::common_aot_plan::{CommonAotProofPlan, DirectCallSiteId, DirectProcDecision};
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
@@ -42,9 +41,10 @@ use crate::intervals::{Interval, compute_intervals_with};
 use crate::ir::Statement;
 use crate::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
 use crate::ssa::{SsaSourceView, SsaStatement, ValueKey};
-use crate::tcl_expr_eval::{FoldPolicy, TclValue, parse_integer_operand_with_policy};
 use crate::types::{TypeLattice, TypeShape};
 use crate::var_observability::analyse_var_observability_with_metadata_context;
+use tcl_values::expr::{FoldPolicy, TclValue, parse_integer_operand_with_policy};
+use tcl_values::lattice::{ConstValue, LatticeValue};
 
 /// Signed machine width a consumer proposes for an integer fast path.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -572,7 +572,7 @@ fn collect_caller_ranges(
 
     let profile = unit.ir_module.resolved_profile();
     let mut numeric_policy = FoldPolicy::for_profile(
-        profile.and_then(crate::tcl_expr_eval::leading_zero_is_octal),
+        profile.and_then(tcl_values::expr::leading_zero_is_octal),
         profile,
     );
     numeric_policy.numbers = Some(unit.ir_module.number_syntax());

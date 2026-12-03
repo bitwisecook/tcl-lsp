@@ -29,13 +29,13 @@ use super::{
     BranchFold, MathDependencies, SolvedValueFacts, SolverPurpose, StatementInputs, StoreInputs,
     TerminatorInputs, ValueFactInputs,
 };
-use crate::analyses::LatticeValue;
 use crate::cfg::{BlockId, Function as CfgFunction};
 use crate::expr_ast::ExprNode;
 use crate::ssa::{SsaFunction, SsaSourceView, ValueKey};
-use crate::tcl_expr_eval::FoldPolicy;
 use std::collections::{HashMap, HashSet};
 use tcl_registry::facts::FactView;
+use tcl_values::expr::FoldPolicy;
+use tcl_values::lattice::LatticeValue;
 
 fn seed_value_facts(
     cfg: &CfgFunction,

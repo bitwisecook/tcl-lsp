@@ -26,15 +26,15 @@
 use std::collections::{BTreeSet, HashMap, HashSet};
 use tcl_registry::facts::FactView;
 
-#[cfg(test)]
-use crate::analyses::MAX_CONSTSET_SIZE;
-use crate::analyses::{ConstValue, LatticeValue};
 use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
 use crate::expr_ast::ExprNode;
 use crate::ir::Statement;
 use crate::math_function_binding::ExpressionMathBindings;
 use crate::ssa::{SsaFunction, SsaSourceView, Symbol, ValueKey};
-use crate::tcl_expr_eval::FoldPolicy;
+use tcl_values::expr::FoldPolicy;
+#[cfg(test)]
+use tcl_values::lattice::MAX_CONSTSET_SIZE;
+use tcl_values::lattice::{ConstValue, LatticeValue};
 
 use super::{BuiltinFoldInputs, ConstantBranch, FoldTrust, SccpResult, TraceInputs};
 #[cfg(test)]
@@ -92,7 +92,7 @@ pub struct ExpressionAnalysis {
     /// Prepared-tree numeric interpretation with reached coercion/result dependencies.
     /// This does not discharge preparation or original argv/object evaluation;
     /// even an effect-free prepared tree cannot license deleting its producer.
-    pub evaluation: crate::tcl_expr_eval::FoldEvaluation,
+    pub evaluation: tcl_values::expr::FoldEvaluation,
     /// Exact reached handlers consumed by the value calculation.
     pub required_math_invocations: Vec<crate::command_binding::SourceMathInvocation>,
     /// Whole-expression entry proof, even when every function call was skipped.

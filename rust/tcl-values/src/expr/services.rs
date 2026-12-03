@@ -18,11 +18,11 @@
 
 //! `ExprServices`: the shared engine's `ExprOps` over the analysis inputs, and `evaluate_expression`.
 
-use super::fold_ops::{FoldValue, Operand, Tower, classify_operand, make_fold_ops};
+use super::fold_ops::{ComparisonOperand, FoldValue, Tower, classify_operand, make_fold_ops};
 use super::fold_policy::FoldPolicy;
 use super::numerals::strict_number_for_dialect;
 use super::{Env, FoldNativeInputs, FoldOps, TclValue, operators_in_release, past_the_wide_tower};
-use crate::expr_ast::{BinOp, ExprNode, UnaryOp};
+use tcl_expr::ast::{BinOp, ExprNode, UnaryOp};
 use tcl_registry::value_transfer::{
     AnalysisInputs, Axis, Budget, BudgetLimit, CompletionOutcome, DeclineReason, EvalAnswer,
     EvaluationState, ExactValue, ExactValueOrUnavailable, FactDomain, NumericValue,
@@ -176,8 +176,8 @@ impl<'a> ExprServices<'a> {
             match component.part {
                 Part::Text(text) => bytes.extend_from_slice(&text),
                 Part::Variable(reference) => {
-                    let name = crate::value_transfer::variable_name(&reference)
-                        .map_err(ExprStop::Declined)?;
+                    let name =
+                        crate::references::variable_name(&reference).map_err(ExprStop::Declined)?;
                     let value = tcl_syntax::expr::ExprOps::var(self, &name)?;
                     bytes.extend_from_slice(
                         self.fold
@@ -336,9 +336,9 @@ impl<'a> ExprServices<'a> {
         let number = match value {
             FoldValue::Str(text) => {
                 match classify_operand(value, self.fold.octal, self.fold.numbers) {
-                    Operand::Num(number) => number,
-                    Operand::Str => return Ok(text.clone().into_byte_value()),
-                    Operand::Ambiguous => {
+                    ComparisonOperand::Num(number) => number,
+                    ComparisonOperand::Str => return Ok(text.clone().into_byte_value()),
+                    ComparisonOperand::Ambiguous => {
                         return Err(DeclineReason::ReleaseAmbiguous(Axis::NumeralGrammar));
                     }
                 }
@@ -640,11 +640,21 @@ fn node_count(node: &ExprNode) -> u64 {
     }
 }
 
-/// Evaluate `node` under the analysis services and `policy`'s value
-/// semantics: the engine's full value, or why there is none. One work unit
-/// per node is charged before the walk; each service call is a
-/// cancellation point.
-pub(crate) fn evaluate_expression(
+/// Evaluate `node` under the analysis services over `inputs` and `policy`'s
+/// value semantics: the engine's full value, or why there is none. Nested
+/// evidence is recorded in `state`. One work unit per node is charged to
+/// `budget` before the walk; each service call is a cancellation point.
+pub fn evaluate_expression(
+    node: &ExprNode,
+    inputs: &dyn AnalysisInputs,
+    state: &mut EvaluationState,
+    budget: &mut Budget,
+    policy: FoldPolicy,
+) -> ExprAnswer {
+    evaluate_with_services(node, &mut ExprServices::new(inputs, state, budget), policy)
+}
+
+fn evaluate_with_services(
     node: &ExprNode,
     services: &mut ExprServices<'_>,
     policy: FoldPolicy,

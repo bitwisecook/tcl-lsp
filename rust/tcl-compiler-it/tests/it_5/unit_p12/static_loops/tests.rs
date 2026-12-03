@@ -21,15 +21,15 @@
 
 use tcl_compiler::Script;
 use tcl_compiler::Statement;
-use tcl_compiler::analyses::ConstValue as StaticValue;
 use tcl_compiler::expr_parser::parse_expr;
 use tcl_compiler::ir::IfClause;
 use tcl_compiler::ir::SwitchArm;
 use tcl_compiler::ir::SwitchMode;
 use tcl_compiler::static_loops::*;
-use tcl_compiler::tcl_expr_eval::FoldPolicy;
 use tcl_lexer::Span;
 use tcl_registry::CommandRegistry;
+use tcl_values::expr::FoldPolicy;
+use tcl_values::lattice::ConstValue as StaticValue;
 
 fn registry() -> CommandRegistry {
     CommandRegistry::build_default()

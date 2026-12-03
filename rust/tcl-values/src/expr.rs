@@ -55,32 +55,22 @@ use std::{cell::RefCell, collections::HashMap};
 
 use tcl_dialect::{NumberSpelling, NumberSyntax, StringCharacterModel};
 use tcl_registry::value_transfer::{DeclineReason, ExactValue, NumericValue};
-#[cfg(test)]
-use tcl_registry::value_transfer::{DomainFact, FactView};
 
-use crate::expr_ast::{BinOp, ExprNode, UnaryOp};
+use tcl_expr::ast::{BinOp, ExprNode, UnaryOp};
 mod native_constant;
 #[doc(hidden)]
 pub use native_constant::{NativeConstantResult, eval_native_constant};
 
 mod arithmetic;
-mod condition_facts;
 mod fold_ops;
 mod fold_policy;
 mod numerals;
 mod services;
 
-pub(crate) use arithmetic::split_tcl_list;
-#[cfg(test)]
-pub(crate) use condition_facts::EdgeFacts;
-#[cfg(test)]
-use condition_facts::ordering_facts;
-pub(crate) use condition_facts::{
-    ConditionReading, PlaceFact, condition_edge_facts, condition_read_guards,
-};
-pub(crate) use fold_ops::FoldValue;
-use fold_ops::{FoldPurpose, Tower, make_fold_ops};
-pub(crate) use fold_policy::fold_math_ceiling;
+pub use arithmetic::split_tcl_list;
+pub use fold_ops::{ComparisonOperand, classify_comparison_literal};
+use fold_ops::{FoldPurpose, FoldValue, Tower, make_fold_ops};
+pub use fold_policy::fold_math_ceiling;
 pub use fold_policy::{
     FoldPolicy, is_known_mathfunc_in_dialect, leading_zero_is_octal, math_func_ceiling_for_dialect,
     mathfunc_command_wrappers_available_in_dialect,
@@ -90,7 +80,7 @@ pub use numerals::{
 };
 use numerals::{strict_number, strict_number_for_dialect};
 pub use services::ExprAnswer;
-pub(crate) use services::{ExprServices, evaluate_expression};
+pub use services::evaluate_expression;
 
 /// Result of evaluating a constant Tcl expression.
 #[derive(Debug, Clone, PartialEq)]
@@ -179,8 +169,9 @@ impl EnvValue {
 }
 
 /// Project lattice contents into expression bindings without an object proof.
-pub(crate) fn const_to_env_value(c: &crate::analyses::ConstValue) -> EnvValue {
-    use crate::analyses::ConstValue;
+#[must_use]
+pub fn const_to_env_value(c: &crate::lattice::ConstValue) -> EnvValue {
+    use crate::lattice::ConstValue;
 
     match c {
         ConstValue::Number(NumericValue::Int(i)) => EnvValue::Number(TclValue::Int(*i)),
@@ -197,8 +188,11 @@ pub type Env = HashMap<String, EnvValue>;
 /// The owner supplying this evidence must prove the object's live identity,
 /// current native numeric representation and absence of read observers. Value
 /// constants, type shapes and a physical variable cell alone are insufficient.
+///
+/// `P` is the client's source producer evidence, which the kernel carries and
+/// never inspects.
 #[derive(Debug, Clone)]
-pub enum NativeOperandObjectIdentity {
+pub enum NativeOperandObjectIdentity<P> {
     /// One actual interpreter-owned runtime object and representation generation.
     Runtime {
         /// Actual interpreter identity.
@@ -211,8 +205,8 @@ pub enum NativeOperandObjectIdentity {
     /// Source-produced numeric family at an exact retained physical read.
     /// Distinct cells remain distinct; this supplies no unique object aliasing.
     Source {
-        /// Original numeric producer and native preparation.
-        producer: std::sync::Arc<crate::native_numeric::SourceNativeNumericObject>,
+        /// Original numeric producer and native preparation (the client's evidence).
+        producer: P,
         /// Exact original read extent.
         read: tcl_source::words::SourceSite,
         /// Every actual physical alternative at this read.
@@ -222,11 +216,11 @@ pub enum NativeOperandObjectIdentity {
 
 /// Retained object evidence supplied independently of mathematical values.
 #[derive(Debug, Clone)]
-pub struct RetainedNativeOperandProof {
+pub struct RetainedNativeOperandProof<P> {
     /// Actual native grammar/protocol of the object evidence's interpreter.
     pub dialect: tcl_native_model::InvocationDialect,
     /// Actual runtime allocation or retained source producer and physical reads.
-    pub identity: NativeOperandObjectIdentity,
+    pub identity: NativeOperandObjectIdentity<P>,
     /// Numeric value read from its already native representation.
     pub value: TclValue,
     /// Existing cached bytes, if known without materialising a string.
@@ -234,7 +228,77 @@ pub struct RetainedNativeOperandProof {
 }
 
 /// Reached operands whose real object state licenses a read without coercion.
-pub type NativeOperandProofs = HashMap<String, RetainedNativeOperandProof>;
+pub type NativeOperandProofs<P> = HashMap<String, RetainedNativeOperandProof<P>>;
+
+/// An exact source read whose independently closed integer contents the
+/// selected number conversion accepts. The client owns the receipt; the kernel
+/// reads only its number, its contents and whether it accepts a read.
+pub trait IntegerContentsReceipt {
+    /// The integer the contents convert to.
+    fn number(&self) -> &TclValue;
+    /// The exact contents read.
+    fn contents(&self) -> &str;
+    /// Whether the receipt licenses reading `contents` under `dialect`.
+    fn accepts_number(
+        &self,
+        dialect: Option<tcl_native_model::InvocationDialect>,
+        contents: &str,
+    ) -> bool;
+}
+
+/// Accepted integer-contents receipts by variable name.
+pub type IntegerContentsReads<R> = HashMap<String, R>;
+
+/// What the walk reads from a retained operand proof: never its identity.
+#[derive(Debug, Clone)]
+struct RetainedRead {
+    dialect: tcl_native_model::InvocationDialect,
+    value: TclValue,
+    existing_string: Option<String>,
+}
+
+/// What the walk keeps of an accepted integer-contents receipt.
+#[derive(Debug, Clone)]
+struct IntegerContentsView {
+    number: TclValue,
+    contents: String,
+}
+
+impl IntegerContentsView {
+    fn number(&self) -> &TclValue {
+        &self.number
+    }
+    fn contents(&self) -> &str {
+        &self.contents
+    }
+}
+
+/// The client's proofs, erased to what the walk reads, so the walk is
+/// compiled once whatever the client's evidence type.
+trait RetainedOperandLookup {
+    fn retained(&self, name: &str) -> Option<RetainedRead>;
+}
+
+impl<P> RetainedOperandLookup for NativeOperandProofs<P> {
+    fn retained(&self, name: &str) -> Option<RetainedRead> {
+        self.get(name).map(|proof| RetainedRead {
+            dialect: proof.dialect,
+            value: proof.value.clone(),
+            existing_string: proof.existing_string.clone(),
+        })
+    }
+}
+
+trait IntegerContentsLookup {
+    fn receipt(&self, name: &str) -> Option<&dyn IntegerContentsReceipt>;
+}
+
+impl<R: IntegerContentsReceipt> IntegerContentsLookup for IntegerContentsReads<R> {
+    fn receipt(&self, name: &str) -> Option<&dyn IntegerContentsReceipt> {
+        self.get(name)
+            .map(|receipt| receipt as &dyn IntegerContentsReceipt)
+    }
+}
 
 /// Native object conversion required by a reached expression operation.
 /// These are execution obligations, independent of the known mathematical value.
@@ -534,12 +598,12 @@ pub fn eval_tcl_expr_with_resolved_math_bindings(
 /// Unknown object identity/representation remains a required runtime coercion;
 /// this API never treats an environment constant as a freshly allocated value.
 #[must_use]
-pub fn eval_tcl_expr_with_proved_operands(
+pub fn eval_tcl_expr_with_proved_operands<P>(
     node: &ExprNode,
     env: &Env,
     policy: FoldPolicy,
     calls: &ResolvedMathQuery<'_>,
-    operands: &NativeOperandProofs,
+    operands: &NativeOperandProofs<P>,
 ) -> Option<TclValue> {
     eval_with_math_queries(node, env, policy, None, Some(calls), Some(operands))
 }
@@ -555,7 +619,6 @@ pub fn analyse_tcl_expr_with_resolved_math_bindings(
     env: &Env,
     policy: FoldPolicy,
     calls: &ResolvedMathQuery<'_>,
-    operands: Option<&NativeOperandProofs>,
 ) -> Option<FoldEvaluation> {
     evaluate_with_math_queries(
         node,
@@ -563,20 +626,42 @@ pub fn analyse_tcl_expr_with_resolved_math_bindings(
         policy,
         None,
         Some(calls),
-        FoldNativeInputs::objects(operands),
+        FoldNativeInputs::objects(None),
+        true,
+    )
+}
+
+/// [`analyse_tcl_expr_with_resolved_math_bindings`] with actual reached
+/// operand-object evidence: a proved operand's read needs no coercion.
+#[must_use]
+pub fn analyse_tcl_expr_with_retained_operands<P>(
+    node: &ExprNode,
+    env: &Env,
+    policy: FoldPolicy,
+    calls: &ResolvedMathQuery<'_>,
+    operands: &NativeOperandProofs<P>,
+) -> Option<FoldEvaluation> {
+    evaluate_with_math_queries(
+        node,
+        env,
+        policy,
+        None,
+        Some(calls),
+        FoldNativeInputs::objects(Some(operands)),
         true,
     )
 }
 
 /// Analyse using independently accepted integer contents at exact original
 /// source reads. The conversion receipt cannot stand in for a numeric primary.
-pub(crate) fn analyse_tcl_expr_with_integer_contents(
+#[must_use]
+pub fn analyse_tcl_expr_with_integer_contents<P, R: IntegerContentsReceipt>(
     node: &ExprNode,
     env: &Env,
     policy: FoldPolicy,
     calls: &ResolvedMathQuery<'_>,
-    operands: &NativeOperandProofs,
-    integer_contents: &crate::native_numeric::SourceIntegerContentsReads,
+    operands: &NativeOperandProofs<P>,
+    integer_contents: &IntegerContentsReads<R>,
 ) -> Option<FoldEvaluation> {
     evaluate_with_math_queries(
         node,
@@ -594,11 +679,11 @@ pub(crate) fn analyse_tcl_expr_with_integer_contents(
 
 #[derive(Clone, Copy)]
 struct FoldNativeInputs<'a> {
-    operands: Option<&'a NativeOperandProofs>,
-    integer_contents: Option<&'a crate::native_numeric::SourceIntegerContentsReads>,
+    operands: Option<&'a dyn RetainedOperandLookup>,
+    integer_contents: Option<&'a dyn IntegerContentsLookup>,
 }
 impl<'a> FoldNativeInputs<'a> {
-    const fn objects(operands: Option<&'a NativeOperandProofs>) -> Self {
+    const fn objects(operands: Option<&'a dyn RetainedOperandLookup>) -> Self {
         Self {
             operands,
             integer_contents: None,
@@ -632,7 +717,7 @@ fn eval_with_math_queries(
     policy: FoldPolicy,
     bindings: Option<&IntrinsicMathQuery<'_>>,
     calls: Option<&ResolvedMathQuery<'_>>,
-    operands: Option<&NativeOperandProofs>,
+    operands: Option<&dyn RetainedOperandLookup>,
 ) -> Option<TclValue> {
     evaluate_with_math_queries(
         node,
@@ -761,8 +846,8 @@ struct FoldOps<'a> {
     intrinsic_math: bool,
     math_bindings: Option<&'a IntrinsicMathQuery<'a>>,
     math_calls: Option<&'a ResolvedMathQuery<'a>>,
-    operand_proofs: Option<&'a NativeOperandProofs>,
-    integer_contents: Option<&'a crate::native_numeric::SourceIntegerContentsReads>,
+    operand_proofs: Option<&'a dyn RetainedOperandLookup>,
+    integer_contents: Option<&'a dyn IntegerContentsLookup>,
     invocation_dialect: Option<tcl_native_model::InvocationDialect>,
     arithmetic: tcl_dialect::NativeArithmetic,
     env: &'a Env,

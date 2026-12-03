@@ -24,13 +24,13 @@ use super::numerals::{
     format_with_double_format, parse_literal_in, strict_number, strict_number_for_dialect,
 };
 use super::{
-    ConstantCompilation, Env, EnvValue, FoldNativeInputs, FoldOps, IntrinsicMathQuery,
-    NativeCoercionKind, NativeCoercionObligation, ResolvedMathQuery, RetainedNativeOperandProof,
-    TclValue, past_the_wide_tower,
+    ConstantCompilation, Env, EnvValue, FoldNativeInputs, FoldOps, IntegerContentsView,
+    IntrinsicMathQuery, NativeCoercionKind, NativeCoercionObligation, ResolvedMathQuery,
+    RetainedRead, TclValue, past_the_wide_tower,
 };
-use crate::expr_ast::{BinOp, UnaryOp};
 use std::cell::RefCell;
 use tcl_dialect::{NumberSyntax, StringCharacterModel};
+use tcl_expr::ast::{BinOp, UnaryOp};
 use tcl_registry::value_transfer::{Axis, DeclineReason, ExactValue};
 
 pub(super) fn make_fold_ops<'a>(
@@ -100,8 +100,8 @@ pub(crate) enum FoldValue {
     /// cannot erase a representation-changing conversion of a shared object.
     RetainedNativeObject {
         value: Box<FoldValue>,
-        proof: Option<Box<RetainedNativeOperandProof>>,
-        integer_contents: Option<Box<crate::native_numeric::SourceIntegerContentsRead>>,
+        proof: Option<Box<RetainedRead>>,
+        integer_contents: Option<Box<IntegerContentsView>>,
         reference: String,
         start: Option<u32>,
     },
@@ -233,19 +233,20 @@ impl FoldOps<'_> {
         self.normalize_number(strict_number_for_dialect(value, self.octal, self.numbers)?)
     }
 
-    fn classify(&self, value: &FoldValue) -> Operand {
+    fn classify(&self, value: &FoldValue) -> ComparisonOperand {
         let value = self.operand_for(value, NativeCoercionKind::NumericComparison);
         match classify_operand(value, self.octal, self.numbers) {
-            Operand::Num(value) => self
+            ComparisonOperand::Num(value) => self
                 .normalize_number(value)
-                .map_or(Operand::Str, Operand::Num),
+                .map_or(ComparisonOperand::Str, ComparisonOperand::Num),
             result => result,
         }
     }
 }
 
 /// A comparison operand's numeric classification under the active dialect.
-pub(super) enum Operand {
+#[derive(Debug, Clone, PartialEq)]
+pub enum ComparisonOperand {
     /// A definite number (used for a numeric comparison).
     Num(TclValue),
     /// Not a number in this dialect (used for a string comparison).
@@ -255,30 +256,45 @@ pub(super) enum Operand {
     Ambiguous,
 }
 
-/// Classify a comparison operand as [`Operand::Num`] / [`Operand::Str`] /
-/// [`Operand::Ambiguous`], applying the dialect's leading-zero rule.
+/// Classify a comparison operand as [`ComparisonOperand::Num`] / [`ComparisonOperand::Str`] /
+/// [`ComparisonOperand::Ambiguous`], applying the dialect's leading-zero rule.
 pub(super) fn classify_operand(
     value: &FoldValue,
     octal: Option<bool>,
     numbers: NumberSyntax,
-) -> Operand {
+) -> ComparisonOperand {
     let FoldValue::Str(text) = value else {
         return value
             .to_number(numbers)
-            .map_or(Operand::Ambiguous, Operand::Num);
+            .map_or(ComparisonOperand::Ambiguous, ComparisonOperand::Num);
     };
     let s = text.bytes.as_str();
     if is_bare_leading_zero(s) {
         return match octal {
-            None => Operand::Ambiguous,
+            None => ComparisonOperand::Ambiguous,
             // 8.x octal: a valid octal (`010`) is a number; an invalid one
             // (`08`/`09`) is not — Tcl treats it as a string.
-            Some(true) => parse_octal_literal(s).map_or(Operand::Str, Operand::Num),
+            Some(true) => {
+                parse_octal_literal(s).map_or(ComparisonOperand::Str, ComparisonOperand::Num)
+            }
             // 9.0 decimal: the shared number grammar already reads it as decimal.
-            Some(false) => strict_number(value, numbers).map_or(Operand::Str, Operand::Num),
+            Some(false) => {
+                strict_number(value, numbers).map_or(ComparisonOperand::Str, ComparisonOperand::Num)
+            }
         };
     }
-    strict_number(value, numbers).map_or(Operand::Str, Operand::Num)
+    strict_number(value, numbers).map_or(ComparisonOperand::Str, ComparisonOperand::Num)
+}
+
+/// Classify a comparison literal under `policy`'s numeral grammar and
+/// leading-zero rule, as an `==`, `<` or `in` operand reads it.
+#[must_use]
+pub fn classify_comparison_literal(literal: &str, policy: FoldPolicy) -> ComparisonOperand {
+    classify_operand(
+        &FoldValue::text(literal),
+        policy.octal,
+        policy.numbers.unwrap_or_default(),
+    )
 }
 
 /// Whether `s` is a bare leading-zero integer (`08`, `-010`) — the only
@@ -485,10 +501,7 @@ impl tcl_syntax::expr::ExprOps for FoldOps<'_> {
         if self.intrinsic_math {
             return Ok(value);
         }
-        let proof = self
-            .operand_proofs
-            .and_then(|proofs| proofs.get(name))
-            .cloned();
+        let proof = self.operand_proofs.and_then(|proofs| proofs.retained(name));
         if proof.as_ref().is_some_and(|proof| {
             Some(proof.dialect) != self.invocation_dialect
                 || value.to_number(self.numbers).as_ref() != Some(&proof.value)
@@ -497,9 +510,8 @@ impl tcl_syntax::expr::ExprOps for FoldOps<'_> {
         }
         let integer_contents = self
             .integer_contents
-            .and_then(|proofs| proofs.get(name))
-            .cloned();
-        if let Some(receipt) = &integer_contents {
+            .and_then(|proofs| proofs.receipt(name));
+        if let Some(receipt) = integer_contents {
             let FoldValue::Str(contents) = &value else {
                 return Err(());
             };
@@ -511,14 +523,19 @@ impl tcl_syntax::expr::ExprOps for FoldOps<'_> {
         Ok(FoldValue::RetainedNativeObject {
             value: Box::new(value),
             proof: proof.map(Box::new),
-            integer_contents: integer_contents.map(Box::new),
+            integer_contents: integer_contents.map(|receipt| {
+                Box::new(IntegerContentsView {
+                    number: receipt.number().clone(),
+                    contents: receipt.contents().to_owned(),
+                })
+            }),
             reference: name.to_owned(),
             start: None,
         })
     }
     fn variable_reference_at(&mut self, reference: &str, start: u32) -> Result<FoldValue, ()> {
         let name = if let Some(dialect) = self.invocation_dialect {
-            crate::native_lowering::cells::variable_reference_place(
+            crate::references::variable_reference_place(
                 reference,
                 tcl_lexer::LexerConfig::from_grammar(dialect.lexer_grammar),
             )
@@ -778,12 +795,13 @@ impl tcl_syntax::expr::ExprOps for FoldOps<'_> {
             return None;
         }
         let (lo, ro) = (self.classify(left), self.classify(right));
-        if matches!(lo, Operand::Ambiguous) || matches!(ro, Operand::Ambiguous) {
+        if matches!(lo, ComparisonOperand::Ambiguous) || matches!(ro, ComparisonOperand::Ambiguous)
+        {
             self.decline(DeclineReason::ReleaseAmbiguous(Axis::NumeralGrammar));
             return None;
         }
         match (lo, ro) {
-            (Operand::Num(a), Operand::Num(b)) => {
+            (ComparisonOperand::Num(a), ComparisonOperand::Num(b)) => {
                 let outcome = numeric_cmp(a, b);
                 if outcome.is_none() {
                     // The comparison itself can't be folded reliably (the 2⁶³

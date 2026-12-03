@@ -20,7 +20,7 @@
 
 use super::*;
 use tcl_compiler::Statement;
-use tcl_compiler::tcl_expr_eval::FoldPolicy;
+use tcl_values::expr::FoldPolicy;
 
 #[test]
 fn evaluate_def_assign_expr_folds_with_lattice() {
@@ -82,7 +82,7 @@ fn a_fused_expression_answers_its_full_value() {
         (
             Some(profile),
             FoldPolicy::for_profile(
-                tcl_compiler::tcl_expr_eval::leading_zero_is_octal(profile),
+                tcl_values::expr::leading_zero_is_octal(profile),
                 Some(profile),
             ),
         )

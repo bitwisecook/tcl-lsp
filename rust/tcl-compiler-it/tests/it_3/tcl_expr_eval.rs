@@ -58,13 +58,12 @@
 #![allow(clippy::approx_constant)]
 
 use tcl_compiler::expr_parser::parse_expr;
-use tcl_compiler::tcl_expr_eval::{
-    FoldPolicy, analyse_tcl_expr_with_resolved_math_bindings, eval_tcl_expr,
-    eval_tcl_expr_in_dialect, leading_zero_is_octal,
+use tcl_values::expr::{
+    Env, EnvValue, FoldPolicy, TclValue, analyse_tcl_expr_with_resolved_math_bindings,
+    eval_tcl_expr, eval_tcl_expr_in_dialect, format_tcl_value, leading_zero_is_octal,
 };
-use tcl_compiler::{Env, EnvValue, TclValue, format_tcl_value};
 
-// Helpers, mirroring `src/tcl_expr_eval.rs`'s `#[cfg(test)] mod tests`.
+// Helpers, mirroring `tcl-values`' `expr` unit tests.
 
 /// Fold a default-dialect expression over an empty environment.
 fn eval_str(expr: &str) -> Option<TclValue> {
@@ -107,7 +106,6 @@ fn value_env(expr: &str, env: &Env, dialect: &str) -> Option<TclValue> {
         env,
         FoldPolicy::for_profile(leading_zero_is_octal(profile), Some(profile)),
         &|_, _| None,
-        None,
     )
     .map(|evaluation| evaluation.value)
 }

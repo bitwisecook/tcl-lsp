@@ -461,7 +461,7 @@ pub(super) fn harvest_array_set_constants(
                 else {
                     continue;
                 };
-                let items = crate::tcl_expr_eval::split_tcl_list(&list, rules);
+                let items = tcl_values::expr::split_tcl_list(&list, rules);
                 if !items.len().is_multiple_of(2) {
                     continue;
                 }
@@ -519,7 +519,7 @@ fn harvest_dict_with_constants(
                             .values()
                             .get(&(symbol, version))?
                         {
-                            crate::analyses::LatticeValue::Const(value) => {
+                            tcl_values::lattice::LatticeValue::Const(value) => {
                                 crate::value_transfer::const_text(value)
                             }
                             _ => None,
@@ -620,8 +620,8 @@ pub(super) fn aggregate_constsets(
 
 /// Expand a CONST / CONSTSET lattice value into the flat set of its
 /// string values, or `None` for any non-string-constant lattice state.
-fn lattice_command_values(lv: &crate::analyses::LatticeValue) -> Option<Vec<String>> {
-    use crate::analyses::{ConstValue, LatticeValue};
+fn lattice_command_values(lv: &tcl_values::lattice::LatticeValue) -> Option<Vec<String>> {
+    use tcl_values::lattice::{ConstValue, LatticeValue};
     match lv {
         LatticeValue::Const(ConstValue::String(s)) => Some(vec![s.as_str().to_owned()]),
         LatticeValue::ConstSet(set) => set

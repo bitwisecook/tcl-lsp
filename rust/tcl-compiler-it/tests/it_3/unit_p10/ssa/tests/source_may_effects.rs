@@ -89,7 +89,7 @@ fn original_source_may_definitions_keep_source_identity_separate_from_locations(
                     assert!(statement.may_defs.contains(&symbol));
                     assert_eq!(
                         function.sccp.values.get(&(symbol, version)),
-                        Some(&tcl_compiler::analyses::LatticeValue::Overdefined)
+                        Some(&tcl_values::lattice::LatticeValue::Overdefined)
                     );
                     assert_eq!(
                         function.sccp.existence.get(&(symbol, version)),

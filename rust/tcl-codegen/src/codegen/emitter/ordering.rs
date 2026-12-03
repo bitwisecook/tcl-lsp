@@ -26,8 +26,8 @@ use std::collections::{HashMap, HashSet};
 
 use tcl_compiler::cfg::{Function as CfgFunction, Terminator};
 use tcl_compiler::expr_ast::ExprNode;
-use tcl_compiler::tcl_expr_eval::{TclValue, parse_literal_in};
 use tcl_dialect::NumberSyntax;
+use tcl_values::expr::{TclValue, parse_literal_in};
 
 // Block-name prefix constants
 

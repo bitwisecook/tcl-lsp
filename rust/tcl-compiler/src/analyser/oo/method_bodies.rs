@@ -176,7 +176,7 @@ impl Analyser {
                     if crate::naming::is_dynamic_word(word) {
                         continue;
                     }
-                    match crate::tcl_expr_eval::split_tcl_list(word, self.word_rules()).as_slice() {
+                    match tcl_values::expr::split_tcl_list(word, self.word_rules()).as_slice() {
                         [name] if !name.is_empty() => {
                             let key = {
                                 let written = tcl_syntax::naming::canonical_written_command(name);

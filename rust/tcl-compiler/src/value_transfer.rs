@@ -34,7 +34,7 @@
 //! construction: the registry assembles the argument words
 //! ([`ExpressionRoute::assemble`]) and the shared engine evaluates the
 //! expression over this module's lattice services
-//! ([`crate::tcl_expr_eval::ExprServices`]).
+//! ([`tcl_values::expr::evaluate_expression`]).
 
 use std::borrow::Cow;
 use std::cell::{Cell, RefCell};
@@ -54,13 +54,13 @@ use tcl_registry::value_transfer::{
 };
 use tcl_registry::{InvocationWord, InvocationWordKind, InvocationWords, ResolvedInvocation};
 
-use crate::analyses::{ConstValue, LatticeValue};
 #[cfg(test)]
 use crate::expr_ast::ExprNode;
 use crate::ir::{CommandTokens, Statement};
 use crate::sccp::{BuiltinFoldInputs, FoldTrust, TraceInputs};
 use crate::ssa::{SsaFunction, SsaStatement, Symbol, ValueKey, Version};
-use crate::tcl_expr_eval::FoldPolicy;
+use tcl_values::expr::FoldPolicy;
+use tcl_values::lattice::{ConstValue, LatticeValue};
 
 mod original_diagnostic_values;
 
@@ -97,7 +97,7 @@ pub use folded_type::FoldedType;
 use lattice_inputs::Words;
 pub use lattice_inputs::format_constant_with_policy;
 pub(crate) use lattice_inputs::{
-    const_into_exact, const_text, const_to_exact, exact_to_const, exact_to_lattice, variable_name,
+    const_into_exact, const_text, const_to_exact, exact_to_const, exact_to_lattice,
 };
 pub(crate) use procedure_calls::summary_steps;
 pub(crate) use queries::{

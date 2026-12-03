@@ -24,7 +24,6 @@ use super::super::argument_words::{
 use super::super::lattice_inputs::Words;
 use super::super::queries::written_before;
 use super::super::{ArgWord, LatticeDriver, LatticeInputs};
-use crate::analyses::LatticeValue;
 use crate::ir::{CommandTokens, Statement};
 use crate::ssa::{SsaFunction, SsaStatement, ValueKey};
 use std::cell::RefCell;
@@ -34,6 +33,7 @@ use tcl_registry::value_transfer::{
     AnalysisInputs, FactDomain, FactView, InvocationLayout, OperandId, PlanAnswer, TransferAnswer,
 };
 use tcl_syntax::word_rules::WordValueRules;
+use tcl_values::lattice::LatticeValue;
 
 impl LatticeDriver<'_> {
     /// The template-word plan each call of `block` declares, over the

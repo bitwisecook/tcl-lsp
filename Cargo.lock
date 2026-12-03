@@ -4885,6 +4885,7 @@ dependencies = [
  "tcl-source",
  "tcl-syntax",
  "tcl-test-support",
+ "tcl-values",
  "tcl-vm",
 ]
 
@@ -4906,6 +4907,7 @@ dependencies = [
  "tcl-source",
  "tcl-syntax",
  "tcl-test-support",
+ "tcl-values",
  "tcl-vm",
  "temp-env",
 ]
@@ -4937,6 +4939,7 @@ dependencies = [
  "tcl-source",
  "tcl-syntax",
  "tcl-test-support",
+ "tcl-values",
  "tcl-vm",
  "temp-env",
  "thiserror 2.0.21",
@@ -4967,6 +4970,7 @@ dependencies = [
  "tcl-spectcl",
  "tcl-syntax",
  "tcl-test-support",
+ "tcl-values",
  "tcl-vm",
  "temp-env",
 ]
@@ -5152,6 +5156,7 @@ dependencies = [
  "tcl-source",
  "tcl-spectcl",
  "tcl-syntax",
+ "tcl-values",
  "tcl-vm",
 ]
 
@@ -5284,6 +5289,7 @@ dependencies = [
  "tcl-registry",
  "tcl-source",
  "tcl-syntax",
+ "tcl-values",
 ]
 
 [[package]]
@@ -7009,6 +7015,7 @@ dependencies = [
  "tcl-sslictcl",
  "tcl-syntax",
  "tcl-test-support",
+ "tcl-values",
  "tower-lsp-server",
 ]
 
@@ -7079,6 +7086,7 @@ dependencies = [
  "tcl-spectcl",
  "tcl-syntax",
  "tcl-test-support",
+ "tcl-values",
  "tcl-vm",
 ]
 
@@ -7484,6 +7492,7 @@ dependencies = [
  "tcl-sslictcl",
  "tcl-syntax",
  "tcl-test-support",
+ "tcl-values",
  "tcl-vm",
 ]
 
@@ -7546,6 +7555,25 @@ dependencies = [
  "tcl-core-types",
  "tcl-dialect",
  "tcl-lexer",
+ "tcl-test-support",
+]
+
+[[package]]
+name = "tcl-values"
+version = "0.1.0"
+dependencies = [
+ "num-bigint 0.5.1",
+ "num-integer",
+ "num-traits",
+ "tcl-dialect",
+ "tcl-expr",
+ "tcl-lexer",
+ "tcl-names",
+ "tcl-native-model",
+ "tcl-registry",
+ "tcl-runtime-api",
+ "tcl-source",
+ "tcl-syntax",
  "tcl-test-support",
 ]
 

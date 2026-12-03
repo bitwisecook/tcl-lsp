@@ -253,7 +253,7 @@ fn sharedvar_writes_are_kept() {
 /// The same body in a Tcl procedure is a proved constant and is rewritten.
 #[test]
 fn a_handler_store_is_a_semantic_fact_and_never_a_rewrite() {
-    use tcl_compiler::analyses::{ConstValue, LatticeValue};
+    use tcl_values::lattice::{ConstValue, LatticeValue};
     crate::install_surfaces();
     let handler = "when HTTP_REQUEST {\nset x 1\nlog local0. \"v=$x\"\n}";
     let registry = static_context_for("f5-irules").commands();

@@ -98,6 +98,7 @@ pub mod compilation_unit;
 pub mod compile_84;
 pub mod compiler_checks;
 pub mod completion;
+mod condition_facts;
 pub mod connection_scope;
 pub mod const_subst;
 pub mod dataflow_graph;
@@ -194,7 +195,6 @@ mod table_value_provenance;
 pub mod taint;
 pub mod taint_interproc;
 pub mod target_contract;
-pub mod tcl_expr_eval;
 pub mod type_infer;
 pub mod types;
 pub mod unit_scope;
@@ -217,7 +217,6 @@ pub use expr_ast::ExprNode;
 pub use expr_parser::{parse_expr, parse_expr_for_profile};
 pub use ir::{Module, Procedure, Script, Statement};
 pub use tcl_expr::{BinOp, ExprOffset, UnaryOp};
-pub use tcl_expr_eval::{Env, EnvValue, TclValue, eval_tcl_expr, format_tcl_value};
 
 /// Crate version string.
 ///

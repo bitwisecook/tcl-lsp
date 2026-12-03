@@ -20,7 +20,7 @@
 
 use super::*;
 use tcl_compiler::Statement;
-use tcl_compiler::tcl_expr_eval::FoldPolicy;
+use tcl_values::expr::FoldPolicy;
 
 #[test]
 fn sccp_marks_entry_executable_and_propagates_const() {

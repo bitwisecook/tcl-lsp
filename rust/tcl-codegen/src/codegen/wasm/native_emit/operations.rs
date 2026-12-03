@@ -26,7 +26,6 @@ use super::{
     Emitter, FRAME_COMPLETION, FRAME_SCRATCH_I32, FRAME_SCRATCH_I64, LOCAL_FRAME,
     LOCAL_SCRATCH_I32, LOCAL_SCRATCH_OBJ_A, Label, PARAM_OUT, PLAIN_RETURN_LEVEL, TCL_ERROR,
 };
-use tcl_compiler::native_lowering::cells::CellPlace;
 use tcl_compiler::native_lowering::ir::{
     DoubleOp, IfElseResult, NativeOp, NativeStatement, NativeType, NativeValueId,
 };
@@ -35,6 +34,7 @@ use tcl_runtime_api::codegen_abi::{
     WASM32_COMPLETION_CODE_OFFSET, WASM32_COMPLETION_OPTIONS_OFFSET,
     WASM32_COMPLETION_RESULT_OFFSET,
 };
+use tcl_values::references::CellPlace;
 
 impl Emitter<'_, '_> {
     // Statements.

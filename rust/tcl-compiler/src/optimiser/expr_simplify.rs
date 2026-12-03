@@ -59,9 +59,9 @@ use crate::command_binding::SourceOriginLexical;
 use crate::compilation_unit::CompilationUnit;
 use crate::expr_ast::ExprNode;
 use crate::ir::{Script, Statement};
-use crate::tcl_expr_eval::{Env, format_tcl_value_with_policy};
 use tcl_core_types::DiagCode;
 use tcl_lexer::Span;
+use tcl_values::expr::{Env, format_tcl_value_with_policy};
 
 use super::helpers::expr_simplify::NumericCtx;
 use super::{Optimisation, PassContext};

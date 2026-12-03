@@ -634,8 +634,8 @@ fn top_level_sccp_respects_a_registry_declared_alias() {
     {
         assert_ne!(
             cu.top_level.sccp.values.get(&(reference.symbol, version)),
-            Some(&tcl_compiler::analyses::LatticeValue::Const(
-                tcl_compiler::analyses::ConstValue::int(4)
+            Some(&tcl_values::lattice::LatticeValue::Const(
+                tcl_values::lattice::ConstValue::int(4)
             )),
             "the actual callee mutation must withdraw the old global value",
         );

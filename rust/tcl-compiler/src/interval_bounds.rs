@@ -42,7 +42,6 @@ use tcl_registry::facts::FactView;
 use tcl_lexer::Span;
 use tcl_syntax::expr::ast::ExprNode;
 
-use crate::analyses::LatticeValue;
 use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
 use crate::intervals::{
     Interval, build_guard_index, compute_intervals_with, refine_interval_for_value,
@@ -57,6 +56,7 @@ use crate::ssa::{Phi, SsaFunction, SsaSourceView, Symbol, ValueKey, Version};
 use crate::types::TypeLattice;
 use tcl_registry::{IntrinsicId, SemanticOperationId};
 use tcl_source::limits::MAX_EXPR_NODE_DEPTH;
+use tcl_values::lattice::LatticeValue;
 
 /// `(name, version) → Phi` index over every block, for length resolution
 /// through loop-header phis.

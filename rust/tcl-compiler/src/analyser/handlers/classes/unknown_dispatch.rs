@@ -409,14 +409,13 @@ impl Analyser {
         {
             return None;
         }
-        let mut policy =
-            crate::tcl_expr_eval::FoldPolicy::from_registry(context.commands().facts())
-                .with_invocation_dialect(original.dialect);
+        let mut policy = tcl_values::expr::FoldPolicy::from_registry(context.commands().facts())
+            .with_invocation_dialect(original.dialect);
         policy.word_rules =
             tcl_syntax::word_rules::WordValueRules::from_config(&self.file_lexer_config());
-        crate::tcl_expr_eval::evaluate_expr_with_constants(
+        tcl_values::expr::evaluate_expr_with_constants(
             &original.expression,
-            &crate::tcl_expr_eval::Env::new(),
+            &tcl_values::expr::Env::new(),
             policy,
         )
         .map(|value| value != 0)

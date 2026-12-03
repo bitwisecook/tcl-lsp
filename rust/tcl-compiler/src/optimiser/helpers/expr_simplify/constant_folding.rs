@@ -22,10 +22,10 @@ use super::numeric_proofs::{is_numeric_string_in_every_release, is_numeric_strin
 use crate::expr_ast::ExprNode;
 use crate::expr_parser::parse_expr_for_profile;
 use crate::sccp::BuiltinFoldInputs;
-use crate::tcl_expr_eval::{FoldPolicy, leading_zero_is_octal};
 use std::collections::HashSet;
 use tcl_lexer::ExprTokenType;
 use tcl_registry::value_transfer::ExactValue;
+use tcl_values::expr::{FoldPolicy, leading_zero_is_octal};
 
 // Landed: try_fold_expr (O101 — fold constant expression)
 
@@ -313,7 +313,7 @@ pub fn substitute_expr_constants_for_execution<S: std::hash::BuildHasher>(
     expr: &str,
     constants: &std::collections::HashMap<String, String, S>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
-    operands: &crate::tcl_expr_eval::NativeOperandProofs,
+    operands: &crate::native_numeric::SourceOperandProofs,
 ) -> SubstitutionResult {
     let selected = dialect.map(tcl_native_model::InvocationDialect::of_profile);
     let proved = constants
@@ -338,15 +338,13 @@ pub fn substitute_expr_constants_for_execution<S: std::hash::BuildHasher>(
         .map(|(name, value)| {
             (
                 name.clone(),
-                crate::tcl_expr_eval::EnvValue::text(value.as_str()),
+                tcl_values::expr::EnvValue::text(value.as_str()),
             )
         })
         .collect();
-    let policy = crate::tcl_expr_eval::FoldPolicy::for_profile(
-        dialect.and_then(leading_zero_is_octal),
-        dialect,
-    );
-    if crate::tcl_expr_eval::eval_tcl_expr_with_proved_operands(
+    let policy =
+        tcl_values::expr::FoldPolicy::for_profile(dialect.and_then(leading_zero_is_octal), dialect);
+    if tcl_values::expr::eval_tcl_expr_with_proved_operands(
         &original,
         &env,
         policy,

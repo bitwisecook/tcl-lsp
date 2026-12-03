@@ -636,8 +636,8 @@ fn reaching_binding_resolves_contents_at_a_goto_without_inventing_a_read() {
     let version = reaching.version.expect("the literal store is represented");
     assert_eq!(
         function.sccp.values.get(&(reaching.symbol, version)),
-        Some(&tcl_compiler::analyses::LatticeValue::Const(
-            tcl_compiler::analyses::ConstValue::int(0)
+        Some(&tcl_values::lattice::LatticeValue::Const(
+            tcl_values::lattice::ConstValue::int(0)
         )),
     );
     assert!(view.reaching_binding("missing", registry.facts()).is_none());

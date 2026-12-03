@@ -24,12 +24,10 @@ use super::{
     ExpressionEvaluation, Lattice, LatticeDriver, LatticeInputs, binding_of, lattice_of_outcomes,
     record_binding, result_of,
 };
-use crate::analyses::{LatticeValue, MAX_CONSTSET_SIZE};
 use crate::expr_ast::ExprNode;
 use crate::ir::CommandTokens;
 use crate::sccp::{BuiltinFoldInputs, DefValues};
 use crate::ssa::{SsaFunction, Symbol, ValueKey, Version};
-use crate::tcl_expr_eval::{ExprAnswer, ExprServices, FoldPolicy, evaluate_expression};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use tcl_lexer::LexerConfig;
@@ -42,6 +40,8 @@ use tcl_registry::value_transfer::{
     NumericValue, OperandId, PlaceRef, ResolvedInvocationView, RouteIdentity, TypeFacts,
     WordStructure, evaluate_lifted,
 };
+use tcl_values::expr::{ExprAnswer, FoldPolicy, evaluate_expression};
+use tcl_values::lattice::{LatticeValue, MAX_CONSTSET_SIZE};
 
 impl LatticeDriver<'_> {
     /// The inputs of an expression that has no operand words of its own:
@@ -130,10 +130,10 @@ impl LatticeDriver<'_> {
                         };
                         let numeric = match value.numeric {
                             Some(NumericValue::Int(value)) => {
-                                Some(crate::tcl_expr_eval::TclValue::Int(value))
+                                Some(tcl_values::expr::TclValue::Int(value))
                             }
                             Some(NumericValue::Float(value)) => {
-                                Some(crate::tcl_expr_eval::TclValue::Float(value))
+                                Some(tcl_values::expr::TclValue::Float(value))
                             }
                             Some(NumericValue::Bool(_)) | None => None,
                         };
@@ -209,7 +209,7 @@ impl LatticeDriver<'_> {
         let profile = self.context.profile;
         // A profile naming no release calls only what every release has.
         let available = tcl_syntax::expr::mathfunc::added_in(name).is_some_and(|since| {
-            profile.is_none_or(|profile| since <= crate::tcl_expr_eval::fold_math_ceiling(profile))
+            profile.is_none_or(|profile| since <= tcl_values::expr::fold_math_ceiling(profile))
         });
         if !available {
             return Err(DeclineReason::Unsupported);
@@ -599,10 +599,7 @@ impl CommandSemantics for ExpressionEvaluation<'_> {
         if let Some(head) = &self.head {
             record_binding(&mut state.evidence, head.clone());
         }
-        let answer = {
-            let mut services = ExprServices::new(input, &mut state, budget);
-            evaluate_expression(node, &mut services, self.policy)
-        };
+        let answer = evaluate_expression(node, input, &mut state, budget, self.policy);
         let (result, completion) = match answer {
             ExprAnswer::Pending => return EvalAnswer::Pending,
             ExprAnswer::Declined(reason) => return EvalAnswer::Declined(reason),

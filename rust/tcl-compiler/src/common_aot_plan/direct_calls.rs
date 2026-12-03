@@ -752,8 +752,8 @@ fn closed_integer_add_expression(
 ) -> bool {
     match expression {
         tcl_syntax::expr::ast::ExprNode::Var { text, .. } => matches!(
-            crate::native_lowering::cells::variable_reference_place(text, config),
-            Ok(crate::native_lowering::cells::CellPlace::Named { name }) if formals.contains(name.as_str())
+            tcl_values::references::variable_reference_place(text, config),
+            Ok(tcl_values::references::CellPlace::Named { name }) if formals.contains(name.as_str())
         ),
         tcl_syntax::expr::ast::ExprNode::Binary {
             op: tcl_syntax::expr::ast::BinOp::Add,

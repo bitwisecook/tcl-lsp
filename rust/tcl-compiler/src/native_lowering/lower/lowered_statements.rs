@@ -18,9 +18,7 @@
 
 //! Statements the registry already lowered structurally: name places, original operands and native constants.
 
-use super::super::cells::{
-    CellPlace, cell_place, has_substitution, name_data_place, whole_reference,
-};
+use super::super::cells::{cell_place, name_data_place};
 use super::super::ir::{NativeOp, NativeType, NativeValueId};
 use super::super::representation::Representation;
 use super::super::{NativeLoweringDecline, StatementOutcome};
@@ -33,6 +31,7 @@ use tcl_core_types::Code as CompletionCode;
 use tcl_source::words::SourceSite;
 use tcl_source::words::WordExpr;
 use tcl_syntax::number::Number;
+use tcl_values::references::{CellPlace, has_substitution, whole_reference};
 
 impl Lowerer<'_> {
     pub(super) fn source_absent_model(&self) -> bool {

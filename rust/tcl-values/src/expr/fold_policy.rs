@@ -311,7 +311,7 @@ pub fn math_func_ceiling_for_dialect(
 /// so the availability diagnostic never flags a function one of its
 /// releases has.
 #[must_use]
-pub(crate) fn fold_math_ceiling(
+pub fn fold_math_ceiling(
     profile: &'static tcl_dialect::DialectProfile,
 ) -> tcl_syntax::expr::mathfunc::MathFuncSince {
     math_func_ceiling_for_dialect(profile)
@@ -346,7 +346,7 @@ pub fn is_known_mathfunc_in_dialect(
 /// onward. An 8.4-based dialect supports `expr {sin(1)}` (the internal
 /// expr-grammar dispatch predates TIP 232) but not a bareword
 /// `::tcl::mathfunc::sin 1` call (the command itself does not exist there) —
-/// [`crate::analyser::diagnostics::unresolved`]'s W123 check uses this to
+/// The analyser's W123 check (`analyser::diagnostics::unresolved`) uses this to
 /// keep an *ordinary* call that happens to resolve to a `tcl::mathfunc`-
 /// shaped qualified name from being waved through by the `expr`
 /// function-call shortcut, which only reflects the first, narrower fact.

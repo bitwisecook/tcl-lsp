@@ -976,19 +976,19 @@ impl Analyser {
         }
         // Each value is its text, which the expression engine reads as Tcl
         // reads a literal operand.
-        let constants: crate::tcl_expr_eval::Env = env
+        let constants: tcl_values::expr::Env = env
             .iter()
             .map(|(name, value)| {
                 (
                     name.clone(),
-                    crate::tcl_expr_eval::EnvValue::text(value.as_str()),
+                    tcl_values::expr::EnvValue::text(value.as_str()),
                 )
             })
             .collect();
-        crate::tcl_expr_eval::evaluate_expr_with_constants(
+        tcl_values::expr::evaluate_expr_with_constants(
             &crate::parse_expr_for_profile(&expr, Some(self.profile)),
             &constants,
-            crate::tcl_expr_eval::FoldPolicy::from_registry(context.commands().facts()),
+            tcl_values::expr::FoldPolicy::from_registry(context.commands().facts()),
         )
         .map(|value| value != 0)
     }

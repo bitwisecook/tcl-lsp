@@ -52,7 +52,7 @@ pub(super) fn try_substitute_assign_expr(
     use super::super::helpers::expr_simplify::{
         expr_has_command_subst, instcombine_expr_typed, substitute_expr_constants_for_execution,
     };
-    use crate::tcl_expr_eval::{Env, format_tcl_value_with_policy};
+    use tcl_values::expr::{Env, format_tcl_value_with_policy};
 
     let Some(rewrite_span) = original_statement_rewrite_span(ctx, span) else {
         return;
@@ -83,7 +83,7 @@ pub(super) fn try_substitute_assign_expr(
         &expr_text,
         constants,
         ctx.dialect,
-        &crate::tcl_expr_eval::NativeOperandProofs::new(),
+        &crate::native_numeric::SourceOperandProofs::new(),
     );
     if !result.changed {
         return;
@@ -98,7 +98,7 @@ pub(super) fn try_substitute_assign_expr(
         .map(|(name, value)| {
             (
                 name.clone(),
-                crate::tcl_expr_eval::EnvValue::text(value.as_str()),
+                tcl_values::expr::EnvValue::text(value.as_str()),
             )
         })
         .collect::<Env>();

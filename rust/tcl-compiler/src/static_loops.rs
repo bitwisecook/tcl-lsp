@@ -40,10 +40,10 @@ use crate::expr_ast::ExprNode;
 use crate::ir::{Script, Statement};
 #[cfg(test)]
 use crate::naming::normalise_var_name;
-use crate::tcl_expr_eval::FoldPolicy;
 use crate::value_transfer::{LatticeDriver, StateStep, const_into_exact, exact_to_const};
 #[cfg(test)]
 use tcl_syntax::naming::is_static_variable_source_word;
+use tcl_values::expr::FoldPolicy;
 
 mod original_simulation;
 pub use original_simulation::{
@@ -62,7 +62,7 @@ pub(crate) use original_simulation::{
 pub const DEFAULT_MAX_STATIC_LOOP_ITERS: u64 = 4096;
 
 /// The lattice constant projection used by static loop summaries.
-pub use crate::analyses::ConstValue as StaticValue;
+pub use tcl_values::lattice::ConstValue as StaticValue;
 
 /// The constants a `for`-loop summary starts from and reports — variable
 /// name → current constant value.

@@ -128,7 +128,7 @@ impl ModuleProcedures<'_> {
             cfg,
             ssa,
             param_constants: None,
-            policy: crate::tcl_expr_eval::FoldPolicy::from_registry(inputs.registry),
+            policy: tcl_values::expr::FoldPolicy::from_registry(inputs.registry),
             extra_escaping: &HashSet::new(),
             trace: TraceInputs {
                 source_metadata_input: inputs.ir.source_metadata_input.as_ref(),

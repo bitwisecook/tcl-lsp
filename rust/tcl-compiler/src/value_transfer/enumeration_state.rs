@@ -20,7 +20,6 @@
 
 use super::argument_words::{amount_word, typed_node_commands, view_of};
 use super::expressions::{Expression, truth_of};
-use super::lattice_inputs::variable_name;
 use super::queries::statement_selection;
 use super::{
     ArgWord, ExpressionEvaluation, LatticeDriver, StateInputs, binding_of, place_named, split_head,
@@ -39,6 +38,7 @@ use tcl_registry::value_transfer::{
     PlanAnswer, ResolvedInvocationView, SelectionFact, StoreOutcome, WordStructure,
 };
 use tcl_registry::{InvocationWord, InvocationWordKind};
+use tcl_values::references::variable_name;
 
 /// What one invocation does when a loop enumeration runs it over its state
 /// ([`crate::static_loops`]): how it completes, and the stores it makes in

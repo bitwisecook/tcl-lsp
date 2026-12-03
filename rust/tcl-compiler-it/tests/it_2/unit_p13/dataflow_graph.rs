@@ -28,8 +28,8 @@ use tcl_compiler::ir::Statement;
 use tcl_compiler::sccp::sccp;
 use tcl_compiler::ssa::SsaFunction;
 use tcl_compiler::ssa::{SsaBlock, SsaStatement};
-use tcl_compiler::tcl_expr_eval::FoldPolicy;
 use tcl_lexer::Span;
+use tcl_values::expr::FoldPolicy;
 
 fn assign_const_ssa(ssa: &mut SsaFunction, name: &str, value: &str, ver: u32) -> SsaStatement {
     // `SsaStatement.defs` is keyed by interned `Symbol`; intern the name
