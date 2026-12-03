@@ -24,5 +24,6 @@ pub mod math_function_symbol;
 pub mod original_name_edit;
 pub mod procedure_symbol;
 pub mod registered_instance;
+pub mod source_graph;
 pub mod variable_symbols;
 pub mod vendor_declaration;

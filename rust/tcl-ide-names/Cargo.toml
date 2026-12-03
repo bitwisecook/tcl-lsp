@@ -14,11 +14,13 @@ repository.workspace = true
 authors.workspace = true
 
 [dependencies]
+rustc-hash = { workspace = true }
 tcl-compiler = { path = "../tcl-compiler" }
 tcl-core-types = { path = "../tcl-core-types" }
 tcl-dialect = { path = "../tcl-dialect" }
 tcl-ide-model = { path = "../tcl-ide-model" }
 tcl-lexer = { path = "../tcl-lexer" }
+tcl-model = { path = "../tcl-model" }
 tcl-names = { path = "../tcl-names" }
 tcl-native-model = { path = "../tcl-native-model" }
 tcl-registry = { path = "../tcl-registry" }

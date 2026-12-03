@@ -99,7 +99,7 @@ struct SequenceCapture<'a> {
     analysis: &'a tcl_compiler::analyser::AnalysisResult,
     pub(super) input: &'a tcl_model::input::ResolvedAnalysisInput,
     pub(super) image: &'a tcl_lexer::SourceImage,
-    structure: &'a crate::source_structure::SourceStructure,
+    structure: &'a tcl_ide_model::source_structure::SourceStructure,
     declared: rustc_hash::FxHashSet<&'a [u8]>,
 }
 
@@ -369,7 +369,7 @@ impl DocumentSequence {
         analysis: &tcl_compiler::analyser::AnalysisResult,
         input: &tcl_model::input::ResolvedAnalysisInput,
         image: &tcl_lexer::SourceImage,
-        structure: &crate::source_structure::SourceStructure,
+        structure: &tcl_ide_model::source_structure::SourceStructure,
         slots: &mut [RegistryWordsSlot],
     ) -> Option<Self> {
         let end = u32::try_from(source.len()).ok()?;
@@ -573,7 +573,7 @@ impl DocumentSequence {
     /// Retained script regions ordered by start, outermost first, with their
     /// nesting parents; only the document root starts straight.
     pub(super) fn regions(
-        structure: &crate::source_structure::SourceStructure,
+        structure: &tcl_ide_model::source_structure::SourceStructure,
         end: u32,
     ) -> Vec<SequenceRegion> {
         let mut spans = structure

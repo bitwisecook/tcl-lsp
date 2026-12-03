@@ -20,7 +20,7 @@
 
 use super::{
     Placed, RunEdge, RunEdgeKind, RunPoint, SourceNavigationOrder, SourceNavigationOrderPurpose,
-    SourceOrderContext,
+    SourceOrderContext, load_order,
 };
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -34,10 +34,10 @@ use std::sync::Arc;
 /// [`RunOrder::alternatives`] were in `sip::Hasher::write`).  These keys are
 /// workspace-local document URIs, never attacker-chosen, so the `HashDoS`
 /// resistance `SipHash` buys is not worth its cost here.
-pub(super) type UriMap<V> = rustc_hash::FxHashMap<String, V>;
+type UriMap<V> = rustc_hash::FxHashMap<String, V>;
 
 /// The [`UriMap`] of sets — same keys, same reasoning.
-pub(super) type UriSet = rustc_hash::FxHashSet<String>;
+type UriSet = rustc_hash::FxHashSet<String>;
 
 /// A constructed source-order model, or purpose-bound conditional workspace
 /// navigation when built with authentic indexed source contexts. Neither mode
@@ -75,7 +75,7 @@ pub(super) type UriSet = rustc_hash::FxHashSet<String>;
 /// keys are compared element-wise; the first index where they differ is their
 /// **deepest common document**, and there the existing single-document rules
 /// apply unchanged — [`tcl_compiler::analyser::indirection::in_effect_within`]
-/// for [`Self::has_run`], [`crate::namespace_import::load_order`] for
+/// for [`Self::has_run`], [`load_order`] for
 /// [`Self::cmp_run`].  One relation, both questions, so the gate and the
 /// conflict rule cannot drift (design §6.1: a `has_run` predicate alone is not
 /// enough — the folds rank events against *each other*, and a partial order
@@ -108,10 +108,10 @@ pub(super) type UriSet = rustc_hash::FxHashSet<String>;
 /// Only *literal*, resolvable `source` targets become `source` edges — the
 /// caller filters those — because `source $dir/x.tcl` sequences nothing; the
 /// caller's soundness gates on `package require` edges are on
-/// [`crate::workspace_index::WorkspaceIndex::package_run_edges`].  A statement
+/// the workspace edge builder. A statement
 /// written inside a proc body is kept and judged by `in_effect_within` like
 /// any other body-local statement, the same leniency
-/// [`ancestor_prefer_latest_raised`] already applies to the same edges.
+/// the package-preference walk applies to the same edges.
 #[derive(Debug, Clone, Default)]
 pub struct RunOrder {
     /// None is the explicitly constructed compatibility model. Workspace
@@ -120,12 +120,12 @@ pub struct RunOrder {
     /// Root-ward path of every document the graph knows: root-first positions
     /// of the `source` statements that enter the next document down.  Empty
     /// for a root.
-    pub(super) paths: UriMap<Vec<Placed>>,
+    paths: UriMap<Vec<Placed>>,
     /// Root document of every keyed document (itself, for a root).
     root_of: UriMap<String>,
     /// Documents with no unique position — re-sourced from two sites, or on a
     /// cycle.  Every cross-document comparison touching one abstains.
-    pub(super) ambiguous: UriSet,
+    ambiguous: UriSet,
     /// [`Self::alternatives`]'s answer, per **document** rather than per root.
     ///
     /// The `package require` sites that load a document's tree are a fact about
@@ -142,12 +142,12 @@ pub struct RunOrder {
 }
 
 /// A [`RunPoint`] the order has to keep past the borrow it was built from —
-/// the `package require` sites in [`RunOrder::package_entries`].
+/// the `package require` sites in [`RunOrder::package_alternatives`].
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) struct OwnedRunPoint {
-    pub(super) uri: String,
-    pub(super) at: u32,
-    pub(super) enclosing_body: Option<tcl_lexer::Span>,
+struct OwnedRunPoint {
+    uri: String,
+    at: u32,
+    enclosing_body: Option<tcl_lexer::Span>,
 }
 
 impl OwnedRunPoint {
@@ -289,7 +289,8 @@ impl RunOrder {
 
     /// Reuse the same source forest/cycle/re-source/package-bound algorithm,
     /// but retain the actual indexed source owners and conditional purpose.
-    pub(crate) fn for_source_navigation(
+    #[must_use]
+    pub fn for_source_navigation(
         edges: &[RunEdge],
         contexts: impl Iterator<Item = (String, SourceOrderContext)>,
     ) -> Self {
@@ -344,7 +345,6 @@ impl RunOrder {
         a: RunPoint<'_>,
         b: RunPoint<'_>,
     ) -> Option<SourceNavigationOrder<std::cmp::Ordering>> {
-        use crate::namespace_import::load_order;
         if let Some(known) =
             self.document_sequence(a, b, |a, b| load_order(a, false).cmp(&load_order(b, false)))
         {
@@ -360,7 +360,7 @@ impl RunOrder {
     /// consumer with no query point of its own, when the document's
     /// sequence admits it. None keeps such a consumer conditional.
     #[must_use]
-    pub(crate) fn document_end<'a>(&self, uri: &'a str) -> Option<RunPoint<'a>> {
+    pub fn document_end<'a>(&self, uri: &'a str) -> Option<RunPoint<'a>> {
         let at = self.source_contexts.as_ref()?.get(uri)?.sequence_end()?;
         Some(RunPoint {
             uri,
@@ -373,7 +373,7 @@ impl RunOrder {
     /// explicitly constructed model. Such an order withholds a removal whose
     /// own position against the query point is not known.
     #[must_use]
-    pub(crate) const fn is_source_navigation(&self) -> bool {
+    pub const fn is_source_navigation(&self) -> bool {
         self.source_contexts.is_some()
     }
 
@@ -411,7 +411,8 @@ impl RunOrder {
 
     /// Conditional compatibility within an actually represented statement
     /// horizon. An unentered sibling/deferred body is never a root event.
-    pub(crate) fn source_advice_statement_precedence(
+    #[must_use]
+    pub fn source_advice_statement_precedence(
         &self,
         event: RunPoint<'_>,
         query: RunPoint<'_>,
@@ -432,7 +433,10 @@ impl RunOrder {
         Self::trusted(relation, event, query).then_some(relation)
     }
 
-    pub(crate) fn source_advice_statement_comparison(
+    /// Conditional ranking of represented statements within the same body or
+    /// across load-level positions.
+    #[must_use]
+    pub fn source_advice_statement_comparison(
         &self,
         a: RunPoint<'_>,
         b: RunPoint<'_>,
@@ -449,11 +453,8 @@ impl RunOrder {
 
     /// A declared readonly end-of-document query, not an original command or
     /// executed completion. Unknown tails/entry remain debt at the caller.
-    pub(crate) fn source_advice_after_document(
-        &self,
-        event: RunPoint<'_>,
-        uri: &str,
-    ) -> Option<bool> {
+    #[must_use]
+    pub fn source_advice_after_document(&self, event: RunPoint<'_>, uri: &str) -> Option<bool> {
         let contexts = self.source_contexts.as_ref()?;
         let context = contexts.get(uri)?;
         let event = self.original_point(event)?;
@@ -545,7 +546,7 @@ impl RunOrder {
     /// need.  Deliberately *not* [`Self::has_run`]'s leniency: a conflict
     /// cancels an install, so counting a maybe-never-run body statement as
     /// having run would invent conflicts and drop aliases the program really
-    /// has — the reasoning on [`crate::namespace_import::load_order`].
+    /// has — the reasoning on [`load_order`].
     #[must_use]
     pub fn cmp_run(&self, a: RunPoint<'_>, b: RunPoint<'_>) -> Option<std::cmp::Ordering> {
         if self.source_contexts.is_some() {
@@ -555,7 +556,6 @@ impl RunOrder {
     }
 
     fn comparison_relation(&self, a: RunPoint<'_>, b: RunPoint<'_>) -> Option<std::cmp::Ordering> {
-        use crate::namespace_import::load_order;
         use std::cmp::Ordering;
         self.decide(a, b, |pa, pb| {
             let ord = load_order(pa.at, pa.enclosing_body.is_some())
@@ -659,7 +659,7 @@ impl RunOrder {
     /// look up, because the root walk and the ambiguity test do not depend on
     /// the point's offset and are folded into
     /// [`Self::package_alternatives`] at build time.
-    pub(super) fn alternatives(&self, p: RunPoint<'_>) -> &[OwnedRunPoint] {
+    fn alternatives(&self, p: RunPoint<'_>) -> &[OwnedRunPoint] {
         self.package_alternatives
             .get(p.uri)
             .map_or(&[], |sites| &**sites)
