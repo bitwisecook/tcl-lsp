@@ -53,9 +53,9 @@ Files naming `crate::ir`, `crate::cfg`, `tcl_compiler::ir` or `tcl_compiler::cfg
 | P0 | This survey | done |
 | L | The `tcl-compiler` lib tests that read the registry (separate commit) | done |
 | P1 | `rust/tcl-ir`: `Facts`, the generic IR and CFG types, the IR half of `lattice_rebase`; binding's facts records and aliases; every consumer rewritten; old paths deleted | done |
-| P2 | Ledgers and gates: `deny.toml` (`crate-layer --write`), `crate-roles.tsv`, layering owners, `module-layers.tsv`, `module-back-edges.tsv`, retired-api-gate needles, owner-resolution manifest, test-cleanup, project layout, host lockfiles | |
-| P3 | Tests (item 499): the moved inline tests against `tcl-ir`'s public API with a local test `Facts`, or recorded | |
-| P4 | Close-out: bytecode and explorer comparison, clippy, `make xtask-gates`, the `-it` comparison, measurement record, design *As built*, plan | |
+| P2 | Ledgers and gates: `deny.toml` (`crate-layer --write`), `crate-roles.tsv`, layering owners, `module-layers.tsv`, `module-back-edges.tsv`, retired-api-gate needles, owner-resolution manifest, test-cleanup, project layout, host lockfiles | done |
+| P3 | Tests (item 499): the moved inline tests against `tcl-ir`'s public API with a local test `Facts`, or recorded | recorded; item 565 |
+| P4 | Close-out: bytecode and explorer comparison, clippy, `make xtask-gates`, the `-it` comparison, measurement record, design *As built*, plan | done |
 
 ## L: the `tcl-compiler` lib tests that read the registry
 
@@ -94,3 +94,12 @@ After: `cargo test -p tcl-compiler --lib` passes 1,484 and fails none. `cargo te
 - No test changed crate. The inline test modules of the moved files stayed in `tcl-compiler`, moved unchanged beside binding's aliases with only their paths rewritten: `command_binding/ir_tests.rs` (36 tests, from `ir.rs`), `command_binding/cfg_tests.rs` (22, from `cfg.rs`) and `command_binding/procedure_identity_tests.rs` (2, from `ir/procedure_identity.rs`), and the one `source_bpf` test (`closed_bpf_effects_refuse_over_budget_scalar_tree`) moved with its code into `command_binding/source_bpf.rs`. That is 61 tests, path-only, matching the 61 literal declarations of `ownership/split-tests-tcl-ir-252-tests.tsv`. Each still names its subject through `command_binding::{ir, cfg}` at `BindingReceipts`; none reaches a private item of `tcl-ir`.
 - `tcl-ir` has no tests of its own yet. The ledger's IR252-P1 rows (22 `cfg` and 2 `procedure_identity` tests that read no registry) are candidates for `tcl-ir` with a local test `Facts`; that rewrite is item 565.
 - Path-only rewrites of test files: 317 under `tests/` or an `-it` crate (P1), plus the four files above.
+
+## P4: close-out evidence
+
+- Done when (design 06): `tcl-ir` builds and `cargo tree -p tcl-ir` shows no `tcl-compiler`; `rg 'command_binding::' rust/tcl-ir` finds nothing; `tcl-ir` names no binding, lowering or analysis module (`module-layers.tsv` has no `tcl-ir` row); `bpf-tcl-ir` names no `tcl_compiler::ir` path (`retired-api-gate` rejects it).
+- Bytecode and explorer, the `tcl` CLI built at P1's parent (`7f36375a77`) and at P1 (`1534de16c1`), over 39 files (24 tcllib modules and Tcl 9.0's `library/*.tcl`): `tcl dis` at 8.4, 8.6, 9.0 and 9.1 is byte-identical for all 156 outputs. `tcl explore --json` is identical after ordering lists for 37 files; the other two (`uri.tcl`, `install.tcl`) also differ between two runs of the base binary, in the order of def-use lists, and a base run matches a P1 run.
+- Workspace clippy `--all-targets -D warnings`: clean (after the merge of `origin/work` at `fe50444719`).
+- `make xtask-gates`: 50 of 50. `check-host-lockfiles` and `check-name-resolution-proofs` pass.
+- The `-it` suites (`RUST_MIN_STACK=67108864`, `TCL_LIBRARY` unset, `TCL_LSP_JIMSH` set), against the item-277 close-out runs: `tcl-codegen-it` 108, `tcl-vm-it` 59 and `tcl-lsp-core-it` 1,365 failures, identical sets. `tcl-compiler-it` 1,582 against 1,577: the five extra are the `it_5::unit_l499` tests that package L moved there, which failed before the move too (item 564); nothing else differs.
+- Measurement: an edit to `rust/tcl-ir/src/statement.rs` rechecks 328 workspace targets (`cargo check --workspace`); 46 workspace crates depend on `tcl-ir`. The release-build latency, VM benchmark and binary-size measurements are CI-only and were not taken (as for items 248, 249, 276 and 280).
