@@ -24,8 +24,8 @@ use super::super::{
     WorkspaceNamespaceForget,
 };
 use super::{
-    CallSite, GlobImportRow, ImportSite, NamespaceImports, WildcardImportIndex, export_events,
-    exported_at_site, importing_namespace_of, ns_eq,
+    CallSite, GlobImportRow, ImportSite, NamespaceImports, WildcardImportIndex, exact_import_site,
+    export_events, exported_at_site, glob_import_site, importing_namespace_of, ns_eq,
 };
 use crate::namespace_import::ExportVerdict;
 use crate::source_graph::RunPoint;
@@ -249,7 +249,7 @@ impl<'a> NamespaceImports<'a> {
 
 impl<'a> GlobImportRow<'a> {
     pub(in super::super) fn site(&self) -> ImportSite<'a> {
-        self.imp.site()
+        glob_import_site(self.imp)
     }
 
     /// Whether a fresh interpreter of this import's dialect already holds a
@@ -287,7 +287,7 @@ pub(in super::super) struct ExactImportRow<'a> {
 
 impl<'a> ExactImportRow<'a> {
     pub(in super::super) fn site(&self) -> ImportSite<'a> {
-        self.gate.site(self.uri)
+        exact_import_site(self.gate, self.uri)
     }
 }
 
@@ -338,7 +338,7 @@ impl<'a> WildcardImportIndex<'a> {
                         &exports_by_ns,
                         &order,
                         &imp.source_ns,
-                        imp.site(),
+                        glob_import_site(imp),
                         ExportQuery {
                             pattern: imp.original_pattern.as_ref(),
                             subjects: &original_subjects,
@@ -364,7 +364,7 @@ impl<'a> WildcardImportIndex<'a> {
                             &exports_by_ns,
                             &order,
                             &gate.source_ns,
-                            gate.site(uri),
+                            exact_import_site(gate, uri),
                             ExportQuery {
                                 pattern: gate.original_pattern.as_ref(),
                                 subjects: &original_subjects,
@@ -848,13 +848,13 @@ impl<'a> WildcardImportIndex<'a> {
         }
         let install = std::iter::once(AliasEvent {
             kind: AliasEventKind::Install,
-            at: gate.site(uri).point(),
+            at: exact_import_site(gate, uri).point(),
         });
         let mut events = install.chain(self.removal_events(
             importing_ns,
             &gate.source_ns,
             &gate.name,
-            gate.site(uri),
+            exact_import_site(gate, uri),
             None,
         ));
         crate::namespace_import::alias_live_at(&mut events, &self.order, None)

@@ -36,26 +36,21 @@ mod wildcard_index;
 pub use export_snapshot::NamespaceExportSnapshot;
 pub(super) use wildcard_index::{ExactImportRow, ExportGate};
 
-impl WorkspaceGlobImport {
-    /// This import's site, for the export-snapshot gate.
-    pub(super) fn site(&self) -> ImportSite<'_> {
-        ImportSite {
-            uri: &self.uri,
-            at: self.at,
-            enclosing_body: self.enclosing_body,
-        }
+/// The recorded site of a glob import for the export-snapshot query.
+fn glob_import_site(import: &WorkspaceGlobImport) -> ImportSite<'_> {
+    ImportSite {
+        uri: &import.uri,
+        at: import.at,
+        enclosing_body: import.enclosing_body,
     }
 }
 
-impl WorkspaceImportGate {
-    /// This gate's import site, for the export-snapshot query. `uri` is the
-    /// owning link's document — the gate itself does not duplicate it.
-    pub(super) fn site<'a>(&self, uri: &'a str) -> ImportSite<'a> {
-        ImportSite {
-            uri,
-            at: self.at,
-            enclosing_body: self.enclosing_body,
-        }
+/// The exact import gate borrows the owning link's document key.
+pub(super) fn exact_import_site<'a>(gate: &WorkspaceImportGate, uri: &'a str) -> ImportSite<'a> {
+    ImportSite {
+        uri,
+        at: gate.at,
+        enclosing_body: gate.enclosing_body,
     }
 }
 

@@ -278,7 +278,7 @@ impl PackageResolver {
         target: Option<tcl_dialect::TclVersion>,
     ) -> Vec<PathBuf> {
         let alternatives = requirement
-            .requirements
+            .requirements()
             .iter()
             .map(String::as_str)
             .collect::<Vec<_>>();

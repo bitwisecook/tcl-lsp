@@ -19,6 +19,7 @@
 //! The command each invocation settles to: live links, the settled-target index and the call sites of a declaration.
 
 use super::WorkspaceCommandLink;
+use super::namespace_imports::exact_import_site;
 use super::namespace_imports::{CallSite, WildcardImportIndex, importing_namespace_of};
 use super::{WorkspaceIndex, WorkspaceInvocation};
 use std::collections::{BTreeSet, HashSet};
@@ -207,7 +208,8 @@ impl WorkspaceIndex {
                         {
                             return true;
                         }
-                        if !wci.exports_name_at(&g.source_ns, &g.name, g.site(&l.uri)) {
+                        if !wci.exports_name_at(&g.source_ns, &g.name, exact_import_site(g, &l.uri))
+                        {
                             return false;
                         }
                         // A non-`-force` import onto a name the target
@@ -233,7 +235,7 @@ impl WorkspaceIndex {
                                     importing_ns,
                                     &g.source_ns,
                                     &g.name,
-                                    g.site(&l.uri),
+                                    exact_import_site(g, &l.uri),
                                 ))
                         {
                             return false;
