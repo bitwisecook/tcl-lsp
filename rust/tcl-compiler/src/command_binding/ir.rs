@@ -25,9 +25,6 @@ pub use super::byte_source_namespace::OriginalByteSourceNamespace;
 pub(crate) use super::definition_script::DefinitionScriptLayout;
 pub use super::definition_script::OriginalDefinitionScriptSource;
 pub use super::source_bpf::{SourceBpfClosedEffects, SourceBpfModuleContext};
-#[cfg(any(test, feature = "test-support"))]
-#[doc(hidden)]
-pub use tcl_ir::native_call_for_test;
 pub use tcl_ir::{
     CommandEvaluation, DeclaredFrameEffects, DeferredWrites, ExecutionNamespace, ForeachIterator,
     HandlerMatch, MethodCoordinate, MethodKind, NO_DEFERRED_WRITES, OoDefinitionEvidence,
@@ -70,3 +67,33 @@ pub type Statement = tcl_ir::Statement<BindingReceipts>;
 pub type SwitchArm = tcl_ir::SwitchArm<BindingReceipts>;
 /// [`tcl_ir::TryHandler`] carrying binding's facts.
 pub type TryHandler = tcl_ir::TryHandler<BindingReceipts>;
+
+/// A one-command [`Statement::NativeCall`] over `bytes`, for tests that
+/// build IR by hand.
+#[cfg(any(test, feature = "test-support"))]
+#[doc(hidden)]
+#[must_use]
+pub fn native_call_for_test(bytes: &[u8]) -> Statement {
+    let image = tcl_lexer::SourceImage::native(bytes);
+    // dialect-drift-ok: a test-support fixture constructor
+    let config = tcl_lexer::LexerConfig::default();
+    let tokens = tcl_lexer::Lexer::with_source_image(&image, config)
+        .tokenise_all()
+        .expect("complete original native words");
+    let groups = tcl_lexer::group_commands_bytes(&tokens, image.bytes(), config);
+    assert_eq!(groups.len(), 1, "one native invocation");
+    let words: Vec<_> = groups[0]
+        .words
+        .iter()
+        .map(|word| {
+            tcl_lexer::word_parts::NativeWord::from_group(image.clone(), config, &tokens, word)
+                .expect("original token word extent")
+        })
+        .collect();
+    let first = words.first().expect("command head");
+    let last = words.last().expect("final operand");
+    Statement::NativeCall {
+        span: tcl_lexer::Span::new(first.span().start(), last.span().end()),
+        words,
+    }
+}

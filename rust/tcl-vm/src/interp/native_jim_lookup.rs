@@ -146,6 +146,10 @@ pub(crate) struct JimCommandLease {
     world: Weak<native_name_world::NameWorldCell>,
 }
 impl JimCommandLease {
+    pub(crate) fn token(&self) -> u64 {
+        self.node.token
+    }
+
     pub(crate) fn is_active(&self) -> bool {
         self.node.active.get() != 0
     }

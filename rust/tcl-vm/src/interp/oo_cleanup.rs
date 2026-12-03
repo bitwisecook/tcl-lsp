@@ -310,6 +310,18 @@ impl OriginalOoCleanup {
         self.in_original(vm, retire)?;
         self.check_cleanup(vm)
     }
+    /// Delete the object's private dispatcher by its original token, even if
+    /// it moved outside the private namespace before that namespace retired.
+    pub(crate) fn retire_my_command(&self, vm: &mut Vm, generation: u64) -> Result<(), CmdError> {
+        self.in_original(vm, |vm| {
+            if let Some(token) = vm.command_token_at_generation(generation) {
+                let retired = vm.retire_command_lifecycle_key(&token.key);
+                drop(retired);
+            }
+        })?;
+        self.check_cleanup(vm)
+    }
+
     /// Delete only the existing original object's command, never a replacement.
     pub(crate) fn retire_command(
         &self,

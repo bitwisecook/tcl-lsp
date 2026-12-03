@@ -11,8 +11,8 @@ types in `rust/tcl-bytecode/`, and everything from segmentation onwards in
 
 Source: `rust/tcl-lexer/src/tokens.rs`,
 `rust/tcl-source/src/segment.rs`,
-`rust/tcl-compiler/src/ir.rs`,
-`rust/tcl-compiler/src/cfg.rs`,
+`rust/tcl-ir/src/lib.rs`,
+`rust/tcl-ir/src/cfg.rs`,
 `rust/tcl-compiler/src/ssa.rs`,
 `rust/tcl-values/src/lattice.rs`, `rust/tcl-compiler/src/analyses.rs` / `rust/tcl-compiler/src/sccp.rs`,
 `rust/tcl-codegen/src/codegen/mod.rs`, `rust/tcl-bytecode/src/lib.rs`,

@@ -633,6 +633,13 @@ impl ConsumerReferences<'_> {
         let syn::Member::Named(field) = field else {
             return None;
         };
+        if let Some(identity) = self.binding_facts_slot(&value.identity, field) {
+            // The facts slot is the binding record itself, so it adds no hop.
+            return Some(TypedReference {
+                identity,
+                origin: value.origin.clone(),
+            });
+        }
         let identity = match self.declared_field_identity(&value.identity, field)? {
             DeclaredFieldIdentity::Present(identity) => identity,
             DeclaredFieldIdentity::Missing if value.origin == "self" => {
@@ -706,6 +713,12 @@ impl ConsumerReferences<'_> {
             );
             return Some(value);
         }
+        if call.args.is_empty()
+            && call.turbofish.is_none()
+            && let Some(projected) = self.binding_accessor(&value, &name)
+        {
+            return Some(projected);
+        }
         if value.origin == "self" {
             let (module, owner) = value.identity.rsplit_once("::")?;
             let entry = format!("{owner}::{name}");
@@ -772,6 +785,279 @@ impl ConsumerReferences<'_> {
                 None
             }
             syn::Expr::MethodCall(call) => self.method_expression_identity(call),
+            _ => None,
+        }
+    }
+
+    /// A binding alias: `type Name = dependency::Type<Receipts>;`, a plain
+    /// alias of another crate's generic IR type at this crate's receipts.
+    /// Returns the dependency's struct identity and the receipts identity.
+    fn binding_alias(&self, identity: &str) -> Option<(String, String)> {
+        let identity = Self::unwrapped_pointer(identity).unwrap_or(identity);
+        let (module, owner) = identity.rsplit_once("::")?;
+        let file = &self.modules.modules.get(module)?.file;
+        let mut aliases = file.items.iter().filter_map(|item| match item {
+            syn::Item::Type(item) if item.ident == owner => Some(item),
+            _ => None,
+        });
+        let alias = aliases.next()?;
+        if aliases.next().is_some()
+            || file.items.iter().any(|item| {
+                matches!(item, syn::Item::Struct(item) if item.ident == owner)
+                    || matches!(item, syn::Item::Enum(item) if item.ident == owner)
+            })
+            || !source_type_attrs_preserve_routes(&alias.attrs)
+            || !alias.generics.params.is_empty()
+            || !accessible(&alias.vis, module, &self.row.consumer_module)
+        {
+            return None;
+        }
+        let syn::Type::Path(ty) = alias.ty.as_ref() else {
+            return None;
+        };
+        let segments = ty.path.segments.iter().collect::<Vec<_>>();
+        let (last, prefix) = segments.split_last()?;
+        if ty.qself.is_some()
+            || ty.path.leading_colon.is_some()
+            || !self
+                .modules
+                .externs
+                .contains_key(&prefix.first()?.ident.to_string())
+            || prefix
+                .iter()
+                .any(|segment| !matches!(segment.arguments, syn::PathArguments::None))
+        {
+            return None;
+        }
+        let syn::PathArguments::AngleBracketed(arguments) = &last.arguments else {
+            return None;
+        };
+        let arguments = arguments.args.iter().collect::<Vec<_>>();
+        let [syn::GenericArgument::Type(syn::Type::Path(receipts))] = arguments.as_slice() else {
+            return None;
+        };
+        if receipts.qself.is_some() || !supported_path_arguments(&receipts.path) {
+            return None;
+        }
+        let receipts = self.modules.resolve(module, &receipts.path, 0)?;
+        let mut bare = ty.path.clone();
+        bare.segments.last_mut()?.arguments = syn::PathArguments::None;
+        Some((self.modules.resolve(module, &bare, 0)?, receipts))
+    }
+
+    /// The type of a binding alias's facts slot `field`: a `pub` field of the
+    /// dependency's struct typed `F::Slot` for its single bounded parameter
+    /// `F: Trait`, resolved through this crate's unique `impl Trait for
+    /// Receipts { type Slot = T; }`.
+    fn binding_facts_slot(&self, identity: &str, field: &syn::Ident) -> Option<String> {
+        let (structure, receipts) = self.binding_alias(identity)?;
+        let (dependency, inner) = structure.split_once("::")?;
+        let externs = &self.modules.externs.get(dependency)?;
+        let (inner_module, name) = inner.rsplit_once("::")?;
+        let file = &externs.modules.get(inner_module)?.file;
+        let mut structures = file.items.iter().filter_map(|item| match item {
+            syn::Item::Struct(item) if item.ident == name => Some(item),
+            _ => None,
+        });
+        let declared = structures.next()?;
+        if structures.next().is_some() || declared.generics.where_clause.is_some() {
+            return None;
+        }
+        let parameters = declared.generics.params.iter().collect::<Vec<_>>();
+        let [syn::GenericParam::Type(parameter)] = parameters.as_slice() else {
+            return None;
+        };
+        let bounds = parameter.bounds.iter().collect::<Vec<_>>();
+        let [syn::TypeParamBound::Trait(bound)] = bounds.as_slice() else {
+            return None;
+        };
+        if bound.lifetimes.is_some()
+            || bound.modifiers.require_empty().is_err()
+            || parameter.default.is_some()
+            || !supported_path_arguments(&bound.path)
+        {
+            return None;
+        }
+        // Trait paths do not resolve as items, so the facts trait is named by
+        // its dependency and its declared name.
+        let facts_trait = (dependency, &bound.path.segments.last()?.ident);
+        let mut fields = declared
+            .fields
+            .iter()
+            .filter(|item| item.ident.as_ref() == Some(field));
+        let selected = fields.next()?;
+        if fields.next().is_some()
+            || !matches!(selected.vis, syn::Visibility::Public(_))
+            || !super::super::route_attrs_are_plain(&selected.attrs)
+        {
+            return None;
+        }
+        let syn::Type::Path(slot_type) = &selected.ty else {
+            return None;
+        };
+        if slot_type.qself.is_some() || slot_type.path.leading_colon.is_some() {
+            return None;
+        }
+        let [owner, slot] = slot_type.path.segments.iter().collect::<Vec<_>>()[..] else {
+            return None;
+        };
+        if !matches!(owner.arguments, syn::PathArguments::None)
+            || !matches!(slot.arguments, syn::PathArguments::None)
+            || owner.ident != parameter.ident
+        {
+            return None;
+        }
+        self.receipts_slot(&receipts, facts_trait, &slot.ident)
+    }
+
+    /// `T` from this crate's unique `impl dependency::FactsTrait for Receipts
+    /// { type Slot = T; }`.
+    fn receipts_slot(
+        &self,
+        receipts: &str,
+        (dependency, facts_trait): (&str, &syn::Ident),
+        slot: &syn::Ident,
+    ) -> Option<String> {
+        let mut found = None;
+        for (module, source) in &self.modules.modules {
+            for item in &source.file.items {
+                let syn::Item::Impl(implementation) = item else {
+                    continue;
+                };
+                let Some((path, _)) = &implementation.trait_ else {
+                    continue;
+                };
+                if path.leading_colon.is_some()
+                    || !supported_path_arguments(path)
+                    || path
+                        .segments
+                        .first()
+                        .is_none_or(|first| first.ident != dependency)
+                    || path
+                        .segments
+                        .last()
+                        .is_none_or(|last| last.ident != *facts_trait)
+                    || self
+                        .type_identity_in(module, &implementation.self_ty, None)
+                        .as_deref()
+                        != Some(receipts)
+                {
+                    continue;
+                }
+                if found.is_some()
+                    || !source_attrs_preserve_routes(&implementation.attrs)
+                    || implementation.modifiers.require_empty().is_err()
+                    || !implementation.generics.params.is_empty()
+                {
+                    return None;
+                }
+                let mut slots = implementation.items.iter().filter_map(|item| match item {
+                    syn::ImplItem::Type(item) if item.ident == *slot => Some(item),
+                    _ => None,
+                });
+                let declared = slots.next()?;
+                if slots.next().is_some() || !declared.generics.params.is_empty() {
+                    return None;
+                }
+                found = Some(self.type_identity_in(module, &declared.ty, None)?);
+            }
+        }
+        found
+    }
+
+    /// A zero-argument extension-trait accessor on a binding alias whose body
+    /// is only a projection of the receiver's fields (`&self.facts.entry`,
+    /// `self.facts.binding.as_ref()`) carries the route of those fields.
+    fn binding_accessor(&self, value: &TypedReference, name: &str) -> Option<TypedReference> {
+        self.binding_alias(&value.identity)?;
+        let identity = Self::unwrapped_pointer(&value.identity).unwrap_or(&value.identity);
+        let mut found = None;
+        for (module, source) in &self.modules.modules {
+            for item in &source.file.items {
+                let syn::Item::Impl(implementation) = item else {
+                    continue;
+                };
+                if implementation.trait_.is_none()
+                    || !implementation.generics.params.is_empty()
+                    || self
+                        .type_identity_in(module, &implementation.self_ty, None)
+                        .as_deref()
+                        != Some(identity)
+                {
+                    continue;
+                }
+                for item in &implementation.items {
+                    let syn::ImplItem::Fn(method) = item else {
+                        continue;
+                    };
+                    if method.sig.ident != name {
+                        continue;
+                    }
+                    if found.is_some() {
+                        return None;
+                    }
+                    found = Some(self.accessor_projection(module, method, value)?);
+                }
+            }
+        }
+        found
+    }
+
+    fn accessor_projection(
+        &self,
+        module: &str,
+        method: &syn::ImplItemFn,
+        value: &TypedReference,
+    ) -> Option<TypedReference> {
+        let signature = &method.sig;
+        let receiver = signature.receiver()?;
+        if !source_attrs_preserve_routes(&method.attrs)
+            || !signature.generics.params.is_empty()
+            || signature.generics.where_clause.is_some()
+            || signature.inputs.len() != 1
+            || receiver.mutability.is_some()
+            || !matches!(&receiver.kind, syn::ReceiverKind::Reference(_, None, None))
+        {
+            return None;
+        }
+        let syn::ReturnType::Type(_, result) = &signature.output else {
+            return None;
+        };
+        let [syn::Stmt::Expr(body, None)] = method.block.stmts.as_slice() else {
+            return None;
+        };
+        let projected = self.projection(body, value)?;
+        (self.type_identity_in(module, result, None)? == projected.identity).then_some(projected)
+    }
+
+    fn projection(&self, expression: &syn::Expr, value: &TypedReference) -> Option<TypedReference> {
+        match expression {
+            syn::Expr::Path(path)
+                if path.qself.is_none()
+                    && super::super::route_attrs_are_plain(&path.attrs)
+                    && path.path.is_ident("self") =>
+            {
+                Some(value.clone())
+            }
+            syn::Expr::Reference(reference) if reference.mutability.is_none() => {
+                self.projection(&reference.expr, value)
+            }
+            syn::Expr::Field(field) if super::super::route_attrs_are_plain(&field.attrs) => {
+                self.field(&self.projection(&field.base, value)?, &field.member)
+            }
+            syn::Expr::MethodCall(call) if call.args.is_empty() && call.turbofish.is_none() => {
+                let mut projected = self.projection(&call.receiver, value)?;
+                let inner = projected
+                    .identity
+                    .strip_prefix("Option<")?
+                    .strip_suffix('>')?;
+                if call.method == "as_deref" {
+                    projected.identity = format!("Option<{}>", Self::unwrapped_pointer(inner)?);
+                } else if call.method != "as_ref" {
+                    return None;
+                }
+                Some(projected)
+            }
             _ => None,
         }
     }

@@ -31,7 +31,7 @@
 //!   `::oo::class`): a class FQN appears in both `classes` and `objects`.
 //! - A method runs as a proc activation in the object's private namespace
 //!   (`::oo::ObjN`), with the declared instance variables linked in and an
-//!   [`OoFrame`] pushed so `self`/`my`/`next` can consult the resolved method
+//!   [`OoFrame`] pushed so `self`/`next` can consult the resolved method
 //!   chain ([`Vm::oo_run_method`](crate::interp::Vm)).
 //! - Method resolution walks a keep-last linearisation (object mixins → the
 //!   object → the class MRO), so a diamond defers a shared base until after
@@ -75,7 +75,7 @@ mod introspection;
 mod method_invocation;
 mod method_resolution;
 
-use activation_commands::{cmd_my, cmd_self};
+use activation_commands::cmd_self;
 pub(crate) use activation_commands::{
     cmd_next, cmd_next_original, cmd_nextto, cmd_nextto_original, current_object_name, in_method,
 };
@@ -356,6 +356,8 @@ pub(crate) struct OoState {
     /// Private command-table key, also one-way from the stable token. It is
     /// opaque and is never rendered or parsed as a Tcl name.
     command_keys: BTreeMap<OoId, CommandSidecarKey>,
+    /// Original private dispatch token, which follows command rename and hide.
+    my_commands: BTreeMap<OoId, u64>,
     object_root: Option<OoId>,
     class_root: Option<OoId>,
     configurable_root: Option<OoId>,
@@ -366,7 +368,7 @@ pub(crate) struct OoState {
     method_keys: BTreeMap<tcl_core_types::NameBytes, String>,
     method_names: BTreeMap<String, tcl_core_types::NameBytes>,
     method_counter: u64,
-    /// Active method invocations (innermost last) — drives `self`/`my`/`next`.
+    /// Active method invocations (innermost last) — drives `self`/`next`.
     pub(crate) call_stack: Vec<OoFrame>,
     /// Non-zero while a `private { … }` definition block is being evaluated,
     /// so `variable` and `method` inside it declare privately (TIP 500).
@@ -391,6 +393,10 @@ pub(crate) struct OoExec {
 }
 
 impl OoState {
+    pub(crate) fn my_command_generations(&self) -> impl Iterator<Item = u64> + '_ {
+        self.my_commands.values().copied()
+    }
+
     fn allocate(&mut self, name: impl Into<tcl_core_types::NameBytes>) -> OoId {
         let id = OoId(self.counter);
         self.counter += 1;
@@ -554,7 +560,6 @@ pub(crate) fn register(vm: &mut Vm) {
     vm.register_stock_builtin("::oo::Helpers::self", cmd_self);
     vm.register_stock_builtin("::oo::Helpers::next", cmd_next);
     vm.register_stock_builtin("::oo::Helpers::nextto", cmd_nextto);
-    vm.register_stock_builtin("my", cmd_my);
     // TIP 558 property slots — the low-level readable/writable property setters
     // used inside `oo::define` / `oo::objdefine` bodies. `(obj, writable)`:
     // `obj` targets the per-object slot (`obj*properties`), else the class slot.
@@ -664,8 +669,7 @@ fn bootstrap(vm: &mut Vm) {
             root_id,
             foundation_object(class_root, private_namespace.clone(), root_id),
         );
-        let namespace_token = native_context::install_object_helpers(vm, &private_namespace);
-        vm.oo.objects.get_mut(&root_id).unwrap().namespace_token = Some(namespace_token);
+        native_context::install_object_helpers(vm, root_id);
         let Some(command_key) = vm
             .register_command(root, Command::Object(root_id))
             .into_key()
@@ -709,12 +713,7 @@ fn bootstrap(vm: &mut Vm) {
         ),
     );
     vm.declare_namespace("oo::configurable");
-    let namespace_token = native_context::install_object_helpers(vm, &configurable_namespace);
-    vm.oo
-        .objects
-        .get_mut(&configurable_root)
-        .unwrap()
-        .namespace_token = Some(namespace_token);
+    native_context::install_object_helpers(vm, configurable_root);
     let Some(command_key) = vm
         .register_command("oo::configurable", Command::Object(configurable_root))
         .into_key()

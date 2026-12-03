@@ -218,17 +218,13 @@ macro_rules! jimsh_group {
 }
 
 tclsh_group!(namespace_scripts_match_tclsh, "namespace", &[]);
-jimsh_group!(jim_scripts_match_jimsh, "jim", JIM_DIVERGENCES);
+jimsh_group!(jim_scripts_match_jimsh, "jim", &[]);
 tclsh_group!(binary_scripts_match_tclsh, "binary", &[]);
 tclsh_group!(command_scripts_match_tclsh, "command", &[]);
 tclsh_group!(expr_scripts_match_tclsh, "expr", &[]);
-tclsh_group!(
-    variable_scripts_match_tclsh,
-    "variables",
-    VARIABLES_DIVERGENCES
-);
+tclsh_group!(variable_scripts_match_tclsh, "variables", &[]);
 tclsh_group!(interp_scripts_match_tclsh, "interp", &[]);
-tclsh_group!(oo_scripts_match_tclsh, "oo", OO_DIVERGENCES);
+tclsh_group!(oo_scripts_match_tclsh, "oo", &[]);
 tclsh_group!(
     list_and_string_scripts_match_tclsh,
     "lists_strings",
@@ -239,20 +235,6 @@ tclsh_group!(control_scripts_match_tclsh, "control", CONTROL_DIVERGENCES);
 
 /// Known divergences of the `control` group.
 const CONTROL_DIVERGENCES: &[Divergence] = &[];
-
-/// Known divergences of the `jim` group.
-const JIM_DIVERGENCES: &[Divergence] = &[
-    Divergence {
-        case: "jim_catch_with_an_unsupported_mask",
-        shell: "jimsh-0.84",
-        plan_item: 527,
-    },
-    Divergence {
-        case: "jim_info_body_of_a_procedure",
-        shell: "jimsh-0.84",
-        plan_item: 527,
-    },
-];
 
 /// Known divergences of the `lists_strings` group.
 const LISTS_STRINGS_DIVERGENCES: &[Divergence] = &[
@@ -277,59 +259,3 @@ const LISTS_STRINGS_DIVERGENCES: &[Divergence] = &[
         plan_item: 520,
     },
 ];
-
-/// Known divergences of the `oo` group.
-const OO_DIVERGENCES: &[Divergence] = &[
-    Divergence {
-        case: "object_eval_concatenates_its_arguments",
-        shell: "tclsh-8.6.18",
-        plan_item: 525,
-    },
-    Divergence {
-        case: "object_eval_concatenates_its_arguments",
-        shell: "tclsh-9.0.4",
-        plan_item: 525,
-    },
-    Divergence {
-        case: "object_eval_concatenates_its_arguments",
-        shell: "tclsh-9.1.0",
-        plan_item: 525,
-    },
-    Divergence {
-        case: "object_eval_returns_its_script_result",
-        shell: "tclsh-8.6.18",
-        plan_item: 525,
-    },
-    Divergence {
-        case: "object_eval_returns_its_script_result",
-        shell: "tclsh-9.0.4",
-        plan_item: 525,
-    },
-    Divergence {
-        case: "object_eval_returns_its_script_result",
-        shell: "tclsh-9.1.0",
-        plan_item: 525,
-    },
-    Divergence {
-        case: "original_abstract_metaclass_methods",
-        shell: "tclsh-9.0.4",
-        plan_item: 525,
-    },
-    Divergence {
-        case: "original_abstract_metaclass_methods",
-        shell: "tclsh-9.1.0",
-        plan_item: 525,
-    },
-    Divergence {
-        case: "variable_info_private_option",
-        shell: "tclsh-8.6.18",
-        plan_item: 525,
-    },
-];
-
-/// Known divergences of the `variables` group.
-const VARIABLES_DIVERGENCES: &[Divergence] = &[Divergence {
-    case: "native_observer_read_trace_error_message",
-    shell: "tclsh-8.4.20",
-    plan_item: 526,
-}];

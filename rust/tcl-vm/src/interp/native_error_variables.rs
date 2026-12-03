@@ -292,6 +292,9 @@ impl Vm {
             } else {
                 self.native_errors.primitive_error_code =
                     Some(code.native_lifetime_lease().into_value());
+                // The default has no global variable owner until error logging.
+                // Move its reference into the completion options.
+                return code;
             }
             return code.native_lifetime_lease().into_value();
         }

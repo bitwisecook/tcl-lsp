@@ -23,7 +23,7 @@ Source: `rust/tcl-compiler/src/interprocedural.rs`
 
 ```rust
 pub fn build_interprocedural_analysis(
-    ir_module: &crate::ir::Module,
+    ir_module: &crate::command_binding::ir::Module,
     registry: &tcl_registry::CommandRegistry,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     object_types: ObjectTypeMap<'_>,

@@ -108,7 +108,7 @@ list [p] [info body p] [q] [info body q] [catch r m] $m [info body r]
 
 ## jim_info_body_of_a_procedure
 proc p {a b} {return [list $a $b]}
-list [info body p] [info args p] [catch {info body absent} m] $m
+list [info body p] [info args p] [catch {info body absent} m] $m [catch {info body list} m] $m
 
 ## jim_namespace_variable_queries
 namespace eval N {variable v 1}
@@ -174,7 +174,20 @@ list [catch {info alias missing} m] $m
 list [namespace origin ::::puts] [namespace origin puts] [catch {namespace origin nosuch} m] $m
 
 ## jim_alias_creation_to_itself
-list [catch {alias self self} m] $m [info alias self]
+list [catch {alias self self} m] $m [info alias self] [catch {self} m] $m
 
-## jim_catch_with_an_unsupported_mask
-list [catch {catch -no64 {error x}} m] $m
+## jim_alias_cycle_in_a_native_callback
+alias first second
+alias second ::first
+list [catch {switch -command first X {X {list MATCH}}} m] $m
+
+## jim_alias_cycle_in_a_namespaced_native_callback
+namespace eval N {alias first second; alias second first; list [catch {switch -command first X {X {list MATCH}}} m] $m}
+
+## jim_alias_can_call_a_recursive_procedure
+proc count {n} {if {$n == 0} {return done}; next [expr {$n - 1}]}
+alias next count
+next 3
+
+## jim_catch_wraps_numeric_selectors
+list [catch {catch -no64 {error x} body} m] $m $body [catch {catch -64 {list done}} m] $m [catch {catch -65 {error wrapped}} m] $m

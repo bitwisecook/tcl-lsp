@@ -77,7 +77,28 @@ fn run_catch_body(
         let reached = tcl_registry::catch_invocation::select_native_jim_catch_invocation(
             args.len(),
             dialect,
-            |index| original.read(vm, &args[index]).map(|bytes| bytes.to_vec()),
+            |index| {
+                original.read(vm, &args[index]).map(|bytes| {
+                    let bytes = bytes.to_vec();
+                    let Some(scalar) = dialect.native_scalar_getter_protocol() else {
+                        return bytes;
+                    };
+                    let word = tcl_core_types::c_string_extent(&bytes);
+                    let Some(flag) = word.strip_prefix(b"-") else {
+                        return bytes;
+                    };
+                    let (prefix, number) = flag
+                        .strip_prefix(b"no")
+                        .map_or((&b"-"[..], flag), |number| (&b"-no"[..], number));
+                    // The pinned Jim build wraps numeric bit indices to its 64-bit mask.
+                    if let Some(Ok(code)) = scalar.jim_decimal_wide_probe(number)
+                        && code >= 64
+                    {
+                        return [prefix, (code % 64).to_string().as_bytes()].concat();
+                    }
+                    bytes
+                })
+            },
         );
         if let Err(error) = original.check(vm) {
             return crate::command::completion_from_cmd_error(vm, error);
