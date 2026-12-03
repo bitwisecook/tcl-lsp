@@ -134,7 +134,8 @@ impl DocumentRecords {
     /// slot, so this only ever appends.
     pub(super) fn index_document(&mut self, uri: &str, analysis: &AnalysisResult) {
         let had_source_view = !self.uri.is_empty();
-        let source_order_context = crate::source_graph::SourceOrderContext::capture(analysis);
+        let source_order_context =
+            tcl_ide_names::source_graph::SourceOrderContext::capture(analysis);
         uri.clone_into(&mut self.uri);
         self.dialect.clone_from(&analysis.dialect);
         self.diagnostic_source = WorkspaceDiagnosticSourceContext::for_analysis(analysis);

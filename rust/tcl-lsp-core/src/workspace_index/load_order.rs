@@ -29,7 +29,7 @@ use tcl_compiler::analyser::AnalysisResult;
 
 impl WorkspaceIndex {
     /// Install the host's retained-source-expression → document-URI resolver, so
-    /// the index can build the [`crate::source_graph::RunOrder`] the
+    /// the index can build the [`tcl_ide_names::source_graph::RunOrder`] the
     /// import-lifecycle gates rank cross-document events with.
     ///
     /// The index deliberately holds no URI ↔ filesystem-path mapping of its
@@ -68,7 +68,7 @@ impl WorkspaceIndex {
     /// retained inventories as import folding, namespace seeds and run order.
     /// These are conditional source routes, not completed file evaluation.
     #[must_use]
-    pub fn resolved_source_edges(&self) -> Vec<crate::source_graph::RunEdge> {
+    pub fn resolved_source_edges(&self) -> Vec<tcl_ide_names::source_graph::RunEdge> {
         let imports = self.imported_constants();
         let empty = tcl_compiler::auto_path_eval::FoldedPathConstants::default();
         self.source_resolver
@@ -84,12 +84,14 @@ impl WorkspaceIndex {
                             self.path_constant_assignments(&source.uri),
                             imports.get(&source.uri).unwrap_or(&empty),
                         )
-                        .map(|child| crate::source_graph::RunEdge {
-                            parent: source.uri.clone(),
-                            child,
-                            at: source.range.start(),
-                            enclosing_body: source.enclosing_body,
-                            kind: crate::source_graph::RunEdgeKind::Source,
+                        .map(|child| {
+                            tcl_ide_names::source_graph::RunEdge {
+                                parent: source.uri.clone(),
+                                child,
+                                at: source.range.start(),
+                                enclosing_body: source.enclosing_body,
+                                kind: tcl_ide_names::source_graph::RunEdgeKind::Source,
+                            }
                         })
                     })
                     .collect::<Vec<_>>()
@@ -113,7 +115,7 @@ impl WorkspaceIndex {
                 .or_default()
                 .push(required.name.clone());
         }
-        crate::source_graph::ancestor_requires(target_uri, &edges, &requires)
+        tcl_ide_names::source_graph::ancestor_requires(target_uri, &edges, &requires)
     }
 
     /// Source-order package preference advice over the installed, selected
@@ -129,7 +131,7 @@ impl WorkspaceIndex {
     fn source_ancestor_prefers_latest_for_edges(
         &self,
         target_uri: &str,
-        edges: &[crate::source_graph::RunEdge],
+        edges: &[tcl_ide_names::source_graph::RunEdge],
     ) -> bool {
         let mut raises = std::collections::HashMap::<String, Vec<u32>>::new();
         for prefer in self.package_prefers() {
@@ -138,7 +140,7 @@ impl WorkspaceIndex {
                 .or_default()
                 .push(prefer.at);
         }
-        crate::source_graph::ancestor_prefer_latest_raised(target_uri, edges, &raises)
+        tcl_ide_names::source_graph::ancestor_prefer_latest_raised(target_uri, edges, &raises)
     }
 
     /// Conditional source navigation order, retaining the exact original
@@ -154,12 +156,12 @@ impl WorkspaceIndex {
     /// and sequences nothing.  The package half needs **no** resolver: a
     /// `package require NAME` names its provider through the index's own
     /// `package provide` records, so it works on a host that installs none.
-    pub(super) fn run_order(&self) -> Arc<crate::source_graph::RunOrder> {
+    pub(super) fn run_order(&self) -> Arc<tcl_ide_names::source_graph::RunOrder> {
         self.run_order.get_or_build(|| {
             let source_edges = self.resolved_source_edges().into_iter();
-            let edges: Vec<crate::source_graph::RunEdge> =
+            let edges: Vec<tcl_ide_names::source_graph::RunEdge> =
                 source_edges.chain(self.package_run_edges()).collect();
-            crate::source_graph::RunOrder::for_source_navigation(
+            tcl_ide_names::source_graph::RunOrder::for_source_navigation(
                 &edges,
                 self.docs
                     .iter()
@@ -318,7 +320,7 @@ impl WorkspaceIndex {
     }
 
     /// The `package require` half of the load order: one
-    /// [`crate::source_graph::RunEdgeKind::PackageRequire`] edge per require
+    /// [`tcl_ide_names::source_graph::RunEdgeKind::PackageRequire`] edge per require
     /// site whose package this workspace provably provides (design §3.4).
     ///
     /// A `package require NAME` that returns has left `NAME` loaded, so the
@@ -344,7 +346,7 @@ impl WorkspaceIndex {
     ///    purely by `lappend auto_path` order — and only one of them exports).
     /// 2. **A package may already be loaded** (uncertainty 2) — handled by the
     ///    *edge kind*, not by dropping the edge: see
-    ///    [`crate::source_graph::RunEdgeKind::PackageRequire`].
+    ///    [`tcl_ide_names::source_graph::RunEdgeKind::PackageRequire`].
     /// 3. **`ifneeded` bodies are arbitrary** (uncertainty 3) — a package this
     ///    workspace registers a `package ifneeded` script for yields no edge.
     ///    The script is what actually runs, it runs later and in the global
@@ -359,8 +361,8 @@ impl WorkspaceIndex {
     /// documents); a **non-literal** package name
     /// (`package require $pkg`) names nothing statically; and a document that
     /// requires the package it itself provides is a self-edge, which
-    /// [`crate::source_graph::RunOrder::build`] discards.
-    pub(super) fn package_run_edges(&self) -> Vec<crate::source_graph::RunEdge> {
+    /// [`tcl_ide_names::source_graph::RunOrder::build`] discards.
+    pub(super) fn package_run_edges(&self) -> Vec<tcl_ide_names::source_graph::RunEdge> {
         use std::collections::hash_map::Entry;
         // name -> the single indexed provider, or `None` once a second one
         // has been seen (gate 1).
@@ -401,12 +403,12 @@ impl WorkspaceIndex {
             .filter(|pr| !pr.conditional)
             .filter_map(|pr| {
                 let child = (*provider.get(pr.original_name.as_ref()?)?)?;
-                Some(crate::source_graph::RunEdge {
+                Some(tcl_ide_names::source_graph::RunEdge {
                     parent: pr.uri.clone(),
                     child: child.to_owned(),
                     at: pr.at,
                     enclosing_body: pr.enclosing_body,
-                    kind: crate::source_graph::RunEdgeKind::PackageRequire,
+                    kind: tcl_ide_names::source_graph::RunEdgeKind::PackageRequire,
                 })
             })
             .collect()
@@ -574,7 +576,7 @@ impl WorkspaceIndex {
                     .push(key.clone());
             }
         }
-        crate::source_graph::ancestor_requirements(target_uri, &edges, &requirements)
+        tcl_ide_names::source_graph::ancestor_requirements(target_uri, &edges, &requirements)
     }
 
     /// The union of `package require` names from every document that
@@ -586,7 +588,7 @@ impl WorkspaceIndex {
     /// Only literal `source` targets are followed — a `source $dir/x.tcl` whose
     /// path is computed at runtime cannot be resolved statically.  The
     /// reachability walk and requires union live in
-    /// [`crate::source_graph::ancestor_requires`].
+    /// [`tcl_ide_names::source_graph::ancestor_requires`].
     #[must_use]
     pub fn source_ancestor_package_requires(
         &self,
@@ -606,7 +608,7 @@ impl WorkspaceIndex {
                 .or_default()
                 .push(pr.name.clone());
         }
-        crate::source_graph::ancestor_requires(target_uri, &edges, &requires)
+        tcl_ide_names::source_graph::ancestor_requires(target_uri, &edges, &requires)
     }
 
     /// Whether the interpreter-global `package prefer latest` latch is already
@@ -621,7 +623,7 @@ impl WorkspaceIndex {
     /// The state is interpreter-global, so this is genuinely *this* document's
     /// answer — it just is not a fact about this document's own text.  The
     /// order rule and the two ways the latch can already be up live in
-    /// [`crate::source_graph::ancestor_prefer_latest_raised`].
+    /// [`tcl_ide_names::source_graph::ancestor_prefer_latest_raised`].
     #[must_use]
     pub fn source_ancestor_prefers_latest(
         &self,
@@ -635,16 +637,16 @@ impl WorkspaceIndex {
         if self.package_prefers().next().is_none() {
             return false;
         }
-        let edges: Vec<crate::source_graph::RunEdge> = self
+        let edges: Vec<tcl_ide_names::source_graph::RunEdge> = self
             .sources()
             .filter(|s| s.is_literal)
             .filter_map(|s| {
-                resolve(&s.uri, &s.raw_path).map(|child| crate::source_graph::RunEdge {
+                resolve(&s.uri, &s.raw_path).map(|child| tcl_ide_names::source_graph::RunEdge {
                     parent: s.uri.clone(),
                     child,
                     at: s.range.start(),
                     enclosing_body: s.enclosing_body,
-                    kind: crate::source_graph::RunEdgeKind::Source,
+                    kind: tcl_ide_names::source_graph::RunEdgeKind::Source,
                 })
             })
             .collect();

@@ -73,7 +73,7 @@
 //!
 //! The primitive "had this event already run when the import executed?" is no
 //! longer tier-specific either: both tiers hand these functions the workspace's
-//! [`crate::source_graph::RunOrder`] and the point being asked about, and the
+//! [`tcl_ide_names::source_graph::RunOrder`] and the point being asked about, and the
 //! relation answers all three cases from the same rule:
 //!
 //! - Same document: `analyser::indirection::in_effect_within`, so a declaration
@@ -89,7 +89,7 @@
 //!   by `namespace eval ::mymod {namespace export helper}`, then
 //!   `::app::setup; ::app::run` → `HELP`.
 //! - **Different file from the import: ordered only where the `source` graph
-//!   proves an order** ([`crate::source_graph::RunOrder`]). Sourcing a file
+//!   proves an order** ([`tcl_ide_names::source_graph::RunOrder`]). Sourcing a file
 //!   inlines its whole body at the `source` statement's
 //!   position, so the DFS of the `source` forest *is* the run order and two
 //!   events in one tree are genuinely comparable. Everywhere else — different
@@ -147,8 +147,8 @@
 // except between straight-line positions of one document, whose own sequence
 // orders them; explicitly constructed compatibility
 // inputs retain their original model.
-use crate::source_graph::{RunOrder, RunPoint};
 pub use tcl_ide_names::source_graph::load_order;
+use tcl_ide_names::source_graph::{RunOrder, RunPoint};
 use tcl_syntax::glob::string_match;
 
 /// Temporal interpretation private to the namespace source-report owner.
@@ -357,7 +357,7 @@ pub struct ExportEvent<'a, P = &'a str> {
 fn ran_after(order: &RunOrder, later: RunPoint<'_>, earlier: RunPoint<'_>) -> bool {
     order
         .navigation_precedence(later, earlier)
-        .and_then(crate::source_graph::SourceNavigationOrder::modeled_source_exclusion)
+        .and_then(tcl_ide_names::source_graph::SourceNavigationOrder::modeled_source_exclusion)
         == Some(false)
 }
 
@@ -368,7 +368,7 @@ fn in_effect_at(order: &RunOrder, event: RunPoint<'_>, query: Option<RunPoint<'_
     query.is_none_or(|q| {
         order
             .navigation_precedence(event, q)
-            .and_then(crate::source_graph::SourceNavigationOrder::modeled_source_exclusion)
+            .and_then(tcl_ide_names::source_graph::SourceNavigationOrder::modeled_source_exclusion)
             .unwrap_or(true)
     })
 }
@@ -764,7 +764,7 @@ pub(crate) fn alias_certainly_live(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::source_graph::RunEdge;
+    use tcl_ide_names::source_graph::RunEdge;
 
     /// The document every ordered event in these tests lives in — the
     /// single-document case both tiers spend almost all their time in.
@@ -1063,14 +1063,14 @@ mod tests {
                 child: "file:///exp.tcl".to_owned(),
                 at: 10,
                 enclosing_body: None,
-                kind: crate::source_graph::RunEdgeKind::Source,
+                kind: tcl_ide_names::source_graph::RunEdgeKind::Source,
             },
             RunEdge {
                 parent: "file:///app.tcl".to_owned(),
                 child: DOC.to_owned(),
                 at: 20,
                 enclosing_body: None,
-                kind: crate::source_graph::RunEdgeKind::Source,
+                kind: tcl_ide_names::source_graph::RunEdgeKind::Source,
             },
         ])
     }
@@ -1106,14 +1106,14 @@ mod tests {
                 child: DOC.to_owned(),
                 at: 10,
                 enclosing_body: None,
-                kind: crate::source_graph::RunEdgeKind::Source,
+                kind: tcl_ide_names::source_graph::RunEdgeKind::Source,
             },
             RunEdge {
                 parent: "file:///app.tcl".to_owned(),
                 child: "file:///exp.tcl".to_owned(),
                 at: 20,
                 enclosing_body: None,
-                kind: crate::source_graph::RunEdgeKind::Source,
+                kind: tcl_ide_names::source_graph::RunEdgeKind::Source,
             },
         ]);
         let mut evs = [ExportEvent {
@@ -1135,21 +1135,21 @@ mod tests {
                 child: "file:///exp.tcl".to_owned(),
                 at: 10,
                 enclosing_body: None,
-                kind: crate::source_graph::RunEdgeKind::Source,
+                kind: tcl_ide_names::source_graph::RunEdgeKind::Source,
             },
             RunEdge {
                 parent: "file:///app.tcl".to_owned(),
                 child: "file:///clr.tcl".to_owned(),
                 at: 20,
                 enclosing_body: None,
-                kind: crate::source_graph::RunEdgeKind::Source,
+                kind: tcl_ide_names::source_graph::RunEdgeKind::Source,
             },
             RunEdge {
                 parent: "file:///app.tcl".to_owned(),
                 child: DOC.to_owned(),
                 at: 30,
                 enclosing_body: None,
-                kind: crate::source_graph::RunEdgeKind::Source,
+                kind: tcl_ide_names::source_graph::RunEdgeKind::Source,
             },
         ]);
         let evs = [
@@ -1178,21 +1178,21 @@ mod tests {
                 child: "file:///exp.tcl".to_owned(),
                 at: 10,
                 enclosing_body: None,
-                kind: crate::source_graph::RunEdgeKind::Source,
+                kind: tcl_ide_names::source_graph::RunEdgeKind::Source,
             },
             RunEdge {
                 parent: "file:///app.tcl".to_owned(),
                 child: DOC.to_owned(),
                 at: 20,
                 enclosing_body: None,
-                kind: crate::source_graph::RunEdgeKind::Source,
+                kind: tcl_ide_names::source_graph::RunEdgeKind::Source,
             },
             RunEdge {
                 parent: "file:///app.tcl".to_owned(),
                 child: "file:///clr.tcl".to_owned(),
                 at: 30,
                 enclosing_body: None,
-                kind: crate::source_graph::RunEdgeKind::Source,
+                kind: tcl_ide_names::source_graph::RunEdgeKind::Source,
             },
         ]);
         assert!(exported_at_import_site(
@@ -1381,7 +1381,7 @@ mod tests {
             child: "file:///lib.tcl".to_owned(),
             at: 10,
             enclosing_body: None,
-            kind: crate::source_graph::RunEdgeKind::Source,
+            kind: tcl_ide_names::source_graph::RunEdgeKind::Source,
         }]);
         let install_in_lib = AliasEvent {
             kind: AliasEventKind::Install,

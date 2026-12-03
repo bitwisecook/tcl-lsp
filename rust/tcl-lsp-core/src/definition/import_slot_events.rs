@@ -22,8 +22,8 @@ use super::CallResolution;
 use super::call_resolution::same_namespace;
 use super::namespace_imports::{ImportQuery, export_verdict, export_verdict_for_slot_in};
 use crate::namespace_import::ExportVerdict;
-use crate::source_graph::{RunOrder, RunPoint};
 use tcl_compiler::analyser::{AnalysisResult, indirection};
+use tcl_ide_names::source_graph::{RunOrder, RunPoint};
 
 /// One ordered event on an importing namespace's `word` slot, as the
 /// same-document tier sees it.
@@ -249,14 +249,14 @@ pub(super) fn live_import_at(
 ///
 /// This tier holds exactly one document, so the *identity* of the key is
 /// irrelevant — what matters is that every point shares it, which is what makes
-/// [`crate::source_graph::RunOrder`] fall through to the single-document rule
+/// [`tcl_ide_names::source_graph::RunOrder`] fall through to the single-document rule
 /// ([`tcl_compiler::analyser::indirection::in_effect_within`]) without
 /// consulting any graph. The cross-document tier passes real URIs to the same
 /// functions, so the two cannot drift.
 ///
 /// The order passed with those points is **empty**: one document needs no
 /// `source` graph — every point shares this key, so
-/// [`crate::source_graph::RunOrder`] answers from the single-document rule
+/// [`tcl_ide_names::source_graph::RunOrder`] answers from the single-document rule
 /// alone and never looks at an edge. Building it allocates nothing.
 ///
 /// With a [`ProgramExports`] view attached the points carry the document's
@@ -266,7 +266,7 @@ pub(super) fn live_import_at(
 pub(super) const IN_DOCUMENT_URI: &str = "";
 
 /// An offset in the document being analysed, as a
-/// [`crate::source_graph::RunPoint`] — with the enclosing definition body the
+/// [`tcl_ide_names::source_graph::RunPoint`] — with the enclosing definition body the
 /// load-order rule needs, which is the only thing
 /// [`indirection::in_effect`] reads out of the analysis.
 pub(super) fn in_document_point<'a>(
@@ -560,7 +560,7 @@ pub(super) fn in_document_source_order(
 ) -> RunOrder {
     RunOrder::for_source_navigation(
         &[],
-        crate::source_graph::SourceOrderContext::capture(analysis)
+        tcl_ide_names::source_graph::SourceOrderContext::capture(analysis)
             .map(|owner| (ctx.uri().to_owned(), owner))
             .into_iter(),
     )
@@ -582,7 +582,9 @@ pub(super) fn exported_original_slot_at_import_in(
         .any(|span| {
             order
                 .navigation_precedence(in_document_point(analysis, ctx, span.start()), site)
-                .and_then(crate::source_graph::SourceNavigationOrder::modeled_source_exclusion)
+                .and_then(
+                    tcl_ide_names::source_graph::SourceNavigationOrder::modeled_source_exclusion,
+                )
                 .unwrap_or(true)
         })
     {

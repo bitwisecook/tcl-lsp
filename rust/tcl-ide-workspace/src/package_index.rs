@@ -144,10 +144,10 @@ pub fn scan_advertisements(
     visit: &mut dyn FnMut(reachability::Reached<'_>, &str, &str, &[Token]),
 ) {
     reachability::scan_selected_registrations(content, registry, config, &mut |selected| {
-        let registration = selected.registration;
+        let advertisement = selected.registration;
         let reached = selected.reached;
         let Some((name, version, body)) = registration::Registration::advertisement(
-            &registration,
+            &advertisement,
             reached.text,
             reached.words,
             registry,
