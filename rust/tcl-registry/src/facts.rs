@@ -43,7 +43,7 @@ use crate::value_transfer::EvaluatorGeneration;
 
 /// Command facts for one facet selection, borrowed for `'g`.
 ///
-/// `Copy` and two words wide: pass it by value.
+/// `Copy` and one reference wide: pass it by value.
 #[derive(Clone, Copy)]
 pub struct FactView<'g> {
     registry: &'g CommandRegistry,

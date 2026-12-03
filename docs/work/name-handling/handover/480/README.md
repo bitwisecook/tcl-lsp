@@ -1,6 +1,6 @@
 # Item 480: `FactView` and `HookDispatch` in the registry core
 
-**[in progress]** Started 2 December 2026 from base `aa7cb37fa3` (`origin/work`). The design is [integration § 1](../../../../design/compiler/compiler-analyser-spectcl-integration.md#the-interface) and step INT-a in its [§ 10](../../../../design/compiler/compiler-analyser-spectcl-integration.md#10-proposed-plan-steps).
+**[in progress]** (paused 3 December 2026 at the owner's request; see [Where it stopped](#where-it-stopped)) Started 2 December 2026 from base `aa7cb37fa3` (`origin/work`). The design is [integration § 1](../../../../design/compiler/compiler-analyser-spectcl-integration.md#the-interface) and step INT-a in its [§ 10](../../../../design/compiler/compiler-analyser-spectcl-integration.md#10-proposed-plan-steps).
 
 Done when (plan item 480):
 
@@ -69,10 +69,11 @@ An entry point here is a binary or WASM host, a test harness (a `#[test]` functi
 
 A new core module, `tcl_registry::facts`:
 
-- `FactView<'g>`: `Copy`, two words. Today it is an adapter over `&'g CommandRegistry` (the registry already is one dialect's facet selection); the generation and `FacetSelection` of the design replace that field later without changing its users. `CommandRegistry::facts()` and `FactView::over(&registry)` build one. Its methods are the read surface the compiler uses, each delegating to the registry; there is no `Deref` to `CommandRegistry` and no public accessor for the registry, so the method list is the contract the generation-backed view must keep.
-- `FactView::command(name) -> Option<SpecRef<'g>>`. `SpecRef<'g>` is `Copy` and today wraps the installed `&CommandSpec`; it dereferences to `CommandSpec`, the owned form, until item 406 backs it with an image. The design's `CommandKey` argument waits for that item: today's lookup key is the command name.
-- `FactView::hooks() -> HookDispatch<'g>`. `HookDispatch::answer(slot, call)` tries the tabulated answer (rung 5) and then the host (rung 4), and otherwise abstains; `HookDispatch::native(id, family)` reads the native table (rung 3); `HookDispatch::evaluator_generation()` names the host. The host is the thread's until the generation carries one; a dispatch built with `HookDispatch::with_host` uses the given host instead.
-- `pack_hooks::dispatch`, `SurfaceSet::native_hook` callers and the compiler's generation reads route through `HookDispatch`.
+- `FactView<'g>`: `Copy`, one reference wide. Today it is an adapter over `&'g CommandRegistry` (the registry already is one dialect's facet selection); the generation and `FacetSelection` of the design replace that field later without changing its users. `CommandRegistry::facts()`, `FactView::over(&registry)` and `From<&CommandRegistry>` build one. Its methods (`facts/reads.rs`) are the read surface the compiler uses, each delegating to the registry; there is no `Deref` to `CommandRegistry`, and the only way back to the registry is the crate-private `registry()`, which the core's own free functions use. The method list is the contract the generation-backed view must keep.
+- `FactView::command(name) -> Option<SpecRef<'g>>`. `SpecRef<'g>` is `Copy`, wraps the installed `&CommandSpec`, compares by address, and dereferences to `CommandSpec`, the owned form, until item 406 backs it with an image. The design's `CommandKey` argument waits for that item: today's lookup key is the command name.
+- `FactView::same_facts` and `FactView::is_over` replace the `std::ptr::eq` comparisons of registries.
+- `HookDispatch<'g>`, from `FactView::hooks()`, `HookDispatch::thread()` (abstains on a thread with no installed surfaces) or `HookDispatch::installed()` (panics there, as `tcl_registry::installed()` does). `answer(slot, call)` tries the tabulated answer (rung 5) and then the thread's host (rung 4), and otherwise abstains; `native(id, family)` and `native_ids(family)` read the native table (rung 3); `evaluator_generation()` and `slot_available(slot)` name and probe the host. The host is the thread's until the generation carries one.
+- `pack_hooks::dispatch` is crate-private; its callers, the `SurfaceSet::native_hook` callers and the compiler's generation reads route through `HookDispatch`.
 
 The existing `value_transfer::FactView` (an operand fact) keeps its name; the compiler's value-transfer modules import the new type as `facts::FactView` where both meet.
 
@@ -83,10 +84,10 @@ The existing `value_transfer::FactView` (an operand fact) keeps its name; the co
 | P0 | This survey | done |
 | P1 | `tcl_registry::facts`: `FactView`, `SpecRef`, `HookDispatch`, with contract tests in `tcl-registry-it` (`it_5/fact_view.rs`) | done |
 | P2 | One dispatch table: `pack_hooks::dispatch`, the native-table readers and the compiler's generation reads go through `HookDispatch` | done: `pack_hooks::dispatch` is crate-private, and the thunks, `value_transfer::declared`, the owned evaluator, the loader's three `-native` lookups, `definer`, `native_jim_info`, the compiler's snit grammar and its four generation reads call `HookDispatch` |
-| P3 | The compiler takes `FactView` everywhere; `CommandRegistry` stays only where a registry is built or adapted | |
-| P4 | Callers of the compiler (`tcl-codegen`, `tcl-lsp-core`, the `-it` crates and the rest) adapt with `registry.facts()` | |
-| P5 | Host installation: the owned evaluator's receiver is installed by its thread's root closure; the two name matches are renamed | |
-| P6 | Close-out: clippy, `make xtask-gates`, `-it` failure sets against base, plan and design state | |
+| P3 | The compiler takes `FactView` everywhere; `CommandRegistry` stays only where a registry is built or adapted | done (`ddf8c48375`): every borrowed `&CommandRegistry` in `tcl-compiler` is a `FactView<'_>`; the core's free functions the compiler calls take a view too |
+| P4 | Callers of the compiler (`tcl-codegen`, `tcl-lsp-core`, the `-it` crates and the rest) adapt with `registry.facts()` | done (`ddf8c48375`, clippy follow-up `80af1dcff7`) |
+| P5 | Host installation: the owned evaluator's receiver is installed by its thread's root closure; the two name matches are renamed | done (`7fd8daf87d`): the root closures pass `pack_hooks::install_host` into `OwnedApplicationEvaluator::new`; `install_host_bootstrap_array` is `bootstrap_host_array`. `runtime/rust`'s local `fn install_host` is outside `rust/`, which the `rg` names, and is left alone |
+| P6 | Close-out: clippy, `make xtask-gates`, `-it` failure sets against base, plan and design state | in progress: clippy and gates done (below); the `-it` comparison and plan/design state are left |
 
 ## Risks
 
@@ -95,3 +96,29 @@ The existing `value_transfer::FactView` (an operand fact) keeps its name; the co
 - **Name clash** with `value_transfer::FactView` in the compiler's value-transfer modules (handled by path).
 - **Performance.** A view is two pointers passed by value; release LTO inlines the delegations. No measurement is planned in this item.
 - **Item 259's rebuild sets.** The design asks for them under INT-b (481), not INT-a; this item does not change which crates a fact edit rebuilds, and records that.
+
+## Measurements after P5
+
+- **Direct registry reads in `tcl-compiler`.** Method: mark every `pub fn` of the `impl CommandRegistry` blocks `#[deprecated]` for one build, then count the deprecation warnings whose primary span is in `rust/tcl-compiler` (`cargo check -p tcl-compiler --all-targets`). Before P3's second pass: 253 direct reads, besides the `facts()` adapters. After P5: 0. What remains are 746 `facts()` adapters (an owned `Arc<CommandRegistry>` or `ContextRegistry::commands()` turned into a view) and 7 registry constructions (`build`/`build_default`).
+- **`CommandRegistry` in `tcl-compiler/src`:** 2,754 lines in 521 files at base; 63 lines in 46 files now, all owners (`Arc` fields in `lowering/configuration.rs`, `analyser/state.rs`, `dataflow.rs`, the `Weak` in `catalogue_seed.rs`), constructions, `.map(CommandRegistry::facts)` adapters and test imports.
+- **Install callers.** `rg 'install_host|install_extension_host' rust` now finds the definitions, their re-export and doc links, the doc example in `tcl-spec-hooks/src/lib.rs`, two thread root closures in `tcl-spectcl/src/hooks/owned_evaluator.rs` and `owned_application.rs`, and test harnesses only (`#[cfg(test)]` modules and `-it` crates). Base had one library call, in `OwnedApplicationEvaluator::new`.
+- **Surface crates and the catalogue.** No `tcl-lib-*` or `tcl-dialect-*` file is edited. `tcl-catalogue` has one edit: two `.facts()` adapters in `tests/shipped_set.rs`, mechanical.
+- **Item 259's rebuild sets.** The design asks for them under INT-b (item 481), not INT-a; this item claims no change to them and did not measure them.
+- **Item 499 obligation.** About 700 test files were edited mechanically (the `.facts()` adapter, a type substitution, an import). Their tests were not audited against the owner's test rules in this item; that audit is owed under item 499 for these files. No test was deleted.
+
+## Close-out results so far
+
+- **Workspace clippy** (`cargo clippy --keep-going --workspace --all-targets -- -D warnings -A clippy::assert_is_empty`) and `runtime/rust`: clean for every file this item touched (fixed in `80af1dcff7`). One failure remains, `tcl-lsp-server-it/tests/workspace_diagnostics_source_public.rs:100` (`items_after_statements`), which this item did not touch and which is present at base.
+- **`make xtask-gates`:** 41 of 50, the same count as before. Failing: kcs-index-links, owner-resolution, catalogue-callers, memo-type, grammar-bypass, value-transfers, registry-axes, semantics-matrix, evaluation-contexts. All of them come from item 264's file moves and other work, with one exception: owner-resolution also reported that `dispatch` had no public declaration, because P2 made `pack_hooks::dispatch` crate-private. `f7bde29451` fixed that by naming `HookDispatch::answer` in `facts.rs` in the contract row. The gate's remaining entries are 264's.
+- **`-it` failure sets against base `aa7cb37fa3`:** not done yet. `tcl-compiler-it` ran to completion at HEAD `f7bde29451` with 1,577 failing tests. The list is kept outside the repository at the session's `scratchpad/i480/it/head-tcl-compiler-it.fail`; recreate it if the scratchpad is gone. Most failing binaries (`it_2` 434, `it_3` 311, and so on) need a base run before anything is attributed to this item. The `tcl-codegen-it` run was interrupted by the pause, and `tcl-vm-it` has not run.
+
+## Where it stopped
+
+Paused 3 December 2026 at a clean point. Every commit is pushed, and P0 to P5 are done.
+
+Left for P6:
+
+1. **Base worktree.** One is checked out at `aa7cb37fa3` in the session's `scratchpad/i480/base`, with `tmp` symlinked and not built yet. Run there `RUST_MIN_STACK=67108864 cargo test -p tcl-compiler-it --no-fail-fast -- --test-threads=4` with `TCL_LIBRARY` unset, then the same for `tcl-codegen-it` and `tcl-vm-it`. Run `tcl-codegen-it` and `tcl-vm-it` at HEAD too.
+2. **Compare by test name.** Compare the failing sets by test name. File any failure new at HEAD as a `[designed]` plan item past 556, or fix it.
+3. **Plan and design.** Set plan item 480's state, linking this handover, and the integration design's INT-a state note.
+4. **Finish.** Mark 480 `[completed]` once step 2 shows no new failure. Then remove both worktrees.
