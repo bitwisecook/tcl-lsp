@@ -25,7 +25,7 @@ fn module(source: &str) -> tcl_compiler::ir::Module {
         tcl_registry::model::ingress::resolve_environment("f5-irules").default_context_registry();
     let profile = tcl_dialect::DialectProfile::irules();
     let config = tcl_lexer::LexerConfig::for_profile(Some(profile));
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(&context),
@@ -47,7 +47,7 @@ fn hosted_source_grammar_cannot_supply_bytecode_hook_admission() {
         tcl_registry::model::ingress::resolve_environment("f5-irules").default_context_registry();
     let profile = tcl_dialect::DialectProfile::irules();
     let config = tcl_lexer::LexerConfig::for_profile(Some(profile));
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(&context),

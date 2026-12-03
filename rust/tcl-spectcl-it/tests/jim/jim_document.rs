@@ -689,7 +689,7 @@ fn authored_jim_foreign_source_input_and_replacement_cannot_supply_a_provider() 
     );
     let mut foreign = result.clone();
     let environment = resolve_environment("tcl8.6");
-    foreign.resolved_input = Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    foreign.resolved_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
         environment.unit_profile(),
         environment.unit_profile(),
         environment.default_context_registry(),
@@ -772,11 +772,11 @@ fn authored_jim_renamed_provider_keeps_its_source_and_computed_replacement_retir
 
 #[test]
 fn older_jim_retains_positive_logical_source_purpose_without_native_promotion() {
-    use tcl_compiler::analyser::ResolvedAnalysisInput;
     use tcl_dialect::{
         DialectProfile,
         model::{DialectPoint, Release},
     };
+    use tcl_model::input::ResolvedAnalysisInput;
     crate::install();
     let profile = DialectProfile::projected_from_point(
         "jim-class-explicit-logical079",
@@ -828,11 +828,11 @@ fn older_jim_retains_positive_logical_source_purpose_without_native_promotion() 
 
 #[test]
 fn nested_jim_headers_retain_the_authentic_conditional_source_parent() {
-    use tcl_compiler::analyser::ResolvedAnalysisInput;
     use tcl_dialect::{
         DialectProfile,
         model::{DialectPoint, Release},
     };
+    use tcl_model::input::ResolvedAnalysisInput;
     crate::install();
     let profile = DialectProfile::projected_from_point(
         "jim-class-nested-logical079",

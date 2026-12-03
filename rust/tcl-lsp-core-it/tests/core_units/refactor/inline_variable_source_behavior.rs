@@ -89,7 +89,7 @@ fn logical_inline_edits_require_current_source_and_complete_metadata_owner() {
         !analysis.body_lexer_config.unwrap().strict_quoting;
     let mut foreign = analysis.clone();
     let input = analysis.resolved_input.as_ref().unwrap();
-    foreign.resolved_input = Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    foreign.resolved_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
         input.analyser_profile(),
         input.unit_profile(),
         tcl_registry::model::resolve_environment("tcl9.0").default_context_registry(),

@@ -28,7 +28,7 @@ fn public_uncached_unit(
     let environment = tcl_registry::model::ingress::resolve_known_environment(dialect)
         .expect("known source environment");
     let registry = Arc::clone(context.commands());
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         environment.analyser_profile(),
         environment.unit_profile(),
         context,

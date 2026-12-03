@@ -18,10 +18,11 @@
 
 //! The `source` edges retained under a child interpreter's declaration.
 
-use super::super::{Analyser, ResolvedAnalysisInput};
+use super::super::Analyser;
 use super::SourceInterpreterVisibilitySnapshot;
 use std::sync::Arc;
 use tcl_lexer::{NativeWord, SourceImage, Token};
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_names::namespace::SignatureNamespaceScope;
 use tcl_registry::StateTransition;
 

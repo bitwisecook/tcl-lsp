@@ -54,7 +54,7 @@ fn original_package_source_point_keeps_whole_image_context_and_alias_grammar() {
         tcl_lexer::LeadingBom::Skip => tcl_lexer::LeadingBom::Content,
         tcl_lexer::LeadingBom::Content => tcl_lexer::LeadingBom::Skip,
     };
-    stale.resolved_input = Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    stale.resolved_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
         original.analyser_profile(),
         original.unit_profile(),
         original.context_registry(),

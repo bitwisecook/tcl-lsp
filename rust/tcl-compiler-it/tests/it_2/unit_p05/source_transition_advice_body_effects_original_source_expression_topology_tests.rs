@@ -16,9 +16,9 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::analyser::ResolvedAnalysisInput;
 use tcl_compiler::registry_invocation::source_structure::OriginalRegistrySource;
 use tcl_compiler::registry_invocation::source_structure::OriginalSourceRegistryContext;
+use tcl_model::input::ResolvedAnalysisInput;
 
 fn input() -> ResolvedAnalysisInput {
     let profile = tcl_dialect::DialectProfile::plain_tcl();

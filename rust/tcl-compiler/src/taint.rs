@@ -444,7 +444,7 @@ impl UnavailableTaintReplayReason {
 pub struct TaintReplaySourceSnapshot {
     image: tcl_lexer::SourceImage,
     config: tcl_lexer::LexerConfig,
-    input: Option<crate::analyser::ResolvedAnalysisInput>,
+    input: Option<tcl_model::input::ResolvedAnalysisInput>,
     entry: crate::command_binding::SourceAnalysisEntry,
     owner: Option<std::sync::Arc<crate::command_binding::RetainedSourceModuleBindings>>,
     registry: Option<tcl_registry::RegistrySnapshot>,

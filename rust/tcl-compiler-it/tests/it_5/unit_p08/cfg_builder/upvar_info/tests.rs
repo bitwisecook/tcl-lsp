@@ -91,7 +91,7 @@ fn module_proc_info_in(src: &str, qname: &str, logical: bool) -> UpvarInfo {
     } else {
         environment.unit_profile()
     };
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(&context),
@@ -802,7 +802,7 @@ fn caller_frame_metadata_keeps_actual_availability_and_missing_owner_hazards() {
     let registry = current.commands();
     // A source MAY footprint does not require or create a Native entered frame.
     let profile = tcl_dialect::DialectProfile::plain_tcl();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(&current),
@@ -833,7 +833,7 @@ fn caller_frame_metadata_keeps_actual_availability_and_missing_owner_hazards() {
         std::sync::Arc::new(older),
         tcl_registry::model::ingress::resolve_environment("tcl9.1").default_context_registry(),
     ] {
-        module.source_metadata_input = Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        module.source_metadata_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
             original.analyser_profile(),
             original.unit_profile(),
             context,

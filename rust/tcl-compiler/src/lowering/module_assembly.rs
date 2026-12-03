@@ -97,8 +97,12 @@ impl Lowerer<'_> {
             && let Some(profile) = self.dialect.or_else(|| self.registry.profile())
             && let Some(context) = self.dialect_context.clone()
         {
-            let input =
-                crate::analyser::ResolvedAnalysisInput::new(profile, profile, context, self.config);
+            let input = tcl_model::input::ResolvedAnalysisInput::new(
+                profile,
+                profile,
+                context,
+                self.config,
+            );
             self.retain_standalone_source_metadata(input);
         }
         self.module.top_level_namespace_context = None;

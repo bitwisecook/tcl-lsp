@@ -19,10 +19,10 @@
 //! Explicit byte compilation target geometry, independently of native admission.
 
 use super::{Module, TopLevelKind};
-use crate::analyser::ResolvedAnalysisInput;
 use crate::command_binding::SourceAnalysisEntry;
 use tcl_core_types::{ByteNamespacePath, ProcedureModuleId};
 use tcl_lexer::{LexerConfig, SourceImage};
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_names::namespace::SourceNamespaceKey;
 use tcl_registry::RegistrySemanticKey;
 use tcl_registry::facts::FactView;

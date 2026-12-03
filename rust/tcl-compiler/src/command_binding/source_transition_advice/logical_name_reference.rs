@@ -22,9 +22,10 @@ use super::{
     AdviceGraph, AdviceNamingPolicy, OriginalSourceCommandTransition,
     OriginalSourceTransitionAdviceTape,
 };
-use crate::analyser::{AnalysisResult, ResolvedAnalysisInput};
+use crate::analyser::AnalysisResult;
 use std::sync::Arc;
 use tcl_lexer::{NativeWord, SourceImage};
+use tcl_model::input::ResolvedAnalysisInput;
 
 /// A source command-name operand and its conditional procedure or class declaration. The
 /// complete consuming vector, actual selected role and alias history remain

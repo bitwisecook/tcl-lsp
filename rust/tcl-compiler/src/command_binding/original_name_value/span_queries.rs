@@ -25,7 +25,7 @@ use std::sync::Arc;
 impl super::super::SourceCommandBindings {
     pub(crate) fn retain_original_registered_instance_source(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         receipt: super::super::OriginalSourceRegisteredInstanceWords,
     ) -> Option<()> {
         let owner = self.original_analysis_owner.as_ref()?;
@@ -86,7 +86,7 @@ impl super::super::SourceCommandBindings {
     /// readonly source geometry, without declaration, dispatch or Native entry.
     pub(crate) fn original_logical_source_command_at_in_source(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         image: &tcl_lexer::SourceImage,
         offset: u32,
         config: tcl_lexer::LexerConfig,

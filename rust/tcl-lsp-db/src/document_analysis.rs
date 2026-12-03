@@ -64,7 +64,7 @@ pub(crate) fn walked_document_input(
     db: &dyn salsa::Database,
     file: SourceFile,
     config: AnalyserConfig,
-) -> Result<Arc<tcl_compiler::analyser::ResolvedAnalysisInput>, OverlayMiss> {
+) -> Result<Arc<tcl_model::input::ResolvedAnalysisInput>, OverlayMiss> {
     let _modules = file.workspace_source_modules(db);
     document_analysis_input(db, file, config)
 }
@@ -79,7 +79,7 @@ pub fn document_analysis_input(
     db: &dyn salsa::Database,
     file: SourceFile,
     config: AnalyserConfig,
-) -> Result<Arc<tcl_compiler::analyser::ResolvedAnalysisInput>, OverlayMiss> {
+) -> Result<Arc<tcl_model::input::ResolvedAnalysisInput>, OverlayMiss> {
     if config.spec_pack_key(db) != 0 {
         let _epoch = OverlayEpoch::try_get(db).map_or(0, |epoch| epoch.generation(db));
     }
@@ -260,8 +260,8 @@ pub struct ItemBodyKey<'db> {
             Vec<String>,
         ),
         Option<tcl_compiler::analyser::SourceInterpreterVisibilitySnapshot>,
-        Option<Arc<tcl_compiler::analyser::ClassFactoryIndex>>,
-        Option<tcl_compiler::analyser::ResolvedAnalysisInput>,
+        Option<Arc<tcl_model::class_factories::ClassFactoryIndex>>,
+        Option<tcl_model::input::ResolvedAnalysisInput>,
         Option<Arc<DeclaredSurface>>,
     ),
     #[returns(ref)]

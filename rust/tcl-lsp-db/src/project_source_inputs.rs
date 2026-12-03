@@ -80,7 +80,7 @@ fn checked_class_factories_for_config(
     db: &dyn TclDb,
     file: SourceFile,
     config: AnalyserConfig,
-) -> Option<Arc<tcl_compiler::analyser::ClassFactoryIndex>> {
+) -> Option<Arc<tcl_model::class_factories::ClassFactoryIndex>> {
     project_call_inputs::file_source_structure(db, file, config)?;
     Some(Arc::clone(
         &item_tree_for_config(db, file, config).class_factories,
@@ -112,7 +112,7 @@ fn file_factory_headers(
 pub fn project_class_factories_for_inputs(
     db: &dyn TclDb,
     project: Project,
-) -> Arc<tcl_compiler::analyser::ClassFactoryIndex> {
+) -> Arc<tcl_model::class_factories::ClassFactoryIndex> {
     let mut providers = HashSet::new();
     let parts = project
         .files(db)

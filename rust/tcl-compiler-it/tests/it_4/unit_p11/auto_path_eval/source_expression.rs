@@ -20,11 +20,11 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::sync::Arc;
-use tcl_compiler::analyser::ResolvedAnalysisInput;
 use tcl_compiler::analyser::types::AnalysisResult;
 use tcl_compiler::auto_path_eval::*;
 use tcl_compiler::registry_invocation::source_structure::source_registry_words;
 use tcl_lexer::NativeWord;
+use tcl_model::input::ResolvedAnalysisInput;
 
 fn last_value(
     source: &str,

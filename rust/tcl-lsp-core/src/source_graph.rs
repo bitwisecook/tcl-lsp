@@ -319,7 +319,7 @@ struct SequenceCommand {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct SourceOrderContext {
     image: tcl_lexer::SourceImage,
-    input: tcl_compiler::analyser::ResolvedAnalysisInput,
+    input: tcl_model::input::ResolvedAnalysisInput,
     realm: tcl_compiler::realm::CommandBindingRealm,
     sites: Vec<OriginalSourceOrderSite>,
     // Complete only for the retained readonly syntax inventory, never execution.
@@ -446,10 +446,7 @@ impl SourceOrderContext {
     pub(crate) fn source_text(&self) -> Option<&str> {
         self.image.try_text().ok()
     }
-    pub(crate) fn matches_input(
-        &self,
-        input: &tcl_compiler::analyser::ResolvedAnalysisInput,
-    ) -> bool {
+    pub(crate) fn matches_input(&self, input: &tcl_model::input::ResolvedAnalysisInput) -> bool {
         &self.input == input && self.realm.matches_resolved_analysis_input(input)
     }
 

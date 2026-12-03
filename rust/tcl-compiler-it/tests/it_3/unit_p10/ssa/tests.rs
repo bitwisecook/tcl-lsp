@@ -75,7 +75,7 @@ fn logical_metadata_fixture(
     let context = Arc::new(baseline.with_command_store(Arc::new(registry)));
     let profile = tcl_dialect::DialectProfile::plain_tcl();
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         Arc::clone(&context),

@@ -104,7 +104,7 @@ impl Backend {
             .conditional_variable_rename_supported
             .load(std::sync::atomic::Ordering::Relaxed)
             && analysis.resolved_input.as_ref().is_some_and(
-                tcl_compiler::analyser::ResolvedAnalysisInput::has_logical_source_name_context,
+                tcl_model::input::ResolvedAnalysisInput::has_logical_source_name_context,
             )
             && let std::ops::ControlFlow::Break(Some(selected)) =
                 tcl_lsp_core::variable_symbol::select(&doc.text, analysis, pos.line, pos.character)

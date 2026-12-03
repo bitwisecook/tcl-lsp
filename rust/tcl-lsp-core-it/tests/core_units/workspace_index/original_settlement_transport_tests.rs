@@ -56,7 +56,7 @@ fn lexical_rename_advice_requires_every_captured_provider_and_refuses_vendor_con
         point,
     )
     .intern();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         tcl_registry::model::ingress::context_for_profile(profile),
@@ -101,7 +101,7 @@ fn host_roster_must_be_complete_before_lexical_rename_advice_is_allowed() {
         point,
     )
     .intern();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         tcl_registry::model::ingress::context_for_profile(profile),
@@ -494,7 +494,7 @@ fn original_source_class_candidates_require_the_retained_input_and_availability(
     let mut missing = analysis.clone();
     missing.resolved_input = None;
     let mut changed = analysis.clone();
-    changed.resolved_input = Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    changed.resolved_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
         input.analyser_profile(),
         input.unit_profile(),
         foreign,
@@ -515,7 +515,7 @@ fn original_source_class_candidates_require_the_retained_input_and_availability(
         tcl_registry::model::ingress::static_context_for("tcl8.4")
             .with_command_store(Arc::clone(generation.commands())),
     );
-    let supplied = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let supplied = tcl_model::input::ResolvedAnalysisInput::new(
         input.analyser_profile(),
         input.unit_profile(),
         older,

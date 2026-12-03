@@ -200,7 +200,7 @@ fn end_offset_applicability_requires_actual_module_availability() {
         tcl_registry::model::ingress::resolve_environment("tcl9.1").default_context_registry();
     for withheld in [Some(older), Some(foreign), None] {
         unit.ir_module.source_metadata_input = withheld.map(|availability| {
-            tcl_compiler::analyser::ResolvedAnalysisInput::new(
+            tcl_model::input::ResolvedAnalysisInput::new(
                 input.analyser_profile(),
                 input.unit_profile(),
                 availability,

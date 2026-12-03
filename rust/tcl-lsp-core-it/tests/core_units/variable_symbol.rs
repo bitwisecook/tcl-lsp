@@ -90,7 +90,7 @@ mod navigation_tests {
         let context = tcl_registry::model::ingress::resolve_known_environment("tcl8.6")
             .unwrap()
             .default_context_registry();
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let input = tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             context,
@@ -226,7 +226,7 @@ mod navigation_tests {
         super::super::install_surfaces();
         let source = "proc general {longleft longright} {list $longleft $longright $longleft}";
         let profile = tcl_dialect::DialectProfile::plain_tcl();
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let input = tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             tcl_registry::model::ingress::context_for_profile(profile),

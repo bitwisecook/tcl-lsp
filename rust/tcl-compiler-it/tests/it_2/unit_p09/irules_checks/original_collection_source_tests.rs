@@ -279,7 +279,7 @@ fn supplied_with_history(
 ) -> (CompilationUnit, Arc<tcl_registry::model::ContextRegistry>) {
     let environment = tcl_registry::model::resolve_known_environment("f5-irules").unwrap();
     let context = environment.default_context_registry();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         environment.analyser_profile(),
         environment.unit_profile(),
         Arc::clone(&context),

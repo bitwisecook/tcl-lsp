@@ -877,7 +877,7 @@ struct Producer<'a> {
     dialect: super::oo::MemberDialect<'a>,
     policy: tcl_syntax::naming::NamePolicyProtocol,
     name_purpose: OriginalSourceNamePurpose,
-    resolved_input: crate::analyser::ResolvedAnalysisInput,
+    resolved_input: tcl_model::input::ResolvedAnalysisInput,
     source_dialect: Option<tcl_native_model::InvocationDialect>,
     caller_scope: Option<SignatureNamespaceScope>,
     bindings: &'a crate::command_binding::SourceCommandBindings,

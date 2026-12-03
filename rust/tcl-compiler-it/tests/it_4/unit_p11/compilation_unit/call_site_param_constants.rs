@@ -1150,15 +1150,13 @@ mod cross_file {
         tcl_compiler::command_binding::SourceAnalysisEntry {
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
             native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
-            trusted_source_modules: vec![
-                tcl_compiler::command_binding::TrustedSourceModuleLoader::new(
-                    tcl_dialect::model::Family::Tcl,
-                    "lib.tcl".into(),
-                    None,
-                    "workspace/library/revision-one".into(),
-                    &Arc::from(LIB),
-                ),
-            ],
+            trusted_source_modules: vec![tcl_model::input::TrustedSourceModuleLoader::new(
+                tcl_dialect::model::Family::Tcl,
+                "lib.tcl".into(),
+                None,
+                "workspace/library/revision-one".into(),
+                &Arc::from(LIB),
+            )],
             ..tcl_compiler::command_binding::SourceAnalysisEntry::default()
         }
     }
@@ -1180,7 +1178,7 @@ mod cross_file {
             tcl_compiler::environment_ingress::context_for_profile(profile)
                 .with_command_store(reg.snapshot().shared_registry()),
         );
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let input = tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             context,

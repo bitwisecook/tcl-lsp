@@ -147,7 +147,7 @@ pub struct AnalysisResult {
     pub(super) lexical_declaration_advice: bool,
     /// Actual editing inputs retained independently of the dialect label.
     /// This is not a native execution or implementation-identity proof.
-    pub resolved_input: Option<super::ResolvedAnalysisInput>,
+    pub resolved_input: Option<tcl_model::input::ResolvedAnalysisInput>,
     pub(super) original_vendor_source_names: HashMap<
         tcl_lexer::Span,
         Option<crate::signature_scan::vendor_name::VendorSourceNameOccurrence>,
@@ -794,7 +794,6 @@ bitflags::bitflags! {
 
 mod channel_handlers;
 mod class_def;
-mod class_factories;
 mod class_members;
 mod definition_queries;
 mod diagnostic;
@@ -811,10 +810,6 @@ pub use channel_handlers::ChannelHandlerUse;
 pub use class_def::{
     ClassCommandFallback, ClassDef, MetaclassProvenance, OriginalCountedBodyMethod,
     OriginalCountedClass, SourceNameAmbiguity,
-};
-pub use class_factories::{
-    ClassFactory, ClassFactoryIndex, DeferredClassCreation, FactoryMember, FactoryWord,
-    ManufacturerSpec, SubclassProvidedMethods,
 };
 pub use class_members::{
     DefinitionAbort, DefinitionAbortKind, MemberRetractionRecord, MemberSide, MethodDef,

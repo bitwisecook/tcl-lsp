@@ -110,7 +110,7 @@ fn original_boolean_unit_with_compilation(
     let registry = context.commands();
     let profile = environment.unit_profile();
     let config = tcl_lexer::LexerConfig::for_profile(Some(profile));
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(&context),
@@ -1096,7 +1096,7 @@ fn original_boolean_lowering_refuses_missing_point_or_changed_actual_source_owne
     let foreign_context =
         tcl_registry::model::ingress::resolve_environment("tcl9.1").default_context_registry();
     let original = unit.ir_module.source_metadata_input.as_ref().unwrap();
-    foreign.source_metadata_input = Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    foreign.source_metadata_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
         original.analyser_profile(),
         original.unit_profile(),
         foreign_context,
@@ -1108,7 +1108,7 @@ fn original_boolean_lowering_refuses_missing_point_or_changed_actual_source_owne
             .with_command_store(std::sync::Arc::clone(context.commands())),
     );
     changed_availability.source_metadata_input =
-        Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        Some(tcl_model::input::ResolvedAnalysisInput::new(
             original.analyser_profile(),
             original.unit_profile(),
             older,

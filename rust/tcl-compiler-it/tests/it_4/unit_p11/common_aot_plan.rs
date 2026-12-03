@@ -102,7 +102,7 @@ fn logical_unit_borrowed(
 ) -> CompilationUnit {
     let profile = tcl_dialect::DialectProfile::plain_tcl();
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(context),
@@ -508,13 +508,12 @@ fn retained_aot_metadata_cannot_borrow_missing_or_foreign_function_input() {
         !stale_grammar.top_level.source_config.expand_syntax;
     let input = unit.top_level.source_metadata_input().unwrap();
     let mut foreign = unit.clone();
-    foreign.top_level.source_metadata_input =
-        Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
-            input.analyser_profile(),
-            input.unit_profile(),
-            tcl_registry::model::ingress::resolve_environment("tcl9.1").default_context_registry(),
-            input.lexer_config(),
-        ));
+    foreign.top_level.source_metadata_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
+        input.analyser_profile(),
+        input.unit_profile(),
+        tcl_registry::model::ingress::resolve_environment("tcl9.1").default_context_registry(),
+        input.lexer_config(),
+    ));
     for refused in vec![
         missing_module,
         missing_caller,

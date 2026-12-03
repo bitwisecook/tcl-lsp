@@ -23,12 +23,12 @@ use super::super::{
     OriginalSourceCutBodyEntryProjection, SourceInvocationBinding,
 };
 use super::{SourceCommandBindings, original_declaration_layouts};
-use crate::analyser::ResolvedAnalysisInput;
 use crate::command_binding::SourceOriginLexical;
 use crate::ir::CommandTokens;
 use crate::registry_invocation::OriginalSourceScriptBody;
 use std::collections::BTreeMap;
 use std::sync::Arc;
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_source::words::WordExpr;
 
 pub(crate) struct OriginalSourceCutBodyRows {

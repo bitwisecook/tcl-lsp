@@ -54,7 +54,7 @@ fn analysis_with_availability(source: &str, environment: &str) -> AnalysisResult
     let context = std::sync::Arc::new(
         actual.with_command_store(driver.commands().snapshot().shared_registry()),
     );
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         context,
@@ -65,7 +65,7 @@ fn analysis_with_availability(source: &str, environment: &str) -> AnalysisResult
         .analyse(source, profile.name)
 }
 
-fn logical_format_input(environment: &str) -> tcl_compiler::analyser::ResolvedAnalysisInput {
+fn logical_format_input(environment: &str) -> tcl_model::input::ResolvedAnalysisInput {
     let mut profile = tcl_lsp_core::profile_for_dialect("f5-irules").clone();
     profile.name = "explicit-logical-format-hints";
     let profile = profile.intern();
@@ -80,7 +80,7 @@ fn logical_format_input(environment: &str) -> tcl_compiler::analyser::ResolvedAn
         escapes: tcl_lsp_core::profile_for_dialect("tcl8.6").grammar.escapes,
         ..tcl_lexer::LexerConfig::for_profile(Some(profile))
     };
-    tcl_compiler::analyser::ResolvedAnalysisInput::new(profile, profile, context, config)
+    tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context, config)
 }
 
 #[test]
@@ -117,7 +117,7 @@ fn logical_format_hints_keep_actual_context_and_full_source_currency() {
             ),
             [] as [tcl_lsp_core::inlay_hints::InlayHint; 0]
         );
-        analysis.resolved_input = Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        analysis.resolved_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
             input.analyser_profile(),
             input.unit_profile(),
             std::sync::Arc::new(
@@ -208,7 +208,7 @@ fn logical_format_escape_hints_use_the_complete_selected_grammar() {
         escapes: tcl_lsp_core::profile_for_dialect("tcl8.5").grammar.escapes,
         ..modern.lexer_config()
     };
-    let legacy = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let legacy = tcl_model::input::ResolvedAnalysisInput::new(
         modern.analyser_profile(),
         modern.unit_profile(),
         modern.context_registry(),
@@ -377,7 +377,7 @@ fn logical_parameter_hints_keep_actual_context_and_original_source_currency() {
             ),
             [] as [tcl_lsp_core::inlay_hints::InlayHint; 0]
         );
-        analysis.resolved_input = Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        analysis.resolved_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
             input.analyser_profile(),
             input.unit_profile(),
             std::sync::Arc::new(
@@ -491,7 +491,7 @@ fn original_hint_metadata_keeps_the_generation_after_reporting_maps_are_cleared(
 
     let input = analysis.resolved_input.as_ref().unwrap();
     let context = input.context_registry();
-    let foreign = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let foreign = tcl_model::input::ResolvedAnalysisInput::new(
         input.analyser_profile(),
         input.unit_profile(),
         std::sync::Arc::new(

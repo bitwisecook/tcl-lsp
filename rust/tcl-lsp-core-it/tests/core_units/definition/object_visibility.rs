@@ -161,8 +161,7 @@ fn original_source_visibility_keeps_full_lexer_input_and_conditional_mask_purpos
         leading_bom: tcl_lexer::LeadingBom::Skip,
         ..tcl_lexer::LexerConfig::for_profile(Some(profile))
     };
-    let input =
-        tcl_compiler::analyser::ResolvedAnalysisInput::new(profile, profile, context, config);
+    let input = tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context, config);
     let mut analysis = Analyser::new()
         .with_resolved_input(input.clone())
         .analyse(source, "presentation label");
@@ -242,7 +241,7 @@ fn original_external_visibility_withholds_populated_unavailable_stale_and_foreig
         },
         {
             let mut next = baseline.clone();
-            next.resolved_input = Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+            next.resolved_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
                 input.analyser_profile(),
                 input.unit_profile(),
                 older_same_store,
@@ -252,7 +251,7 @@ fn original_external_visibility_withholds_populated_unavailable_stale_and_foreig
         },
         {
             let mut next = baseline.clone();
-            next.resolved_input = Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+            next.resolved_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
                 input.analyser_profile(),
                 input.unit_profile(),
                 older,

@@ -238,19 +238,18 @@ fn chain_requires_supplied_function_and_module_metadata() {
     assert_eq!(run_unit(&missing_module, &registry).len(), 0);
     let mut foreign = original.clone();
     let input = original.top_level.source_metadata_input().unwrap();
-    foreign.top_level.source_metadata_input =
-        Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
-            input.analyser_profile(),
-            input.unit_profile(),
-            tcl_registry::model::ingress::resolve_environment("tcl9.0").default_context_registry(),
-            input.lexer_config(),
-        ));
+    foreign.top_level.source_metadata_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
+        input.analyser_profile(),
+        input.unit_profile(),
+        tcl_registry::model::ingress::resolve_environment("tcl9.0").default_context_registry(),
+        input.lexer_config(),
+    ));
     assert_eq!(run_unit(&foreign, &registry).len(), 0);
     // Both inputs individually belong to this command store. A different
     // availability owner must still not be borrowed across the function/module join.
     let mut different_owner = original.clone();
     different_owner.top_level.source_metadata_input =
-        Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        Some(tcl_model::input::ResolvedAnalysisInput::new(
             input.analyser_profile(),
             input.unit_profile(),
             std::sync::Arc::new(
@@ -692,7 +691,7 @@ fn retained_authored_simulation_chain_layout_stays_hint_only() {
     let registry = context.commands();
     let profile = tcl_dialect::DialectProfile::find("tcl9.0").unwrap();
     let config = tcl_lexer::LexerConfig::for_dialect("tcl9.0");
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(&context),
@@ -758,7 +757,7 @@ fn native_chain_layout_never_grants_erasure() {
             ..Default::default()
         };
         let config = LexerConfig::from_grammar(profile.grammar);
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let input = tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             tcl_registry::model::ingress::resolve_environment(dialect).default_context_registry(),

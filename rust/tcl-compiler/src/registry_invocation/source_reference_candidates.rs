@@ -120,7 +120,7 @@ pub(crate) fn original_body_reference_candidates(
 
 fn retain_selected_expressions(
     selected: &super::source_structure::OriginalRegistryWords,
-    input: &crate::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
     parser: &tcl_syntax::expr::parser::ExprParseContext,
     names: &mut BTreeSet<String>,
     regions: &mut Vec<SourceRegion>,

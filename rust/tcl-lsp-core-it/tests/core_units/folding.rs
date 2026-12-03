@@ -191,7 +191,7 @@ mod tests {
             selected.with_command_store(store.commands().snapshot().shared_registry()),
         );
         tcl_compiler::analyser::Analyser::new()
-            .with_resolved_input(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+            .with_resolved_input(tcl_model::input::ResolvedAnalysisInput::new(
                 profile,
                 profile,
                 context,

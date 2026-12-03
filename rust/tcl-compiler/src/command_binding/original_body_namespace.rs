@@ -94,7 +94,7 @@ impl SourceInvocationBinding {
     pub(crate) fn original_logical_frame_body_namespace(
         &self,
         registry: FactView<'_>,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         parent: &CommandTokens,
     ) -> Option<SourceNamespaceKey> {
         let metadata = self.original_invocation_metadata_for_input(parent, input, registry)?;

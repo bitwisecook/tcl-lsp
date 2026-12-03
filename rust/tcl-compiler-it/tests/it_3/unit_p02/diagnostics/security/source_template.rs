@@ -21,10 +21,9 @@
 
 use std::sync::Arc;
 use tcl_compiler::analyser::Analyser;
-use tcl_compiler::analyser::{
-    AnalysisResult, DiagnosticSubject, RegistrySourceDiagnosticKind, ResolvedAnalysisInput,
-};
+use tcl_compiler::analyser::{AnalysisResult, DiagnosticSubject, RegistrySourceDiagnosticKind};
 use tcl_core_types::DiagCode;
+use tcl_model::input::ResolvedAnalysisInput;
 
 fn input(
     context: Arc<tcl_registry::model::ContextRegistry>,

@@ -72,7 +72,7 @@ pub fn implementation(
 pub struct LogicalImplementationAdvice {
     uri: String,
     image: tcl_lexer::SourceImage,
-    input: tcl_compiler::analyser::ResolvedAnalysisInput,
+    input: tcl_model::input::ResolvedAnalysisInput,
     root: LogicalImplementationRoot,
     targets: Vec<LogicalImplementationRoot>,
     ranges: Vec<LspRange>,

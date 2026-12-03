@@ -15,10 +15,10 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use tcl_compiler::analyser::ResolvedAnalysisInput;
 use tcl_compiler::analyser::state::Analyser;
 use tcl_compiler::command_binding::SourceAnalysisOptions;
 use tcl_compiler::registry_invocation::source_structure::source_class_declaration_at;
+use tcl_model::input::ResolvedAnalysisInput;
 //
 //
 //

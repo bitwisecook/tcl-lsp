@@ -23,7 +23,8 @@ use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::analyser::logical_variable_alpha::*;
 use tcl_lexer::Span;
 
-use tcl_compiler::analyser::{Analyser, ResolvedAnalysisInput};
+use tcl_compiler::analyser::Analyser;
+use tcl_model::input::ResolvedAnalysisInput;
 
 fn analyse(source: &str) -> AnalysisResult {
     let profile = tcl_dialect::DialectProfile::plain_tcl();

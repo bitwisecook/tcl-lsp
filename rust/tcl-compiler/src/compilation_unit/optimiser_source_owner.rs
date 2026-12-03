@@ -32,7 +32,7 @@ pub struct OriginalOptimiserSourceOrigin(Arc<SourceBuildInputs>);
 struct SourceBuildInputs {
     ingress: OriginalSourceBuildIngress,
     image: tcl_lexer::SourceImage,
-    input: crate::analyser::ResolvedAnalysisInput,
+    input: tcl_model::input::ResolvedAnalysisInput,
     entry: crate::command_binding::SourceAnalysisEntry,
     registry: tcl_registry::RegistrySnapshot,
     analysis_context: crate::value_transfer::AnalysisContextKey,
@@ -378,7 +378,7 @@ impl OriginalOptimiserSourceOrigin {
         &self,
         source: &str,
         registry: FactView<'_>,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         external: Option<&crate::unit_scope::CallSiteEvidence>,
     ) -> Option<Arc<crate::command_binding::SourceAnalysisEntry>> {
         self.matches_source_request(source, registry, input, external)
@@ -388,7 +388,7 @@ impl OriginalOptimiserSourceOrigin {
         &self,
         source: &str,
         registry: FactView<'_>,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         external: Option<&crate::unit_scope::CallSiteEvidence>,
     ) -> bool {
         self.0.image == tcl_lexer::SourceImage::document(source)
@@ -401,7 +401,7 @@ impl OriginalOptimiserSourceOrigin {
         &self,
         source: &str,
         registry: FactView<'_>,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         external: Option<&crate::unit_scope::CallSiteEvidence>,
     ) -> Option<CompilationUnit> {
         if !self.matches_source_request(source, registry, input, external) {

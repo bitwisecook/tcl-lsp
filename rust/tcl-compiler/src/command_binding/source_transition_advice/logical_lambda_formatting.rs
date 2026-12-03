@@ -29,7 +29,7 @@ use super::{
 /// No Document root, entered frame, Native interpretation or edit is issued.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OriginalConditionalLambdaFormattingBody {
-    input: crate::analyser::ResolvedAnalysisInput,
+    input: tcl_model::input::ResolvedAnalysisInput,
     parent: Arc<OriginalSourceCommandTransitionAdvice>,
     word: NativeWord,
     origin: Arc<tcl_names::origin::SourceOriginId>,
@@ -44,7 +44,7 @@ impl OriginalConditionalLambdaFormattingBody {
     #[must_use]
     pub fn capture(
         realm: &crate::realm::CommandBindingRealm,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         word: &NativeWord,
     ) -> Option<Arc<Self>> {
         realm.original_conditional_lambda_formatting_body(word, input)
@@ -59,7 +59,7 @@ impl OriginalConditionalLambdaFormattingBody {
     pub fn words(
         &self,
         segment: &tcl_source::segment::SegmentedCommand,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Option<crate::registry_invocation::source_structure::OriginalRegistryWords> {
         if input != &self.input
             || !input.has_logical_source_name_context()
@@ -80,7 +80,7 @@ impl OriginalConditionalLambdaFormattingBody {
     fn matches_parent(
         phase: &Self,
         word: &NativeWord,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> bool {
         if &phase.input != input
             || &phase.word != word
@@ -117,7 +117,7 @@ impl OriginalConditionalLambdaFormattingBody {
     pub fn child(
         &self,
         word: &NativeWord,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Option<Arc<Self>> {
         let child = self
             .nested
@@ -131,7 +131,7 @@ impl OriginalSourceTransitionAdviceTape {
     pub(crate) fn decoded_lambda_formatting_phase(
         &self,
         word: &NativeWord,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Option<Arc<OriginalConditionalLambdaFormattingBody>> {
         let phase = self
             .decoded_lambda_phases

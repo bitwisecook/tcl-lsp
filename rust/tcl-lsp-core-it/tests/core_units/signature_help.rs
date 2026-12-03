@@ -787,7 +787,8 @@ mod original_schema_tests {
     use tcl_compiler::analyser::AnalysisResult;
     use tcl_lsp_core::signature_help::{SignatureHelp, signature_help};
 
-    use tcl_compiler::analyser::{Analyser, ResolvedAnalysisInput};
+    use tcl_compiler::analyser::Analyser;
+    use tcl_model::input::ResolvedAnalysisInput;
 
     fn help(source: &str, analysis: &AnalysisResult, cursor: usize) -> Option<SignatureHelp> {
         let index = tcl_lexer::LineIndex::new(source);
@@ -917,7 +918,8 @@ mod original_logical_query_tests {
     use tcl_compiler::analyser::AnalysisResult;
     use tcl_lsp_core::signature_help::{SignatureHelp, signature_help};
 
-    use tcl_compiler::analyser::{Analyser, ResolvedAnalysisInput};
+    use tcl_compiler::analyser::Analyser;
+    use tcl_model::input::ResolvedAnalysisInput;
     fn analyse(source: &str) -> AnalysisResult {
         let profile = tcl_dialect::DialectProfile::plain_tcl();
         let input = ResolvedAnalysisInput::new(

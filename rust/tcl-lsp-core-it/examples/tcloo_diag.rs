@@ -26,11 +26,12 @@ use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::sync::Arc;
 
-use tcl_compiler::analyser::{Analyser, ResolvedAnalysisInput};
+use tcl_compiler::analyser::Analyser;
 use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
 use tcl_compiler::ir::Statement;
 use tcl_compiler::value_shapes::parse_command_substitution_with_config;
 use tcl_lexer::{LexerConfig, LineIndex, TokenType};
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::CommandRegistry;
 use tcl_source::segment::SegmentedCommand;
 use tcl_source::segment::segment_commands_with_offset_and_config;

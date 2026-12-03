@@ -188,7 +188,7 @@ pub(super) struct RetainedDispatchRegions {
 
 pub(crate) struct DispatchRegionCensus {
     image: tcl_lexer::SourceImage,
-    input: tcl_compiler::analyser::ResolvedAnalysisInput,
+    input: tcl_model::input::ResolvedAnalysisInput,
     pub(super) commands: std::collections::BTreeMap<(u32, u32), Vec<RetainedDispatchRegions>>,
 }
 

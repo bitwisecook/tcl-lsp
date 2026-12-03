@@ -42,7 +42,7 @@ pub(crate) enum SourceStructuredInvocation {
 
 pub(crate) struct HostedStructuredInvocation {
     words: OriginalRegistryWords,
-    input: crate::analyser::ResolvedAnalysisInput,
+    input: tcl_model::input::ResolvedAnalysisInput,
     descriptor: tcl_registry::CanonicalCommandDescriptorKey<'static>,
     hook: tcl_registry::hooks::LoweringHookId,
     source_roles: Vec<(usize, tcl_registry::ArgRole)>,
@@ -56,7 +56,7 @@ struct SourceBodyLayout {
 
 fn source_body_layout(
     words: &OriginalRegistryWords,
-    input: &crate::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
     schema: &tcl_registry::ResolvedInvocation<'_, '_>,
 ) -> Option<SourceBodyLayout> {
     let case_bodies = if schema.semantics.options.case_list.is_some() {

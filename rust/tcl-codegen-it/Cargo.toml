@@ -30,6 +30,7 @@ authors.workspace = true
 [dependencies]
 
 [dev-dependencies]
+tcl-model = { path = "../tcl-model" }
 tcl-codegen = { path = "../tcl-codegen" }
 # Installs the shipped command surfaces before the first registry read.
 tcl-catalogue = { path = "../tcl-catalogue" }

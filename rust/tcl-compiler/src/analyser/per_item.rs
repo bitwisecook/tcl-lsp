@@ -187,7 +187,7 @@ pub struct DeferredBody {
     /// Actual parent input, independent of temporal command proofs restored
     /// by the document shell. Isolated analysis explicitly projects this
     /// whole-source configuration to nested body coordinates.
-    pub resolved_input: Option<super::ResolvedAnalysisInput>,
+    pub resolved_input: Option<tcl_model::input::ResolvedAnalysisInput>,
     /// Body text (braces stripped), as `analyse_body` expects.
     ///
     /// Shared behind an `Arc` so the LSP query database can intern it into its

@@ -21,7 +21,7 @@
 
 mod tests {
 
-    use tcl_compiler::analyser::ResolvedAnalysisInput;
+    use tcl_model::input::ResolvedAnalysisInput;
 
     use tcl_lexer::SourceImage;
 

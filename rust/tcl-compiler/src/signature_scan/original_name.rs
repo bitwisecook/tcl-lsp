@@ -33,7 +33,7 @@ pub(crate) struct LogicalSourceNamePurpose {
 
 impl LogicalSourceNamePurpose {
     pub(crate) fn for_input(
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         entry: Option<&crate::command_binding::SourceAnalysisEntry>,
     ) -> Option<Self> {
         (input.has_logical_source_name_context()
@@ -59,7 +59,7 @@ pub(crate) enum OriginalSourceNamePurpose {
 
 impl OriginalSourceNamePurpose {
     pub(crate) fn for_analysis_input(
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         entry: Option<&crate::command_binding::SourceAnalysisEntry>,
         policy: NamePolicyProtocol,
     ) -> Self {
@@ -775,7 +775,7 @@ impl SourceNamespacePattern {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LogicalSourceNamespaceOccurrence {
     image: SourceImage,
-    input: crate::analyser::ResolvedAnalysisInput,
+    input: tcl_model::input::ResolvedAnalysisInput,
     operand: SourceOriginalNamespaceOperand,
     row: crate::analyser::types::NamespaceRef,
     words: crate::registry_invocation::source_structure::OriginalRegistryWords,
@@ -852,7 +852,7 @@ impl LogicalSourceNamespaceOccurrence {
 
     /// Full immutable input for independent cross-document correspondence.
     #[must_use]
-    pub fn input(&self) -> &crate::analyser::ResolvedAnalysisInput {
+    pub fn input(&self) -> &tcl_model::input::ResolvedAnalysisInput {
         &self.input
     }
 

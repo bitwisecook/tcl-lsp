@@ -80,7 +80,7 @@ fn original_module_taint_replay_preserves_receivers_and_refuses_foreign_owners()
     let registry = context.commands();
     let profile = tcl_registry::model::ingress::resolve_environment("tk").unit_profile();
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         Arc::clone(&context),

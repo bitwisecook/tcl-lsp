@@ -79,7 +79,7 @@ pub(super) fn module_script_encoding(
     cu.ir_module
         .source_metadata_input
         .as_ref()
-        .map_or_default(crate::analyser::ResolvedAnalysisInput::script_encoding)
+        .map_or_default(tcl_model::input::ResolvedAnalysisInput::script_encoding)
 }
 
 pub(super) fn fold_retained_builtin(

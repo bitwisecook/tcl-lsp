@@ -273,7 +273,7 @@ fn append_symbolgraph_scope(
 fn graph_analysis(source: &str, profile: &'static tcl_dialect::DialectProfile) -> AnalysisResult {
     let registry = registry_for_dialect(profile.name);
     let context = tcl_registry::model::ingress::context_for_profile(profile);
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::new(context.with_command_store(registry)),

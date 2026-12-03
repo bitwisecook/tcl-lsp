@@ -806,9 +806,9 @@ enum IndexAnalysis {
 /// inside the procedure): `global auto_index auto_path`, and the local `dir`
 /// naming the index directory. tclsh 8.4.20 to 9.1.0: a bare `set` in the
 /// index stays local and `$dir` is the directory (`init.tcl`).
-fn tcl_index_entry_frame(index_dir: &Path) -> Arc<tcl_compiler::analyser::EntryProcedureFrame> {
+fn tcl_index_entry_frame(index_dir: &Path) -> Arc<tcl_model::input::EntryProcedureFrame> {
     Arc::new(
-        tcl_compiler::analyser::EntryProcedureFrame::new()
+        tcl_model::input::EntryProcedureFrame::new()
             .with_global("auto_index")
             .with_global("auto_path")
             .with_local("dir", index_dir.to_str().map(str::to_owned)),
@@ -1233,7 +1233,7 @@ fn survey_index_entries_from_source(
             let loader_context = std::sync::Arc::new(
                 generation.with_command_store(registry.snapshot().shared_registry()),
             );
-            let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+            let input = tcl_model::input::ResolvedAnalysisInput::new(
                 profile,
                 profile,
                 loader_context,

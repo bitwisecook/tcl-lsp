@@ -19,10 +19,11 @@
 //! Original body compiler syntax, independently closed in its source worlds.
 
 use super::{OriginalExpressionSyntaxGapCompaction, OriginalRegistrySource, OriginalRegistryWords};
-use crate::analyser::{AnalysisResult, ResolvedAnalysisInput};
+use crate::analyser::AnalysisResult;
 use crate::ir::{CommandTokens, Script};
 use std::sync::Arc;
 use tcl_lexer::SourceImage;
+use tcl_model::input::ResolvedAnalysisInput;
 
 /// Authentic body tokens from one current retained compilation request. Compiler
 /// visitation alone supplies no runtime lookup, entered frame or edit grant.

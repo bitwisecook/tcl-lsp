@@ -23,12 +23,13 @@ use super::{
     OriginalSourceCommandTransition, OriginalSourceTransitionAdviceTape,
     SourceCommandTransitionObligation,
 };
-use crate::analyser::{AnalysisResult, ClassDef, ResolvedAnalysisInput};
+use crate::analyser::{AnalysisResult, ClassDef};
 use crate::signature_scan::original_name::SourceDeclarationMetadata;
 use crate::signature_scan::scope::SignatureSourceCommand;
 use std::sync::Arc;
 use tcl_core_types::ByteCommandSlot;
 use tcl_lexer::{LexerConfig, NativeWord, SourceImage};
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::model::{ContextRegistry, ResolvedContext};
 use tcl_syntax::naming::NamePolicyProtocol;
 

@@ -39,7 +39,7 @@ fn issued_logical(source: &str, code: &str) -> (AnalysisResult, ContextDiagnosti
     // current native C or Jim naming recipe or handler entry.
     profile.runtime_base = Some(tcl_dialect::TclVersion::V8_6);
     let profile = profile.intern();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry(),
@@ -127,7 +127,7 @@ fn conditional_collection_advice_mints_one_not_preferred_bootstrap_subject() {
     let environment = tcl_registry::model::resolve_known_environment("f5-irules").unwrap();
     let context = environment.default_context_registry();
     let config = tcl_lexer::LexerConfig::from_grammar(environment.grammar());
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         environment.analyser_profile(),
         environment.unit_profile(),
         context.clone(),
@@ -265,7 +265,7 @@ fn original_context_diagnostic_currency_keeps_the_complete_availability_owner() 
         .with_command_store(std::sync::Arc::clone(
             input.borrowed_context_registry().commands(),
         ));
-    let older_input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let older_input = tcl_model::input::ResolvedAnalysisInput::new(
         input.analyser_profile(),
         input.unit_profile(),
         std::sync::Arc::new(older_context),

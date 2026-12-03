@@ -253,7 +253,7 @@ fn build_event_handlers(
     profile: &'static tcl_dialect::DialectProfile,
 ) -> Vec<(String, tcl_lexer::Span)> {
     let generation = tcl_registry::model::ingress::context_for_profile(profile);
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         generation,

@@ -205,7 +205,7 @@ impl OriginalPackageIndexSourceSurvey {
         let context = std::sync::Arc::new(
             generation.with_command_store(registry.snapshot().shared_registry()),
         );
-        let input = crate::analyser::ResolvedAnalysisInput::new(profile, profile, context, config);
+        let input = tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context, config);
         Self {
             source: std::sync::Arc::new(
                 OriginalSourceRegistryContext::capture_package_index_survey(source, input),
@@ -221,7 +221,7 @@ impl OriginalPackageIndexSourceSurvey {
     }
     /// Same immutable complete source grammar and Registry availability.
     #[must_use]
-    pub fn editing_input(&self) -> &crate::analyser::ResolvedAnalysisInput {
+    pub fn editing_input(&self) -> &tcl_model::input::ResolvedAnalysisInput {
         self.source.editing_input()
     }
 

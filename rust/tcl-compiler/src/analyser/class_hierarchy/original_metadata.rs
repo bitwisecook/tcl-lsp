@@ -266,7 +266,7 @@ pub(crate) fn original_registry_metaclass_provider(
 pub struct OriginalInstanceClassMetadata {
     record: SourceDeclarationMetadata<ClassDef>,
     metadata: ClassDef,
-    input: crate::analyser::ResolvedAnalysisInput,
+    input: tcl_model::input::ResolvedAnalysisInput,
     realm: std::sync::Arc<crate::realm::CommandBindingRealm>,
     logical: Option<crate::analyser::types::LogicalSourceClassDeclaration>,
     occupied_non_classes: Vec<crate::signature_scan::scope::SignatureSourceCommand>,

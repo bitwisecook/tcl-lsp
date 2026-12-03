@@ -183,7 +183,7 @@ impl<'r> Lowerer<'r> {
     /// input offers for auto-loading.
     pub(super) fn effective_source_modules(
         &self,
-    ) -> &[crate::command_binding::TrustedSourceModuleLoader] {
+    ) -> &[tcl_model::input::TrustedSourceModuleLoader] {
         if self.trusted_source_modules.is_empty() {
             self.metadata_input
                 .as_ref()
@@ -191,7 +191,7 @@ impl<'r> Lowerer<'r> {
                 .or(self.vendor_source_input.as_ref())
                 .map_or(
                     &[],
-                    crate::analyser::ResolvedAnalysisInput::workspace_source_modules,
+                    tcl_model::input::ResolvedAnalysisInput::workspace_source_modules,
                 )
         } else {
             &self.trusted_source_modules
@@ -270,7 +270,7 @@ impl<'r> Lowerer<'r> {
 
     pub(super) fn retain_standalone_source_metadata(
         &mut self,
-        input: crate::analyser::ResolvedAnalysisInput,
+        input: tcl_model::input::ResolvedAnalysisInput,
     ) {
         if input.has_logical_source_name_context() || input.has_hosted_source_name_context() {
             self.retain_resolved_analysis_input(&input);
@@ -311,14 +311,14 @@ impl<'r> Lowerer<'r> {
     #[must_use]
     pub fn with_resolved_analysis_input(
         mut self,
-        input: crate::analyser::ResolvedAnalysisInput,
+        input: tcl_model::input::ResolvedAnalysisInput,
     ) -> Self {
         self.retain_resolved_analysis_input(&input);
         drop(input);
         self
     }
 
-    fn retain_resolved_analysis_input(&mut self, input: &crate::analyser::ResolvedAnalysisInput) {
+    fn retain_resolved_analysis_input(&mut self, input: &tcl_model::input::ResolvedAnalysisInput) {
         self.dialect = self.dialect.or(Some(input.unit_profile()));
         let fresh = self.source_entry_origin == SourceEntryOrigin::Authoring;
         self.dialect_context = Some(input.context_registry());
@@ -332,8 +332,8 @@ impl<'r> Lowerer<'r> {
     /// Choose the fresh supplied-document factory, independently of effective naming policy.
     pub(crate) fn set_supplied_source_analysis_input(
         &mut self,
-        input: &crate::analyser::ResolvedAnalysisInput,
-        settings: Option<&std::sync::Arc<crate::analyser::OriginalAnalyserSourceSettings>>,
+        input: &tcl_model::input::ResolvedAnalysisInput,
+        settings: Option<&std::sync::Arc<tcl_model::input::OriginalAnalyserSourceSettings>>,
     ) {
         let (entry, issued) = crate::command_binding::SuppliedSourceAnalysisIssuance::issue(
             self.registry,

@@ -320,7 +320,7 @@ impl OriginalOptimiserAssembly {
 #[derive(Clone, PartialEq)]
 pub struct OriginalOptimiserRewriteBatch {
     image: tcl_lexer::SourceImage,
-    input: crate::analyser::ResolvedAnalysisInput,
+    input: tcl_model::input::ResolvedAnalysisInput,
     registry: tcl_registry::RegistrySnapshot,
     members: Vec<OptimisationPayload>,
     realm: Arc<crate::realm::CommandBindingRealm>,
@@ -377,7 +377,7 @@ impl OriginalOptimiserRewriteBatch {
     }
     /// Complete original selected input.
     #[must_use]
-    pub fn analysis_input(&self) -> &crate::analyser::ResolvedAnalysisInput {
+    pub fn analysis_input(&self) -> &tcl_model::input::ResolvedAnalysisInput {
         &self.input
     }
     /// Actual immutable worker Registry.

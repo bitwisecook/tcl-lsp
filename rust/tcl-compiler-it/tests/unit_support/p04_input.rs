@@ -20,7 +20,7 @@
 //! configuration, through the public constructor and accessors (the in-crate
 //! tests wrote the private `config` field).
 
-use tcl_compiler::analyser::ResolvedAnalysisInput;
+use tcl_model::input::ResolvedAnalysisInput;
 
 /// `input` with the same profiles and context and a lexer configuration
 /// changed by `edit`.

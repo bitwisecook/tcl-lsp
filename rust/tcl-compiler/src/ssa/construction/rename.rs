@@ -551,7 +551,7 @@ impl<'a> RenameWalk<'a> {
         if self
             .metadata
             .and_then(crate::registry_invocation::InvocationMetadataContext::source_analysis_input)
-            .is_some_and(crate::analyser::ResolvedAnalysisInput::has_logical_source_name_context)
+            .is_some_and(tcl_model::input::ResolvedAnalysisInput::has_logical_source_name_context)
             && matches!(stmt, Statement::Call { tokens, foreach_groups: None, .. } if tokens.as_ref().is_none_or(|tokens| tokens.synthetic.is_none()))
         {
             let original = original_source_may_call_from_inventory(

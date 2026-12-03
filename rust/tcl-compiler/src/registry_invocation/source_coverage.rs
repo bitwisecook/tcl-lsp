@@ -239,7 +239,7 @@ fn registered_source_completion_resolvers(
 
 pub(super) fn registered_result_completion_schema_is_supported(
     selected: &ResolvedStatementInvocation,
-    input: &crate::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
     schema: &tcl_registry::ResolvedInvocation<'_, '_>,
 ) -> bool {
     use tcl_registry::world_effect::{CallbackKinds, Reentrancy, WorldStateDomain};
@@ -310,7 +310,7 @@ pub(super) fn registered_result_completion_schema_is_supported(
 
 fn authored_result_completion_effects_are_supported(
     selected: &ResolvedStatementInvocation,
-    input: &crate::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
     context: InvocationMetadataContext<'_>,
     registry: FactView<'_>,
     tokens: &CommandTokens,
@@ -555,7 +555,7 @@ fn source_cut_body_refused(
     original: &tcl_lexer::NativeWord,
     body: &OriginalSourceScriptBody,
     image: &tcl_lexer::SourceImage,
-    input: &crate::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
     context: &tcl_registry::model::ContextRegistry,
 ) -> bool {
     original.group().kind != tcl_lexer::WordKind::Braced
@@ -595,7 +595,7 @@ fn source_cut_head(
     source: &str,
     current: (
         tcl_lexer::LexerConfig,
-        &crate::analyser::ResolvedAnalysisInput,
+        &tcl_model::input::ResolvedAnalysisInput,
         &crate::realm::CommandBindingRealm,
     ),
     context: &tcl_registry::model::ContextRegistry,
@@ -618,7 +618,7 @@ fn source_cut_image_words_refused(
     words: &source_structure::OriginalRegistryWords,
     image: &tcl_lexer::SourceImage,
     source: &str,
-    input: &crate::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
     context: &tcl_registry::model::ContextRegistry,
 ) -> bool {
     image.channel() != tcl_lexer::SourceChannel::Document
@@ -645,7 +645,7 @@ pub(crate) fn source_cut_declaration_origins(
 pub(super) fn source_cut_resolved_head_correspondence(
     source: &str,
     config: tcl_lexer::LexerConfig,
-    input: &crate::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
     realm: &crate::realm::CommandBindingRealm,
     context: &tcl_registry::model::ContextRegistry,
     tokens: &CommandTokens,

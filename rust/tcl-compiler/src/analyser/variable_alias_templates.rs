@@ -225,7 +225,7 @@ impl AnalysisResult {
 
     fn logical_alias_source_has_blocker(
         &self,
-        input: &super::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         realm: &crate::realm::CommandBindingRealm,
         alias: &OriginalVariableAliasReceipt,
         span: Span,

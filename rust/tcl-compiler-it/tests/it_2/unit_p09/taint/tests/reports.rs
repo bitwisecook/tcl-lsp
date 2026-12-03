@@ -28,7 +28,7 @@ fn original_module_sink_candidates_keep_conditional_source_and_refuse_foreign_ow
     let registry = context.commands();
     let profile = environment.unit_profile();
     let config = tcl_lexer::LexerConfig::for_profile(Some(profile));
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(&context),

@@ -21,8 +21,12 @@
 use std::sync::Arc;
 
 mod entry_frame;
+mod source_modules;
+mod source_settings;
 
 pub use entry_frame::EntryProcedureFrame;
+pub use source_modules::TrustedSourceModuleLoader;
+pub use source_settings::{AnalysisDepth, OriginalAnalyserSourceSettings};
 
 /// The exact profile, availability generation and whole-source configuration
 /// supplied by a driver. Clones retain the same immutable generation for cache
@@ -33,14 +37,14 @@ pub use entry_frame::EntryProcedureFrame;
 /// An extracted body explicitly projects the retained input to nested source.
 #[derive(Clone)]
 pub struct ResolvedAnalysisInput {
-    pub(super) profile: &'static tcl_dialect::DialectProfile,
-    pub(super) unit_profile: &'static tcl_dialect::DialectProfile,
-    pub(super) context: Arc<tcl_registry::model::ContextRegistry>,
-    pub(super) config: tcl_lexer::LexerConfig,
+    profile: &'static tcl_dialect::DialectProfile,
+    unit_profile: &'static tcl_dialect::DialectProfile,
+    context: Arc<tcl_registry::model::ContextRegistry>,
+    config: tcl_lexer::LexerConfig,
     vendor_source_policy: Option<tcl_syntax::naming::VendorSourceNamePolicy>,
-    workspace_source_modules: Option<Arc<Vec<crate::command_binding::TrustedSourceModuleLoader>>>,
+    workspace_source_modules: Option<Arc<Vec<TrustedSourceModuleLoader>>>,
     script_encoding: tcl_registry::value_transfer::ScriptEncoding,
-    pub(super) entry_procedure_frame: Option<Arc<EntryProcedureFrame>>,
+    entry_procedure_frame: Option<Arc<EntryProcedureFrame>>,
 }
 
 impl ResolvedAnalysisInput {
@@ -76,6 +80,12 @@ impl ResolvedAnalysisInput {
         self
     }
 
+    /// The driver-supplied entry procedure frame, shared, if any.
+    #[must_use]
+    pub fn shared_entry_procedure_frame(&self) -> Option<Arc<EntryProcedureFrame>> {
+        self.entry_procedure_frame.clone()
+    }
+
     /// The driver-supplied entry procedure frame, if any.
     #[must_use]
     pub fn entry_procedure_frame(&self) -> Option<&EntryProcedureFrame> {
@@ -102,7 +112,7 @@ impl ResolvedAnalysisInput {
     /// Project a genuinely extracted body into local source coordinates.
     /// Availability, profiles and hosted naming policy stay identical; only
     /// the nested-source BOM rule and positional bookkeeping are adjusted.
-    pub(crate) fn for_nested_source(&self) -> Self {
+    pub fn for_nested_source(&self) -> Self {
         Self {
             config: self.config.nested().normalized(),
             ..self.clone()
@@ -114,7 +124,7 @@ impl ResolvedAnalysisInput {
     #[must_use]
     pub fn with_workspace_source_modules(
         mut self,
-        modules: Option<Arc<Vec<crate::command_binding::TrustedSourceModuleLoader>>>,
+        modules: Option<Arc<Vec<TrustedSourceModuleLoader>>>,
     ) -> Self {
         self.workspace_source_modules = modules.filter(|modules| !modules.is_empty());
         self
@@ -122,7 +132,7 @@ impl ResolvedAnalysisInput {
 
     /// The sibling workspace files this input offers for auto-loading.
     #[must_use]
-    pub fn workspace_source_modules(&self) -> &[crate::command_binding::TrustedSourceModuleLoader] {
+    pub fn workspace_source_modules(&self) -> &[TrustedSourceModuleLoader] {
         self.workspace_source_modules
             .as_deref()
             .map_or(&[], Vec::as_slice)
@@ -229,7 +239,7 @@ impl std::fmt::Debug for ResolvedAnalysisInput {
 /// value: an equal resolved context assembled over a command store with an
 /// equal semantic key. Assembly is a function of those two, so independently
 /// assembled equal generations answer every query alike.
-pub(crate) fn same_context_generation(
+pub fn same_context_generation(
     left: &Arc<tcl_registry::model::ContextRegistry>,
     right: &Arc<tcl_registry::model::ContextRegistry>,
 ) -> bool {
@@ -244,7 +254,7 @@ impl ResolvedAnalysisInput {
     /// Equality with the registry generation compared by value rather than
     /// by allocation, for a memo whose entries must recur when an equal
     /// generation is assembled again.
-    pub(crate) fn same_by_generation(&self, other: &Self) -> bool {
+    pub fn same_by_generation(&self, other: &Self) -> bool {
         self.profile.cache_key() == other.profile.cache_key()
             && self.unit_profile.cache_key() == other.unit_profile.cache_key()
             && self.config == other.config
@@ -256,7 +266,7 @@ impl ResolvedAnalysisInput {
     }
 
     /// A hash consistent with [`Self::same_by_generation`].
-    pub(crate) fn hash_by_generation<H: std::hash::Hasher>(&self, state: &mut H) {
+    pub fn hash_by_generation<H: std::hash::Hasher>(&self, state: &mut H) {
         use std::hash::Hash;
         self.profile.cache_key().hash(state);
         self.unit_profile.cache_key().hash(state);

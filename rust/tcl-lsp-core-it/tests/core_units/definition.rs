@@ -405,9 +405,10 @@ mod variable_navigation;
 
 mod next_dispatch_context {
     use std::sync::Arc;
-    use tcl_compiler::analyser::{Analyser, AnalysisResult, ResolvedAnalysisInput};
+    use tcl_compiler::analyser::{Analyser, AnalysisResult};
     use tcl_lexer::LineIndex;
     use tcl_lsp_core::definition::{LspRange, definition, span_to_range};
+    use tcl_model::input::ResolvedAnalysisInput;
 
     fn analyse(source: &str, environment: &str) -> AnalysisResult {
         let mut registry = tcl_registry::CommandRegistry::build_default();

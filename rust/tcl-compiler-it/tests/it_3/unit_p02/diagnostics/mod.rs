@@ -21,8 +21,9 @@
 
 mod complete_cu_input_tests {
     use super::support::{code_spans, reports};
-    use tcl_compiler::analyser::{Analyser, ResolvedAnalysisInput};
+    use tcl_compiler::analyser::Analyser;
     use tcl_core_types::DiagCode;
+    use tcl_model::input::ResolvedAnalysisInput;
 
     const SOURCE: &str = "proc f {} {set path literal.tcl; source $path}";
 

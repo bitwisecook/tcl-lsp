@@ -20,10 +20,11 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::sync::Arc;
+use tcl_compiler::analyser::Analyser;
 use tcl_compiler::analyser::types::AnalysisResult;
-use tcl_compiler::analyser::{Analyser, ResolvedAnalysisInput};
 use tcl_dialect::model::bigip_execution_context::BigIpExecutionContext;
 use tcl_lexer::{LexerConfig, SourceImage};
+use tcl_model::input::ResolvedAnalysisInput;
 
 fn logical_profile() -> &'static tcl_dialect::DialectProfile {
     tcl_dialect::DialectProfile::projected_from_point(

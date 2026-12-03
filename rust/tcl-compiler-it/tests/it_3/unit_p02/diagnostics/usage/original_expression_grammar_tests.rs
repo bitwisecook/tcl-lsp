@@ -65,7 +65,7 @@ fn original_string_comparison_advice_uses_retained_variable_grammar() {
             braced_var,
             ..tcl_lexer::LexerConfig::from_grammar(profile.grammar)
         };
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let input = tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             std::sync::Arc::clone(&context),

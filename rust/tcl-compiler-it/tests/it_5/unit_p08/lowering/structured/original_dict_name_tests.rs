@@ -25,7 +25,7 @@ fn module(source: &str) -> tcl_compiler::ir::Module {
         tcl_registry::model::ingress::resolve_environment("tcl9.1").default_context_registry();
     let profile = tcl_dialect::DialectProfile::plain_tcl();
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(&context),

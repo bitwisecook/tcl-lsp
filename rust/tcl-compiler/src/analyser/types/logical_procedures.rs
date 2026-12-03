@@ -19,10 +19,10 @@
 //! Original Logical procedure headers for readonly source advice.
 
 use super::{AnalysisResult, ProcDef};
-use crate::analyser::ResolvedAnalysisInput;
 use crate::command_binding::OriginalLogicalProcedureBody;
 use std::sync::Arc;
 use tcl_lexer::{LexerConfig, SourceImage};
+use tcl_model::input::ResolvedAnalysisInput;
 
 /// Genuine Logical header and source namespace, without a callable publication.
 #[derive(Debug, Clone, PartialEq, Eq)]

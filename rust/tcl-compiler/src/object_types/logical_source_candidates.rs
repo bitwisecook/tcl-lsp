@@ -19,12 +19,13 @@
 //! Scoped readonly receiver suggestions retain their original analysis owner.
 
 use super::{ObjectFactOwner, ObjectHandleFacts, OwnerSpan};
-use crate::analyser::{AnalysisResult, ResolvedAnalysisInput};
+use crate::analyser::AnalysisResult;
 use crate::compilation_unit::CompilationUnit;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use tcl_core_types::BodyFrameId;
 use tcl_lexer::{NativeWord, SourceImage};
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::RegistrySemanticKey;
 use tcl_registry::facts::FactView;
 

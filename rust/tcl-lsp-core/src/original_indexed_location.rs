@@ -299,7 +299,7 @@ impl OriginalIndexedSourceLocation {
 pub struct LogicalIndexedDeclarationLocation {
     uri: String,
     context: WorkspaceDiagnosticSourceContext,
-    input: tcl_compiler::analyser::ResolvedAnalysisInput,
+    input: tcl_model::input::ResolvedAnalysisInput,
     declaration: LogicalDeclaration,
 }
 
@@ -313,7 +313,7 @@ impl LogicalIndexedDeclarationLocation {
     pub(crate) fn procedure(
         uri: &str,
         context: &WorkspaceDiagnosticSourceContext,
-        input: &tcl_compiler::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         declaration: &tcl_compiler::analyser::types::LogicalSourceProcedureDeclaration,
     ) -> Option<Self> {
         declaration
@@ -332,7 +332,7 @@ impl LogicalIndexedDeclarationLocation {
     pub(crate) fn class(
         uri: &str,
         context: &WorkspaceDiagnosticSourceContext,
-        input: &tcl_compiler::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         declaration: &tcl_compiler::analyser::types::LogicalSourceClassDeclaration,
     ) -> Option<Self> {
         declaration
@@ -418,12 +418,12 @@ impl LogicalIndexedDeclarationLocation {
 pub struct LogicalIndexedVariableLocation {
     uri: String,
     context: WorkspaceDiagnosticSourceContext,
-    input: tcl_compiler::analyser::ResolvedAnalysisInput,
+    input: tcl_model::input::ResolvedAnalysisInput,
     occurrence: SignatureSourceVariableOccurrence,
 }
 
 impl LogicalIndexedVariableLocation {
-    pub(crate) fn input(&self) -> &tcl_compiler::analyser::ResolvedAnalysisInput {
+    pub(crate) fn input(&self) -> &tcl_model::input::ResolvedAnalysisInput {
         &self.input
     }
 
@@ -436,7 +436,7 @@ impl LogicalIndexedVariableLocation {
     pub(crate) fn capture(
         uri: &str,
         context: &WorkspaceDiagnosticSourceContext,
-        input: &tcl_compiler::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         occurrence: &SignatureSourceVariableOccurrence,
     ) -> Option<Self> {
         (occurrence.symbol().is_namespace()
@@ -529,7 +529,7 @@ impl LogicalIndexedNamespaceLocation {
         self.occurrence.row().declares
     }
 
-    pub(crate) fn input(&self) -> &tcl_compiler::analyser::ResolvedAnalysisInput {
+    pub(crate) fn input(&self) -> &tcl_model::input::ResolvedAnalysisInput {
         self.occurrence.input()
     }
 
@@ -587,7 +587,7 @@ impl LogicalIndexedNamespaceLocation {
 pub struct LogicalIndexedMemberLocation {
     uri: String,
     context: WorkspaceDiagnosticSourceContext,
-    input: tcl_compiler::analyser::ResolvedAnalysisInput,
+    input: tcl_model::input::ResolvedAnalysisInput,
     self_selector: Option<tcl_compiler::analyser::types::LogicalSourceSelfSelector>,
     member: tcl_compiler::analyser::types::LogicalSourceMemberDeclaration,
 }
@@ -596,7 +596,7 @@ impl LogicalIndexedMemberLocation {
     pub(crate) fn capture(
         uri: &str,
         context: &WorkspaceDiagnosticSourceContext,
-        input: &tcl_compiler::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         member: tcl_compiler::analyser::types::LogicalSourceMemberDeclaration,
     ) -> Option<Self> {
         member
@@ -620,7 +620,7 @@ impl LogicalIndexedMemberLocation {
     pub(crate) fn capture_self_source(
         uri: &str,
         context: &WorkspaceDiagnosticSourceContext,
-        input: &tcl_compiler::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         member: tcl_compiler::analyser::types::LogicalSourceMemberDeclaration,
         request: &tcl_compiler::analyser::types::LogicalSourceSelfSelector,
     ) -> Option<Self> {

@@ -249,7 +249,7 @@ pub(crate) struct LatticeDriver<'a> {
     registry: tcl_registry::facts::FactView<'a>,
     /// Terminal unavailable, explicit standalone, or the actual retained generation.
     metadata_context: Option<crate::registry_invocation::InvocationMetadataSelection<'a>>,
-    source_metadata_input: Option<&'a crate::analyser::ResolvedAnalysisInput>,
+    source_metadata_input: Option<&'a tcl_model::input::ResolvedAnalysisInput>,
     folds: Option<BuiltinFoldInputs<'a>>,
     policy: FoldPolicy,
     expression_preparations:
@@ -590,7 +590,7 @@ impl<'a> LatticeDriver<'a> {
         let registry = trace.registry;
         let profile = trace
             .source_metadata_input
-            .map(crate::analyser::ResolvedAnalysisInput::unit_profile)
+            .map(tcl_model::input::ResolvedAnalysisInput::unit_profile)
             .or_else(|| registry.profile());
         let metadata_context = trace.source_metadata_input.map_or(
             Some(crate::registry_invocation::InvocationMetadataSelection::Standalone),
@@ -603,7 +603,7 @@ impl<'a> LatticeDriver<'a> {
         );
         let lexer_config = trace.source_metadata_input.map_or_else(
             || LexerConfig::for_profile(profile),
-            crate::analyser::ResolvedAnalysisInput::lexer_config,
+            tcl_model::input::ResolvedAnalysisInput::lexer_config,
         );
         let key = trace.analysis_context;
         let context = AnalysisContext {
@@ -624,7 +624,7 @@ impl<'a> LatticeDriver<'a> {
             tier: key.map_or(AnalysisTier::Deep, |k| k.tier),
             script_encoding: trace
                 .source_metadata_input
-                .map_or_default(crate::analyser::ResolvedAnalysisInput::script_encoding),
+                .map_or_default(tcl_model::input::ResolvedAnalysisInput::script_encoding),
         };
         let mut request = request_budget();
         let iteration = request.iteration();

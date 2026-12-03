@@ -96,7 +96,7 @@ impl OriginalSourceRegistryContext {
     /// Capture an independently selected fresh source context. This never
     /// analyses a detached body as a fresh source or invokes diagnostics.
     #[must_use]
-    pub fn capture(source: &str, input: crate::analyser::ResolvedAnalysisInput) -> Self {
+    pub fn capture(source: &str, input: tcl_model::input::ResolvedAnalysisInput) -> Self {
         let (realm, input) =
             crate::analyser::Analyser::readonly_source_registry_realm(source, input);
         Self {
@@ -112,7 +112,7 @@ impl OriginalSourceRegistryContext {
     #[must_use]
     pub fn capture_standalone_structure(
         source: &str,
-        input: crate::analyser::ResolvedAnalysisInput,
+        input: tcl_model::input::ResolvedAnalysisInput,
     ) -> Self {
         let (realm, input) =
             crate::analyser::Analyser::readonly_standalone_structure_realm(source, input);
@@ -128,7 +128,7 @@ impl OriginalSourceRegistryContext {
     /// alone carries the survey-scoped conditional source control.
     pub(crate) fn capture_package_index_survey(
         source: &str,
-        input: crate::analyser::ResolvedAnalysisInput,
+        input: tcl_model::input::ResolvedAnalysisInput,
     ) -> Self {
         let (realm, input) =
             crate::analyser::Analyser::readonly_package_index_survey_realm(source, input);
@@ -146,7 +146,7 @@ impl OriginalSourceRegistryContext {
 
     /// Exact immutable availability and full source grammar selected at entry.
     #[must_use]
-    pub fn editing_input(&self) -> &crate::analyser::ResolvedAnalysisInput {
+    pub fn editing_input(&self) -> &tcl_model::input::ResolvedAnalysisInput {
         &self.input
     }
 
@@ -513,7 +513,7 @@ pub(super) fn conditional_native_case_source_words(
     source: &str,
     config: tcl_lexer::LexerConfig,
     realm: &crate::realm::CommandBindingRealm,
-    input: &crate::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
     context: &tcl_registry::model::ContextRegistry,
     segment: &tcl_source::segment::SegmentedCommand,
 ) -> Option<OriginalRegistryWords> {

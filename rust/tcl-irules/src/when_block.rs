@@ -84,8 +84,7 @@ fn fresh_irules_realm(
         tcl_registry::model::ingress::context_for_profile(profile)
             .with_command_store(registry.snapshot().shared_registry()),
     );
-    let input =
-        tcl_compiler::analyser::ResolvedAnalysisInput::new(profile, profile, context, config);
+    let input = tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context, config);
     tcl_compiler::realm::document_realm_bindings_for_fresh_hosted_source(source, &input)
 }
 

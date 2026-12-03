@@ -50,9 +50,9 @@ const MEMOIZED_DIAGNOSTIC_SNIPPETS: [&str; 6] = [
     "oo::class create K {\n  method m {} { return 1 }\n}\nproc top {} { set o [K new]; $o gone }\n",
 ];
 
-fn memo_diagnostic_input() -> tcl_compiler::analyser::ResolvedAnalysisInput {
+fn memo_diagnostic_input() -> tcl_model::input::ResolvedAnalysisInput {
     let profile = tcl_dialect::DialectProfile::plain_tcl();
-    tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         tcl_registry::model::ingress::resolve_known_environment("tcl8.6")
@@ -124,8 +124,8 @@ impl MemoDiagnosticWorkerCache {
 
 fn memo_diagnostic_unit(
     source: &str,
-    input: &tcl_compiler::analyser::ResolvedAnalysisInput,
-    settings: &std::sync::Arc<tcl_compiler::analyser::OriginalAnalyserSourceSettings>,
+    input: &tcl_model::input::ResolvedAnalysisInput,
+    settings: &std::sync::Arc<tcl_model::input::OriginalAnalyserSourceSettings>,
     cache: &mut MemoDiagnosticWorkerCache,
 ) -> tcl_compiler::compilation_unit::CompilationUnit {
     let context = input.context_registry();
@@ -166,7 +166,7 @@ fn memo_diagnostic_unit(
 
 fn analyse_memo_diagnostic_unit(
     source: &str,
-    input: &tcl_compiler::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
     cache: &mut MemoDiagnosticWorkerCache,
 ) -> tcl_compiler::analyser::AnalysisResult {
     let mut analyser = Analyser::new().with_resolved_input(input.clone());

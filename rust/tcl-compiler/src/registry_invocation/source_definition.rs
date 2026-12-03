@@ -16,8 +16,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use crate::analyser::ResolvedAnalysisInput;
 use crate::ir::CommandTokens;
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::ArgRole;
 use tcl_registry::facts::FactView;
 

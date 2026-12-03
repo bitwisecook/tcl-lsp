@@ -115,7 +115,7 @@ fn irules_document(
     let profile = tcl_dialect::DialectProfile::irules();
     let context = tcl_registry::model::ingress::context_for_profile(profile);
     let config = tcl_lexer::LexerConfig::for_profile(Some(profile));
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         Arc::clone(&context),

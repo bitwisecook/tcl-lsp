@@ -501,7 +501,7 @@ fn source_coverage_keeps_selected_owner_and_opaque_body_refusals() {
 
 fn assert_logical_source_rename_issuer_unavailable(namespace_source: &str, child_source: &str) {
     let profile = tcl_dialect::DialectProfile::plain_tcl();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         tcl_registry::model::ingress::context_for_profile(profile),

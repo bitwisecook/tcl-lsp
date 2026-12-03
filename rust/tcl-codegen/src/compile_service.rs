@@ -63,7 +63,7 @@ pub(crate) fn fresh_document_input(
     registry: FactView<'_>,
     config: LexerConfig,
     profile: &'static DialectProfile,
-) -> Option<tcl_compiler::analyser::ResolvedAnalysisInput> {
+) -> Option<tcl_model::input::ResolvedAnalysisInput> {
     let environment = tcl_registry::model::ingress::resolve_environment(profile.name);
     let mut context = environment.default_context_registry();
     if context.commands().snapshot().semantic_key() != registry.snapshot().semantic_key() {
@@ -72,8 +72,7 @@ pub(crate) fn fresh_document_input(
                 .with_command_store(registry.snapshot().shared_registry()),
         );
     }
-    let input =
-        tcl_compiler::analyser::ResolvedAnalysisInput::new(profile, profile, context, config);
+    let input = tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context, config);
     tcl_compiler::registry_invocation::InvocationMetadataContext::for_source_input(
         registry,
         &input,
@@ -498,7 +497,7 @@ impl BytecodeCompileService {
         config: LexerConfig,
         profile: &'static DialectProfile,
         plain_command_dispatch: bool,
-        input: tcl_compiler::analyser::ResolvedAnalysisInput,
+        input: tcl_model::input::ResolvedAnalysisInput,
         compiles: bool,
     ) -> tcl_compiler::ir::Module {
         let entry = tcl_compiler::command_binding::SourceAnalysisEntry::for_supplied_source(

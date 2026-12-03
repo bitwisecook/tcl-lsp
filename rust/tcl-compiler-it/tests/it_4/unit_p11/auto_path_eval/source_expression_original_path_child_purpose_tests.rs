@@ -19,9 +19,9 @@
 //! Moved from `tcl-compiler/src/auto_path_eval/source_expression.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::ResolvedAnalysisInput;
 use tcl_compiler::auto_path_eval::*;
 use tcl_lexer::SourceImage;
+use tcl_model::input::ResolvedAnalysisInput;
 
 #[test]
 fn original_path_bracket_keeps_body_bom_and_complete_parent_input() {

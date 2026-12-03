@@ -144,7 +144,7 @@ impl SourceInvocationBinding {
     pub(crate) fn trace_original_body_syntax(
         &self,
         tokens: &crate::ir::CommandTokens,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         registry: tcl_registry::facts::FactView<'_>,
         attachment: bool,
     ) {
@@ -222,7 +222,7 @@ impl SourceInvocationBinding {
     pub(crate) fn original_compiler_argument_syntax<'a>(
         &'a self,
         tokens: &crate::ir::CommandTokens,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<OriginalCompilerArgumentSyntax<'a>> {
         if tokens.source_binding.as_ref() != Some(self)
@@ -291,7 +291,7 @@ impl SourceCommandBindings {
         &self,
         body: crate::ir::ProcedureId,
         span: tcl_lexer::Span,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         registry: tcl_registry::facts::FactView<'_>,
     ) {
         if tcl_dialect::trace_env::var_os("TCL_LSP_TRACE_BODY_SYNTAX").is_none() {
@@ -425,7 +425,7 @@ impl SourceCommandBindings {
     fn trace_original_compiler_syntax_query(
         offset: Option<u32>,
         tokens: &crate::ir::CommandTokens,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) {
         if tcl_dialect::trace_env::var_os("TCL_LSP_TRACE_BODY_SYNTAX").is_some() {
             eprintln!(
@@ -442,7 +442,7 @@ impl SourceCommandBindings {
     pub(crate) fn original_compiler_syntax_alternatives<'a>(
         &'a self,
         tokens: &crate::ir::CommandTokens,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<Vec<OriginalCompilerArgumentSyntax<'a>>> {
         let offset = tokens
@@ -507,7 +507,7 @@ impl SourceCommandBindings {
     pub(super) fn original_compiler_syntax_visits_for_owner<'a>(
         &'a self,
         tokens: &crate::ir::CommandTokens,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         registry: tcl_registry::facts::FactView<'_>,
         owner: &'a Arc<super::OriginalSourceAnalysisOwner>,
         offset: Option<u32>,
@@ -570,7 +570,7 @@ fn original_compiler_syntax_alternative<'a>(
     visit: &'a SourceCompilerInvocation,
     owner: &'a Arc<super::OriginalSourceAnalysisOwner>,
     tokens: &crate::ir::CommandTokens,
-    input: &crate::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
     registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<OriginalCompilerArgumentSyntax<'a>> {
     let offset = tokens
@@ -795,7 +795,7 @@ impl SourceInvocationBinding {
     pub(crate) fn original_inline_control_metadata_for_input<'a>(
         &'a self,
         tokens: &crate::ir::CommandTokens,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<crate::registry_invocation::InvocationMetadataContext<'a>> {
         self.original_inline_control_compilation(tokens)?;

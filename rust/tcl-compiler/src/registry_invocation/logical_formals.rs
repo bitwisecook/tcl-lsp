@@ -22,10 +22,11 @@ use super::OriginalSourceScriptBody;
 use super::source_structure::{
     OriginalRegistrySource, OriginalRegistryWords, original_logical_registry_words_for_command,
 };
-use crate::analyser::{AnalysisResult, ResolvedAnalysisInput};
+use crate::analyser::AnalysisResult;
 use crate::realm::CommandBindingRealm;
 use std::sync::Arc;
 use tcl_lexer::{ExecutablePart, NativeScriptCommandWords, NativeWord, SourceImage, Span};
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::{ArgRole, CommandBindingDefinitionKind, CommandBindingTransition, Traits};
 
 const MAX_COMMANDS: usize = 2048;

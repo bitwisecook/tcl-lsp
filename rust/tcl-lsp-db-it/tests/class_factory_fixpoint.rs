@@ -50,10 +50,10 @@ mod common;
 
 use salsa::Setter as _;
 use std::sync::Arc;
-use tcl_compiler::analyser::ClassFactoryIndex;
 use tcl_lsp_db::{
     Project, SourceFile, TclDatabase, file_class_factories, file_decls, project_class_factories,
 };
+use tcl_model::class_factories::ClassFactoryIndex;
 
 const DIALECT: &str = "tcl9.0";
 

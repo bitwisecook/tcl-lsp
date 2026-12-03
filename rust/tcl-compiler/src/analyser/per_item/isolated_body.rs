@@ -62,7 +62,9 @@ pub fn analyse_proc_body_isolated<S: std::hash::BuildHasher>(
     disabled: &std::collections::HashSet<String, S>,
     non_ascii: super::super::state::NonAsciiMode,
     declared_commands: Option<tcl_registry::model::DeclaredSurface>,
-    workspace_class_factories: Option<std::sync::Arc<super::super::types::ClassFactoryIndex>>,
+    workspace_class_factories: Option<
+        std::sync::Arc<tcl_model::class_factories::ClassFactoryIndex>,
+    >,
     workspace_declared_commands: Option<std::sync::Arc<tcl_registry::model::DeclaredSurface>>,
 ) -> BodyFragment {
     // Rebuild into the default-hasher set `Analyser` stores.

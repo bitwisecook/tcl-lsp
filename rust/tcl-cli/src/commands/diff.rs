@@ -41,9 +41,10 @@ use tcl_cli_support::{
     OutputTarget, combine_sources, combined_effective_dialect, difflib, ensure_ascii,
     read_input_documents, registry_for_dialect, write_text_output,
 };
-use tcl_compiler::analyser::{Analyser, AnalysisResult, ResolvedAnalysisInput};
+use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
 use tcl_lexer::{LexerConfig, LineIndex};
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::CommandRegistry;
 use tcl_registry::snapshot::Json;
 use tcl_source::segment::SegmentedCommand;

@@ -122,8 +122,7 @@ fn namespace_directive_metadata_keeps_actual_availability_and_source_config() {
         ..Default::default()
     };
     let make = |context: std::sync::Arc<tcl_registry::model::ContextRegistry>| {
-        let input =
-            tcl_compiler::analyser::ResolvedAnalysisInput::new(profile, profile, context, config);
+        let input = tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context, config);
         let mut lowerer =
             Lowerer::with_config(current.commands().facts(), config).with_dialect(Some(profile));
         lowerer.set_source_analysis_options(entry.options());

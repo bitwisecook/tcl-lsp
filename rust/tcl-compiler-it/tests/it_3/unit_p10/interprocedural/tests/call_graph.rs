@@ -224,7 +224,7 @@ fn original_logical_source_call_edges_keep_body_ids_without_execution_grants() {
     let registry = context.commands().facts();
     let profile = environment.unit_profile();
     let config = tcl_lexer::LexerConfig::for_profile(Some(profile));
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(&context),

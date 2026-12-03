@@ -1260,7 +1260,7 @@ where
         phi_index: &phi_index,
         config: cfg.metadata_context.source_analysis_input().map_or_else(
             || tcl_lexer::LexerConfig::for_profile(dialect),
-            crate::analyser::ResolvedAnalysisInput::lexer_config,
+            tcl_model::input::ResolvedAnalysisInput::lexer_config,
         ),
         constants: &constant,
     };

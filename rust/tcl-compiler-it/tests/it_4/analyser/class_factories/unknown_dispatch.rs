@@ -42,7 +42,7 @@ const UNKNOWN_CTOR: &str = concat!(
     "}\n",
 );
 
-fn factory_of(src: &str, qn: &str) -> tcl_compiler::analyser::ClassFactory {
+fn factory_of(src: &str, qn: &str) -> tcl_model::class_factories::ClassFactory {
     class(src, qn)
         .factory
         .unwrap_or_else(|| panic!("{qn} is a class factory"))

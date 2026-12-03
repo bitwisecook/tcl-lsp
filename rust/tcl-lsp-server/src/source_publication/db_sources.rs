@@ -359,7 +359,7 @@ impl Backend {
         admission: &DocumentPathAdmission,
         text: String,
         dialect: String,
-        oracle: Option<Arc<tcl_compiler::analyser::ClassFactoryIndex>>,
+        oracle: Option<Arc<tcl_model::class_factories::ClassFactoryIndex>>,
     ) -> tcl_lsp_db::SourceFile {
         use salsa::Setter as _;
         let uri = admission.uri();

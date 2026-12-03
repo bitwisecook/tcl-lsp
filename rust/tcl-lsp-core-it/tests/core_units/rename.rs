@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::analyser::{Analyser, AnalysisResult, ResolvedAnalysisInput};
+use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_dialect::model::{Family, SurfaceLayer};
 use tcl_lexer::LineIndex;
 use tcl_lsp_core::definition::LspRange;
@@ -26,6 +26,7 @@ use tcl_lsp_core::rename::{
     namespace_variable_rename_edits, prepare_conditional_variable_rename, prepare_rename, rename,
     rename_with_diagnosis, untargeted_member_rename_target, workspace_symbol_rename_edits,
 };
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::CommandRegistry;
 
 mod commands;

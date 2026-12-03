@@ -64,8 +64,7 @@ fn loaded_tk_callback_unit(
         tcl_registry::model::ingress::static_context_for_profile(profile)
             .with_command_store(registry.snapshot().shared_registry()),
     );
-    let input =
-        tcl_compiler::analyser::ResolvedAnalysisInput::new(profile, profile, context, config);
+    let input = tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context, config);
     entry.metadata_context =
         tcl_compiler::registry_invocation::OwnedInvocationMetadataContext::for_source_input(Some(
             &input,

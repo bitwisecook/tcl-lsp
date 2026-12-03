@@ -550,7 +550,7 @@ impl super::super::SourceInvocationBinding {
     pub(crate) fn original_logical_declaration_call_targets(
         &self,
         tokens: &crate::ir::CommandTokens,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<Vec<super::super::SourceCommandTarget>> {
         let metadata = self.original_invocation_metadata_for_input(tokens, input, registry)?;

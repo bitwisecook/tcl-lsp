@@ -43,7 +43,7 @@ fn original_append_uses_conditional_stock_destination_and_configured_words() {
         };
         let mut config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
         config.strict_quoting = !config.strict_quoting;
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let input = tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry(),

@@ -22,11 +22,12 @@ use super::{
     AdviceCell, AdviceGraph, AdviceInvocationContext, AdviceNamingPolicy,
     OriginalSourceCommandTransitionAdvice, OriginalSourceTransitionAdviceTape,
 };
+use crate::analyser::AnalysisResult;
 use crate::analyser::types::LogicalSourceProcedureDeclaration;
-use crate::analyser::{AnalysisResult, ResolvedAnalysisInput};
 use std::sync::Arc;
 use tcl_core_types::{ByteCommandSlot, ByteNamespacePath};
 use tcl_lexer::{NativeWord, SourceImage, Span};
+use tcl_model::input::ResolvedAnalysisInput;
 
 /// One genuine checked Logical expression identifier and its conditional source
 /// coordinates. The original parent, body/frame recipe, complete argv, expression

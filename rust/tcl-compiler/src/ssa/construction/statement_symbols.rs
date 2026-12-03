@@ -269,7 +269,7 @@ impl RenameWalk<'_> {
         {
             let original_name = if let Some(metadata) = self.metadata
                 && metadata.source_analysis_input().is_some_and(
-                    crate::analyser::ResolvedAnalysisInput::has_logical_source_name_context,
+                    tcl_model::input::ResolvedAnalysisInput::has_logical_source_name_context,
                 )
                 && tokens.source_binding.as_ref().is_some_and(|binding| {
                     !binding.has_original_logical_source_advice()

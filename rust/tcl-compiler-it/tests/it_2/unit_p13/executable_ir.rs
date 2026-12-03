@@ -135,7 +135,7 @@ fn build_hosted(source: &str, id: usize) -> ExecutableFunction {
         tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     let profile = context.commands().profile().unwrap();
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(&context),
@@ -1372,7 +1372,7 @@ fn supplied_executable_metadata_keeps_availability_inside_nested_regions() {
     ]);
     let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
     for (availability, expected) in [(Arc::clone(&current), true), (older, false)] {
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let input = tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             availability,

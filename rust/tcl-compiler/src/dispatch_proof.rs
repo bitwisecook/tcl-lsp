@@ -986,7 +986,7 @@ fn analyse_source_dispatch_stability(
     let grammar = metadata
         .filter(|metadata| metadata.matches_registry(registry))
         .and_then(crate::registry_invocation::InvocationMetadataContext::source_analysis_input)
-        .map(crate::analyser::ResolvedAnalysisInput::lexer_config);
+        .map(tcl_model::input::ResolvedAnalysisInput::lexer_config);
     analyse_dispatch_stability_using(function, entry, grammar, &|invoke, facts| {
         source_ledger_subject(invoke, facts, registry, metadata, authored_simulation)
     })

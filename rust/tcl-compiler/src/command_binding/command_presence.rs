@@ -234,7 +234,7 @@ impl SourceInvocationBinding {
     #[must_use]
     pub fn logical_source_name_advice_input(
         &self,
-    ) -> Option<&crate::analyser::ResolvedAnalysisInput> {
+    ) -> Option<&tcl_model::input::ResolvedAnalysisInput> {
         self.lookup_state
             .as_ref()?
             .state
@@ -389,7 +389,7 @@ impl ModuleCommandBindings {
     #[must_use]
     pub(crate) fn logical_source_name_advice_input(
         &self,
-    ) -> Option<&crate::analyser::ResolvedAnalysisInput> {
+    ) -> Option<&tcl_model::input::ResolvedAnalysisInput> {
         self.baseline.logical_source_input.as_ref()
     }
 

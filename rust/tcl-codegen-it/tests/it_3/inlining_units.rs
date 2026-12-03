@@ -28,7 +28,7 @@ pub(super) fn logical_module_for(
 ) -> (std::sync::Arc<tcl_registry::model::ContextRegistry>, Module) {
     let profile = tcl_dialect::DialectProfile::plain_tcl();
     let context = tcl_registry::model::ingress::context_for_profile(profile);
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(&context),
@@ -980,7 +980,7 @@ fn original_inlining_activation_requires_selected_c_parameter_grammar() {
     let context =
         tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     let registry = context.commands();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(&context),

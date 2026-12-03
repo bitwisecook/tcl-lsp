@@ -26,9 +26,11 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use salsa::Setter as _;
-use tcl_compiler::analyser::{ClassFactoryIndex, NonAsciiMode, SubclassProvidedMethods};
+use tcl_compiler::analyser::NonAsciiMode;
 use tcl_compiler::unit_scope::CallSiteEvidence;
 use tcl_lsp_db::{AnalyserConfig, Project, SourceFile, TclDatabase};
+use tcl_model::class_factories::ClassFactoryIndex;
+use tcl_model::class_factories::SubclassProvidedMethods;
 use tower_lsp_server::ls_types::Uri;
 
 /// Every selected Salsa source input, including the workspace evidence fields.
@@ -48,7 +50,7 @@ pub(super) struct SourceInput {
     pub(super) sidecar_stubs_epoch: u64,
     pub(super) workspace_declared_commands: Option<Arc<tcl_registry::model::DeclaredSurface>>,
     pub(super) workspace_source_modules:
-        Option<Arc<Vec<tcl_compiler::command_binding::TrustedSourceModuleLoader>>>,
+        Option<Arc<Vec<tcl_model::input::TrustedSourceModuleLoader>>>,
     pub(super) config: ConfigInput,
 }
 

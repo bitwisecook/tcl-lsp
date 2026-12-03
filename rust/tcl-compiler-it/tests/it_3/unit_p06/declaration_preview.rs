@@ -229,16 +229,12 @@ fn complete_logical_declaration_tokens(
 ) -> (
     SourceCommandBindings,
     tcl_compiler::ir::CommandTokens,
-    tcl_compiler::analyser::ResolvedAnalysisInput,
+    tcl_model::input::ResolvedAnalysisInput,
 ) {
     let profile = tcl_dialect::DialectProfile::plain_tcl();
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
-        profile,
-        profile,
-        Arc::clone(context),
-        config,
-    );
+    let input =
+        tcl_model::input::ResolvedAnalysisInput::new(profile, profile, Arc::clone(context), config);
     let bindings = SourceCommandBindings::analyse_with_options(
         source,
         config,
@@ -312,7 +308,7 @@ fn assert_shadowed_declaration_cannot_supply_logical_operation(
 fn assert_original_declaration_metadata_refused(
     binding: &tcl_compiler::command_binding::SourceInvocationBinding,
     tokens: &tcl_compiler::ir::CommandTokens,
-    input: &tcl_compiler::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
     registry: &tcl_registry::CommandRegistry,
 ) {
     assert!(
@@ -377,7 +373,7 @@ fn original_declaration_metadata_refuses_missing_foreign_and_changed_source_owne
         tcl_registry::model::ingress::static_context_for("tcl8.6")
             .with_command_store(foreign_registry.snapshot().shared_registry()),
     );
-    let changed_input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let changed_input = tcl_model::input::ResolvedAnalysisInput::new(
         input.analyser_profile(),
         input.unit_profile(),
         Arc::clone(&context),
@@ -386,7 +382,7 @@ fn original_declaration_metadata_refuses_missing_foreign_and_changed_source_owne
             ..input.lexer_config()
         },
     );
-    let foreign_input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let foreign_input = tcl_model::input::ResolvedAnalysisInput::new(
         input.analyser_profile(),
         input.unit_profile(),
         foreign,

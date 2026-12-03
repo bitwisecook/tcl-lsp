@@ -79,11 +79,11 @@ fn colour_at(
 
 fn logical_role_input(
     context: std::sync::Arc<tcl_registry::model::ContextRegistry>,
-) -> tcl_compiler::analyser::ResolvedAnalysisInput {
+) -> tcl_model::input::ResolvedAnalysisInput {
     let mut profile = tcl_lsp_core::profile_for_dialect("f5-irules").clone();
     profile.name = "explicit-logical-source-role-colours";
     let profile = profile.intern();
-    tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         context,
@@ -179,7 +179,7 @@ fn logical_source_role_colours_keep_effective_alias_operands_and_shadow_refusal(
             "{source}"
         );
     }
-    let expanded_input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let expanded_input = tcl_model::input::ResolvedAnalysisInput::new(
         input.analyser_profile(),
         input.unit_profile(),
         input.context_registry(),
@@ -218,7 +218,7 @@ fn logical_format_colours_keep_actual_context_and_original_alias_geometry() {
         let context = std::sync::Arc::new(
             actual.with_command_store(driver.commands().snapshot().shared_registry()),
         );
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let input = tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             context.clone(),
@@ -232,7 +232,7 @@ fn logical_format_colours_keep_actual_context_and_original_alias_geometry() {
             expected,
             "{environment}"
         );
-        analysis.resolved_input = Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        analysis.resolved_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             std::sync::Arc::new(
@@ -252,7 +252,7 @@ fn logical_format_colours_keep_actual_context_and_original_alias_geometry() {
             [] as [u32; 0]
         );
     }
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         driver,
@@ -297,7 +297,7 @@ fn original_format_colours_keep_selected_availability_and_generation() {
         let context = std::sync::Arc::new(
             actual.with_command_store(driver.commands().snapshot().shared_registry()),
         );
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let input = tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             context.clone(),
@@ -313,7 +313,7 @@ fn original_format_colours_keep_selected_availability_and_generation() {
             expected,
             "{environment}"
         );
-        analysis.resolved_input = Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        analysis.resolved_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             std::sync::Arc::new(
@@ -351,7 +351,7 @@ fn original_pattern_colours_keep_selected_availability_and_generation() {
         let context = std::sync::Arc::new(
             actual.with_command_store(driver.commands().snapshot().shared_registry()),
         );
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let input = tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             context.clone(),
@@ -378,7 +378,7 @@ fn original_pattern_colours_keep_selected_availability_and_generation() {
             .data,
             [] as [u32; 0]
         );
-        analysis.resolved_input = Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        analysis.resolved_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             std::sync::Arc::new(
@@ -446,7 +446,7 @@ fn logical_pattern_colours_keep_actual_context_over_a_profiled_store() {
         let context = std::sync::Arc::new(
             actual.with_command_store(driver.commands().snapshot().shared_registry()),
         );
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let input = tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             context.clone(),
@@ -474,7 +474,7 @@ fn logical_pattern_colours_keep_actual_context_over_a_profiled_store() {
             .data,
             [] as [u32; 0]
         );
-        analysis.resolved_input = Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        analysis.resolved_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             std::sync::Arc::new(
@@ -506,7 +506,7 @@ fn logical_pattern_colours_keep_nested_and_alias_original_operand_anchors() {
     let profile = profile.intern();
     let context =
         tcl_registry::model::ingress::resolve_environment("tcl9.1").default_context_registry();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         context,
@@ -734,7 +734,7 @@ fn original_semantic_source_grammar_and_hosted_object_roles_remain_independent()
             leading_bom,
             ..tcl_lexer::LexerConfig::for_file_grammar(profile.grammar)
         };
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let input = tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             std::sync::Arc::clone(&context),
@@ -943,7 +943,7 @@ fn logical_definer_class_context_uses_the_selected_installation_name_operand() {
         tcl_registry::model::ingress::static_context_for("tcl9.1")
             .with_command_store(std::sync::Arc::new(registry)),
     );
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         context,
@@ -994,7 +994,7 @@ fn produced_prefix_colours_keep_owned_deferred_roles_and_static_target_words() {
         } else {
             tcl_lsp_core::profile_for_dialect("tcl9.1")
         };
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let input = tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             context,
@@ -1156,7 +1156,7 @@ fn retained_head_colours_keep_the_selected_full_context_descriptor_traits() {
         let actual = tcl_registry::model::ingress::resolve_environment(environment)
             .default_context_registry();
         let context = std::sync::Arc::new(actual.with_command_store(registry.clone()));
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let input = tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             context,
@@ -1180,7 +1180,7 @@ fn logical_qualified_head_colours_keep_original_decoded_boundaries() {
     let profile = profile.intern();
     let context =
         tcl_registry::model::ingress::resolve_environment("tcl9.1").default_context_registry();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         context,

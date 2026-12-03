@@ -101,7 +101,7 @@ impl OriginalLogicalProcedureBody {
     pub(crate) fn matches_source(
         &self,
         image: &tcl_lexer::SourceImage,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> bool {
         self.summary_coordinate.namespace == *self.scope.namespace_recipe()
             && self.scope.scope_name_input().is_some_and(|name| {
@@ -165,7 +165,7 @@ const MAX_COMMANDS: usize = 2048;
 impl OriginalSourceTransitionAdviceTape {
     pub(crate) fn logical_variable_frame_at_offset(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         image: &tcl_lexer::SourceImage,
         offset: u32,
     ) -> Option<crate::command_binding::SourceOriginalVariableFrame> {
@@ -240,7 +240,7 @@ impl LogicalNamespaceScope {
     pub(super) fn body_scope(
         &self,
         body: Arc<OriginalSourceScriptBody>,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         parent: Option<Arc<OriginalDeclaredLogicalBodyContext>>,
     ) -> Option<Arc<OriginalDeclaredLogicalBodyContext>> {
         OriginalDeclaredLogicalBodyContext::capture(
@@ -579,7 +579,7 @@ impl LogicalBodyWalk<'_, '_> {
     fn formal_topology(
         &self,
         formal: &NativeWord,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Option<Arc<crate::command_binding::formal_topology::OriginalFormalTopology>> {
         let dialect = crate::command_binding::source_analysis_entry::source_input_dialect(input);
         dialect.authored_name_policy().and_then(|policy| {

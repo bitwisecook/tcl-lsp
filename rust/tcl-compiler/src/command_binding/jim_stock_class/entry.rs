@@ -136,7 +136,7 @@ impl OriginalJimStockMethodEntry {
 
     pub(in crate::command_binding) fn input(
         &self,
-    ) -> Option<&crate::analyser::ResolvedAnalysisInput> {
+    ) -> Option<&tcl_model::input::ResolvedAnalysisInput> {
         self.class.metadata.source_analysis_input()
     }
 

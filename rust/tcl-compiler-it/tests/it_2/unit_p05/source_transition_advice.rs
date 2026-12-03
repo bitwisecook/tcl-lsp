@@ -445,7 +445,7 @@ fn authored_jim_root_alias_advice_keeps_the_jim_name_recipe() {
             .all(|(subject, _)| subject.argument_index().is_some())
     );
 }
-fn original_unicode_source_input() -> tcl_compiler::analyser::ResolvedAnalysisInput {
+fn original_unicode_source_input() -> tcl_model::input::ResolvedAnalysisInput {
     let profile = tcl_dialect::DialectProfile::plain_tcl();
     let context =
         tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
@@ -455,7 +455,7 @@ fn original_unicode_source_input() -> tcl_compiler::analyser::ResolvedAnalysisIn
         braced_var: tcl_lexer::BracedVarStyle::FirstClose,
         ..tcl_lexer::LexerConfig::for_file_grammar(profile.grammar)
     };
-    tcl_compiler::analyser::ResolvedAnalysisInput::new(profile, profile, context, config)
+    tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context, config)
 }
 
 #[test]
@@ -603,12 +603,8 @@ fn authored_logical_source_advice_keeps_its_explicit_input_and_original_operands
     let profile = tcl_dialect::DialectProfile::plain_tcl();
     let context = tcl_registry::model::ingress::context_for_profile(profile);
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
-        profile,
-        profile,
-        context.clone(),
-        config,
-    );
+    let input =
+        tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context.clone(), config);
     for source in [
         "pick subject {default {puts before}}; interp alias {} pick {} switch -exact; pick subject {default {puts after}}",
         "pick subject {default {puts before}}; rename switch pick; pick subject {default {puts after}}",

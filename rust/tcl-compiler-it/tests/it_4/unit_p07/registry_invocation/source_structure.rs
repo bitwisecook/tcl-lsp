@@ -22,7 +22,7 @@ use tcl_compiler::registry_invocation::source_structure::*;
 fn original_selector_analysis(source: &str) -> tcl_compiler::analyser::AnalysisResult {
     let environment = tcl_registry::model::ingress::resolve_environment("tcl8.6");
     let profile = environment.analyser_profile();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         environment.default_context_registry(),
@@ -47,7 +47,7 @@ fn original_source_prefix_catalogue_keeps_fatal_tail_separate() {
         let environment = tcl_registry::model::ingress::resolve_environment(dialect);
         let profile = environment.analyser_profile();
         let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let input = tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             environment.default_context_registry(),
@@ -105,7 +105,7 @@ fn original_body_catalogue_keeps_source_roles_after_conditional_loop() {
             let environment = tcl_registry::model::ingress::resolve_environment(dialect);
             let profile = environment.analyser_profile();
             let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
-            let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+            let input = tcl_model::input::ResolvedAnalysisInput::new(
                 profile,
                 profile,
                 environment.default_context_registry(),
@@ -284,9 +284,9 @@ fn selected_rule_procedure_operand(
 
 fn logical_schema_input(
     context: std::sync::Arc<tcl_registry::model::ContextRegistry>,
-) -> tcl_compiler::analyser::ResolvedAnalysisInput {
+) -> tcl_model::input::ResolvedAnalysisInput {
     let profile = tcl_dialect::DialectProfile::plain_tcl();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         context,
@@ -298,7 +298,7 @@ fn logical_schema_input(
 
 fn last_logical_schema(
     source: &str,
-    input: &tcl_compiler::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
 ) -> Option<OriginalRegistryWords> {
     let analysis = tcl_compiler::analyser::Analyser::new()
         .with_resolved_input(input.clone())
@@ -653,12 +653,8 @@ fn original_logical_source_schema_selects_its_positive_input_before_native_advic
     let profile = tcl_dialect::DialectProfile::plain_tcl();
     let context = tcl_registry::model::ingress::context_for_profile(profile);
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
-        profile,
-        profile,
-        context.clone(),
-        config,
-    );
+    let input =
+        tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context.clone(), config);
     let analysis = tcl_compiler::analyser::Analyser::new()
         .with_resolved_input(input.clone())
         .analyse(source, profile.name);
@@ -696,16 +692,12 @@ fn original_logical_source_schema_selects_its_positive_input_before_native_advic
         context.with_command_store(context.commands().snapshot().shared_registry()),
     );
     let foreign_input =
-        tcl_compiler::analyser::ResolvedAnalysisInput::new(profile, profile, foreign, config);
+        tcl_model::input::ResolvedAnalysisInput::new(profile, profile, foreign, config);
     assert!(original_logical_registry_words_for_command(realm, &foreign_input, &command).is_none());
     let mut changed_config = config;
     changed_config.strict_quoting = !changed_config.strict_quoting;
-    let changed = tcl_compiler::analyser::ResolvedAnalysisInput::new(
-        profile,
-        profile,
-        context,
-        changed_config,
-    );
+    let changed =
+        tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context, changed_config);
     assert!(original_logical_registry_words_for_command(realm, &changed, &command).is_none());
     let native = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
     assert!(
@@ -782,12 +774,8 @@ fn original_standalone_source_context_keeps_conditional_bodies_and_alias_order()
                 .analyser_profile();
         let context = tcl_registry::model::ingress::context_for_profile(profile);
         let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
-            profile,
-            profile,
-            context.clone(),
-            config,
-        );
+        let input =
+            tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context.clone(), config);
         let syntax = OriginalSourceRegistryContext::capture(source, input);
         let commands =
             tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config);
@@ -824,12 +812,8 @@ fn original_standalone_selected_alias_roles_keep_source_purpose() {
                 .analyser_profile();
         let context = tcl_registry::model::ingress::context_for_profile(profile);
         let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
-            profile,
-            profile,
-            context.clone(),
-            config,
-        );
+        let input =
+            tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context.clone(), config);
         let syntax = OriginalSourceRegistryContext::capture(source, input);
         let commands =
             tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config);
@@ -872,12 +856,8 @@ fn original_standalone_source_context_keeps_nested_unknown_selector_source_only(
     let profile = tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile();
     let context = tcl_registry::model::ingress::context_for_profile(profile);
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
-        profile,
-        profile,
-        context.clone(),
-        config,
-    );
+    let input =
+        tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context.clone(), config);
     let syntax = OriginalSourceRegistryContext::capture(source, input);
     let start = source.find("switch").unwrap();
     let end = source.rfind(']').unwrap();
@@ -978,7 +958,7 @@ fn original_deferred_source_schema_keeps_future_entry_and_current_lookup_distinc
         let original = foreign.resolved_input.as_ref().unwrap();
         let profile = original.analyser_profile();
         let generation = original.context_registry();
-        foreign.resolved_input = Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        foreign.resolved_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             original.unit_profile(),
             std::sync::Arc::new(
@@ -1202,7 +1182,7 @@ fn logical_source_words_keep_complete_receiver_catalogue_vectors_and_current_inp
     analysis.body_lexer_config = Some(changed);
     assert!(original_logical_source_words_at(source, &analysis, offset).is_none());
     analysis.body_lexer_config = Some(input.lexer_config());
-    analysis.resolved_input = Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    analysis.resolved_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
         input.analyser_profile(),
         input.unit_profile(),
         tcl_registry::model::ingress::resolve_environment("tcl9.1").default_context_registry(),

@@ -19,11 +19,12 @@
 //! Source-only child ingress from one authentic current-interpreter load point.
 
 use super::{OriginalSourceAnalysisOwner, SourceCommandBindings, SourceLookupSnapshot};
-use crate::analyser::{AnalysisResult, ResolvedAnalysisInput};
+use crate::analyser::AnalysisResult;
 use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
 use std::sync::{Arc, Mutex, OnceLock, Weak};
 use tcl_lexer::NativeWord;
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_names::command::CommandAllocationSite;
 use tcl_names::namespace::SourceNamespaceKey;
 use tcl_names::origin::OriginalSourcePointOrigin;
@@ -49,7 +50,7 @@ pub enum OriginalSourcePointObligation {
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 struct SourcePointPayload {
-    settings: Arc<crate::analyser::source_settings::OriginalAnalyserSourceSettings>,
+    settings: Arc<tcl_model::input::OriginalAnalyserSourceSettings>,
     owner: Arc<OriginalSourceAnalysisOwner>,
     input: ResolvedAnalysisInput,
     site: CommandAllocationSite,
@@ -615,13 +616,13 @@ impl OriginalSourcePointEntry {
         if !self.matches_parent_analysis(parent) {
             return false;
         }
-        self.payload.settings.apply(analyser);
+        crate::analyser::source_settings::apply(&self.payload.settings, analyser);
         true
     }
 
     pub(super) fn analyser_source_settings(
         &self,
-    ) -> Arc<crate::analyser::source_settings::OriginalAnalyserSourceSettings> {
+    ) -> Arc<tcl_model::input::OriginalAnalyserSourceSettings> {
         Arc::clone(&self.payload.settings)
     }
 
@@ -629,8 +630,7 @@ impl OriginalSourcePointEntry {
         &self,
         analyser: &crate::analyser::Analyser,
     ) -> bool {
-        self.payload.settings.as_ref()
-            == &crate::analyser::source_settings::OriginalAnalyserSourceSettings::capture(analyser)
+        self.payload.settings.as_ref() == &crate::analyser::source_settings::capture(analyser)
     }
 
     pub(crate) fn input(&self) -> &ResolvedAnalysisInput {

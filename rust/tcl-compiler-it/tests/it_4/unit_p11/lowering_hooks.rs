@@ -456,7 +456,7 @@ fn lowered_in_context(source: &str, environment: &str) -> Vec<Statement> {
     let environment = tcl_compiler::environment_ingress::resolve_environment(environment);
     let context = environment.default_context_registry();
     let profile = environment.unit_profile();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(&context),

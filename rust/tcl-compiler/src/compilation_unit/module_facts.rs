@@ -81,7 +81,7 @@ pub struct RetainedSourceClassFacts {
     pub(super) source: tcl_lexer::SourceImage,
     pub(super) config: tcl_lexer::LexerConfig,
     pub(super) registry: tcl_registry::RegistrySemanticKey,
-    pub(super) input: Option<crate::analyser::ResolvedAnalysisInput>,
+    pub(super) input: Option<tcl_model::input::ResolvedAnalysisInput>,
     pub(super) entry: crate::command_binding::SourceAnalysisEntry,
     owner: Option<Arc<crate::command_binding::RetainedSourceModuleBindings>>,
     names: Arc<HashSet<String>>,

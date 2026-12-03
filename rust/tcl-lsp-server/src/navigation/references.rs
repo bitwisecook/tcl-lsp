@@ -362,9 +362,11 @@ impl Backend {
         let analysis = self
             .analysis_for(&uri, doc.text.clone(), doc.dialect.clone())
             .await?;
-        if analysis.resolved_input.as_ref().is_some_and(
-            tcl_compiler::analyser::ResolvedAnalysisInput::has_logical_source_name_context,
-        ) && Self::original_namespace_symbol(&doc.text, &analysis, pos).is_some()
+        if analysis
+            .resolved_input
+            .as_ref()
+            .is_some_and(tcl_model::input::ResolvedAnalysisInput::has_logical_source_name_context)
+            && Self::original_namespace_symbol(&doc.text, &analysis, pos).is_some()
         {
             let locations = Box::pin(self.logical_namespace_locations_for_snapshot(
                 (uri.clone(), doc.clone(), source_generation),

@@ -25,7 +25,7 @@ use tcl_registry::model::ContextRegistry;
 impl super::super::CommandBindingRealm {
     pub(crate) fn original_native_procedure_body_commands(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Option<Vec<crate::command_binding::OriginalNativeProcedureBodyCommand>> {
         self.matches_resolved_analysis_input(input).then_some(())?;
         self.bindings.original_native_procedure_body_commands(input)
@@ -33,7 +33,7 @@ impl super::super::CommandBindingRealm {
 
     pub(crate) fn original_native_deferred_autoload_body_commands(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Option<Vec<crate::command_binding::OriginalNativeProcedureBodyCommand>> {
         self.matches_resolved_analysis_input(input).then_some(())?;
         self.bindings
@@ -67,7 +67,7 @@ impl super::super::CommandBindingRealm {
 
     pub(crate) fn original_source_procedure_calls(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Option<Vec<crate::command_binding::OriginalSourceProcedureCall>> {
         self.matches_resolved_analysis_input(input).then_some(())?;
         let owner = self.bindings.original_analysis_owner()?;
@@ -96,7 +96,7 @@ impl super::super::CommandBindingRealm {
 
     pub(crate) fn original_source_procedure_call_at(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         offset: u32,
     ) -> Option<crate::command_binding::OriginalSourceProcedureCall> {
         self.matches_resolved_analysis_input(input).then_some(())?;
@@ -124,7 +124,7 @@ impl super::super::CommandBindingRealm {
     /// Final conditional root procedure publications, not a completed runtime world.
     pub(crate) fn original_source_procedure_publications(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Option<crate::command_binding::OriginalSourceProcedurePublications> {
         self.matches_resolved_analysis_input(input).then_some(())?;
         let image = self.original_source_image()?;
@@ -148,7 +148,7 @@ impl super::super::CommandBindingRealm {
     /// no command-word presentation or registration-frame fallback is accepted.
     pub(crate) fn original_source_callback_targets_for_tokens(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         tokens: &crate::ir::CommandTokens,
     ) -> Option<Vec<crate::command_binding::OriginalSourceCallbackProcedureLookup>> {
         if tokens.synthetic.is_some() || !self.matches_resolved_analysis_input(input) {
@@ -186,7 +186,7 @@ impl super::super::CommandBindingRealm {
     /// Callback target source ancestry at its genuine registration occurrence.
     pub(crate) fn original_source_callback_procedure_target(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         original: &[tcl_lexer::NativeWord],
         prefix: &crate::command_binding::OriginalCallbackPrefix,
     ) -> Option<crate::command_binding::OriginalSourceCallbackProcedureLookup> {
@@ -214,7 +214,7 @@ impl super::super::CommandBindingRealm {
     /// The source binding does not assert that a variable cell holds a value.
     pub(crate) fn original_source_registered_handle_binding(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         original: &[tcl_lexer::NativeWord],
     ) -> Option<crate::command_binding::OriginalSourceRegisteredHandleBinding> {
         self.matches_resolved_analysis_input(input).then_some(())?;
@@ -245,7 +245,7 @@ impl super::super::CommandBindingRealm {
     /// input and context. No command tokens are made for the produced prefix.
     pub(crate) fn original_produced_command_prefix(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         original: &[tcl_lexer::NativeWord],
     ) -> Option<crate::command_binding::OriginalSourceProducedCommandPrefix> {
         self.matches_resolved_analysis_input(input).then_some(())?;
@@ -274,7 +274,7 @@ impl super::super::CommandBindingRealm {
     /// Authored list data retains its exact builder point, not a deferred parent.
     pub(crate) fn original_authored_command_prefix(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         original: &[tcl_lexer::NativeWord],
     ) -> Option<crate::command_binding::OriginalSourceAuthoredCommandPrefix> {
         self.matches_resolved_analysis_input(input).then_some(())?;

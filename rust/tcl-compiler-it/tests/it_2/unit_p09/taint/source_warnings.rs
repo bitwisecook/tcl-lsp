@@ -27,8 +27,8 @@ mod tests {
         pub use tcl_registry::CommandRegistry;
     }
     use std::sync::Arc;
-    use tcl_compiler::analyser::ResolvedAnalysisInput;
     use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
+    use tcl_model::input::ResolvedAnalysisInput;
 
     fn unit(source: &str, input: &ResolvedAnalysisInput) -> CompilationUnit {
         CompilationUnit::build_with_analysis_input(

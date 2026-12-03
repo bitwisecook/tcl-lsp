@@ -391,7 +391,7 @@ pub enum SourcePrivateTclNamespaceObligation {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SourcePrivateTclNamespaceSubject {
     head: tcl_lexer::NativeWord,
-    input: super::ResolvedAnalysisInput,
+    input: tcl_model::input::ResolvedAnalysisInput,
     offset: u32,
     selected: Option<crate::registry_invocation::source_structure::OriginalRegistryWords>,
     classified_name: String,
@@ -400,7 +400,7 @@ pub struct SourcePrivateTclNamespaceSubject {
 impl SourcePrivateTclNamespaceSubject {
     pub(crate) fn from_original_source(
         head: tcl_lexer::NativeWord,
-        input: super::ResolvedAnalysisInput,
+        input: tcl_model::input::ResolvedAnalysisInput,
         offset: u32,
         selected: Option<crate::registry_invocation::source_structure::OriginalRegistryWords>,
         classified_name: String,

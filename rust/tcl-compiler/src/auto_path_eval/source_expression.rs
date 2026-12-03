@@ -18,13 +18,14 @@
 
 //! Flat conditional path expressions from authentic retained source words.
 
-use crate::analyser::{AnalysisResult, ResolvedAnalysisInput};
+use crate::analyser::AnalysisResult;
 use crate::realm::CommandBindingRealm;
 use crate::registry_invocation::source_structure::{
     OriginalRegistryWords, source_registry_words, source_registry_words_at,
 };
 use std::sync::Arc;
 use tcl_lexer::{ExecutablePart, ExecutableText, NativeWord, SourceChannel, SourceImage};
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::SourcePathOperation;
 
 #[derive(Debug, Clone, PartialEq, Eq)]

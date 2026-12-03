@@ -86,15 +86,17 @@ impl Backend {
         {
             return Ok(Vec::new());
         }
-        if analysis.resolved_input.as_ref().is_some_and(
-            tcl_compiler::analyser::ResolvedAnalysisInput::has_logical_source_name_context,
-        ) && let Some(locations) = Box::pin(self.logical_class_member_locations_for_snapshot(
-            (uri.clone(), doc.clone(), source_generation),
-            analysis,
-            pos,
-            source_epoch,
-        ))
-        .await?
+        if analysis
+            .resolved_input
+            .as_ref()
+            .is_some_and(tcl_model::input::ResolvedAnalysisInput::has_logical_source_name_context)
+            && let Some(locations) = Box::pin(self.logical_class_member_locations_for_snapshot(
+                (uri.clone(), doc.clone(), source_generation),
+                analysis,
+                pos,
+                source_epoch,
+            ))
+            .await?
         {
             return Ok(locations);
         }
@@ -132,21 +134,22 @@ impl Backend {
         // Not gated on `on_command_head` — a `$var`
         // site never is one — and safe without that gate because the cell is
         // named exactly, not matched by simple name.
-        let cross_var = if analysis.resolved_input.as_ref().is_some_and(
-            tcl_compiler::analyser::ResolvedAnalysisInput::has_logical_source_name_context,
-        ) {
-            self.logical_variable_locations_for_snapshot(
-                (uri.clone(), doc.clone(), source_generation),
-                analysis,
-                pos,
-                source_epoch,
-                LogicalVariableLocationsPurpose::Definitions,
-            )
-            .await?
-        } else {
-            self.cross_document_variable_definition(uri, &doc.text, pos, analysis)
+        let cross_var =
+            if analysis.resolved_input.as_ref().is_some_and(
+                tcl_model::input::ResolvedAnalysisInput::has_logical_source_name_context,
+            ) {
+                self.logical_variable_locations_for_snapshot(
+                    (uri.clone(), doc.clone(), source_generation),
+                    analysis,
+                    pos,
+                    source_epoch,
+                    LogicalVariableLocationsPurpose::Definitions,
+                )
                 .await?
-        };
+            } else {
+                self.cross_document_variable_definition(uri, &doc.text, pos, analysis)
+                    .await?
+            };
         if !cross_var.is_empty() {
             return Ok(cross_var);
         }
@@ -173,9 +176,11 @@ impl Backend {
                 )
                 .await?);
         }
-        if analysis.resolved_input.as_ref().is_some_and(
-            tcl_compiler::analyser::ResolvedAnalysisInput::has_logical_source_name_context,
-        ) {
+        if analysis
+            .resolved_input
+            .as_ref()
+            .is_some_and(tcl_model::input::ResolvedAnalysisInput::has_logical_source_name_context)
+        {
             return Ok(self
                 .logical_definition_locations_for_snapshot(
                     (uri.clone(), doc.clone(), source_generation),
@@ -374,7 +379,7 @@ impl Backend {
         // sibling document's block any less of a definition.
         if let Some(symbol) = Self::original_namespace_symbol(&doc.text, analysis, pos) {
             if analysis.resolved_input.as_ref().is_some_and(
-                tcl_compiler::analyser::ResolvedAnalysisInput::has_logical_source_name_context,
+                tcl_model::input::ResolvedAnalysisInput::has_logical_source_name_context,
             ) {
                 return Ok(Box::pin(self.logical_namespace_locations_for_snapshot(
                     (uri.clone(), doc.clone(), source_generation),

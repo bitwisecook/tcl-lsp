@@ -57,7 +57,7 @@ fn module_in(src: &str, registry: &CommandRegistry, environment: &str) -> Module
         .profile()
         .unwrap();
     let config = tcl_lexer::LexerConfig::from_grammar(profile.grammar);
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::new(context),
@@ -256,7 +256,7 @@ fn supplied_global_write_summary_refuses_missing_foreign_and_stale_grammar() {
     );
     let mut foreign = module.clone();
     let input = module.source_metadata_input.as_ref().unwrap();
-    foreign.source_metadata_input = Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    foreign.source_metadata_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
         input.analyser_profile(),
         input.unit_profile(),
         tcl_registry::model::ingress::resolve_environment("tcl9.0").default_context_registry(),

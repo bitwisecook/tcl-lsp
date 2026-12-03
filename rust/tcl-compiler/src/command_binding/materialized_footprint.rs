@@ -160,7 +160,7 @@ impl SourceInvocationBinding {
     pub(crate) fn original_logical_procedure_call_targets(
         &self,
         tokens: &CommandTokens,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Option<Vec<super::SourceCommandTarget>> {
         if !input.has_logical_source_name_context()
             || self.original_invocation_source_purpose(
@@ -194,7 +194,7 @@ impl SourceInvocationBinding {
     pub(crate) fn original_source_procedure_argument_roles<'a>(
         &'a self,
         tokens: &'a CommandTokens,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         registry: FactView<'_>,
     ) -> Option<OriginalSourceProcedureArgumentRoles<'a>> {
         use crate::command_binding::OriginalInvocationSourcePurpose;
@@ -405,7 +405,7 @@ impl SourceInvocationBinding {
     pub fn original_invocation_metadata_for_input<'a>(
         &'a self,
         tokens: &CommandTokens,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         registry: FactView<'_>,
     ) -> Option<InvocationMetadataContext<'a>> {
         self.original_word_metadata_for_input(
@@ -421,7 +421,7 @@ impl SourceInvocationBinding {
     pub(crate) fn original_argument_metadata_for_input<'a>(
         &'a self,
         tokens: &CommandTokens,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         registry: FactView<'_>,
     ) -> Option<InvocationMetadataContext<'a>> {
         self.original_word_metadata_for_input(
@@ -435,7 +435,7 @@ impl SourceInvocationBinding {
     fn original_word_metadata_for_input<'a>(
         &'a self,
         tokens: &CommandTokens,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         registry: FactView<'_>,
         purpose: OriginalWordSourcePurpose,
     ) -> Option<InvocationMetadataContext<'a>> {
@@ -479,7 +479,7 @@ impl SourceInvocationBinding {
     pub(crate) fn original_source_realm_for_input(
         &self,
         tokens: &CommandTokens,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         registry: FactView<'_>,
     ) -> Option<tcl_dialect::model::InvocationRealm> {
         let metadata = self.original_invocation_metadata_for_input(tokens, input, registry)?;
@@ -829,7 +829,7 @@ impl SourceInvocationBinding {
         source: &str,
         registry: FactView<'_>,
         config: LexerConfig,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) {
         if tcl_dialect::trace_env::var_os("TCL_LSP_TRACE_ORIGINAL_CHILD_GUARDS").is_some() {
             let offset = Some(site.offset);

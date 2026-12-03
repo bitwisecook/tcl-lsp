@@ -56,7 +56,7 @@ struct ExplorerDocumentInput {
     pub(in super::super) revision: u64,
     pub(in super::super) inputs_epoch: u64,
     pub(in super::super) file: tcl_lsp_db::SourceFile,
-    pub(in super::super) input: Arc<tcl_compiler::analyser::ResolvedAnalysisInput>,
+    pub(in super::super) input: Arc<tcl_model::input::ResolvedAnalysisInput>,
 }
 
 impl Backend {

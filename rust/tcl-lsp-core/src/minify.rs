@@ -287,7 +287,7 @@ pub fn minify_tcl_aggressive_with(
 /// planning never enters this path.
 fn lexical_aggressive(
     source: &str,
-    input: &tcl_compiler::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
     isolated: bool,
     abbreviations: bool,
 ) -> Result<MinifyResult, MinifyRefusal> {
@@ -383,7 +383,7 @@ pub fn minify_tcl_compact(
 
 fn lexical_compact(
     source: &str,
-    input: &tcl_compiler::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
     isolated: bool,
 ) -> Result<(String, SymbolMap), MinifyRefusal> {
     // Implementation contract: naming.minifier.lexical-authoring-passes
@@ -449,7 +449,7 @@ struct MinifyEnv<'a> {
     /// Actual analysis owning this complete source, input and Realm.
     analysis: &'a AnalysisResult,
     /// Same immutable complete driver input sealed by the retained Realm.
-    input: &'a tcl_compiler::analyser::ResolvedAnalysisInput,
+    input: &'a tcl_model::input::ResolvedAnalysisInput,
     /// The document's dialect, for the lexer and the abbreviation tables.
     dialect: &'static tcl_dialect::DialectProfile,
     /// Complete actual body grammar, already checked for compatibility support.

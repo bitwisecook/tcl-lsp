@@ -171,7 +171,7 @@ fn explicit_equal_options_revoke_supplied_source_issuance() {
     let registry = context.commands();
     let profile = registry.profile().unwrap();
     let config = tcl_lexer::LexerConfig::from_grammar(profile.grammar);
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::new(context.with_command_store(std::sync::Arc::clone(context.commands()))),
@@ -238,7 +238,7 @@ fn complete_logical_source_keeps_original_structure_and_native_absence() {
     let context =
         tcl_registry::model::ingress::resolve_environment("tcl9.1").default_context_registry();
     let profile = tcl_dialect::DialectProfile::plain_tcl();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(&context),
@@ -275,7 +275,7 @@ fn complete_logical_source_keeps_original_structure_and_native_absence() {
     assert!(module.source_entry.native_entry.is_none());
     assert!(module.source_entry.execution_name_policy.is_none());
 
-    let foreign = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let foreign = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry(),
@@ -286,7 +286,7 @@ fn complete_logical_source_keeps_original_structure_and_native_absence() {
     assert!(fixture_id_if_present(&foreign.lower(source).procedures, "::subject").is_none());
 
     let native_profile = context.commands().profile().unwrap();
-    let native = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let native = tcl_model::input::ResolvedAnalysisInput::new(
         native_profile,
         native_profile,
         std::sync::Arc::clone(&context),
@@ -323,7 +323,7 @@ fn logical_original_declaration_layout_keeps_unicode_and_qualified_alias_heads()
     let context =
         tcl_registry::model::ingress::resolve_environment("tcl9.1").default_context_registry();
     let profile = tcl_dialect::DialectProfile::plain_tcl();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(&context),
@@ -377,7 +377,7 @@ fn complete_source_input_declines_changed_unit_profile_without_authoring_fallbac
     let context =
         tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     let profile = tcl_dialect::DialectProfile::plain_tcl();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(&context),

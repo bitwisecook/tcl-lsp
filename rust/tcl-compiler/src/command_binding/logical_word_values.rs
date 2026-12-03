@@ -19,9 +19,9 @@
 //! Original Logical word values, independently of static words and Native reads.
 
 use super::{Arc, ModuleCommandBindings, SourceExecutionContext};
-use crate::analyser::ResolvedAnalysisInput;
 use crate::var_resolve::{ContentsOrigin, ResolveContext};
 use tcl_lexer::{ExecutablePart, NativeWord};
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_names::namespace::SourceNamespaceKey;
 use tcl_names::origin::SourceOriginId;
 use tcl_source::words::SourceSite;

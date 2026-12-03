@@ -21,7 +21,7 @@
 
 use tcl_compiler::analyser::Analyser;
 use tcl_core_types::DiagCode;
-fn input(braced_var: tcl_dialect::BracedVarStyle) -> tcl_compiler::analyser::ResolvedAnalysisInput {
+fn input(braced_var: tcl_dialect::BracedVarStyle) -> tcl_model::input::ResolvedAnalysisInput {
     let selected = tcl_dialect::DialectProfile::find("tcl8.4").expect("authored Tcl 8.4 grammar");
     let mut profile = tcl_dialect::DialectProfile::plain_tcl().clone();
     profile.grammar = selected.grammar;
@@ -31,7 +31,7 @@ fn input(braced_var: tcl_dialect::BracedVarStyle) -> tcl_compiler::analyser::Res
         braced_var,
         ..tcl_lexer::LexerConfig::for_file_grammar(profile.grammar)
     };
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         tcl_registry::model::ingress::resolve_environment("tcl8.4").default_context_registry(),

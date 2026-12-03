@@ -678,7 +678,7 @@ fn original_code_action_candidates_retain_the_supplied_unit_and_refuse_changed_o
         .with_command_store(std::sync::Arc::clone(
             input.borrowed_context_registry().commands(),
         ));
-    let older_input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let older_input = tcl_model::input::ResolvedAnalysisInput::new(
         input.analyser_profile(),
         input.unit_profile(),
         std::sync::Arc::new(older),
@@ -709,7 +709,7 @@ fn original_code_action_candidates_retain_the_supplied_unit_and_refuse_changed_o
     let foreign_context = input
         .borrowed_context_registry()
         .with_command_store(foreign_store.snapshot().shared_registry());
-    let foreign_input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let foreign_input = tcl_model::input::ResolvedAnalysisInput::new(
         input.analyser_profile(),
         input.unit_profile(),
         std::sync::Arc::new(foreign_context),

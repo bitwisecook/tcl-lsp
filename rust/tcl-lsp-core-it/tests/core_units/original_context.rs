@@ -226,8 +226,9 @@ fn original_variable_word_end_keeps_unknown_names_and_incomplete_words_unavailab
 }
 
 mod tests {
-    use tcl_compiler::analyser::{Analyser, ResolvedAnalysisInput};
+    use tcl_compiler::analyser::Analyser;
     use tcl_lsp_core::SourceSyntaxCoverage;
+    use tcl_model::input::ResolvedAnalysisInput;
 
     #[test]
     fn current_source_currency_is_independent_of_advice_and_execution_purpose() {

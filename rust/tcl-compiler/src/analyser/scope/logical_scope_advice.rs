@@ -84,7 +84,7 @@ pub struct LogicalVariableScopeAdvice<'a> {
 pub struct ReadonlyDictionaryKeyVariable {
     pub(super) name: String,
     pub(super) image: tcl_lexer::SourceImage,
-    pub(super) input: super::super::ResolvedAnalysisInput,
+    pub(super) input: tcl_model::input::ResolvedAnalysisInput,
     receiver_scope: Vec<usize>,
     original_key: Option<Span>,
     original_declaration: Option<Span>,

@@ -24,9 +24,9 @@ mod src_scope {
     pub use tcl_core_types::DiagCode;
 }
 use std::sync::Arc;
-use tcl_compiler::analyser::ResolvedAnalysisInput;
 use tcl_compiler::compilation_unit::UnitBuildOptions;
 use tcl_compiler::ir::Statement;
+use tcl_model::input::ResolvedAnalysisInput;
 
 fn supplied(
     config: tcl_lexer::LexerConfig,

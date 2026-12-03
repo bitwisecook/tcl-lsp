@@ -77,7 +77,7 @@ impl OriginalRegistryWords {
 
     pub(crate) fn decoded_lambda_formatting_body(
         &self,
-        input: &tcl_compiler::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         realm: &tcl_compiler::realm::CommandBindingRealm,
         parent: &tcl_lexer::NativeWord,
     ) -> Option<tcl_compiler::lambda_literal::OriginalDecodedLambdaFormattingBody> {
@@ -121,7 +121,7 @@ impl OriginalRegistryWords {
     /// Same Compiler-owned original expression command regions and input.
     pub(crate) fn source_expression_script_bodies(
         &self,
-        input: &tcl_compiler::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Option<Vec<tcl_compiler::registry_invocation::OriginalSourceScriptBody>> {
         self.structure.source_expression_script_bodies(input)
     }
@@ -258,7 +258,7 @@ pub(crate) fn selected_registry_words(
 pub(crate) fn decoded_lambda_registry_words(
     phase: &tcl_compiler::lambda_literal::OriginalDecodedLambdaFormattingBody,
     segment: &tcl_source::segment::SegmentedCommand,
-    input: &tcl_compiler::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
 ) -> Option<OriginalRegistryWords> {
     phase.words(segment, input).map(from_source_words)
 }
@@ -266,7 +266,7 @@ pub(crate) fn decoded_lambda_registry_words(
 pub(crate) fn conditional_lambda_registry_words(
     phase: &tcl_compiler::command_binding::OriginalConditionalLambdaFormattingBody,
     segment: &tcl_source::segment::SegmentedCommand,
-    input: &tcl_compiler::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
 ) -> Option<OriginalRegistryWords> {
     phase.words(segment, input).map(from_source_words)
 }

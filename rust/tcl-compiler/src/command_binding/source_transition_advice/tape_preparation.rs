@@ -39,7 +39,7 @@ impl super::super::SourceCommandBindings {
     /// lookup, successful call or Normal result.
     pub(crate) fn original_source_prefix_arity_debts(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         original: &[NativeWord],
     ) -> Option<Vec<Arc<OriginalSourceCommandTransitionAdvice>>> {
         if self.source_metadata_owner().source_analysis_input() != Some(input) {
@@ -83,7 +83,7 @@ impl super::super::SourceCommandBindings {
 
     pub(crate) fn original_logical_source_name_advice_input(
         &self,
-    ) -> Option<&crate::analyser::ResolvedAnalysisInput> {
+    ) -> Option<&tcl_model::input::ResolvedAnalysisInput> {
         self.final_state.logical_source_name_advice_input()
     }
 
@@ -137,7 +137,7 @@ impl super::super::SourceCommandBindings {
     /// Exact deferred Logical command scope for MAY body dependencies only.
     pub(crate) fn original_logical_summary_scope(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         original: &[NativeWord],
     ) -> Option<Arc<super::super::OriginalDeclaredLogicalBodyContext>> {
         if self.original_logical_source_name_advice_input() != Some(input)
@@ -230,7 +230,7 @@ pub(in super::super) struct OriginalSourceTransitionSeed {
     pub(in super::super) origin: Arc<tcl_names::origin::SourceOriginId>,
     pub(in super::super) config: LexerConfig,
     pub(in super::super) baseline: Arc<super::super::BindingBaseline>,
-    pub(in super::super) logical_input: Option<crate::analyser::ResolvedAnalysisInput>,
+    pub(in super::super) logical_input: Option<tcl_model::input::ResolvedAnalysisInput>,
     pub(in super::super) stock_source_effects:
         Vec<super::super::jim_stock_class::OriginalJimStockSourceEffects>,
 }

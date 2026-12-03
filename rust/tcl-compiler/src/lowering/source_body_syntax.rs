@@ -80,7 +80,7 @@ struct SyntaxDependencies {
     body: String,
     namespace: String,
     config: tcl_lexer::LexerConfig,
-    input: Option<crate::analyser::ResolvedAnalysisInput>,
+    input: Option<tcl_model::input::ResolvedAnalysisInput>,
     entry: crate::command_binding::SourceAnalysisEntry,
     registry: tcl_registry::RegistrySemanticKey,
     calls: Vec<CallInput>,

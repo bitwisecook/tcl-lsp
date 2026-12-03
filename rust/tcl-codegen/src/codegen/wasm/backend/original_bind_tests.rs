@@ -28,7 +28,7 @@ fn original_module() -> WasmModule {
     let config = tcl_lexer::LexerConfig::for_profile(Some(profile));
     let context =
         tcl_registry::model::ingress::resolve_environment("f5-irules").default_context_registry();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         Arc::clone(&context),

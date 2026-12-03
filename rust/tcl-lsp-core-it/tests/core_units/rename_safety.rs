@@ -271,7 +271,7 @@ mod rename_hazards {
     fn var_hazard_as(source: &str, cell: &str, dialect: &str) -> Option<String> {
         let environment = tcl_registry::model::ingress::resolve_environment(dialect);
         let profile = tcl_dialect::DialectProfile::plain_tcl();
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let input = tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             environment.default_context_registry(),
@@ -897,7 +897,8 @@ mod original_hazard_context {
     };
 
     use std::sync::Arc;
-    use tcl_compiler::analyser::{Analyser, ResolvedAnalysisInput};
+    use tcl_compiler::analyser::Analyser;
+    use tcl_model::input::ResolvedAnalysisInput;
 
     fn store() -> Arc<tcl_registry::CommandRegistry> {
         let mut registry = tcl_registry::CommandRegistry::build_default();
@@ -1172,7 +1173,8 @@ mod configured_dispatch_receiver {
     use tcl_lexer::LineIndex;
     use tcl_lsp_core::rename_safety::{MethodRenameTarget, RenameRefusal, method_rename_hazard};
 
-    use tcl_compiler::analyser::{Analyser, ResolvedAnalysisInput};
+    use tcl_compiler::analyser::Analyser;
+    use tcl_model::input::ResolvedAnalysisInput;
 
     fn analyse(source: &str, config: tcl_lexer::LexerConfig) -> AnalysisResult {
         let profile = tcl_dialect::DialectProfile::plain_tcl();

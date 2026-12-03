@@ -26,7 +26,7 @@ The design treats `ProcDef` and `ClassDef` as records with two receipt fields (`
 | Package | What | State |
 |---|---|---|
 | P0 | This survey | done |
-| P1 | The inputs: `ResolvedAnalysisInput`, `EntryProcedureFrame`, `TrustedSourceModuleLoader` and `OriginalAnalyserSourceSettings` (with `class_factories`) to `tcl_model::input`; `capture`/`apply` and the `source_graph` call stay in the compiler; rewrite every path, no re-exports | |
+| P1 | The inputs: `ResolvedAnalysisInput`, `EntryProcedureFrame`, `TrustedSourceModuleLoader` and `OriginalAnalyserSourceSettings` (with `class_factories`) to `tcl_model::input`; `capture`/`apply` and the `source_graph` call stay in the compiler; rewrite every path, no re-exports | done |
 | P2 | `Receipts` and `ProcDef<R>` with the receipt-free records | |
 | P3 | `ClassDef<R>` | |
 | P4 | Ledgers and gates; close-out | |

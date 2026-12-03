@@ -40,7 +40,7 @@ fn supplied_semantic_bundle_retains_owner_and_keeps_missing_context_unavailable(
     let generation = tcl_registry::model::ingress::static_context_for("tcl8.6");
     let actual = Arc::new(generation.with_command_store(Arc::clone(generation.commands())));
     let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         Arc::clone(&actual),
@@ -99,7 +99,7 @@ fn absent_source_keeps_valid_supplied_metadata_without_invocation_facts() {
     let actual =
         tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(&actual),

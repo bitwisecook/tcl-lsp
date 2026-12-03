@@ -504,7 +504,7 @@ pub struct HostedSourceTaintContext {
     image: SourceImage,
     config: LexerConfig,
     context: Arc<ContextRegistry>,
-    source_structure_input: Option<crate::analyser::ResolvedAnalysisInput>,
+    source_structure_input: Option<tcl_model::input::ResolvedAnalysisInput>,
 }
 impl PartialEq for HostedSourceTaintContext {
     fn eq(&self, other: &Self) -> bool {
@@ -576,7 +576,7 @@ impl HostedSourceTaintContext {
     /// Source grammar additionally retains the complete input that issued it.
     pub(crate) fn retain_source_structure_input(
         mut self,
-        input: Option<&crate::analyser::ResolvedAnalysisInput>,
+        input: Option<&tcl_model::input::ResolvedAnalysisInput>,
     ) -> Self {
         self.source_structure_input = input
             .filter(|input| {

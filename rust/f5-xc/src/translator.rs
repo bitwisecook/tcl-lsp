@@ -27,7 +27,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 use tcl_registry::facts::FactView;
 
-use tcl_compiler::analyser::{Analyser, AnalysisResult, ResolvedAnalysisInput};
+use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
 use tcl_compiler::ir::Module;
 #[cfg(test)]
@@ -38,6 +38,7 @@ use tcl_lexer::SourceImage;
 use tcl_lexer::Span;
 #[cfg(test)]
 use tcl_lexer::{NativeWord, native_script_words_in};
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::CommandRegistry;
 use tcl_syntax::expr::ast::BinOp;
 #[cfg(test)]

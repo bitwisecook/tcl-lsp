@@ -246,11 +246,11 @@ pub(crate) fn checked_authored_source_substitution_words(
 #[derive(Clone, Copy)]
 pub(super) enum OriginalLiftedCallContext<'a> {
     Metadata(crate::registry_invocation::InvocationMetadataContext<'a>),
-    LogicalInput(&'a crate::analyser::ResolvedAnalysisInput),
+    LogicalInput(&'a tcl_model::input::ResolvedAnalysisInput),
 }
 
 impl<'a> OriginalLiftedCallContext<'a> {
-    pub(super) fn input(self) -> Option<&'a crate::analyser::ResolvedAnalysisInput> {
+    pub(super) fn input(self) -> Option<&'a tcl_model::input::ResolvedAnalysisInput> {
         match self {
             Self::Metadata(metadata) => metadata.source_analysis_input(),
             Self::LogicalInput(input) => Some(input),
@@ -264,7 +264,7 @@ pub(crate) fn checked_original_lifted_calls_with_logical_source_input(
     tokens: &CommandTokens,
     config: tcl_lexer::LexerConfig,
     registry: tcl_registry::facts::FactView<'_>,
-    input: &crate::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
 ) -> Option<Vec<LiftedCall>> {
     input.has_logical_source_name_context().then_some(())?;
     checked_original_source_lifted_calls(
@@ -436,7 +436,7 @@ type OriginalExpressionRoles = (Vec<(usize, tcl_registry::ArgRole)>, tcl_registr
 
 fn logical_expression_roles(
     words: &crate::registry_invocation::source_structure::OriginalRegistryWords,
-    input: &crate::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
 ) -> Option<OriginalExpressionRoles> {
     words.with_source_schema(input.borrowed_context_registry(), |schema| {
         let projection = schema.authored_logical_source_role_projection()?;

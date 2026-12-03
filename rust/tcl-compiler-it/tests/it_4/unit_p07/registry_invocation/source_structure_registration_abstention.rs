@@ -28,10 +28,10 @@ use tcl_compiler::registry_invocation::source_structure::OriginalSourceRegistryC
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::analyser::ResolvedAnalysisInput;
 use tcl_compiler::analyser::state::Analyser;
 use tcl_compiler::registry_invocation::source_structure::OriginalRegistrySource;
 use tcl_compiler::registry_invocation::source_structure::*;
+use tcl_model::input::ResolvedAnalysisInput;
 
 const TWO_ROWS: &str = "set auto_index(a) [list source [file join $dir a.tcl]]\nset auto_index(b) [list source [file join $dir b.tcl]]\n";
 

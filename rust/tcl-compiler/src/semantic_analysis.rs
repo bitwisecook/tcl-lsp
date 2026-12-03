@@ -90,7 +90,7 @@ pub struct SemanticAnalysisBundle {
 /// Explicitly borrowed metadata callers retain a complete availability view.
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum RetainedSemanticMetadataContext {
-    Source(crate::analyser::ResolvedAnalysisInput),
+    Source(tcl_model::input::ResolvedAnalysisInput),
     Borrowed(std::sync::Arc<tcl_registry::model::ResolvedContext>),
 }
 impl RetainedSemanticMetadataContext {

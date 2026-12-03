@@ -137,7 +137,7 @@ enum CorrespondencePurpose {
         config: tcl_lexer::LexerConfig,
     },
     NativeSource {
-        input: crate::analyser::ResolvedAnalysisInput,
+        input: tcl_model::input::ResolvedAnalysisInput,
         entry: super::SourceAnalysisEntry,
     },
 }

@@ -80,7 +80,7 @@ pub(crate) fn original_registry_words_for_tokens(
 /// physical frames, Native arguments, normal results or parameter seeds.
 pub(crate) fn original_registry_words_for_supplied_tokens(
     realm: &crate::realm::CommandBindingRealm,
-    input: &crate::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
     tokens: &crate::ir::CommandTokens,
 ) -> Option<OriginalRegistryWords> {
     let registry = input.borrowed_context_registry().commands();
@@ -330,7 +330,7 @@ pub(crate) fn original_declared_words_for_tokens(
 #[must_use]
 pub fn original_logical_registry_words_for_command(
     realm: &crate::realm::CommandBindingRealm,
-    input: &crate::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
     command: &tcl_lexer::NativeScriptCommandWords,
 ) -> Option<OriginalRegistryWords> {
     // naming.minifier.complete-logical-metadata

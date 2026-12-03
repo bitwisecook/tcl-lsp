@@ -33,7 +33,7 @@ use tcl_names::origin::SourceOriginId;
 #[derive(Debug, Clone)]
 pub(crate) struct OriginalPackageIndexSourceModel {
     origin: Arc<SourceOriginId>,
-    input: crate::analyser::ResolvedAnalysisInput,
+    input: tcl_model::input::ResolvedAnalysisInput,
     _words: Arc<[tcl_lexer::NativeWord]>,
     namespaces: Vec<SourceNamespaceKey>,
     subject: Option<String>,
@@ -51,7 +51,7 @@ impl OriginalPackageIndexSourceModel {
 }
 
 fn package_index_source_tokens(
-    input: &crate::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
     image: &tcl_lexer::SourceImage,
     command: &tcl_lexer::NativeScriptCommandWords,
 ) -> Option<crate::ir::CommandTokens> {
@@ -78,7 +78,7 @@ impl SourceCommandBindings {
     /// opaque/source/package effects retained. No Native acceptance is changed.
     pub(crate) fn original_package_index_model_at(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         image: &tcl_lexer::SourceImage,
         command: &tcl_lexer::NativeScriptCommandWords,
         subject: Option<&str>,

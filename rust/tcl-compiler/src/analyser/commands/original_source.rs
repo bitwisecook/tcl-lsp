@@ -343,7 +343,7 @@ impl Analyser {
         let policy = if let Some(policy) = self
             .resolved_input
             .as_ref()
-            .and_then(super::super::input::ResolvedAnalysisInput::vendor_source_policy)
+            .and_then(tcl_model::input::ResolvedAnalysisInput::vendor_source_policy)
         {
             policy
         } else {

@@ -33,7 +33,7 @@ mod configuration_provenance_tests {
         let profile = profile.intern();
         let context =
             tcl_registry::model::ingress::resolve_environment("tcl9.0").default_context_registry();
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let input = tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             context,

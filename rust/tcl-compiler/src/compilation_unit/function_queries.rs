@@ -30,7 +30,7 @@ impl FunctionUnit {
 
     /// Complete actual source input, independently of Native execution grants.
     #[must_use]
-    pub fn source_metadata_input(&self) -> Option<&crate::analyser::ResolvedAnalysisInput> {
+    pub fn source_metadata_input(&self) -> Option<&tcl_model::input::ResolvedAnalysisInput> {
         self.source_metadata_input.as_ref()
     }
 
@@ -81,7 +81,7 @@ impl FunctionUnit {
 
     pub(super) fn with_source_metadata(
         mut self,
-        input: Option<&crate::analyser::ResolvedAnalysisInput>,
+        input: Option<&tcl_model::input::ResolvedAnalysisInput>,
         config: tcl_lexer::LexerConfig,
     ) -> Self {
         self.source_metadata_input = input.cloned();

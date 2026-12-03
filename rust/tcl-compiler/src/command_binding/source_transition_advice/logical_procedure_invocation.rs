@@ -23,10 +23,11 @@ use super::{
     OriginalSourceCommandTransition, OriginalSourceTransitionAdviceTape, SourceAdviceWord,
     original_words,
 };
+use crate::analyser::AnalysisResult;
 use crate::analyser::types::LogicalSourceProcedureDeclaration;
-use crate::analyser::{AnalysisResult, ResolvedAnalysisInput};
 use std::sync::Arc;
 use tcl_lexer::{NativeWord, SourceImage};
+use tcl_model::input::ResolvedAnalysisInput;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum SourceRecipe {

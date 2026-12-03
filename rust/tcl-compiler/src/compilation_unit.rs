@@ -234,7 +234,7 @@ pub struct FunctionUnit {
     original_lattice_callback_admission: Option<bool>,
     /// Complete immutable metadata generation retained by the actual build.
     #[doc(hidden)]
-    pub source_metadata_input: Option<crate::analyser::ResolvedAnalysisInput>,
+    pub source_metadata_input: Option<tcl_model::input::ResolvedAnalysisInput>,
     /// Exact source lexer configuration, including body-coordinate policy.
     #[doc(hidden)]
     pub source_config: tcl_lexer::LexerConfig,
@@ -510,7 +510,7 @@ pub struct UnitDialect<'a> {
     /// The document's body-lexing config.
     pub config: tcl_lexer::LexerConfig,
     /// Actual source availability; standalone callers explicitly supply none.
-    pub source_metadata_input: Option<&'a crate::analyser::ResolvedAnalysisInput>,
+    pub source_metadata_input: Option<&'a tcl_model::input::ResolvedAnalysisInput>,
 }
 
 /// Complete memo inputs beyond the function's name, CFG and parameters.
@@ -555,7 +555,7 @@ struct FunctionBuildInputs<'a> {
     is_event_body: bool,
     /// Initial presence facts are separate from actual source frame ownership.
     initial_state: crate::sccp::ExistenceInitialState,
-    source_metadata_input: Option<&'a crate::analyser::ResolvedAnalysisInput>,
+    source_metadata_input: Option<&'a tcl_model::input::ResolvedAnalysisInput>,
     /// Actual frame entry; synthetic body units must not infer it from their names.
     entry_context: Option<&'a crate::var_resolve::ResolveContext>,
     /// The document's body-lexing config: what every re-read of a `[…]`

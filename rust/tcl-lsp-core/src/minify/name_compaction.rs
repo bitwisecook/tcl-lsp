@@ -247,7 +247,7 @@ pub(super) fn current_proc_call_sites(
 /// serialisation, not a private compiler symbol.
 pub(super) fn compact_names(
     source: &str,
-    input: &tcl_compiler::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
     isolated: bool,
 ) -> (String, SymbolMap) {
     let analysis = original::analysis_with_input(source, input);
@@ -351,7 +351,7 @@ pub(super) fn compact_names(
 
 fn compact_isolated_procedure_names(
     source: &str,
-    input: &tcl_compiler::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
     analysis: &AnalysisResult,
     builtin_names: &FxHashSet<&str>,
     symbol_map: &mut SymbolMap,
@@ -412,7 +412,7 @@ fn compact_isolated_procedure_names(
 /// General unknown-mutation keyword and variable barriers remain unchanged.
 pub(super) fn compact_logical_formals(
     source: &str,
-    input: &tcl_compiler::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
     analysis: &AnalysisResult,
     isolated: bool,
     renamed_scopes: &[&Scope],

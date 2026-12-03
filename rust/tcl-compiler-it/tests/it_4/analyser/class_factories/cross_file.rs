@@ -97,14 +97,14 @@ const CONSUMER_FILE: &str = concat!(
 
 /// The workspace factory index `src` publishes — what a host merges and
 /// hands back to a consumer document's analysis.
-fn factories_of(src: &str) -> std::sync::Arc<tcl_compiler::analyser::ClassFactoryIndex> {
+fn factories_of(src: &str) -> std::sync::Arc<tcl_model::class_factories::ClassFactoryIndex> {
     std::sync::Arc::new(analysis(src, "tcl9.0").class_factories())
 }
 
 /// Analyse `src` with `index` supplied as the workspace factory oracle.
 fn analysis_with_factories(
     src: &str,
-    index: &std::sync::Arc<tcl_compiler::analyser::ClassFactoryIndex>,
+    index: &std::sync::Arc<tcl_model::class_factories::ClassFactoryIndex>,
 ) -> AnalysisResult {
     Analyser::new()
         .with_workspace_class_factories(Some(std::sync::Arc::clone(index)))
@@ -504,7 +504,7 @@ fn an_unproved_second_link_still_abstains() {
 
 /// The index a two-round publish produces for this chain:
 /// `MetaA` proved with no oracle, `MetaB` proved with `MetaA` published.
-fn chained_index() -> std::sync::Arc<tcl_compiler::analyser::ClassFactoryIndex> {
+fn chained_index() -> std::sync::Arc<tcl_model::class_factories::ClassFactoryIndex> {
     let first = factories_of(CHAIN_META_A);
     let mut index = (*first).clone();
     for (name, factory) in analysis_with_factories(CHAIN_META_B, &first).class_factories() {

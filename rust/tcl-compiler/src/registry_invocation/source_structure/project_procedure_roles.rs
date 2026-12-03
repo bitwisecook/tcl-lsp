@@ -20,13 +20,14 @@
 
 use super::{OriginalOperandSource, effective_operand_sources};
 use crate::analyser::types::LogicalSourceProcedureDeclaration;
-use crate::analyser::{AnalysisResult, ProcDef, ResolvedAnalysisInput};
+use crate::analyser::{AnalysisResult, ProcDef};
 use crate::command_binding::SourceOriginLexical;
 use crate::registry_invocation::EffectiveInvocationWord;
 use crate::signature_scan::formal_parameters::SignatureSourceFormalParameters;
 use crate::signature_scan::original_name::SourceDeclarationMetadata;
 use crate::signature_scan::scope::SignatureSourceCommand;
 use tcl_lexer::{LexerConfig, SourceImage};
+use tcl_model::input::ResolvedAnalysisInput;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct ProcedureHeader {

@@ -193,7 +193,7 @@ pub(super) fn lower_definition(
     registry: FactView<'_>,
     config: LexerConfig,
     profile: Option<&'static tcl_dialect::DialectProfile>,
-    input: Option<&tcl_compiler::analyser::ResolvedAnalysisInput>,
+    input: Option<&tcl_model::input::ResolvedAnalysisInput>,
 ) -> Option<Definition> {
     let mut lowered = match input {
         // A fresh interpreter of the caller's release evaluating the text.

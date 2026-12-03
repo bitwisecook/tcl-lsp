@@ -70,7 +70,7 @@ fn memoized_body_unit(
     let source = ir_module.source.try_text().ok()?;
     let memo_config = context.config.nested().normalized();
     let memo_input = module_source_metadata_input(ir_module, registry)
-        .map(crate::analyser::ResolvedAnalysisInput::for_nested_source);
+        .map(tcl_model::input::ResolvedAnalysisInput::for_nested_source);
     let mut body = proc.body.clone();
     crate::lattice_rebase::rebase_script(&mut body, -i64::from(proc.span.start()));
     let mut request = LatticeRequest {

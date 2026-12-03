@@ -384,7 +384,7 @@ fn reject_observable_motion(
 /// execution frame, current cell or procedure-call equivalence permission.
 struct LogicalExtractionSourceSelection {
     image: tcl_lexer::SourceImage,
-    input: tcl_compiler::analyser::ResolvedAnalysisInput,
+    input: tcl_model::input::ResolvedAnalysisInput,
     invocations: BTreeMap<(u32, u32), Vec<SourceExtractionCommand>>,
     bodies: Vec<tcl_compiler::registry_invocation::OriginalSourceScriptBody>,
     block: tcl_lexer::Span,
@@ -656,9 +656,11 @@ fn logical_extraction_source_selection(
     walk: &super::FrameWalk<'_>,
 ) -> Result<Option<LogicalExtractionSourceSelection>, String> {
     Ok(
-        if analysis.resolved_input.as_ref().is_some_and(
-            tcl_compiler::analyser::ResolvedAnalysisInput::has_logical_source_name_context,
-        ) {
+        if analysis
+            .resolved_input
+            .as_ref()
+            .is_some_and(tcl_model::input::ResolvedAnalysisInput::has_logical_source_name_context)
+        {
             Some(
                 LogicalExtractionSourceSelection::capture(source, analysis, selected, walk)
                     .ok_or_else(|| {

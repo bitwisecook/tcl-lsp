@@ -279,7 +279,7 @@ pub fn standalone_findings(
         doc.file_path,
         doc.dialect.name,
     );
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         doc.dialect,
         doc.dialect,
         Arc::new(context),
@@ -418,7 +418,7 @@ pub struct OptimisedSource {
 pub fn optimise_under_policy(
     source: &str,
     registry: FactView<'_>,
-    input: Option<&tcl_compiler::analyser::ResolvedAnalysisInput>,
+    input: Option<&tcl_model::input::ResolvedAnalysisInput>,
     max_iterations: usize,
     policy: &Policy,
 ) -> OptimisedSource {
@@ -433,7 +433,7 @@ pub fn optimise_under_policy_at(
     file_path: Option<&str>,
     (registry, input): (
         FactView<'_>,
-        Option<&tcl_compiler::analyser::ResolvedAnalysisInput>,
+        Option<&tcl_model::input::ResolvedAnalysisInput>,
     ),
     max_iterations: usize,
     policy: &Policy,

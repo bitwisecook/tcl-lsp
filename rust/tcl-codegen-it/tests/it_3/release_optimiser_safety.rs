@@ -26,7 +26,7 @@ fn optimise(source: &str, dialect: &str) -> (String, Vec<tcl_compiler::optimiser
     let context = environment.default_context_registry();
     let registry = std::sync::Arc::clone(context.commands());
     let profile = environment.analyser_profile();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         context,
@@ -45,7 +45,7 @@ fn optimise(source: &str, dialect: &str) -> (String, Vec<tcl_compiler::optimiser
 fn analyse(source: &str, dialect: &str) -> tcl_compiler::analyser::AnalysisResult {
     let environment = resolve_environment(dialect);
     let profile = environment.analyser_profile();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         environment.default_context_registry(),

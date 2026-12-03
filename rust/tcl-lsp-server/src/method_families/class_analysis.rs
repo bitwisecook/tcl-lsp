@@ -68,7 +68,9 @@ fn class_set_fingerprint(classes: &std::collections::HashSet<String>) -> u64 {
 /// Deterministic hash of the registry-derived class-factory oracle, for
 /// [`WorkspaceClassAnalysis::fingerprint`].  The oracle is a `BTreeMap`, so
 /// its iteration order is part of its stable representation.
-fn class_factory_fingerprint(factories: Option<&tcl_compiler::analyser::ClassFactoryIndex>) -> u64 {
+fn class_factory_fingerprint(
+    factories: Option<&tcl_model::class_factories::ClassFactoryIndex>,
+) -> u64 {
     use std::hash::{Hash as _, Hasher as _};
     let mut hasher = std::hash::DefaultHasher::new();
     factories.hash(&mut hasher);
@@ -80,7 +82,7 @@ pub(in super::super) fn workspace_class_analysis_fingerprint(
     dialect: &'static tcl_dialect::DialectProfile,
     classes: &HashSet<String>,
     bare_word_classes: &HashSet<String>,
-    factories: Option<&tcl_compiler::analyser::ClassFactoryIndex>,
+    factories: Option<&tcl_model::class_factories::ClassFactoryIndex>,
 ) -> (u64, u64, u64, u64) {
     (
         document_fingerprint(source, dialect.name),
@@ -116,7 +118,7 @@ impl Backend {
         resource: &ResourceAnalyserInputs,
         classes: std::collections::HashSet<String>,
         bare_classes: std::collections::HashSet<String>,
-        factories: Option<Arc<tcl_compiler::analyser::ClassFactoryIndex>>,
+        factories: Option<Arc<tcl_model::class_factories::ClassFactoryIndex>>,
     ) -> Option<Box<Analyser>> {
         let input = base.resolved_input.as_ref()?;
         let registry = input.borrowed_context_registry().commands();

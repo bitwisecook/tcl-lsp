@@ -160,7 +160,7 @@ pub struct OriginalLogicalSourceNameInput {
 impl OriginalLogicalSourceNameInput {
     pub(super) fn from_original_source_word(
         original: &NativeWord,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Option<Self> {
         if !input.has_logical_source_name_context() || original.config() != input.lexer_config() {
             return None;
@@ -196,7 +196,7 @@ pub enum SourceAdviceNameInput {
 impl SourceAdviceNameInput {
     pub(crate) fn conditional_display_word(
         word: &NativeWord,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         policy: Option<NamePolicyProtocol>,
     ) -> Option<Self> {
         (word.config() == input.lexer_config()).then_some(())?;
@@ -248,7 +248,7 @@ impl SourceAdviceNameInput {
 #[derive(Debug, Clone)]
 enum AdviceNamingPolicy {
     Native(NamePolicyProtocol),
-    Logical(crate::analyser::ResolvedAnalysisInput),
+    Logical(tcl_model::input::ResolvedAnalysisInput),
 }
 impl AdviceNamingPolicy {
     fn native(&self) -> Option<NamePolicyProtocol> {
@@ -518,7 +518,7 @@ pub struct OriginalSourceCommandTransitionAdvice {
     lineage: Vec<Arc<OriginalSourceCommandTransition>>,
     obligations: Vec<SourceCommandTransitionObligation>,
     uncertain_operations: Vec<Arc<[NativeWord]>>,
-    logical_input: Option<crate::analyser::ResolvedAnalysisInput>,
+    logical_input: Option<tcl_model::input::ResolvedAnalysisInput>,
     declaration: Option<Arc<[super::declaration_layout::DeclarationLayoutObservation]>>,
     logical_body: Option<Arc<crate::registry_invocation::OriginalSourceScriptBody>>,
     logical_scope: Option<Arc<crate::command_binding::OriginalDeclaredLogicalBodyContext>>,
@@ -579,7 +579,7 @@ struct OriginalSourceArityPrefix {
 pub(crate) struct OriginalSourceProcedureDeclarationValues {
     advice: Arc<OriginalSourceCommandTransitionAdvice>,
     shape: tcl_registry::AuthoredSourceProcedureArguments,
-    input: crate::analyser::ResolvedAnalysisInput,
+    input: tcl_model::input::ResolvedAnalysisInput,
 }
 
 /// Derived source selections only; the existing analysis allocation remains

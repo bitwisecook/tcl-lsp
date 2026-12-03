@@ -200,7 +200,7 @@ impl super::CommandBindingRealm {
     /// vectors guard the cached source-order recipe.
     pub(crate) fn original_source_interpreter_handle_body(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         original: &[tcl_lexer::NativeWord],
     ) -> Option<crate::command_binding::OriginalSourceInterpreterHandleBody> {
         self.matches_resolved_analysis_input(input).then_some(())?;
@@ -230,7 +230,7 @@ impl super::CommandBindingRealm {
     /// Complete creation and invocation vectors guard the conditional binding.
     pub(crate) fn original_source_interpreter_path_binding(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         original: &[tcl_lexer::NativeWord],
         path: &crate::signature_scan::scope::SignatureSourceNameInput,
     ) -> Option<crate::command_binding::OriginalSourceInterpreterPathBinding> {
@@ -266,7 +266,7 @@ impl super::CommandBindingRealm {
 
     pub(crate) fn original_authored_declared_source_selection(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         tokens: &crate::ir::CommandTokens,
         original: &[tcl_lexer::NativeWord],
     ) -> Option<crate::command_binding::DeclaredSourceSelection> {
@@ -314,7 +314,7 @@ impl super::CommandBindingRealm {
     /// The returned schema cannot provide selected dispatch or an entered frame.
     pub(crate) fn original_member_source_catalogue_advice(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         tokens: &crate::ir::CommandTokens,
     ) -> Option<OriginalSourceCommandTransitionAdvice> {
         self.original_catalogue_advice(input, tokens, true)
@@ -325,7 +325,7 @@ impl super::CommandBindingRealm {
     /// supplies no physical receiver lookup, command entry or edit inventory.
     pub(crate) fn original_member_reference_source_catalogue_advice(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         original: &[tcl_lexer::NativeWord],
     ) -> Option<OriginalSourceCommandTransitionAdvice> {
         // naming.editor.original-method-candidates
@@ -374,7 +374,7 @@ impl super::CommandBindingRealm {
     /// This grants no partial command, body entry, current cell or execution.
     pub(crate) fn original_source_prefix_catalogue_advice(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         tokens: &crate::ir::CommandTokens,
     ) -> Option<OriginalSourceCommandTransitionAdvice> {
         self.original_catalogue_advice(input, tokens, false)
@@ -384,7 +384,7 @@ impl super::CommandBindingRealm {
     /// still checks current point/target metadata before using its schema.
     pub(crate) fn original_source_catalogue_segment_at(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         offset: u32,
     ) -> Option<tcl_source::segment::SegmentedCommand> {
         self.matches_resolved_analysis_input(input).then_some(())?;
@@ -451,7 +451,7 @@ impl super::CommandBindingRealm {
     /// borrowing a reached handler or an ordinary invocation word vector.
     pub(crate) fn original_conditional_case_syntax_advice(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         tokens: &crate::ir::CommandTokens,
     ) -> Option<OriginalSourceCommandTransitionAdvice> {
         self.matches_resolved_analysis_input(input).then_some(())?;
@@ -531,7 +531,7 @@ impl super::CommandBindingRealm {
 
     fn original_catalogue_advice(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         tokens: &crate::ir::CommandTokens,
         member: bool,
     ) -> Option<OriginalSourceCommandTransitionAdvice> {
@@ -631,7 +631,7 @@ impl super::CommandBindingRealm {
     /// Read primary declaration values from this same held tape, never lookup fallback.
     pub(crate) fn original_source_procedure_declaration_values(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         context: &ContextRegistry,
         tokens: &crate::ir::CommandTokens,
     ) -> Option<crate::command_binding::OriginalSourceProcedureDeclarationValues> {
@@ -721,7 +721,7 @@ impl super::CommandBindingRealm {
         context: &ContextRegistry,
         tokens: &crate::ir::CommandTokens,
         binding: &crate::command_binding::SourceInvocationBinding,
-        logical: Option<&crate::analyser::ResolvedAnalysisInput>,
+        logical: Option<&tcl_model::input::ResolvedAnalysisInput>,
     ) {
         if tcl_dialect::trace_env::var_os("TCL_LSP_TRACE_ORIGINAL_CHILD_GUARDS").is_some() {
             let offset = tokens
@@ -791,7 +791,7 @@ impl super::CommandBindingRealm {
     fn trace_retained_source_value(
         context: &ContextRegistry,
         binding: &crate::command_binding::SourceInvocationBinding,
-        logical: Option<&crate::analyser::ResolvedAnalysisInput>,
+        logical: Option<&tcl_model::input::ResolvedAnalysisInput>,
         source: (&tcl_lexer::SourceImage, tcl_lexer::LexerConfig, u32),
         original: &[tcl_lexer::NativeWord],
         advice: &OriginalSourceCommandTransitionAdvice,
@@ -829,7 +829,7 @@ impl super::CommandBindingRealm {
         context: &ContextRegistry,
         tokens: &crate::ir::CommandTokens,
         binding: &crate::command_binding::SourceInvocationBinding,
-        logical: Option<&crate::analyser::ResolvedAnalysisInput>,
+        logical: Option<&tcl_model::input::ResolvedAnalysisInput>,
         source: (&tcl_lexer::SourceImage, tcl_lexer::LexerConfig, u32),
         advice: &OriginalSourceCommandTransitionAdvice,
         trace_cut: bool,

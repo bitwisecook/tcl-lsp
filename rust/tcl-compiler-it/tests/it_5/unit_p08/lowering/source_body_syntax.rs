@@ -29,11 +29,11 @@ mod tests {
     use std::cell::{Cell, RefCell};
     use std::sync::Arc;
 
-    fn native_input() -> tcl_compiler::analyser::ResolvedAnalysisInput {
+    fn native_input() -> tcl_model::input::ResolvedAnalysisInput {
         let context =
             tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
         let profile = context.commands().profile().unwrap();
-        tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             Arc::clone(&context),
@@ -43,7 +43,7 @@ mod tests {
 
     fn build(
         source: &str,
-        input: &tcl_compiler::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         cache: &SourceBodySyntaxCache<'_>,
     ) -> tcl_compiler::ir::Module {
         // The cache serves unentered declarations, which need explicit unknown
@@ -144,7 +144,7 @@ mod tests {
         let context =
             tcl_registry::model::ingress::resolve_environment("tcl9.0").default_context_registry();
         let profile = context.commands().profile().unwrap();
-        let changed = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let changed = tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             Arc::clone(&context),

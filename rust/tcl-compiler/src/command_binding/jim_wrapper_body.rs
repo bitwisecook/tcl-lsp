@@ -21,9 +21,9 @@
 mod scope_body;
 
 use super::{Arc, DeferredSourceBody, ModuleCommandBindings, SourceCommandBindings};
-use crate::analyser::ResolvedAnalysisInput;
 use crate::command_binding::SourceOriginLexical;
 use tcl_lexer::{LexerConfig, NativeWord};
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_names::command::CommandAllocationSite;
 use tcl_names::origin::ExecutedScriptSource;
 use tcl_names::word::SignatureSourceNameKey;

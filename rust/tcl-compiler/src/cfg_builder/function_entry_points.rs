@@ -141,7 +141,7 @@ pub(crate) fn build_analysis_body_for_input(
     namespace: crate::ir::ExecutionNamespace,
     registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
-    input: &crate::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
 ) -> Function {
     CfgBuilder::new_with_upvars_and_classes(
         true,

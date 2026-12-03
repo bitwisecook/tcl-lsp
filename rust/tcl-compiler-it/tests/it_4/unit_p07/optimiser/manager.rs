@@ -40,7 +40,7 @@ fn a_stub_stating_its_own_frame_keeps_a_branch_foldable_across_its_call() {
         tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
     let config = tcl_lexer::LexerConfig::from_grammar(profile.grammar);
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(&context),
@@ -77,7 +77,7 @@ fn supplied_multipass_refreshes_conditional_candidates_for_each_source_image() {
         tcl_compiler::environment_ingress::resolve_environment("tcl8.6").default_context_registry();
     let registry = std::sync::Arc::clone(context.commands());
     let profile = tcl_dialect::DialectProfile::plain_tcl();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         context,

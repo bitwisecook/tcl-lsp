@@ -108,11 +108,11 @@ impl Analyser {
             .or(self.result.resolved_input.as_ref());
         let config = retained.map_or_else(
             || self.lexer_config(),
-            super::super::ResolvedAnalysisInput::lexer_config,
+            tcl_model::input::ResolvedAnalysisInput::lexer_config,
         );
         let profile = retained.map_or(
             self.profile,
-            super::super::ResolvedAnalysisInput::unit_profile,
+            tcl_model::input::ResolvedAnalysisInput::unit_profile,
         );
         let metadata = retained.and_then(|input| {
             crate::registry_invocation::InvocationMetadataContext::for_source_input(

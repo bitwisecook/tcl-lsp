@@ -22,7 +22,7 @@ use tcl_lsp_core::definition::{LspRange, command_head_and_namespace_at, definiti
 
 fn logical_procedure_navigation_analysis(source: &str) -> AnalysisResult {
     let profile = tcl_dialect::DialectProfile::plain_tcl();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry(),
@@ -77,7 +77,8 @@ fn logical_autoload_head_uses_the_retained_source_namespace_and_refuses_stale_he
 #[test]
 fn retained_loaded_indirect_definition_does_not_use_a_local_qname_decoy() {
     use std::sync::Arc;
-    use tcl_compiler::command_binding::{SourceAnalysisEntry, TrustedSourceModuleLoader};
+    use tcl_compiler::command_binding::SourceAnalysisEntry;
+    use tcl_model::input::TrustedSourceModuleLoader;
     use tcl_names::origin::SourceOriginKind;
     crate::install_surfaces();
     let source = "proc greet {} { return local }\nsource provider.tcl\nset cmd greet\n$cmd\n";

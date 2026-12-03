@@ -22,11 +22,11 @@
 // p10-parent-use
 // p10-parent-use
 use std::sync::Arc;
-use tcl_compiler::analyser::ResolvedAnalysisInput;
 use tcl_compiler::command_binding::OriginalInvocationSourcePurpose;
 use tcl_compiler::command_binding::SourceAnalysisEntry;
 use tcl_compiler::registry_invocation::InvocationMetadataContext;
 use tcl_compiler::registry_invocation::OwnedInvocationMetadataContext;
+use tcl_model::input::ResolvedAnalysisInput;
 // p10-parent-use
 // p10-parent-use
 // p10-parent-use

@@ -33,7 +33,7 @@ fn cfg_condition_possible_writes_keep_original_aliases_and_replacements() {
     let context =
         tcl_registry::model::ingress::resolve_environment("tcl9.0").default_context_registry();
     let registry = context.commands();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         Arc::clone(&context),

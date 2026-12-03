@@ -492,8 +492,8 @@ fn substituted_command_head_raises_no_flag() {
 fn supplied_logical_name_patterns_require_an_actual_authored_c_policy() {
     // naming.core.original-dynamic-name-value-purpose
     // docs/design/analysis/name-resolution-proofs/core-original-dynamic-name-value-purpose.md
-    use tcl_compiler::analyser::ResolvedAnalysisInput;
     use tcl_compiler::registry_invocation::InvocationMetadataContext;
+    use tcl_model::input::ResolvedAnalysisInput;
     crate::install_surfaces();
     let profile = tcl_dialect::DialectProfile::projected_from_point(
         "explicit-pattern-logical-grammar",

@@ -393,7 +393,7 @@ mod original_document_grammar_tests {
                 leading_bom,
                 ..tcl_lexer::LexerConfig::for_file_grammar(profile.grammar)
             };
-            let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+            let input = tcl_model::input::ResolvedAnalysisInput::new(
                 profile,
                 profile,
                 std::sync::Arc::clone(&context),
@@ -1052,7 +1052,7 @@ mod original_snippet_context_tests {
             let selected = tcl_registry::model::ingress::resolve_environment(environment);
             let config = tcl_lexer::LexerConfig::for_profile(Some(selected.analyser_profile()));
             let analysis = Analyser::new()
-                .with_resolved_input(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+                .with_resolved_input(tcl_model::input::ResolvedAnalysisInput::new(
                     profile,
                     profile,
                     selected.default_context_registry(),

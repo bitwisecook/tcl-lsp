@@ -21,11 +21,11 @@
 
 use std::sync::Arc;
 use tcl_compiler::Statement;
-use tcl_compiler::analyser::ResolvedAnalysisInput;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::compilation_unit::UnitBuildOptions;
 use tcl_compiler::value_transfer::*;
 use tcl_lexer::LexerConfig;
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_values::lattice::LatticeValue;
 
 fn input(context: Arc<tcl_registry::model::ContextRegistry>) -> ResolvedAnalysisInput {

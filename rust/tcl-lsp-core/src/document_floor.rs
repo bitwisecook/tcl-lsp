@@ -61,7 +61,7 @@ impl<'a> DocumentFloor<'a> {
         self.analysis
             .resolved_input
             .as_ref()
-            .map(tcl_compiler::analyser::ResolvedAnalysisInput::availability_context)
+            .map(tcl_model::input::ResolvedAnalysisInput::availability_context)
             .or_else(|| {
                 self.analysis
                     .allows_lexical_declaration_advice()

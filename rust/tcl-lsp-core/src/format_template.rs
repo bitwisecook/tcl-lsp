@@ -132,7 +132,7 @@ impl<'a> FormatTemplate<'a> {
 impl FormatOperand {
     pub(crate) fn capture(
         selected: &crate::original_invocation::OriginalRegistryWords,
-        input: &tcl_compiler::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         index: usize,
     ) -> Option<Self> {
         let operand = selected.operands.get(index)?.as_ref()?;

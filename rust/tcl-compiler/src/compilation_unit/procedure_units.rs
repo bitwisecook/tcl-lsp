@@ -41,7 +41,7 @@ struct ProcedureMemoInputs<'a> {
     pub(super) event_body: Option<&'a Arc<crate::ir::SourceIrulesEventBody>>,
     original_request_scope: Option<&'a original_lattice_worker::OriginalLatticeRequestScope>,
     memo_config: tcl_lexer::LexerConfig,
-    memo_input: Option<&'a crate::analyser::ResolvedAnalysisInput>,
+    memo_input: Option<&'a tcl_model::input::ResolvedAnalysisInput>,
     pub(super) body_offset: u32,
 }
 
@@ -271,7 +271,7 @@ pub(super) fn build_procedure_units(
     // moved but unchanged body keeps the same cache identity.
     let memo_config = config.nested().normalized();
     let memo_input = module_source_metadata_input(ctx.ir_module, ctx.registry)
-        .map(crate::analyser::ResolvedAnalysisInput::for_nested_source);
+        .map(tcl_model::input::ResolvedAnalysisInput::for_nested_source);
     let mut procedures: HashMap<crate::ir::ProcedureId, FunctionUnit> = HashMap::new();
     for (id, cfg) in &ctx.cfg_module.procedures {
         let build = match prepare_procedure_build(ctx, id, cfg, config) {

@@ -24,7 +24,8 @@ use super::{
     ReadonlySourceState, WorkspaceSymbolAnalysisKind, WorkspaceSymbolFreshInput,
     WorkspaceSymbolSourceAnalysis,
 };
-use tcl_compiler::analyser::{AnalysisResult, ResolvedAnalysisInput};
+use tcl_compiler::analyser::AnalysisResult;
+use tcl_model::input::ResolvedAnalysisInput;
 use tower_lsp_server::ls_types::Uri;
 
 impl OriginalReadonlyReferenceDocument {

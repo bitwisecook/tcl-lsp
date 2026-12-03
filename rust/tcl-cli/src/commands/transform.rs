@@ -207,7 +207,7 @@ pub fn run_opt(
             .context_registry(&tcl_registry::model::KeyedVersions::default(), overlay)
             .context("resolve optimiser analysis context")?
             .with_command_store(std::sync::Arc::clone(&registry));
-        let analysis_input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let analysis_input = tcl_model::input::ResolvedAnalysisInput::new(
             dialect,
             dialect,
             std::sync::Arc::new(context),

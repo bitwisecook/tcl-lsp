@@ -66,7 +66,7 @@ impl OriginalSourceAnalysisOwner {
     pub(crate) fn matches(
         &self,
         bindings: &SourceCommandBindings,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> bool {
         bindings
             .source_origin()
@@ -353,14 +353,14 @@ fn trace_source_original_queries(
 impl SourceCommandBindings {
     pub(crate) fn retain_analyser_source_settings(
         &mut self,
-        settings: Arc<crate::analyser::source_settings::OriginalAnalyserSourceSettings>,
+        settings: Arc<tcl_model::input::OriginalAnalyserSourceSettings>,
     ) {
         self.analyser_source_settings = Some(settings);
     }
 
     pub(crate) fn retained_analyser_source_settings(
         &self,
-    ) -> Option<&crate::analyser::source_settings::OriginalAnalyserSourceSettings> {
+    ) -> Option<&tcl_model::input::OriginalAnalyserSourceSettings> {
         self.analyser_source_settings.as_deref()
     }
 

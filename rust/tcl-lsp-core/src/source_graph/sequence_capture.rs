@@ -97,7 +97,7 @@ impl RegistryWordsSlot {
 /// Inputs shared by every step of [`DocumentSequence::capture`].
 struct SequenceCapture<'a> {
     analysis: &'a tcl_compiler::analyser::AnalysisResult,
-    pub(super) input: &'a tcl_compiler::analyser::ResolvedAnalysisInput,
+    pub(super) input: &'a tcl_model::input::ResolvedAnalysisInput,
     pub(super) image: &'a tcl_lexer::SourceImage,
     structure: &'a crate::source_structure::SourceStructure,
     declared: rustc_hash::FxHashSet<&'a [u8]>,
@@ -367,7 +367,7 @@ impl DocumentSequence {
     pub(super) fn capture(
         source: &str,
         analysis: &tcl_compiler::analyser::AnalysisResult,
-        input: &tcl_compiler::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         image: &tcl_lexer::SourceImage,
         structure: &crate::source_structure::SourceStructure,
         slots: &mut [RegistryWordsSlot],

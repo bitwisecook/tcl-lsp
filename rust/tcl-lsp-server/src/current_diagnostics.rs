@@ -45,7 +45,7 @@ pub(super) struct DiagnosticPass {
     source_factory_generation: Arc<tokio::sync::RwLock<u64>>,
     slot_generation: Option<u64>,
     class_factory_generation: u64,
-    input: Option<Arc<tcl_compiler::analyser::ResolvedAnalysisInput>>,
+    input: Option<Arc<tcl_model::input::ResolvedAnalysisInput>>,
     registry: tcl_registry::RegistrySnapshot,
     /// The document is an F5 model document (BIG-IP configuration or iApp
     /// APL): its report is the F5 model report, which reads no Tcl analysis
@@ -121,7 +121,7 @@ pub(super) struct PublishedDiagnosticReport {
 /// push delivery, diagnostic suppression or the direct-report pipeline.
 pub(super) struct CurrentDiagnosticInput {
     file: tcl_lsp_db::SourceFile,
-    pub(super) input: Arc<tcl_compiler::analyser::ResolvedAnalysisInput>,
+    pub(super) input: Arc<tcl_model::input::ResolvedAnalysisInput>,
     database_revision: salsa::Revision,
 }
 

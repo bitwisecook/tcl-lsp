@@ -18,9 +18,10 @@
 
 //! The command schema possible at a source origin, and the list-quoted producers observed through it.
 
-use super::super::{Analyser, ResolvedAnalysisInput};
+use super::super::Analyser;
 use super::{SourceCommandOrigin, SourceInterpreterVisibilitySnapshot, SourceVisibleSlot};
 use tcl_lexer::{NativeWord, SourceImage, Token};
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_names::namespace::SignatureNamespaceScope;
 
 #[derive(Debug, Clone, PartialEq, Eq)]

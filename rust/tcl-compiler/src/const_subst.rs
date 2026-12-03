@@ -405,7 +405,7 @@ impl<'a> ConstSubstCtx<'a> {
                 dialect,
                 script_encoding: context.source_analysis_input().map_or(
                     self.script_encoding,
-                    crate::analyser::ResolvedAnalysisInput::script_encoding,
+                    tcl_model::input::ResolvedAnalysisInput::script_encoding,
                 ),
             },
         })

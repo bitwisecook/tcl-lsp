@@ -24,7 +24,7 @@ use std::sync::Arc;
 impl super::super::CommandBindingRealm {
     pub(super) fn registered_factory_provider_is_proved(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         instance: &crate::command_binding::OriginalSourceRegisteredInstance,
     ) -> bool {
         let context = input.borrowed_context_registry();
@@ -39,7 +39,7 @@ impl super::super::CommandBindingRealm {
     /// Neither an entered callable nor a runtime object is supplied.
     pub(crate) fn original_source_registered_instance_words(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         original: &[tcl_lexer::NativeWord],
     ) -> Option<crate::command_binding::OriginalSourceRegisteredInstanceWords> {
         self.matches_resolved_analysis_input(input).then_some(())?;
@@ -69,7 +69,7 @@ impl super::super::CommandBindingRealm {
     /// Original selected named Registry factory, without successful allocation.
     pub(crate) fn original_source_registered_factory(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         original: &[tcl_lexer::NativeWord],
     ) -> Option<crate::command_binding::OriginalSourceRegisteredInstance> {
         self.matches_resolved_analysis_input(input).then_some(())?;
@@ -101,7 +101,7 @@ impl super::super::CommandBindingRealm {
     /// Reborrowing this source tape issues no Native class, argument or receiver.
     pub(crate) fn original_authored_jim_call(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         original: &[tcl_lexer::NativeWord],
     ) -> Option<crate::command_binding::OriginalAuthoredJimClassCall> {
         crate::registry_invocation::source_structure::trace_jim_source_option(
@@ -144,7 +144,7 @@ impl super::super::CommandBindingRealm {
     /// source geometry only; it does not enter the body or settle its lookup.
     pub(crate) fn original_authored_jim_parent_words(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         offset: u32,
     ) -> Option<Vec<tcl_lexer::NativeWord>> {
         if tcl_native_model::InvocationDialect::of_profile(input.unit_profile()).family()
@@ -195,7 +195,7 @@ impl super::super::CommandBindingRealm {
 
     pub(crate) fn original_authored_jim_class(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         original: &[tcl_lexer::NativeWord],
     ) -> Option<Arc<crate::command_binding::OriginalAuthoredJimClass>> {
         crate::registry_invocation::source_structure::trace_jim_source_option(
@@ -244,7 +244,7 @@ impl super::super::CommandBindingRealm {
     /// Exact source class factory selected independently of class report maps.
     pub(crate) fn original_source_class_declaration(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         original: &[tcl_lexer::NativeWord],
     ) -> Option<crate::command_binding::OriginalSourceClassDeclaration> {
         self.matches_resolved_analysis_input(input).then_some(())?;
@@ -275,7 +275,7 @@ impl super::super::CommandBindingRealm {
     /// Generic inventory conflicts and Native occupation remain independent.
     pub(crate) fn original_source_class_declaration_for_advice(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         original: &[tcl_lexer::NativeWord],
         advice: &crate::command_binding::OriginalSourceCommandTransitionAdvice,
     ) -> Option<crate::command_binding::OriginalSourceClassDeclaration> {
@@ -310,7 +310,7 @@ impl super::super::CommandBindingRealm {
     /// Own Jim source members from the exact original consumer vector and realm.
     pub(crate) fn original_authored_jim_procedure_members(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         original: &[tcl_lexer::NativeWord],
     ) -> Option<Vec<crate::command_binding::OriginalAuthoredJimProcedureMember>> {
         self.matches_resolved_analysis_input(input).then_some(())?;
@@ -337,7 +337,7 @@ impl super::super::CommandBindingRealm {
 
     pub(crate) fn authenticates_authored_jim_procedure_member(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         receipt: &crate::command_binding::OriginalAuthoredJimProcedureMember,
     ) -> bool {
         if !self.matches_resolved_analysis_input(input) {
@@ -361,7 +361,7 @@ impl super::super::CommandBindingRealm {
     /// Conditional original list-child class reference at its actual consumer.
     pub(crate) fn original_source_class_reference(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         original: &[tcl_lexer::NativeWord],
         name: &crate::signature_scan::scope::SignatureSourceNameInput,
     ) -> Option<crate::command_binding::OriginalSourceClassReference> {
@@ -388,7 +388,7 @@ impl super::super::CommandBindingRealm {
     /// Selected class configuration operand before its authored mutation.
     pub(crate) fn original_source_configured_class(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         original: &[tcl_lexer::NativeWord],
     ) -> Option<crate::command_binding::OriginalSourceConfiguredClassReference> {
         self.matches_resolved_analysis_input(input).then_some(())?;
@@ -417,7 +417,7 @@ impl super::super::CommandBindingRealm {
     /// Whole constructor source words joined to their authentic class definer.
     pub(crate) fn original_source_constructor_call(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         original: &[tcl_lexer::NativeWord],
     ) -> Option<crate::command_binding::OriginalSourceConstructorCall> {
         crate::registry_invocation::source_structure::trace_jim_source_option(
@@ -456,7 +456,7 @@ impl super::super::CommandBindingRealm {
     /// Whole original `Class::proc` call joined to its [incr Tcl] source class.
     pub(crate) fn original_source_class_proc_call(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         original: &[tcl_lexer::NativeWord],
     ) -> Option<crate::command_binding::OriginalSourceClassProcCall> {
         self.matches_resolved_analysis_input(input).then_some(())?;
@@ -485,7 +485,7 @@ impl super::super::CommandBindingRealm {
     /// Whole immutable source-class receiver and original constructor lineage.
     pub(crate) fn original_source_class_instance_words(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         original: &[tcl_lexer::NativeWord],
     ) -> Option<crate::command_binding::OriginalSourceClassInstanceWords> {
         self.matches_resolved_analysis_input(input).then_some(())?;
@@ -511,7 +511,7 @@ impl super::super::CommandBindingRealm {
     /// Final conditional root class slots, with no allocated class or runtime world.
     pub(crate) fn original_source_class_publications(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Option<crate::command_binding::OriginalSourceClassPublications> {
         self.matches_resolved_analysis_input(input).then_some(())?;
         let image = self.original_source_image()?;
@@ -534,7 +534,7 @@ impl super::super::CommandBindingRealm {
 impl super::super::CommandBindingRealm {
     pub(crate) fn original_class_display_publications(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Option<crate::registry_invocation::source_structure::OriginalProjectClassCells> {
         self.matches_resolved_analysis_input(input).then_some(())?;
         let image = self.original_source_image()?;

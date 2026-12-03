@@ -33,8 +33,8 @@ use tcl_lexer::SourceImage; // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::analyser::ResolvedAnalysisInput;
 use tcl_compiler::registry_invocation::logical_formals::*;
+use tcl_model::input::ResolvedAnalysisInput;
 
 fn analyse(source: &str) -> AnalysisResult {
     let profile = tcl_dialect::DialectProfile::plain_tcl();

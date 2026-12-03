@@ -627,7 +627,7 @@ impl OriginalSourceTransitionSeed {
 impl crate::command_binding::SourceCommandBindings {
     pub(crate) fn original_closed_prefix_expression_span(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Option<tcl_lexer::Span> {
         if self.source_metadata_owner().source_analysis_input() != Some(input) {
             return None;

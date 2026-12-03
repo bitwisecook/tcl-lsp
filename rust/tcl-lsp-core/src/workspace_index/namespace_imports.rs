@@ -393,7 +393,7 @@ impl NamespaceAdviceDocument {
     }
     /// Match the exact retained full analysis input and its original Realm.
     #[must_use]
-    pub fn matches_input(&self, input: &tcl_compiler::analyser::ResolvedAnalysisInput) -> bool {
+    pub fn matches_input(&self, input: &tcl_model::input::ResolvedAnalysisInput) -> bool {
         self.context.matches_input(input)
     }
 }

@@ -379,7 +379,7 @@ impl Analyser {
                 .result
                 .resolved_input
                 .as_ref()
-                .map(super::super::input::ResolvedAnalysisInput::context_registry);
+                .map(tcl_model::input::ResolvedAnalysisInput::context_registry);
             let Some(context) = context else {
                 return false;
             };

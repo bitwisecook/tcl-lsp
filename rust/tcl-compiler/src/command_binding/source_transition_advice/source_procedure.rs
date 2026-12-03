@@ -42,7 +42,7 @@ pub struct OriginalSourceProcedureCall {
     caller: Option<Arc<OriginalSourceScriptBody>>,
     uncertain_operations: Vec<Arc<[tcl_lexer::NativeWord]>>,
     future_body: bool,
-    input: Option<crate::analyser::ResolvedAnalysisInput>,
+    input: Option<tcl_model::input::ResolvedAnalysisInput>,
     analysis_owner: Option<Arc<crate::command_binding::OriginalSourceAnalysisOwner>>,
     inherited_entry: Option<crate::command_binding::OriginalSourcePointEntry>,
 }
@@ -215,7 +215,7 @@ impl OriginalSourceProcedureCall {
 
     pub(crate) fn with_input(
         mut self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         owner: Arc<crate::command_binding::OriginalSourceAnalysisOwner>,
         inherited_entry: Option<&crate::command_binding::OriginalSourcePointEntry>,
     ) -> Self {

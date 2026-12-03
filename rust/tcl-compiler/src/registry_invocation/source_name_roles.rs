@@ -304,7 +304,7 @@ pub(crate) fn original_assignment_name_operand(
 pub(crate) fn original_source_metadata_name_roles(
     registry: FactView<'_>,
     tokens: &CommandTokens,
-    input: &crate::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
 ) -> Option<SourceNameRoleInventory> {
     if tokens.synthetic.is_some() || !tokens.original_words_match_argv_text() {
         return None;
@@ -326,7 +326,7 @@ pub(crate) fn original_source_metadata_name_roles(
 fn unresolved_point_source_name_roles(
     registry: FactView<'_>,
     tokens: &CommandTokens,
-    input: &crate::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
 ) -> Option<SourceNameRoleInventory> {
     let binding = tokens.source_binding.as_ref()?;
     binding.original_invocation_metadata_for_input(tokens, input, registry)?;
@@ -343,7 +343,7 @@ fn unresolved_point_source_name_roles(
 fn source_name_roles_from_point_words(
     registry: FactView<'_>,
     tokens: &CommandTokens,
-    input: &crate::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
     words: &[tcl_lexer::NativeWord],
 ) -> Option<SourceNameRoleInventory> {
     let binding = tokens.source_binding.as_ref()?;
@@ -647,7 +647,7 @@ fn from_authored_body_scope(
 
 fn from_source_words(
     words: &super::source_structure::OriginalRegistryWords,
-    input: &crate::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
 ) -> Option<SourceNameRoleInventory> {
     let (facts, (roles, roles_complete)) =
         words.with_source_schema(input.borrowed_context_registry(), |schema| {

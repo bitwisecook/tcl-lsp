@@ -105,7 +105,7 @@ impl Analyser {
         cmd: &'a tcl_source::segment::SegmentedCommand,
     ) -> Option<(
         MemberStatement<'a>,
-        super::super::ResolvedAnalysisInput,
+        tcl_model::input::ResolvedAnalysisInput,
         Vec<tcl_lexer::NativeWord>,
     )> {
         if !self.selected_logical_declaration_advice() || cmd.is_partial {

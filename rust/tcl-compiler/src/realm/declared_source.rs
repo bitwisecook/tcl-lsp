@@ -18,10 +18,10 @@
 
 //! Genuine declaration contracts enter the unchanged source-policy owner.
 
-use crate::analyser::ResolvedAnalysisInput;
 use crate::command_binding::{
     SourceAnalysisEntry, SourceCommandBindings, SourceDeclaredCommandContracts,
 };
+use tcl_model::input::ResolvedAnalysisInput;
 
 pub(crate) fn document_realm_with_declared_contracts(
     source: &str,

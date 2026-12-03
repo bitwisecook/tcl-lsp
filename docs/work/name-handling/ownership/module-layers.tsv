@@ -8,7 +8,6 @@ site_claims	tcl-binding	6
 codegen_helpers::split_list_values	tcl-values	3
 shimmer::hints::is_pure_intrep	tcl-values	3
 alias	tcl-model	4
-analyser::input	tcl-model	4
 analyser::types	tcl-model	4
 analyses	tcl-model	4
 analysis_control	tcl-model	4

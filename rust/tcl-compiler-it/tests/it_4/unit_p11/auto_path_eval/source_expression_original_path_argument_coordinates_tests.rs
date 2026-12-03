@@ -15,11 +15,11 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use tcl_compiler::analyser::ResolvedAnalysisInput;
 use tcl_compiler::analyser::types::AnalysisResult;
 use tcl_compiler::auto_path_eval::*;
 use tcl_compiler::registry_invocation::source_structure::source_registry_words;
 use tcl_lexer::NativeWord;
+use tcl_model::input::ResolvedAnalysisInput;
 
 fn original(source: &str) -> (AnalysisResult, NativeWord) {
     let profile = tcl_dialect::DialectProfile::plain_tcl();

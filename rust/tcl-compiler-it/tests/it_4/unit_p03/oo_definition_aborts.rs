@@ -31,7 +31,7 @@ fn logical_object_abort_analyser() -> Analyser {
         tcl_dialect::model::DialectPoint::canonical(tcl_dialect::model::Release::JIM_0_79),
     )
     .intern();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         tcl_registry::model::ingress::resolve_environment("tcl9.0").default_context_registry(),

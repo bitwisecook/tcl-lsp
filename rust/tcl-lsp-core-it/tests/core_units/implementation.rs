@@ -400,7 +400,7 @@ mod current_source_implementation_tests {
         );
         analysis.body_lexer_config = Some(config);
         let input = analysis.resolved_input.take().unwrap();
-        analysis.resolved_input = Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        analysis.resolved_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
             input.analyser_profile(),
             input.unit_profile(),
             tcl_registry::model::resolve_environment("tcl8.4").default_context_registry(),

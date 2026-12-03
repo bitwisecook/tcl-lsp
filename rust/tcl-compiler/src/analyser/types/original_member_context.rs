@@ -22,12 +22,12 @@ use super::{
     AnalysisResult, ClassDef, MemberSide, OriginalSourceMethodMetadata,
     OriginalSourceSpecialMemberMetadata,
 };
-use crate::analyser::ResolvedAnalysisInput;
 use crate::signature_scan::original_name::SourceDeclarationMetadata;
 use crate::signature_scan::scope::{
     SignatureSourceCommand, SignatureSourceLookup, SourceCommandPublication,
 };
 use tcl_lexer::{LexerConfig, NativeWord, SourceImage, Token};
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_names::command::CommandAllocationSite;
 use tcl_names::word::SignatureSourceNameKey;
 use tcl_registry::{

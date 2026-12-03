@@ -242,7 +242,7 @@ fn collect_original_scope_var_facts(
 fn record_original_scope_call_facts(
     tokens: &crate::ir::CommandTokens,
     identities: &crate::realm::CommandBindingRealm,
-    input: &crate::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
     out: &mut ScopeVars,
 ) {
     let Some(words) =

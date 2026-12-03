@@ -127,7 +127,7 @@ fn irules_checks(
     let environment = tcl_registry::model::resolve_known_environment("f5-irules").unwrap();
     let context = environment.default_context_registry();
     let config = LexerConfig::from_grammar(environment.grammar());
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         environment.analyser_profile(),
         environment.unit_profile(),
         context.clone(),
@@ -156,13 +156,13 @@ fn irules_checks(
 /// Native Tcl 8.6, where the retained command world proves both the taint
 /// finding and every command a hardening edit inserts.
 fn native_taint_input() -> (
-    tcl_compiler::analyser::ResolvedAnalysisInput,
+    tcl_model::input::ResolvedAnalysisInput,
     std::sync::Arc<tcl_registry::model::ContextRegistry>,
     &'static tcl_dialect::DialectProfile,
 ) {
     let environment = tcl_registry::model::resolve_known_environment("tcl8.6").unwrap();
     let context = environment.default_context_registry();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         environment.analyser_profile(),
         environment.unit_profile(),
         context.clone(),
@@ -908,7 +908,7 @@ fn check_actions_report_irule5004_as_advice_without_an_edit() {
     let context = tcl_lsp_core::context_for_dialect_profile(profile)
         .with_command_store(registry.snapshot().shared_registry());
     let analysis = Analyser::new()
-        .with_resolved_input(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        .with_resolved_input(tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             std::sync::Arc::new(context),
@@ -948,7 +948,7 @@ fn check_actions_irule5004_suppressed_when_disabled() {
     let context = tcl_lsp_core::context_for_dialect_profile(profile)
         .with_command_store(registry.snapshot().shared_registry());
     let analysis = Analyser::new()
-        .with_resolved_input(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        .with_resolved_input(tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             std::sync::Arc::new(context),

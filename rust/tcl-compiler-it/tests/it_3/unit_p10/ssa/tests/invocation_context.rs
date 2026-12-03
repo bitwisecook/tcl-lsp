@@ -71,7 +71,7 @@ fn original_definition_subjects_keep_supplied_availability_and_missing_input_sep
             .with_command_store(Arc::clone(context.commands())),
     );
     assert!(Arc::ptr_eq(older_context.commands(), context.commands()));
-    let older = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let older = tcl_model::input::ResolvedAnalysisInput::new(
         input.analyser_profile(),
         input.unit_profile(),
         older_context,
@@ -84,7 +84,7 @@ fn original_definition_subjects_keep_supplied_availability_and_missing_input_sep
         ))
         .is_none()
     );
-    let foreign = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let foreign = tcl_model::input::ResolvedAnalysisInput::new(
         input.analyser_profile(),
         input.unit_profile(),
         tcl_registry::model::ingress::resolve_environment("tcl9.1").default_context_registry(),
@@ -103,7 +103,7 @@ fn original_definition_subjects_keep_supplied_availability_and_missing_input_sep
         changed_config.normalized(),
         input.lexer_config().normalized()
     );
-    let changed = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let changed = tcl_model::input::ResolvedAnalysisInput::new(
         input.analyser_profile(),
         input.unit_profile(),
         Arc::clone(&context),

@@ -250,7 +250,7 @@ struct SourceConditionalContinuationPayload {
     plan: Arc<SourceConditionalPlan>,
     child_owner: Arc<super::OriginalSourceAnalysisOwner>,
     child_origin: Arc<tcl_names::origin::SourceOriginId>,
-    child_input: crate::analyser::ResolvedAnalysisInput,
+    child_input: tcl_model::input::ResolvedAnalysisInput,
     child_outcomes: Arc<SourceOutcomes>,
     conditional_outcome: Option<OriginalSourceConditionalOutcome>,
     child_graph: Arc<super::source_transition_advice::OriginalSourcePointAdviceGraph>,

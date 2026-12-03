@@ -315,7 +315,7 @@ impl CompilationUnit {
         cache: &mut ProcLatticeCache<'_>,
         body_cache: &BodyLoweringCache<'_>,
         entry: Option<&crate::command_binding::SourceAnalysisEntry>,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Self {
         Self::build_with_retained_entry(
             source,
@@ -338,7 +338,7 @@ impl CompilationUnit {
         body_cache: &BodyLoweringCache<'_>,
         source_body_cache: &crate::lowering::SourceBodySyntaxCache<'_>,
         entry: Option<&crate::command_binding::SourceAnalysisEntry>,
-        input: Option<&crate::analyser::ResolvedAnalysisInput>,
+        input: Option<&tcl_model::input::ResolvedAnalysisInput>,
     ) -> Self {
         Self::build_with_retained_entry_and_source_syntax(
             source,
@@ -370,7 +370,7 @@ impl CompilationUnit {
             Option<&super::ModuleLoweringCache<'_>>,
         ),
         entry: Option<&crate::command_binding::SourceAnalysisEntry>,
-        input: Option<&crate::analyser::ResolvedAnalysisInput>,
+        input: Option<&tcl_model::input::ResolvedAnalysisInput>,
     ) -> Self {
         let fresh = if entry.is_none() && input.is_none() {
             Self::fresh_document_input(&options)
@@ -411,8 +411,8 @@ impl CompilationUnit {
         ),
         entry: Option<&crate::command_binding::SourceAnalysisEntry>,
         (input, settings): (
-            &crate::analyser::ResolvedAnalysisInput,
-            &Arc<crate::analyser::OriginalAnalyserSourceSettings>,
+            &tcl_model::input::ResolvedAnalysisInput,
+            &Arc<tcl_model::input::OriginalAnalyserSourceSettings>,
         ),
     ) -> Self {
         Self::build_with_retained_entry_and_source_syntax(
@@ -473,7 +473,7 @@ impl CompilationUnit {
     /// the availability context cannot carry) return `None`.
     fn fresh_document_input(
         options: &UnitBuildOptions<'_>,
-    ) -> Option<crate::analyser::ResolvedAnalysisInput> {
+    ) -> Option<tcl_model::input::ResolvedAnalysisInput> {
         let profile = options.dialect?;
         let environment = tcl_registry::model::ingress::resolve_environment(profile.name);
         let mut context = environment.default_context_registry();
@@ -486,7 +486,7 @@ impl CompilationUnit {
             );
         }
         let input =
-            crate::analyser::ResolvedAnalysisInput::new(profile, profile, context, options.config);
+            tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context, options.config);
         crate::registry_invocation::InvocationMetadataContext::for_source_input(
             options.registry,
             &input,
@@ -517,7 +517,7 @@ impl CompilationUnit {
         source: &str,
         options: UnitBuildOptions<'_>,
         entry: Option<&crate::command_binding::SourceAnalysisEntry>,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Self {
         Self::build_with_retained_entry(source, options, None, None, entry, None, Some(input))
     }
@@ -530,8 +530,8 @@ impl CompilationUnit {
         source: &str,
         options: UnitBuildOptions<'_>,
         entry: Option<&crate::command_binding::SourceAnalysisEntry>,
-        input: &crate::analyser::ResolvedAnalysisInput,
-        settings: &Arc<crate::analyser::OriginalAnalyserSourceSettings>,
+        input: &tcl_model::input::ResolvedAnalysisInput,
+        settings: &Arc<tcl_model::input::OriginalAnalyserSourceSettings>,
     ) -> Self {
         Self::build_with_retained_entry_and_source_syntax(
             source,
@@ -557,7 +557,7 @@ impl CompilationUnit {
     pub fn build_standalone_with_analysis_input(
         source: &str,
         options: UnitBuildOptions<'_>,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Option<Self> {
         let owner = crate::lowering::StandaloneSourceInput::retain(
             options.registry,
@@ -598,7 +598,7 @@ impl CompilationUnit {
         body_cache: Option<&BodyLoweringCache<'_>>,
         entry: Option<&crate::command_binding::SourceAnalysisEntry>,
         context: Option<std::sync::Arc<tcl_registry::model::ContextRegistry>>,
-        input: Option<&crate::analyser::ResolvedAnalysisInput>,
+        input: Option<&tcl_model::input::ResolvedAnalysisInput>,
     ) -> Self {
         Self::build_with_retained_entry_and_source_syntax(
             source,

@@ -209,7 +209,7 @@ pub(super) fn fresh_compiler_document_unit(
             Arc::new(baseline.with_command_store(registry.snapshot().shared_registry()))
         };
     let config = tcl_lexer::LexerConfig::for_file_grammar(environment.grammar());
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         environment.analyser_profile(),
         environment.unit_profile(),
         context,
@@ -314,7 +314,7 @@ pub fn compiler_check_diagnostics_uncached_from_analysis(
     let profile = analysis
         .resolved_input
         .as_ref()
-        .map(tcl_compiler::analyser::ResolvedAnalysisInput::unit_profile);
+        .map(tcl_model::input::ResolvedAnalysisInput::unit_profile);
     let cu = cu.with_interprocedural(registry.facts(), profile);
     compiler_diagnostics_from_unit(&cu, registry, profile, generic_patterns)
 }

@@ -51,7 +51,7 @@ fn original_request_context_keeps_retained_unit_profile_and_current_source() {
         (input.analyser_profile(), changed_unit),
         (changed_analyser, input.unit_profile()),
     ] {
-        let changed_input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let changed_input = tcl_model::input::ResolvedAnalysisInput::new(
             analyser,
             unit,
             input.context_registry(),

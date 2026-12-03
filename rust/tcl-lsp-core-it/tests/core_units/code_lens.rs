@@ -31,7 +31,7 @@ fn source_currency_analysis(
     registry: std::sync::Arc<tcl_registry::CommandRegistry>,
 ) -> AnalysisResult {
     let profile = tcl_dialect::DialectProfile::plain_tcl();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::new(

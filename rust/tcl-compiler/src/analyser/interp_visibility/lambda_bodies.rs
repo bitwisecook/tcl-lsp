@@ -18,10 +18,11 @@
 
 //! The source namespace of a literal lambda body under a child declaration.
 
-use super::super::{Analyser, ResolvedAnalysisInput};
+use super::super::Analyser;
 use super::{OriginalInterpreterSourceDomain, SourceInterpreterVisibilitySnapshot};
 use std::sync::Arc;
 use tcl_lexer::{NativeWord, SourceImage, Span, Token};
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_names::namespace::SignatureNamespaceScope;
 
 /// A literal lambda's original source namespace under its child declaration.

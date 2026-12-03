@@ -18,8 +18,9 @@
 
 use std::sync::Arc;
 use tcl_compiler::analyser::Analyser;
-use tcl_compiler::command_binding::{SourceAnalysisEntry, TrustedSourceModuleLoader};
+use tcl_compiler::command_binding::SourceAnalysisEntry;
 use tcl_lsp_core::rename::prepare_rename;
+use tcl_model::input::TrustedSourceModuleLoader;
 
 #[test]
 fn loaded_terminal_can_report_an_external_call_without_local_edit_authority() {

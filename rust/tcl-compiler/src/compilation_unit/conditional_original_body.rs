@@ -28,7 +28,7 @@ impl CompilationUnit {
         original_function: &FunctionUnit,
         #[cfg(test)] trace_enabled: bool,
         #[cfg(test)] trace: &impl Fn(&str, bool),
-    ) -> Option<&crate::analyser::ResolvedAnalysisInput> {
+    ) -> Option<&tcl_model::input::ResolvedAnalysisInput> {
         let module = &self.ir_module;
         #[cfg(test)]
         if trace_enabled {

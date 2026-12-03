@@ -353,7 +353,7 @@ pub fn detect_line_ending(source: &str) -> &'static str {
 impl FormatterConfig {
     pub(crate) fn for_resolved_input(
         &self,
-        input: &tcl_compiler::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Self {
         let mut config = self.clone();
         config.profile = input.analyser_profile();

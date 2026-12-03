@@ -24,6 +24,13 @@
 //!   carriers whose dedup is plain equality.
 //! - [`completion`]: the completion-code lattice and the completion
 //!   obligations a script body carries.
+//! - [`input`]: what a driver supplies to an analysis: the resolved profile,
+//!   availability and lexer configuration, the entry frame, the workspace
+//!   source modules and the analyser's naming and recovery settings.
+//! - [`class_factories`]: the manufacturer layouts metaclasses publish and the
+//!   workspace indices built from them.
 
 pub mod bounded_set;
+pub mod class_factories;
 pub mod completion;
+pub mod input;

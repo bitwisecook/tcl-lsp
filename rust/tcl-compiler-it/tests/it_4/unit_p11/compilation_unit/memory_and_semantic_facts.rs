@@ -48,7 +48,7 @@ fn semantic_bundle_requires_retained_availability_and_source_grammar() {
     let current = Arc::new(baseline.with_command_store(Arc::new(registry)));
     let registry = current.commands();
     let profile = tcl_dialect::DialectProfile::plain_tcl();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         Arc::clone(&current),
@@ -80,7 +80,7 @@ fn semantic_bundle_requires_retained_availability_and_source_grammar() {
     );
     assert!(Arc::ptr_eq(older.commands(), registry));
     let mut unavailable = selected.clone();
-    unavailable.source_metadata_input = Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    unavailable.source_metadata_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
         input.analyser_profile(),
         input.unit_profile(),
         older,
@@ -93,7 +93,7 @@ fn semantic_bundle_requires_retained_availability_and_source_grammar() {
     );
     assert!(!semantic_bundle_has_source_metadata(&unavailable));
     let mut foreign = selected.clone();
-    foreign.source_metadata_input = Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    foreign.source_metadata_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
         input.analyser_profile(),
         input.unit_profile(),
         tcl_registry::model::ingress::resolve_environment("tcl9.1").default_context_registry(),
@@ -131,7 +131,7 @@ fn retained_deep_sidecars_keep_availability_and_refuse_missing_function_input() 
     registry.insert(puts);
     let current = Arc::new(baseline.with_command_store(Arc::new(registry)));
     let registry = current.commands();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         Arc::clone(&current),
@@ -169,7 +169,7 @@ fn retained_deep_sidecars_keep_availability_and_refuse_missing_function_input() 
     );
     let mut unavailable = unit.clone();
     unavailable.top_level.source_metadata_input =
-        Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        Some(tcl_model::input::ResolvedAnalysisInput::new(
             input.analyser_profile(),
             input.unit_profile(),
             older,
@@ -182,13 +182,12 @@ fn retained_deep_sidecars_keep_availability_and_refuse_missing_function_input() 
     let mut missing = unit.clone();
     missing.top_level.source_metadata_input = None;
     let mut foreign = unit.clone();
-    foreign.top_level.source_metadata_input =
-        Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
-            input.analyser_profile(),
-            input.unit_profile(),
-            tcl_registry::model::ingress::resolve_environment("tcl9.1").default_context_registry(),
-            input.lexer_config(),
-        ));
+    foreign.top_level.source_metadata_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
+        input.analyser_profile(),
+        input.unit_profile(),
+        tcl_registry::model::ingress::resolve_environment("tcl9.1").default_context_registry(),
+        input.lexer_config(),
+    ));
     let mut stale = unit.clone();
     stale.top_level.source_config.strict_quoting = !stale.top_level.source_config.strict_quoting;
     for negative in vec![missing, foreign, stale].into_boxed_slice() {
@@ -217,7 +216,7 @@ fn retained_deep_sidecars_require_the_module_source_owner() {
     stale.ir_module.lexer_config.strict_quoting = !stale.ir_module.lexer_config.strict_quoting;
     let mut different_owner = unit.clone();
     different_owner.ir_module.source_metadata_input =
-        Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        Some(tcl_model::input::ResolvedAnalysisInput::new(
             input.analyser_profile(),
             input.unit_profile(),
             Arc::new(current.with_command_store(Arc::clone(registry))),
@@ -287,7 +286,7 @@ fn retained_memory_facts_require_matching_module_and_function_owners() {
             .with_command_store(Arc::clone(registry)),
     );
     let mut unavailable = unit.clone();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         original.analyser_profile(),
         original.unit_profile(),
         Arc::clone(&older),
@@ -313,23 +312,22 @@ fn retained_memory_facts_require_matching_module_and_function_owners() {
         !stale_function.top_level.source_config.strict_quoting;
     let mut different_owner = unit.clone();
     different_owner.ir_module.source_metadata_input =
-        Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        Some(tcl_model::input::ResolvedAnalysisInput::new(
             original.analyser_profile(),
             original.unit_profile(),
             older,
             original.lexer_config(),
         ));
     let mut foreign = unit.clone();
-    foreign.top_level.source_metadata_input =
-        Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
-            original.analyser_profile(),
-            original.unit_profile(),
-            tcl_registry::model::ingress::resolve_environment("tcl9.1").default_context_registry(),
-            original.lexer_config(),
-        ));
+    foreign.top_level.source_metadata_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
+        original.analyser_profile(),
+        original.unit_profile(),
+        tcl_registry::model::ingress::resolve_environment("tcl9.1").default_context_registry(),
+        original.lexer_config(),
+    ));
     let mut different_profile = unit.clone();
     different_profile.top_level.source_metadata_input =
-        Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        Some(tcl_model::input::ResolvedAnalysisInput::new(
             tcl_dialect::DialectProfile::find("tcl8.4").unwrap(),
             original.unit_profile(),
             Arc::clone(&current),

@@ -44,8 +44,8 @@ pub struct ModuleLoweringInputs {
     declared_commands: Option<tcl_registry::model::DeclaredSurface>,
     entry: Option<crate::command_binding::SourceAnalysisEntry>,
     context: Option<Arc<tcl_registry::model::ContextRegistry>>,
-    input: Option<crate::analyser::ResolvedAnalysisInput>,
-    source_settings: Option<Arc<crate::analyser::OriginalAnalyserSourceSettings>>,
+    input: Option<tcl_model::input::ResolvedAnalysisInput>,
+    source_settings: Option<Arc<tcl_model::input::OriginalAnalyserSourceSettings>>,
     /// Process state a generation reads at use rather than at assembly: the
     /// installed pack hook evaluators and the pack overlay epoch.
     evaluator_generation: u64,
@@ -64,7 +64,7 @@ impl PartialEq for ModuleLoweringInputs {
             && self.declared_commands == other.declared_commands
             && self.entry == other.entry
             && match (&self.context, &other.context) {
-                (Some(left), Some(right)) => crate::analyser::same_context_generation(left, right),
+                (Some(left), Some(right)) => tcl_model::input::same_context_generation(left, right),
                 (None, None) => true,
                 _ => false,
             }

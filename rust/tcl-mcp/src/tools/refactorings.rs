@@ -66,7 +66,7 @@ pub(super) fn inline_variable(args: &Value) -> Value {
     let Some(context) = analysis
         .resolved_input
         .as_ref()
-        .map(tcl_compiler::analyser::ResolvedAnalysisInput::context_registry)
+        .map(tcl_model::input::ResolvedAnalysisInput::context_registry)
     else {
         return refused("The resolved analysis context is unavailable");
     };
@@ -203,7 +203,7 @@ pub(super) fn refactor(args: &Value) -> Value {
     let context = analysis
         .resolved_input
         .as_ref()
-        .map(tcl_compiler::analyser::ResolvedAnalysisInput::context_registry);
+        .map(tcl_model::input::ResolvedAnalysisInput::context_registry);
     let commands = context.as_ref().map(|context| context.commands());
     let mut available: Vec<Value> = Vec::new();
     let mut push = |tool: &str, r: Option<tcl_lsp_core::refactor::Refactoring>| {

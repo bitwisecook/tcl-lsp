@@ -676,7 +676,7 @@ impl MemberRenameScan<'_, '_> {
             .analysis
             .resolved_input
             .as_ref()
-            .map(tcl_compiler::analyser::ResolvedAnalysisInput::context_registry)
+            .map(tcl_model::input::ResolvedAnalysisInput::context_registry)
         else {
             return Ok(false);
         };

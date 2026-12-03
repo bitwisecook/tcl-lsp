@@ -38,7 +38,7 @@ impl SourceCommandBindings {
         site: &CommandAllocationSite,
         expected_name: &crate::signature_scan::scope::SignatureSourceNameInput,
         registry: tcl_registry::facts::FactView<'_>,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Option<Vec<crate::signature_scan::formal_parameters::OriginalSourceFormalName>> {
         if input.has_logical_source_name_context()
             || input.has_hosted_source_name_context()
@@ -129,7 +129,7 @@ impl SourceCommandBindings {
         &self,
         site: &CommandAllocationSite,
         registry: tcl_registry::facts::FactView<'_>,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Option<Vec<crate::signature_scan::formal_parameters::OriginalSourceFormalName>> {
         if !input.has_logical_source_name_context()
             || !self.matches_original_source_image(site.source.source_image(), input.lexer_config())
@@ -162,7 +162,7 @@ impl SourceCommandBindings {
         &self,
         site: &CommandAllocationSite,
         registry: tcl_registry::facts::FactView<'_>,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Option<crate::signature_scan::formal_parameters::LogicalProcedureFormalTopology> {
         if !input.has_logical_source_name_context()
             || !self.matches_original_source_image(site.source.source_image(), input.lexer_config())
@@ -388,7 +388,7 @@ fn conditional_native_formal_for_target(
     target: &super::super::SourceCommandTarget,
     owner: (
         tcl_registry::facts::FactView<'_>,
-        &crate::analyser::ResolvedAnalysisInput,
+        &tcl_model::input::ResolvedAnalysisInput,
     ),
     expected_name: &crate::signature_scan::scope::SignatureSourceNameInput,
 ) -> Option<super::super::formal_topology::OriginalFormalTopology> {

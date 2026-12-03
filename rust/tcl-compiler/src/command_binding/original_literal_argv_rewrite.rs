@@ -799,7 +799,7 @@ impl SourceInvocationBinding {
         &self,
         tokens: &CommandTokens,
         registry: FactView<'_>,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         operand: &NativeWord,
         candidate: &str,
     ) -> Option<Vec<Span>> {
@@ -831,7 +831,7 @@ impl SourceInvocationBinding {
         &self,
         tokens: &CommandTokens,
         registry: FactView<'_>,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         operand: &NativeWord,
         candidate: &str,
     ) -> Option<String> {
@@ -901,7 +901,7 @@ impl SourceInvocationBinding {
         &self,
         tokens: &CommandTokens,
         registry: FactView<'_>,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         operand: &NativeWord,
         candidate: &str,
         kind: crate::registry_invocation::source_structure::OriginalExpressionOperatorRewriteKind,
@@ -1048,7 +1048,7 @@ impl SourceInvocationBinding {
 /// original whole operand and its selected source or runtime syntax purpose.
 pub(crate) fn configured_expression_syntax_gaps(
     operand: &NativeWord,
-    input: &crate::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
     candidate: &str,
 ) -> Option<Vec<Span>> {
     let config = operand.config();

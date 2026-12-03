@@ -29,7 +29,8 @@
 //! now in `tcl-values` (`tcl_expr_eval`, the lattice types of `analyses`,
 //! the root expression re-exports and the variable-reference cells), and the
 //! analysis vocabulary now in `tcl-model` (`bounded_set` and the completion
-//! lattice with its root re-exports).
+//! lattice with its root re-exports, the analysis inputs and the class
+//! factories).
 //!
 //! It also holds the `one-loader` retirements: the CST pack-loader front
 //! end (`load_pack`, `load_pack_cached`, `expand_includes`,
@@ -365,6 +366,50 @@ const RETIRED: &[RetiredPattern] = &[
     },
     RetiredPattern {
         needle: "tcl_compiler::MAX_EXACT_COMPLETION_CODES",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyser::ResolvedAnalysisInput",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyser::EntryProcedureFrame",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyser::input",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyser::OriginalAnalyserSourceSettings",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::command_binding::TrustedSourceModuleLoader",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyser::ClassFactory",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyser::ClassFactoryIndex",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyser::SubclassProvidedMethods",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyser::ManufacturerSpec",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyser::FactoryMember",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyser::FactoryWord",
         outside_registry_only: false,
     },
     // Literal algorithms are owned by tcl-cmd-core; registry adapters project policy.
@@ -838,6 +883,7 @@ const OWNED: &[OwnedPattern] = &[
             "rust/tcl-lsp-server/src/fresh_analysis_cache.rs",
             "rust/tcl-lsp-server/src/proposal_diagnostics.rs",
             "rust/tcl-compiler/src/analyser/",
+            "rust/tcl-model/src/input/source_settings.rs",
             "rust/tcl-compiler/src/compilation_unit.rs",
             "rust/tcl-compiler/src/interprocedural.rs",
             "rust/tcl-compiler/src/lowering/",
@@ -1101,16 +1147,19 @@ mod tests {
     }
 
     #[test]
-    fn the_result_lattices_cannot_return_to_the_compiler() {
+    fn the_model_vocabulary_cannot_return_to_the_compiler() {
         for line in [
             "use tcl_compiler::bounded_set::BoundedSet;",
             "use tcl_compiler::completion::CompletionCodeLattice;",
             "use tcl_compiler::CompletionObligations;",
+            "use tcl_compiler::analyser::ResolvedAnalysisInput;",
+            "use tcl_compiler::command_binding::TrustedSourceModuleLoader;",
         ] {
             assert_eq!(super::scan(line, false).len(), 1, "{line}");
         }
         for line in [
             "use tcl_model::completion::CompletionCodeLattice;",
+            "use tcl_model::input::ResolvedAnalysisInput;",
             "use crate::completion::CompletionItem;",
         ] {
             assert!(super::scan(line, false).is_empty(), "{line}");

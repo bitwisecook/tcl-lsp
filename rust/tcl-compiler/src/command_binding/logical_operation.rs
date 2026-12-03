@@ -926,7 +926,7 @@ fn command_transfer(
 fn authored_logical_alias_prefix_inputs(
     original: &LogicalOriginalInvocation,
     arguments: &[tcl_registry::TransitionSubject],
-    input: &crate::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
     config: tcl_lexer::LexerConfig,
 ) -> Option<Vec<crate::signature_scan::scope::SignatureSourceNameInput>> {
     let policy = tcl_native_model::InvocationDialect::of_profile(input.analyser_profile())

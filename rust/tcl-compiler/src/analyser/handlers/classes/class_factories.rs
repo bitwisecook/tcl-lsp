@@ -19,9 +19,10 @@
 //! Class factories: the factory a metaclass publishes, the word layout its manufacturer imposes and the members it injects.
 
 use super::super::super::state::Analyser;
-use super::super::super::types::{ClassDef, ClassFactory, FactoryMember, FactoryWord, MemberSide};
+use super::super::super::types::{ClassDef, MemberSide};
 use super::{InjectedMember, ManufacturerLayout, ResolvedClassCreation, UserMetaclass};
 use tcl_lexer::{Token, TokenType};
+use tcl_model::class_factories::{ClassFactory, FactoryMember, FactoryWord};
 use tcl_source::cst::descend::descend_token;
 use tcl_source::cst::segment::segments_from_tree;
 
@@ -233,7 +234,7 @@ impl Analyser {
                 let prologue = arguments.get(body_argument)?;
                 overrides.insert(
                     builtin.keyword.to_owned(),
-                    super::super::super::types::ManufacturerSpec {
+                    tcl_model::class_factories::ManufacturerSpec {
                         name_arg,
                         body_arg,
                         injected: self.manufacturer_injected_template(

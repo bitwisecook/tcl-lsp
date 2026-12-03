@@ -399,7 +399,7 @@ pub struct WorkspaceVariableAlias {
 #[derive(Debug, Clone)]
 pub struct WorkspaceLogicalCommandCall {
     uri: String,
-    input: tcl_compiler::analyser::ResolvedAnalysisInput,
+    input: tcl_model::input::ResolvedAnalysisInput,
     source: WorkspaceDiagnosticSourceContext,
     candidates: Arc<tcl_compiler::command_binding::OriginalLogicalCommandCandidates>,
 }
@@ -469,7 +469,7 @@ struct DocumentRecords {
     original_source_procedures:
         Option<tcl_compiler::command_binding::OriginalSourceProcedurePublications>,
     original_source_classes: Option<tcl_compiler::command_binding::OriginalSourceClassPublications>,
-    original_source_input: Option<tcl_compiler::analyser::ResolvedAnalysisInput>,
+    original_source_input: Option<tcl_model::input::ResolvedAnalysisInput>,
     logical_command_calls: Vec<WorkspaceLogicalCommandCall>,
     logical_namespace_locations:
         Vec<crate::original_indexed_location::LogicalIndexedNamespaceLocation>,

@@ -61,7 +61,7 @@ pub(super) fn seedless_returns(
                 return (*qname, None);
             }
             let dialect = source_metadata_input
-                .map(crate::analyser::ResolvedAnalysisInput::unit_profile)
+                .map(tcl_model::input::ResolvedAnalysisInput::unit_profile)
                 .or_else(|| {
                     fu.cfg
                         .metadata_context

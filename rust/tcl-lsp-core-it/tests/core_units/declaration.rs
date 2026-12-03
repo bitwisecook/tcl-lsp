@@ -89,7 +89,7 @@ fn logical_declaration_navigation_keeps_its_explicit_compatibility_scan() {
     let source = "proc p {} {global x; puts $x}";
     let profile = tcl_dialect::DialectProfile::plain_tcl();
     let config = LexerConfig::for_file_grammar(profile.grammar);
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         tcl_registry::model::ingress::context_for_profile(profile),
@@ -115,7 +115,7 @@ fn logical_declaration_navigation_keeps_its_explicit_compatibility_scan() {
 
 fn logical_source_analysis(source: &str) -> AnalysisResult {
     let profile = tcl_dialect::DialectProfile::plain_tcl();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         tcl_registry::model::resolve_environment("tcl9.0").default_context_registry(),
@@ -271,7 +271,7 @@ fn original_logical_declarations_keep_qualified_targets_and_current_source_owner
     );
     analysis.body_lexer_config = Some(input.lexer_config());
     let older = tcl_registry::model::resolve_environment("tcl8.4").default_context_registry();
-    analysis.resolved_input = Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    analysis.resolved_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
         input.analyser_profile(),
         input.unit_profile(),
         std::sync::Arc::new(
@@ -289,7 +289,7 @@ fn original_logical_declarations_keep_qualified_targets_and_current_source_owner
         select(&analysis, source),
         [] as [tcl_lsp_core::definition::LspRange; 0]
     );
-    analysis.resolved_input = Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    analysis.resolved_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
         input.analyser_profile(),
         input.unit_profile(),
         older,

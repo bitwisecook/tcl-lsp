@@ -19,9 +19,10 @@
 //! Moved from `tcl-compiler/src/analyser/types/original_source_context_tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::{Analyser, ResolvedAnalysisInput};
+use tcl_compiler::analyser::Analyser;
 use tcl_compiler::registry_invocation::source_structure::source_registry_words;
 use tcl_lexer::SourceImage;
+use tcl_model::input::ResolvedAnalysisInput;
 
 #[test]
 fn original_source_correspondence_keeps_its_retained_full_editing_input() {

@@ -25,7 +25,7 @@ use tcl_lexer::{Span, Token, TokenType};
 #[derive(Debug, Clone)]
 pub(in super::super) struct LogicalConstStringProvenance {
     pub(super) image: tcl_lexer::SourceImage,
-    pub(super) input: super::super::ResolvedAnalysisInput,
+    pub(super) input: tcl_model::input::ResolvedAnalysisInput,
     pub(super) declaration: Span,
     pub(super) value: String,
     value_span: Span,
@@ -34,7 +34,7 @@ pub(in super::super) struct LogicalConstStringProvenance {
 #[derive(Debug, Clone)]
 pub(in super::super) struct LogicalInterpreterPathProvenance {
     pub(super) image: tcl_lexer::SourceImage,
-    pub(super) input: super::super::ResolvedAnalysisInput,
+    pub(super) input: tcl_model::input::ResolvedAnalysisInput,
     pub(super) declaration: Span,
     producer: Span,
     key: String,

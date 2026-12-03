@@ -177,7 +177,7 @@ impl ScanCtx<'_> {
             let owner = bindings.source_metadata_owner();
             let profile = owner
                 .source_analysis_input()
-                .map(crate::analyser::ResolvedAnalysisInput::unit_profile)
+                .map(tcl_model::input::ResolvedAnalysisInput::unit_profile)
                 .or_else(|| registry.profile());
             let metadata = owner.metadata_context_for_source(registry, self.config, profile)?;
             tokens.source_binding = Some(binding.clone());
@@ -341,7 +341,7 @@ impl ScanCtx<'_> {
     fn authoring_profile(&self) -> Option<&tcl_dialect::DialectProfile> {
         self.original_bindings
             .and_then(|bindings| bindings.source_metadata_owner().source_analysis_input())
-            .map(crate::analyser::ResolvedAnalysisInput::unit_profile)
+            .map(tcl_model::input::ResolvedAnalysisInput::unit_profile)
             .or_else(|| self.registry?.profile())
     }
 

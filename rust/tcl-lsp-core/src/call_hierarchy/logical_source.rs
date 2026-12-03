@@ -24,12 +24,13 @@ use crate::original_declaration::OriginalDeclarationDocument;
 use tcl_compiler::analyser::types::{
     LogicalSourceMemberDeclaration, LogicalSourceProcedureDeclaration,
 };
-use tcl_compiler::analyser::{AnalysisResult, MemberSide, ResolvedAnalysisInput};
+use tcl_compiler::analyser::{AnalysisResult, MemberSide};
 use tcl_compiler::command_binding::{
     OriginalDeclaredSourceBodyFrame, OriginalLogicalAbsoluteCommandCandidate,
     OriginalLogicalCommandCandidates,
 };
 use tcl_lexer::{LineIndex, NativeWord, SourceImage, Span};
+use tcl_model::input::ResolvedAnalysisInput;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Selection {

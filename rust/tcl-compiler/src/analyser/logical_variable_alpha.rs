@@ -132,7 +132,7 @@ struct ConditionalInspection<'a> {
     source: &'a str,
     analysis: &'a AnalysisResult,
     image: &'a SourceImage,
-    input: &'a super::ResolvedAnalysisInput,
+    input: &'a tcl_model::input::ResolvedAnalysisInput,
     selected: &'a [&'a crate::signature_scan::variable_symbol::SignatureSourceVariableOccurrence],
     old_name: &'a [u8],
     proposed_name: &'a [u8],
@@ -238,7 +238,7 @@ fn cover_role_occurrences(
     roles: &[(usize, tcl_registry::ArgRole)],
     analysis: &AnalysisResult,
     image: &SourceImage,
-    input: &super::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
     covered: &mut Vec<Span>,
 ) -> Option<()> {
     for &(arg, _) in roles {
@@ -408,7 +408,7 @@ fn conditional_inventories_correspond(
 pub struct ConditionalSourcePlanCorrespondence {
     before: SourceImage,
     after: SourceImage,
-    input: crate::analyser::ResolvedAnalysisInput,
+    input: tcl_model::input::ResolvedAnalysisInput,
     before_symbol: SignatureSourceVariableSymbol,
     after_symbol: SignatureSourceVariableSymbol,
     edits: Vec<(Span, Vec<u8>)>,
@@ -421,7 +421,7 @@ impl ConditionalSourcePlanCorrespondence {
         &self,
         before: &str,
         after: &str,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         before_symbol: &SignatureSourceVariableSymbol,
         after_symbol: &SignatureSourceVariableSymbol,
         edits: &[ConditionalNameEdit<'_>],

@@ -232,7 +232,7 @@ impl OriginalVariableInvocation {
 pub(crate) struct ConditionalLogicalScalarStore {
     before: ResolveContext,
     after: ResolveContext,
-    input: crate::analyser::ResolvedAnalysisInput,
+    input: tcl_model::input::ResolvedAnalysisInput,
     words: std::sync::Arc<[tcl_source::words::WordExpr]>,
     site: tcl_names::command::CommandAllocationSite,
     name: String,
@@ -245,7 +245,7 @@ impl ConditionalLogicalScalarStore {
     pub(crate) fn retain(
         before: &ResolveContext,
         after: &ResolveContext,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         words: std::sync::Arc<[tcl_source::words::WordExpr]>,
         site: tcl_names::command::CommandAllocationSite,
         (name, value): (String, Option<String>),

@@ -135,7 +135,7 @@ fn original_indexed_locations_reject_changed_registry_with_identical_source_and_
             .context_registry()
             .with_command_store(std::sync::Arc::new(registry)),
     );
-    let changed_input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let changed_input = tcl_model::input::ResolvedAnalysisInput::new(
         retained.analyser_profile(),
         retained.unit_profile(),
         changed_context,

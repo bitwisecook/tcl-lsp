@@ -20,8 +20,8 @@
 
 use super::super::super::original_definer::logical_arguments_match;
 use super::super::super::state::Analyser;
-use super::super::super::types::ClassFactory;
 use tcl_lexer::Token;
+use tcl_model::class_factories::ClassFactory;
 
 impl Analyser {
     /// The workspace factory a head names under a pinned release: the head

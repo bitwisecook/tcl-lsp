@@ -18,7 +18,6 @@
 
 //! `ClassDef`: one class's declarations, the merge of two records of the same class and the provenance of its metaclass and name.
 
-use super::class_factories::ClassFactory;
 use super::class_members::{
     DefinitionAbort, MemberRetractionRecord, MemberSide, MethodDef, PropertyDef, RenamedMember,
 };
@@ -28,6 +27,7 @@ use super::original_relations::OriginalSourceClassRelationLedger;
 use super::original_special_members::OriginalSourceSpecialMemberLedger;
 use std::collections::{HashMap, HashSet};
 use tcl_lexer::Span;
+use tcl_model::class_factories::ClassFactory;
 
 /// Where a [`ClassDef::metaclass`] value came from.
 ///

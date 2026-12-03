@@ -21,8 +21,9 @@
 
 use super::super::support::{code_spans, reports};
 use std::sync::Arc;
-use tcl_compiler::analyser::{Analyser, ResolvedAnalysisInput};
+use tcl_compiler::analyser::Analyser;
 use tcl_core_types::DiagCode;
+use tcl_model::input::ResolvedAnalysisInput;
 
 /// The source text of every read-before-set report in `source`.
 fn w210(source: &str) -> Vec<&str> {

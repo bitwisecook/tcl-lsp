@@ -20,8 +20,8 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 mod tests {
-    use tcl_compiler::analyser::ResolvedAnalysisInput;
     use tcl_compiler::analyser::types::AnalysisResult;
+    use tcl_model::input::ResolvedAnalysisInput;
 
     use tcl_compiler::analyser::types::MemberSide;
     use tcl_compiler::analyser::types::OriginalLexicalMemberContext;

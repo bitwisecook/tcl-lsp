@@ -99,7 +99,7 @@ fn original_incremental_completeness_retains_the_supplied_parser_configuration()
             braced_var,
             ..tcl_lexer::LexerConfig::for_file_grammar(environment.grammar())
         };
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let input = tcl_model::input::ResolvedAnalysisInput::new(
             environment.analyser_profile(),
             environment.unit_profile(),
             environment.default_context_registry(),
@@ -122,7 +122,7 @@ fn original_incremental_completeness_retains_the_supplied_parser_configuration()
 fn retained_actual_input_does_not_borrow_a_presentation_overlay() {
     crate::install_surfaces();
     let environment = tcl_registry::model::ingress::resolve_environment("tcl");
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         environment.analyser_profile(),
         environment.unit_profile(),
         environment.default_context_registry(),
@@ -490,7 +490,7 @@ fn original_prepared_input_records_the_file_boundary_and_preserves_supplied_conf
         braced_var: tcl_lexer::BracedVarStyle::FirstClose,
         ..tcl_lexer::LexerConfig::for_file_grammar(environment.grammar())
     };
-    let supplied = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let supplied = tcl_model::input::ResolvedAnalysisInput::new(
         environment.analyser_profile(),
         environment.unit_profile(),
         environment.default_context_registry(),

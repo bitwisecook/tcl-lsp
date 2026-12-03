@@ -124,7 +124,7 @@ impl SsaFunction {
             .point_contexts
             .as_ref()
             .and_then(|points| points.source_metadata_owner().source_analysis_input())
-            .is_some_and(crate::analyser::ResolvedAnalysisInput::has_logical_source_name_context);
+            .is_some_and(tcl_model::input::ResolvedAnalysisInput::has_logical_source_name_context);
         let applicable = self.blocks.get(&block).and_then(|body| body.statements.get(index)).is_some_and(|statement| {
             matches!(&statement.statement, Statement::Call { tokens, foreach_groups: None, .. } if tokens.as_ref().is_none_or(|tokens| tokens.synthetic.is_none()))
         });

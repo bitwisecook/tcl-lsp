@@ -1094,7 +1094,7 @@ struct ReceiverTraitInvocation {
 struct LogicalTraitInvocation {
     /// Separate conditional source recipe; never enters production closed advice.
     source_parameter_shape: Option<RegistryInvocationShape>,
-    input: crate::analyser::ResolvedAnalysisInput,
+    input: tcl_model::input::ResolvedAnalysisInput,
     body: std::sync::Arc<crate::command_binding::OriginalLogicalProcedureBody>,
     words: source_structure::OriginalRegistryWords,
     invocation: ResolvedStatementInvocation,
@@ -1103,7 +1103,7 @@ struct LogicalTraitInvocation {
 struct ConditionalLogicalLambdaRoles {
     lambda: std::sync::Arc<crate::command_binding::OriginalLogicalLambdaBody>,
     scope: std::sync::Arc<crate::command_binding::OriginalDeclaredLogicalBodyContext>,
-    input: crate::analyser::ResolvedAnalysisInput,
+    input: tcl_model::input::ResolvedAnalysisInput,
     words: source_structure::OriginalRegistryWords,
     invocation: ResolvedStatementInvocation,
     shape: RegistryInvocationShape,

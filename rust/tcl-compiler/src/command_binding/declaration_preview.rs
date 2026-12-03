@@ -53,7 +53,7 @@ pub(super) struct DeclaredProcedureBody {
 
 #[derive(Debug, PartialEq, Eq)]
 struct OriginalLogicalProcedureStaticFacet {
-    input: crate::analyser::ResolvedAnalysisInput,
+    input: tcl_model::input::ResolvedAnalysisInput,
     source: Arc<tcl_names::origin::SourceOriginId>,
     frame: tcl_names::variable::VariableExecutionFrame,
     namespace: tcl_names::namespace::SourceNamespaceKey,
@@ -283,7 +283,7 @@ pub(super) struct OriginalProcedureReadFlowEntry {
 pub(crate) struct OriginalProcedureStaticReadAlternatives {
     source_analysis: std::sync::Weak<super::SourceCommandBindings>,
     owner: Arc<super::OriginalSourceAnalysisOwner>,
-    input: crate::analyser::ResolvedAnalysisInput,
+    input: tcl_model::input::ResolvedAnalysisInput,
     declaration: OriginalProcedureReadFlowEntry,
     names: std::collections::BTreeSet<String>,
     original_body_plan: std::sync::OnceLock<Option<tcl_lexer::NativeScriptWordsPlan>>,

@@ -85,7 +85,7 @@ pub fn logical_completion_unit(
     let context = environment.default_context_registry();
     let registry = context.commands();
     let config = tcl_lexer::LexerConfig::for_profile(Some(profile));
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(&context),

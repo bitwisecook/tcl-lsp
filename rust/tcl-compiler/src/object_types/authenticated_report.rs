@@ -18,11 +18,11 @@
 
 //! Separate complete-report comparison against actual issued body pairs.
 use super::{ObjectFactOwner, ObjectHandleFacts};
-use crate::analyser::ResolvedAnalysisInput;
 use crate::analyser::authenticated_report::body_correspondence::ReportBodyCorrespondence;
 use std::collections::{HashMap, HashSet};
 use tcl_core_types::BodyFrameId;
 use tcl_lexer::SourceImage;
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::RegistrySemanticKey;
 
 fn frame_valid(map: &ReportBodyCorrespondence<'_>, frame: BodyFrameId, left: bool) -> bool {

@@ -25,7 +25,7 @@ use tcl_registry::CommandRegistry;
 fn assert_standalone_currency_withdrawals(
     source: &str,
     options: UnitBuildOptions<'_>,
-    input: &tcl_compiler::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
 ) {
     let mut changed_config = options.config;
     changed_config.leading_bom = tcl_lexer::LeadingBom::Skip;
@@ -78,7 +78,7 @@ fn standalone_source_input_keeps_authoring_purpose_and_exact_metadata_currency()
     let context = tcl_registry::model::ingress::resolve_environment("tcl9.0")
         .default_context_registry()
         .with_command_store(Arc::clone(&store));
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         Arc::new(context),
@@ -251,7 +251,7 @@ fn supplied_source_input_retains_axes_and_independent_logical_entry() {
     let current =
         tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     let profile = tcl_dialect::DialectProfile::plain_tcl();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         Arc::clone(&current),
@@ -298,7 +298,7 @@ fn supplied_source_input_retains_axes_and_independent_logical_entry() {
         Some(&input)
     );
     let native_profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
-    let native = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let native = tcl_model::input::ResolvedAnalysisInput::new(
         native_profile,
         native_profile,
         Arc::clone(&current),
@@ -344,7 +344,7 @@ fn default_source_purpose_does_not_replace_supplied_input_or_unknown_driver_entr
         external_call_sites: None,
         declared_commands: None,
     };
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         Arc::clone(&context),
@@ -408,7 +408,7 @@ fn supplied_source_producer_refuses_changed_profile_and_lexer_metadata() {
     let context =
         tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     let profile = tcl_dialect::DialectProfile::plain_tcl();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         Arc::clone(&context),
@@ -484,7 +484,7 @@ fn supplied_hosted_source_entry_retains_advice_without_activation() {
         let environment = tcl_registry::model::ingress::resolve_environment(environment);
         let profile = environment.unit_profile();
         let context = environment.default_context_registry();
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let input = tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             Arc::clone(&context),
@@ -550,7 +550,7 @@ fn semantic_value_projection_uses_actual_jim_entry_over_c_catalogue() {
             .with_command_store(registry.snapshot().shared_registry()),
     );
     let config = tcl_lexer::LexerConfig::from_grammar(profile.grammar);
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         Arc::clone(&context),

@@ -23,7 +23,7 @@ use tcl_registry::CommandRegistry;
 
 fn current_source_unit(
     source: &str,
-    input: &tcl_compiler::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
 ) -> Arc<CompilationUnit> {
     let registry = input.borrowed_context_registry().commands();
     Arc::from(
@@ -50,7 +50,7 @@ fn logical_source_correspondence_reuses_an_unchanged_body_after_an_unrelated_edi
     let context =
         tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     let profile = tcl_dialect::DialectProfile::plain_tcl();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         Arc::clone(&context),

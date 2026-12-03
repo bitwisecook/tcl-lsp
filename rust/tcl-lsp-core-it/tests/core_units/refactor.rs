@@ -770,7 +770,7 @@ fn logical_analysis(
         tcl_registry::model::ingress::static_context_for(environment).with_command_store(registry),
     );
     tcl_compiler::analyser::Analyser::new()
-        .with_resolved_input(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        .with_resolved_input(tcl_model::input::ResolvedAnalysisInput::new(
             profile, profile, context, config,
         ))
         .analyse(source, profile.name)
@@ -787,7 +787,7 @@ fn lexical_analysis(source: &str, registry: &tcl_registry::CommandRegistry) -> A
     .intern();
     let context = tcl_lsp_core::context_for_dialect_profile(profile)
         .with_command_store(registry.snapshot().shared_registry());
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::new(context),
@@ -847,7 +847,7 @@ mod authored_clause_plan {
         let analyse = |registry: &tcl_registry::CommandRegistry| {
             let selected = super::lexical_analysis(source, registry);
             let original = selected.resolved_input.as_ref().unwrap();
-            let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+            let input = tcl_model::input::ResolvedAnalysisInput::new(
                 original.analyser_profile(),
                 original.unit_profile(),
                 original.context_registry(),

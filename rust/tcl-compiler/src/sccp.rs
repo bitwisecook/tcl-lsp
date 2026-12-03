@@ -791,7 +791,7 @@ pub fn sccp(
 #[derive(Clone, Copy)]
 pub struct BuiltinFoldInputs<'a> {
     /// Actual supplied source availability; absent input cannot recreate it.
-    pub source_metadata_input: Option<&'a crate::analyser::ResolvedAnalysisInput>,
+    pub source_metadata_input: Option<&'a tcl_model::input::ResolvedAnalysisInput>,
     /// Command / subcommand specs — the fold callbacks live here. Carried
     /// here (as well as on [`TraceInputs`]) so the statement-evaluation
     /// helpers need only this one bundle.
@@ -849,7 +849,7 @@ pub enum FoldTrust {
 #[derive(Clone, Copy)]
 pub struct TraceInputs<'a> {
     /// Actual supplied source availability and lexer axes.
-    pub source_metadata_input: Option<&'a crate::analyser::ResolvedAnalysisInput>,
+    pub source_metadata_input: Option<&'a tcl_model::input::ResolvedAnalysisInput>,
     /// Resolves the variable-trace grammar for the intra-procedural
     /// [`crate::var_observability`] lattice `sccp` builds internally.
     pub registry: tcl_registry::facts::FactView<'a>,

@@ -47,7 +47,7 @@ puts $y",
     analysis.body_lexer_config.as_mut().unwrap().strict_quoting = !config.strict_quoting;
     assert_eq!(tokens(source, &analysis).data, [] as [u32; 0]);
     analysis.body_lexer_config = Some(config);
-    analysis.resolved_input = Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    analysis.resolved_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         tcl_registry::model::resolve_environment("tcl8.4").default_context_registry(),

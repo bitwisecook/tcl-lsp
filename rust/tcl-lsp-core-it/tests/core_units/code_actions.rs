@@ -322,9 +322,10 @@ mod retained_refactor_context {
 }
 
 mod package_authoring_source {
+    use tcl_compiler::analyser::Analyser;
     use tcl_compiler::analyser::AnalysisResult;
-    use tcl_compiler::analyser::{Analyser, ResolvedAnalysisInput};
     use tcl_lsp_core::code_actions::package_require_source;
+    use tcl_model::input::ResolvedAnalysisInput;
 
     fn analysis(source: &str) -> AnalysisResult {
         let profile = tcl_dialect::DialectProfile::projected_from_point(
@@ -467,7 +468,7 @@ mod package_presence {
                 .with_command_store(std::sync::Arc::new(registry)),
         );
         Analyser::new()
-            .with_resolved_input(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+            .with_resolved_input(tcl_model::input::ResolvedAnalysisInput::new(
                 profile, profile, context, config,
             ))
             .analyse(source, profile.name)

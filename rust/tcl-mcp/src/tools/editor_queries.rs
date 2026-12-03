@@ -115,7 +115,7 @@ pub(super) fn hover(args: &Value) -> Value {
     let context = analysis
         .resolved_input
         .as_ref()
-        .map(tcl_compiler::analyser::ResolvedAnalysisInput::context_registry);
+        .map(tcl_model::input::ResolvedAnalysisInput::context_registry);
     let commands = context.as_ref().map(|context| context.commands().as_ref());
     match tcl_lsp_core::hover::hover(
         source,
@@ -136,7 +136,7 @@ pub(super) fn complete(args: &Value) -> Value {
     let context = analysis
         .resolved_input
         .as_ref()
-        .map(tcl_compiler::analyser::ResolvedAnalysisInput::context_registry);
+        .map(tcl_model::input::ResolvedAnalysisInput::context_registry);
     let commands = context.as_ref().map(|context| context.commands().as_ref());
     let items = tcl_lsp_core::completion::completions(
         source,
@@ -220,7 +220,7 @@ pub(super) fn rename(args: &Value) -> Value {
     let context = analysis
         .resolved_input
         .as_ref()
-        .map(tcl_compiler::analyser::ResolvedAnalysisInput::context_registry);
+        .map(tcl_model::input::ResolvedAnalysisInput::context_registry);
     let commands = context.as_ref().map(|context| context.commands().as_ref());
     let outcome = tcl_lsp_core::rename::rename_outcome(
         source,

@@ -96,7 +96,7 @@ use world_ssa::{registry_world_domain_name, world_domain_name};
 /// Display labels cannot select a command store, profile or source owner.
 pub(crate) struct RetainedExplorerSource<'a> {
     registry: &'a tcl_registry::CommandRegistry,
-    input: &'a tcl_compiler::analyser::ResolvedAnalysisInput,
+    input: &'a tcl_model::input::ResolvedAnalysisInput,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     config: LexerConfig,
     realm: std::sync::Arc<tcl_compiler::realm::CommandBindingRealm>,

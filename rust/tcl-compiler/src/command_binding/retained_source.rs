@@ -73,7 +73,7 @@ pub struct RetainedSourceModuleBindings {
 
 type ModuleRealmMemoEntry = (
     RegistrySemanticKey,
-    Option<crate::analyser::ResolvedAnalysisInput>,
+    Option<tcl_model::input::ResolvedAnalysisInput>,
     Arc<crate::realm::CommandBindingRealm>,
 );
 
@@ -192,7 +192,7 @@ impl RetainedSourceModuleBindings {
         let input = &module.source_metadata_input;
         let find = |entries: &[(
             RegistrySemanticKey,
-            Option<crate::analyser::ResolvedAnalysisInput>,
+            Option<tcl_model::input::ResolvedAnalysisInput>,
             Arc<crate::realm::CommandBindingRealm>,
         )]| {
             entries
@@ -335,7 +335,7 @@ impl OriginalMethodSource {
 /// An equal explicit entry is not an issuance of this source-analysis intent.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct SuppliedSourceAnalysisIssuance {
-    input: crate::analyser::ResolvedAnalysisInput,
+    input: tcl_model::input::ResolvedAnalysisInput,
     entry: SourceAnalysisEntry,
     grammar: tcl_lexer::LexerConfig,
     registry: RegistrySemanticKey,
@@ -344,10 +344,10 @@ pub(crate) struct SuppliedSourceAnalysisIssuance {
 impl SuppliedSourceAnalysisIssuance {
     pub(crate) fn issue(
         registry: FactView<'_>,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         config: tcl_lexer::LexerConfig,
         profile: Option<&tcl_dialect::DialectProfile>,
-        settings: Option<&Arc<crate::analyser::OriginalAnalyserSourceSettings>>,
+        settings: Option<&Arc<tcl_model::input::OriginalAnalyserSourceSettings>>,
         declared_commands: Option<&tcl_registry::model::DeclaredSurface>,
     ) -> (SourceAnalysisEntry, Self) {
         let mut entry = SourceAnalysisEntry::for_supplied_source(registry, input, config, profile);
@@ -382,7 +382,7 @@ impl SuppliedSourceAnalysisIssuance {
 /// This grants no runtime entry, physical store or completed invocation.
 pub(crate) struct FreshNativeSourceAnalysis<'a> {
     retained: &'a RetainedSourceModuleBindings,
-    input: &'a crate::analyser::ResolvedAnalysisInput,
+    input: &'a tcl_model::input::ResolvedAnalysisInput,
     registry: FactView<'a>,
 }
 
@@ -440,7 +440,7 @@ impl RetainedSourceModuleBindings {
     pub(crate) fn matches_full_report_capture_owner(
         &self,
         image: &tcl_lexer::SourceImage,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         registry: FactView<'_>,
         owner: &Arc<super::OriginalSourceAnalysisOwner>,
     ) -> bool {
@@ -877,7 +877,7 @@ impl RetainedSourceModuleBindings {
         &self,
         body: crate::ir::ProcedureId,
         span: tcl_lexer::Span,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         registry: FactView<'_>,
     ) {
         self.positioned
@@ -889,7 +889,7 @@ impl RetainedSourceModuleBindings {
     pub(crate) fn original_compiler_syntax_alternatives<'a>(
         &'a self,
         tokens: &crate::ir::CommandTokens,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         registry: FactView<'_>,
     ) -> Option<Vec<super::compiler_inventory::OriginalCompilerArgumentSyntax<'a>>> {
         if !self.owns_original_analysis_attachment(tokens)

@@ -89,7 +89,7 @@ fn original_module(
             .context_registry()
             .with_command_store(registry.clone()),
     );
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         prepared_input.analyser_profile(),
         prepared_input.unit_profile(),
         context,

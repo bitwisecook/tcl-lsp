@@ -18,10 +18,10 @@
 
 //! Conditional Logical lambda source, independent of body entry or Native frames.
 
-use crate::analyser::ResolvedAnalysisInput;
 use crate::registry_invocation::source_structure::OriginalRegistryWords;
 use std::sync::Arc;
 use tcl_lexer::{NativeWord, SourceImage, Span};
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_names::namespace::SignatureNamespaceScope;
 
 /// The actual selected source call, unchanged list roster and body ancestry.

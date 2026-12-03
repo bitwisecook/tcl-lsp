@@ -457,10 +457,7 @@ pub(super) async fn sync_workspace_source_modules(handles: &EvidenceHandles) -> 
     };
     let mut db = handles.db.lock().await;
     let db_files = handles.db_files.lock().await;
-    let providers: Vec<(
-        Uri,
-        tcl_compiler::command_binding::TrustedSourceModuleLoader,
-    )> = db_files
+    let providers: Vec<(Uri, tcl_model::input::TrustedSourceModuleLoader)> = db_files
         .iter()
         .filter_map(|(uri, &file)| {
             let mut names = classes_by_uri.get(uri.as_str())?.clone();
@@ -472,7 +469,7 @@ pub(super) async fn sync_workspace_source_modules(handles: &EvidenceHandles) -> 
                 .unwrap_or_else(|| uri.as_str().to_owned());
             Some((
                 uri.clone(),
-                tcl_compiler::command_binding::TrustedSourceModuleLoader::workspace_document(
+                tcl_model::input::TrustedSourceModuleLoader::workspace_document(
                     path,
                     file.text(&*db),
                     names,
@@ -516,7 +513,7 @@ pub(super) async fn sync_workspace_subclass_methods(handles: &EvidenceHandles) -
     let db_files = handles.db_files.lock().await;
     let mut changed = Vec::new();
     for (uri, &file) in db_files.iter() {
-        let slice: tcl_compiler::analyser::SubclassProvidedMethods = classes_by_uri
+        let slice: tcl_model::class_factories::SubclassProvidedMethods = classes_by_uri
             .get(uri.as_str())
             .into_iter()
             .flatten()

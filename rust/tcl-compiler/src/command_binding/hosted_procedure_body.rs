@@ -19,10 +19,10 @@
 //! Hosted declaration bodies retain source scope without publication or entry.
 
 use super::{SourceCommandBindings, SourceRuleDeclarationCandidate};
-use crate::analyser::ResolvedAnalysisInput;
 use crate::signature_scan::vendor_name::VendorSourceNameInput;
 use std::sync::Arc;
 use tcl_lexer::{NativeWord, SourceImage, Span};
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_names::command::CommandAllocationSite;
 use tcl_names::namespace::SourceNamespaceKey;
 use tcl_names::origin::ExecutedScriptSource;

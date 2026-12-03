@@ -50,7 +50,7 @@ pub(crate) fn written_command_words(tokens: &CommandTokens) -> EffectiveCommandW
 pub(super) fn original_logical_prefix_for_tokens<'a>(
     tokens: &CommandTokens,
     target: &'a crate::command_binding::SourceCommandTarget,
-    input: &crate::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
 ) -> Option<&'a [crate::signature_scan::scope::SignatureSourceNameInput]> {
     let binding = tokens.source_binding.as_ref()?;
     target.original_logical_prepended_name_inputs(

@@ -172,7 +172,7 @@ fn mixed_lambda_roles_cannot_donate_immediate_caller_source_context() {
                 .with_command_store(Arc::new(registry)),
         );
         let config = LexerConfig::for_file_grammar(profile.grammar);
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let input = tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             Arc::clone(&context),
@@ -254,7 +254,7 @@ fn original_definition_parent_uses_actual_plain_current_immediate_body_metadata(
                 .with_command_store(Arc::new(registry)),
         );
         let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let input = tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             Arc::clone(&context),
@@ -748,7 +748,7 @@ fn original_expression_script_regions_use_actual_grammar_and_container() {
         );
         let mut changed = config;
         changed.strict_quoting ^= true;
-        let stale = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let stale = tcl_model::input::ResolvedAnalysisInput::new(
             input.analyser_profile(),
             input.unit_profile(),
             input.context_registry(),
@@ -796,7 +796,7 @@ fn original_lambda_bodies_retain_actual_list_container_and_unchanged_source() {
         let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
         let context = tcl_registry::model::context_for_profile(profile);
         let config = LexerConfig::for_file_grammar(profile.grammar);
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let input = tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             Arc::clone(&context),

@@ -36,6 +36,7 @@ truth-table = []
 transport-fixtures = []
 
 [dependencies]
+tcl-model = { path = "../tcl-model" }
 tcl-source = { path = "../tcl-source" }
 tcl-names = { path = "../tcl-names" }
 tcl-values = { path = "../tcl-values" }

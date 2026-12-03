@@ -35,7 +35,7 @@ fn w116_stub_shadow_uses_actual_selected_registry_and_exact_descriptor_data() {
         tcl_registry::model::ingress::context_for_profile(profile)
             .with_command_store(Arc::new(registry)),
     );
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         context,

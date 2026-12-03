@@ -35,7 +35,7 @@ fn at(source: &str, analysis: &AnalysisResult, needle: &str) -> Option<Hover> {
 fn tk_source_analysis(source: &str) -> AnalysisResult {
     let environment = tcl_registry::model::ingress::resolve_environment("tk");
     let profile = environment.analyser_profile();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         environment.default_context_registry(),
@@ -271,7 +271,7 @@ fn original_registry_profile_hover_uses_selected_descriptor_and_complete_input()
         let input = analysis.resolved_input.as_ref().unwrap();
         let mut foreign = analysis.clone();
         let profile = tcl_lsp_core::profile_for_dialect("tcl8.6");
-        foreign.resolved_input = Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        foreign.resolved_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             tcl_registry::model::ingress::context_for_profile(profile),
@@ -421,7 +421,7 @@ fn tk_source_prerequisite_refuses_stale_source_and_foreign_input() {
     assert!(at("button .b -text changed\n", &analysis, "button").is_none());
     let mut foreign = analysis.clone();
     let profile = tcl_lsp_core::profile_for_dialect("jim");
-    foreign.resolved_input = Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    foreign.resolved_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         tcl_registry::model::ingress::context_for_profile(profile),
@@ -459,7 +459,7 @@ fn original_registry_hover_keeps_current_context_and_conditional_shadow_barriers
     assert!(at(source, &changed, "length").is_none());
     let mut foreign = analysis.clone();
     let jim = tcl_lsp_core::profile_for_dialect("jim");
-    foreign.resolved_input = Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    foreign.resolved_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
         jim,
         jim,
         tcl_registry::model::ingress::context_for_profile(jim),

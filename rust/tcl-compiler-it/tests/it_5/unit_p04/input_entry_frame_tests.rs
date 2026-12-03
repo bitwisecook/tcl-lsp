@@ -21,7 +21,7 @@
 
 use std::sync::Arc;
 
-use tcl_compiler::analyser::*;
+use tcl_model::input::*;
 
 /// A document a loader evaluates inside a procedure (`auto_load_index`'s
 /// `eval [read $f]`, `tclPkgUnknown`'s `source`) starts with the loader's

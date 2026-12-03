@@ -24,7 +24,7 @@ use std::sync::Arc;
 // p05-parent-use
 // p05-parent-use
 // p05-parent-use
-use tcl_compiler::analyser::ResolvedAnalysisInput;
+use tcl_model::input::ResolvedAnalysisInput;
 // p05-parent-use
 // p05-parent-use
 // p05-parent-use

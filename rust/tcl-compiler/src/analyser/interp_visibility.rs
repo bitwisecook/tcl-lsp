@@ -18,12 +18,12 @@
 
 //! Conditional interpreter source visibility, independently of native lookup.
 
-use super::ResolvedAnalysisInput;
 use crate::signature_scan::scope::SignatureSourceNameInput;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use tcl_core_types::{ByteCommandSlot, NameBytes};
 use tcl_lexer::{NativeWord, SourceImage};
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_names::namespace::SignatureNamespaceScope;
 use tcl_names::word::SignatureSourceNameKey;
 use tcl_syntax::naming::{

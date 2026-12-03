@@ -32,10 +32,10 @@ use std::sync::Arc;
 use tcl_registry::facts::FactView;
 
 pub(super) type SourceSyntaxInputs<'a, 'b, 'c, 'd, 'e> = (
-    Option<&'a crate::analyser::ResolvedAnalysisInput>,
+    Option<&'a tcl_model::input::ResolvedAnalysisInput>,
     Option<&'b crate::lowering::SourceBodySyntaxCache<'c>>,
     Option<crate::lowering::StandaloneSourceInput<'d>>,
-    Option<&'e Arc<crate::analyser::OriginalAnalyserSourceSettings>>,
+    Option<&'e Arc<tcl_model::input::OriginalAnalyserSourceSettings>>,
 );
 
 pub(super) fn lower_and_build_cfg_with_original_caches(
@@ -44,10 +44,10 @@ pub(super) fn lower_and_build_cfg_with_original_caches(
     caches: OriginalLoweringCaches<'_>,
     source_entry: Option<&crate::command_binding::SourceAnalysisEntry>,
     context: Option<std::sync::Arc<tcl_registry::model::ContextRegistry>>,
-    input: Option<&crate::analyser::ResolvedAnalysisInput>,
+    input: Option<&tcl_model::input::ResolvedAnalysisInput>,
     (standalone, source_settings): (
         Option<crate::lowering::StandaloneSourceInput<'_>>,
-        Option<&Arc<crate::analyser::OriginalAnalyserSourceSettings>>,
+        Option<&Arc<tcl_model::input::OriginalAnalyserSourceSettings>>,
     ),
 ) -> (
     IrModule,
@@ -78,7 +78,7 @@ pub(super) fn lower_and_build_cfg_with_original_caches(
         .as_ref()
         .zip(options.dialect)
         .map(|(context, profile)| {
-            crate::analyser::ResolvedAnalysisInput::new(
+            tcl_model::input::ResolvedAnalysisInput::new(
                 profile,
                 profile,
                 Arc::clone(context),
@@ -149,7 +149,7 @@ pub(super) fn lower_and_build_cfg_with_original_caches(
 pub(super) fn module_source_metadata_input<'a>(
     module: &'a IrModule,
     registry: FactView<'_>,
-) -> Option<&'a crate::analyser::ResolvedAnalysisInput> {
+) -> Option<&'a tcl_model::input::ResolvedAnalysisInput> {
     crate::registry_invocation::InvocationMetadataContext::for_module(registry, module)?
         .source_analysis_input()
 }

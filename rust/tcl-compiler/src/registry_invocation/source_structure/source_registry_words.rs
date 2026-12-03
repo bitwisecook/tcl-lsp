@@ -375,7 +375,7 @@ fn source_native_registry_words(
     segment: &tcl_source::segment::SegmentedCommand,
     geometry: (&tcl_lexer::SourceImage, tcl_lexer::LexerConfig, u32),
     realm: &crate::realm::CommandBindingRealm,
-    input: &crate::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
     tokens: &crate::ir::CommandTokens,
 ) -> Option<OriginalRegistryWords> {
     let (image, config, offset) = geometry;

@@ -22,10 +22,10 @@ use super::{
     OriginalLogicalProcedureBody, OriginalSourceCommandTransitionAdvice,
     OriginalSourceTransitionAdviceTape,
 };
-use crate::analyser::ResolvedAnalysisInput;
 use std::collections::BTreeMap;
 use std::sync::{Arc, OnceLock};
 use tcl_lexer::{ExecutablePart, NativeWord};
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::model::ContextRegistry;
 
 /// Derived positive receipts only. Warming this cache changes no source-body

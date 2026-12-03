@@ -67,7 +67,7 @@ pub struct OriginalFunctionLatticeInputs<'a> {
     /// Exact metadata ingress, including unavailable supplied input.
     pub metadata_context: &'a OwnedInvocationMetadataContext,
     /// Full retained analysis input, independent of dialect labels.
-    pub source_metadata_input: Option<&'a crate::analyser::ResolvedAnalysisInput>,
+    pub source_metadata_input: Option<&'a tcl_model::input::ResolvedAnalysisInput>,
     /// Original event descriptor; ordinary procedures retain absence.
     pub event_body: Option<&'a Arc<crate::ir::SourceIrulesEventBody>>,
     /// Actual complete command mutation obligations.
@@ -122,7 +122,7 @@ struct WorkerInputs {
     original_declaration_body: Option<crate::ir::ProcedureId>,
     plain_command_dispatch: bool,
     metadata_context: OwnedInvocationMetadataContext,
-    source_metadata_input: Option<crate::analyser::ResolvedAnalysisInput>,
+    source_metadata_input: Option<tcl_model::input::ResolvedAnalysisInput>,
     event_body: Option<Arc<crate::ir::SourceIrulesEventBody>>,
     command_trust: crate::command_binding::CommandTrustSnapshot,
     analysis_context: crate::value_transfer::AnalysisContextKey,

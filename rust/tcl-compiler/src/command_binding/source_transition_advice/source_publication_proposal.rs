@@ -23,10 +23,10 @@ use super::{
     OriginalSourceCataloguePurpose, OriginalSourceTransitionSeed, SourceAdviceQuery,
     original_words, registry_words,
 };
-use crate::analyser::ResolvedAnalysisInput;
 use std::cell::Cell;
 use tcl_core_types::{ByteCommandSlot, ByteNamespacePath};
 use tcl_lexer::{LexerConfig, NativeWord, SourceImage, Span};
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::{
     CommandBindingDefinitionKind, CommandBindingTransition, model::ContextRegistry,
 };

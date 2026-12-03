@@ -21,8 +21,9 @@
 use std::sync::Arc;
 use tcl_registry::facts::FactView;
 
-use tcl_compiler::analyser::{Analyser, AnalysisResult, ResolvedAnalysisInput};
+use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_lexer::{LexerConfig, LineIndex, SourceImage, Span, Utf16Col};
+use tcl_model::input::ResolvedAnalysisInput;
 
 use super::{MinifyResult, SymbolMap};
 

@@ -353,8 +353,8 @@ pub struct SemanticValueProjection {
 
 #[derive(Debug, Clone, PartialEq)]
 struct OwnedValueFactInputs {
-    source_metadata_input: Option<crate::analyser::ResolvedAnalysisInput>,
-    fold_source_metadata_input: Option<crate::analyser::ResolvedAnalysisInput>,
+    source_metadata_input: Option<tcl_model::input::ResolvedAnalysisInput>,
+    fold_source_metadata_input: Option<tcl_model::input::ResolvedAnalysisInput>,
     registry: tcl_registry::RegistrySnapshot,
     fold_registry: Option<tcl_registry::RegistrySnapshot>,
     policy: FoldPolicy,
@@ -391,7 +391,7 @@ impl SemanticValueProjection {
     pub(crate) fn matches_source_input(
         &self,
         registry: tcl_registry::facts::FactView<'_>,
-        source: &crate::analyser::ResolvedAnalysisInput,
+        source: &tcl_model::input::ResolvedAnalysisInput,
     ) -> bool {
         let Some(input) = self.inputs.as_ref() else {
             return false;
@@ -572,7 +572,7 @@ impl<'a> MathFoldContext<'a> {
 
 #[derive(Clone, Copy)]
 struct RetainedExpressionFoldInputs<'a> {
-    source_metadata_input: Option<&'a crate::analyser::ResolvedAnalysisInput>,
+    source_metadata_input: Option<&'a tcl_model::input::ResolvedAnalysisInput>,
     registry: FactView<'a>,
     policy: FoldPolicy,
     math: Option<MathFoldContext<'a>>,

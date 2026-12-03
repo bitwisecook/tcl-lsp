@@ -316,7 +316,7 @@ fn logical_source_candidate_context<'a>(
     source: &str,
     analysis: &'a AnalysisResult,
 ) -> Option<(
-    &'a crate::analyser::ResolvedAnalysisInput,
+    &'a tcl_model::input::ResolvedAnalysisInput,
     &'a crate::realm::CommandBindingRealm,
 )> {
     analysis.allows_lexical_declaration_advice().then_some(())?;
@@ -589,7 +589,7 @@ pub(super) fn registered_original_words_at<'a>(
     analysis: &'a AnalysisResult,
     offset: u32,
 ) -> Option<(
-    &'a crate::analyser::ResolvedAnalysisInput,
+    &'a tcl_model::input::ResolvedAnalysisInput,
     &'a crate::realm::CommandBindingRealm,
     Vec<tcl_lexer::NativeWord>,
 )> {
@@ -701,7 +701,7 @@ pub fn source_produced_command_prefix_words(
 /// context or presentation head replaces those owners.
 pub(crate) fn source_produced_command_prefix_words_in(
     source: &str,
-    input: &crate::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
     realm: &crate::realm::CommandBindingRealm,
     producer: &tcl_source::segment::SegmentedCommand,
 ) -> Option<OriginalRegistryWords> {

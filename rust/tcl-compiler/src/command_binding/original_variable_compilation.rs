@@ -66,7 +66,7 @@ pub(super) fn hosted_original_substitution_access(
 }
 
 fn original_source_model_substitution_access(
-    input: &crate::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
     original: Option<&(&str, tcl_source::words::SourceSite)>,
     arena: Option<&tcl_lexer::ExecutablePartArena>,
     state: &ModuleCommandBindings,

@@ -110,9 +110,10 @@ fn original_variable_rename_edits_impl(
         .renamed(&tail)
         .ok_or_else(|| refuse("the replacement must remain one unqualified variable root"))?;
     if conditional
-        && !analysis.resolved_input.as_ref().is_some_and(
-            tcl_compiler::analyser::ResolvedAnalysisInput::has_logical_source_name_context,
-        )
+        && !analysis
+            .resolved_input
+            .as_ref()
+            .is_some_and(tcl_model::input::ResolvedAnalysisInput::has_logical_source_name_context)
     {
         return Err(refuse(
             "conditional source rename requires the original Logical source input",
@@ -160,7 +161,7 @@ fn original_variable_rename_edits_impl(
     let (edits, generated_source) = if analysis
         .resolved_input
         .as_ref()
-        .is_some_and(tcl_compiler::analyser::ResolvedAnalysisInput::has_logical_source_name_context)
+        .is_some_and(tcl_model::input::ResolvedAnalysisInput::has_logical_source_name_context)
     {
         LogicalVariableSourceRenameIntent::capture(source, analysis, symbol, &tail, edits, conditional)
             .and_then(|intent| intent.into_edits(source, analysis))
@@ -356,7 +357,7 @@ fn variable_occurrence_changed(
 /// existing atomic edit consumer rechecks its full current source/input.
 struct LogicalVariableSourceRenameIntent {
     image: SourceImage,
-    input: tcl_compiler::analyser::ResolvedAnalysisInput,
+    input: tcl_model::input::ResolvedAnalysisInput,
     original: Vec<tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableOccurrence>,
     after: String,
     generated: AnalysisResult,
@@ -405,7 +406,7 @@ fn preserved_formal_topology(
     analysis: &AnalysisResult,
     after: &str,
     generated: &AnalysisResult,
-    input: &tcl_compiler::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
     edits: &[crate::original_name_edit::OriginalNameSourceEdit],
 ) -> Option<SourceImage> {
     // A formal renamed to or from the reserved rest name must not silently

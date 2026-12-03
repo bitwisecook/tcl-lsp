@@ -256,7 +256,7 @@ pub struct ItemTree {
     /// metaclass's `create` override alone leaves this equal, so the
     /// cross-file query early-cutoffs. Behind an `Arc` because the consumer
     /// hands it straight to the analyser.
-    pub class_factories: std::sync::Arc<super::types::ClassFactoryIndex>,
+    pub class_factories: std::sync::Arc<tcl_model::class_factories::ClassFactoryIndex>,
 }
 
 /// The aggregate declaration sets the cross-item passes read: the firewall's

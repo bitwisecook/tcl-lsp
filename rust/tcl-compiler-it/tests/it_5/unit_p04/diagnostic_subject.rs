@@ -23,7 +23,8 @@ mod tests {}
 
 mod user_source_call_controls {
 
-    use tcl_compiler::analyser::{Analyser, ResolvedAnalysisInput};
+    use tcl_compiler::analyser::Analyser;
+    use tcl_model::input::ResolvedAnalysisInput;
 
     #[test]
     fn conditional_user_signature_keeps_real_alias_prefix_and_written_extents() {
