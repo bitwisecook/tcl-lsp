@@ -24,6 +24,9 @@ use tcl_compiler::signature_scan::scope::SignatureSourceCommand;
 use tcl_ide_model::source_declaration::OriginalDeclarationIdentity;
 use tcl_lexer::SourceImage;
 
+pub use tcl_compiler::source_graph::invocation_targets_declaration_in;
+use tcl_compiler::source_graph::reference_matches_declaration;
+
 /// Match an actual original call/reference to a declaration in the same
 /// document. Direct references compare the called slot and policy; terminal
 /// call edges may follow the already retained alias/import allocation. Missing
@@ -276,4 +279,196 @@ pub fn original_declarations(
     }
     rows.dedup();
     Some(rows)
+}
+
+/// Issue one current readonly identity from the canonical member owner.
+#[must_use]
+pub fn member_candidate_identity(
+    uri: &str,
+    source: &str,
+    analysis: &AnalysisResult,
+    candidate: &crate::method_symbol::OriginalMethodCandidate,
+) -> Option<OriginalDeclarationIdentity> {
+    if !candidate.uri().is_empty() && candidate.uri() != uri {
+        return None;
+    }
+    if let Some(object) = candidate.own_object() {
+        return OriginalDeclarationIdentity::for_object_method(
+            uri,
+            source,
+            analysis,
+            object,
+            candidate.method(),
+        );
+    }
+    OriginalDeclarationIdentity::for_method(
+        uri,
+        source,
+        analysis,
+        candidate.declaring_class_in(source, analysis)?,
+        candidate.method(),
+    )
+}
+/// Byte-offset adapter for the same current readonly cursor selection.
+/// Offsets are source geometry and supply no naming or dispatch authority.
+pub fn select_at_offset(
+    uri: &str,
+    source: &str,
+    analysis: &AnalysisResult,
+    offset: u32,
+) -> std::ops::ControlFlow<Option<OriginalDeclarationIdentity>> {
+    if source.get(..offset as usize).is_none() {
+        return std::ops::ControlFlow::Break(None);
+    }
+    let position = tcl_lexer::LineIndex::new(source).position_at_utf16(offset, source);
+    select(
+        uri,
+        source,
+        analysis,
+        position.line,
+        position.character.get(),
+    )
+}
+
+/// Select a current original declaration at a cursor. Missing retained
+/// original lookup is terminal; display-word matching is never a fallback.
+pub fn select(
+    uri: &str,
+    source: &str,
+    analysis: &AnalysisResult,
+    line: u32,
+    character: u32,
+) -> std::ops::ControlFlow<Option<OriginalDeclarationIdentity>> {
+    use std::ops::ControlFlow;
+    if analysis.allows_lexical_declaration_advice() {
+        return ControlFlow::Continue(());
+    }
+    if OriginalDeclarationIdentity::current_source(source, analysis).is_none() {
+        return ControlFlow::Break(None);
+    }
+    if crate::variable_queries::original_variable_cursor_retained(source, analysis, line, character)
+    {
+        return ControlFlow::Continue(());
+    }
+    let index = tcl_lexer::LineIndex::new(source);
+    let offset = tcl_ide_model::positions::byte_offset_at(&index, source, line, character);
+    if let ControlFlow::Break(selected) =
+        crate::method_symbol::local_candidate(source, analysis, line, character)
+    {
+        return ControlFlow::Break(
+            selected
+                .and_then(|candidate| member_candidate_identity(uri, source, analysis, &candidate)),
+        );
+    }
+    if let ControlFlow::Break(selected) =
+        crate::math_function_symbol::select_at_offset(source, analysis, offset)
+    {
+        return ControlFlow::Break(selected.and_then(|selected| {
+            selected.procedure_metadata().and_then(|row| {
+                OriginalDeclarationIdentity::for_procedure(uri, source, analysis, row)
+            })
+        }));
+    }
+    let Some(rows) = original_declarations(uri, source, analysis) else {
+        return ControlFlow::Break(None);
+    };
+    let mut names = rows
+        .iter()
+        .filter(|row| row.span().start() <= offset && offset < row.span().end());
+    if let Some(first) = names.next() {
+        return ControlFlow::Break(names.next().is_none().then(|| first.clone()));
+    }
+    // A cursor resting just past a declaration name (the editor position
+    // after its last character) still names that declaration, as the
+    // lexical word lookup always allowed.
+    let mut ends = rows
+        .iter()
+        .filter(|row| !row.span().is_empty() && row.span().end() == offset);
+    if let Some(first) = ends.next() {
+        return ControlFlow::Break(ends.next().is_none().then(|| first.clone()));
+    }
+    select_invocation(uri, source, analysis, offset)
+}
+
+fn select_invocation(
+    uri: &str,
+    source: &str,
+    analysis: &AnalysisResult,
+    offset: u32,
+) -> std::ops::ControlFlow<Option<OriginalDeclarationIdentity>> {
+    use std::ops::ControlFlow;
+    let Some(invocation) = analysis
+        .command_invocations
+        .iter()
+        .find(|inv| inv.range.start() <= offset && offset < inv.range.end())
+    else {
+        return ControlFlow::Continue(());
+    };
+    if invocation.matches_by_receipt() {
+        let Some(reference) = &invocation.resolved_command_reference else {
+            return ControlFlow::Break(None);
+        };
+        let mut matched = analysis
+            .original_procedure_declarations()
+            .filter(|row| reference_matches_declaration(reference, row, true))
+            .filter_map(|row| {
+                OriginalDeclarationIdentity::for_procedure(uri, source, analysis, row)
+            });
+        let first = matched.next();
+        return ControlFlow::Break(first.filter(|_| matched.next().is_none()));
+    }
+    let (Some(input), Some(lookup)) =
+        (&invocation.original_name_input, &invocation.original_lookup)
+    else {
+        return ControlFlow::Break(None);
+    };
+    if input != lookup.name_input()
+        || lookup.site().source.source_image() != &SourceImage::document(source)
+    {
+        return ControlFlow::Break(None);
+    }
+    if invocation.resolved_command_reference.is_some() {
+        let matched = analysis
+            .original_procedure_declarations()
+            .filter(|row| invocation_targets_declaration(source, analysis, invocation, row, true))
+            .filter_map(|row| {
+                OriginalDeclarationIdentity::for_procedure(uri, source, analysis, row)
+            })
+            .chain(
+                analysis
+                    .original_class_declarations()
+                    .filter(|row| {
+                        invocation_targets_declaration(source, analysis, invocation, row, true)
+                    })
+                    .filter_map(|row| {
+                        OriginalDeclarationIdentity::for_class(uri, source, analysis, row)
+                    }),
+            )
+            .collect::<Vec<_>>();
+        return ControlFlow::Break(match matched.as_slice() {
+            [one] => Some(one.clone()),
+            _ => None,
+        });
+    }
+    let Some(registry) = analysis.resolved_registry() else {
+        return ControlFlow::Break(None);
+    };
+    let headers = analysis
+        .original_procedure_declarations()
+        .filter_map(|row| {
+            OriginalDeclarationIdentity::for_procedure(uri, source, analysis, row)
+                .map(|identity| (row.name(), row.declaration_site(), identity))
+        })
+        .chain(analysis.original_class_declarations().filter_map(|row| {
+            OriginalDeclarationIdentity::for_class(uri, source, analysis, row)
+                .map(|identity| (row.name(), row.declaration_site(), identity))
+        }));
+    ControlFlow::Break(
+        lookup
+            .matching_source_advice_publications(registry, headers)
+            .and_then(|matched| match matched.as_slice() {
+                [one] => Some(one.clone()),
+                _ => None,
+            }),
+    )
 }
