@@ -271,4 +271,5 @@ rust/tcl-source
 rust/tcl-sslictcl
 rust/tcl-syntax
 rust/tcl-value-syntax
+rust/tcl-values
 rust/tcl-version
