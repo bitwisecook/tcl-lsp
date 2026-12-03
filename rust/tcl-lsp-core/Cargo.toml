@@ -36,6 +36,7 @@ truth-table = []
 transport-fixtures = []
 
 [dependencies]
+tcl-ide-model = { path = "../tcl-ide-model" }
 tcl-source-store = { path = "../tcl-source-store" }
 tcl-model = { path = "../tcl-model" }
 tcl-source = { path = "../tcl-source" }
@@ -51,8 +52,6 @@ tcl-registry = { path = "../tcl-registry" }
 tcl-native-model = { path = "../tcl-native-model" }
 tcl-compiler = { path = "../tcl-compiler" }
 tcl-irules = { path = "../tcl-irules" }
-# APL (iApp presentation) lexer, for the bespoke `tcl-apl` token path.
-tcl-bigip = { path = "../tcl-bigip" }
 # The SslicTcl `.sslictcl` loader, for the dialect's publishable
 # `SSLIC1xxx` diagnostics (`sslictcl_diagnostics`).
 tcl-sslictcl = { path = "../tcl-sslictcl" }
@@ -60,9 +59,6 @@ regex = "1"
 rustc-hash = { workspace = true }
 serde = { workspace = true }
 serde_json = "1"
-# Opaque editor-session allocation only: native/WASI OS randomness and browser
-# Web Crypto. This exact release and its JS dependencies are already locked.
-getrandom = { version = "0.2.17", features = ["js"] }
 # Existing URI parser used by ls-types, with typed authority components and
 # strict percent decoding for the explicit native document/workspace purpose.
 fluent-uri = { version = "0.4.1", features = ["net"] }

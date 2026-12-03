@@ -56,7 +56,9 @@
 //! dialect consumer and does not supply Tcl command or cell authority.
 
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_lexer::{LineIndex, Utf16Col};
+pub use tcl_ide_model::positions::{LspRange, span_to_range};
+pub(crate) use tcl_ide_model::positions::{byte_offset_at, utf16_col_to_char_col, utf16_len};
+use tcl_lexer::LineIndex;
 
 use crate::namespace_import::NamespaceExportOracle;
 use crate::original_context::CurrentSourcePosition;
@@ -184,35 +186,6 @@ impl<'a> CallResolution<'a> {
             None => IN_DOCUMENT_URI,
         }
     }
-}
-
-/// LSP `Range` analogue — line/character pairs in UTF-16 code
-/// units per the LSP spec.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct LspRange {
-    /// Start position (0-based inclusive).
-    pub start_line: u32,
-    /// Start character (0-based UTF-16 code units).
-    pub start_character: u32,
-    /// End position (0-based exclusive).
-    pub end_line: u32,
-    /// End character (0-based, exclusive).
-    pub end_character: u32,
-}
-
-pub(crate) fn utf16_col_to_char_col(line_text: &str, character: u32) -> usize {
-    let mut utf16 = 0u32;
-    for (idx, ch) in line_text.chars().enumerate() {
-        if utf16 >= character {
-            return idx;
-        }
-        utf16 = utf16.saturating_add(u32::try_from(ch.len_utf16()).expect("len_utf16 fits u32"));
-    }
-    line_text.chars().count()
-}
-
-pub(crate) fn utf16_len(text: &str) -> u32 {
-    u32::try_from(text.encode_utf16().count()).expect("UTF-16 length fits u32")
 }
 
 /// Compute "go-to-definition" locations for the symbol at the
@@ -850,22 +823,6 @@ fn caller_frame_definition(
         .map_or_default(|binding| vec![span_to_range(source, line_index, binding.arg_span)])
 }
 
-/// Compute the byte offset of a 0-based LSP `(line, character)`
-/// pair in `source`. `character` is a UTF-16 code-unit offset.
-///
-/// Clamped geometry for compatibility/presentation callers. Exact source
-/// selection uses `CurrentSourcePosition` instead. A returned offset alone
-/// supplies no current-source, declaration or edit authority.
-/// Takes a pre-built index so repeated presentation conversions can share it.
-pub(crate) fn byte_offset_at(
-    line_index: &LineIndex,
-    source: &str,
-    line: u32,
-    character: u32,
-) -> u32 {
-    line_index.offset_at_utf16(line, Utf16Col::new(character), source)
-}
-
 /// Namespace an unqualified command invoked at `byte_offset` resolves
 /// against (without the leading `::`), or `""` at global scope.  Used to
 /// attribute an unqualified call to the proc in its own namespace when the
@@ -960,20 +917,6 @@ fn class_declaration_at(
     (class.name_span.start() <= cursor_offset && cursor_offset < class.name_span.end()
         || !class.via_define)
         .then_some(class.name_span)
-}
-
-/// Convert a byte extent to editor UTF-16 geometry in its owning source.
-/// This supplies no name, declaration, source-currency or edit authority.
-#[must_use]
-pub fn span_to_range(source: &str, line_index: &LineIndex, span: tcl_lexer::Span) -> LspRange {
-    let start = line_index.position_at_utf16(span.start(), source);
-    let end = line_index.position_at_utf16(span.end(), source);
-    LspRange {
-        start_line: start.line,
-        start_character: start.character.get(),
-        end_line: end.line,
-        end_character: end.character.get(),
-    }
 }
 
 #[cfg(test)]

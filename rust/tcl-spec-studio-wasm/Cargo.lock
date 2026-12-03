@@ -516,12 +516,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "ipnet"
-version = "2.12.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "791930b43c0d5973160d90a8f3894509f2b273430f5c5c73b668636d0287c5c0"
-
-[[package]]
 name = "itoa"
 version = "1.0.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1191,36 +1185,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "tcl-bigip"
-version = "0.1.0"
-dependencies = [
- "fluent-uri",
- "indexmap",
- "ipnet",
- "regex",
- "serde",
- "serde_json",
- "sha2",
- "tcl-bigip-schema",
- "tcl-core-types",
- "tcl-dialect",
- "tcl-irules",
- "tcl-lexer",
- "tcl-registry",
- "tcl-sslictcl",
- "tcl-syntax",
- "thiserror",
-]
-
-[[package]]
-name = "tcl-bigip-schema"
-version = "0.1.0"
-dependencies = [
- "serde_json",
- "tcl-dialect",
-]
-
-[[package]]
 name = "tcl-bytecode"
 version = "0.1.0"
 dependencies = [
@@ -1643,6 +1607,22 @@ dependencies = [
  "tcl-dialect",
  "tcl-host-c-abi",
  "tcl-platform",
+]
+
+[[package]]
+name = "tcl-ide-model"
+version = "0.1.0"
+dependencies = [
+ "getrandom 0.2.17",
+ "serde",
+ "tcl-cmd-core",
+ "tcl-compiler",
+ "tcl-dialect",
+ "tcl-lexer",
+ "tcl-model",
+ "tcl-regex",
+ "tcl-registry",
+ "tcl-syntax",
 ]
 
 [[package]]
@@ -3349,16 +3329,15 @@ name = "tcl-lsp-core"
 version = "0.1.0"
 dependencies = [
  "fluent-uri",
- "getrandom 0.2.17",
  "regex",
  "rustc-hash",
  "serde",
  "serde_json",
- "tcl-bigip",
  "tcl-cmd-core",
  "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
+ "tcl-ide-model",
  "tcl-irules",
  "tcl-lexer",
  "tcl-model",

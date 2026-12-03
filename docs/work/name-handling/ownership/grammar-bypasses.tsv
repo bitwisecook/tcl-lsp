@@ -197,6 +197,7 @@ rust/tcl-compiler/src/sccp/original_value_facts/assignment_folds.rs	scripts	try_
 rust/tcl-compiler/src/sccp/original_value_facts/definition_values.rs	scripts	evaluate_def_with_math:trim	-	1
 rust/tcl-compiler/src/sccp/original_value_facts/definition_values.rs	scripts	fold_iteration_value:trim	-	1
 rust/tcl-compiler/src/sccp/solver/frame_clobbers.rs	scripts	expr:trim	-	1
+rust/tcl-ide-model/src/positions.rs	encodings	utf16_col_to_char_col:chars	-	1
 rust/tcl-source/src/segment.rs	scripts	segment_commands_with_recovery_and_config:trim	-	1
 rust/tcl-compiler/src/semantic_optimisation.rs	scripts	from_names:trim	-	1
 rust/tcl-compiler/src/shimmer/byte_array.rs	scripts	track_payload_sink:trim	-	1
@@ -277,7 +278,6 @@ rust/tcl-lsp-core/src/config_ini.rs	scripts	parse_ini:trim_start	-	1
 rust/tcl-lsp-core/src/config_ini.rs	scripts	parse_path_list:trim	-	1
 rust/tcl-lsp-core/src/config_ini.rs	scripts	settings_from_ini:trim	-	3
 rust/tcl-lsp-core/src/declaration.rs	scripts	bare_name:trim	-	1
-rust/tcl-lsp-core/src/definition.rs	encodings	utf16_col_to_char_col:chars	-	1
 rust/tcl-lsp-core/src/definition/method_receivers.rs	lists	instance_method_at_cursor:split_whitespace	-	1
 rust/tcl-lsp-core/src/definition/method_receivers.rs	scripts	instance_method_at_cursor:trim	-	2
 rust/tcl-lsp-core/src/diagnostic_policy/truth_table.rs	scripts	offered:trim	-	1

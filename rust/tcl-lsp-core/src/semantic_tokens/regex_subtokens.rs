@@ -145,10 +145,14 @@ pub(super) fn push_regex_subtokens(
     let flags = ctx
         .original_words
         .and_then(|words| {
-            words.with_source_schema(ctx.generation, crate::pattern_components::source_flags)
+            words.with_source_schema(
+                ctx.generation,
+                tcl_ide_model::pattern_components::source_flags,
+            )
         })
         .flatten();
-    let Some(roles) = crate::pattern_components::components(text, ctx.dialect, flags) else {
+    let Some(roles) = tcl_ide_model::pattern_components::components(text, ctx.dialect, flags)
+    else {
         return false;
     };
     let spans = original_component_spans(roles, |offset| {

@@ -169,7 +169,7 @@ pub(in super::super) fn model_findings(
 ) -> Vec<core_policy::Finding> {
     diagnostics
         .iter()
-        .filter_map(|d| core_policy::Finding::try_from(d).ok())
+        .filter_map(|d| tcl_ide_f5::diagnostics::configuration_finding(d).ok())
         .collect()
 }
 

@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_lsp_core::bigip::folding_ranges;
+use tcl_ide_f5::bigip::folding_ranges;
 use tcl_lsp_core::folding::FoldKind;
 
 const SAMPLE: &str = "\

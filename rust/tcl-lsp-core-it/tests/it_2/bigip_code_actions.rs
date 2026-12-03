@@ -19,7 +19,7 @@
 //! Tests for the BIG-IP code-action provider.
 //!
 //! What the provider does
-//! `tcl_lsp_core::code_actions::bigip_code_actions(source, range, uri, version)` walks
+//! `tcl_ide_f5::bigip::bigip_code_actions(source, range, uri, version)` walks
 //! the parsed BIG-IP config for the stanza covering the cursor and emits:
 //!
 //!   * "Rename <full-path>…"  → `editor.action.rename` command
@@ -58,7 +58,8 @@
 //! asserted STRUCTURALLY and directly — there is no Tcl to run (a BIG-IP
 //! `.conf` is config, not a script), so no tclsh oracle applies.
 
-use tcl_lsp_core::code_actions::{ActionKind, CodeAction, bigip_code_actions};
+use tcl_ide_f5::bigip::bigip_code_actions;
+use tcl_lsp_core::code_actions::{ActionKind, CodeAction};
 use tcl_lsp_core::definition::LspRange;
 
 // Harness — a zero-width range at the start of `line`

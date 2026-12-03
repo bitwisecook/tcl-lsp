@@ -27,7 +27,7 @@ use super::{
     FromStr, HashSet, NonAsciiMode, PolicyLayers, ResourceAnalyserInputs, Uri, jsonrpc,
 };
 use std::collections::VecDeque;
-use tcl_lsp_core::wire_session::EditorWireSession;
+use tcl_ide_model::wire_session::EditorWireSession;
 
 pub(super) enum TransformRequest {
     Legacy(Uri),

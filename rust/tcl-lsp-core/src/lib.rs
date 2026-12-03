@@ -53,7 +53,6 @@ const _: fn() = || {
 pub(crate) const MAX_SCOPE_WALK_DEPTH: tcl_core_types::RecursionLimit =
     tcl_core_types::RecursionLimit(256);
 
-pub mod bigip;
 pub mod call_hierarchy;
 mod caller_frame;
 pub mod check_payload;
@@ -67,7 +66,7 @@ pub mod definition;
 pub mod diagnostic_policy;
 pub mod diagnostic_report;
 pub mod diagnostic_subject;
-pub mod document_floor;
+pub use tcl_ide_model::document_floor;
 pub mod document_links;
 pub mod document_symbols;
 mod executable_regions;
@@ -78,7 +77,6 @@ mod format_template;
 pub mod formatting;
 pub mod graphs;
 pub mod hover;
-pub mod ilx_navigation;
 pub mod implementation;
 pub mod inert_text;
 pub mod inlay_hints;
@@ -103,7 +101,6 @@ pub mod original_member_rename;
 pub mod original_name_edit;
 mod original_oo;
 pub mod package_resolver;
-mod pattern_components;
 pub mod procedure_symbol;
 mod receiver_identity;
 pub mod refactor;
@@ -129,7 +126,6 @@ pub mod type_definition;
 pub mod type_hierarchy;
 pub mod variable_symbol;
 pub mod vendor_declaration;
-pub mod wire_session;
 pub mod workspace_index;
 pub mod workspace_symbols;
 

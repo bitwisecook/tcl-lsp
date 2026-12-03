@@ -33,6 +33,8 @@ authors.workspace = true
 tcl-source-store = { path = "../tcl-source-store" }
 tcl-cmd-core = { path = "../tcl-cmd-core" }
 tcl-model = { path = "../tcl-model" }
+tcl-ide-f5 = { path = "../tcl-ide-f5" }
+tcl-ide-model = { path = "../tcl-ide-model" }
 tcl-lsp-core = { path = "../tcl-lsp-core", features = ["truth-table"] }
 tcl-compiler = { path = "../tcl-compiler" }
 tcl-core-types = { path = "../tcl-core-types" }

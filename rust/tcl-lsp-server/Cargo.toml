@@ -54,6 +54,8 @@ tcl-bigip = { path = "../tcl-bigip" }
 # no use for and the wasm hosts cannot link. The rename rewrite is offline.
 tcl-bigip-query = { path = "../tcl-bigip-query", default-features = false }
 f5-xc = { path = "../f5-xc" }
+tcl-ide-f5 = { path = "../tcl-ide-f5" }
+tcl-ide-model = { path = "../tcl-ide-model" }
 tcl-lsp-core = { path = "../tcl-lsp-core" }
 tcl-lsp-db = { path = "../tcl-lsp-db" }
 # Powers the `tcl-lsp.compilerExplorer` workspace command (same pipeline +

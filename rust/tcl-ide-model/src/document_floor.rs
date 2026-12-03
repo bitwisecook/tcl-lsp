@@ -57,7 +57,7 @@ impl<'a> DocumentFloor<'a> {
 
     /// Retained availability, with compatibility only when lexical advice was
     /// independently selected. A caller profile cannot replace actual inputs.
-    pub(crate) fn context(&self) -> Option<&'a tcl_registry::model::ResolvedContext> {
+    pub fn context(&self) -> Option<&'a tcl_registry::model::ResolvedContext> {
         self.analysis
             .resolved_input
             .as_ref()
@@ -65,13 +65,13 @@ impl<'a> DocumentFloor<'a> {
             .or_else(|| {
                 self.analysis
                     .allows_lexical_declaration_advice()
-                    .then(|| crate::document_context_for_profile(self.profile))
+                    .then(|| tcl_registry::model::static_document_context_for_profile(self.profile))
             })
     }
 
     /// Whether source authoring can suggest a package's catalogue. A written
     /// require is conditional advice; it proves no loader ran or package exists.
-    pub(crate) fn advises_package(&self, package: &str) -> bool {
+    pub fn advises_package(&self, package: &str) -> bool {
         self.context().is_some_and(|context| {
             context.can_host_package(package)
                 && (context.ambient_package(package)

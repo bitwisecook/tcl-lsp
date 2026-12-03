@@ -18,7 +18,7 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use tcl_lsp_core::ilx_navigation::{
+use tcl_ide_f5::ilx_navigation::{
     IlxContext, IlxDocument, IlxPluginRoot, IlxSite, IlxTarget, IlxUnresolved, definition,
     is_extension_entry, method_call_at, references, references_from_registration, registration_at,
 };
@@ -48,7 +48,7 @@ fn registry() -> CommandRegistry {
 fn method_fixture_call(
     doc: IlxDocument<'_>,
     context: IlxContext<'_>,
-) -> tcl_lsp_core::ilx_navigation::MethodCall {
+) -> tcl_ide_f5::ilx_navigation::MethodCall {
     let offset = u32::try_from(
         doc.text
             .find("my_js_function")
@@ -63,7 +63,7 @@ fn method_fixture_call(
 fn maybe_method(
     doc: IlxDocument<'_>,
     context: IlxContext<'_>,
-) -> Option<tcl_lsp_core::ilx_navigation::MethodCall> {
+) -> Option<tcl_ide_f5::ilx_navigation::MethodCall> {
     let offset = u32::try_from(doc.text.find("my_js_function")?).ok()?;
     let position = tcl_lexer::LineIndex::new(doc.text).position_at_utf16(offset, doc.text);
     method_call_at(doc, context, position.line, position.character.get())
@@ -120,7 +120,7 @@ fn references_reach_both_call_sites_and_the_registration() {
     };
     let ctx = IlxContext::new(registry.facts(), &store);
     let call = method_fixture_call(doc, ctx);
-    let candidates = tcl_lsp_core::ilx_navigation::source_candidates(doc, ctx, &call);
+    let candidates = tcl_ide_f5::ilx_navigation::source_candidates(doc, ctx, &call);
     assert!(
         candidates
             .iter()
@@ -179,7 +179,7 @@ fn references_from_the_registration_reach_the_rules() {
     let registration = registration_at(doc, 2, 16).expect("a registration under the cursor");
     assert_eq!(registration.name, "my_js_function");
     let found =
-        tcl_lsp_core::ilx_navigation::source_candidates_from_registration(doc, ctx, &registration)
+        tcl_ide_f5::ilx_navigation::source_candidates_from_registration(doc, ctx, &registration)
             .into_iter()
             .map(|candidate| candidate.location)
             .collect::<Vec<_>>();
@@ -322,7 +322,7 @@ fn declared_rule_directories_are_searched_recursively() {
     let ctx = IlxContext::new(registry.facts(), &store).with_plugins(&roots);
     let registration = registration_at(doc, 2, 16).expect("the addMethod name");
     let found =
-        tcl_lsp_core::ilx_navigation::source_candidates_from_registration(doc, ctx, &registration)
+        tcl_ide_f5::ilx_navigation::source_candidates_from_registration(doc, ctx, &registration)
             .into_iter()
             .map(|candidate| candidate.location)
             .collect::<Vec<_>>();
@@ -449,7 +449,7 @@ impl OpenBuffers {
     }
 }
 
-impl tcl_lsp_core::ilx_navigation::OpenDocuments for OpenBuffers {
+impl tcl_ide_f5::ilx_navigation::OpenDocuments for OpenBuffers {
     fn text(&self, path: &Path) -> Option<Arc<str>> {
         self.0
             .iter()
@@ -465,7 +465,7 @@ struct AnalysedBuffer {
     analysis: Arc<tcl_compiler::analyser::AnalysisResult>,
 }
 
-impl tcl_lsp_core::ilx_navigation::OpenDocuments for AnalysedBuffer {
+impl tcl_ide_f5::ilx_navigation::OpenDocuments for AnalysedBuffer {
     fn text(&self, path: &Path) -> Option<Arc<str>> {
         (self.path == path).then(|| Arc::clone(&self.text))
     }
@@ -505,12 +505,12 @@ fn an_open_sibling_rule_is_scanned_under_its_own_analysis() {
         text: RULE,
     };
     let own = analyse(RULE);
-    let sibling_sites = |open: &dyn tcl_lsp_core::ilx_navigation::OpenDocuments| {
+    let sibling_sites = |open: &dyn tcl_ide_f5::ilx_navigation::OpenDocuments| {
         let ctx = IlxContext::new(context.commands().facts(), &store)
             .with_analysis(&own)
             .with_open_documents(open);
         let call = method_fixture_call(doc, ctx);
-        tcl_lsp_core::ilx_navigation::source_candidates(doc, ctx, &call)
+        tcl_ide_f5::ilx_navigation::source_candidates(doc, ctx, &call)
             .iter()
             .filter(|candidate| candidate.location.path.ends_with("rule2.tcl"))
             .count()
@@ -533,7 +533,7 @@ fn an_open_sibling_rule_is_scanned_under_its_own_analysis() {
     assert_eq!(sibling_sites(&stale), 0, "a stale sibling analysis");
 }
 
-/// A closed sibling is reported by [`tcl_lsp_core::ilx_navigation::sibling_rule_files`], and once
+/// A closed sibling is reported by [`tcl_ide_f5::ilx_navigation::sibling_rule_files`], and once
 /// the host reads and analyses it — answering with exactly that text and
 /// that analysis — it is scanned under its own input. Without the host's
 /// input a document route borrows nothing, even for byte-identical text.
@@ -568,19 +568,19 @@ fn a_closed_sibling_rule_is_scanned_under_the_input_the_host_supplies() {
         .with_open_documents(&none);
     let call = method_fixture_call(doc, ctx);
     assert_eq!(
-        tcl_lsp_core::ilx_navigation::sibling_rule_files(doc, ctx, &call),
+        tcl_ide_f5::ilx_navigation::sibling_rule_files(doc, ctx, &call),
         vec![PathBuf::from(sibling)],
         "the closed sibling the request reads, and never the document itself"
     );
 
     let sibling_sites =
-        |sibling_text: &str, open: &dyn tcl_lsp_core::ilx_navigation::OpenDocuments| {
+        |sibling_text: &str, open: &dyn tcl_ide_f5::ilx_navigation::OpenDocuments| {
             store.upsert(sibling, sibling_text.as_bytes().to_vec());
             let ctx = IlxContext::new(context.commands().facts(), &store)
                 .with_analysis(&own)
                 .with_open_documents(open);
             let call = method_fixture_call(doc, ctx);
-            tcl_lsp_core::ilx_navigation::source_candidates(doc, ctx, &call)
+            tcl_ide_f5::ilx_navigation::source_candidates(doc, ctx, &call)
                 .iter()
                 .filter(|candidate| candidate.location.path.ends_with("rule2.tcl"))
                 .count()
@@ -608,7 +608,7 @@ fn a_closed_sibling_rule_is_scanned_under_the_input_the_host_supplies() {
     let entry = Path::new("/w/my_plugin/extensions/my_extension/index.js");
     let js_ctx = IlxContext::new(context.commands().facts(), &store);
     assert_eq!(
-        tcl_lsp_core::ilx_navigation::sibling_rule_files_from_registration(entry, js_ctx),
+        tcl_ide_f5::ilx_navigation::sibling_rule_files_from_registration(entry, js_ctx),
         vec![
             PathBuf::from("/w/my_plugin/rules/rule1.tcl"),
             PathBuf::from(sibling)
@@ -708,16 +708,16 @@ fn original_ilx_navigation_does_not_join_unresolved_handles_by_method_labels() {
             context,
             &calls[0]
         ),
-        [] as [tcl_lsp_core::ilx_navigation::IlxLocation; 0]
+        [] as [tcl_ide_f5::ilx_navigation::IlxLocation; 0]
     );
     let mut forged = calls[0].clone();
-    forged.target = Some(tcl_lsp_core::ilx_navigation::Extension {
+    forged.target = Some(tcl_ide_f5::ilx_navigation::Extension {
         plugin: "p".to_owned(),
         extension: "e".to_owned(),
     });
     assert_eq!(
         references(doc, context, &forged),
-        [] as [tcl_lsp_core::ilx_navigation::IlxLocation; 0]
+        [] as [tcl_ide_f5::ilx_navigation::IlxLocation; 0]
     );
     assert!(matches!(
         definition(doc, context, &forged),
@@ -744,7 +744,7 @@ fn hosted_constructor_candidates_revalidate_the_retained_analysis_owner() {
         IlxTarget::SourceCandidate(_)
     ));
     assert_eq!(
-        tcl_lsp_core::ilx_navigation::source_candidates(doc, ctx, &call).len(),
+        tcl_ide_f5::ilx_navigation::source_candidates(doc, ctx, &call).len(),
         2
     );
     assert_eq!(
@@ -759,14 +759,14 @@ fn hosted_constructor_candidates_revalidate_the_retained_analysis_owner() {
         IlxTarget::Unresolved(IlxUnresolved::HandleNotStatic)
     ));
     assert_eq!(
-        tcl_lsp_core::ilx_navigation::source_candidates(doc, foreign, &call),
-        [] as [tcl_lsp_core::ilx_navigation::IlxSourceLocation; 0]
+        tcl_ide_f5::ilx_navigation::source_candidates(doc, foreign, &call),
+        [] as [tcl_ide_f5::ilx_navigation::IlxSourceLocation; 0]
     );
     let mut forged = call.clone();
     forged.source_target.as_mut().unwrap().plugin = "other".to_owned();
     assert_eq!(
-        tcl_lsp_core::ilx_navigation::source_candidates(doc, ctx, &forged),
-        [] as [tcl_lsp_core::ilx_navigation::IlxSourceLocation; 0]
+        tcl_ide_f5::ilx_navigation::source_candidates(doc, ctx, &forged),
+        [] as [tcl_ide_f5::ilx_navigation::IlxSourceLocation; 0]
     );
     let calls = tcl_irules::ilx::ilx_method_calls_from_analysis(source, &analysis);
     assert_eq!(calls.len(), 2);
@@ -775,8 +775,8 @@ fn hosted_constructor_candidates_revalidate_the_retained_analysis_owner() {
         IlxTarget::Unresolved(IlxUnresolved::HandleNotStatic)
     );
     assert_eq!(
-        tcl_lsp_core::ilx_navigation::source_candidates(doc, ctx, &calls[1]),
-        [] as [tcl_lsp_core::ilx_navigation::IlxSourceLocation; 0]
+        tcl_ide_f5::ilx_navigation::source_candidates(doc, ctx, &calls[1]),
+        [] as [tcl_ide_f5::ilx_navigation::IlxSourceLocation; 0]
     );
 }
 
@@ -802,14 +802,14 @@ fn original_ilx_source_navigation_keeps_candidate_paths_and_handle_identity_sepa
         [] as [tcl_irules::ilx::IlxSourceObligation; 0]
     );
     assert!(
-        tcl_lsp_core::ilx_navigation::hover_markdown(&call, &IlxTarget::SourceCandidate(candidate))
+        tcl_ide_f5::ilx_navigation::hover_markdown(&call, &IlxTarget::SourceCandidate(candidate))
             .contains("evaluated handle result remain unresolved")
     );
     let mut forged = call.clone();
     forged.source_target.as_mut().unwrap().plugin = "other_plugin".to_owned();
     assert_eq!(
-        tcl_lsp_core::ilx_navigation::source_candidates(document, context, &forged),
-        [] as [tcl_lsp_core::ilx_navigation::IlxSourceLocation; 0]
+        tcl_ide_f5::ilx_navigation::source_candidates(document, context, &forged),
+        [] as [tcl_ide_f5::ilx_navigation::IlxSourceLocation; 0]
     );
     assert!(matches!(
         definition(document, context, &forged),
@@ -817,7 +817,7 @@ fn original_ilx_source_navigation_keeps_candidate_paths_and_handle_identity_sepa
     ));
     let changed = format!("{RULE}# whole image changed\n");
     assert_eq!(
-        tcl_lsp_core::ilx_navigation::source_candidates(
+        tcl_ide_f5::ilx_navigation::source_candidates(
             IlxDocument {
                 text: &changed,
                 ..document
@@ -825,7 +825,7 @@ fn original_ilx_source_navigation_keeps_candidate_paths_and_handle_identity_sepa
             context,
             &call
         ),
-        [] as [tcl_lsp_core::ilx_navigation::IlxSourceLocation; 0]
+        [] as [tcl_ide_f5::ilx_navigation::IlxSourceLocation; 0]
     );
     let source =
         "when HTTP_REQUEST {set h [ILX::init my_plugin my_extension]; ILX::call $h my_js_function}";
@@ -837,8 +837,8 @@ fn original_ilx_source_navigation_keeps_candidate_paths_and_handle_identity_sepa
     assert_eq!(call.target, None);
     assert_eq!(call.source_target, None);
     assert_eq!(
-        tcl_lsp_core::ilx_navigation::source_candidates(document, context, &call),
-        [] as [tcl_lsp_core::ilx_navigation::IlxSourceLocation; 0]
+        tcl_ide_f5::ilx_navigation::source_candidates(document, context, &call),
+        [] as [tcl_ide_f5::ilx_navigation::IlxSourceLocation; 0]
     );
     assert_eq!(
         definition(document, context, &call),
@@ -920,8 +920,8 @@ fn original_ilx_analysis_ingress_keeps_configuration_and_never_recaptures_stale_
         IlxContext::new(context.commands().facts(), &store).with_analysis(&content_analysis);
     assert!(maybe_method(document, different_config).is_none());
     assert_eq!(
-        tcl_lsp_core::ilx_navigation::source_candidates(document, different_config, &call),
-        [] as [tcl_lsp_core::ilx_navigation::IlxSourceLocation; 0]
+        tcl_ide_f5::ilx_navigation::source_candidates(document, different_config, &call),
+        [] as [tcl_ide_f5::ilx_navigation::IlxSourceLocation; 0]
     );
     let changed = format!("{source}# changed");
     assert!(
@@ -953,7 +953,7 @@ fn original_ilx_hover_keeps_constructor_source_labels_separate_from_handles() {
     let source = "when HTTP_REQUEST {ILX::call [ILX::init p e] m}";
     let calls = tcl_irules::ilx_method_calls(source, registry.facts());
     assert_eq!(calls.len(), 1);
-    let text = tcl_lsp_core::ilx_navigation::hover_markdown(
+    let text = tcl_ide_f5::ilx_navigation::hover_markdown(
         &calls[0],
         &IlxTarget::Unresolved(IlxUnresolved::HandleNotStatic),
     );

@@ -31,9 +31,11 @@ use tcl_compiler::analyser::AnalysisResult;
 use tcl_lexer::LineIndex;
 use tcl_registry::facts::FactView;
 
-use crate::definition::LspRange;
+pub use tcl_ide_model::positions::TextEdit;
+
 use crate::hover::find_word_span_at_position;
 use crate::references::resolve_member_span;
+use tcl_ide_model::positions::{LspRange, span_to_range};
 
 mod commands;
 mod members;
@@ -58,16 +60,6 @@ pub use variables::{
     conditional_variable_rename_with_diagnosis, namespace_variable_rename_edits,
     prepare_conditional_variable_rename,
 };
-
-/// One text edit in a rename — span plus replacement text.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct TextEdit {
-    /// Range to replace (byte spans translated to LSP
-    /// line/character coordinates).
-    pub range: LspRange,
-    /// Replacement text.
-    pub new_text: String,
-}
 
 /// `true` when `name` matches the safe-symbol shape
 /// `^[A-Za-z_][A-Za-z0-9_]*$`.
@@ -119,7 +111,7 @@ pub struct PrepareRename {
 pub fn word_prepare_at(source: &str, line: u32, character: u32) -> Option<PrepareRename> {
     let (word, start, end) = find_word_span_at_position(source, line, character)?;
     Some(PrepareRename {
-        range: crate::definition::LspRange {
+        range: LspRange {
             start_line: line,
             start_character: start,
             end_line: line,
@@ -1020,17 +1012,6 @@ fn namespace_prefix_of(qualified: &str) -> &str {
     // proc has no enclosing-namespace prefix).
     let (holder, _tail) = tcl_syntax::naming::key_holder_and_tail(qualified);
     if holder == "::" { "" } else { holder }
-}
-
-fn span_to_range(source: &str, line_index: &LineIndex, span: tcl_lexer::Span) -> LspRange {
-    let start = line_index.position_at_utf16(span.start(), source);
-    let end = line_index.position_at_utf16(span.end(), source);
-    LspRange {
-        start_line: start.line,
-        start_character: start.character.get(),
-        end_line: end.line,
-        end_character: end.character.get(),
-    }
 }
 
 /// Compatibility edits retain their actual producer byte geometry until the

@@ -22,9 +22,6 @@ dev-feature	tcl-spec-hooks-it	tcl-runtime	dev	engine	296
 dev-feature	tcl-spectcl-it	tcl-vm	dev	test-support	296
 dev-feature	tcl-vm	tcl-vm	dev	test-support	296
 dev-feature	tcl-vm-it	tcl-vm	dev	test-support	296
-feature-domain	tcl-lsp-core	tcl-bigip	normal	tcl-bigip	289
-feature-domain	tcl-lsp-core	tcl-bigip	normal	tcl-irules	289
-feature-domain	tcl-lsp-core	tcl-bigip	normal	tcl-sslictcl	289
 feature-domain	tcl-lsp-core	tcl-irules	normal	tcl-irules	289
 feature-domain	tcl-lsp-core	tcl-sslictcl	normal	tcl-sslictcl	289
 loader-backend	tcl-spectcl	tcl-spec-hooks	normal	-	318

@@ -46,8 +46,10 @@ use tcl_bigip::parser::{ObjectTypeIndex, block_spans, brace_regions, parse_gener
 use tcl_bigip::schema::{BigipPropertySpec, BigipRegistry, ValueKind};
 use tcl_lexer::LineIndex;
 
-use crate::document_symbols::{DocumentSymbol, LineRange, SymbolKind};
-use crate::folding::{FoldKind, FoldingRange};
+use tcl_ide_model::positions::LspRange;
+use tcl_lsp_core::code_actions::{ActionCommand, ActionKind, CodeAction};
+use tcl_lsp_core::document_symbols::{DocumentSymbol, LineRange, SymbolKind};
+use tcl_lsp_core::folding::{FoldKind, FoldingRange};
 
 /// Return `true` when `uri`'s basename is a canonical BIG-IP config
 /// name (`bigip.conf`, `bigip_base.conf`, …).
@@ -63,7 +65,7 @@ pub fn is_bigip_conf_name(uri: &str) -> bool {
     let lower = basename.to_ascii_lowercase();
     // Filename claims live on the canonical profile; DetectionFacts only
     // carries extensions and shebangs.
-    crate::profile_for_dialect("f5-bigip")
+    tcl_lsp_core::profile_for_dialect("f5-bigip")
         .filenames
         .contains(&lower.as_str())
 }
@@ -88,7 +90,7 @@ pub fn is_bigip_conf_uri(uri: &str) -> bool {
     let Ok(basename) = segment.decode().to_string() else {
         return false;
     };
-    crate::profile_for_dialect("f5-bigip")
+    tcl_lsp_core::profile_for_dialect("f5-bigip")
         .filenames
         .contains(&basename.to_ascii_lowercase().as_str())
 }
@@ -161,7 +163,7 @@ fn collect_extracted_comment_folds(
     ranges: &mut Vec<FoldingRange>,
 ) {
     let tmsh_config = tcl_lexer::LexerConfig::for_file_dialect("f5-tmsh");
-    crate::folding::collect_comment_folds(source, tmsh_config, seen, ranges);
+    tcl_lsp_core::folding::collect_comment_folds(source, tmsh_config, seen, ranges);
     let bigip_registry = BigipRegistry::build();
     let header_types = ObjectTypeIndex::build(&bigip_registry);
     for block in block_spans(source) {
@@ -185,8 +187,8 @@ fn collect_extracted_comment_folds(
         );
     }
 
-    let irules_profile = crate::profile_for_dialect("f5-irules");
-    let irules_registry = crate::registry_for_dialect_profile(irules_profile);
+    let irules_profile = tcl_lsp_core::profile_for_dialect("f5-irules");
+    let irules_registry = tcl_lsp_core::registry_for_dialect_profile(irules_profile);
     for rule in tcl_bigip::rule_extract::find_embedded_rules(source) {
         let Some(body) = source.get(rule.body_start_offset..rule.body_end_offset) else {
             continue;
@@ -199,7 +201,7 @@ fn collect_extracted_comment_folds(
         .into_iter()
         .filter_map(|fact| u32::try_from(fact.line).ok())
         .collect();
-        crate::folding::collect_comment_folds_from_facts(
+        tcl_lsp_core::folding::collect_comment_folds_from_facts(
             body,
             line_index.line_at(u32::try_from(rule.body_start_offset).unwrap_or(u32::MAX)),
             &facts,
@@ -224,7 +226,7 @@ fn collect_tmsh_comment_folds(
     let facts = tcl_lexer::comment_line_starts(body, config)
         .into_iter()
         .collect();
-    crate::folding::collect_comment_folds_from_facts(
+    tcl_lsp_core::folding::collect_comment_folds_from_facts(
         body,
         document_lines.line_at(u32::try_from(body_offset).unwrap_or(u32::MAX)),
         &facts,
@@ -459,6 +461,106 @@ fn merge(a: LineRange, b: LineRange) -> LineRange {
     }
 }
 
+/// BIG-IP-specific code actions for the cursor at `range`'s start.
+///
+/// A BIG-IP `.conf` is a tree of `module object-type identifier
+/// { … }` stanzas (NOT Tcl), so this drives the [`crate::bigip`] stanza
+/// parser rather than the Tcl analyser, walks for the stanza whose range
+/// covers the cursor line, and emits:
+///
+/// * **`Rename <full-path>…`** ([`ActionKind::RefactorRewrite`]) for the
+///   covering object — a [`ActionCommand`] pointing at the editor's
+///   standard `editor.action.rename` flow (its `string_args` carry the
+///   document `uri`), so the existing rename UI collects the new name; no
+///   pre-baked edit.
+/// * **`Rename partition '<name>'…`** when the covering stanza is an
+///   `auth partition` — a `tclLsp.renamePartition` command whose
+///   `string_args` are `[uri, <bare-partition-name>]`, so the cascade
+///   flows through the query engine on accept.  Renames of `/Common` are
+///   suppressed (the query engine refuses them — the F5
+///   partition-visibility model).  When the caller knows the document
+///   `version` the stanza was read from, it travels as the command's one
+///   integer argument (`[uri, partition, version]` on the wire), so the
+///   deferred rename applies to that exact source or is refused — the
+///   identity is the one the action was offered for, not whatever the
+///   document holds when the user accepts it.
+///
+/// Returns an empty vector when the cursor is not inside a parseable
+/// stanza or the document is not BIG-IP.  `range`'s start *line* selects
+/// the object (keyed on `range.start.line`).
+#[must_use]
+pub fn bigip_code_actions(
+    source: &str,
+    range: LspRange,
+    uri: &str,
+    version: Option<u32>,
+) -> Vec<CodeAction> {
+    let cursor_line = range.start_line;
+    let stanzas = crate::bigip::parse_stanzas(source);
+
+    // The object whose stanza covers the cursor line — first match in
+    // source order.  A
+    // nameless singleton (empty identifier) has no path to rename, so it
+    // is not a rename target.
+    let Some(stanza) = stanzas.iter().find(|s| {
+        !s.identifier.is_empty()
+            && s.range.start_line <= cursor_line
+            && cursor_line <= s.range.end_line
+    }) else {
+        return Vec::new();
+    };
+    let obj_path = stanza.identifier.as_str();
+
+    let mut actions = Vec::new();
+
+    // Rename-this-object — routes through the editor's standard rename
+    // UI (`editor.action.rename`); no pre-baked workspace edit, so the
+    // user supplies the real name.
+    actions.push(CodeAction {
+        title: format!("Rename {obj_path}\u{2026}"),
+        edits: Vec::new(),
+        kind: ActionKind::RefactorRewrite,
+        command: Some(ActionCommand {
+            command: "editor.action.rename".to_string(),
+            args: Vec::new(),
+            string_args: vec![uri.to_string()],
+        }),
+        data_group_definition: None,
+        disabled: None,
+    });
+
+    // Partition rename — only on an `auth partition` stanza, and never
+    // for `/Common` (the query engine refuses that rename).  The partition
+    // is the authored identifier itself, or the one component of an
+    // absolute `/<partition>` spelling read by the shared object-path owner;
+    // anything else (`//x`, `/a/b`) is not a partition name this action can
+    // name, and the query engine still admits or refuses what it is sent.
+    if stanza.module == "auth" && stanza.object_type == "partition" {
+        let partition = if obj_path.starts_with('/') {
+            tcl_bigip::object_names::object_path_partition(obj_path)
+                .filter(|partition| partition.len() + 1 == obj_path.len())
+        } else {
+            Some(obj_path)
+        };
+        if let Some(partition_short) = partition.filter(|p| !p.is_empty() && *p != "Common") {
+            actions.push(CodeAction {
+                title: format!("Rename partition '{partition_short}'\u{2026}"),
+                edits: Vec::new(),
+                kind: ActionKind::RefactorRewrite,
+                command: Some(ActionCommand {
+                    command: "tclLsp.renamePartition".to_string(),
+                    args: version.into_iter().collect(),
+                    string_args: vec![uri.to_string(), partition_short.to_string()],
+                }),
+                data_group_definition: None,
+                disabled: None,
+            });
+        }
+    }
+
+    actions
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -570,20 +672,20 @@ ltm rule /Common/r {
             (1, 3)
         );
         assert_eq!(leaves[2].name, "/Common/wip");
-        let range = |line| crate::definition::LspRange {
+        let range = |line| LspRange {
             start_line: line,
             end_line: line,
             start_character: 0,
             end_character: 0,
         };
         assert!(
-            crate::code_actions::bigip_code_actions(source, range(1), "file:///bigip.conf", None)
+            bigip_code_actions(source, range(1), "file:///bigip.conf", None)
                 .iter()
                 .any(|a| a.title.contains("/Common/second"))
         );
         assert_eq!(
-            crate::code_actions::bigip_code_actions(source, range(4), "file:///bigip.conf", None),
-            [] as [crate::code_actions::CodeAction; 0]
+            bigip_code_actions(source, range(4), "file:///bigip.conf", None),
+            [] as [CodeAction; 0]
         );
     }
 
@@ -591,7 +693,7 @@ ltm rule /Common/r {
     fn empty_source_yields_no_symbols() {
         assert_eq!(
             document_symbols(""),
-            [] as [crate::document_symbols::DocumentSymbol; 0]
+            [] as [tcl_lsp_core::document_symbols::DocumentSymbol; 0]
         );
     }
 }

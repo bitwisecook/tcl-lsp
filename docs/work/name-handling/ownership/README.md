@@ -18,8 +18,9 @@ the same site before removing their rows.
 
 [Analysis memos](memos.tsv) tracks independent caches until the memo is
 deleted or its query moves into the database. [Release tables](release-tables.tsv) tracks potential
-hand-written release facts outside `tcl-dialect` and the registry. The dependency
-check reads the protected crate layers from the wrapper lists in `deny.toml`. [cargo-deny wrapper configuration](https://embarkstudios.github.io/cargo-deny/checks/bans/cfg.html#wrappers)
+hand-written release facts outside `tcl-dialect` and the registry. The
+[crate ranks](crate-layers.tsv) and [exceptions](crate-layer-exceptions.tsv)
+drive the dependency check and the generated Cargo deny rules.
 
 [Module layers](module-layers.tsv) maps each `tcl-compiler` module to its
 target crate and rank for the crate split
@@ -34,7 +35,9 @@ regenerates the back-edge ledger and adds new modules as `unassigned`, which
 fails until a target is chosen. The same gate fails in both modes on
 [upward dev-dependencies](dev-edges.tsv) and on
 [test bodies behind `test-support`](test-support-bodies.tsv) beyond their
-known lists, which may only shrink.
+known lists, which may only shrink. The [IDE module map](lsp-core-module-layers.tsv)
+reports [back-edges](lsp-core-module-back-edges.tsv) during the feature split
+in item 289.
 
 [Native model](native-model.tsv) assigns each registry `native_*` module, and
 the runtime-protocol items split out of other core modules, to its destination

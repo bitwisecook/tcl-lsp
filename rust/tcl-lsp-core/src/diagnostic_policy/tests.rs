@@ -21,6 +21,46 @@ use crate::definition::LspRange;
 use tcl_model::diagnostic::{Category, CodeFix};
 
 #[test]
+fn default_off_codes_match_the_catalogue() {
+    let expected: BTreeSet<_> = DiagCode::ALL
+        .iter()
+        .copied()
+        .filter(|code| !code.is_optimisation() && !code.default_on())
+        .collect();
+    assert_eq!(PolicyBuilder::new().build().disabled_codes(), expected);
+}
+
+#[test]
+fn severity_settings_are_case_insensitive_and_reject_unknown_values() {
+    let code = DiagCode::W210;
+    let span = Span::new(4, 9);
+    for (setting, expected) in [
+        ("Error", Severity::Error),
+        ("WARNING", Severity::Warning),
+        ("information", Severity::Info),
+        ("info", Severity::Info),
+        ("hint", Severity::Hint),
+        ("default", Severity::Warning),
+        ("", Severity::Warning),
+        ("loud", Severity::Warning),
+        ("suggestion", Severity::Warning),
+    ] {
+        let settings = serde_json::json!({ "diagnosticSeverity": { "W210": setting } });
+        let policy = PolicyBuilder::new()
+            .layer(PolicyLayer::Global, &settings)
+            .build();
+        let finding =
+            analyser::Diagnostic::new(code, span, "Variable read before set", Severity::Warning);
+        let report = apply(vec![Finding::from(finding)], &policy);
+        assert_eq!(
+            report.shown().next().map(|shown| shown.severity),
+            Some(expected),
+            "{setting:?}"
+        );
+    }
+}
+
+#[test]
 fn analyser_diagnostic_converts_one_to_one() {
     let d = analyser::Diagnostic::new(
         DiagCode::W210,
@@ -174,33 +214,6 @@ fn style_ranges_become_byte_spans_and_pick_the_producer_by_code() {
     let f = Finding::from_style(integrity, text, &line_index);
     assert_eq!(f.producer, Producer::SourceDecode);
     assert_eq!(f.span, Span::new(0, 0));
-}
-
-#[test]
-fn config_diagnostic_normalises_its_inclusive_end() {
-    let d = ConfigDiagnostic {
-        code: "BIGIP6002".to_owned(),
-        message: "pool missing".to_owned(),
-        severity: DiagSeverity::Warning,
-        subject: tcl_bigip::validator::ConfigDiagnosticSubject::IRule,
-        range: tcl_bigip::Range::from_offsets(
-            "pool my_pool\n",
-            &LineIndex::new("pool my_pool\n"),
-            5,
-            11,
-        ),
-    };
-    let f = Finding::try_from(&d).expect("catalogued code");
-    assert_eq!(f.code, DiagCode::Bigip6002);
-    assert_eq!(f.span, Span::new(5, 12));
-    assert_eq!(f.producer, Producer::BigipModel);
-    assert_eq!(f.severity, Severity::Warning);
-
-    let unknown = ConfigDiagnostic {
-        code: "BIGIP9999".to_owned(),
-        ..d
-    };
-    assert_eq!(Finding::try_from(&unknown), Err(UnknownDiagCode));
 }
 
 fn finding(code: DiagCode, span: Span) -> Finding {

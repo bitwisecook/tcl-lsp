@@ -2047,6 +2047,39 @@ dependencies = [
 ]
 
 [[package]]
+name = "tcl-ide-f5"
+version = "0.1.0"
+dependencies = [
+ "rustc-hash",
+ "tcl-bigip",
+ "tcl-compiler",
+ "tcl-core-types",
+ "tcl-ide-model",
+ "tcl-irules",
+ "tcl-lexer",
+ "tcl-lsp-core",
+ "tcl-model",
+ "tcl-registry",
+ "tcl-source-store",
+]
+
+[[package]]
+name = "tcl-ide-model"
+version = "0.1.0"
+dependencies = [
+ "getrandom 0.2.17",
+ "serde",
+ "tcl-cmd-core",
+ "tcl-compiler",
+ "tcl-dialect",
+ "tcl-lexer",
+ "tcl-model",
+ "tcl-regex",
+ "tcl-registry",
+ "tcl-syntax",
+]
+
+[[package]]
 name = "tcl-irules"
 version = "0.1.0"
 dependencies = [
@@ -3750,16 +3783,15 @@ name = "tcl-lsp-core"
 version = "0.1.0"
 dependencies = [
  "fluent-uri",
- "getrandom 0.2.17",
  "regex",
  "rustc-hash",
  "serde",
  "serde_json",
- "tcl-bigip",
  "tcl-cmd-core",
  "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
+ "tcl-ide-model",
  "tcl-irules",
  "tcl-lexer",
  "tcl-model",
@@ -3811,6 +3843,8 @@ dependencies = [
  "tcl-diagram",
  "tcl-dialect",
  "tcl-explorer",
+ "tcl-ide-f5",
+ "tcl-ide-model",
  "tcl-lexer",
  "tcl-lsp-core",
  "tcl-lsp-db",

@@ -23,7 +23,7 @@
 /// [`legend_token_types`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
-pub(super) enum TokenKind {
+pub enum TokenKind {
     Keyword = 0,
     Function = 1,
     Variable = 2,
@@ -89,7 +89,7 @@ pub(super) enum TokenKind {
     /// from the option switch itself (`Decorator`) and from a plain string.
     OptionValue = 31,
     // APL (iApp presentation language) — the bespoke `tcl-apl` token set,
-    // emitted only by [`apl_full`].  A `.apl` file is not Tcl, so these never
+    // emitted only by `apl_full`.  A `.apl` file is not Tcl, so these never
     // co-occur with the types above.  Append-only: the indices are wire format.
     /// APL block keyword: `section`, `text`, `table`, `row`.
     AplSection = 32,
@@ -111,7 +111,7 @@ pub(super) enum TokenKind {
     AplOptional = 40,
     /// A known validator name inside an APL `validator "…"` value.
     AplValidator = 41,
-    // BIG-IP config (`bigip.conf`, `.scf`) — emitted only by [`bigip_conf_full`]
+    // BIG-IP config (`bigip.conf`, `.scf`) — emitted only by `bigip_conf_full`
     // for `tcl-bigip` documents.  (`Object` above is shared: it already types
     // BIG-IP object references inside *iRules*.)  Append-only: the indices are
     // wire format.
@@ -242,10 +242,6 @@ pub(super) const ALL_TOKEN_KINDS: &[TokenKind] = &[
     TokenKind::Class,
 ];
 
-/// The iApps dialect key — the dialect an APL presentation's embedded `[ … ]`
-/// Tcl is written in.
-pub(super) const IAPPS_DIALECT: &str = "f5-iapps";
-
 /// The token-type / token-modifier legend the server
 /// advertises during `initialize`.
 #[must_use]
@@ -287,7 +283,7 @@ pub fn legend_token_types() -> Vec<&'static str> {
         // plain string in default themes.
         "property",
         // APL (iApp presentation) — emitted only for `tcl-apl` documents (see
-        // [`apl_full`]).  Index-aligned with the `Apl*` `TokenKind` variants.
+        // `apl_full`).  Index-aligned with the `Apl*` `TokenKind` variants.
         "aplSection",
         "aplFieldType",
         "aplAttribute",
@@ -299,7 +295,7 @@ pub fn legend_token_types() -> Vec<&'static str> {
         "aplOptional",
         "aplValidator",
         // BIG-IP config — emitted only for `tcl-bigip` documents (see
-        // [`bigip_conf_full`]).  Index-aligned with the `TokenKind` variants.
+        // `bigip_conf_full`).  Index-aligned with the `TokenKind` variants.
         "partition",
         "pool",
         "monitor",

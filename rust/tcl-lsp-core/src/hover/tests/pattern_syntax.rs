@@ -22,7 +22,7 @@ use super::*;
 
 fn c_regex_hover(text: &str) -> String {
     let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
-    let components = crate::pattern_components::components(
+    let components = tcl_ide_model::pattern_components::components(
         text,
         profile,
         Some(tcl_cmd_core::regex::RegexFlags::default()),

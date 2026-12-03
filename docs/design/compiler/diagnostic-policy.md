@@ -93,7 +93,7 @@ byte-integrity pass and the SslicTcl projection — and applies the policy;
 a surface without the database; `optimise_under_policy` is the rewrite loop
 that applies only what the policy shows, admitted into the optimiser's own
 multipass loop. `rust/tcl-lsp-core/src/config_ini.rs`
-holds the INI parse, the three-layer merge, `DEFAULT_OFF_CODES` and the
+holds the INI parse, the three-layer merge and the
 readers of the global and project files (`global_layer`,
 `project_layer_for`). `rust/tcl-lsp-core/src/code_actions.rs` lifts fixes
 from the findings a `Report` shows (`code_actions`,
@@ -887,9 +887,8 @@ row records one.
    `XC100`–`XC301` are in the `diagnostic_codes!` table in
    `rust/tcl-core-types/src/diag_code.rs`, with their own `DiagSection`.
 2. **The INI parse and the three-layer merge** in
-   `rust/tcl-lsp-core/src/config_ini.rs`, with `DEFAULT_OFF_CODES`, the
-   per-code and severity readers and `parse_severity_value`, beside the
-   `Policy` builder.
+   `rust/tcl-lsp-core/src/config_ini.rs`. The policy builder resolves the
+   default-off seed and parses severity overrides.
 3. **`apply`.** The step order above, in `tcl-lsp-core`. No producer
    applies policy itself: `source_style::style_diagnostics`,
    `sslictcl_diagnostics::diagnostics` and
@@ -974,8 +973,7 @@ row records one.
   `StandaloneDocument`, `brace_expr_hints`, `optimise_under_policy`
 - `rust/tcl-lsp-core/src/config_ini.rs` — `Layer`, `settings_from_ini`,
   `insert_diagnostics`, `insert_diagnostic_severity`, `insert_optimiser`,
-  `insert_code_toggles`, `merge_settings`, `DEFAULT_OFF_CODES`,
-  `parse_severity_value`, `global_layer`, `project_layer_for`,
+  `insert_code_toggles`, `merge_settings`, `global_layer`, `project_layer_for`,
   `project_root_for`
 - `rust/tcl-lsp-core/src/code_actions.rs` — `code_actions`,
   `code_actions_in_program`

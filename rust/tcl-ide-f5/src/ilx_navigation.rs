@@ -82,7 +82,7 @@ pub use tcl_irules::ilx::{
 };
 use tcl_lexer::{LineIndex, Span, Utf16Col};
 
-use crate::definition::{LspRange, span_to_range};
+use tcl_ide_model::positions::{LspRange, span_to_range};
 
 /// The dialect whose registry carries the ILX descriptors.
 ///

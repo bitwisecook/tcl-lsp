@@ -19,10 +19,10 @@
 //! Session storage of issued declaration receipts, the wire handle that locates one and host publication stamps.
 
 use super::{OriginalDeclarationDocument, OriginalDeclarationIdentity};
-use crate::wire_session::EditorWireSession;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, VecDeque};
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_model::wire_session::EditorWireSession;
 
 /// Compact editor data locating a sealed readonly receipt. Decoding the token
 /// supplies no declaration or native authority until the registry reselects it.

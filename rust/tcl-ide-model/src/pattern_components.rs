@@ -25,9 +25,7 @@ use tcl_syntax::native_tcl_utf::{NativeCPlainChar, NativeTclUtf};
 
 /// Options are taken only from descriptor-admitted occurrences, including
 /// consumed values and the actual end of option parsing.
-pub(crate) fn source_flags(
-    schema: &tcl_registry::ResolvedInvocation<'_, '_>,
-) -> Option<RegexFlags> {
+pub fn source_flags(schema: &tcl_registry::ResolvedInvocation<'_, '_>) -> Option<RegexFlags> {
     use tcl_registry::AuthoredSourceOptionBoundary as Boundary;
     let scan = schema.authored_source_diagnostic_options()?;
     if !matches!(
@@ -49,7 +47,7 @@ pub(crate) fn source_flags(
 /// A detached source pattern with no option receipt may claim a component
 /// only when both ordinary and expanded compilation produce it. The same
 /// component agreement applies across an unversioned C Tcl profile.
-pub(crate) fn components(
+pub fn components(
     text: &str,
     profile: &DialectProfile,
     flags: Option<RegexFlags>,
@@ -151,7 +149,7 @@ fn c_unit_offsets(text: &str, version: TclVersion) -> Vec<usize> {
 /// Object and name patterns can have a different native extent: some
 /// APIs stop at NUL while others take the entire original object. Keep only
 /// ranges supported by the available source receipt and character model.
-pub(crate) fn glob_components(
+pub fn glob_components(
     text: &str,
     profile: &DialectProfile,
 ) -> Option<Vec<tcl_syntax::glob::GlobComponent>> {

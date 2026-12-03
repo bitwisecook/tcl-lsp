@@ -219,10 +219,10 @@ fn emit_body_span_fold(
 /// needs at least three lines; a trailing block at end-of-file needs
 /// at least two.
 ///
-/// Shared with the BIG-IP folding path ([`crate::bigip::folding_ranges`]),
+/// Shared with the BIG-IP folding path (the F5 adapter),
 /// which reuses it verbatim so a comment block folds identically whether
 /// it sits in Tcl source or in a `.conf`.
-pub(crate) fn collect_comment_folds(
+pub fn collect_comment_folds(
     source: &str,
     config: tcl_lexer::LexerConfig,
     seen: &mut FxHashSet<(u32, u32)>,
@@ -237,7 +237,7 @@ pub(crate) fn collect_comment_folds(
 /// Collect comment folds from one script region. Nested regions are reached
 /// only through registry-declared body arguments, so a braced data literal is
 /// never mistaken for executable Tcl source.
-pub(crate) fn collect_comment_folds_from_facts(
+pub fn collect_comment_folds_from_facts(
     source: &str,
     base_line: u32,
     comment_lines: &FxHashSet<u32>,

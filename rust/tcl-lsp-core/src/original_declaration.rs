@@ -21,8 +21,6 @@
 //! A wire locator reselects a retained identity; it cannot manufacture an
 //! original operand, command installation, dispatch entry or edit capability.
 
-#[cfg(test)]
-use crate::wire_session::EditorWireSession;
 use tcl_compiler::analyser::types::{
     OriginalSourceMethodMetadata, OriginalSourcePropertyMetadata,
     OriginalSourceSpecialMemberMetadata,
@@ -30,6 +28,8 @@ use tcl_compiler::analyser::types::{
 use tcl_compiler::analyser::{AnalysisResult, ClassDef, ProcDef};
 use tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata;
 use tcl_compiler::signature_scan::scope::{SignatureSourceCommand, SignatureSourceNameInput};
+#[cfg(test)]
+use tcl_ide_model::wire_session::EditorWireSession;
 use tcl_lexer::{LexerConfig, SourceImage, Span};
 use tcl_model::class_members::MemberSide;
 use tcl_names::command::CommandAllocationSite;

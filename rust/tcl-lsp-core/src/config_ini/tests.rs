@@ -16,41 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Unit tests for INI config-file parsing, layer merging, the default-off
-//! seed and the severity parse.
+//! Unit tests for INI config-file parsing and layer merging.
 
 use super::*;
 use serde_json::json;
 use std::path::PathBuf;
-
-#[test]
-fn default_off_codes_match_the_catalogue() {
-    // The seed is what the code table declares opt-in, and nothing else: a
-    // row flipped to `default_on: false` (or W242 flipped back) fails here
-    // until this list follows.
-    for &code in DiagCode::ALL {
-        let opt_in = !code.is_optimisation() && !code.default_on();
-        assert_eq!(
-            DEFAULT_OFF_CODES.contains(&code),
-            opt_in,
-            "{code}: default_on={} but DEFAULT_OFF_CODES says {}",
-            code.default_on(),
-            DEFAULT_OFF_CODES.contains(&code),
-        );
-    }
-}
-
-#[test]
-fn parse_severity_value_is_case_insensitive_and_rejects_the_rest() {
-    assert_eq!(parse_severity_value("Error"), Some(Severity::Error));
-    assert_eq!(parse_severity_value("WARNING"), Some(Severity::Warning));
-    assert_eq!(parse_severity_value("information"), Some(Severity::Info));
-    assert_eq!(parse_severity_value("info"), Some(Severity::Info));
-    assert_eq!(parse_severity_value("hint"), Some(Severity::Hint));
-    for rejected in ["default", "", "loud", "suggestion"] {
-        assert_eq!(parse_severity_value(rejected), None, "{rejected:?}");
-    }
-}
 
 #[test]
 fn global_section_top_level_keys() {

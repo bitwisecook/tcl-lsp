@@ -119,7 +119,7 @@ fn push_dialect_code_actions(
     inputs: &DialectActionInputs<'_>,
 ) {
     if Backend::is_bigip_dialect(inputs.dialect.name) {
-        actions.extend(core_code_actions::bigip_code_actions(
+        actions.extend(tcl_ide_f5::bigip::bigip_code_actions(
             source,
             range,
             inputs.uri,

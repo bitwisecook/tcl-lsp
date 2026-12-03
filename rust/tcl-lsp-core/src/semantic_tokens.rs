@@ -72,11 +72,11 @@
 //! merely under-colouring it (each braced block reads as one literal word, so
 //! whole *lines* come out as `string`):
 //!
-//! * [`bigip_conf_full`] — BIG-IP config (`bigip.conf` / `.scf`): partition
+//! * `tcl_ide_f5::config_tokens::bigip_conf_full` — BIG-IP config (`bigip.conf` / `.scf`): partition
 //!   paths (`/Common/…`), IPv4 / route-domain / port literals, and the object
 //!   taxonomy.  A `ltm rule { … }` stanza's body is iRules code, so it is
 //!   re-walked as Tcl.
-//! * [`apl_full`] — APL (iApp presentation).  Its `[ … ]` bracket expressions
+//! * `tcl_ide_f5::config_tokens::apl_full` — APL (iApp presentation).  Its `[ … ]` bracket expressions
 //!   are embedded Tcl and are likewise re-walked as Tcl.
 //!
 //! Both lexers live in `tcl-bigip` and are non-overlapping by construction; the
@@ -97,7 +97,6 @@ mod argument_override;
 mod argument_tokens;
 mod command_roles;
 mod command_tokens;
-mod config_documents;
 mod delta;
 mod emission;
 mod format_subtokens;
@@ -105,6 +104,7 @@ mod irules_document;
 mod legend;
 mod object_dispatch;
 mod object_handles;
+pub mod projection;
 mod regex_subtokens;
 mod script_walk;
 mod variable_name_roles;
@@ -113,7 +113,6 @@ use argument_override::{ArgOverride, subspec_content};
 #[cfg(test)]
 use argument_tokens::keyword_operand_content;
 use command_tokens::classify_and_push_if;
-pub use config_documents::{apl_full, apl_range, bigip_conf_full, bigip_conf_range};
 pub use delta::{TokenEdit, diff};
 use emission::{
     Entry, encode_entries, end_over_terminator, push_comment_tokens, push_entered_comment_tokens,

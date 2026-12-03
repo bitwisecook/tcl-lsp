@@ -90,7 +90,7 @@ use std::task::Poll;
 use tcl_compiler::compiler_checks::DiagCode;
 
 use tcl_compiler::analyser::{Analyser, AnalysisResult, NonAsciiMode};
-use tcl_lsp_core::bigip as core_bigip;
+use tcl_ide_f5::bigip as core_bigip;
 use tcl_lsp_core::code_actions as core_code_actions;
 use tcl_lsp_core::code_lens as core_code_lens;
 use tcl_lsp_core::completion as core_completion;

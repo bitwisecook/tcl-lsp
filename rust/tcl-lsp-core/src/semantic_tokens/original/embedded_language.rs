@@ -146,10 +146,10 @@ pub(in crate::semantic_tokens) fn insert_pattern_overrides(
                             ctx.full_source,
                             &operand,
                         )?;
-                        let roles = crate::pattern_components::components(
+                        let roles = tcl_ide_model::pattern_components::components(
                             &template.content,
                             ctx.dialect,
-                            crate::pattern_components::source_flags(schema),
+                            tcl_ide_model::pattern_components::source_flags(schema),
                         )?;
                         Some(
                             crate::semantic_tokens::regex_subtokens::original_component_spans(

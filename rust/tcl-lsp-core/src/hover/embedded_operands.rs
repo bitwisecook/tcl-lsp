@@ -234,7 +234,7 @@ fn original_pattern_hover_text(
     let text = match kind {
         tcl_registry::patterns::PatternType::Glob => {
             let profile = analysis.resolved_input.as_ref()?.analyser_profile();
-            let components = crate::pattern_components::glob_components(text, profile)?;
+            let components = tcl_ide_model::pattern_components::glob_components(text, profile)?;
             glob_hover_text(text, &components)
         }
         tcl_registry::patterns::PatternType::FilesystemGlob => {
@@ -243,10 +243,10 @@ fn original_pattern_hover_text(
         tcl_registry::patterns::PatternType::Regex => {
             let context = analysis.resolved_input.as_ref()?.context_registry();
             let flags = words
-                .with_source_schema(&context, crate::pattern_components::source_flags)
+                .with_source_schema(&context, tcl_ide_model::pattern_components::source_flags)
                 .flatten();
             let profile = analysis.resolved_input.as_ref()?.analyser_profile();
-            let components = crate::pattern_components::components(text, profile, flags)?;
+            let components = tcl_ide_model::pattern_components::components(text, profile, flags)?;
             regex_hover_text(text, &components)
         }
     };

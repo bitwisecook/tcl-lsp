@@ -98,7 +98,7 @@ impl Backend {
     ) -> Option<core_semantic_tokens::SemanticTokens> {
         if is_apl_source(uri, &doc.language_id) {
             let registry = self.registry_for_dialect(IAPPS_DIALECT).await;
-            return Some(core_semantic_tokens::apl_range(
+            return Some(tcl_ide_f5::config_tokens::apl_range(
                 &doc.text,
                 range,
                 registry.facts(),
@@ -106,7 +106,7 @@ impl Backend {
         }
         if Self::is_bigip_dialect(&doc.dialect) {
             let registry = self.registry_for_dialect(IRULES_DIALECT).await;
-            return Some(core_semantic_tokens::bigip_conf_range(
+            return Some(tcl_ide_f5::config_tokens::bigip_conf_range(
                 &doc.text,
                 range,
                 registry.facts(),

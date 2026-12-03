@@ -342,6 +342,8 @@ members = [
     "rust/tcl-f5mku",
     "rust/tcl-irules",
     "rust/tcl-irules-it",
+    "rust/tcl-ide-f5",
+    "rust/tcl-ide-model",
     "rust/tcl-lsp-core",
     "rust/tcl-lsp-core-it",
     "rust/tcl-lsp-db",

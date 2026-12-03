@@ -28,7 +28,7 @@
 //! Every conversion lands on the one code space, [`DiagCode`]: that is what
 //! makes the disabled set, the severity overrides, the tag table and the
 //! overlap table one mechanism each. A producer that carries its code as a
-//! string (`tcl_bigip::validator::ConfigDiagnostic`) converts fallibly, so an
+//! string converts fallibly at its adapter, so an
 //! uncatalogued code is a conversion failure rather than a value that
 //! silently skips every table.
 
@@ -36,7 +36,6 @@ use core::str::FromStr;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use serde_json::Value;
-use tcl_bigip::validator::{ConfigDiagnostic, DiagSeverity};
 use tcl_compiler::analyser::utils::{
     parse_file_suppression, parse_noqa_line_suppressions_for_dialect,
 };
@@ -46,11 +45,10 @@ use tcl_compiler::optimiser::Optimisation;
 use tcl_compiler::optimiser::profiles::{
     DEFAULT_EDITOR_PROFILE, OptimisationProfile, profile_to_disabled,
 };
-use tcl_core_types::{DiagCode, DiagSection, DiagTag, Severity, UnknownDiagCode};
+use tcl_core_types::{DiagCode, DiagSection, DiagTag, Severity};
 use tcl_dialect::DialectProfile;
 use tcl_lexer::{LineIndex, Span, Utf16Col};
 
-use crate::config_ini::{DEFAULT_OFF_CODES, parse_severity_value};
 use crate::source_style::{StyleDiagnostic, StyleFix, StyleSeverity};
 use tcl_source_store::source_decode::{DecodeReport, should_abstain};
 
@@ -268,34 +266,6 @@ impl Finding {
             ),
             data: d.fix.map(|fix| FindingData::StyleFix { fix }),
         }
-    }
-}
-
-impl TryFrom<&ConfigDiagnostic> for Finding {
-    type Error = UnknownDiagCode;
-
-    /// A BIG-IP configuration or iApp model finding. Its range carries byte
-    /// offsets with an *inclusive* end, normalised to the exclusive span
-    /// every other producer uses here rather than at each lift; `subject`
-    /// is an object-report concern and is dropped.
-    fn try_from(d: &ConfigDiagnostic) -> Result<Self, Self::Error> {
-        let code = DiagCode::from_str(&d.code)?;
-        let start = d.range.start.offset;
-        let end = d.range.end.offset.saturating_add(1).max(start);
-        let severity = match d.severity {
-            DiagSeverity::Warning => Severity::Warning,
-            DiagSeverity::Hint => Severity::Hint,
-        };
-        Ok(Self {
-            diagnostic: Diagnostic::new(
-                Producer::BigipModel,
-                code,
-                Span::new(start, end),
-                d.message.clone(),
-                severity,
-            ),
-            data: None,
-        })
     }
 }
 
@@ -1512,6 +1482,34 @@ impl PolicyBuilder {
             overlaps: self.overlaps,
             directives: self.directives,
         }
+    }
+}
+
+/// Diagnostic codes that are *default-off* (opt-in) in the catalogue: the
+/// seed of every disabled-set resolution, so an opt-in code is suppressed
+/// until `tclLsp.diagnostics.<CODE> = true` turns it on. A code-table
+/// concern rather than a policy-step constant — the table's `default_on`
+/// column declares the set, and `default_off_codes_match_the_catalogue`
+/// pins this list to it.
+const DEFAULT_OFF_CODES: &[DiagCode] = &[DiagCode::W242];
+
+/// Map a `tclLsp.diagnosticSeverity.<CODE>` config value to a severity
+/// (case-insensitive). `"error"`, `"warning"`, `"information"` / `"info"`,
+/// and `"hint"` select the matching [`Severity`]; anything else — including
+/// `"default"` and `""` — yields `None`, meaning "no override" (the
+/// producer's emitted severity stands).
+#[must_use]
+fn parse_severity_value(s: &str) -> Option<Severity> {
+    if s.eq_ignore_ascii_case("error") {
+        Some(Severity::Error)
+    } else if s.eq_ignore_ascii_case("warning") {
+        Some(Severity::Warning)
+    } else if s.eq_ignore_ascii_case("information") || s.eq_ignore_ascii_case("info") {
+        Some(Severity::Info)
+    } else if s.eq_ignore_ascii_case("hint") {
+        Some(Severity::Hint)
+    } else {
+        None
     }
 }
 

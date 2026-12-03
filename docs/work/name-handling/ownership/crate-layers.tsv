@@ -291,7 +291,9 @@ tcl-lib-websocket	3	2	surface
 tcl-lib-yaml	3	2	surface
 tcl-lib-yencode	3	2	surface
 tcl-lib-zipfile-decode	3	2	surface
-tcl-lsp-core	7	1	generic
+tcl-ide-f5	8	1	adapter
+tcl-ide-model	7	1	generic
+tcl-lsp-core	7	7	generic
 tcl-lsp-core-it	11	1	test
 tcl-lsp-db	6-db	1	generic
 tcl-lsp-db-it	11	1	test

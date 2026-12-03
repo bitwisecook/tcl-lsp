@@ -18,11 +18,9 @@
 
 //! Tokens for BIG-IP configuration and APL documents.
 
-use super::emission::{Entry, encode_entries, push_object_token, push_span_entries};
-use super::legend::{IAPPS_DIALECT, TokenKind};
-use super::object_dispatch::WorkspaceTokenFacts;
-use super::{SemanticTokens, collect_entries};
-use tcl_lexer::LineIndex;
+use tcl_ide_model::positions::LspRange;
+use tcl_lsp_core::semantic_tokens::SemanticTokens;
+use tcl_lsp_core::semantic_tokens::projection::{SemanticTokenProjection, TokenKind};
 use tcl_registry::facts::FactView;
 
 /// Compute semantic tokens for an **APL** (iApp presentation) document.
@@ -39,18 +37,14 @@ use tcl_registry::facts::FactView;
 /// `tcl-iapp` *implementation* files both resolve to the `f5-iapps` dialect.
 #[must_use]
 pub fn apl_full(source: &str, registry: FactView<'_>) -> SemanticTokens {
-    encode_entries(&apl_entries(source, registry))
+    apl_entries(source, registry).finish(None)
 }
 
 /// [`apl_full`] restricted to `range`, for viewport (`semanticTokens/range`)
-/// requests.  Same half-open filter as the Tcl [`range`] path.
+/// requests.  Same half-open filter as the Tcl [`range`](tcl_lsp_core::semantic_tokens::range) path.
 #[must_use]
-pub fn apl_range(
-    source: &str,
-    range: crate::definition::LspRange,
-    registry: FactView<'_>,
-) -> SemanticTokens {
-    encode_entries(&clip_to_range(apl_entries(source, registry), range))
+pub fn apl_range(source: &str, range: LspRange, registry: FactView<'_>) -> SemanticTokens {
+    apl_entries(source, registry).finish(Some(range))
 }
 
 /// Compute semantic tokens for a **BIG-IP config** document (`bigip.conf`,
@@ -66,29 +60,13 @@ pub fn apl_range(
 /// `is_bigip_conf_name` / the `f5-bigip` dialect.
 #[must_use]
 pub fn bigip_conf_full(source: &str, registry: FactView<'_>) -> SemanticTokens {
-    encode_entries(&bigip_conf_entries(source, registry))
+    bigip_conf_entries(source, registry).finish(None)
 }
 
 /// [`bigip_conf_full`] restricted to `range`.
 #[must_use]
-pub fn bigip_conf_range(
-    source: &str,
-    range: crate::definition::LspRange,
-    registry: FactView<'_>,
-) -> SemanticTokens {
-    encode_entries(&clip_to_range(bigip_conf_entries(source, registry), range))
-}
-
-/// Drop entries whose start falls outside `range` (half-open, per the LSP
-/// `Range` semantics the Tcl [`range`] path uses).
-fn clip_to_range(mut entries: Vec<Entry>, range: crate::definition::LspRange) -> Vec<Entry> {
-    entries.retain(|(line, col, _, _, _)| {
-        let pos = (*line, *col);
-        let start = (range.start_line, range.start_character);
-        let end = (range.end_line, range.end_character);
-        pos >= start && pos < end
-    });
-    entries
+pub fn bigip_conf_range(source: &str, range: LspRange, registry: FactView<'_>) -> SemanticTokens {
+    bigip_conf_entries(source, registry).finish(Some(range))
 }
 
 /// Map the BIG-IP config lexer's tokens onto legend entries, and walk each
@@ -99,11 +77,10 @@ fn clip_to_range(mut entries: Vec<Entry>, range: crate::definition::LspRange) ->
 /// become config *property keys* and `[HTTP::uri]` is not tokenised at all —
 /// so the config lexer leaves those spans empty and they are re-walked here with
 /// the iRules registry.  `registry` must therefore be the **iRules** one.
-fn bigip_conf_entries(source: &str, registry: FactView<'_>) -> Vec<Entry> {
+fn bigip_conf_entries<'a>(source: &'a str, registry: FactView<'_>) -> SemanticTokenProjection<'a> {
     use tcl_bigip::conf_tokens::BigipTokenKind as B;
 
-    let line_index = LineIndex::new(source);
-    let mut entries: Vec<Entry> = Vec::new();
+    let mut entries = SemanticTokenProjection::new(source);
 
     // The Tcl regions are the bodies the shared rule parser recognises, ended
     // by the iRules brace grammar — not the config lexer's colour brackets,
@@ -113,35 +90,32 @@ fn bigip_conf_entries(source: &str, registry: FactView<'_>) -> Vec<Entry> {
         let Some(body) = source.get(bstart..bend) else {
             continue;
         };
-        // The body's tokens come back positioned relative to the body text, so
-        // shift them onto the document: a token on the body's first line also
-        // needs the column the body started at.
-        let origin = line_index.position_at_utf16(u32::try_from(bstart).unwrap_or(0), source);
-        for (line, col, len, kind, mods) in collect_entries(
-            body,
-            crate::profile_for_dialect("f5-irules"),
-            registry,
-            None,
-            WorkspaceTokenFacts::default(),
-        ) {
-            let (line, col) = if line == 0 {
-                (origin.line, origin.character.get() + col)
-            } else {
-                (origin.line + line, col)
-            };
-            entries.push((line, col, len, kind, mods));
+        if entries
+            .push_script(
+                bstart..bend,
+                tcl_lsp_core::profile_for_dialect("f5-irules"),
+                registry,
+            )
+            .is_none()
+        {
+            continue;
         }
         // The same BIG-IP object-reference overlay a standalone `.irul` gets —
         // so `pool /Common/api_pool` inside a config's rule body reads as an
         // `object`, exactly as it would in its own file.  Spans come back
         // relative to the body, so shift them onto the document; the overlay
         // itself replaces the generic `string` the walk produced.
-        for span in crate::irules_object_refs::object_ref_spans(body, registry) {
-            let shifted = tcl_lexer::Span::new(
-                span.start() + u32::try_from(bstart).unwrap_or(0),
-                span.end() + u32::try_from(bstart).unwrap_or(0),
-            );
-            push_object_token(source, &line_index, shifted, &mut entries);
+        for span in tcl_irules::object_ref_spans(body, registry) {
+            let Some(start) = u32::try_from(bstart)
+                .ok()
+                .and_then(|base| base.checked_add(span.start()))
+            else {
+                continue;
+            };
+            let Some(end) = start.checked_add(span.len()) else {
+                continue;
+            };
+            let _ = entries.push_object(tcl_lexer::Span::new(start, end));
         }
     }
     for t in tcl_bigip::conf_tokens::tokenise_bigip_conf(source) {
@@ -168,20 +142,8 @@ fn bigip_conf_entries(source: &str, registry: FactView<'_>) -> Vec<Entry> {
             B::Escape => TokenKind::Escape,
             B::Number => TokenKind::Number,
         };
-        let Some(text) = source.get(t.start as usize..t.end as usize) else {
-            continue;
-        };
-        push_span_entries(
-            source,
-            &line_index,
-            t.start as usize,
-            text,
-            kind,
-            0,
-            &mut entries,
-        );
+        let _ = entries.push_span(t.start as usize..t.end as usize, kind);
     }
-    entries.sort_by_key(|(line, col, _, _, _)| (*line, *col));
     entries
 }
 
@@ -191,32 +153,17 @@ fn bigip_conf_entries(source: &str, registry: FactView<'_>) -> Vec<Entry> {
 /// APL embeds Tcl in bracket expressions, and the KCS feature doc is explicit
 /// that they receive full Tcl highlighting.  The APL lexer leaves those spans
 /// empty; they are re-walked here.
-fn apl_entries(source: &str, registry: FactView<'_>) -> Vec<Entry> {
+fn apl_entries<'a>(source: &'a str, registry: FactView<'_>) -> SemanticTokenProjection<'a> {
     use tcl_bigip::apl::AplTokenKind as A;
 
-    let line_index = LineIndex::new(source);
-    let mut entries: Vec<Entry> = Vec::new();
+    let mut entries = SemanticTokenProjection::new(source);
 
     for (bstart, bend) in tcl_bigip::apl::embedded_tcl_regions(source) {
-        let (bstart, bend) = (bstart as usize, bend as usize);
-        let Some(body) = source.get(bstart..bend) else {
-            continue;
-        };
-        let origin = line_index.position_at_utf16(u32::try_from(bstart).unwrap_or(0), source);
-        for (line, col, len, kind, mods) in collect_entries(
-            body,
-            crate::profile_for_dialect(IAPPS_DIALECT),
+        let _ = entries.push_script(
+            bstart as usize..bend as usize,
+            tcl_lsp_core::profile_for_dialect("f5-iapps"),
             registry,
-            None,
-            WorkspaceTokenFacts::default(),
-        ) {
-            let (line, col) = if line == 0 {
-                (origin.line, origin.character.get() + col)
-            } else {
-                (origin.line + line, col)
-            };
-            entries.push((line, col, len, kind, mods));
-        }
+        );
     }
     for t in tcl_bigip::apl::tokenise_apl(source) {
         let kind = match t.kind {
@@ -240,19 +187,7 @@ fn apl_entries(source: &str, registry: FactView<'_>) -> Vec<Entry> {
             A::Operator => TokenKind::Operator,
             A::Escape => TokenKind::Escape,
         };
-        let Some(text) = source.get(t.start as usize..t.end as usize) else {
-            continue;
-        };
-        push_span_entries(
-            source,
-            &line_index,
-            t.start as usize,
-            text,
-            kind,
-            0,
-            &mut entries,
-        );
+        let _ = entries.push_span(t.start as usize..t.end as usize, kind);
     }
-    entries.sort_by_key(|(line, col, _, _, _)| (*line, *col));
     entries
 }

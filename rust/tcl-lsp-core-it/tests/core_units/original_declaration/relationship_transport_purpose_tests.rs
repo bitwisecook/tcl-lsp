@@ -16,8 +16,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+use tcl_ide_model::wire_session::EditorWireSession;
 use tcl_lsp_core::original_declaration::*;
-use tcl_lsp_core::wire_session::EditorWireSession;
 #[test]
 fn tagged_wrong_kind_decodes_without_becoming_legacy_authority() {
     super::super::install_surfaces();

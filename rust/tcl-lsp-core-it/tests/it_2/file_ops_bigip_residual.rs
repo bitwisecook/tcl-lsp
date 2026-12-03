@@ -39,7 +39,7 @@
 
 use std::path::{Path, PathBuf};
 use tcl_compiler::analyser::Analyser;
-use tcl_lsp_core::bigip::{document_symbols, is_bigip_conf_name};
+use tcl_ide_f5::bigip::{document_symbols, is_bigip_conf_name};
 use tcl_lsp_core::document_symbols::{DocumentSymbol, SymbolKind};
 use tcl_lsp_core::file_ops::{FileRenameSourceAction, RenameEdit};
 use tcl_lsp_core::workspace_index::WorkspaceIndex;

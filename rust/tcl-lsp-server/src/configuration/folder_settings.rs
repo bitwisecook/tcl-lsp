@@ -21,7 +21,7 @@
 use std::collections::HashMap;
 use std::path::Path;
 
-use tcl_lsp_core::ilx_navigation as core_ilx;
+use tcl_ide_f5::ilx_navigation as core_ilx;
 use tower_lsp_server::ls_types::Uri;
 
 use crate::Backend;

@@ -48,5 +48,15 @@ analysis inputs while the future facts and intervals land separately.
 
 ## State on 3 December 2026
 
-Survey recorded after the item 277 completion landed. The extraction
-will follow verification of items 288 and 314.
+Item 277 is complete. The first local extraction puts UTF-16 positions,
+text-edit geometry, wire sessions, pattern components and the document
+floor in `tcl-ide-model`. Diagnostic default-off and severity resolution
+now belong to the policy builder. The module map tracks the core that
+remains. Existing analysis types still supply the document-floor input.
+
+The F5 adapter owns ILX navigation, BIG-IP configuration outlines, folds
+and actions, model diagnostic conversion, and BIG-IP and APL token routing.
+The adapter uses the current core for shared action, symbol and token
+projection APIs. The core's normal manifest no longer names `tcl-bigip`.
+The remaining iRules and ssl::tcl edges and the integration suites are
+pending.

@@ -31,16 +31,14 @@
 //! editor delivers a `tclLsp` section as, so the server's
 //! `Backend::apply_global_config` applies a file layer exactly as it applies
 //! the editor layer. [`merge_settings`] deep-merges the layers (later wins,
-//! sections merged key-by-key). The [`DEFAULT_OFF_CODES`] seed and
-//! [`parse_severity_value`] live here too; the policy step's builder
-//! ([`crate::diagnostic_policy::PolicyBuilder`]) resolves the layers per code
-//! over them, so every surface reads one parse. The contract is
-//! `docs/design/contracts/config-precedence.md`.
+//! sections merged key-by-key). The policy builder
+//! ([`crate::diagnostic_policy::PolicyBuilder`]) resolves the per-code
+//! settings. See `docs/design/contracts/config-precedence.md`.
 
 use std::path::{Path, PathBuf};
 
 use serde_json::{Map, Value};
-use tcl_core_types::{DiagCode, Severity};
+use tcl_core_types::DiagCode;
 
 /// Which precedence layer a file occupies, selecting its top-level section.
 /// A `[global]` section in a project file (or `[project]` in the global file)
@@ -494,7 +492,7 @@ fn insert_diagnostics(sections: &[Section], out: &mut Map<String, Value>) {
 
 /// `[diagnosticSeverity]`: each `CODE = severity` entry → a `diagnosticSeverity`
 /// object of `{CODE: "severity"}`, the nested shape the policy builder reads.
-/// The severity strings are passed through verbatim; [`parse_severity_value`]
+/// The severity strings are passed through verbatim; the policy builder
 /// validates them there (case-insensitive `error` / `warning` /
 /// `information` / `info` / `hint`) and an unknown one is no override, so an
 /// unknown value here simply leaves the code's emitted severity untouched.
@@ -645,14 +643,6 @@ pub fn merge_settings(low: &Value, high: &Value) -> Value {
     }
 }
 
-/// Diagnostic codes that are *default-off* (opt-in) in the catalogue: the
-/// seed of every disabled-set resolution, so an opt-in code is suppressed
-/// until `tclLsp.diagnostics.<CODE> = true` turns it on. A code-table
-/// concern rather than a policy-step constant — the table's `default_on`
-/// column declares the set, and `default_off_codes_match_the_catalogue`
-/// pins this list to it.
-pub const DEFAULT_OFF_CODES: &[DiagCode] = &[DiagCode::W242];
-
 /// How many directories above an input file's own the project-file walk
 /// climbs before giving up — the bound `tcl pkg`'s manifest walk uses.
 const PROJECT_WALK_LIMIT: usize = 20;
@@ -747,26 +737,6 @@ fn read_layer_file(path: &Path, layer: Layer) -> std::io::Result<Option<Value>> 
         Ok(content) => Ok(Some(settings_from_ini(&content, layer))),
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(None),
         Err(err) => Err(err),
-    }
-}
-
-/// Map a `tclLsp.diagnosticSeverity.<CODE>` config value to a severity
-/// (case-insensitive). `"error"`, `"warning"`, `"information"` / `"info"`,
-/// and `"hint"` select the matching [`Severity`]; anything else — including
-/// `"default"` and `""` — yields `None`, meaning "no override" (the
-/// producer's emitted severity stands).
-#[must_use]
-pub fn parse_severity_value(s: &str) -> Option<Severity> {
-    if s.eq_ignore_ascii_case("error") {
-        Some(Severity::Error)
-    } else if s.eq_ignore_ascii_case("warning") {
-        Some(Severity::Warning)
-    } else if s.eq_ignore_ascii_case("information") || s.eq_ignore_ascii_case("info") {
-        Some(Severity::Info)
-    } else if s.eq_ignore_ascii_case("hint") {
-        Some(Severity::Hint)
-    } else {
-        None
     }
 }
 

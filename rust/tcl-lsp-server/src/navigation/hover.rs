@@ -24,11 +24,10 @@ use std::str::FromStr;
 use std::sync::Arc;
 
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_f5::ilx_navigation as core_ilx;
 use tcl_lsp_core::hover::{Hover as CoreHover, HoverKind as CoreHoverKind};
 use tcl_lsp_core::original_indexed_location::OriginalIndexedSourceLocation;
-use tcl_lsp_core::{
-    definition as core_definition, hover as core_hover, ilx_navigation as core_ilx,
-};
+use tcl_lsp_core::{definition as core_definition, hover as core_hover};
 use tower_lsp_server::jsonrpc;
 use tower_lsp_server::ls_types::{Hover, Position, Uri};
 
