@@ -20,6 +20,18 @@ list [catch {format %f bad} m] $m $::errorCode
 set ::errorCode {SEEDED CODE}
 list [catch {fconfigure stdout -blocking bad} m] $m $::errorCode
 
+## fconfigure_blocking_requires_a_strict_boolean
+set results {}
+foreach value {bad 2 0.5 0x1 o {no way} 0 1 tru off} {
+    set code [catch {fconfigure stdout -blocking $value} message]
+    if {$code} {
+        lappend results [list $code $message $::errorCode]
+    } else {
+        lappend results [list $code $message]
+    }
+}
+set results
+
 ## checked_expression_power_operator
 list [catch {expr {2 ** 3}} m] $m
 

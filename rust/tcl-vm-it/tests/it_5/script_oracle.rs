@@ -240,31 +240,6 @@ tclsh_group!(control_scripts_match_tclsh, "control", CONTROL_DIVERGENCES);
 /// Known divergences of the `command` group.
 const COMMAND_DIVERGENCES: &[Divergence] = &[
     Divergence {
-        case: "c84_primitive_failure_boolean_getter_error_code",
-        shell: "tclsh-8.4.20",
-        plan_item: 522,
-    },
-    Divergence {
-        case: "c84_primitive_failure_boolean_getter_error_code",
-        shell: "tclsh-8.5.19",
-        plan_item: 522,
-    },
-    Divergence {
-        case: "c84_primitive_failure_boolean_getter_error_code",
-        shell: "tclsh-8.6.18",
-        plan_item: 522,
-    },
-    Divergence {
-        case: "c84_primitive_failure_boolean_getter_error_code",
-        shell: "tclsh-9.0.4",
-        plan_item: 522,
-    },
-    Divergence {
-        case: "c84_primitive_failure_boolean_getter_error_code",
-        shell: "tclsh-9.1.0",
-        plan_item: 522,
-    },
-    Divergence {
         case: "c84_primitive_failure_int_getter_error_code",
         shell: "tclsh-8.6.18",
         plan_item: 523,
