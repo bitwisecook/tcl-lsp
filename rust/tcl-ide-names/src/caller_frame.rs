@@ -102,34 +102,45 @@
 //! widening keeps the diagnostics honest for them.
 
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_model::{
+    dispatch_regions::{MAX_DISPATCH_SCAN_DEPTH, nested_dispatch_regions},
+    executable_regions::visit_analysis_executable_commands,
+    original_context::CurrentSourceContext,
+    source_structure::SourceStructure,
+    source_walk::FrameWalk,
+};
 use tcl_lexer::Span;
 use tcl_model::procedure::ProcArgTrait;
+
+use crate::call_resolution::CallResolution;
+use crate::method_receivers::enclosing_class_at;
+use crate::variable_queries::{source_frame_extent, substituting_var_at_position};
 
 /// The name of the `$name` read the cursor sits on, when that occurrence is
 /// one Tcl actually substitutes.
 ///
 /// The `VarDef`-resolving twin is
-/// [`crate::definition::lookup_var_read_at`]; this answers the *token kind*
+/// [`crate::variable_queries::lookup_var_read_at`]; this answers the *token kind*
 /// alone, which is what a provider needs to decide whether falling through to
 /// bareword (command / class-member) resolution is legitimate.  It never is
 /// for a `$`-led read: Tcl keeps variables and commands in disjoint
 /// namespaces, so `$dataset` can only ever be the variable, never a method
 /// called `dataset`.
 #[must_use]
-pub(crate) fn substituted_var_read_at(
+pub fn substituted_var_read_at(
     source: &str,
     analysis: &AnalysisResult,
     line: u32,
     character: u32,
     cursor_off: u32,
 ) -> Option<String> {
-    crate::definition::substituting_var_at_position(source, analysis, line, character, cursor_off)
+    substituting_var_at_position(source, analysis, line, character, cursor_off)
 }
 
 /// One selected call in the current scope that instantiates a callee's
 /// symbolic caller-name template. This grants no completed runtime store.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct CallerFrameBinding {
+pub struct CallerFrameBinding {
     /// Qualified name of the callee whose `upvar` creates the variable.
     pub callee: String,
     /// The callee parameter whose *value* names the variable — or `None`
@@ -154,10 +165,8 @@ pub(crate) struct CallerFrameBinding {
 
 /// Render the independently selected caller-name template, without claiming
 /// an entered alias, successful write or completed caller store.
-pub(crate) fn caller_frame_hover_text(
-    name: &str,
-    binding: &crate::caller_frame::CallerFrameBinding,
-) -> String {
+#[must_use]
+pub fn caller_frame_hover_text(name: &str, binding: &CallerFrameBinding) -> String {
     let verb = if binding.read_only {
         "named for reading in this frame by"
     } else {
@@ -260,11 +269,11 @@ fn document_has_call_by_name_proc(analysis: &AnalysisResult) -> bool {
 /// Returned in source order.  Empty when nothing binds the name — the caller
 /// then keeps abstaining rather than falling through.
 #[must_use]
-pub(crate) fn caller_frame_bindings(
+pub fn caller_frame_bindings(
     analysis: &AnalysisResult,
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
-    resolution: crate::definition::CallResolution<'_>,
+    resolution: CallResolution<'_>,
     cursor_off: u32,
     name: &str,
 ) -> Vec<CallerFrameBinding> {
@@ -296,7 +305,7 @@ pub(crate) fn caller_frame_bindings(
     }
     let lexical = analysis.allows_lexical_declaration_advice();
     let has_class = if lexical {
-        crate::definition::enclosing_class_at(analysis, cursor_off).is_some()
+        enclosing_class_at(analysis, cursor_off).is_some()
     } else {
         analysis.original_class_declarations().next().is_some()
     };
@@ -318,9 +327,7 @@ pub(crate) fn caller_frame_bindings(
             enclosing_frame_region(&analysis.global_scope, cursor_off, source);
         collect_bindings_in_region(&ctx, start, end, nested, 0, &mut out);
     } else {
-        let Some(structure) =
-            crate::source_structure::SourceStructure::capture(source, Some(analysis), config)
-        else {
+        let Some(structure) = SourceStructure::capture(source, Some(analysis), config) else {
             return out;
         };
         // Body and bracket grammar supplies readonly candidates only. The
@@ -359,7 +366,7 @@ struct BindingScan<'a> {
 /// runs `setdef` in the very frame the `if` is written in, so the variable it
 /// creates through `upvar` belongs here and navigation must find it.  Which
 /// nested arguments are same-frame is the registry's answer, not a keyword
-/// list — [`crate::dispatch_regions::nested_dispatch_regions`] is the existing
+/// list — [`nested_dispatch_regions`] is the existing
 /// walker for exactly this question (`ArgRole::Body` gated on a `Plain`
 /// [`tcl_registry::BodyKind`], plus `[…]` substitutions, plus `switch`-style
 /// clause lists via the registry's own `CaseListSpec`).  Reusing it means a
@@ -369,7 +376,7 @@ struct BindingScan<'a> {
 /// requires: a `setdef x` inside a nested `proc` body creates *that* proc's
 /// variable, never this frame's.
 ///
-/// `depth` uses the same [`crate::dispatch_regions::MAX_DISPATCH_SCAN_DEPTH`] guard
+/// `depth` uses the same [`MAX_DISPATCH_SCAN_DEPTH`] guard
 /// the sibling dispatch scans use.
 fn collect_bindings_in_region(
     ctx: &BindingScan<'_>,
@@ -379,21 +386,15 @@ fn collect_bindings_in_region(
     depth: u32,
     out: &mut Vec<CallerFrameBinding>,
 ) {
-    if start >= end
-        || end > ctx.source.len()
-        || crate::dispatch_regions::MAX_DISPATCH_SCAN_DEPTH.exceeded(depth)
-    {
+    if start >= end || end > ctx.source.len() || MAX_DISPATCH_SCAN_DEPTH.exceeded(depth) {
         return;
     }
     let commands = binding_region_commands(ctx.source, start, end, ctx.config, nested);
     for cmd in &commands {
         bindings_from_call(ctx, cmd, out);
-        for (inner_start, inner_end) in crate::dispatch_regions::nested_dispatch_regions(
-            ctx.source,
-            ctx.analysis,
-            ctx.dialect,
-            cmd,
-        ) {
+        for (inner_start, inner_end) in
+            nested_dispatch_regions(ctx.source, ctx.analysis, ctx.dialect, cmd)
+        {
             collect_bindings_in_region(ctx, inner_start, inner_end, true, depth + 1, out);
         }
     }
@@ -691,11 +692,11 @@ fn scan_self_method_body<'a>(
 /// Returns empty when no call site binds the name, so a provider that gets
 /// nothing here keeps abstaining.
 #[must_use]
-pub(crate) fn caller_frame_reference_spans(
+pub fn caller_frame_reference_spans(
     analysis: &AnalysisResult,
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
-    resolution: crate::definition::CallResolution<'_>,
+    resolution: CallResolution<'_>,
     cursor_off: u32,
     name: &str,
 ) -> Vec<Span> {
@@ -705,7 +706,8 @@ pub(crate) fn caller_frame_reference_spans(
 
 /// Project references from an already selected readonly caller template.
 /// Selection and frame correspondence are not reconstructed by providers.
-pub(crate) fn caller_frame_reference_spans_from_bindings(
+#[must_use]
+pub fn caller_frame_reference_spans_from_bindings(
     analysis: &AnalysisResult,
     source: &str,
     cursor_off: u32,
@@ -713,7 +715,7 @@ pub(crate) fn caller_frame_reference_spans_from_bindings(
     bindings: &[CallerFrameBinding],
 ) -> Vec<Span> {
     if bindings.is_empty()
-        || crate::original_context::CurrentSourceContext::capture(source, analysis).is_none()
+        || CurrentSourceContext::capture(source, analysis).is_none()
     {
         return Vec::new();
     }
@@ -749,9 +751,7 @@ fn original_caller_read_spans(
     ) else {
         return Vec::new();
     };
-    let Some(structure) =
-        crate::source_structure::SourceStructure::capture(source, Some(analysis), config)
-    else {
+    let Some(structure) = SourceStructure::capture(source, Some(analysis), config) else {
         return Vec::new();
     };
     let calls = structure
@@ -799,36 +799,6 @@ fn original_caller_read_spans(
         .collect()
 }
 
-/// Whether the `$` at byte `at` is **escaped** by the backslash run
-/// immediately before it, and so introduces no substitution.
-///
-/// Tcl's rule is the run's parity, not merely "is the previous byte a
-/// backslash": each `\\` pair is itself an escaped backslash and leaves the
-/// `$` free.  Pinned identical on tclsh 9.0.4 and 8.6.14 with `name` set to
-/// `SET` through the very `upvar` idiom this module navigates:
-///
-/// | source | result | `$` substitutes? |
-/// |---|---|---|
-/// | `"$name"` | `SET` | yes |
-/// | `"\$name"` | `$name` | no |
-/// | `"\\$name"` | `\SET` | **yes** |
-/// | `"\\\$name"` | `\$name` | no |
-/// | `"\\\\$name"` | `\\SET` | **yes** |
-/// | `"\${name}"` | `${name}` | no |
-/// | `"\\${name}"` | `\SET` | **yes** |
-///
-/// Counting only the immediately-preceding byte would call the even-run rows
-/// escaped and silently drop real references.
-#[cfg(test)]
-fn dollar_is_escaped(bytes: &[u8], at: usize) -> bool {
-    let run = bytes[..at]
-        .iter()
-        .rev()
-        .take_while(|&&b| b == b'\\')
-        .count();
-    run % 2 == 1
-}
-
 /// Actual scalar substitutions in the selected original caller source frame.
 /// Original components own escaping, inertness and complete name geometry;
 /// array roots cannot supply a same-named scalar read.
@@ -840,24 +810,23 @@ fn substituted_read_spans(
     cursor_off: u32,
     name: &str,
 ) -> Vec<Span> {
-    let Some(current) = crate::original_context::CurrentSourceContext::capture(source, analysis)
-    else {
+    let Some(current) = CurrentSourceContext::capture(source, analysis) else {
         return Vec::new();
     };
-    let frame = crate::definition::source_frame_extent(analysis, cursor_off);
-    let Some(walk) = crate::source_walk::FrameWalk::new(source, analysis) else {
+    let frame = source_frame_extent(analysis, cursor_off);
+    let Some(walk) = FrameWalk::new(source, analysis) else {
         return Vec::new();
     };
     let config = current.config();
     let mut out = Vec::new();
-    crate::executable_regions::visit_analysis_executable_commands(
+    visit_analysis_executable_commands(
         source,
         analysis,
         &mut |command, _, _| {
             let Some(head) = command.argv.first() else {
                 return false;
             };
-            if crate::definition::source_frame_extent(analysis, head.span.start()) != frame {
+            if source_frame_extent(analysis, head.span.start()) != frame {
                 return false;
             }
             let Some(arenas) = walk.components(source, command) else {
@@ -922,11 +891,11 @@ fn substituted_read_spans(
 /// keep resolving as the *command* (definition/references of the proc), not
 /// silently become a variable.
 #[must_use]
-pub(crate) fn binding_at_offset(
+pub fn binding_at_offset(
     analysis: &AnalysisResult,
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
-    resolution: crate::definition::CallResolution<'_>,
+    resolution: CallResolution<'_>,
     cursor_off: u32,
     word: &str,
 ) -> Option<CallerFrameBinding> {
@@ -943,7 +912,7 @@ pub(crate) fn binding_at_offset(
 /// thing the frame has to a declaration, and it is the word the user would
 /// rename.
 #[must_use]
-pub(crate) fn primary_binding(bindings: &[CallerFrameBinding]) -> Option<&CallerFrameBinding> {
+pub fn primary_binding(bindings: &[CallerFrameBinding]) -> Option<&CallerFrameBinding> {
     bindings
         .iter()
         .find(|b| !b.read_only)

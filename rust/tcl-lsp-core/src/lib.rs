@@ -41,7 +41,7 @@ const _: fn() = || {
 
 pub mod call_hierarchy;
 pub use tcl_ide_names::call_resolution;
-mod caller_frame;
+pub(crate) use tcl_ide_names::caller_frame;
 pub mod code_actions;
 pub mod code_lens;
 pub mod completion;

@@ -16,18 +16,28 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use super::dollar_is_escaped;
+use tcl_lexer::{Lexer, SourceMap, TokenType};
 
 #[test]
 fn dollar_escape_parity_matches_c_tcl() {
-    for (text, escaped) in [
-        ("$n", false),
-        ("\\$n", true),
-        ("\\\\$n", false),
-        ("\\\\\\$n", true),
-        ("\\\\\\\\$n", false),
+    // tclsh 9.0.4 and 8.6.14 both substitute after an even backslash run.
+    for (source, substitutes) in [
+        (r#""$n""#, true),
+        (r#""\$n""#, false),
+        (r#""\\$n""#, true),
+        (r#""\\\$n""#, false),
+        (r#""\\\\$n""#, true),
+        (r#""\${n}""#, false),
+        (r#""\\${n}""#, true),
     ] {
-        let at = text.find('$').expect("a dollar");
-        assert_eq!(dollar_is_escaped(text.as_bytes(), at), escaped, "{text:?}");
+        let tokens = Lexer::new(source).tokenise_all().expect("valid quoted word");
+        let map = SourceMap::new(source);
+        let variables: Vec<_> = tokens
+            .iter()
+            .filter(|token| token.kind == TokenType::Var)
+            .map(|&token| map.token_text(token))
+            .collect();
+        let expected: &[_] = if substitutes { &["n"] } else { &[] };
+        assert_eq!(variables.as_slice(), expected, "{source:?}");
     }
 }

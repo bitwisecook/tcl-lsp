@@ -19,6 +19,7 @@
 //! Source name and declaration services for Tcl IDE features.
 
 pub mod call_resolution;
+pub mod caller_frame;
 pub mod command_invocation;
 pub mod declaration_outline;
 pub mod declarations;
