@@ -220,7 +220,7 @@ macro_rules! jimsh_group {
 tclsh_group!(namespace_scripts_match_tclsh, "namespace", &[]);
 jimsh_group!(jim_scripts_match_jimsh, "jim", JIM_DIVERGENCES);
 tclsh_group!(binary_scripts_match_tclsh, "binary", &[]);
-tclsh_group!(command_scripts_match_tclsh, "command", COMMAND_DIVERGENCES);
+tclsh_group!(command_scripts_match_tclsh, "command", &[]);
 tclsh_group!(expr_scripts_match_tclsh, "expr", &[]);
 tclsh_group!(
     variable_scripts_match_tclsh,
@@ -236,20 +236,6 @@ tclsh_group!(
 );
 tclsh_group!(io_scripts_match_tclsh, "io", IO_DIVERGENCES);
 tclsh_group!(control_scripts_match_tclsh, "control", CONTROL_DIVERGENCES);
-
-/// Known divergences of the `command` group.
-const COMMAND_DIVERGENCES: &[Divergence] = &[
-    Divergence {
-        case: "c84_primitive_failure_int_getter_error_code",
-        shell: "tclsh-8.6.18",
-        plan_item: 523,
-    },
-    Divergence {
-        case: "incr_of_a_missing_array_element_follows_the_release",
-        shell: "tclsh-8.4.20",
-        plan_item: 523,
-    },
-];
 
 /// Known divergences of the `control` group.
 const CONTROL_DIVERGENCES: &[Divergence] = &[];
