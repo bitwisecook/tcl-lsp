@@ -132,6 +132,8 @@ fn lexical_profile() -> &'static DialectProfile {
     profile.intern()
 }
 
+mod source_contract_tests;
+
 mod original {
     use super::*;
 

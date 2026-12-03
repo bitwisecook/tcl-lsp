@@ -16,36 +16,25 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use super::*;
+use tcl_lexer::LexerConfig;
+use tcl_syntax::naming::{AuthoredCompactNameSequence, scalar_source_reference};
 
 #[test]
 fn aggressive_alias_candidates_reject_only_observed_spellings_under_whole_config() {
-    let word = "retained_long_argument";
-    let source = [word; 3].join(" ");
-    let order = vec![word.to_owned()];
-    let uses = HashMap::from([(
-        word.to_owned(),
-        vec![0, word.len() + 1, 2 * (word.len() + 1)],
-    )]);
-    let mut claimed = HashSet::from([
-        "a".to_owned(),
-        "b".to_owned(),
-        "$c".to_owned(),
-        "c(index)".to_owned(),
-        "::c".to_owned(),
-        "é".to_owned(),
-    ]);
+    let observed = ["a", "b", "$c", "c(index)", "::c", "é"];
     let config = LexerConfig {
         strict_quoting: true,
         leading_bom: tcl_lexer::LeadingBom::Skip,
         ..LexerConfig::default()
     };
-    let (rewritten, aliases) = alias_by_uses(&source, &order, &uses, &mut claimed, config);
-    assert_eq!(aliases.get(word).map(String::as_str), Some("c"));
-    assert_eq!(rewritten, format!("set c {word}\n$c $c $c"));
-    assert!(claimed.contains("c"));
+    let proposal = AuthoredCompactNameSequence::new(config)
+        .next_avoiding_observed(|name| observed.contains(&name), Some(3))
+        .unwrap();
+    assert_eq!(proposal.config(), config);
+    let proposed_name = proposal.into_name();
+    assert_eq!(proposed_name, "c");
     assert_eq!(
-        tcl_syntax::naming::scalar_source_reference("c", config, false).as_deref(),
+        scalar_source_reference(&proposed_name, config, false).as_deref(),
         Some("$c")
     );
 }

@@ -18,14 +18,13 @@
 
 //! Current source/configuration eligibility and independent minifier purposes.
 
-use std::sync::Arc;
+use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_model::positions::TextEdit;
+use tcl_ide_model::source_structure::SourceStructure;
+use tcl_lexer::{LexerConfig, LineIndex, SourceImage, Span, Utf16Col};
 use tcl_registry::facts::FactView;
 
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
-use tcl_lexer::{LexerConfig, LineIndex, SourceImage, Span, Utf16Col};
-use tcl_model::input::ResolvedAnalysisInput;
-
-use super::{MinifyResult, SymbolMap};
+use super::{MinifyHost, MinifyResult, SymbolMap};
 
 /// Independently requested transformation tier.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -180,12 +179,13 @@ fn naming_refusals(options: MinifyOptions, scalar_alpha: bool) -> Vec<MinifyRefu
 /// This is source correspondence, not runtime reflection equivalence. Missing
 /// naming, observer, store, movement or insertion contracts report refusals;
 /// their passes never fall through to reporting String maps. Explicit lexical
-/// advice retains the separate compatibility transformations.
+/// advice has a separate rendering path under the retained grammar and context.
 #[must_use]
 pub fn minify_with_analysis(
     source: &str,
     analysis: &AnalysisResult,
     options: MinifyOptions,
+    host: &dyn MinifyHost,
 ) -> MinifyResult {
     let mut result = MinifyResult {
         source: source.to_owned(),
@@ -226,7 +226,7 @@ pub fn minify_with_analysis(
         // The legacy semantic and insertion passes accept one profile grammar.
         // Retain the actual full generation; refuse axes those passes cannot
         // transport instead of replacing them with the profile's defaults.
-        let generation = crate::context_for_dialect_profile(profile);
+        let generation = host.lexical_profile_context(profile);
         let expected = generation.with_command_store(registry.snapshot().shared_registry());
         let actual = input.context_registry();
         if input.analyser_profile().cache_key() != input.unit_profile().cache_key()
@@ -240,15 +240,21 @@ pub fn minify_with_analysis(
         }
         let transformed = match options.tier {
             MinifyTier::Compact if LEXICAL_NAMING_PASSES => {
-                super::lexical_compact(source, input, options.isolated).map(|(output, symbols)| {
-                    result.source = output;
-                    result.symbol_map = symbols;
-                    result
-                })
+                super::lexical_compact(source, input, options.isolated, host).map(
+                    |(output, symbols)| {
+                        result.source = output;
+                        result.symbol_map = symbols;
+                        result
+                    },
+                )
             }
-            MinifyTier::Aggressive if LEXICAL_NAMING_PASSES => {
-                super::lexical_aggressive(source, input, options.isolated, options.abbreviations)
-            }
+            MinifyTier::Aggressive if LEXICAL_NAMING_PASSES => super::lexical_aggressive(
+                source,
+                input,
+                options.isolated,
+                options.abbreviations,
+                host,
+            ),
             tier => {
                 if tier != MinifyTier::Default {
                     result.refusals.extend(naming_refusals(options, false));
@@ -268,7 +274,7 @@ pub fn minify_with_analysis(
     }
     let mut scalar_alpha = false;
     if options.tier != MinifyTier::Default {
-        match scalar_alpha_compaction(source, analysis, registry) {
+        match scalar_alpha_compaction(source, analysis, registry, host) {
             Ok(plan) => {
                 result.source = plan.source;
                 result.symbol_map = plan.symbol_map;
@@ -282,7 +288,7 @@ pub fn minify_with_analysis(
     result
         .refusals
         .extend(naming_refusals(options, scalar_alpha));
-    match syntax_compaction(&result.source, analysis) {
+    match syntax_compaction(&result.source, analysis, host) {
         Ok(compacted) => result.source = compacted,
         Err(refusal) => {
             source.clone_into(&mut result.source);
@@ -304,6 +310,7 @@ fn scalar_alpha_compaction(
     source: &str,
     analysis: &AnalysisResult,
     registry: FactView<'_>,
+    host: &dyn MinifyHost,
 ) -> Result<ScalarAlphaPlan, MinifyRefusal> {
     use tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableSlot;
 
@@ -365,9 +372,9 @@ fn scalar_alpha_compaction(
     }
     // Equivalence and source geometry remain separate requirements. This edit
     // owner authenticates the selected declaration and every whole-object read.
-    let edits =
-        crate::variable_symbol::original_variable_rename_edits(source, analysis, symbol, &short)
-            .map_err(|_| MinifyRefusal::AlphaRenameGeometryUnavailable)?;
+    let edits = host
+        .original_variable_rename_edits(source, analysis, symbol, &short)
+        .ok_or(MinifyRefusal::AlphaRenameGeometryUnavailable)?;
     if edits.is_empty() {
         return Err(MinifyRefusal::AlphaRenameGeometryUnavailable);
     }
@@ -411,7 +418,7 @@ fn scalar_alpha_compaction(
 fn scalar_alpha_byte_edits(
     source: &str,
     index: &LineIndex,
-    edits: Vec<crate::rename::TextEdit>,
+    edits: Vec<TextEdit>,
 ) -> Vec<super::SourceEdit> {
     let mut byte_edits = Vec::new();
     for edit in edits {
@@ -431,37 +438,6 @@ fn scalar_alpha_byte_edits(
         });
     }
     byte_edits
-}
-
-/// Explicit driver inputs: profile and store are retained before the analyser
-/// sees the presentation label. Custom/editor analyses bypass this constructor.
-pub(super) fn analysis_for_profile(
-    source: &str,
-    profile: &'static tcl_dialect::DialectProfile,
-    registry: FactView<'_>,
-) -> AnalysisResult {
-    // Implementation contract: naming.minifier.lexical-authoring-passes
-    // docs/design/analysis/name-resolution-proofs/minifier-lexical-authoring-passes.md
-    let generation = crate::context_for_dialect_profile(profile);
-    let context = Arc::new(generation.with_command_store(registry.snapshot().shared_registry()));
-    let input = ResolvedAnalysisInput::new(
-        profile,
-        profile,
-        context,
-        LexerConfig::for_profile(Some(profile)),
-    );
-    Analyser::new()
-        .with_resolved_input(input)
-        .analyse(source, profile.name)
-}
-
-/// A compatibility rewrite changes the source, retaining every actual input axis.
-pub(super) fn analysis_with_input(source: &str, input: &ResolvedAnalysisInput) -> AnalysisResult {
-    // naming.minifier.retained-lexical-context
-    // docs/design/analysis/name-resolution-proofs/minifier-retained-lexical-context.md
-    Analyser::new()
-        .with_resolved_input(input.clone())
-        .analyse(source, input.analyser_profile().name)
 }
 
 /// Gaps belong to authenticated script regions or a separately issued original
@@ -655,7 +631,11 @@ fn source_body_expression_gap_proofs(
     Ok(proofs)
 }
 
-fn syntax_compaction(source: &str, analysis: &AnalysisResult) -> Result<String, MinifyRefusal> {
+fn syntax_compaction(
+    source: &str,
+    analysis: &AnalysisResult,
+    host: &dyn MinifyHost,
+) -> Result<String, MinifyRefusal> {
     // Implementation contract: naming.minifier.original-syntax-correspondence
     // docs/design/analysis/name-resolution-proofs/minifier-original-syntax-correspondence.md
     let config = analysis
@@ -670,18 +650,13 @@ fn syntax_compaction(source: &str, analysis: &AnalysisResult) -> Result<String, 
     } else {
         let input = analysis
             .resolved_input
-            .clone()
+            .as_ref()
             .ok_or(MinifyRefusal::MissingAnalysisContext)?;
-        let label = input.analyser_profile().name;
-        current = Analyser::new()
-            .with_resolved_input(input)
-            .analyse(source, label);
+        current = host.analyse(source, input);
         &current
     };
-    let structure = crate::source_structure::SourceStructure::capture_for_syntax_compaction(
-        source, analysis, config,
-    )
-    .ok_or(MinifyRefusal::OriginalSyntaxUnavailable)?;
+    let structure = SourceStructure::capture_for_syntax_compaction(source, analysis, config)
+        .ok_or(MinifyRefusal::OriginalSyntaxUnavailable)?;
     trace_minify_source(
         "structure.inventory",
         source.len(),
@@ -980,6 +955,3 @@ fn append_command_expression_gaps(
 
     Ok(())
 }
-
-#[cfg(test)]
-mod tests;

@@ -19,6 +19,7 @@
 //! Complete-word metadata for explicitly selected Logical authoring passes.
 
 use super::{MAX_MINIFY_DEPTH, MinifyEnv};
+use tcl_ide_model::{SourceSyntaxCoverage, SourceSyntaxCoverageApplicability};
 use tcl_lexer::{NativeScriptCommandWords, NativeWord, SourceImage};
 use tcl_registry::ResolvedInvocation;
 
@@ -136,7 +137,7 @@ pub(super) fn ascii_value(word: &NativeWord) -> Option<String> {
 /// candidates are useful on partial input; absence/barrier users need complete.
 pub(super) struct CommandCensus<'a> {
     analysis: &'a tcl_compiler::analyser::AnalysisResult,
-    coverage: crate::SourceSyntaxCoverage,
+    coverage: SourceSyntaxCoverage,
     commands: Vec<NativeScriptCommandWords>,
     original_vectors_complete: bool,
 }
@@ -154,7 +155,7 @@ impl CommandCensus<'_> {
         std::ptr::eq(self.analysis, analysis)
             && self.original_vectors_complete
             && self.coverage.applicability(source, analysis)
-                == Some(crate::SourceSyntaxCoverageApplicability::Complete)
+                == Some(SourceSyntaxCoverageApplicability::Complete)
     }
 }
 
@@ -179,7 +180,7 @@ pub(super) fn command_census<'a>(source: &str, env: MinifyEnv<'a>) -> Option<Com
     {
         return None;
     }
-    let coverage = crate::SourceSyntaxCoverage::capture(source, analysis)?;
+    let coverage = SourceSyntaxCoverage::capture(source, analysis)?;
     if coverage
         .script_regions(source, analysis)?
         .iter()

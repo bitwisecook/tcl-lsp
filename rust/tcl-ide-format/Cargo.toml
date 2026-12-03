@@ -4,7 +4,7 @@
 
 [package]
 name = "tcl-ide-format"
-description = "Tcl document and range formatting for IDE hosts"
+description = "Tcl document formatting and minification for IDE hosts"
 publish.workspace = true
 version.workspace = true
 edition.workspace = true
@@ -14,6 +14,8 @@ repository.workspace = true
 authors.workspace = true
 
 [dependencies]
+rustc-hash = { workspace = true }
+serde = { workspace = true }
 serde_json = "1"
 tcl-compiler = { path = "../tcl-compiler" }
 tcl-core-types = { path = "../tcl-core-types" }
@@ -26,6 +28,7 @@ tcl-native-model = { path = "../tcl-native-model" }
 tcl-registry = { path = "../tcl-registry" }
 tcl-source = { path = "../tcl-source" }
 tcl-syntax = { path = "../tcl-syntax" }
+tcl-values = { path = "../tcl-values" }
 
 [lints]
 workspace = true

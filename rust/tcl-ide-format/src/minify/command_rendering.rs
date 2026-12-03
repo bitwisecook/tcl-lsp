@@ -18,8 +18,6 @@
 
 //! One command parsed and re-emitted in its shortest form: words, variable references, quoting and lambda bodies.
 
-#[cfg(test)]
-use super::aliasing::standalone_alias_word;
 use super::case_lists::minify_case_list;
 use super::expressions::compress_expr;
 use super::{Arg, MinifyEnv, minify_body};
@@ -151,40 +149,6 @@ pub(super) fn render_command(
     Some(out)
 }
 
-/// Original whole-command words under the actual complete body configuration.
-#[cfg(test)]
-pub(super) fn lexical_script_words(
-    source: &str,
-    config: LexerConfig,
-) -> Option<tcl_lexer::NativeScriptWordsPlan> {
-    // naming.minifier.complete-lexical-head
-    // docs/design/analysis/name-resolution-proofs/minifier-complete-lexical-head.md
-    let image = tcl_lexer::SourceImage::document(source);
-    let region = tcl_lexer::Span::new(0, u32::try_from(source.len()).ok()?);
-    tcl_lexer::native_script_words_in(image, region, config).ok()
-}
-
-/// Static ASCII metadata value of the exact complete original head word.
-#[cfg(test)]
-pub(super) fn lexical_head_value(
-    sm: &SourceMap,
-    arg: &Arg,
-    word: &tcl_lexer::NativeWord,
-    config: LexerConfig,
-) -> Option<String> {
-    // naming.minifier.complete-lexical-head
-    // docs/design/analysis/name-resolution-proofs/minifier-complete-lexical-head.md
-    if word.image().channel() != tcl_lexer::SourceChannel::Document
-        || word.image().bytes() != sm.source().as_bytes()
-        || word.config() != config
-        || word.tokens() != arg.tokens.as_slice()
-    {
-        return None;
-    }
-    let value = tcl_syntax::word_rules::original_static_word_ascii_presentation(word)?;
-    String::from_utf8(value).ok()
-}
-
 /// Minify the selected lambda's body, retaining complete configured original
 /// field values. A cooked field has no original region or nested role receipt.
 pub(super) fn minify_lambda_literal(
@@ -295,48 +259,6 @@ pub(super) fn reconstruct_raw(
         TokenType::ExprSugar => format!("$({})", sm.token_text(tok)),
         _ => sm.token_text(tok).to_owned(),
     })
-}
-
-#[cfg(test)]
-pub(super) fn can_strip_quotes(raw: &str, style: tcl_dialect::BracedVarStyle) -> bool {
-    let config = LexerConfig {
-        braced_var: style,
-        ..LexerConfig::default()
-    };
-    standalone_alias_word(&format!("\"{raw}\""), config).is_some_and(|word| {
-        tcl_syntax::word_rules::lexical_source_word_preserves_components(&word, raw)
-    })
-}
-
-/// Remove `${…}` references from `raw` so the residual brace check
-/// in [`can_strip_quotes`] only sees bare braces.
-///
-/// Delimited by the document's own `${…}` close rule: under 8.x `${a{b}c}`
-/// ends at the first `}`, so `c}` is a *real* residual brace and the quotes
-/// must stay; under 9.x the whole thing is one reference and they may go.
-/// Scanning by the wrong rule strips quotes that were load-bearing, or
-/// keeps ones that were not.
-#[cfg(test)]
-pub(super) fn strip_braced_var_refs(raw: &str, style: tcl_dialect::BracedVarStyle) -> String {
-    let bytes = raw.as_bytes();
-    let n = bytes.len();
-    let mut out = String::with_capacity(n);
-    let mut i = 0;
-    while i < n {
-        if bytes[i] == b'$'
-            && i + 1 < n
-            && bytes[i + 1] == b'{'
-            && let tcl_lexer::BracedVarEnd::Closed(close) =
-                tcl_lexer::braced_var_name_end(bytes, i + 2, style)
-        {
-            i = close + 1;
-            continue;
-        }
-        let ch_len = utf8_len(bytes[i]);
-        out.push_str(&raw[i..i + ch_len]);
-        i += ch_len;
-    }
-    out
 }
 
 /// Byte length of the UTF-8 char whose lead byte is `b`.
