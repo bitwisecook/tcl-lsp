@@ -22,6 +22,29 @@ use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata;
 use tcl_ide_model::source_declaration::OriginalDeclarationIdentity;
 
+/// Match an actual original call/reference to a declaration in the same
+/// document. Direct references compare the called slot and policy; terminal
+/// call edges may follow the already retained alias/import allocation. Missing
+/// original lookup remains terminal, even when a reporting name agrees.
+#[must_use]
+pub fn invocation_targets_declaration<T>(
+    source: &str,
+    analysis: &AnalysisResult,
+    invocation: &tcl_compiler::signature_scan::types::SignatureCommandInvocation,
+    declaration: &SourceDeclarationMetadata<T>,
+    follow_links: bool,
+) -> bool {
+    tcl_compiler::source_graph::invocation_targets_declaration_in(
+        source,
+        analysis,
+        source,
+        analysis,
+        invocation,
+        declaration,
+        follow_links,
+    )
+}
+
 /// Match a checked original expression-function reference to an independently
 /// current declaration. Function identifiers retain their own expression
 /// producer and lookup purpose; they never become synthetic command words.
