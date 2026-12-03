@@ -297,6 +297,18 @@ workspace packages in `cargo tree -e normal,build,dev`.
 | 271 | `tcl-lsp-db` | `src/display_queries.rs` | 1 crate, 8.2 s | 1 crate, 6.6 s | |
 | 272 | `tcl-vm` | `rust/tcl-compiler/src/analyser/diagnostics/widget_command.rs` (a crate above the edges) | 3 crates (`tcl-compiler`, `tcl-codegen`, `tcl-vm`: lib test harness, 15 test binaries), 21.9 s | 0 crates, 0.12 s | 19 → 17 |
 
+### Item 261 (registry split): a registry-spec edit
+
+3 December 2026, `work` (`02ec6b10d`), with the repository build environment, measured in place on the warm target, not a fresh worktree. `cargo check --workspace --all-targets` stands in for `cargo build` to save disk; it rebuilds the same crates. Each probe appends `const _: u32 = 261;` to the file after a fully fresh check, collects the non-fresh workspace artifacts from `--message-format=json`, then restores the bytes and rechecks.
+
+| Edit | `cargo check --workspace --all-targets` | `cargo test -p tcl-compiler --lib --no-run` |
+|---|---|---|
+| Before the split (item 269's row): `rust/tcl-registry/src/commands/irules/active_members.rs` | not measured | 11 crates, the compiler among them |
+| `rust/tcl-lib-irules/src/active_members.rs` (item 259's `registry` row) | 36 crates, 303 units, 73 s: `tcl-lib-irules`, `tcl-catalogue` and the 34 crates that link it | 0 crates, 0.2 s |
+| `rust/tcl-dialect-tcl/src/cd.rs` (a Tcl core spec) | 37 crates, 305 units, 68 s: `tcl-dialect-tcl`, `tcl-dialect-jim` (it borrows Tcl's rows), `tcl-catalogue` and the same 34 | 0 crates, 0.5 s |
+
+The 34 are the binaries (`tcl-cli`, `tcl-lsp-server`, `tcl-mcp`, `f5-cli`, `bpf-tcl`, `tcl-vm-cli`, `tcl-debugger`, `tcl-fuzz`, `bigip-report-gen-rust`), `xtask`, `xtask-backing`, `tcl-runtime` (the WASM runtime, a dependency of `tcl-spec-hooks-it` and `xtask-backing`) and the 22 `-it` crates. Each rebuilt set equals the edited crate's `cargo tree --workspace -i <crate> -e normal,build,dev`. The eight WASM and Python host workspaces were not built; each names `tcl-catalogue` directly and no surface crate, so an edit reaches them only through the catalogue.
+
 ### Item 318a (`tcl-spectcl`'s hook runner behind a feature): before → after
 
 `tcl-spectcl`'s dependency on `tcl-spec-hooks` is optional, behind the
