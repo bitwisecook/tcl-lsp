@@ -42,7 +42,7 @@ REPO_ROOT="${CLAUDE_PROJECT_DIR:-$(cd "$(dirname "$0")/../.." && pwd)}"
 tcl_reference_load_toolchains "$REPO_ROOT"
 
 # Pinned toolchain versions. Bump these when new stable releases land.
-WASMTIME_VERSION="49.0.3"
+WASMTIME_VERSION="51.0.0"
 BINARYEN_VERSION="133"
 WASI_SDK_VERSION="34.0"
 # Rust tracks the floating `stable` channel to match `rust-toolchain.toml`
@@ -549,7 +549,11 @@ install_node_and_python() {
         tar -xJf "${tmpdir}/${tarball}" -C "$prefix" --strip-components=1 || return 1
     fi
     if [ "$(PATH="${prefix}/bin:${PATH}" "${prefix}/bin/corepack" --version 2>/dev/null)" != "$corepack" ]; then
-        PATH="${prefix}/bin:${PATH}" npm install -g --no-audit --no-fund "corepack@${corepack}" >/dev/null || return 1
+        PATH="${prefix}/bin:${PATH}" bash "${REPO_ROOT}/scripts/dev/install-corepack.sh" "${prefix}/bin" || return 1
+        [ "$(PATH="${prefix}/bin:${PATH}" "${prefix}/bin/corepack" --version)" = "$corepack" ] || {
+            echo "session-start: Corepack lockfile does not match ${corepack}" >&2
+            return 1
+        }
     fi
     PATH="${prefix}/bin:${PATH}" "${prefix}/bin/corepack" enable npm || return 1
     local tool
