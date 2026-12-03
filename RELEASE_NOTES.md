@@ -1,3 +1,95 @@
+# v2.2.6
+
+A stable patch built around correctness. The optimiser stops producing
+programs that behave differently from the ones it was given, a long run of
+reported false-positive diagnostics is gone, and the bytecode VM and the WASM
+runtime now match tclsh 8.4–9.1 on errors, numbers, paths and encodings.
+Jim Tcl is selectable everywhere a dialect is, VS Code can keep Git and review
+views out of workspace analysis, and the JetBrains plugin supports 2026.3.
+
+## New features
+
+- **Jim Tcl** is a first-class dialect: selectable in the VS Code picker, in
+  workspace and project settings, by its language ID, a file directive or a
+  `jimsh` shebang, and on the command line as `--dialect jim`.
+- Every dialect list — CLI help, MCP, editor manifests and settings schemas,
+  the Compiler Explorer and Spec Studio — now comes from one environment
+  registry, so pack-declared environments and aliases work everywhere.
+- VS Code: documents opened through view-only schemes (Git revisions, review
+  tools) are kept out of workspace analysis, so an old revision's procedures no
+  longer resolve, or hide arity errors in, the working tree. The scheme list is
+  configurable.
+- Tcl 9.1: `switch -integer` (TIP 730), the regex `\z` anchor, and
+  `::tcl::unsupported::grapheme`; the 9.1 reference is now the 9.1.0 release.
+- `tcl::unsupported::representation` in both the VM and the WASM runtime.
+- `clock format`, `scan` and `add` honour `-timezone` with Tcl's rules (named
+  zones, fixed offsets, POSIX TZ strings, `:localtime`), print `%Z`, and do
+  day and weekday arithmetic in local wall-clock time across DST.
+- iRules: a `string map` that escapes `& < > " '` to character references
+  earns `HTML_ESCAPED`, so the standard HTML escape no longer draws IRULE3001.
+
+## Improvements
+
+- One diagnostic policy sits below the language server, CLI, MCP and code
+  actions, including configuration precedence and an explanation for each
+  suppressed finding.
+- The optimiser honours the editor's profile, master switch, per-code settings
+  and suppression directives when it applies a whole document, not only when
+  it offers individual rewrites.
+- `catch` bodies inside procedures are compiled and optimised like the rest of
+  the procedure, and the expression rewrites that apply to `set v [expr …]`
+  now apply to `return [expr …]`.
+- SpecTcl pack roles and highlighting survive indexing and refresh, and a
+  custom pack applies to the files and folders it is configured for.
+- `tcl opt` optimises each file as its own program and reports only edits that
+  change the source; `tcl highlight` keeps tabs verbatim in plain and HTML
+  output.
+- The first workspace query respects the configured scan budget.
+- JetBrains: verified against IntelliJ IDEA 2026.2 and 2026.3 and CLion 2026.2
+  alongside the 2025.3 floor, with fewer deprecated platform API uses.
+- Toolchain and dependencies: Rust 1.99.1, Node.js 26, TypeScript 7, Wasmtime
+  51, and every Rust, npm, Gradle and Python lockfile refreshed for current
+  security advisories. Direct uses of the unmaintained `chrono` crate are gone.
+
+## Bug fixes
+
+- **False-positive diagnostics**: W210 for variables bound by `lassign`,
+  `dict with`, Tcltest setup/body/cleanup scripts and other script words; W212
+  for dynamic variable names; S100/S101/S102 for numbers read from lists or
+  initialised with `-Inf`; T100 for boolean values and `$argc`; W114 for nested
+  `expr` in a quoted expression; W301 for multiline `list`; W103 for the result
+  of `[file normalize]`; W110 where `eq` would change the answer; W220 for
+  stores read through `upvar`, computed array indices and nested expressions;
+  E002 for `socket -server`; E204 positioning; and spurious W121.
+- **Optimiser rewrites that changed a program's output**, each checked against
+  tclsh: folds through a shadowed or renamed builtin, braced and quoted words
+  in `return` and `expr`, stores read by conditions, callbacks, `regexp`,
+  `scan` and `binary scan` match variables, `try … finally` on every exit,
+  assignments whose value can raise, constant propagation that dropped
+  whitespace, loop-to-recursion conversion, empty loop bodies, and nested
+  closing braces when unwrapping an `if`.
+- A workspace procedure no longer overrides a spec pack's keyword
+  classification, so tokens stop flipping between keyword and function.
+- Semantic tokens are no longer off by one for a nested command substitution in
+  command position inside an expression.
+- References and Code Lens count methods called through `my` in inherited
+  TclOO classes.
+- SpecTcl command arity diagnostics reach the language server, not only the
+  CLI.
+- `{}` is read as an empty list.
+- VS Code rename keeps file operations when a view-only document is involved.
+- The bytecode VM and the WASM runtime match tclsh 8.4–9.1 on: errorInfo and
+  error codes across nested substitutions, `return -code`, `tailcall` and
+  stray `break`/`continue`; 8.4's running-bytecode model; integer and double
+  parsing and printing, `format` widths and Tcl 9 `I` modifiers; release-
+  specific index grammar; `file` handling of a leading `//` and `~`;
+  `encoding convertfrom`/`convertto`; `::env` tracking the host environment;
+  package version validation and loader errors; `yield` through `uplevel N`
+  and inside package loading; safe child interpreters; TclOO private
+  variables; `{*}` command heads; and per-release regex error wording.
+- iRules: sanitiser and command rows that BIG-IP 21.1 does not implement are
+  removed, so the taint checks no longer accept them.
+
 # v2.2.5
 
 A stable patch with a broad correctness sweep. The bytecode VM and the WASM
