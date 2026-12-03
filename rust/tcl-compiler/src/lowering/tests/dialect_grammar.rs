@@ -91,29 +91,6 @@ fn malformed_list_word_binds_names_only_for_jim() {
     );
 }
 
-/// Both axes reach the helpers from the dialect, so `list_parse` is not
-/// silently left at its `Strict` default for a Jim document.
-#[test]
-fn list_word_rules_come_from_the_dialect() {
-    use tcl_dialect::model::{Family, grammar};
-    for &release in Family::Jim.releases() {
-        let config = tcl_lexer::LexerConfig::from_grammar(grammar(Family::Jim, release));
-        assert_eq!(
-            WordValueRules::from_config(&config),
-            LITERAL_RULES,
-            "{release}"
-        );
-    }
-    for &release in Family::Tcl.releases() {
-        let config = tcl_lexer::LexerConfig::from_grammar(grammar(Family::Tcl, release));
-        assert_eq!(
-            WordValueRules::from_config(&config),
-            FOLD_RULES,
-            "{release}"
-        );
-    }
-}
-
 /// The knob is wired to the dialect, not chosen per call site.
 #[test]
 fn brace_continuation_comes_from_the_dialect() {

@@ -41,7 +41,7 @@ Pending at base `2e1941cd5480`. This handover precedes the code move.
 The source-store code and pack notice subjects have moved in the shallow
 `work` checkout. `rg tcl_lsp_core rust/tcl-spectcl` returns no match.
 The normal loader and browser-explorer trees omit LSP core. The root and
-four affected host lockfiles have been regenerated. The formatter and
+eight affected host lockfiles have been regenerated. The formatter and
 quick-fix contract tests already lived in `tcl-spectcl-it` at the base.
 Item 315 covers the later integration-test partition.
 
@@ -56,6 +56,11 @@ and Jim matrix plus the per-revision VM and runtime binaries.
 
 The focused source boundary run passed 128 `tcl-source` unit tests,
 24 source conformance tests, 42 `tcl-source-store` unit tests and its
-decoder doctest. The two pre-existing opt-in source tests need their
-explicit exhaustive run. The moved
-saved-source lease test uses a concurrent public store write.
+decoder doctest. Both pre-existing opt-in source tests also passed when
+run explicitly. The moved saved-source
+lease test uses a concurrent public store write.
+
+The source store is registered with the workspace test shards, native LSP
+archive, SpecTcl compatibility runner and browser workflows. The CI path
+checks report the same catalogue, model and values path drift as
+`2e1941cd5480`. The SpecTcl path contract and workflow mirror checks pass.

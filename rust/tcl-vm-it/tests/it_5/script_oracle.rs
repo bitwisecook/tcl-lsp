@@ -221,7 +221,7 @@ tclsh_group!(namespace_scripts_match_tclsh, "namespace", &[]);
 jimsh_group!(jim_scripts_match_jimsh, "jim", JIM_DIVERGENCES);
 tclsh_group!(binary_scripts_match_tclsh, "binary", &[]);
 tclsh_group!(command_scripts_match_tclsh, "command", COMMAND_DIVERGENCES);
-tclsh_group!(expr_scripts_match_tclsh, "expr", EXPR_DIVERGENCES);
+tclsh_group!(expr_scripts_match_tclsh, "expr", &[]);
 tclsh_group!(
     variable_scripts_match_tclsh,
     "variables",
@@ -240,31 +240,6 @@ tclsh_group!(control_scripts_match_tclsh, "control", CONTROL_DIVERGENCES);
 /// Known divergences of the `command` group.
 const COMMAND_DIVERGENCES: &[Divergence] = &[
     Divergence {
-        case: "c84_primitive_failure_boolean_getter_error_code",
-        shell: "tclsh-8.4.20",
-        plan_item: 522,
-    },
-    Divergence {
-        case: "c84_primitive_failure_boolean_getter_error_code",
-        shell: "tclsh-8.5.19",
-        plan_item: 522,
-    },
-    Divergence {
-        case: "c84_primitive_failure_boolean_getter_error_code",
-        shell: "tclsh-8.6.18",
-        plan_item: 522,
-    },
-    Divergence {
-        case: "c84_primitive_failure_boolean_getter_error_code",
-        shell: "tclsh-9.0.4",
-        plan_item: 522,
-    },
-    Divergence {
-        case: "c84_primitive_failure_boolean_getter_error_code",
-        shell: "tclsh-9.1.0",
-        plan_item: 522,
-    },
-    Divergence {
         case: "c84_primitive_failure_int_getter_error_code",
         shell: "tclsh-8.6.18",
         plan_item: 523,
@@ -278,30 +253,6 @@ const COMMAND_DIVERGENCES: &[Divergence] = &[
 
 /// Known divergences of the `control` group.
 const CONTROL_DIVERGENCES: &[Divergence] = &[];
-
-/// Known divergences of the `expr` group.
-const EXPR_DIVERGENCES: &[Divergence] = &[
-    Divergence {
-        case: "cached_double_normalises_its_string",
-        shell: "tclsh-8.4.20",
-        plan_item: 521,
-    },
-    Divergence {
-        case: "fixed_math_compiled_before_a_replacement",
-        shell: "tclsh-8.4.20",
-        plan_item: 521,
-    },
-    Divergence {
-        case: "fixed_math_is_independent_of_same_spelled_commands",
-        shell: "tclsh-8.4.20",
-        plan_item: 521,
-    },
-    Divergence {
-        case: "tcl84_expr_sees_a_replaced_mathfunc_command",
-        shell: "tclsh-8.4.20",
-        plan_item: 521,
-    },
-];
 
 /// Known divergences of the `io` group.
 const IO_DIVERGENCES: &[Divergence] = &[

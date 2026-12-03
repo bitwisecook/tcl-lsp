@@ -15,13 +15,12 @@ it: the IR's module records name `ResolvedAnalysisInput` and `ClassDef`
 (`ir/definition_script.rs`, `ir/module.rs`). Step 7's item 250 defines its
 body-report trait over these types.
 
-**State, 3 December 2026: in progress.** 249, 275 and 276 are built:
+**State, 3 December 2026: built.** 249, 275, 276 and 277 are built:
 `rust/tcl-model` holds the result lattices, the analysis inputs, the
 generic `ProcDef<R>` and `ClassDef<R>` with their records, the side-effect
-and analysis-result records and the plain scope and namespace records.
-277 is part built: `CodeFix` and `FixSafety` are in `tcl_model::diagnostic`;
-the merged `Diagnostic` and the golden diff are not started. See *As built*
-below.
+and analysis-result records, the plain scope and namespace records, and the
+one `Diagnostic` with its `Producer`, `Category`, `CodeFix` and `FixSafety`.
+See *As built* below.
 
 ## Problem
 
@@ -533,11 +532,51 @@ package require, provide and ifneeded records stay too: they hold
 for a package-name receipt. The registry's `Knowledge` and
 `tcl-core-types`' `Knowledge` still share a name until item 261.
 
-### 277, part built (3 December 2026)
+### 277 (3 December 2026)
 
 `CodeFix` and `FixSafety` moved unchanged to `tcl_model::diagnostic`, with
-no re-export; the analyser and the compiler checks name them there. The
-golden script, the merged `Diagnostic`, `Producer`, `Issued`, `Evidence`
-and `Finding`'s single conversion are not yet built; the item-277 handover
-lists them.
+no re-export; the analyser and the compiler checks name them there.
+
+`tcl_model::diagnostic::Diagnostic` is the design's shape: `code`, `span`,
+`severity`, `message`, `fixes` and `producer`, deriving `Hash`. `Producer`
+moved from `tcl-lsp-core`'s diagnostic policy whole (`Analyser`,
+`CompilerCheck(Category)`, `Optimiser`, `SourceStyle`, `SourceDecode`,
+`SslicTcl`, `Xc`, `BigipModel`), because the merged type names it; its
+wire spellings are unchanged, and every compiler check still reads
+`compiler-check`. `Category` is closed: `Sccp`, `Gvn`, `Shimmer`, `Taint`
+and `Irules`, the strings the checks used.
+
+`tcl_compiler::issued::Issued<E> { diagnostic, evidence }` reads as its
+`Diagnostic` through `Deref`, so field reads such as `.code` and `.span`
+did not change; it is ranked `tcl-diagnostics` in the module-layer ledger.
+Three departures from the design above:
+
+1. The evidence is typed per producer, not one `Evidence` enum: the
+   analyser's `Diagnostic` is `Issued<AnalyserEvidence>` (`subject`,
+   `signed_data_group_comparison`) and the checks' is `Issued<CheckEvidence>`
+   (`payload`, `source_context`). `FindingData::Analyser` and
+   `FindingData::CompilerCheck` each hold their own `Issued`, so no consumer
+   matches on a variant its producer cannot issue.
+2. `Finding`'s single conversion is generic,
+   `impl<E: IssuerEvidence + Clone> From<Issued<E>> for Finding`, where
+   `IssuerEvidence` picks the `FindingData` variant. The policy's `Fix` gave
+   way to `CodeFix`. The old `Producer` and `Fix` paths are retired.
+3. W201 keeps two same-span review fixes, the check's own "Rewrite with
+   `file join`" and the replacement fix, not the one the *After* example
+   shows. That is what `Finding` reported before 277; a check's
+   `replacement` now becomes its last fix when the check issues it, titled
+   with the message and `RequiresReview`, as `Finding` made it.
+
+The golden diff (`scripts/dev/diagnostic-goldens.py`, with
+`scripts/dev/test_diagnostic_goldens.py` as the test that fails on an
+unlisted line) compared base `ca9be836aa` with the 277 tree over the 822
+corpus files: the CLI (5,155 lines) and MCP (9,956 lines) captures are
+byte-identical, and the LSP capture (1,644 lines) is too once the 46 rows its
+shared per-row server made history-dependent are rerun with a fresh server
+each (item 562). Two changes to the capture plan above: MCP starts a server
+per file, because a server's source-advice tokens and interned names count
+across calls, and the LSP runs a server per corpus row, because one rooted at
+`oo-dispatch-probe` ran out of memory in its scan. `tcl diag --dialect jim` panics on five corpus
+files at base and after (item 560), so the script forces `jim` over the Jim
+rows only. The item-277 handover has the checks and the run details.
 

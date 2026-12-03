@@ -49,30 +49,39 @@ impl Vm {
             return;
         }
         let canonical = tcl_syntax::naming::unroot_rooted_key(name).unwrap_or(name);
-        if tcl_registry::mathfunc::is_in_mathfunc_namespace(canonical) {
-            if self.fixed_math.handlers.contains_key(canonical) {
-                self.note_native_compiler_cache_mutation(
-                    tcl_native_model::native_procedure::NativeCompilerCacheMutation::FixedMath,
-                );
-            }
-            self.fixed_math.handlers.insert(canonical.to_owned(), f);
-            self.fixed_math.generation = self
-                .fixed_math
-                .generation
-                .checked_add(1)
-                .expect("fixed math registration generation fits u64");
-            let next = self.fixed_math.generation;
-            let token = self
-                .fixed_math
-                .registrations
-                .get(canonical)
-                .map_or(next, |(token, _, _)| *token);
-            self.fixed_math
-                .registrations
-                .insert(canonical.to_owned(), (token, next, name.to_owned()));
-        }
         self.builtin_identities
             .insert(canonical.to_owned(), canonical.to_owned());
+    }
+
+    /// Install a stock expression function under its registry key.
+    pub(crate) fn register_stock_fixed_math(&mut self, key: &str, handler: BuiltinFn) {
+        if self.execution_refusal.is_some() {
+            return;
+        }
+        if self
+            .fixed_math
+            .handlers
+            .insert(key.to_owned(), handler)
+            .is_some()
+        {
+            self.note_native_compiler_cache_mutation(
+                tcl_native_model::native_procedure::NativeCompilerCacheMutation::FixedMath,
+            );
+        }
+        self.fixed_math.generation = self
+            .fixed_math
+            .generation
+            .checked_add(1)
+            .expect("fixed math registration generation fits u64");
+        let next = self.fixed_math.generation;
+        let token = self
+            .fixed_math
+            .registrations
+            .get(key)
+            .map_or(next, |(token, _, _)| *token);
+        self.fixed_math
+            .registrations
+            .insert(key.to_owned(), (token, next, key.to_owned()));
     }
 
     /// Bootstrap a real stock ensemble and its actual private member tokens.

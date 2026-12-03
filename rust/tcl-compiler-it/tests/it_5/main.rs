@@ -44,6 +44,7 @@ mod var_escape_typeinfer;
 mod unit_support;
 
 // Item 264a work packages: tcl-compiler unit tests moved out of `src`.
+mod unit_l499;
 mod unit_p04;
 mod unit_p08;
 mod unit_p12;
