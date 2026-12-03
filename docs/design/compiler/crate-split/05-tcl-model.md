@@ -15,6 +15,10 @@ it: the IR's module records name `ResolvedAnalysisInput` and `ClassDef`
 (`ir/definition_script.rs`, `ir/module.rs`). Step 7's item 250 defines its
 body-report trait over these types.
 
+**State, 3 December 2026: in progress.** 249 is built: `rust/tcl-model`
+holds the result lattices. 275, 276 and 277 are not yet. See *As built*
+below.
+
 ## Problem
 
 Binding names the analyser for its inputs and facts. The scanner (test files
@@ -432,3 +436,19 @@ which move the producers.
 
 - **O2 (compiler side):** `DocumentFacts` in `tcl-model`, added by 289; `AnalysisResult` projects into it; `tcl-semantic` implements it (D-C).
 - **M9:** `SideEffectTarget` is deleted, not moved; `tcl-model` names the registry core's.
+
+## As built
+
+### 249 (3 December 2026)
+
+`rust/tcl-model` has two modules, `bounded_set` and `completion`, moved
+unchanged with their nine unit tests. Its dependencies are `tcl-core-types`
+and the registry core (the completion descriptors); the design's other
+dependencies arrive with the types that need them. The root re-export
+(`tcl_compiler::{CompletionCodeLattice, CompletionObligations,
+MAX_EXACT_COMPLETION_CODES}`) is deleted, not moved, and `retired_api_gate`
+rejects the old paths. `crate-layer` holds `tcl-model` to the foundation
+owners plus `tcl-source`, `tcl-names` and `tcl-values`, and `deny.toml`
+allows only `tcl-compiler` to depend on it so far. `types.rs` stays with
+`type_infer`, as designed. The release-build measurements are CI-only and
+were not taken.

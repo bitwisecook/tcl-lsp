@@ -36,7 +36,7 @@ use tcl_registry::facts::FactView;
 use tcl_registry::model::semantic::SemanticContext;
 use tcl_registry::{EffectFootprint, RegistrySemanticKey};
 
-use crate::completion::CompletionObligations;
+use tcl_model::completion::CompletionObligations;
 use crate::dispatch_proof::DispatchEntryAssumption;
 use crate::executable_ir::{
     EvaluatedRegionCompletion, ExecutableFunction, ExecutableFunctionId,

@@ -12,8 +12,6 @@ analyser::input	tcl-model	4
 analyser::types	tcl-model	4
 analyses	tcl-model	4
 analysis_control	tcl-model	4
-bounded_set	tcl-model	4
-completion	tcl-model	4
 contents_source	tcl-model	4
 declared_frame_effects	tcl-model	4
 environment_ingress	tcl-model	4

@@ -19,11 +19,11 @@
 //! A bounded small set — the primitive behind "small union of possibilities"
 //! lattice carriers whose dedup is plain equality.
 //!
-//! The type lattice's shape unions ([`crate::types::TypeLattice`], cap
-//! [`crate::types::MAX_TYPE_UNION`]) are built on this. Two other carriers
+//! The compiler's type lattice shape unions (`TypeLattice`, cap
+//! `MAX_TYPE_UNION`) and the completion-code lattice are built on this. Two other carriers
 //! look similar but deliberately keep their own storage, because their dedup
 //! is **not** plain `==`: SCCP's constant sets
-//! ([`tcl_values::lattice::LatticeValue::ConstSet`]) merge under a numeric
+//! (`tcl_values::lattice::LatticeValue::ConstSet`) merge under a numeric
 //! cross-equality (`cv_eq` — `Int(1)` and `Float(1.0)` unify) with a custom
 //! sort key, and the analyser's class sets ride `BTreeSet`'s always-sorted
 //! persistent-set semantics. Fold either under this primitive and those

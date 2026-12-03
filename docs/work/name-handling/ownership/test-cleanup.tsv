@@ -423,7 +423,6 @@ tcl-compiler	rust/tcl-compiler/src/backend_registry.rs::tests	3	0	0	4
 tcl-compiler	rust/tcl-compiler/src/body_analysis_capsule/native_source_lattice_tests.rs	11	2	0	66
 tcl-compiler	rust/tcl-compiler/src/body_analysis_capsule/readonly_authored_coverage.rs::tests	5	1	0	26
 tcl-compiler	rust/tcl-compiler/src/body_analysis_capsule/tests.rs	7	0	0	14
-tcl-compiler	rust/tcl-compiler/src/bounded_set.rs::tests	1	0	0	1
 tcl-compiler	rust/tcl-compiler/src/captured_cell.rs::tests	3	0	0	4
 tcl-compiler	rust/tcl-compiler/src/cell_state_ssa.rs::tests	7	2	0	15
 tcl-compiler	rust/tcl-compiler/src/cfg.rs::tests	7	0	0	10
@@ -716,7 +715,6 @@ tcl-compiler	rust/tcl-compiler/src/compiler_checks.rs::list_element_shimmer_cont
 tcl-compiler	rust/tcl-compiler/src/compiler_checks.rs::retained_taint_sink_source_tests	1	0	0	3
 tcl-compiler	rust/tcl-compiler/src/compiler_checks.rs::tests	11	0	0	27
 tcl-compiler	rust/tcl-compiler/src/compiler_checks/payload_contract_tests.rs	5	0	0	9
-tcl-compiler	rust/tcl-compiler/src/completion.rs::tests	1	0	0	1
 tcl-compiler	rust/tcl-compiler/src/condition_facts.rs::tests	1	7	0	0
 tcl-compiler	rust/tcl-compiler/src/connection_scope.rs::tests	16	6	1	40
 tcl-compiler	rust/tcl-compiler/src/const_subst.rs::tests	5	1	0	7

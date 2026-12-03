@@ -27,7 +27,9 @@
 //! variable-cell and signature-name keys under `command_binding`,
 //! `var_resolve`, `raw_binding` and `signature_scan`), and the value kernel
 //! now in `tcl-values` (`tcl_expr_eval`, the lattice types of `analyses`,
-//! the root expression re-exports and the variable-reference cells).
+//! the root expression re-exports and the variable-reference cells), and the
+//! analysis vocabulary now in `tcl-model` (`bounded_set` and the completion
+//! lattice with its root re-exports).
 //!
 //! It also holds the `one-loader` retirements: the CST pack-loader front
 //! end (`load_pack`, `load_pack_cached`, `expand_includes`,
@@ -342,6 +344,27 @@ const RETIRED: &[RetiredPattern] = &[
     },
     RetiredPattern {
         needle: "tcl_compiler::native_lowering::cells::VariableWordDecline",
+        outside_registry_only: false,
+    },
+    // The analysis vocabulary is owned by tcl-model.
+    RetiredPattern {
+        needle: "tcl_compiler::bounded_set",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::completion",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::CompletionCodeLattice",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::CompletionObligations",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::MAX_EXACT_COMPLETION_CODES",
         outside_registry_only: false,
     },
     // Literal algorithms are owned by tcl-cmd-core; registry adapters project policy.
@@ -1072,6 +1095,23 @@ mod tests {
             "use tcl_values::expr::{Env, FoldPolicy};",
             "use tcl_compiler::analyses::DeadStore;",
             "use tcl_compiler::native_lowering::cells::ShadowState;",
+        ] {
+            assert!(super::scan(line, false).is_empty(), "{line}");
+        }
+    }
+
+    #[test]
+    fn the_result_lattices_cannot_return_to_the_compiler() {
+        for line in [
+            "use tcl_compiler::bounded_set::BoundedSet;",
+            "use tcl_compiler::completion::CompletionCodeLattice;",
+            "use tcl_compiler::CompletionObligations;",
+        ] {
+            assert_eq!(super::scan(line, false).len(), 1, "{line}");
+        }
+        for line in [
+            "use tcl_model::completion::CompletionCodeLattice;",
+            "use crate::completion::CompletionItem;",
         ] {
             assert!(super::scan(line, false).is_empty(), "{line}");
         }

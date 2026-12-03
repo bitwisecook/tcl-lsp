@@ -1894,6 +1894,7 @@ dependencies = [
  "tcl-dialect",
  "tcl-expr",
  "tcl-lexer",
+ "tcl-model",
  "tcl-names",
  "tcl-native-model",
  "tcl-regex",
@@ -3821,6 +3822,14 @@ dependencies = [
  "tower",
  "tower-lsp-server",
  "wasi",
+]
+
+[[package]]
+name = "tcl-model"
+version = "0.1.0"
+dependencies = [
+ "tcl-core-types",
+ "tcl-registry",
 ]
 
 [[package]]

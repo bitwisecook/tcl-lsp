@@ -2005,6 +2005,7 @@ dependencies = [
  "tcl-dialect",
  "tcl-expr",
  "tcl-lexer",
+ "tcl-model",
  "tcl-names",
  "tcl-native-model",
  "tcl-regex",
@@ -3783,6 +3784,14 @@ dependencies = [
 name = "tcl-lib-zipfile-decode"
 version = "0.1.0"
 dependencies = [
+ "tcl-registry",
+]
+
+[[package]]
+name = "tcl-model"
+version = "0.1.0"
+dependencies = [
+ "tcl-core-types",
  "tcl-registry",
 ]
 
