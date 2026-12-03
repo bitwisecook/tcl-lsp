@@ -22,54 +22,8 @@ use super::call_resolution::resolved_command_name;
 use super::namespace_context_at;
 use crate::original_context::CurrentSourcePosition;
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_names::workspace_classes::{class_definition_grammar, class_family_registry};
 use tcl_registry::facts::FactView;
-
-/// Family metadata from the complete input and command store retained by the
-/// analysis. Missing metadata is distinct from a known non-Itcl family; it does
-/// not establish native class identity, package loading or edit permission.
-pub(crate) fn class_definer_family(
-    analysis: &AnalysisResult,
-    class: &tcl_compiler::analyser::types::ClassDef,
-) -> Option<tcl_registry::definer::DefinerFamily> {
-    definer_family_in_registry(class, class_family_registry(analysis)?)
-}
-
-/// The definition-body grammar of the family that declared `class`, from the
-/// analysis's own registry.
-pub(crate) fn class_definition_grammar(
-    analysis: &AnalysisResult,
-    class: &tcl_compiler::analyser::types::ClassDef,
-) -> Option<&'static tcl_registry::definer::DefinitionBodyGrammar> {
-    class_family_registry(analysis)?
-        .get(&class.metaclass)?
-        .definition_body
-}
-
-fn class_family_registry(analysis: &AnalysisResult) -> Option<FactView<'_>> {
-    if analysis.analysis_context_unavailable.is_some() {
-        return None;
-    }
-    let input = analysis.resolved_input.as_ref()?;
-    if !analysis
-        .retained_command_realm()?
-        .matches_resolved_analysis_input(input)
-    {
-        return None;
-    }
-    analysis.resolved_registry()
-}
-
-/// Family metadata in an explicitly supplied store. This does not establish a
-/// native class, current command table, loader effect or editable identity.
-fn definer_family_in_registry(
-    class: &tcl_compiler::analyser::types::ClassDef,
-    registry: FactView<'_>,
-) -> Option<tcl_registry::definer::DefinerFamily> {
-    registry
-        .get(&class.metaclass)?
-        .definition_body
-        .map(|grammar| grammar.family)
-}
 
 /// Read `qname` as an [incr Tcl] class-scoped `proc` — itcl's equivalent of
 /// `TclOO`'s `classmethod` — returning `(class qualified name, member name)`

@@ -19,57 +19,18 @@
 //! Filling one document's record tables from its analysis, and clearing them.
 
 use super::WorkspaceDiagnosticSourceContext;
-use super::{
-    DocumentRecords, WorkspaceClass, WorkspaceIndex, WorkspaceInvocation,
-    WorkspaceLogicalCommandCall, WorkspaceVariableAlias,
-};
+use super::{DocumentRecords, WorkspaceLogicalCommandCall, WorkspaceVariableAlias};
 use super::{
     WorkspaceCommandDeletion, WorkspaceCommandLink, WorkspaceCommandRetirement,
-    WorkspaceDefinedSymbol, WorkspaceGlobImport, WorkspaceImportGate, WorkspaceMethod,
-    WorkspaceNamespaceExport, WorkspaceNamespaceForget, WorkspaceNamespaceRef,
-    WorkspacePackageIfneeded, WorkspacePackagePrefer, WorkspacePackageProvide,
-    WorkspacePackageRequire, WorkspaceProc, WorkspaceSource, WorkspaceVariable,
-    WorkspaceVariableRef,
+    WorkspaceDefinedSymbol, WorkspaceGlobImport, WorkspaceImportGate, WorkspaceNamespaceExport,
+    WorkspaceNamespaceForget, WorkspaceNamespaceRef, WorkspacePackageIfneeded,
+    WorkspacePackagePrefer, WorkspacePackageProvide, WorkspacePackageRequire, WorkspaceProc,
+    WorkspaceSource, WorkspaceVariable, WorkspaceVariableRef,
 };
 use std::sync::Arc;
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::command_binding::ir::MethodKind;
-use tcl_lexer::Span;
-use tcl_registry::definer::DeclaredMemberVisibility;
-
-/// Collect `items` into source order by the span `key` reports, so a
-/// `HashMap`-valued analyser table lands in the index deterministically
-/// instead of in the process's random hash order.
-pub(super) fn sorted_by_span<'a, T, I, F>(items: I, key: F) -> Vec<&'a T>
-where
-    I: IntoIterator<Item = &'a T>,
-    F: Fn(&T) -> Span,
-{
-    let mut out: Vec<&T> = items.into_iter().collect();
-    out.sort_by_key(|item| {
-        let span = key(item);
-        (span.start(), span.end())
-    });
-    out
-}
-
-/// The names of a `HashSet`-valued analyser table, in a stable order.  See
-/// [`sorted_by_span`] for why the source order matters.
-fn sorted_names(names: &std::collections::HashSet<String>) -> Vec<String> {
-    let mut out: Vec<String> = names.iter().cloned().collect();
-    out.sort();
-    out
-}
-
-pub(super) fn resolved_user_definition(
-    inv: &tcl_compiler::signature_scan::types::SignatureCommandInvocation,
-) -> Option<String> {
-    if inv.resolved_user_definition {
-        inv.resolved_qualified_name.clone()
-    } else {
-        None
-    }
-}
+use tcl_ide_names::workspace_classes::{sorted_by_span, workspace_classes};
+use tcl_ide_names::workspace_invocations::workspace_invocations;
 
 impl DocumentRecords {
     /// Drop every record, keeping each table's allocation.
@@ -169,7 +130,7 @@ impl DocumentRecords {
 
     /// Lift one document's analysis into this record set.
     ///
-    /// The caller ([`WorkspaceIndex::add_document`]) has already cleared the
+    /// The caller ([`super::WorkspaceIndex::add_document`]) has already cleared the
     /// slot, so this only ever appends.
     pub(super) fn index_document(&mut self, uri: &str, analysis: &AnalysisResult) {
         let had_source_view = !self.uri.is_empty();
@@ -317,36 +278,8 @@ impl DocumentRecords {
     }
 
     fn index_document_invocations(&mut self, uri: &str, analysis: &AnalysisResult) {
-        let bodies = WorkspaceIndex::enclosing_body_spans(
-            analysis,
-            &analysis
-                .command_invocations
-                .iter()
-                .map(|inv| inv.range.start())
-                .collect::<Vec<_>>(),
-        );
-        for (inv, enclosing_body) in analysis.command_invocations.iter().zip(bodies) {
-            self.invocations.push(WorkspaceInvocation {
-                logical_source_domain: analysis
-                    .resolved_input
-                    .as_ref()
-                    .map(tcl_model::input::ResolvedAnalysisInput::has_logical_source_name_context),
-                original_name_input: inv.original_name_input.clone(),
-                original_lookup: inv.original_lookup.clone(),
-                lookup: inv.lookup,
-                uri: uri.to_owned(),
-                name: inv.name.clone(),
-                resolution_candidates: inv.resolution_candidates.clone(),
-                resolved_user_definition: resolved_user_definition(inv),
-                resolved_definition: inv.resolved_definition.clone(),
-                resolved_command_reference: inv.resolved_command_reference.clone(),
-                range: inv.range,
-                indirect: inv.indirect,
-                rename_safe: inv.rename_safe,
-                ensemble_dispatch: inv.ensemble_dispatch,
-                enclosing_body,
-            });
-        }
+        self.invocations
+            .extend(workspace_invocations(uri, analysis));
     }
 
     fn index_package_declarations(&mut self, uri: &str, analysis: &AnalysisResult) {
@@ -487,109 +420,9 @@ impl DocumentRecords {
             .clone_from(&analysis.path_constant_assignments);
     }
 
-    /// Lift one document's class definitions, each with its members flattened
-    /// into one source-ordered [`WorkspaceMethod`] list (instance methods
-    /// first, then the class-side ones).
-    ///
-    /// Split out of [`Self::index_document`] only for size; the source-order
-    /// rule that walk applies here unchanged.
+    /// Append this document's original and advisory class records in source order.
     fn index_classes(&mut self, uri: &str, analysis: &AnalysisResult) {
-        let mut classes: Vec<_> = analysis
-            .all_classes
-            .values()
-            .map(|class_def| {
-                let mut originals = analysis.original_class_declarations().filter(|original| {
-                    !class_def.source_name_ambiguous.is_observed()
-                        && class_def.source_name.as_ref() == Some(original.name())
-                        && class_def.name_span == original.metadata().name_span
-                });
-                let original = originals.next().filter(|_| originals.next().is_none());
-                (class_def, original)
-            })
-            .collect();
-        for original in analysis.original_class_declarations() {
-            if !classes.iter().any(|(_, candidate)| {
-                candidate.is_some_and(|candidate| {
-                    candidate.original_occurrence() == original.original_occurrence()
-                })
-            }) {
-                classes.push((original.metadata(), Some(original)));
-            }
-        }
-        classes.extend(
-            analysis
-                .external_class_contributions
-                .values()
-                .map(|contribution| (contribution, None)),
-        );
-        classes
-            .sort_by_key(|(class_def, _)| (class_def.name_span.start(), class_def.name_span.end()));
-        for (class_def, original) in classes {
-            let methods: Vec<WorkspaceMethod> =
-                sorted_by_span(class_def.methods.values(), |m| m.name_span)
-                    .into_iter()
-                    .map(|m| WorkspaceMethod {
-                        name: m.name.clone(),
-                        kind: m.kind.clone(),
-                        exported: m.visibility == DeclaredMemberVisibility::Public.as_str(),
-                        private: m.visibility == DeclaredMemberVisibility::Private.as_str(),
-                        is_self_method: m.is_self_method,
-                        name_span: m.name_span,
-                    })
-                    .chain(
-                        sorted_by_span(class_def.class_methods.values(), |m| m.name_span)
-                            .into_iter()
-                            .map(|m| WorkspaceMethod {
-                                name: m.name.clone(),
-                                kind: MethodKind::ClassMethod.as_str().to_string(),
-                                exported: m.visibility == DeclaredMemberVisibility::Public.as_str(),
-                                private: m.visibility == DeclaredMemberVisibility::Private.as_str(),
-                                is_self_method: m.is_self_method,
-                                name_span: m.name_span,
-                            }),
-                    )
-                    .collect();
-            self.classes.push(WorkspaceClass {
-                logical_declaration: analysis
-                    .logical_source_class_declaration(class_def)
-                    .cloned(),
-                original_declaration: original
-                    .map(|original| original.original_occurrence().clone()),
-                original_members: original
-                    .map(|original| original.metadata().original_members.clone())
-                    .or_else(|| {
-                        analysis
-                            .allows_retained_logical_declaration_advice()
-                            .then(|| class_def.original_members.clone())
-                    }),
-                original_relations: original
-                    .map(|original| original.metadata().original_relations.clone()),
-                source_name: class_def.source_name.clone(),
-                source_name_ambiguous: class_def.source_name_ambiguous.is_observed(),
-                relation_lookups: class_def.relation_lookups.clone(),
-                uri: uri.to_owned(),
-                name: class_def.name.clone(),
-                qualified_name: class_def.qualified_name.clone(),
-                name_span: class_def.name_span,
-                superclasses: class_def.superclasses.clone(),
-                mixins: class_def.mixins.clone(),
-                methods,
-                exports: sorted_names(&class_def.exports),
-                unexports: sorted_names(&class_def.unexports),
-                class_exports: sorted_names(&class_def.class_exports),
-                class_unexports: sorted_names(&class_def.class_unexports),
-                retracted_members: class_def.retracted_members.clone(),
-                via_define: class_def.via_define,
-                metaclass: class_def.metaclass.clone(),
-                definer_family: crate::definition::class_definer_family(analysis, class_def),
-                definer_profile: crate::definition::class_definition_grammar(analysis, class_def)
-                    .map(|grammar| grammar.profile),
-                bare_word_construction: class_def
-                    .class_command_fallback
-                    .constructs_named_instance(),
-                constructor_spans: class_def.constructors.iter().map(|c| c.name_span).collect(),
-            });
-        }
+        self.classes.extend(workspace_classes(uri, analysis));
     }
 
     /// Lift a document's `namespace forget` events and command **destructions**
@@ -862,58 +695,6 @@ impl DocumentRecords {
                 });
             }
         }
-    }
-}
-
-impl WorkspaceIndex {
-    /// [`tcl_compiler::analyser::AnalysisResult::innermost_definition_body_span`]
-    /// for a whole column of offsets at once, in the order they were given.
-    ///
-    /// That single-offset lookup scans every recorded proc and class body, so
-    /// calling it once per invocation is `O(procs × invocations)` — far too
-    /// dear to run once per indexed call site.
-    /// It is not the cost the answer actually needs: definition bodies are
-    /// syntactic, so they **nest properly** — no two of them partially overlap
-    /// — which means one pass over the bodies in start order, keeping the
-    /// currently-open chain on a stack, yields the innermost body of every
-    /// offset in increasing order. Sorting both sides makes the whole column
-    /// `O((P + I) log (P + I))` instead, small beside the analysis that
-    /// produced them.
-    ///
-    /// Ties in `start` are ordered by *longer first*, so a body sharing its
-    /// start with a nested one is pushed before its child and the stack top
-    /// stays the innermost.
-    pub(super) fn enclosing_body_spans(
-        analysis: &AnalysisResult,
-        offsets: &[u32],
-    ) -> Vec<Option<Span>> {
-        let mut bodies: Vec<Span> = analysis
-            .all_procs
-            .values()
-            .map(|p| p.body_span)
-            .chain(analysis.all_classes.values().map(|c| c.body_span))
-            .collect();
-        if bodies.is_empty() {
-            return vec![None; offsets.len()];
-        }
-        bodies.sort_unstable_by_key(|s| (s.start(), std::cmp::Reverse(s.end())));
-        let mut order: Vec<usize> = (0..offsets.len()).collect();
-        order.sort_unstable_by_key(|&i| offsets[i]);
-        let mut out = vec![None; offsets.len()];
-        let mut open: Vec<Span> = Vec::new();
-        let mut next = 0usize;
-        for i in order {
-            let off = offsets[i];
-            while next < bodies.len() && bodies[next].start() <= off {
-                open.push(bodies[next]);
-                next += 1;
-            }
-            while open.last().is_some_and(|b| b.end() <= off) {
-                open.pop();
-            }
-            out[i] = open.last().copied();
-        }
-        out
     }
 }
 

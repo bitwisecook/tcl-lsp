@@ -88,7 +88,7 @@ pub fn method_next_dispatch_spans(
 /// [`ClassHierarchy::next_provider`] likewise run across every definer
 /// family, with no itcl/Snit exclusion (unlike
 /// `find_obj_method_call_sites`'s classmethod dispatch-shape check, which
-/// *does* consult `class_definer_family` for an unrelated concern), so gating only
+/// *does* consult the retained definer family for an unrelated concern), so gating only
 /// the constructor/destructor path here would be inconsistent: scoping the
 /// whole next/nextto reference system by family is the coherent alternative.
 pub(crate) fn constructor_next_chain_references(

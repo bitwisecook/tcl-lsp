@@ -86,10 +86,8 @@ pub(crate) use command_heads::{
 };
 use import_slot_events::IN_DOCUMENT_URI;
 use itcl_class_procs::itcl_class_proc_declaration;
+pub(crate) use itcl_class_procs::itcl_class_proc_target;
 pub use itcl_class_procs::itcl_class_proc_target_at;
-pub(crate) use itcl_class_procs::{
-    class_definer_family, class_definition_grammar, itcl_class_proc_target,
-};
 #[cfg(test)]
 pub(crate) use method_receivers::instance_method_at_cursor;
 use method_receivers::next_dispatch_target;
@@ -104,6 +102,7 @@ pub use tcl_ide_names::object_dispatch::{ExternalObjectDispatchMask, object_disp
 pub(crate) use tcl_ide_names::object_dispatch::{
     declared_class_at, declared_self_dispatch_at, object_member_state_at,
 };
+pub(crate) use tcl_ide_names::workspace_classes::class_definition_grammar;
 use tcl_ide_nav::method_definition::instance_method_definition;
 pub(crate) use variables::{
     ParamListPosition, SourceScopeBodySpans, global_vars_needing_qualification,

@@ -754,7 +754,7 @@ impl WorkspaceIndex {
         {
             return settled;
         }
-        if inv.original_name_input.is_some() || inv.logical_source_domain != Some(false) {
+        if inv.original_name_input.is_some() || !inv.has_lexical_source_domain() {
             return None;
         }
         // A positioned source receipt precedes the workspace's assistance
@@ -916,7 +916,7 @@ impl WorkspaceIndex {
         {
             self.original_assistance_target(lookup, links.is_some())
         } else if let Some(lookup) = inv.original_lookup.as_ref()
-            && inv.logical_source_domain == Some(false)
+            && inv.has_lexical_source_domain()
         {
             self.workspace_assistance_target(lookup, links.is_some())
         } else {

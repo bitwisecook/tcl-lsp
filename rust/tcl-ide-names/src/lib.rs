@@ -39,4 +39,6 @@ pub mod source_graph;
 pub mod variable_queries;
 pub mod variable_symbols;
 pub mod vendor_declaration;
+pub mod workspace_classes;
+pub mod workspace_invocations;
 pub mod workspace_records;
