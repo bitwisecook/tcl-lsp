@@ -11,7 +11,7 @@ Rows are commands and subcommands. Each domain is counted as unknown / partial /
 | group | rows | side effects | world effects | completion | result stability | state transitions | callbacks | taint | pure at 8.4 / 8.5 / 8.6 / 9.0 / 9.1 |
 | --- | ---: | --- | --- | --- | --- | --- | --- | --- | --- |
 | expect | 35 | 35 / 0 / 0 | 35 / 0 / 0 | 35 / 0 / 0 | 35 / 0 / 0 | 35 / 0 / 0 | 35 / 0 / 0 | 35 / 0 / 0 | 0 / 0 / 0 / 0 / 0 |
-| iapps | 19 | 19 / 0 / 0 | 19 / 0 / 0 | 19 / 0 / 0 | 19 / 0 / 0 | 19 / 0 / 0 | 19 / 0 / 0 | 19 / 0 / 0 | 0 / 0 / 0 / 0 / 0 |
+| iapps | 49 | 49 / 0 / 0 | 49 / 0 / 0 | 49 / 0 / 0 | 49 / 0 / 0 | 49 / 0 / 0 | 49 / 0 / 0 | 49 / 0 / 0 | 0 / 0 / 0 / 0 / 0 |
 | irules | 1258 | 2 / 1256 / 0 | 1254 / 4 / 0 | 1258 / 0 / 0 | 1258 / 0 / 0 | 1257 / 1 / 0 | 1254 / 4 / 0 | 1056 / 202 / 0 | 0 / 0 / 0 / 0 / 0 |
 | jim | 69 | 67 / 2 / 0 | 69 / 0 / 0 | 68 / 1 / 0 | 69 / 0 / 0 | 68 / 1 / 0 | 69 / 0 / 0 | 69 / 0 / 0 | 0 / 0 / 0 / 0 / 0 |
 | stdlib | 306 | 283 / 23 / 0 | 304 / 2 / 0 | 306 / 0 / 0 | 306 / 0 / 0 | 305 / 1 / 0 | 304 / 2 / 0 | 305 / 1 / 0 | 0 / 0 / 0 / 0 / 0 |
@@ -963,7 +963,7 @@ An iRules call resolves at the F5 iRules and F5 Tcl releases, which descend from
 
 ## Audit findings recorded as unknown
 
-- `tmsh::*`: 0 iApps rows state no side effects, so their side effects are `Unknown`, never verified empty. `tmsh::create`, `modify` and `delete` change the BIG-IP configuration; what each touches needs a device (`docs/work/name-handling/bigip-name-checks.md`).
+- `tmsh::*`: 30 iApps rows state no side effects, so their side effects are `Unknown`, never verified empty. `tmsh::create`, `modify` and `delete` change the BIG-IP configuration; what each touches needs a device (`docs/work/name-handling/bigip-name-checks.md`).
 - `SideEffectTarget::ChannelIo` is stated by no shipped row: the core channel commands state `FileIo`, as a lower bound. Channel effects are `Partial` until a row is evidenced.
 - iRules `event … disable` states no side effect of its own: whether it is event control or connection control on a device is unknown, so its effects are `Unknown` for that form.
 

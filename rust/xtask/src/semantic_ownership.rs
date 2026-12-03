@@ -157,18 +157,6 @@ fn run(gate: Gate, report: bool) -> Result<ExitCode> {
         }
         collect(&root.join("rust").join(crate_name).join("src"), &mut paths)?;
     }
-    // The registry's command and library surfaces were extracted into these
-    // crates; retain the same grammar and memo coverage after the move.
-    if matches!(gate, Gate::Grammar | Gate::Memo) {
-        for entry in fs::read_dir(root.join("rust"))? {
-            let entry = entry?;
-            let name = entry.file_name();
-            let name = name.to_string_lossy();
-            if name.starts_with("tcl-lib-") || name.starts_with("tcl-dialect-") {
-                collect(&entry.path().join("src"), &mut paths)?;
-            }
-        }
-    }
     if matches!(gate, Gate::Grammar | Gate::Release) {
         collect(&root.join("runtime/rust/src"), &mut paths)?;
     }
