@@ -5,18 +5,14 @@
 # mode: reporting
 # module	crate	rank
 site_claims	tcl-binding	6
-analyses::ConstValue	tcl-values	3
-analyses::LatticeKind	tcl-values	3
-analyses::LatticeValue	tcl-values	3
 codegen_helpers::split_list_values	tcl-values	3
-native_lowering::cells::CellPlace	tcl-values	3
-native_lowering::cells::variable_reference_place	tcl-values	3
 shimmer::hints::is_pure_intrep	tcl-values	3
 alias	tcl-model	4
 analyser::input	tcl-model	4
 analyser::types	tcl-model	4
 analyses	tcl-model	4
 analysis_control	tcl-model	4
+condition_facts	tcl-analysis	8
 bounded_set	tcl-model	4
 completion	tcl-model	4
 contents_source	tcl-model	4
@@ -88,7 +84,6 @@ sccp	tcl-analysis	8
 semantic_analysis	tcl-analysis	8
 side_effects	tcl-analysis	8
 static_loops	tcl-analysis	8
-tcl_expr_eval	tcl-analysis	8
 type_infer	tcl-analysis	8
 value_shapes	tcl-analysis	8
 value_transfer	tcl-analysis	8
