@@ -182,7 +182,7 @@ impl TokenKind {
 /// The typed semantic-token variants in wire order. Keep this beside the
 /// private kind enum so editor projections derive custom names from the same
 /// semantic owner rather than maintaining another string vocabulary.
-pub(super) const ALL_TOKEN_KINDS: &[TokenKind] = &[
+const ALL_TOKEN_KINDS: &[TokenKind] = &[
     TokenKind::Keyword,
     TokenKind::Function,
     TokenKind::Variable,
@@ -344,12 +344,12 @@ pub fn legend_token_modifiers() -> Vec<&'static str> {
 
 /// `defaultLibrary` modifier bit (legend index 3) — set on a
 /// command head that resolves to a registry built-in.
-pub(super) const MOD_DEFAULT_LIBRARY: u32 = 1 << 3;
+pub const MOD_DEFAULT_LIBRARY: u32 = 1 << 3;
 
 /// `definition` modifier bit (legend index 1) — set on the name token of a
 /// `proc` definition.
-pub(super) const MOD_DEFINITION: u32 = 1 << 1;
+pub const MOD_DEFINITION: u32 = 1 << 1;
 
 /// `declaration` modifier bit (legend index 0) — set on a variable name a
 /// command declares / writes (`set x`, `incr n`, `global v`, `lassign … a`).
-pub(super) const MOD_DECLARATION: u32 = 1 << 0;
+pub const MOD_DECLARATION: u32 = 1 << 0;

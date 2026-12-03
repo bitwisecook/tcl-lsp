@@ -471,16 +471,9 @@ impl Backend {
                 .get(uri)
                 .filter(|(id, _)| *id == params.previous_result_id)
                 .cloned();
-            let mut edits = baseline.as_ref().map(|(_, old)| {
-                core_semantic_tokens::diff(old, &core.data)
-                    .map(|edit| SemanticTokensEdit {
-                        start: edit.start,
-                        delete_count: edit.delete_count,
-                        data: Some(lift_semantic_token_data(&edit.data)),
-                    })
-                    .into_iter()
-                    .collect::<Vec<_>>()
-            });
+            let mut edits = baseline
+                .as_ref()
+                .and_then(|(_, old)| semantic_token_delta_edits(old, &core.data));
             let mut full = Some(lift_semantic_token_data(&core.data));
             let mut data = Some(core.data);
             return Ok(self
@@ -494,10 +487,10 @@ impl Backend {
                     let baseline_current = baseline.as_ref().is_some_and(|(id, _)| {
                         cache.get(uri).is_some_and(|(current, _)| current == id)
                     });
-                    let wire = if baseline_current {
+                    let wire = if let Some(edits) = edits.take().filter(|_| baseline_current) {
                         SemanticTokensFullDeltaResult::TokensDelta(SemanticTokensDelta {
                             result_id: Some(result_id.clone()),
-                            edits: edits.take()?,
+                            edits,
                         })
                     } else {
                         SemanticTokensFullDeltaResult::Tokens(LspSemanticTokens {
@@ -526,12 +519,13 @@ impl Backend {
             cache.insert(uri.clone(), (result_id.clone(), new_data.clone()));
             prev
         };
-        if let Some((_, old_data)) = baseline {
+        if let Some(edits) =
+            baseline.and_then(|(_, old_data)| semantic_token_delta_edits(&old_data, &new_data))
+        {
             // Matching baseline: answer with the minimal token-aligned edit
             // (an empty edit list when nothing changed) rather than the whole
             // stream — the incremental path every `full/delta`-capable editor
             // benefits from.
-            let edits = semantic_token_delta_edits(&old_data, &new_data);
             Ok(ControlFlow::Break(Ok(Some(
                 SemanticTokensFullDeltaResult::TokensDelta(SemanticTokensDelta {
                     result_id: Some(result_id),
@@ -549,13 +543,18 @@ impl Backend {
     }
 }
 
-fn semantic_token_delta_edits(old_data: &[u32], new_data: &[u32]) -> Vec<SemanticTokensEdit> {
-    match core_semantic_tokens::diff(old_data, new_data) {
-        Some(edit) => vec![SemanticTokensEdit {
-            start: edit.start,
-            delete_count: edit.delete_count,
-            data: Some(lift_semantic_token_data(&edit.data)),
-        }],
-        None => Vec::new(),
-    }
+fn semantic_token_delta_edits(
+    old_data: &[u32],
+    new_data: &[u32],
+) -> Option<Vec<SemanticTokensEdit>> {
+    let edit = core_semantic_tokens::diff(old_data, new_data).ok()?;
+    Some(
+        edit.into_iter()
+            .map(|edit| SemanticTokensEdit {
+                start: edit.start,
+                delete_count: edit.delete_count,
+                data: Some(lift_semantic_token_data(&edit.data)),
+            })
+            .collect(),
+    )
 }

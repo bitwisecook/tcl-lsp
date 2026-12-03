@@ -35,6 +35,7 @@ rust/tcl-ide-model
 rust/tcl-ide-names
 rust/tcl-ide-sslictcl
 rust/tcl-ide-symbols
+rust/tcl-ide-tokens
 rust/tcl-ide-views
 rust/tcl-ide-workspace
 rust/tcl-lsp-core

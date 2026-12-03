@@ -87,7 +87,7 @@
 //!
 //! * **Clause continuations** (`else`, `elseif`, `on`, `trap`, `finally` —
 //!   [`tcl_registry::traits::clause_keywords_without_command_spec`], shared
-//!   with `tcl_lsp_core::semantic_tokens`'s equivalent residue so the two
+//!   with `tcl_ide_tokens`'s equivalent residue so the two
 //!   never drift on which clause words are real keywords) and the iRules
 //!   block keyword `when` have no standalone `CommandSpec` (or, for `when`,
 //!   sit outside the `ALL_TCL` scope above) but are real Tcl keywords, so

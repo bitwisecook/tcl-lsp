@@ -21,9 +21,7 @@ use super::*;
 
 mod command_identity;
 mod command_tokens;
-mod delta;
 mod irules_document;
-mod legend;
 mod object_dispatch;
 
 /// The plain-Tcl release these tests tokenise under. The lenient `tcl`

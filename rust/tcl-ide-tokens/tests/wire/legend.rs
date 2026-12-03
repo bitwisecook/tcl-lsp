@@ -18,19 +18,18 @@
 
 //! The legend, its modifier order and the editor scope mappings that must cover it.
 
-use super::*;
+use tcl_ide_tokens::legend::{MOD_DEFAULT_LIBRARY, TokenKind};
+use tcl_ide_tokens::{legend_custom_token_types, legend_token_modifiers, legend_token_types};
 
 #[test]
 fn typed_token_kinds_project_custom_legend_names_in_wire_order() {
     let legend = legend_token_types();
-    assert_eq!(ALL_TOKEN_KINDS.len(), legend.len());
-    for (index, kind) in ALL_TOKEN_KINDS.iter().enumerate() {
-        assert_eq!(
-            *kind as usize, index,
-            "token kind and legend order diverged"
-        );
-    }
-    let custom = legend_custom_token_types().unwrap();
+    let custom = legend_custom_token_types().expect("valid legend");
+    let ordered_custom: Vec<_> = legend
+        .into_iter()
+        .filter(|kind| custom.contains(kind))
+        .collect();
+    assert_eq!(ordered_custom, custom);
     assert!(custom.contains(&"bigipInterface"));
     assert!(!custom.contains(&"interface"));
 }

@@ -97,11 +97,9 @@ mod argument_override;
 mod argument_tokens;
 mod command_roles;
 mod command_tokens;
-mod delta;
 mod emission;
 mod format_subtokens;
 mod irules_document;
-mod legend;
 mod object_dispatch;
 mod object_handles;
 pub mod projection;
@@ -113,7 +111,6 @@ use argument_override::{ArgOverride, subspec_content};
 #[cfg(test)]
 use argument_tokens::keyword_operand_content;
 use command_tokens::classify_and_push_if;
-pub use delta::{TokenEdit, diff};
 use emission::{
     Entry, encode_entries, end_over_terminator, push_comment_tokens, push_entered_comment_tokens,
     push_object_token, push_span_entries, push_token,
@@ -121,8 +118,6 @@ use emission::{
 use irules_document::{
     irules_document_object_spans, irules_top_level_declaration_heads, is_event_name,
 };
-#[cfg(test)]
-use legend::ALL_TOKEN_KINDS;
 use legend::{MOD_DECLARATION, MOD_DEFAULT_LIBRARY, TokenKind};
 pub use legend::{legend_custom_token_types, legend_token_modifiers, legend_token_types};
 pub use object_dispatch::{NamedInstanceMap, WorkspaceTokenFacts};
@@ -135,16 +130,9 @@ use object_handles::static_loop_var_names;
 use object_handles::{augment_loop_var_handles, augment_snit_handles};
 use regex_subtokens::mark_literal_fragments;
 use script_walk::{MAX_TOKEN_RECURSION, ScriptCtx, WalkFacts, collect_script};
+use tcl_ide_tokens::legend;
+pub use tcl_ide_tokens::{SemanticTokens, TokenEdit, diff};
 pub use variable_name_roles::VarNameArgRoles;
-
-/// Encoded semantic-tokens response.  The `data` array is
-/// the LSP packed integer encoding (5 ints per token: line
-/// delta, column delta, length, type, modifiers).
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct SemanticTokens {
-    /// Packed integer data.
-    pub data: Vec<u32>,
-}
 
 /// Compute semantic tokens for the entire document.
 #[must_use]

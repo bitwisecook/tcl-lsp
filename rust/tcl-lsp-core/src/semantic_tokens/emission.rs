@@ -344,7 +344,3 @@ pub(super) fn encode_entries(entries: &[Entry]) -> SemanticTokens {
     }
     SemanticTokens { data }
 }
-
-/// Number of packed integers per semantic token
-/// (`[deltaLine, deltaCol, length, type, modifiers]`).
-pub(super) const TOKEN_STRIDE: usize = 5;

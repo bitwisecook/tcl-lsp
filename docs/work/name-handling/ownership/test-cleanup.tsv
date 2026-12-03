@@ -1553,7 +1553,6 @@ tcl-lsp-core	rust/tcl-lsp-core/src/semantic_tokens/tests/command_roles.rs	9	0	0	
 tcl-lsp-core	rust/tcl-lsp-core/src/semantic_tokens/tests/command_tokens.rs	4	1	0	4
 tcl-lsp-core	rust/tcl-lsp-core/src/semantic_tokens/tests/format_subtokens.rs	15	0	0	33
 tcl-lsp-core	rust/tcl-lsp-core/src/semantic_tokens/tests/irules_document.rs	4	0	0	4
-tcl-lsp-core	rust/tcl-lsp-core/src/semantic_tokens/tests/legend.rs	5	0	0	18
 tcl-lsp-core	rust/tcl-lsp-core/src/semantic_tokens/tests/object_dispatch.rs	3	0	0	8
 tcl-lsp-core	rust/tcl-lsp-core/src/semantic_tokens/tests/regex_subtokens.rs	9	0	0	23
 tcl-lsp-core	rust/tcl-lsp-core/src/semantic_tokens/tests/script_walk.rs	2	0	0	2

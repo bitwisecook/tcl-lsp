@@ -5430,6 +5430,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "tcl-ide-tokens"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
 name = "tcl-ide-views"
 version = "0.1.0"
 dependencies = [
@@ -7229,6 +7236,7 @@ dependencies = [
  "tcl-ide-model",
  "tcl-ide-names",
  "tcl-ide-symbols",
+ "tcl-ide-tokens",
  "tcl-ide-views",
  "tcl-irules",
  "tcl-lexer",
@@ -9152,8 +9160,8 @@ dependencies = [
  "tcl-dialect",
  "tcl-host-native",
  "tcl-ide-diagnostics",
+ "tcl-ide-tokens",
  "tcl-lexer",
- "tcl-lsp-core",
  "tcl-model",
  "tcl-registry",
  "tcl-runtime-api",

@@ -18,7 +18,17 @@
 
 //! The edit list between two encoded token arrays.
 
-use super::emission::TOKEN_STRIDE;
+/// Number of packed integers per semantic token.
+const TOKEN_STRIDE: usize = 5;
+
+/// A token stream that cannot be represented by a token-aligned edit.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TokenDeltaError {
+    /// A stream ends in an incomplete token.
+    PartialToken,
+    /// The edit's offset or length cannot fit the protocol's integer field.
+    OffsetTooLarge,
+}
 
 /// One minimal edit transforming a previous packed token stream
 /// into a new one: starting at integer offset `start`, delete
@@ -52,10 +62,16 @@ pub struct TokenEdit {
 /// without re-deltifying the boundary.
 ///
 /// Returns `None` when the streams are identical.
-#[must_use]
-pub fn diff(old: &[u32], new: &[u32]) -> Option<TokenEdit> {
+///
+/// # Errors
+/// Returns an error if either stream has a partial token or the offsets
+/// cannot fit the wire format.
+pub fn diff(old: &[u32], new: &[u32]) -> Result<Option<TokenEdit>, TokenDeltaError> {
+    if !old.len().is_multiple_of(TOKEN_STRIDE) || !new.len().is_multiple_of(TOKEN_STRIDE) {
+        return Err(TokenDeltaError::PartialToken);
+    }
     if old == new {
-        return None;
+        return Ok(None);
     }
     let old_tokens = old.len() / TOKEN_STRIDE;
     let new_tokens = new.len() / TOKEN_STRIDE;
@@ -83,15 +99,11 @@ pub fn diff(old: &[u32], new: &[u32]) -> Option<TokenEdit> {
     let start = prefix * TOKEN_STRIDE;
     let delete_count = (old_tokens - prefix - suffix) * TOKEN_STRIDE;
     let data = new[start..(new_tokens - suffix) * TOKEN_STRIDE].to_vec();
-    // Token streams are bounded well below `u32::MAX`; on the
-    // theoretical overflow, return `None` so the caller falls back to
-    // a full token set rather than emitting an invalid edit.
-    let (Ok(start), Ok(delete_count)) = (u32::try_from(start), u32::try_from(delete_count)) else {
-        return None;
-    };
-    Some(TokenEdit {
+    let start = u32::try_from(start).map_err(|_| TokenDeltaError::OffsetTooLarge)?;
+    let delete_count = u32::try_from(delete_count).map_err(|_| TokenDeltaError::OffsetTooLarge)?;
+    Ok(Some(TokenEdit {
         start,
         delete_count,
         data,
-    })
+    }))
 }

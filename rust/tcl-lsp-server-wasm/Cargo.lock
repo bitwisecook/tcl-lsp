@@ -2164,6 +2164,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "tcl-ide-tokens"
+version = "0.1.0"
+
+[[package]]
 name = "tcl-ide-views"
 version = "0.1.0"
 dependencies = [
@@ -3908,6 +3912,7 @@ dependencies = [
  "tcl-ide-model",
  "tcl-ide-names",
  "tcl-ide-symbols",
+ "tcl-ide-tokens",
  "tcl-ide-views",
  "tcl-irules",
  "tcl-lexer",

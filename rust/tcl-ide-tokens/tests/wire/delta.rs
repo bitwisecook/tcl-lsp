@@ -18,12 +18,12 @@
 
 //! The edit list between two encoded token arrays.
 
-use super::*;
+use tcl_ide_tokens::{TokenDeltaError, diff};
 
 #[test]
 fn diff_returns_none_for_identical_streams() {
     let a = vec![0, 0, 4, 0, 0, 0, 5, 3, 1, 0];
-    assert_eq!(diff(&a, &a), None);
+    assert_eq!(diff(&a, &a), Ok(None));
 }
 
 #[test]
@@ -35,7 +35,7 @@ fn diff_isolates_a_single_changed_token() {
     let new = vec![
         0, 0, 4, 0, 0, /**/ 0, 5, 3, 4, 0, /**/ 1, 0, 2, 2, 0,
     ];
-    let edit = diff(&old, &new).expect("an edit");
+    let edit = diff(&old, &new).expect("valid streams").expect("an edit");
     // Skip the first token (5 ints), replace exactly one token.
     assert_eq!(edit.start, 5);
     assert_eq!(edit.delete_count, 5);
@@ -46,7 +46,7 @@ fn diff_isolates_a_single_changed_token() {
 fn diff_handles_appended_token() {
     let old = vec![0, 0, 4, 0, 0];
     let new = vec![0, 0, 4, 0, 0, 0, 5, 3, 1, 0];
-    let edit = diff(&old, &new).expect("an edit");
+    let edit = diff(&old, &new).expect("valid streams").expect("an edit");
     // Nothing deleted; one token appended after the prefix.
     assert_eq!(edit.start, 5);
     assert_eq!(edit.delete_count, 0);
@@ -57,9 +57,21 @@ fn diff_handles_appended_token() {
 fn diff_handles_removed_token() {
     let old = vec![0, 0, 4, 0, 0, 0, 5, 3, 1, 0];
     let new = vec![0, 0, 4, 0, 0];
-    let edit = diff(&old, &new).expect("an edit");
+    let edit = diff(&old, &new).expect("valid streams").expect("an edit");
     // One trailing token removed, nothing spliced in.
     assert_eq!(edit.start, 5);
     assert_eq!(edit.delete_count, 5);
     assert_eq!(edit.data, [] as [u32; 0]);
+}
+
+#[test]
+fn diff_rejects_partial_tokens() {
+    assert_eq!(
+        diff(&[0, 0, 4], &[0, 0, 4]),
+        Err(TokenDeltaError::PartialToken)
+    );
+    assert_eq!(
+        diff(&[0, 0, 4, 0, 0], &[0]),
+        Err(TokenDeltaError::PartialToken)
+    );
 }
