@@ -26,7 +26,7 @@ impl Analyser {
         &self,
         cu: &crate::compilation_unit::CompilationUnit,
         registry: tcl_registry::facts::FactView<'_>,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         tokens: &crate::ir::CommandTokens,
         span: tcl_lexer::Span,
         #[cfg(test)] trace_state: (bool, &impl Fn(&str, Option<u32>, bool)),

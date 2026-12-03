@@ -140,7 +140,7 @@ impl DeclaredProcedureBody {
     pub(in super::super) fn static_source_uncertainty(
         &self,
         layouts: &super::super::declaration_layout::DeclarationLayouts,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<std::collections::BTreeSet<String>> {
         let mut agreed = None;
@@ -524,7 +524,7 @@ fn logical_procedure_body_recipe(
     tokens: &crate::ir::CommandTokens,
     observation: &DeclarationLayoutObservation,
     registry: tcl_registry::facts::FactView<'_>,
-    input: &crate::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
     advice: &super::super::OriginalCompilationLookupAdvice,
 ) -> Option<DeclaredProcedureBody> {
     // naming.compiler.original-analysis-metadata-context
@@ -632,7 +632,7 @@ fn logical_procedure_static_facet(
     tokens: &crate::ir::CommandTokens,
     observation: &DeclarationLayoutObservation,
     registry: tcl_registry::facts::FactView<'_>,
-    input: &crate::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
     advice: &super::super::OriginalCompilationLookupAdvice,
     body: &DeclaredProcedureBody,
 ) -> Option<OriginalLogicalProcedureStaticFacet> {
@@ -774,7 +774,7 @@ fn logical_procedure_values(
     target: &super::super::SourceCommandTarget,
     effective: &crate::registry_invocation::EffectiveCommandWords,
     original: &[super::super::logical_word_values::LogicalOriginalWordValue],
-    input: &crate::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
     site: &CommandAllocationSite,
     observation: &DeclarationLayoutObservation,
 ) -> Option<Vec<String>> {
@@ -823,7 +823,7 @@ fn capture_logical_procedure_words(
     tokens: &crate::ir::CommandTokens,
     observation: &DeclarationLayoutObservation,
     registry: tcl_registry::facts::FactView<'_>,
-    input: &crate::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
     advice: &super::super::OriginalCompilationLookupAdvice,
 ) -> Option<Vec<super::super::logical_word_values::LogicalOriginalWordValue>> {
     let state = &observation.snapshot.state;

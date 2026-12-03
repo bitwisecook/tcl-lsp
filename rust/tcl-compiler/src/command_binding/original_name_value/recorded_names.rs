@@ -495,7 +495,7 @@ impl super::super::SourceInvocationBinding {
     /// Conditional receiver rows retain source geometry without original invocation authority.
     pub(super) fn original_logical_source_geometry_words(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Option<(&[tcl_source::words::WordExpr], tcl_lexer::LexerConfig)> {
         input.has_logical_source_name_context().then_some(())?;
         if self.original_written_words.is_some() || self.original_compiler_words.is_some() {
@@ -550,7 +550,7 @@ impl super::super::SourceInvocationBinding {
     /// of original invocation or Native value/currentness authority.
     pub(super) fn original_logical_source_written_name_input(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         written: usize,
     ) -> Option<SignatureSourceNameInput> {
         if self.original_written_words.is_some() || self.original_compiler_words.is_some() {

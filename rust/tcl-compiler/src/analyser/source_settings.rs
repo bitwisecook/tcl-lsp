@@ -19,104 +19,69 @@
 //! Actual naming/recovery settings, independently of physical document policy.
 
 use super::Analyser;
-use std::collections::HashSet;
-use std::hash::{Hash, Hasher};
 use std::sync::Arc;
+use tcl_model::input::{AnalysisDepth, OriginalAnalyserSourceSettings};
 
-/// Opaque actual naming and recovery settings retained by source producers.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct OriginalAnalyserSourceSettings {
-    extra_commands: Arc<HashSet<String>>,
-    pack_overlay: u64,
-    library_versions: tcl_dialect::LibraryVersionOverrides,
-    declared_targets: Vec<(String, String)>,
-    package_provides: Vec<(String, Vec<String>)>,
-    deep_param_traits: bool,
-    depth: AnalysisDepth,
-    defer_proc_bodies: bool,
-    workspace_classes: HashSet<String>,
-    workspace_bare_word_classes: HashSet<String>,
-    workspace_class_factories: Option<Arc<super::types::ClassFactoryIndex>>,
-    workspace_subclass_methods: Option<Arc<super::types::SubclassProvidedMethods>>,
-    workspace_declared_commands: Option<Arc<tcl_registry::model::DeclaredSurface>>,
-    workspace_source_modules: Option<Arc<Vec<crate::command_binding::TrustedSourceModuleLoader>>>,
-}
-/// How much of the document an analyser run interprets.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-enum AnalysisDepth {
-    /// The walk and every diagnostic emitter.
-    Complete,
-    /// The walk without diagnostics ([`Analyser::structure_only`]).
-    StructureOnly,
-    /// Nothing ([`Analyser::source_shell`]).
-    SourceShell,
-}
-
-impl Hash for OriginalAnalyserSourceSettings {
-    fn hash<H: Hasher>(&self, state: &mut H) {
-        // Bucket selection only; complete Eq above retains every typed fact.
-        self.pack_overlay.hash(state);
-        self.declared_targets.hash(state);
-        self.package_provides.hash(state);
-        self.deep_param_traits.hash(state);
-        self.depth.hash(state);
-        self.defer_proc_bodies.hash(state);
+/// Capture the analyser's actual naming and recovery settings.
+pub(crate) fn capture(analyser: &Analyser) -> OriginalAnalyserSourceSettings {
+    OriginalAnalyserSourceSettings {
+        extra_commands: Arc::clone(&analyser.extra_commands),
+        pack_overlay: analyser.pack_overlay,
+        library_versions: analyser.library_versions.clone(),
+        declared_targets: analyser.declared_targets.clone(),
+        package_provides: analyser.package_provides.clone(),
+        deep_param_traits: analyser.deep_param_traits,
+        depth: if analyser.source_shell {
+            AnalysisDepth::SourceShell
+        } else if analyser.structure_only {
+            AnalysisDepth::StructureOnly
+        } else {
+            AnalysisDepth::Complete
+        },
+        defer_proc_bodies: analyser.defer_proc_bodies,
+        workspace_classes: analyser.workspace_classes.clone(),
+        workspace_bare_word_classes: analyser.workspace_bare_word_classes.clone(),
+        workspace_class_factories: analyser.workspace_class_factories.clone(),
+        workspace_subclass_methods: analyser.workspace_subclass_methods.clone(),
+        workspace_declared_commands: analyser.workspace_declared_commands.clone(),
+        workspace_source_modules: analyser.workspace_source_modules.clone(),
     }
 }
-impl OriginalAnalyserSourceSettings {
-    pub(crate) fn capture(analyser: &Analyser) -> Self {
-        Self {
-            extra_commands: Arc::clone(&analyser.extra_commands),
-            pack_overlay: analyser.pack_overlay,
-            library_versions: analyser.library_versions.clone(),
-            declared_targets: analyser.declared_targets.clone(),
-            package_provides: analyser.package_provides.clone(),
-            deep_param_traits: analyser.deep_param_traits,
-            depth: if analyser.source_shell {
-                AnalysisDepth::SourceShell
-            } else if analyser.structure_only {
-                AnalysisDepth::StructureOnly
-            } else {
-                AnalysisDepth::Complete
-            },
-            defer_proc_bodies: analyser.defer_proc_bodies,
-            workspace_classes: analyser.workspace_classes.clone(),
-            workspace_bare_word_classes: analyser.workspace_bare_word_classes.clone(),
-            workspace_class_factories: analyser.workspace_class_factories.clone(),
-            workspace_subclass_methods: analyser.workspace_subclass_methods.clone(),
-            workspace_declared_commands: analyser.workspace_declared_commands.clone(),
-            workspace_source_modules: analyser.workspace_source_modules.clone(),
-        }
-    }
-    pub(crate) fn apply(&self, analyser: &mut Analyser) {
-        analyser.extra_commands = Arc::clone(&self.extra_commands);
-        analyser.pack_overlay = self.pack_overlay;
-        analyser.library_versions.clone_from(&self.library_versions);
-        analyser.declared_targets.clone_from(&self.declared_targets);
-        analyser.package_provides.clone_from(&self.package_provides);
-        analyser.deep_param_traits = self.deep_param_traits;
-        analyser.structure_only = self.depth == AnalysisDepth::StructureOnly;
-        analyser.source_shell = self.depth == AnalysisDepth::SourceShell;
-        analyser.defer_proc_bodies = self.defer_proc_bodies;
-        analyser
-            .workspace_classes
-            .clone_from(&self.workspace_classes);
-        analyser
-            .workspace_bare_word_classes
-            .clone_from(&self.workspace_bare_word_classes);
-        analyser
-            .workspace_class_factories
-            .clone_from(&self.workspace_class_factories);
-        analyser
-            .workspace_subclass_methods
-            .clone_from(&self.workspace_subclass_methods);
-        analyser
-            .workspace_declared_commands
-            .clone_from(&self.workspace_declared_commands);
-        analyser
-            .workspace_source_modules
-            .clone_from(&self.workspace_source_modules);
-    }
+/// Restore captured settings onto an analyser.
+pub(crate) fn apply(settings: &OriginalAnalyserSourceSettings, analyser: &mut Analyser) {
+    analyser.extra_commands = Arc::clone(&settings.extra_commands);
+    analyser.pack_overlay = settings.pack_overlay;
+    analyser
+        .library_versions
+        .clone_from(&settings.library_versions);
+    analyser
+        .declared_targets
+        .clone_from(&settings.declared_targets);
+    analyser
+        .package_provides
+        .clone_from(&settings.package_provides);
+    analyser.deep_param_traits = settings.deep_param_traits;
+    analyser.structure_only = settings.depth == AnalysisDepth::StructureOnly;
+    analyser.source_shell = settings.depth == AnalysisDepth::SourceShell;
+    analyser.defer_proc_bodies = settings.defer_proc_bodies;
+    analyser
+        .workspace_classes
+        .clone_from(&settings.workspace_classes);
+    analyser
+        .workspace_bare_word_classes
+        .clone_from(&settings.workspace_bare_word_classes);
+    analyser
+        .workspace_class_factories
+        .clone_from(&settings.workspace_class_factories);
+    analyser
+        .workspace_subclass_methods
+        .clone_from(&settings.workspace_subclass_methods);
+    analyser
+        .workspace_declared_commands
+        .clone_from(&settings.workspace_declared_commands);
+    analyser
+        .workspace_source_modules
+        .clone_from(&settings.workspace_source_modules);
 }
 
 impl Analyser {
@@ -124,7 +89,7 @@ impl Analyser {
     /// This supplies no runtime entry, handler selection or rewrite authority.
     #[must_use]
     pub fn source_compilation_settings(&self) -> Arc<OriginalAnalyserSourceSettings> {
-        Arc::new(OriginalAnalyserSourceSettings::capture(self))
+        Arc::new(capture(self))
     }
 }
 
@@ -163,7 +128,7 @@ impl super::AnalysisResult {
         let Some(settings) = self.current_source_settings(source, registry) else {
             return false;
         };
-        settings.apply(analyser);
+        apply(settings, analyser);
         true
     }
 
@@ -177,6 +142,6 @@ impl super::AnalysisResult {
         analyser: &Analyser,
     ) -> bool {
         self.current_source_settings(source, registry)
-            .is_some_and(|settings| settings == &OriginalAnalyserSourceSettings::capture(analyser))
+            .is_some_and(|settings| settings == &capture(analyser))
     }
 }

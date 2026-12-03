@@ -23,8 +23,9 @@ mod original_capture_edit_tests {
 
     use tcl_compiler::analyser::Analyser;
 
-    use tcl_compiler::analyser::{DiagnosticSubject, ResolvedAnalysisInput};
+    use tcl_compiler::analyser::DiagnosticSubject;
     use tcl_core_types::DiagCode;
+    use tcl_model::input::ResolvedAnalysisInput;
 
     fn input() -> ResolvedAnalysisInput {
         let profile = tcl_dialect::DialectProfile::plain_tcl();
@@ -133,8 +134,8 @@ mod original_catch_child_purpose_tests {
 
     use tcl_compiler::analyser::Analyser;
 
-    use tcl_compiler::analyser::ResolvedAnalysisInput;
     use tcl_core_types::DiagCode;
+    use tcl_model::input::ResolvedAnalysisInput;
 
     #[test]
     fn original_catch_child_keeps_bom_teardown_alias_and_complete_parent_guards() {

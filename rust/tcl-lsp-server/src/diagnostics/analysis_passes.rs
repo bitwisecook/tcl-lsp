@@ -35,7 +35,7 @@ use crate::uri_norm::DocumentPath as _;
 use crate::{Backend, diagnostic_read_cancellation};
 
 pub(in super::super) type CheckedCompletenessInput =
-    Result<Arc<tcl_compiler::analyser::ResolvedAnalysisInput>, tcl_registry::model::OverlayMiss>;
+    Result<Arc<tcl_model::input::ResolvedAnalysisInput>, tcl_registry::model::OverlayMiss>;
 
 pub(in super::super) struct PreparedCompletenessInput {
     pub(in super::super) checked_input: CheckedCompletenessInput,

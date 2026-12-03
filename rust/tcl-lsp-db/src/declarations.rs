@@ -28,7 +28,7 @@ use tcl_compiler::analyser::{Analyser, FileDecls, ItemSig, ItemTree};
 /// Declarations supply source correspondence, never loaded implementations.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FileOriginalProcedureFacts {
-    pub(super) input: tcl_compiler::analyser::ResolvedAnalysisInput,
+    pub(super) input: tcl_model::input::ResolvedAnalysisInput,
     image: tcl_lexer::SourceImage,
     declarations: Vec<
         tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata<
@@ -39,7 +39,7 @@ pub struct FileOriginalProcedureFacts {
 
 impl FileOriginalProcedureFacts {
     #[must_use]
-    pub fn input(&self) -> &tcl_compiler::analyser::ResolvedAnalysisInput {
+    pub fn input(&self) -> &tcl_model::input::ResolvedAnalysisInput {
         &self.input
     }
 
@@ -213,7 +213,7 @@ pub fn project_proc_names(db: &dyn salsa::Database, project: Project) -> Arc<BTr
 pub fn file_class_factories(
     db: &dyn salsa::Database,
     file: SourceFile,
-) -> Arc<tcl_compiler::analyser::ClassFactoryIndex> {
+) -> Arc<tcl_model::class_factories::ClassFactoryIndex> {
     Arc::clone(&item_tree(db, file).class_factories)
 }
 
@@ -228,7 +228,7 @@ pub fn file_class_factories(
 pub fn project_class_factories(
     db: &dyn salsa::Database,
     project: Project,
-) -> Arc<tcl_compiler::analyser::ClassFactoryIndex> {
+) -> Arc<tcl_model::class_factories::ClassFactoryIndex> {
     let mut providers = HashSet::new();
     merge_class_factories(
         project
@@ -240,9 +240,9 @@ pub fn project_class_factories(
 }
 
 pub(super) fn merge_class_factories(
-    parts: impl IntoIterator<Item = Arc<tcl_compiler::analyser::ClassFactoryIndex>>,
-) -> Arc<tcl_compiler::analyser::ClassFactoryIndex> {
-    let mut merged = tcl_compiler::analyser::ClassFactoryIndex::new();
+    parts: impl IntoIterator<Item = Arc<tcl_model::class_factories::ClassFactoryIndex>>,
+) -> Arc<tcl_model::class_factories::ClassFactoryIndex> {
+    let mut merged = tcl_model::class_factories::ClassFactoryIndex::new();
     let mut ambiguous = HashSet::new();
     for part in parts {
         for (qname, factory) in part.iter() {

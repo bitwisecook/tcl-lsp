@@ -49,8 +49,9 @@ use std::sync::Arc;
 
 use serde::Serialize;
 use tcl_cli_support::{OutputTarget, ensure_ascii, read_input_documents_as, write_text_output};
-use tcl_compiler::analyser::{Analyser, AnalysisResult, ResolvedAnalysisInput};
+use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_lexer::{LexerConfig, LineIndex, SourceEdit, SourceImage, Utf16Col, apply_edits};
+use tcl_model::input::ResolvedAnalysisInput;
 
 use crate::cli::InputArgs;
 

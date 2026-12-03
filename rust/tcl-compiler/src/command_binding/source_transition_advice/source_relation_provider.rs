@@ -417,7 +417,7 @@ pub(crate) struct LogicalSourceClassRelationProvider {
     body: OriginalSourceScriptBody,
     parent: Arc<OriginalSourceCommandTransitionAdvice>,
     member: Arc<[NativeWord]>,
-    input: crate::analyser::ResolvedAnalysisInput,
+    input: tcl_model::input::ResolvedAnalysisInput,
     operand: NativeWord,
     namespace: tcl_core_types::ByteNamespacePath,
     slot: ByteCommandSlot,
@@ -491,7 +491,7 @@ struct LogicalClassRelationRequest {
     body: OriginalSourceScriptBody,
     parent: Arc<OriginalSourceCommandTransitionAdvice>,
     member: Arc<[NativeWord]>,
-    input: crate::analyser::ResolvedAnalysisInput,
+    input: tcl_model::input::ResolvedAnalysisInput,
     operand: NativeWord,
     value: Vec<u8>,
 }
@@ -500,7 +500,7 @@ impl LogicalClassRelationRequest {
         body: &OriginalSourceScriptBody,
         member: &[NativeWord],
         operand: &NativeWord,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Option<Self> {
         input.has_logical_source_name_context().then_some(())?;
         let context = input.context_registry();
@@ -555,7 +555,7 @@ impl super::super::SourceCommandBindings {
         body: &OriginalSourceScriptBody,
         member: &[NativeWord],
         operand: &NativeWord,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<LogicalSourceClassRelationProvider> {
         let seed = self.original_source_transition_seed()?;
@@ -727,7 +727,7 @@ impl super::super::SourceCommandBindings {
         body: &OriginalSourceScriptBody,
         member: &[NativeWord],
         operand: &NativeWord,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<LogicalSourceClassRelationCandidates> {
         let seed = self.original_source_transition_seed()?;

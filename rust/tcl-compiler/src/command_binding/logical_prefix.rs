@@ -19,9 +19,9 @@
 //! Original captured words in the independently retained Logical alias model.
 
 use super::{Arc, BTreeMap, ModuleCommandBindings, ResolvedCommandTarget};
-use crate::analyser::ResolvedAnalysisInput;
 use crate::signature_scan::scope::SignatureSourceNameInput;
 use tcl_lexer::{LexerConfig, NativeWord, SourceImage};
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_names::command::CommandAllocationSite;
 use tcl_names::origin::SourceOriginId;
 

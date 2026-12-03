@@ -24,12 +24,13 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use tcl_compiler::analyser::{Analyser, AnalysisResult, ResolvedAnalysisInput};
+use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_compiler::command_binding::{SourceInvocationBinding, SourceRuntimeReachability};
 use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
 use tcl_compiler::signature_scan::scope::SignatureSourceNameInput;
 use tcl_dialect::TclVersion;
 use tcl_lexer::{LexerConfig, LineIndex};
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_names::command::BindingKind;
 use tcl_registry::CommandRegistry;
 use tcl_test_support::{Tclsh, required_tclshs, run_script_file};

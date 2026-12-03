@@ -32,7 +32,7 @@ use tcl_lsp_db::{
 fn supplied_cfg_lattice_key<'db>(
     db: &'db dyn TclDb,
     module: &tcl_compiler::ir::Module,
-    input: Option<tcl_compiler::analyser::ResolvedAnalysisInput>,
+    input: Option<tcl_model::input::ResolvedAnalysisInput>,
 ) -> FnLatticeKey<'db> {
     let registry = module.resolved_registry();
     let (upvars, params, globals, bindings, owners) =
@@ -107,7 +107,7 @@ fn assert_supplied_function_lattice_currency<'db>(
     let unavailable = supplied_cfg_lattice_key(
         db,
         module,
-        Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        Some(tcl_model::input::ResolvedAnalysisInput::new(
             input.analyser_profile(),
             input.unit_profile(),
             older,
@@ -117,7 +117,7 @@ fn assert_supplied_function_lattice_currency<'db>(
     let foreign = supplied_cfg_lattice_key(
         db,
         module,
-        Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        Some(tcl_model::input::ResolvedAnalysisInput::new(
             input.analyser_profile(),
             input.unit_profile(),
             tcl_registry::model::ingress::context_for_profile(
@@ -167,8 +167,8 @@ fn assert_supplied_function_lattice_currency<'db>(
 fn supplied_lattice_test_input(
     generation: &Arc<tcl_registry::model::assembly::ContextRegistry>,
     config: tcl_lexer::LexerConfig,
-) -> tcl_compiler::analyser::ResolvedAnalysisInput {
-    tcl_compiler::analyser::ResolvedAnalysisInput::new(
+) -> tcl_model::input::ResolvedAnalysisInput {
+    tcl_model::input::ResolvedAnalysisInput::new(
         tcl_dialect::DialectProfile::find("tcl8.6").unwrap(),
         tcl_dialect::DialectProfile::find("tcl8.6").unwrap(),
         Arc::clone(generation),

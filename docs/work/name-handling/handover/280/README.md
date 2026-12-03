@@ -1,6 +1,6 @@
 # Item 280: the `tcl-values` crate
 
-**[in progress]** Started 3 December 2026 from base `6c950e95a9` (`origin/work`, item 265 completed). The design is [step 4 of the compiler split](../../../../design/compiler/crate-split/04-tcl-values.md); the parent is [the crate-split design](../../../../design/compiler/crate-split-design.md).
+**[completed]** 3 December 2026. Started 3 December 2026 from base `6c950e95a9` (`origin/work`, item 265 completed). The design is [step 4 of the compiler split](../../../../design/compiler/crate-split/04-tcl-values.md); the parent is [the crate-split design](../../../../design/compiler/crate-split-design.md).
 
 Done when (design, *Verification*):
 
@@ -53,7 +53,7 @@ The kernel never inspects the evidence. It reads, from a proof, only the dialect
 | P0 | This survey | done |
 | P1 | Create `rust/tcl-values`; move the lattice, the kernel, the two lexical helpers; evidence as type parameters; `condition_facts` to its own compiler module; rewrite every consumer; delete the `lib.rs` re-exports; tests moved, the internal one rewritten or recorded under 499 | done (`d016af9b70`) |
 | P2 | Ledgers and gates: crate roles, `deny.toml`, `crate-layer`, module-layers and back-edge ledgers, owner-resolution, retired-api-gate entries for the old paths, registry-axes paths, grammar-bypass and test-cleanup ledgers, contracts and project layout | done |
-| P3 | Close-out: workspace clippy, `make xtask-gates`, the `-it` comparisons (`tcl-compiler-it`, `tcl-codegen-it`, `tcl-vm-it`) against base, the constants conformance rows, design and plan state | |
+| P3 | Close-out: workspace clippy, `make xtask-gates`, the `-it` comparisons (`tcl-compiler-it`, `tcl-codegen-it`, `tcl-vm-it`) against base, the constants conformance rows, design and plan state | done |
 
 ## Not in this item
 
@@ -63,3 +63,11 @@ The kernel never inspects the evidence. It reads, from a proof, only the dialect
 ## Item 499 record
 
 The moved tests, the two rewritten ones (`original_boolean_value_advice_cannot_attest_a_retained_native_truth_stage` through the public analysis and evaluation entry points; `saturating_f64_to_i64_in_range_and_saturates` as `an_integral_double_result_converts_exactly_and_saturates`), the dropped `ExpressionApiResult` assertion, the ordering test kept beside `condition_facts`, and the two deleted field-readback tests in `analyses.rs` are recorded under item 499 in the plan.
+
+## Close-out evidence
+
+- Done-when 1: `cargo tree -p tcl-values` names no `tcl-compiler`; `crate-layer` passes with the `generic` row.
+- Done-when 2: no `module-layers.tsv` row ranked at binding or below names `tcl_expr_eval` or `analyses`; `module-layers` reports `tcl-values` with no back-edges.
+- Done-when 3: `cargo xtask conformance -- row::constants/` and `-- row::lists-dicts-arrays/folds/` give the same per-row output at base `6c950e95a9` and at HEAD (10 and 3 rows differ from their committed snapshots on the `rt` and `vm` engines at both).
+- Done-when 4: failure sets by test name equal base: `tcl-compiler-it` 1,577 (159 SCCP / `tcl_expr_eval` / value-transfer), `tcl-codegen-it` 108, `tcl-vm-it` 59. `tcl-values` unit tests: 99 pass.
+- Workspace clippy `--all-targets -D warnings` clean; `make xtask-gates` 48 of 50 (`registry-axes`: `interval_bounds.rs`, item 558; `file-sizes`: `tcl-cmd-core/src/clock.rs`; both at base).

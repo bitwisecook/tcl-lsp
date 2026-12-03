@@ -358,7 +358,7 @@ fn lazy_semantic_projection_preserves_independent_fold_owner_and_purity() {
         registry.snapshot().semantic_key(),
         foreign_context.commands().snapshot().semantic_key()
     );
-    let foreign = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let foreign = tcl_model::input::ResolvedAnalysisInput::new(
         input.analyser_profile(),
         input.unit_profile(),
         foreign_context,

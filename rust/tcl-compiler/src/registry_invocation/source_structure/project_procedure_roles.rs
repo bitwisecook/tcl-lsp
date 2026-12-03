@@ -20,13 +20,14 @@
 
 use super::{OriginalOperandSource, effective_operand_sources};
 use crate::analyser::types::LogicalSourceProcedureDeclaration;
-use crate::analyser::{AnalysisResult, ProcDef, ResolvedAnalysisInput};
+use crate::analyser::{AnalysisResult, ProcDef};
 use crate::command_binding::SourceOriginLexical;
 use crate::registry_invocation::EffectiveInvocationWord;
 use crate::signature_scan::formal_parameters::SignatureSourceFormalParameters;
 use crate::signature_scan::original_name::SourceDeclarationMetadata;
 use crate::signature_scan::scope::SignatureSourceCommand;
 use tcl_lexer::{LexerConfig, SourceImage};
+use tcl_model::input::ResolvedAnalysisInput;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct ProcedureHeader {
@@ -139,7 +140,7 @@ impl OriginalProjectProcedureRoles {
     pub fn has_roles(&self) -> bool {
         self.headers.iter().any(|header| {
             header.metadata.as_ref().is_some_and(|row| {
-                use crate::analyser::types::ProcArgTrait;
+                use tcl_model::procedure::ProcArgTrait;
                 row.metadata().param_traits.values().any(|traits| {
                     traits.iter().any(|kind| {
                         matches!(

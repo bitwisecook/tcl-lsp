@@ -322,7 +322,7 @@ impl Analyser {
     #[must_use]
     pub fn with_workspace_class_factories(
         mut self,
-        factories: Option<std::sync::Arc<super::super::types::ClassFactoryIndex>>,
+        factories: Option<std::sync::Arc<tcl_model::class_factories::ClassFactoryIndex>>,
     ) -> Self {
         self.workspace_class_factories = factories;
         self
@@ -344,7 +344,7 @@ impl Analyser {
     #[must_use]
     pub fn with_workspace_source_modules(
         mut self,
-        modules: Option<std::sync::Arc<Vec<crate::command_binding::TrustedSourceModuleLoader>>>,
+        modules: Option<std::sync::Arc<Vec<tcl_model::input::TrustedSourceModuleLoader>>>,
     ) -> Self {
         self.workspace_source_modules = modules;
         self
@@ -376,7 +376,7 @@ impl Analyser {
     #[must_use]
     pub fn with_workspace_subclass_methods(
         mut self,
-        methods: Option<std::sync::Arc<super::super::types::SubclassProvidedMethods>>,
+        methods: Option<std::sync::Arc<tcl_model::class_factories::SubclassProvidedMethods>>,
     ) -> Self {
         self.workspace_subclass_methods = methods;
         self
@@ -410,10 +410,7 @@ impl Analyser {
     /// presentation label. Reusing this analyser preserves the explicit input;
     /// no display-name lookup replaces its grammar or command generation.
     #[must_use]
-    pub fn with_resolved_input(
-        mut self,
-        input: super::super::input::ResolvedAnalysisInput,
-    ) -> Self {
+    pub fn with_resolved_input(mut self, input: tcl_model::input::ResolvedAnalysisInput) -> Self {
         self.builtin_names = None;
         self.builtin_dialect = None;
         self.resolved_input = Some(input);

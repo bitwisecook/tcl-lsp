@@ -68,7 +68,7 @@ pub struct AnalyserSnapshot {
     /// Driver-attested execution input used to rebuild the retained world.
     pub source_analysis_entry: Option<std::sync::Arc<crate::command_binding::SourceAnalysisEntry>>,
     /// Explicit editing input retained independently of its display label.
-    pub resolved_input: Option<super::ResolvedAnalysisInput>,
+    pub resolved_input: Option<tcl_model::input::ResolvedAnalysisInput>,
     /// Captured result tree (deep-copied).
     pub result: AnalysisResult,
     /// Path through ``result.global_scope`` to the active scope.
@@ -128,7 +128,8 @@ pub struct AnalyserSnapshot {
     /// carrying that evidence without the calls it settles makes the restored walk
     /// record strictly less than a full one. That divergence is a wrong answer in
     /// the incremental path, not merely a stale diagnostic.
-    pub(in crate::analyser) deferred_class_creations: Vec<super::types::DeferredClassCreation>,
+    pub(in crate::analyser) deferred_class_creations:
+        Vec<tcl_model::class_factories::DeferredClassCreation>,
 }
 
 impl Analyser {

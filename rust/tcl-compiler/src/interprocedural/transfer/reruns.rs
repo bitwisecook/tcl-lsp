@@ -200,7 +200,7 @@ impl<'a> ModuleProcedures<'a> {
         let callee_folds = BuiltinFoldInputs {
             source_metadata_input,
             dialect: source_metadata_input
-                .map(crate::analyser::ResolvedAnalysisInput::unit_profile)
+                .map(tcl_model::input::ResolvedAnalysisInput::unit_profile)
                 .or_else(|| {
                     cfg.metadata_context
                         .is_standalone()

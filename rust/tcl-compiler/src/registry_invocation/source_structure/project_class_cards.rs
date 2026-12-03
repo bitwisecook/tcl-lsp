@@ -18,13 +18,14 @@
 
 //! Conditional project class display from original factories and source slots.
 
-use crate::analyser::{AnalysisResult, ClassDef, ResolvedAnalysisInput};
+use crate::analyser::{AnalysisResult, ClassDef};
 use crate::command_binding::{
     OriginalSourceClassDeclaration, OriginalSourceClassInstance, SourceAdviceNameInput,
 };
 use std::sync::Arc;
 use tcl_core_types::ByteCommandSlot;
 use tcl_lexer::{LexerConfig, NativeWord, SourceImage};
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::model::{ContextRegistry, ResolvedContext};
 use tcl_syntax::naming::NamePolicyProtocol;
 

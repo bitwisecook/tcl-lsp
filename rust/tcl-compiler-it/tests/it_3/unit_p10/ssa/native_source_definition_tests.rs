@@ -82,7 +82,7 @@ fn native_source_definitions_select_actual_body_symbols_without_physical_store_g
         tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     let profile = context.commands().profile().unwrap();
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(&context),

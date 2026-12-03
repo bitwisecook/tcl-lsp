@@ -56,7 +56,7 @@ pub(crate) fn logical_unit(
     let context = environment.default_context_registry();
     let registry = context.commands();
     let config = tcl_lexer::LexerConfig::for_profile(Some(profile));
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(&context),
@@ -522,7 +522,7 @@ fn original_completion_declines_missing_foreign_native_and_mutated_headers() {
         let context =
             tcl_registry::model::ingress::resolve_environment(dialect).default_context_registry();
         let profile = context.commands().profile().unwrap();
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let input = tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             std::sync::Arc::clone(&context),

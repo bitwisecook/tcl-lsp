@@ -633,7 +633,7 @@ mod tests {
         let profile = tcl_dialect::DialectProfile::plain_tcl();
         let context = tcl_registry::model::ingress::static_context_for("tcl9.0")
             .with_command_store(std::sync::Arc::new(registry));
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let input = tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             std::sync::Arc::new(context),

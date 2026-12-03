@@ -159,7 +159,7 @@ fn original_cfg_logical_lookup_keeps_its_positive_owner_separate_from_native_nam
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
     let context =
         tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         Arc::clone(&context),

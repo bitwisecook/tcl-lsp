@@ -25,8 +25,9 @@ pub use frontier::{
 };
 
 use super::{OriginalRegistryWords, source_registry_words_at};
-use crate::analyser::{AnalysisResult, ResolvedAnalysisInput};
+use crate::analyser::AnalysisResult;
 use crate::registry_invocation::{load_trace_flag, load_trace_option};
+use tcl_model::input::ResolvedAnalysisInput;
 
 /// One original source-load path under a retained current-interpreter schema.
 /// This is project association advice, without file existence, working-directory

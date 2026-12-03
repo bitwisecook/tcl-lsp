@@ -88,7 +88,7 @@ pub enum PathConstantValue {
 pub struct PathConstantAssignments {
     policy: Option<NamePolicyProtocol>,
     source_config: Option<tcl_lexer::LexerConfig>,
-    source_input: Option<crate::analyser::ResolvedAnalysisInput>,
+    source_input: Option<tcl_model::input::ResolvedAnalysisInput>,
     source_image: Option<tcl_lexer::SourceImage>,
     source_realm: Option<std::sync::Arc<crate::realm::CommandBindingRealm>>,
     recorded_end: u32,
@@ -123,7 +123,7 @@ impl PathConstantAssignments {
     /// Exact immutable source inventory owner, independent of folded values.
     pub(super) fn matches_source_owner(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         image: &tcl_lexer::SourceImage,
         realm: &std::sync::Arc<crate::realm::CommandBindingRealm>,
     ) -> bool {
@@ -951,13 +951,13 @@ pub fn fold_constant_assignments_with_imports<I: PathConstantImports + ?Sized>(
                                 assignments
                                     .source_input
                                     .as_ref()
-                                    .map(crate::analyser::ResolvedAnalysisInput::unit_profile),
+                                    .map(tcl_model::input::ResolvedAnalysisInput::unit_profile),
                             )
                         }),
                         assignments
                             .source_input
                             .as_ref()
-                            .map(crate::analyser::ResolvedAnalysisInput::unit_profile),
+                            .map(tcl_model::input::ResolvedAnalysisInput::unit_profile),
                     )
                 } else {
                     Some(text.clone())

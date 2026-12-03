@@ -22,9 +22,9 @@ use super::{
     AdviceInvocationContext, AdviceNamingPolicy, OriginalSourceCatalogueBody,
     OriginalSourceTransitionAdviceTape,
 };
-use crate::analyser::ResolvedAnalysisInput;
 use std::sync::Arc;
 use tcl_lexer::{NativeWord, Span};
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_names::origin::SourceOriginId;
 
 #[derive(Debug, Clone, PartialEq, Eq)]

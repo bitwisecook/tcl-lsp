@@ -45,12 +45,13 @@ fn decode_semantic(st: &SemanticTokens) -> Vec<(u32, u32, u32, u32, u32)> {
 }
 use std::sync::Arc;
 use tcl_compiler::{
-    analyser::{Analyser, AnalysisResult, ResolvedAnalysisInput},
+    analyser::{Analyser, AnalysisResult},
     compilation_unit::{CompilationUnit, UnitBuildOptions},
     registry_invocation::source_structure::{
         OriginalProjectClassCards, original_project_receiver_class_in_unit,
     },
 };
+use tcl_model::input::ResolvedAnalysisInput;
 
 fn analyse(source: &str, environment: &str) -> AnalysisResult {
     let profile = tcl_dialect::DialectProfile::plain_tcl();

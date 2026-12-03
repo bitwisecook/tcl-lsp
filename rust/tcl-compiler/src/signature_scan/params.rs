@@ -31,7 +31,7 @@ use tcl_syntax::formal_params::{
 use tcl_syntax::list::{find_element, find_element_with_syntax, join_list};
 use tcl_syntax::word_rules::WordValueRules;
 
-use super::types::ParamDef;
+use tcl_model::procedure::ParamDef;
 
 /// Whether a routine's parameter-list **word** is *literal* — data Tcl passes
 /// through untouched — rather than **computed** from a run-time value.
@@ -603,11 +603,11 @@ mod tests {
     fn empty_input_yields_no_params() {
         assert_eq!(
             parse_param_list("", WordValueRules::TCL),
-            [] as [crate::signature_scan::types::ParamDef; 0]
+            [] as [tcl_model::procedure::ParamDef; 0]
         );
         assert_eq!(
             parse_param_list("   \t\n  ", WordValueRules::TCL),
-            [] as [crate::signature_scan::types::ParamDef; 0]
+            [] as [tcl_model::procedure::ParamDef; 0]
         );
     }
 
@@ -1052,7 +1052,7 @@ mod selected_nested_formal_rules_tests {
         let source = "{{a}x default}";
         assert_eq!(
             parse_param_list(source, WordValueRules::TCL),
-            [] as [crate::signature_scan::types::ParamDef; 0]
+            [] as [tcl_model::procedure::ParamDef; 0]
         );
         let jim = WordValueRules {
             list: tcl_dialect::ListParse::Lenient,

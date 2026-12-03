@@ -325,9 +325,9 @@ impl Lowerer<'_> {
         let word = Self::trace_report_event_option(words.get(index), "original-event-word")?;
         if let Some(context) =
             Self::trace_report_event_option(self.invocation_metadata_context(), "metadata-context")
-            && context
-                .source_analysis_input()
-                .is_some_and(crate::analyser::ResolvedAnalysisInput::has_hosted_source_name_context)
+            && context.source_analysis_input().is_some_and(
+                tcl_model::input::ResolvedAnalysisInput::has_hosted_source_name_context,
+            )
         {
             return self.original_hosted_when_event_word(
                 context,

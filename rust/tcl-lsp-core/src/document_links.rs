@@ -173,7 +173,7 @@ pub fn document_links_in_context(
 ) -> Vec<DocumentLink> {
     let mut analyser = tcl_compiler::analyser::Analyser::new();
     let generation = tcl_registry::model::ingress::context_for_profile(dialect);
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         dialect,
         dialect,
         generation,

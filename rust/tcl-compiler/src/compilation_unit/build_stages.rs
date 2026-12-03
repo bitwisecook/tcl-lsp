@@ -53,10 +53,10 @@ pub(super) struct RetainedLoweringInput<'a, 'b> {
     pub(super) body_caches: OriginalBodyCacheInputs<'b>,
     pub(super) entry: Option<&'b crate::command_binding::SourceAnalysisEntry>,
     pub(super) context: Option<std::sync::Arc<tcl_registry::model::ContextRegistry>>,
-    pub(super) input: Option<&'b crate::analyser::ResolvedAnalysisInput>,
+    pub(super) input: Option<&'b tcl_model::input::ResolvedAnalysisInput>,
     pub(super) source_body_cache: Option<&'b crate::lowering::SourceBodySyntaxCache<'b>>,
     pub(super) standalone: Option<crate::lowering::StandaloneSourceInput<'b>>,
-    pub(super) source_settings: Option<&'b Arc<crate::analyser::OriginalAnalyserSourceSettings>>,
+    pub(super) source_settings: Option<&'b Arc<tcl_model::input::OriginalAnalyserSourceSettings>>,
 }
 
 pub(super) fn lower_retained_source(

@@ -19,12 +19,13 @@
 //! Explicit original constructor-body coverage, independent of call effects.
 
 use super::OriginalSourceClassDeclaration;
-use crate::analyser::{AnalysisResult, ResolvedAnalysisInput};
+use crate::analyser::AnalysisResult;
 use crate::registry_invocation::{
     OriginalSourceDefinitionMemberScriptBody, OriginalSourceScriptBody,
 };
 use std::sync::Arc;
 use tcl_lexer::NativeWord;
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::definer::{
     DefinitionSpecialMemberKind, MemberConstructionEffect, MemberKind,
     NativeLifecycleBodyDisposition, SourceFormalValidationApplicability,

@@ -120,7 +120,7 @@ pub(super) fn detect_events(source: &str, analysis: &AnalysisResult) -> Vec<Valu
 type SourceGraphBuilder = fn(
     &str,
     FactView<'_>,
-    Option<&tcl_compiler::analyser::ResolvedAnalysisInput>,
+    Option<&tcl_model::input::ResolvedAnalysisInput>,
 ) -> Result<Value, tcl_lsp_core::graphs::GraphSourceInputDecline>;
 
 fn supplied_source_graph(args: &Value, build: SourceGraphBuilder) -> Value {

@@ -233,7 +233,7 @@ pub fn run_pipeline(source: &str, dialect: &str) -> ExplorerResult {
 pub fn run_pipeline_with_analysis_input(
     source: &str,
     dialect: &str,
-    input: &tcl_compiler::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
 ) -> ExplorerResult {
     let context = input.context_registry();
     run_pipeline_with_inputs(
@@ -252,7 +252,7 @@ fn run_pipeline_with_inputs(
     registry: &tcl_registry::CommandRegistry,
     profile: &'static tcl_dialect::DialectProfile,
     lexer_config: tcl_lexer::LexerConfig,
-    source_input: Option<&tcl_compiler::analyser::ResolvedAnalysisInput>,
+    source_input: Option<&tcl_model::input::ResolvedAnalysisInput>,
 ) -> ExplorerResult {
     // Build for the requested dialect so every dialect-sensitive layer is
     // honoured: Tcl 8.4 / iRules disable `{*}` expansion, iRules enable the

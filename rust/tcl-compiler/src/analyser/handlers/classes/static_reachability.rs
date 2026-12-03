@@ -95,7 +95,7 @@ impl Analyser {
     fn trace_segment_source_guards(
         &self,
         logical_source: bool,
-        retained: Option<&crate::analyser::ResolvedAnalysisInput>,
+        retained: Option<&tcl_model::input::ResolvedAnalysisInput>,
         metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
         tokens: &crate::ir::CommandTokens,
         registry: tcl_registry::facts::FactView<'_>,

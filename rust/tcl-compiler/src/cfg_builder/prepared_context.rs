@@ -58,7 +58,7 @@ impl PreparedCfgContext {
     pub fn from_source_input(
         context: CfgContext,
         registry: FactView<'_>,
-        input: Option<&crate::analyser::ResolvedAnalysisInput>,
+        input: Option<&tcl_model::input::ResolvedAnalysisInput>,
     ) -> Self {
         Self::from_metadata_input(
             context,

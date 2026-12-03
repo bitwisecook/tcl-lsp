@@ -106,7 +106,7 @@ fn fresh_document_input(
     registry: &CommandRegistry,
     config: LexerConfig,
     profile: &'static DialectProfile,
-) -> Option<tcl_compiler::analyser::ResolvedAnalysisInput> {
+) -> Option<tcl_model::input::ResolvedAnalysisInput> {
     let environment = tcl_registry::model::ingress::resolve_environment(profile.name);
     let mut context = environment.default_context_registry();
     if context.commands().snapshot().semantic_key() != registry.snapshot().semantic_key() {
@@ -115,8 +115,7 @@ fn fresh_document_input(
                 .with_command_store(registry.snapshot().shared_registry()),
         );
     }
-    let input =
-        tcl_compiler::analyser::ResolvedAnalysisInput::new(profile, profile, context, config);
+    let input = tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context, config);
     tcl_compiler::registry_invocation::InvocationMetadataContext::for_source_input(
         registry.facts(),
         &input,

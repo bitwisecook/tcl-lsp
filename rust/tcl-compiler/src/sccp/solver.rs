@@ -255,7 +255,7 @@ fn solve_lexer_config(trace: TraceInputs<'_>) -> tcl_lexer::LexerConfig {
         || {
             trace.source_metadata_input.map_or_else(
                 || crate::dynamic_names::lexer_config_for(trace.registry),
-                crate::analyser::ResolvedAnalysisInput::lexer_config,
+                tcl_model::input::ResolvedAnalysisInput::lexer_config,
             )
         },
         |entry| entry.config,

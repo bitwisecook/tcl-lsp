@@ -216,7 +216,7 @@ fn procedure_and_method_callback_advice_requires_the_module_source_producer() {
     let mut missing = module.clone();
     missing.source_metadata_input = None;
     let mut foreign = module.clone();
-    foreign.source_metadata_input = Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    foreign.source_metadata_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         tcl_registry::model::ingress::resolve_environment("tcl9.1").default_context_registry(),

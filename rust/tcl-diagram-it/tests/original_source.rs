@@ -18,9 +18,10 @@
 
 use std::collections::HashSet;
 use std::sync::Arc;
-use tcl_compiler::analyser::{Analyser, AnalysisResult, ResolvedAnalysisInput};
+use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_diagram::diagram_data_for_analysis;
+use tcl_model::input::ResolvedAnalysisInput;
 
 fn document_from_one_input(
     source: &str,

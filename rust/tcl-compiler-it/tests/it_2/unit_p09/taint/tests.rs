@@ -582,7 +582,7 @@ mod namespace_shadowed_builtin_taint {
         let context = environment.default_context_registry();
         let profile = environment.analyser_profile();
         let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let input = tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             environment.unit_profile(),
             std::sync::Arc::clone(&context),

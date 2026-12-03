@@ -66,12 +66,8 @@ fn logical_extraction_scalar_proposals_keep_selected_grammar_and_refuse_unwritab
             braced_var: style,
             ..LexerConfig::for_profile(Some(profile))
         };
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
-            profile,
-            profile,
-            driver.clone(),
-            config,
-        );
+        let input =
+            tcl_model::input::ResolvedAnalysisInput::new(profile, profile, driver.clone(), config);
         let analysis = tcl_compiler::analyser::Analyser::new()
             .with_resolved_input(input)
             .analyse(&source, "reporting label");
@@ -132,12 +128,8 @@ fn original_extraction_uses_retained_brace_grammar_and_withdraws_changed_owners(
             braced_var: style,
             ..LexerConfig::for_profile(Some(profile))
         };
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
-            profile,
-            profile,
-            driver.clone(),
-            config,
-        );
+        let input =
+            tcl_model::input::ResolvedAnalysisInput::new(profile, profile, driver.clone(), config);
         let analysis = tcl_compiler::analyser::Analyser::new()
             .with_resolved_input(input.clone())
             .analyse(source, "reporting label");
@@ -181,7 +173,7 @@ fn original_extraction_uses_retained_brace_grammar_and_withdraws_changed_owners(
             std::sync::Arc::new(foreign.with_command_store(registry.snapshot().shared_registry()));
         for context in [foreign, older_same_store] {
             let mut changed = analysis.clone();
-            changed.resolved_input = Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+            changed.resolved_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
                 profile, profile, context, config,
             ));
             assert!(extract_proc(source, selection, &changed, registry.facts()).is_none());

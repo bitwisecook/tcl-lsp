@@ -25,6 +25,7 @@ use tcl_compiler::command_binding::SourceCommandBindings;
 
 use tcl_compiler::command_binding::*;
 use tcl_dialect::model::Family;
+use tcl_model::input::TrustedSourceModuleLoader;
 
 fn analyse(source: &str, files: &[TrustedSourceModuleLoader]) -> SourceCommandBindings {
     let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();

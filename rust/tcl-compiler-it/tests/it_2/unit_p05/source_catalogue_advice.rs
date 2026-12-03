@@ -19,10 +19,10 @@
 //! Moved from `tcl-compiler/src/command_binding/source_catalogue_advice.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::ResolvedAnalysisInput;
 use tcl_compiler::analyser::state::Analyser;
 use tcl_compiler::analyser::types::AnalysisResult;
 use tcl_compiler::registry_invocation::source_structure::source_registry_words;
+use tcl_model::input::ResolvedAnalysisInput;
 
 /// The composed-callback-prefix probe with one added statement. The
 /// computed `eval` is what withdraws the command world before the

@@ -15,8 +15,8 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use tcl_compiler::analyser::ResolvedAnalysisInput;
 use tcl_compiler::ir::CommandTokens;
+use tcl_model::input::ResolvedAnalysisInput;
 
 fn original_statement(source: &str, selected: &str) -> (ResolvedAnalysisInput, CommandTokens) {
     let profile = tcl_dialect::DialectProfile::plain_tcl();

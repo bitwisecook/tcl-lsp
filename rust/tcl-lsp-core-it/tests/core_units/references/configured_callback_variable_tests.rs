@@ -16,9 +16,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+use tcl_compiler::analyser::Analyser;
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::analyser::{Analyser, ResolvedAnalysisInput};
 use tcl_lsp_core::references::references;
+use tcl_model::input::ResolvedAnalysisInput;
 
 fn analyse(source: &str, config: tcl_lexer::LexerConfig) -> AnalysisResult {
     let profile = tcl_dialect::DialectProfile::plain_tcl();

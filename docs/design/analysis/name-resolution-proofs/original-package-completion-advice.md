@@ -28,7 +28,7 @@ This is a Rust source-consumer implementation contract. No native provider obser
 
 ## Consumer bindings
 
-- [rust/tcl-compiler/src/analyser/input.rs](../../../../rust/tcl-compiler/src/analyser/input.rs), `ResolvedAnalysisInput::availability_context`: Borrow the complete actual retained authoring context without recreating it from a caller profile label.
+- [rust/tcl-model/src/input.rs](../../../../rust/tcl-model/src/input.rs), `ResolvedAnalysisInput::availability_context`: Borrow the complete actual retained authoring context without recreating it from a caller profile label.
 - [rust/tcl-lsp-core/src/document_floor.rs](../../../../rust/tcl-lsp-core/src/document_floor.rs), `DocumentFloor`: Match current genuine package-purpose and requirement operands and preserve independently retained ambient/conditional/floor bounds.
 - [rust/tcl-lsp-core/src/completion.rs](../../../../rust/tcl-lsp-core/src/completion.rs), `completions`: Consume package/floor advice from the current analysis and its retained context before presenting catalogue suggestions.
 - [rust/tcl-lsp-core-it/tests/core_units/document_floor.rs](../../../../rust/tcl-lsp-core-it/tests/core_units/document_floor.rs#L23), `original_package_advice_keeps_actual_context_and_original_requirement_units` (linked): Public `for_spec` retains the current source floor when reporting fields change. Private package-advisability checks for fabricated or foreign rows and caller-profile substitution lack direct coverage here.

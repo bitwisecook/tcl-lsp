@@ -24,7 +24,7 @@ use super::{
     ResourceAnalyserInputs, RwLock, TrackedMutex, Uri, longest_folder_match,
     merged_folder_dialect_overrides, session_dialect_from, vfs,
 };
-use tcl_compiler::analyser::ResolvedAnalysisInput;
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::model::OverlayMiss;
 
 #[derive(Clone)]
@@ -140,8 +140,8 @@ enum ProviderSource {
 struct ProviderRow {
     uri: Uri,
     settings: Arc<ProviderSettings>,
-    factories: Option<Arc<tcl_compiler::analyser::ClassFactoryIndex>>,
-    subclasses: Option<Arc<tcl_compiler::analyser::SubclassProvidedMethods>>,
+    factories: Option<Arc<tcl_model::class_factories::ClassFactoryIndex>>,
+    subclasses: Option<Arc<tcl_model::class_factories::SubclassProvidedMethods>>,
     source: ProviderSource,
     admission: Option<Arc<DocumentPathAdmission>>,
 }

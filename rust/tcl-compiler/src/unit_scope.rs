@@ -523,7 +523,7 @@ pub(crate) struct CallSiteSourceContext<'a> {
     pub registry: FactView<'a>,
     pub module: &'a IrModule,
     pub declared: Option<&'a tcl_registry::model::DeclaredSurface>,
-    pub input: Option<&'a crate::analyser::ResolvedAnalysisInput>,
+    pub input: Option<&'a tcl_model::input::ResolvedAnalysisInput>,
     pub identities: &'a crate::realm::CommandBindingRealm,
 }
 
@@ -535,7 +535,7 @@ struct CallSiteScanCtx<'a, S> {
     known: &'a HashSet<String, S>,
     registry: FactView<'a>,
     module: &'a IrModule,
-    source_input: Option<&'a crate::analyser::ResolvedAnalysisInput>,
+    source_input: Option<&'a tcl_model::input::ResolvedAnalysisInput>,
     identities: &'a crate::realm::CommandBindingRealm,
     /// The document's own `# tcl-lsp: stub` declarations, when it has any.
     /// Read through [`CallSiteScanCtx::surface`] so a declared argument role
@@ -938,7 +938,7 @@ fn record_runtime_selected_extra_callers(
 #[derive(Clone, Copy)]
 struct SourceCallSiteEntry<'a> {
     entry: Option<&'a crate::command_binding::SourceAnalysisEntry>,
-    input: Option<&'a crate::analyser::ResolvedAnalysisInput>,
+    input: Option<&'a tcl_model::input::ResolvedAnalysisInput>,
 }
 
 #[cfg(test)]

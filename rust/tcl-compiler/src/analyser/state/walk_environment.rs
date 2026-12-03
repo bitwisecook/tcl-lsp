@@ -76,7 +76,7 @@ impl Analyser {
     pub(in super::super) fn lexer_config(&self) -> tcl_lexer::LexerConfig {
         self.resolved_input.as_ref().map_or_else(
             || tcl_lexer::LexerConfig::from_grammar(self.grammar()),
-            |input| input.config,
+            tcl_model::input::ResolvedAnalysisInput::lexer_config,
         )
     }
 
@@ -122,7 +122,7 @@ impl Analyser {
                 leading_bom: tcl_lexer::LexerConfig::for_file_grammar(self.grammar()).leading_bom,
                 ..self.lexer_config()
             },
-            |input| input.config,
+            tcl_model::input::ResolvedAnalysisInput::lexer_config,
         )
     }
 
@@ -262,7 +262,7 @@ impl Analyser {
         tcl_registry::model::OverlayMiss,
     > {
         if let Some(input) = &self.resolved_input {
-            return Ok(std::sync::Arc::clone(&input.context));
+            return Ok(input.context_registry());
         }
         if let Some(miss) = &self.result.analysis_context_unavailable {
             return Err(miss.clone());
@@ -308,12 +308,16 @@ impl Analyser {
     pub(in super::super) fn resolve_walk_environment(&mut self, dialect: &str) -> bool {
         if let Some(input) = &self.resolved_input {
             self.result.analysis_context_unavailable = None;
-            self.profile = input.profile;
-            self.ingress_grammar = Some(input.config.grammar_over(input.profile.grammar));
-            self.unit_profile = Some(input.unit_profile);
-            self.context = Some(std::sync::Arc::clone(&input.context));
+            self.profile = input.analyser_profile();
+            self.ingress_grammar = Some(
+                input
+                    .lexer_config()
+                    .grammar_over(input.analyser_profile().grammar),
+            );
+            self.unit_profile = Some(input.unit_profile());
+            self.context = Some(input.context_registry());
             self.environment = None;
-            return input.context.context().ambient_package("Tk");
+            return input.availability_context().ambient_package("Tk");
         }
         let environment = crate::environment_ingress::resolve_environment(dialect);
         self.profile = environment.analyser_profile();

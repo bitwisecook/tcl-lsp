@@ -22,10 +22,10 @@ use super::{
     OriginalDeclaredLogicalBodyContext, OriginalDeclaredSourceBodyFrame,
     OriginalLogicalProcedureBody, SourceOriginalVariableFrame,
 };
-use crate::analyser::ResolvedAnalysisInput;
 use crate::signature_scan::scope::SignatureSourceNameInput;
 use std::sync::Arc;
 use tcl_lexer::{NativeWord, SourceImage, Span};
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_names::namespace::SignatureNamespaceScope;
 use tcl_names::origin::SourceOriginId;
 use tcl_names::word::SignatureSourceNameKey;

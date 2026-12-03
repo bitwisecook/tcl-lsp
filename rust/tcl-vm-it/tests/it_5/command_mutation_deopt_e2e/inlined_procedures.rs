@@ -36,7 +36,7 @@ impl InliningCompilerSvc {
             .default_context_registry();
         let registry = context.commands();
         let config = LexerConfig::from_grammar(profile.grammar);
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let input = tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             std::sync::Arc::clone(&context),

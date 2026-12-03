@@ -86,10 +86,9 @@ impl BindingBaseline {
         self.native_entry.is_none()
             && !self.unknown_entry
             && self.invocation_realm == tcl_dialect::model::InvocationRealm::RuleLoader
-            && self
-                .vendor_source_input
-                .as_ref()
-                .is_some_and(crate::analyser::ResolvedAnalysisInput::has_hosted_source_name_context)
+            && self.vendor_source_input.as_ref().is_some_and(
+                tcl_model::input::ResolvedAnalysisInput::has_hosted_source_name_context,
+            )
     }
 
     /// Compilation context of an entered procedure or event body. In the fresh

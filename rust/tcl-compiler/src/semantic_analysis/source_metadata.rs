@@ -23,9 +23,9 @@ use tcl_registry::facts::FactView;
 
 use tcl_registry::{ArgRole, CanonicalCommandDescriptorKey, InvocationFacts};
 
-use crate::analyser::ResolvedAnalysisInput;
 use crate::ir::{CommandTokens, Script};
 use crate::registry_invocation::{InvocationMetadataContext, original_source_metadata_name_roles};
+use tcl_model::input::ResolvedAnalysisInput;
 
 /// Partial metadata inventory over authentic retained source occurrences.
 /// Missing entries and an empty inventory supply no absence or completeness proof.

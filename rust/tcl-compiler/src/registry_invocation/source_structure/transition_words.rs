@@ -29,7 +29,7 @@ use crate::registry_invocation::source_structure::trace_original_child_guard;
 pub(in super::super) fn logical_source_registry_words(
     source: &str,
     realm: &crate::realm::CommandBindingRealm,
-    input: &crate::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
     segment: &tcl_source::segment::SegmentedCommand,
 ) -> Option<OriginalRegistryWords> {
     if realm
@@ -73,7 +73,7 @@ pub(in super::super) fn logical_source_registry_words(
 pub(super) fn logical_source_registry_words_in_original_image(
     image: &tcl_lexer::SourceImage,
     realm: &crate::realm::CommandBindingRealm,
-    input: &crate::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
     segment: &tcl_source::segment::SegmentedCommand,
 ) -> Option<OriginalRegistryWords> {
     if realm

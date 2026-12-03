@@ -85,7 +85,7 @@ fn original_source_order_context_keeps_full_input_and_missing_body_owners_unknow
     );
     let input = analysis.resolved_input.as_ref().unwrap();
     let mut foreign = analysis.clone();
-    foreign.resolved_input = Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    foreign.resolved_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
         input.analyser_profile(),
         input.unit_profile(),
         tcl_registry::model::ingress::resolve_environment("tcl8.4").default_context_registry(),

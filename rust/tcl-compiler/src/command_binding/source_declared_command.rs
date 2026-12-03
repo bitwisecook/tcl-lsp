@@ -24,10 +24,10 @@ pub use logical_body::{OriginalDeclaredLogicalBodyContext, OriginalDeclaredSourc
 pub(crate) use logical_lambda::OriginalLogicalLambdaBody;
 
 use super::{SourceAdviceNameInput, SourceInvocationBinding};
-use crate::analyser::ResolvedAnalysisInput;
 use crate::registry_invocation::EffectiveInvocationWord;
 use std::sync::Arc;
 use tcl_lexer::NativeWord;
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_names::command::CommandAllocationSite;
 use tcl_registry::model::DeclaredCommand;
 

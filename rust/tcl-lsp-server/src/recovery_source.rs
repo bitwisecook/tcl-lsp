@@ -26,10 +26,10 @@ use super::{
 };
 use crate::uri_norm::DocumentPath as _;
 use provider_source::{ProviderCaptureInputs, ProviderSourceUnavailable};
-use tcl_compiler::analyser::ResolvedAnalysisInput;
 use tcl_lsp_core::package_resolver::{
     PackagePrefer, PackageRequirementAdvice as Requirement, PackageRequirementAdviceKey as Key,
 };
+use tcl_model::input::ResolvedAnalysisInput;
 
 pub(super) struct RecoveryWidenCtx<'a> {
     pub cache: &'a Arc<Mutex<RecoveryNameCache>>,

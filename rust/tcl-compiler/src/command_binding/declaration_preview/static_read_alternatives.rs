@@ -123,7 +123,7 @@ impl OriginalProcedureStaticReadAlternatives {
         &self,
         procedure: &crate::ir::Procedure,
         image: &tcl_lexer::SourceImage,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> bool {
         &self.input == input && self.declaration.owns_original_procedure(procedure, image)
     }
@@ -407,7 +407,7 @@ impl SourceCommandBindings {
         procedure: &crate::ir::Procedure,
         image: &tcl_lexer::SourceImage,
         registry: tcl_registry::facts::FactView<'_>,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Option<OriginalProcedureStaticReadAlternatives> {
         if procedure.body_kind != crate::ir::ProcedureBodyKind::OriginalDeclaration
             || !self.matches_original_source_image(image, input.lexer_config())
@@ -489,7 +489,7 @@ impl SourceCommandBindings {
         &self,
         tokens: &crate::ir::CommandTokens,
         registry: tcl_registry::facts::FactView<'_>,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Option<OriginalProcedureReadFlowEntry> {
         let read = self.original_procedure_read_declaration(tokens, registry, input)?;
         let metadata = crate::registry_invocation::InvocationMetadataContext::for_analysis_input(

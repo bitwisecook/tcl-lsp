@@ -149,7 +149,7 @@ struct UnitCommandResolver<'a> {
     generation: std::sync::Arc<tcl_registry::model::ContextRegistry>,
     procedures: HashSet<tcl_names::command::CommandAllocationSite>,
     logical_definitions: Option<HashSet<String>>,
-    logical_input: Option<crate::analyser::ResolvedAnalysisInput>,
+    logical_input: Option<tcl_model::input::ResolvedAnalysisInput>,
     logical_realm: Option<std::sync::Arc<crate::realm::CommandBindingRealm>>,
     /// The walk's realm, for the lookup state at a site with no execution
     /// proof, where the Logical declaration path is not in use.

@@ -68,7 +68,7 @@ impl Lowerer<'_> {
         }
         if metadata
             .source_analysis_input()
-            .is_some_and(crate::analyser::ResolvedAnalysisInput::has_hosted_source_name_context)
+            .is_some_and(tcl_model::input::ResolvedAnalysisInput::has_hosted_source_name_context)
         {
             return crate::registry_invocation::original_hosted_structured_invocation(
                 self.registry,

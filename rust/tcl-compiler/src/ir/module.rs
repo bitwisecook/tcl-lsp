@@ -127,7 +127,7 @@ pub struct Module {
     pub registry_snapshot: Option<tcl_registry::RegistrySnapshot>,
     /// Original compiler metadata ingress, including the complete availability
     /// generation and word grammar. This supplies no runtime entry or frame.
-    pub source_metadata_input: Option<crate::analyser::ResolvedAnalysisInput>,
+    pub source_metadata_input: Option<tcl_model::input::ResolvedAnalysisInput>,
     /// Execution entry and selected provider provenance shared by source,
     /// CFG, and invocation consumers. It is part of the module cache input.
     pub source_entry: crate::command_binding::SourceAnalysisEntry,

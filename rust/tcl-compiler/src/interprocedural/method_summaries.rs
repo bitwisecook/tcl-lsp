@@ -196,7 +196,7 @@ struct MethodScan<'a> {
     pub(super) identities: &'a crate::realm::CommandBindingRealm,
     /// The document's own command declarations — see [`ProcScan::declared`].
     pub(super) declared: Option<&'a tcl_registry::model::DeclaredSurface>,
-    pub(super) source_input: Option<&'a crate::analyser::ResolvedAnalysisInput>,
+    pub(super) source_input: Option<&'a tcl_model::input::ResolvedAnalysisInput>,
     pub(super) source_procedures: &'a crate::ir::ProcedureInventory,
     pub(super) source_module: &'a crate::ir::Module,
 }
@@ -279,9 +279,9 @@ fn scan_method_body_facts(
 fn original_method_has_outward_write(
     script: &crate::ir::Script,
     registry: tcl_registry::facts::FactView<'_>,
-    source_input: Option<&crate::analyser::ResolvedAnalysisInput>,
+    source_input: Option<&tcl_model::input::ResolvedAnalysisInput>,
 ) -> bool {
-    let Some(context) = source_input.map(crate::analyser::ResolvedAnalysisInput::context_registry)
+    let Some(context) = source_input.map(tcl_model::input::ResolvedAnalysisInput::context_registry)
     else {
         return true;
     };
@@ -348,11 +348,11 @@ fn collect_possible_instance_var_writes(
     script: &crate::ir::Script,
     ivars: &HashSet<String>,
     registry: tcl_registry::facts::FactView<'_>,
-    source_input: Option<&crate::analyser::ResolvedAnalysisInput>,
+    source_input: Option<&tcl_model::input::ResolvedAnalysisInput>,
     out: &mut HashSet<String>,
 ) {
     use crate::registry_invocation::EffectiveInvocationWord;
-    let Some(context) = source_input.map(crate::analyser::ResolvedAnalysisInput::context_registry)
+    let Some(context) = source_input.map(tcl_model::input::ResolvedAnalysisInput::context_registry)
     else {
         out.extend(ivars.iter().cloned());
         return;

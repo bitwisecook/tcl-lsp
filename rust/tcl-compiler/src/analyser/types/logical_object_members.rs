@@ -19,9 +19,9 @@
 //! Selected Logical per-object member source, independent of Native dispatch.
 
 use super::{AnalysisResult, MemberSide, MethodDef, ObjectMemberState, OriginalSourceMemberLedger};
-use crate::analyser::ResolvedAnalysisInput;
 use std::collections::{HashMap, HashSet};
 use tcl_lexer::{NativeWord, SourceImage};
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::definer::MemberVisibility;
 
 /// Whole current source metadata with independently selected name and mask operands.

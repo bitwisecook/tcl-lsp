@@ -19,10 +19,10 @@
 //! Moved from `tcl-compiler/src/compiler_checks.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::ResolvedAnalysisInput;
 use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
 use tcl_compiler::compiler_checks::*;
 use tcl_core_types::DiagCode;
+use tcl_model::input::ResolvedAnalysisInput;
 
 #[test]
 fn taint_sink_retains_original_invocation_independently_of_report_labels() {

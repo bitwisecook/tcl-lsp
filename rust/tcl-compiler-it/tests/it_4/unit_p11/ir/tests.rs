@@ -144,7 +144,7 @@ fn original_logical_declaration_cards_cover_missing_namespace_without_publicatio
     let profile = tcl_dialect::DialectProfile::plain_tcl();
     let context = tcl_registry::model::ingress::context_for_profile(profile);
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(&context),

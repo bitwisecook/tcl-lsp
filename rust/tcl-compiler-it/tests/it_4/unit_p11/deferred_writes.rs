@@ -28,7 +28,7 @@ fn writes(source: &str) -> DeferredWrites {
     let context =
         tcl_compiler::environment_ingress::resolve_environment("tcl8.6").default_context_registry();
     let profile = tcl_compiler::environment_ingress::resolve_environment("tcl").unit_profile();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(&context),
@@ -164,7 +164,7 @@ fn lambda_deferred_writes_retain_module_metadata_and_refuse_withdrawn_input() {
         tcl_compiler::environment_ingress::resolve_environment("tcl8.6").default_context_registry();
     let registry = context.commands();
     let profile = tcl_compiler::environment_ingress::resolve_environment("tcl").unit_profile();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(&context),
@@ -185,7 +185,7 @@ fn supplied_module(
     context: &std::sync::Arc<tcl_registry::model::ContextRegistry>,
 ) -> Module {
     let profile = tcl_compiler::environment_ingress::resolve_environment("tcl").unit_profile();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(context),

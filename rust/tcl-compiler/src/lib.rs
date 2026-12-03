@@ -86,7 +86,6 @@ pub mod analysis_control;
 pub mod auto_path_eval;
 pub mod backend_registry;
 pub mod body_analysis_capsule;
-pub mod bounded_set;
 pub mod cfg;
 pub mod cfg_builder;
 pub mod cfg_layout;
@@ -97,7 +96,6 @@ pub mod compilation_unit;
 #[doc(hidden)]
 pub mod compile_84;
 pub mod compiler_checks;
-pub mod completion;
 mod condition_facts;
 pub mod connection_scope;
 pub mod const_subst;
@@ -212,7 +210,6 @@ pub mod word_subst;
 pub mod world_state_ssa;
 
 // Re-export key types for convenience.
-pub use completion::{CompletionCodeLattice, CompletionObligations, MAX_EXACT_COMPLETION_CODES};
 pub use expr_ast::ExprNode;
 pub use expr_parser::{parse_expr, parse_expr_for_profile};
 pub use ir::{Module, Procedure, Script, Statement};

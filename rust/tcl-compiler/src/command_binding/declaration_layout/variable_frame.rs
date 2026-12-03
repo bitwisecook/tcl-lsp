@@ -70,7 +70,7 @@ impl SourceOriginalVariableFrame {
     /// unique plain local. Conditional layout only; no entered frame or cell.
     pub(crate) fn from_authored_procedure(
         procedure: &crate::ir::Procedure,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Option<Self> {
         use tcl_syntax::naming::{NamePolicyAuthority, NativeNameProtocol};
         let policy = super::super::source_analysis_entry::source_input_dialect(input)
@@ -115,7 +115,7 @@ impl SourceOriginalVariableFrame {
     /// This does not issue an entered frame, installed local or Native recipe.
     pub(crate) fn from_logical_lambda_source(
         receipt: Arc<super::super::OriginalLogicalLambdaBody>,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Option<Self> {
         let (origin, offset, body, namespace) = receipt.frame_source(input)?;
         let tcl_names::namespace::SignatureNamespaceScope::C(path) = namespace else {
@@ -150,7 +150,7 @@ impl SourceOriginalVariableFrame {
 
     pub(crate) fn from_logical_procedure_source(
         card: &super::super::OriginalLogicalProcedureBody,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Option<Self> {
         let image = card.site().source.source_image();
         if !super::super::source_analysis_entry::source_input_dialect(input)
@@ -191,7 +191,7 @@ impl SourceOriginalVariableFrame {
 
     pub(in super::super) fn from_logical_namespace_source(
         scope: &super::super::OriginalDeclaredLogicalBodyContext,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Option<Self> {
         if scope.frame_recipe() != super::super::OriginalDeclaredSourceBodyFrame::Namespace
             || !scope.matches_input(input)

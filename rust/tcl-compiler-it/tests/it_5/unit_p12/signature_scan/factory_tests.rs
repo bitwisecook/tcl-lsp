@@ -25,7 +25,7 @@ fn selected_source_factory_uses_registry_definer_and_inner_procedure_layouts() {
     // Source-only selected form and body geometry; no procedure execution.
     let profile = tcl_dialect::DialectProfile::plain_tcl();
     let context = tcl_registry::model::ingress::context_for_profile(profile);
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         context,
@@ -58,12 +58,8 @@ fn selected_factory_requires_exact_scalar_formal_roots() {
     let registry = context.commands();
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
     let analyse = |source: &str| {
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
-            profile,
-            profile,
-            context.clone(),
-            config,
-        );
+        let input =
+            tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context.clone(), config);
         let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
             source,
             config,

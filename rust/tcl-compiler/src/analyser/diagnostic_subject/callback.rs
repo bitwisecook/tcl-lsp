@@ -20,10 +20,10 @@
 
 use crate::analyser::{ItemKind, SourceDeclarationSignature};
 use crate::command_binding::{OriginalCallbackPrefix, OriginalSourceCallbackProcedureTarget};
-use crate::signature_scan::formal_count::SourceFormalCountOrigin;
 use std::sync::Arc;
 use tcl_core_types::DiagCode;
 use tcl_lexer::{SourceChannel, Span};
+use tcl_model::procedure::SourceFormalCountOrigin;
 
 /// Complete suffix-count contract plus baked prefix words. These are source
 /// descriptor counts, not an actual callback argv or entered frame.

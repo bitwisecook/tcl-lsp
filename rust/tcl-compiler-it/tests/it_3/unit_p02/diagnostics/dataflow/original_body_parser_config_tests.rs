@@ -19,8 +19,9 @@
 //! Moved from `tcl-compiler/src/analyser/diagnostics/dataflow/original_body_parser_config_tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::{Analyser, ResolvedAnalysisInput};
+use tcl_compiler::analyser::Analyser;
 use tcl_core_types::DiagCode;
+use tcl_model::input::ResolvedAnalysisInput;
 
 /// Whether the unused-parameter finding (W214) is withdrawn for `parameter`,
 /// i.e. the body references it, when `body` is analysed under `config`.

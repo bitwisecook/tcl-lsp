@@ -20,9 +20,10 @@
 //! deleted from `tcl-compiler/src/analyser` (item 264a, package P04). Each
 //! keeps the part of the former test that a public entry can see.
 
+use tcl_compiler::analyser::Analyser;
 use tcl_compiler::analyser::class_hierarchy::original_metadata::original_source_self_method_references;
-use tcl_compiler::analyser::{Analyser, ResolvedAnalysisInput};
 use tcl_core_types::DiagCode;
+use tcl_model::input::ResolvedAnalysisInput;
 
 /// An orphaned `finally` is W125 unless the script itself makes `finally` a
 /// command. tclsh 8.4–9.1: `finally` alone is `invalid command name

@@ -483,7 +483,7 @@ struct LogicalAnalysisDefinitionContext<'a> {
     module: &'a crate::ir::Module,
     pub(super) function: &'a crate::compilation_unit::FunctionUnit,
     pub(in super::super) registry: FactView<'a>,
-    pub(super) input: &'a crate::analyser::ResolvedAnalysisInput,
+    pub(super) input: &'a tcl_model::input::ResolvedAnalysisInput,
     retained: &'a crate::command_binding::RetainedSourceModuleBindings,
     positioned: &'a crate::command_binding::SourceCommandBindings,
     origin: &'a std::sync::Arc<tcl_names::origin::SourceOriginId>,

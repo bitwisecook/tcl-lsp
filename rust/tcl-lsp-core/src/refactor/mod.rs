@@ -1222,7 +1222,7 @@ fn standalone_source_registry_context(
     let profile = registry.profile()?;
     let context = crate::context_for_dialect_profile(profile)
         .with_command_store(registry.snapshot().shared_registry());
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::new(context),

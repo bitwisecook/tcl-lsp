@@ -621,8 +621,7 @@ fn analyse_with_deep_param_traits_surfaces_nested_eval() {
     let shallow_proc = shallow_r.all_procs.get("::f").expect("::f proc registered");
     let shallow_body_traits = shallow_proc.param_traits.get("body");
     assert!(
-        !shallow_body_traits
-            .is_some_and(|s| s.contains(&tcl_compiler::analyser::ProcArgTrait::Eval)),
+        !shallow_body_traits.is_some_and(|s| s.contains(&tcl_model::procedure::ProcArgTrait::Eval)),
         "shallow pass should miss nested Eval, got {shallow_body_traits:?}",
     );
 
@@ -635,7 +634,7 @@ fn analyse_with_deep_param_traits_surfaces_nested_eval() {
         .get("body")
         .expect("body traits present with deep_param_traits on");
     assert!(
-        deep_body_traits.contains(&tcl_compiler::analyser::ProcArgTrait::Eval),
+        deep_body_traits.contains(&tcl_model::procedure::ProcArgTrait::Eval),
         "deep pass should surface nested Eval, got {deep_body_traits:?}",
     );
 }
@@ -653,8 +652,7 @@ fn deep_lambda_traits_follow_selected_original_words_and_document_offsets() {
             .get("::f")
             .and_then(|procedure| procedure.param_traits.get("body"));
         assert!(
-            traits
-                .is_some_and(|traits| traits.contains(&tcl_compiler::analyser::ProcArgTrait::Eval)),
+            traits.is_some_and(|traits| traits.contains(&tcl_model::procedure::ProcArgTrait::Eval)),
             "selected original lambda source should carry Eval through its actual argument; prefix={prefix:?}, got {traits:?}",
         );
     }
@@ -764,7 +762,7 @@ proc runs {body} {\n\
         .get("body")
         .expect("body param has traits");
     assert!(
-        body_traits.contains(&tcl_compiler::analyser::ProcArgTrait::Body),
+        body_traits.contains(&tcl_model::procedure::ProcArgTrait::Body),
         "expected Body trait via stub overlay, got {body_traits:?}",
     );
 }
@@ -786,7 +784,7 @@ fn analyse_without_stub_directive_leaves_body_untyped() {
         !proc
             .param_traits
             .get("body")
-            .is_some_and(|s| s.contains(&tcl_compiler::analyser::ProcArgTrait::Body)),
+            .is_some_and(|s| s.contains(&tcl_model::procedure::ProcArgTrait::Body)),
         "expected NO Body trait without stub directive, got {:?}",
         proc.param_traits.get("body"),
     );
@@ -796,7 +794,8 @@ fn analyse_without_stub_directive_leaves_body_untyped() {
 /// traits keep their established vocabulary.
 #[test]
 fn a_procedure_records_the_frame_it_runs_a_script_parameter_in() {
-    use tcl_compiler::analyser::{ProcArgTrait, ScriptParameterFrame};
+    use tcl_model::procedure::ProcArgTrait;
+    use tcl_model::procedure::ScriptParameterFrame;
     crate::install_surfaces();
     let result = tcl_compiler::analyser::Analyser::new().analyse(
         "proc t {label script} {uplevel 1 $script}\nproc g {s} {uplevel #0 $s}\n",

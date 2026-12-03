@@ -39,7 +39,7 @@
 
 use std::fmt;
 
-use crate::bounded_set::BoundedSet;
+use tcl_model::bounded_set::BoundedSet;
 
 // Re-export TclType from the registry crate (single source of truth).
 pub use tcl_registry::TclType;

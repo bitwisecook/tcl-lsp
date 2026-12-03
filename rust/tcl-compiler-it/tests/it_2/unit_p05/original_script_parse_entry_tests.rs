@@ -59,14 +59,14 @@ fn original_direct(
     unavailable_point: bool,
 ) -> (
     SourceCommandBindings,
-    tcl_compiler::analyser::ResolvedAnalysisInput,
+    tcl_model::input::ResolvedAnalysisInput,
     crate::unit_support::native_entry::CapturedNativeEntry,
 ) {
     let environment = tcl_registry::model::ingress::resolve_known_environment(environment).unwrap();
     let profile = environment.unit_profile();
     let context = environment.default_context_registry();
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         Arc::clone(&context),

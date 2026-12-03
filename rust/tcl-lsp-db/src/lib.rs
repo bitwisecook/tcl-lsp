@@ -707,7 +707,7 @@ pub struct SourceFile {
     /// does not move invalidates nothing, and almost no edit moves it, since
     /// almost no document declares a metaclass.
     #[returns(ref)]
-    pub workspace_class_factories: Option<Arc<tcl_compiler::analyser::ClassFactoryIndex>>,
+    pub workspace_class_factories: Option<Arc<tcl_model::class_factories::ClassFactoryIndex>>,
     /// Instance methods dispatchable on some workspace **descendant** of each
     /// class, keyed by ancestor qualified name — the cross-file half of the
     /// template-method W308 abstention: a base class calling
@@ -724,7 +724,8 @@ pub struct SourceFile {
     /// *analysis* queries, never [`item_tree`] — which methods a subclass
     /// provides changes no declaration structure.
     #[returns(ref)]
-    pub workspace_subclass_methods: Option<Arc<tcl_compiler::analyser::SubclassProvidedMethods>>,
+    pub workspace_subclass_methods:
+        Option<Arc<tcl_model::class_factories::SubclassProvidedMethods>>,
     /// Monotonic revision of workspace sidecar stubs. The server advances this
     /// input for every `<dialect>.tcl.stubs` create/change/delete, so Salsa
     /// invalidates analyses that read an external declaration bundle.
@@ -739,8 +740,7 @@ pub struct SourceFile {
     /// Sibling files this document may auto-load: each offers the classes it
     /// defines, sourced in full when the document calls one while absent.
     #[returns(ref)]
-    pub workspace_source_modules:
-        Option<Arc<Vec<tcl_compiler::command_binding::TrustedSourceModuleLoader>>>,
+    pub workspace_source_modules: Option<Arc<Vec<tcl_model::input::TrustedSourceModuleLoader>>>,
 }
 
 impl SourceFile {

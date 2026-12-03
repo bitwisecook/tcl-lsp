@@ -28,13 +28,14 @@ use std::collections::{HashSet, VecDeque};
 use std::sync::Arc;
 use tcl_registry::facts::FactView;
 
-use tcl_compiler::analyser::{Analyser, AnalysisResult, Diagnostic, ResolvedAnalysisInput};
+use tcl_compiler::analyser::{Analyser, AnalysisResult, Diagnostic};
 use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
 use tcl_compiler::ir::{Module, SourceIrulesEventBody};
 use tcl_compiler::registry_invocation::source_structure::{
     OriginalRegistryWords, source_registry_words,
 };
 use tcl_lexer::{LexerConfig, SourceImage, Span};
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::model::ContextRegistry;
 use tcl_registry::{RegistrySemanticKey, Traits};
 use tcl_syntax::naming::VendorSourceNamePurpose;

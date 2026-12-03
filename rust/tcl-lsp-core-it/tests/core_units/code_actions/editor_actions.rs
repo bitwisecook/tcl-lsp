@@ -159,7 +159,7 @@ fn check_analysis(
     let context = tcl_lsp_core::context_for_dialect_profile(profile)
         .with_command_store(registry.snapshot().shared_registry());
     Analyser::new()
-        .with_resolved_input(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        .with_resolved_input(tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             std::sync::Arc::new(context),

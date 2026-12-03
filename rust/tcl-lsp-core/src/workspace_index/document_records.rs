@@ -319,9 +319,10 @@ impl DocumentRecords {
         );
         for (inv, enclosing_body) in analysis.command_invocations.iter().zip(bodies) {
             self.invocations.push(WorkspaceInvocation {
-                logical_source_domain: analysis.resolved_input.as_ref().map(
-                    tcl_compiler::analyser::ResolvedAnalysisInput::has_logical_source_name_context,
-                ),
+                logical_source_domain: analysis
+                    .resolved_input
+                    .as_ref()
+                    .map(tcl_model::input::ResolvedAnalysisInput::has_logical_source_name_context),
                 original_name_input: inv.original_name_input.clone(),
                 original_lookup: inv.original_lookup.clone(),
                 lookup: inv.lookup,

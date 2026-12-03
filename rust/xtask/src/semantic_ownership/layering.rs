@@ -35,6 +35,7 @@ const PROTECTED: &[&str] = &[
     "tcl-source",
     "tcl-names",
     "tcl-values",
+    "tcl-model",
 ];
 
 #[derive(Deserialize)]
@@ -100,6 +101,18 @@ fn violations(packages: &[Package], policy: &BTreeMap<&str, &BTreeSet<String>>) 
                 "tcl-source",
                 "tcl-syntax",
             ]),
+            "tcl-model" => Some(&[
+                "tcl-core-types",
+                "tcl-dialect",
+                "tcl-lexer",
+                "tcl-names",
+                "tcl-native-model",
+                "tcl-registry",
+                "tcl-runtime-api",
+                "tcl-source",
+                "tcl-syntax",
+                "tcl-values",
+            ]),
             _ => None,
         };
         for dependency in &package.dependencies {
@@ -107,7 +120,7 @@ fn violations(packages: &[Package], policy: &BTreeMap<&str, &BTreeSet<String>>) 
                 !(owners.contains(&dependency.name.as_str())
                     || (matches!(
                         package.name.as_str(),
-                        "tcl-source" | "tcl-native-model" | "tcl-values"
+                        "tcl-source" | "tcl-native-model" | "tcl-values" | "tcl-model"
                     ) && dependency.kind.as_deref() == Some("dev")
                         && dependency.name == "tcl-test-support"))
                     && packages

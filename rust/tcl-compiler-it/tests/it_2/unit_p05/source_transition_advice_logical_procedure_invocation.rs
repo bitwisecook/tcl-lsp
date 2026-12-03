@@ -21,9 +21,9 @@
 
 use tcl_compiler::analyser::types::AnalysisResult;
 
-use tcl_compiler::analyser::ResolvedAnalysisInput;
 use tcl_compiler::analyser::state::Analyser;
 use tcl_compiler::registry_invocation::source_structure::source_logical_procedure_call_at;
+use tcl_model::input::ResolvedAnalysisInput;
 
 fn analyse(source: &str) -> AnalysisResult {
     let profile = tcl_dialect::DialectProfile::plain_tcl();

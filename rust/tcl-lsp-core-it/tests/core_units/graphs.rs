@@ -17,10 +17,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use std::fmt::Write as _;
-use tcl_compiler::analyser::ResolvedAnalysisInput;
 use tcl_lsp_core::graphs::{
     GraphSourceInputDecline, call_graph, dataflow_graph_with_source_input, symbol_graph,
 };
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::CommandRegistry;
 
 #[test]

@@ -480,7 +480,7 @@ pub fn related_from_inventory(
 pub struct LogicalHierarchyClass {
     uri: String,
     image: tcl_lexer::SourceImage,
-    input: tcl_compiler::analyser::ResolvedAnalysisInput,
+    input: tcl_model::input::ResolvedAnalysisInput,
     declaration: tcl_compiler::analyser::types::LogicalSourceClassDeclaration,
     selection: Option<LogicalHierarchyOperandSelection>,
     inherited_applicability: bool,

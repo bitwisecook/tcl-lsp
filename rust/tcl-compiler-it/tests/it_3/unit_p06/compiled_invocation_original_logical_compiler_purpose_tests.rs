@@ -15,9 +15,9 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use tcl_compiler::analyser::ResolvedAnalysisInput;
 use tcl_compiler::command_binding::SourceCommandBindings;
 use tcl_compiler::command_binding::*;
+use tcl_model::input::ResolvedAnalysisInput;
 
 fn logical_source(source: &str) -> (SourceCommandBindings, ResolvedAnalysisInput) {
     let profile = tcl_dialect::DialectProfile::plain_tcl();

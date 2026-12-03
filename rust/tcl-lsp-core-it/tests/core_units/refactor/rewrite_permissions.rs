@@ -74,8 +74,7 @@ fn source_rewrites_keep_actual_availability_and_command_horizons() {
     let source = "interp alias {} evaluate {} expr; evaluate 1 + 2";
     let invocation_cursor = u32::try_from(source.rfind("evaluate").unwrap()).unwrap();
     let analyse = |source: &str, context| {
-        let input =
-            tcl_compiler::analyser::ResolvedAnalysisInput::new(profile, profile, context, config);
+        let input = tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context, config);
         Analyser::new()
             .with_resolved_input(input)
             .analyse(source, profile.name)
@@ -97,7 +96,7 @@ fn source_rewrites_keep_actual_availability_and_command_horizons() {
     let mut missing = analysis.clone();
     missing.resolved_input = None;
     let mut foreign = analysis.clone();
-    foreign.resolved_input = Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    foreign.resolved_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         tcl_registry::model::ingress::resolve_environment("tcl9.1").default_context_registry(),

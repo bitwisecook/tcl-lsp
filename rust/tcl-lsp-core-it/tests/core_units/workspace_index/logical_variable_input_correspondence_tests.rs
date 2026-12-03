@@ -16,8 +16,9 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::analyser::{Analyser, ResolvedAnalysisInput};
+use tcl_compiler::analyser::Analyser;
 use tcl_lsp_core::workspace_index::WorkspaceIndex;
+use tcl_model::input::ResolvedAnalysisInput;
 
 #[test]
 fn same_variable_geometry_cannot_join_a_different_complete_input() {

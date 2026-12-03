@@ -19,9 +19,9 @@
 //! Original definition-script coordinates supply no callable or entered frame.
 
 use super::{CommandTokens, Module, ProcedureId};
-use crate::analyser::ResolvedAnalysisInput;
 use crate::command_binding::SourceAnalysisEntry;
 use tcl_lexer::{LexerConfig, NativeWord, SourceImage, Span};
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::RegistrySemanticKey;
 use tcl_registry::facts::FactView;
 

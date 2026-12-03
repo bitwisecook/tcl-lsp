@@ -283,13 +283,13 @@ enum SourceEntryOrigin {
 #[derive(Clone, Copy)]
 pub(crate) struct StandaloneSourceInput<'a> {
     registry: FactView<'a>,
-    input: &'a crate::analyser::ResolvedAnalysisInput,
+    input: &'a tcl_model::input::ResolvedAnalysisInput,
 }
 
 impl<'a> StandaloneSourceInput<'a> {
     pub(crate) fn retain(
         registry: FactView<'a>,
-        input: &'a crate::analyser::ResolvedAnalysisInput,
+        input: &'a tcl_model::input::ResolvedAnalysisInput,
         config: tcl_lexer::LexerConfig,
         profile: Option<&tcl_dialect::DialectProfile>,
     ) -> Option<Self> {
@@ -356,7 +356,7 @@ pub struct Lowerer<'r> {
     compilation_scope: tcl_runtime_api::SourceCompilationScope,
     /// Explicit driver-supplied standard-distribution loader contracts.
     trusted_package_loaders: Vec<TrustedPackageLoader>,
-    trusted_source_modules: Vec<crate::command_binding::TrustedSourceModuleLoader>,
+    trusted_source_modules: Vec<tcl_model::input::TrustedSourceModuleLoader>,
     /// Whether prior interpreter history prevents a fresh entry proof.
     unknown_entry: bool,
     /// The host may register commands outside the catalogue.
@@ -370,9 +370,9 @@ pub struct Lowerer<'r> {
     invocation_dialect: Option<tcl_native_model::InvocationDialect>,
     hosted_execution_context: Option<tcl_registry::f5::BigIpExecutionContext>,
     execution_name_policy: Option<tcl_syntax::naming::ExecutionNamePolicy>,
-    metadata_input: Option<crate::analyser::ResolvedAnalysisInput>,
-    logical_source_input: Option<crate::analyser::ResolvedAnalysisInput>,
-    vendor_source_input: Option<crate::analyser::ResolvedAnalysisInput>,
+    metadata_input: Option<tcl_model::input::ResolvedAnalysisInput>,
+    logical_source_input: Option<tcl_model::input::ResolvedAnalysisInput>,
+    vendor_source_input: Option<tcl_model::input::ResolvedAnalysisInput>,
     compiled_variable_provider:
         Option<tcl_native_model::native_compiled_variables::LogicalCompiledVariableProvider>,
     expression_parser: Option<tcl_native_model::LogicalExpressionParseProvider>,
@@ -382,7 +382,7 @@ pub struct Lowerer<'r> {
     stock_tclsh_stdout: Option<crate::command_binding::StockTclshStdout>,
     source_point_entry: Option<crate::command_binding::OriginalSourcePointEntry>,
     analyser_source_settings:
-        Option<std::sync::Arc<crate::analyser::OriginalAnalyserSourceSettings>>,
+        Option<std::sync::Arc<tcl_model::input::OriginalAnalyserSourceSettings>>,
     source_channel: tcl_lexer::SourceChannel,
     incoming_formals: Vec<String>,
     /// `class qualified name -> every instance variable declared for it`,

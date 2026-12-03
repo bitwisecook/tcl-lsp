@@ -79,7 +79,7 @@ pub(super) struct LiveNameInventory {
 
 pub(super) fn collect_live_names(
     source: &str,
-    input: &tcl_compiler::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
 ) -> LiveNameInventory {
     let mut out: HashSet<String> = HashSet::new();
 
@@ -185,7 +185,7 @@ pub(super) enum AliasWordPurpose {
 /// owner. Observed partial candidates provide no absence or complete inventory.
 pub(super) fn source_alias_uses(
     source: &str,
-    input: &tcl_compiler::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
     purpose: AliasWordPurpose,
 ) -> (Vec<String>, HashMap<String, Vec<usize>>) {
     let mut order = Vec::new();
@@ -330,7 +330,7 @@ pub(super) fn alias_by_uses(
 /// three aliasing passes.
 pub(super) fn alias_repeated_commands(
     source: &str,
-    input: &tcl_compiler::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
     claimed: &mut HashSet<String>,
 ) -> (String, BTreeMap<String, String>) {
     let (order, uses) = source_alias_uses(source, input, AliasWordPurpose::CommandHead);
@@ -364,7 +364,7 @@ pub(super) fn alias_repeated_commands(
 /// the registry does not resolve `Unique`.
 pub(super) fn abbreviate_keywords(
     source: &str,
-    input: &tcl_compiler::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
 ) -> (String, usize) {
     let analysis = original::analysis_with_input(source, input);
     let Some(identities) = analysis.retained_command_realm() else {
@@ -390,7 +390,7 @@ pub(super) fn abbreviate_keywords(
 /// aliasing pass.
 pub(super) fn alias_repeated_arguments(
     source: &str,
-    input: &tcl_compiler::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
     claimed: &mut HashSet<String>,
 ) -> (String, BTreeMap<String, String>) {
     let (order, uses) = source_alias_uses(source, input, AliasWordPurpose::Argument);
@@ -503,7 +503,7 @@ fn string_alias_candidates(segments: &[StringLiteralFragment]) -> BTreeMap<Vec<u
 /// aliasing pass. (+ `_collect_string_literals`).
 pub(super) fn alias_string_literals(
     source: &str,
-    input: &tcl_compiler::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
     claimed: &mut HashSet<String>,
 ) -> (String, BTreeMap<String, String>) {
     let fragments = collect_string_literals(source, input);
@@ -620,7 +620,7 @@ pub(super) struct StringLiteralFragment {
 /// Original quoted text components from the selected source-role inventory.
 pub(super) fn collect_string_literals(
     source: &str,
-    input: &tcl_compiler::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
 ) -> Vec<StringLiteralFragment> {
     let analysis = original::analysis_with_input(source, input);
     let Some(identities) = analysis.retained_command_realm() else {

@@ -30,7 +30,7 @@ fn original_abstract_constructor_defaults_and_exports_keep_selected_native_sourc
         let profile = environment.analyser_profile();
         let mut config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
         config.strict_quoting = false;
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let input = tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             environment.default_context_registry(),
@@ -88,7 +88,7 @@ fn original_abstract_constructor_defaults_and_exports_keep_selected_native_sourc
             let mut changed = analysis.clone();
             let mut changed_config = config;
             changed_config.strict_quoting = true;
-            changed.resolved_input = Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+            changed.resolved_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
                 profile,
                 profile,
                 input.context_registry(),
@@ -112,7 +112,7 @@ fn original_abstract_constructor_logical_advice_keeps_defaults_without_native_id
     // naming.tcloo.original-abstract-manufacturer-public-visibility
     // docs/design/analysis/name-resolution-proofs/tcloo-original-abstract-manufacturer-public-visibility.md
     let profile = tcl_dialect::DialectProfile::plain_tcl();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         tcl_registry::model::ingress::resolve_known_environment("tcl9.1")
@@ -164,7 +164,7 @@ fn original_logical_constructor_shape_keeps_canonical_factory_without_native_aut
     // naming.source.original-class-constructor-call
     // docs/design/analysis/name-resolution-proofs/source-original-class-constructor-call.md
     let profile = tcl_dialect::DialectProfile::plain_tcl();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry(),
@@ -345,7 +345,7 @@ fn original_logical_constructor_calls_keep_real_deferred_and_immediate_parent_bo
             tcl_compiler::command_binding::SourceCommandTransitionObligation::DeferredLogicalBodyApplicability,
         ),
     ] {
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let input = tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             tcl_registry::model::ingress::context_for_profile(profile),
@@ -616,7 +616,7 @@ fn original_factory_attempt_keeps_source_incarnation_without_constructor_visibil
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
     let profile = tcl_dialect::DialectProfile::find("tcl9.0").unwrap();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         tcl_registry::model::ingress::resolve_environment("tcl9.0").default_context_registry(),
@@ -674,7 +674,7 @@ fn original_factory_attempt_keeps_source_incarnation_without_constructor_visibil
         let mut changed = analysis.clone();
         let mut config = input.lexer_config();
         config.strict_quoting ^= true;
-        changed.resolved_input = Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        changed.resolved_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             input.context_registry(),

@@ -52,7 +52,7 @@ fn native_unit(
         tcl_registry::model::ingress::static_context_for_profile(dialect)
             .with_command_store(registry.snapshot().shared_registry()),
     );
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         dialect,
         dialect,
         context,

@@ -124,7 +124,7 @@ impl OriginalSourceCommandTransitionAdvice {
     /// Native advice never supplies this carrier, and this cannot issue a
     /// Native naming policy, execution state or source-lookup authority.
     #[must_use]
-    pub const fn logical_source_input(&self) -> Option<&crate::analyser::ResolvedAnalysisInput> {
+    pub const fn logical_source_input(&self) -> Option<&tcl_model::input::ResolvedAnalysisInput> {
         self.logical_input.as_ref()
     }
     /// Independently selected authored target schema.

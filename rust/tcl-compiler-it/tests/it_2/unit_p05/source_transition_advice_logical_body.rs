@@ -24,7 +24,7 @@ use tcl_compiler::registry_invocation::source_structure::source_registry_words;
 
 fn analyse_source(source: &str) -> tcl_compiler::analyser::AnalysisResult {
     let profile = tcl_dialect::DialectProfile::plain_tcl();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         tcl_registry::model::ingress::context_for_profile(profile),
@@ -441,7 +441,7 @@ fn logical_deferred_substitutions_withdraw_missing_and_changed_owners() {
     let context = std::sync::Arc::new(
         tcl_registry::model::ingress::context_for_profile(profile).with_command_store(commands),
     );
-    foreign.resolved_input = Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    foreign.resolved_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         context,
@@ -549,7 +549,7 @@ fn logical_lambda_children_use_their_own_scope_and_keep_outer_unknown_effects() 
         assert!(advice.original_head().native_input().is_none());
         let mut foreign_config = input.lexer_config();
         foreign_config.strict_quoting = !foreign_config.strict_quoting;
-        let _foreign = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let _foreign = tcl_model::input::ResolvedAnalysisInput::new(
             input.analyser_profile(),
             input.unit_profile(),
             input.context_registry(),
@@ -660,7 +660,7 @@ fn uncertain_logical_parent_keeps_possible_body_syntax_without_caller_or_handler
         tcl_registry::model::ingress::context_for_profile(profile)
             .with_command_store(registry.snapshot().shared_registry()),
     );
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         context,

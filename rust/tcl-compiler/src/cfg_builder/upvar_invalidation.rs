@@ -65,7 +65,7 @@ impl CfgBuilder<'_> {
                 .metadata
                 .source_analysis_input()
                 .is_some_and(
-                    crate::analyser::ResolvedAnalysisInput::has_logical_source_name_context,
+                    tcl_model::input::ResolvedAnalysisInput::has_logical_source_name_context,
                 );
         let span = stmt.span();
         let mut produced = self.upvar_invalidated(stmt);

@@ -187,7 +187,7 @@ pub struct DeferredBody {
     /// Actual parent input, independent of temporal command proofs restored
     /// by the document shell. Isolated analysis explicitly projects this
     /// whole-source configuration to nested body coordinates.
-    pub resolved_input: Option<super::ResolvedAnalysisInput>,
+    pub resolved_input: Option<tcl_model::input::ResolvedAnalysisInput>,
     /// Body text (braces stripped), as `analyse_body` expects.
     ///
     /// Shared behind an `Arc` so the LSP query database can intern it into its
@@ -216,7 +216,7 @@ pub struct DeferredBody {
     /// duplicate detector.
     pub scope_name: String,
     /// The proc / method's declared parameters (locals in the body).
-    pub params: Vec<crate::signature_scan::types::ParamDef>,
+    pub params: Vec<tcl_model::procedure::ParamDef>,
     /// Variables pre-bound in the body before it is walked: the class
     /// instance variables of every method body (`variable` declarations at
     /// class level), or the static variables a procedure's static-variable

@@ -39,7 +39,7 @@ macro_rules! n17_source_trace {
 #[derive(Debug, Clone)]
 pub(crate) struct OriginalNativeSourceDeclaration {
     analysis_owner: Arc<crate::command_binding::OriginalSourceAnalysisOwner>,
-    input: crate::analyser::ResolvedAnalysisInput,
+    input: tcl_model::input::ResolvedAnalysisInput,
     tape: Arc<super::OriginalSourceTransitionAdviceTape>,
     procedure: Arc<OriginalSourceProcedureBody>,
     name: SignatureSourceNameInput,
@@ -114,7 +114,7 @@ impl OriginalNativeSourceDeclaration {
     pub(crate) fn matches_source(
         &self,
         image: &tcl_lexer::SourceImage,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> bool {
         input == &self.input
             && !input.has_logical_source_name_context()
@@ -145,14 +145,14 @@ impl OriginalNativeSourceDeclaration {
 impl SourceCommandBindings {
     pub(crate) fn original_native_source_declarations(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Option<Vec<Arc<OriginalNativeSourceDeclaration>>> {
         self.original_native_source_declarations_with_query(input, None)
     }
 
     fn original_native_source_declarations_with_query(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         query: Option<super::SourceAdviceQuery<'_>>,
     ) -> Option<Vec<Arc<OriginalNativeSourceDeclaration>>> {
         if input.has_logical_source_name_context()
@@ -246,7 +246,7 @@ pub(super) struct OriginalNativeSourceMayCommand {
 #[derive(Debug)]
 pub(crate) struct OriginalNativeSourceBodyChildren {
     declaration: Arc<OriginalNativeSourceDeclaration>,
-    input: crate::analyser::ResolvedAnalysisInput,
+    input: tcl_model::input::ResolvedAnalysisInput,
     tape: Arc<super::OriginalSourceTransitionAdviceTape>,
     commands: std::collections::BTreeMap<u32, Arc<[tcl_lexer::NativeWord]>>,
 }
@@ -349,14 +349,14 @@ impl OriginalNativeProcedureBodyCommand {
 impl SourceCommandBindings {
     pub(crate) fn original_native_procedure_body_commands(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Option<Vec<OriginalNativeProcedureBodyCommand>> {
         self.original_native_procedure_body_commands_with_query(input, None)
     }
 
     pub(crate) fn original_native_deferred_autoload_body_commands(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Option<Vec<OriginalNativeProcedureBodyCommand>> {
         self.original_native_procedure_body_commands_with_query(
             input,
@@ -366,7 +366,7 @@ impl SourceCommandBindings {
 
     fn original_native_procedure_body_commands_with_query(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         query: Option<super::SourceAdviceQuery<'_>>,
     ) -> Option<Vec<OriginalNativeProcedureBodyCommand>> {
         let mut commands = Vec::new();
@@ -389,7 +389,7 @@ impl OriginalNativeSourceDeclaration {
     pub(crate) fn children(
         self: &Arc<Self>,
         bindings: &SourceCommandBindings,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Option<Arc<OriginalNativeSourceBodyChildren>> {
         if bindings
             .original_analysis_owner()
@@ -574,7 +574,7 @@ impl OriginalNativeSourceCommand {
     pub(crate) fn matches_tokens(
         &self,
         tokens: &crate::ir::CommandTokens,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> bool {
         input == &self.owner.input
@@ -604,7 +604,7 @@ impl OriginalNativeSourceCommand {
     fn syntax_offset(
         &self,
         tokens: &crate::ir::CommandTokens,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<u32> {
         if !Arc::ptr_eq(&self.owner.tape, &self.owner.declaration.tape)
@@ -719,7 +719,7 @@ impl OriginalNativeSourceCommand {
     pub(crate) fn words(
         &self,
         tokens: &crate::ir::CommandTokens,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<crate::registry_invocation::source_structure::OriginalRegistryWords> {
         if !self.matches_tokens(tokens, input, registry) {
@@ -796,7 +796,7 @@ impl crate::command_binding::SourceInvocationBinding {
     pub(crate) fn original_native_source_owner_for_card(
         &self,
         tokens: &crate::ir::CommandTokens,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         registry: tcl_registry::facts::FactView<'_>,
         card: &crate::command_binding::OriginalNativeProcedureBody,
     ) -> bool {
@@ -835,7 +835,7 @@ impl crate::command_binding::SourceInvocationBinding {
     pub(crate) fn original_native_source_syntax_offset(
         &self,
         tokens: &crate::ir::CommandTokens,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<u32> {
         if tokens.source_binding.as_ref() != Some(self) {
@@ -853,7 +853,7 @@ impl crate::command_binding::SourceInvocationBinding {
         &self,
         tokens: &crate::ir::CommandTokens,
         registry: tcl_registry::facts::FactView<'_>,
-    ) -> Option<&crate::analyser::ResolvedAnalysisInput> {
+    ) -> Option<&tcl_model::input::ResolvedAnalysisInput> {
         if tokens.source_binding.as_ref() != Some(self) {
             return None;
         }
@@ -864,7 +864,7 @@ impl crate::command_binding::SourceInvocationBinding {
     pub(crate) fn original_native_source_words(
         &self,
         tokens: &crate::ir::CommandTokens,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<crate::registry_invocation::source_structure::OriginalRegistryWords> {
         if tokens.source_binding.as_ref() != Some(self) {

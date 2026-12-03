@@ -48,7 +48,7 @@ struct GlobalWriteSemantics<'a> {
     selection: InvocationMetadataInput<'a>,
     metadata: Option<InvocationMetadataContext<'a>>,
     config: tcl_lexer::LexerConfig,
-    input: Option<&'a crate::analyser::ResolvedAnalysisInput>,
+    input: Option<&'a tcl_model::input::ResolvedAnalysisInput>,
     logical_realm: Option<crate::realm::CommandBindingRealm>,
     /// Each body's caller-frame summary and the owners selecting a call's
     /// callees: a call writes in this frame what its callee writes in its
@@ -65,7 +65,7 @@ struct CallerFrameWrites<'a> {
 impl<'a> GlobalWriteSemantics<'a> {
     fn logical_source(&self) -> bool {
         self.input
-            .is_some_and(crate::analyser::ResolvedAnalysisInput::has_logical_source_name_context)
+            .is_some_and(tcl_model::input::ResolvedAnalysisInput::has_logical_source_name_context)
     }
 
     fn logical_footprint(

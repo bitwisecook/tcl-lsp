@@ -19,9 +19,9 @@
 //! Readonly Logical member declarations from the actual completed class walk.
 
 use super::{AnalysisResult, ClassDef, MemberSide, MethodDef};
-use crate::analyser::ResolvedAnalysisInput;
 use std::sync::Arc;
 use tcl_lexer::SourceImage;
+use tcl_model::input::ResolvedAnalysisInput;
 
 /// A completed Logical class declaration, independent of Native name recipes.
 /// The snapshot supplies source membership only, never dispatch or editing.
@@ -324,9 +324,8 @@ impl LogicalSourceMemberDeclaration {
     pub fn original_source_formals(
         &self,
     ) -> Option<Vec<tcl_syntax::formal_params::FormalParameter>> {
-        use crate::signature_scan::formal_count::{
-            SourceFormalCountOrigin, SourceFormalCountProjection,
-        };
+        use crate::signature_scan::formal_count::logical_formals_projection;
+        use tcl_model::procedure::SourceFormalCountOrigin;
         if self.method.params_computed {
             return None;
         }
@@ -342,7 +341,7 @@ impl LogicalSourceMemberDeclaration {
                 default: parameter.default_value.clone(),
             })
             .collect::<Vec<_>>();
-        (SourceFormalCountProjection::from_logical_formals(text, &parameters).origin()
+        (logical_formals_projection(text, &parameters).origin()
             == SourceFormalCountOrigin::LogicalSource)
             .then_some(parameters)
     }

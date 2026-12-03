@@ -141,7 +141,7 @@ impl Analyser {
     /// `exists` written inside `::tcl::dict` reaches `::tcl::dict::exists` by
     /// ordinary lookup; it names no private namespace and has no public rewrite.
     fn spells_private_tcl_namespace(
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         head: &str,
     ) -> bool {
         let context = input.context_registry();

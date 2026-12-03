@@ -33,7 +33,7 @@ pub(crate) struct OriginalLogicalFrameInvocation {
     arguments: Option<FrameArgumentResolution>,
     offset: usize,
     original: CommandTokens,
-    input: crate::analyser::ResolvedAnalysisInput,
+    input: tcl_model::input::ResolvedAnalysisInput,
 }
 
 impl OriginalLogicalFrameInvocation {
@@ -265,7 +265,7 @@ pub(crate) fn original_logical_frame_invocation_for_module(
 
 fn logical_source_frame_invocation(
     words: super::source_structure::OriginalRegistryWords,
-    input: &crate::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
     tokens: &CommandTokens,
 ) -> Option<OriginalLogicalFrameInvocation> {
     let (layout, arguments, offset) =

@@ -391,7 +391,7 @@ pub fn command_subst_callees(
     let profile = module
         .source_metadata_input
         .as_ref()
-        .map(crate::analyser::ResolvedAnalysisInput::analyser_profile)
+        .map(tcl_model::input::ResolvedAnalysisInput::analyser_profile)
         .or(module.dialect_profile);
     let Some(span) = substitution_body_span(base, body.len()) else {
         return known.iter().copied().collect();

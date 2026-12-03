@@ -156,7 +156,7 @@ fn original_rule_references_require_guarded_metadata_and_current_owners() {
         "when HTTP_REQUEST {call Lib::one; call -debug /Common/Other::two 1; call Lib::three}";
     let unit =
         CompilationUnit::build_for_profile(source, context.commands().facts(), false, profile);
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         context.clone(),

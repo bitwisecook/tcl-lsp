@@ -228,7 +228,7 @@ fn vendor_variable_advice_retains_actual_keyed_context_and_rejects_foreign_roles
         .context_registry(&keyed, 0)
         .expect("authored keyed hosted context is available");
     let config = LexerConfig::from_grammar(environment.grammar());
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         environment.analyser_profile(),
         environment.unit_profile(),
         context.clone(),
@@ -250,7 +250,7 @@ fn vendor_variable_advice_retains_actual_keyed_context_and_rejects_foreign_roles
         advice.metadata().registry(),
         &context.commands().snapshot().semantic_key()
     );
-    let explicit = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let explicit = tcl_model::input::ResolvedAnalysisInput::new(
         environment.analyser_profile(),
         environment.unit_profile(),
         context,

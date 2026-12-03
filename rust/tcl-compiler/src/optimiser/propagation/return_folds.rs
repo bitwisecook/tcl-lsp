@@ -133,7 +133,7 @@ fn fold_return_builtin(
     let encoding = module
         .source_metadata_input
         .as_ref()
-        .map_or_default(crate::analyser::ResolvedAnalysisInput::script_encoding);
+        .map_or_default(tcl_model::input::ResolvedAnalysisInput::script_encoding);
     fold_retained_builtin(
         module,
         registry,

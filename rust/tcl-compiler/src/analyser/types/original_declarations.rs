@@ -70,10 +70,9 @@ impl AnalysisResult {
         self.analysis_context_unavailable.is_none()
             && self.lexical_declaration_advice
             && !self.has_original_vendor_source_names()
-            && self
-                .resolved_input
-                .as_ref()
-                .is_some_and(super::super::ResolvedAnalysisInput::has_logical_source_name_context)
+            && self.resolved_input.as_ref().is_some_and(
+                tcl_model::input::ResolvedAnalysisInput::has_logical_source_name_context,
+            )
     }
 
     /// Positively retained Logical declaration advice for reporting consumers.

@@ -484,7 +484,7 @@ fn an_open_sibling_rule_is_scanned_under_its_own_analysis() {
     let profile = tcl_dialect::DialectProfile::irules();
     let context = tcl_registry::model::ingress::context_for_profile(profile);
     let analyse = |source: &str| {
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let input = tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             Arc::clone(&context),
@@ -543,7 +543,7 @@ fn a_closed_sibling_rule_is_scanned_under_the_input_the_host_supplies() {
     let profile = tcl_dialect::DialectProfile::irules();
     let context = tcl_registry::model::ingress::context_for_profile(profile);
     let analyse = |source: &str| {
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let input = tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             Arc::clone(&context),
@@ -861,7 +861,7 @@ fn original_ilx_analysis_ingress_keeps_configuration_and_never_recaptures_stale_
             leading_bom,
             ..tcl_lexer::LexerConfig::for_profile(Some(profile))
         };
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let input = tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             std::sync::Arc::clone(&context),

@@ -29,9 +29,10 @@ use tcl_dialect::model::SurfaceQuery;
 use tcl_registry::facts::FactView;
 
 use serde::{Deserialize, Serialize};
-use tcl_compiler::analyser::{Analyser, AnalysisResult, ResolvedAnalysisInput};
+use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_compiler::registry_invocation::segmented_command_arguments;
 use tcl_lexer::{LexerConfig, NativeWord, Span};
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::hooks::AnalyserHookId;
 use tcl_registry::hover::OptionSpec;
 use tcl_registry::spec::resolve_option_prefix;

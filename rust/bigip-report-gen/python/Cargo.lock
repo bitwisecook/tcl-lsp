@@ -2020,6 +2020,7 @@ dependencies = [
  "tcl-dialect",
  "tcl-expr",
  "tcl-lexer",
+ "tcl-model",
  "tcl-names",
  "tcl-native-model",
  "tcl-regex",
@@ -2045,6 +2046,7 @@ dependencies = [
  "tcl-dialect",
  "tcl-irules",
  "tcl-lexer",
+ "tcl-model",
  "tcl-registry",
  "tcl-source",
  "tcl-syntax",
@@ -2113,6 +2115,7 @@ dependencies = [
  "tcl-core-types",
  "tcl-dialect",
  "tcl-lexer",
+ "tcl-model",
  "tcl-registry",
  "tcl-source",
  "tcl-syntax",
@@ -3799,6 +3802,19 @@ name = "tcl-lib-zipfile-decode"
 version = "0.1.0"
 dependencies = [
  "tcl-registry",
+]
+
+[[package]]
+name = "tcl-model"
+version = "0.1.0"
+dependencies = [
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-lexer",
+ "tcl-names",
+ "tcl-native-model",
+ "tcl-registry",
+ "tcl-syntax",
 ]
 
 [[package]]

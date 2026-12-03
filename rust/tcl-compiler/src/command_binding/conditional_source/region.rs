@@ -1122,7 +1122,7 @@ impl OriginalSourceConditionalRegion {
                 .is_some_and(|(actual, expected)| Arc::ptr_eq(actual, expected))
             && bindings.original_inherited_source_entry() == Some(&self.0.point)
     }
-    pub(crate) fn input(&self) -> &crate::analyser::ResolvedAnalysisInput {
+    pub(crate) fn input(&self) -> &tcl_model::input::ResolvedAnalysisInput {
         self.0.point.input()
     }
     pub(crate) fn source_image(&self) -> &tcl_lexer::SourceImage {
@@ -1146,7 +1146,7 @@ impl OriginalSourceConditionalRegion {
         self.0.point.internal_region_entry()
     }
     pub(crate) fn configure_analyser(&self, analyser: &mut crate::analyser::Analyser) {
-        self.0.point.analyser_source_settings().apply(analyser);
+        crate::analyser::source_settings::apply(&self.0.point.analyser_source_settings(), analyser);
     }
     pub(crate) fn accepts_analyser(&self, analyser: &crate::analyser::Analyser) -> bool {
         self.0.point.accepts_analyser_source_settings(analyser)

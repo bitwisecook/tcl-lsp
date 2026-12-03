@@ -119,7 +119,7 @@ impl OriginalSourceTransitionAdviceTape {
     pub(in super::super) fn logical_receiver_source_commands(
         &self,
         origin: &Arc<tcl_names::origin::SourceOriginId>,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Option<
         Vec<(
             Arc<crate::registry_invocation::OriginalSourceDefinitionMemberScriptBody>,
@@ -145,7 +145,7 @@ impl OriginalSourceTransitionAdviceTape {
     pub(crate) fn logical_original_command_at(
         &self,
         origin: &Arc<tcl_names::origin::SourceOriginId>,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         offset: u32,
     ) -> Option<Arc<crate::registry_invocation::OriginalSourceCommandProjection>> {
         input.has_logical_source_name_context().then_some(())?;
@@ -211,7 +211,7 @@ impl OriginalSourceTransitionAdviceTape {
     pub(crate) fn logical_original_word_observations_at_span(
         &self,
         origin: &Arc<tcl_names::origin::SourceOriginId>,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         span: tcl_lexer::Span,
     ) -> Option<Vec<(NativeWord, usize, tcl_names::command::CommandAllocationSite)>> {
         input.has_logical_source_name_context().then_some(())?;
@@ -266,7 +266,7 @@ impl OriginalSourceTransitionAdviceTape {
     pub(crate) fn logical_original_word_at_span(
         &self,
         origin: &Arc<tcl_names::origin::SourceOriginId>,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         span: tcl_lexer::Span,
     ) -> Option<(NativeWord, u32)> {
         input.has_logical_source_name_context().then_some(())?;

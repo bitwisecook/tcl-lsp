@@ -19,8 +19,8 @@
 //! Class systems: class and object definitions, class factories and the classes a document manufactures under computed names.
 
 use super::super::state::Analyser;
-use super::super::types::ClassFactory;
 use tcl_lexer::{Span, Token, TokenType};
+use tcl_model::class_factories::ClassFactory;
 use tcl_source::segment::SegmentedCommand;
 
 mod class_definitions;

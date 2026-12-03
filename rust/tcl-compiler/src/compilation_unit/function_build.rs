@@ -956,7 +956,7 @@ fn extend_existence_folds(
 /// Genuine child source points still select their own original context.
 pub(super) fn conditional_function_source_entry(
     cfg: &CfgFunction,
-    input: Option<&crate::analyser::ResolvedAnalysisInput>,
+    input: Option<&tcl_model::input::ResolvedAnalysisInput>,
 ) -> crate::var_resolve::ResolveContext {
     let mut entry = crate::var_resolve::ResolveContext::for_frame(
         crate::var_resolve::VariableFrameKind::Unknown,

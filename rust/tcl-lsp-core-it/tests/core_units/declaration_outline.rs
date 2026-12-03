@@ -16,13 +16,14 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::analyser::{Analyser, AnalysisResult, ResolvedAnalysisInput};
+use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_dialect::DialectProfile;
 use tcl_lexer::LexerConfig;
 use tcl_lsp_core::declaration_outline::{
     BlockDeclaration, declarations, declarations_from_analysis,
 };
 use tcl_lsp_core::{profile_for_dialect, registry_for_dialect_profile};
+use tcl_model::input::ResolvedAnalysisInput;
 
 const DOC: &str = "sslictcl 1\n\
                    endpoint /Common/www {\n\

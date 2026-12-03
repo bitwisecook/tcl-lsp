@@ -18,11 +18,11 @@
 
 //! Retained metadata for source lattice projection, independently of execution.
 
-use crate::analyser::ResolvedAnalysisInput;
 use crate::compilation_unit::FunctionUnit;
 use crate::registry_invocation::InvocationMetadataContext;
 use tcl_dialect::DialectProfile;
 use tcl_lexer::LexerConfig;
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::facts::FactView;
 
 mod authored_body;

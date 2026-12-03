@@ -19,11 +19,11 @@
 //! Conditional Logical workspace candidates retain their actual source occurrence.
 
 use super::{AdviceGraph, AdviceNamingPolicy, OriginalSourceTransitionAdviceTape};
-use crate::analyser::ResolvedAnalysisInput;
 use crate::command_binding::OriginalDeclaredLogicalBodyContext;
 use std::sync::Arc;
 use tcl_core_types::ByteCommandSlot;
 use tcl_lexer::NativeWord;
+use tcl_model::input::ResolvedAnalysisInput;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum LogicalNavigationScope {

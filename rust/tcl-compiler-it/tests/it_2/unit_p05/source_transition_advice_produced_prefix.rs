@@ -21,11 +21,11 @@
 
 use std::sync::Arc;
 
-use tcl_compiler::analyser::ResolvedAnalysisInput;
 use tcl_compiler::analyser::state::Analyser;
 use tcl_compiler::analyser::types::AnalysisResult;
 use tcl_compiler::registry_invocation::source_structure::OriginalRegistrySource;
 use tcl_compiler::registry_invocation::source_structure::source_produced_command_prefix_words;
+use tcl_model::input::ResolvedAnalysisInput;
 
 fn builder(source: &str, analysis: &AnalysisResult) -> tcl_source::segment::SegmentedCommand {
     let config = analysis.body_lexer_config.unwrap();
@@ -261,7 +261,7 @@ fn logical_produced_prefix_retains_consensus_roles_without_an_entered_frame() {
     // naming.source.original-produced-command-prefix
     // docs/design/analysis/name-resolution-proofs/original-produced-command-prefix.md
     let profile = tcl_dialect::DialectProfile::plain_tcl();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         tcl_registry::model::ingress::resolve_environment("tcl9.1").default_context_registry(),

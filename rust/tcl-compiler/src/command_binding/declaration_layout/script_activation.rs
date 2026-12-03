@@ -33,7 +33,7 @@ impl SourceCommandBindings {
     /// supply this recipe. Native entry and receiver namespace stay unavailable.
     pub(crate) fn logical_source_member_frame_at_offset(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         image: &tcl_lexer::SourceImage,
         offset: u32,
         config: tcl_lexer::LexerConfig,

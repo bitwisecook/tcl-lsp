@@ -19,10 +19,10 @@
 //! Moved from `tcl-compiler/src/command_binding/source_transition_advice/logical_navigation.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::ResolvedAnalysisInput;
 use tcl_compiler::analyser::state::Analyser;
 use tcl_compiler::command_binding::*;
 use tcl_compiler::registry_invocation::source_structure::source_logical_command_candidates_at;
+use tcl_model::input::ResolvedAnalysisInput;
 
 fn query(
     source: &str,

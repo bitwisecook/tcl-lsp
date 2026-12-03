@@ -175,7 +175,7 @@ fn logical_array_completion_keeps_the_actual_cursor_edit_extent() {
 #[test]
 fn logical_namespace_write_coordinates_require_current_source_and_store_cards() {
     use std::sync::Arc;
-    use tcl_compiler::analyser::ResolvedAnalysisInput;
+    use tcl_model::input::ResolvedAnalysisInput;
     crate::install_surfaces();
     let source = "namespace eval N {variable x FIRST; set x AGAIN; puts $x}\n";
     let analysis = Analyser::new().analyse(source, "tcl");

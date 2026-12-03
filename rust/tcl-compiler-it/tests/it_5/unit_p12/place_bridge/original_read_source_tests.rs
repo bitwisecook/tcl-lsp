@@ -20,11 +20,11 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::sync::Arc;
-use tcl_compiler::analyser::ResolvedAnalysisInput;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::compilation_unit::UnitBuildOptions;
 use tcl_compiler::ir::SyntheticMarker;
 use tcl_compiler::registry_invocation::OwnedInvocationMetadataContext;
+use tcl_model::input::ResolvedAnalysisInput;
 
 /// Native CFG controls retain actual selected availability independently
 /// from their complete caller-supplied lexical configuration.

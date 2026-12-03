@@ -478,7 +478,7 @@ pub(crate) fn source_expr_arg_context_at(
     let profile = analysis
         .resolved_input
         .as_ref()
-        .map(tcl_compiler::analyser::ResolvedAnalysisInput::unit_profile);
+        .map(tcl_model::input::ResolvedAnalysisInput::unit_profile);
     let Some(profile) = profile else {
         return false;
     };

@@ -600,7 +600,7 @@ impl OriginalWrittenSourceWords {
 pub(crate) struct OriginalBodyWrittenWordOwner {
     body: tcl_names::origin::ExecutedScriptSource,
     config: tcl_lexer::LexerConfig,
-    input: crate::analyser::ResolvedAnalysisInput,
+    input: tcl_model::input::ResolvedAnalysisInput,
 }
 
 /// Derived instance schemas are owned by one retained analysis, independently
@@ -672,7 +672,7 @@ impl super::SourceCommandBindings {
         body: &tcl_names::origin::ExecutedScriptSource,
         config: tcl_lexer::LexerConfig,
         registry: tcl_registry::facts::FactView<'_>,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Option<OriginalBodyWrittenWordOwner> {
         let point = self.source_metadata_owner().source_analysis_input()?;
         if (point != input && point != &input.for_nested_source())
@@ -707,7 +707,7 @@ impl super::SourceCommandBindings {
         body: &tcl_names::origin::ExecutedScriptSource,
         config: tcl_lexer::LexerConfig,
         registry: tcl_registry::facts::FactView<'_>,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         parent: &crate::ir::CommandTokens,
     ) -> Option<OriginalBodyWrittenWordOwner> {
         if self.root_origin.as_ref() == Some(&body.origin) {
@@ -768,7 +768,7 @@ impl OriginalBodyWrittenWordOwner {
     pub(crate) fn stamp_original_tokens(
         &self,
         registry: tcl_registry::facts::FactView<'_>,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         tokens: &mut crate::ir::CommandTokens,
     ) -> Option<()> {
         if input != &self.input

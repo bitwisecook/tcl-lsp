@@ -88,7 +88,7 @@ impl SourceInvocationBinding {
     pub(crate) fn original_source_argument_syntax<'a>(
         &'a self,
         tokens: &CommandTokens,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<OriginalSourceArgumentSyntaxView<'a>> {
         let syntax = self.original_argument_syntax.as_deref()?;
@@ -229,7 +229,7 @@ impl SourceInvocationBinding {
         &self,
         parent: &CommandTokens,
         child: Option<&CommandTokens>,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<Vec<super::OriginalCompilationLookupAdvice>> {
         self.original_source_argument_syntax(parent, input, registry)?;
@@ -318,7 +318,7 @@ fn direct_original_root_argument_row(
     row: &super::declaration_layout::DeclarationLayoutObservation,
     syntax: &OriginalSourceArgumentSyntax,
     parent: &CommandTokens,
-    input: &crate::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
 ) -> Option<()> {
     let super::declaration_layout::OriginalDiagnosticFrameEntry::RootScript {
         source,

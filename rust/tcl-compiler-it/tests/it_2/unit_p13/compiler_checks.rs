@@ -36,7 +36,7 @@ fn conditional_pairing_diagnostic_keeps_its_withdrawn_authoring_subject_across_r
     let environment = tcl_registry::model::resolve_known_environment("f5-irules").unwrap();
     let context = environment.default_context_registry();
     let config = tcl_lexer::LexerConfig::from_grammar(environment.grammar());
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         environment.analyser_profile(),
         environment.unit_profile(),
         context.clone(),
@@ -97,7 +97,7 @@ fn conditional_source_flow_diagnostic_has_no_authoring_subject_in_any_registry()
     let environment = tcl_registry::model::resolve_known_environment("f5-irules").unwrap();
     let context = environment.default_context_registry();
     let config = tcl_lexer::LexerConfig::from_grammar(environment.grammar());
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         environment.analyser_profile(),
         environment.unit_profile(),
         context.clone(),

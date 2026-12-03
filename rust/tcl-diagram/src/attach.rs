@@ -344,7 +344,7 @@ pub fn irule_attach_patterns(source: &str) -> Value {
 pub fn proc_call_refs(source: &str) -> Vec<String> {
     let profile = DialectProfile::irules();
     let context = tcl_registry::model::ingress::context_for_profile(profile);
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         context.clone(),

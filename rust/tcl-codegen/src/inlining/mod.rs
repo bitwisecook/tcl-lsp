@@ -673,7 +673,7 @@ pub(crate) fn inline_reference_bodies_live(
     config: tcl_lexer::LexerConfig,
     profile: &'static tcl_dialect::DialectProfile,
     options: tcl_compiler::command_binding::SourceAnalysisOptions<'_>,
-    fresh: impl FnOnce() -> Option<tcl_compiler::analyser::ResolvedAnalysisInput>,
+    fresh: impl FnOnce() -> Option<tcl_model::input::ResolvedAnalysisInput>,
 ) -> Option<Module> {
     if module.plain_command_dispatch || !profile.vm_runtime_version.revalidates_running_bytecode() {
         return None;

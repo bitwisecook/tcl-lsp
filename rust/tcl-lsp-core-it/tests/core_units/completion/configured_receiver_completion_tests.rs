@@ -48,7 +48,7 @@ fn logical_array_completion_keeps_original_literal_data_and_computed_index_synta
         let selected = tcl_registry::model::ingress::resolve_environment(environment);
         let config = tcl_lexer::LexerConfig::for_profile(Some(selected.analyser_profile()));
         let analysis = Analyser::new()
-            .with_resolved_input(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+            .with_resolved_input(tcl_model::input::ResolvedAnalysisInput::new(
                 profile,
                 profile,
                 selected.default_context_registry(),
@@ -236,7 +236,7 @@ fn logical_variable_completion_keeps_actual_release_reference_closers() {
         let selected = tcl_registry::model::ingress::resolve_environment(environment);
         let config = tcl_lexer::LexerConfig::for_profile(Some(selected.analyser_profile()));
         let analysis = tcl_compiler::analyser::Analyser::new()
-            .with_resolved_input(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+            .with_resolved_input(tcl_model::input::ResolvedAnalysisInput::new(
                 profile,
                 profile,
                 selected.default_context_registry(),
@@ -264,7 +264,7 @@ fn logical_variable_insertions_use_exact_current_reference_grammar() {
         let selected = tcl_registry::model::ingress::resolve_environment(environment);
         let config = tcl_lexer::LexerConfig::for_profile(Some(selected.analyser_profile()));
         let analysis = Analyser::new()
-            .with_resolved_input(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+            .with_resolved_input(tcl_model::input::ResolvedAnalysisInput::new(
                 profile,
                 profile,
                 selected.default_context_registry(),
@@ -292,7 +292,7 @@ fn logical_variable_insertions_use_exact_current_reference_grammar() {
     let selected = tcl_registry::model::ingress::resolve_environment("tcl9.1");
     let config = tcl_lexer::LexerConfig::for_profile(Some(selected.analyser_profile()));
     let analysis = Analyser::new()
-        .with_resolved_input(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        .with_resolved_input(tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             selected.default_context_registry(),
@@ -318,7 +318,7 @@ fn variable_cursor_completion_keeps_braced_dollars_spaces_and_edit_extent() {
     ] {
         let source = format!("set {{{name}}} VALUE\nputs ${{{name}}}suffix");
         let analysis = Analyser::new()
-            .with_resolved_input(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+            .with_resolved_input(tcl_model::input::ResolvedAnalysisInput::new(
                 profile,
                 profile,
                 selected.default_context_registry(),

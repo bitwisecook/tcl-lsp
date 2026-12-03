@@ -203,7 +203,7 @@ impl RegistryInvocationShape {
         // catalogue entry describes the same command's schema.
         if context
             .source_analysis_input()
-            .is_some_and(crate::analyser::ResolvedAnalysisInput::has_hosted_source_name_context)
+            .is_some_and(tcl_model::input::ResolvedAnalysisInput::has_hosted_source_name_context)
             && tokens.source_binding.as_ref().is_some_and(|binding| {
                 binding
                     .original_conditional_operand_layout_advice(tokens, registry)
@@ -870,7 +870,7 @@ pub fn original_registry_invocation_assistance_with_metadata_context(
     if let Some(context) = context
         && context
             .source_analysis_input()
-            .is_some_and(crate::analyser::ResolvedAnalysisInput::has_hosted_source_name_context)
+            .is_some_and(tcl_model::input::ResolvedAnalysisInput::has_hosted_source_name_context)
     {
         let mut reached = reached?;
         // In the fresh F5 world the original command table answers first;

@@ -21,13 +21,14 @@
 //! These receipts issue no runtime cell, handle, handler, RPC or Normal result.
 
 use super::source_structure::{OriginalRegistrySource, OriginalRegistryWords};
-use crate::analyser::{AnalysisResult, ResolvedAnalysisInput};
+use crate::analyser::AnalysisResult;
 use crate::signature_scan::vendor_variable::{
     VendorSourceVariableAdvice, VendorSourceVariableBody, VendorSourceVariableBodyKind,
     vendor_variable_source_reference,
 };
 use std::sync::Arc;
 use tcl_lexer::{ExecutablePart, LexerConfig, NativeWord, SourceImage};
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::handle_binding::{HandleBindingSpec, HandleClassSource, HandleName};
 use tcl_registry::model::ContextRegistry;
 use tcl_registry::remote_method::{RemoteCallSpec, RemoteHandleSpec, RemoteMethodRole};

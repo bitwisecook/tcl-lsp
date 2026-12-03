@@ -386,7 +386,7 @@ fn idx_codes_for(src: &str, dialect: &str) -> Vec<String> {
     let mut profile = tcl_dialect::DialectProfile::plain_tcl().clone();
     profile.grammar = selected.grammar;
     let profile = profile.intern();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         tcl_registry::model::ingress::resolve_environment(dialect).default_context_registry(),

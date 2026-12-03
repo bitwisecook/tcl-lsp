@@ -20,7 +20,6 @@
 
 use super::{AnalysisResult, ClassDef, MemberSide, OriginalSourceMethodMetadata, Scope};
 use crate::{
-    analyser::ResolvedAnalysisInput,
     registry_invocation::source_structure::{OriginalRegistryWords, source_registry_words_at},
     signature_scan::{
         original_name::{OriginalSourceNamePurpose, SourceDeclarationMetadata},
@@ -28,6 +27,7 @@ use crate::{
     },
 };
 use tcl_lexer::{NativeWord, SourceImage, Span};
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_syntax::{
     naming::{native_oo_link_alias_geometry, native_oo_link_call_geometry},
     word_rules::WordValueRules,

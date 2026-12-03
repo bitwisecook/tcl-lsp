@@ -406,7 +406,7 @@ impl Analyser {
 
     fn original_logical_variable_occurrence(
         &self,
-        source_input: &super::super::ResolvedAnalysisInput,
+        source_input: &tcl_model::input::ResolvedAnalysisInput,
         span: Span,
         input: crate::signature_scan::scope::SignatureSourceNameInput,
         receiver: crate::signature_scan::variable_symbol::OriginalVariableSymbolReceiver,

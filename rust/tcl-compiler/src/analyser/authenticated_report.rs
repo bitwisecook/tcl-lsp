@@ -28,10 +28,11 @@ use body_correspondence::{ReportBodyCorrespondence, ReportBodyInventory};
 use std::sync::{Arc, Mutex};
 use tcl_registry::facts::FactView;
 
-use super::{Analyser, AnalysisResult, ResolvedAnalysisInput};
+use super::{Analyser, AnalysisResult};
 use crate::command_binding::{OriginalSourceAnalysisOwner, RetainedSourceModuleBindings};
 use crate::compilation_unit::{CompilationUnit, OriginalOptimiserSourceOrigin};
 use tcl_lexer::SourceImage;
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::RegistrySnapshot;
 
 /// Result of a complete, explicitly requested reporting comparison.

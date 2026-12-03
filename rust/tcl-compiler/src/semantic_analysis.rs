@@ -36,7 +36,6 @@ use tcl_registry::facts::FactView;
 use tcl_registry::model::semantic::SemanticContext;
 use tcl_registry::{EffectFootprint, RegistrySemanticKey};
 
-use crate::completion::CompletionObligations;
 use crate::dispatch_proof::DispatchEntryAssumption;
 use crate::executable_ir::{
     EvaluatedRegionCompletion, ExecutableFunction, ExecutableFunctionId,
@@ -51,6 +50,7 @@ use crate::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisat
 use crate::world_state_ssa::{
     ExecutableWorldStateSsa, WorldStateSsaDecline, build_executable_world_state_ssa,
 };
+use tcl_model::completion::CompletionObligations;
 
 /// Unforgeable authority carried by evidence produced inside common analysis.
 ///
@@ -90,7 +90,7 @@ pub struct SemanticAnalysisBundle {
 /// Explicitly borrowed metadata callers retain a complete availability view.
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum RetainedSemanticMetadataContext {
-    Source(crate::analyser::ResolvedAnalysisInput),
+    Source(tcl_model::input::ResolvedAnalysisInput),
     Borrowed(std::sync::Arc<tcl_registry::model::ResolvedContext>),
 }
 impl RetainedSemanticMetadataContext {

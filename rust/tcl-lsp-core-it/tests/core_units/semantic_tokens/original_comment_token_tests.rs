@@ -45,7 +45,7 @@ fn analysis(source: &str) -> AnalysisResult {
     };
     let context = tcl_registry::model::ingress::context_for_profile(profile)
         .with_command_store(registry.snapshot().shared_registry());
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::new(context),
@@ -137,7 +137,7 @@ fn original_comment_tokens_refuse_foreign_source_or_missing_full_context() {
     assert_eq!(comments(source, &changed), [] as [std::string::String; 0]);
     let mut changed = analysis.clone();
     let profile = tcl_lsp_core::profile_for_dialect("tcl8.6");
-    changed.resolved_input = Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    changed.resolved_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         tcl_registry::model::context_for_profile(profile),

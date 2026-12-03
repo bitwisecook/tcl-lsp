@@ -1,0 +1,41 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! The analysis vocabulary (compiler split step 5): the types analysis
+//! results are made of, below the analyser and binding. It holds no
+//! algorithms.
+//!
+//! - [`bounded_set`]: the bounded small-set primitive behind the lattice
+//!   carriers whose dedup is plain equality.
+//! - [`completion`]: the completion-code lattice and the completion
+//!   obligations a script body carries.
+//! - [`input`]: what a driver supplies to an analysis: the resolved profile,
+//!   availability and lexer configuration, the entry frame, the workspace
+//!   source modules and the analyser's naming and recovery settings.
+//! - [`procedure`]: procedure declaration records and [`procedure::ProcDef`].
+//! - [`receipts`]: the receipt parameter binding implements for the records
+//!   that carry its proofs.
+//! - [`class_factories`]: the manufacturer layouts metaclasses publish and the
+//!   workspace indices built from them.
+
+pub mod bounded_set;
+pub mod class_factories;
+pub mod completion;
+pub mod input;
+pub mod procedure;
+pub mod receipts;

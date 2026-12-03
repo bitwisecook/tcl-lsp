@@ -470,7 +470,7 @@ fn captured_method_registration_keeps_actual_metadata_and_source_currency() {
     let input = baseline.resolved_input.as_ref().unwrap();
     let context = input.context_registry();
     let mut foreign = baseline.clone();
-    foreign.resolved_input = Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    foreign.resolved_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
         input.analyser_profile(),
         input.unit_profile(),
         std::sync::Arc::new(context.with_command_store(std::sync::Arc::new(
@@ -483,7 +483,7 @@ fn captured_method_registration_keeps_actual_metadata_and_source_currency() {
         [] as [tcl_lsp_core::definition::LspRange; 0]
     );
     let mut availability = baseline.clone();
-    availability.resolved_input = Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    availability.resolved_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
         input.analyser_profile(),
         input.unit_profile(),
         tcl_registry::model::ingress::resolve_environment("tcl8.4").default_context_registry(),
@@ -520,7 +520,7 @@ fn original_definition_method_cursor_requires_current_complete_editor_input() {
         tcl_registry::model::ingress::static_context_for("tcl8.6")
             .with_command_store(commands.snapshot().shared_registry()),
     );
-    foreign.resolved_input = Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    foreign.resolved_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
         analysis.resolved_profile().unwrap(),
         analysis.resolved_profile().unwrap(),
         context,

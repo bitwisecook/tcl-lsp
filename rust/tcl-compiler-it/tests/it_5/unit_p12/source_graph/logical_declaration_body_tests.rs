@@ -19,13 +19,13 @@
 //! Moved from `tcl-compiler/src/source_graph.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::ResolvedAnalysisInput;
 use tcl_compiler::analyser::state::Analyser;
 use tcl_compiler::analyser::types::AnalysisResult;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::compilation_unit::UnitBuildOptions;
 use tcl_compiler::source_graph::*;
 use tcl_lexer::LexerConfig;
+use tcl_model::input::ResolvedAnalysisInput;
 
 const SOURCE: &str =
     "proc absent::f {n} {for {set i 0} {$i < $n} {incr i} {set copy $i}; return $n}";

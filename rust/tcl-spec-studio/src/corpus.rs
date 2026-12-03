@@ -57,9 +57,9 @@ use std::collections::BTreeMap;
 use tcl_registry::facts::FactView;
 
 use serde_json::{Value, json};
-use tcl_compiler::signature_scan::types::ParamDef;
 use tcl_dialect::DialectProfile;
 use tcl_lexer::{LexerConfig, SourceMap, SourceSegmentationPurpose};
+use tcl_model::procedure::ParamDef;
 use tcl_registry::arg_role::ArgRole;
 use tcl_source::cst::build::build_document;
 use tcl_source::cst::segment::segments_from_document;

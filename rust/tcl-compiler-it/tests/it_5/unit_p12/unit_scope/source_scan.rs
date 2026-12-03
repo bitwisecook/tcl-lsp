@@ -150,7 +150,7 @@ fn supplied_unknown_history_caller_scan_keeps_the_callee_opaque() {
     let context = std::sync::Arc::new(tcl_compiler::environment_ingress::context_for_profile(
         profile,
     ));
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(&context),

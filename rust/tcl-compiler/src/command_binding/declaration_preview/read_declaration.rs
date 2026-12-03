@@ -161,7 +161,7 @@ impl SourceCommandBindings {
         &self,
         tokens: &crate::ir::CommandTokens,
         registry: tcl_registry::facts::FactView<'_>,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Option<LogicalProcedureDeclaration> {
         let site = tokens.source_binding.as_ref()?.invocation_site()?;
         let declaration = self.original_logical_procedure_declaration_at(site, registry, input)?;
@@ -177,7 +177,7 @@ impl SourceCommandBindings {
         &self,
         site: &CommandAllocationSite,
         registry: tcl_registry::facts::FactView<'_>,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Option<LogicalProcedureDeclaration> {
         // naming.compiler.original-analysis-metadata-context
         // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
@@ -211,7 +211,7 @@ impl SourceCommandBindings {
         &self,
         procedure: &crate::ir::Procedure,
         registry: tcl_registry::facts::FactView<'_>,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Option<tcl_names::command::SourceCommandKey> {
         let declaration = self.original_logical_procedure_declaration_at(
             procedure.declaration_site.as_ref()?,
@@ -233,7 +233,7 @@ impl SourceCommandBindings {
         &self,
         tokens: &crate::ir::CommandTokens,
         registry: tcl_registry::facts::FactView<'_>,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Option<OriginalProcedureReadDeclaration> {
         // naming.compiler.original-analysis-metadata-context
         // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md

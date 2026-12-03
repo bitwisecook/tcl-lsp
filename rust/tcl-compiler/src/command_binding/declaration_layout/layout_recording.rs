@@ -147,7 +147,7 @@ impl SourceCommandBindings {
         body: Arc<crate::registry_invocation::OriginalSourceDefinitionMemberScriptBody>,
         command: &Arc<crate::registry_invocation::OriginalSourceCommandProjection>,
         origin: &Arc<tcl_names::origin::SourceOriginId>,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         config: tcl_lexer::LexerConfig,
     ) {
         let crate::registry_invocation::source_structure::OriginalRegistrySource::SourceTransitions(

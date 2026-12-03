@@ -19,10 +19,10 @@
 use std::sync::Arc;
 
 use tcl_compiler::Module;
-use tcl_compiler::analyser::ResolvedAnalysisInput;
 use tcl_compiler::command_binding::*;
 use tcl_compiler::native_compilation_admission::NativeCompilationAdmissionPlan;
 use tcl_compiler::native_compilation_admission::script_admission_plan;
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_runtime_api::NativeCompilationAdmissionScope;
 
 fn native_module(

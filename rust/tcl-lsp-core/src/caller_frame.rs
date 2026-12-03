@@ -102,8 +102,8 @@
 //! widening keeps the diagnostics honest for them.
 
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::analyser::types::ProcArgTrait;
 use tcl_lexer::Span;
+use tcl_model::procedure::ProcArgTrait;
 
 /// The name of the `$name` read the cursor sits on, when that occurrence is
 /// one Tcl actually substitutes.

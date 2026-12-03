@@ -626,7 +626,7 @@ enum Operation {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct LogicalSourceMemberNameOperand {
-    input: crate::analyser::ResolvedAnalysisInput,
+    input: tcl_model::input::ResolvedAnalysisInput,
     words: Vec<tcl_lexer::NativeWord>,
     name_ordinal: usize,
     body_ordinal: usize,
@@ -639,7 +639,7 @@ struct LogicalSourceMemberNameOperand {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct LogicalSourceMemberVisibilityOperand {
-    input: crate::analyser::ResolvedAnalysisInput,
+    input: tcl_model::input::ResolvedAnalysisInput,
     words: Vec<tcl_lexer::NativeWord>,
     ordinal: usize,
     side: MemberSide,
@@ -648,7 +648,7 @@ struct LogicalSourceMemberVisibilityOperand {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct LogicalSourceRelationCommand {
-    pub(crate) input: crate::analyser::ResolvedAnalysisInput,
+    pub(crate) input: tcl_model::input::ResolvedAnalysisInput,
     pub(crate) words: Vec<tcl_lexer::NativeWord>,
     pub(crate) side: Option<MemberSide>,
     pub(crate) relation: tcl_registry::definer::RelationSlot,
@@ -678,7 +678,7 @@ impl OriginalSourceMemberLedger {
 
     pub(crate) fn retain_logical_relation_command(
         &mut self,
-        input: crate::analyser::ResolvedAnalysisInput,
+        input: tcl_model::input::ResolvedAnalysisInput,
         words: Vec<tcl_lexer::NativeWord>,
         effect: (
             Option<MemberSide>,
@@ -702,7 +702,7 @@ impl OriginalSourceMemberLedger {
 
     pub(crate) fn retain_logical_name_operand(
         &mut self,
-        input: crate::analyser::ResolvedAnalysisInput,
+        input: tcl_model::input::ResolvedAnalysisInput,
         words: Vec<tcl_lexer::NativeWord>,
         ordinals: (usize, usize, Option<usize>),
         side: MemberSide,
@@ -726,7 +726,7 @@ impl OriginalSourceMemberLedger {
         &self,
         side: MemberSide,
         method: &MethodDef,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         image: &tcl_lexer::SourceImage,
     ) -> Option<&tcl_registry::definer::MemberRow> {
         Some(
@@ -741,7 +741,7 @@ impl OriginalSourceMemberLedger {
         &self,
         side: MemberSide,
         method: &MethodDef,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         image: &tcl_lexer::SourceImage,
     ) -> Option<&tcl_lexer::NativeWord> {
         let selected = self.logical_member_operands(side, method, input, image)?;
@@ -753,7 +753,7 @@ impl OriginalSourceMemberLedger {
         &self,
         side: MemberSide,
         method: &MethodDef,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         image: &tcl_lexer::SourceImage,
     ) -> Option<&tcl_lexer::NativeWord> {
         let selected = self.logical_member_operands(side, method, input, image)?;
@@ -766,7 +766,7 @@ impl OriginalSourceMemberLedger {
         &self,
         side: MemberSide,
         method: &MethodDef,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         image: &tcl_lexer::SourceImage,
     ) -> Option<&tcl_lexer::NativeWord> {
         let selected = self.logical_member_operands(side, method, input, image)?;
@@ -777,7 +777,7 @@ impl OriginalSourceMemberLedger {
         &self,
         side: MemberSide,
         method: &MethodDef,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         image: &tcl_lexer::SourceImage,
         body: &crate::registry_invocation::OriginalSourceDefinitionMemberScriptBody,
     ) -> bool {
@@ -792,7 +792,7 @@ impl OriginalSourceMemberLedger {
         &self,
         side: MemberSide,
         method: &MethodDef,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         image: &tcl_lexer::SourceImage,
     ) -> Option<&LogicalSourceMemberNameOperand> {
         input.has_logical_source_name_context().then_some(())?;
@@ -816,7 +816,7 @@ impl OriginalSourceMemberLedger {
 
     pub(crate) fn retain_logical_visibility_operand(
         &mut self,
-        input: crate::analyser::ResolvedAnalysisInput,
+        input: tcl_model::input::ResolvedAnalysisInput,
         words: Vec<tcl_lexer::NativeWord>,
         ordinal: usize,
         side: MemberSide,
@@ -835,7 +835,7 @@ impl OriginalSourceMemberLedger {
     pub(crate) fn logical_visibility_name(
         &self,
         name: &str,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         image: &tcl_lexer::SourceImage,
     ) -> Option<tcl_registry::definer::MemberVisibility> {
         self.logical_visibility_for_side(name.as_bytes(), MemberSide::Instance, input, image)
@@ -845,7 +845,7 @@ impl OriginalSourceMemberLedger {
         &self,
         name: &[u8],
         side: MemberSide,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         image: &tcl_lexer::SourceImage,
     ) -> Option<tcl_registry::definer::MemberVisibility> {
         if name.contains(&0) {

@@ -264,7 +264,7 @@ fn original_logical_class_instance_body_retains_source_axis_without_native_manuf
             SourceCommandTransitionObligation::ConditionalLogicalBodyApplicability,
         ),
     ] {
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let input = tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             tcl_registry::model::ingress::context_for_profile(profile),

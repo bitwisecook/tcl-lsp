@@ -25,10 +25,10 @@ use std::sync::Arc;
 /// Two analysers with equal inputs build equal realms for equal source.
 #[derive(Debug, PartialEq)]
 pub(in super::super) struct RealmBuildInputs {
-    input: crate::analyser::ResolvedAnalysisInput,
+    input: tcl_model::input::ResolvedAnalysisInput,
     entry: Option<Arc<crate::command_binding::SourceAnalysisEntry>>,
     pub(super) file_path: Option<String>,
-    settings: super::super::source_settings::OriginalAnalyserSourceSettings,
+    settings: tcl_model::input::OriginalAnalyserSourceSettings,
 }
 
 /// A realm already built for `source` under `inputs`, offered to the next walk.
@@ -67,7 +67,7 @@ impl Analyser {
     pub fn prepare_analysis_input(
         &mut self,
         dialect: &str,
-    ) -> Result<super::super::input::ResolvedAnalysisInput, tcl_registry::model::OverlayMiss> {
+    ) -> Result<tcl_model::input::ResolvedAnalysisInput, tcl_registry::model::OverlayMiss> {
         self.resolve_walk_environment(dialect);
         self.try_analysis_context()?;
         Ok(self.resolved_analysis_input())
@@ -78,8 +78,8 @@ impl Analyser {
     /// Extracted bodies explicitly use the retained input's nested projection.
     /// This does not retain the document's temporal execution world.
     #[must_use]
-    pub fn resolved_analysis_input(&self) -> super::super::input::ResolvedAnalysisInput {
-        let input = super::super::input::ResolvedAnalysisInput::new(
+    pub fn resolved_analysis_input(&self) -> tcl_model::input::ResolvedAnalysisInput {
+        let input = tcl_model::input::ResolvedAnalysisInput::new(
             self.profile,
             self.unit_profile.unwrap_or(self.profile),
             self.analysis_context(),
@@ -91,7 +91,7 @@ impl Analyser {
         let input = match self
             .resolved_input
             .as_ref()
-            .and_then(|supplied| supplied.entry_procedure_frame.clone())
+            .and_then(tcl_model::input::ResolvedAnalysisInput::shared_entry_procedure_frame)
         {
             Some(frame) => input.with_entry_procedure_frame(frame),
             None => input,
@@ -112,10 +112,10 @@ impl Analyser {
     /// constructing an analysis projection. Its editing input is sealed once.
     pub(crate) fn readonly_source_registry_realm(
         source: &str,
-        input: super::super::input::ResolvedAnalysisInput,
+        input: tcl_model::input::ResolvedAnalysisInput,
     ) -> (
         crate::realm::CommandBindingRealm,
-        super::super::input::ResolvedAnalysisInput,
+        tcl_model::input::ResolvedAnalysisInput,
     ) {
         Self::readonly_realm(input, false, |analyser| {
             analyser.document_command_realm(source)
@@ -127,10 +127,10 @@ impl Analyser {
     /// the ordinary readonly source realm.
     pub(crate) fn readonly_package_index_survey_realm(
         source: &str,
-        input: super::super::input::ResolvedAnalysisInput,
+        input: tcl_model::input::ResolvedAnalysisInput,
     ) -> (
         crate::realm::CommandBindingRealm,
-        super::super::input::ResolvedAnalysisInput,
+        tcl_model::input::ResolvedAnalysisInput,
     ) {
         Self::readonly_realm(input, false, |analyser| {
             analyser
@@ -143,10 +143,10 @@ impl Analyser {
     /// settings. No source walk, diagnostics or analysis projection is made.
     pub(crate) fn readonly_standalone_structure_realm(
         source: &str,
-        input: super::super::input::ResolvedAnalysisInput,
+        input: tcl_model::input::ResolvedAnalysisInput,
     ) -> (
         crate::realm::CommandBindingRealm,
-        super::super::input::ResolvedAnalysisInput,
+        tcl_model::input::ResolvedAnalysisInput,
     ) {
         Self::readonly_realm(input, true, |analyser| {
             analyser.document_command_realm(source)
@@ -154,12 +154,12 @@ impl Analyser {
     }
 
     fn readonly_realm(
-        input: super::super::input::ResolvedAnalysisInput,
+        input: tcl_model::input::ResolvedAnalysisInput,
         structure_only: bool,
         realm: impl FnOnce(&Self) -> crate::realm::CommandBindingRealm,
     ) -> (
         crate::realm::CommandBindingRealm,
-        super::super::input::ResolvedAnalysisInput,
+        tcl_model::input::ResolvedAnalysisInput,
     ) {
         let profile = input.analyser_profile();
         let mut analyser = Self::new().with_resolved_input(input);
@@ -200,7 +200,7 @@ impl Analyser {
             input: self.resolved_analysis_input(),
             entry: self.source_analysis_entry.clone(),
             file_path: self.file_path.clone(),
-            settings: super::super::source_settings::OriginalAnalyserSourceSettings::capture(self),
+            settings: super::super::source_settings::capture(self),
         }
     }
 
@@ -215,9 +215,7 @@ impl Analyser {
                 source,
                 &self.resolved_analysis_input(),
             )
-            .with_analyser_source_settings(Arc::new(
-                super::super::source_settings::OriginalAnalyserSourceSettings::capture(self),
-            ));
+            .with_analyser_source_settings(Arc::new(super::super::source_settings::capture(self)));
         }
         if let Some(prebuilt) = self.prebuilt_realm.take()
             && self.source_region_override.is_none()
@@ -270,9 +268,7 @@ impl Analyser {
                 .map_or(&[][..], Vec::as_slice),
         );
         crate::realm::document_realm_with_declared_contracts(source, &input, entry, &declarations)
-            .with_analyser_source_settings(Arc::new(
-                super::super::source_settings::OriginalAnalyserSourceSettings::capture(self),
-            ))
+            .with_analyser_source_settings(Arc::new(super::super::source_settings::capture(self)))
     }
 
     /// Supply a pre-built [`crate::compilation_unit::CompilationUnit`] for the

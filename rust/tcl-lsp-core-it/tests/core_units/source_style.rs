@@ -199,8 +199,7 @@ fn original_comment_analysis(source: &str) -> AnalysisResult {
         tcl_lsp_core::context_for_dialect_profile(profile)
             .with_command_store(original_comment_registry().snapshot().shared_registry()),
     );
-    let input =
-        tcl_compiler::analyser::ResolvedAnalysisInput::new(profile, profile, context, config);
+    let input = tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context, config);
     tcl_compiler::analyser::Analyser::new()
         .with_resolved_input(input)
         .analyse(source, profile.name)
@@ -279,7 +278,7 @@ fn original_comment_facts_refuse_stale_source_input_and_config() {
     assert!(comment_facts_from_analysis(source, &AnalysisResult::default()).is_none());
     let mut changed = analysis.clone();
     let profile = tcl_lsp_core::profile_for_dialect("tcl8.6");
-    changed.resolved_input = Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    changed.resolved_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         tcl_registry::model::context_for_profile(profile),

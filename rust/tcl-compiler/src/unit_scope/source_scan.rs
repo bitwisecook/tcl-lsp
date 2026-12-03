@@ -111,7 +111,7 @@ pub fn scan_source_call_sites_with_source_entry<S: std::hash::BuildHasher>(
 /// Current external source declarations; these receipts grant no loaded provider.
 #[derive(Debug, Clone)]
 pub struct ExternalSourceProcedureFacts {
-    input: crate::analyser::ResolvedAnalysisInput,
+    input: tcl_model::input::ResolvedAnalysisInput,
     image: tcl_lexer::SourceImage,
     declarations: Vec<
         crate::signature_scan::original_name::SourceDeclarationMetadata<crate::analyser::ProcDef>,
@@ -122,7 +122,7 @@ impl ExternalSourceProcedureFacts {
     /// Retain only original declarations from this complete input and source image.
     #[must_use]
     pub fn capture(
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         image: &tcl_lexer::SourceImage,
         declarations: &[crate::signature_scan::original_name::SourceDeclarationMetadata<
             crate::analyser::ProcDef,
@@ -157,7 +157,7 @@ pub fn scan_source_call_sites_with_original_source<S: std::hash::BuildHasher>(
     declared: Option<&tcl_registry::model::DeclaredSurface>,
     known: &HashSet<String, S>,
     dispatch_reach: &[String],
-    input: &crate::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
     entry: Option<&crate::command_binding::SourceAnalysisEntry>,
     external: &[ExternalSourceProcedureFacts],
 ) -> CallSiteEvidence {
@@ -202,7 +202,7 @@ pub fn scan_source_call_sites_with_source_input<S: std::hash::BuildHasher>(
     declared: Option<&tcl_registry::model::DeclaredSurface>,
     known: &HashSet<String, S>,
     dispatch_reach: &[String],
-    input: &crate::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
     entry: &crate::command_binding::SourceAnalysisEntry,
 ) -> CallSiteEvidence {
     let context = input.context_registry();
@@ -229,7 +229,7 @@ pub(super) fn lower_source_callers(
 ) -> (IrModule, CfgModule, Vec<ExtraCallSiteScanContext>) {
     let config = supplied.input.map_or_else(
         || tcl_lexer::LexerConfig::from_grammar(dialect.grammar),
-        crate::analyser::ResolvedAnalysisInput::lexer_config,
+        tcl_model::input::ResolvedAnalysisInput::lexer_config,
     );
     let mut lowerer = crate::lowering::Lowerer::with_config(registry, config)
         .with_dialect(Some(dialect))

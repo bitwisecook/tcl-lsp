@@ -268,7 +268,7 @@ impl<'a> ModuleProcedures<'a> {
     pub(super) fn source_metadata_input_for(
         &self,
         callee: &crate::ir::ProcedureId,
-    ) -> Option<&'a crate::analyser::ResolvedAnalysisInput> {
+    ) -> Option<&'a tcl_model::input::ResolvedAnalysisInput> {
         match self.units {
             Some(units) => units
                 .get(callee)?

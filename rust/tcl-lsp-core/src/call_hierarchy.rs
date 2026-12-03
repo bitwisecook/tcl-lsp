@@ -229,7 +229,7 @@ type EdgeBuckets = std::collections::BTreeMap<CallItemKey, (CallHierarchyItem, V
 pub struct LogicalCallTarget<'a> {
     current: crate::original_context::CurrentSourceContext<'a>,
     source_context: crate::workspace_index::WorkspaceDiagnosticSourceContext,
-    input: &'a tcl_compiler::analyser::ResolvedAnalysisInput,
+    input: &'a tcl_model::input::ResolvedAnalysisInput,
     declaration: LogicalCallDeclaration<'a>,
     class_occurrence:
         Option<tcl_compiler::signature_scan::original_name::SourceOriginalNameOccurrence>,
@@ -383,7 +383,7 @@ impl<'a> LogicalCallTarget<'a> {
         declaring_uri: &str,
         provider: &crate::workspace_index::WorkspaceClass,
         context: &crate::workspace_index::WorkspaceDiagnosticSourceContext,
-        input: &tcl_compiler::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> bool {
         let LogicalCallDeclaration::Member { class, side, .. } = self.declaration else {
             return false;

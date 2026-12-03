@@ -162,7 +162,7 @@ impl OriginalBodyCallSource<'_> {
                         ctx.dialect,
                         None,
                         self.metadata.source_analysis_input().map_or_default(
-                            crate::analyser::ResolvedAnalysisInput::script_encoding,
+                            tcl_model::input::ResolvedAnalysisInput::script_encoding,
                         ),
                     ),
                 ) else {

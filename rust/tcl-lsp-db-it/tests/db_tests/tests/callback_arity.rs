@@ -501,9 +501,8 @@ fn callback_arity_closed_tk_descriptors_do_not_select_local_headers() {
     assert_closed_tk_descriptor_contexts(&available, &unavailable, &commands);
     let profile = tcl_dialect::DialectProfile::find("tcl9.0").unwrap();
     let config = tcl_lexer::LexerConfig::for_dialect("tcl9.0");
-    let input = |context| {
-        tcl_compiler::analyser::ResolvedAnalysisInput::new(profile, profile, context, config)
-    };
+    let input =
+        |context| tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context, config);
     let analyse = |source: &str, context| {
         tcl_compiler::analyser::Analyser::new()
             .with_resolved_input(input(context))
@@ -578,8 +577,8 @@ fn callback_input(
     context: Arc<tcl_registry::model::assembly::ContextRegistry>,
     profile: &'static tcl_dialect::DialectProfile,
     config: tcl_lexer::LexerConfig,
-) -> tcl_compiler::analyser::ResolvedAnalysisInput {
-    tcl_compiler::analyser::ResolvedAnalysisInput::new(profile, profile, context, config)
+) -> tcl_model::input::ResolvedAnalysisInput {
+    tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context, config)
 }
 
 fn callback_analysis(

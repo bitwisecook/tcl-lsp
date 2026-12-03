@@ -288,7 +288,7 @@ pub fn split_original_lambda_literal_lexical_decoded(
 /// this view supplies no document-coordinate map or fresh body entry.
 #[derive(Debug, Clone)]
 pub struct OriginalDecodedLambdaFormattingBody {
-    input: crate::analyser::ResolvedAnalysisInput,
+    input: tcl_model::input::ResolvedAnalysisInput,
     parent: tcl_lexer::NativeWord,
     script: tcl_names::origin::ExecutedScriptSource,
     realm: crate::realm::CommandBindingRealm,
@@ -299,7 +299,7 @@ impl OriginalDecodedLambdaFormattingBody {
     #[must_use]
     pub fn capture(
         words: &crate::registry_invocation::source_structure::OriginalRegistryWords,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         realm: &crate::realm::CommandBindingRealm,
         parent: &tcl_lexer::NativeWord,
     ) -> Option<Self> {
@@ -359,7 +359,7 @@ impl OriginalDecodedLambdaFormattingBody {
     pub fn words(
         &self,
         segment: &tcl_source::segment::SegmentedCommand,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Option<crate::registry_invocation::source_structure::OriginalRegistryWords> {
         if input != &self.input || self.parent.config() != input.lexer_config() {
             return None;

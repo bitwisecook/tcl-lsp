@@ -142,7 +142,7 @@ fn missing_rebound_at(
     state: &ModuleCommandBindings,
     namespace: &SourceNamespaceKey,
     history: &ModuleCommandBindings,
-    input: &crate::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
     registry: FactView<'_>,
 ) -> Option<bool> {
     if state.has_opaque_domain()

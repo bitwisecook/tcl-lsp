@@ -20,8 +20,9 @@
 
 use std::collections::{BTreeSet, VecDeque};
 use std::sync::Arc;
-use tcl_compiler::analyser::{Analyser, AnalysisResult, ResolvedAnalysisInput};
+use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_lexer::{ExecutablePart, LexerConfig, SourceImage, Span};
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::facts::FactView;
 use tcl_source::segment::SegmentedCommand;
 use tcl_source::segment::segment_commands_with_offset_and_config;
@@ -64,7 +65,7 @@ pub(crate) fn analyse_loader_index(
     profile: &'static tcl_dialect::DialectProfile,
     registry: FactView<'_>,
     config: LexerConfig,
-    frame: Option<Arc<tcl_compiler::analyser::EntryProcedureFrame>>,
+    frame: Option<Arc<tcl_model::input::EntryProcedureFrame>>,
     structure_only: bool,
 ) -> AnalysisResult {
     let generation = crate::context_for_dialect_profile(profile);

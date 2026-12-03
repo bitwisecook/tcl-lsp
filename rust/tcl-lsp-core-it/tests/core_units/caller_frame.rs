@@ -657,7 +657,7 @@ oo::class create chart {
             let context = tcl_registry::model::ingress::context_for_profile(profile);
             let mut config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
             config.leading_bom = tcl_lexer::LeadingBom::Skip;
-            let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+            let input = tcl_model::input::ResolvedAnalysisInput::new(
                 profile,
                 profile,
                 context.clone(),
@@ -689,7 +689,7 @@ oo::class create chart {
                 context.with_command_store(context.commands().snapshot().shared_registry()),
             );
             let mut foreign = analysis.clone();
-            foreign.resolved_input = Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+            foreign.resolved_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
                 profile,
                 profile,
                 equivalent_generation,

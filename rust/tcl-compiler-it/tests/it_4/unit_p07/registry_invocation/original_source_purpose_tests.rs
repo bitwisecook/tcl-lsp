@@ -28,7 +28,6 @@
 
 use std::sync::Arc;
 
-use tcl_compiler::analyser::ResolvedAnalysisInput;
 use tcl_compiler::command_binding::OriginalInvocationSourcePurpose;
 use tcl_compiler::command_binding::SourceAnalysisEntry;
 use tcl_compiler::command_binding::SourceCommandBindings;
@@ -37,6 +36,7 @@ use tcl_compiler::registry_invocation::InvocationMetadataContext;
 use tcl_compiler::registry_invocation::OwnedInvocationMetadataContext;
 use tcl_compiler::registry_invocation::normal_transfer_invocation_in_context;
 use tcl_compiler::registry_invocation::original_logical_operation_invocation_with_metadata_context;
+use tcl_model::input::ResolvedAnalysisInput;
 fn from_entry(
     source: &str,
     input: ResolvedAnalysisInput,

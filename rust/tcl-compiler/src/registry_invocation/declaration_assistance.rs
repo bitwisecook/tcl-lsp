@@ -289,7 +289,7 @@ impl OriginalSourceVariableAliasOperands {
     /// correspondence keeps the obligation; it cannot establish alias coverage.
     pub(crate) fn unresolved_logical_name_spans(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         realm: &crate::realm::CommandBindingRealm,
     ) -> Option<Vec<tcl_lexer::Span>> {
         let super::source_structure::OriginalRegistrySource::SourceTransitions(advice) =
@@ -335,7 +335,7 @@ impl OriginalSourceVariableAliasOperands {
     /// frame. Ordinary aliases, normal-edge state and coverage stay separate.
     pub(crate) fn logical_declarations(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         realm: &crate::realm::CommandBindingRealm,
     ) -> Option<Vec<OriginalLogicalAliasDeclaration>> {
         let scope = self.logical_scope(input, realm)?;
@@ -403,7 +403,7 @@ impl OriginalSourceVariableAliasOperands {
     /// older relationship survives. This is a veto, never alias continuity.
     pub(crate) fn blocks_logical_template(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         realm: &crate::realm::CommandBindingRealm,
         alias: &crate::signature_scan::variable_symbol::OriginalVariableAliasReceipt,
         anchor: tcl_lexer::Span,
@@ -443,7 +443,7 @@ impl OriginalSourceVariableAliasOperands {
 
     fn logical_scope(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         realm: &crate::realm::CommandBindingRealm,
     ) -> Option<crate::command_binding::OriginalLogicalVariableScope> {
         let super::source_structure::OriginalRegistrySource::SourceTransitions(advice) =
@@ -545,7 +545,7 @@ impl OriginalSourceVariableAliasOperands {
     pub(crate) fn target_namespace_scope_for_original_words(
         &self,
         original: &super::source_structure::OriginalRegistryWords,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         operands: (tcl_lexer::Span, tcl_lexer::Span),
         target_input: &crate::signature_scan::scope::SignatureSourceNameInput,
         current: &tcl_names::namespace::SignatureNamespaceScope,
@@ -564,7 +564,7 @@ impl OriginalSourceVariableAliasOperands {
     fn target_namespace_scope_for_words(
         &self,
         original: &super::source_structure::OriginalRegistryWords,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         operands: (tcl_lexer::Span, tcl_lexer::Span),
         target_input: &crate::signature_scan::scope::SignatureSourceNameInput,
         current: &tcl_names::namespace::SignatureNamespaceScope,
@@ -694,7 +694,7 @@ enum OriginalLogicalAliasKind {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct OriginalLogicalAliasDeclaration {
     source: OriginalSourceVariableAliasOperands,
-    input: crate::analyser::ResolvedAnalysisInput,
+    input: tcl_model::input::ResolvedAnalysisInput,
     alias: OriginalLogicalAliasKind,
     local: tcl_lexer::NativeWord,
     scope: crate::command_binding::OriginalLogicalVariableScope,
@@ -736,7 +736,7 @@ impl OriginalLogicalAliasDeclaration {
     }
     pub(crate) fn target_occurrence(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         target: crate::signature_scan::scope::SignatureSourceNameInput,
         purpose: crate::signature_scan::original_name::OriginalSourceNamePurpose,
     ) -> Option<crate::signature_scan::variable_symbol::SignatureSourceVariableOccurrence> {
@@ -815,7 +815,7 @@ impl OriginalLogicalAliasDeclaration {
 
     fn target_namespace(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         target: &crate::signature_scan::scope::SignatureSourceNameInput,
         purpose: crate::signature_scan::original_name::OriginalSourceNamePurpose,
     ) -> Option<tcl_names::namespace::SignatureNamespaceScope> {
@@ -866,7 +866,7 @@ impl OriginalLogicalAliasTemplateSource {
     pub(crate) fn matches_source(
         &self,
         image: &tcl_lexer::SourceImage,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> bool {
         &self.declaration.input == input
             && self.declaration.scope.matches_source(image, input)

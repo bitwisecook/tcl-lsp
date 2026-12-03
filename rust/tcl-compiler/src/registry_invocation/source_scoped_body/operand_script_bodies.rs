@@ -654,7 +654,7 @@ pub(in super::super) fn source_script_bodies_for(
 /// argv fragments or cooked expression can donate child source offsets.
 pub(in super::super) fn source_expression_script_bodies(
     words: &super::super::source_structure::OriginalRegistryWords,
-    input: &crate::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
 ) -> Option<Vec<OriginalSourceScriptBody>> {
     let context = input.context_registry();
     if words.context() != Some(context.context())
@@ -692,7 +692,7 @@ pub(in super::super) fn source_expression_script_bodies(
 /// the expression AST. Multiple Expr operands remain separate source owners.
 pub(crate) fn source_expression_script_bodies_at(
     words: &super::super::source_structure::OriginalRegistryWords,
-    input: &crate::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
     expression_base: u32,
 ) -> Option<Vec<OriginalSourceScriptBody>> {
     let context = input.context_registry();
@@ -720,7 +720,7 @@ pub(crate) fn source_expression_script_bodies_at(
 
 fn source_expression_script_bodies_for_argument(
     words: &super::super::source_structure::OriginalRegistryWords,
-    input: &crate::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
     argument: usize,
 ) -> Option<Vec<OriginalSourceScriptBody>> {
     let geometry = source_operand_body(words.operands().get(argument)?.as_ref()?)?;

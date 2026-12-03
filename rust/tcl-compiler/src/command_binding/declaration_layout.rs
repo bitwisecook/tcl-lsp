@@ -152,7 +152,7 @@ impl OriginalCompilationLookupAdvice {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct OriginalLogicalReceiverSourceBody {
     body: Arc<crate::registry_invocation::OriginalSourceDefinitionMemberScriptBody>,
-    input: crate::analyser::ResolvedAnalysisInput,
+    input: tcl_model::input::ResolvedAnalysisInput,
     source: tcl_names::origin::ExecutedScriptSource,
     frame: tcl_names::variable::VariableExecutionFrame,
 }

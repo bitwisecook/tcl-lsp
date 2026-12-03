@@ -19,7 +19,7 @@
 //! Materialized footprints and installer projections: aliases, availability and stale owners.
 
 use super::*;
-use tcl_compiler::analyser::ResolvedAnalysisInput;
+use tcl_model::input::ResolvedAnalysisInput;
 
 #[test]
 fn materialized_bodies_keep_the_original_entry_availability_phase() {

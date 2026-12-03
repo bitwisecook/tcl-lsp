@@ -99,7 +99,7 @@ impl SourceCommandBindings {
 
     pub(in super::super) fn original_logical_source_header_rows(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         words: &[tcl_lexer::NativeWord],
     ) -> Option<(String, Arc<[DeclarationLayoutObservation]>)> {
         let image = words.first()?.image();

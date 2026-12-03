@@ -900,7 +900,7 @@ impl std::hash::Hash for OriginalLogicalListField {
 impl OriginalLogicalListField {
     pub(crate) fn from_lambda_formal(
         lambda: std::sync::Arc<crate::command_binding::OriginalLogicalLambdaBody>,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         parameter: usize,
     ) -> Option<Self> {
         let (source, ..) = lambda.frame_source(input)?;
@@ -918,7 +918,7 @@ impl OriginalLogicalListField {
     pub(crate) fn matches_source(
         &self,
         image: &SourceImage,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> bool {
         self.path[0] == 0
             && self.path[2] == 0
@@ -940,7 +940,7 @@ impl OriginalLogicalListField {
     pub(crate) fn matches_lambda(
         &self,
         lambda: &crate::command_binding::OriginalLogicalLambdaBody,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> bool {
         lambda
             .frame_source(input)

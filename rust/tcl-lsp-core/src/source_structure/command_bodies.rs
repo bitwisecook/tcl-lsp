@@ -331,7 +331,7 @@ impl SourceStructure {
             &crate::original_invocation::OriginalRegistryWords,
             &tcl_registry::model::ContextRegistry,
         ),
-        input: &tcl_compiler::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         config: tcl_lexer::LexerConfig,
         script: &SourceScriptContext<'_>,
         queue: &mut VecDeque<PendingSourceRegion>,

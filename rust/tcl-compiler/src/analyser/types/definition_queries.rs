@@ -20,9 +20,9 @@
 
 use super::AnalysisResult;
 use super::class_def::ClassDef;
-use super::class_factories::ClassFactoryIndex;
 use super::procedures::{EnsembleSubcommandTarget, ProcDef};
 use tcl_lexer::Span;
+use tcl_model::class_factories::ClassFactoryIndex;
 
 impl AnalysisResult {
     /// Publish a class assistance record while retaining original declarations

@@ -19,7 +19,7 @@
 //! Moved from `tcl-compiler/src/command_binding/logical_definition.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::ResolvedAnalysisInput;
+use tcl_model::input::ResolvedAnalysisInput;
 
 fn formal_source_input() -> ResolvedAnalysisInput {
     let profile = tcl_dialect::DialectProfile::plain_tcl();

@@ -15,10 +15,10 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use tcl_compiler::analyser::ResolvedAnalysisInput;
 use tcl_compiler::analyser::state::Analyser;
 use tcl_compiler::command_binding::SourceInvocationBinding;
 use tcl_compiler::command_binding::*;
+use tcl_model::input::ResolvedAnalysisInput;
 //
 //
 //
@@ -246,7 +246,7 @@ fn logical_source_prefix_words_keep_actual_alias_lineage_without_name_key_policy
     );
     let context =
         tcl_registry::model::ingress::resolve_environment("tcl9.1").default_context_registry();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         context,

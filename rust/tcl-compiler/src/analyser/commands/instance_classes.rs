@@ -523,9 +523,12 @@ impl Analyser {
             return;
         }
         let sites = std::mem::take(&mut self.pending_instance_class_sites);
-        if !self.result.resolved_input.as_ref().is_some_and(
-            super::super::input::ResolvedAnalysisInput::has_logical_source_name_context,
-        ) {
+        if !self
+            .result
+            .resolved_input
+            .as_ref()
+            .is_some_and(tcl_model::input::ResolvedAnalysisInput::has_logical_source_name_context)
+        {
             return;
         }
         let config = self.file_lexer_config();

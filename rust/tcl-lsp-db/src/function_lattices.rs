@@ -92,7 +92,7 @@ pub struct FnLatticeEntry {
     pub metadata_context: tcl_compiler::registry_invocation::OwnedInvocationMetadataContext,
     /// Exact supplied source availability and command generation. Missing input
     /// declines metadata rather than rebuilding a profile-default context.
-    pub source_metadata_input: Option<tcl_compiler::analyser::ResolvedAnalysisInput>,
+    pub source_metadata_input: Option<tcl_model::input::ResolvedAnalysisInput>,
     /// Full original event producer, including source/configuration and Registry.
     pub irules_event_body: Option<Arc<tcl_compiler::ir::SourceIrulesEventBody>>,
     /// Full module mutation obligations; no untouched-world substitution.

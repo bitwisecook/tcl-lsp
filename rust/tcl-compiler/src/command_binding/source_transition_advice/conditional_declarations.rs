@@ -35,7 +35,7 @@ impl OriginalSourceProcedureDeclarationValues {
         self,
         source: &str,
         config: LexerConfig,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         selected: &crate::registry_invocation::source_structure::OriginalRegistryWords,
     ) -> Option<crate::registry_invocation::source_structure::OriginalSourceHeadCorrespondence>
     {
@@ -162,7 +162,7 @@ impl OriginalSourceTransitionAdviceTape {
     pub(crate) fn procedure_declaration_values(
         &self,
         owner: &Arc<super::super::OriginalSourceAnalysisOwner>,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         offset: u32,
         original: &[NativeWord],
         binding: &super::super::SourceInvocationBinding,

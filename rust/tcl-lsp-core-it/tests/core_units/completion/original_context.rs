@@ -48,7 +48,7 @@ fn logical_analysis(
         tcl_registry::model::ingress::static_context_for(environment).with_command_store(store),
     );
     Analyser::new()
-        .with_resolved_input(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        .with_resolved_input(tcl_model::input::ResolvedAnalysisInput::new(
             profile, profile, context, config,
         ))
         .analyse(source, profile.name)

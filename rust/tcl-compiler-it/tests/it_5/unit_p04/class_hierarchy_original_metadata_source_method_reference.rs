@@ -154,7 +154,7 @@ mod tests {
         let distinct = std::sync::Arc::new(
             context.with_command_store(std::sync::Arc::clone(context.commands())),
         );
-        let other_input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let other_input = tcl_model::input::ResolvedAnalysisInput::new(
             input.analyser_profile(),
             input.unit_profile(),
             distinct,
@@ -183,7 +183,7 @@ mod tests {
         let distinct = std::sync::Arc::new(
             context.with_command_store(std::sync::Arc::clone(context.commands())),
         );
-        let other_input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let other_input = tcl_model::input::ResolvedAnalysisInput::new(
             input.analyser_profile(),
             input.unit_profile(),
             distinct,

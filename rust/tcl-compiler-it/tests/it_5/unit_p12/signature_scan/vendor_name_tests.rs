@@ -145,7 +145,7 @@ fn explicit_vendor_context_does_not_rewrite_grammar_or_attest_a_build() {
     let environment = tcl_registry::model::ingress::resolve_environment("f5-iapps");
     let config = LexerConfig::from_grammar(environment.grammar());
     let policy = VendorSourceNamePolicy::authored(BigIpExecutionContext::ICallScript).unwrap();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         environment.analyser_profile(),
         environment.unit_profile(),
         tcl_registry::model::ingress::context_for_profile(environment.unit_profile()),

@@ -26,7 +26,8 @@ use tcl_compiler::analyser::types::Diagnostic;
 use tcl_core_types::DiagCode;
 
 use std::sync::Arc;
-use tcl_compiler::analyser::{Analyser, AnalysisResult, ResolvedAnalysisInput};
+use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_model::input::ResolvedAnalysisInput;
 
 fn input(
     context: Arc<tcl_registry::model::ContextRegistry>,

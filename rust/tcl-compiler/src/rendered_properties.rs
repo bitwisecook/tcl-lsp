@@ -873,7 +873,7 @@ pub fn propagate_rendered_props(
     let config = cfg
         .metadata_context
         .source_analysis_input()
-        .map(crate::analyser::ResolvedAnalysisInput::lexer_config)
+        .map(tcl_model::input::ResolvedAnalysisInput::lexer_config)
         .or_else(|| {
             cfg.metadata_context
                 .is_standalone()

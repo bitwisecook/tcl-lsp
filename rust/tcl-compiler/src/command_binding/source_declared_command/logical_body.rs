@@ -18,12 +18,12 @@
 
 //! Conditional Logical declaration scopes retain their real source body.
 
-use crate::analyser::ResolvedAnalysisInput;
 use crate::command_binding::OriginalLogicalSourceNameInput;
 use crate::registry_invocation::OriginalSourceScriptBody;
 use std::sync::Arc;
 use tcl_core_types::ByteNamespacePath;
 use tcl_lexer::NativeWord;
+use tcl_model::input::ResolvedAnalysisInput;
 
 /// Registry-selected source frame recipe; never an entered variable frame.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

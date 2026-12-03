@@ -18,8 +18,8 @@
 
 //! Bounded physical contents alternatives for operand-layout consensus.
 
-use crate::bounded_set::BoundedSet;
 use crate::var_resolve::{ContentsPresence, ResolveContext, VariableProofRelocation};
+use tcl_model::bounded_set::BoundedSet;
 use tcl_names::place::{CellGeneration, Place};
 use tcl_registry::facts::FactView;
 

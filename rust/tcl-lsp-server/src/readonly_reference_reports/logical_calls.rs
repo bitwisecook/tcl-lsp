@@ -25,7 +25,7 @@ use super::{
 };
 use std::ops::ControlFlow;
 use std::sync::Arc;
-use tcl_compiler::analyser::ResolvedAnalysisInput;
+use tcl_model::input::ResolvedAnalysisInput;
 use tower_lsp_server::ls_types::{Location, Position, Range, Uri};
 
 // Actual host stamps are kept session-side, beside the CALL receipt in the

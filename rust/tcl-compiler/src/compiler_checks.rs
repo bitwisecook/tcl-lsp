@@ -72,7 +72,7 @@ pub struct DiagnosticSourceContext {
     image: tcl_lexer::SourceImage,
     config: tcl_lexer::LexerConfig,
     registry: tcl_registry::RegistrySnapshot,
-    input: crate::analyser::ResolvedAnalysisInput,
+    input: tcl_model::input::ResolvedAnalysisInput,
     authoring_purpose: DiagnosticSourceAuthoringPurpose,
 }
 
@@ -148,7 +148,7 @@ impl DiagnosticSourceContext {
     /// Complete actual availability and source policies used by the issuer.
     /// This retained input supplies currency only, not an execution grant.
     #[must_use]
-    pub const fn analysis_input(&self) -> &crate::analyser::ResolvedAnalysisInput {
+    pub const fn analysis_input(&self) -> &tcl_model::input::ResolvedAnalysisInput {
         &self.input
     }
     /// Immutable command store used by the diagnostic producer.
@@ -695,7 +695,7 @@ pub fn shimmer_family_checks<S: std::hash::BuildHasher>(
     }
     let payload_layouts = if is_irules_dialect(
         fu.source_metadata_input()
-            .map(crate::analyser::ResolvedAnalysisInput::unit_profile),
+            .map(tcl_model::input::ResolvedAnalysisInput::unit_profile),
     ) {
         registry.byte_array_payload_layouts()
     } else {

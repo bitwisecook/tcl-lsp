@@ -22,7 +22,7 @@ use tcl_compiler::registry_invocation::source_structure::source_registry_words;
 
 fn analyse(source: &str) -> tcl_compiler::analyser::AnalysisResult {
     let profile = tcl_dialect::DialectProfile::plain_tcl();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         tcl_registry::model::ingress::resolve_environment("tcl9.1").default_context_registry(),

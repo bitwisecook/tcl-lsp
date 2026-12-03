@@ -54,7 +54,7 @@ pub(super) use walk_records::{
 pub struct Analyser {
     pub(super) authenticated_report_request:
         Option<std::sync::Weak<super::authenticated_report::ReportCaptureRequest>>,
-    pub(super) resolved_input: Option<super::input::ResolvedAnalysisInput>,
+    pub(super) resolved_input: Option<tcl_model::input::ResolvedAnalysisInput>,
     /// Public accumulator returned by [`Analyser::analyse`].
     pub result: AnalysisResult,
     /// Path through ``result.global_scope`` to the currently-active
@@ -591,17 +591,14 @@ pub struct Analyser {
     pub(super) concatenated_windows: Vec<(String, tcl_lexer::Span)>,
     /// Each proc body a call may ask script-parameter contracts of, by body
     /// span: its formals and body text.
-    pub(super) script_parameter_bodies: HashMap<
-        tcl_lexer::Span,
-        (
-            Vec<crate::signature_scan::types::ParamDef>,
-            std::sync::Arc<str>,
-        ),
-    >,
+    pub(super) script_parameter_bodies:
+        HashMap<tcl_lexer::Span, (Vec<tcl_model::procedure::ParamDef>, std::sync::Arc<str>)>,
     /// Contracts already inferred for a body in
     /// [`Self::script_parameter_bodies`].
-    pub(super) script_parameter_contracts:
-        HashMap<tcl_lexer::Span, std::sync::Arc<HashMap<String, super::types::ScriptParameter>>>,
+    pub(super) script_parameter_contracts: HashMap<
+        tcl_lexer::Span,
+        std::sync::Arc<HashMap<String, tcl_model::procedure::ScriptParameter>>,
+    >,
     /// The first syntax cut of such a document and the registry's verdicts
     /// on the commands recovered after it, published once every other
     /// emitter has run.
@@ -836,7 +833,8 @@ pub struct Analyser {
     /// the call from a proved fact rather than its shape.  `None` — the
     /// default, and every single-file analysis — keeps the abstention exactly
     /// as it was.
-    pub workspace_class_factories: Option<std::sync::Arc<super::types::ClassFactoryIndex>>,
+    pub workspace_class_factories:
+        Option<std::sync::Arc<tcl_model::class_factories::ClassFactoryIndex>>,
     /// Instance methods dispatchable on some workspace **descendant** of
     /// each class, keyed by ancestor qualified name — the cross-file half of
     /// the template-method abstention.  A base class calling
@@ -846,14 +844,15 @@ pub struct Analyser {
     /// the W308 the sibling file refutes.  `None` — the default, and every
     /// single-file analysis — changes nothing: the warning keeps firing
     /// exactly as the per-file evidence dictates.
-    pub workspace_subclass_methods: Option<std::sync::Arc<super::types::SubclassProvidedMethods>>,
+    pub workspace_subclass_methods:
+        Option<std::sync::Arc<tcl_model::class_factories::SubclassProvidedMethods>>,
     /// Procedures other workspace documents define that a call may trust,
     /// as declarations; the document's own declarations win over them.
     pub workspace_declared_commands: Option<std::sync::Arc<tcl_registry::model::DeclaredSurface>>,
     /// Sibling workspace files an implicit auto-load index offers, sourced in
     /// full when the document calls one of their commands while it is absent.
     pub workspace_source_modules:
-        Option<std::sync::Arc<Vec<crate::command_binding::TrustedSourceModuleLoader>>>,
+        Option<std::sync::Arc<Vec<tcl_model::input::TrustedSourceModuleLoader>>>,
     /// When `true` (the per-item shell walk), `handle_proc_command` / OO method
     /// walks record their body for separate analysis (`deferred_bodies`) instead
     /// of recursing into it immediately.  Set only for the shell pass; the
@@ -1055,7 +1054,7 @@ pub struct Analyser {
     /// resolution uses.
     ///
     /// Cleared at the top of each `analyse` run.
-    pub(super) deferred_class_creations: Vec<super::types::DeferredClassCreation>,
+    pub(super) deferred_class_creations: Vec<tcl_model::class_factories::DeferredClassCreation>,
 }
 
 /// W108 non-ASCII detection mode for the `tclLsp.style.nonAscii`

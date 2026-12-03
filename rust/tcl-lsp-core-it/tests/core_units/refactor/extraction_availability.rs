@@ -48,8 +48,7 @@ fn logical_extraction_keeps_supplied_availability_and_source_configuration() {
     let index = LineIndex::new(source);
     let end = u32::try_from(source.len()).unwrap();
     let analyse = |context| {
-        let input =
-            tcl_compiler::analyser::ResolvedAnalysisInput::new(profile, profile, context, config);
+        let input = tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context, config);
         Analyser::new()
             .with_resolved_input(input)
             .analyse(source, profile.name)
@@ -69,7 +68,7 @@ fn logical_extraction_keeps_supplied_availability_and_source_configuration() {
     missing.resolved_input = None;
     assert!(extract_variable(source, (5, end), "seasoning", &missing, &index).is_none());
     let mut foreign = analysis.clone();
-    foreign.resolved_input = Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    foreign.resolved_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         tcl_registry::model::ingress::resolve_environment("tcl9.1").default_context_registry(),

@@ -21,9 +21,9 @@
 
 use std::sync::Arc;
 
-use tcl_compiler::analyser::ResolvedAnalysisInput;
 use tcl_compiler::analyser::state::Analyser;
 use tcl_compiler::registry_invocation::source_structure::source_registered_instance_words_at;
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::Arity;
 use tcl_registry::CommandSpec;
 use tcl_registry::SubCommand;

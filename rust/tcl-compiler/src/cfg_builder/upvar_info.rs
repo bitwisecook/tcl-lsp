@@ -589,7 +589,7 @@ pub(super) fn collect_upvar_targets_with_bindings(
 struct UpvarBindings<'a> {
     module: &'a crate::ir::Module,
     source: &'a ModuleCommandBindings,
-    input: &'a crate::analyser::ResolvedAnalysisInput,
+    input: &'a tcl_model::input::ResolvedAnalysisInput,
     metadata: crate::registry_invocation::InvocationMetadataContext<'a>,
 }
 impl UpvarBindings<'_> {

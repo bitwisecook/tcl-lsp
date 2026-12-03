@@ -40,6 +40,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::hash::Hash;
 use std::sync::{Arc, Mutex, OnceLock, Weak};
+use tcl_model::input::TrustedSourceModuleLoader;
 use tcl_names::command::{
     AllocationIncarnation, BindingKind, CommandAllocation, CommandAllocationSite, CommandIdentity,
     SourceCommandKey,
@@ -502,9 +503,9 @@ struct BindingBaseline {
     metadata_context: crate::registry_invocation::OwnedInvocationMetadataContext,
     /// Explicit module-declared frame effects, independent of native cells.
     declared: Arc<crate::ir::DeclaredFrameEffects>,
-    logical_source_input: Option<crate::analyser::ResolvedAnalysisInput>,
+    logical_source_input: Option<tcl_model::input::ResolvedAnalysisInput>,
     source_read_config: crate::var_resolve::SourceReadConfiguration,
-    vendor_source_input: Option<crate::analyser::ResolvedAnalysisInput>,
+    vendor_source_input: Option<tcl_model::input::ResolvedAnalysisInput>,
     hosted_execution_context: Option<tcl_registry::f5::BigIpExecutionContext>,
     execution_name_policy: Option<tcl_syntax::naming::ExecutionNamePolicy>,
     compiled_variable_provider:
@@ -835,7 +836,7 @@ pub use source_walk::{
     SourceBodyPhase, SourceBodyPhaseReachability, SourceImplicitMathInvocation,
     undeclared_transitions_leave_command_world_closed,
 };
-pub use trusted_packages::{TrustedCommandLookup, TrustedPackageLoader, TrustedSourceModuleLoader};
+pub use trusted_packages::{TrustedCommandLookup, TrustedPackageLoader};
 use trusted_packages::{
     apply_package_transition, trusted_loader_is_selected, trusted_package_loader,
 };
@@ -1038,8 +1039,7 @@ pub struct SourceCommandBindings {
     // Derived point-memo lifetime, outside semantic equality and hash.
     source_point_cache_lease: Option<Arc<source_analysis_cache::SourcePointCacheLease>>,
     conditional_source: conditional_source::SourceConditionalKernel,
-    analyser_source_settings:
-        Option<Arc<crate::analyser::source_settings::OriginalAnalyserSourceSettings>>,
+    analyser_source_settings: Option<Arc<tcl_model::input::OriginalAnalyserSourceSettings>>,
     original_analysis_owner: Option<Arc<OriginalSourceAnalysisOwner>>,
     // The original analysis retains derived receipts through Module lifetime.
     // Equality and execution identity remain independent of cache warmth.

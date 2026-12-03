@@ -1186,7 +1186,8 @@ mod provider_tests {
     fn analysed_formatting_keeps_current_source_and_typed_unavailability() {
         // naming.editor.original-source-formatting
         // docs/design/analysis/name-resolution-proofs/editor-original-source-formatting.md
-        use tcl_compiler::analyser::{Analyser, ResolvedAnalysisInput};
+        use tcl_compiler::analyser::Analyser;
+        use tcl_model::input::ResolvedAnalysisInput;
         super::super::install_surfaces();
         let source = "if 1 {\nset value 1\n}\n";
         let config = FormatterConfig::default();
@@ -1763,7 +1764,7 @@ fn original_formatter_body_parsing_keeps_bom_content_and_complete_parent_config(
         braced_var: tcl_lexer::BracedVarStyle::FirstClose,
         ..tcl_lexer::LexerConfig::for_file_grammar(profile.grammar)
     };
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         tcl_registry::model::ingress::context_for_profile(profile),

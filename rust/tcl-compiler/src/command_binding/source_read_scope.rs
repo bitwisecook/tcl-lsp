@@ -414,7 +414,7 @@ impl SourceReadScope {
 
 fn logical_prefix_inputs_match(
     target: &super::SourceCommandTarget,
-    source: &crate::analyser::ResolvedAnalysisInput,
+    source: &tcl_model::input::ResolvedAnalysisInput,
     advice: &OriginalSourceCommandTransitionAdvice,
     prefix_len: usize,
 ) -> bool {

@@ -561,7 +561,7 @@ impl SourceCommandBindings {
         tokens: &crate::ir::CommandTokens,
         parents: &[DeclarationLayoutObservation],
         registry: tcl_registry::facts::FactView<'_>,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         config: tcl_lexer::LexerConfig,
     ) -> bool {
         !(input

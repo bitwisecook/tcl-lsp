@@ -400,7 +400,7 @@ fn substitution_expression(
     let mut parser = dialect.expression_parse_context(
         metadata
             .source_analysis_input()
-            .map(crate::analyser::ResolvedAnalysisInput::unit_profile),
+            .map(tcl_model::input::ResolvedAnalysisInput::unit_profile),
     );
     parser.lexer_grammar = context.config.grammar_over(parser.lexer_grammar);
     Some(crate::expr_parser::parse_expr_with_syntax_context(

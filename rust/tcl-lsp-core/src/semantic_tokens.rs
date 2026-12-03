@@ -568,7 +568,7 @@ fn standalone_analyser(
     let context = tcl_registry::model::context_for_profile(dialect);
     let context =
         std::sync::Arc::new(context.with_command_store(registry.snapshot().shared_registry()));
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         dialect,
         dialect,
         context,

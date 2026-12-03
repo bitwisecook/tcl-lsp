@@ -117,7 +117,7 @@ pub fn formatting_with(
 pub fn formatting_with_input(
     source: &str,
     config: &FormatterConfig,
-    input: &tcl_compiler::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
 ) -> Vec<TextEdit> {
     full_document_edit(source, engine::format_tcl_with_input(source, config, input))
 }
@@ -150,7 +150,7 @@ pub fn formatting_with_analysis(
 fn original_formatting_input<'a>(
     source: &str,
     analysis: &'a tcl_compiler::analyser::AnalysisResult,
-) -> Option<&'a tcl_compiler::analyser::ResolvedAnalysisInput> {
+) -> Option<&'a tcl_model::input::ResolvedAnalysisInput> {
     // Analysis replaces lone CRs without changing source offsets. Formatter
     // output and client edit coordinates still use the original terminators.
     let analysis_source = tcl_lexer::normalise_lone_cr(source);
@@ -212,7 +212,7 @@ pub fn range_formatting_with_input(
     source: &str,
     range: LspRange,
     config: &FormatterConfig,
-    input: &tcl_compiler::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
 ) -> Vec<TextEdit> {
     let config = config.for_resolved_input(input);
     let context = input.context_registry();
@@ -260,7 +260,7 @@ fn range_formatting_impl(
     range: LspRange,
     config: &FormatterConfig,
     registry: FactView<'_>,
-    input: Option<&tcl_compiler::analyser::ResolvedAnalysisInput>,
+    input: Option<&tcl_model::input::ResolvedAnalysisInput>,
     layout: Option<engine::FormattingSourceLayout>,
 ) -> Vec<TextEdit> {
     // Tcl's source-channel boundary maps every document line ending to LF.

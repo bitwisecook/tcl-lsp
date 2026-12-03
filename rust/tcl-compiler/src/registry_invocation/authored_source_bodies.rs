@@ -369,13 +369,11 @@ impl OriginalAuthoredProcedureBody {
         procedure: &Procedure,
     ) -> Option<AuthoredProcedureFormalTopology> {
         self.matches_procedure(module, procedure).then_some(())?;
-        let common =
-            crate::signature_scan::formal_count::SourceFormalCountProjection::from_logical_formals(
-                &self.parameters_text,
-                &self.parameters,
-            );
-        if common.origin() == crate::signature_scan::formal_count::SourceFormalCountOrigin::Unknown
-        {
+        let common = crate::signature_scan::formal_count::logical_formals_projection(
+            &self.parameters_text,
+            &self.parameters,
+        );
+        if common.origin() == tcl_model::procedure::SourceFormalCountOrigin::Unknown {
             return None;
         }
         Some(AuthoredProcedureFormalTopology {

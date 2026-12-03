@@ -166,7 +166,7 @@ oo::class create C {mixin M; constructor {} {my pick name; puts $name}}";
         let traits =
             tcl_compiler::analyser::param_traits::infer_param_traits(&["input"], body, env);
         assert!(
-            traits["input"].contains(&tcl_compiler::analyser::types::ProcArgTrait::VarWrite),
+            traits["input"].contains(&tcl_model::procedure::ProcArgTrait::VarWrite),
             "{dialect}"
         );
         let source_bindings = realm.source_bindings_ref();

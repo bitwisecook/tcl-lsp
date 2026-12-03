@@ -188,7 +188,7 @@ pub(super) fn path_analysis(
     profile: &'static tcl_dialect::DialectProfile,
     config: tcl_lexer::LexerConfig,
 ) -> tcl_compiler::analyser::AnalysisResult {
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         tcl_registry::model::ingress::context_for_profile(profile),

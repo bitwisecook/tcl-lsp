@@ -20,7 +20,8 @@
 
 use rustc_hash::{FxHashMap, FxHashSet};
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::analyser::types::{ProcArgTrait, ProcDef};
+use tcl_compiler::analyser::types::ProcDef;
+use tcl_model::procedure::ProcArgTrait;
 
 /// Extra "this argument names a written variable" positions for commands the
 /// static [`CommandRegistry`] does not model — user procs whose parameters the

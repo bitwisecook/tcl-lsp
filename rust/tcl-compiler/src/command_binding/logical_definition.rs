@@ -22,8 +22,8 @@ use super::{
     Arc, MayBinding, ModuleCommandBindings, ResolvedCommandTarget, SourceCommandTarget,
     SourceExecutionContext, SourceOutcomes, source_binding_projection,
 };
-use crate::analyser::ResolvedAnalysisInput;
 use tcl_lexer::{NativeWord, SourceChannel};
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_names::command::{BindingKind, CommandAllocationSite, SourceCommandKey};
 use tcl_names::namespace::SourceNamespaceKey;
 

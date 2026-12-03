@@ -178,7 +178,7 @@ fn logical_outline_requires_current_complete_source_and_input() {
     );
     let mut foreign = analysis.clone();
     let input = analysis.resolved_input.as_ref().unwrap();
-    foreign.resolved_input = Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    foreign.resolved_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
         input.analyser_profile(),
         input.unit_profile(),
         tcl_registry::model::ingress::resolve_environment("tcl8.4").default_context_registry(),

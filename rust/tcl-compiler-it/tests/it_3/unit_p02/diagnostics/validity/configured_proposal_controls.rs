@@ -19,8 +19,9 @@
 //! Moved from `tcl-compiler/src/analyser/diagnostics/validity/configured_proposal_controls.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::{Analyser, ResolvedAnalysisInput};
+use tcl_compiler::analyser::Analyser;
 use tcl_core_types::DiagCode;
+use tcl_model::input::ResolvedAnalysisInput;
 
 fn input() -> ResolvedAnalysisInput {
     let profile = tcl_dialect::DialectProfile::plain_tcl();

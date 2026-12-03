@@ -91,7 +91,7 @@ fn optimize_under(args: &Value, inputs: &PolicyInputs) -> ToolResult {
         Ok(context) => context.with_command_store(std::sync::Arc::clone(&registry)),
         Err(miss) => return Err(tool_error(miss)),
     };
-    let analysis_input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let analysis_input = tcl_model::input::ResolvedAnalysisInput::new(
         dialect_profile,
         dialect_profile,
         std::sync::Arc::new(context),

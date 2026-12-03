@@ -62,7 +62,7 @@ pub(super) struct FreshAnalyserInputs {
     pub(super) resource: ResourceAnalyserInputs,
     pub(super) workspace_declared_commands: Option<Arc<tcl_registry::model::DeclaredSurface>>,
     pub(super) workspace_source_modules:
-        Option<Arc<Vec<tcl_compiler::command_binding::TrustedSourceModuleLoader>>>,
+        Option<Arc<Vec<tcl_model::input::TrustedSourceModuleLoader>>>,
 }
 
 /// Everything a fresh analysis of one document depends on.
@@ -74,7 +74,7 @@ pub(super) struct FreshAnalysisKey {
     pub(super) analyser_inputs_epoch: u64,
     pub(super) class_factory_generation: u64,
     pub(super) inputs: FreshAnalyserInputs,
-    pub(super) resolved_input: Option<tcl_compiler::analyser::ResolvedAnalysisInput>,
+    pub(super) resolved_input: Option<tcl_model::input::ResolvedAnalysisInput>,
 }
 
 impl PartialEq for FreshAnalysisKey {

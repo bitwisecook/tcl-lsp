@@ -64,7 +64,7 @@ impl OriginalJimFreshReferencePrefix {
     pub(super) fn capture(
         bindings: &SourceCommandBindings,
         world: &ModuleCommandBindings,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         policy: NamePolicyProtocol,
     ) -> Option<Arc<Self>> {
         let owner = Arc::clone(bindings.original_analysis_owner()?);
@@ -123,7 +123,7 @@ impl OriginalJimFreshReferencePrefix {
     pub(super) fn matches(
         &self,
         bindings: &SourceCommandBindings,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> bool {
         bindings
             .original_analysis_owner()
@@ -173,7 +173,7 @@ fn fresh_root_entry(
     bindings: &SourceCommandBindings,
     world: &ModuleCommandBindings,
     first: &[NativeWord],
-    input: &crate::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
     policy: NamePolicyProtocol,
 ) -> Option<Arc<OriginalDiagnosticFrameEntry>> {
     let origin = bindings.root_origin.as_ref()?;

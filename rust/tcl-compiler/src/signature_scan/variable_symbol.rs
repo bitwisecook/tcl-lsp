@@ -683,7 +683,7 @@ impl SignatureSourceVariableOccurrence {
     pub fn matches_logical_source_view(
         &self,
         image: &tcl_lexer::SourceImage,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> bool {
         self.logical_scope.as_ref().is_some_and(|scope| {
             scope.matches_source(image, input) && scope.matches_name(self.span, &self.input)
@@ -883,7 +883,7 @@ impl SignatureSourceVariableOccurrence {
     pub(crate) fn matches_logical_source(
         &self,
         image: &tcl_lexer::SourceImage,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> bool {
         self.logical_scope.as_ref().is_none_or(|scope| {
             scope.matches_source(image, input) && scope.matches_name(self.span, &self.input)

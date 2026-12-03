@@ -16,9 +16,9 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use std::sync::Arc;
-use tcl_compiler::analyser::ResolvedAnalysisInput;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::compilation_unit::UnitBuildOptions;
+use tcl_model::input::ResolvedAnalysisInput;
 
 mod footprint;
 mod invocation_metadata;

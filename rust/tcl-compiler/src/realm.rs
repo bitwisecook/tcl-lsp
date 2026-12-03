@@ -126,7 +126,7 @@ impl<'a> HeadWords<'a> {
 #[derive(Debug, Clone, Default)]
 pub struct CommandBindingRealm {
     bindings: SourceCommandBindings,
-    source_input: Option<crate::analyser::ResolvedAnalysisInput>,
+    source_input: Option<tcl_model::input::ResolvedAnalysisInput>,
     specs: BTreeMap<String, SpecKey>,
     original_tokens: original_tokens::OriginalCommandTokenCache,
     original_bindings: original_bindings::OriginalInvocationBindingCache,
@@ -171,7 +171,7 @@ static EMPTY_REALM: std::sync::LazyLock<CommandBindingRealm> =
 impl CommandBindingRealm {
     pub(crate) fn with_analyser_source_settings(
         mut self,
-        settings: std::sync::Arc<crate::analyser::source_settings::OriginalAnalyserSourceSettings>,
+        settings: std::sync::Arc<tcl_model::input::OriginalAnalyserSourceSettings>,
     ) -> Self {
         self.bindings.retain_analyser_source_settings(settings);
         self.stamped = StampedTokenMemo::default();
@@ -182,7 +182,7 @@ impl CommandBindingRealm {
     /// interpretation. Changing a public result projection cannot replace them.
     pub(crate) fn with_resolved_analysis_input(
         mut self,
-        input: crate::analyser::ResolvedAnalysisInput,
+        input: tcl_model::input::ResolvedAnalysisInput,
     ) -> Self {
         self.source_input = Some(input);
         self.stamped = StampedTokenMemo::default();
@@ -195,12 +195,12 @@ impl CommandBindingRealm {
     #[must_use]
     pub fn matches_resolved_analysis_input(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> bool {
         self.source_input.as_ref() == Some(input)
     }
     /// The complete input this realm's source interpretation was sealed with.
-    pub(crate) fn resolved_source_input(&self) -> Option<&crate::analyser::ResolvedAnalysisInput> {
+    pub(crate) fn resolved_source_input(&self) -> Option<&tcl_model::input::ResolvedAnalysisInput> {
         self.source_input.as_ref()
     }
 
@@ -288,7 +288,7 @@ impl CommandBindingRealm {
     pub fn lexical_source_header_unpositioned(
         &self,
         image: &tcl_lexer::SourceImage,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         name: &str,
     ) -> Option<String> {
         // naming.minifier.logical-source-header
@@ -323,7 +323,7 @@ impl CommandBindingRealm {
     pub fn lexical_source_header_for_words(
         &self,
         image: &tcl_lexer::SourceImage,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         words: &[tcl_lexer::NativeWord],
     ) -> Option<String> {
         // naming.minifier.complete-logical-metadata
@@ -437,7 +437,7 @@ impl CommandBindingRealm {
         if !self
             .source_input
             .as_ref()
-            .is_some_and(crate::analyser::ResolvedAnalysisInput::has_logical_source_name_context)
+            .is_some_and(tcl_model::input::ResolvedAnalysisInput::has_logical_source_name_context)
         {
             return written;
         }
@@ -969,7 +969,7 @@ fn hosted_document_realm_bindings(
         tcl_registry::model::ingress::context_for_profile(dialect)
             .with_command_store(registry.snapshot().shared_registry()),
     );
-    let input = crate::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         dialect,
         dialect,
         context,
@@ -1001,7 +1001,7 @@ pub fn document_realm_bindings_with_config(
 #[must_use]
 pub fn document_realm_bindings_for_fresh_hosted_source(
     source: &str,
-    input: &crate::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
 ) -> Option<CommandBindingRealm> {
     let context = input.context_registry();
     let registry = context.commands();
@@ -1045,7 +1045,7 @@ pub fn document_realm_bindings_for_fresh_hosted_source(
 #[must_use]
 pub fn document_realm_bindings_with_resolved_input(
     source: &str,
-    input: &crate::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
     declared: Option<&crate::command_binding::SourceDeclaredCommandContracts>,
 ) -> CommandBindingRealm {
     // naming.diagnostic.original-math-function-subject
@@ -1077,7 +1077,7 @@ pub fn document_realm_bindings_with_resolved_input(
 #[must_use]
 pub(crate) fn document_shell_realm_with_resolved_input(
     source: &str,
-    input: &crate::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
 ) -> CommandBindingRealm {
     let context = input.context_registry();
     let config = input.lexer_config();
@@ -1110,7 +1110,7 @@ pub(crate) fn document_shell_realm_with_resolved_input(
 /// driver's file protocol is retained; this supplies no Native name recipe.
 pub(crate) fn document_lexical_realm_with_resolved_input(
     source: &str,
-    input: &crate::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
     declared: Option<&crate::command_binding::SourceDeclaredCommandContracts>,
 ) -> CommandBindingRealm {
     // naming.minifier.logical-source-header
@@ -1133,7 +1133,7 @@ pub(crate) fn document_lexical_realm_with_resolved_input(
 /// a non-Logical or hosted input declines.
 pub(crate) fn document_package_index_survey_realm_with_resolved_input(
     source: &str,
-    input: &crate::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
     declared: &crate::command_binding::SourceDeclaredCommandContracts,
 ) -> Option<CommandBindingRealm> {
     if input.has_hosted_source_name_context() || !input.has_logical_source_name_context() {
@@ -1153,7 +1153,7 @@ pub(crate) fn document_package_index_survey_realm_with_resolved_input(
 }
 
 fn logical_source_options(
-    input: &crate::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
 ) -> crate::command_binding::SourceAnalysisOptions<'_> {
     let mut dialect = tcl_native_model::InvocationDialect::of_profile(input.unit_profile());
     dialect.lexer_grammar = input.lexer_config().grammar_over(dialect.lexer_grammar);
@@ -1182,7 +1182,7 @@ fn logical_source_options(
 /// so the loader's own `proc` is an original lookup.
 pub(crate) fn document_vendor_realm_with_resolved_input(
     source: &str,
-    input: &crate::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
     declared: Option<&crate::command_binding::SourceDeclaredCommandContracts>,
 ) -> CommandBindingRealm {
     // naming.vendor.original-source-context-input
@@ -1283,7 +1283,7 @@ pub(crate) fn original_logical_realm_from_source_bindings(
 /// carries, without a Logical name-advice input.
 pub(crate) fn original_authored_realm_from_source_bindings(
     bindings: &SourceCommandBindings,
-    input: &crate::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
 ) -> Option<CommandBindingRealm> {
     let config = bindings.original_source_lexer_config()?;
     let image = bindings.source_origin()?.source_image();

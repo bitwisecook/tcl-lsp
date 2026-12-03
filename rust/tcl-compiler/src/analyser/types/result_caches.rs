@@ -52,7 +52,7 @@ impl PartialEq for HierarchyCache {
 #[derive(Debug, Clone, PartialEq)]
 pub(super) struct SourceWordsStamp {
     realm: usize,
-    pub(super) input: Option<super::super::ResolvedAnalysisInput>,
+    pub(super) input: Option<tcl_model::input::ResolvedAnalysisInput>,
     pub(super) config: Option<tcl_lexer::LexerConfig>,
     context_unavailable: bool,
 }

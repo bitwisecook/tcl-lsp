@@ -16,13 +16,14 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::analyser::{Analyser, AnalysisResult, ResolvedAnalysisInput};
+use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_lexer::LexerConfig;
 use tcl_lsp_core::tk_preview::{
     MAX_TK_UI_UNCERTAINTIES, MAX_TK_UI_WIDGETS, TK_UI_SCHEMA_VERSION, TkFactCertainty, TkUiModel,
     TkUncertaintyKind, TkWidget, analyse_tk_ui, analyse_tk_ui_with_analysis,
 };
 use tcl_lsp_core::{profile_for_dialect, registry_for_dialect_profile};
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::traits::Traits;
 
 fn model(source: &str) -> TkUiModel {

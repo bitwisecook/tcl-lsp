@@ -19,8 +19,8 @@
 //! Moved from `tcl-compiler/src/command_binding/hosted_procedure_body.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::ResolvedAnalysisInput;
 use tcl_compiler::command_binding::SourceCommandBindings;
+use tcl_model::input::ResolvedAnalysisInput;
 fn fixture(source: &str) -> (SourceCommandBindings, ResolvedAnalysisInput) {
     fixture_with_history(source, false)
 }

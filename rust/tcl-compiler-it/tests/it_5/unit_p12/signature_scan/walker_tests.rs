@@ -219,7 +219,7 @@ fn selected_scan_supplied_availability_and_missing_owner_are_terminal() {
         tcl_registry::model::ingress::static_context_for("tcl8.4")
             .with_command_store(std::sync::Arc::clone(registry)),
     );
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(profile, profile, older, config);
+    let input = tcl_model::input::ResolvedAnalysisInput::new(profile, profile, older, config);
     for metadata in [
         tcl_compiler::registry_invocation::InvocationMetadataInput::SuppliedSource(Some(&input)),
         tcl_compiler::registry_invocation::InvocationMetadataInput::SuppliedSource(None),

@@ -25,10 +25,11 @@ use super::{
     OriginalSourceCommandTransitionAdvice, OriginalSourceTransitionAdviceTape,
     source_class::merge_receipt,
 };
-use crate::analyser::{AnalysisResult, ClassDef, ResolvedAnalysisInput};
+use crate::analyser::{AnalysisResult, ClassDef};
 use std::sync::Arc;
 use tcl_core_types::ByteCommandSlot;
 use tcl_lexer::{LexerConfig, NativeWord, SourceImage, Token};
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::model::ContextRegistry;
 use tcl_syntax::{
     naming::{NamePolicyAuthority, NamePolicyProtocol, NativeNameProtocol},

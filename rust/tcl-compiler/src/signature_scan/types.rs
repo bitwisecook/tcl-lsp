@@ -23,22 +23,7 @@
 use std::collections::BTreeMap;
 
 use tcl_lexer::Span;
-
-/// A single Tcl proc parameter declaration.
-///
-/// The `default_value`
-/// is the literal text following the parameter name inside a braced
-/// `{name default}` form — whitespace before it is stripped, whitespace
-/// inside the default text is preserved.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct ParamDef {
-    /// Parameter name as written in the proc declaration.
-    pub name: String,
-    /// `true` when the parameter has a default value.
-    pub has_default: bool,
-    /// The default-value text when [`Self::has_default`] is `true`.
-    pub default_value: Option<String>,
-}
+use tcl_model::procedure::ParamDef;
 
 /// A `proc` definition recorded by the signature scanner.
 ///
@@ -108,9 +93,7 @@ impl SignatureProc {
 
     /// Stable descriptive header count, without source bytes or runtime grants.
     #[must_use]
-    pub fn formal_count_projection(
-        &self,
-    ) -> crate::signature_scan::formal_count::SourceFormalCountProjection {
+    pub fn formal_count_projection(&self) -> tcl_model::procedure::SourceFormalCountProjection {
         self.formal_count
             .projection(&self.params, self.params_computed)
     }

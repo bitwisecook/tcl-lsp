@@ -211,7 +211,7 @@ fn check_variable_extraction(
 /// inserted-cell/store semantics and reached-frame obligations remain separate.
 struct LogicalVariableExtractionRecipe {
     image: SourceImage,
-    input: tcl_compiler::analyser::ResolvedAnalysisInput,
+    input: tcl_model::input::ResolvedAnalysisInput,
     invocation: tcl_compiler::registry_invocation::source_structure::OriginalRegistryWords,
     selected: tcl_lexer::NativeWord,
     name: String,
@@ -531,7 +531,7 @@ fn assignment_candidate_unit(
     source: &str,
     registry: FactView<'_>,
     config: LexerConfig,
-    input: &tcl_compiler::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
 ) -> tcl_compiler::compilation_unit::CompilationUnit {
     use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
     CompilationUnit::build_with_analysis_input(

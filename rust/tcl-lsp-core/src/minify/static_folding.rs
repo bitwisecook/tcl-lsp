@@ -43,7 +43,7 @@ fn safe_taint_colours() -> TaintColour {
 /// Fold only original quoted words whose exact reads have independent erasure proof.
 pub(super) fn fold_original_static_substrings(
     source: &str,
-    input: &tcl_compiler::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
 ) -> (String, usize, BTreeMap<String, String>) {
     let analysis = original::analysis_with_input(source, input);
     let context = input.context_registry();

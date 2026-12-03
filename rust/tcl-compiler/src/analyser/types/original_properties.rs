@@ -37,7 +37,7 @@ pub struct OriginalSourcePropertyMetadata {
     getter: Option<SignatureSourceNameInput>,
     setter: Option<SignatureSourceNameInput>,
     accessor_advice: tcl_registry::definer::SourcePropertyAccessorAdvice,
-    producer_input: crate::analyser::ResolvedAnalysisInput,
+    producer_input: tcl_model::input::ResolvedAnalysisInput,
 }
 
 impl OriginalSourcePropertyMetadata {
@@ -50,7 +50,7 @@ impl OriginalSourcePropertyMetadata {
         setter: Option<SignatureSourceNameInput>,
         provenance: (
             tcl_registry::definer::SourcePropertyAccessorAdvice,
-            crate::analyser::ResolvedAnalysisInput,
+            tcl_model::input::ResolvedAnalysisInput,
         ),
     ) -> Option<Self> {
         let (accessor_advice, producer_input) = provenance;

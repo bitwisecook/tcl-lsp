@@ -26,12 +26,12 @@ use tcl_core_types::DiagCode;
 fn input(
     actual: &str,
     store: Arc<tcl_registry::CommandRegistry>,
-) -> tcl_compiler::analyser::ResolvedAnalysisInput {
+) -> tcl_model::input::ResolvedAnalysisInput {
     let profile = tcl_dialect::DialectProfile::find("tcl9.0").unwrap();
     let context = tcl_registry::model::resolve_environment(actual)
         .default_context_registry()
         .with_command_store(store);
-    tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         Arc::new(context),
@@ -41,7 +41,7 @@ fn input(
 
 fn fixture(
     source: &str,
-    input: &tcl_compiler::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
     native: &Arc<tcl_runtime_api::NativeCompilationEntry>,
 ) -> Analyser {
     let entry = Arc::from(tcl_compiler::command_binding::SourceAnalysisEntry {

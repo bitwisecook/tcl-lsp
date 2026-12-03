@@ -417,7 +417,7 @@ enum OriginalRegistryCapturePurpose {
 #[derive(Debug)]
 pub struct OriginalSourceRegistryContext {
     image: tcl_lexer::SourceImage,
-    input: crate::analyser::ResolvedAnalysisInput,
+    input: tcl_model::input::ResolvedAnalysisInput,
     realm: crate::realm::CommandBindingRealm,
     purpose: OriginalRegistryCapturePurpose,
 }
@@ -482,7 +482,7 @@ pub struct OriginalNativeSourceApplicability {
     unknown_residual: bool,
     may_be_absent: bool,
     source_advice: Option<(
-        crate::analyser::ResolvedAnalysisInput,
+        tcl_model::input::ResolvedAnalysisInput,
         std::sync::Arc<crate::command_binding::OriginalSourceCommandTransitionAdvice>,
     )>,
 }
@@ -1050,7 +1050,7 @@ impl OriginalRegistryWords {
     #[must_use]
     pub fn source_expression_script_bodies_at(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         expression_base: u32,
     ) -> Option<Vec<super::OriginalSourceScriptBody>> {
         super::source_scoped_body::source_expression_script_bodies_at(self, input, expression_base)
@@ -1066,7 +1066,7 @@ impl OriginalRegistryWords {
     #[must_use]
     pub fn source_expression_script_bodies(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Option<Vec<super::OriginalSourceScriptBody>> {
         super::source_scoped_body::source_expression_script_bodies(self, input)
     }

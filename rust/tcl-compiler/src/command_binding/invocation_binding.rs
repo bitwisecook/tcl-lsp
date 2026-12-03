@@ -332,7 +332,7 @@ impl SourceInvocationBinding {
         &self,
         tokens: &crate::ir::CommandTokens,
         registry: tcl_registry::facts::FactView<'_>,
-    ) -> Option<&crate::analyser::ResolvedAnalysisInput> {
+    ) -> Option<&tcl_model::input::ResolvedAnalysisInput> {
         if self.has_original_source_layout_owner() {
             return None;
         }
@@ -356,7 +356,7 @@ impl SourceInvocationBinding {
     pub(crate) fn original_logical_source_words(
         &self,
         tokens: &crate::ir::CommandTokens,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<crate::registry_invocation::source_structure::OriginalRegistryWords> {
         if self.has_original_source_layout_owner()
@@ -556,7 +556,7 @@ impl SourceInvocationBinding {
 
     pub(crate) fn original_logical_prefix_source_input(
         &self,
-    ) -> Option<&crate::analyser::ResolvedAnalysisInput> {
+    ) -> Option<&tcl_model::input::ResolvedAnalysisInput> {
         let state = &self.lookup_state.as_ref()?.state;
         let input = state.logical_source_name_advice_input()?;
         (input.has_logical_source_name_context()
@@ -581,7 +581,7 @@ impl SourceCommandTarget {
     /// Genuine captured Logical source words, independently of Native prefix inputs.
     pub(crate) fn original_logical_prepended_name_inputs(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         image: &tcl_lexer::SourceImage,
         config: tcl_lexer::LexerConfig,
     ) -> Option<&[crate::signature_scan::scope::SignatureSourceNameInput]> {
@@ -600,7 +600,7 @@ impl SourceCommandTarget {
     /// This has no Native/authored name-key policy or written call-site anchor.
     pub(crate) fn original_logical_prepended_source_inputs(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         image: &tcl_lexer::SourceImage,
         config: tcl_lexer::LexerConfig,
     ) -> Option<&[OriginalLogicalSourceNameInput]> {

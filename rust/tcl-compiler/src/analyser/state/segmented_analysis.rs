@@ -370,8 +370,10 @@ impl Analyser {
         // The same configured analysis the fast path ran under: dropping the
         // driver's workspace, target and version settings here would give the
         // fallback (taken on most edits) a different answer from the fast path.
-        super::super::source_settings::OriginalAnalyserSourceSettings::capture(self)
-            .apply(&mut fresh);
+        super::super::source_settings::apply(
+            &super::super::source_settings::capture(self),
+            &mut fresh,
+        );
         fresh.defer_proc_bodies = false;
         fresh
             .source_analysis_entry

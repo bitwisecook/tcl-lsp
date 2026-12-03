@@ -24,8 +24,8 @@
 use std::sync::Arc;
 use tcl_compiler::analyser::types::AnalysisResult; // p07-parent-use // p07-parent-use
 // p07-parent-use
-use tcl_compiler::analyser::ResolvedAnalysisInput;
 use tcl_compiler::registry_invocation::source_structure::*;
+use tcl_model::input::ResolvedAnalysisInput;
 
 fn minifier_analysis(source: &str) -> AnalysisResult {
     let profile = tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile();

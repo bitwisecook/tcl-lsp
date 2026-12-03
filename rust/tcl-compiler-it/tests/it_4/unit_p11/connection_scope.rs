@@ -65,7 +65,7 @@ fn supplied_unit(
     native: bool,
 ) -> (CompilationUnit, Option<tcl_vm::Vm>) {
     let config = tcl_lexer::LexerConfig::for_profile(Some(profile));
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(context),

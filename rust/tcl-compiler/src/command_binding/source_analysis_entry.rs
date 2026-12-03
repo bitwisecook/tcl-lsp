@@ -23,12 +23,13 @@
 
 use std::sync::Arc;
 
-use super::{TrustedPackageLoader, TrustedSourceModuleLoader};
+use super::TrustedPackageLoader;
+use tcl_model::input::TrustedSourceModuleLoader;
 
 /// Source analysis of a stock `tclsh script.tcl` process starts with a native
 /// stdout sink before any Tcl script can install a channel observer.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct StockTclshStdout(Arc<crate::analyser::ResolvedAnalysisInput>);
+pub struct StockTclshStdout(Arc<tcl_model::input::ResolvedAnalysisInput>);
 
 /// Immutable document/workspace contract carrier. The document-surface owner
 /// remains the only metadata query door; no runtime lookup follows from it.
@@ -42,7 +43,7 @@ impl SourceDeclaredCommandContracts {
     pub(crate) fn for_document(
         source: &str,
         file_path: Option<&str>,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         entry: Option<&SourceAnalysisEntry>,
         workspace: Option<&tcl_registry::model::DeclaredSurface>,
         modules: &[TrustedSourceModuleLoader],
@@ -109,7 +110,7 @@ impl SourceDeclaredCommandContracts {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct SourceAnalysisOptions<'a> {
     /// Actual analyser naming/recovery configuration, captured by its producer.
-    pub analyser_source_settings: Option<&'a Arc<crate::analyser::OriginalAnalyserSourceSettings>>,
+    pub analyser_source_settings: Option<&'a Arc<tcl_model::input::OriginalAnalyserSourceSettings>>,
     /// Authentic source-only parent point; no runtime or Native entry follows.
     pub source_point_entry: Option<&'a super::OriginalSourcePointEntry>,
     /// Actual metadata ingress, independent of naming/frame/handler entry.
@@ -122,10 +123,10 @@ pub struct SourceAnalysisOptions<'a> {
     pub execution_name_policy: Option<tcl_syntax::naming::ExecutionNamePolicy>,
     /// Independently selected complete Logical source advice input. This
     /// grants no native name recipe, entered handler or execution authority.
-    pub logical_source_input: Option<&'a crate::analyser::ResolvedAnalysisInput>,
+    pub logical_source_input: Option<&'a tcl_model::input::ResolvedAnalysisInput>,
     /// Complete hosted source advice input, independent of runtime naming,
     /// storage, entered frames and native implementation recipes.
-    pub vendor_source_input: Option<&'a crate::analyser::ResolvedAnalysisInput>,
+    pub vendor_source_input: Option<&'a tcl_model::input::ResolvedAnalysisInput>,
     /// Compilation request's body inventory; independent of native admission.
     pub compilation_scope: tcl_runtime_api::SourceCompilationScope,
     /// Retain the source identity and entry state only: no command is
@@ -184,7 +185,7 @@ pub(super) fn native_compilation_dialect(
 }
 
 pub(crate) fn source_input_dialect(
-    input: &crate::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
 ) -> tcl_native_model::InvocationDialect {
     let mut dialect = tcl_native_model::InvocationDialect::of_profile(input.unit_profile());
     dialect.lexer_grammar = input.lexer_config().grammar_over(dialect.lexer_grammar);
@@ -224,7 +225,7 @@ impl<'a> SourceAnalysisOptions<'a> {
                 .or(self.vendor_source_input)
                 .map_or(
                     &[],
-                    crate::analyser::ResolvedAnalysisInput::workspace_source_modules,
+                    tcl_model::input::ResolvedAnalysisInput::workspace_source_modules,
                 )
         } else {
             self.trusted_source_modules
@@ -235,7 +236,7 @@ impl<'a> SourceAnalysisOptions<'a> {
     /// The exact word grammar and dialect are kept together; this supplies
     /// no native entry, compiler admission or hosted execution context.
     #[must_use]
-    pub fn for_logical_source(input: &'a crate::analyser::ResolvedAnalysisInput) -> Option<Self> {
+    pub fn for_logical_source(input: &'a tcl_model::input::ResolvedAnalysisInput) -> Option<Self> {
         input.has_logical_source_name_context().then(|| Self {
             logical_source_input: Some(input),
             metadata_context: crate::registry_invocation::InvocationMetadataInput::SuppliedSource(
@@ -249,7 +250,7 @@ impl<'a> SourceAnalysisOptions<'a> {
     /// Retain positively selected hosted source advice without assuming runtime
     /// history, storage, a native worker or a TMM execution context.
     #[must_use]
-    pub fn for_hosted_source(input: &'a crate::analyser::ResolvedAnalysisInput) -> Option<Self> {
+    pub fn for_hosted_source(input: &'a tcl_model::input::ResolvedAnalysisInput) -> Option<Self> {
         input.has_hosted_source_name_context().then(|| Self {
             vendor_source_input: Some(input),
             metadata_context: crate::registry_invocation::InvocationMetadataInput::SuppliedSource(
@@ -292,7 +293,7 @@ impl SourceAnalysisOptions<'_> {
         &self,
         registry: tcl_registry::facts::FactView<'_>,
         config: Option<tcl_lexer::LexerConfig>,
-    ) -> Option<crate::analyser::ResolvedAnalysisInput> {
+    ) -> Option<tcl_model::input::ResolvedAnalysisInput> {
         let input = self.vendor_source_input?;
         if self.native_entry.is_some()
             || self.logical_source_input.is_some()
@@ -314,9 +315,9 @@ impl SourceAnalysisOptions<'_> {
     }
 
     /// The procedure frame the supplier evaluates the whole document inside
-    /// ([`crate::analyser::EntryProcedureFrame`]). A native entry, an
+    /// ([`tcl_model::input::EntryProcedureFrame`]). A native entry, an
     /// inherited source point or an unknown entry selects its own frame.
-    pub(crate) fn entry_procedure_frame(&self) -> Option<&crate::analyser::EntryProcedureFrame> {
+    pub(crate) fn entry_procedure_frame(&self) -> Option<&tcl_model::input::EntryProcedureFrame> {
         if self.native_entry.is_some() || self.source_point_entry.is_some() || self.unknown_entry {
             return None;
         }
@@ -326,14 +327,14 @@ impl SourceAnalysisOptions<'_> {
         };
         supplied
             .or(self.logical_source_input)
-            .and_then(crate::analyser::ResolvedAnalysisInput::entry_procedure_frame)
+            .and_then(tcl_model::input::ResolvedAnalysisInput::entry_procedure_frame)
     }
 
     pub(crate) fn retained_logical_source_input(
         &self,
         registry: tcl_registry::facts::FactView<'_>,
         config: Option<tcl_lexer::LexerConfig>,
-    ) -> Option<crate::analyser::ResolvedAnalysisInput> {
+    ) -> Option<tcl_model::input::ResolvedAnalysisInput> {
         let input = self.logical_source_input?;
         let retained_config = input.lexer_config();
         let mut dialect = tcl_native_model::InvocationDialect::of_profile(input.unit_profile());
@@ -374,7 +375,7 @@ impl SourceAnalysisOptions<'_> {
                     return None;
                 }
                 if self.vendor_source_input.is_some_and(
-                    crate::analyser::ResolvedAnalysisInput::has_hosted_source_name_context,
+                    tcl_model::input::ResolvedAnalysisInput::has_hosted_source_name_context,
                 ) {
                     return None;
                 }
@@ -460,7 +461,7 @@ impl SourceAnalysisOptions<'_> {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 pub struct SourceAnalysisEntry {
     /// Actual analyser naming/recovery configuration, captured before compilation.
-    pub analyser_source_settings: Option<Arc<crate::analyser::OriginalAnalyserSourceSettings>>,
+    pub analyser_source_settings: Option<Arc<tcl_model::input::OriginalAnalyserSourceSettings>>,
     /// Same source-only parent point retained through every analysis consumer.
     pub source_point_entry: Option<super::OriginalSourcePointEntry>,
     /// Complete actual availability/source ownership, independently of entry.
@@ -472,10 +473,10 @@ pub struct SourceAnalysisEntry {
     pub execution_name_policy: Option<tcl_syntax::naming::ExecutionNamePolicy>,
     /// Independently selected complete Logical source advice input. This
     /// grants no native name recipe, entered handler or execution authority.
-    pub logical_source_input: Option<crate::analyser::ResolvedAnalysisInput>,
+    pub logical_source_input: Option<tcl_model::input::ResolvedAnalysisInput>,
     /// Retained complete hosted source advice input. This supplies no native
     /// naming recipe, runtime storage or entered-frame authority.
-    pub vendor_source_input: Option<crate::analyser::ResolvedAnalysisInput>,
+    pub vendor_source_input: Option<tcl_model::input::ResolvedAnalysisInput>,
     /// Body inventory retained from the original compilation request.
     pub compilation_scope: tcl_runtime_api::SourceCompilationScope,
     /// Availability phase retained from the actual source entry contract.
@@ -514,7 +515,7 @@ impl SourceAnalysisEntry {
     /// The shared source options gate refuses Native and hosted axes; this
     /// entry carries no runtime activation or compiler admission.
     #[must_use]
-    pub fn for_logical_source(input: &crate::analyser::ResolvedAnalysisInput) -> Option<Self> {
+    pub fn for_logical_source(input: &tcl_model::input::ResolvedAnalysisInput) -> Option<Self> {
         let options = SourceAnalysisOptions::for_logical_source(input)?;
         Some(Self {
             logical_source_input: options.logical_source_input.cloned(),
@@ -527,7 +528,7 @@ impl SourceAnalysisEntry {
     /// Retain source-only hosted advice from the independent supplied policy.
     /// Prior runtime history stays unknown; this supplies no native or TMM entry.
     #[must_use]
-    pub fn for_hosted_source(input: &crate::analyser::ResolvedAnalysisInput) -> Option<Self> {
+    pub fn for_hosted_source(input: &tcl_model::input::ResolvedAnalysisInput) -> Option<Self> {
         let options = SourceAnalysisOptions::for_hosted_source(input)?;
         Some(Self {
             vendor_source_input: options.vendor_source_input.cloned(),
@@ -558,7 +559,9 @@ impl SourceAnalysisEntry {
     /// (`BindingBaseline::body_compilation`). An input without that simulation
     /// keeps unknown runtime history.
     #[must_use]
-    pub fn for_fresh_hosted_source(input: &crate::analyser::ResolvedAnalysisInput) -> Option<Self> {
+    pub fn for_fresh_hosted_source(
+        input: &tcl_model::input::ResolvedAnalysisInput,
+    ) -> Option<Self> {
         let mut entry = Self::for_hosted_source(input)?;
         let policy = entry.invocation_dialect.and_then(|dialect| {
             dialect.authored_logical_name_simulation(
@@ -597,7 +600,7 @@ impl SourceAnalysisEntry {
     #[must_use]
     pub fn for_supplied_source(
         registry: tcl_registry::facts::FactView<'_>,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         config: tcl_lexer::LexerConfig,
         profile: Option<&tcl_dialect::DialectProfile>,
     ) -> Self {
@@ -721,7 +724,7 @@ impl SourceAnalysisEntry {
     /// An explicitly supplied entry whose prior interpreter history is unknown.
     #[doc(hidden)]
     #[must_use]
-    pub fn unknown_history_for_test(input: &crate::analyser::ResolvedAnalysisInput) -> Self {
+    pub fn unknown_history_for_test(input: &tcl_model::input::ResolvedAnalysisInput) -> Self {
         Self {
             metadata_context:
                 crate::registry_invocation::OwnedInvocationMetadataContext::for_source_input(Some(
@@ -736,7 +739,7 @@ impl SourceAnalysisEntry {
     /// own native commands, under the input `dialect` resolves.
     fn extensible_host_for_test(
         registry: tcl_registry::facts::FactView<'_>,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Self {
         let profile = input.unit_profile();
         Self {

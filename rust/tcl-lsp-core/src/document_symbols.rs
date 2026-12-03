@@ -40,8 +40,8 @@
 use tcl_compiler::analyser::{
     Analyser, AnalysisResult, ClassDef, MethodDef, ProcDef, PropertyDef, Scope, ScopeKind, VarDef,
 };
-use tcl_compiler::signature_scan::types::ParamDef;
 use tcl_lexer::{LineIndex, Span};
+use tcl_model::procedure::ParamDef;
 
 mod original;
 

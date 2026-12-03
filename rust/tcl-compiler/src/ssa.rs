@@ -526,7 +526,7 @@ pub use tcl_syntax::naming::unattributed_dynamic_written_variable_target as is_d
 pub fn build_ssa(func: &cfg::Function, registry: FactView<'_>) -> SsaFunction {
     let config = func.metadata_context.source_analysis_input().map_or_else(
         || tcl_lexer::LexerConfig::for_profile(registry.profile()),
-        crate::analyser::ResolvedAnalysisInput::lexer_config,
+        tcl_model::input::ResolvedAnalysisInput::lexer_config,
     );
     build_ssa_with_config(func, registry, config)
 }

@@ -186,7 +186,9 @@ impl AnalysisResult {
     /// records without retained inputs leave this unknown.
     #[must_use]
     pub fn resolved_profile(&self) -> Option<&'static tcl_dialect::DialectProfile> {
-        self.resolved_input.as_ref().map(|input| input.unit_profile)
+        self.resolved_input
+            .as_ref()
+            .map(tcl_model::input::ResolvedAnalysisInput::unit_profile)
     }
 
     /// Complete original analysis/source correspondence, including input
@@ -275,7 +277,7 @@ impl AnalysisResult {
     pub fn resolved_registry(&self) -> Option<tcl_registry::facts::FactView<'_>> {
         self.resolved_input
             .as_ref()
-            .map(|input| input.context.commands().as_ref())
+            .map(|input| input.borrowed_context_registry().commands().as_ref())
             .map(tcl_registry::CommandRegistry::facts)
     }
 }

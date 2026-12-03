@@ -99,7 +99,7 @@ impl OriginalExpressionSyntaxGapCompaction {
 pub struct OriginalExpressionBooleanInversion {
     pub(super) original: tcl_lexer::NativeWord,
     replacement: String,
-    pub(super) input: crate::analyser::ResolvedAnalysisInput,
+    pub(super) input: tcl_model::input::ResolvedAnalysisInput,
 }
 
 impl OriginalExpressionBooleanInversion {
@@ -127,7 +127,7 @@ impl OriginalExpressionBooleanInversion {
 
     /// Every retained profile, registry and expression-input axis matches.
     #[must_use]
-    pub fn matches_input(&self, input: &crate::analyser::ResolvedAnalysisInput) -> bool {
+    pub fn matches_input(&self, input: &tcl_model::input::ResolvedAnalysisInput) -> bool {
         &self.input == input
     }
 }
@@ -196,7 +196,7 @@ pub enum OriginalExpressionOperatorRewriteKind {
 pub struct OriginalExpressionOperatorRewrite {
     pub(super) original: tcl_lexer::NativeWord,
     replacement: String,
-    pub(super) input: crate::analyser::ResolvedAnalysisInput,
+    pub(super) input: tcl_model::input::ResolvedAnalysisInput,
 }
 
 impl OriginalExpressionOperatorRewrite {
@@ -214,7 +214,7 @@ impl OriginalExpressionOperatorRewrite {
 
     /// Every retained expression, registry, realm and source input axis matches.
     #[must_use]
-    pub fn matches_input(&self, input: &crate::analyser::ResolvedAnalysisInput) -> bool {
+    pub fn matches_input(&self, input: &tcl_model::input::ResolvedAnalysisInput) -> bool {
         &self.input == input
     }
 }

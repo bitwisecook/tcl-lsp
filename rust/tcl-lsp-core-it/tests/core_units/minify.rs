@@ -19,13 +19,14 @@
 // Completion-boundary integration tests for the public minifier API.
 
 use std::sync::Arc;
-use tcl_compiler::analyser::{Analyser, AnalysisResult, ResolvedAnalysisInput};
+use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_dialect::DialectProfile;
 use tcl_lexer::{LexerConfig, SourceImage, Span};
 use tcl_lsp_core::minify::{
     MinifyOptions, MinifyRefusal, MinifyTier, SymbolMap, minify_tcl, minify_tcl_aggressive,
     minify_tcl_compact, minify_with_analysis,
 };
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::CommandRegistry;
 
 fn min(source: &str) -> String {
@@ -123,7 +124,7 @@ fn analysis_for_profile(
         tcl_lsp_core::context_for_dialect_profile(profile)
             .with_command_store(registry.snapshot().shared_registry()),
     );
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         context,
@@ -136,7 +137,7 @@ fn analysis_for_profile(
 
 fn analysis_with_input(
     source: &str,
-    input: &tcl_compiler::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
 ) -> AnalysisResult {
     Analyser::new()
         .with_resolved_input(input.clone())
@@ -687,7 +688,7 @@ mod original {
                     let context = std::sync::Arc::new(
                         generation.with_command_store(registry.snapshot().shared_registry()),
                     );
-                    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+                    let input = tcl_model::input::ResolvedAnalysisInput::new(
                         profile, profile, context, config,
                     );
                     super::analysis_with_input(source, &input)
@@ -710,9 +711,8 @@ mod original {
                 ..tcl_lexer::LexerConfig::for_profile(Some(profile))
             };
             let context = tcl_registry::model::ingress::context_for_profile(profile);
-            let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
-                profile, profile, context, config,
-            );
+            let input =
+                tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context, config);
             let source = "puts \"\u{feff}42\"";
             let analysis = super::analysis_with_input(source, &input);
             assert!(!analysis.allows_lexical_declaration_advice());

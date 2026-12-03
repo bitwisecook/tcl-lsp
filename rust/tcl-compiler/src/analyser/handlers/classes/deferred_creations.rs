@@ -134,7 +134,7 @@ impl Analyser {
             return;
         }
         self.deferred_class_creations
-            .push(super::super::super::types::DeferredClassCreation {
+            .push(tcl_model::class_factories::DeferredClassCreation {
                 cmd_name: cmd_name.to_owned(),
                 args: args.to_vec(),
                 arg_tokens: arg_tokens.to_vec(),
@@ -195,7 +195,7 @@ impl Analyser {
     /// was recorded under that name at all.
     fn deferred_creation_prior(
         &self,
-        deferred: &super::super::super::types::DeferredClassCreation,
+        deferred: &tcl_model::class_factories::DeferredClassCreation,
     ) -> Option<(String, ClassDef)> {
         let resolved =
             self.resolve_class_creation(&deferred.args, &deferred.arg_tokens, deferred.cmd_tok)?;

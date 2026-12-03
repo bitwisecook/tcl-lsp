@@ -26,7 +26,7 @@ fn source_context(source: &str, version: tcl_dialect::TclVersion) -> OriginalSou
     let config = tcl_lexer::LexerConfig::from_grammar(profile.grammar);
     let generation = tcl_lsp_core::context_for_dialect_profile(profile);
     let registry = tcl_registry::model::ingress::static_context_for_profile(profile).commands();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::new(generation.with_command_store(registry.snapshot().shared_registry())),
@@ -147,7 +147,7 @@ fn source_filename_abstention_keeps_exact_query_and_directory() {
         let profile = tcl_dialect::DialectProfile::find(version.dialect_profile_name()).unwrap();
         let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
         let generation = tcl_lsp_core::context_for_dialect_profile(profile);
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let input = tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             std::sync::Arc::new(
@@ -227,7 +227,7 @@ fn fresh_source_loader_keeps_complete_image_channel_and_configuration() {
     let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
     let generation = tcl_lsp_core::context_for_dialect_profile(profile);
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::new(

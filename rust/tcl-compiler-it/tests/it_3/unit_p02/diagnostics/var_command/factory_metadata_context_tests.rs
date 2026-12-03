@@ -80,7 +80,7 @@ fn factory_may_advice_uses_actual_availability_and_exact_supplied_source() {
             tcl_registry::model::ingress::static_context_for(environment)
                 .with_command_store(Arc::clone(&store)),
         );
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let input = tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             context,

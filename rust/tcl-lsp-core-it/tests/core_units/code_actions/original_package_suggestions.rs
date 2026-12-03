@@ -163,7 +163,7 @@ fn original_logical_package_action_requires_its_positive_vector_and_current_inpu
     .intern();
     let context =
         tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         context.clone(),
@@ -196,7 +196,7 @@ fn original_logical_package_action_requires_its_positive_vector_and_current_inpu
         tcl_lexer::LeadingBom::Skip => tcl_lexer::LeadingBom::Content,
         tcl_lexer::LeadingBom::Content => tcl_lexer::LeadingBom::Skip,
     };
-    analysis.resolved_input = Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    analysis.resolved_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         context.clone(),
@@ -221,7 +221,7 @@ fn original_logical_package_action_requires_its_positive_vector_and_current_inpu
     );
 }
 
-fn selected_namespace_package_input() -> tcl_compiler::analyser::ResolvedAnalysisInput {
+fn selected_namespace_package_input() -> tcl_model::input::ResolvedAnalysisInput {
     use std::sync::Arc;
     let mut store = tcl_registry::CommandRegistry::build_default();
     store.insert(tcl_registry::CommandSpec {
@@ -244,12 +244,7 @@ fn selected_namespace_package_input() -> tcl_compiler::analyser::ResolvedAnalysi
     )
     .intern();
     let config = tcl_lexer::LexerConfig::for_profile(Some(profile));
-    tcl_compiler::analyser::ResolvedAnalysisInput::new(
-        profile,
-        profile,
-        Arc::clone(&context),
-        config,
-    )
+    tcl_model::input::ResolvedAnalysisInput::new(profile, profile, Arc::clone(&context), config)
 }
 
 #[test]
@@ -304,7 +299,7 @@ fn original_logical_package_hint_uses_selected_namespace_owner_not_package_spell
         tcl_lexer::LeadingBom::Content => tcl_lexer::LeadingBom::Skip,
     };
     let mut changed = analysis.clone();
-    changed.resolved_input = Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    changed.resolved_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         Arc::clone(&context),
@@ -377,7 +372,7 @@ fn original_package_hint_declines_conflicting_unowned_and_foreign_context_rows()
     let conflicting = Arc::new(conflicting);
     let conflict_context = Arc::new(context.with_command_store(Arc::clone(&conflicting)));
     for source in ["tools::missing\n", "unowned::missing\n"] {
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let input = tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             Arc::clone(&conflict_context),
@@ -396,8 +391,7 @@ fn original_package_hint_declines_conflicting_unowned_and_foreign_context_rows()
             .default_context_registry()
             .with_command_store(Arc::clone(&store)),
     );
-    let input =
-        tcl_compiler::analyser::ResolvedAnalysisInput::new(profile, profile, foreign, config);
+    let input = tcl_model::input::ResolvedAnalysisInput::new(profile, profile, foreign, config);
     let analysis = Analyser::new()
         .with_resolved_input(input)
         .analyse("tools::missing\n", profile.name);

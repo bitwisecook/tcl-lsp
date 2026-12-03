@@ -436,7 +436,7 @@ impl SourceInvocationBinding {
     pub(crate) fn original_declared_procedure_read_occurrences(
         &self,
         tokens: &CommandTokens,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         procedure: &crate::ir::Procedure,
         image: &tcl_lexer::SourceImage,
         registry: tcl_registry::facts::FactView<'_>,
@@ -559,7 +559,7 @@ impl SourceInvocationBinding {
     fn declaration_representation_flow_report(
         &self,
         tokens: &CommandTokens,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         registry: tcl_registry::facts::FactView<'_>,
         representation_realm: Option<&crate::realm::CommandBindingRealm>,
     ) -> Option<Arc<DeclarationFlowReport>> {
@@ -616,7 +616,7 @@ impl super::SourceCommandBindings {
         procedure: &crate::ir::Procedure,
         image: &tcl_lexer::SourceImage,
         registry: tcl_registry::facts::FactView<'_>,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Option<Arc<DeclarationFlowReport>> {
         if !self.matches_original_source_image(image, input.lexer_config()) {
             return None;
@@ -828,7 +828,7 @@ impl Exits {
 #[derive(Clone)]
 struct ConditionalRepresentationBodyContext {
     owner: Arc<super::OriginalSourceAnalysisOwner>,
-    input: crate::analyser::ResolvedAnalysisInput,
+    input: tcl_model::input::ResolvedAnalysisInput,
     site: CommandAllocationSite,
     words: Arc<crate::registry_invocation::source_structure::OriginalRegistryWords>,
     body: crate::registry_invocation::OriginalSourceScriptBody,

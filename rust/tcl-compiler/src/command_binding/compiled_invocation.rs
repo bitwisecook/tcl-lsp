@@ -251,7 +251,7 @@ impl SourceInvocationBinding {
     pub(crate) fn original_compiler_point_words_for_source_metadata(
         &self,
         tokens: &crate::ir::CommandTokens,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<Vec<tcl_lexer::NativeWord>> {
         if tokens.source_binding.as_ref() != Some(self)

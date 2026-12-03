@@ -429,6 +429,7 @@ dependencies = [
  "tcl-dialect",
  "tcl-lexer",
  "tcl-lsp-core",
+ "tcl-model",
  "tcl-registry",
  "tcl-syntax",
 ]
@@ -1868,6 +1869,7 @@ dependencies = [
  "tcl-core-types",
  "tcl-dialect",
  "tcl-lexer",
+ "tcl-model",
  "tcl-names",
  "tcl-native-model",
  "tcl-registry",
@@ -1894,6 +1896,7 @@ dependencies = [
  "tcl-dialect",
  "tcl-expr",
  "tcl-lexer",
+ "tcl-model",
  "tcl-names",
  "tcl-native-model",
  "tcl-regex",
@@ -1919,6 +1922,7 @@ dependencies = [
  "tcl-dialect",
  "tcl-irules",
  "tcl-lexer",
+ "tcl-model",
  "tcl-registry",
  "tcl-source",
  "tcl-syntax",
@@ -1990,6 +1994,7 @@ dependencies = [
  "tcl-compiler",
  "tcl-dialect",
  "tcl-lexer",
+ "tcl-model",
  "tcl-names",
  "tcl-native-model",
  "tcl-registry",
@@ -2041,6 +2046,7 @@ dependencies = [
  "tcl-core-types",
  "tcl-dialect",
  "tcl-lexer",
+ "tcl-model",
  "tcl-registry",
  "tcl-source",
  "tcl-syntax",
@@ -3746,6 +3752,7 @@ dependencies = [
  "tcl-dialect",
  "tcl-irules",
  "tcl-lexer",
+ "tcl-model",
  "tcl-names",
  "tcl-native-model",
  "tcl-platform",
@@ -3767,6 +3774,7 @@ dependencies = [
  "tcl-dialect",
  "tcl-lexer",
  "tcl-lsp-core",
+ "tcl-model",
  "tcl-registry",
  "tcl-syntax",
 ]
@@ -3794,6 +3802,7 @@ dependencies = [
  "tcl-lexer",
  "tcl-lsp-core",
  "tcl-lsp-db",
+ "tcl-model",
  "tcl-names",
  "tcl-native-model",
  "tcl-registry",
@@ -3821,6 +3830,19 @@ dependencies = [
  "tower",
  "tower-lsp-server",
  "wasi",
+]
+
+[[package]]
+name = "tcl-model"
+version = "0.1.0"
+dependencies = [
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-lexer",
+ "tcl-names",
+ "tcl-native-model",
+ "tcl-registry",
+ "tcl-syntax",
 ]
 
 [[package]]

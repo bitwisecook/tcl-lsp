@@ -53,7 +53,7 @@ impl Backend {
     pub(super) fn published_class_factories(
         db: &tcl_lsp_db::TclDatabase,
         files: &HashMap<Uri, tcl_lsp_db::SourceFile>,
-    ) -> Option<Arc<tcl_compiler::analyser::ClassFactoryIndex>> {
+    ) -> Option<Arc<tcl_model::class_factories::ClassFactoryIndex>> {
         files
             .values()
             .filter_map(|file| file.workspace_class_factories(db).clone())
@@ -69,7 +69,7 @@ impl Backend {
     pub(super) async fn class_factories_for(
         &self,
         uri: &Uri,
-    ) -> Option<Arc<tcl_compiler::analyser::ClassFactoryIndex>> {
+    ) -> Option<Arc<tcl_model::class_factories::ClassFactoryIndex>> {
         let db = self.db.lock().await;
         let files = self.db_files.lock().await;
         files.get(uri)?.workspace_class_factories(&*db).clone()
@@ -85,7 +85,10 @@ impl Backend {
     /// even though it cannot carry that view on a `SourceFile` yet.
     pub(super) async fn published_class_factories_for_fresh_analysis(
         &self,
-    ) -> (u64, Option<Arc<tcl_compiler::analyser::ClassFactoryIndex>>) {
+    ) -> (
+        u64,
+        Option<Arc<tcl_model::class_factories::ClassFactoryIndex>>,
+    ) {
         let generation = self.class_factory_generation.read().await;
         let db = self.db.lock().await;
         let files = self.db_files.lock().await;

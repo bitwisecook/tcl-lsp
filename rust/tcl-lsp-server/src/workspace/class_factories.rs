@@ -139,10 +139,8 @@ struct FactoryIndexSeed {
     pub(in super::super) file: tcl_lsp_db::SourceFile,
     pub(in super::super) text: String,
     pub(in super::super) dialect: String,
-    pub(in super::super) input: Result<
-        Arc<tcl_compiler::analyser::ResolvedAnalysisInput>,
-        tcl_registry::model::OverlayMiss,
-    >,
+    pub(in super::super) input:
+        Result<Arc<tcl_model::input::ResolvedAnalysisInput>, tcl_registry::model::OverlayMiss>,
     pub(in super::super) analysis: AnalysisResult,
 }
 
@@ -427,7 +425,7 @@ pub(in super::super) async fn sync_workspace_class_factories_round(
 pub(in super::super) async fn apply_workspace_class_factories_if_current(
     handles: &EvidenceHandles,
     revision: salsa::Revision,
-    want: Option<Arc<tcl_compiler::analyser::ClassFactoryIndex>>,
+    want: Option<Arc<tcl_model::class_factories::ClassFactoryIndex>>,
     pending: Vec<(Uri, tcl_lsp_db::SourceFile)>,
 ) -> ClassFactoryRound {
     use salsa::Setter as _;

@@ -63,7 +63,7 @@ pub enum OwnedInvocationMetadataContext {
     /// Actual availability without a complete source-input owner.
     Supplied(Arc<ContextRegistry>),
     /// Complete retained source/profile/configuration and availability.
-    SuppliedSource(Box<crate::analyser::ResolvedAnalysisInput>),
+    SuppliedSource(Box<tcl_model::input::ResolvedAnalysisInput>),
     /// Missing or withdrawn supplied metadata; never a standalone fallback.
     Unavailable,
 }
@@ -94,7 +94,7 @@ impl Hash for OwnedInvocationMetadataContext {
 impl OwnedInvocationMetadataContext {
     /// Retain the exact supplied input, including terminal missing ownership.
     #[must_use]
-    pub fn for_source_input(input: Option<&crate::analyser::ResolvedAnalysisInput>) -> Self {
+    pub fn for_source_input(input: Option<&tcl_model::input::ResolvedAnalysisInput>) -> Self {
         input.map_or(Self::Unavailable, |input| {
             Self::SuppliedSource(Box::new(input.clone()))
         })
@@ -142,7 +142,7 @@ impl OwnedInvocationMetadataContext {
 
     /// Complete actual source input, never a profile reconstruction.
     #[must_use]
-    pub fn source_analysis_input(&self) -> Option<&crate::analyser::ResolvedAnalysisInput> {
+    pub fn source_analysis_input(&self) -> Option<&tcl_model::input::ResolvedAnalysisInput> {
         match self {
             Self::SuppliedSource(input) => Some(input),
             _ => None,
@@ -166,7 +166,7 @@ pub enum InvocationMetadataInput<'a> {
     /// Actual availability owner without manufacturing complete source input.
     Supplied(&'a Arc<ContextRegistry>),
     /// Complete supplied input, or an explicitly missing supplied owner.
-    SuppliedSource(Option<&'a crate::analyser::ResolvedAnalysisInput>),
+    SuppliedSource(Option<&'a tcl_model::input::ResolvedAnalysisInput>),
     /// Reborrow an already retained shared owner without changing its purpose.
     Retained(&'a OwnedInvocationMetadataContext),
 }
@@ -205,14 +205,14 @@ impl InvocationMetadataInput<'_> {
 pub struct InvocationMetadataContext<'a> {
     context: &'a ResolvedContext,
     actual_commands: Option<FactView<'a>>,
-    actual_input: Option<&'a crate::analyser::ResolvedAnalysisInput>,
+    actual_input: Option<&'a tcl_model::input::ResolvedAnalysisInput>,
 }
 impl<'a> InvocationMetadataContext<'a> {
     /// Select the supplied generation only for its actual command store.
     #[must_use]
     pub fn for_analysis_input(
         registry: FactView<'_>,
-        input: &'a crate::analyser::ResolvedAnalysisInput,
+        input: &'a tcl_model::input::ResolvedAnalysisInput,
     ) -> Option<Self> {
         let context = Self {
             actual_input: Some(input),
@@ -226,7 +226,7 @@ impl<'a> InvocationMetadataContext<'a> {
     #[must_use]
     pub fn for_source_input(
         registry: FactView<'_>,
-        input: &'a crate::analyser::ResolvedAnalysisInput,
+        input: &'a tcl_model::input::ResolvedAnalysisInput,
         config: tcl_lexer::LexerConfig,
         profile: Option<&tcl_dialect::DialectProfile>,
     ) -> Option<Self> {
@@ -260,7 +260,9 @@ impl<'a> InvocationMetadataContext<'a> {
     /// Exact retained source grammar/profile, independently of invocation entry.
     #[doc(hidden)]
     #[must_use]
-    pub const fn source_analysis_input(self) -> Option<&'a crate::analyser::ResolvedAnalysisInput> {
+    pub const fn source_analysis_input(
+        self,
+    ) -> Option<&'a tcl_model::input::ResolvedAnalysisInput> {
         self.actual_input
     }
 
@@ -272,7 +274,7 @@ impl<'a> InvocationMetadataContext<'a> {
     #[must_use]
     pub fn permits_logical_source_names(self) -> bool {
         self.actual_input
-            .is_some_and(crate::analyser::ResolvedAnalysisInput::has_logical_source_name_context)
+            .is_some_and(tcl_model::input::ResolvedAnalysisInput::has_logical_source_name_context)
     }
 
     pub(super) const fn is_actual(self) -> bool {

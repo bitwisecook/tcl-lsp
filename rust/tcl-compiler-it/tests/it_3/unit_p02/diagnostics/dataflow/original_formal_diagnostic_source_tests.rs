@@ -23,7 +23,7 @@
 fn w214_uses_original_tight_name_spans_and_quoted_markers() {
     crate::install_surfaces();
     let profile = tcl_dialect::DialectProfile::plain_tcl();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         tcl_registry::model::ingress::context_for_profile(profile),

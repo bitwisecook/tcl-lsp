@@ -57,7 +57,6 @@ pub mod diagnostics;
 pub mod dispatch;
 pub mod handlers;
 pub mod indirection;
-mod input;
 mod interp_visibility;
 pub mod irules_event_checks;
 pub mod item_tree;
@@ -73,7 +72,6 @@ pub mod scope;
 pub mod snapshot;
 pub mod source_integrity;
 pub(crate) mod source_settings;
-pub use source_settings::OriginalAnalyserSourceSettings;
 pub mod state;
 pub mod syntax_checks;
 pub mod tk_checks;
@@ -108,8 +106,6 @@ pub use diagnostic_subject::{
     SourceUnresolvedCommandSubject, SourceUnresolvedMathFunctionSubject,
     SourceUserCallAritySubject,
 };
-pub(crate) use input::same_context_generation;
-pub use input::{EntryProcedureFrame, ResolvedAnalysisInput};
 pub use interp_visibility::{
     ConditionalInterpreterVisibilitySubject, InterpreterVisibilityObligation,
     OriginalInterpreterSourceDomain, OriginalInterpreterSourceLoad,
@@ -126,14 +122,11 @@ pub use source_integrity::bidi_control_diagnostics;
 pub use state::{Analyser, NonAsciiMode};
 pub use tcl_syntax::mro::{self, MroError, build_mro_map, tcloo_linearise};
 pub use types::{
-    AnalysisResult, ClassDef, ClassFactory, ClassFactoryIndex, CodeFix, DefinedSymbol,
-    DefinitionAbortKind, Diagnostic, FactoryMember, FactoryWord, FixSafety,
-    LogicalSourceObjectMembers, ManufacturerSpec, MemberRetractionRecord, MemberSide,
-    MetaclassProvenance, MethodDef, ObjectMemberState, ObjectMethodDef, ProcArgTrait, ProcDef,
-    PropertyDef, QualifiedVarRef, RenamedMember, Scope, ScopeKind, ScriptParameter,
-    ScriptParameterFrame, ScriptParameterTiming, Severity, StubFlags, SubclassProvidedMethods,
-    UnknownProcInfo, VarDef, class_constructor_key, class_destructor_key, class_member_key,
-    class_property_key,
+    AnalysisResult, ClassDef, CodeFix, DefinedSymbol, DefinitionAbortKind, Diagnostic, FixSafety,
+    LogicalSourceObjectMembers, MemberRetractionRecord, MemberSide, MetaclassProvenance, MethodDef,
+    ObjectMemberState, ObjectMethodDef, ProcDef, PropertyDef, QualifiedVarRef, RenamedMember,
+    Scope, ScopeKind, Severity, StubFlags, UnknownProcInfo, VarDef, class_constructor_key,
+    class_destructor_key, class_member_key, class_property_key,
 };
 // The one `# noqa` / `# tcl-lsp: disable=…` suppression contract, beside the
 // pre-scan that builds the map it reads. Every diagnostic surface — the

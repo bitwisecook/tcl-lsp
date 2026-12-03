@@ -23,8 +23,9 @@ use std::sync::Arc;
 use tcl_compiler::analyser::Analyser;
 use tcl_compiler::analyser::Diagnostic;
 use tcl_compiler::analyser::RegistrySourceDiagnosticKind;
-use tcl_compiler::analyser::{AnalysisResult, DiagnosticSubject, ResolvedAnalysisInput};
+use tcl_compiler::analyser::{AnalysisResult, DiagnosticSubject};
 use tcl_core_types::DiagCode;
+use tcl_model::input::ResolvedAnalysisInput;
 
 fn input(context: Arc<tcl_registry::model::ContextRegistry>) -> ResolvedAnalysisInput {
     let profile = tcl_dialect::DialectProfile::plain_tcl();

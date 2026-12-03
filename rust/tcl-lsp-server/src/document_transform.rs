@@ -64,7 +64,7 @@ impl TransformRequest {
 /// configured safe-fix purpose instead retains its actual parameter producer.
 pub(super) struct TransformWorkerSource {
     source: Arc<str>,
-    input: tcl_compiler::analyser::ResolvedAnalysisInput,
+    input: tcl_model::input::ResolvedAnalysisInput,
     registry: tcl_registry::RegistrySnapshot,
     purpose: TransformWorkerPurpose,
 }

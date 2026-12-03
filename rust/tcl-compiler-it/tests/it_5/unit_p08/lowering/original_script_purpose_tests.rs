@@ -43,7 +43,7 @@ fn original_whole_and_zero_base_body_parsers_keep_distinct_bom_purposes() {
         let mut config = input.lexer_config();
         config.leading_bom = bom;
         config.braced_var = tcl_lexer::BracedVarStyle::FirstClose;
-        let supplied = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let supplied = tcl_model::input::ResolvedAnalysisInput::new(
             input.analyser_profile(),
             input.unit_profile(),
             input.context_registry(),

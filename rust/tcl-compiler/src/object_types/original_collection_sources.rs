@@ -166,7 +166,7 @@ pub enum OriginalCollectionReceiverPath {
 /// once for a token walk; no variable/class report map supplies an association.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OriginalObjectCollectionSources {
-    input: crate::analyser::ResolvedAnalysisInput,
+    input: tcl_model::input::ResolvedAnalysisInput,
     realm: std::sync::Arc<crate::realm::CommandBindingRealm>,
     image: SourceImage,
     writes: Vec<CollectionWrite>,
@@ -364,7 +364,7 @@ impl OriginalObjectCollectionSources {
         &mut self,
         words: &OriginalRegistryWords,
         analysis: &AnalysisResult,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         context: &tcl_registry::model::ContextRegistry,
     ) {
         let Some(roles) = words.roles() else {
@@ -674,7 +674,7 @@ pub fn original_object_collection_sources_at(
 }
 fn collection_class_is_lexical(
     analysis: &AnalysisResult,
-    input: &crate::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
     class: &crate::signature_scan::original_name::SourceDeclarationMetadata<
         crate::analyser::ClassDef,
     >,
@@ -730,7 +730,7 @@ fn collection_class_is_lexical(
 }
 
 fn collection_declaration_matches(
-    input: &crate::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
     occurrence: &SignatureSourceVariableOccurrence,
     declaration: &NativeWord,
     simple: &tcl_core_types::NameBytes,

@@ -478,7 +478,7 @@ fn sweep_document(doc: &SweepDocument, wanted: &[DiagCode], out: &mut Vec<Firing
     );
     let context = tcl_lsp_core::context_for_dialect_profile(profile)
         .with_command_store(registry.snapshot().shared_registry());
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         Arc::new(context),

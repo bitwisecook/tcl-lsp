@@ -88,7 +88,8 @@ fn source_compilation_unit(
     )
 }
 use std::sync::Arc;
-use tcl_compiler::analyser::{Analyser, AnalysisResult, ResolvedAnalysisInput};
+use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_model::input::ResolvedAnalysisInput;
 
 fn analyse(source: &str, config: tcl_lexer::LexerConfig, custom_class: bool) -> AnalysisResult {
     let profile = tcl_dialect::DialectProfile::plain_tcl();

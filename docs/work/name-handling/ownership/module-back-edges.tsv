@@ -1,6 +1,5 @@
 # from	to	production references
 analyser	irules_checks	53
-analyser::input	command_binding	3
 analyser::types	analyser	3
 analyser::types	analyser::types::AnalysisResult	5
 analyser::types	auto_path_eval	1

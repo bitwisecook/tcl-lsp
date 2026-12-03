@@ -486,7 +486,7 @@ impl Analyser {
         &self,
     ) -> Option<(
         tcl_lexer::SourceImage,
-        super::super::super::ResolvedAnalysisInput,
+        tcl_model::input::ResolvedAnalysisInput,
     )> {
         (self.selected_logical_declaration_advice() && !self.objdefine_unresolved_receiver)
             .then_some(())?;

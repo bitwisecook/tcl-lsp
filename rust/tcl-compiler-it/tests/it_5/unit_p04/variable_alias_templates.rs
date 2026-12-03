@@ -83,7 +83,7 @@ fn original_alias_templates_join_qualified_targets_in_their_current_source_frame
     // docs/design/analysis/name-resolution-proofs/original-alias-source-template.md
     let source = "namespace eval ns {variable foo 1}; proc p {} {global ::ns::foo; puts $foo; puts $::ns::foo; puts $::other::foo}; proc sibling {} {puts $foo}";
     let logical = tcl_dialect::DialectProfile::plain_tcl();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         logical,
         logical,
         tcl_registry::model::resolve_environment("tcl9.0").default_context_registry(),

@@ -17,11 +17,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! Conditional original factory and blocking declaration headers.
-use crate::analyser::{AnalysisResult, ClassDef, ProcDef, ResolvedAnalysisInput};
+use crate::analyser::{AnalysisResult, ClassDef, ProcDef};
 use crate::command_binding::SourceOriginLexical;
 use crate::signature_scan::original_name::SourceDeclarationMetadata;
 use crate::signature_scan::scope::SignatureSourceCommand;
 use tcl_lexer::SourceImage;
+use tcl_model::input::ResolvedAnalysisInput;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum SourceHeader {

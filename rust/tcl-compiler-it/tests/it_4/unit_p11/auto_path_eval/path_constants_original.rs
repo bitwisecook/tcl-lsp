@@ -26,12 +26,12 @@ use tcl_lexer::LexerConfig;
 fn retained_input(
     profile: &'static tcl_dialect::DialectProfile,
     config: LexerConfig,
-) -> tcl_compiler::analyser::ResolvedAnalysisInput {
+) -> tcl_model::input::ResolvedAnalysisInput {
     let generation = tcl_registry::model::ingress::context_for_profile(profile);
     let mut commands = generation.commands().project_for_profile(profile);
     commands.insert_ambient_package("example", "1.0");
     let actual = std::sync::Arc::new(generation.with_command_store(std::sync::Arc::new(commands)));
-    tcl_compiler::analyser::ResolvedAnalysisInput::new(profile, profile, actual, config)
+    tcl_model::input::ResolvedAnalysisInput::new(profile, profile, actual, config)
 }
 
 fn capture_analysis(

@@ -19,12 +19,13 @@
 //! Report correspondence keeps independent body issuers out of runtime equality.
 
 use super::{ObjectFactOwner, ObjectHandleFacts, ObjectScopeReceiver, OwnerSpan};
-use crate::analyser::{AnalysisResult, ResolvedAnalysisInput};
+use crate::analyser::AnalysisResult;
 use crate::compilation_unit::CompilationUnit;
 use crate::ir::{MethodKind, ProcedureBodyKind, ProcedureId};
 use std::collections::{HashMap, HashSet};
 use tcl_core_types::{BodyFrameId, Knowledge, ProcedureModuleId};
 use tcl_lexer::{SourceImage, Span};
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::RegistrySemanticKey;
 use tcl_registry::facts::FactView;
 

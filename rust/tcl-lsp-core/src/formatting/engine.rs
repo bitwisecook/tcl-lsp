@@ -190,7 +190,7 @@ struct ParsedCommand {
 pub(crate) struct FormattingSourceLayout {
     realm: tcl_compiler::realm::CommandBindingRealm,
     analysis: Option<tcl_compiler::analyser::AnalysisResult>,
-    input: tcl_compiler::analyser::ResolvedAnalysisInput,
+    input: tcl_model::input::ResolvedAnalysisInput,
     original: Option<super::analysis_layout::AnalysisFormattingLayout>,
     decoded_phase: Option<tcl_compiler::lambda_literal::OriginalDecodedLambdaFormattingBody>,
     conditional_phase: Option<
@@ -204,7 +204,7 @@ impl FormattingSourceLayout {
         let context = std::sync::Arc::new(
             generation.with_command_store(registry.snapshot().shared_registry()),
         );
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let input = tcl_model::input::ResolvedAnalysisInput::new(
             config.profile,
             config.profile,
             context,
@@ -215,7 +215,7 @@ impl FormattingSourceLayout {
 
     pub(crate) fn with_input(
         source: &str,
-        input: &tcl_compiler::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Self {
         let profile = input.analyser_profile();
         let mut analyser =
@@ -522,7 +522,7 @@ pub fn format_tcl(source: &str, config: &FormatterConfig, registry: FactView<'_>
 pub fn format_tcl_with_input(
     source: &str,
     config: &FormatterConfig,
-    input: &tcl_compiler::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
 ) -> String {
     let config = config.for_resolved_input(input);
     let context = input.context_registry();
@@ -548,7 +548,7 @@ fn format_tcl_impl(
     source: &str,
     config: &FormatterConfig,
     registry: FactView<'_>,
-    input: Option<&tcl_compiler::analyser::ResolvedAnalysisInput>,
+    input: Option<&tcl_model::input::ResolvedAnalysisInput>,
     layout: Option<FormattingSourceLayout>,
 ) -> String {
     // Resolve this from the original document, before canonicalising its input

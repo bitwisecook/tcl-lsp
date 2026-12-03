@@ -27,7 +27,7 @@ use tcl_names::command::{AllocationIncarnation, BindingKind, CommandAllocationSi
 pub(in crate::command_binding) struct OriginalLogicalBodyEntry {
     body: Arc<DeclaredProcedureBody>,
     target: crate::command_binding::ResolvedCommandTarget,
-    input: crate::analyser::ResolvedAnalysisInput,
+    input: tcl_model::input::ResolvedAnalysisInput,
     realm: tcl_dialect::model::InvocationRealm,
 }
 

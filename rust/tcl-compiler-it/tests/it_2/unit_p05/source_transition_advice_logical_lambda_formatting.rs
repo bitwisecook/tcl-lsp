@@ -25,7 +25,7 @@ use tcl_compiler::command_binding::*;
 fn phase(
     source: &str,
 ) -> (
-    tcl_compiler::analyser::ResolvedAnalysisInput,
+    tcl_model::input::ResolvedAnalysisInput,
     Option<Arc<OriginalConditionalLambdaFormattingBody>>,
 ) {
     let mut analyser = tcl_compiler::analyser::Analyser::new();
@@ -150,7 +150,7 @@ fn logical_decoded_phase_keeps_original_parent_and_conditional_role_debt() {
         },
         ..input.lexer_config()
     };
-    let configured = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let configured = tcl_model::input::ResolvedAnalysisInput::new(
         input.analyser_profile(),
         input.unit_profile(),
         input.context_registry(),

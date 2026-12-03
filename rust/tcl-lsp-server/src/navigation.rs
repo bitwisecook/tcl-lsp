@@ -87,7 +87,7 @@ pub(super) enum ReadonlyDeclarationLocation {
     OriginalMethod {
         location: Box<OriginalIndexedSourceLocation>,
         caller_uri: String,
-        input: tcl_compiler::analyser::ResolvedAnalysisInput,
+        input: tcl_model::input::ResolvedAnalysisInput,
         query: Box<tcl_lsp_core::method_symbol::OriginalMethodQuery>,
         candidate: Box<tcl_lsp_core::method_symbol::OriginalMethodCandidate>,
     },

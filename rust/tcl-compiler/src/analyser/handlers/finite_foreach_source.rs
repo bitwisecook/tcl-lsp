@@ -203,7 +203,7 @@ pub(super) struct FiniteForeachProcedureName {
     declaration_span: Span,
     value: SignatureSourceNameValue,
     image: tcl_lexer::SourceImage,
-    input: crate::analyser::ResolvedAnalysisInput,
+    input: tcl_model::input::ResolvedAnalysisInput,
     owner: Arc<OriginalSourceAnalysisOwner>,
     namespace: SignatureNamespaceScope,
     scope: Vec<usize>,
@@ -280,7 +280,10 @@ struct FiniteForeachProcedures {
 }
 
 impl FiniteForeachProcedures {
-    fn supports_input(analyser: &Analyser, input: &crate::analyser::ResolvedAnalysisInput) -> bool {
+    fn supports_input(
+        analyser: &Analyser,
+        input: &tcl_model::input::ResolvedAnalysisInput,
+    ) -> bool {
         !input.has_logical_source_name_context()
             && !input.has_hosted_source_name_context()
             && analyser
@@ -356,7 +359,7 @@ impl FiniteForeachProcedures {
         tokens: &[Token],
         scope: &[usize],
         policy: tcl_syntax::naming::NamePolicyProtocol,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Option<(
         crate::analyser::diagnostic_registry::OriginalDiagnosticInvocation,
         String,

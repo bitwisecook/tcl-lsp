@@ -52,7 +52,7 @@ impl FreshAnalysisDriver {
         mut self: Box<Self>,
         text: &str,
         dialect: &str,
-        input: &tcl_compiler::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         external_call_sites: Option<&tcl_compiler::unit_scope::CallSiteEvidence>,
     ) -> DocumentSourceResult<FreshAnalysisSeed> {
         self.path_admission

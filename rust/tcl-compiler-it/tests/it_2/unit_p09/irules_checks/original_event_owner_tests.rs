@@ -58,7 +58,7 @@ fn supplied(
         base_line: 23,
         ..tcl_lexer::LexerConfig::from_grammar(environment.grammar())
     };
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         environment.analyser_profile(),
         environment.unit_profile(),
         Arc::clone(&context),

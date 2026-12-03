@@ -27,7 +27,7 @@ fn fresh_hosted_realm_keeps_loader_event_and_source_owners() {
     let profile = tcl_dialect::DialectProfile::irules();
     let context = tcl_registry::model::ingress::context_for_profile(profile);
     let config = tcl_lexer::LexerConfig::for_profile(Some(profile));
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         Arc::clone(&context),
@@ -66,7 +66,7 @@ fn fresh_hosted_realm_keeps_loader_event_and_source_owners() {
     let foreign =
         tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     let mismatched =
-        tcl_compiler::analyser::ResolvedAnalysisInput::new(profile, profile, foreign, config);
+        tcl_model::input::ResolvedAnalysisInput::new(profile, profile, foreign, config);
     assert!(
         tcl_compiler::realm::document_realm_bindings_for_fresh_hosted_source(source, &mismatched)
             .is_none()
@@ -87,7 +87,7 @@ fn original_module_realm_refuses_missing_and_same_store_foreign_availability() {
     assert!(std::sync::Arc::ptr_eq(current.commands(), older.commands()));
     let profile = tcl_dialect::DialectProfile::plain_tcl();
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(&current),
@@ -107,8 +107,7 @@ fn original_module_realm_refuses_missing_and_same_store_foreign_availability() {
     missing = original.clone();
     missing.source_metadata_input = None;
     assert!(document_realm_bindings_for_module(&missing, current.commands().facts()).is_none());
-    let old_input =
-        tcl_compiler::analyser::ResolvedAnalysisInput::new(profile, profile, older, config);
+    let old_input = tcl_model::input::ResolvedAnalysisInput::new(profile, profile, older, config);
     let mut changed = original.clone();
     changed.source_metadata_input = Some(old_input.clone());
     assert!(document_realm_bindings_for_module(&changed, current.commands().facts()).is_none());
@@ -138,7 +137,7 @@ fn resolved_input_preserves_math_policy_without_catalogue_default() {
             .context_registry(&tcl_registry::model::KeyedVersions::default(), 0)
             .expect("the original zero-overlay environment is installed");
         let config = tcl_lexer::LexerConfig::from_grammar(environment.grammar());
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let input = tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             environment.unit_profile(),
             context,
@@ -779,7 +778,7 @@ fn unavailable_irules_mutators_do_not_change_event_identity() {
 /// `plain_tcl` input it selects the Logical source entry.
 fn logical_namespace_map_for(source: &str) -> CommandBindingRealm {
     let profile = tcl_dialect::DialectProfile::plain_tcl();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         tcl_registry::model::ingress::resolve_known_environment("tcl8.6")

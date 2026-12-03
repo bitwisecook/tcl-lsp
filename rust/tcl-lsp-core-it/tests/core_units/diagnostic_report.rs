@@ -31,11 +31,11 @@ use tcl_registry::CommandRegistry;
 fn test_optimiser_input(
     registry: &Arc<CommandRegistry>,
     profile: &'static DialectProfile,
-) -> tcl_compiler::analyser::ResolvedAnalysisInput {
+) -> tcl_model::input::ResolvedAnalysisInput {
     let context = tcl_registry::model::resolve_environment(profile.name)
         .default_context_registry()
         .with_command_store(Arc::clone(registry));
-    tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         Arc::new(context),
@@ -59,7 +59,7 @@ fn supplied_source_analysis(
     context: Arc<tcl_registry::model::ContextRegistry>,
 ) -> AnalysisResult {
     let profile = DialectProfile::plain_tcl();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         context,
@@ -410,7 +410,7 @@ fn original_standalone_candidates_refuse_current_foreign_availability_config_and
     let older = tcl_registry::model::resolve_environment("tcl8.4")
         .default_context_registry()
         .with_command_store(Arc::clone(input.borrowed_context_registry().commands()));
-    let older_input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let older_input = tcl_model::input::ResolvedAnalysisInput::new(
         input.analyser_profile(),
         input.unit_profile(),
         Arc::new(older),
@@ -423,7 +423,7 @@ fn original_standalone_candidates_refuse_current_foreign_availability_config_and
     assert_ne!(input, &older_input);
     let mut config = input.lexer_config();
     config.strict_quoting = !config.strict_quoting;
-    let changed_config = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let changed_config = tcl_model::input::ResolvedAnalysisInput::new(
         input.analyser_profile(),
         input.unit_profile(),
         input.context_registry(),
@@ -438,7 +438,7 @@ fn original_standalone_candidates_refuse_current_foreign_availability_config_and
     let foreign_context = input
         .borrowed_context_registry()
         .with_command_store(foreign_store.snapshot().shared_registry());
-    let changed_store = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let changed_store = tcl_model::input::ResolvedAnalysisInput::new(
         input.analyser_profile(),
         input.unit_profile(),
         Arc::new(foreign_context),
@@ -562,7 +562,7 @@ fn standalone_optimiser_keeps_the_supplied_leading_bom_policy_for_directives() {
     let mut policy = PolicyBuilder::new().build();
     policy.optimiser = OptimiserPolicy::all_on();
 
-    let skipped_bom = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let skipped_bom = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         Arc::new(context.with_command_store(Arc::clone(&registry))),
@@ -571,7 +571,7 @@ fn standalone_optimiser_keeps_the_supplied_leading_bom_policy_for_directives() {
             ..LexerConfig::for_profile(Some(profile))
         },
     );
-    let content_bom = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let content_bom = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         Arc::new(context.with_command_store(Arc::clone(&registry))),

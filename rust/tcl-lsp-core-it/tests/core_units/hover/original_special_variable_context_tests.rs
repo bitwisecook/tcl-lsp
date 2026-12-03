@@ -17,9 +17,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use std::sync::Arc;
+use tcl_compiler::analyser::Analyser;
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::analyser::{Analyser, ResolvedAnalysisInput};
 use tcl_lsp_core::hover::hover;
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::CommandRegistry;
 
 fn analyse_with(

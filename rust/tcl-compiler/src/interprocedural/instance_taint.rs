@@ -47,7 +47,7 @@ pub(crate) fn global_instance_class_source(
     module: &crate::ir::Module,
     registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<(
-    crate::analyser::ResolvedAnalysisInput,
+    tcl_model::input::ResolvedAnalysisInput,
     std::sync::Arc<crate::command_binding::RetainedSourceModuleBindings>,
 )> {
     let source = crate::taint::TaintSourceContext::for_module(registry, module);

@@ -78,7 +78,7 @@ fn fixed_function_advice_requires_the_original_closed_native_table() {
     }
 }
 
-fn logical_source_input() -> tcl_compiler::analyser::ResolvedAnalysisInput {
+fn logical_source_input() -> tcl_model::input::ResolvedAnalysisInput {
     let profile = tcl_dialect::DialectProfile::projected_from_point(
         "logical-slot-source-advice",
         &[],
@@ -86,7 +86,7 @@ fn logical_source_input() -> tcl_compiler::analyser::ResolvedAnalysisInput {
         tcl_dialect::model::DialectPoint::canonical(tcl_dialect::model::Release::JIM_0_79),
     )
     .intern();
-    tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry(),
@@ -193,7 +193,7 @@ fn logical_source_slot_advice_keeps_unknown_and_hosted_contexts_outside_absence(
             .selected_slot_diagnostic_presence(),
         SourceCommandSlotPresence::unavailable()
     );
-    let hosted = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let hosted = tcl_model::input::ResolvedAnalysisInput::new(
         input.analyser_profile(),
         input.unit_profile(),
         tcl_registry::model::ingress::resolve_environment("f5-irules").default_context_registry(),

@@ -143,7 +143,7 @@ fn report_inventory(unit: &tcl_compiler::compilation_unit::CompilationUnit) {
 
 fn report_statement(
     registry: &tcl_registry::CommandRegistry,
-    input: Option<&tcl_compiler::analyser::ResolvedAnalysisInput>,
+    input: Option<&tcl_model::input::ResolvedAnalysisInput>,
     metadata: Option<InvocationMetadataContext<'_>>,
     statement: &Statement,
 ) {
@@ -242,7 +242,7 @@ fn report_statement(
 
 fn report_children(
     registry: &tcl_registry::CommandRegistry,
-    input: &tcl_compiler::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
     metadata: Option<InvocationMetadataContext<'_>>,
     tokens: &tcl_compiler::ir::CommandTokens,
 ) {

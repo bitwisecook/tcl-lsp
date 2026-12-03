@@ -29,7 +29,7 @@ use tcl_compiler::analyser::ItemSig;
 /// Unknown counts remain fully open. Selected C/Jim grammar and original
 /// formal storage are projected before the body-free database boundary.
 pub(super) fn proc_arity(
-    count: tcl_compiler::signature_scan::formal_count::SourceFormalCountProjection,
+    count: tcl_model::procedure::SourceFormalCountProjection,
 ) -> (usize, usize) {
     // naming.database.original-formal-count-header
     // docs/design/analysis/name-resolution-proofs/database-original-formal-count-header.md

@@ -20,7 +20,7 @@
 //! subcommands, dispatch values and callbacks, through its public `scan`.
 
 use serde_json::json;
-use tcl_compiler::signature_scan::types::ParamDef;
+use tcl_model::procedure::ParamDef;
 use tcl_spec_studio::corpus::{Appended, Callback, DispatchValues, OptionShape, scan};
 use tcl_spec_studio::draft;
 

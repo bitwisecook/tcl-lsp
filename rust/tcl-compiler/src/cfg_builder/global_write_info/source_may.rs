@@ -24,7 +24,7 @@ use crate::signature_scan::variable_symbol::SignatureSourceVariableOccurrence;
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct OriginalSourceCallMayWrites {
     source: std::sync::Arc<tcl_names::origin::SourceOriginId>,
-    input: crate::analyser::ResolvedAnalysisInput,
+    input: tcl_model::input::ResolvedAnalysisInput,
     original: CommandTokens,
     emitted: Statement,
     bodies: Vec<ProcedureId>,
@@ -132,7 +132,7 @@ impl OriginalSourceCallMayWrites {
     pub(crate) fn matches_source_statement(
         &self,
         statement: &Statement,
-        input: Option<&crate::analyser::ResolvedAnalysisInput>,
+        input: Option<&tcl_model::input::ResolvedAnalysisInput>,
     ) -> bool {
         input == Some(&self.input)
             && statement == &self.emitted

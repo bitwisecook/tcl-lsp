@@ -1182,7 +1182,7 @@ where
 pub fn optimise_source_multipass_admitting_with_analysis_input<F>(
     source: &str,
     registry: FactView<'_>,
-    input: Option<&crate::analyser::ResolvedAnalysisInput>,
+    input: Option<&tcl_model::input::ResolvedAnalysisInput>,
     max_iterations: usize,
     admit: F,
 ) -> (String, Vec<Optimisation>, usize)
@@ -1205,7 +1205,7 @@ where
 pub fn optimise_source_multipass_admitting_standalone_with_analysis_input<F>(
     source: &str,
     registry: FactView<'_>,
-    input: Option<&crate::analyser::ResolvedAnalysisInput>,
+    input: Option<&tcl_model::input::ResolvedAnalysisInput>,
     max_iterations: usize,
     admit: F,
 ) -> (String, Vec<Optimisation>, usize)
@@ -1230,7 +1230,7 @@ pub fn optimise_source_multipass_admitting_standalone_at<F>(
     file_path: Option<&str>,
     (registry, input): (
         FactView<'_>,
-        Option<&crate::analyser::ResolvedAnalysisInput>,
+        Option<&tcl_model::input::ResolvedAnalysisInput>,
     ),
     max_iterations: usize,
     admit: F,
@@ -1257,7 +1257,7 @@ fn optimise_source_multipass_with_input<F>(
     source: &str,
     (registry, input, file_path): (
         FactView<'_>,
-        Option<&crate::analyser::ResolvedAnalysisInput>,
+        Option<&tcl_model::input::ResolvedAnalysisInput>,
         Option<&str>,
     ),
     max_iterations: usize,

@@ -52,8 +52,9 @@ use std::collections::{BTreeSet, HashSet};
 
 use tcl_lexer::Span;
 
-use crate::signature_scan::formal_count::{SourceFormalCount, SourceFormalCountProjection};
-use crate::signature_scan::types::ParamDef;
+use crate::signature_scan::formal_count::SourceFormalCount;
+use tcl_model::procedure::ParamDef;
+use tcl_model::procedure::SourceFormalCountProjection;
 
 use super::types::{AnalysisResult, Scope, ScopeKind};
 
@@ -256,7 +257,7 @@ pub struct ItemTree {
     /// metaclass's `create` override alone leaves this equal, so the
     /// cross-file query early-cutoffs. Behind an `Arc` because the consumer
     /// hands it straight to the analyser.
-    pub class_factories: std::sync::Arc<super::types::ClassFactoryIndex>,
+    pub class_factories: std::sync::Arc<tcl_model::class_factories::ClassFactoryIndex>,
 }
 
 /// The aggregate declaration sets the cross-item passes read: the firewall's

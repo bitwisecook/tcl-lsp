@@ -212,7 +212,7 @@ impl<'a> CommentLineWalker<'a> {
         }).map(|profile| {
             let generation = crate::environment_ingress::context_for_profile(profile);
             let context = std::sync::Arc::new(generation.with_command_store(registry.snapshot().shared_registry()));
-            let input = crate::analyser::ResolvedAnalysisInput::new(profile, profile, context, config);
+            let input = tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context, config);
             std::sync::Arc::new(crate::registry_invocation::source_structure::OriginalSourceRegistryContext::capture(whole, input))
         });
         let identities = source_context.as_ref().map_or_else(

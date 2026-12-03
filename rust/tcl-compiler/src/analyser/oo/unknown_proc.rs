@@ -21,7 +21,7 @@
 use super::super::state::Analyser;
 use super::super::types::UnknownProcInfo;
 use crate::ir::Statement;
-use crate::signature_scan::types::ParamDef;
+use tcl_model::procedure::ParamDef;
 use tcl_registry::Traits;
 use tcl_registry::side_effects::SideEffectTarget;
 
@@ -108,11 +108,11 @@ impl Analyser {
             .or(self.result.resolved_input.as_ref());
         let config = retained.map_or_else(
             || self.lexer_config(),
-            super::super::ResolvedAnalysisInput::lexer_config,
+            tcl_model::input::ResolvedAnalysisInput::lexer_config,
         );
         let profile = retained.map_or(
             self.profile,
-            super::super::ResolvedAnalysisInput::unit_profile,
+            tcl_model::input::ResolvedAnalysisInput::unit_profile,
         );
         let metadata = retained.and_then(|input| {
             crate::registry_invocation::InvocationMetadataContext::for_source_input(

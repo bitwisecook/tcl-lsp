@@ -180,7 +180,7 @@ impl<'a> IndexLoader<'a> {
         })
     }
 
-    fn original_input(&self) -> Option<&tcl_compiler::analyser::ResolvedAnalysisInput> {
+    fn original_input(&self) -> Option<&tcl_model::input::ResolvedAnalysisInput> {
         match self.input {
             LoaderInput::Original(analysis) => analysis.resolved_input.as_ref(),
             LoaderInput::OriginalSource(source) => Some(source.editing_input()),

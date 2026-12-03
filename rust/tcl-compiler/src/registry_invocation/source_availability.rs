@@ -18,11 +18,12 @@
 
 //! Original excluded command syntax retains its independently selected domain.
 
-use crate::analyser::{AnalysisResult, ResolvedAnalysisInput};
+use crate::analyser::AnalysisResult;
 use crate::command_binding::{OriginalCatalogueSourceObligation, OriginalCommandLookup};
 use crate::signature_scan::vendor_name::{VendorSourceNameInput, VendorSourceNameOccurrence};
 use std::sync::Arc;
 use tcl_lexer::{NativeWord, SourceImage};
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::model::CommandSourceUnavailability;
 
 /// Independently selected naming domain of excluded original source syntax.

@@ -325,7 +325,7 @@ fn scan_positioned_reachability(
         .source_module
         .source_metadata_input
         .as_ref()
-        .is_some_and(crate::analyser::ResolvedAnalysisInput::has_logical_source_name_context)
+        .is_some_and(tcl_model::input::ResolvedAnalysisInput::has_logical_source_name_context)
     {
         crate::registry_invocation::original_logical_procedure_calls_for_module(
             tokens,

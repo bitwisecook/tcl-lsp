@@ -289,7 +289,7 @@ struct OriginalNativeProcedureReadFlow {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OriginalNativeProcedureBody {
     recipe: OriginalNativeProcedureRecipe,
-    input: crate::analyser::ResolvedAnalysisInput,
+    input: tcl_model::input::ResolvedAnalysisInput,
     lowered_body: Option<std::sync::Arc<crate::ir::Script>>,
     module_entry: Option<super::SourceAnalysisEntry>,
 }
@@ -385,7 +385,7 @@ impl OriginalNativeProcedureBody {
     pub(crate) fn owns_original_read_tokens(
         &self,
         tokens: &crate::ir::CommandTokens,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> bool {
         self.original_read_tokens(tokens, input, registry).is_some()
@@ -394,7 +394,7 @@ impl OriginalNativeProcedureBody {
     fn original_read_tokens(
         &self,
         tokens: &crate::ir::CommandTokens,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<()> {
         let OriginalNativeProcedureRecipe::ReadFlow(flow) = &self.recipe else {
@@ -439,7 +439,7 @@ impl OriginalNativeProcedureBody {
     pub(crate) fn matches_source(
         &self,
         image: &tcl_lexer::SourceImage,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> bool {
         if &self.input != input
@@ -527,7 +527,7 @@ impl SourceCommandBindings {
     /// selecting successful publication, an implementation or a runtime frame.
     pub(crate) fn original_native_procedure_body_cards(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Vec<std::sync::Arc<OriginalNativeProcedureBody>> {
         if input.has_logical_source_name_context()

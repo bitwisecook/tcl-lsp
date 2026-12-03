@@ -24,7 +24,7 @@ fn retained_registry_text(source: &str, cursor: u32, environment: &str) -> Optio
     let profile = profile.intern();
     let context =
         tcl_registry::model::ingress::resolve_environment(environment).default_context_registry();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         context,
@@ -220,7 +220,7 @@ fn logical_registry_hover_keeps_actual_context_and_source_currency() {
         let context = std::sync::Arc::new(
             actual.with_command_store(driver.commands().snapshot().shared_registry()),
         );
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let input = tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             context.clone(),
@@ -233,7 +233,7 @@ fn logical_registry_hover_keeps_actual_context_and_source_currency() {
         let answer = tcl_lsp_core::hover::hover(source, 0, 8, &analysis, None);
         assert_eq!(answer.is_some(), expected, "{environment}: {answer:?}");
         assert!(tcl_lsp_core::hover::hover("string cat C D", 0, 8, &analysis, None).is_none());
-        analysis.resolved_input = Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        analysis.resolved_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             std::sync::Arc::new(

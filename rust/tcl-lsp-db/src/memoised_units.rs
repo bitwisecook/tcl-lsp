@@ -484,8 +484,8 @@ pub(super) fn build_unit_with_keys_and_input<'db>(
     db: &'db dyn TclDb,
     (document, source): (Option<crate::SourceFile>, &str),
     options: UnitBuildOptions<'_>,
-    input: Option<&tcl_compiler::analyser::ResolvedAnalysisInput>,
-    settings: Option<&Arc<tcl_compiler::analyser::OriginalAnalyserSourceSettings>>,
+    input: Option<&tcl_model::input::ResolvedAnalysisInput>,
+    settings: Option<&Arc<tcl_model::input::OriginalAnalyserSourceSettings>>,
 ) -> (
     CompilationUnit,
     HashMap<tcl_compiler::ir::ProcedureId, FnLatticeKey<'db>>,

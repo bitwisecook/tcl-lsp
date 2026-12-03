@@ -155,7 +155,7 @@ pub fn inline_variable(
 /// Native Normal, source-cell erasure or completed RHS value is manufactured.
 struct LogicalVariableInliningRecipe {
     image: tcl_lexer::SourceImage,
-    input: tcl_compiler::analyser::ResolvedAnalysisInput,
+    input: tcl_model::input::ResolvedAnalysisInput,
     setter: tcl_compiler::registry_invocation::source_structure::OriginalRegistryWords,
     rhs: tcl_lexer::NativeWord,
     receiver: tcl_lexer::NativeWord,

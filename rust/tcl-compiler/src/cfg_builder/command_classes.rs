@@ -44,7 +44,7 @@ impl CfgCommandClasses {
 
     pub(super) fn from_source_input(
         registry: FactView<'_>,
-        input: Option<&crate::analyser::ResolvedAnalysisInput>,
+        input: Option<&tcl_model::input::ResolvedAnalysisInput>,
     ) -> Self {
         let mut classes = Self::from_registry(registry);
         classes.metadata = input

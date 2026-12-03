@@ -780,7 +780,7 @@ mod tests {
         let profile = tcl_dialect::DialectProfile::plain_tcl();
         let mut config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
         config.strict_quoting = true;
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let input = tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             std::sync::Arc::new(

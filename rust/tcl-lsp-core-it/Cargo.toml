@@ -30,6 +30,7 @@ authors.workspace = true
 [dependencies]
 
 [dev-dependencies]
+tcl-model = { path = "../tcl-model" }
 tcl-lsp-core = { path = "../tcl-lsp-core", features = ["truth-table"] }
 tcl-compiler = { path = "../tcl-compiler" }
 tcl-core-types = { path = "../tcl-core-types" }

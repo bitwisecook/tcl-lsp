@@ -31,11 +31,11 @@ use tcl_names::namespace::SourceNamespaceKey;
 // p05-parent-use
 // p05-parent-use
 use std::sync::Arc;
-use tcl_compiler::analyser::ResolvedAnalysisInput;
 use tcl_compiler::command_binding::SourceCommandBindings;
 use tcl_compiler::command_binding::*;
 use tcl_compiler::ir::CommandTokens;
 use tcl_compiler::registry_invocation::OwnedInvocationMetadataContext;
+use tcl_model::input::ResolvedAnalysisInput;
 
 struct OriginalBodyFixture {
     context: Arc<tcl_registry::model::ContextRegistry>,

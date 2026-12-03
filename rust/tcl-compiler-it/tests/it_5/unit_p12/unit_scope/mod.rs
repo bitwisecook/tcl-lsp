@@ -45,7 +45,7 @@ fn retained_scope_fixture(source: &str, registry: &CommandRegistry) -> IrModule 
     tcl_compiler::lowering::lower_to_ir_with(
         tcl_compiler::lowering::Lowerer::with_config(registry.facts(), config)
             .with_dialect(Some(profile))
-            .with_resolved_analysis_input(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+            .with_resolved_analysis_input(tcl_model::input::ResolvedAnalysisInput::new(
                 profile, profile, context, config,
             )),
         source,
@@ -61,15 +61,13 @@ fn source_loader_entry(text: &str) -> tcl_compiler::command_binding::SourceAnaly
     tcl_compiler::command_binding::SourceAnalysisEntry {
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
         native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
-        trusted_source_modules: vec![
-            tcl_compiler::command_binding::TrustedSourceModuleLoader::new(
-                tcl_dialect::model::Family::Tcl,
-                "library.tcl".into(),
-                None,
-                "workspace/library/revision-one".into(),
-                &std::sync::Arc::from(text),
-            ),
-        ],
+        trusted_source_modules: vec![tcl_model::input::TrustedSourceModuleLoader::new(
+            tcl_dialect::model::Family::Tcl,
+            "library.tcl".into(),
+            None,
+            "workspace/library/revision-one".into(),
+            &std::sync::Arc::from(text),
+        )],
         ..tcl_compiler::command_binding::SourceAnalysisEntry::default()
     }
 }
@@ -85,7 +83,7 @@ fn scan_loaded_caller(
         tcl_compiler::environment_ingress::context_for_profile(profile)
             .with_command_store(registry.snapshot().shared_registry()),
     );
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         context,
@@ -104,7 +102,7 @@ fn evidence_for_dialect(
 ) -> CallSiteEvidence {
     let reg = tcl_registry::model::ingress::static_context_for_profile(dialect).commands();
     let config = tcl_lexer::LexerConfig::from_grammar(dialect.grammar);
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         dialect,
         dialect,
         std::sync::Arc::new(
@@ -172,10 +170,10 @@ fn supplied_unit_fixture(
 }
 
 fn supplied_unit_input(
-    current: &tcl_compiler::analyser::ResolvedAnalysisInput,
+    current: &tcl_model::input::ResolvedAnalysisInput,
     context: std::sync::Arc<tcl_registry::model::ContextRegistry>,
-) -> tcl_compiler::analyser::ResolvedAnalysisInput {
-    tcl_compiler::analyser::ResolvedAnalysisInput::new(
+) -> tcl_model::input::ResolvedAnalysisInput {
+    tcl_model::input::ResolvedAnalysisInput::new(
         current.analyser_profile(),
         current.unit_profile(),
         context,

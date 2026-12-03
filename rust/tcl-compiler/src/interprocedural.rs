@@ -374,7 +374,7 @@ pub struct InterproceduralAnalysis {
     pub global_instance_classes: HashMap<ProcedureId, crate::taint::InstanceClassState>,
     /// Complete source metadata used to produce the conditional receiver map.
     /// Equality of input alone cannot authenticate another Module's candidates.
-    pub global_instance_class_input: Option<crate::analyser::ResolvedAnalysisInput>,
+    pub global_instance_class_input: Option<tcl_model::input::ResolvedAnalysisInput>,
     /// Original Module interpretation accompanying the receiver candidates.
     /// This supplies source correspondence, never a current object allocation.
     pub global_instance_class_owner:
@@ -711,7 +711,7 @@ struct ProcScan<'a> {
     /// The document's own command declarations (`# tcl-lsp: stub`), unioned
     /// with the catalogue through [`ScanCtx::surface`].
     declared: Option<&'a tcl_registry::model::DeclaredSurface>,
-    source_input: Option<&'a crate::analyser::ResolvedAnalysisInput>,
+    source_input: Option<&'a tcl_model::input::ResolvedAnalysisInput>,
     source_procedures: &'a crate::ir::ProcedureInventory,
     source_module: &'a crate::ir::Module,
 }
@@ -850,7 +850,7 @@ struct ScanCtx<'a> {
     /// Substitutions of the current retained invocation were already scanned
     /// from exact source carriers; raw text must not regain declined semantics.
     positioned_substitutions: bool,
-    source_input: Option<&'a crate::analyser::ResolvedAnalysisInput>,
+    source_input: Option<&'a tcl_model::input::ResolvedAnalysisInput>,
     source_procedures: &'a crate::ir::ProcedureInventory,
     source_module: &'a crate::ir::Module,
     current_tokens: Option<&'a crate::ir::CommandTokens>,
@@ -860,7 +860,7 @@ struct ScanCtx<'a> {
 impl<'a> ScanCtx<'a> {
     fn metadata_context(&self) -> Option<std::sync::Arc<tcl_registry::model::ContextRegistry>> {
         self.source_input
-            .map(crate::analyser::ResolvedAnalysisInput::context_registry)
+            .map(tcl_model::input::ResolvedAnalysisInput::context_registry)
     }
 
     /// The command surface this scan resolves argument roles against: the

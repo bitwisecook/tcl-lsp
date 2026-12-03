@@ -81,7 +81,7 @@ fn prepared_cfg_source_metadata_preserves_availability_and_refuses_missing_owner
         .source_metadata_input
         .as_ref()
         .expect("retained metadata");
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         original.analyser_profile(),
         original.unit_profile(),
         older,

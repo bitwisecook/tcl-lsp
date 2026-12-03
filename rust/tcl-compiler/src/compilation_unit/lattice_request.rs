@@ -75,7 +75,7 @@ pub struct LatticeRequest<'a> {
     pub procedure_summary_owners: &'a crate::cfg_builder::OriginalProcedureSummaryOwners,
     /// Complete original metadata input for the shared body CFG owner.
     /// Absence refuses metadata; labels cannot recreate availability or scope.
-    pub source_metadata_input: Option<&'a crate::analyser::ResolvedAnalysisInput>,
+    pub source_metadata_input: Option<&'a tcl_model::input::ResolvedAnalysisInput>,
     /// Exact offset-zero lexer configuration used to lower and rebuild this
     /// body. This is carried independently of `dialect`: callers may layer
     /// grammar overrides without changing the registry profile.

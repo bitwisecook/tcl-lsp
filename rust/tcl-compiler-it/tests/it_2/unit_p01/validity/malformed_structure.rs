@@ -115,7 +115,7 @@ fn stock_process_stdout_is_not_reissued_for_supplied_unknown_history() {
     let environment = tcl_registry::model::ingress::resolve_environment(dialect);
     let context = environment.default_context_registry();
     let config = tcl_lexer::LexerConfig::for_file_grammar(environment.grammar());
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         environment.analyser_profile(),
         environment.unit_profile(),
         context.clone(),

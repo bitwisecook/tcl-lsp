@@ -25,8 +25,9 @@ use std::sync::Arc;
 
 use f5_xc::model::{XCOriginPool, XCRoute};
 use f5_xc::{translate_irule, translate_irule_for_document, translate_irule_with_registry};
-use tcl_compiler::analyser::{Analyser, AnalysisResult, ResolvedAnalysisInput};
+use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::CommandRegistry;
 
 /// Installs the shipped command surfaces; every test calls it before its

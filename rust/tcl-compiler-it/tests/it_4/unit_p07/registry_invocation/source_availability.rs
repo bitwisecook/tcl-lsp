@@ -26,9 +26,9 @@ use tcl_compiler::analyser::types::AnalysisResult; // p07-parent-use
 // p07-parent-use
 use tcl_lexer::SourceImage; // p07-parent-use
 // p07-parent-use
-use tcl_compiler::analyser::ResolvedAnalysisInput;
 use tcl_compiler::analyser::state::Analyser;
 use tcl_compiler::registry_invocation::*;
+use tcl_model::input::ResolvedAnalysisInput;
 
 fn last_receipt(
     source: &str,

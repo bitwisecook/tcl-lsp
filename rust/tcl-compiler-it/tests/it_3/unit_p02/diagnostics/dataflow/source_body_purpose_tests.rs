@@ -57,8 +57,7 @@ fn original_reference_only_body_cannot_supply_local_store_suppression() {
         tcl_registry::model::context_for_profile(profile).with_command_store(Arc::new(registry)),
     );
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
-    let input =
-        tcl_compiler::analyser::ResolvedAnalysisInput::new(profile, profile, context, config);
+    let input = tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context, config);
     assert!(input.has_logical_source_name_context());
     for (source, expected_report) in [
         ("reference-script {set x 1; puts $x}", true),

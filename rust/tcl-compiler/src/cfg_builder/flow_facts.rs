@@ -45,7 +45,7 @@ use tcl_registry::facts::FactView;
 /// `TCL_OK` falls through, `break`/`continue` jump to an enclosing loop
 /// target, and any other code (or none, for a process exit) leaves the
 /// procedure.
-pub(crate) type Completion = crate::completion::CompletionCodeLattice;
+pub(crate) type Completion = tcl_model::completion::CompletionCodeLattice;
 
 fn normal() -> Completion {
     Completion::exact(tcl_registry::CompletionCode::Ok)
@@ -326,7 +326,7 @@ pub(crate) fn switch_must_defines(
 pub(crate) fn switch_must_defines_with_source_input(
     stmt: &Statement,
     registry: FactView<'_>,
-    input: Option<&crate::analyser::ResolvedAnalysisInput>,
+    input: Option<&tcl_model::input::ResolvedAnalysisInput>,
 ) -> BTreeSet<String> {
     if input.is_none() {
         return BTreeSet::new();

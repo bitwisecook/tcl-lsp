@@ -25,7 +25,7 @@ impl super::super::CommandBindingRealm {
     pub(crate) fn original_conditional_lambda_formatting_body(
         &self,
         word: &tcl_lexer::NativeWord,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Option<Arc<crate::command_binding::OriginalConditionalLambdaFormattingBody>> {
         if !input.has_logical_source_name_context()
             || !self.matches_resolved_analysis_input(input)
@@ -45,7 +45,7 @@ impl super::super::CommandBindingRealm {
 
     pub(crate) fn original_logical_variable_scope_at(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         image: &tcl_lexer::SourceImage,
         span: tcl_lexer::Span,
         name: &crate::signature_scan::scope::SignatureSourceNameInput,
@@ -67,7 +67,7 @@ impl super::super::CommandBindingRealm {
 
     pub(crate) fn original_logical_variable_formal_occurrences(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Vec<crate::signature_scan::variable_symbol::SignatureSourceVariableOccurrence> {
         use crate::command_binding::OriginalLogicalVariableScope;
         use crate::signature_scan::variable_symbol::SignatureSourceVariableOccurrence;
@@ -127,7 +127,7 @@ impl super::super::CommandBindingRealm {
 
     pub(crate) fn original_logical_variable_frame_at_offset(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         image: &tcl_lexer::SourceImage,
         offset: u32,
     ) -> Option<crate::command_binding::SourceOriginalVariableFrame> {
@@ -148,7 +148,7 @@ impl super::super::CommandBindingRealm {
 
     pub(crate) fn original_logical_variable_formal_name_is_unrepresented(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         symbol: &crate::signature_scan::variable_symbol::SignatureSourceVariableSymbol,
     ) -> bool {
         use crate::signature_scan::variable_symbol::SignatureSourceVariableSlot;
@@ -191,7 +191,7 @@ impl super::super::CommandBindingRealm {
     /// The retained candidate coordinates cannot supply an installed target or call edge.
     pub(crate) fn original_logical_math_function_at(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         offset: u32,
     ) -> Option<crate::command_binding::OriginalLogicalMathFunctionOccurrence> {
         let image = self.original_source_image()?;
@@ -214,7 +214,7 @@ impl super::super::CommandBindingRealm {
 
     pub(crate) fn original_logical_procedure_calls(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Option<Vec<crate::command_binding::OriginalLogicalProcedureCall>> {
         let image = self.original_source_image()?;
         if !input.has_logical_source_name_context()
@@ -239,7 +239,7 @@ impl super::super::CommandBindingRealm {
     /// mutations may still exist; an empty list does not prove absence.
     pub(crate) fn original_logical_ensemble_transition_receipts(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Option<Vec<crate::command_binding::OriginalSourceCommandTransition>> {
         let image = self.original_source_image()?;
         if !input.has_logical_source_name_context()
@@ -270,7 +270,7 @@ impl super::super::CommandBindingRealm {
 
     pub(crate) fn original_logical_procedure_call_at(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         offset: u32,
     ) -> Option<crate::command_binding::OriginalLogicalProcedureCall> {
         let image = self.original_source_image()?;
@@ -293,7 +293,7 @@ impl super::super::CommandBindingRealm {
 
     pub(crate) fn original_logical_navigation_candidates(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         offset: u32,
     ) -> Option<crate::command_binding::OriginalLogicalCommandCandidates> {
         let image = self.original_source_image()?;
@@ -316,7 +316,7 @@ impl super::super::CommandBindingRealm {
     /// This partial inventory supplies no command census or absence proof.
     pub(crate) fn original_logical_navigation_inventory(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Option<Vec<crate::command_binding::OriginalLogicalCommandCandidates>> {
         let image = self.original_source_image()?;
         if !input.has_logical_source_name_context()
@@ -340,7 +340,7 @@ impl super::super::CommandBindingRealm {
     /// the body frame's unavailable namespace recipe or reached handler.
     pub(crate) fn original_logical_absolute_navigation_candidate(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         offset: u32,
     ) -> Option<crate::command_binding::OriginalLogicalAbsoluteCommandCandidate> {
         let image = self.original_source_image()?;
@@ -363,7 +363,7 @@ impl super::super::CommandBindingRealm {
     /// The retained callback candidate coordinates cannot supply an installed target or call edge.
     pub(crate) fn original_logical_callback_candidates(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
         offset: u32,
     ) -> Option<Vec<crate::command_binding::OriginalLogicalCallbackCandidates>> {
         let image = self.original_source_image()?;
@@ -386,7 +386,7 @@ impl super::super::CommandBindingRealm {
     /// The retained callback candidate coordinates cannot supply an installed target or call edge.
     pub(crate) fn original_logical_callback_inventory(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Option<Vec<crate::command_binding::OriginalLogicalCallbackCandidates>> {
         let image = self.original_source_image()?;
         if !input.has_logical_source_name_context()
@@ -409,7 +409,7 @@ impl super::super::CommandBindingRealm {
     /// Retained selected Logical name operands are source references, not calls.
     pub(crate) fn original_logical_name_reference_inventory(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Option<Vec<crate::command_binding::OriginalLogicalNameReference>> {
         let image = self.original_source_image()?;
         if !input.has_logical_source_name_context()
@@ -433,7 +433,7 @@ impl super::super::CommandBindingRealm {
     /// Current complete source/input remain independent of each consumer's purpose.
     pub(crate) fn original_logical_procedure_body_cards(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Option<Vec<Arc<crate::command_binding::OriginalLogicalProcedureBody>>> {
         let image = self.original_source_image()?;
         if !input.has_logical_source_name_context()
@@ -452,7 +452,7 @@ impl super::super::CommandBindingRealm {
     /// Current complete source/input remain independent of each consumer's purpose.
     pub(crate) fn checked_original_logical_procedure_body_cards(
         &self,
-        input: &crate::analyser::ResolvedAnalysisInput,
+        input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Option<Vec<Arc<crate::command_binding::OriginalLogicalProcedureBody>>> {
         let image = self.original_source_image()?;
         if !input.has_logical_source_name_context()

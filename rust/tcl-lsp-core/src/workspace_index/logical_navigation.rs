@@ -216,7 +216,7 @@ impl WorkspaceIndex {
     pub fn source_analysis_input(
         &self,
         uri: &str,
-    ) -> Option<&tcl_compiler::analyser::ResolvedAnalysisInput> {
+    ) -> Option<&tcl_model::input::ResolvedAnalysisInput> {
         self.docs
             .get(*self.slots.get(uri)?)?
             .original_source_input
