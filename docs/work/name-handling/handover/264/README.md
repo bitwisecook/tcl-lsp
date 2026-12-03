@@ -1,6 +1,6 @@
 # Item 264: extract the dialect and library crates and `tcl-catalogue`
 
-**[in progress]** Work-package breakdown, 2 December 2026. Design:
+**[completed]** 3 December 2026 (see [end of stage](#end-of-stage-3-december-2026)). Work-package breakdown, 2 December 2026. Design:
 [03-extract-crates](../../../../design/registry/registry-split/03-extract-crates.md).
 Item 265 ([04-dependency-hygiene](../../../../design/registry/registry-split/04-dependency-hygiene.md))
 comes next and is not done here; nothing below adds an edge its role table
@@ -223,3 +223,63 @@ and the second sees the first's grammar (item 556).
   `tcl-registry`, so it rebuilds 41 packages' libraries and 22 test-only
   packages until P8. No generic crate depends on `tcl-catalogue` with any
   edge kind.
+
+## End of stage, 3 December 2026
+
+Checked at `c12f88019e` (`work`), against the base `4e7b93b69e` (the parent
+of P1, `3f105947a2`).
+
+### Done-when
+
+| Clause | Evidence |
+|---|---|
+| The dialect and library crates build | `cargo clippy --workspace --all-targets -- -D warnings` is clean; every `tcl-dialect-*` and `tcl-lib-*` crate links into the six large `-it` harnesses below. |
+| `tcl-registry` has no `commands/` directory | `git ls-tree origin/work rust/tcl-registry/src/` lists none; `tcl_registry::commands` appears only as `retired_api_gate`'s needle. |
+| `registry-axes` reports the same findings | Base and head report the same two unwaived sites, `interval_bounds.rs`'s boolean-word arms (lines 562–563 at the base, 563–564 now); `docs/generated/registry-axes.md` is identical. The sites predate 264a; item 558. |
+| Item 259's rebuild set | After appending `const _: u32 = 259;` to `rust/tcl-lib-irules/src/active_members.rs`, a re-run of `cargo clippy --workspace --all-targets --message-format=json` recompiled 35 packages: `tcl-lib-irules`, `tcl-catalogue`, `bigip-report-gen-rust`, `bpf-tcl`, `f5-cli`, `tcl-cli`, `tcl-debugger`, `tcl-fuzz`, `tcl-lsp-server`, `tcl-mcp`, `tcl-vm-cli`, `xtask`, `xtask-backing` and 22 `-it` crates (`bpf-tcl-codegen-it`, `bpf-tcl-ir-it`, `f5-xc-it`, `tcl-bigip-it`, `tcl-bigip-query-it`, `tcl-cli-support-it`, `tcl-codegen-it`, `tcl-compiler-it`, `tcl-cshim-it`, `tcl-diagram-it`, `tcl-engine-tclvm-it`, `tcl-explorer-it`, `tcl-irule-test-it`, `tcl-irules-it`, `tcl-lsp-core-it`, `tcl-lsp-db-it`, `tcl-lsp-server-it`, `tcl-registry-it`, `tcl-spec-hooks-it`, `tcl-spec-studio-it`, `tcl-spectcl-it`, `tcl-vm-it`). No generic crate (`tcl-registry`, `tcl-compiler`, `tcl-codegen`, `tcl-vm`, `tcl-lsp-core`, `runtime/rust`) recompiled. The WASM hosts are separate workspaces that take the catalogue. Wall-clock and binary-size measurements stay with item 259. |
+| R16, one crate per package | Each `tcl-lib-*` crate's surface declares at most one package; the crates that declare none (`bpf`, `expect`, `iapps`, `tmsh`, `safe`, `spectcl`, `sslictcl`, `stdlib-core`, `test-harness`) each hold one surface. |
+| Hookless crates set `test = false` and `doctest = false` | All 237 `tcl-lib-*` and `tcl-dialect-*` crates do except `tcl-lib-irules`, `tcl-dialect-tcl` and `tcl-dialect-jim`, which register hooks. |
+
+### Large `-it` harnesses
+
+Each harness ran alone at the base and at `4cf36ac016` (`--no-fail-fast`,
+4 test threads, `RUST_MIN_STACK` 64 MiB, `TCL_LIBRARY` unset,
+`TCL_LSP_JIMSH` set to the Jim oracle), compared by target and test name.
+
+| Harness | Base | Head | Only at head | Only at base |
+|---|---|---|---|---|
+| `tcl-compiler-it` | 1,578 | 1,577 | 1 | 2 |
+| `tcl-codegen-it` | 108 | 108 | 0 | 0 |
+| `tcl-vm-it` | 60 | 59 | 0 | 1 |
+| `tcl-lsp-core-it` | 1,364 | 1,365 | 1 | 0 |
+| `tcl-lsp-db-it` | 47 | 47 | 0 | 0 |
+| `tcl-lsp-server-it` | 38 | 39 | 2 | 1 |
+
+Only at head, and why none is a regression from 264 or 480:
+
+- `tcl-compiler-it` `taint::propagation::interprocedural_colours::helper_returning_html_escape_suppresses_irule3001`:
+  the base's `..._html_encode_...`, renamed by `c9ed12bcab`.
+- `tcl-lsp-core-it` `core_units::oo_body::descriptor_indices::tcloo_member_body_indices_cover_every_shape`:
+  P9 moved it from `tcl-lsp-core`'s unit tests, where it already failed
+  (`property` gives `[]` without a surface query); item 557.
+- `tcl-lsp-server-it` `navigation_public::opened_workspace_symbols_use_live_text_1854`:
+  load-dependent; passes alone at head.
+- `tcl-lsp-server-it` `preview_tickets_e2e::document_features::a_pack_declared_configuration_member_declares_no_method`:
+  item 556's race; fails alone at head, as recorded there.
+
+### Gates and lint
+
+- Workspace clippy: clean after the seven `assert_is_empty` sites and the
+  `items_after_statements` helper in `-it` tests were fixed (item 499).
+- `make xtask-gates`: 48 of 50. The moves had broken `kcs-index-links`,
+  `owner-resolution`, `catalogue-callers`, `memo-type`, `grammar-bypass`,
+  `value-transfers`, `semantics-matrix` and `evaluation-contexts`; each now
+  reads the surface crates (`memo-type` and `grammar-bypass` scan
+  `rust/tcl-dialect-*`, `rust/tcl-lib-*` and `tcl-catalogue` as registry).
+  Still failing: `registry-axes` (item 558) and `file-sizes`, which lists
+  `rust/tcl-cmd-core/src/clock.rs` at 2,005 lines from `383c31df92` (not
+  264's; it needs a split or a row in `docs/generated/rust-file-sizes.md`).
+- `cargo test -p xtask --bin xtask`: the only failure is
+  `registry_axes::tests::every_file_is_clean_or_at_its_pin` (item 558).
+  `catalogue_callers`'s sort test and `audit_option_dialects`' Jim
+  counterexample, broken by the moves, pass again.

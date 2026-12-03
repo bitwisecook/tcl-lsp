@@ -101,6 +101,22 @@ const ALLOWED: &[(&str, &str)] = &[
         "the availability differential walks every catalogue profile",
     ),
     (
+        "rust/tcl-registry-it/tests/it_2/tcl_p13_model/mod.rs",
+        "tests: the context model agrees with the profile model for every catalogue profile",
+    ),
+    (
+        "rust/tcl-registry-it/tests/it_3/detect_dialect.rs",
+        "tests: detection agrees with the catalogue",
+    ),
+    (
+        "rust/tcl-registry-it/tests/it_4/spec_pack_provenance.rs",
+        "tests: pack provenance across every catalogue profile",
+    ),
+    (
+        "rust/tcl-registry-it/tests/it_5/dialect_profile.rs",
+        "tests: catalogue profile invariants",
+    ),
+    (
         "rust/tcl-registry/src/cache.rs",
         "tests: cache pruning across every catalogue profile",
     ),
@@ -133,20 +149,12 @@ const ALLOWED: &[(&str, &str)] = &[
         "shipped hooks: each catalogue surface layer is searched for a hook's owner",
     ),
     (
-        "rust/tcl-registry-it/tests/it_3/detect_dialect.rs",
-        "tests: detection agrees with the catalogue",
-    ),
-    (
-        "rust/tcl-registry-it/tests/it_4/spec_pack_provenance.rs",
-        "tests: pack provenance across every catalogue profile",
-    ),
-    (
-        "rust/tcl-registry-it/tests/it_5/dialect_profile.rs",
-        "tests: catalogue profile invariants",
-    ),
-    (
         "rust/tcl-spec-studio/src/environment.rs",
         "tests: the studio's environment seam agrees with every catalogue profile",
+    ),
+    (
+        "rust/tcl-spectcl-it/tests/it_5/registry_sweep.rs",
+        "tests: the registry sweep walks every catalogue profile",
     ),
     (
         "rust/tcl-spectcl/src/environment.rs",
@@ -155,10 +163,6 @@ const ALLOWED: &[(&str, &str)] = &[
     (
         "rust/tcl-spectcl/src/pack.rs",
         "`could_collide` asks every profile's context whether two packages coexist",
-    ),
-    (
-        "rust/tcl-spectcl-it/tests/it_5/registry_sweep.rs",
-        "tests: the registry sweep walks every catalogue profile",
     ),
     (
         "rust/tcl-vm-it/tests/it_4/cross_version_command_surface_e2e.rs",

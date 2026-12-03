@@ -177,6 +177,21 @@ fn run(gate: Gate, report: bool) -> Result<ExitCode> {
             collect(&root.join("rust").join(crate_name).join("src"), &mut paths)?;
         }
     }
+    if matches!(gate, Gate::Grammar | Gate::Memo) {
+        // The registry's surface crates hold the rows and hooks that left
+        // `tcl-registry`; the gates that scan the registry scan them too.
+        for entry in fs::read_dir(root.join("rust"))? {
+            let entry = entry?;
+            let name = entry.file_name();
+            let name = name.to_string_lossy();
+            if name.starts_with("tcl-dialect-")
+                || name.starts_with("tcl-lib-")
+                || name == "tcl-catalogue"
+            {
+                collect(&entry.path().join("src"), &mut paths)?;
+            }
+        }
+    }
     paths.sort_unstable();
 
     let mut actual: BTreeMap<String, Vec<usize>> = BTreeMap::new();
