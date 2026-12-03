@@ -352,8 +352,8 @@ rust/tcl-lsp-core/src/completion.rs	source-reader	command_context_on_line:native
 rust/tcl-lsp-core/src/completion.rs	source-reader	original_word_completion_edits:native_script_words_in	-	1
 rust/tcl-lsp-core/src/declaration.rs	source-reader	original_declaration_body_content:visit_analysis_executable_commands	-	1
 rust/tcl-lsp-core/src/declaration.rs	source-reader	original_lambda_body_at:native_script_words_in	-	1
-rust/tcl-lsp-core/src/definition/call_resolution.rs	name-resolution	resolve_called_proc:resolve_called_proc	-	1
-rust/tcl-lsp-core/src/definition/call_resolution.rs	name-resolution	resolve_proc_target_at:resolve_proc_target_at	-	1
+rust/tcl-ide-names/src/call_resolution/called_procedure.rs	name-resolution	resolve_called_proc:resolve_called_proc	-	1
+rust/tcl-ide-names/src/call_resolution/called_procedure.rs	name-resolution	resolve_proc_target_at:resolve_proc_target_at	-	1
 rust/tcl-lsp-core/src/hover.rs	source-reader	may_have_foreign_factory_hover:segment_commands_with_offset_and_config	-	1
 rust/tcl-lsp-core/src/hover/original_registry.rs	source-reader	scoped_hover:native_script_words_in	-	1
 rust/tcl-lsp-core/src/method_symbol.rs	source-reader	select_at_offset:visit_analysis_executable_commands	-	1

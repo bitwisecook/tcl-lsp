@@ -91,11 +91,21 @@ proposals now have protocol-neutral entry points. Package surveys and preference
 rules belong to the workspace crate. Class, invocation, and package advice
 records and their source checks belong to the names crate.
 
-The feature dependencies resolve without a normal BIG-IP, iRules, or ssl::tcl
-edge below the adapters. The fully built core, server, fixtures, and three
-integration targets passed a local check before the subsequent provider moves.
-The post-merge host lockfiles resolve, and the source-route manifest has been
-repointed to the new owners. Cross-crate method and type routes need the
-validator extension. Workspace indexing, loader resolution, and substantial
-completion, hover, navigation, and edit code still belong to the core. The
-workspace clippy, gate and named suite comparisons remain open.
+The feature dependencies resolve without a normal BIG-IP, iRules or ssl::tcl
+edge below the adapters. The workspace crate owns retained indexing, package
+resolution and loader-source surveys. The host supplies index analysis with
+the complete loader profile, configuration and entry frame. IDE names owns
+current declaration selection, caller-frame and readonly variable queries,
+method inventory selection, namespace ordering and command resolution.
+The navigation crate owns implementation, type hierarchy, type definition
+and the linked-editing projection. Native linked editing still requires
+the host's existing rename-preparation check.
+
+A local all-targets check passed before the subsequent source moves. The
+latest draft awaits the next compile slot. Both host lockfiles resolve.
+The revised source-route checker resolved 623 proof entries at the
+workspace and name extraction checkpoint and all 624 entries on the
+earlier verified revision. The full workspace Clippy, gate run and named
+suite comparisons remain open for this group. Completion, hover, remaining
+navigation and editing routes, and standalone host analysis still have
+code in the compatibility crate.

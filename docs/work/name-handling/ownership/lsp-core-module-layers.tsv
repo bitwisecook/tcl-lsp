@@ -39,6 +39,4 @@ refactor	tcl-ide-edit	6
 rename	tcl-ide-edit	6
 rename_safety	tcl-ide-edit	6
 semantic_tokens::irules_document	tcl-ide-f5	7
-definition::innermost_namespace_at	tcl-ide-names	2
-definition::namespace_context_at	tcl-ide-names	2
 standalone_analysis	tcl-lsp-core	7
