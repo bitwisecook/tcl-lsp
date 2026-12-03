@@ -18,7 +18,10 @@
 
 use super::*;
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
-use tcl_ide_f5::irules_tokens::IRULES_TOKENS;
+const IRULES_TOKENS: tcl_lsp_core::semantic_tokens::TokenHighlighter<'static> =
+    tcl_lsp_core::semantic_tokens::TokenHighlighter::new(
+        tcl_ide_f5::irules_tokens::IRULES_TOKEN_CONTRIBUTORS,
+    );
 use tcl_lsp_core::semantic_tokens::{
     SemanticTokens, full_with_cu_and_analysis, legend_token_modifiers,
 };

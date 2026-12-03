@@ -28,10 +28,10 @@ use super::{
     lift_semantic_token_data, next_semantic_tokens_id, rearm_semantic_tokens_test_seam,
     semantic_tokens_test_seam_enabled,
 };
+use crate::semantic_tokens::IRULES_TOKENS;
 use std::ops::ControlFlow;
 use std::sync::Arc;
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_ide_f5::irules_tokens::IRULES_TOKENS;
 use tcl_lsp_core::semantic_tokens as core_semantic_tokens;
 use tower_lsp_server::ls_types::{
     MessageType, SemanticTokens as LspSemanticTokens, SemanticTokensDelta,
@@ -188,7 +188,12 @@ impl Backend {
         if is_apl_source(uri, &doc.language_id) {
             // The iApps registry: an APL `[ … ]` bracket expression is iApp Tcl.
             let registry = self.registry_for_dialect(IAPPS_DIALECT).await;
-            let data = tcl_ide_f5::config_tokens::apl_full(&doc.text, registry.facts()).data;
+            let data = tcl_ide_f5::config_tokens::apl_full(
+                &doc.text,
+                registry.facts(),
+                core_semantic_tokens::standalone_token_analysis,
+            )
+            .data;
             log_full_convergence_settled(&self.client, uri, false, FullSettleOutcome::NoAnalysis)
                 .await;
             return Ok(data.into());
@@ -197,7 +202,12 @@ impl Backend {
             // The iRules registry, not the BIG-IP one: a `ltm rule { … }` body is
             // iRules code embedded in the config, and is walked as such.
             let registry = self.registry_for_dialect(IRULES_DIALECT).await;
-            let data = tcl_ide_f5::config_tokens::bigip_conf_full(&doc.text, registry.facts()).data;
+            let data = tcl_ide_f5::config_tokens::bigip_conf_full(
+                &doc.text,
+                registry.facts(),
+                core_semantic_tokens::standalone_token_analysis,
+            )
+            .data;
             log_full_convergence_settled(&self.client, uri, false, FullSettleOutcome::NoAnalysis)
                 .await;
             return Ok(data.into());

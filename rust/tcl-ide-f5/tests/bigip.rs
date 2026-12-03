@@ -16,12 +16,12 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+use tcl_ide_edit::CodeAction;
 use tcl_ide_f5::bigip::{
     bigip_code_actions, document_symbols, is_bigip_conf_name, is_bigip_conf_uri,
 };
 use tcl_ide_model::positions::LspRange;
 use tcl_ide_symbols::document_symbols::DocumentSymbol;
-use tcl_lsp_core::code_actions::CodeAction;
 
 const SAMPLE: &str = "\
 auth password-policy {

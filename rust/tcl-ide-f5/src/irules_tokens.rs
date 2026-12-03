@@ -22,17 +22,14 @@ use rustc_hash::FxHashSet;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_dialect::DialectProfile;
+use tcl_ide_tokens::semantic_tokens::{ObjectTokenSource, TokenContributor, TokenDocument};
 use tcl_lexer::Span;
-use tcl_lsp_core::semantic_tokens::{
-    ObjectTokenSource, TokenContributor, TokenDocument, TokenHighlighter,
-};
 use tcl_registry::facts::FactView;
 use tcl_registry::resolved_invocation::ResolvedInvocation;
 use tcl_source::segment::segment_commands_with_offset_and_config;
 
-/// The F5 contributor used by server and standalone token callers.
-pub const IRULES_TOKENS: TokenHighlighter<'static> =
-    TokenHighlighter::new(&[&IrulesTokenContributor]);
+/// iRules classifications supplied by an F5-enabled host.
+pub const IRULES_TOKEN_CONTRIBUTORS: &[&dyn TokenContributor] = &[&IrulesTokenContributor];
 
 struct IrulesTokenContributor;
 

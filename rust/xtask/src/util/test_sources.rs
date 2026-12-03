@@ -178,7 +178,7 @@ mod tests {
         assert!(!is_test_module_file(child));
         assert_eq!(owning_source(child), child);
         let parent = "rust/tcl-lsp-core/src/semantic_tokens.rs";
-        let tests = "rust/tcl-lsp-core/src/semantic_tokens/tests.rs";
+        let tests = "rust/tcl-ide-tokens/src/semantic_tokens/tests.rs";
         assert_eq!(test_module_parent(tests), Some(parent));
         assert!(test_module_files_of(parent).contains(&tests));
     }

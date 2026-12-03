@@ -79,7 +79,7 @@ fn pos(line: u32, character: u32) -> Position {
 /// fresh `Backend` with reset state.
 pub(super) fn test_backend() -> Backend {
     test_backend_over(tcl_lsp_db::TclDatabase::with_token_highlighter(
-        tcl_ide_f5::irules_tokens::IRULES_TOKENS,
+        crate::semantic_tokens::IRULES_TOKENS,
     ))
 }
 

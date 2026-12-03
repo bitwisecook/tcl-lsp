@@ -28,7 +28,7 @@ This question is a Rust readonly consumer contract. No executed native observati
 
 ## Consumer bindings
 
-- [rust/tcl-lsp-core/src/receiver_identity.rs](../../../../rust/tcl-lsp-core/src/receiver_identity.rs), `original_own_method_metadata`: Join the canonical own-table worker through its independently retained object allocation and actual entry declaration.
+- [rust/tcl-ide-names/src/receiver_identity.rs](../../../../rust/tcl-ide-names/src/receiver_identity.rs), `original_own_method_metadata`: Join the canonical own-table worker through its independently retained object allocation and actual entry declaration.
 - [rust/tcl-lsp-core/src/method_symbol.rs](../../../../rust/tcl-lsp-core/src/method_symbol.rs), `temporal_query`: Preserve the own-object entry and dispatch-generation receipt separately from declaration side and class metadata.
 - [rust/tcl-lsp-core/src/method_symbol.rs](../../../../rust/tcl-lsp-core/src/method_symbol.rs), `candidate_for_analysis`: Reselect the exact own configuration and worker under complete current source and grammar currency.
 - [rust/tcl-lsp-core/src/method_symbol.rs](../../../../rust/tcl-lsp-core/src/method_symbol.rs), `candidate`: Check the independent indexed URI source/configuration before returning the sealed readonly own-object candidate.
@@ -42,7 +42,7 @@ This question is a Rust readonly consumer contract. No executed native observati
 
 ## Evidence
 
-- [rust/tcl-lsp-core/src/receiver_identity.rs](../../../../rust/tcl-lsp-core/src/receiver_identity.rs)
+- [rust/tcl-ide-names/src/receiver_identity.rs](../../../../rust/tcl-ide-names/src/receiver_identity.rs)
 - [rust/tcl-lsp-core/src/method_symbol.rs](../../../../rust/tcl-lsp-core/src/method_symbol.rs)
 - [rust/tcl-lsp-core/src/original_declaration.rs](../../../../rust/tcl-lsp-core/src/original_declaration.rs)
 - [rust/tcl-lsp-core/src/original_call_hierarchy.rs](../../../../rust/tcl-lsp-core/src/original_call_hierarchy.rs)

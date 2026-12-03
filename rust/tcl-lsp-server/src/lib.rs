@@ -1086,9 +1086,8 @@ struct BackendInitialState {
 
 impl BackendInitialState {
     fn new(client: &Client, store: &dyn vfs::SourceStore) -> Self {
-        let db = tcl_lsp_db::TclDatabase::with_token_highlighter(
-            tcl_ide_f5::irules_tokens::IRULES_TOKENS,
-        );
+        let db =
+            tcl_lsp_db::TclDatabase::with_token_highlighter(crate::semantic_tokens::IRULES_TOKENS);
         let db_config = default_analyser_config(&db);
         let diagnostic_publisher = Arc::new(DiagnosticPublisher::new(client.clone()));
         // What the user asked not to be told again is read once, here.

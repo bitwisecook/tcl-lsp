@@ -92,8 +92,6 @@ use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_ide_tokens::semantic_tokens::{self as walker, TokenAnalysis};
 use tcl_registry::facts::FactView;
 
-pub mod projection;
-
 pub use tcl_ide_tokens::semantic_tokens::{
     NamedInstanceMap, ObjectTokenSource, TokenContributor, TokenDocument, VarNameArgRoles,
 };
@@ -530,7 +528,9 @@ fn with_token_analysis<T>(
     }
 }
 
-fn standalone_token_analysis(
+/// Acquire the standalone source structure and exact registry for token projection.
+#[must_use]
+pub fn standalone_token_analysis(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
     registry: FactView<'_>,

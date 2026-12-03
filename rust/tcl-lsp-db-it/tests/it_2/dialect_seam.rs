@@ -25,7 +25,10 @@
 use salsa::Setter as _;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::compiler_checks::DiagCode;
-use tcl_ide_f5::irules_tokens::IRULES_TOKENS;
+const IRULES_TOKENS: tcl_lsp_core::semantic_tokens::TokenHighlighter<'static> =
+    tcl_lsp_core::semantic_tokens::TokenHighlighter::new(
+        tcl_ide_f5::irules_tokens::IRULES_TOKEN_CONTRIBUTORS,
+    );
 use tcl_lsp_db::{
     AnalyserConfig, Project, SourceFile, TclDatabase, document_compilation_unit_for,
     file_analysis_incremental, folding_ranges, semantic_tokens, semantic_tokens_project,

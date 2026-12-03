@@ -27,9 +27,9 @@ use super::{
     rearm_semantic_tokens_test_seam, semantic_tokens_test_seam_enabled,
     take_force_semantic_tokens_coarse,
 };
+use crate::semantic_tokens::IRULES_TOKENS;
 use std::sync::Arc;
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_ide_f5::irules_tokens::IRULES_TOKENS;
 use tcl_lsp_core::definition::LspRange as CoreLspRange;
 use tcl_lsp_core::semantic_tokens as core_semantic_tokens;
 use tcl_registry::CommandRegistry;
@@ -103,6 +103,7 @@ impl Backend {
                 &doc.text,
                 range,
                 registry.facts(),
+                core_semantic_tokens::standalone_token_analysis,
             ));
         }
         if Self::is_bigip_dialect(&doc.dialect) {
@@ -111,6 +112,7 @@ impl Backend {
                 &doc.text,
                 range,
                 registry.facts(),
+                core_semantic_tokens::standalone_token_analysis,
             ));
         }
         None

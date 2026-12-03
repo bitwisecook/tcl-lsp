@@ -25,6 +25,12 @@ use tokio::sync::Mutex;
 use tower_lsp_server::Client;
 use tower_lsp_server::ls_types::Uri;
 
+/// iRules classifications selected for this server's direct and memoised requests.
+pub(crate) const IRULES_TOKENS: tcl_lsp_core::semantic_tokens::TokenHighlighter<'static> =
+    tcl_lsp_core::semantic_tokens::TokenHighlighter::new(
+        tcl_ide_f5::irules_tokens::IRULES_TOKEN_CONTRIBUTORS,
+    );
+
 mod full;
 mod range;
 mod refresh;

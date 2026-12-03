@@ -18,11 +18,18 @@
 
 //! Tokens for BIG-IP configuration and APL documents.
 
-use crate::irules_tokens::IRULES_TOKENS;
+use crate::irules_tokens::IRULES_TOKEN_CONTRIBUTORS;
+use tcl_compiler::analyser::AnalysisResult;
+use tcl_dialect::DialectProfile;
 use tcl_ide_model::positions::LspRange;
-use tcl_lsp_core::semantic_tokens::SemanticTokens;
-use tcl_lsp_core::semantic_tokens::projection::{SemanticTokenProjection, TokenKind};
+use tcl_ide_tokens::SemanticTokens;
+use tcl_ide_tokens::semantic_tokens::TokenHighlighter;
+use tcl_ide_tokens::semantic_tokens::projection::{SemanticTokenProjection, TokenKind};
 use tcl_registry::facts::FactView;
+use tcl_registry::model::ingress::profile_for_dialect;
+
+/// A host supplies structure-only analysis of each embedded Tcl region.
+pub type EmbeddedTokenAnalysis = fn(&str, &'static DialectProfile, FactView<'_>) -> AnalysisResult;
 
 /// Compute semantic tokens for an **APL** (iApp presentation) document.
 ///
@@ -37,15 +44,24 @@ use tcl_registry::facts::FactView;
 /// dialect string cannot be used for this, because `tcl-apl` and the Tcl
 /// `tcl-iapp` *implementation* files both resolve to the `f5-iapps` dialect.
 #[must_use]
-pub fn apl_full(source: &str, registry: FactView<'_>) -> SemanticTokens {
-    apl_entries(source, registry).finish(None)
+pub fn apl_full(
+    source: &str,
+    registry: FactView<'_>,
+    analyse: EmbeddedTokenAnalysis,
+) -> SemanticTokens {
+    apl_entries(source, registry, analyse).finish(None)
 }
 
 /// [`apl_full`] restricted to `range`, for viewport (`semanticTokens/range`)
-/// requests.  Same half-open filter as the Tcl [`range`](tcl_lsp_core::semantic_tokens::range) path.
+/// requests.  The viewport filter uses a half-open range.
 #[must_use]
-pub fn apl_range(source: &str, range: LspRange, registry: FactView<'_>) -> SemanticTokens {
-    apl_entries(source, registry).finish(Some(range))
+pub fn apl_range(
+    source: &str,
+    range: LspRange,
+    registry: FactView<'_>,
+    analyse: EmbeddedTokenAnalysis,
+) -> SemanticTokens {
+    apl_entries(source, registry, analyse).finish(Some(range))
 }
 
 /// Compute semantic tokens for a **BIG-IP config** document (`bigip.conf`,
@@ -60,14 +76,23 @@ pub fn apl_range(source: &str, range: LspRange, registry: FactView<'_>) -> Seman
 /// The caller decides a document is BIG-IP config with the server's
 /// `is_bigip_conf_name` / the `f5-bigip` dialect.
 #[must_use]
-pub fn bigip_conf_full(source: &str, registry: FactView<'_>) -> SemanticTokens {
-    bigip_conf_entries(source, registry).finish(None)
+pub fn bigip_conf_full(
+    source: &str,
+    registry: FactView<'_>,
+    analyse: EmbeddedTokenAnalysis,
+) -> SemanticTokens {
+    bigip_conf_entries(source, registry, analyse).finish(None)
 }
 
 /// [`bigip_conf_full`] restricted to `range`.
 #[must_use]
-pub fn bigip_conf_range(source: &str, range: LspRange, registry: FactView<'_>) -> SemanticTokens {
-    bigip_conf_entries(source, registry).finish(Some(range))
+pub fn bigip_conf_range(
+    source: &str,
+    range: LspRange,
+    registry: FactView<'_>,
+    analyse: EmbeddedTokenAnalysis,
+) -> SemanticTokens {
+    bigip_conf_entries(source, registry, analyse).finish(Some(range))
 }
 
 /// Map the BIG-IP config lexer's tokens onto legend entries, and walk each
@@ -78,10 +103,17 @@ pub fn bigip_conf_range(source: &str, range: LspRange, registry: FactView<'_>) -
 /// become config *property keys* and `[HTTP::uri]` is not tokenised at all —
 /// so the config lexer leaves those spans empty and they are re-walked here with
 /// the iRules registry.  `registry` must therefore be the **iRules** one.
-fn bigip_conf_entries<'a>(source: &'a str, registry: FactView<'_>) -> SemanticTokenProjection<'a> {
+fn bigip_conf_entries<'a>(
+    source: &'a str,
+    registry: FactView<'_>,
+    analyse: EmbeddedTokenAnalysis,
+) -> SemanticTokenProjection<'a> {
     use tcl_bigip::conf_tokens::BigipTokenKind as B;
 
-    let mut entries = SemanticTokenProjection::with_highlighter(source, IRULES_TOKENS);
+    let mut entries = SemanticTokenProjection::with_highlighter(
+        source,
+        TokenHighlighter::new(IRULES_TOKEN_CONTRIBUTORS),
+    );
 
     // The Tcl regions are the bodies the shared rule parser recognises, ended
     // by the iRules brace grammar — not the config lexer's colour brackets,
@@ -91,14 +123,8 @@ fn bigip_conf_entries<'a>(source: &'a str, registry: FactView<'_>) -> SemanticTo
         let Some(body) = source.get(bstart..bend) else {
             continue;
         };
-        if entries
-            .push_script(
-                bstart..bend,
-                tcl_lsp_core::profile_for_dialect("f5-irules"),
-                registry,
-            )
-            .is_none()
-        {
+        let analysis = analyse(body, profile_for_dialect("f5-irules"), registry);
+        if entries.push_script(bstart..bend, &analysis).is_none() {
             continue;
         }
         // The same BIG-IP object-reference overlay a standalone `.irul` gets —
@@ -154,17 +180,24 @@ fn bigip_conf_entries<'a>(source: &'a str, registry: FactView<'_>) -> SemanticTo
 /// APL embeds Tcl in bracket expressions, and the KCS feature doc is explicit
 /// that they receive full Tcl highlighting.  The APL lexer leaves those spans
 /// empty; they are re-walked here.
-fn apl_entries<'a>(source: &'a str, registry: FactView<'_>) -> SemanticTokenProjection<'a> {
+fn apl_entries<'a>(
+    source: &'a str,
+    registry: FactView<'_>,
+    analyse: EmbeddedTokenAnalysis,
+) -> SemanticTokenProjection<'a> {
     use tcl_bigip::apl::AplTokenKind as A;
 
-    let mut entries = SemanticTokenProjection::with_highlighter(source, IRULES_TOKENS);
+    let mut entries = SemanticTokenProjection::with_highlighter(
+        source,
+        TokenHighlighter::new(IRULES_TOKEN_CONTRIBUTORS),
+    );
 
     for (bstart, bend) in tcl_bigip::apl::embedded_tcl_regions(source) {
-        let _ = entries.push_script(
-            bstart as usize..bend as usize,
-            tcl_lsp_core::profile_for_dialect("f5-iapps"),
-            registry,
-        );
+        let span = bstart as usize..bend as usize;
+        if let Some(body) = source.get(span.clone()) {
+            let analysis = analyse(body, profile_for_dialect("f5-iapps"), registry);
+            let _ = entries.push_script(span, &analysis);
+        }
     }
     for t in tcl_bigip::apl::tokenise_apl(source) {
         let kind = match t.kind {

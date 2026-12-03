@@ -511,7 +511,11 @@ fn bigip_conf_embedded_rule_body_is_tokenised_as_irules() {
     ));
     let src =
         "ltm rule /Common/r {\n    when HTTP_REQUEST {\n        pool /Common/api_pool\n    }\n}\n";
-    let toks = tcl_ide_f5::config_tokens::bigip_conf_full(src, registry.facts());
+    let toks = tcl_ide_f5::config_tokens::bigip_conf_full(
+        src,
+        registry.facts(),
+        tcl_lsp_core::semantic_tokens::standalone_token_analysis,
+    );
     let types = tcl_lsp_core::semantic_tokens::legend_token_types();
     let mut seen = Vec::new();
     let (mut line, mut col) = (0u32, 0u32);
@@ -552,7 +556,11 @@ fn bigip_conf_embedded_rule_body_ends_where_the_rule_parser_ends_it() {
         "",
     ));
     let src = "ltm rule /Common/r {\n    when HTTP_REQUEST {\n        set x \\}\n        pool /Common/api_pool\n    }\n}\n";
-    let toks = tcl_ide_f5::config_tokens::bigip_conf_full(src, registry.facts());
+    let toks = tcl_ide_f5::config_tokens::bigip_conf_full(
+        src,
+        registry.facts(),
+        tcl_lsp_core::semantic_tokens::standalone_token_analysis,
+    );
     let types = tcl_lsp_core::semantic_tokens::legend_token_types();
     let mut seen = Vec::new();
     let (mut line, mut col) = (0u32, 0u32);
