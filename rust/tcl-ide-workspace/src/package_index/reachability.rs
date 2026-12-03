@@ -106,7 +106,7 @@
 //! * a declaration whose *name* or *version* word is a substitution — Tcl 9's
 //!   own index writes `package ifneeded $package $version …` inside a
 //!   `foreach` over a literal list, and this scan reports the declaration but
-//!   does not evaluate the loop, so [`super::parse_pkg_index`] still cannot
+//!   does not evaluate the loop, so the package resolver still cannot
 //!   name it.
 //!
 //! Nothing here is a *decision* about diagnostics — it reports availability,
@@ -264,7 +264,7 @@ pub enum Availability {
 pub struct Conditions(Vec<Condition>, Vec<SourceAdvertisement>);
 
 impl Conditions {
-    pub(super) fn limit_to_installations(&mut self, releases: &[TclVersion]) {
+    pub fn limit_to_installations(&mut self, releases: &[TclVersion]) {
         if !TclVersion::ALL
             .iter()
             .all(|release| releases.contains(release))
@@ -448,7 +448,7 @@ pub enum OriginalSourceSurveyDisposition {
 
 /// Source advice under a current retained analysis and its exact loader axes.
 /// Unknown source applicability never establishes an unconditional path.
-pub(super) fn scan_with_analysis(
+pub fn scan_with_analysis(
     content: &str,
     analysis: &tcl_compiler::analyser::AnalysisResult,
     registry: FactView<'_>,

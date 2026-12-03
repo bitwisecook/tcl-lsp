@@ -2263,6 +2263,7 @@ dependencies = [
  "tcl-lexer",
  "tcl-names",
  "tcl-registry",
+ "tcl-source",
  "tcl-syntax",
 ]
 

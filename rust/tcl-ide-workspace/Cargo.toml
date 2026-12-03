@@ -21,6 +21,7 @@ tcl-ide-names = { path = "../tcl-ide-names" }
 tcl-lexer = { path = "../tcl-lexer" }
 tcl-core-types = { path = "../tcl-core-types" }
 tcl-dialect = { path = "../tcl-dialect" }
+tcl-source = { path = "../tcl-source" }
 tcl-registry = { path = "../tcl-registry" }
 tcl-names = { path = "../tcl-names" }
 tcl-syntax = { path = "../tcl-syntax" }

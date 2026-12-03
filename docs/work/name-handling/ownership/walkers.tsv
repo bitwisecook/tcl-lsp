@@ -335,6 +335,10 @@ rust/tcl-irules/src/source_context.rs	source-reader	source_vectors_from_analysis
 rust/tcl-irules/src/source_context.rs	source-reader	top_level_source_vectors:segment_commands_with_offset_and_config	-	1
 rust/tcl-irules/src/when_block.rs	source-reader	comparison_commands:native_script_words_in_with_purpose	-	1
 rust/tcl-irules/src/when_block.rs	source-reader	when_block_is_empty:segment_commands_with_offset_and_config	-	1
+rust/tcl-ide-workspace/src/package_index.rs	source-walk	walk_command_words_with_config:walk_command_words_with_config	-	1
+rust/tcl-ide-workspace/src/package_index/reachability/original.rs	source-reader	script:native_script_words_in	-	1
+rust/tcl-ide-workspace/src/package_index/reachability/original.rs	source-reader	script:segment_commands_with_offset_and_config	-	1
+rust/tcl-ide-workspace/src/package_index/reachability/original.rs	source-walk	walk_body:walk_body	-	1
 rust/tcl-lsp-core/src/call_hierarchy.rs	source-reader	segment_body_calls:visit_analysis_executable_commands	-	1
 rust/tcl-lsp-core/src/caller_frame.rs	source-reader	substituted_read_spans:visit_analysis_executable_commands	-	1
 rust/tcl-lsp-core/src/code_actions/context_diagnostics.rs	source-reader	selected_event_handlers:native_script_words_in	-	1
@@ -361,16 +365,12 @@ rust/tcl-lsp-core/src/package_resolver.rs	name-resolution	resolve_logical_auto_c
 rust/tcl-lsp-core/src/package_resolver.rs	source-reader	collect_source_targets:native_script_words_in	-	1
 rust/tcl-lsp-core/src/package_resolver.rs	source-reader	package_requires_in:native_script_words_in	-	1
 rust/tcl-lsp-core/src/package_resolver.rs	source-reader	parse_tcl_index:native_script_words_in	-	1
-rust/tcl-lsp-core/src/package_resolver.rs	source-walk	walk_command_words_with_config:walk_command_words_with_config	-	1
 rust/tcl-lsp-core/src/package_resolver/original_names.rs	name-resolution	resolve_original_auto_command:resolve_original_auto_command	-	1
 rust/tcl-lsp-core/src/package_resolver/original_names.rs	source-reader	survey_index_entries_using:native_script_words_in	-	1
 rust/tcl-lsp-core/src/package_resolver/original_names.rs	source-reader	survey_index_entries_using:segment_commands_with_offset_and_config	-	1
 rust/tcl-lsp-core/src/package_resolver/original_names/advertisement_eligibility.rs	source-reader	MAX_DEPTH:native_script_words_in	-	1
 rust/tcl-lsp-core/src/package_resolver/original_names/index_loader.rs	source-reader	collect_script:native_script_words_in	-	1
 rust/tcl-lsp-core/src/package_resolver/original_names/index_loader.rs	source-reader	filename_with_plan:native_script_words_in	-	1
-rust/tcl-lsp-core/src/package_resolver/reachability/original.rs	source-reader	script:native_script_words_in	-	1
-rust/tcl-lsp-core/src/package_resolver/reachability/original.rs	source-reader	script:segment_commands_with_offset_and_config	-	1
-rust/tcl-lsp-core/src/package_resolver/reachability/original.rs	source-walk	walk_body:walk_body	-	1
 rust/tcl-lsp-core/src/refactor/datagroup.rs	name-resolution	resolve_dg_name:resolve_dg_name	-	1
 rust/tcl-lsp-core/src/refactor/datagroup.rs	source-reader	parse_set_or_return:segment_commands_with_offset_and_config	-	1
 rust/tcl-lsp-core/src/refactor/datagroup/source_subject.rs	source-reader	scalar_variable_source_syntax:native_script_words_in	-	1

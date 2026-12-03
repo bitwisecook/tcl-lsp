@@ -19,6 +19,7 @@
 //! Workspace paths and layered configuration for Tcl IDE features.
 
 pub mod config_ini;
+pub mod package_index;
 pub mod source_graph;
 pub mod tcl_install;
 pub mod workspace_symbols;
