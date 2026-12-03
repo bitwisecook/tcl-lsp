@@ -93,7 +93,11 @@ namespace eval ::tmm {
         ::tailcall
         ::tcl::InitAutoPath
         ::tcl::build-info
+        ::tcl::clock::ConvertLocalToUTC
         ::tcl::clock::GetDateFields
+        ::tcl::clock::GetJulianDayFromEraYearMonthDay
+        ::tcl::clock::GetJulianDayFromEraYearWeekDay
+        ::tcl::clock::Oldscan
         ::tcl::clock::ParseFormatArgs
         ::tcl::clock::getenv
         ::tcl::dict::append

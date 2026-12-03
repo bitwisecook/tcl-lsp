@@ -486,8 +486,11 @@ impl Lowerer<'_> {
             .and_then(|bindings| bindings.native_compilation_failure_at(chunk))
             .cloned()
             .map(Box::new);
+        // Plain dispatch invokes each command as C does once its compiler
+        // declines, so only a definite compile failure keeps an obligation.
+        let provider_required = !self.target.is_trace_visible();
         if let Some(bindings) = &self.source_bindings
-            && (bindings.native_compilation_provider_required_at(chunk)
+            && ((provider_required && bindings.native_compilation_provider_required_at(chunk))
                 || script.native_compilation_failure.is_some())
         {
             script.native_compilation_admission = Some(std::sync::Arc::new(

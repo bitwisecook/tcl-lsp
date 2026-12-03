@@ -108,7 +108,8 @@ unsafe extern "C" fn parse_format_arguments(
         return 1;
     };
     let words = unsafe { std::slice::from_raw_parts(words, count) };
-    match core_clock::parse_format_args(interp, &words[1..], &originals) {
+    let noun = interp.runtime_version().release_policy().clock.option_noun;
+    match core_clock::parse_format_args(interp, &words[1..], &originals, noun) {
         Ok(result) => {
             interp.set_result(result);
             0
@@ -401,7 +402,7 @@ mod bootstrap_tests {
     }
 
     #[test]
-    fn private_clock_workers_have_actual_selected_c86_shipped_backing_and_null_hooks() {
+    fn private_clock_workers_have_actual_selected_c8_library_shipped_backing_and_null_hooks() {
         for version in tcl_dialect::TclVersion::ALL {
             let profile = crate::environment::profile_for_dialect(version.dialect_profile_name());
             let dialect = tcl_native_model::InvocationDialect::of_profile(profile);
@@ -418,7 +419,10 @@ mod bootstrap_tests {
                 "tcl::clock::getenv",
                 "tcl::clock::GetDateFields",
             ] {
-                let selected = version == tcl_dialect::TclVersion::V8_6;
+                let selected = matches!(
+                    version,
+                    tcl_dialect::TclVersion::V8_5 | tcl_dialect::TclVersion::V8_6
+                );
                 let declared = registry
                     .get_for_surface(identity, dialect.authoring_query())
                     .map(|spec| spec.runtime_backing);

@@ -41,7 +41,7 @@
     clippy::similar_names
 )]
 
-use tcl_dialect::{ClockFormatGrammar, ClockGrammar, ClockUnits};
+use tcl_dialect::{ClockFormatGrammar, ClockGrammar, ClockOptionNoun, ClockUnits};
 use tcl_platform::Clock;
 use tcl_syntax::value::{ValueError, ValueOps};
 
@@ -74,7 +74,7 @@ impl From<tcl_syntax::value::ValueError> for FormatArgumentError {
     }
 }
 
-/// C8.6's private argument worker; supplied option values remain original objects.
+/// C's private `ParseFormatArgs` worker; supplied option values remain original objects.
 ///
 /// # Errors
 /// Arity, option, boolean and wide-integer conversions, then GMT/timezone conflict.
@@ -82,6 +82,7 @@ pub fn parse_format_args<O: ValueOps>(
     ops: &mut O,
     args: &[O::Value],
     literals: &FormatArgumentLiterals<O::Value>,
+    noun: ClockOptionNoun,
 ) -> Result<O::Value, FormatArgumentError> {
     if args.is_empty() || args.len().is_multiple_of(2) {
         return Err(CmdError::with_error_code(
@@ -96,7 +97,7 @@ pub fn parse_format_args<O: ValueOps>(
     let mut saw_gmt = false;
     let mut saw_timezone = false;
     let table = crate::prefix::OptionTable::abbreviating(
-        "option",
+        noun.word(),
         &["-format", "-gmt", "-locale", "-timezone"],
     );
     for pair in args[1..].as_chunks::<2>().0 {
@@ -108,7 +109,7 @@ pub fn parse_format_args<O: ValueOps>(
                 }
                 let option = ops.native_string_bytes(&pair[0])?;
                 let option = option.split(|byte| *byte == 0).next().unwrap_or_default();
-                let mut code = b"CLOCK badOption ".to_vec();
+                let mut code = format!("CLOCK {} ", noun.error_code()).into_bytes();
                 tcl_syntax::list::append_list_element(&mut code, option, false);
                 let mut details = error.into_byte_details();
                 details.error_code = crate::error::CmdErrorCodeUpdate::Set(code);
@@ -1086,6 +1087,7 @@ fn render(c: &Civil, fmt: &str, zone: &Reading, epoch: i64, grammar: ClockFormat
     out
 }
 
+pub mod library_workers;
 mod strftime84;
 
 /// One clock format conversion recognised by the shared renderer.
@@ -1826,6 +1828,16 @@ pub trait NativeClockDateOps {
         fields: &C86CalendarFields,
         name: &Self::Value,
     ) -> Result<Self::Value, CmdError>;
+    /// C's `localtime` reading behind an empty table: the offset and its
+    /// `+hhmm` name ([`library_workers::c_offset_name`]).
+    fn date_localtime(
+        &mut self,
+        _seconds: i64,
+    ) -> Result<(i32, Self::Value), tcl_syntax::value::ValueError> {
+        Err(tcl_syntax::value::ValueError::CommandProtocolUnavailable(
+            "native C86 localtime conversion",
+        ))
+    }
 }
 
 pub enum DateFieldError {
@@ -1865,7 +1877,8 @@ fn date_transition<O: NativeClockDateOps>(
 }
 
 /// Parse original seconds/changeover/table in the actual C86 worker order.
-/// Empty-table C localtime and unsafe native arithmetic/storage extents refuse.
+/// An empty table reads the host's local time; unsafe native arithmetic and
+/// storage extents refuse.
 pub fn get_date_fields<O: NativeClockDateOps>(
     ops: &mut O,
     args: &[O::Value],
@@ -1890,9 +1903,12 @@ pub fn get_date_fields<O: NativeClockDateOps>(
     let result = ops.date_len(&table);
     let rows = reached_date(ops, result)?;
     if rows == 0 {
-        return Err(
-            ValueError::CommandProtocolUnavailable("native C86 localtime conversion").into(),
-        );
+        let result = ops.date_localtime(seconds);
+        let (offset, name) = reached_date(ops, result)?;
+        let fields = c86_calendar_fields(seconds, offset, changeover)?;
+        let result = ops.date_result(&fields, &name);
+        ops.date_check()?;
+        return result.map_err(Into::into);
     }
     let rows = i32::try_from(rows)
         .map_err(|_| ValueError::CommandProtocolUnavailable("C86 timezone row-count extent"))?;

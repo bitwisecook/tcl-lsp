@@ -22,13 +22,16 @@
 //! into the host-free core.
 
 use tcl_cmd_core::clock as core_clock;
+use tcl_cmd_core::clock::library_workers;
 use tcl_runtime_api::Completion;
+use tcl_syntax::value::{ValueError, ValueOps};
 
 use crate::interp::{Vm, err, ok};
 use crate::value::Value;
 
 pub(crate) fn register(vm: &mut Vm) {
     register_clock(vm);
+    register_library_workers(vm);
     vm.register_stock_builtin(
         "::tcl::unsupported::clock::configure",
         |_vm, args| match args {
@@ -59,8 +62,31 @@ fn register_clock(vm: &mut Vm) {
     }
 }
 
+/// The private workers the release's script `clock.tcl` calls.
+fn register_library_workers(vm: &mut Vm) {
+    let selected = vm
+        .actual_native_invocation_dialect()
+        .clock_library_workers();
+    for &(name, handler) in LIBRARY_WORKERS {
+        if selected.contains(&name) {
+            vm.register_stock_builtin(name, handler);
+        }
+    }
+}
+
 /// Repinning retains user replacements and selects the release's surface.
 pub(crate) fn refresh_profile(vm: &mut Vm) {
+    for &(name, _) in LIBRARY_WORKERS {
+        let canonical = tcl_syntax::naming::unroot_rooted_key(name).unwrap_or(name);
+        if vm.stock_native_identity(name).as_deref() == Some(canonical) {
+            vm.remove_registered_command(canonical);
+        }
+    }
+    refresh_clock(vm);
+    register_library_workers(vm);
+}
+
+fn refresh_clock(vm: &mut Vm) {
     if vm.stock_native_identity("clock").as_deref() != Some("clock") {
         return;
     }
@@ -115,5 +141,150 @@ fn cmd_clock(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     match core_clock::dispatch(vm, args, &now, host.clock(), grammar) {
         Ok(v) => ok(v),
         Err(e) => vm.cmd_error(e),
+    }
+}
+
+const LIBRARY_WORKERS: &[(&str, crate::command::BuiltinFn)] = &[
+    ("::tcl::clock::getenv", getenv),
+    ("::tcl::clock::Oldscan", |vm, _| {
+        vm.cmd_error(library_workers::oldscan())
+    }),
+    ("::tcl::clock::ConvertLocalToUTC", |vm, args| {
+        let host = vm.host_rc();
+        let result = library_workers::convert_local_to_utc(vm, args, host.clock());
+        worker_result(vm, result)
+    }),
+    ("::tcl::clock::GetDateFields", get_date_fields),
+    (
+        "::tcl::clock::GetJulianDayFromEraYearMonthDay",
+        |vm, args| {
+            let result = library_workers::julian_day_from_era_year_month_day(vm, args);
+            worker_result(vm, result)
+        },
+    ),
+    (
+        "::tcl::clock::GetJulianDayFromEraYearWeekDay",
+        |vm, args| {
+            let result = library_workers::julian_day_from_era_year_week_day(vm, args);
+            worker_result(vm, result)
+        },
+    ),
+    ("::tcl::clock::ParseFormatArgs", parse_format_args),
+];
+
+fn worker_result(vm: &mut Vm, result: Result<Value, tcl_cmd_core::CmdError>) -> Completion<Value> {
+    match result {
+        Ok(value) => ok(value),
+        Err(error) => vm.cmd_error(error),
+    }
+}
+
+fn getenv(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+    let host = vm.host_rc();
+    let result = library_workers::getenv(vm, args, &|name| host.env().get(name));
+    worker_result(vm, result)
+}
+
+fn parse_format_args(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+    let noun = vm
+        .kernel_release_policy()
+        .map_or_else(tcl_dialect::ClockGrammar::default, |policy| policy.clock)
+        .option_noun;
+    let literals = core_clock::FormatArgumentLiterals {
+        format: Value::string("%a %b %d %H:%M:%S %Z %Y"),
+        locale: Value::string("C"),
+        timezone: Value::empty(),
+        gmt: Value::string(":GMT"),
+    };
+    match core_clock::parse_format_args(vm, args, &literals, noun) {
+        Ok(value) => ok(value),
+        Err(core_clock::FormatArgumentError::Command(error)) => vm.cmd_error(error),
+        Err(core_clock::FormatArgumentError::GmtWithTimezone) => {
+            vm.cmd_error(tcl_cmd_core::CmdError::with_error_code(
+                "cannot use -gmt and -timezone in same call",
+                "CLOCK gmtWithTimezone",
+            ))
+        }
+    }
+}
+
+/// [`core_clock::get_date_fields`] over the VM's values, reading the host
+/// zone where C would call `localtime`.
+struct DateOps<'a> {
+    vm: &'a mut Vm,
+}
+
+impl core_clock::NativeClockDateOps for DateOps<'_> {
+    type Value = Value;
+    type List = Vec<Value>;
+
+    fn date_check(&self) -> Result<(), ValueError> {
+        Ok(())
+    }
+    fn date_wide(&mut self, value: &Value) -> Result<i64, ValueError> {
+        self.vm.as_int(value)
+    }
+    fn date_int(&mut self, value: &Value) -> Result<i32, ValueError> {
+        self.vm.as_c_int(value)
+    }
+    fn date_is_bignum(&mut self, _value: &Value) -> Result<bool, ValueError> {
+        Ok(false)
+    }
+    fn date_elements(&mut self, value: &Value) -> Result<Vec<Value>, ValueError> {
+        self.vm.list_elements(value)
+    }
+    fn date_len(&self, list: &Vec<Value>) -> Result<usize, ValueError> {
+        Ok(list.len())
+    }
+    fn date_child(&mut self, list: &Vec<Value>, index: usize) -> Result<Value, ValueError> {
+        Ok(list.get(index).cloned().unwrap_or_else(Value::empty))
+    }
+    fn date_index_zero(&mut self, value: &Value) -> Result<Value, ValueError> {
+        Ok(self.vm.list_index(value, 0)?.unwrap_or_else(Value::empty))
+    }
+    fn date_result(
+        &mut self,
+        fields: &core_clock::C86CalendarFields,
+        name: &Value,
+    ) -> Result<Value, tcl_cmd_core::CmdError> {
+        let literals = core_clock::DateFieldLiterals {
+            keys: core_clock::C86_DATE_FIELD_KEYS
+                .map(|key| Value::string(&*String::from_utf8_lossy(key))),
+            ce: Value::string("CE"),
+            bce: Value::string("BCE"),
+        };
+        let values = core_clock::c86_date_values(fields, name, &literals);
+        let pairs = literals
+            .keys
+            .into_iter()
+            .zip(values)
+            .map(|(key, value)| {
+                let value = match value {
+                    core_clock::C86DateValue::Wide(number) => self.vm.new_int(number),
+                    core_clock::C86DateValue::Int(number) => self.vm.new_int(i64::from(number)),
+                    core_clock::C86DateValue::Original(value) => value,
+                };
+                (key, value)
+            })
+            .collect();
+        Ok(self.vm.new_dict(pairs))
+    }
+    fn date_localtime(&mut self, seconds: i64) -> Result<(i32, Value), ValueError> {
+        let offset = library_workers::local_offset(self.vm.host_rc().clock(), seconds);
+        Ok((
+            offset,
+            Value::string(library_workers::c_offset_name(offset)),
+        ))
+    }
+}
+
+fn get_date_fields(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+    let result = core_clock::get_date_fields(&mut DateOps { vm }, args);
+    match result {
+        Ok(value) => ok(value),
+        Err(core_clock::DateFieldError::Command(error)) => vm.cmd_error(error),
+        Err(core_clock::DateFieldError::BignumSeconds) => vm.cmd_error(
+            tcl_cmd_core::CmdError::new("integer value too large to represent"),
+        ),
     }
 }
