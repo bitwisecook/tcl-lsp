@@ -104,7 +104,7 @@ pub struct ConstSubstCtx<'a> {
     /// The declared script encoding of the document, for a fold whose
     /// metadata context retains no source input (`tclLsp.sourceEncoding`).
     /// A retained input's own declaration takes precedence.
-    pub script_encoding: tcl_registry::value_transfer::ScriptEncoding,
+    pub script_encoding: tcl_cmd_core::encoding::ScriptEncoding,
 }
 
 /// A registry-resolved constant command substitution.
@@ -196,7 +196,7 @@ pub struct SelectedConstFold {
     facts: Box<tcl_registry::InvocationFacts>,
     values: Vec<String>,
     dialect: tcl_native_model::InvocationDialect,
-    script_encoding: tcl_registry::value_transfer::ScriptEncoding,
+    script_encoding: tcl_cmd_core::encoding::ScriptEncoding,
 }
 
 impl SelectedConstFold {

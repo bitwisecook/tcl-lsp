@@ -555,8 +555,8 @@ pub struct WorkspaceIndex {
     /// Provider-issued workspace roster captured for the current scan. A
     /// browser host must retain a current complete receipt before absence can
     /// authorize cross-document rename; positive readonly rows remain useful.
-    source_inventory_provider: Option<crate::vfs::WorkspaceSourceInventoryProvider>,
-    source_inventory_observations: Vec<crate::vfs::WorkspaceSourceInventoryObservation>,
+    source_inventory_provider: Option<tcl_source_store::WorkspaceSourceInventoryProvider>,
+    source_inventory_observations: Vec<tcl_source_store::WorkspaceSourceInventoryObservation>,
     /// Completeness of the server's own bounded directory scan, independent
     /// of host census completeness.
     source_inventory_scan_complete: Option<bool>,
@@ -878,8 +878,8 @@ impl WorkspaceIndex {
     /// records the actual provider observations, not a detached completion flag.
     pub fn set_source_inventory_snapshot(
         &mut self,
-        provider: crate::vfs::WorkspaceSourceInventoryProvider,
-        observations: Vec<crate::vfs::WorkspaceSourceInventoryObservation>,
+        provider: tcl_source_store::WorkspaceSourceInventoryProvider,
+        observations: Vec<tcl_source_store::WorkspaceSourceInventoryObservation>,
     ) {
         self.set_source_inventory_snapshot_with_scan_status(provider, observations, true);
     }
@@ -888,8 +888,8 @@ impl WorkspaceIndex {
     /// result. A complete host census cannot certify a truncated server index.
     pub fn set_source_inventory_snapshot_with_scan_status(
         &mut self,
-        provider: crate::vfs::WorkspaceSourceInventoryProvider,
-        observations: Vec<crate::vfs::WorkspaceSourceInventoryObservation>,
+        provider: tcl_source_store::WorkspaceSourceInventoryProvider,
+        observations: Vec<tcl_source_store::WorkspaceSourceInventoryObservation>,
         scan_complete: bool,
     ) {
         self.source_inventory_provider = Some(provider);
@@ -917,8 +917,8 @@ impl WorkspaceIndex {
     #[must_use]
     pub fn source_inventory_observations_match(
         &self,
-        provider: crate::vfs::WorkspaceSourceInventoryProvider,
-        observations: &[crate::vfs::WorkspaceSourceInventoryObservation],
+        provider: tcl_source_store::WorkspaceSourceInventoryProvider,
+        observations: &[tcl_source_store::WorkspaceSourceInventoryObservation],
     ) -> bool {
         self.source_inventory_provider == Some(provider)
             && observations == self.source_inventory_observations
@@ -942,12 +942,14 @@ impl WorkspaceIndex {
         self.source_inventory_observations
             .iter()
             .filter_map(|observation| match observation {
-                crate::vfs::WorkspaceSourceInventoryObservation::NotTracked => None,
-                crate::vfs::WorkspaceSourceInventoryObservation::Missing { root, .. } => {
+                tcl_source_store::WorkspaceSourceInventoryObservation::NotTracked => None,
+                tcl_source_store::WorkspaceSourceInventoryObservation::Missing { root, .. } => {
                     Some(root.clone())
                 }
-                crate::vfs::WorkspaceSourceInventoryObservation::Stale { receipt, .. }
-                | crate::vfs::WorkspaceSourceInventoryObservation::Current(receipt) => {
+                tcl_source_store::WorkspaceSourceInventoryObservation::Stale {
+                    receipt, ..
+                }
+                | tcl_source_store::WorkspaceSourceInventoryObservation::Current(receipt) => {
                     Some(receipt.root.clone())
                 }
             })
@@ -959,13 +961,13 @@ impl WorkspaceIndex {
     #[must_use]
     pub fn source_inventory_is_current(
         &self,
-        provider: crate::vfs::WorkspaceSourceInventoryProvider,
-        current: &[crate::vfs::WorkspaceSourceInventoryObservation],
+        provider: tcl_source_store::WorkspaceSourceInventoryProvider,
+        current: &[tcl_source_store::WorkspaceSourceInventoryObservation],
     ) -> bool {
         if self.source_inventory_scan_complete == Some(false) {
             return false;
         }
-        if provider == crate::vfs::WorkspaceSourceInventoryProvider::Filesystem {
+        if provider == tcl_source_store::WorkspaceSourceInventoryProvider::Filesystem {
             return self.source_inventory_provider.is_none()
                 || self.source_inventory_provider == Some(provider);
         }
@@ -974,15 +976,18 @@ impl WorkspaceIndex {
         }
         !current.is_empty()
             && current == self.source_inventory_observations
-            && current
-                .iter()
-                .all(crate::vfs::WorkspaceSourceInventoryObservation::admits_complete_inventory)
+            && current.iter().all(
+                tcl_source_store::WorkspaceSourceInventoryObservation::admits_complete_inventory,
+            )
     }
 
     /// Recheck the scan's receipt against its live source store. A workspace
     /// edit may use absence only while this exact census still matches.
     #[must_use]
-    pub fn source_inventory_matches_store(&self, store: &dyn crate::vfs::SourceStore) -> bool {
+    pub fn source_inventory_matches_store(
+        &self,
+        store: &dyn tcl_source_store::SourceStore,
+    ) -> bool {
         let provider = store.workspace_source_inventory_provider();
         let roots = self.source_inventory_roots();
         let current = roots
@@ -999,18 +1004,18 @@ impl WorkspaceIndex {
     #[must_use]
     pub fn allows_lexical_rename_advice(&self) -> bool {
         let sources_admit_absence = match self.source_inventory_provider {
-            Some(crate::vfs::WorkspaceSourceInventoryProvider::HostReported) => {
+            Some(tcl_source_store::WorkspaceSourceInventoryProvider::HostReported) => {
                 self.source_inventory_scan_complete != Some(false)
                     && !self.source_inventory_observations.is_empty()
                     && self.source_inventory_observations.iter().all(
-                        crate::vfs::WorkspaceSourceInventoryObservation::admits_complete_inventory,
+                        tcl_source_store::WorkspaceSourceInventoryObservation::admits_complete_inventory,
                     )
             }
-            Some(crate::vfs::WorkspaceSourceInventoryProvider::Filesystem) => {
+            Some(tcl_source_store::WorkspaceSourceInventoryProvider::Filesystem) => {
                 self.source_inventory_scan_complete != Some(false)
             }
             None => true,
-            Some(crate::vfs::WorkspaceSourceInventoryProvider::Untracked) => false,
+            Some(tcl_source_store::WorkspaceSourceInventoryProvider::Untracked) => false,
         };
         sources_admit_absence
             && !self.slots.is_empty()

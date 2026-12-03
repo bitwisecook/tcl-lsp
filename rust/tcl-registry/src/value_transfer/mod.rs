@@ -84,9 +84,7 @@ pub use conditional_list_append::{
 };
 pub use conditional_list_index::ConditionalSourceLiteralListIndex;
 pub use const_ops::{ConstOps, ConstValue, Needs, Representation, TargetSemantics, WorkUnits};
-pub use context::{
-    AnalysisContext, BindingEvidence, BindingIdentity, Budget, EvaluatorGeneration, ScriptEncoding,
-};
+pub use context::{AnalysisContext, BindingEvidence, BindingIdentity, Budget, EvaluatorGeneration};
 pub use declaration::{
     DeclarationScope, DerivedSemantics, ResolvedSemantics, SemanticsDeclaration, SemanticsOrigin,
     resolve_semantics,

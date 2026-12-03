@@ -162,8 +162,7 @@ struct Log {
     context: String,
     source: Option<std::sync::Arc<str>>,
     /// Row subjects of `source` by line, indexed on first use.
-    rows:
-        Option<std::collections::BTreeMap<u32, tcl_lsp_core::code_actions::SpecPackNoticeSubject>>,
+    rows: Option<std::collections::BTreeMap<u32, tcl_source::spectcl::SpecPackNoticeSubject>>,
     notices: Vec<Notice>,
     /// Sites that used vocabulary newer than 1.0, as
     /// `(context, line, word, first vocabulary that has it)`.
@@ -196,7 +195,7 @@ struct Log {
 struct RejectedWordSubject {
     original: Option<tcl_source::spectcl::OriginalPackSourceWord>,
     word: String,
-    kind: tcl_lsp_core::code_actions::SpecPackNoticeKind,
+    kind: tcl_source::spectcl::SpecPackNoticeKind,
 }
 
 // Leaking — a loaded pack lives as long as the process, like a shipped spec
@@ -442,7 +441,7 @@ pub struct HookDecl {
     pub line: u32,
     /// The source subject of that row, issued by the loader when the row's
     /// head word is a plain literal alone on its line.
-    pub row: Option<tcl_lsp_core::code_actions::SpecPackNoticeSubject>,
+    pub row: Option<tcl_source::spectcl::SpecPackNoticeSubject>,
 }
 
 // The abstaining implementations installed for every pack-declared hook until
@@ -546,7 +545,7 @@ pub struct PackCommand {
     /// only layer that knows which file a command came from.
     pub line: u32,
     /// The source subject of the `command` row, issued by the loader.
-    pub row: Option<tcl_lsp_core::code_actions::SpecPackNoticeSubject>,
+    pub row: Option<tcl_source::spectcl::SpecPackNoticeSubject>,
     /// The file this command was declared in.
     ///
     /// Empty as the loader builds it — [`crate::loader`] parses one source at a

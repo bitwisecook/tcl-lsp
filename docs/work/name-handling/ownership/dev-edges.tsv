@@ -1,2 +1,1 @@
-# crate	dev-dependency above it	count
-tcl-pkg	tcl-registry	1
+# crate	dev-dependency that reaches it	count

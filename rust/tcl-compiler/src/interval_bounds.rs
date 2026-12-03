@@ -534,7 +534,7 @@ fn invocation_candidate(
 
 /// Constant truthiness of a literal expression node (`Some(true/false)`), else
 /// `None`.
-fn const_bool(expr: &ExprNode) -> Option<bool> {
+fn const_bool(expr: &ExprNode, numbers: NumberSyntax) -> Option<bool> {
     use tcl_syntax::expr::ast::UnaryOp;
     // Fold the boolean-relevant unaries over a constant operand:
     // `+`/`-` preserve zero-ness (`-1` is
@@ -544,8 +544,8 @@ fn const_bool(expr: &ExprNode) -> Option<bool> {
     // arm → divide-by-zero), while `+0 && 1/0` short-circuits.
     if let ExprNode::Unary { op, operand } = expr {
         return match op {
-            UnaryOp::Neg | UnaryOp::Pos => const_bool(operand),
-            UnaryOp::Not | UnaryOp::WordNot => const_bool(operand).map(|b| !b),
+            UnaryOp::Neg | UnaryOp::Pos => const_bool(operand, numbers),
+            UnaryOp::Not | UnaryOp::WordNot => const_bool(operand, numbers).map(|b| !b),
             UnaryOp::BitNot => None,
         };
     }
@@ -559,23 +559,30 @@ fn const_bool(expr: &ExprNode) -> Option<bool> {
     if let Ok(f) = t.parse::<f64>() {
         return Some(f != 0.0);
     }
-    match t.to_ascii_lowercase().as_str() {
-        "true" | "yes" | "on" => Some(true),
-        "false" | "no" | "off" => Some(false),
-        _ => None,
+    // C Tcl takes a boolean word in any case and by unique prefix; Jim only the
+    // six lowercase spellings (both measured against the shipped interpreters).
+    let jim = matches!(numbers, NumberSyntax::Jim | NumberSyntax::Jim080);
+    if jim && !tcl_syntax::boolean::BOOLEAN_WORDS.contains(&t) {
+        return None;
     }
+    tcl_syntax::boolean::parse_boolean_word(t)
 }
 
 /// Visit `expr` and every **guaranteed-to-evaluate** sub-expression.  The
 /// short-circuit operand of `&&`/`||`/`and`/`or` and the non-selected ternary
 /// arm run only when forced by a *constant* guard.
-fn walk_eager(expr: &ExprNode, visit: &mut impl FnMut(&ExprNode)) {
+fn walk_eager(expr: &ExprNode, numbers: NumberSyntax, visit: &mut impl FnMut(&ExprNode)) {
     // Public entry: the top of an expression tree is nesting depth 0; the
     // recursion cap lives in [`walk_eager_at`].
-    walk_eager_at(expr, visit, 0);
+    walk_eager_at(expr, numbers, visit, 0);
 }
 
-fn walk_eager_at(expr: &ExprNode, visit: &mut impl FnMut(&ExprNode), depth: u32) {
+fn walk_eager_at(
+    expr: &ExprNode,
+    numbers: NumberSyntax,
+    visit: &mut impl FnMut(&ExprNode),
+    depth: u32,
+) {
     use tcl_syntax::expr::ast::BinOp;
     // Native-stack safety net: walks the `ExprNode` tree, one
     // native frame per level. Past the cap, stop descending — the visitor
@@ -588,37 +595,37 @@ fn walk_eager_at(expr: &ExprNode, visit: &mut impl FnMut(&ExprNode), depth: u32)
     visit(expr);
     match expr {
         ExprNode::Binary { op, left, right } => {
-            walk_eager_at(left, visit, depth + 1);
+            walk_eager_at(left, numbers, visit, depth + 1);
             let lazy = matches!(op, BinOp::And | BinOp::Or | BinOp::WordAnd | BinOp::WordOr);
             if !lazy {
-                walk_eager_at(right, visit, depth + 1);
+                walk_eager_at(right, numbers, visit, depth + 1);
                 return;
             }
-            let Some(guard) = const_bool(left) else {
+            let Some(guard) = const_bool(left, numbers) else {
                 return; // maybe-dead RHS — leave it skipped
             };
             let is_and = matches!(op, BinOp::And | BinOp::WordAnd);
             let forced = if is_and { guard } else { !guard };
             if forced {
-                walk_eager_at(right, visit, depth + 1);
+                walk_eager_at(right, numbers, visit, depth + 1);
             }
         }
-        ExprNode::Unary { operand, .. } => walk_eager_at(operand, visit, depth + 1),
+        ExprNode::Unary { operand, .. } => walk_eager_at(operand, numbers, visit, depth + 1),
         ExprNode::Ternary {
             condition,
             true_branch,
             false_branch,
         } => {
-            walk_eager_at(condition, visit, depth + 1);
-            match const_bool(condition) {
-                Some(true) => walk_eager_at(true_branch, visit, depth + 1),
-                Some(false) => walk_eager_at(false_branch, visit, depth + 1),
+            walk_eager_at(condition, numbers, visit, depth + 1);
+            match const_bool(condition, numbers) {
+                Some(true) => walk_eager_at(true_branch, numbers, visit, depth + 1),
+                Some(false) => walk_eager_at(false_branch, numbers, visit, depth + 1),
                 None => {}
             }
         }
         ExprNode::Call { args, .. } => {
             for a in args {
-                walk_eager_at(a, visit, depth + 1);
+                walk_eager_at(a, numbers, visit, depth + 1);
             }
         }
         _ => {}
@@ -1295,10 +1302,10 @@ fn statement_expr(stmt: &Statement) -> Option<&ExprNode> {
 
 /// Does `expr` contain a `/` or `%` operator anywhere (eager or not)?
 /// Cheap pre-scan helper.
-fn expr_has_divisor(expr: &ExprNode) -> bool {
+fn expr_has_divisor(expr: &ExprNode, numbers: NumberSyntax) -> bool {
     use tcl_syntax::expr::ast::BinOp;
     let mut found = false;
-    walk_eager(expr, &mut |e| {
+    walk_eager(expr, numbers, &mut |e| {
         if let ExprNode::Binary { op, .. } = e
             && matches!(op, BinOp::Div | BinOp::Mod)
         {
@@ -1321,7 +1328,7 @@ fn collect_divzero(
     out: &mut Vec<DivZeroFinding>,
 ) {
     use tcl_syntax::expr::ast::BinOp;
-    walk_eager(expr, &mut |e| {
+    walk_eager(expr, numbers, &mut |e| {
         if let ExprNode::Binary { op, right, .. } = e {
             let op = match op {
                 BinOp::Div => "/",
@@ -1337,18 +1344,18 @@ fn collect_divzero(
 }
 
 /// Cheap pre-scan: does any reachable expression contain a `/` or `%`?
-fn has_division(cfg: &CfgFunction, ssa: &SsaFunction) -> bool {
+fn has_division(cfg: &CfgFunction, ssa: &SsaFunction, numbers: NumberSyntax) -> bool {
     for sb in ssa.blocks.values() {
         for s in &sb.statements {
-            if statement_expr(&s.statement).is_some_and(expr_has_divisor) {
+            if statement_expr(&s.statement).is_some_and(|e| expr_has_divisor(e, numbers)) {
                 return true;
             }
         }
     }
     for block in cfg.blocks.values() {
         let has = match &block.terminator {
-            Some(Terminator::Branch { condition, .. }) => expr_has_divisor(condition),
-            Some(Terminator::Return { expr: Some(e), .. }) => expr_has_divisor(e),
+            Some(Terminator::Branch { condition, .. }) => expr_has_divisor(condition, numbers),
+            Some(Terminator::Return { expr: Some(e), .. }) => expr_has_divisor(e, numbers),
             _ => false,
         };
         if has {
@@ -1556,10 +1563,10 @@ where
     S3: std::hash::BuildHasher,
 {
     let entered = entered_division_operands(cfg, ssa, executable, grammar, registry);
-    if !has_division(cfg, ssa)
+    if !has_division(cfg, ssa, numbers)
         && !entered
             .iter()
-            .any(|(_, _, evaluation)| expr_has_divisor(evaluation.expression()))
+            .any(|(_, _, evaluation)| expr_has_divisor(evaluation.expression(), numbers))
     {
         return Vec::new();
     }

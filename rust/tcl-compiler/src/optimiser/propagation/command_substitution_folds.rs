@@ -75,7 +75,7 @@ pub(crate) fn retained_call_at(
 /// The declared script encoding of the unit's retained source input.
 pub(super) fn module_script_encoding(
     cu: &CompilationUnit,
-) -> tcl_registry::value_transfer::ScriptEncoding {
+) -> tcl_cmd_core::encoding::ScriptEncoding {
     cu.ir_module
         .source_metadata_input
         .as_ref()
@@ -92,7 +92,7 @@ pub(super) fn fold_retained_builtin(
     (dialect, constants, script_encoding): (
         Option<&'static tcl_dialect::DialectProfile>,
         Option<&std::collections::HashMap<String, String>>,
-        tcl_registry::value_transfer::ScriptEncoding,
+        tcl_cmd_core::encoding::ScriptEncoding,
     ),
 ) -> Option<String> {
     let metadata = metadata?;

@@ -735,9 +735,10 @@ fn pack_include_links(
         let Some(path) = include.sibling_path(path) else {
             continue;
         };
-        let Some(target) =
-            crate::file_uri::from_path(&path, crate::file_uri::FileUriEscaping::PathCharacters)
-        else {
+        let Some(target) = tcl_source_store::file_uri::from_path(
+            &path,
+            tcl_source_store::file_uri::FileUriEscaping::PathCharacters,
+        ) else {
             continue;
         };
         let anchor = include.name_span();
@@ -822,7 +823,7 @@ fn link_anchor_with_config(
 /// The shared host navigation policy owns base/home resolution and URI encoding.
 /// This remains independent of source-role selection and `SpecTcl` sibling links.
 fn resolve_path(path: &str, workspace_root: Option<&str>, home: Option<&str>) -> Option<String> {
-    crate::file_uri::document_link_target(
+    tcl_source_store::file_uri::document_link_target(
         path,
         workspace_root.map(std::path::Path::new),
         home.map(std::path::Path::new),

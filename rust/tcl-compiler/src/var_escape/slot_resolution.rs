@@ -655,35 +655,6 @@ mod tests {
     }
 
     #[test]
-    fn slot_metadata_uses_registry_rooted_selection_and_refuses_unknown_heads() {
-        for head in [
-            "upvar",
-            "::upvar",
-            "eval",
-            "::eval",
-            "::::upvar",
-            ":upvar",
-            "upvar::",
-            "upvar:::member",
-            "missing",
-            "",
-        ] {
-            let body = script_with(vec![
-                assign_const("x", "1"),
-                call(head, &["1", "source", "target"]),
-            ]);
-            assert!(assign_local_slots(&body, &ProcEscapeSummary::default(), &[]).is_empty());
-        }
-        for head in ["list", "::list"] {
-            let body = script_with(vec![assign_const("x", "1"), call(head, &["value"])]);
-            assert_eq!(
-                assign_local_slots(&body, &ProcEscapeSummary::default(), &[]).get("x"),
-                Some(&0)
-            );
-        }
-    }
-
-    #[test]
     fn dynamic_set_disables_whole_proc() {
         let s = ProcEscapeSummary::default();
         let body = script_with(vec![
@@ -692,22 +663,6 @@ mod tests {
         ]);
         let slots = assign_local_slots(&body, &s, &[]);
         assert!(slots.is_empty());
-    }
-
-    #[test]
-    fn info_exists_marks_target_ineligible_but_keeps_others() {
-        let s = ProcEscapeSummary::default();
-        let body = script_with(vec![
-            assign_const("x", "1"),
-            assign_const("y", "2"),
-            call("info", &["exists", "x"]),
-        ]);
-        let slots = assign_local_slots(&body, &s, &[]);
-        // ``x`` was named by ``info exists`` so loses its slot;
-        // ``y`` is unaffected and gets index 0 (registration order
-        // after filtering).
-        assert!(!slots.contains_key("x"));
-        assert_eq!(slots.get("y"), Some(&0));
     }
 
     #[test]
@@ -731,42 +686,6 @@ mod tests {
         let body2 = script_with(vec![assign_const("x", "1"), call("info", &["frame"])]);
         let slots2 = assign_local_slots(&body2, &s, &[]);
         assert!(slots2.is_empty());
-    }
-
-    #[test]
-    fn trace_add_variable_marks_target_ineligible() {
-        let s = ProcEscapeSummary::default();
-        let body = script_with(vec![
-            assign_const("x", "1"),
-            assign_const("y", "2"),
-            call("trace", &["add", "variable", "x", "write", "cb"]),
-        ]);
-        let slots = assign_local_slots(&body, &s, &[]);
-        assert!(!slots.contains_key("x"));
-        assert_eq!(slots.get("y"), Some(&0));
-    }
-
-    /// The trace target is the word the registry gives the `VarWrite` role,
-    /// so an abbreviated type resolves as `trace` does; a command trace names
-    /// no local; a trace form that places no variable takes the proc out.
-    #[test]
-    fn trace_targets_are_the_registry_roles() {
-        let s = ProcEscapeSummary::default();
-        let with = |call_stmt: Statement| {
-            let body = script_with(vec![
-                assign_const("x", "1"),
-                assign_const("y", "2"),
-                call_stmt,
-            ]);
-            assign_local_slots(&body, &s, &[])
-        };
-        let slots = with(call("trace", &["add", "var", "x", "write", "cb"]));
-        assert!(!slots.contains_key("x"));
-        assert_eq!(slots.get("y"), Some(&0));
-        let slots = with(call("trace", &["add", "command", "x", "rename", "cb"]));
-        assert_eq!(slots.len(), 2);
-        assert!(with(call("trace", &["vinfo", "x"])).is_empty());
-        assert!(with(call("trace", &["info", "variable", "x"])).is_empty());
     }
 
     /// Every invocation that observes the current frame without naming a

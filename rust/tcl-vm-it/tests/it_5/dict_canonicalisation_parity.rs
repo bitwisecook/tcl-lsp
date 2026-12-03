@@ -144,7 +144,7 @@ fn compiler_dict_create_fold(args: &[&str]) -> Option<String> {
         defining_class: None,
         trusts: &trusts,
         lookup_var: &lookup,
-        script_encoding: tcl_registry::value_transfer::ScriptEncoding::Auto,
+        script_encoding: tcl_cmd_core::encoding::ScriptEncoding::Auto,
     }
     .fold_cmd_subst(&inner)
 }

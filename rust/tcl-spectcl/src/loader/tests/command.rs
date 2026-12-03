@@ -312,9 +312,9 @@ fn original_loader_notices_retain_their_typed_property_and_flag_subjects() {
     assert!(subjects.iter().any(|subject| subject.word() == "arty"
         && matches!(
             subject.kind(),
-            tcl_lsp_core::code_actions::SpecPackNoticeKind::Property
+            tcl_source::spectcl::SpecPackNoticeKind::Property
         )));
-    assert!(subjects.iter().any(|subject|subject.word()=="-rle" && matches!(subject.kind(),tcl_lsp_core::code_actions::SpecPackNoticeKind::Flag{row} if row=="arg")));
+    assert!(subjects.iter().any(|subject|subject.word()=="-rle" && matches!(subject.kind(),tcl_source::spectcl::SpecPackNoticeKind::Flag{row} if row=="arg")));
     assert!(
         subjects
             .iter()

@@ -551,7 +551,7 @@ fn non_ascii_text_is_admissible_only_where_source_is_utf8() {
 /// `auto` (#2129).
 #[test]
 fn a_declared_script_encoding_admits_non_ascii_text_under_every_release() {
-    use crate::value_transfer::ScriptEncoding;
+    use tcl_cmd_core::encoding::ScriptEncoding;
     let value = ConstValue::text("Ã\u{89}");
     for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
         for name in ["utf-8", "iso8859-1"] {

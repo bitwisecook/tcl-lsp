@@ -365,7 +365,7 @@ fn relative_pack_file_watcher(base_uri: Uri, pattern: &str) -> FileSystemWatcher
 #[test]
 fn windows_pack_uri_spelling_matches_did_open_document_key() {
     use crate::uri_norm::{canonical_uri_string, normalise_uris_in_params};
-    use tcl_lsp_core::file_uri::vscode_document_spelling;
+    use tcl_source_store::file_uri::vscode_document_spelling;
     let pattern = "**/*.tclspec";
 
     for (base, editor_uri) in [

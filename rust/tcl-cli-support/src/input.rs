@@ -23,7 +23,7 @@ use std::io::{IsTerminal, Read};
 use std::path::{Path, PathBuf};
 
 use tcl_dialect::DialectProfile;
-use tcl_lsp_core::source_decode::{DecodeReport, decode_source_as};
+use tcl_source_store::source_decode::{DecodeReport, decode_source_as};
 
 /// Source file extensions the CLI accepts — the registry's single list, shared
 /// with the LSP server's workspace scan and the VS Code activation glob.
@@ -71,7 +71,7 @@ pub struct InputDocument {
     /// the caller already had — `--source`, stdin — because there were no bytes
     /// to mis-decode; for a file it is the real verdict, and is what lets the
     /// byte-integrity pass
-    /// ([`tcl_lsp_core::source_decode::encoding_integrity_diagnostics`]) name a
+    /// ([`tcl_lsp_core::source_style::encoding_integrity_diagnostics`]) name a
     /// byte offset and a malformation class instead of guessing from the
     /// U+FFFDs left behind.
     pub decode: DecodeReport,
@@ -350,7 +350,7 @@ pub fn read_input_documents(
         inputs,
         inline_sources,
         recursive,
-        tcl_registry::value_transfer::ScriptEncoding::Auto,
+        tcl_cmd_core::encoding::ScriptEncoding::Auto,
     )
 }
 
@@ -366,7 +366,7 @@ pub fn read_input_documents_as(
     inputs: &[PathBuf],
     inline_sources: &[String],
     recursive: bool,
-    encoding: tcl_registry::value_transfer::ScriptEncoding,
+    encoding: tcl_cmd_core::encoding::ScriptEncoding,
 ) -> Result<Vec<InputDocument>, CliError> {
     let mut ordered_files: Vec<PathBuf> = Vec::new();
     let mut package_names: Vec<String> = Vec::new();
@@ -452,9 +452,9 @@ pub fn read_input_documents_as(
             .map_err(|e| CliError::Io(format!("failed to read stdin: {e}")))?;
         if matches!(
             encoding,
-            tcl_registry::value_transfer::ScriptEncoding::Auto
-                | tcl_registry::value_transfer::ScriptEncoding::Declared(
-                    tcl_lsp_core::source_decode::SCRIPT_UTF8
+            tcl_cmd_core::encoding::ScriptEncoding::Auto
+                | tcl_cmd_core::encoding::ScriptEncoding::Declared(
+                    tcl_source_store::source_decode::SCRIPT_UTF8
                 )
         ) && std::str::from_utf8(&bytes).is_err()
         {

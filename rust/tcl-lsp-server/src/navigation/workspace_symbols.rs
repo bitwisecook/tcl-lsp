@@ -175,8 +175,10 @@ impl Backend {
             }
             Err(_) => return Err(DocumentSourceUnavailable::Worker { uri: uri.clone() }),
         };
-        let (text, decode_report) =
-            tcl_lsp_core::source_decode::decode_source_as(&bytes, self.declared_script_encoding());
+        let (text, decode_report) = tcl_source_store::source_decode::decode_source_as(
+            &bytes,
+            self.declared_script_encoding(),
+        );
         admission.check_for(uri, self.store.as_ref())?;
         let mut document = DocumentState::new(text, String::new()).with_path_admission(admission);
         document.decode_report = Some(decode_report);

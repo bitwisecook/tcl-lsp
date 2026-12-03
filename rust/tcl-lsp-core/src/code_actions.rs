@@ -73,7 +73,6 @@ mod diagnostic_currency;
 pub use diagnostic_currency::DiagnosticEditSource;
 
 mod spec_notice;
-pub use spec_notice::{SpecPackNoticeKind, SpecPackNoticeSubject};
 
 mod diagnostic_context;
 pub use diagnostic_context::ContextDiagnosticData;

@@ -36,12 +36,12 @@ truth-table = []
 transport-fixtures = []
 
 [dependencies]
+tcl-source-store = { path = "../tcl-source-store" }
 tcl-model = { path = "../tcl-model" }
 tcl-source = { path = "../tcl-source" }
 tcl-names = { path = "../tcl-names" }
 tcl-values = { path = "../tcl-values" }
 tcl-core-types = { path = "../tcl-core-types" }
-tcl-platform = { path = "../tcl-platform" }
 tcl-dialect = { path = "../tcl-dialect" }
 tcl-lexer = { path = "../tcl-lexer" }
 tcl-syntax = { path = "../tcl-syntax" }

@@ -153,7 +153,7 @@ fn test_backend_state_over(
         workspace_scan_max_files: Mutex::new(WORKSPACE_SCAN_FILE_CAP),
         package_prefer_latest_default: Mutex::new(false),
         package_provides: Mutex::new(Vec::new()),
-        script_encoding: std::sync::RwLock::new(tcl_registry::value_transfer::ScriptEncoding::Auto),
+        script_encoding: std::sync::RwLock::new(tcl_cmd_core::encoding::ScriptEncoding::Auto),
         extra_commands: Mutex::new(Vec::new()),
         signature_help_disabled_commands: Mutex::new(Vec::new()),
         spec_pack_paths: Mutex::new(Vec::new()),

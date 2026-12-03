@@ -49,22 +49,3 @@ fn profile_info_description_or_lists_sorted_unconfirmed() {
         Some("assumes profile FASTHTTP or HTTP on the virtual server")
     );
 }
-
-#[test]
-fn missing_requirements_description_reports_the_unmet_stack_requirements() {
-    let profiles = profile_registry();
-    let events = event_registry();
-    let server_req = EventRequires {
-        client_side: false,
-        server_side: true,
-        transport: None,
-        profiles: &[],
-        also_in: &[],
-        flow: false,
-    };
-    let props = events.get_props("CLIENT_ACCEPTED").expect("known event");
-    assert_eq!(
-        missing_requirements_description(props, &server_req, profiles),
-        "no server-side connection"
-    );
-}

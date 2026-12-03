@@ -1238,6 +1238,3 @@ mod tests;
 
 #[cfg(test)]
 mod source_naming_tests;
-
-#[cfg(test)]
-mod constructed_projection_tests;

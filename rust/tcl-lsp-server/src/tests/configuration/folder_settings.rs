@@ -310,7 +310,7 @@ fn resource_analyser_inputs_apply_every_field() {
         package_provides: vec![("ext".to_owned(), vec!["Tk".to_owned()])],
         bigip_version: Some("17.1.0".to_owned()),
         declared_targets: vec![("tcl".to_owned(), "8.6-9.0".to_owned())],
-        script_encoding: tcl_registry::value_transfer::ScriptEncoding::parse("iso8859-1")
+        script_encoding: tcl_cmd_core::encoding::ScriptEncoding::parse("iso8859-1")
             .expect("a script encoding"),
     };
     let analyser = inputs.clone().apply(Analyser::new());

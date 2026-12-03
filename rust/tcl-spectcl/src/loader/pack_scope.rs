@@ -743,7 +743,7 @@ pub(super) fn file_extension_row(stmt: &Stmt, log: &mut Log) -> Option<FileExten
 /// One actual include resolver observation, before BOM removal/evaluation.
 pub(crate) struct IncludeSourceObservation {
     pub(crate) path: std::path::PathBuf,
-    pub(crate) origin: Option<tcl_lsp_core::vfs::SourcePathOrigin>,
+    pub(crate) origin: Option<tcl_source_store::SourcePathOrigin>,
     pub(crate) image: Result<String, String>,
 }
 
@@ -780,7 +780,7 @@ impl IncludeContext {
 
     pub(crate) fn for_source_store(
         path: &std::path::Path,
-        store: std::sync::Arc<dyn tcl_lsp_core::vfs::SourceStore>,
+        store: std::sync::Arc<dyn tcl_source_store::SourceStore>,
         observations: std::rc::Rc<std::cell::RefCell<Vec<IncludeSourceObservation>>>,
     ) -> Self {
         let including_file = path.to_path_buf();

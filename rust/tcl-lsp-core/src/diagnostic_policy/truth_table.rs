@@ -56,9 +56,9 @@ use super::{
 use crate::diagnostic_report::{
     DocumentSource, SourcePass, StandaloneDocument, document_report, standalone_findings,
 };
-use crate::source_decode::{DecodeReport, decode_source};
 use crate::source_style::DEFAULT_LINE_LENGTH;
 use tcl_model::diagnostic::Producer;
+use tcl_source_store::source_decode::{DecodeReport, decode_source};
 
 /// What a row expects of one code at one line.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -702,7 +702,7 @@ pub fn core_report(row: &Row) -> (String, Report) {
             registry: registry.facts(),
             pack_overlay: 0,
             external_call_sites: None,
-            script_encoding: tcl_registry::value_transfer::ScriptEncoding::Auto,
+            script_encoding: tcl_cmd_core::encoding::ScriptEncoding::Auto,
         },
         &skip,
     );

@@ -86,7 +86,7 @@ pub fn load_from(dir: &Path) -> PackSet {
 /// This source-generation entry does not publish global extension routes and
 /// makes no filesystem atomicity or installed-registry currentness claim.
 pub fn load_from_required(dir: &Path) -> Result<PackSet, String> {
-    let store = tcl_lsp_core::vfs::NativeStore;
+    let store = tcl_source_store::NativeStore;
     let files = crate::discovery::required_bundled_files(&store, dir)?;
     let read = crate::pack::read_sources_with_inputs(&store, &files);
     if read.inputs.unretained_nested_inputs {
@@ -210,7 +210,7 @@ fn embedded_sources() -> Vec<(PackFile, String)> {
 #[must_use]
 pub fn load_discovered(files: &[PackFile]) -> PackSet {
     load_discovered_in(
-        &tcl_lsp_core::vfs::NativeStore,
+        &tcl_source_store::NativeStore,
         files,
         WorkspaceTrust::Trusted,
     )
@@ -249,7 +249,7 @@ pub fn load_discovered(files: &[PackFile]) -> PackSet {
 /// because they are compiled in rather than read.
 #[must_use]
 pub fn load_discovered_in(
-    store: &dyn tcl_lsp_core::vfs::SourceStore,
+    store: &dyn tcl_source_store::SourceStore,
     files: &[PackFile],
     trust: WorkspaceTrust,
 ) -> PackSet {
@@ -265,7 +265,7 @@ pub fn load_discovered_in(
 /// Embedded fallback, evaluation, cache, merge and tier rules are unchanged.
 #[must_use]
 pub fn load_discovered_with_studio_sources_in(
-    store: &dyn tcl_lsp_core::vfs::SourceStore,
+    store: &dyn tcl_source_store::SourceStore,
     files: &[PackFile],
     studio: &[(PathBuf, String)],
     trust: WorkspaceTrust,
@@ -277,7 +277,7 @@ pub fn load_discovered_with_studio_sources_in(
 /// The host still owns final provider, source and installed-registry checks.
 #[must_use]
 pub fn load_discovered_with_studio_sources_and_inputs_in(
-    store: &dyn tcl_lsp_core::vfs::SourceStore,
+    store: &dyn tcl_source_store::SourceStore,
     files: &[PackFile],
     studio: &[(PathBuf, String)],
     trust: WorkspaceTrust,
@@ -291,7 +291,7 @@ pub fn load_discovered_with_studio_sources_and_inputs_in(
 #[must_use]
 #[allow(clippy::needless_pass_by_value)] // the shared store handle is cloned into the load
 pub fn load_discovered_configuration_with_studio_sources_and_inputs_in(
-    store: std::sync::Arc<dyn tcl_lsp_core::vfs::SourceStore>,
+    store: std::sync::Arc<dyn tcl_source_store::SourceStore>,
     discovery: &crate::discovery::ConfiguredDiscovery,
     studio: &[(PathBuf, String)],
     trust: WorkspaceTrust,
@@ -315,11 +315,11 @@ pub fn load_discovered_configuration_with_studio_sources_and_inputs_in(
 }
 
 fn load_selected_sources_in(
-    store: &dyn tcl_lsp_core::vfs::SourceStore,
+    store: &dyn tcl_source_store::SourceStore,
     files: &[PackFile],
     studio: Option<&[(PathBuf, String)]>,
     trust: WorkspaceTrust,
-    owned_store: Option<std::sync::Arc<dyn tcl_lsp_core::vfs::SourceStore>>,
+    owned_store: Option<std::sync::Arc<dyn tcl_source_store::SourceStore>>,
 ) -> (PackSet, crate::pack::LoadedSourceInputs) {
     let ordinary: Vec<_> = files
         .iter()

@@ -87,7 +87,7 @@ pub(in super::super) struct F5ReportInputs<'a> {
     pub(in super::super) uri: &'a Uri,
     pub(in super::super) text: &'a str,
     pub(in super::super) analysis_text: &'a str,
-    pub(in super::super) decode_report: Option<&'a tcl_lsp_core::source_decode::DecodeReport>,
+    pub(in super::super) decode_report: Option<&'a tcl_source_store::source_decode::DecodeReport>,
     pub(in super::super) dialect: &'static tcl_dialect::DialectProfile,
     pub(in super::super) language_id: &'a str,
     pub(in super::super) policy_layers: &'a PolicyLayers,
@@ -103,7 +103,7 @@ pub(in super::super) async fn f5_model_document_report(
     // A non-text byte signature makes every parser/model verdict untrustworthy.
     // Skip the validator entirely rather than computing findings the policy
     // step's abstention would then hide.
-    let produced = if tcl_lsp_core::source_decode::should_abstain(inputs.decode_report) {
+    let produced = if tcl_source_store::source_decode::should_abstain(inputs.decode_report) {
         Vec::new()
     } else {
         f5_dialect_diagnostics(

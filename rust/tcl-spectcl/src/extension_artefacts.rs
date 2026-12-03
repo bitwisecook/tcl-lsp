@@ -31,9 +31,9 @@
 
 use std::path::Path;
 
-use tcl_lsp_core::vfs::SourceStore;
 use tcl_registry::spec::SubCommand;
 use tcl_registry::value_transfer::{DeclaredEvaluation, ExtensionArtefact, SemanticsDeclaration};
+use tcl_source_store::SourceStore;
 
 use crate::loader::PackCommand;
 use crate::pack::{PackNotice, Severity};

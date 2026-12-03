@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
-use tcl_lsp_core::vfs::MemoryStore;
+use tcl_source_store::MemoryStore;
 
 #[test]
 fn unavailable_nested_manifest_cannot_borrow_parent_implicit_scan() {

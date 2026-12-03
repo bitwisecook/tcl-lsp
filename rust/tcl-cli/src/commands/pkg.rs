@@ -78,7 +78,7 @@ fn package_spec_integrity(
     else {
         return Ok(None);
     };
-    tcl_spectcl::package_specs::spec_integrity(&tcl_lsp_core::vfs::NativeStore, &tree, &directive)
+    tcl_spectcl::package_specs::spec_integrity(&tcl_source_store::NativeStore, &tree, &directive)
         .map(Some)
         .map_err(|err| err.to_string())
 }

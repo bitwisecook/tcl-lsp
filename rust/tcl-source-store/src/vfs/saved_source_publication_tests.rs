@@ -16,6 +16,9 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+use std::sync::mpsc;
+use std::time::Duration;
+
 use super::*;
 
 #[test]
@@ -25,15 +28,30 @@ fn selected_memory_source_holds_mapping_and_bytes_and_refuses_in_place_change() 
     store.upsert_uri(uri, "/studio/active.tclspec", b"original".to_vec());
     let selected = store.document_uri_path(uri).unwrap();
     let mut published = 0;
-    store
-        .with_current_document_sources(&[(&selected, b"original")], &mut || {
-            assert!(store.aliases.try_lock().is_err());
-            assert!(store.files.try_lock().is_err());
-            published += 1;
-        })
-        .unwrap();
-    assert_eq!(published, 1);
-    store.upsert("/studio/active.tclspec", b"changed".to_vec());
+    std::thread::scope(|scope| {
+        let (starting, started) = mpsc::sync_channel(0);
+        let (finished, completion) = mpsc::channel();
+        store
+            .with_current_document_sources(&[(&selected, b"original")], &mut || {
+                let store = &store;
+                let starting = starting.clone();
+                let finished = finished.clone();
+                scope.spawn(move || {
+                    starting.send(()).unwrap();
+                    store.upsert("/studio/active.tclspec", b"changed".to_vec());
+                    finished.send(()).unwrap();
+                });
+                started.recv().unwrap();
+                assert_eq!(
+                    completion.recv_timeout(Duration::from_millis(50)),
+                    Err(mpsc::RecvTimeoutError::Timeout)
+                );
+                published += 1;
+            })
+            .unwrap();
+        assert_eq!(published, 1);
+        completion.recv().unwrap();
+    });
     store.validate_document_uri_path(&selected).unwrap();
     assert_eq!(
         store.with_current_document_sources(&[(&selected, b"original")], &mut || published += 1),

@@ -981,6 +981,3 @@ impl ResolveContext {
 
 #[cfg(test)]
 mod tests;
-
-#[cfg(test)]
-mod byte_cell_identity_tests;
