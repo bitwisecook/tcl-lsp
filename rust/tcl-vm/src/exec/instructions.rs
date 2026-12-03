@@ -437,8 +437,10 @@ impl Vm {
         }
         // Generic invokes already hold their evaluated words and resolve their
         // live target at dispatch. Replaying here would repeat substitutions.
+        // A compact compiler pass omitted command-start epoch checks entirely.
         if instr.op != Op::START_CMD
             && instr.source_command_boundary.is_start()
+            && asm.literals.compiler_replay_environment().is_none()
             && !matches!(instr.op, Op::INVOKE_STK1 | Op::INVOKE_STK4 | Op::INVOKE_EXPANDED)
             && !f
                 .entered_commands

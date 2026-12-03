@@ -155,7 +155,8 @@ impl Vm {
                 .native_compiler_selections()
                 .map(|site| &site.prerequisite)
         }) {
-            if required.guard() == tcl_runtime_api::CommandBindingGuard::ChunkEntry
+            if (required.guard() == tcl_runtime_api::CommandBindingGuard::ChunkEntry
+                || frame.asm.literals.compiler_replay_environment().is_some())
                 && self.native_compiler_selection_prerequisite_matches(required)
             {
                 frame
@@ -169,7 +170,8 @@ impl Vm {
                     .compiler_selection_prerequisite()
                     .as_ref()
                     .is_none_or(|required| {
-                        required.guard() != tcl_runtime_api::CommandBindingGuard::ChunkEntry
+                        (required.guard() != tcl_runtime_api::CommandBindingGuard::ChunkEntry
+                            && frame.asm.literals.compiler_replay_environment().is_none())
                             || self.native_compiler_selection_prerequisite_matches(required)
                     })
                     && site
@@ -177,6 +179,7 @@ impl Vm {
                         .iter()
                         .filter(|binding| {
                             binding.guard == tcl_runtime_api::CommandBindingGuard::ChunkEntry
+                                || frame.asm.literals.compiler_replay_environment().is_some()
                         })
                         .all(|binding| self.command_binding_matches(binding))
                 {

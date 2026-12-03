@@ -150,7 +150,9 @@ impl Vm {
                     .compiler_selection_prerequisite()
                     .as_ref()
                     .is_none_or(|required| {
-                        required.guard() != tcl_runtime_api::CommandBindingGuard::BeforeArguments
+                        asm.literals.compiler_replay_environment().is_some()
+                            || required.guard()
+                                != tcl_runtime_api::CommandBindingGuard::BeforeArguments
                             || self.native_compiler_selection_prerequisite_matches_at(required)
                     })
                 && site
@@ -158,6 +160,7 @@ impl Vm {
                     .iter()
                     .filter(|binding| {
                         binding.guard == tcl_runtime_api::CommandBindingGuard::BeforeArguments
+                            && asm.literals.compiler_replay_environment().is_none()
                     })
                     .all(|binding| self.command_binding_matches(binding));
             if selected {
@@ -266,12 +269,18 @@ impl Vm {
                     "native compiler selection has no valid continuation",
                 )));
             };
-            let selected = match site.prerequisite.guard() {
-                tcl_runtime_api::CommandBindingGuard::ChunkEntry => frame
+            let selected = if asm.literals.compiler_replay_environment().is_some() {
+                frame
                     .chunk_native_compiler_selections
-                    .contains(&site.prerequisite),
-                tcl_runtime_api::CommandBindingGuard::BeforeArguments => {
-                    self.native_compiler_selection_prerequisite_matches_at(&site.prerequisite)
+                    .contains(&site.prerequisite)
+            } else {
+                match site.prerequisite.guard() {
+                    tcl_runtime_api::CommandBindingGuard::ChunkEntry => frame
+                        .chunk_native_compiler_selections
+                        .contains(&site.prerequisite),
+                    tcl_runtime_api::CommandBindingGuard::BeforeArguments => {
+                        self.native_compiler_selection_prerequisite_matches_at(&site.prerequisite)
+                    }
                 }
             };
             if !selected {
