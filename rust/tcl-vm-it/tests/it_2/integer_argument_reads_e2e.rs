@@ -79,6 +79,7 @@ fn caught_under(script: &str, release: Option<tcl_dialect::TclVersion>) -> Strin
 #[test]
 fn load_usage_tracks_the_selected_tcl_release() {
     use tcl_dialect::TclVersion::{V8_4, V8_5, V8_6, V9_0, V9_1};
+    crate::install_surfaces();
     for (version, usage) in [
         (V8_4, "load fileName ?packageName? ?interp?"),
         (V8_5, "load fileName ?packageName? ?interp?"),
