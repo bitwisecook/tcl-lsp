@@ -7,6 +7,10 @@ source sites, which steps 2 and 3 have moved below it. [Step 5](05-tcl-model.md)
 builds on it: the model's result lattices sit beside the value lattice, and
 `tcl-model` may name `tcl-values`.
 
+**State, 3 December 2026: built** (item 280). The lattice, the expression
+kernel and the two lexical helpers are in `rust/tcl-values`; `AbstractValue`,
+`ValueEnv` and `evaluate` are not yet (decision 3). See *As built* below.
+
 ## Problem
 
 Binding and value analysis are one fixpoint per body unit
@@ -392,3 +396,52 @@ The root re-exports in `lib.rs:232` (`Env`, `EnvValue`, `TclValue`,
 - **M7:** *The kernel's interface*: the lattice element is byte-exact `ExactValue`, numeric equality an operation; the `LatticeValue` move is semantic, with SCCP conformance rows, after Now 5 (decision 3); the example uses `ExactValue`'s fields.
 - **O5:** open question 1 settled by D-G: `ExactValue` and `Interval` in `tcl-cmd-core`; `command_kernel` the one entry, dispatching to `tcl-cmd-core` or a fold hook.
 - **M2:** `ValueEnv::variable` takes the written reference, not a name string the kernel would treat as identity.
+
+## As built (item 280, 3 December 2026)
+
+`rust/tcl-values` (about 4,300 production lines, 1,900 test lines) has three
+modules: `lattice` (`LatticeValue`, `ConstValue`, `LatticeKind`,
+`LatticeText`, `MAX_CONSTSET_SIZE`), `expr` (the old `tcl_expr_eval` with
+`arithmetic`, `fold_ops`, `fold_policy`, `native_constant`, `numerals` and
+`services`) and `references` (`CellPlace`, `VariableWordDecline`,
+`variable_word_place`, `variable_reference_place`, `whole_reference`,
+`has_substitution`, `variable_name`). Its dependencies are `tcl-source`,
+`tcl-names`, `tcl-expr`, `tcl-dialect`, `tcl-lexer`, `tcl-syntax`,
+`tcl-registry`, `tcl-native-model` and `tcl-runtime-api`; `crate-layer` and
+`deny.toml` enforce the set, and `cargo tree -p tcl-values` names no
+`tcl-compiler`. Nothing re-exports the kernel from the compiler, and
+`retired_api_gate` rejects the old paths (`tcl_compiler::tcl_expr_eval`, the
+lattice names under `tcl_compiler::analyses`, the root re-exports and the
+moved `native_lowering::cells` names). The departures from the design:
+
+- **Evidence.** The evidence is two parameters, not one `ValueEnv::Evidence`.
+  `NativeOperandObjectIdentity<P>`, `RetainedNativeOperandProof<P>` and
+  `NativeOperandProofs<P>` carry an opaque source producer `P`; the compiler
+  supplies `Arc<SourceNativeNumericObject>` (`native_numeric::SourceProducer`,
+  with the aliases `SourceOperandProof` and `SourceOperandProofs`). An
+  integer-contents receipt is any `R: IntegerContentsReceipt` (`number`,
+  `contents`, `accepts_number`), which `SourceIntegerContentsRead`
+  implements; `IntegerContentsReads<R>` is the map. The generic entry points
+  erase both to private projections through two `dyn` lookups before the
+  walk, so the evaluator is compiled once, not per client.
+- **Entry points.** `analyse_tcl_expr_with_resolved_math_bindings` lost its
+  operands argument (every caller passed none); a caller with retained
+  operands calls `analyse_tcl_expr_with_retained_operands`, and
+  `analyse_tcl_expr_with_integer_contents` is public. `evaluate_expression`
+  takes the `AnalysisInputs`, state, budget and policy and builds the
+  services itself, so `ExprServices` and `FoldValue` stay private.
+- **`condition_facts`** became a top-level compiler module (`tcl-analysis` in
+  step 10). It reads the kernel through `classify_comparison_literal`,
+  `ComparisonOperand` and `split_tcl_list`, which the kernel now exports in
+  place of its private `classify_operand` and `Operand`.
+- **The lexical helpers moved here.** The module-layers ledger already ranked
+  `native_lowering::cells`' place types at this layer, so `references` holds
+  them with `variable_name`; `native_lowering::cells` keeps the cell plan.
+- **Not moved:** `AbstractValue`, `ValueEnv`, `Evaluation` and `evaluate`
+  (decision 3, after Now 5), so work-list items 4's second half and 6
+  (`formal_value.rs`, `evaluated_word.rs` as clients) remain; the records in
+  `analyses.rs` wait for step 5. The release-build latency, VM-benchmark and
+  rebuild-set measurements were not taken.
+- **Tests.** The evaluator's unit tests moved with it. Two that read
+  internals were rewritten through the public evaluator and two trivial
+  record tests were deleted (item 499's record in the plan).
