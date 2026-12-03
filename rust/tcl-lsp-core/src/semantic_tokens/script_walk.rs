@@ -197,9 +197,9 @@ pub(super) struct ScriptCtx<'a> {
     /// in a method body resolve against the enclosing class's MRO — the single
     /// most common `TclOO` dispatch form.  `None` outside any class body.
     pub(super) enclosing_class: Option<&'a str>,
-    /// Source offsets admitted by the shared iRules declaration-boundary
-    /// owner. Empty outside the iRules overlay.
-    pub(super) irules_top_level_declaration_heads: &'a FxHashSet<u32>,
+    /// Source offsets admitted by the document token contributors.
+    pub(super) declaration_heads: &'a FxHashSet<u32>,
+    pub(super) token_contributors: &'a [&'a dyn super::TokenContributor],
 }
 
 /// Emit one clause-list *pattern* element.

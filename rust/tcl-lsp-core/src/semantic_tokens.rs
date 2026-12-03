@@ -18,6 +18,9 @@
 
 //! Semantic-tokens provider.
 //!
+//! The free functions use the Tcl token walk. Hosts select additional
+//! source classifications with [`TokenHighlighter`].
+//!
 //! Produces an LSP-encoded semantic-tokens stream covering
 //! the common Tcl token categories:
 //!
@@ -50,7 +53,7 @@
 //!   `regsub` replacement backrefs (`\1` → `Number`, `\&` → `Operator`).
 //! * **Object** — BIG-IP object names (pools, data groups, virtuals,
 //!   nodes, …) referenced from iRules code, under the `f5-irules`
-//!   dialect (see [`crate::irules_object_refs`]).
+//!   dialect when its token contributor is registered.
 //!
 //! The legend is exposed via [`legend_token_types`] and
 //! [`legend_token_modifiers`] so the server advertises it in
@@ -97,9 +100,9 @@ mod argument_override;
 mod argument_tokens;
 mod command_roles;
 mod command_tokens;
+mod contributions;
 mod emission;
 mod format_subtokens;
-mod irules_document;
 mod object_dispatch;
 mod object_handles;
 pub mod projection;
@@ -111,12 +114,10 @@ use argument_override::{ArgOverride, subspec_content};
 #[cfg(test)]
 use argument_tokens::keyword_operand_content;
 use command_tokens::classify_and_push_if;
+pub use contributions::{ObjectTokenSource, TokenContributor, TokenDocument, TokenHighlighter};
 use emission::{
     Entry, encode_entries, end_over_terminator, push_comment_tokens, push_entered_comment_tokens,
     push_object_token, push_span_entries, push_token,
-};
-use irules_document::{
-    irules_document_object_spans, irules_top_level_declaration_heads, is_event_name,
 };
 use legend::{MOD_DECLARATION, MOD_DEFAULT_LIBRARY, TokenKind};
 pub use legend::{legend_custom_token_types, legend_token_modifiers, legend_token_types};
@@ -141,7 +142,7 @@ pub fn full(
     dialect: &'static tcl_dialect::DialectProfile,
     registry: FactView<'_>,
 ) -> SemanticTokens {
-    full_with_cu(source, dialect, registry, None)
+    TokenHighlighter::default().full(source, dialect, registry)
 }
 
 /// First-paint semantic tokens from the written words and the registry alone.
@@ -158,10 +159,7 @@ pub fn coarse(
     dialect: &'static tcl_dialect::DialectProfile,
     registry: FactView<'_>,
 ) -> SemanticTokens {
-    let shell = standalone_analyser(dialect, registry)
-        .source_shell()
-        .analyse(source, dialect.name);
-    full_with_cu_and_analysis(source, dialect, registry, None, Some(&shell))
+    TokenHighlighter::default().coarse(source, dialect, registry)
 }
 
 /// [`coarse`] filtered to the tokens that start inside `range`.
@@ -172,10 +170,7 @@ pub fn coarse_range(
     range: crate::definition::LspRange,
     registry: FactView<'_>,
 ) -> SemanticTokens {
-    let shell = standalone_analyser(dialect, registry)
-        .source_shell()
-        .analyse(source, dialect.name);
-    range_with_cu_and_analysis(source, dialect, range, registry, None, Some(&shell))
+    TokenHighlighter::default().coarse_range(source, dialect, range, registry)
 }
 
 /// Compute semantic tokens with an optional [`CompilationUnit`] for the same
@@ -210,21 +205,7 @@ pub fn full_with_cu_and_analysis(
     cu: Option<&CompilationUnit>,
     analysis: Option<&AnalysisResult>,
 ) -> SemanticTokens {
-    let proc_roles = analysis.map(VarNameArgRoles::from_analysis);
-    let named_instances = analysis.map(named_instances_from_analysis);
-    full_with_cu_and_facts(
-        source,
-        dialect,
-        registry,
-        cu,
-        WorkspaceTokenFacts {
-            classes: analysis.map(AnalysisResult::class_hierarchy),
-            proc_roles: proc_roles.as_ref(),
-            named_instances: named_instances.as_ref(),
-            project_classes: None,
-            analysis,
-        },
-    )
+    TokenHighlighter::default().full_with_cu_and_analysis(source, dialect, registry, cu, analysis)
 }
 
 /// [`full_with_cu`] with an optional [`ClassHierarchy`] — the workspace-merged
@@ -287,8 +268,7 @@ pub fn full_with_cu_and_facts(
     cu: Option<&CompilationUnit>,
     facts: WorkspaceTokenFacts<'_>,
 ) -> SemanticTokens {
-    let entries = collect_entries(source, dialect, registry, cu, facts);
-    encode_entries(&entries)
+    TokenHighlighter::default().full_with_cu_and_facts(source, dialect, registry, cu, facts)
 }
 
 /// Compute semantic tokens for `range` within the document.
@@ -330,22 +310,8 @@ pub fn range_with_cu_and_analysis(
     cu: Option<&CompilationUnit>,
     analysis: Option<&AnalysisResult>,
 ) -> SemanticTokens {
-    let proc_roles = analysis.map(VarNameArgRoles::from_analysis);
-    let named_instances = analysis.map(named_instances_from_analysis);
-    range_with_cu_and_facts(
-        source,
-        dialect,
-        range,
-        registry,
-        cu,
-        WorkspaceTokenFacts {
-            classes: analysis.map(AnalysisResult::class_hierarchy),
-            proc_roles: proc_roles.as_ref(),
-            named_instances: named_instances.as_ref(),
-            project_classes: None,
-            analysis,
-        },
-    )
+    TokenHighlighter::default()
+        .range_with_cu_and_analysis(source, dialect, range, registry, cu, analysis)
 }
 
 /// [`range_with_cu`] with an optional workspace-merged [`ClassHierarchy`] (see
@@ -401,16 +367,142 @@ pub fn range_with_cu_and_facts(
     cu: Option<&CompilationUnit>,
     facts: WorkspaceTokenFacts<'_>,
 ) -> SemanticTokens {
-    let mut entries = collect_entries(source, dialect, registry, cu, facts);
-    entries.retain(|(line, col, _, _, _)| {
-        // Half-open interval per LSP `Range` semantics: start is
-        // inclusive, end is exclusive.
-        let pos = (*line, *col);
-        let start = (range.start_line, range.start_character);
-        let end = (range.end_line, range.end_character);
-        pos >= start && pos < end
-    });
-    encode_entries(&entries)
+    TokenHighlighter::default().range_with_cu_and_facts(source, dialect, range, registry, cu, facts)
+}
+
+impl TokenHighlighter<'_> {
+    /// Highlight a standalone document.
+    #[must_use]
+    pub fn full(
+        self,
+        source: &str,
+        dialect: &'static tcl_dialect::DialectProfile,
+        registry: FactView<'_>,
+    ) -> SemanticTokens {
+        self.full_with_cu_and_analysis(source, dialect, registry, None, None)
+    }
+
+    /// Highlight a document from its source shell for first paint.
+    #[must_use]
+    pub fn coarse(
+        self,
+        source: &str,
+        dialect: &'static tcl_dialect::DialectProfile,
+        registry: FactView<'_>,
+    ) -> SemanticTokens {
+        let shell = standalone_analyser(dialect, registry)
+            .source_shell()
+            .analyse(source, dialect.name);
+        self.full_with_cu_and_analysis(source, dialect, registry, None, Some(&shell))
+    }
+
+    /// Highlight the requested viewport from the source shell.
+    #[must_use]
+    pub fn coarse_range(
+        self,
+        source: &str,
+        dialect: &'static tcl_dialect::DialectProfile,
+        range: crate::definition::LspRange,
+        registry: FactView<'_>,
+    ) -> SemanticTokens {
+        let shell = standalone_analyser(dialect, registry)
+            .source_shell()
+            .analyse(source, dialect.name);
+        self.range_with_cu_and_analysis(source, dialect, range, registry, None, Some(&shell))
+    }
+
+    /// Highlight a document using its available unit and analysis.
+    #[must_use]
+    pub fn full_with_cu_and_analysis(
+        self,
+        source: &str,
+        dialect: &'static tcl_dialect::DialectProfile,
+        registry: FactView<'_>,
+        cu: Option<&CompilationUnit>,
+        analysis: Option<&AnalysisResult>,
+    ) -> SemanticTokens {
+        let proc_roles = analysis.map(VarNameArgRoles::from_analysis);
+        let named_instances = analysis.map(named_instances_from_analysis);
+        self.full_with_cu_and_facts(
+            source,
+            dialect,
+            registry,
+            cu,
+            WorkspaceTokenFacts {
+                classes: analysis.map(AnalysisResult::class_hierarchy),
+                proc_roles: proc_roles.as_ref(),
+                named_instances: named_instances.as_ref(),
+                project_classes: None,
+                analysis,
+            },
+        )
+    }
+
+    /// Highlight a document using local and workspace facts.
+    #[must_use]
+    pub fn full_with_cu_and_facts(
+        self,
+        source: &str,
+        dialect: &'static tcl_dialect::DialectProfile,
+        registry: FactView<'_>,
+        cu: Option<&CompilationUnit>,
+        facts: WorkspaceTokenFacts<'_>,
+    ) -> SemanticTokens {
+        let entries = collect_entries(source, dialect, registry, cu, facts, self);
+        encode_entries(&entries)
+    }
+
+    /// Highlight the viewport using its available unit and analysis.
+    #[must_use]
+    pub fn range_with_cu_and_analysis(
+        self,
+        source: &str,
+        dialect: &'static tcl_dialect::DialectProfile,
+        range: crate::definition::LspRange,
+        registry: FactView<'_>,
+        cu: Option<&CompilationUnit>,
+        analysis: Option<&AnalysisResult>,
+    ) -> SemanticTokens {
+        let proc_roles = analysis.map(VarNameArgRoles::from_analysis);
+        let named_instances = analysis.map(named_instances_from_analysis);
+        self.range_with_cu_and_facts(
+            source,
+            dialect,
+            range,
+            registry,
+            cu,
+            WorkspaceTokenFacts {
+                classes: analysis.map(AnalysisResult::class_hierarchy),
+                proc_roles: proc_roles.as_ref(),
+                named_instances: named_instances.as_ref(),
+                project_classes: None,
+                analysis,
+            },
+        )
+    }
+
+    /// Highlight the viewport using local and workspace facts.
+    #[must_use]
+    pub fn range_with_cu_and_facts(
+        self,
+        source: &str,
+        dialect: &'static tcl_dialect::DialectProfile,
+        range: crate::definition::LspRange,
+        registry: FactView<'_>,
+        cu: Option<&CompilationUnit>,
+        facts: WorkspaceTokenFacts<'_>,
+    ) -> SemanticTokens {
+        let mut entries = collect_entries(source, dialect, registry, cu, facts, self);
+        entries.retain(|(line, col, _, _, _)| {
+            // Half-open interval per LSP `Range` semantics: start is
+            // inclusive, end is exclusive.
+            let pos = (*line, *col);
+            let start = (range.start_line, range.start_character);
+            let end = (range.end_line, range.end_character);
+            pos >= start && pos < end
+        });
+        encode_entries(&entries)
+    }
 }
 
 fn collect_entries(
@@ -419,6 +511,7 @@ fn collect_entries(
     registry: FactView<'_>,
     cu: Option<&CompilationUnit>,
     facts: WorkspaceTokenFacts<'_>,
+    highlighter: TokenHighlighter<'_>,
 ) -> Vec<Entry> {
     let WorkspaceTokenFacts {
         classes,
@@ -427,9 +520,6 @@ fn collect_entries(
         project_classes,
         analysis,
     } = facts;
-    // Whether the caller supplied the document's own analysis, or this is the
-    // explicit standalone source API (the fresh analysis below).
-    let document_analysis = analysis.is_some();
     let fresh_analysis;
     let analysis = if let Some(analysis) = analysis {
         analysis
@@ -453,7 +543,6 @@ fn collect_entries(
     let analysis = shell.is_none().then_some(retained);
     let mut entries: Vec<Entry> = Vec::new();
     let line_index = LineIndex::new(source);
-    let profile = dialect;
 
     // Regex-source spans: the def-site literal words (`set my_re ".*"`) whose
     // variable flows into a `regexp`/`regsub` pattern, keyed by word start so
@@ -467,23 +556,19 @@ fn collect_entries(
             .collect()
     });
 
-    // The document's command-identity facts: bare-name aliases for commands
-    // imported from an exported namespace (`namespace import tcltest::*` →
-    // `test` = `tcltest::test`), plus every statically proven `interp alias` /
-    // `rename` / built-in-shadowing `proc`.  Empty (no lookups)
-    // unless the document actually binds something.
-    let Some(head_identities) = retained.retained_command_realm() else {
+    let object_source = lexical.then_some(match facts.analysis {
+        Some(analysis) => ObjectTokenSource::Analysed { analysis, unit: cu },
+        None => ObjectTokenSource::Standalone,
+    });
+    let Some(document) = TokenDocument::from_current(source, &current, retained, object_source)
+    else {
         return Vec::new();
     };
-
-    // The iRules declaration overlay uses the shared top-level boundary facts
-    // (including offset-resolved command identity) rather than this walk's
-    // recursive depth as its placement predicate.
-    let irules_top_level_declaration_heads = if lexical || dialect.is_irules() {
-        irules_top_level_declaration_heads(source, registry, config, head_identities)
-    } else {
-        FxHashSet::default()
-    };
+    let declaration_heads = highlighter
+        .contributors
+        .iter()
+        .flat_map(|contributor| contributor.declaration_heads(&document))
+        .collect();
 
     let (object_classes, _object_collections) =
         token_object_maps(source, registry, cu, retained, lexical, facts);
@@ -511,7 +596,7 @@ fn collect_entries(
         written_members: false,
         walk: &walk,
         lexical,
-        numbers: profile.grammar.numbers,
+        numbers: dialect.grammar.numbers,
         registry,
         line_index: &line_index,
         // The root of a document is itself a definition body when the dialect
@@ -532,9 +617,10 @@ fn collect_entries(
         original_roles: &original_roles,
         proc_roles,
         enclosing_class: None,
-        irules_top_level_declaration_heads: &irules_top_level_declaration_heads,
+        declaration_heads: &declaration_heads,
+        token_contributors: highlighter.contributors,
     };
-    collect_context_entries(ctx, cu, document_analysis, &mut entries);
+    collect_context_entries(ctx, &document, &mut entries);
     entries
 }
 
@@ -637,15 +723,11 @@ fn token_object_maps(
 
 fn collect_context_entries(
     ctx: ScriptCtx<'_>,
-    cu: Option<&CompilationUnit>,
-    document_analysis: bool,
+    document: &TokenDocument<'_>,
     entries: &mut Vec<Entry>,
 ) {
     let source = ctx.full_source;
     let analysis = ctx.analysis;
-    let registry = ctx.registry;
-    let profile = ctx.dialect;
-    let lexical = ctx.lexical;
     let line_index = ctx.line_index;
     collect_script(ctx, source, 0, entries, 0, false);
 
@@ -656,22 +738,12 @@ fn collect_context_entries(
     // walk above; its comments are read from the same regions.
     push_entered_comment_tokens(ctx, &ctx.walk.entered_scripts.borrow(), entries);
 
-    // BIG-IP object references (iRules dialect): overlay `object` tokens
-    // at recognised pool / data-group / virtual / … name positions.
-    // Skipped when an entry already covers the position (e.g. a
-    // single-line body's enclosing `string` token) so the token stream
-    // never carries overlaps.  Multi-line bodies aren't tokenised by the
-    // main walk, so refs inside them surface cleanly.
-    if lexical && profile.is_irules() {
-        let spans = match analysis {
-            Some(analysis) if document_analysis => {
-                irules_document_object_spans(source, analysis, cu, registry)
-            }
-            _ => crate::irules_object_refs::object_ref_spans(source, registry),
-        };
-        for span in spans {
-            push_object_token(source, line_index, span, entries);
-        }
+    for span in ctx
+        .token_contributors
+        .iter()
+        .flat_map(|contributor| contributor.document_tokens(document))
+    {
+        push_object_token(source, line_index, span, entries);
     }
 
     // Sort by (line, column) so the delta encoding works.

@@ -25,10 +25,11 @@
 use salsa::Setter as _;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::compiler_checks::DiagCode;
+use tcl_ide_f5::irules_tokens::IRULES_TOKENS;
 use tcl_lsp_db::{
     AnalyserConfig, Project, SourceFile, TclDatabase, document_compilation_unit_for,
     file_analysis_incremental, folding_ranges, semantic_tokens, semantic_tokens_project,
-    set_overlay_epoch,
+    semantic_tokens_project_for_inputs, set_overlay_epoch,
 };
 use tcl_registry::model::OverlayMiss;
 use tcl_values::lattice::LatticeValue;
@@ -103,7 +104,7 @@ fn count_of_type(data: &[u32], kind: u32) -> usize {
 #[test]
 fn semantic_tokens_carry_the_profile_across_the_seam() {
     crate::common::install_surfaces();
-    let db = TclDatabase::default();
+    let db = TclDatabase::with_token_highlighter(IRULES_TOKENS);
     let cfg = config(&db);
     let object = object_token_type();
 
@@ -115,6 +116,22 @@ fn semantic_tokens_carry_the_profile_across_the_seam() {
         "`pool /Common/web_pool` must produce a BIG-IP `object` token: that pass \
          is gated on `profile.is_irules()`, so its absence means the profile did \
          not survive the salsa seam"
+    );
+
+    let unregistered = TclDatabase::default();
+    let unregistered_file = SourceFile::new(
+        &unregistered,
+        IRULES_DOC.to_owned(),
+        "f5-irules".to_owned(),
+        None,
+    );
+    assert_eq!(
+        count_of_type(
+            &semantic_tokens(&unregistered, unregistered_file, config(&unregistered)).data,
+            object
+        ),
+        0,
+        "registration belongs to one database storage"
     );
 
     // FP guard: the same text under plain Tcl is not an iRules document and
@@ -134,13 +151,17 @@ fn semantic_tokens_carry_the_profile_across_the_seam() {
 #[test]
 fn project_semantic_tokens_carry_the_profile_across_the_seam() {
     crate::common::install_surfaces();
-    let db = TclDatabase::default();
+    let db = TclDatabase::with_token_highlighter(IRULES_TOKENS);
     let cfg = config(&db);
     let object = object_token_type();
 
     let irules = SourceFile::new(&db, IRULES_DOC.to_owned(), "f5-irules".to_owned(), None);
     let plain = SourceFile::new(&db, IRULES_DOC.to_owned(), "tcl8.6".to_owned(), None);
-    let project = Project::new(&db, vec![irules, plain]);
+    let project = Project::with_token_configurations(
+        &db,
+        vec![irules, plain],
+        Some(vec![(irules, cfg), (plain, cfg)]),
+    );
 
     assert!(
         count_of_type(
@@ -157,6 +178,15 @@ fn project_semantic_tokens_carry_the_profile_across_the_seam() {
         0,
         "a plain-Tcl document must not attract BIG-IP object tokens"
     );
+
+    let snapshot = db.clone();
+    for file in [irules, plain] {
+        assert_eq!(
+            semantic_tokens_project_for_inputs(&snapshot, file, project),
+            semantic_tokens_project(&db, file, project, cfg),
+            "the configured project query and its snapshot retain the token contributor"
+        );
+    }
 }
 
 /// `folding_ranges` must fold under the document's own dialect — the `expect`

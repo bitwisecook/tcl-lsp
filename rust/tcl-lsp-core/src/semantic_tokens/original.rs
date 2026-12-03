@@ -1113,13 +1113,15 @@ fn insert_source_schema_overrides(
     }
     insert_source_case_overrides(command, words, schema, overrides);
     insert_logical_definition_overrides(ctx, command, words, roles, schema, overrides);
-    if ctx.dialect.is_irules() {
-        for object in tcl_irules::original_source_object_operands(schema, None) {
-            if let Some(token) = token_at(object.argument())
-                && words.literal(command, object.argument())
-            {
-                overrides.insert(token.span.start(), ArgOverride::Kind(TokenKind::Object));
-            }
+    for ordinal in ctx
+        .token_contributors
+        .iter()
+        .flat_map(|contributor| contributor.object_operands(ctx.dialect, schema))
+    {
+        if let Some(token) = token_at(ordinal)
+            && words.literal(command, ordinal)
+        {
+            overrides.insert(token.span.start(), ArgOverride::Kind(TokenKind::Object));
         }
     }
 }
@@ -1195,7 +1197,7 @@ fn insert_logical_definition_overrides(
         return;
     }
     let top_level_declaration = ctx
-        .irules_top_level_declaration_heads
+        .declaration_heads
         .contains(&command.argv[0].span.start());
     let selected = schema.authored_source_descriptors();
     if schema
@@ -1222,9 +1224,11 @@ fn insert_logical_definition_overrides(
         .contains(tcl_registry::Traits::IS_EVENT_HANDLER)
         && top_level_declaration
         && let Some(token) = words.token(command, 0)
-        && words
-            .literal_text(command, 0)
-            .is_some_and(|name| super::is_event_name(&name))
+        && let Some(name) = words.literal_text(command, 0)
+        && ctx
+            .token_contributors
+            .iter()
+            .any(|contributor| contributor.is_event_name(&name))
     {
         overrides.insert(token.span.start(), ArgOverride::Kind(TokenKind::Event));
     }

@@ -22,3 +22,4 @@ pub mod bigip;
 pub mod config_tokens;
 pub mod diagnostics;
 pub mod ilx_navigation;
+pub mod irules_tokens;

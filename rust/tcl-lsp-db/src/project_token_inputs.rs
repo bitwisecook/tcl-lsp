@@ -174,7 +174,7 @@ pub fn semantic_tokens_project_for_inputs(
         .unwrap_or_default();
     let proc_roles = project_proc_var_index_for_inputs(db, project);
     let named_instances = project_named_instance_index_for_inputs(db, project);
-    tcl_lsp_core::semantic_tokens::full_with_cu_and_facts(
+    db.token_highlighter().full_with_cu_and_facts(
         file.text(db),
         input.analyser_profile(),
         registry.facts(),

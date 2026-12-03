@@ -26,7 +26,7 @@ use tcl_lexer::{LineIndex, Span};
 use tcl_registry::facts::FactView;
 
 use super::emission::{Entry, encode_entries, push_object_token, push_span_entries};
-use super::{SemanticTokens, WorkspaceTokenFacts, collect_entries};
+use super::{SemanticTokens, TokenHighlighter, WorkspaceTokenFacts, collect_entries};
 
 pub use super::legend::TokenKind;
 
@@ -35,15 +35,23 @@ pub struct SemanticTokenProjection<'a> {
     source: &'a str,
     lines: LineIndex,
     entries: Vec<Entry>,
+    highlighter: TokenHighlighter<'a>,
 }
 
 impl<'a> SemanticTokenProjection<'a> {
     #[must_use]
     pub fn new(source: &'a str) -> Self {
+        Self::with_highlighter(source, TokenHighlighter::default())
+    }
+
+    /// Use the caller's token contributors for embedded scripts.
+    #[must_use]
+    pub fn with_highlighter(source: &'a str, highlighter: TokenHighlighter<'a>) -> Self {
         Self {
             source,
             lines: LineIndex::new(source),
             entries: Vec::new(),
+            highlighter,
         }
     }
 
@@ -82,6 +90,7 @@ impl<'a> SemanticTokenProjection<'a> {
                 registry,
                 None,
                 WorkspaceTokenFacts::default(),
+                self.highlighter,
             )
             .into_iter()
             .map(|(line, col, len, kind, modifiers)| {

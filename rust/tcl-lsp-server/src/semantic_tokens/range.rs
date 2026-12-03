@@ -29,6 +29,7 @@ use super::{
 };
 use std::sync::Arc;
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_f5::irules_tokens::IRULES_TOKENS;
 use tcl_lsp_core::definition::LspRange as CoreLspRange;
 use tcl_lsp_core::semantic_tokens as core_semantic_tokens;
 use tcl_registry::CommandRegistry;
@@ -277,15 +278,16 @@ impl Backend {
                 (true, RangeSettleOutcome::Cancelled)
             } else {
                 let enriched = crate::rt::spawn_blocking(move || {
-                    core_semantic_tokens::range_with_cu_and_analysis(
-                        &text,
-                        tcl_lsp_core::profile_for_dialect(&dialect),
-                        range,
-                        registry.facts(),
-                        cu.as_deref(),
-                        analysis.as_deref(),
-                    )
-                    .data
+                    IRULES_TOKENS
+                        .range_with_cu_and_analysis(
+                            &text,
+                            tcl_lsp_core::profile_for_dialect(&dialect),
+                            range,
+                            registry.facts(),
+                            cu.as_deref(),
+                            analysis.as_deref(),
+                        )
+                        .data
                 })
                 .await;
                 match enriched {
@@ -471,7 +473,7 @@ pub(in super::super) fn unindexed_semantic_tokens_for_range(
         return core_semantic_tokens::SemanticTokens::default();
     };
     if let Some(range) = range {
-        core_semantic_tokens::range_with_cu_and_analysis(
+        IRULES_TOKENS.range_with_cu_and_analysis(
             text,
             input.analyser_profile(),
             range,
@@ -480,7 +482,7 @@ pub(in super::super) fn unindexed_semantic_tokens_for_range(
             Some(analysis),
         )
     } else {
-        core_semantic_tokens::full_with_cu_and_analysis(
+        IRULES_TOKENS.full_with_cu_and_analysis(
             text,
             input.analyser_profile(),
             context.commands().facts(),
@@ -517,16 +519,18 @@ pub(in super::super) fn range_token_data(
     let Some(analysis) = analysis else {
         // The analysed read missed the budget: serve the first-paint tier,
         // which interprets nothing, and let the continuation converge.
-        return core_semantic_tokens::coarse_range(text, profile, core_range, registry.facts())
+        return IRULES_TOKENS
+            .coarse_range(text, profile, core_range, registry.facts())
             .data;
     };
-    core_semantic_tokens::range_with_cu_and_analysis(
-        text,
-        profile,
-        core_range,
-        registry.facts(),
-        cu,
-        Some(analysis),
-    )
-    .data
+    IRULES_TOKENS
+        .range_with_cu_and_analysis(
+            text,
+            profile,
+            core_range,
+            registry.facts(),
+            cu,
+            Some(analysis),
+        )
+        .data
 }

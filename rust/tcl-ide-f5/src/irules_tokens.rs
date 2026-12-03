@@ -16,14 +16,77 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Document-level iRules facts: declaration heads, event names and object spans.
+//! Semantic-token contributions for iRules source.
 
 use rustc_hash::FxHashSet;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::compilation_unit::CompilationUnit;
+use tcl_dialect::DialectProfile;
 use tcl_lexer::Span;
+use tcl_lsp_core::semantic_tokens::{
+    ObjectTokenSource, TokenContributor, TokenDocument, TokenHighlighter,
+};
 use tcl_registry::facts::FactView;
+use tcl_registry::resolved_invocation::ResolvedInvocation;
 use tcl_source::segment::segment_commands_with_offset_and_config;
+
+/// The F5 contributor used by server and standalone token callers.
+pub const IRULES_TOKENS: TokenHighlighter<'static> =
+    TokenHighlighter::new(&[&IrulesTokenContributor]);
+
+struct IrulesTokenContributor;
+
+impl TokenContributor for IrulesTokenContributor {
+    fn declaration_heads(&self, input: &TokenDocument<'_>) -> FxHashSet<u32> {
+        if input.object_source.is_some() || input.dialect.is_irules() {
+            irules_top_level_declaration_heads(
+                input.source,
+                input.registry,
+                input.config,
+                input.command_realm,
+            )
+        } else {
+            FxHashSet::default()
+        }
+    }
+
+    fn document_tokens(&self, input: &TokenDocument<'_>) -> Vec<Span> {
+        if !input.dialect.is_irules() {
+            return Vec::new();
+        }
+        match &input.object_source {
+            Some(ObjectTokenSource::Standalone) => {
+                tcl_irules::object_ref_spans(input.source, input.registry)
+            }
+            Some(ObjectTokenSource::Analysed { analysis, unit }) => {
+                irules_document_object_spans(input.source, analysis, *unit, input.registry)
+            }
+            None => Vec::new(),
+        }
+    }
+
+    fn object_operands(
+        &self,
+        dialect: &DialectProfile,
+        invocation: &ResolvedInvocation<'_, '_>,
+    ) -> Vec<usize> {
+        if !dialect.is_irules() {
+            return Vec::new();
+        }
+        tcl_irules::original_source_object_operands(invocation, None)
+            .into_iter()
+            .map(|operand| operand.argument())
+            .collect()
+    }
+
+    fn is_event_name(&self, name: &str) -> bool {
+        name.len() >= 2
+            && name.as_bytes()[0].is_ascii_uppercase()
+            && name.as_bytes()[1..]
+                .iter()
+                .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || *b == b'_')
+    }
+}
 
 /// Return the source offsets whose commands are admitted by the shared
 /// iRules top-level declaration boundary.
@@ -35,7 +98,7 @@ use tcl_source::segment::segment_commands_with_offset_and_config;
 /// rather than infer declaration placement from their own recursion depth:
 /// command identity mutations and the iRules lexer grammar are document facts,
 /// not properties of this token walk.
-pub(super) fn irules_top_level_declaration_heads(
+fn irules_top_level_declaration_heads(
     source: &str,
     registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
@@ -93,23 +156,13 @@ pub(super) fn irules_top_level_declaration_heads(
     heads
 }
 
-/// True when `s` looks like an iRules event name (`^[A-Z][A-Z0-9_]+$`).
-pub(super) fn is_event_name(s: &str) -> bool {
-    let bytes = s.as_bytes();
-    bytes.len() >= 2
-        && bytes[0].is_ascii_uppercase()
-        && bytes[1..]
-            .iter()
-            .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || *b == b'_')
-}
-
 /// The BIG-IP object-reference spans of an iRules document, read under the
 /// document's own analysis: the source context is retained from that
 /// analysis, its input and its unit — the caller's, or the one the analysis'
 /// retained source request rebuilds — so no default iRules input is
 /// recreated for it. An analysis that yields no current iRules source context
 /// yields no spans (the standalone source API is not substituted).
-pub(super) fn irules_document_object_spans(
+fn irules_document_object_spans(
     source: &str,
     analysis: &AnalysisResult,
     cu: Option<&CompilationUnit>,

@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 mod tests {
-    use tcl_lsp_core::irules_object_refs::object_ref_spans;
+    use tcl_irules::object_ref_spans;
 
     fn spans(src: &str) -> Vec<(usize, &str)> {
         let reg = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
