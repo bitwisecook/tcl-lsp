@@ -249,7 +249,7 @@ struct DocumentState {
     /// not original-byte identity for the analysis view. It is cleared by an
     /// edit: LSP carries text, not source bytes, so an edited buffer must not
     /// inherit a verdict about an older on-disk version.
-    decode_report: Option<tcl_lsp_core::source_decode::DecodeReport>,
+    decode_report: Option<tcl_source_store::source_decode::DecodeReport>,
     dialect: String,
     /// The LSP `languageId` the client opened this document with (empty
     /// for documents materialised from disk by the folder scan).  Retained
@@ -738,7 +738,7 @@ pub struct BackendState {
     /// `tclLsp.sourceEncoding` — the encoding the target reads scripts in.
     /// Session-wide: closed files are decoded with it, and every analysis
     /// input carries it, so the two never disagree about a document's text.
-    script_encoding: std::sync::RwLock<tcl_registry::value_transfer::ScriptEncoding>,
+    script_encoding: std::sync::RwLock<tcl_cmd_core::encoding::ScriptEncoding>,
     /// User-declared extra command names (`tclLsp.extraCommands`) treated as
     /// known by the unknown-command (W123) check; mirrored onto the salsa
     /// `AnalyserConfig`.

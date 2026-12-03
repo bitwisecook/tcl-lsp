@@ -110,8 +110,8 @@ rust/tcl-lsp-core/src/original_command_rename.rs	analysis-memo	renamed_slot:thre
 rust/tcl-lsp-core/src/package_resolver/original_names.rs	analysis-memo	with_index_survey_cache:thread_local	-	1
 rust/tcl-lsp-core/src/package_resolver/original_names/index_loader.rs	analysis-memo	IndexLoader:OnceCell	-	1
 rust/tcl-lsp-core/src/semantic_tokens/script_walk.rs	analysis-memo	WalkFacts:OnceCell	-	1
-rust/tcl-lsp-core/src/vfs.rs	analysis-memo	MemoryStore:Mutex	-	2
-rust/tcl-lsp-core/src/vfs.rs	analysis-memo	UriAliases:Mutex	-	1
+rust/tcl-source-store/src/vfs.rs	analysis-memo	MemoryStore:Mutex	-	2
+rust/tcl-source-store/src/vfs.rs	analysis-memo	UriAliases:Mutex	-	1
 rust/tcl-lsp-core/src/workspace_index.rs	analysis-memo	Derived:OnceLock	-	1
 rust/tcl-lsp-server/src/current_diagnostics.rs	analysis-memo	DiagnosticPass:Mutex	-	1
 rust/tcl-lsp-server/src/current_diagnostics/proposal.rs	analysis-memo	ProposalAnalysisKeepalive:Mutex	-	2

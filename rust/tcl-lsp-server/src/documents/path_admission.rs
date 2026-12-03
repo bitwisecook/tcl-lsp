@@ -465,7 +465,7 @@ impl ConstructedFileUri {
 
 pub(in super::super) fn constructed_file_uri(path: &Path) -> Option<ConstructedFileUri> {
     // A virtual-workspace document keeps the scheme it was opened under.
-    if let Some(original) = tcl_lsp_core::file_uri::from_virtual_uri_path(path) {
+    if let Some(original) = tcl_source_store::file_uri::from_virtual_uri_path(path) {
         return Some(ConstructedFileUri {
             path: path.to_path_buf(),
             uri: Uri::from_str(&original).ok()?,
@@ -482,7 +482,7 @@ pub(in super::super) fn constructed_file_uri(path: &Path) -> Option<ConstructedF
     } else {
         std::borrow::Cow::Owned(std::fs::canonicalize(path).ok()?)
     };
-    let raw = tcl_lsp_core::file_uri::from_path_for_vscode_document(selected.as_ref())?;
+    let raw = tcl_source_store::file_uri::from_path_for_vscode_document(selected.as_ref())?;
     let canonical = uri_norm::canonical_uri_string(&raw);
     Some(ConstructedFileUri {
         path: selected.into_owned(),

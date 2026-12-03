@@ -123,7 +123,7 @@ async fn config_precedence_project_over_editor_over_global() {
 /// The off-lock project read may finish after
 /// a newer publication has retired one of its handles. Its stale result
 /// must not restore evidence onto that tombstone.
-async fn salsa_script_encoding(backend: &Backend) -> tcl_registry::value_transfer::ScriptEncoding {
+async fn salsa_script_encoding(backend: &Backend) -> tcl_cmd_core::encoding::ScriptEncoding {
     let config = *backend.db_config.lock().await;
     let db = backend.db.lock().await;
     config.script_encoding(&*db)
@@ -131,7 +131,7 @@ async fn salsa_script_encoding(backend: &Backend) -> tcl_registry::value_transfe
 
 #[tokio::test]
 async fn source_encoding_reaches_the_session_and_the_salsa_config_2129() {
-    use tcl_registry::value_transfer::ScriptEncoding;
+    use tcl_cmd_core::encoding::ScriptEncoding;
     let backend = test_backend();
     let declared = |backend: &Backend| backend.declared_script_encoding();
     assert_eq!(declared(&backend), ScriptEncoding::Auto);

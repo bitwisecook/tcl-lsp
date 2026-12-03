@@ -84,7 +84,7 @@ pub(super) struct FixAllWorkerConfiguration {
     pub(super) resource: ResourceAnalyserInputs,
     pub(super) policy: PolicyLayers,
     pub(super) dialect: String,
-    pub(super) decode_report: Option<tcl_lsp_core::source_decode::DecodeReport>,
+    pub(super) decode_report: Option<tcl_source_store::source_decode::DecodeReport>,
 }
 
 impl FixAllWorkerConfiguration {
@@ -162,7 +162,7 @@ pub(super) struct TransformSource {
     revision: u64,
     dialect: String,
     language_id: String,
-    decode_report: Option<tcl_lsp_core::source_decode::DecodeReport>,
+    decode_report: Option<tcl_source_store::source_decode::DecodeReport>,
     admission: Arc<DocumentPathAdmission>,
     input: CurrentDiagnosticInput,
     configuration: tcl_lsp_db::DiagnosticConfigurationSnapshot,

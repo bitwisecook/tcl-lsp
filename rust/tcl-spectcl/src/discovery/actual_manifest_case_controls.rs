@@ -30,7 +30,7 @@ fn distinct_case_equivalent_providers_are_unavailable_in_either_order() {
         }
         assert!(files.unavailable);
     }
-    let store = tcl_lsp_core::vfs::MemoryStore::new();
+    let store = tcl_source_store::MemoryStore::new();
     store.upsert(
         PathBuf::from("/work/tclpkg.tcl"),
         b"package one\nversion 1.0\n".to_vec(),
@@ -47,7 +47,7 @@ fn distinct_case_equivalent_providers_are_unavailable_in_either_order() {
 
 #[test]
 fn single_original_case_path_and_repeated_same_provider_keep_identity() {
-    let store = tcl_lsp_core::vfs::MemoryStore::new();
+    let store = tcl_source_store::MemoryStore::new();
     store.upsert(
         PathBuf::from("/work/TCLPKG.TCL"),
         b"package one\nversion 1.0\n".to_vec(),

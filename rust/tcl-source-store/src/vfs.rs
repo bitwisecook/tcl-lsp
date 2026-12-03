@@ -44,52 +44,7 @@
 //!   site here already treats as "that file contributes nothing" — the same
 //!   answer a native server gives for a file that genuinely is not there.
 //!
-//! # Why the trait lives here
-//!
-//! It was born in `tcl-lsp-server`, where every call site was. Finishing the
-//! seam moved the whole-workspace paths onto it, and two of those live below
-//! the server: the package database ([`crate::package_resolver`]) and
-//! `.tclspec` discovery (`tcl_spectcl::discovery`). `tcl-lsp-core` is the
-//! lowest crate that can hold the trait *and both implementations* undivided —
-//! [`SourceStore::read_source`] needs [`crate::source_decode`], so a home
-//! below this crate would split the decode default off the trait.
-//! `tcl-core-types`, the other leaf both dependants share, is `#![no_std]` and
-//! cannot name `std::fs` at all; `tcl-platform` bans syscalls by charter and
-//! already owns a host-filesystem trait, so a second one there would put two
-//! owners of one axis in one crate. `tcl-spectcl` therefore depends on this
-//! crate for the trait, and `tcl_lsp_server::vfs` re-exports it so the server's
-//! own call sites did not move.
-//!
-//! # Scope
-//!
-//! Every path the server reads a closed file on now goes through the store:
-//! the single-document chokepoints (the closed-file read behind
-//! `read_document`, the decode-report comparison, `scan_disk_file`, the
-//! `config.ini` layers, the `exportConfig` write, the notice line-range read,
-//! the recovery-widening package read) **and** the whole-workspace ones — the
-//! workspace folder scan, the package database
-//! ([`scan_path_in`](crate::package_resolver::PackageResolver::scan_path_in) /
-//! [`scan_tree_in`](crate::package_resolver::PackageResolver::scan_tree_in)),
-//! the W120 / W123 package scans, and spec-pack discovery. A host that fills a
-//! [`MemoryStore`] gets a real workspace session, not an empty one.
-//!
-//! The store-free spellings (`scan_path`, `scan_tree`,
-//! `tcl_spectcl::discover`, `bundled::load_discovered`) survive as
-//! [`NativeStore`] wrappers, the same shape `Backend::new` and
-//! `Backend::with_store` use — native callers and their tests did not move, so
-//! the store-taking form cannot change native behaviour by accident.
-//!
-//! What is deliberately still `std::fs`, because each is a capability a byte
-//! map genuinely does not have: the compiled-pack disk cache
-//! (`tcl_spectcl::cache`, a native-only speed-up that already no-ops when its
-//! directory is unwritable), `std::env::current_exe`-relative bundled-pack
-//! discovery and its `canonicalize` (see
-//! `tcl_spectcl::discovery::VIRTUAL_PACK_MOUNT` for the store path that
-//! replaces the former), and Tcl-installation discovery
-//! ([`crate::tcl_install`], which probes for a native interpreter a browser has
-//! no equivalent of).
-//!
-//! `docs/design/contracts/lsp-source-store.md` is the full contract.
+//! See the source-store contract in `docs/design/contracts/lsp-source-store.md`.
 
 use std::collections::{HashMap, HashSet};
 use std::io;
@@ -655,7 +610,7 @@ pub trait SourceStore: std::fmt::Debug + Send + Sync {
     fn read_source_as(
         &self,
         path: &Path,
-        encoding: tcl_registry::value_transfer::ScriptEncoding,
+        encoding: tcl_cmd_core::encoding::ScriptEncoding,
     ) -> io::Result<(String, crate::source_decode::DecodeReport)> {
         Ok(crate::source_decode::decode_source_as(
             &self.read(path)?,

@@ -195,7 +195,7 @@ pub(super) struct ResourceAnalyserInputs {
     pub(super) declared_targets: Vec<(String, String)>,
     /// `tclLsp.sourceEncoding` — session-wide, carried with the rest so every
     /// analyser a document is built with reads its text the same way.
-    pub(super) script_encoding: tcl_registry::value_transfer::ScriptEncoding,
+    pub(super) script_encoding: tcl_cmd_core::encoding::ScriptEncoding,
 }
 
 impl ResourceAnalyserInputs {

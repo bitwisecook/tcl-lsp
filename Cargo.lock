@@ -1512,6 +1512,7 @@ dependencies = [
  "tcl-irules",
  "tcl-lsp-core",
  "tcl-registry",
+ "tcl-source-store",
  "tcl-version",
  "tokio",
  "ureq",
@@ -4799,6 +4800,7 @@ dependencies = [
  "serde_json",
  "tcl-catalogue",
  "tcl-cli-support",
+ "tcl-cmd-core",
  "tcl-codegen",
  "tcl-compiler",
  "tcl-diagram",
@@ -4811,6 +4813,7 @@ dependencies = [
  "tcl-registry",
  "tcl-sandbox",
  "tcl-source",
+ "tcl-source-store",
  "tcl-spec-studio",
  "tcl-spectcl",
  "tcl-syntax",
@@ -4828,6 +4831,7 @@ dependencies = [
  "rpassword",
  "serde_json",
  "tabled",
+ "tcl-cmd-core",
  "tcl-compiler",
  "tcl-dialect",
  "tcl-host-native",
@@ -4836,6 +4840,7 @@ dependencies = [
  "tcl-model",
  "tcl-pkg",
  "tcl-registry",
+ "tcl-source-store",
  "tcl-spec-studio",
  "tcl-spectcl",
  "temp-env",
@@ -7022,10 +7027,10 @@ dependencies = [
  "tcl-model",
  "tcl-names",
  "tcl-native-model",
- "tcl-platform",
  "tcl-regex",
  "tcl-registry",
  "tcl-source",
+ "tcl-source-store",
  "tcl-sslictcl",
  "tcl-syntax",
  "tcl-test-support",
@@ -7043,6 +7048,7 @@ dependencies = [
  "rustc-hash",
  "serde_json",
  "tcl-catalogue",
+ "tcl-cmd-core",
  "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
@@ -7058,6 +7064,7 @@ dependencies = [
  "tcl-regex",
  "tcl-registry",
  "tcl-source",
+ "tcl-source-store",
  "tcl-syntax",
  "tcl-test-support",
  "tower-lsp-server",
@@ -7070,6 +7077,7 @@ dependencies = [
  "rayon",
  "salsa",
  "serde_json",
+ "tcl-cmd-core",
  "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
@@ -7090,6 +7098,7 @@ dependencies = [
  "serde_json",
  "tcl-bytecode",
  "tcl-catalogue",
+ "tcl-cmd-core",
  "tcl-compiler",
  "tcl-dialect",
  "tcl-lexer",
@@ -7122,6 +7131,7 @@ dependencies = [
  "tcl-bigip",
  "tcl-bigip-query",
  "tcl-catalogue",
+ "tcl-cmd-core",
  "tcl-compiler",
  "tcl-core-types",
  "tcl-diagram",
@@ -7135,6 +7145,7 @@ dependencies = [
  "tcl-native-model",
  "tcl-registry",
  "tcl-source",
+ "tcl-source-store",
  "tcl-spectcl",
  "tcl-syntax",
  "tcl-test-support",
@@ -7173,6 +7184,7 @@ dependencies = [
  "tcl-catalogue",
  "tcl-cli",
  "tcl-cli-support",
+ "tcl-cmd-core",
  "tcl-codegen",
  "tcl-compiler",
  "tcl-diagram",
@@ -7195,6 +7207,7 @@ name = "tcl-model"
 version = "0.1.0"
 dependencies = [
  "bitflags 2.13.2",
+ "tcl-cmd-core",
  "tcl-core-types",
  "tcl-dialect",
  "tcl-lexer",
@@ -7416,6 +7429,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "tcl-source-store"
+version = "0.1.0"
+dependencies = [
+ "fluent-uri",
+ "tcl-cmd-core",
+ "tcl-dialect",
+ "tcl-platform",
+]
+
+[[package]]
 name = "tcl-spec-hooks"
 version = "0.1.0"
 dependencies = [
@@ -7487,7 +7510,6 @@ dependencies = [
  "tcl-core-types",
  "tcl-dialect",
  "tcl-lexer",
- "tcl-lsp-core",
  "tcl-model",
  "tcl-names",
  "tcl-native-model",
@@ -7495,6 +7517,7 @@ dependencies = [
  "tcl-registry",
  "tcl-runtime-api",
  "tcl-source",
+ "tcl-source-store",
  "tcl-spec-hooks",
  "tcl-spectcl",
  "tcl-syntax",
@@ -7524,6 +7547,7 @@ dependencies = [
  "tcl-pkg-model",
  "tcl-registry",
  "tcl-runtime-api",
+ "tcl-source-store",
  "tcl-spec-hooks",
  "tcl-spectcl",
  "tcl-sslictcl",
@@ -8925,6 +8949,7 @@ dependencies = [
  "tcl-registry",
  "tcl-runtime-api",
  "tcl-source",
+ "tcl-source-store",
  "tcl-spec-studio",
  "tcl-spectcl",
  "tcl-syntax",

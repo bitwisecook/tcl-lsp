@@ -60,6 +60,7 @@ authors = ["tcl-lsp contributors"]
 crate-type = ["cdylib"]
 
 [dependencies]
+tcl-source-store = { path = "../tcl-source-store" }
 tcl-catalogue = { path = "../tcl-catalogue" }
 tcl-lsp-server = { path = "../tcl-lsp-server" }
 tcl-spectcl = { path = "../tcl-spectcl" }

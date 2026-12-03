@@ -22,9 +22,9 @@
 
 use std::path::{Path, PathBuf};
 
-use tcl_lsp_core::vfs::NativeStore;
 use tcl_pkg_model::lockfile::parse_spec_integrity;
 use tcl_pkg_model::manifest::load_manifest_text;
+use tcl_source_store::NativeStore;
 use tcl_spectcl::discovery::{DiscoveryOptions, Origin, PackFile, Tier, discover};
 use tcl_spectcl::pack;
 use tcl_spectcl::package_specs::{pack_file_hash, spec_integrity};

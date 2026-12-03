@@ -69,7 +69,7 @@ impl ContextDiagnosticData {
     /// Retain the actual loader-issued typed source notice, without its prose.
     #[must_use]
     pub fn from_spec_pack_notice(
-        subject: &super::SpecPackNoticeSubject,
+        subject: &tcl_source::spectcl::SpecPackNoticeSubject,
         analysis: &AnalysisResult,
     ) -> Option<Self> {
         Some(Self {

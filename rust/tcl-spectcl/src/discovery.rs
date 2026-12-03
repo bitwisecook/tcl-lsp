@@ -53,10 +53,10 @@ use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
 use tcl_dialect::model::{DependencyTier, WorkspaceTrust};
-use tcl_lsp_core::vfs::{NativeStore, SourceStore};
 use tcl_pkg_model::lockfile::{LockFile, deserialise};
 use tcl_pkg_model::manifest::{ManifestAst, SpecDirective, load_manifest_text};
 use tcl_pkg_model::tier::{clamp_requested, dependency_tier};
+use tcl_source_store::{NativeStore, SourceStore};
 
 use crate::PACK_EXTENSION;
 
@@ -196,14 +196,14 @@ pub const BUNDLED_DIR_ENV: &str = "TCL_LSP_SPEC_PACK_DIR";
 /// binary", which is meaningless in a browser worker: there is no executable,
 /// no `specs/`, and no filesystem to hold either. A host that wants its own
 /// packs loaded instead upserts them into the server's
-/// [`SourceStore`](tcl_lsp_core::vfs::SourceStore) under this prefix before
+/// [`SourceStore`](tcl_source_store::SourceStore) under this prefix before
 /// (or during) the session — `<mount>/vendor.tclspec`,
 /// `<mount>/eda/xilinx.tclspec`, any depth — and [`discover_in`] walks it as
 /// the bundled tier.
 ///
 /// The leading `\0` is what makes it safe to consult unconditionally: no real
 /// filesystem can name a path containing a NUL byte, so a native session's
-/// [`NativeStore`](tcl_lsp_core::vfs::NativeStore) can only ever answer "not
+/// [`NativeStore`](tcl_source_store::NativeStore) can only ever answer "not
 /// found" here, and the mount cannot collide with, shadow, or be shadowed by
 /// anything a user actually has on disk. The `.tcl-lsp` component keeps it
 /// self-describing in the one place it *is* visible: a pack notice naming a
@@ -339,7 +339,7 @@ pub fn discover(options: &DiscoveryOptions) -> Vec<PackFile> {
 /// [`VIRTUAL_PACK_MOUNT`] bundled tier.
 ///
 /// The store is the LSP server's closed-file seam
-/// ([`tcl_lsp_core::vfs`]) — natively a literal `std::fs` delegation, so
+/// ([`tcl_source_store`]) — natively a literal `std::fs` delegation, so
 /// `discover` is exactly this function; in a browser worker a byte map the host
 /// filled in, so a page's `.tclspec` files are discovered from memory.
 #[must_use]
@@ -933,7 +933,7 @@ fn normalise_beside_manifest_in(store: &dyn SourceStore, path: &Path) -> PathBuf
 // production discovery always supplies its retained SourceStore explicitly.
 #[cfg(test)]
 fn normalise(path: &Path) -> PathBuf {
-    normalise_in(&tcl_lsp_core::vfs::NativeStore, path)
+    normalise_in(&tcl_source_store::NativeStore, path)
 }
 
 /// Give every file found beside a manifest the tier of the package that

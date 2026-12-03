@@ -3251,10 +3251,10 @@ dependencies = [
  "tcl-model",
  "tcl-names",
  "tcl-native-model",
- "tcl-platform",
  "tcl-regex",
  "tcl-registry",
  "tcl-source",
+ "tcl-source-store",
  "tcl-sslictcl",
  "tcl-syntax",
  "tcl-values",
@@ -3265,6 +3265,7 @@ name = "tcl-model"
 version = "0.1.0"
 dependencies = [
  "bitflags",
+ "tcl-cmd-core",
  "tcl-core-types",
  "tcl-dialect",
  "tcl-lexer",
@@ -3368,6 +3369,16 @@ dependencies = [
  "tcl-dialect",
  "tcl-lexer",
  "tcl-syntax",
+]
+
+[[package]]
+name = "tcl-source-store"
+version = "0.1.0"
+dependencies = [
+ "fluent-uri",
+ "tcl-cmd-core",
+ "tcl-dialect",
+ "tcl-platform",
 ]
 
 [[package]]

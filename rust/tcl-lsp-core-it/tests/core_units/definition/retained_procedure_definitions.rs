@@ -188,7 +188,7 @@ fn definition_follows_the_retained_grammar_and_refuses_an_unavailable_context() 
             registry: tcl_lsp_core::registry_for_dialect("tcl8.4").facts(),
             pack_overlay: u64::MAX,
             external_call_sites: None,
-            script_encoding: tcl_registry::value_transfer::ScriptEncoding::Auto,
+            script_encoding: tcl_cmd_core::encoding::ScriptEncoding::Auto,
         },
         &std::collections::BTreeSet::new(),
     )

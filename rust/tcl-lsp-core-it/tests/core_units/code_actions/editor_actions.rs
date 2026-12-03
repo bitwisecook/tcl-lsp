@@ -22,14 +22,15 @@ use tcl_compiler::compiler_checks::DiagCode;
 use tcl_lexer::{LineIndex, Span, Utf16Col};
 use tcl_lsp_core::code_actions::{
     ActionKind, CodeAction, ContextDiagnostic, ContextDiagnosticData, DiagnosticEditSource,
-    SPEC_PACK_DIAGNOSTIC_CODE, SpecPackNoticeKind, SpecPackNoticeSubject, check_diagnostic_actions,
-    code_actions, package_require_actions, retarget_newlines, spec_pack_quick_fixes,
+    SPEC_PACK_DIAGNOSTIC_CODE, check_diagnostic_actions, code_actions, package_require_actions,
+    retarget_newlines, spec_pack_quick_fixes,
 };
 use tcl_lsp_core::definition::LspRange;
 use tcl_lsp_core::diagnostic_policy::{
     Directives, Finding, Policy, PolicyBuilder, PolicyLayer, apply,
 };
 use tcl_model::diagnostic::CodeFix;
+use tcl_source::spectcl::{SpecPackNoticeKind, SpecPackNoticeSubject};
 
 fn whole_document_range(source: &str) -> LspRange {
     let line_count = source.lines().count().max(1);

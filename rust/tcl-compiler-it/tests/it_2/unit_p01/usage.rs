@@ -226,10 +226,10 @@ fn w108_leaves_comment_bidi_controls_to_w305() {
     crate::install_surfaces();
     // A bidi override in a comment is the trojan-source attack shape, and it
     // *is* still flagged — by W305, at error severity, from the whole-file
-    // scan in `tcl_lsp_core::source_decode`.  W108 must not
+    // scan in the analyser.  W108 must not
     // report it as well: one character, one code, and a generic "non-ASCII
     // character" warning materially understates what a bidi override does.
-    // The positive assertions live in `source_decode`'s own suite and in
+    // The positive assertions live in the source-integrity tests and in
     // `issue1326_encoding.rs`.
     let hits = w108(
         "proc f {} {\n    # ok \u{202e}live\n    set y 1\n    puts $y\n}\nf\n",

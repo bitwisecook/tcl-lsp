@@ -81,9 +81,9 @@ pub fn write_text_output(target: &OutputTarget, text: &str) -> Result<(), CliErr
 /// A character the declared encoding cannot hold.
 pub fn encode_source_output(
     text: &str,
-    encoding: tcl_registry::value_transfer::ScriptEncoding,
+    encoding: tcl_cmd_core::encoding::ScriptEncoding,
 ) -> Result<Vec<u8>, CliError> {
-    tcl_lsp_core::source_decode::encode_source_as(text, encoding).map_err(|ch| {
+    tcl_source_store::source_decode::encode_source_as(text, encoding).map_err(|ch| {
         CliError::input(format!(
             "the rewritten source holds {ch:?}, which {} cannot encode",
             encoding.as_str()

@@ -282,7 +282,7 @@ pub struct Analyser {
     pub package_provides: Vec<(String, Vec<String>)>,
     /// The encoding the target reads this document's script in; see
     /// [`Self::with_script_encoding`].
-    pub script_encoding: tcl_registry::value_transfer::ScriptEncoding,
+    pub script_encoding: tcl_cmd_core::encoding::ScriptEncoding,
     /// The `# tcl-lsp: package NAME provides …` edges declared in this walk's
     /// source —
     /// the same `(package, packages it also loads)` edges

@@ -19,7 +19,7 @@
 use super::*;
 use std::sync::Arc;
 use tcl_compiler::signature_scan::scope::SignatureSourceCommand;
-use tcl_lsp_core::vfs::SourceStore;
+use tcl_source_store::SourceStore;
 fn original_analysis(source: &str) -> AnalysisResult {
     Analyser::new().analyse(source, "tcl8.6").clone()
 }
@@ -112,16 +112,16 @@ fn host_roster_must_be_complete_before_lexical_rename_advice_is_allowed() {
         .analyse("proc lexical {} {}", profile.name);
     let uri = "file:///workspace/lexical.tcl";
     let mut index = WorkspaceIndex::from_documents([(uri, &analysis)]);
-    let store = tcl_lsp_core::vfs::MemoryStore::new();
+    let store = tcl_source_store::MemoryStore::new();
     let root = std::path::Path::new("/workspace");
 
     store.set_workspace_source_inventory(
         root,
         "selection-v1",
-        tcl_lsp_core::vfs::WorkspaceSourceInventoryCompleteness::Incomplete,
+        tcl_source_store::WorkspaceSourceInventoryCompleteness::Incomplete,
     );
     index.set_source_inventory_snapshot(
-        tcl_lsp_core::vfs::WorkspaceSourceInventoryProvider::HostReported,
+        tcl_source_store::WorkspaceSourceInventoryProvider::HostReported,
         vec![store.workspace_source_inventory(root)],
     );
     assert!(!index.allows_lexical_rename_advice());
@@ -130,16 +130,16 @@ fn host_roster_must_be_complete_before_lexical_rename_advice_is_allowed() {
     store.set_workspace_source_inventory(
         root,
         "selection-v1",
-        tcl_lsp_core::vfs::WorkspaceSourceInventoryCompleteness::Complete,
+        tcl_source_store::WorkspaceSourceInventoryCompleteness::Complete,
     );
     index.set_source_inventory_snapshot(
-        tcl_lsp_core::vfs::WorkspaceSourceInventoryProvider::HostReported,
+        tcl_source_store::WorkspaceSourceInventoryProvider::HostReported,
         vec![store.workspace_source_inventory(root)],
     );
     assert!(index.allows_lexical_rename_advice());
     assert!(index.source_inventory_matches_store(&store));
     index.set_source_inventory_snapshot_with_scan_status(
-        tcl_lsp_core::vfs::WorkspaceSourceInventoryProvider::HostReported,
+        tcl_source_store::WorkspaceSourceInventoryProvider::HostReported,
         vec![store.workspace_source_inventory(root)],
         false,
     );
@@ -152,7 +152,7 @@ fn host_roster_must_be_complete_before_lexical_rename_advice_is_allowed() {
         "current host bytes do not prove the server indexed the full roster",
     );
     index.set_source_inventory_snapshot_with_scan_status(
-        tcl_lsp_core::vfs::WorkspaceSourceInventoryProvider::HostReported,
+        tcl_source_store::WorkspaceSourceInventoryProvider::HostReported,
         vec![store.workspace_source_inventory(root)],
         true,
     );
@@ -160,7 +160,7 @@ fn host_roster_must_be_complete_before_lexical_rename_advice_is_allowed() {
     store.set_workspace_source_inventory(
         root,
         "selection-v2",
-        tcl_lsp_core::vfs::WorkspaceSourceInventoryCompleteness::Complete,
+        tcl_source_store::WorkspaceSourceInventoryCompleteness::Complete,
     );
     assert!(index.allows_lexical_rename_advice());
     assert!(

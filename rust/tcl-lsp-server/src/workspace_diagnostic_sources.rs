@@ -44,7 +44,7 @@ fn workspace_configuration_documents<'a>(
     documents.iter().filter(move |(_, document)| {
         super::Backend::is_bigip_dialect(&document.dialect)
             && !document.backing_file_deleted
-            && !tcl_lsp_core::source_decode::should_abstain(document.decode_report.as_ref())
+            && !tcl_source_store::source_decode::should_abstain(document.decode_report.as_ref())
             && document
                 .path_admission
                 .as_ref()
@@ -85,7 +85,7 @@ impl WorkspaceDiagnosticSources {
             let document = documents.get(&uri).cloned();
             let admission = if let Some(document) = &document {
                 let current = document.clone().normalised_for_analysis();
-                if tcl_lsp_core::source_decode::should_abstain(current.decode_report.as_ref()) {
+                if tcl_source_store::source_decode::should_abstain(current.decode_report.as_ref()) {
                     return Err(DiagnosticUnavailable::Context);
                 }
                 if current.publication != DocumentPublication::Indexed {
@@ -162,7 +162,7 @@ impl WorkspaceDiagnosticSources {
     pub(super) async fn read_saved(
         &mut self,
         store: &Arc<dyn vfs::SourceStore>,
-        encoding: tcl_registry::value_transfer::ScriptEncoding,
+        encoding: tcl_cmd_core::encoding::ScriptEncoding,
     ) -> Result<(), DiagnosticUnavailable> {
         for selected in &mut self.selected {
             if selected.document.is_some() {
@@ -178,8 +178,9 @@ impl WorkspaceDiagnosticSources {
                 .await
                 .map_err(|_| DiagnosticUnavailable::ProviderError)?
                 .map_err(|_| DiagnosticUnavailable::Context)?;
-            let (text, decoding) = tcl_lsp_core::source_decode::decode_source_as(&bytes, encoding);
-            if tcl_lsp_core::source_decode::should_abstain(Some(&decoding)) {
+            let (text, decoding) =
+                tcl_source_store::source_decode::decode_source_as(&bytes, encoding);
+            if tcl_source_store::source_decode::should_abstain(Some(&decoding)) {
                 return Err(DiagnosticUnavailable::Context);
             }
             if tcl_lexer::normalise_lone_cr(&text).as_bytes()

@@ -99,13 +99,14 @@ the ledger as the owning split rewrites its tests.
 Add each behavioural claim with a link to its test declaration or vector row.
 
 - **Claim** A source walker or resolver added outside its owner is detected by the walker gate. [Evidence](../../../../rust/xtask/src/semantic_ownership/source.rs#finds_new_parallel_walkers_and_resolvers)
-- **Claim** A dependency alias cannot evade the crate-layer check. [Evidence](../../../../rust/xtask/src/semantic_ownership/layering.rs#an_upward_edge_is_rejected_even_through_a_dependency_alias)
+- **Claim** A dependency alias cannot evade the crate-layer check. [Evidence](../../../../rust/xtask/src/semantic_ownership/layering/ranks.rs#the_rank_gate_checks_aliases_equal_ranks_dev_edges_and_coverage)
 - **Claim** A new nested analysis memo is detected outside the database. [Evidence](../../../../rust/xtask/src/semantic_ownership/source.rs#finds_new_memos_outside_the_database)
 - **Claim** A hand-written release-keyed operator table is detected. [Evidence](../../../../rust/xtask/src/semantic_ownership/source.rs#finds_hand_written_operator_tables)
 - **Claim** The grammar check recognises multiline method calls and ignores comments and quoted Rust examples. [Evidence](../../../../rust/xtask/src/semantic_ownership/source.rs#finds_tcl_host_primitives_across_lines_and_ignores_literals)
 - **Claim** A baseline entry cannot cover an additional site with the same declaration and operation. [Evidence](../../../../rust/xtask/src/semantic_ownership.rs#ratchet_rejects_a_second_site_and_requires_a_removed_site_to_be_deleted)
 - **Claim** A module naming a module of an equal or higher rank is a back-edge, also through a `pub use` re-export, and fails only in enforcing mode. [Evidence](../../../../rust/xtask/src/semantic_ownership/module_layers.rs#a_lower_module_naming_a_higher_one_is_a_back_edge_through_a_re_export)
-- **Claim** A new upward dev-dependency fails the module-layers gate. [Evidence](../../../../rust/xtask/src/semantic_ownership/module_layers.rs#a_new_upward_dev_dependency_fails)
+- **Claim** An upward dev-dependency fails the crate-layer gate. [Evidence](../../../../rust/xtask/src/semantic_ownership/layering/ranks.rs#the_rank_gate_checks_aliases_equal_ranks_dev_edges_and_coverage)
+- **Claim** A dependency cycle through a dev edge fails the module-layers gate. [Evidence](../../../../rust/xtask/src/semantic_ownership/module_layers.rs#a_new_dependency_cycle_through_a_dev_edge_fails)
 - **Claim** A new test body behind `test-support` fails the module-layers gate. [Evidence](../../../../rust/xtask/src/semantic_ownership/module_layers.rs#a_new_test_body_behind_test_support_fails)
 - **Claim** A contract claim with no linked test or vector fails validation. [Evidence](../../../../rust/xtask/src/semantic_ownership/evidence.rs#an_unlinked_claim_fails_even_if_the_other_claims_have_evidence)
 - **Claim** A waiver applies only to its own tag in an attached comment. [Evidence](../../../../rust/xtask/src/util/waivers.rs#site_tags_are_exact_and_comment_scoped)

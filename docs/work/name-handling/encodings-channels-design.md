@@ -52,7 +52,7 @@ Analysis (`analyser-mcp.out`):
 - the VM's `read`/`gets` (`rust/tcl-vm/src/cmd_chan.rs:359`, `:669`, `:682`), `String::from_utf8_lossy` whatever the channel's encoding, plus an unconditional trailing-CR strip in `gets` (`:354`);
 - the runtime's `read`/`gets` (`runtime/rust/src/cmd_chan.rs:436`), raw bytes with no decoding;
 - the VM command line (`rust/tcl-vm-cli/src/main.rs:388`, `read_to_string`, refusing any invalid UTF-8) and the runtime command line (`runtime/rust/examples/run_script.rs:174`, raw bytes), both outside `prepare_source_file`;
-- the LSP's `decode_source` (`rust/tcl-lsp-core/src/source_decode.rs:243`, lossy plus a W107/W109 report) and `decode_source_as` (`:279`), which pins every declared encoding to `TclVersion::V8_6` and the `tcl8` profile (`:295–299`);
+- `decode_source` and `decode_source_as` (`rust/tcl-source-store/src/source_decode.rs`). The former returns the byte evidence for W107 and W109. The latter decodes declared non-UTF-8 encodings using `TclVersion::V8_6` and the `tcl8` profile;
 - `external_utf8_octets` (`encoding.rs:72`) for file names, and `NativeTclUtf` (`tcl-value-syntax`) for the internal representation.
 
 That is seven readers of UTF-8 for one rule; only the first is release-aware.

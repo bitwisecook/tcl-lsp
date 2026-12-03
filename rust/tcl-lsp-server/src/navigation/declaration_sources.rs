@@ -81,7 +81,7 @@ impl Backend {
             let Ok(Ok(bytes)) = crate::rt::spawn_blocking(move || store.read(&path)).await else {
                 return Ok(Vec::new());
             };
-            let (decoded, _) = tcl_lsp_core::source_decode::decode_source_as(
+            let (decoded, _) = tcl_source_store::source_decode::decode_source_as(
                 &bytes,
                 self.declared_script_encoding(),
             );
@@ -225,7 +225,7 @@ impl Backend {
             let Ok(Ok(bytes)) = crate::rt::spawn_blocking(move || store.read(&path)).await else {
                 return Ok(None);
             };
-            let (decoded, _) = tcl_lsp_core::source_decode::decode_source_as(
+            let (decoded, _) = tcl_source_store::source_decode::decode_source_as(
                 &bytes,
                 self.declared_script_encoding(),
             );
