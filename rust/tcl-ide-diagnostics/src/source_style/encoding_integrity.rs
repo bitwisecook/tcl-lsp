@@ -23,7 +23,7 @@ use tcl_lexer::LineIndex;
 use tcl_source_store::source_decode::DecodeReport;
 
 use super::{StyleDiagnostic, StyleSeverity};
-use crate::definition::LspRange;
+use tcl_ide_model::positions::LspRange;
 
 /// Position of the byte at `offset` in `text`, as an LSP line/character pair
 /// (character = UTF-16 code units, per the LSP default), on the client's line
@@ -65,7 +65,7 @@ fn range_at(text: &str, offset: usize, ch_len: usize) -> LspRange {
 /// everything else.
 ///
 /// ```
-/// use tcl_lsp_core::source_style::encoding_integrity_diagnostics;
+/// use tcl_ide_diagnostics::source_style::encoding_integrity_diagnostics;
 /// use tcl_source_store::source_decode::decode_source;
 ///
 /// let (text, report) = decode_source(b"puts \xed\xa0\x80\n");

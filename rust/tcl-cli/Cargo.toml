@@ -44,6 +44,8 @@ clap_complete = "4"
 anyhow = "1"
 tcl-cli-support = { path = "../tcl-cli-support" }
 tcl-ide-sslictcl = { path = "../tcl-ide-sslictcl" }
+tcl-ide-diagnostics = { path = "../tcl-ide-diagnostics" }
+tcl-ide-workspace = { path = "../tcl-ide-workspace" }
 tcl-lsp-core = { path = "../tcl-lsp-core" }
 tcl-compiler = { path = "../tcl-compiler" }
 tcl-codegen = { path = "../tcl-codegen" }
@@ -80,7 +82,6 @@ ratatui = { version = "0.30", optional = true, default-features = false, feature
 # under (`witness_tclsh`), which fails a test whose release
 # `TCL_LSP_REQUIRE_TCLSH` requires and reports any other it skips.
 tcl-test-support = { path = "../tcl-test-support" }
-tcl-ide-diagnostics = { path = "../tcl-ide-diagnostics" }
 tcl-ide-diagnostics-fixtures = { path = "../tcl-ide-diagnostics-fixtures" }
 # Used by the CLI parity tests to compare help-search retrieval structurally
 # (the BM25 `rank` float is environment-dependent, so we don't byte-match it).

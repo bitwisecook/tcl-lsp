@@ -19,4 +19,8 @@
 //! Shared IDE diagnostic payloads and subject projection.
 
 pub mod check_payload;
+pub mod diagnostic_policy;
+pub mod diagnostic_report;
 pub mod diagnostic_subject;
+pub mod source_advice;
+pub mod source_style;

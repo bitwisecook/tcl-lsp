@@ -73,7 +73,7 @@ pub use encoding_integrity::encoding_integrity_diagnostics;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_core_types::DiagCode;
 
-use crate::definition::{LspRange, utf16_len};
+use tcl_ide_model::positions::{LspRange, utf16_len};
 
 /// Severity of a source-text diagnostic. W111 / W115 / W107 / W109 are
 /// warnings, and W112 / W118 are hints.
@@ -277,7 +277,10 @@ pub fn check_line_endings(source: &str, expected: &str) -> Vec<StyleDiagnostic> 
 /// comments.
 #[must_use]
 pub fn check_comment_continuation(source: &str) -> Vec<StyleDiagnostic> {
-    check_comment_continuation_for_dialect(source, crate::profile_for_dialect("tcl9.0"))
+    check_comment_continuation_for_dialect(
+        source,
+        tcl_registry::model::resolve_environment("tcl9.0").unit_profile(),
+    )
 }
 
 /// Dialect-aware W115 detector. Comment position is a lexer/registry fact,
@@ -291,7 +294,9 @@ pub fn check_comment_continuation_for_dialect(
     let comments = tcl_compiler::analyser::utils::script_comment_facts(
         source,
         tcl_lexer::LexerConfig::for_file_grammar(dialect.grammar),
-        (crate::registry_for_dialect_profile(profile)).facts(),
+        tcl_registry::model::static_context_for_profile(profile)
+            .commands()
+            .facts(),
     );
     comment_continuation_diagnostics(source, &comments)
 }

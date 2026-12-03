@@ -19,6 +19,9 @@
 use std::collections::{HashMap, HashSet};
 use tcl_compiler::analyser::{Analyser, AnalysisResult, Diagnostic};
 use tcl_compiler::compiler_checks::DiagCode;
+use tcl_ide_diagnostics::diagnostic_policy::{
+    Directives, Finding, Policy, PolicyBuilder, PolicyLayer, apply,
+};
 use tcl_lexer::{LineIndex, Span, Utf16Col};
 use tcl_lsp_core::code_actions::{
     ActionKind, CodeAction, ContextDiagnostic, ContextDiagnosticData, DiagnosticEditSource,
@@ -26,9 +29,6 @@ use tcl_lsp_core::code_actions::{
     retarget_newlines, spec_pack_quick_fixes,
 };
 use tcl_lsp_core::definition::LspRange;
-use tcl_lsp_core::diagnostic_policy::{
-    Directives, Finding, Policy, PolicyBuilder, PolicyLayer, apply,
-};
 use tcl_model::diagnostic::CodeFix;
 use tcl_source::spectcl::{SpecPackNoticeKind, SpecPackNoticeSubject};
 
@@ -170,12 +170,12 @@ fn check_analysis(
         .analyse(source, profile.name)
 }
 
-fn report_of(diagnostics: &[Diagnostic]) -> tcl_lsp_core::diagnostic_policy::Report {
+fn report_of(diagnostics: &[Diagnostic]) -> tcl_ide_diagnostics::diagnostic_policy::Report {
     apply(
         diagnostics
             .iter()
             .cloned()
-            .map(tcl_lsp_core::diagnostic_policy::Finding::from)
+            .map(tcl_ide_diagnostics::diagnostic_policy::Finding::from)
             .collect(),
         &Policy::unrestricted(),
     )
@@ -184,7 +184,7 @@ fn report_of(diagnostics: &[Diagnostic]) -> tcl_lsp_core::diagnostic_policy::Rep
 fn style_report(
     source: &str,
     analysis: &AnalysisResult,
-) -> tcl_lsp_core::diagnostic_policy::Report {
+) -> tcl_ide_diagnostics::diagnostic_policy::Report {
     tcl_lsp_core::diagnostic_report::document_report_with_analysis(
         &w115_test_doc(source),
         Vec::new(),
@@ -369,7 +369,7 @@ fn a_grouped_rewrite_is_one_action_with_every_edit() {
     .collect();
     assert_eq!(pair.len(), 2, "the fixture yields the O127 pair: {pair:?}");
     let policy = Policy {
-        optimiser: tcl_lsp_core::diagnostic_policy::OptimiserPolicy::all_on(),
+        optimiser: tcl_ide_diagnostics::diagnostic_policy::OptimiserPolicy::all_on(),
         ..Policy::default()
     };
     let report = apply(pair, &policy);

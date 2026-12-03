@@ -23,8 +23,8 @@
 //! converts each into the policy step's [`Finding`].
 
 use tcl_core_types::{DiagCode, Severity};
+use tcl_ide_diagnostics::diagnostic_policy::Finding;
 use tcl_lexer::{LineIndex, Span};
-use tcl_lsp_core::diagnostic_policy::Finding;
 use tcl_model::diagnostic::{Diagnostic, Producer};
 
 use tcl_compiler::analyser::AnalysisResult;

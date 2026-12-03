@@ -29,13 +29,9 @@ procedure_symbol	tcl-ide-names	2
 math_function_symbol	tcl-ide-names	2
 vendor_declaration	tcl-ide-names	2
 namespace_import	tcl-ide-names	2
-diagnostic_policy	tcl-ide-diagnostics	3
 diagnostic_report	tcl-ide-diagnostics	3
-source_style	tcl-ide-diagnostics	3
-config_ini	tcl-ide-workspace	3
 package_resolver	tcl-ide-workspace	3
 source_graph	tcl-ide-workspace	3
-tcl_install	tcl-ide-workspace	3
 workspace_index	tcl-ide-workspace	3
 workspace_symbols	tcl-ide-workspace	3
 document_symbols	tcl-ide-symbols	4

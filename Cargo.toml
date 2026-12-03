@@ -347,6 +347,7 @@ members = [
     "rust/tcl-ide-f5",
     "rust/tcl-ide-model",
     "rust/tcl-ide-sslictcl",
+    "rust/tcl-ide-workspace",
     "rust/tcl-lsp-core",
     "rust/tcl-lsp-it",
     "rust/tcl-lsp-db",

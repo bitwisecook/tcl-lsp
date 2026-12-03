@@ -1533,8 +1533,8 @@ dependencies = [
  "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
+ "tcl-ide-diagnostics",
  "tcl-lexer",
- "tcl-lsp-core",
  "tcl-model",
  "tcl-registry",
  "tcl-syntax",
@@ -1550,8 +1550,8 @@ dependencies = [
  "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
+ "tcl-ide-diagnostics",
  "tcl-lexer",
- "tcl-lsp-core",
  "tcl-model",
  "tcl-registry",
 ]
@@ -4842,6 +4842,7 @@ dependencies = [
  "tcl-ide-diagnostics",
  "tcl-ide-diagnostics-fixtures",
  "tcl-ide-sslictcl",
+ "tcl-ide-workspace",
  "tcl-lexer",
  "tcl-lsp-core",
  "tcl-model",
@@ -5298,8 +5299,12 @@ dependencies = [
  "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
+ "tcl-ide-model",
  "tcl-lexer",
+ "tcl-model",
  "tcl-registry",
+ "tcl-source",
+ "tcl-source-store",
  "tcl-syntax",
 ]
 
@@ -5313,6 +5318,7 @@ dependencies = [
  "tcl-core-types",
  "tcl-ide-diagnostics",
  "tcl-ide-sslictcl",
+ "tcl-ide-workspace",
  "tcl-lexer",
  "tcl-lsp-core",
  "tcl-model",
@@ -5328,6 +5334,7 @@ dependencies = [
  "tcl-bigip",
  "tcl-compiler",
  "tcl-core-types",
+ "tcl-ide-diagnostics",
  "tcl-ide-model",
  "tcl-irules",
  "tcl-lexer",
@@ -5360,10 +5367,20 @@ dependencies = [
  "serde_json",
  "tcl-core-types",
  "tcl-dialect",
- "tcl-lsp-core",
+ "tcl-ide-diagnostics",
  "tcl-model",
  "tcl-registry",
  "tcl-sslictcl",
+]
+
+[[package]]
+name = "tcl-ide-workspace"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-syntax",
 ]
 
 [[package]]
@@ -7216,6 +7233,7 @@ dependencies = [
  "tcl-ide-f5",
  "tcl-ide-model",
  "tcl-ide-sslictcl",
+ "tcl-ide-workspace",
  "tcl-irules",
  "tcl-lexer",
  "tcl-lib-itcl",
@@ -7261,6 +7279,7 @@ dependencies = [
  "tcl-ide-f5",
  "tcl-ide-model",
  "tcl-ide-sslictcl",
+ "tcl-ide-workspace",
  "tcl-lexer",
  "tcl-lsp-core",
  "tcl-lsp-db",
@@ -7289,6 +7308,7 @@ dependencies = [
  "tcl-catalogue",
  "tcl-core-types",
  "tcl-ide-diagnostics-fixtures",
+ "tcl-ide-workspace",
  "tcl-lsp-core",
  "tcl-lsp-server",
  "tcl-registry",
@@ -7317,6 +7337,7 @@ dependencies = [
  "tcl-ide-diagnostics",
  "tcl-ide-diagnostics-fixtures",
  "tcl-ide-sslictcl",
+ "tcl-ide-workspace",
  "tcl-irules",
  "tcl-lexer",
  "tcl-lsp-core",
@@ -9045,6 +9066,7 @@ dependencies = [
  "tcl-core-types",
  "tcl-dialect",
  "tcl-host-native",
+ "tcl-ide-diagnostics",
  "tcl-lexer",
  "tcl-lsp-core",
  "tcl-model",

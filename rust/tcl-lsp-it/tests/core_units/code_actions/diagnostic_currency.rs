@@ -42,13 +42,13 @@ fn analysis(source: &str, registry: &CommandRegistry, config: LexerConfig) -> An
         ))
         .analyse(source, profile.name)
 }
-fn report_of(rows: &[Diagnostic]) -> tcl_lsp_core::diagnostic_policy::Report {
-    tcl_lsp_core::diagnostic_policy::apply(
+fn report_of(rows: &[Diagnostic]) -> tcl_ide_diagnostics::diagnostic_policy::Report {
+    tcl_ide_diagnostics::diagnostic_policy::apply(
         rows.iter()
             .cloned()
-            .map(tcl_lsp_core::diagnostic_policy::Finding::from)
+            .map(tcl_ide_diagnostics::diagnostic_policy::Finding::from)
             .collect(),
-        &tcl_lsp_core::diagnostic_policy::Policy::unrestricted(),
+        &tcl_ide_diagnostics::diagnostic_policy::Policy::unrestricted(),
     )
 }
 fn all() -> LspRange {
@@ -82,7 +82,7 @@ fn optimiser_groups_keep_producer_settings_and_refuse_foreign_settings() {
         .expect("final worker group");
     assert!(issuer.matches_source_realm(current.retained_command_realm().unwrap()));
     assert!(current.matches_optimiser_source_origin(issuer.source_origin()));
-    let finding = tcl_lsp_core::diagnostic_policy::Finding::from(rewrite);
+    let finding = tcl_ide_diagnostics::diagnostic_policy::Finding::from(rewrite);
     let guard = DiagnosticEditSource::for_analysis(source, &current).unwrap();
     assert!(guard.matches_optimiser_rewrite_group(&[&finding]));
 

@@ -23,18 +23,18 @@ use tcl_compiler::analyser::{self, FILE_SUPPRESS_KEY};
 use tcl_compiler::optimiser::{Optimisation, profiles::OptimisationProfile};
 use tcl_core_types::{DiagCode, Severity};
 use tcl_dialect::DialectProfile;
-use tcl_ide_diagnostics_fixtures::diagnostic_policy::truth_table::{
-    Expect, Observed, ObservedState, ROWS, Row, Surface, Want, check, core_report,
-};
-use tcl_lexer::{LineIndex, Span};
-use tcl_lsp_core::diagnostic_policy::{
+use tcl_ide_diagnostics::diagnostic_policy::{
     CodeDecision, Directives, DocumentGates, Finding, OptimiserPolicy, Outcome, Overlap,
     OverlapOwner, OverlapScope, Policy, PolicyBuilder, PolicyLayer, Reason, Report,
     WHOLE_FILE_CODES, apply, dialect_overlaps,
 };
-use tcl_lsp_core::source_style::{
+use tcl_ide_diagnostics::source_style::{
     DEFAULT_LINE_ENDING, DEFAULT_LINE_LENGTH, StyleDiagnostic, style_diagnostics,
 };
+use tcl_ide_diagnostics_fixtures::diagnostic_policy::truth_table::{
+    Expect, Observed, ObservedState, ROWS, Row, Surface, Want, check, core_report,
+};
+use tcl_lexer::{LineIndex, Span};
 use tcl_model::diagnostic::Producer;
 
 #[test]
@@ -75,6 +75,27 @@ fn severity_settings_are_case_insensitive_and_reject_unknown_values() {
             "{setting:?}"
         );
     }
+}
+
+/// A per-code key turns one code on or off, read case-insensitively and
+/// after the `disabled` list, so it wins over `disabled` in the same file —
+/// and a project file's `true` turns back on what the global file disabled,
+/// which `disabled =` alone could never say.
+#[test]
+fn a_per_code_key_turns_a_code_on_or_off() {
+    use tcl_ide_workspace::config_ini::{Layer, settings_from_ini};
+
+    let ini = "[diagnostics]\ndisabled = W111\nW242 = true\nw111 = true\n";
+    let s = settings_from_ini(ini, Layer::Project);
+    assert_eq!(s["diagnostics"], json!({ "W111": true, "W242": true }));
+
+    let global = settings_from_ini("[diagnostics]\ndisabled = W112\n", Layer::Global);
+    let project = settings_from_ini("[diagnostics]\nW112 = true\n", Layer::Project);
+    let policy = PolicyBuilder::new()
+        .layer(PolicyLayer::Global, &global)
+        .layer(PolicyLayer::Project, &project)
+        .build();
+    assert_eq!(policy.code_reason(DiagCode::W112), None);
 }
 
 fn optimiser_off() -> Policy {

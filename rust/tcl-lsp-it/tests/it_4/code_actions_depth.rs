@@ -79,8 +79,8 @@ use tcl_lsp_core::definition::LspRange;
 fn report_of(
     analysis: &tcl_compiler::analyser::AnalysisResult,
     source: &str,
-) -> tcl_lsp_core::diagnostic_policy::Report {
-    use tcl_lsp_core::diagnostic_policy::{Finding, Policy};
+) -> tcl_ide_diagnostics::diagnostic_policy::Report {
+    use tcl_ide_diagnostics::diagnostic_policy::{Finding, Policy};
     use tcl_lsp_core::diagnostic_report::{
         DocumentSource, SourcePass, document_report_with_analysis,
     };

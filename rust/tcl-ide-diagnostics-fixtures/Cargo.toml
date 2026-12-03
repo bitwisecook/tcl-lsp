@@ -41,5 +41,8 @@ tcl-model = { path = "../tcl-model" }
 tcl-registry = { path = "../tcl-registry" }
 tcl-source-store = { path = "../tcl-source-store" }
 
+[dev-dependencies]
+tcl-ide-workspace = { path = "../tcl-ide-workspace" }
+
 [lints]
 workspace = true

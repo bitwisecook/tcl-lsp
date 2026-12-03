@@ -84,6 +84,8 @@ rust/tcl-compiler/src/interprocedural.rs	analysis-memo	EMPTY_OBJECT_TYPES:LazyLo
 rust/tcl-compiler/src/ir.rs	analysis-memo	STRUCTURED_IR_SEGMENT_STACK:thread_local	-	1
 rust/tcl-compiler/src/lowering/configuration.rs	analysis-memo	MEMO:OnceLock	-	1
 rust/tcl-compiler/src/object_types.rs	analysis-memo	EMPTY:OnceLock	-	1
+rust/tcl-ide-diagnostics/src/source_advice.rs	analysis-memo	SUBJECTS:OnceLock	-	1
+rust/tcl-ide-diagnostics/src/source_advice/spec_notice.rs	analysis-memo	SUBJECTS:OnceLock	-	1
 rust/tcl-names/src/origin.rs	analysis-memo	INTERNER:OnceLock	-	1
 rust/tcl-source/src/spectcl/original_word.rs	analysis-memo	same_buffer:thread_local	-	1
 rust/tcl-compiler/src/realm.rs	analysis-memo	EMPTY_REALM:LazyLock	-	1
@@ -104,8 +106,6 @@ rust/tcl-compiler/src/word_subst/nested_words.rs	analysis-memo	RECENT_WORDS:thre
 rust/tcl-expr/src/expr/parser.rs	analysis-memo	CACHE:OnceLock	-	1
 rust/tcl-irules/src/executable.rs	analysis-memo	IrulesExecutableCommand:thread_local	-	1
 rust/tcl-irules/src/lib.rs	analysis-memo	TABLES:OnceLock	-	1
-rust/tcl-lsp-core/src/code_actions/diagnostic_context.rs	analysis-memo	SUBJECTS:OnceLock	-	1
-rust/tcl-lsp-core/src/code_actions/spec_notice.rs	analysis-memo	SUBJECTS:OnceLock	-	1
 rust/tcl-lsp-core/src/definition/import_slot_events.rs	analysis-memo	DocumentOrderCell:OnceCell	-	1
 rust/tcl-lsp-core/src/original_command_rename.rs	analysis-memo	ENABLED:OnceLock	-	1
 rust/tcl-lsp-core/src/original_command_rename.rs	analysis-memo	renamed_slot:thread_local	-	1

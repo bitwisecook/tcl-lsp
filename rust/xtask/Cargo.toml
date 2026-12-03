@@ -56,6 +56,7 @@ tcl-syntax = { path = "../tcl-syntax" }
 tcl-lexer = { path = "../tcl-lexer" }
 tcl-compiler = { path = "../tcl-compiler" }
 tcl-cli-support = { path = "../tcl-cli-support" }
+tcl-ide-diagnostics = { path = "../tcl-ide-diagnostics" }
 tcl-lsp-core = { path = "../tcl-lsp-core" }
 tcl-bigip = { path = "../tcl-bigip" }
 tcl-bigip-query = { path = "../tcl-bigip-query" }

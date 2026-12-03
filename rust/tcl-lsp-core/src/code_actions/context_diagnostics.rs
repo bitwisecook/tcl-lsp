@@ -18,31 +18,19 @@
 
 //! Source actions for the diagnostics a code-action request carries in its context.
 
-use super::diagnostic_context::ContextDiagnosticData;
 use super::{ActionKind, CodeAction, diagnostic_context};
 use crate::definition::LspRange;
 use rustc_hash::FxHashSet;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::compiler_checks::ContextActionTier;
+use tcl_compiler::compiler_checks::Diagnostic;
+use tcl_ide_diagnostics::source_advice::ContextDiagnostic;
 use tcl_lexer::LineIndex;
 use tcl_registry::events::{DataCollectionAction, EventRegistry};
 
 // iRules taint quick-fixes — driven by the *context* diagnostics the editor
 // sends (the analyser may not have re-emitted them), so they take a separate
 // entry point.
-
-/// A diagnostic supplied in the code-action request context.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ContextDiagnostic {
-    /// Diagnostic code (e.g. `IRULE3001`).
-    pub code: String,
-    /// Human-readable message, with no identity or edit authority.
-    pub message: String,
-    /// Actual compiler-issued source subject, when preserved by the publisher.
-    pub data: Option<ContextDiagnosticData>,
-    /// The diagnostic's range.
-    pub range: LspRange,
-}
 
 pub(super) const HTML_ENCODE_PROC: &str =
     "proc html_encode {str} { string map {& &amp; < &lt; > &gt; \\\" &quot; ' &#39;} $str }";
@@ -88,19 +76,24 @@ pub fn context_diagnostic_actions_in_analysis(
     };
     let mut out = Vec::new();
     for diagnostic in diags {
-        let Some(data) = diagnostic.data.as_ref() else {
+        let Some(original) = diagnostic.current_compiler_diagnostic(source, analysis, registry)
+        else {
             continue;
         };
-        if !data.matches(source, analysis, registry, diagnostic) {
-            continue;
-        }
         let mut bootstrap =
-            collect_bootstrap_actions_current(source, analysis, registry, &commands, data);
-        if data.action_tier() == ContextActionTier::SingleNotPreferred {
+            collect_bootstrap_actions_current(source, analysis, registry, &commands, original);
+        if original
+            .evidence
+            .source_context
+            .as_ref()
+            .is_some_and(|context| {
+                context.context_action_tier() == ContextActionTier::SingleNotPreferred
+            })
+        {
             bootstrap.truncate(1);
         } else {
             out.extend(taint_subject_actions(
-                source, analysis, registry, &commands, data,
+                source, analysis, registry, &commands, original,
             ));
         }
         out.extend(bootstrap);
@@ -207,11 +200,8 @@ fn collect_bootstrap_actions_current(
     analysis: &AnalysisResult,
     registry: tcl_registry::facts::FactView<'_>,
     commands: &[diagnostic_context::SourceCommand],
-    data: &ContextDiagnosticData,
+    diagnostic: &Diagnostic,
 ) -> Vec<CodeAction> {
-    let Some(diagnostic) = data.diagnostic() else {
-        return Vec::new();
-    };
     if !matches!(diagnostic.code.as_str(), "IRULE1005" | "IRULE1006") {
         return Vec::new();
     }
@@ -355,11 +345,8 @@ fn taint_subject_actions(
     analysis: &AnalysisResult,
     registry: tcl_registry::facts::FactView<'_>,
     commands: &[diagnostic_context::SourceCommand],
-    data: &ContextDiagnosticData,
+    diagnostic: &Diagnostic,
 ) -> Vec<CodeAction> {
-    let Some(diagnostic) = data.diagnostic() else {
-        return Vec::new();
-    };
     let Some(subject) = diagnostic.taint_subject() else {
         return Vec::new();
     };

@@ -29,13 +29,13 @@ use serde::Serialize;
 use tcl_cli_support::{InputDocument, OutputTarget, registry_for_dialect, write_text_output};
 use tcl_compiler::analyser::Severity;
 use tcl_compiler::unit_scope::CallSiteEvidence;
+use tcl_ide_diagnostics::diagnostic_policy::{Directives, Policy, PolicyBuilder, Reason, Report};
+use tcl_ide_diagnostics::source_style::DEFAULT_LINE_LENGTH;
 use tcl_lexer::LineIndex;
-use tcl_lsp_core::diagnostic_policy::{Directives, Policy, PolicyBuilder, Reason, Report};
 use tcl_lsp_core::diagnostic_report::{
     DocumentSource, SourcePass, StandaloneDocument, document_report_with_sources,
     standalone_findings,
 };
-use tcl_lsp_core::source_style::DEFAULT_LINE_LENGTH;
 
 use crate::cli::{DiagArgs, InputArgs, ReportArgs};
 use crate::commands::policy::{ConfigLayers, invocation_layer};
@@ -766,8 +766,8 @@ mod original_document_signature_tests {
 mod check_payload_wire_tests {
     use super::*;
     use tcl_ide_diagnostics::check_payload::CheckPayloadData;
+    use tcl_ide_diagnostics::diagnostic_policy::{Finding, Outcome};
     use tcl_ide_diagnostics_fixtures::check_payload::family_fixtures;
-    use tcl_lsp_core::diagnostic_policy::{Finding, Outcome};
 
     /// Implementation contract: every compiler-check family's payload
     /// survives the `diag --json` row, as JSON text, without the message.

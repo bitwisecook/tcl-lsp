@@ -17,6 +17,7 @@ authors.workspace = true
 rustc-hash = { workspace = true }
 tcl-bigip = { path = "../tcl-bigip" }
 tcl-lsp-core = { path = "../tcl-lsp-core" }
+tcl-ide-diagnostics = { path = "../tcl-ide-diagnostics" }
 tcl-core-types = { path = "../tcl-core-types" }
 tcl-compiler = { path = "../tcl-compiler" }
 tcl-ide-model = { path = "../tcl-ide-model" }

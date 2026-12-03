@@ -48,7 +48,7 @@ All paths are relative to `rust/tcl-compiler/src/` unless stated otherwise.
 | `shimmer/` | shimmer findings (`S100`–`S103`, `S110`) | diagnostics aggregation, performance guidance | `find_shimmer_warnings_for_cu` |
 | `irules_checks.rs` | iRules flow findings (`IRULE1xxx`–`IRULE5xxx`), each read over the blocks and statements the solver proves reachable: the walks over the flow graph skip a block outside `executable_blocks`, the two over the structured IR (IRULE1201 / 1202, IRULE5002 / 5004) skip a statement only unreachable blocks hold, and a `clientside` / `serverside` / `peer` body gets a solver run of its own | diagnostics aggregation for the iRules dialect | the `find_*_warnings` entry points |
 | `rust/tcl-lsp-db/src/lib.rs` | final LSP diagnostic projection | LSP publish pipeline, async tiering scheduler | `project_diagnostics`, `compiler_check_diagnostics` |
-| `rust/tcl-lsp-core/src/diagnostic_policy.rs`, `diagnostic_report.rs` | diagnostic policy: directives applied, the five scopes, the seed, severity, optimiser and shimmer gates, overlaps, abstention; every finding kept with its reason | the LSP adapter, `tcl diag` / `lint` / `validate` / `opt`, the MCP tools, the code actions | `apply`, `PolicyBuilder`, `document_report` |
+| `rust/tcl-ide-diagnostics/src/diagnostic_policy.rs`, `diagnostic_report.rs` | diagnostic policy: directives applied, the five scopes, the seed, severity, optimiser and shimmer gates, overlaps, abstention; every finding kept with its reason | the LSP adapter, `tcl diag` / `lint` / `validate` / `opt`, the MCP tools, the code actions | `apply`, `PolicyBuilder`, `document_report` |
 
 ## Failure modes
 

@@ -21,9 +21,9 @@ mod editor_actions;
 mod docstrings {
     use tcl_compiler::analyser::Analyser;
     use tcl_compiler::analyser::AnalysisResult;
+    use tcl_ide_diagnostics::diagnostic_policy::Report;
     use tcl_lsp_core::code_actions::{CodeAction, code_actions_in_program};
     use tcl_lsp_core::definition::LspRange;
-    use tcl_lsp_core::diagnostic_policy::Report;
 
     fn actions(
         source: &str,
@@ -145,9 +145,9 @@ mod docstrings {
 mod expression_actions {
     use tcl_compiler::analyser::Analyser;
     use tcl_compiler::analyser::AnalysisResult;
+    use tcl_ide_diagnostics::diagnostic_policy::Report;
     use tcl_lsp_core::code_actions::{CodeAction, code_actions};
     use tcl_lsp_core::definition::LspRange;
-    use tcl_lsp_core::diagnostic_policy::Report;
 
     fn actions(source: &str, analysis: &AnalysisResult) -> Vec<CodeAction> {
         selected_actions(source, analysis, "!(1 && 0)")
@@ -266,9 +266,9 @@ mod expression_actions {
 
 mod retained_refactor_context {
     use tcl_compiler::analyser::Analyser;
+    use tcl_ide_diagnostics::diagnostic_policy::Report;
     use tcl_lsp_core::code_actions::code_actions;
     use tcl_lsp_core::definition::LspRange;
-    use tcl_lsp_core::diagnostic_policy::Report;
 
     #[test]
     fn original_refactor_actions_keep_document_registry_and_full_source() {

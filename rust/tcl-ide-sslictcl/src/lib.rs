@@ -27,7 +27,7 @@
 //! [`Finding`], the shape every producer hands the policy step, and lets
 //! the adapters' span lift give it a UTF-16-correct range. It applies no
 //! policy: the disabled set and the directives reach these codes through
-//! [`crate::diagnostic_policy::apply`] like every other code.
+//! [`tcl_ide_diagnostics::diagnostic_policy::apply`] like every other code.
 //!
 //! Nothing here names a declaration. The vocabulary lives in
 //! `tcl_sslictcl::vocabulary` (for the loader) and in the `sslictcl` registry
@@ -40,8 +40,8 @@ use tcl_core_types::{DiagCode, Severity};
 use tcl_dialect::DialectProfile;
 use tcl_sslictcl::dsl::{DslSeverity, load_with_diagnostics};
 
-use tcl_lsp_core::diagnostic_policy::{Finding, Overlap, OverlapOwner, OverlapScope};
-use tcl_lsp_core::diagnostic_report::{DocumentSource, FindingSource};
+use tcl_ide_diagnostics::diagnostic_policy::{Finding, Overlap, OverlapOwner, OverlapScope};
+use tcl_ide_diagnostics::diagnostic_report::{DocumentSource, FindingSource};
 use tcl_model::diagnostic::{Diagnostic, Producer};
 
 /// The authoring surface package the `sslictcl` environment carries.
@@ -117,7 +117,7 @@ pub fn diagnostics(source: &str) -> Vec<Finding> {
 /// This is a **dialect** policy — it names no declaration, and it holds for
 /// every word in the document rather than a list of them. The policy step
 /// reads it as the dialect's overlap entry
-/// ([`tcl_lsp_core::diagnostic_policy::dialect_overlaps`]): the loader owns each
+/// ([`tcl_ide_diagnostics::diagnostic_policy::dialect_overlaps`]): the loader owns each
 /// code document-wide, whether or not it emitted a finding of its own.
 pub const SUPERSEDED_ANALYSER_CODES: &[DiagCode] = &[DiagCode::W123];
 

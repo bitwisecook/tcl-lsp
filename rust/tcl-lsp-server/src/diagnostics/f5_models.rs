@@ -20,7 +20,7 @@
 
 use std::path::{Path, PathBuf};
 
-use tcl_lsp_core::{diagnostic_policy as core_policy, diagnostic_report as core_report};
+use tcl_ide_diagnostics::{diagnostic_policy as core_policy, diagnostic_report as core_report};
 use tower_lsp_server::ls_types::Uri;
 
 use super::delivery::DeliveryCtx;

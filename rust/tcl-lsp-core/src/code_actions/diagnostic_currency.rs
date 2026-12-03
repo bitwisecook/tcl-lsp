@@ -74,7 +74,10 @@ impl<'a> DiagnosticEditSource<'a> {
 
     /// Report conversion preserves the original issuer and its current source.
     #[must_use]
-    pub fn matches_finding(&self, finding: &crate::diagnostic_policy::Finding) -> bool {
+    pub fn matches_finding(
+        &self,
+        finding: &tcl_ide_diagnostics::diagnostic_policy::Finding,
+    ) -> bool {
         if let Some(original) = finding.original_analyser_diagnostic() {
             return self.matches_analyser_diagnostic(original);
         }
@@ -92,7 +95,7 @@ impl<'a> DiagnosticEditSource<'a> {
     #[must_use]
     pub fn matches_optimiser_rewrite_group(
         &self,
-        members: &[&crate::diagnostic_policy::Finding],
+        members: &[&tcl_ide_diagnostics::diagnostic_policy::Finding],
     ) -> bool {
         let Some(originals) = members
             .iter()

@@ -38,7 +38,7 @@ and LSP conversion.
 - `rust/tcl-compiler/src/analyser/diagnostics/proven.rs` — a literal-only check keeps its literal walk and records the `(span, check)` pairs a non-literal word abstains it on; the per-function pass alone re-runs exactly those checks over `value_transfer::proven_word_value` — for a call nested in a command substitution, `value_transfer::proven_substituted_word_value` at the statement or terminator that performs it — and leaves an index site the interval checks (`interval_bounds.rs`) reported to them, so a finding never appears twice and never at a span the source does not spell — a check does not grow its own second, lattice-reading code path
 - `rust/tcl-lsp-db/src/lib.rs` — `compiler_check_diagnostics` (aggregation)
 - `rust/tcl-lsp-server/src/lib.rs` — `compiler_findings` (conversion)
-- `rust/tcl-lsp-core/src/diagnostic_policy.rs` — `apply` (suppression)
+- `rust/tcl-ide-diagnostics/src/diagnostic_policy.rs` — `apply` (suppression)
 
 ## Failure modes
 

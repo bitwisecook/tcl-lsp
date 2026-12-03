@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_core_types::DiagCode;
-use tcl_lsp_core::source_style::*;
+use tcl_ide_diagnostics::source_style::*;
 fn no_disable() -> std::collections::HashSet<String> {
     std::collections::HashSet::new()
 }
@@ -122,7 +122,7 @@ fn w115_skips_plain_comment() {
     super::install_surfaces();
     assert_eq!(
         check_comment_continuation("# normal comment\nputs hi"),
-        [] as [tcl_lsp_core::source_style::StyleDiagnostic; 0]
+        [] as [tcl_ide_diagnostics::source_style::StyleDiagnostic; 0]
     );
 }
 
@@ -131,7 +131,7 @@ fn w115_trailing_space_breaks_the_continuation() {
     super::install_surfaces();
     assert_eq!(
         check_comment_continuation("# note \\ \nputs next\n"),
-        [] as [tcl_lsp_core::source_style::StyleDiagnostic; 0]
+        [] as [tcl_ide_diagnostics::source_style::StyleDiagnostic; 0]
     );
 }
 
@@ -146,21 +146,21 @@ fn w115_uses_lexer_comment_positions_not_braced_or_quoted_data() {
             braced,
             tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile()
         ),
-        [] as [tcl_lsp_core::source_style::StyleDiagnostic; 0]
+        [] as [tcl_ide_diagnostics::source_style::StyleDiagnostic; 0]
     );
     assert_eq!(
         check_comment_continuation_for_dialect(
             quoted,
             tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile()
         ),
-        [] as [tcl_lsp_core::source_style::StyleDiagnostic; 0]
+        [] as [tcl_ide_diagnostics::source_style::StyleDiagnostic; 0]
     );
     assert_eq!(
         check_comment_continuation_for_dialect(
             tail,
             tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile()
         ),
-        [] as [tcl_lsp_core::source_style::StyleDiagnostic; 0]
+        [] as [tcl_ide_diagnostics::source_style::StyleDiagnostic; 0]
     );
 }
 

@@ -217,12 +217,12 @@ impl Finding {
     #[must_use]
     pub fn structured_data(&self) -> Option<serde_json::Value> {
         if let Some(original) = self.original_analyser_diagnostic() {
-            return tcl_ide_diagnostics::diagnostic_subject::diagnostic_subject_data(original);
+            return crate::diagnostic_subject::diagnostic_subject_data(original);
         }
         let original = self.original_compiler_diagnostic()?;
-        let data = tcl_ide_diagnostics::check_payload::CheckPayloadData::from_diagnostic(original);
+        let data = crate::check_payload::CheckPayloadData::from_diagnostic(original);
         let data =
-            match crate::code_actions::ContextDiagnosticData::from_compiler_diagnostic(original) {
+            match crate::source_advice::ContextDiagnosticData::from_compiler_diagnostic(original) {
                 Some(advice) => data.with_source_advice(advice.to_value()),
                 None => data,
             };
@@ -323,7 +323,7 @@ pub enum Reason {
 /// surface adds them in. `Editor` and `Invocation` share the slot between
 /// the global file and the project file; no surface adds both.
 ///
-/// Distinct from [`crate::config_ini::Layer`], which names the *file role*
+/// Distinct from `Layer`, which names the *file role*
 /// of one INI parse (`[global]` versus `[project]`) and has no editor or
 /// invocation spelling to name.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -908,7 +908,7 @@ pub const FACT_CODES: &[DiagCode] = &[DiagCode::W100];
 
 /// The optimisation codes a producer other than the optimiser emits: the
 /// compiler checks' SCCP (O100) and GVN (O105, O106) findings and the O111
-/// hints ([`crate::diagnostic_report::brace_expr_hints`]). A surface that
+/// hints (`brace_expr_hints`). A surface that
 /// runs those producers without the optimiser — `tcl diag`, `tcl lint`, the
 /// MCP diagnostics tools — computed these codes, so it never declares them
 /// among the optimiser's ([`Report::declare_optimiser_skip`]): with no
@@ -1255,7 +1255,7 @@ impl Policy {
 /// The layers are taken one at a time rather than merged: only the unmerged
 /// layers can name the layer that decided a code, which is what
 /// [`Reason::Disabled`] and the per-code tri-state need. Within a section
-/// the later layer wins per key exactly as [`crate::config_ini::merge_settings`]
+/// the later layer wins per key exactly as `merge_settings`
 /// merges, and a key a higher layer sets to an unusable value (a non-boolean
 /// toggle, an unknown severity) resets the lower layers' decision, which is
 /// what merge-then-parse did.
@@ -1295,7 +1295,7 @@ impl PolicyBuilder {
     }
 
     /// Add a configuration layer — the `tclLsp` content shape
-    /// [`crate::config_ini::settings_from_ini`] produces and the editor
+    /// `settings_from_ini` produces and the editor
     /// delivers (a `{"tclLsp": …}` wrapper and flat-dotted
     /// `tclLsp.<section>.<key>` keys are both read). In any order:
     /// [`Self::build`] resolves the layers in [`PolicyLayer`]'s order —

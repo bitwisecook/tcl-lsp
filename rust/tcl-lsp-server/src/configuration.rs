@@ -21,7 +21,7 @@
 use std::collections::HashSet;
 
 use tcl_compiler::analyser::{Analyser, NonAsciiMode};
-use tcl_lsp_core::diagnostic_policy as core_policy;
+use tcl_ide_diagnostics::diagnostic_policy as core_policy;
 use tower_lsp_server::ls_types::Uri;
 
 use crate::workspace::uri_under_folder;

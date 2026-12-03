@@ -60,8 +60,8 @@ use tcl_lsp_core::document_symbols::{DocumentSymbol, LineRange, SymbolKind, docu
 /// host with no configuration, which is what this test stands in for.
 fn report_of(
     analysis: &tcl_compiler::analyser::AnalysisResult,
-) -> tcl_lsp_core::diagnostic_policy::Report {
-    use tcl_lsp_core::diagnostic_policy::{Finding, Policy, apply};
+) -> tcl_ide_diagnostics::diagnostic_policy::Report {
+    use tcl_ide_diagnostics::diagnostic_policy::{Finding, Policy, apply};
     apply(
         analysis
             .diagnostics
@@ -939,7 +939,7 @@ fn actions_none_without_analysis() {
         "proc f {} { return }\n",
         cursor(0, 0),
         None,
-        &tcl_lsp_core::diagnostic_policy::Report::default(),
+        &tcl_ide_diagnostics::diagnostic_policy::Report::default(),
     );
     assert!(actions.is_empty(), "{actions:?}");
 }

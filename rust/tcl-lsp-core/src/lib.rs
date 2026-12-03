@@ -58,11 +58,9 @@ mod caller_frame;
 pub mod code_actions;
 pub mod code_lens;
 pub mod completion;
-pub mod config_ini;
 pub mod declaration;
 pub mod declaration_outline;
 pub mod definition;
-pub mod diagnostic_policy;
 pub mod diagnostic_report;
 pub use tcl_ide_model::document_floor;
 mod dispatch_regions;
@@ -118,8 +116,6 @@ pub use source_structure::{
     SourceSyntaxCoverage, SourceSyntaxCoverageApplicability, SourceSyntaxRegion,
     SourceSyntaxStructure,
 };
-pub mod source_style;
-pub mod tcl_install;
 pub mod tk_preview;
 pub mod type_definition;
 pub mod type_hierarchy;

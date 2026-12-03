@@ -18,23 +18,11 @@
 
 //! Did-you-mean quick fixes for `SpecTcl` pack-load notices.
 
-use super::context_diagnostics::ContextDiagnostic;
-use super::diagnostic_context::ContextDiagnosticData;
 use super::{ActionKind, CodeAction};
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_diagnostics::source_advice::{ContextDiagnostic, SPEC_PACK_DIAGNOSTIC_CODE};
 use tcl_lexer::LineIndex;
 use tcl_source::spectcl::SpecPackNoticeKind;
-
-/// The diagnostic code every `SpecTcl` pack-load notice carries.
-///
-/// One code for the family rather than one per notice kind: the notices are
-/// *degradations* the loader chose to report, not a diagnostic catalogue with
-/// per-code documentation and quick fixes behind it. A user who does not want
-/// them silences the family.
-///
-/// It lives here rather than beside the publisher so the code the notices go
-/// out under and the code the quick-fix below reads back are one string.
-pub const SPEC_PACK_DIAGNOSTIC_CODE: &str = "SPECTCL";
 
 /// How many candidates a did-you-mean rewrite offers.
 ///
@@ -65,13 +53,9 @@ pub fn spec_pack_quick_fixes(
     let line_index = LineIndex::new(source);
     let mut out = Vec::new();
     for d in diags.iter().filter(|d| d.code == SPEC_PACK_DIAGNOSTIC_CODE) {
-        let Some(data) = d.data.as_ref().and_then(ContextDiagnosticData::notice) else {
+        let Some(subject) = d.current_spec_pack_notice(source, analysis, registry) else {
             continue;
         };
-        if !data.matches(source, analysis, registry, d) {
-            continue;
-        }
-        let subject = &data.subject;
         let word = subject.word();
         let offset = subject.span().start();
         let Some(head) = statement_head_at(source, offset, config) else {

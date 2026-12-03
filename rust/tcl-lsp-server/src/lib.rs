@@ -35,7 +35,7 @@
 
 /// The INI parse and the three-layer merge, shared with every surface
 /// through `tcl-lsp-core`.
-pub use tcl_lsp_core::config_ini;
+pub use tcl_ide_workspace::config_ini;
 mod current_diagnostics;
 mod diagnostic_read_cancellation;
 mod workspace_diagnostic_sources;
@@ -90,13 +90,14 @@ use std::task::Poll;
 use tcl_compiler::compiler_checks::DiagCode;
 
 use tcl_compiler::analyser::{Analyser, AnalysisResult, NonAsciiMode};
+use tcl_ide_diagnostics::diagnostic_policy as core_policy;
 use tcl_ide_f5::bigip as core_bigip;
+use tcl_ide_workspace::tcl_install as core_tcl_install;
 use tcl_lsp_core::code_actions as core_code_actions;
 use tcl_lsp_core::code_lens as core_code_lens;
 use tcl_lsp_core::completion as core_completion;
 use tcl_lsp_core::declaration as core_declaration;
 use tcl_lsp_core::definition::{self as core_definition, LspRange as CoreLspRange};
-use tcl_lsp_core::diagnostic_policy as core_policy;
 use tcl_lsp_core::diagnostic_report as core_report;
 use tcl_lsp_core::document_links as core_document_links;
 use tcl_lsp_core::document_symbols as core_symbols;
@@ -119,7 +120,6 @@ use tcl_lsp_core::rename as core_rename;
 use tcl_lsp_core::rename_safety as core_rename_safety;
 use tcl_lsp_core::selection_range as core_selection_range;
 use tcl_lsp_core::signature_help as core_sig;
-use tcl_lsp_core::tcl_install as core_tcl_install;
 use tcl_lsp_core::type_definition as core_type_definition;
 use tcl_lsp_core::type_hierarchy as core_type_hierarchy;
 use tcl_lsp_core::workspace_index as core_workspace_index;
@@ -891,7 +891,7 @@ pub struct BackendState {
     /// Resolved source-style line length (`tclLsp.style.lineLength`) — the W111
     /// "line too long" threshold, distinct from the formatter width above.
     /// Default 120, matching
-    /// [`tcl_lsp_core::source_style::DEFAULT_LINE_LENGTH`].
+    /// [`tcl_ide_diagnostics::source_style::DEFAULT_LINE_LENGTH`].
     style_line_length: Mutex<u32>,
     /// Incremental query database (salsa 0.28) — the single memoised store of
     /// derived facts that is replacing the hand-maintained caches above.  The

@@ -66,17 +66,17 @@
 use std::collections::{HashMap, HashSet};
 
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
-use tcl_lexer::LineIndex;
-use tcl_lsp_core::diagnostic_policy::{
+use tcl_ide_diagnostics::diagnostic_policy::{
     Directives, Finding, Policy, PolicyBuilder, PolicyLayer, apply,
 };
-use tcl_lsp_core::minify::{minify_tcl, minify_tcl_aggressive, minify_tcl_compact};
-use tcl_lsp_core::snippets::SnippetContext;
-use tcl_lsp_core::snippets::snippet_completions;
-use tcl_lsp_core::source_style::{
+use tcl_ide_diagnostics::source_style::{
     DEFAULT_LINE_ENDING, DEFAULT_LINE_LENGTH, StyleSeverity, check_comment_continuation,
     check_line_endings, check_line_length, check_trailing_whitespace, style_diagnostics,
 };
+use tcl_lexer::LineIndex;
+use tcl_lsp_core::minify::{minify_tcl, minify_tcl_aggressive, minify_tcl_compact};
+use tcl_lsp_core::snippets::SnippetContext;
+use tcl_lsp_core::snippets::snippet_completions;
 use tcl_lsp_core::workspace_index::WorkspaceIndex;
 use tcl_lsp_core::workspace_symbols::{
     IndexedWorkspaceSymbol, MAX_WORKSPACE_SYMBOL_RESULTS, WorkspaceSymbolKind,

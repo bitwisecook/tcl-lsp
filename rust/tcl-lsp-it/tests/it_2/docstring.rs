@@ -63,8 +63,8 @@ use tcl_lsp_core::hover::hover;
 
 /// The analyser's diagnostics as a report that shows every one of them — a
 /// host with no configuration, which is what this test stands in for.
-fn report_of(analysis: &AnalysisResult) -> tcl_lsp_core::diagnostic_policy::Report {
-    use tcl_lsp_core::diagnostic_policy::{Finding, Policy, apply};
+fn report_of(analysis: &AnalysisResult) -> tcl_ide_diagnostics::diagnostic_policy::Report {
+    use tcl_ide_diagnostics::diagnostic_policy::{Finding, Policy, apply};
     apply(
         analysis
             .diagnostics

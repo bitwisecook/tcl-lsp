@@ -25,9 +25,9 @@ use super::{
     span_range_json,
 };
 use serde_json::{Map, Value, json};
+use tcl_ide_diagnostics::diagnostic_policy::{Finding, Reason, Report, Shown};
 use tcl_lexer::SourceMap;
 use tcl_lsp_core::definition::LspRange;
-use tcl_lsp_core::diagnostic_policy::{Finding, Reason, Report, Shown};
 
 /// Serialise one shown finding to `{code, severity, message, range,
 /// category, fixes?}` (the `_facade_diagnostic_to_dict` wire shape), at the

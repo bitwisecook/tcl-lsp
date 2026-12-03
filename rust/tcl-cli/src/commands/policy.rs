@@ -28,8 +28,8 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use serde_json::{Map, Value};
-use tcl_lsp_core::config_ini;
-use tcl_lsp_core::diagnostic_policy::{PolicyBuilder, PolicyLayer};
+use tcl_ide_diagnostics::diagnostic_policy::{PolicyBuilder, PolicyLayer};
+use tcl_ide_workspace::config_ini;
 
 /// The layers one verb invocation resolves every document under.
 pub struct ConfigLayers {
@@ -114,7 +114,7 @@ pub fn invocation_layer(disable: &[String], enable: &[String], section: &str) ->
 mod tests {
     use super::*;
     use tcl_compiler::compiler_checks::DiagCode;
-    use tcl_lsp_core::diagnostic_policy::Reason;
+    use tcl_ide_diagnostics::diagnostic_policy::Reason;
 
     #[test]
     fn the_flags_are_one_layer_with_enable_winning_last() {

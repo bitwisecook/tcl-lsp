@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
-use crate::definition::LspRange;
+use tcl_ide_model::positions::LspRange;
 use tcl_model::diagnostic::{Category, CodeFix};
 
 #[test]
@@ -60,7 +60,7 @@ fn report_retains_typed_subjects_independently_of_diagnostic_presentation() {
         Severity::Hint,
     )
     .with_subject(analyser::DiagnosticSubject::RequiredPackage(key.clone()));
-    let expected = tcl_ide_diagnostics::diagnostic_subject::diagnostic_subject_data(&diagnostic);
+    let expected = crate::diagnostic_subject::diagnostic_subject_data(&diagnostic);
     let mut changed = diagnostic;
     changed.message = "unrelated text with no quoted package".to_owned();
     let report = apply(vec![Finding::from(changed)], &Policy::unrestricted());

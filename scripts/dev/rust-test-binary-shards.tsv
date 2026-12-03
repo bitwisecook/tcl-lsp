@@ -281,6 +281,7 @@
 2	tcl-ide-model::positions	test	tcl-ide-model	positions
 2	tcl-ide-sslictcl	lib	tcl-ide-sslictcl	tcl_ide_sslictcl
 2	tcl-ide-sslictcl::diagnostics	test	tcl-ide-sslictcl	diagnostics
+2	tcl-ide-workspace	lib	tcl-ide-workspace	tcl_ide_workspace
 2	tcl-ide-diagnostics-fixtures	lib	tcl-ide-diagnostics-fixtures	tcl_ide_diagnostics_fixtures
 2	tcl-lsp-core	lib	tcl-lsp-core	tcl_lsp_core
 2	tcl-lsp-db-it	lib	tcl-lsp-db-it	tcl_lsp_db_it

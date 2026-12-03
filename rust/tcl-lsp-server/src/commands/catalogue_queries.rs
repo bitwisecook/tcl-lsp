@@ -21,7 +21,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use tcl_lsp_core::tcl_install as core_tcl_install;
+use tcl_ide_workspace::tcl_install as core_tcl_install;
 use tower_lsp_server::jsonrpc;
 
 use crate::Backend;

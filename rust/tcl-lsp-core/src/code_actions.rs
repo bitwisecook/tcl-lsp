@@ -72,10 +72,10 @@
 mod diagnostic_currency;
 pub use diagnostic_currency::DiagnosticEditSource;
 
-mod spec_notice;
-
 mod diagnostic_context;
-pub use diagnostic_context::ContextDiagnosticData;
+pub use tcl_ide_diagnostics::source_advice::{
+    ContextDiagnostic, ContextDiagnosticData, SPEC_PACK_DIAGNOSTIC_CODE,
+};
 
 use std::collections::{HashMap, HashSet};
 use std::hash::BuildHasher;
@@ -85,7 +85,7 @@ use tcl_compiler::compiler_checks::DiagCode;
 use tcl_lexer::{LineIndex, Utf16Col};
 
 use crate::definition::{LspRange, utf16_col_to_char_col};
-use crate::diagnostic_policy::{Finding, Report};
+use tcl_ide_diagnostics::diagnostic_policy::{Finding, Report};
 use tcl_model::diagnostic::CodeFix;
 
 mod context_diagnostics;
@@ -95,11 +95,9 @@ mod irules_profiles;
 mod package_suggestions;
 mod spec_pack_fixes;
 
-pub use context_diagnostics::{
-    ContextDiagnostic, context_diagnostic_actions, context_diagnostic_actions_in_analysis,
-};
 #[cfg(test)]
 use context_diagnostics::{context_action, deduplicate_context_actions};
+pub use context_diagnostics::{context_diagnostic_actions, context_diagnostic_actions_in_analysis};
 use docstring_stub::docstring_actions;
 use expression_rewrites::expr_rewrite_actions;
 pub use irules_profiles::profiles_action;
@@ -109,7 +107,7 @@ pub use package_suggestions::{
     PackageRequireSource, package_require_actions, package_require_actions_in_program,
     package_require_source,
 };
-pub use spec_pack_fixes::{SPEC_PACK_DIAGNOSTIC_CODE, spec_pack_quick_fixes};
+pub use spec_pack_fixes::spec_pack_quick_fixes;
 
 /// LSP code-action kind.  Maps to the dotted strings the editor / e2e
 /// `only` filter use (`quickfix`, `refactor.extract`, …).
@@ -758,12 +756,14 @@ fn continuation_comment_actions(
     if start_line >= lines.len() {
         return Vec::new();
     }
-    let Some(comments) = crate::source_style::comment_facts_from_analysis(source, analysis) else {
+    let Some(comments) =
+        tcl_ide_diagnostics::source_style::comment_facts_from_analysis(source, analysis)
+    else {
         return Vec::new();
     };
-    let Some(block_end) =
-        crate::source_style::comment_continuation_run_with_facts(&lines, &comments, start_line)
-    else {
+    let Some(block_end) = tcl_ide_diagnostics::source_style::comment_continuation_run_with_facts(
+        &lines, &comments, start_line,
+    ) else {
         return Vec::new();
     };
     // Gather the continuation run starting at `start_line`.

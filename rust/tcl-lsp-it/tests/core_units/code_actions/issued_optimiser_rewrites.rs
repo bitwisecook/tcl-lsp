@@ -18,9 +18,9 @@
 
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::compiler_checks::DiagCode;
+use tcl_ide_diagnostics::diagnostic_policy::{Finding, Report};
 use tcl_lsp_core::code_actions::{ActionKind, CodeAction, code_actions};
 use tcl_lsp_core::definition::LspRange;
-use tcl_lsp_core::diagnostic_policy::{Finding, Report};
 
 fn quick_fixes(source: &str, analysis: &AnalysisResult, report: &Report) -> Vec<CodeAction> {
     code_actions(source, range(), Some(analysis), report)
@@ -33,7 +33,7 @@ use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
 use tcl_compiler::optimiser::{
     Optimisation, finalise_optimisations, optimise_unit, optimise_unit_raw,
 };
-use tcl_lsp_core::diagnostic_policy::{Policy, apply};
+use tcl_ide_diagnostics::diagnostic_policy::{Policy, apply};
 
 fn produced(source: &str, code: DiagCode) -> (AnalysisResult, Vec<Optimisation>) {
     let mut analyser = Analyser::new();

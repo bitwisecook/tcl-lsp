@@ -305,7 +305,7 @@ registers the JavaScript reference provider as the desktop one does.
 - `rust/tcl-irules/src/ilx.rs` — the Tcl walk and the JavaScript scanner.
 - `rust/tcl-ide-f5/src/ilx_navigation.rs` — workspace association,
   definition / hover / references.
-- `rust/tcl-lsp-core/src/config_ini.rs` — the `[iruleslx.*]` INI sections.
+- `rust/tcl-ide-workspace/src/config_ini.rs` — the `[iruleslx.*]` INI sections.
 - `editors/vscode/src/ilxReferences.ts` — the client-side JavaScript
   reference provider.
 - `rust/tcl-lsp-server/tests/e2e/issue1707_ilx_methods.rs` — the end-to-end

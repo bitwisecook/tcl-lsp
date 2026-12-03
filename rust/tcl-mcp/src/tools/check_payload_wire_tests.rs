@@ -21,8 +21,8 @@
 use super::diagnostics::diag_to_json;
 use super::*;
 use tcl_ide_diagnostics::check_payload::CheckPayloadData;
+use tcl_ide_diagnostics::diagnostic_policy::{Finding, Outcome, Report};
 use tcl_ide_diagnostics_fixtures::check_payload::family_fixtures;
-use tcl_lsp_core::diagnostic_policy::{Finding, Outcome, Report};
 
 /// Implementation contract: every compiler-check family's payload
 /// survives the MCP diagnostic object, as JSON text, without the message.

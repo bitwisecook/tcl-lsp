@@ -66,8 +66,8 @@ use tcl_lsp_core::type_hierarchy::prepare as type_hierarchy_prepare;
 /// host with no configuration, which is what this test stands in for.
 fn report_of(
     analysis: &tcl_compiler::analyser::AnalysisResult,
-) -> tcl_lsp_core::diagnostic_policy::Report {
-    use tcl_lsp_core::diagnostic_policy::{Finding, Policy, apply};
+) -> tcl_ide_diagnostics::diagnostic_policy::Report {
+    use tcl_ide_diagnostics::diagnostic_policy::{Finding, Policy, apply};
     apply(
         analysis
             .diagnostics
@@ -616,7 +616,7 @@ fn code_actions_none_analysis_is_empty() {
             "catch { puts hi }\n",
             whole_line(0),
             None,
-            &tcl_lsp_core::diagnostic_policy::Report::default()
+            &tcl_ide_diagnostics::diagnostic_policy::Report::default()
         )
         .as_slice(),
         &[] as &[CodeAction],

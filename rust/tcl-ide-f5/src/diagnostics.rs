@@ -22,8 +22,8 @@ use core::str::FromStr;
 
 use tcl_bigip::validator::{ConfigDiagnostic, DiagSeverity};
 use tcl_core_types::{DiagCode, Severity, UnknownDiagCode};
+use tcl_ide_diagnostics::diagnostic_policy::Finding;
 use tcl_lexer::Span;
-use tcl_lsp_core::diagnostic_policy::Finding;
 use tcl_model::diagnostic::{Diagnostic, Producer};
 
 /// Project a BIG-IP configuration or iApp model diagnostic to the IDE report.

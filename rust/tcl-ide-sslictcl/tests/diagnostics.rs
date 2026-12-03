@@ -50,7 +50,7 @@ fn independent_errors_are_all_reported() {
 
 #[test]
 fn every_finding_carries_the_loader_span_and_the_sslictcl_producer() {
-    use tcl_lsp_core::diagnostic_policy::{PolicyBuilder, PolicyLayer, Reason, apply};
+    use tcl_ide_diagnostics::diagnostic_policy::{PolicyBuilder, PolicyLayer, Reason, apply};
     let findings = diagnostics(THREE_ERRORS);
     assert!(findings.iter().all(|f| f.producer == Producer::SslicTcl));
     assert!(

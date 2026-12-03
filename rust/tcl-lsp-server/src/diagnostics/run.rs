@@ -24,7 +24,7 @@ use std::sync::Arc;
 use futures_util::future::FutureExt;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::compiler_checks::DiagCode;
-use tcl_lsp_core::{diagnostic_policy as core_policy, diagnostic_report as core_report};
+use tcl_ide_diagnostics::{diagnostic_policy as core_policy, diagnostic_report as core_report};
 use tower_lsp_server::ls_types::{MessageType, Uri};
 
 use crate::current_diagnostics::{DiagnosticSuppression, DiagnosticUnavailable};

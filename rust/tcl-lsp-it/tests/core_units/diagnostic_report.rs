@@ -21,11 +21,11 @@ use std::sync::Arc;
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_core_types::{DiagCode, Severity};
 use tcl_dialect::DialectProfile;
-use tcl_lexer::{LexerConfig, Span};
-use tcl_lsp_core::diagnostic_policy::{
+use tcl_ide_diagnostics::diagnostic_policy::{
     Directives, Finding, OptimiserPolicy, Outcome, Policy, PolicyBuilder, PolicyLayer, Reason,
     Report, apply,
 };
+use tcl_lexer::{LexerConfig, Span};
 use tcl_lsp_core::diagnostic_report::*;
 use tcl_model::diagnostic::Producer;
 use tcl_registry::CommandRegistry;
@@ -175,7 +175,7 @@ fn an_unavailable_overlay_is_not_a_successfully_empty_report() {
     );
     assert_eq!(
         standalone.produced,
-        [] as [tcl_lsp_core::diagnostic_policy::Finding; 0]
+        [] as [tcl_ide_diagnostics::diagnostic_policy::Finding; 0]
     );
     assert!(standalone.analysis.all_procs.is_empty());
     let miss = standalone

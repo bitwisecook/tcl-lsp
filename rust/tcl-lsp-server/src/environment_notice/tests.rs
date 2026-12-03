@@ -368,7 +368,7 @@ fn the_markers_live_under_the_xdg_state_home() {
     let notices = dir.join("tcl-lsp").join("notices");
     temp_env::with_var("XDG_STATE_HOME", Some(&dir), || {
         assert_eq!(
-            tcl_lsp_core::tcl_install::user_notices_dir(),
+            tcl_ide_workspace::tcl_install::user_notices_dir(),
             Some(notices.clone())
         );
     });

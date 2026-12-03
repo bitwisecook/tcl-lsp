@@ -32,7 +32,7 @@
 //! `Backend::apply_global_config` applies a file layer exactly as it applies
 //! the editor layer. [`merge_settings`] deep-merges the layers (later wins,
 //! sections merged key-by-key). The policy builder
-//! ([`crate::diagnostic_policy::PolicyBuilder`]) resolves the per-code
+//! resolves the per-code
 //! settings. See `docs/design/contracts/config-precedence.md`.
 
 use std::path::{Path, PathBuf};

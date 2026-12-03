@@ -33,7 +33,7 @@
 //! URL on the log channel when the client cannot show a document); *Don't
 //! show again* is recorded as one empty marker file per environment under the
 //! per-user state directory
-//! ([`tcl_lsp_core::tcl_install::user_notices_dir`]), so the choice follows
+//! ([`tcl_ide_workspace::tcl_install::user_notices_dir`]), so the choice follows
 //! the user across editors. A marker is created, never rewritten, so two
 //! servers recording different dismissals share no write.
 //!
