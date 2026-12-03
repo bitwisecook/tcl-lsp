@@ -1160,11 +1160,13 @@ dependencies = [
 name = "tcl-ide-names"
 version = "0.1.0"
 dependencies = [
+ "rustc-hash",
  "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
  "tcl-ide-model",
  "tcl-lexer",
+ "tcl-model",
  "tcl-names",
  "tcl-native-model",
  "tcl-registry",
