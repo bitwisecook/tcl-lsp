@@ -274,6 +274,8 @@ rust/tcl-explorer/src/serialise/annotations.rs	source-walk	walk_barriers:walk_ba
 rust/tcl-explorer/src/serialise/front_end.rs	source-reader	serialise_segments:segment_commands_with_offset_and_config	-	1
 rust/tcl-ide-edit/src/spec_pack_fixes.rs	source-reader	walk:segment_commands_with_offset_and_config	-	1
 rust/tcl-ide-f5/src/irules_tokens.rs	source-reader	irules_top_level_declaration_heads:segment_commands_with_offset_and_config	-	1
+rust/tcl-ide-assist/src/inlay_hints.rs	source-walk	walk_scope_type_hints:walk_scope_type_hints	-	1
+rust/tcl-ide-assist/src/signature_help.rs	source-reader	command_context_with_args:segment_commands_with_offset_and_config	-	1
 rust/tcl-ide-format/src/formatting/analysis_layout.rs	source-reader	projected_commands:native_script_words_in	-	2
 rust/tcl-ide-format/src/formatting/engine/argument_roles.rs	source-reader	identify_body_args:segment_commands_with_offset_and_config	-	1
 rust/tcl-ide-format/src/formatting/engine/word_source.rs	source-reader	original_static_spelling_value:native_script_words_in	-	1
@@ -350,7 +352,6 @@ rust/tcl-lsp-core/src/definition/object_dispatch.rs	source-reader	object_dispatc
 rust/tcl-lsp-core/src/definition/object_dispatch.rs	source-reader	original_object_configuration_anchor:visit_analysis_executable_commands	-	1
 rust/tcl-lsp-core/src/hover.rs	source-reader	may_have_foreign_factory_hover:segment_commands_with_offset_and_config	-	1
 rust/tcl-lsp-core/src/hover/original_registry.rs	source-reader	scoped_hover:native_script_words_in	-	1
-rust/tcl-lsp-core/src/inlay_hints.rs	source-walk	walk_scope_type_hints:walk_scope_type_hints	-	1
 rust/tcl-lsp-core/src/method_symbol.rs	source-reader	select_at_offset:visit_analysis_executable_commands	-	1
 rust/tcl-lsp-core/src/method_symbol.rs	source-reader	source_queries:visit_analysis_executable_commands	-	1
 rust/tcl-lsp-core/src/namespace_rename/original.rs	source-reader	literal_may_name_namespace:native_script_words_in	-	1
@@ -403,7 +404,6 @@ rust/tcl-lsp-core/src/references/self_dispatch_scan.rs	source-reader	scan_my_met
 rust/tcl-lsp-core/src/rename_safety.rs	source-walk	walk_body:walk_body	-	1
 rust/tcl-lsp-core/src/rename_safety.rs	source-walk	walk_document:walk_document	-	1
 rust/tcl-lsp-core/src/rename_safety.rs	source-walk	walk_self_dispatch:walk_self_dispatch	-	1
-rust/tcl-lsp-core/src/signature_help.rs	source-reader	command_context_with_args:segment_commands_with_offset_and_config	-	1
 rust/tcl-lsp-core/src/workspace_index/command_settlement.rs	name-resolution	resolve_command_target:resolve_command_target	-	1
 rust/tcl-lsp-core/src/workspace_index/namespace_imports.rs	name-resolution	resolve_wildcard_import_for_binding:resolve_wildcard_import_for_binding	-	1
 rust/tcl-lsp-server/src/commands/bigip_objects.rs	source-walk	walk_linked_objects:walk_linked_objects	-	1

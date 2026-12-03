@@ -2042,11 +2042,16 @@ dependencies = [
 name = "tcl-ide-assist"
 version = "0.1.0"
 dependencies = [
+ "tcl-cmd-core",
  "tcl-compiler",
  "tcl-dialect",
  "tcl-ide-model",
  "tcl-lexer",
+ "tcl-model",
+ "tcl-names",
+ "tcl-native-model",
  "tcl-registry",
+ "tcl-source",
  "tcl-syntax",
 ]
 

@@ -28,7 +28,7 @@ use std::path::Path;
 const COUNTED_NAME_FACADES: &[&str] = &[
     "rust/tcl-lsp-core/src/original_declaration.rs",
     "rust/tcl-ide-names/src/original_indexed_location.rs",
-    "rust/tcl-lsp-core/src/original_invocation.rs",
+    "rust/tcl-ide-model/src/original_invocation.rs",
     "rust/tcl-lsp-core/src/method_symbol.rs",
     "rust/tcl-ide-names/src/namespace_symbol.rs",
     "rust/tcl-lsp-core/src/variable_symbol.rs",
@@ -38,7 +38,7 @@ const COUNTED_NAME_FACADES: &[&str] = &[
     "rust/tcl-ide-names/src/math_function_symbol.rs",
     "rust/tcl-ide-names/src/procedure_symbol.rs",
     "rust/tcl-lsp-core/src/completion/original_workspace.rs",
-    "rust/tcl-lsp-core/src/inlay_hints.rs",
+    "rust/tcl-ide-assist/src/inlay_hints.rs",
 ];
 
 #[derive(Clone, Copy)]

@@ -208,6 +208,10 @@ rust/tcl-ide-diagnostics/src/source_style.rs	words	comment_continuation_run:ends
 rust/tcl-ide-diagnostics/src/source_style.rs	words	comment_continuation_run_with_facts:ends_with	-	2
 rust/tcl-ide-f5/src/bigip.rs	scripts	collect_tmsh_comment_folds:trim_end	-	1
 rust/tcl-ide-f5/src/bigip.rs	scripts	collect_tmsh_comment_folds:trim_start	-	1
+rust/tcl-ide-assist/src/inlay_hints.rs	lists	synopsis_groups:split_whitespace	-	1
+rust/tcl-ide-assist/src/inlay_hints.rs	scripts	param_names_from_synopsis:trim	-	1
+rust/tcl-ide-assist/src/signature_help.rs	lists	builtin_signature_help:split_whitespace	-	1
+rust/tcl-ide-assist/src/signature_help.rs	lists	subcommand_signature_help:split_whitespace	-	1
 rust/tcl-ide-format/src/formatting/docstring.rs	scripts	parse_docstring:trim	-	4
 rust/tcl-ide-format/src/formatting/engine.rs	scripts	format_body:trim_start	-	1
 rust/tcl-ide-format/src/formatting/engine.rs	scripts	format_comment:trim	-	1
@@ -308,8 +312,6 @@ rust/tcl-lsp-core/src/definition/method_receivers.rs	scripts	instance_method_at_
 rust/tcl-lsp-core/src/hover/format_specifiers.rs	encodings	center:chars	-	1
 rust/tcl-lsp-core/src/hover/format_specifiers.rs	encodings	clock_format_hover_text:chars	-	1
 rust/tcl-lsp-core/src/hover/procedures.rs	scripts	format_docstring:trim	-	5
-rust/tcl-lsp-core/src/inlay_hints.rs	lists	synopsis_groups:split_whitespace	-	1
-rust/tcl-lsp-core/src/inlay_hints.rs	scripts	param_names_from_synopsis:trim	-	1
 rust/tcl-lsp-core/src/package_resolver.rs	scripts	parse_tcl_index:trim	-	1
 rust/tcl-lsp-core/src/package_resolver.rs	scripts	parse_tcl_index:trim_start	-	1
 rust/tcl-lsp-core/src/package_resolver/reachability.rs	scripts	constant_guard:trim	-	2
@@ -329,8 +331,6 @@ rust/tcl-lsp-core/src/refactor/inline_variable.rs	scripts	inline_variable:trim	-
 rust/tcl-lsp-core/src/refactor/mod.rs	scripts	line_indent:trim_start	-	1
 rust/tcl-lsp-core/src/refactor/mod.rs	scripts	reindent_body:trim	-	3
 rust/tcl-lsp-core/src/refactor/mod.rs	scripts	reindent_body:trim_start	-	1
-rust/tcl-lsp-core/src/signature_help.rs	lists	builtin_signature_help:split_whitespace	-	1
-rust/tcl-lsp-core/src/signature_help.rs	lists	subcommand_signature_help:split_whitespace	-	1
 rust/tcl-lsp-server/src/commands/catalogue_queries.rs	scripts	describe_irule_event_command:trim	-	1
 rust/tcl-lsp-server/src/commands/catalogue_queries.rs	scripts	list_subcommands_command:trim	-	1
 rust/tcl-lsp-server/src/commands/catalogue_queries.rs	scripts	suggest_packages_for_symbol_command:trim	-	1
