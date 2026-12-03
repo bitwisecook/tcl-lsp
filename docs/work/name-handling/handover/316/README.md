@@ -1,0 +1,32 @@
+# 316 · Shared diagnostics fixtures
+
+## Survey
+
+At `e3bdc0ba`, `tcl-lsp-core` exposes policy truth-table rows and
+check-payload family examples under two Cargo features. The core test
+host uses the truth table. The CLI, MCP and server test hosts use both
+features. Their tests compare actual reports and transport data, with
+an additional server test for the LSP code-action round trip. The truth
+table implementation currently builds policy and reports from inside
+the policy module. The transport fixtures build compiler-check evidence
+for consumption through public diagnostic payload projections.
+
+## Work packages
+
+1. Move shared rows and transport examples to the dev-only
+   `tcl-ide-diagnostics-fixtures` crate. Drive the rows through the
+   real policy and reporting APIs. Keep any private policy construction
+   behind production boundaries and use public producers or evidence
+   constructors for payloads.
+2. Replace feature toggles in the CLI, MCP, server and core integration
+   manifests with dev dependencies on the fixture crate. Keep each
+   host's own transport assertions and the server action round trip.
+3. Remove both legacy feature names and regenerate the rank and lockfile
+   artifacts. Inspect Cargo feature activation and record a build and
+   test sequence that uses one diagnostics feature variant for item 259.
+4. Run the policy and wire suites and compare behavior by test name.
+   Check workspace clippy and xtask gates with item 289.
+
+## State on 3 December 2026
+
+Survey recorded before moving the fixtures or changing any feature flags.
