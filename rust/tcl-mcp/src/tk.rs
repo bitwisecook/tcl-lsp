@@ -38,7 +38,9 @@ pub fn tk_layout(args: &Value) -> ToolResult {
     };
     let registry = tcl_spectcl::bundled::registry_for_dialect(profile.name);
     serde_json::to_value(tcl_lsp_core::tk_preview::analyse_tk_ui(
-        source, profile, &registry,
+        source,
+        profile,
+        registry.facts(),
     ))
     .map_err(tool_error)
 }

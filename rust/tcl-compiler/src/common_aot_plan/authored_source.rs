@@ -25,7 +25,8 @@ use crate::types::TypeLattice;
 use crate::var_escape::original_slots::OriginalDeclaredProcedureArgumentSlots;
 use tcl_core_types::NameBytes;
 use tcl_lexer::Span;
-use tcl_registry::{CommandRegistry, SemanticOperationId, hooks::LoweringHookId};
+use tcl_registry::facts::FactView;
+use tcl_registry::{SemanticOperationId, hooks::LoweringHookId};
 use tcl_syntax::naming::{NamePolicyAuthority, NativeNameContext, NativeVariableRootGeometry};
 
 /// A future scalar destination and literal contents described by original
@@ -157,7 +158,7 @@ impl OriginalAuthoredProgramSourcePlan {
     /// or original whole-module script is unavailable.
     pub fn build(
         module: &Module,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Result<Self, OriginalAuthoredProgramSourceDecline> {
         use OriginalAuthoredProgramSourceDecline as Decline;
         if !module
@@ -264,7 +265,7 @@ fn procedure_identity(
 
 fn original_statement(
     module: &Module,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     statement: &Statement,
 ) -> Result<OriginalAuthoredSourceStatement, OriginalAuthoredSourceResidual> {
     use OriginalAuthoredSourceResidual as Residual;
@@ -331,7 +332,7 @@ fn original_statement(
 
 fn original_storage_template(
     module: &Module,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     tokens: &CommandTokens,
 ) -> Option<OriginalAuthoredStorageTemplate> {
     if tokens.words().len() != 3 {
@@ -371,7 +372,7 @@ fn original_storage_template(
 
 fn original_nested_procedures(
     module: &Module,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     tokens: &CommandTokens,
 ) -> Option<Vec<ProcedureIdentity>> {
     let metadata = tokens

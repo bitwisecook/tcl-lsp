@@ -4,11 +4,14 @@ fn possible_root_script_sink_uses_original_argv_without_execution_grant() {
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_standalone_for(
         "set x [read $fd]\neval $x",
-        registry,
+        registry.facts(),
         false,
     );
-    let warnings =
-        tcl_compiler::taint::find_taint_warnings_for_cu(&unit, registry, registry.profile());
+    let warnings = tcl_compiler::taint::find_taint_warnings_for_cu(
+        &unit,
+        registry.facts(),
+        registry.profile(),
+    );
     assert!(
         warnings
             .iter()
@@ -27,10 +30,16 @@ fn literal_script_write_and_unknown_rhs_keep_distinct_advisory_taint() {
         ("set x VALUE\neval $x", false),
         ("set x [read $fd]\neval $x", true),
     ] {
-        let unit =
-            tcl_compiler::compilation_unit::CompilationUnit::build_for(text, registry, false);
-        let warnings =
-            tcl_compiler::taint::find_taint_warnings_for_cu(&unit, registry, registry.profile());
+        let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for(
+            text,
+            registry.facts(),
+            false,
+        );
+        let warnings = tcl_compiler::taint::find_taint_warnings_for_cu(
+            &unit,
+            registry.facts(),
+            registry.profile(),
+        );
         assert_eq!(
             warnings.iter().any(|warning| {
                 warning.code.to_string() == "T100"

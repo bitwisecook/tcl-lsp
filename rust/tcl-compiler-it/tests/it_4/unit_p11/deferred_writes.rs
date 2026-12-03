@@ -35,8 +35,11 @@ fn writes(source: &str) -> DeferredWrites {
         LexerConfig::for_file_grammar(profile.grammar),
     );
     let module = tcl_compiler::lowering::lower_to_ir_with(
-        tcl_compiler::lowering::Lowerer::with_config(context.commands(), input.lexer_config())
-            .with_resolved_analysis_input(input),
+        tcl_compiler::lowering::Lowerer::with_config(
+            context.commands().facts(),
+            input.lexer_config(),
+        )
+        .with_resolved_analysis_input(input),
         source,
     );
     module.deferred_writes.clone()
@@ -55,7 +58,7 @@ fn supplied_own_frame_definitions_are_not_deferred_callbacks() {
     let profile = environment.unit_profile();
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
         "proc p {} \"set local VALUE\"",
-        registry,
+        registry.facts(),
         false,
         profile,
     );
@@ -78,7 +81,7 @@ fn authored_procedure_body_is_not_a_callback_without_a_native_card() {
     let registry = context.commands();
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
         "proc p {} {set result [expr {2 + 2}]; return $result}",
-        registry,
+        registry.facts(),
         false,
         environment.unit_profile(),
     );
@@ -89,7 +92,7 @@ fn authored_procedure_body_is_not_a_callback_without_a_native_card() {
 
     let callback_unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
         "proc p {} {after 10 {set ::done VALUE}}",
-        registry,
+        registry.facts(),
         false,
         environment.unit_profile(),
     );
@@ -109,7 +112,10 @@ fn supplied_own_frame_bodies_keep_nested_callback_and_unknown_write_barriers() {
         "proc p {} {trace add variable ::watched write {set ::done VALUE}}",
     ] {
         let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
-            source, registry, false, profile,
+            source,
+            registry.facts(),
+            false,
+            profile,
         );
         assert!(
             unit.ir_module
@@ -129,7 +135,10 @@ fn supplied_own_frame_bodies_keep_nested_callback_and_unknown_write_barriers() {
         "proc p {} {after 10 $script}",
     ] {
         let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
-            source, registry, false, profile,
+            source,
+            registry.facts(),
+            false,
+            profile,
         );
         assert!(unit.ir_module.deferred_writes.clone().any, "{source}");
     }
@@ -138,7 +147,7 @@ fn supplied_own_frame_bodies_keep_nested_callback_and_unknown_write_barriers() {
     // procedure the module defines, not the event-loop command.
     let shadowed = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
         "proc after args {}; after 10 {set ::done VALUE}",
-        registry,
+        registry.facts(),
         false,
         profile,
     );
@@ -163,7 +172,7 @@ fn lambda_deferred_writes_retain_module_metadata_and_refuse_withdrawn_input() {
     );
     let source = "after 10 {apply {{} {set ::done 1}}}";
     let module = tcl_compiler::lowering::lower_to_ir_with(
-        tcl_compiler::lowering::Lowerer::with_config(registry, input.lexer_config())
+        tcl_compiler::lowering::Lowerer::with_config(registry.facts(), input.lexer_config())
             .with_resolved_analysis_input(input.clone()),
         source,
     );
@@ -183,8 +192,11 @@ fn supplied_module(
         LexerConfig::for_file_grammar(profile.grammar),
     );
     tcl_compiler::lowering::lower_to_ir_with(
-        tcl_compiler::lowering::Lowerer::with_config(context.commands(), input.lexer_config())
-            .with_resolved_analysis_input(input),
+        tcl_compiler::lowering::Lowerer::with_config(
+            context.commands().facts(),
+            input.lexer_config(),
+        )
+        .with_resolved_analysis_input(input),
         source,
     )
 }
@@ -387,7 +399,7 @@ fn a_callback_that_reaches_its_frame_by_unstated_names_writes_any_global() {
             tcl_compiler::analyser::utils::document_declared_surface(&source, None, "tcl8.6");
         let module = tcl_compiler::lowering::lower_to_ir_with(
             tcl_compiler::lowering::Lowerer::with_config(
-                &registry,
+                registry.facts(),
                 LexerConfig::for_profile(registry.profile()),
             )
             .with_dialect(registry.profile())

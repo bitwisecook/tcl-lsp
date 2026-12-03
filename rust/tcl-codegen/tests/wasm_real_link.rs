@@ -323,9 +323,13 @@ fn semantic_invoke_bootstrap_wat(expected_code: i32, setup: Option<&str>) -> Str
 /// `::top` signature than these bootstraps import).
 fn compile_general(program: &str) -> Vec<u8> {
     let registry = CommandRegistry::build_default();
-    let unit = CompilationUnit::build_for_dialect(program, &registry, false, "tcl9.0");
+    let unit = CompilationUnit::build_for_dialect(program, registry.facts(), false, "tcl9.0");
     // Constant pool in the reserved gap so it does not hit the runtime's stack.
-    let mut output = compile_wasm(&unit, &registry, WasmCompileOptions::runtime_linked());
+    let mut output = compile_wasm(
+        &unit,
+        registry.facts(),
+        WasmCompileOptions::runtime_linked(),
+    );
     assert!(
         matches!(output.plan, WasmCodegenPlan::General { .. }),
         "expected the general structured tier for {program:?}, got {:?}",
@@ -359,10 +363,10 @@ fn run_real_link(runtime: &Path, tag: &str, program: &str, query: &str) -> Strin
 /// it in the emitted body.
 fn compile_argv_analysed(program: &str, required_calls: &[&str]) -> Vec<u8> {
     let registry = CommandRegistry::build_default();
-    let unit = CompilationUnit::build_for_dialect(program, &registry, false, "tcl9.0");
+    let unit = CompilationUnit::build_for_dialect(program, registry.facts(), false, "tcl9.0");
     let mut output = compile_wasm(
         &unit,
-        &registry,
+        registry.facts(),
         WasmCompileOptions::runtime_linked()
             .with_semantic_optimisation(SemanticOptimisationPassId::LegacyAnalysisSpecialisation),
     );
@@ -413,9 +417,9 @@ fn run_real_link_with_options(
     options: WasmCompileOptions,
 ) -> String {
     let registry = CommandRegistry::build_default();
-    let unit = CompilationUnit::build_for_dialect(program, &registry, false, "tcl9.0");
+    let unit = CompilationUnit::build_for_dialect(program, registry.facts(), false, "tcl9.0");
     // Constant pool in the reserved gap so it does not hit the runtime's stack.
-    let user_bytes = compile_wasm(&unit, &registry, options).to_bytes();
+    let user_bytes = compile_wasm(&unit, registry.facts(), options).to_bytes();
     run_link_bytes(runtime, tag, &user_bytes, program, query)
 }
 
@@ -611,7 +615,7 @@ fn compile_native_bound(program: &str, entries: usize) -> Vec<u8> {
     let unit = &fixture.unit;
     let mut output = compile_wasm(
         unit,
-        registry,
+        registry.facts(),
         WasmCompileOptions::runtime_linked().native_tier(),
     );
     report_actual_native_admission(program, unit, &output);

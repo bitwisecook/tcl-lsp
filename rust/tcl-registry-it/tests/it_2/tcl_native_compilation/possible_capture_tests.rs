@@ -41,7 +41,7 @@ fn possible_case_bodies_keep_unknown_subjects_without_accepting_bad_lists() {
         assert_eq!(
             facts
                 .possible_handler_body_flow(
-                    registry,
+                    registry.facts(),
                     words.arguments(),
                     VariableAliasFrame::Procedure
                 )

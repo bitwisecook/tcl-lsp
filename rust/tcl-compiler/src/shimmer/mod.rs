@@ -49,9 +49,10 @@ pub use source_context::ShimmerContext;
 
 use std::collections::{HashMap, HashSet};
 use tcl_core_types::DiagCode;
+use tcl_registry::facts::FactView;
 
 use tcl_lexer::Span;
-use tcl_registry::{BytePayloadSpec, CommandRegistry, TclType};
+use tcl_registry::{BytePayloadSpec, TclType};
 
 use crate::cfg::{BlockId, Function as CfgFunction};
 use crate::signature_scan::variable_symbol::SignatureSourceVariableSlot;
@@ -285,7 +286,7 @@ pub(crate) struct ShimmerFacts {
 #[must_use]
 pub fn find_shimmer_warnings_for_cu(
     cu: &crate::compilation_unit::CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Vec<ShimmerWarning> {
     let mut out = Vec::new();
     for fu in cu.analysable_functions() {
@@ -313,7 +314,7 @@ pub fn find_shimmer_warnings_for_cu(
 /// The caller retains the distinction from per-function executable facts.
 pub(crate) fn conditional_source_shimmer_warnings(
     cu: &crate::compilation_unit::CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Vec<ShimmerWarning> {
     let observations = conditional_source_observations(cu, registry);
     let mut out: Vec<ShimmerWarning> = Vec::new();
@@ -367,7 +368,7 @@ pub(crate) fn conditional_source_shimmer_warnings(
 
 fn conditional_source_observations(
     cu: &crate::compilation_unit::CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Vec<crate::command_binding::SourceConversionObservation> {
     cu.ir_module
         .retained_source_bindings
@@ -391,7 +392,7 @@ fn conditional_source_variable_name(
 /// Completed source-only loop witnesses under their retained premises.
 pub(crate) fn conditional_source_thunking_warnings(
     cu: &crate::compilation_unit::CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Vec<ThunkingWarning> {
     let mut out: Vec<ThunkingWarning> = Vec::new();
     for observation in conditional_source_observations(cu, registry) {
@@ -444,7 +445,7 @@ pub(crate) fn conditional_source_thunking_warnings(
 #[must_use]
 pub fn first_use_commitments_for_cu(
     cu: &crate::compilation_unit::CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> HashMap<String, HashMap<String, TclType>> {
     let mut out: HashMap<String, HashMap<String, TclType>> = HashMap::new();
     for fu in cu.analysable_functions() {
@@ -479,7 +480,7 @@ pub fn first_use_commitments_for_cu(
 #[must_use]
 pub fn first_use_commitments_for_function(
     function: &crate::compilation_unit::FunctionUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> HashMap<crate::ssa::Symbol, TclType> {
     let mut symbols: HashMap<crate::ssa::Symbol, Option<TclType>> = HashMap::new();
     for ((symbol, _version), value) in first_use_value_commitments_for_function(function, registry)
@@ -504,7 +505,7 @@ pub fn first_use_commitments_for_function(
 #[must_use]
 pub fn first_use_value_commitments_for_function(
     function: &crate::compilation_unit::FunctionUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> HashMap<crate::ssa::ValueKey, TclType> {
     let Some(context) = ShimmerContext::for_function(function, registry) else {
         return HashMap::new();
@@ -532,7 +533,7 @@ pub fn first_use_value_commitments_for_function(
 #[must_use]
 pub fn find_thunking_warnings_for_cu(
     cu: &crate::compilation_unit::CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Vec<ThunkingWarning> {
     let mut out = Vec::new();
     for fu in cu.analysable_functions() {
@@ -608,7 +609,7 @@ pub(crate) fn find_sharing_warnings_with_context<S: std::hash::BuildHasher>(
 #[must_use]
 pub fn find_sharing_warnings_for_cu(
     cu: &crate::compilation_unit::CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Vec<SharingWarning> {
     let mut out = Vec::new();
     for fu in cu.analysable_functions() {
@@ -651,7 +652,7 @@ pub(crate) fn find_byte_array_warnings_with_context(
 #[must_use]
 pub fn find_byte_array_warnings_for_cu(
     cu: &crate::compilation_unit::CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Vec<ShimmerWarning> {
     let payload_layouts = registry.byte_array_payload_layouts();
     let mut out = Vec::new();

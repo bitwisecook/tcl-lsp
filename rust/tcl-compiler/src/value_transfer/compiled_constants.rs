@@ -21,6 +21,7 @@
 
 use crate::ir::CommandTokens;
 use tcl_registry::native_compilation::NativeCompilationSelection;
+use tcl_registry::native_scalar_compilation::NativeScalarCompiledConstant;
 use tcl_registry::value_transfer::{ExactValueOrUnavailable, LiftedAnswer, RepresentationEvidence};
 
 /// The representation of the constant the compiler pushes for `tokens`,

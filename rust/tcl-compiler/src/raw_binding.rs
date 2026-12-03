@@ -195,7 +195,7 @@ impl RawBindingArena {
         &self,
         key: &VariableCellKey,
         context: &ResolveContext,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Place {
         let mut current = key.clone();
         let mut visited = VariableCellSet::default();
@@ -278,7 +278,7 @@ impl RawBindingArena {
 fn raw_destination_bytes(
     name: &[u8],
     context: &ResolveContext,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> Place {
     if context.execution_name_policy.is_some() {
         crate::var_resolve::resolve_original_alias_destination_bytes(name, context, registry)
@@ -293,7 +293,7 @@ fn raw_destination_bytes(
 fn raw_value_bytes(
     name: &[u8],
     context: &ResolveContext,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> Place {
     if context.execution_name_policy.is_some() {
         crate::var_resolve::resolve_evaluated_variable_input(
@@ -341,7 +341,7 @@ impl ResolveContext {
         &mut self,
         allocation: &CallableStorageIdentity,
         declarations: &[tcl_registry::native_procedure::StaticVariableDeclaration],
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> StaticCaptureResult {
         use tcl_registry::native_procedure::StaticVariableInitialiser as Initialiser;
         if self
@@ -412,7 +412,7 @@ impl ResolveContext {
         &mut self,
         allocation: &CallableStorageIdentity,
         input: &crate::signature_scan::scope::SignatureSourceNameInput,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> StaticCaptureResult {
         let Some(dialect) = self.invocation_dialect else {
             return StaticCaptureResult::Unknown;
@@ -470,7 +470,7 @@ impl ResolveContext {
         allocation: &CallableStorageIdentity,
         declaration: &tcl_registry::native_procedure::ByteStaticVariableDeclaration,
         child: &crate::signature_scan::scope::SignatureSourceNameInput,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Result<(NameBytes, VariableCellKey, bool), StaticCaptureResult> {
         use tcl_registry::native_procedure::StaticVariableInitialiser as Initialiser;
         let fields = child
@@ -524,7 +524,7 @@ impl ResolveContext {
     pub(crate) fn original_static_capture_is_definitely_invalid(
         &self,
         declaration: &tcl_registry::native_procedure::ByteStaticVariableDeclaration,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> bool {
         use tcl_registry::native_procedure::StaticVariableInitialiser as Initialiser;
         match &declaration.initialiser {
@@ -558,7 +558,7 @@ impl ResolveContext {
     fn original_static_reference_is_definitely_invalid(
         &self,
         name: &NameBytes,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> bool {
         let slot = raw_destination_bytes(name.as_bytes(), self, registry);
         let key = crate::var_resolve::cell_key(&slot);
@@ -597,7 +597,7 @@ impl ResolveContext {
         allocation: &CallableStorageIdentity,
         name: &NameBytes,
         reference: bool,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Result<(VariableCellKey, bool), StaticCaptureResult> {
         if reference {
             return self.capture_original_static_reference(name, registry);
@@ -638,7 +638,7 @@ impl ResolveContext {
     fn capture_original_static_reference(
         &mut self,
         name: &NameBytes,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Result<(VariableCellKey, bool), StaticCaptureResult> {
         let slot = raw_destination_bytes(name.as_bytes(), self, registry);
         let key = crate::var_resolve::cell_key(&slot);
@@ -675,7 +675,7 @@ impl ResolveContext {
         &mut self,
         key: &VariableCellKey,
         value: Option<&crate::command_binding::original_name_value::OriginalProducedNameValue>,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) {
         let Some(value) = value else {
             return;
@@ -738,7 +738,7 @@ impl ResolveContext {
     fn capture_raw_slot(
         &mut self,
         name: &str,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<(VariableCellKey, bool)> {
         let slot = crate::var_resolve::resolve_alias_destination_slot(name, self, registry);
         let target = crate::var_resolve::resolve_literal_place(name, self, false, registry);
@@ -750,7 +750,7 @@ impl ResolveContext {
         slot: &Place,
         target: &Place,
         logical_name: Option<&str>,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<(VariableCellKey, bool)> {
         let slot_key = crate::var_resolve::cell_key(slot);
         if let Some(existing) = self.raw_bindings.bindings.get(&slot_key) {
@@ -886,7 +886,7 @@ impl ResolveContext {
     pub fn install_callable_statics(
         &mut self,
         statics: &CapturedStaticBindings,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) {
         for (name, wrapper) in &statics.bindings {
             // Jim absolute names bypass the procedure static table.
@@ -909,7 +909,7 @@ impl ResolveContext {
         &mut self,
         name: &str,
         target: &Place,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) {
         let slot = crate::var_resolve::resolve_alias_destination_slot(name, self, registry);
         self.retarget_raw_binding_at_slot(&slot, target);
@@ -934,7 +934,7 @@ impl ResolveContext {
     pub fn raw_static_unset_error(
         &self,
         name: &str,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> bool {
         let slot = crate::var_resolve::resolve_alias_destination_slot(name, self, registry);
         self.raw_static_unset_error_at_slot(&slot)
@@ -962,7 +962,7 @@ impl ResolveContext {
         &mut self,
         name: &str,
         source: u32,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> bool {
         let slot = crate::var_resolve::resolve_alias_destination_slot(name, self, registry);
         if !self.detach_retained_binding_at_slot(&slot, source) {

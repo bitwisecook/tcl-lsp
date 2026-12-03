@@ -33,10 +33,10 @@ fn registry() -> CommandRegistry {
 }
 
 fn warnings_for_irules(source: &str) -> Vec<IrulesCheckWarning> {
-    let cu = CompilationUnit::build_for(source, &registry(), false);
+    let cu = CompilationUnit::build_for(source, registry().facts(), false);
     find_unnormalised_getter_warnings(
         &cu,
-        &registry(),
+        registry().facts(),
         Some(SurfaceQuery::any_release(Family::F5Irules)),
     )
 }
@@ -101,15 +101,15 @@ fn irule3102_silent_for_normalized_getter_in_sink_argument() {
 #[test]
 fn irule3102_non_irules_dialect_returns_empty() {
     crate::install_surfaces();
-    let cu = CompilationUnit::build_for("set u [HTTP::uri]", &registry(), false);
+    let cu = CompilationUnit::build_for("set u [HTTP::uri]", registry().facts(), false);
     assert_eq!(
-        find_unnormalised_getter_warnings(&cu, &registry(), None),
+        find_unnormalised_getter_warnings(&cu, registry().facts(), None),
         [] as [tcl_compiler::irules_checks::IrulesCheckWarning; 0]
     );
     assert_eq!(
         find_unnormalised_getter_warnings(
             &cu,
-            &registry(),
+            registry().facts(),
             Some(SurfaceQuery::any_release(Family::Tcl))
         )
         .len(),
@@ -232,7 +232,7 @@ fn irule5002_reject_also_fires() {
 #[test]
 fn irule5002_only_in_irules_dialect() {
     crate::install_surfaces();
-    let cu = CompilationUnit::build_for("when CLIENT_ACCEPTED { drop }", &registry(), false);
+    let cu = CompilationUnit::build_for("when CLIENT_ACCEPTED { drop }", registry().facts(), false);
     let none_dialect = find_unguarded_drop_warnings(&cu, None);
     assert_eq!(none_dialect.len(), 0, "got {none_dialect:?}");
     let tcl_dialect =
@@ -519,7 +519,7 @@ fn source_unit(
     let cu = CompilationUnit::build_with_analysis_input(
         source,
         tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry: context.commands(),
+            registry: context.commands().facts(),
             defer_top_level: false,
             config,
             dialect: Some(environment.unit_profile()),
@@ -536,7 +536,7 @@ fn source_flow_warnings(source: &str) -> Vec<IrulesCheckWarning> {
     let (cu, context) = source_unit(source);
     find_conditional_irule_source_flow_advice(
         &cu,
-        context.commands(),
+        context.commands().facts(),
         Some(SurfaceQuery::any_release(Family::F5Irules)),
     )
     .map_or_else(Vec::new, |advice| {
@@ -559,7 +559,7 @@ fn flow_warnings(source: &str) -> Vec<IrulesCheckWarning> {
     let (cu, context) = source_unit(source);
     find_conditional_collection_source_pairing_advice(
         &cu,
-        context.commands(),
+        context.commands().facts(),
         Some(SurfaceQuery::any_release(Family::F5Irules)),
     )
     .map_or_else(Vec::new, |advice| {
@@ -601,10 +601,10 @@ fn irule1005_retains_the_original_event_operand_instead_of_a_body_anchor() {
         "when HTTP_REQUEST_DATA priority 123 { }\n",
     ] {
         let reg = registry();
-        let cu = CompilationUnit::build_for(source, &reg, false);
+        let cu = CompilationUnit::build_for(source, reg.facts(), false);
         let diagnostics = find_collect_flow_warnings(
             &cu,
-            &reg,
+            reg.facts(),
             Some(SurfaceQuery::any_release(Family::F5Irules)),
         );
         let diagnostic = diagnostics
@@ -613,7 +613,7 @@ fn irule1005_retains_the_original_event_operand_instead_of_a_body_anchor() {
             .expect("source event requiring collection");
         let body = cu.ir_module.irules_event_bodies.values().next().unwrap();
         let word = body
-            .event_word(&cu.ir_module.source, cu.ir_module.lexer_config, &reg)
+            .event_word(&cu.ir_module.source, cu.ir_module.lexer_config, reg.facts())
             .expect("genuine complete original event operand");
         assert_eq!(diagnostic.span, word.span());
         let written = &source[word.span().as_range()];
@@ -625,14 +625,14 @@ fn irule1005_retains_the_original_event_operand_instead_of_a_body_anchor() {
             body.event_word(
                 &tcl_lexer::SourceImage::document(&format!("#{source}")),
                 cu.ir_module.lexer_config,
-                &reg
+                reg.facts()
             )
             .is_none()
         );
         let mut stale_config = cu.ir_module.lexer_config;
         stale_config.strict_quoting ^= true;
         assert!(
-            body.event_word(&cu.ir_module.source, stale_config, &reg)
+            body.event_word(&cu.ir_module.source, stale_config, reg.facts())
                 .is_none()
         );
     }
@@ -989,8 +989,9 @@ fn side_switch_specs_have_body_role_and_arity() {
 fn collect_flow_only_in_irules_dialect() {
     crate::install_surfaces();
     let reg = registry();
-    let cu = CompilationUnit::build_for("when CLIENT_ACCEPTED { TCP::collect }", &reg, false);
-    let none = find_collect_flow_warnings(&cu, &reg, None);
+    let cu =
+        CompilationUnit::build_for("when CLIENT_ACCEPTED { TCP::collect }", reg.facts(), false);
+    let none = find_collect_flow_warnings(&cu, reg.facts(), None);
     assert_eq!(none.len(), 0, "got {none:?}");
 }
 
@@ -1346,7 +1347,7 @@ fn bare_redirect_commits_response() {
 // IRULE4004
 
 fn hoist_warnings(source: &str) -> Vec<IrulesCheckWarning> {
-    let cu = CompilationUnit::build_for(source, &registry(), false);
+    let cu = CompilationUnit::build_for(source, registry().facts(), false);
     find_hoistable_set_warnings(&cu, Some(SurfaceQuery::any_release(Family::F5Irules)))
 }
 
@@ -1457,7 +1458,7 @@ fn irule4004_counts_writes_in_complexity_guarded_events() {
         "when HTTP_REQUEST {{ set state 0 }}\n\
              when HTTP_RESPONSE {{ # {padding}\n set state 1 }}"
     );
-    let cu = CompilationUnit::build_for(&source, &registry(), false);
+    let cu = CompilationUnit::build_for(&source, registry().facts(), false);
     let response = cu
         .functions()
         .find(|fu| fu.name.starts_with("::when::HTTP_RESPONSE"))
@@ -1543,8 +1544,11 @@ fn irule4004_unknown_event_abstains() {
 #[test]
 fn irule4004_only_in_irules_dialect() {
     crate::install_surfaces();
-    let cu =
-        CompilationUnit::build_for(r#"when HTTP_REQUEST { set svc "foo" }"#, &registry(), false);
+    let cu = CompilationUnit::build_for(
+        r#"when HTTP_REQUEST { set svc "foo" }"#,
+        registry().facts(),
+        false,
+    );
     let none = find_hoistable_set_warnings(&cu, None);
     assert_eq!(none.len(), 0, "got {none:?}");
 }

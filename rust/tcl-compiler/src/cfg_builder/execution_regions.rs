@@ -801,7 +801,7 @@ impl CfgBuilder<'_> {
 /// them when it compiles the invocation: a word is known only where it is one
 /// literal token.
 fn tokens_invocation_shape(
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     tokens: &CommandTokens,
 ) -> tcl_registry::release_compilation::InvocationShape {
     let release = registry

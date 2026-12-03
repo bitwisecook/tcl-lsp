@@ -79,7 +79,8 @@ impl Analyser {
         // through to the generic recursion.
         if body_tok.kind != TokenType::Str
             && !self.registry.as_deref().is_some_and(|r| {
-                crate::script_arg::list_quoted_script_command(r, body_tok, &body_text).is_some()
+                crate::script_arg::list_quoted_script_command(r.facts(), body_tok, &body_text)
+                    .is_some()
             })
         {
             return false;
@@ -411,7 +412,7 @@ impl Analyser {
             return true;
         };
         let arg_refs: Vec<&str> = args.iter().map(String::as_str).collect();
-        let Some((case, invocation)) = registry.case_invocation(
+        let Some((case, invocation)) = registry.facts().case_invocation(
             cmd_name,
             &arg_refs,
             Some(self.analysis_context().context().authoring_query()),
@@ -565,7 +566,7 @@ impl Analyser {
         // resolved the head (qualified spellings included) to this spec.
         if let Some(registry) = self.registry.as_deref() {
             let arg_strs: Vec<&str> = args.iter().map(String::as_str).collect();
-            for i in registry.arg_indices_for_role(
+            for i in registry.facts().arg_indices_for_role(
                 "catch",
                 &arg_strs,
                 tcl_registry::arg_role::ArgRole::VarWrite,

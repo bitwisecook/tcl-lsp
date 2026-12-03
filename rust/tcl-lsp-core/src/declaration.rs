@@ -35,7 +35,7 @@
 
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_lexer::{LexerConfig, LineIndex, Span};
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 /// Recursion depth guard for nested body walks — a defensive stack-overflow
 /// bound, kept at or above the compiler analyser's own `MAX_BODY_DEPTH` so
@@ -62,7 +62,7 @@ pub fn declaration(
     character: u32,
     dialect: &'static tcl_dialect::DialectProfile,
     analysis: &AnalysisResult,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Vec<LspRange> {
     let Some(position) = CurrentSourcePosition::capture(source, analysis, line, character) else {
         return Vec::new();
@@ -191,7 +191,7 @@ struct DeclScan<'a> {
     analysis: &'a AnalysisResult,
     related: &'a [Span],
     visible: &'a [Span],
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     /// The document's statically proven command-identity facts
     /// ([`tcl_compiler::realm`]): which registry command each head
     /// spelling really names at each point in the file.  A head whose binding

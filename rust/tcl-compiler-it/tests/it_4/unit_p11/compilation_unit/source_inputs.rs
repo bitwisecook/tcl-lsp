@@ -56,7 +56,7 @@ fn assert_standalone_currency_withdrawals(
         CompilationUnit::build_standalone_with_analysis_input(
             source,
             UnitBuildOptions {
-                registry: &foreign_store,
+                registry: foreign_store.facts(),
                 ..options
             },
             input
@@ -89,7 +89,7 @@ fn standalone_source_input_keeps_authoring_purpose_and_exact_metadata_currency()
     );
     let source = "set value [expr {1 + 2}]";
     let options = UnitBuildOptions {
-        registry: &store,
+        registry: store.facts(),
         defer_top_level: false,
         config: input.lexer_config(),
         dialect: Some(profile),
@@ -160,7 +160,7 @@ fn function_consumers_keep_the_actual_generation_and_grammar() {
     let unit = CompilationUnit::build_with_context_registry(
         "proc p {x} {set y $x; return $y}; namespace eval n {set z 1}",
         UnitBuildOptions {
-            registry: &registry,
+            registry: registry.facts(),
             defer_top_level: false,
             config,
             dialect: Some(profile),
@@ -190,7 +190,7 @@ fn function_consumers_keep_the_actual_generation_and_grammar() {
     let foreign_unit = CompilationUnit::build_with_context_registry(
         &unit.source,
         UnitBuildOptions {
-            registry: &registry,
+            registry: registry.facts(),
             defer_top_level: false,
             config,
             dialect: Some(profile),
@@ -220,15 +220,25 @@ fn function_consumers_keep_the_actual_generation_and_grammar() {
     {
         assert_eq!(function.source_metadata_input(), Some(input));
         assert_eq!(function.source_lexer_config(), config);
-        let selected = function.invocation_metadata_context(&registry).unwrap();
+        let selected = function
+            .invocation_metadata_context(registry.facts())
+            .unwrap();
         assert!(std::ptr::eq(selected.context(), actual.context()));
         let foreign = CommandRegistry::build_default().project_for_profile(
             tcl_registry::model::ingress::resolve_environment("tcl9.1").unit_profile(),
         );
-        assert!(function.invocation_metadata_context(&foreign).is_none());
+        assert!(
+            function
+                .invocation_metadata_context(foreign.facts())
+                .is_none()
+        );
         let mut missing = function.clone();
         missing.source_metadata_input = None;
-        assert!(missing.invocation_metadata_context(&registry).is_none());
+        assert!(
+            missing
+                .invocation_metadata_context(registry.facts())
+                .is_none()
+        );
     }
 }
 
@@ -248,7 +258,7 @@ fn supplied_source_input_retains_axes_and_independent_logical_entry() {
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
     );
     let options = UnitBuildOptions {
-        registry: current.commands(),
+        registry: current.commands().facts(),
         defer_top_level: false,
         config: input.lexer_config(),
         dialect: Some(input.unit_profile()),
@@ -327,7 +337,7 @@ fn default_source_purpose_does_not_replace_supplied_input_or_unknown_driver_entr
     let profile = context.commands().profile().unwrap();
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
     let options = UnitBuildOptions {
-        registry: context.commands(),
+        registry: context.commands().facts(),
         config,
         dialect: Some(profile),
         defer_top_level: false,
@@ -405,7 +415,7 @@ fn supplied_source_producer_refuses_changed_profile_and_lexer_metadata() {
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
     );
     let options = UnitBuildOptions {
-        registry: context.commands(),
+        registry: context.commands().facts(),
         defer_top_level: false,
         config: input.lexer_config(),
         dialect: Some(profile),
@@ -416,7 +426,7 @@ fn supplied_source_producer_refuses_changed_profile_and_lexer_metadata() {
     assert!(
         selected
             .top_level
-            .invocation_metadata_context_for_module(context.commands(), &selected.ir_module,)
+            .invocation_metadata_context_for_module(context.commands().facts(), &selected.ir_module,)
             .is_some()
     );
     let mut wrong_config = options;
@@ -444,7 +454,10 @@ fn supplied_source_producer_refuses_changed_profile_and_lexer_metadata() {
         assert!(
             refused
                 .top_level
-                .invocation_metadata_context_for_module(context.commands(), &refused.ir_module,)
+                .invocation_metadata_context_for_module(
+                    context.commands().facts(),
+                    &refused.ir_module,
+                )
                 .is_none()
         );
         assert!(matches!(
@@ -457,7 +470,7 @@ fn supplied_source_producer_refuses_changed_profile_and_lexer_metadata() {
     assert!(
         selected
             .top_level
-            .invocation_metadata_context_for_module(context.commands(), &stale_module,)
+            .invocation_metadata_context_for_module(context.commands().facts(), &stale_module,)
             .is_none()
     );
 }
@@ -480,7 +493,7 @@ fn supplied_hosted_source_entry_retains_advice_without_activation() {
         let unit = CompilationUnit::build_with_analysis_input(
             "set source_value VALUE",
             UnitBuildOptions {
-                registry: context.commands(),
+                registry: context.commands().facts(),
                 defer_top_level: false,
                 config: input.lexer_config(),
                 dialect: Some(profile),
@@ -563,7 +576,7 @@ fn semantic_value_projection_uses_actual_jim_entry_over_c_catalogue() {
     let compiled = CompilationUnit::build_with_analysis_input(
         source,
         UnitBuildOptions {
-            registry: &registry,
+            registry: registry.facts(),
             defer_top_level: false,
             config,
             dialect: Some(profile),
@@ -609,7 +622,7 @@ fn default_unit_source_profile_keeps_explicit_standalone_authoring_purpose() {
     let profile = context.commands().profile().unwrap();
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
     let options = UnitBuildOptions {
-        registry: context.commands(),
+        registry: context.commands().facts(),
         config,
         dialect: Some(profile),
         defer_top_level: false,
@@ -650,7 +663,7 @@ fn default_unit_source_profile_keeps_explicit_standalone_authoring_purpose() {
         .unwrap();
     assert!(
         tcl_compiler::registry_invocation::admitted_native_compiler_invocation(
-            context.commands(),
+            context.commands().facts(),
             None,
             header
         )

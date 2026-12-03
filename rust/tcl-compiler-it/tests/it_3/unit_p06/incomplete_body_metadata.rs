@@ -82,7 +82,7 @@ fn inspect(
     let bindings = SourceCommandBindings::analyse_with_options(
         source,
         config,
-        registry,
+        registry.facts(),
         tcl_compiler::command_binding::SourceAnalysisOptions {
             invocation_dialect: Some(dialect),
             unknown_entry,

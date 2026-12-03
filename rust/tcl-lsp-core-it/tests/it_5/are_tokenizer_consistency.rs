@@ -122,7 +122,7 @@ fn tokeniser_covers_valid_are_without_gaps_or_overlaps() {
             &full(
                 &src,
                 tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
-                &registry,
+                registry.facts(),
             )
             .data,
         );

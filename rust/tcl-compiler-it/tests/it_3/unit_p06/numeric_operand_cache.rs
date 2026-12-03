@@ -35,7 +35,7 @@ fn reached_integer_comparison_populates_only_the_current_operand_cache() {
         let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
             source,
             tcl_lexer::LexerConfig::for_profile(registry.profile()),
-            registry,
+            registry.facts(),
             tcl_compiler::command_binding::SourceAnalysisOptions {
                 invocation_dialect: registry
                     .profile()
@@ -64,7 +64,7 @@ fn string_comparison_and_unproved_inputs_cannot_mint_a_numeric_cache() {
         let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
             source,
             tcl_lexer::LexerConfig::for_profile(registry.profile()),
-            registry,
+            registry.facts(),
             tcl_compiler::command_binding::SourceAnalysisOptions {
                 invocation_dialect: registry
                     .profile()
@@ -103,7 +103,7 @@ fn scalar_index_cache_requires_the_reached_original_integer_branch() {
         let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
             source,
             tcl_lexer::LexerConfig::for_profile(registry.profile()),
-            registry,
+            registry.facts(),
             tcl_compiler::command_binding::SourceAnalysisOptions {
                 invocation_dialect: registry
                     .profile()

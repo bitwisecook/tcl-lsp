@@ -183,22 +183,22 @@ fn rooted_source_metadata_uses_the_selected_jim_roster_descriptor() {
         ] {
             for name in ["if", "proc", "set"] {
                 let bare = context
-                    .resolve_spec_in_realm(registry, name, realm)
+                    .resolve_spec_in_realm(registry.facts(), name, realm)
                     .unwrap();
                 let rooted = context
-                    .resolve_spec_in_realm(registry, &format!("::{name}"), realm)
+                    .resolve_spec_in_realm(registry.facts(), &format!("::{name}"), realm)
                     .unwrap();
                 assert!(std::ptr::eq(bare, rooted), "{name}");
             }
             for name in ["coroutine", "trace", "yieldto"] {
                 assert!(
                     context
-                        .resolve_spec_in_realm(registry, name, realm)
+                        .resolve_spec_in_realm(registry.facts(), name, realm)
                         .is_none()
                 );
                 assert!(
                     context
-                        .resolve_spec_in_realm(registry, &format!("::{name}"), realm)
+                        .resolve_spec_in_realm(registry.facts(), &format!("::{name}"), realm)
                         .is_none()
                 );
             }
@@ -227,7 +227,7 @@ fn an_exact_rooted_descriptor_keeps_its_own_inherited_roster_key() {
     assert!(
         context
             .resolve_spec_in_realm(
-                &registry,
+                registry.facts(),
                 "::if",
                 tcl_dialect::model::InvocationRealm::RuleLoader,
             )

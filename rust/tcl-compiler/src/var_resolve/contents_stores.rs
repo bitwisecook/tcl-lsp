@@ -30,7 +30,7 @@ use super::{
 use tcl_names::place;
 use tcl_names::place::{CellGeneration, CellOwner, Place, PlaceKind};
 use tcl_names::variable::VariableCellKey;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 impl ResolveContext {
     /// Invalidate literal contents selected by a canonical mutation footprint.
@@ -192,7 +192,7 @@ impl ResolveContext {
     }
 
     /// Define one proven literal parameter or successfully stored value.
-    pub fn define_literal(&mut self, variable: &str, value: &str, registry: &CommandRegistry) {
+    pub fn define_literal(&mut self, variable: &str, value: &str, registry: FactView<'_>) {
         let target = resolve_literal_place(variable, self, false, registry);
         if let Some(name) = canonical_binding_value_key(&target) {
             self.publish_defined_slot(&target, &name);
@@ -203,7 +203,7 @@ impl ResolveContext {
 
     /// Publish a successful store whose contents are not known: the slot is
     /// defined and holds no literal. The recorded write origin stays.
-    pub fn define_stored_contents(&mut self, variable: &str, registry: &CommandRegistry) {
+    pub fn define_stored_contents(&mut self, variable: &str, registry: FactView<'_>) {
         let target = resolve_literal_place(variable, self, false, registry);
         if let Some(name) = canonical_binding_value_key(&target) {
             self.publish_defined_slot(&target, &name);
@@ -217,7 +217,7 @@ impl ResolveContext {
         &mut self,
         variable: &str,
         object: crate::command_binding::SourceStockLiteralObject,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) {
         let target = resolve_literal_place(variable, self, false, registry);
         if let Some(name) = canonical_binding_value_key(&target) {
@@ -545,7 +545,7 @@ impl ResolveContext {
         variable: &str,
         value: &str,
         representation: tcl_syntax::value::ValueRepresentation,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) {
         self.define_literal(variable, value, registry);
         if let Some(name) = canonical_literal_variable_key(variable, self, registry) {
@@ -592,7 +592,7 @@ impl ResolveContext {
     pub(crate) fn contents_list_method_provider_at(
         &self,
         place: &Place,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<tcl_registry::native_result::NativeListMethodProvider> {
         if !self.read_produces_value(place, registry) {
             return None;
@@ -610,7 +610,7 @@ impl ResolveContext {
 
     /// Allocate a definitely bound parameter or store whose contents are unknown.
     /// This retains its cell address without inventing a literal value.
-    pub fn define_unknown_contents(&mut self, variable: &str, registry: &CommandRegistry) {
+    pub fn define_unknown_contents(&mut self, variable: &str, registry: FactView<'_>) {
         let target = resolve_literal_access(
             variable,
             self,
@@ -632,7 +632,7 @@ impl ResolveContext {
         &mut self,
         variable: &str,
         representation: tcl_syntax::value::ValueRepresentation,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) {
         self.define_unknown_contents(variable, registry);
         if let Some(name) = canonical_literal_variable_key(variable, self, registry) {

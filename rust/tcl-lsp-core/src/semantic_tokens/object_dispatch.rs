@@ -26,7 +26,7 @@ use super::variable_name_roles::VarNameArgRoles;
 use rustc_hash::FxHashMap;
 use tcl_compiler::analyser::{AnalysisResult, ClassHierarchy};
 use tcl_lexer::{Token, TokenType};
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 use tcl_source::segment::segment_commands_with_offset_and_config;
 
 /// Object-handle → class-name map for the current document, keyed by the
@@ -413,7 +413,7 @@ fn insert_registry_method_options(
 /// workspace-merged project index.
 fn user_class_provides_method(
     hierarchy: &ClassHierarchy,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     class: &str,
     method: &str,
 ) -> bool {
@@ -444,7 +444,7 @@ fn user_class_provides_method(
 pub(super) fn insert_user_configure_options(
     seg: &tcl_source::segment::SegmentedCommand,
     hierarchy: &ClassHierarchy,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     class: &str,
     method: &str,
     overrides: &mut FxHashMap<u32, ArgOverride>,

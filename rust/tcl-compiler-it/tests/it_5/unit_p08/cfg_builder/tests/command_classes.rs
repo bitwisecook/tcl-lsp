@@ -35,7 +35,7 @@ impl Classes {
         Self {
             semantics: registry.effective_semantics_for_dialect(
                 tcl_compiler::environment_ingress::authoring_invocation_dialect(
-                    registry,
+                    registry.facts(),
                     None,
                     tcl_lexer::LexerConfig::default(),
                 ),
@@ -72,7 +72,7 @@ fn proc_exit_host_commands() -> Vec<String> {
 
 fn host_tokens(command: &str) -> CommandTokens {
     let registry = native_registry();
-    let mut lowerer = tcl_compiler::lowering::Lowerer::new(&registry);
+    let mut lowerer = tcl_compiler::lowering::Lowerer::new(registry.facts());
     let module = lowerer.lower(command);
     module.top_level.statements[0]
         .tokens()
@@ -199,8 +199,8 @@ fn observed_completion_never_manufactures_a_procedure_return() {
         ),
         ("exit 0; set reached 1", Some(Route::ProcessExit)),
     ] {
-        let module = tcl_compiler::lowering::lower_to_ir(source, &registry);
-        let cfg = build_cfg_with_registry(&module, false, &registry);
+        let module = tcl_compiler::lowering::lower_to_ir(source, registry.facts());
+        let cfg = build_cfg_with_registry(&module, false, registry.facts());
         let entry = &cfg.top_level.blocks[&cfg.top_level.entry];
         if let Some(expected) = expected {
             assert!(
@@ -233,8 +233,9 @@ fn whole_module_cfg_uses_the_exact_custom_registry_traits() {
         ]));
     registry.insert(custom);
 
-    let module = tcl_compiler::lowering::lower_to_ir("puts before\nset reached 1", &registry);
-    let cfg = build_cfg_with_registry(&module, false, &registry);
+    let module =
+        tcl_compiler::lowering::lower_to_ir("puts before\nset reached 1", registry.facts());
+    let cfg = build_cfg_with_registry(&module, false, registry.facts());
     let entry = &cfg.top_level.blocks[&cfg.top_level.entry];
     assert!(
         matches!(
@@ -284,9 +285,9 @@ fn opaque_host_barriers_match_calls_for_every_registry_proc_exit_command() {
         for spelling in [command.clone(), format!("::{command}")] {
             let module = tcl_compiler::lowering::lower_to_ir(
                 &format!("proc t {{}} {{{spelling} {operands}; set dead 1}}"),
-                &registry,
+                registry.facts(),
             );
-            let cfg = build_cfg_with_registry(&module, false, &registry);
+            let cfg = build_cfg_with_registry(&module, false, registry.facts());
             let func = &cfg.procedures[&summary_id(&module, "::t")];
             let entry = &func.blocks[&func.entry];
             assert_eq!(

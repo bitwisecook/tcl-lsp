@@ -114,7 +114,7 @@
 
 use tcl_dialect::{TclVersion, Ternary};
 use tcl_lexer::{LexerConfig, NativeWord, SourceImage, Span, Token};
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 use super::walk_command_words_with_config;
 
@@ -357,7 +357,7 @@ pub(super) struct SelectedSurveyRegistration<'t> {
 /// [`Condition::Impossible`]: reporting it lets a consumer distinguish "this
 /// index does not mention the package" from "this index mentions it but can
 /// never register it".
-pub fn scan(content: &str, registry: &CommandRegistry, visit: &mut dyn FnMut(Reached<'_>)) {
+pub fn scan(content: &str, registry: FactView<'_>, visit: &mut dyn FnMut(Reached<'_>)) {
     // dialect-drift-ok: the standalone entry (tests); a caller with the loader's grammar uses `scan_with_config`
     scan_with_config(content, registry, LexerConfig::default(), visit);
 }
@@ -369,7 +369,7 @@ pub fn scan(content: &str, registry: &CommandRegistry, visit: &mut dyn FnMut(Rea
 /// it supplies no C/Jim command lookup or loader authority.
 pub fn scan_with_config(
     content: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: LexerConfig,
     visit: &mut dyn FnMut(Reached<'_>),
 ) {
@@ -381,7 +381,7 @@ pub fn scan_with_config(
 /// Retain the actual selected original source advertisement and callback geometry.
 pub(super) fn scan_selected_registrations(
     content: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: LexerConfig,
     visit: &mut dyn FnMut(SelectedSurveyRegistration<'_>),
 ) {
@@ -451,7 +451,7 @@ pub enum OriginalSourceSurveyDisposition {
 pub(super) fn scan_with_analysis(
     content: &str,
     analysis: &tcl_compiler::analyser::AnalysisResult,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: LexerConfig,
     visit: &mut dyn FnMut(Reached<'_>),
 ) -> Option<()> {

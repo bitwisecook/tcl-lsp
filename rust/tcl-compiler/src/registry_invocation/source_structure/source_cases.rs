@@ -22,7 +22,7 @@ use super::selected_words::effective_operand_sources;
 use super::{
     OriginalOperandSource, OriginalRegistrySource, OriginalRegistryWords, OriginalSourceCase,
 };
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 impl OriginalSourceCase {
     pub(crate) fn body_operands(&self) -> &tcl_registry::case_bodies::CaseBodyOperands {
@@ -126,7 +126,7 @@ fn original_scalar_reference_is(
 /// must all agree before this facade can describe possible case bodies.
 pub(crate) fn original_logical_source_case_for_tokens(
     tokens: &crate::ir::CommandTokens,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     metadata: super::super::InvocationMetadataContext<'_>,
 ) -> Option<OriginalSourceCase> {
     // naming.compiler.original-unknown-handler-source-context
@@ -149,7 +149,7 @@ pub(crate) fn original_logical_source_case_for_tokens(
 pub(crate) fn original_native_source_case_for_statement(
     script: &crate::ir::Script,
     statement: &crate::ir::Statement,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     metadata: super::super::InvocationMetadataContext<'_>,
 ) -> Option<OriginalSourceCase> {
     matches!(statement, crate::ir::Statement::Switch { .. }).then_some(())?;
@@ -167,7 +167,7 @@ pub(crate) fn original_native_source_case_for_statement(
 
 fn original_native_handler_for_case_source(
     tokens: &crate::ir::CommandTokens,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     metadata: super::super::InvocationMetadataContext<'_>,
 ) -> Option<super::super::ResolvedStatementInvocation> {
     let binding = tokens.source_binding.as_ref()?;
@@ -203,7 +203,7 @@ fn original_native_handler_for_case_source(
 
 fn original_source_case_projection(
     tokens: &crate::ir::CommandTokens,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     metadata: super::super::InvocationMetadataContext<'_>,
     selected: &super::super::ResolvedStatementInvocation,
 ) -> Option<OriginalSourceCase> {
@@ -279,7 +279,7 @@ fn original_source_case_projection(
 
 fn original_case_registry_words(
     tokens: &crate::ir::CommandTokens,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     metadata: super::super::InvocationMetadataContext<'_>,
     selected: &super::super::ResolvedStatementInvocation,
 ) -> Option<OriginalRegistryWords> {
@@ -417,7 +417,7 @@ fn original_folded_case_source_image(
 pub(super) fn original_folded_case_subject(
     parent: &crate::ir::CommandTokens,
     subject: &tcl_source::words::WordExpr,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     metadata: super::super::InvocationMetadataContext<'_>,
 ) -> Option<tcl_source::words::WordExpr> {
     #[cfg(test)]

@@ -633,7 +633,11 @@ fn a_binder_names_its_frame_and_its_level() {
             &["a", "b", "c", "d"][..],
         ),
     ] {
-        assert_eq!(upvar.resolve_in(args, registry), (level, pairs), "{args:?}");
+        assert_eq!(
+            upvar.resolve_in(args, registry.facts()),
+            (level, pairs),
+            "{args:?}"
+        );
     }
 }
 

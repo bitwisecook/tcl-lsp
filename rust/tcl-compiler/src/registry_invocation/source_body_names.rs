@@ -20,7 +20,8 @@
 
 use std::collections::HashSet;
 use tcl_lexer::NativeWord;
-use tcl_registry::{ArgRole, CommandRegistry, InvocationWord, InvocationWords};
+use tcl_registry::facts::FactView;
+use tcl_registry::{ArgRole, InvocationWord, InvocationWords};
 
 pub(crate) struct OriginalBodyNameCandidates {
     pub(crate) names: HashSet<String>,
@@ -29,7 +30,7 @@ pub(crate) struct OriginalBodyNameCandidates {
 
 pub(crate) fn original_authored_body_name_candidates(
     tokens: &crate::ir::CommandTokens,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<OriginalBodyNameCandidates> {
     let source = super::original_authored_source_structure(tokens, registry)?;
     let bodies = source.with_source_schema(registry, |schema| {
@@ -68,7 +69,7 @@ pub(crate) fn original_authored_body_name_candidates(
 
 fn collect(
     body: &NativeWord,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: Option<tcl_native_model::InvocationDialect>,
     realm: tcl_dialect::model::InvocationRealm,
     depth: u32,

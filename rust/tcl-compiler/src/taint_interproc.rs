@@ -39,8 +39,9 @@
 //! the bare per-function [`crate::compilation_unit::FunctionUnit::taints`].
 
 use std::collections::{HashMap, HashSet, VecDeque};
+use tcl_registry::facts::FactView;
 
-use tcl_registry::{Arity, CommandRegistry};
+use tcl_registry::Arity;
 
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::ir::ProcedureId;
@@ -516,7 +517,7 @@ struct ProcSummaryInputs<'a> {
     qname: &'a str,
     params: &'a [String],
     fu: &'a FunctionUnit,
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     interproc: Option<&'a crate::interprocedural::InterproceduralAnalysis>,
     source: TaintSourceContext<'a>,
     source_formals: Option<crate::signature_scan::formal_parameters::SourceProcedureFormalTopology>,
@@ -650,7 +651,7 @@ fn update_entry(
 #[must_use]
 pub fn solve_interprocedural_taints(
     cu: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> InterprocTaintResult {
     solve_interprocedural_taints_with_seed_option(cu, registry, dialect, None)
@@ -671,7 +672,7 @@ pub fn solve_interprocedural_taints(
 #[allow(clippy::implicit_hasher)]
 pub fn solve_interprocedural_taints_with_external_variable_seeds(
     cu: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     external_variable_seeds: &HashMap<String, TaintLattice>,
 ) -> InterprocTaintResult {
@@ -685,7 +686,7 @@ pub fn solve_interprocedural_taints_with_external_variable_seeds(
 
 fn solve_interprocedural_taints_with_seed_option(
     cu: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     external_variable_seeds: Option<&HashMap<String, TaintLattice>>,
 ) -> InterprocTaintResult {
@@ -736,7 +737,7 @@ fn solve_interprocedural_taints_with_seed_option(
 #[must_use]
 pub fn solve_interprocedural_taints_with(
     cu: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     infer_fn: &mut InferProcSummaryFn<'_>,
 ) -> InterprocTaintResult {
@@ -770,7 +771,7 @@ fn merge_external_taint_seeds(
 
 fn solve_interprocedural_taints_with_context(
     cu: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     interproc: Option<&crate::interprocedural::InterproceduralAnalysis>,
     infer_fn: &mut InferProcSummaryFn<'_>,

@@ -32,9 +32,13 @@ fn exact_procedure_delta_retains_non_binding_opacity() {
     // the exact definition runs. A one-key fast path here would suppress
     // the ordinary observation and lose the external-unit opacity that
     // accompanies the otherwise-exact Define(Procedure).
-    let cu = CompilationUnit::build_for("set marker 1\nproc created {} {return ok}", &reg, false);
+    let cu = CompilationUnit::build_for(
+        "set marker 1\nproc created {} {return ok}",
+        reg.facts(),
+        false,
+    );
     assert!(
-        scan_module_command_mutations(&cu.ir_module, &reg).has_dynamic_mutation(),
+        scan_module_command_mutations(&cu.ir_module, reg.facts()).has_dynamic_mutation(),
         "the historical mutation projection must retain external-unit opacity"
     );
 }
@@ -59,11 +63,11 @@ fn exact_procedure_delta_retains_immediate_body_binding_mutation() {
     // both procedure bodies can already be present in the module inventory.
     let cu = CompilationUnit::build_for(
         "set marker 1\nproc created {} {proc set {} {return hijacked}}",
-        &reg,
+        reg.facts(),
         false,
     );
     assert!(
-        !scan_module_command_mutations(&cu.ir_module, &reg).trusts("set"),
+        !scan_module_command_mutations(&cu.ir_module, reg.facts()).trusts("set"),
         "the historical view must retain the immediately evaluated body's builtin redefinition"
     );
 }
@@ -263,8 +267,8 @@ fn an_unresolved_dispatch_widens_only_through_a_visible_autoload_index() {
         let opaque = |source: &str| {
             let reg = CommandRegistry::build_default()
                 .project_for_profile(tcl_dialect::DialectProfile::find(dialect).unwrap());
-            let cu = CompilationUnit::build_for(source, &reg, false);
-            scan_module_command_mutations(&cu.ir_module, &reg).has_dynamic_mutation()
+            let cu = CompilationUnit::build_for(source, reg.facts(), false);
+            scan_module_command_mutations(&cu.ir_module, reg.facts()).has_dynamic_mutation()
         };
         for source in [
             "unknown missing_command",

@@ -56,9 +56,11 @@ fn original_definition_subjects_keep_supplied_availability_and_missing_input_sep
     let (block, index, symbol) = original_setter_definition_point(function);
     let view = SsaSourceView::at_statement(&function.ssa, block, index);
     let registry = context.commands();
-    let select =
-        |metadata| view.original_definition_name_with_metadata_context(symbol, registry, metadata);
-    let metadata = function.invocation_metadata_context_for_module(registry, &unit.ir_module);
+    let select = |metadata| {
+        view.original_definition_name_with_metadata_context(symbol, registry.facts(), metadata)
+    };
+    let metadata =
+        function.invocation_metadata_context_for_module(registry.facts(), &unit.ir_module);
     let original = select(metadata).expect("actual original receiver under current availability");
     assert_eq!(original.original_name_input().bytes(), b"selected");
     assert_eq!(Some(original.cell()), function.ssa.cell_key(symbol));
@@ -77,7 +79,8 @@ fn original_definition_subjects_keep_supplied_availability_and_missing_input_sep
     );
     assert!(
         select(InvocationMetadataContext::for_analysis_input(
-            registry, &older
+            registry.facts(),
+            &older
         ))
         .is_none()
     );
@@ -89,7 +92,8 @@ fn original_definition_subjects_keep_supplied_availability_and_missing_input_sep
     );
     assert!(
         select(InvocationMetadataContext::for_analysis_input(
-            registry, &foreign
+            registry.facts(),
+            &foreign
         ))
         .is_none()
     );
@@ -107,15 +111,18 @@ fn original_definition_subjects_keep_supplied_availability_and_missing_input_sep
     );
     assert!(
         select(InvocationMetadataContext::for_analysis_input(
-            registry, &changed
+            registry.facts(),
+            &changed
         ))
         .is_none()
     );
     let mut unavailable_module = unit.ir_module.clone();
     unavailable_module.source_metadata_input = None;
     assert!(
-        select(function.invocation_metadata_context_for_module(registry, &unavailable_module))
-            .is_none()
+        select(
+            function.invocation_metadata_context_for_module(registry.facts(), &unavailable_module)
+        )
+        .is_none()
     );
 }
 
@@ -167,7 +174,7 @@ fn supplied_ssa_definition_and_lexical_reads_do_not_reconstruct_catalogue_roles(
         unit.top_level.source_lexer_config(),
     );
     assert_eq!(
-        scanner.scan_word("$lexical [info exists nominal]", registry),
+        scanner.scan_word("$lexical [info exists nominal]", registry.facts()),
         BTreeSet::from(["lexical".to_owned()])
     );
 }

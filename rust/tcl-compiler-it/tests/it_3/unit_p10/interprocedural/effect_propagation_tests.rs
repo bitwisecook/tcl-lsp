@@ -35,17 +35,20 @@ fn irules_registry() -> std::sync::Arc<CommandRegistry> {
 fn analyse_irules(source: &str, registry: &CommandRegistry) -> InterproceduralAnalysis {
     let profile = registry.profile().expect("selected F5 provider profile");
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
-        source, registry, false, profile,
+        source,
+        registry.facts(),
+        false,
+        profile,
     );
     let identities = tcl_compiler::realm::document_realm_bindings_with_source_entry(
         source,
         unit.ir_module.lexer_config,
-        registry,
+        registry.facts(),
         &unit.ir_module.source_entry,
     );
     build_interprocedural_analysis(
         &unit.ir_module,
-        registry,
+        registry.facts(),
         Some(profile),
         ObjectTypeMap::none(),
         &identities,

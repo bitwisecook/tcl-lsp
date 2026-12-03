@@ -23,7 +23,8 @@ use crate::ir::CommandTokens;
 use crate::registry_invocation::InvocationWordOrigin;
 use tcl_lexer::{LexerConfig, NativeWord, SourceImage, Span, WordKind};
 use tcl_names::command::{BindingKind, CommandAllocationSite};
-use tcl_registry::{CommandRegistry, RegistrySemanticKey};
+use tcl_registry::RegistrySemanticKey;
+use tcl_registry::facts::FactView;
 use tcl_syntax::expr::ExprNode;
 use tcl_syntax::expr::parser::{CheckedExprParse, ExprParseContext, NativeExprSyntax};
 use tcl_syntax::naming::NamePolicyProtocol;
@@ -83,7 +84,7 @@ impl OriginalLiteralExpressionBracing {
 
     /// The original selected Registry semantics have not changed.
     #[must_use]
-    pub fn matches_registry(&self, registry: &CommandRegistry) -> bool {
+    pub fn matches_registry(&self, registry: FactView<'_>) -> bool {
         self.registry == registry.snapshot().semantic_key()
     }
 }
@@ -125,7 +126,7 @@ impl OriginalExpressionGapCompaction {
 
     /// Exact original Registry semantic generation retained by issuer.
     #[must_use]
-    pub fn matches_registry(&self, registry: &CommandRegistry) -> bool {
+    pub fn matches_registry(&self, registry: FactView<'_>) -> bool {
         self.expression.matches_registry(registry)
     }
 }
@@ -579,7 +580,7 @@ fn finite_editor_operator_trees(
     candidate: &[u8],
     dialect: tcl_native_model::InvocationDialect,
     config: LexerConfig,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<FiniteEditorOperatorTrees> {
     let mut parser = dialect.expression_parse_context(None);
     parser.lexer_grammar = config.grammar_over(parser.lexer_grammar);
@@ -698,7 +699,7 @@ impl SourceInvocationBinding {
     pub fn original_literal_expression_bracing(
         &self,
         tokens: &CommandTokens,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<OriginalLiteralExpressionBracing> {
         let envelope = self.original_expression_rewrite_envelope(tokens, registry)?;
         original_literal_bracing_operand(self, tokens, registry, envelope, ExpressionRewrite::Brace)
@@ -711,7 +712,7 @@ impl SourceInvocationBinding {
     pub fn original_expression_gap_compaction(
         &self,
         tokens: &CommandTokens,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         candidate: &str,
     ) -> Option<OriginalExpressionGapCompaction> {
         let envelope = self.original_expression_rewrite_envelope(tokens, registry)?;
@@ -730,7 +731,7 @@ impl SourceInvocationBinding {
     fn original_registry_syntax_envelope(
         &self,
         tokens: &CommandTokens,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<ExpressionRewriteEnvelope<'_>> {
         if tokens.source_binding.as_ref() != Some(self) || !self.unobserved_native_dispatch() {
             return brace_refusal(tokens, "original-dispatch-guard");
@@ -787,7 +788,7 @@ impl SourceInvocationBinding {
     pub(crate) fn original_registry_syntax_is_closed(
         &self,
         tokens: &CommandTokens,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> bool {
         self.original_registry_syntax_envelope(tokens, registry)
             .is_some()
@@ -798,7 +799,7 @@ impl SourceInvocationBinding {
     pub(crate) fn original_expression_syntax_gaps(
         &self,
         tokens: &CommandTokens,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         input: &crate::analyser::ResolvedAnalysisInput,
         operand: &NativeWord,
         candidate: &str,
@@ -830,14 +831,19 @@ impl SourceInvocationBinding {
     pub(crate) fn original_expression_boolean_inversion(
         &self,
         tokens: &CommandTokens,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         input: &crate::analyser::ResolvedAnalysisInput,
         operand: &NativeWord,
         candidate: &str,
     ) -> Option<String> {
         let envelope = self.original_registry_syntax_envelope(tokens, registry)?;
         if input.lexer_config() != envelope.config
-            || input.borrowed_context_registry().commands().snapshot() != registry.snapshot()
+            || input
+                .borrowed_context_registry()
+                .commands()
+                .facts()
+                .snapshot()
+                != registry.snapshot()
             || operand.config() != envelope.config
             || operand.image() != envelope.site.source.source_image()
             || operand.group().kind != WordKind::Braced
@@ -895,7 +901,7 @@ impl SourceInvocationBinding {
     pub(crate) fn original_expression_operator_rewrite(
         &self,
         tokens: &CommandTokens,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         input: &crate::analyser::ResolvedAnalysisInput,
         operand: &NativeWord,
         candidate: &str,
@@ -904,7 +910,12 @@ impl SourceInvocationBinding {
         let envelope = self.original_registry_syntax_envelope(tokens, registry)?;
         let variables = &envelope.state.source_variables;
         if input.lexer_config() != envelope.config
-            || input.borrowed_context_registry().commands().snapshot() != registry.snapshot()
+            || input
+                .borrowed_context_registry()
+                .commands()
+                .facts()
+                .snapshot()
+                != registry.snapshot()
             || operand.config() != envelope.config
             || operand.image() != envelope.site.source.source_image()
             || operand.group().kind != WordKind::Braced
@@ -986,7 +997,7 @@ impl SourceInvocationBinding {
     fn original_expression_rewrite_envelope(
         &self,
         tokens: &CommandTokens,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<ExpressionRewriteEnvelope<'_>> {
         let envelope = self.original_registry_syntax_envelope(tokens, registry)?;
         if tokens.words().len() != 2 {
@@ -1080,7 +1091,7 @@ pub(crate) fn configured_expression_syntax_gaps(
 fn original_literal_bracing_operand(
     binding: &SourceInvocationBinding,
     tokens: &CommandTokens,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     envelope: ExpressionRewriteEnvelope<'_>,
     rewrite: ExpressionRewrite<'_>,
 ) -> Option<OriginalLiteralExpressionBracing> {
@@ -1163,7 +1174,7 @@ fn original_literal_bracing_operand(
 
 fn checked_finite_literal_expression(
     tokens: &CommandTokens,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     envelope: ExpressionRewriteEnvelope<'_>,
     native: &[u8],
     policy: NamePolicyProtocol,

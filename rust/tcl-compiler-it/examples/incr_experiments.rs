@@ -306,21 +306,21 @@ fn e6_e7_lattice_costs(root: &Path, dialect: &str) {
     let cfg = LexerConfig::for_dialect(dialect);
     let profile = tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile();
     let t_cu = time(&|| {
-        let _ = CompilationUnit::build_for_with_config(&src, &reg, false, cfg);
+        let _ = CompilationUnit::build_for_with_config(&src, reg.facts(), false, cfg);
     });
     let t_cu_ip = time(&|| {
-        let _ = CompilationUnit::build_for_with_config(&src, &reg, false, cfg)
-            .with_interprocedural(&reg, Some(profile));
+        let _ = CompilationUnit::build_for_with_config(&src, reg.facts(), false, cfg)
+            .with_interprocedural(reg.facts(), Some(profile));
     });
     let t_checks = time(&|| {
-        let cu = CompilationUnit::build_for_with_config(&src, &reg, false, cfg)
-            .with_interprocedural(&reg, Some(profile));
-        let _ = run_all_checks(&cu, &reg, Some(profile));
+        let cu = CompilationUnit::build_for_with_config(&src, reg.facts(), false, cfg)
+            .with_interprocedural(reg.facts(), Some(profile));
+        let _ = run_all_checks(&cu, reg.facts(), Some(profile));
     });
     let t_opt = time(&|| {
-        let _ = optimise_with_dialect(&src, &reg, Some(profile));
+        let _ = optimise_with_dialect(&src, reg.facts(), Some(profile));
     });
-    let nprocs = CompilationUnit::build_for_with_config(&src, &reg, false, cfg)
+    let nprocs = CompilationUnit::build_for_with_config(&src, reg.facts(), false, cfg)
         .procedures
         .len();
     println!("\n== E6 lattice costs (practcl, {nprocs} procs) ==");

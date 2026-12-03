@@ -25,7 +25,7 @@ use tcl_registry::CommandRegistry;
 
 fn trace_callback_arity(source: &str) -> tcl_registry::AppendedArity {
     let registry = CommandRegistry::build_default();
-    let result = tcl_compiler::signature_scan::extract_signatures(source, &registry);
+    let result = tcl_compiler::signature_scan::extract_signatures(source, registry.facts());
     let callbacks: Vec<_> = result
         .command_invocations
         .iter()

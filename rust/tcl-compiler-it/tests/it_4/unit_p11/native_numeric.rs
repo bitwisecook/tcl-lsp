@@ -31,7 +31,7 @@ fn inspect_read<T>(
     let bindings = SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::for_profile(registry.profile()),
-        registry,
+        registry.facts(),
         SourceAnalysisOptions {
             invocation_dialect: registry
                 .profile()
@@ -59,10 +59,10 @@ fn a_coercing_write_callback_retires_an_arithmetic_result_shape() {
             let place = tcl_compiler::var_resolve::resolve_substitution_access(
                 &read.original_spelling,
                 context,
-                registry,
+                registry.facts(),
                 tcl_registry::TraceOperation::Read,
             );
-            assert!(!context.contents_already_native_numeric_at(&place, registry));
+            assert!(!context.contents_already_native_numeric_at(&place, registry.facts()));
         }
     });
 }
@@ -76,10 +76,10 @@ fn a_count_result_shape_retires_after_a_coercing_write_callback() {
             let place = tcl_compiler::var_resolve::resolve_substitution_access(
                 &read.original_spelling,
                 context,
-                registry,
+                registry.facts(),
                 tcl_registry::TraceOperation::Read,
             );
-            assert!(!context.contents_already_native_numeric_at(&place, registry));
+            assert!(!context.contents_already_native_numeric_at(&place, registry.facts()));
         }
     });
 }
@@ -95,10 +95,10 @@ fn an_expression_script_cannot_preserve_an_increment_shape() {
                 let place = tcl_compiler::var_resolve::resolve_substitution_access(
                     &read.original_spelling,
                     context,
-                    registry,
+                    registry.facts(),
                     tcl_registry::TraceOperation::Read,
                 );
-                assert!(!context.contents_already_native_numeric_at(&place, registry));
+                assert!(!context.contents_already_native_numeric_at(&place, registry.facts()));
             }
         },
     );
@@ -132,22 +132,22 @@ fn joined_numeric_producers_retain_only_their_closed_current_category() {
                 let place = tcl_compiler::var_resolve::resolve_substitution_access(
                     &read.original_spelling,
                     context,
-                    registry,
+                    registry.facts(),
                     tcl_registry::TraceOperation::Read,
                 );
                 assert_eq!(
-                    context.contents_native_numeric_category_at(&place, registry),
+                    context.contents_native_numeric_category_at(&place, registry.facts()),
                     expected,
                     "{source}: {:?}",
                     context.value_representations
                 );
                 assert!(
                     context
-                        .contents_native_numeric_at(&place, registry)
+                        .contents_native_numeric_at(&place, registry.facts())
                         .is_none()
                 );
                 assert_eq!(
-                    context.contents_native_string_access_closed_at(&place, registry),
+                    context.contents_native_string_access_closed_at(&place, registry.facts()),
                     right != "[opaque]" && right != "2",
                     "{source}"
                 );
@@ -176,18 +176,18 @@ fn executed_arithmetic_result_shape_is_independent_of_operand_erasure() {
                     let place = tcl_compiler::var_resolve::resolve_substitution_access(
                         &read.original_spelling,
                         context,
-                        registry,
+                        registry.facts(),
                         tcl_registry::TraceOperation::Read,
                     );
                     assert_eq!(
-                        context.contents_already_native_numeric_at(&place, registry),
+                        context.contents_already_native_numeric_at(&place, registry.facts()),
                         expected,
                         "{profile}: {expression}: {:?}",
                         context.value_representations
                     );
                     assert!(
                         context
-                            .contents_native_numeric_at(&place, registry)
+                            .contents_native_numeric_at(&place, registry.facts())
                             .is_none()
                     );
                 }
@@ -209,11 +209,11 @@ fn pooled_native_result_contents_do_not_mint_a_numeric_representation() {
                 let place = tcl_compiler::var_resolve::resolve_substitution_access(
                     &read.original_spelling,
                     context,
-                    registry,
+                    registry.facts(),
                     tcl_registry::TraceOperation::Read,
                 );
                 assert_eq!(
-                    context.literal_contents_at(&place, registry),
+                    context.literal_contents_at(&place, registry.facts()),
                     Some(expected),
                     "{profile}: native normal result bytes remain independent of pool representation"
                 );
@@ -235,20 +235,26 @@ fn normalised_result_strings_prove_only_literal_pool_disjointness() {
                     let place = tcl_compiler::var_resolve::resolve_substitution_access(
                         &read.original_spelling,
                         context,
-                        registry,
+                        registry.facts(),
                         tcl_registry::TraceOperation::Read,
                     );
                     assert_eq!(
-                        context.contents_already_native_numeric_at(&place, registry),
+                        context.contents_already_native_numeric_at(&place, registry.facts()),
                         expected,
                         "{profile}: {expression}: {:?}",
                         context.value_representations
                     );
-                    assert!(context.literal_contents_at(&place, registry).is_none());
+                    assert!(
+                        context
+                            .literal_contents_at(&place, registry.facts())
+                            .is_none()
+                    );
                     if expected {
                         let mut unknown = context.as_ref().clone();
                         unknown.invalidate_shared_representations();
-                        assert!(!unknown.contents_already_native_numeric_at(&place, registry));
+                        assert!(
+                            !unknown.contents_already_native_numeric_at(&place, registry.facts())
+                        );
                     }
                 }
             });
@@ -266,11 +272,15 @@ fn integer_contents_join_closes_conversion_without_an_intrep_or_value() {
             let place = tcl_compiler::var_resolve::resolve_substitution_access(
                 &read.original_spelling,
                 context,
-                registry,
+                registry.facts(),
                 tcl_registry::TraceOperation::Read,
             );
-            assert!(!context.contents_already_native_numeric_at(&place, registry));
-            assert!(context.literal_contents_at(&place, registry).is_none());
+            assert!(!context.contents_already_native_numeric_at(&place, registry.facts()));
+            assert!(
+                context
+                    .literal_contents_at(&place, registry.facts())
+                    .is_none()
+            );
         }
     });
 }
@@ -293,7 +303,7 @@ fn stock_length_cache_requires_the_selected_original_class() {
                 let place = tcl_compiler::var_resolve::resolve_substitution_access(
                     &read.original_spelling,
                     context,
-                    registry,
+                    registry.facts(),
                     tcl_registry::TraceOperation::Read,
                 );
                 assert_eq!(
@@ -302,7 +312,7 @@ fn stock_length_cache_requires_the_selected_original_class() {
                     "{profile}: {:?}",
                     context.value_representations
                 );
-                assert!(!context.contents_already_native_numeric_at(&place, registry));
+                assert!(!context.contents_already_native_numeric_at(&place, registry.facts()));
             }
         });
     }
@@ -322,11 +332,11 @@ fn normal_length_preserves_only_the_audited_numeric_cache() {
                     let place = tcl_compiler::var_resolve::resolve_substitution_access(
                         &read.original_spelling,
                         context,
-                        registry,
+                        registry.facts(),
                         tcl_registry::TraceOperation::Read,
                     );
                     assert_eq!(
-                        context.contents_already_native_numeric_at(&place, registry),
+                        context.contents_already_native_numeric_at(&place, registry.facts()),
                         preserves,
                         "{profile}: {:?}",
                         context.value_representations
@@ -360,11 +370,11 @@ fn fresh_stock_integer_contents_survive_without_current_integer_cache() {
                     let place = tcl_compiler::var_resolve::resolve_substitution_access(
                         &read.original_spelling,
                         context,
-                        registry,
+                        registry.facts(),
                         tcl_registry::TraceOperation::Read,
                     );
                     assert_ne!(
-                        context.contents_native_numeric_category_at(&place, registry),
+                        context.contents_native_numeric_category_at(&place, registry.facts()),
                         Some(tcl_registry::TclType::Int)
                     );
                 }
@@ -386,13 +396,13 @@ fn unknown_increment_contents_prove_only_current_numeric_shape() {
             let place = tcl_compiler::var_resolve::resolve_substitution_access(
                 &read.original_spelling,
                 context,
-                registry,
+                registry.facts(),
                 tcl_registry::TraceOperation::Read,
             );
             assert!(
-                context.contents_already_native_numeric_at(&place, registry),
+                context.contents_already_native_numeric_at(&place, registry.facts()),
                 "place={place:?} success={} presence={:?} origin={:?} kind={:?} dialect={:?} repr={:?}",
-                context.read_produces_value(&place, registry),
+                context.read_produces_value(&place, registry.facts()),
                 context.contents_presence(&place),
                 context.contents_origin(&place),
                 context.root_contents_kind(&place),
@@ -401,7 +411,7 @@ fn unknown_increment_contents_prove_only_current_numeric_shape() {
             );
             assert!(
                 context
-                    .contents_native_numeric_at(&place, registry)
+                    .contents_native_numeric_at(&place, registry.facts())
                     .is_none()
             );
             assert_eq!(
@@ -410,7 +420,7 @@ fn unknown_increment_contents_prove_only_current_numeric_shape() {
             );
             let mut coerced = context.as_ref().clone();
             coerced.invalidate_shared_representations();
-            assert!(!coerced.contents_already_native_numeric_at(&place, registry));
+            assert!(!coerced.contents_already_native_numeric_at(&place, registry.facts()));
         },
     );
 }
@@ -427,18 +437,22 @@ fn unknown_list_length_result_proves_shape_without_numeric_contents() {
                     let place = tcl_compiler::var_resolve::resolve_substitution_access(
                         &read.original_spelling,
                         context,
-                        registry,
+                        registry.facts(),
                         tcl_registry::TraceOperation::Read,
                     );
                     assert!(
-                        context.contents_already_native_numeric_at(&place, registry),
+                        context.contents_already_native_numeric_at(&place, registry.facts()),
                         "{profile}: {place:?} {:?}",
                         context.value_representations
                     );
-                    assert!(context.literal_contents_at(&place, registry).is_none());
                     assert!(
                         context
-                            .contents_native_numeric_at(&place, registry)
+                            .literal_contents_at(&place, registry.facts())
+                            .is_none()
+                    );
+                    assert!(
+                        context
+                            .contents_native_numeric_at(&place, registry.facts())
                             .is_none()
                     );
                     assert_eq!(
@@ -464,11 +478,11 @@ fn native_count_shape_follows_only_actual_value_formals() {
                     let place = tcl_compiler::var_resolve::resolve_substitution_access(
                         &read.original_spelling,
                         context,
-                        registry,
+                        registry.facts(),
                         tcl_registry::TraceOperation::Read,
                     );
                     assert_eq!(
-                        context.contents_already_native_numeric_at(&place, registry),
+                        context.contents_already_native_numeric_at(&place, registry.facts()),
                         expected,
                         "{actual}: {:?}",
                         context.value_representations
@@ -488,10 +502,10 @@ fn a_write_callback_can_coerce_an_increment_shape_without_changing_bytes() {
             let place = tcl_compiler::var_resolve::resolve_substitution_access(
                 &read.original_spelling,
                 context,
-                registry,
+                registry.facts(),
                 tcl_registry::TraceOperation::Read,
             );
-            assert!(!context.contents_already_native_numeric_at(&place, registry));
+            assert!(!context.contents_already_native_numeric_at(&place, registry.facts()));
         }
     });
 }

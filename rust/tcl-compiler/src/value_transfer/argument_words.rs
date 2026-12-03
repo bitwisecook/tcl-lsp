@@ -28,8 +28,7 @@ use tcl_registry::value_transfer::{
     ResolvedInvocationView,
 };
 use tcl_registry::{
-    ArgRole, CommandRegistry, InvocationWord, InvocationWordKind, ResolvedInvocation,
-    SemanticOperationId,
+    ArgRole, InvocationWord, InvocationWordKind, ResolvedInvocation, SemanticOperationId,
 };
 use tcl_syntax::word_rules::WordValueRules;
 
@@ -37,7 +36,10 @@ use tcl_syntax::word_rules::WordValueRules;
 /// lowering `hook` produces it, shortest spelling first so the head a
 /// consumer resolves through is stable. A typed node records no spelling,
 /// so these are what binding validity is asked about.
-pub(super) fn typed_node_commands(registry: &CommandRegistry, hook: LoweringHookId) -> Vec<&str> {
+pub(super) fn typed_node_commands(
+    registry: tcl_registry::facts::FactView<'_>,
+    hook: LoweringHookId,
+) -> Vec<&str> {
     let mut names: Vec<&str> = registry
         .command_names_for_semantic_operation(SemanticOperationId::StructuredLowering(hook))
         .collect();

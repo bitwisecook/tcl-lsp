@@ -23,9 +23,9 @@
 //! index words and the replacement (or `""`) for `STR_REPLACE`. Any other
 //! word count fails the member compiler.
 
+use crate::native_compilation::NativeCompilerImplementationLookup;
 use crate::native_compilation::{
-    NativeCompilationSelection, NativeCompilationWordShape as Shape,
-    NativeCompilerImplementationLookup, NativeNamedInvocationProtocol,
+    NativeCompilationSelection, NativeCompilationWordShape as Shape, NativeNamedInvocationProtocol,
 };
 use crate::native_compiler_word_projection::{
     NativeCompilerWordOperand, NativeProjectedCompilerWord, project_native_compiler_words,
@@ -37,7 +37,8 @@ use tcl_syntax::native_compiled_index::{
     NativeCompiledListIndex as Index, NativeCompiledListRange,
 };
 
-pub(crate) const STRING_REPLACE_IMPLEMENTATION: NativeCompilerImplementationLookup =
+/// The original private `string replace` worker its compiler names.
+pub const STRING_REPLACE_IMPLEMENTATION: NativeCompilerImplementationLookup =
     NativeCompilerImplementationLookup {
         ensemble: "::string",
         member: "replace",
@@ -305,7 +306,7 @@ mod tests {
     use NativeStringReplaceOperation as Operation;
 
     fn recipe(source: &str, version: TclVersion) -> Option<NativeStringReplaceInstruction> {
-        let dialect = tcl_native_model::InvocationDialect::for_version(version);
+        let dialect = crate::InvocationDialect::for_version(version);
         let parsed = tcl_lexer::native_script_words_in(
             tcl_lexer::SourceImage::native(source.as_bytes()),
             tcl_lexer::Span::new(0, u32::try_from(source.len()).unwrap()),

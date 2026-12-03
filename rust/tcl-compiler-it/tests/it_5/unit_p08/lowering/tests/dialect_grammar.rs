@@ -45,7 +45,7 @@ fn body_relex_follows_the_document_dialect_not_the_default() {
     // End to end: the same fact decides whether the outer `eval` relaxes
     // to an inline `Block` or stays a runtime `Barrier`.
     let source = "eval {foo {a}{eval $x}}";
-    let irules_module = lower_to_ir_with_config(source, registry, irules_config);
+    let irules_module = lower_to_ir_with_config(source, registry.facts(), irules_config);
     assert_eq!(irules_module.top_level.statements.len(), 1);
     assert_runtime_opaque_call(&irules_module.top_level.statements[0], registry, "eval");
 
@@ -55,7 +55,8 @@ fn body_relex_follows_the_document_dialect_not_the_default() {
     // relaxation is declined here too, by the parse gate rather than the
     // barrier gate (#1829): inlining would lower the malformed text with
     // the lenient lowering and give it a meaning C never gives it.
-    let tcl_module = lower_to_ir_with_config(source, registry, tcl_lexer::LexerConfig::default());
+    let tcl_module =
+        lower_to_ir_with_config(source, registry.facts(), tcl_lexer::LexerConfig::default());
     assert!(
         matches!(
             tcl_module.top_level.statements.as_slice(),
@@ -71,7 +72,7 @@ fn body_relex_follows_the_document_dialect_not_the_default() {
     // stopped happening at all.
     let relaxable = lower_to_ir_with_config(
         "eval {foo a b}",
-        registry,
+        registry.facts(),
         tcl_lexer::LexerConfig::default(),
     );
     assert!(
@@ -95,7 +96,8 @@ fn jim_expr_sugar_lowers_as_an_anchored_expression() {
     let jim = tcl_registry::model::resolve_environment("jim").unit_profile();
     let registry = tcl_registry::model::ingress::static_context_for_profile(jim).commands();
     let config = tcl_lexer::LexerConfig::from_grammar(jim.grammar);
-    let module = lower_to_ir_with_config("set x $($a*2)\nreturn $($a+1)\n", registry, config);
+    let module =
+        lower_to_ir_with_config("set x $($a*2)\nreturn $($a+1)\n", registry.facts(), config);
     let statements = module.top_level.statements.as_slice();
     match statements {
         [

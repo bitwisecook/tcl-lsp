@@ -38,7 +38,7 @@ impl AnalysisResult {
         &self,
         declaration: &crate::signature_scan::original_name::SourceDeclarationMetadata<ProcDef>,
         new_native_tail: &[u8],
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<crate::command_binding::OriginalScalarBodyAlphaRename> {
         self.original_scalar_alpha_for_formals(
             declaration,
@@ -55,7 +55,7 @@ impl AnalysisResult {
         &self,
         declaration: &crate::signature_scan::original_name::SourceDeclarationMetadata<ProcDef>,
         new_native_tail: &[u8],
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<crate::command_binding::OriginalScalarBodyAlphaRename> {
         self.original_scalar_alpha_for_formals(
             declaration,
@@ -69,7 +69,7 @@ impl AnalysisResult {
         &self,
         declaration: &crate::signature_scan::original_name::SourceDeclarationMetadata<ProcDef>,
         new_native_tail: &[u8],
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         selection: ScalarAlphaFormalSelection,
     ) -> Option<crate::command_binding::OriginalScalarBodyAlphaRename> {
         use crate::signature_scan::variable_symbol::OriginalVariableSymbolReceiver;
@@ -146,7 +146,7 @@ impl AnalysisResult {
         &self,
         declaration: &crate::signature_scan::original_name::SourceDeclarationMetadata<ProcDef>,
         proposed: &[u8],
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<crate::command_binding::OriginalLocalStoreAlphaRename> {
         if !self.retains_original_procedure(declaration)
             || !self.matches_original_source_image(

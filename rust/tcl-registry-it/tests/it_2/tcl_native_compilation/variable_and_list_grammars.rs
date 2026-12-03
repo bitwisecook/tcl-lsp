@@ -19,6 +19,8 @@
 //! The variable and list compilers: array, global, upvar, unset, assignment, insertion, index and concat.
 
 use super::*;
+use tcl_registry::NativeCompiledBodySelection;
+use tcl_registry::NativeWordSelection;
 
 #[test]
 fn array_specialised_compilation_retains_workers_and_shape_protocols() {

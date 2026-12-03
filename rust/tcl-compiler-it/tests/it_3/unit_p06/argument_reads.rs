@@ -40,7 +40,7 @@ fn native_container_reads_use_the_evaluated_argument_address() {
             let bindings = SourceCommandBindings::analyse_with_options(
                 source,
                 tcl_lexer::LexerConfig::for_profile(registry.profile()),
-                registry,
+                registry.facts(),
                 tcl_compiler::command_binding::SourceAnalysisOptions {
                     invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(
                         registry.profile().unwrap(),

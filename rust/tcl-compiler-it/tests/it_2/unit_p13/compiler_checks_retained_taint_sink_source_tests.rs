@@ -40,7 +40,7 @@ fn taint_sink_retains_original_invocation_independently_of_report_labels() {
         let cu = CompilationUnit::build_with_analysis_input(
             source,
             UnitBuildOptions {
-                registry: context.commands(),
+                registry: context.commands().facts(),
                 defer_top_level: false,
                 config,
                 dialect: Some(environment.unit_profile()),
@@ -50,10 +50,14 @@ fn taint_sink_retains_original_invocation_independently_of_report_labels() {
             None,
             &input,
         );
-        let diagnostic = run_all_checks(&cu, context.commands(), Some(environment.unit_profile()))
-            .into_iter()
-            .find(|diagnostic| diagnostic.code == DiagCode::T101)
-            .expect("the original output sink warning");
+        let diagnostic = run_all_checks(
+            &cu,
+            context.commands().facts(),
+            Some(environment.unit_profile()),
+        )
+        .into_iter()
+        .find(|diagnostic| diagnostic.code == DiagCode::T101)
+        .expect("the original output sink warning");
         let tcl_compiler::compiler_checks::CheckPayload::Taint(subject) = &diagnostic.payload
         else {
             panic!("T101 carries a taint payload");

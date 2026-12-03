@@ -130,28 +130,29 @@ fn measure(path: &Path, reg: &CommandRegistry, repeats: usize) -> Option<Row> {
     let lines = src.lines().count();
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         let cu_ms = best_ms(repeats, || {
-            let cu = CompilationUnit::build_for(&src, reg, false).with_interprocedural(
-                reg,
+            let cu = CompilationUnit::build_for(&src, reg.facts(), false).with_interprocedural(
+                reg.facts(),
                 Some(
                     tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
                 ),
             );
             std::hint::black_box(&cu);
         });
-        let cu = CompilationUnit::build_for(&src, reg, false).with_interprocedural(
-            reg,
+        let cu = CompilationUnit::build_for(&src, reg.facts(), false).with_interprocedural(
+            reg.facts(),
             Some(tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile()),
         );
         let lattice_ms = best_ms(repeats, || {
-            std::hint::black_box(object_handle_classes(&cu, reg));
+            std::hint::black_box(object_handle_classes(&cu, reg.facts()));
         });
         let full_ms = best_ms(repeats, || {
-            std::hint::black_box(object_handle_facts(&cu, reg));
+            std::hint::black_box(object_handle_facts(&cu, reg.facts()));
         });
         let fast_walk_ms = best_ms(repeats, || {
-            std::hint::black_box(object_handle_classes_full_walk(&cu, reg));
+            std::hint::black_box(object_handle_classes_full_walk(&cu, reg.facts()));
         });
-        let (facts, stats) = tcl_compiler::object_types::object_handle_facts_instrumented(&cu, reg);
+        let (facts, stats) =
+            tcl_compiler::object_types::object_handle_facts_instrumented(&cu, reg.facts());
         Row {
             path: path.to_path_buf(),
             lines,

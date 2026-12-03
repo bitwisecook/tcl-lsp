@@ -355,9 +355,14 @@ fn named_command_surface_override_cannot_hide_compiled_release_commands() {
     let v90 = tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile();
     let registry = tcl_registry::model::ingress::static_context_for_profile(v91).commands();
     let config = tcl_lexer::LexerConfig::from_grammar(v91.grammar);
-    let ir = lower_to_ir("lassign {a b} x; set x", registry, config, Some(v91));
+    let ir = lower_to_ir(
+        "lassign {a b} x; set x",
+        registry.facts(),
+        config,
+        Some(v91),
+    );
     let cfg = build_cfg_codegen(&ir, false);
-    let module = codegen_module(&cfg, &ir, registry).expect("original source namespace");
+    let module = codegen_module(&cfg, &ir, registry.facts()).expect("original source namespace");
 
     let mut vm = tcl_vm::test_support::native_vm_for_profile(v91, Box::new(std::io::stdout()));
     assert!(
@@ -430,9 +435,14 @@ fn command_surface_override_rejects_a_same_release_narrower_profile() {
     let config = tcl_lexer::LexerConfig::from_grammar(bpf.grammar);
     // `lassign` becomes list/variable opcodes, so it proves that module
     // profile validation alone cannot enforce a later command-surface change.
-    let ir = lower_to_ir("lassign {a b} x; set x", registry, config, Some(bpf));
+    let ir = lower_to_ir(
+        "lassign {a b} x; set x",
+        registry.facts(),
+        config,
+        Some(bpf),
+    );
     let cfg = build_cfg_codegen(&ir, false);
-    let module = codegen_module(&cfg, &ir, registry).expect("original source namespace");
+    let module = codegen_module(&cfg, &ir, registry.facts()).expect("original source namespace");
 
     let mut vm = tcl_vm::test_support::native_vm();
     vm.set_dialect_profile(bpf);

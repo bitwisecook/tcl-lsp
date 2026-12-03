@@ -24,7 +24,7 @@ fn select(arguments: &[InvocationWord<'_>]) -> Option<AuthoredSourceOperationCon
     let context = tcl_registry::model::ingress::static_context_for("tcl8.6");
     let dialect = tcl_native_model::InvocationDialect::of_profile(context.commands().profile()?);
     tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-        context.commands(),
+        context.commands().facts(),
         Some(context.context()),
         InvocationWords::structured(InvocationWord::Literal("trace"), arguments)
             .with_dialect(dialect),
@@ -126,7 +126,7 @@ fn source_coverage_never_drops_extra_effects_or_borrows_a_missing_hook() {
     ];
     let mut selected =
         tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-            context.commands(),
+            context.commands().facts(),
             Some(context.context()),
             InvocationWords::structured(Literal("trace"), &arguments).with_dialect(dialect),
             tcl_dialect::model::InvocationRealm::RuleLoader,

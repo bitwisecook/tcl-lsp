@@ -39,14 +39,14 @@ use crate::ir::Statement;
 use crate::math_function_binding::ExpressionMathBindings;
 use crate::ssa::{SsaFunction, SsaSourceView, ValueKey};
 use std::collections::{HashMap, HashSet};
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 fn observed_store_keys(
     ssa: &SsaFunction,
     block: BlockId,
     index: usize,
     statement: &Statement,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> HashSet<tcl_names::variable::VariableCellKey> {
     let Some(points) = &ssa.point_contexts else {
         return HashSet::new();

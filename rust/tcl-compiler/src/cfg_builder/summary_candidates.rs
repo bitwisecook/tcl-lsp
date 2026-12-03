@@ -22,7 +22,7 @@ use crate::command_binding::SourceOriginLexical;
 use crate::ir::{CommandTokens, Module, ProcedureId};
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 /// The actual Module issuing summary coordinates and original call receipts.
 /// Unavailable ownership cannot select a procedure. Raw memo identity retains
@@ -47,7 +47,7 @@ impl Hash for OriginalProcedureSummaryOwners {
 impl OriginalProcedureSummaryOwners {
     /// Retain the unchanged source Module and its real issued body coordinates.
     #[must_use]
-    pub fn for_module(module: &Module, registry: &CommandRegistry) -> Self {
+    pub fn for_module(module: &Module, registry: FactView<'_>) -> Self {
         Self(
             module
                 .retained_source_bindings
@@ -57,7 +57,7 @@ impl OriginalProcedureSummaryOwners {
         )
     }
 
-    pub(super) fn module(&self, registry: &CommandRegistry) -> Option<&Module> {
+    pub(super) fn module(&self, registry: FactView<'_>) -> Option<&Module> {
         let module = self.0.as_deref()?;
         module
             .retained_source_bindings
@@ -69,7 +69,7 @@ impl OriginalProcedureSummaryOwners {
     pub(super) fn calls(
         &self,
         tokens: &CommandTokens,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<
         Vec<(
             ProcedureId,
@@ -124,7 +124,7 @@ impl OriginalProcedureSummaryOwners {
     pub(super) fn may_calls(
         &self,
         tokens: &CommandTokens,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<crate::registry_invocation::OriginalProcedureMayDependencies> {
         if let Some(calls) = self.calls(tokens, registry) {
             return Some(
@@ -144,7 +144,7 @@ impl OriginalProcedureSummaryOwners {
     pub(super) fn children(
         &self,
         tokens: &CommandTokens,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<Vec<CommandTokens>> {
         let binding = tokens.source_binding.as_ref()?;
         let metadata = match self.module(registry) {

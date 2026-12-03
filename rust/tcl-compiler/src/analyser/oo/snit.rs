@@ -239,7 +239,8 @@ impl Analyser {
         let base_implicits = self
             .definition_grammar("snit::type")
             .or_else(|| {
-                tcl_registry::installed().native_hook("snit", |hooks| hooks.definition_body)
+                tcl_registry::facts::HookDispatch::installed()
+                    .native("snit", |hooks| hooks.definition_body)
             })
             .map_or(&[][..], |base| base.implicit_vars);
         class_def.variables = instance_vars

@@ -23,6 +23,7 @@
 use crate::command_binding::SourceOriginLexical;
 use std::borrow::Cow;
 use std::collections::BTreeMap;
+use tcl_registry::facts::FactView;
 
 mod declared_source;
 mod original_bindings;
@@ -31,7 +32,6 @@ pub(crate) use declared_source::document_realm_with_declared_contracts;
 mod source_transition_advice;
 
 use crate::command_binding::{SourceCommandBindings, SourceInvocationBinding};
-use tcl_registry::CommandRegistry;
 use tcl_registry::model::{BindingKnowledge, BindingTarget, ResolvedContext, SpecKey};
 
 /// What a command head resolves to at one point in a document.
@@ -223,7 +223,7 @@ impl CommandBindingRealm {
     pub(crate) fn declaration_caller_alias_arguments(
         &self,
         invocation: &crate::ir::CommandTokens,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<Vec<String>> {
         self.bindings.declaration_caller_alias_arguments_with(
             invocation,
@@ -237,7 +237,7 @@ impl CommandBindingRealm {
     /// each word's occurrences across this realm's regions.
     pub(crate) fn original_math_functions_in_source(
         &self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         image: &tcl_lexer::SourceImage,
         config: tcl_lexer::LexerConfig,
         region: tcl_lexer::Span,
@@ -308,7 +308,7 @@ impl CommandBindingRealm {
         context
             .context()
             .resolve_spec_in_realm(
-                context.commands(),
+                context.commands().facts(),
                 &head,
                 tcl_dialect::model::InvocationRealm::RuleLoader,
             )
@@ -343,7 +343,7 @@ impl CommandBindingRealm {
         context
             .context()
             .resolve_spec_in_realm(
-                context.commands(),
+                context.commands().facts(),
                 &head,
                 tcl_dialect::model::InvocationRealm::RuleLoader,
             )
@@ -626,7 +626,7 @@ impl CommandBindingRealm {
         image: &tcl_lexer::SourceImage,
         config: tcl_lexer::LexerConfig,
         cursor: u32,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<tcl_lexer::Span> {
         // Implementation contract: naming.source.incomplete-body-header-metadata
         // docs/design/analysis/name-resolution-proofs/incomplete-body-header-metadata.md
@@ -640,7 +640,7 @@ impl CommandBindingRealm {
     pub fn original_declaration_assistance(
         &self,
         tokens: &crate::ir::CommandTokens,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<crate::registry_invocation::OriginalDeclarationAssistance> {
         let advice = self
             .bindings
@@ -662,7 +662,7 @@ impl CommandBindingRealm {
         &self,
         tokens: &crate::ir::CommandTokens,
         read_offset: u32,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<crate::command_binding::SourceCallerFrameInvocationTemplate> {
         self.bindings
             .caller_frame_invocation_template_at(tokens, read_offset, registry)
@@ -712,7 +712,7 @@ impl CommandBindingRealm {
     /// Exact native command-table math lookup after the original operands.
     pub fn diagnostic_math_function_presence_at(
         &self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         function: &str,
         offset: u32,
     ) -> crate::command_binding::SourceCommandSlotPresence {
@@ -843,7 +843,7 @@ impl CommandBindingRealm {
     pub fn knowledge_at(
         &self,
         context: &ResolvedContext,
-        commands: &CommandRegistry,
+        commands: FactView<'_>,
         head: &str,
         at: u32,
     ) -> BindingKnowledge {
@@ -935,7 +935,7 @@ impl tcl_registry::events::CommandHeadResolver for CommandBindingRealm {
 pub fn document_realm_bindings(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> CommandBindingRealm {
     // A hosted F5 document names its commands only under its hosted source
     // entry; without it no head is an original input and every one reads
@@ -963,7 +963,7 @@ pub fn document_realm_bindings(
 fn hosted_document_realm_bindings(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<CommandBindingRealm> {
     let context = std::sync::Arc::new(
         tcl_registry::model::ingress::context_for_profile(dialect)
@@ -986,7 +986,7 @@ fn hosted_document_realm_bindings(
 pub fn document_realm_bindings_with_config(
     source: &str,
     config: tcl_lexer::LexerConfig,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> CommandBindingRealm {
     realm_from_source_bindings(
         SourceCommandBindings::analyse(source, config, registry),
@@ -1008,6 +1008,7 @@ pub fn document_realm_bindings_for_fresh_hosted_source(
     let profile = input.unit_profile();
     if !input.has_hosted_source_name_context()
         || registry
+            .facts()
             .profile()
             .is_none_or(|actual| actual.cache_key() != profile.cache_key())
         || context.context().environment.id
@@ -1020,14 +1021,21 @@ pub fn document_realm_bindings_for_fresh_hosted_source(
     }
     let config = input.lexer_config();
     let entry = crate::command_binding::SourceAnalysisEntry::for_supplied_source(
-        registry,
+        registry.facts(),
         input,
         config,
         Some(input.unit_profile()),
     );
-    let bindings =
-        SourceCommandBindings::analyse_with_options(source, config, registry, entry.options());
-    Some(realm_from_source_bindings(bindings, registry).with_resolved_analysis_input(input.clone()))
+    let bindings = SourceCommandBindings::analyse_with_options(
+        source,
+        config,
+        registry.facts(),
+        entry.options(),
+    );
+    Some(
+        realm_from_source_bindings(bindings, registry.facts())
+            .with_resolved_analysis_input(input.clone()),
+    )
 }
 
 /// Interpret source with the driver's retained execution target and full body
@@ -1045,7 +1053,7 @@ pub fn document_realm_bindings_with_resolved_input(
     let context = input.context_registry();
     let config = input.lexer_config();
     let entry = crate::command_binding::SourceAnalysisEntry::for_supplied_source(
-        context.commands(),
+        context.commands().facts(),
         input,
         config,
         Some(input.unit_profile()),
@@ -1054,10 +1062,10 @@ pub fn document_realm_bindings_with_resolved_input(
     let bindings = SourceCommandBindings::analyse_with_options(
         source,
         config,
-        context.commands(),
+        context.commands().facts(),
         declared.map_or(options, |contracts| contracts.with_options(options)),
     );
-    realm_from_source_bindings(bindings, context.commands())
+    realm_from_source_bindings(bindings, context.commands().facts())
         .with_resolved_analysis_input(input.clone())
 }
 
@@ -1074,7 +1082,7 @@ pub(crate) fn document_shell_realm_with_resolved_input(
     let context = input.context_registry();
     let config = input.lexer_config();
     let dialect = crate::environment_ingress::authoring_invocation_dialect(
-        context.commands(),
+        context.commands().facts(),
         Some(input.unit_profile()),
         config,
     );
@@ -1087,9 +1095,13 @@ pub(crate) fn document_shell_realm_with_resolved_input(
         unentered: true,
         ..crate::command_binding::SourceAnalysisOptions::default()
     };
-    let bindings =
-        SourceCommandBindings::analyse_with_options(source, config, context.commands(), options);
-    realm_from_source_bindings(bindings, context.commands())
+    let bindings = SourceCommandBindings::analyse_with_options(
+        source,
+        config,
+        context.commands().facts(),
+        options,
+    );
+    realm_from_source_bindings(bindings, context.commands().facts())
         .with_resolved_analysis_input(input.clone())
 }
 
@@ -1108,10 +1120,10 @@ pub(crate) fn document_lexical_realm_with_resolved_input(
     let bindings = SourceCommandBindings::analyse_with_options(
         source,
         input.lexer_config(),
-        context.commands(),
+        context.commands().facts(),
         declared.map_or(options, |contracts| contracts.with_options(options)),
     );
-    realm_from_source_bindings(bindings, context.commands())
+    realm_from_source_bindings(bindings, context.commands().facts())
         .with_resolved_analysis_input(input.clone())
 }
 
@@ -1131,11 +1143,11 @@ pub(crate) fn document_package_index_survey_realm_with_resolved_input(
     let bindings = SourceCommandBindings::analyse_package_index_survey(
         source,
         input.lexer_config(),
-        context.commands(),
+        context.commands().facts(),
         declared.with_options(logical_source_options(input)),
     )?;
     Some(
-        realm_from_source_bindings(bindings, context.commands())
+        realm_from_source_bindings(bindings, context.commands().facts())
             .with_resolved_analysis_input(input.clone()),
     )
 }
@@ -1200,10 +1212,10 @@ pub(crate) fn document_vendor_realm_with_resolved_input(
     let bindings = SourceCommandBindings::analyse_with_options(
         source,
         input.lexer_config(),
-        context.commands(),
+        context.commands().facts(),
         declared.map_or(options, |contracts| contracts.with_options(options)),
     );
-    realm_from_source_bindings(bindings, context.commands())
+    realm_from_source_bindings(bindings, context.commands().facts())
         .with_resolved_analysis_input(input.clone())
 }
 
@@ -1214,7 +1226,7 @@ pub(crate) fn document_vendor_realm_with_resolved_input(
 #[must_use]
 pub fn document_realm_bindings_for_module(
     module: &crate::ir::Module,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<std::sync::Arc<CommandBindingRealm>> {
     // naming.source.retained-positioned-command-realm
     // docs/design/analysis/name-resolution-proofs/retained-positioned-command-realm.md
@@ -1231,7 +1243,7 @@ pub fn document_realm_bindings_for_module(
 pub fn document_realm_bindings_with_source_entry(
     source: &str,
     config: tcl_lexer::LexerConfig,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     entry: &crate::command_binding::SourceAnalysisEntry,
 ) -> CommandBindingRealm {
     realm_from_source_bindings(
@@ -1257,11 +1269,11 @@ pub(crate) fn original_logical_realm_from_source_bindings(
         return None;
     }
     crate::registry_invocation::InvocationMetadataContext::for_analysis_input(
-        context.commands(),
+        context.commands().facts(),
         input,
     )?;
     Some(
-        realm_from_source_bindings(bindings.clone(), context.commands())
+        realm_from_source_bindings(bindings.clone(), context.commands().facts())
             .with_resolved_analysis_input(input.clone()),
     )
 }
@@ -1283,11 +1295,11 @@ pub(crate) fn original_authored_realm_from_source_bindings(
     }
     let context = input.borrowed_context_registry();
     crate::registry_invocation::InvocationMetadataContext::for_analysis_input(
-        context.commands(),
+        context.commands().facts(),
         input,
     )?;
     Some(
-        realm_from_source_bindings(bindings.clone(), context.commands())
+        realm_from_source_bindings(bindings.clone(), context.commands().facts())
             .with_resolved_analysis_input(input.clone()),
     )
 }
@@ -1297,14 +1309,18 @@ pub(crate) fn conditional_region_realm(
 ) -> CommandBindingRealm {
     realm_from_source_bindings(
         region.bindings().clone(),
-        region.input().borrowed_context_registry().commands(),
+        region
+            .input()
+            .borrowed_context_registry()
+            .commands()
+            .facts(),
     )
     .with_resolved_analysis_input(region.input().clone())
 }
 
 fn realm_from_source_bindings(
     bindings: SourceCommandBindings,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> CommandBindingRealm {
     let specs = registry
         .snapshot()

@@ -132,13 +132,18 @@ impl super::AnalysisResult {
     fn current_source_settings(
         &self,
         source: &str,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<&OriginalAnalyserSourceSettings> {
         crate::source_graph::current_analysis(source, self)?;
         let input = self.resolved_input.as_ref()?;
         let realm = self.retained_command_realm()?;
         if !realm.matches_resolved_analysis_input(input)
-            || registry.snapshot() != input.borrowed_context_registry().commands().snapshot()
+            || registry.snapshot()
+                != input
+                    .borrowed_context_registry()
+                    .commands()
+                    .facts()
+                    .snapshot()
         {
             return None;
         }
@@ -152,7 +157,7 @@ impl super::AnalysisResult {
     pub fn configure_source_analyser(
         &self,
         source: &str,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         analyser: &mut Analyser,
     ) -> bool {
         let Some(settings) = self.current_source_settings(source, registry) else {
@@ -168,7 +173,7 @@ impl super::AnalysisResult {
     pub fn accepts_source_analyser_settings(
         &self,
         source: &str,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         analyser: &Analyser,
     ) -> bool {
         self.current_source_settings(source, registry)

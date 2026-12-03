@@ -43,7 +43,7 @@ fn kinds(
     dialect: &'static tcl_dialect::DialectProfile,
     registry: &CommandRegistry,
 ) -> Vec<u32> {
-    full(src, dialect, registry)
+    full(src, dialect, registry.facts())
         .data
         .chunks(5)
         .map(|c| c[3])
@@ -55,7 +55,7 @@ fn decode(
     dialect: &'static tcl_dialect::DialectProfile,
     registry: &CommandRegistry,
 ) -> Vec<(u32, u32, u32)> {
-    let st = full(src, dialect, registry);
+    let st = full(src, dialect, registry.facts());
     let mut line = 0u32;
     let mut col = 0u32;
     let mut out = Vec::new();
@@ -77,7 +77,7 @@ fn decode_full(
     dialect: &'static tcl_dialect::DialectProfile,
     registry: &CommandRegistry,
 ) -> Vec<(u32, u32, u32, u32, u32)> {
-    let st = full(src, dialect, registry);
+    let st = full(src, dialect, registry.facts());
     let mut line = 0u32;
     let mut col = 0u32;
     let mut out = Vec::new();
@@ -438,7 +438,7 @@ fn user_proc_var_name_arg_highlights_array_element() {
                  set v $value\n\
                }\n\
                myset arr(key) 1\n";
-    let cu = CompilationUnit::build_for(src, &registry, false);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
     let analysis = Analyser::new().analyse(src, "tcl9.0");
     let decl_on_call = |toks: &[(u32, u32, u32, u32, u32)]| {
         toks.iter().any(|&(line, _, _, k, m)| {
@@ -450,7 +450,7 @@ fn user_proc_var_name_arg_highlights_array_element() {
     let plain = decode_semantic(&coarse(
         src,
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
-        &registry,
+        registry.facts(),
     ));
     assert!(
         !decl_on_call(&plain),
@@ -460,7 +460,7 @@ fn user_proc_var_name_arg_highlights_array_element() {
     let toks = decode_semantic(&full_with_cu_and_analysis(
         src,
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
-        &registry,
+        registry.facts(),
         Some(&cu),
         Some(&analysis),
     ));
@@ -483,12 +483,12 @@ fn user_proc_var_name_computed_subscript_survives() {
                  set v $value\n\
                }\n\
                myset arr($i) 1\n";
-    let cu = CompilationUnit::build_for(src, &registry, false);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
     let analysis = Analyser::new().analyse(src, "tcl9.0");
     let toks = decode_semantic(&full_with_cu_and_analysis(
         src,
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
-        &registry,
+        registry.facts(),
         Some(&cu),
         Some(&analysis),
     ));
@@ -516,12 +516,12 @@ fn user_proc_var_read_arg_highlights_as_reference() {
                  return [info exists v]\n\
                }\n\
                myexists arr(key)\n";
-    let cu = CompilationUnit::build_for(src, &registry, false);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
     let analysis = Analyser::new().analyse(src, "tcl9.0");
     let toks = decode_semantic(&full_with_cu_and_analysis(
         src,
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
-        &registry,
+        registry.facts(),
         Some(&cu),
         Some(&analysis),
     ));
@@ -548,12 +548,12 @@ fn user_proc_dynamic_name_read_args_stay_uncoloured() {
                    return [set ${v}($k)]\n\
                }\n\
                b aa foo\n";
-    let cu = CompilationUnit::build_for(src, &registry, false);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
     let analysis = Analyser::new().analyse(src, "tcl9.0");
     let toks = decode_semantic(&full_with_cu_and_analysis(
         src,
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
-        &registry,
+        registry.facts(),
         Some(&cu),
         Some(&analysis),
     ));
@@ -578,14 +578,14 @@ fn user_proc_command_arg_highlights_as_function() {
                  $cmd $arg\n\
                }\n\
                dispatch greet hello\n";
-    let cu = CompilationUnit::build_for(src, &registry, false);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
     let analysis = Analyser::new().analyse(src, "tcl9.0");
     // The first-paint tier interprets nothing, so `greet` is an unknown
     // command's plain string argument there.
     let plain = decode_semantic(&coarse(
         src,
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
-        &registry,
+        registry.facts(),
     ));
     let greet_fn = |toks: &[(u32, u32, u32, u32, u32)]| {
         toks.iter()
@@ -599,7 +599,7 @@ fn user_proc_command_arg_highlights_as_function() {
     let toks = decode_semantic(&full_with_cu_and_analysis(
         src,
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
-        &registry,
+        registry.facts(),
         Some(&cu),
         Some(&analysis),
     ));

@@ -102,14 +102,14 @@ impl Analyser {
         let factory = declaration.factory();
         let descriptor = context
             .context()
-            .resolve_spec(context.commands(), factory.command())?;
+            .resolve_spec(context.commands().facts(), factory.command())?;
         descriptor
             .traits
             .contains(tcl_registry::Traits::IS_OO_METACLASS)
             .then_some(())?;
         let arguments = factory.arguments();
         let selector = std::str::from_utf8(arguments.first()?.value.as_deref()?).ok()?;
-        let method = tcl_registry::CommandRegistry::manufacturer_method_for_descriptor(
+        let method = tcl_registry::facts::FactView::manufacturer_method_for_descriptor(
             descriptor, selector,
         )?;
         (method.visibility == MemberVisibility::Exported).then_some(())?;
@@ -165,7 +165,7 @@ impl Analyser {
             resolved_input: self.resolved_analysis_input(),
             source_dialect: self.original_member_source_dialect(),
             bindings,
-            registry: Some(registry.as_ref()),
+            registry: Some(registry.as_ref().facts()),
             caller_scope: Some(caller_scope),
             readonly_names: Vec::new(),
             source_installer: None,
@@ -480,7 +480,7 @@ impl Analyser {
         let target = bindings.original_class_configuration_target_at_span(
             target_span,
             self.file_lexer_config(),
-            registry,
+            registry.facts(),
         )?;
         let side = match target.layer() {
             tcl_registry::ObjectDispatchLayer::Class => MemberSide::Instance,
@@ -509,7 +509,7 @@ impl Analyser {
         let target = bindings.original_object_configuration_target(
             target_span,
             self.file_lexer_config(),
-            registry,
+            registry.facts(),
         )?;
         let (members, relations, properties, special_members) = self.original_configuration_delta(
             target.site(),
@@ -540,7 +540,7 @@ impl Analyser {
     )> {
         let registry = self.registry.as_deref()?;
         let policy = self.declaration_name_policy()?;
-        let grammar = registry.get(registry_identity)?.definition_body?;
+        let grammar = registry.facts().get(registry_identity)?.definition_body?;
         if !grammar.profile.has_native_definition_workers() {
             return None;
         }
@@ -578,7 +578,10 @@ impl Analyser {
             resolved_input: self.resolved_analysis_input(),
             source_dialect: self.original_member_source_dialect(),
             bindings: self.head_identities.source_bindings_ref(),
-            registry: self.registry.as_deref(),
+            registry: self
+                .registry
+                .as_deref()
+                .map(tcl_registry::CommandRegistry::facts),
             caller_scope,
             readonly_names: Vec::new(),
             source_installer: None,
@@ -678,7 +681,10 @@ impl Analyser {
             resolved_input: self.resolved_analysis_input(),
             source_dialect: self.original_member_source_dialect(),
             bindings,
-            registry: self.registry.as_deref(),
+            registry: self
+                .registry
+                .as_deref()
+                .map(tcl_registry::CommandRegistry::facts),
             caller_scope: self.declaration_namespace_scope(scope_path),
             readonly_names: Vec::new(),
             source_installer: None,
@@ -779,7 +785,10 @@ impl Analyser {
             resolved_input: self.resolved_analysis_input(),
             source_dialect: self.original_member_source_dialect(),
             bindings,
-            registry: self.registry.as_deref(),
+            registry: self
+                .registry
+                .as_deref()
+                .map(tcl_registry::CommandRegistry::facts),
             caller_scope: self.declaration_namespace_scope(scope_path),
             readonly_names: Vec::new(),
             source_installer: None,
@@ -874,7 +883,7 @@ struct Producer<'a> {
     bindings: &'a crate::command_binding::SourceCommandBindings,
     readonly_names: Vec<(tcl_lexer::Span, SignatureSourceNameInput)>,
     source_installer: Option<Arc<crate::command_binding::OriginalCatalogueSourceCandidate>>,
-    registry: Option<&'a tcl_registry::CommandRegistry>,
+    registry: Option<tcl_registry::facts::FactView<'a>>,
     class_relation_body: Option<&'a crate::registry_invocation::OriginalSourceScriptBody>,
 }
 

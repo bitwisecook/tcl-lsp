@@ -210,8 +210,9 @@ fn function_lattice_retains_supplied_availability_and_refuses_missing_or_foreign
     );
     let config = tcl_lexer::LexerConfig::for_dialect("tcl8.6");
     let supplied = supplied_lattice_test_input(&generation, config);
-    let mut lowerer = tcl_compiler::lowering::Lowerer::with_config(generation.commands(), config)
-        .with_resolved_analysis_input(supplied.clone());
+    let mut lowerer =
+        tcl_compiler::lowering::Lowerer::with_config(generation.commands().facts(), config)
+            .with_resolved_analysis_input(supplied.clone());
     // Without an entry the document runs in a fresh interpreter; unknown
     // history must be supplied explicitly.
     lowerer.set_source_analysis_options(
@@ -273,8 +274,9 @@ fn function_lattice_retains_supplied_availability_and_refuses_missing_or_foreign
         native_entry: Some(Arc::new(native)),
         ..tcl_compiler::command_binding::SourceAnalysisEntry::default()
     };
-    let mut lowerer = tcl_compiler::lowering::Lowerer::with_config(generation.commands(), config)
-        .with_resolved_analysis_input(input.clone());
+    let mut lowerer =
+        tcl_compiler::lowering::Lowerer::with_config(generation.commands().facts(), config)
+            .with_resolved_analysis_input(input.clone());
     lowerer.set_source_analysis_options(entry.options());
     let module = lowerer.lower(source).clone();
     assert!(!module.source_entry.unknown_entry);

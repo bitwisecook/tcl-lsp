@@ -21,7 +21,7 @@
 use crate::ir::CommandTokens;
 use crate::ir::Module;
 use crate::ir::Procedure;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 use tcl_source::words::WordExpr;
 use tcl_syntax::formal_params::FormalArgumentCountShape;
 
@@ -76,10 +76,11 @@ impl<'a> OriginalSourceProcedureCall<'a> {
 /// equal source offset select a declaration. Captured operands use the shared
 /// post-binding argv owner; their values are not re-evaluated at this call.
 #[doc(hidden)]
+#[must_use]
 pub fn original_logical_procedure_calls_for_module<'a>(
     tokens: &CommandTokens,
     module: &'a Module,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<Vec<OriginalSourceProcedureCall<'a>>> {
     let binding = tokens.source_binding.as_ref()?;
     let metadata = binding.original_invocation_metadata_for_module(tokens, module, registry)?;
@@ -101,10 +102,11 @@ pub fn original_logical_procedure_calls_for_module<'a>(
 /// A source calling template under an explicitly authored naming simulation.
 /// It never selects Native dispatch, compiler entry, a frame or completion.
 #[doc(hidden)]
+#[must_use]
 pub fn original_authored_procedure_calls_for_module<'a>(
     tokens: &CommandTokens,
     module: &'a Module,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<Vec<OriginalSourceProcedureCall<'a>>> {
     use tcl_syntax::naming::NamePolicyAuthority;
     if module.source_entry.native_entry.is_some()
@@ -179,10 +181,11 @@ impl<'a> OriginalAuthoredBodyProcedureCalls<'a> {
 /// original source formals supply arity independently of Native formal slots.
 /// No reached lookup, successful activation, frame or observer closure follows.
 #[doc(hidden)]
+#[must_use]
 pub fn original_authored_body_procedure_calls_for_module<'a>(
     tokens: &CommandTokens,
     module: &'a Module,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<OriginalAuthoredBodyProcedureCalls<'a>> {
     use tcl_syntax::naming::NamePolicyAuthority;
     if module.source_entry.native_entry.is_some()
@@ -274,11 +277,12 @@ pub fn original_authored_body_procedure_calls_for_module<'a>(
 /// Possible body identities from the original invocation's checked source lookup.
 /// This supplies source reachability only, never dispatch, argument or Native grants.
 #[doc(hidden)]
+#[must_use]
 pub fn original_source_procedure_ids_for_word_for_module(
     tokens: &CommandTokens,
     word: &str,
     module: &Module,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<Vec<crate::ir::ProcedureId>> {
     let binding = tokens.source_binding.as_ref()?;
     binding.original_invocation_metadata_for_module(tokens, module, registry)?;
@@ -305,11 +309,12 @@ pub fn original_source_procedure_ids_for_word_for_module(
 
 /// Source-selected body calls with the same original captured argv; no Native grant.
 #[doc(hidden)]
+#[must_use]
 pub fn original_source_procedure_calls_for_word_for_module<'a>(
     tokens: &CommandTokens,
     word: &str,
     module: &'a Module,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<Vec<OriginalSourceProcedureCall<'a>>> {
     let binding = tokens.source_binding.as_ref()?;
     binding.original_invocation_metadata_for_module(tokens, module, registry)?;
@@ -355,10 +360,11 @@ fn original_procedure_calls_for_targets<'a>(
 /// independently selected parameter/list grammar. This supplies no argument
 /// values, local cells, activation or successful procedure completion.
 #[doc(hidden)]
+#[must_use]
 pub fn original_procedure_formal_count_shape(
     module: &Module,
     procedure: &Procedure,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<FormalArgumentCountShape> {
     let (parameters, grammar) = original_procedure_parameters(module, procedure, registry)?;
     Some(tcl_syntax::formal_params::formal_argument_count_shape(
@@ -377,10 +383,11 @@ pub fn original_procedure_formal_count_shape(
 /// defaults/rest names and caller links; links and nonlocal/element destinations
 /// cannot borrow this scalar no-error model. Native activation stays separate.
 #[doc(hidden)]
+#[must_use]
 pub fn original_procedure_scalar_bindings(
     module: &Module,
     procedure: &Procedure,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<std::collections::HashSet<String>> {
     use tcl_syntax::formal_params::FormalArgumentBinding as Binding;
     let (parameters, grammar) = original_procedure_parameters(module, procedure, registry)?;
@@ -430,10 +437,11 @@ pub fn original_procedure_scalar_bindings(
 }
 
 #[doc(hidden)]
+#[must_use]
 pub fn original_procedure_parameters(
     module: &Module,
     procedure: &Procedure,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<(
     Vec<tcl_syntax::formal_params::FormalParameter>,
     tcl_dialect::ParameterGrammar,
@@ -505,10 +513,11 @@ fn original_logical_summary_body_purpose_matches(
 /// Namespace/name coordinates select only current Module-issued source bodies;
 /// unknown alternatives remain and no argv binder, call or return is supplied.
 #[doc(hidden)]
+#[must_use]
 pub fn original_logical_procedure_may_dependencies_for_module(
     tokens: &CommandTokens,
     module: &Module,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<OriginalProcedureMayDependencies> {
     let input = module.source_metadata_input.as_ref()?;
     if !input.has_logical_source_name_context()
@@ -614,11 +623,12 @@ pub fn original_logical_procedure_may_dependencies_for_module(
 /// Implementation-backed selection keeps its stronger existing owner; Native
 /// source cards retain other handler/alias possibilities independently.
 #[doc(hidden)]
+#[must_use]
 pub fn original_procedure_may_dependencies_for_word_for_module(
     tokens: &CommandTokens,
     word: &str,
     module: &Module,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<OriginalProcedureMayDependencies> {
     let binding = tokens.source_binding.as_ref()?;
     if binding.has_original_native_source_command() {

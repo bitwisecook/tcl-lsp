@@ -30,7 +30,7 @@ fn fixed_source_guard_retains_real_query_and_advertisement_dependencies() {
     let source = "if {[package vsatisfies [package provide Tcl] 9-]} {return}\npackage ifneeded p 1.0 [list source $dir/p.tcl]";
     let registry = CommandRegistry::build_default();
     let mut found = Vec::new();
-    scan(source, &registry, &mut |reached| {
+    scan(source, registry.facts(), &mut |reached| {
         found.push(reached.conditions);
     });
     assert_eq!(found.len(), 1);
@@ -51,7 +51,7 @@ fn known_false_source_body_keeps_unavailable_advertisement_without_entered_claim
     let mut found = Vec::new();
     scan(
         "if {0} {package ifneeded hidden 1.0 {source hidden.tcl}}",
-        &registry,
+        registry.facts(),
         &mut |reached| found.push(reached.conditions),
     );
     assert_eq!(found.len(), 1);
@@ -68,7 +68,7 @@ fn decoded_registration_retains_native_value_original_words() {
     let mut found = Vec::new();
     scan(
         "if 1 \"package ifneeded caf\\u00e9 1.0 {}\"",
-        registry,
+        registry.facts(),
         &mut |reached| {
             assert_eq!(
                 reached.original_words.as_ref().unwrap()[0]
@@ -99,7 +99,7 @@ fn opaque_or_package_history_does_not_restore_target_release_model() {
             "{prefix} if {{[package vsatisfies [package provide Tcl] 9-]}} {{return}}; package ifneeded p 1.0 {{}} "
         );
         let mut found = Vec::new();
-        scan(&source, &registry, &mut |reached| {
+        scan(&source, registry.facts(), &mut |reached| {
             found.push(reached.conditions);
         });
         assert!(found.iter().all(|conditions| {
@@ -128,7 +128,7 @@ fn original_projection_preserves_legacy_nul_value_refusal() {
 fn conditions(source: &str) -> Vec<Conditions> {
     let registry = CommandRegistry::build_default();
     let mut out = Vec::new();
-    scan(source, &registry, &mut |reached| {
+    scan(source, registry.facts(), &mut |reached| {
         out.push(reached.conditions);
     });
     out
@@ -167,7 +167,7 @@ fn logical_lambda_namespace_is_its_own_original_source_owner() {
     let mut found = Vec::new();
     scan(
         "namespace eval ::Caller {proc package args {}; apply {{} {package ifneeded p 1.0 {}}}}",
-        &registry,
+        registry.facts(),
         &mut |reached| found.push(reached.conditions),
     );
     assert_eq!(found.len(), 1, "default lambda scope is global, not Caller");
@@ -178,7 +178,7 @@ fn logical_lambda_namespace_is_its_own_original_source_owner() {
     let mut shadowed = 0;
     scan(
         "namespace eval ::ns {proc package args {}}; apply {{} {package ifneeded hidden 1.0 {}} ::ns}",
-        &registry,
+        registry.facts(),
         &mut |_| shadowed += 1,
     );
     assert_eq!(
@@ -196,7 +196,7 @@ fn definitions_from_entered_conditions_and_bodies_keep_namespace_shadows() {
     let mut shadowed = 0;
     scan(
         "if {[namespace eval ::ns2 {proc package args {}}; list 1]} {namespace eval ::ns2 {package ifneeded viacond 1.0 {}}}",
-        &registry,
+        registry.facts(),
         &mut |_| shadowed += 1,
     );
     assert_eq!(shadowed, 0, "condition-created shadow");
@@ -204,7 +204,7 @@ fn definitions_from_entered_conditions_and_bodies_keep_namespace_shadows() {
     let mut found = Vec::new();
     scan(
         "namespace eval ::ns {proc other args {}}; apply {{} {package ifneeded kept 1.0 {}} ::ns}",
-        &registry,
+        registry.facts(),
         &mut |reached| found.push(reached.conditions),
     );
     assert_eq!(found.len(), 1);
@@ -221,7 +221,7 @@ fn unknown_branch_continuations_do_not_become_definite_all_branch_stop() {
     let mut found = Vec::new();
     scan(
         "if {$condition} {mystery} else {mystery}; package ifneeded after 1.0 {}",
-        &registry,
+        registry.facts(),
         &mut |reached| found.push(reached.conditions),
     );
     assert_eq!(found.len(), 1);

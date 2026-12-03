@@ -54,7 +54,7 @@ impl OriginalLogicalLambdaBody {
                 .iter()
                 .any(|word| word.image() != image || word.config() != input.lexer_config())
             || !words.matches_source(image, input.lexer_config())
-            || !words.matches_registry(context.commands())
+            || !words.matches_registry(context.commands().facts())
             || words.context() != Some(context.context())
             || words.origins().len() != producer.len()
             || words.origins().iter().enumerate().any(|(ordinal, origin)| {
@@ -123,7 +123,7 @@ impl OriginalLogicalLambdaBody {
         if !self
             .source_words()
             .matches_source(self.lambda.image(), input.lexer_config())
-            || !self.words.matches_registry(context.commands())
+            || !self.words.matches_registry(context.commands().facts())
             || self.words.context() != Some(context.context())
         {
             return None;

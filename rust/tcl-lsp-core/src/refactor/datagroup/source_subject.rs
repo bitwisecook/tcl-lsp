@@ -21,8 +21,9 @@
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::registry_invocation::source_structure::source_registry_words_at;
 use tcl_lexer::{ExecutablePart, LexerConfig, NativeWord, SourceImage};
+use tcl_registry::facts::FactView;
 use tcl_registry::spec::{CaseInvocation, CaseMatchMode};
-use tcl_registry::{CommandRegistry, InvocationWord, InvocationWords, ResolvedInvocation};
+use tcl_registry::{InvocationWord, InvocationWords, ResolvedInvocation};
 use tcl_source::segment::SegmentedCommand;
 
 /// One scalar variable-reference word in an explicitly supplied source fragment.
@@ -276,7 +277,7 @@ pub fn original_exact_switch_source_at_analysis(
 fn standalone_exact_case_source(
     source: &str,
     command: &SegmentedCommand,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: LexerConfig,
 ) -> Option<OriginalExactCaseSource> {
     let tokens = tcl_compiler::ir::CommandTokens::from_segmented(
@@ -324,7 +325,7 @@ fn standalone_exact_case_source(
 pub(super) fn standalone_exact_switch_source(
     source: &str,
     command: &SegmentedCommand,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: LexerConfig,
 ) -> Option<OriginalExactSwitchSource> {
     standalone_exact_case_source(source, command, registry, config)?.into_scalar_switch()

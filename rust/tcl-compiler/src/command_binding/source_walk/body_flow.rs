@@ -34,7 +34,7 @@ use tcl_names::command::CommandAllocationSite;
 use tcl_names::origin::{
     ExecutedScriptMapping, ExecutedScriptSource, MaterialisedSourceKind, SourceOriginId,
 };
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 impl<'a> SourceNativeInvocation<'a> {
     pub(in super::super) fn script_operands(self) -> SourceScriptOperands<'a> {
@@ -166,7 +166,7 @@ struct SourceLoopBodyIndices<'a> {
 
 fn source_iteration_variable_lists(
     native: SourceNativeInvocation<'_>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     realm: tcl_dialect::model::InvocationRealm,
 ) -> Vec<usize> {
     resolve_source_invocation_facts(registry, None, *native.invocation, realm).map_or_default(

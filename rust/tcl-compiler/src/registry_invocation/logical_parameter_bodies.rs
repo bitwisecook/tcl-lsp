@@ -96,8 +96,8 @@ pub(crate) fn logical_parameter_body_assistance(
             .scope()
             .scope_body()
             .matches_original_content(source, base, config)
-        || context.commands().snapshot().semantic_key()
-            != surface.commands().snapshot().semantic_key()
+        || context.commands().facts().snapshot().semantic_key()
+            != surface.commands().facts().snapshot().semantic_key()
     {
         return None;
     }
@@ -227,8 +227,8 @@ pub(crate) fn logical_lambda_parameter_body_assistance(
         || source_scope.content_span().end() > body.content_span().end()
         || segment.span.start() < source_scope.content_span().start()
         || segment.span.end() > source_scope.content_span().end()
-        || context.commands().snapshot().semantic_key()
-            != surface.commands().snapshot().semantic_key()
+        || context.commands().facts().snapshot().semantic_key()
+            != surface.commands().facts().snapshot().semantic_key()
     {
         return None;
     }
@@ -313,9 +313,11 @@ pub(crate) fn unpositioned_body_assistance(
     bindings.attach_declared_body_assistance(&mut tokens, surface);
     let context = match metadata {
         Some(context) => Some(InvocationMetadataContext::from(context)),
-        None => body_assistance_context(registry, &tokens).map(InvocationMetadataContext::from),
+        None => {
+            body_assistance_context(registry.facts(), &tokens).map(InvocationMetadataContext::from)
+        }
     };
-    if context.is_some_and(|context| !context.matches_registry(registry)) {
+    if context.is_some_and(|context| !context.matches_registry(registry.facts())) {
         return None;
     }
     let Some(context) = context else {
@@ -342,7 +344,7 @@ pub(crate) fn unpositioned_body_assistance(
             parameter_advice: ParameterRoleAdvice::default(),
         }));
     };
-    let mut view = invocation_body_assistance(registry, context, surface, &tokens);
+    let mut view = invocation_body_assistance(registry.facts(), context, surface, &tokens);
     view.definite_roles.clear();
     view.definite_traits = tcl_registry::Traits::empty();
     view.definite_scope = None;

@@ -82,9 +82,9 @@ fn rust_disasm(source: &str) -> String {
     let registry = CommandRegistry::build_default().project_for_profile(
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
-    let ir = lower_to_ir(source, &registry);
+    let ir = lower_to_ir(source, registry.facts());
     let cfg = build_cfg_codegen(&ir, false);
-    let asm = codegen_module(&cfg, &ir, &registry).expect("original source namespace");
+    let asm = codegen_module(&cfg, &ir, registry.facts()).expect("original source namespace");
     format_module_asm(&asm)
 }
 

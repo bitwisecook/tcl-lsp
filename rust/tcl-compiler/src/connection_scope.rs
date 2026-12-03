@@ -40,9 +40,10 @@
 //!   read in `HTTP_REQUEST` is not falsely flagged as unused.
 
 use std::collections::{HashMap, HashSet};
+use tcl_registry::facts::FactView;
 
+use tcl_registry::Traits;
 use tcl_registry::events::{EventLifecycleRelation, EventRegistry, EventVariableFrame};
-use tcl_registry::{CommandRegistry, Traits};
 
 use crate::compilation_unit::FunctionUnit;
 use crate::ir::Statement;
@@ -239,7 +240,7 @@ pub fn build_connection_scope(unit: &crate::compilation_unit::CompilationUnit) -
 #[must_use]
 pub fn build_connection_scope_with_registry<S: std::hash::BuildHasher>(
     when_procedures: &HashMap<crate::ir::ProcedureId, FunctionUnit, S>,
-    commands: &CommandRegistry,
+    commands: FactView<'_>,
     module: &crate::ir::Module,
 ) -> ConnectionScope {
     build_connection_scope_in(when_procedures, commands, module)
@@ -247,7 +248,7 @@ pub fn build_connection_scope_with_registry<S: std::hash::BuildHasher>(
 
 pub(crate) fn build_connection_scope_for_module<S: std::hash::BuildHasher>(
     when_procedures: &HashMap<crate::ir::ProcedureId, FunctionUnit, S>,
-    commands: &CommandRegistry,
+    commands: FactView<'_>,
     module: &crate::ir::Module,
 ) -> ConnectionScope {
     build_connection_scope_with_registry(when_procedures, commands, module)
@@ -255,7 +256,7 @@ pub(crate) fn build_connection_scope_for_module<S: std::hash::BuildHasher>(
 
 fn build_connection_scope_in<S: std::hash::BuildHasher>(
     when_procedures: &HashMap<crate::ir::ProcedureId, FunctionUnit, S>,
-    commands: &CommandRegistry,
+    commands: FactView<'_>,
     module: &crate::ir::Module,
 ) -> ConnectionScope {
     let events = EventRegistry::build();
@@ -430,7 +431,7 @@ fn merge_cell_names(
 
 fn function_metadata<'a>(
     function: &'a FunctionUnit,
-    commands: &CommandRegistry,
+    commands: FactView<'_>,
     module: Option<&crate::ir::Module>,
 ) -> Option<InvocationMetadataSelection<'a>> {
     if let Some(module) = module {
@@ -459,7 +460,7 @@ fn function_metadata<'a>(
 fn point_metadata<'a>(
     function: &FunctionUnit,
     tokens: &'a crate::ir::CommandTokens,
-    commands: &CommandRegistry,
+    commands: FactView<'_>,
     module: Option<&crate::ir::Module>,
 ) -> Option<InvocationMetadataSelection<'a>> {
     if let Some(module) = module {
@@ -483,7 +484,7 @@ pub(crate) fn statement_destroys(
     function: &FunctionUnit,
     block: crate::cfg::BlockId,
     index: usize,
-    commands: &CommandRegistry,
+    commands: FactView<'_>,
     module: Option<&crate::ir::Module>,
 ) -> Option<bool> {
     function_metadata(function, commands, module)?;
@@ -541,7 +542,7 @@ fn statement_clobbers(
     function: &FunctionUnit,
     block: crate::cfg::BlockId,
     index: usize,
-    commands: &CommandRegistry,
+    commands: FactView<'_>,
     module: Option<&crate::ir::Module>,
 ) -> bool {
     let Some(mut context) = function_metadata(function, commands, module) else {
@@ -642,7 +643,7 @@ fn labels_at(
 fn extract_event_summary(
     event: &str,
     fu: &FunctionUnit,
-    commands: &CommandRegistry,
+    commands: FactView<'_>,
     module: Option<&crate::ir::Module>,
 ) -> EventVarSummary {
     let entry = event_resolve_context(event);
@@ -737,7 +738,7 @@ fn extract_event_summary(
 fn collect_event_reads(
     fu: &FunctionUnit,
     contexts: &crate::variable_bindings::PointResolveContexts,
-    commands: &CommandRegistry,
+    commands: FactView<'_>,
     uses_v0: &mut HashSet<String>,
     source_labels: &mut VariableCellTable<HashSet<String>>,
     cell_reads: &mut HashMap<EventCell, VariableCellSet>,
@@ -782,7 +783,7 @@ fn collect_event_reads(
 
 fn definite_exit_cells(
     fu: &FunctionUnit,
-    commands: &CommandRegistry,
+    commands: FactView<'_>,
     contexts: &crate::variable_bindings::PointResolveContexts,
     module: Option<&crate::ir::Module>,
 ) -> HashSet<EventCell> {

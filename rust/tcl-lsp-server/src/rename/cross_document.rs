@@ -181,7 +181,7 @@ impl Backend {
         source_plan: &mut WorkspaceSourcePlanToken,
     ) -> DocumentSourceResult<bool> {
         let new_name_safe = core_rename::is_safe_symbol_name(ctx.new_name)
-            && !core_rename::is_builtin_command_name(ctx.new_name, ctx.registry);
+            && !core_rename::is_builtin_command_name(ctx.new_name, ctx.registry.facts());
         if !new_name_safe {
             return Ok(false);
         }

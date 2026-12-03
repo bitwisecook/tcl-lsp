@@ -37,7 +37,7 @@ fn metaclass_create_bodies_are_outer() {
         "oo::singleton",
     ] {
         assert!(
-            outer_definition_grammar(name, &["create", "C", "{body}"], &reg).is_some(),
+            outer_definition_grammar(name, &["create", "C", "{body}"], reg.facts()).is_some(),
             "{name} create body must be an outer definition body"
         );
     }
@@ -49,7 +49,7 @@ fn snit_definers_are_outer() {
     let reg = registry();
     for name in ["snit::type", "snit::widget", "snit::widgetadaptor"] {
         assert!(
-            outer_definition_grammar(name, &["Name", "{body}"], &reg).is_some(),
+            outer_definition_grammar(name, &["Name", "{body}"], reg.facts()).is_some(),
             "{name} body must be an outer definition body"
         );
     }
@@ -61,11 +61,11 @@ fn oo_define_script_form_is_outer_but_member_form_is_not() {
     let reg = registry();
     for cmd in ["oo::define", "oo::objdefine"] {
         assert!(
-            outer_definition_grammar(cmd, &["Target", "{script}"], &reg).is_some(),
+            outer_definition_grammar(cmd, &["Target", "{script}"], reg.facts()).is_some(),
             "{cmd} script form must be an outer definition body"
         );
         assert!(
-            outer_definition_grammar(cmd, &["Target", "method", "m", "{}", "{body}"], &reg)
+            outer_definition_grammar(cmd, &["Target", "method", "m", "{}", "{body}"], reg.facts())
                 .is_none(),
             "{cmd} member form must not be an outer definition body"
         );
@@ -78,7 +78,7 @@ fn ordinary_commands_are_not_outer() {
     let reg = registry();
     for name in ["proc", "set", "if", "namespace", "method"] {
         assert!(
-            outer_definition_grammar(name, &["a", "b"], &reg).is_none(),
+            outer_definition_grammar(name, &["a", "b"], reg.facts()).is_none(),
             "{name} must not be an outer definition command"
         );
     }
@@ -95,13 +95,18 @@ fn context_transitions() {
             HeadWords::plain("oo::class"),
             &["create", "C", "{b}"],
             None,
-            &reg
+            reg.facts()
         )
         .is_some()
     );
     assert!(
-        next_definition_grammar(HeadWords::plain("snit::type"), &["C", "{b}"], None, &reg)
-            .is_some()
+        next_definition_grammar(
+            HeadWords::plain("snit::type"),
+            &["C", "{b}"],
+            None,
+            reg.facts()
+        )
+        .is_some()
     );
     // `oo::define` script form switches on; member form does not.
     assert!(
@@ -109,7 +114,7 @@ fn context_transitions() {
             HeadWords::plain("oo::define"),
             &["C", "{script}"],
             None,
-            &reg
+            reg.facts()
         )
         .is_some()
     );
@@ -118,24 +123,38 @@ fn context_transitions() {
             HeadWords::plain("oo::define"),
             &["C", "method", "m", "{}", "{b}"],
             None,
-            &reg
+            reg.facts()
         )
         .is_none()
     );
     // A method body inside a class body switches off.
     assert!(
-        next_definition_grammar(HeadWords::plain("method"), &["m", "{}", "{b}"], tcloo, &reg)
-            .is_none()
+        next_definition_grammar(
+            HeadWords::plain("method"),
+            &["m", "{}", "{b}"],
+            tcloo,
+            reg.facts()
+        )
+        .is_none()
     );
     // Control flow inherits.
     assert!(
-        next_definition_grammar(HeadWords::plain("if"), &["{c}", "{b}"], tcloo, &reg).is_some()
+        next_definition_grammar(HeadWords::plain("if"), &["{c}", "{b}"], tcloo, reg.facts())
+            .is_some()
     );
-    assert!(next_definition_grammar(HeadWords::plain("if"), &["{c}", "{b}"], None, &reg).is_none());
+    assert!(
+        next_definition_grammar(HeadWords::plain("if"), &["{c}", "{b}"], None, reg.facts())
+            .is_none()
+    );
     // Inner commands at top level (no enclosing grammar) don't fire.
     assert!(
-        next_definition_grammar(HeadWords::plain("method"), &["m", "{}", "{b}"], None, &reg)
-            .is_none()
+        next_definition_grammar(
+            HeadWords::plain("method"),
+            &["m", "{}", "{b}"],
+            None,
+            reg.facts()
+        )
+        .is_none()
     );
 }
 
@@ -152,7 +171,7 @@ fn wrapper_block_body_stays_in_definition_grammar() {
             HeadWords::plain("private"),
             &["{ method m {} {} }"],
             tcloo,
-            &reg
+            reg.facts()
         )
         .is_some(),
         "private {{ … }} block keeps the class grammar",
@@ -162,7 +181,7 @@ fn wrapper_block_body_stays_in_definition_grammar() {
             HeadWords::plain("self"),
             &["{ method m {} {} }"],
             tcloo,
-            &reg
+            reg.facts()
         )
         .is_some(),
         "self {{ … }} block keeps the class grammar",
@@ -174,7 +193,7 @@ fn wrapper_block_body_stays_in_definition_grammar() {
             HeadWords::plain("self"),
             &["method", "m", "{}", "{b}"],
             tcloo,
-            &reg
+            reg.facts()
         )
         .is_none(),
         "self method … body is ordinary Tcl",
@@ -184,7 +203,7 @@ fn wrapper_block_body_stays_in_definition_grammar() {
             HeadWords::plain("private"),
             &["method", "m", "{}", "{b}"],
             tcloo,
-            &reg
+            reg.facts()
         )
         .is_none(),
         "private method … body is ordinary Tcl",

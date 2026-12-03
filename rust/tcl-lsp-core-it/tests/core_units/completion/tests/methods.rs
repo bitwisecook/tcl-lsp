@@ -28,7 +28,7 @@ fn bareword_completion_does_not_leak_unrelated_variable_class() {
         4,
         2,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -55,7 +55,7 @@ fn class_command_completion_honours_a_self_scoped_unexport() {
             line,
             8,
             &analysis,
-            Some(&registry),
+            Some(registry.facts()),
             None,
             tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
         );
@@ -82,7 +82,7 @@ fn class_command_completion_ignores_an_unwrapped_unexport() {
         8,
         8,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
     );
@@ -106,7 +106,7 @@ fn fuzzy_method_surfaces_when_response_would_be_empty() {
         5,
         6,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -131,7 +131,7 @@ fn malformed_braced_instance_head_does_not_offer_method_completion() {
         4,
         6,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -155,7 +155,7 @@ fn method_typo_does_not_hijack_command_prefix_matches() {
         5,
         5,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -182,7 +182,7 @@ fn obj_method_completion_excludes_class_side_methods() {
         5,
         3,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -207,7 +207,7 @@ fn obj_method_completion_filters_by_partial() {
         6,
         4,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -245,7 +245,7 @@ fn obj_method_completion_includes_a_literal_foreach_installed_method() {
         7,
         3,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
     );
@@ -272,7 +272,7 @@ fn obj_method_completion_includes_generated_property_accessors() {
         5,
         3,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
     );
@@ -309,7 +309,7 @@ fn obj_method_completion_includes_inherited() {
         8,
         3,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -345,7 +345,7 @@ fn obj_method_completion_inherits_generated_accessors_through_plain_subclass() {
         8,
         3,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
     );
@@ -375,7 +375,7 @@ fn obj_method_completion_layers_per_object_members_and_flips() {
         10,
         3,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
     );
@@ -416,7 +416,7 @@ fn obj_method_completion_leaves_sibling_objects_untouched() {
         9,
         3,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
     );
@@ -445,7 +445,7 @@ fn obj_method_completion_offers_no_accessor_on_a_plain_class() {
         4,
         3,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
     );
@@ -478,7 +478,7 @@ fn obj_method_completion_offers_the_builtin_destroy_as_the_class_exports_it() {
             5,
             3,
             &analysis,
-            Some(&registry),
+            Some(registry.facts()),
             None,
             tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         );
@@ -501,7 +501,7 @@ fn obj_method_completion_omits_an_unwrapped_deleted_method() {
         6,
         3,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
     );
@@ -534,7 +534,7 @@ fn obj_method_completion_survives_a_self_scoped_unexport_of_the_same_name() {
         8,
         3,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
     );
@@ -585,7 +585,7 @@ fn widget_bareword_completion_offers_subcommands() {
         2,
         4,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -609,7 +609,7 @@ fn widget_method_completion_follows_the_document_tk_floor() {
             line,
             5,
             &analysis,
-            Some(registry),
+            Some(registry.facts()),
             None,
             tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile(),
         )
@@ -650,7 +650,7 @@ fn widget_methods_need_the_widget_package() {
         1,
         4,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -671,7 +671,7 @@ fn widget_var_captured_completion_offers_subcommands() {
         2,
         6,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );

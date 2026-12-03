@@ -25,7 +25,7 @@ use std::collections::HashMap;
 fn subst_nocommands(template: &str, const_map: &HashMap<String, String>) -> Option<String> {
     let registry = tcl_registry::CommandRegistry::build_default();
     let plan = tcl_compiler::value_transfer::literal_template_plan(
-        &registry,
+        registry.facts(),
         "subst",
         &["-nocommands", template],
         |index| tcl_compiler::value_transfer::SourceWord::of(None, index == 1),

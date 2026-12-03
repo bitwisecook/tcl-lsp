@@ -36,7 +36,7 @@ use crate::variable_bindings::PointResolveContexts;
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::collections::{HashMap, HashSet};
 use tcl_names::variable::VariableCellKey;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 mod phi_placement;
 mod read_references;
@@ -336,7 +336,7 @@ pub(crate) struct SummaryStores {
 pub(super) fn intern_terminator_reads(
     func: &cfg::Function,
     walk: &mut RenameWalk<'_>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
 ) {
     for (&id, block) in &func.blocks {
@@ -645,7 +645,7 @@ fn source_cfg_topology(
 
 pub(super) fn build_ssa_inner(
     func: &cfg::Function,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
     entry: ResolveContext,
     clobbers: &RegistryClobberNames,

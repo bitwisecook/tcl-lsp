@@ -24,7 +24,7 @@ use crate::sccp::cfg_order;
 use tcl_core_types::DiagCode;
 use tcl_dialect::model::SurfaceQuery;
 use tcl_lexer::Span;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 /// Return `true` when `args` suggests a *getter* invocation — no args,
 /// or every arg starts with `-` (all flags, no positional value).
@@ -68,7 +68,7 @@ pub(crate) fn is_unnormalised_getter(
 #[must_use]
 pub fn find_unnormalised_getter_warnings(
     cu: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: Option<SurfaceQuery<'_>>,
 ) -> Vec<IrulesCheckWarning> {
     if !is_irules(dialect) {

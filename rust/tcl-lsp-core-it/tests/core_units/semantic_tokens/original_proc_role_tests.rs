@@ -39,7 +39,7 @@ fn is_variable(source: &str, analysis: &AnalysisResult, needle: &str, declaratio
     let tokens = full_with_cu_and_analysis(
         source,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
-        registry.commands(),
+        registry.commands().facts(),
         None,
         Some(analysis),
     );

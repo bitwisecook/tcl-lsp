@@ -35,7 +35,7 @@ fn closed_phase_fixture(registry: &CommandRegistry) -> (Module, tcl_compiler::ir
     let config = LexerConfig::for_profile(registry.profile());
     let module = tcl_compiler::lowering::lower_to_ir_with_dialect(
         "accept",
-        registry,
+        registry.facts(),
         config,
         registry.profile(),
     );
@@ -44,7 +44,7 @@ fn closed_phase_fixture(registry: &CommandRegistry) -> (Module, tcl_compiler::ir
         BpfOpKind::Verdict(BpfVerdictKind::Accept),
         &args,
         Span::empty(0),
-        registry,
+        registry.facts(),
     )
     .unwrap();
     let script = tcl_compiler::ir::Script::from_statements(vec![Statement::Call {
@@ -68,9 +68,9 @@ fn closed_bpf_effects_keep_script_module_registry_and_config_current() {
     let registry = tcl_registry::model::ingress::static_context_for("bpf").commands();
     let (module, script) = closed_phase_fixture(registry);
     let config = module.native_lexer_config();
-    let context = module.source_bpf_module_context(registry).unwrap();
+    let context = module.source_bpf_module_context(registry.facts()).unwrap();
     let effects = context
-        .closed_effects_for(&module, registry, &script, config)
+        .closed_effects_for(&module, registry.facts(), &script, config)
         .unwrap();
     let build = |script, module, registry, config| {
         tcl_compiler::cfg_builder::build_cfg_function_in_bpf_selected_scope(
@@ -82,17 +82,17 @@ fn closed_bpf_effects_keep_script_module_registry_and_config_current() {
             &effects,
         )
     };
-    assert!(build(&script, &module, registry, config).is_some());
+    assert!(build(&script, &module, registry.facts(), config).is_some());
     let mut changed = script.clone();
     changed.statements.push(script.statements[0].clone());
-    assert!(build(&changed, &module, registry, config).is_none());
+    assert!(build(&changed, &module, registry.facts(), config).is_none());
     let (foreign, _) = closed_phase_fixture(registry);
-    assert!(build(&script, &foreign, registry, config).is_none());
+    assert!(build(&script, &foreign, registry.facts(), config).is_none());
     let foreign_registry = CommandRegistry::build_default();
-    assert!(build(&script, &module, &foreign_registry, config).is_none());
+    assert!(build(&script, &module, foreign_registry.facts(), config).is_none());
     let mut changed_config = config;
     changed_config.strict_quoting = !changed_config.strict_quoting;
-    assert!(build(&script, &module, registry, changed_config).is_none());
+    assert!(build(&script, &module, registry.facts(), changed_config).is_none());
 }
 
 #[test]
@@ -101,10 +101,10 @@ fn closed_bpf_effects_refuse_missing_selection_and_effectful_conditions() {
     let registry = tcl_registry::model::ingress::static_context_for("bpf").commands();
     let (module, script) = closed_phase_fixture(registry);
     let config = module.native_lexer_config();
-    let context = module.source_bpf_module_context(registry).unwrap();
+    let context = module.source_bpf_module_context(registry.facts()).unwrap();
     assert!(
         context
-            .closed_effects_for(&module, registry, &script, config)
+            .closed_effects_for(&module, registry.facts(), &script, config)
             .is_some()
     );
     let mut unselected = script.clone();
@@ -114,7 +114,7 @@ fn closed_bpf_effects_refuse_missing_selection_and_effectful_conditions() {
         .source_bpf_command = None;
     assert!(
         context
-            .closed_effects_for(&module, registry, &unselected, config)
+            .closed_effects_for(&module, registry.facts(), &unselected, config)
             .is_none()
     );
     let conditional = tcl_compiler::ir::Script::from_statements(vec![Statement::If {
@@ -131,7 +131,7 @@ fn closed_bpf_effects_refuse_missing_selection_and_effectful_conditions() {
     }]);
     assert!(
         context
-            .closed_effects_for(&module, registry, &conditional, config)
+            .closed_effects_for(&module, registry.facts(), &conditional, config)
             .is_none()
     );
 }
@@ -147,7 +147,7 @@ struct Fixture {
 fn fixture(source: &str, registry: &CommandRegistry) -> Fixture {
     let module = tcl_compiler::lowering::lower_to_ir_with_dialect(
         source,
-        registry,
+        registry.facts(),
         LexerConfig::for_profile(registry.profile()),
         registry.profile(),
     );
@@ -175,7 +175,7 @@ fn install(fixture: &mut Fixture, registry: &CommandRegistry) -> bool {
         fixture.config,
         SourceSegmentationPurpose::WholeInput,
         &fixture.args,
-        registry,
+        registry.facts(),
     )
 }
 
@@ -185,12 +185,12 @@ fn original_bpf_module_context_refuses_replaced_source_configuration_or_registry
     let registry = tcl_registry::model::ingress::static_context_for("bpf").commands();
     let module = tcl_compiler::lowering::lower_to_ir_with_dialect(
         "drop",
-        registry,
+        registry.facts(),
         LexerConfig::for_profile(registry.profile()),
         registry.profile(),
     );
-    let context = module.source_bpf_module_context(registry).unwrap();
-    assert!(context.matches_module(&module, registry));
+    let context = module.source_bpf_module_context(registry.facts()).unwrap();
+    assert!(context.matches_module(&module, registry.facts()));
     for mutate in [
         (|module: &mut Module| module.source = SourceImage::document("pass")) as fn(&mut Module),
         |module| module.source = SourceImage::native(module.source.bytes()),
@@ -200,10 +200,14 @@ fn original_bpf_module_context_refuses_replaced_source_configuration_or_registry
     ] {
         let mut changed = module.clone();
         mutate(&mut changed);
-        assert!(!context.matches_module(&changed, registry));
-        assert!(changed.source_bpf_module_context(registry).is_none());
+        assert!(!context.matches_module(&changed, registry.facts()));
+        assert!(
+            changed
+                .source_bpf_module_context(registry.facts())
+                .is_none()
+        );
     }
-    assert!(!context.matches_module(&module, &CommandRegistry::build_default()));
+    assert!(!context.matches_module(&module, CommandRegistry::build_default().facts()));
 }
 
 #[test]
@@ -215,7 +219,7 @@ fn original_bpf_selection_retains_actual_source_and_refuses_changed_vectors_or_r
     let receipt = original.tokens.source_bpf_command.clone().unwrap();
     assert!(matches!(
         receipt
-            .descriptor(&original.tokens, &original.args, registry)
+            .descriptor(&original.tokens, &original.args, registry.facts())
             .unwrap()
             .unwrap()
             .bpf_op
@@ -225,7 +229,7 @@ fn original_bpf_selection_retains_actual_source_and_refuses_changed_vectors_or_r
     ));
     assert_eq!(
         receipt
-            .original_words(&original.tokens, &original.args, registry)
+            .original_words(&original.tokens, &original.args, registry.facts())
             .unwrap()[0]
             .image(),
         &original.image
@@ -238,7 +242,7 @@ fn original_bpf_selection_retains_actual_source_and_refuses_changed_vectors_or_r
     changed.argv_texts[0] = "pass".into();
     assert!(
         receipt
-            .descriptor(&changed, &original.args, registry)
+            .descriptor(&changed, &original.args, registry.facts())
             .is_none()
     );
     assert!(
@@ -246,7 +250,7 @@ fn original_bpf_selection_retains_actual_source_and_refuses_changed_vectors_or_r
             .descriptor(
                 &original.tokens,
                 &original.args,
-                &CommandRegistry::build_default()
+                CommandRegistry::build_default().facts()
             )
             .is_none()
     );
@@ -256,7 +260,7 @@ fn original_bpf_selection_retains_actual_source_and_refuses_changed_vectors_or_r
         original.config,
         SourceSegmentationPurpose::WholeInput,
         &original.args,
-        registry
+        registry.facts()
     ));
 
     let mut unknown = fixture("custom_field destination", registry);
@@ -267,7 +271,7 @@ fn original_bpf_selection_retains_actual_source_and_refuses_changed_vectors_or_r
             .source_bpf_command
             .as_ref()
             .unwrap()
-            .descriptor(&unknown.tokens, &unknown.args, registry)
+            .descriptor(&unknown.tokens, &unknown.args, registry.facts())
             .unwrap()
             .is_none()
     );
@@ -283,13 +287,17 @@ fn generated_bpf_operation_owns_its_typed_selection_and_data_without_original_wo
     let registry = tcl_registry::model::ingress::static_context_for("bpf").commands();
     let operation = BpfOpKind::ScalarSet(BpfScalarWidth::I64);
     let args = vec!["with space\0$literal".into(), "3".into()];
-    let mut tokens =
-        CommandTokens::generated_bpf_operation(operation, &args, Span::new(8, 12), registry)
-            .unwrap();
+    let mut tokens = CommandTokens::generated_bpf_operation(
+        operation,
+        &args,
+        Span::new(8, 12),
+        registry.facts(),
+    )
+    .unwrap();
     let receipt = tokens.source_bpf_command.clone().unwrap();
     assert_eq!(
         receipt
-            .descriptor(&tokens, &args, registry)
+            .descriptor(&tokens, &args, registry.facts())
             .unwrap()
             .unwrap()
             .bpf_op
@@ -297,14 +305,22 @@ fn generated_bpf_operation_owns_its_typed_selection_and_data_without_original_wo
             .kind,
         operation
     );
-    assert!(receipt.original_words(&tokens, &args, registry).is_none());
+    assert!(
+        receipt
+            .original_words(&tokens, &args, registry.facts())
+            .is_none()
+    );
     let mut changed_args = args.clone();
     changed_args[1] = "4".into();
     assert!(
         receipt
-            .descriptor(&tokens, &changed_args, registry)
+            .descriptor(&tokens, &changed_args, registry.facts())
             .is_none()
     );
     tokens.argv_texts[1] = "different".into();
-    assert!(receipt.descriptor(&tokens, &args, registry).is_none());
+    assert!(
+        receipt
+            .descriptor(&tokens, &args, registry.facts())
+            .is_none()
+    );
 }

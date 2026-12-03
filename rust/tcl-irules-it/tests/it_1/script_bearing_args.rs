@@ -51,7 +51,7 @@ fn irules_registry() -> CommandRegistry {
 
 /// Does the walker find the probe pool in `source`?
 fn finds_probe(source: &str, registry: &CommandRegistry) -> bool {
-    extract_irules_object_references(source, None, registry)
+    extract_irules_object_references(source, None, registry.facts())
         .iter()
         .any(|r| r.name == PROBE)
 }
@@ -225,7 +225,7 @@ when HTTP_REQUEST {
     }
 }
 "#;
-    let names: Vec<String> = extract_irules_object_references(source, None, &registry)
+    let names: Vec<String> = extract_irules_object_references(source, None, registry.facts())
         .into_iter()
         .map(|r| r.name)
         .collect();

@@ -21,7 +21,8 @@
 use crate::ir::CommandTokens;
 use crate::var_resolve::{ContentsOrigin, resolve_substitution_access};
 use tcl_native_model::InvocationDialect;
-use tcl_registry::{CommandRegistry, TraceOperation};
+use tcl_registry::TraceOperation;
+use tcl_registry::facts::FactView;
 use tcl_source::words::SourceSite;
 
 /// Two original reads select the same live, unobserved stored value.
@@ -38,7 +39,7 @@ impl RepeatedReadContentsWitness {
         tokens: &CommandTokens,
         first: &SourceSite,
         second: &SourceSite,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<Self> {
         if first == second
             || first.provenance != tcl_source::words::Provenance::Source

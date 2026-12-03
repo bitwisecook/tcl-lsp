@@ -27,7 +27,7 @@ fn at(source: &str, analysis: &AnalysisResult, needle: &str) -> Option<Hover> {
         position.line,
         position.character.get(),
         analysis,
-        Some(tcl_lsp_core::registry_for_dialect("jim")),
+        Some(tcl_lsp_core::registry_for_dialect("jim").facts()),
         tcl_lsp_core::profile_for_dialect("jim"),
     )
 }

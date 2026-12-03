@@ -22,7 +22,7 @@ use rustc_hash::FxHashSet;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_lexer::Span;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 use tcl_source::segment::segment_commands_with_offset_and_config;
 
 /// Return the source offsets whose commands are admitted by the shared
@@ -37,7 +37,7 @@ use tcl_source::segment::segment_commands_with_offset_and_config;
 /// not properties of this token walk.
 pub(super) fn irules_top_level_declaration_heads(
     source: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
     identities: &tcl_compiler::realm::CommandBindingRealm,
 ) -> FxHashSet<u32> {
@@ -113,7 +113,7 @@ pub(super) fn irules_document_object_spans(
     source: &str,
     analysis: &AnalysisResult,
     cu: Option<&CompilationUnit>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Vec<Span> {
     let Some(input) = analysis.resolved_input.as_ref() else {
         return Vec::new();

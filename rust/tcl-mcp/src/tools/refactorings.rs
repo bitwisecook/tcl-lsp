@@ -74,7 +74,7 @@ pub(super) fn inline_variable(args: &Value) -> Value {
         source,
         off,
         &analysis,
-        context.commands().as_ref(),
+        context.commands().as_ref().facts(),
         &idx,
     ) {
         Some(r) => refactoring_json(arg_str(args, "source"), &r),
@@ -235,7 +235,7 @@ pub(super) fn refactor(args: &Value) -> Value {
                 source,
                 start_off,
                 &analysis,
-                commands.as_ref(),
+                commands.as_ref().facts(),
                 &line_index,
             ),
         );

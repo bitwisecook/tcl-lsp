@@ -293,7 +293,7 @@ pub(in super::super) fn retag_instance_definition(
         .baseline
         .registry_owner
         .as_ref()
-        .and_then(|owner| owner.registry().get(factory))
+        .and_then(|owner| owner.registry().facts().get(factory))
         .map(|spec| spec.name)
     else {
         return;

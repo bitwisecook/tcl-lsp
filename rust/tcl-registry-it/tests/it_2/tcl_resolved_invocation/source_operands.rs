@@ -194,7 +194,7 @@ fn authored_source_patterns_keep_selected_context_and_option_languages() {
     for (context, expected) in [(&*driver, Some(4)), (&older, None)] {
         let selected =
             tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                context.commands(),
+                context.commands().facts(),
                 Some(context.context()),
                 tcl_registry::InvocationWords::structured(Literal("lsearch"), &arguments)
                     .with_dialect(dialect),
@@ -230,7 +230,7 @@ fn authored_source_patterns_keep_selected_context_and_option_languages() {
         let arguments = [Literal(selector), Dynamic, Literal("a+")];
         let selected =
             tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                driver.commands(),
+                driver.commands().facts(),
                 Some(driver.context()),
                 tcl_registry::InvocationWords::structured(Literal("lsearch"), &arguments)
                     .with_dialect(dialect),
@@ -288,7 +288,7 @@ fn authored_source_patterns_keep_payload_unknown_and_refuse_uncertain_layout() {
     ] {
         let selected =
             tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                context.commands(),
+                context.commands().facts(),
                 Some(context.context()),
                 tcl_registry::InvocationWords::structured(Literal(head), &arguments)
                     .with_dialect(dialect),
@@ -316,7 +316,7 @@ fn authored_source_patterns_keep_payload_unknown_and_refuse_uncertain_layout() {
     ] {
         let selected =
             tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                context.commands(),
+                context.commands().facts(),
                 Some(context.context()),
                 tcl_registry::InvocationWords::structured(Literal(head), &arguments)
                     .with_dialect(dialect),
@@ -353,7 +353,7 @@ fn authored_source_formats_keep_selected_context_and_effective_ordinals() {
     for (context, expected) in [(&*driver, Some(3)), (&older, None)] {
         let selected =
             tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                context.commands(),
+                context.commands().facts(),
                 Some(context.context()),
                 tcl_registry::InvocationWords::structured(Literal("clock"), &arguments)
                     .with_dialect(dialect),
@@ -392,7 +392,7 @@ fn authored_source_formats_keep_selected_context_and_effective_ordinals() {
     ] {
         let selected =
             tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                driver.commands(),
+                driver.commands().facts(),
                 Some(driver.context()),
                 tcl_registry::InvocationWords::structured(Literal(head), &arguments)
                     .with_dialect(dialect),

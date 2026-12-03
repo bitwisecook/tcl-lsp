@@ -352,7 +352,7 @@ impl Analyser {
             return self
                 .head_identities
                 .original_math_functions_in_source(
-                    registry,
+                    registry.facts(),
                     &image,
                     self.file_lexer_config(),
                     expr_tok.span,

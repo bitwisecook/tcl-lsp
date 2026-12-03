@@ -75,7 +75,7 @@ pub fn file_original_procedure_facts(
     }
     let context = input.context_registry();
     tcl_compiler::registry_invocation::InvocationMetadataContext::for_source_input(
-        context.commands(),
+        context.commands().facts(),
         &input,
         source_config,
         Some(input.unit_profile()),

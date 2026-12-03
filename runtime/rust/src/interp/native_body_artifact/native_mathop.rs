@@ -135,7 +135,7 @@ impl Interp {
                     operands.pop().expect("original equality left operand"),
                     matched == (operator == M::StringEqual),
                     version,
-                    tcl_registry::native_string_compilation::NativeStringMatchOperation::Equal,
+                    tcl_native_model::native_string_compilation::NativeStringMatchOperation::Equal,
                 )
                 .map_err(|error| self.report_cmd_error(error.into()));
         }

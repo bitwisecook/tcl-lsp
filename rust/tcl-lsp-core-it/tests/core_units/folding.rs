@@ -41,7 +41,7 @@ mod tests {
         source: &str,
         dialect: &'static tcl_dialect::DialectProfile,
     ) -> Vec<FoldingRange> {
-        folding_ranges(source, dialect, &registry())
+        folding_ranges(source, dialect, registry().facts())
     }
 
     fn folding_ranges_expect(source: &str) -> Vec<FoldingRange> {
@@ -50,7 +50,7 @@ mod tests {
         folding_ranges(
             source,
             tcl_registry::model::ingress::resolve_environment("expect").analyser_profile(),
-            &registry,
+            registry.facts(),
         )
     }
 
@@ -400,7 +400,7 @@ mod tests {
         let ranges = folding_ranges(
             src,
             tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
-            &registry(),
+            registry().facts(),
         );
         assert_eq!(
             fold_lines(&ranges, FoldKind::Comment),

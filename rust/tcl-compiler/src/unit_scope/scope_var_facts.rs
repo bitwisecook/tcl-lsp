@@ -182,15 +182,15 @@ fn collect_original_scope_var_facts(
 ) -> ScopeVars {
     let mut out = ScopeVars::default();
     let registry = surface.commands();
-    let Some(metadata) = crate::registry_invocation::InvocationMetadataContext::for_module(
-        registry, module,
-    )
-    .filter(|_| {
-        module
-            .retained_source_bindings
-            .as_deref()
-            .is_some_and(|owner| owner.matches_module(module, registry))
-    }) else {
+    let Some(metadata) =
+        crate::registry_invocation::InvocationMetadataContext::for_module(registry.facts(), module)
+            .filter(|_| {
+                module
+                    .retained_source_bindings
+                    .as_deref()
+                    .is_some_and(|owner| owner.matches_module(module, registry.facts()))
+            })
+    else {
         out.dynamic_name_write = true;
         out.cross_frame_write = true;
         return out;
@@ -212,9 +212,17 @@ fn collect_original_scope_var_facts(
                 let tokens = cfg.source_tokens_at(block_id, index)?;
                 let binding = tokens.source_binding.as_ref()?;
                 binding
-                    .original_invocation_metadata_for_owner(tokens, &cfg.metadata_context, registry)
+                    .original_invocation_metadata_for_owner(
+                        tokens,
+                        &cfg.metadata_context,
+                        registry.facts(),
+                    )
                     .ok()??;
-                binding.original_invocation_metadata_for_module(tokens, module, registry)?;
+                binding.original_invocation_metadata_for_module(
+                    tokens,
+                    module,
+                    registry.facts(),
+                )?;
                 Some(tokens)
             })();
             let Some(tokens) = original else {

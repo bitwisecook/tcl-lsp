@@ -45,7 +45,9 @@ fn normal_ensemble_leaf_requires_the_actual_release_worker() {
                     command.to_owned()
                 };
                 let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse(
-                    &source, config, registry,
+                    &source,
+                    config,
+                    registry.facts(),
                 );
                 let segment = tcl_source::segment::segment_commands_with_offset_and_config(
                     &source, 0, config,
@@ -62,7 +64,7 @@ fn normal_ensemble_leaf_requires_the_actual_release_worker() {
                 );
                 let expects_worker = profile != "jim" && profile >= introduced;
                 assert_eq!(
-                    normal_representation_invocation(registry, None, &tokens).is_some(),
+                    normal_representation_invocation(registry.facts(), None, &tokens).is_some(),
                     !replaced || !expects_worker,
                     "{profile}: {source}"
                 );
@@ -77,22 +79,22 @@ fn f5_value_provider_proves_normal_representation_without_c_workers() {
     let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
     for command in ["string toupper hello", "binary format a* hello"] {
         let tokens = f5_source_tokens(command);
-        assert!(resolved_tokens_invocation(registry, None, &tokens).is_none());
-        assert!(normal_representation_invocation(registry, None, &tokens).is_some());
+        assert!(resolved_tokens_invocation(registry.facts(), None, &tokens).is_none());
+        assert!(normal_representation_invocation(registry.facts(), None, &tokens).is_some());
         let replaced = f5_source_tokens(&format!(
             "proc {} args {{return CUSTOM}}; {command}",
             command.split_whitespace().next().unwrap()
         ));
-        assert!(normal_representation_invocation(registry, None, &replaced).is_none());
+        assert!(normal_representation_invocation(registry.facts(), None, &replaced).is_none());
     }
     let tokens = f5_source_tokens_in_realm(
         "namespace eval ::tcl::string {}; proc ::tcl::string::toupper args {return CUSTOM}; string toupper hello",
         tcl_dialect::model::InvocationRealm::InterpreterRuntime,
     );
-    assert!(normal_representation_invocation(registry, None, &tokens).is_some());
+    assert!(normal_representation_invocation(registry.facts(), None, &tokens).is_some());
     let malformed =
         f5_source_tokens("proc ::tcl::string::toupper args {return CUSTOM}; string toupper hello");
-    assert!(normal_representation_invocation(registry, None, &malformed).is_none());
+    assert!(normal_representation_invocation(registry.facts(), None, &malformed).is_none());
 }
 
 #[test]
@@ -100,8 +102,8 @@ fn normal_completion_retains_handler_return_without_licensing_unknown_compilatio
     crate::install_surfaces();
     let f5 = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
     let tokens = f5_source_tokens("return VALUE");
-    assert!(!normal_handler_completion_route(f5, None, &tokens).normal_possible());
-    assert!(resolved_tokens_invocation(f5, None, &tokens).is_none());
+    assert!(!normal_handler_completion_route(f5.facts(), None, &tokens).normal_possible());
+    assert!(resolved_tokens_invocation(f5.facts(), None, &tokens).is_none());
     assert!(
         tokens
             .source_binding
@@ -110,11 +112,11 @@ fn normal_completion_retains_handler_return_without_licensing_unknown_compilatio
             .compiled_execution_unknown()
     );
     let replaced = f5_source_tokens("proc return args {set x CUSTOM}; return VALUE");
-    assert!(normal_handler_completion_route(f5, None, &replaced).normal_possible());
+    assert!(normal_handler_completion_route(f5.facts(), None, &replaced).normal_possible());
     let c = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let tokens = last_source_tokens("return VALUE");
-    assert!(!normal_handler_completion_route(c, None, &tokens).normal_possible());
-    assert!(resolved_tokens_invocation(c, None, &tokens).is_some());
+    assert!(!normal_handler_completion_route(c.facts(), None, &tokens).normal_possible());
+    assert!(resolved_tokens_invocation(c.facts(), None, &tokens).is_some());
 }
 
 #[test]
@@ -124,10 +126,10 @@ fn f5_connection_controls_preserve_following_normal_return_identity() {
     for command in ["drop", "discard", "reject", "DNS::return"] {
         let tokens = f5_source_tokens(&format!("{command}; return"));
         assert!(
-            !normal_handler_completion_route(registry, None, &tokens).normal_possible(),
+            !normal_handler_completion_route(registry.facts(), None, &tokens).normal_possible(),
             "{command}"
         );
-        assert!(resolved_tokens_invocation(registry, None, &tokens).is_none());
+        assert!(resolved_tokens_invocation(registry.facts(), None, &tokens).is_none());
         assert!(
             tokens
                 .source_binding
@@ -137,7 +139,7 @@ fn f5_connection_controls_preserve_following_normal_return_identity() {
         );
     }
     let replaced = f5_source_tokens("proc drop {} {proc return args {set x CUSTOM}}; drop; return");
-    assert!(normal_handler_completion_route(registry, None, &replaced).normal_possible());
+    assert!(normal_handler_completion_route(registry.facts(), None, &replaced).normal_possible());
 }
 
 #[test]
@@ -145,8 +147,8 @@ fn representation_contract_preserves_handler_proof_without_opcode_proof() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
     let tokens = f5_source_tokens("llength {a b}");
-    assert!(resolved_tokens_invocation(registry, None, &tokens).is_none());
-    let normal = normal_representation_invocation(registry, None, &tokens).unwrap();
+    assert!(resolved_tokens_invocation(registry.facts(), None, &tokens).is_none());
+    let normal = normal_representation_invocation(registry.facts(), None, &tokens).unwrap();
     assert_eq!(normal.argument_literal(0).as_deref(), Some("a b"));
     assert_eq!(
         normal.argument_type_hint(0).unwrap().expected,
@@ -166,7 +168,7 @@ fn unavailable_f5_string_member_cannot_donate_a_value_handler_contract() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
     let tokens = f5_source_tokens("string cat a b");
-    assert!(normal_representation_invocation(registry, None, &tokens).is_none());
+    assert!(normal_representation_invocation(registry.facts(), None, &tokens).is_none());
 }
 
 #[test]
@@ -174,7 +176,7 @@ fn unavailable_f5_binary_member_cannot_donate_a_value_handler_contract() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
     let tokens = f5_source_tokens("binary encode hex DATA");
-    assert!(normal_representation_invocation(registry, None, &tokens).is_none());
+    assert!(normal_representation_invocation(registry.facts(), None, &tokens).is_none());
 }
 
 #[test]
@@ -182,15 +184,15 @@ fn normal_assignment_keeps_value_words_without_an_opcode_or_custom_handler_proof
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
     let tokens = f5_source_tokens("set p [TCP::payload]");
-    let normal = normal_representation_invocation(registry, None, &tokens).unwrap();
+    let normal = normal_representation_invocation(registry.facts(), None, &tokens).unwrap();
     let assignment = normal.value_assignment().unwrap();
     assert_eq!(assignment.name, "p");
     assert_eq!(assignment.value, tokens.words()[2]);
-    assert!(resolved_tokens_invocation(registry, None, &tokens).is_none());
+    assert!(resolved_tokens_invocation(registry.facts(), None, &tokens).is_none());
     for source in ["set p", "proc set args {return CUSTOM}; set p value"] {
         let tokens = f5_source_tokens(source);
         assert!(
-            normal_representation_invocation(registry, None, &tokens)
+            normal_representation_invocation(registry.facts(), None, &tokens)
                 .and_then(|normal| normal.value_assignment())
                 .is_none()
         );
@@ -206,7 +208,7 @@ fn representation_contract_declines_replaced_and_unproved_handlers() {
         "set selected mystery; $selected {a b}",
     ] {
         let tokens = f5_source_tokens(source);
-        assert!(normal_representation_invocation(registry, None, &tokens).is_none());
+        assert!(normal_representation_invocation(registry.facts(), None, &tokens).is_none());
     }
 }
 
@@ -216,13 +218,13 @@ fn normal_taint_source_properties_require_the_selected_getter() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
     let getter = f5_source_tokens("HTTP::uri");
-    let source = normal_taint_invocation(registry, None, &getter).unwrap();
+    let source = normal_taint_invocation(registry.facts(), None, &getter).unwrap();
     let colour = source.source_colour().unwrap();
     assert!(colour.contains(TaintColour::TAINTED | TaintColour::PATH_PREFIXED));
-    assert!(resolved_tokens_invocation(registry, None, &getter).is_none());
+    assert!(resolved_tokens_invocation(registry.facts(), None, &getter).is_none());
 
     let setter = f5_source_tokens("HTTP::uri /changed");
-    let colour = normal_taint_invocation(registry, None, &setter)
+    let colour = normal_taint_invocation(registry.facts(), None, &setter)
         .unwrap()
         .source_colour()
         .unwrap();
@@ -237,7 +239,7 @@ fn compiled_dynamic_regexp_pattern_retains_its_original_operand_slot() {
         let registry = tcl_registry::model::ingress::static_context_for(profile).commands();
         let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(
             "proc p {pattern subject} {regexp $pattern $subject}",
-            registry,
+            registry.facts(),
             false,
         );
         let statement = &cu
@@ -248,9 +250,9 @@ fn compiled_dynamic_regexp_pattern_retains_its_original_operand_slot() {
             .body
             .statements[0];
         let tokens = statement.tokens().unwrap();
-        let normal = normal_representation_invocation(registry, None, tokens).unwrap();
+        let normal = normal_representation_invocation(registry.facts(), None, tokens).unwrap();
         assert_eq!(
-            normal.pattern_source_argument_index(registry),
+            normal.pattern_source_argument_index(registry.facts()),
             (profile != "tcl8.4").then_some(0),
             "{profile}"
         );
@@ -258,9 +260,9 @@ fn compiled_dynamic_regexp_pattern_retains_its_original_operand_slot() {
     let registry = tcl_registry::model::ingress::static_context_for("tcl9.0").commands();
     let tokens = last_source_tokens("regexp -about aa");
     assert_eq!(
-        normal_representation_invocation(registry, None, &tokens)
+        normal_representation_invocation(registry.facts(), None, &tokens)
             .unwrap()
-            .pattern_source_argument_index(registry),
+            .pattern_source_argument_index(registry.facts()),
         Some(1)
     );
 }
@@ -270,14 +272,14 @@ fn normal_taint_numeric_results_do_not_require_opcode_proof() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
     let tokens = f5_source_tokens("string length VALUE");
-    assert!(resolved_tokens_invocation(registry, None, &tokens).is_none());
+    assert!(resolved_tokens_invocation(registry.facts(), None, &tokens).is_none());
     assert!(
-        normal_taint_invocation(registry, None, &tokens)
+        normal_taint_invocation(registry.facts(), None, &tokens)
             .unwrap()
             .is_sanitiser()
     );
     let replaced = f5_source_tokens("proc string args {return CUSTOM}; string length VALUE");
-    assert!(normal_taint_invocation(registry, None, &replaced).is_none());
+    assert!(normal_taint_invocation(registry.facts(), None, &replaced).is_none());
 }
 
 #[test]
@@ -290,9 +292,9 @@ fn normal_taint_transform_requires_frozen_mapping_values() {
         r#"set mapping {"\r" "" "\n" ""}; string map -nocase $mapping VALUE"#,
     ] {
         let tokens = f5_source_tokens(source);
-        assert!(resolved_tokens_invocation(registry, None, &tokens).is_none());
+        assert!(resolved_tokens_invocation(registry.facts(), None, &tokens).is_none());
         assert_eq!(
-            normal_taint_invocation(registry, None, &tokens)
+            normal_taint_invocation(registry.facts(), None, &tokens)
                 .unwrap()
                 .transform_colour(),
             Some(TaintColour::CRLF_FREE),
@@ -306,7 +308,7 @@ fn normal_taint_transform_requires_frozen_mapping_values() {
     ] {
         let tokens = f5_source_tokens(source);
         assert!(
-            normal_taint_invocation(registry, None, &tokens)
+            normal_taint_invocation(registry.facts(), None, &tokens)
                 .and_then(|normal| normal.transform_colour())
                 .is_none(),
             "{source}"
@@ -323,9 +325,9 @@ fn normal_taint_source_properties_decline_replaced_or_unproved_handlers() {
         "set selected mystery; $selected",
     ] {
         let tokens = f5_source_tokens(source);
-        assert!(normal_taint_invocation(registry, None, &tokens).is_none());
+        assert!(normal_taint_invocation(registry.facts(), None, &tokens).is_none());
     }
     let registry = tcl_registry::model::ingress::static_context_for("tcl9.0").commands();
     let tokens = last_source_tokens("HTTP::uri");
-    assert!(normal_taint_invocation(registry, None, &tokens).is_none());
+    assert!(normal_taint_invocation(registry.facts(), None, &tokens).is_none());
 }

@@ -53,9 +53,9 @@ pub use original_collection_sources::{
 };
 
 use std::collections::{HashMap, HashSet};
+use tcl_registry::facts::FactView;
 
 use tcl_lexer::Span;
-use tcl_registry::CommandRegistry;
 
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::ir::{MethodKind, ProcedureId};
@@ -393,7 +393,7 @@ impl ObjectHandleFacts {
 #[must_use]
 pub fn object_handle_classes(
     cu: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> HashMap<String, HashSet<String>> {
     build_facts(cu, registry, FactMode::AnyScopeOnly)
         .0
@@ -406,7 +406,7 @@ pub fn object_handle_classes(
 #[must_use]
 pub fn logical_source_object_handle_classes(
     cu: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     analysis: &crate::analyser::AnalysisResult,
 ) -> Option<HashMap<String, HashSet<String>>> {
     logical_source_candidates::logical_source_unit_input(analysis, cu, registry)?;
@@ -429,7 +429,7 @@ pub fn logical_source_object_handle_classes(
 #[must_use]
 pub fn object_handle_classes_full_walk(
     cu: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> HashMap<String, HashSet<String>> {
     build_facts_gated(cu, registry, FactMode::AnyScopeOnly, false, None)
         .0
@@ -481,7 +481,7 @@ pub struct LatticeStats {
 #[must_use]
 pub fn object_handle_facts_instrumented(
     cu: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> (ObjectHandleFacts, LatticeStats) {
     build_facts_gated(cu, registry, FactMode::Full, true, None)
 }
@@ -495,14 +495,14 @@ pub fn object_handle_facts_instrumented(
 /// the union-only path is the owner attribution, the owner-span index, the
 /// collection map, and the two exported sub-facts.
 #[must_use]
-pub fn object_handle_facts(cu: &CompilationUnit, registry: &CommandRegistry) -> ObjectHandleFacts {
+pub fn object_handle_facts(cu: &CompilationUnit, registry: FactView<'_>) -> ObjectHandleFacts {
     build_facts(cu, registry, FactMode::Full).0
 }
 
 /// Actual source interpretation supplies advisory constructor metadata only.
 pub(crate) fn object_handle_facts_for_analysis(
     cu: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     analysis: &crate::analyser::AnalysisResult,
 ) -> ObjectHandleFacts {
     build_facts_gated(cu, registry, FactMode::Full, true, Some(analysis)).0
@@ -519,7 +519,7 @@ enum FactMode {
 
 fn build_facts(
     cu: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     mode: FactMode,
 ) -> (ObjectHandleFacts, LatticeStats) {
     build_facts_gated(cu, registry, mode, true, None)
@@ -533,7 +533,7 @@ fn build_facts(
 /// measurement.
 fn build_facts_gated(
     cu: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     mode: FactMode,
     empty_seed_fast_path: bool,
     source_analysis: Option<&crate::analyser::AnalysisResult>,
@@ -622,7 +622,7 @@ fn build_facts_gated(
 
 fn proven_object_reads(
     cu: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> (Vec<ObjectHandleRead>, Vec<PhysicalObjectTypeReadEvidence>) {
     let mut candidates: HashMap<
         (Span, String),
@@ -728,7 +728,7 @@ fn physical_object_type_read(
     frame: Option<BodyFrameId>,
     variable: &str,
     class: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<PhysicalObjectTypeReadEvidence> {
     if access.context_residual() != crate::command_binding::SourceVariableReadResidual::Closed
         || matches!(
@@ -925,7 +925,7 @@ impl FactSink<'_> {
 
     /// Record whether any of `args` could be the seed-free constructor
     /// argument the fast-path gate must not skip past.
-    fn note_constructor_args(&mut self, args: &[String], registry: &CommandRegistry) {
+    fn note_constructor_args(&mut self, args: &[String], registry: FactView<'_>) {
         if self.saw_constructor_arg {
             return;
         }
@@ -946,7 +946,7 @@ struct ScanContext<'a> {
     out: &'a HashMap<String, HashSet<String>>,
     by_scope: Option<&'a HashMap<(ObjectFactOwner, String), HashSet<String>>>,
     owners: &'a OwnerIndex,
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     metadata_context: Option<crate::registry_invocation::InvocationMetadataContext<'a>>,
     source_analysis: Option<&'a crate::analyser::AnalysisResult>,
     unit: BodyFrameId,

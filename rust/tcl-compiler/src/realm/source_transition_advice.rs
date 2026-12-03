@@ -110,7 +110,7 @@ impl OriginalSourceTransitionAdviceCache {
         purpose: crate::command_binding::OriginalSourceCataloguePurpose,
         prepare: impl FnOnce() -> Arc<Option<OriginalSourceTransitionAdviceTape>>,
     ) -> Arc<Option<OriginalSourceTransitionAdviceTape>> {
-        let registry = context.commands().snapshot().semantic_key();
+        let registry = context.commands().facts().snapshot().semantic_key();
         let find = |entries: &[SourceAdviceCacheEntry]| {
             entries
                 .iter()
@@ -491,7 +491,7 @@ impl super::CommandBindingRealm {
         }
         if binding.lookup_state.is_some() {
             binding
-                .original_invocation_metadata_at_point(tokens, context.commands())
+                .original_invocation_metadata_at_point(tokens, context.commands().facts())
                 .ok()?;
         }
         crate::command_binding::source_targets_match_advice(context, binding, advice)
@@ -580,7 +580,7 @@ impl super::CommandBindingRealm {
         }
         if binding.lookup_state.is_some() {
             binding
-                .original_invocation_metadata_at_point(tokens, context.commands())
+                .original_invocation_metadata_at_point(tokens, context.commands().facts())
                 .ok()?;
         }
         if !crate::command_binding::source_targets_match_advice(context, binding, advice) {

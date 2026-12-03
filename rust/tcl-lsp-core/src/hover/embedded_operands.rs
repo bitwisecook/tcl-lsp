@@ -30,7 +30,7 @@ use crate::original_invocation::schema_format_arguments;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_lexer::TokenType;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 /// Embedded pattern and format advice from the retained source inventory.
 /// All source domains keep their exact source, configuration and context seal;
@@ -43,7 +43,7 @@ pub fn registry_pattern_format_hover(
     line: u32,
     character: u32,
     analysis: &AnalysisResult,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<Hover> {
     // naming.core.original-pattern-retained-context
     // docs/design/analysis/name-resolution-proofs/original-pattern-retained-context.md
@@ -62,7 +62,7 @@ pub fn registry_pattern_format_hover_in_workspace(
     line: u32,
     character: u32,
     analysis: &AnalysisResult,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     index: &crate::workspace_index::WorkspaceIndex,
 ) -> Option<Hover> {
     let line_index = tcl_lexer::LineIndex::new(source);
@@ -84,7 +84,7 @@ pub fn registry_pattern_format_hover_in_workspace(
 pub(super) fn original_pattern_format_hover(
     source: &str,
     analysis: &AnalysisResult,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     cursor: u32,
 ) -> Option<Hover> {
     original_pattern_format_hover_with_workspace(source, analysis, registry, cursor, None)
@@ -131,7 +131,7 @@ fn original_pattern_workspace_allowed(
 fn original_pattern_format_hover_with_workspace(
     source: &str,
     analysis: &AnalysisResult,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     cursor: u32,
     workspace: Option<&crate::workspace_index::WorkspaceIndex>,
 ) -> Option<Hover> {
@@ -287,7 +287,7 @@ fn original_binary_format_hover_text(
 fn proven_embedded_operand(
     source: &str,
     analysis: &AnalysisResult,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     words: &crate::original_invocation::OriginalRegistryWords,
     argument: usize,
     cursor: u32,

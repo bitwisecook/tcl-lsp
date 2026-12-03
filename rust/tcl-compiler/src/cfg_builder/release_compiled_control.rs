@@ -21,7 +21,7 @@
 use super::{CfgBuilder, cfg_lower};
 use crate::ir::{CommandTokens, Statement};
 use tcl_lexer::{Span, TokenType};
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 /// Whether a `switch` lowers to a dispatch chain of `StrEq` branches, one
 /// per arm, rather than to one opaque statement: only an exact,
@@ -31,7 +31,7 @@ use tcl_registry::CommandRegistry;
 /// chain's decided branches; the opaque forms' is the selection record.
 pub(crate) fn switch_is_flattened(
     stmt: &Statement,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: &tcl_lexer::LexerConfig,
 ) -> bool {
     let Statement::Switch {
@@ -51,7 +51,7 @@ pub(crate) fn switch_is_flattened(
 /// ([`tcl_registry::release_compilation::compiles_control`]); compiled
 /// everywhere where the release or the command is not modelled.
 pub(crate) fn release_compiles_control(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     command: &str,
     args: &[String],
     tokens: Option<&CommandTokens>,
@@ -92,10 +92,7 @@ pub(crate) fn release_compiles_control(
 /// Whether the registry's release compiles the `switch` `stmt` with its
 /// compile procedure ([`tcl_registry::release_compilation::compiles_control`]),
 /// where its release and command are known.
-pub(crate) fn release_compiles_switch(
-    stmt: &Statement,
-    registry: &CommandRegistry,
-) -> Option<bool> {
+pub(crate) fn release_compiles_switch(stmt: &Statement, registry: FactView<'_>) -> Option<bool> {
     let Statement::Switch {
         raw_args,
         raw_arg_braced,

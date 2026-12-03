@@ -46,7 +46,7 @@ fn after(source: &str, name: &str) -> (SourceCommandBindings, Arc<CommandRegistr
     let bindings = SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::for_profile(registry.profile()),
-        &registry,
+        registry.facts(),
         options,
     );
     (
@@ -69,7 +69,7 @@ fn matched_native_outputs_establish_only_closed_physical_stores() {
             "n",
             &point.variable_context,
             false,
-            &registry,
+            registry.facts(),
             tcl_registry::TraceOperation::Read,
         );
         assert_eq!(
@@ -94,7 +94,7 @@ fn unknown_input_keeps_a_bounded_output_possibly_missing() {
         "n",
         &point.variable_context,
         false,
-        &registry,
+        registry.facts(),
         tcl_registry::TraceOperation::Read,
     );
     assert_eq!(
@@ -113,7 +113,7 @@ fn unknown_input_keeps_a_bounded_output_possibly_missing() {
     assert!(
         !point
             .variable_context
-            .read_produces_value(&target, &registry)
+            .read_produces_value(&target, registry.facts())
     );
 }
 
@@ -127,7 +127,7 @@ fn failed_later_output_preserves_earlier_store_and_existing_array() {
         "a",
         &point.variable_context,
         false,
-        &registry,
+        registry.facts(),
         tcl_registry::TraceOperation::Read,
     );
     assert_eq!(
@@ -138,7 +138,7 @@ fn failed_later_output_preserves_earlier_store_and_existing_array() {
         "b",
         &point.variable_context,
         false,
-        &registry,
+        registry.facts(),
     );
     assert_eq!(
         point.variable_context.root_contents_kind(&b),

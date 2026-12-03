@@ -60,9 +60,9 @@
 //! a method, a lambda, or a namespace-eval body exactly as inside a proc.
 
 use std::collections::{HashMap, HashSet};
+use tcl_registry::facts::FactView;
 
 use tcl_lexer::{SourceImage, Span};
-use tcl_registry::CommandRegistry;
 
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::ir::Statement;
@@ -78,7 +78,7 @@ use crate::ssa::{Symbol, ValueKey, Version};
 pub fn regex_source_literal_spans(
     source: &str,
     cu: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     _dialect: &'static tcl_dialect::DialectProfile,
 ) -> Vec<Span> {
     let module = &cu.ir_module;
@@ -130,7 +130,7 @@ struct Scan {
 fn collect_in_function(
     fu: &FunctionUnit,
     module: &crate::ir::Module,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     out: &mut Vec<Span>,
 ) {
     if !module.source_entry.metadata_context.is_standalone()
@@ -286,7 +286,7 @@ fn is_literal_assignment(stmt: &Statement) -> bool {
 fn literal_value_word_span(
     stmt: &Statement,
     module: &crate::ir::Module,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<Span> {
     if !is_literal_assignment(stmt) {
         return None;
@@ -379,7 +379,7 @@ fn constant_value_word_span(
 fn source_metadata_at<'a>(
     tokens: &'a crate::ir::CommandTokens,
     module: &crate::ir::Module,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<crate::registry_invocation::InvocationMetadataSelection<'a>> {
     let owner = module.retained_source_bindings.as_deref()?;
     if !owner.matches_module(module, registry)
@@ -409,7 +409,7 @@ fn source_metadata_at<'a>(
 /// Unknown options and expansion keep the source position indeterminate.
 #[must_use]
 pub(crate) fn regexp_pattern_index(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     command: &str,
     args: tcl_registry::InvocationArguments<'_>,
 ) -> Option<usize> {
@@ -426,7 +426,7 @@ pub(crate) fn regexp_pattern_index(
 #[must_use]
 pub(crate) fn source_pattern_index(
     source: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     command: &str,
     arg_tokens: &[tcl_lexer::Token],
     config: tcl_lexer::LexerConfig,
@@ -446,7 +446,7 @@ pub(crate) fn source_pattern_index(
 fn regex_pattern_word<'a>(
     stmt: &'a Statement,
     module: &crate::ir::Module,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<&'a tcl_source::words::WordExpr> {
     let tokens = stmt.tokens()?;
     let metadata = source_metadata_at(tokens, module, registry)?.context();

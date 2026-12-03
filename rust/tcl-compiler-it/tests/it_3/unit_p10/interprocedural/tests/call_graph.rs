@@ -221,7 +221,7 @@ fn original_logical_source_call_edges_keep_body_ids_without_execution_grants() {
     crate::install_surfaces();
     let environment = tcl_registry::model::ingress::resolve_environment("tcl");
     let context = environment.default_context_registry();
-    let registry = context.commands();
+    let registry = context.commands().facts();
     let profile = environment.unit_profile();
     let config = tcl_lexer::LexerConfig::for_profile(Some(profile));
     let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(

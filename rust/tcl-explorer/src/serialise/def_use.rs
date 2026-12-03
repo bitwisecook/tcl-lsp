@@ -71,7 +71,7 @@ pub fn serialise_liveness(result: &ExplorerResult) -> Value {
                     })
                     .collect();
                 let dead_stores: Vec<Value> =
-                    tcl_compiler::dead_stores::liveness_dead_stores(snap.unit, registry)
+                    tcl_compiler::dead_stores::liveness_dead_stores(snap.unit, registry.facts())
                         .iter()
                         .map(|dead| {
                             json!({

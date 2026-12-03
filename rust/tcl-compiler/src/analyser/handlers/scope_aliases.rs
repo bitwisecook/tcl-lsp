@@ -218,7 +218,7 @@ impl Analyser {
                 .and_then(|level| {
                     self.registry.as_ref().map_or_else(
                         || FrameLevel::parse(level),
-                        |r| FrameLevel::parse_in(level, r),
+                        |r| FrameLevel::parse_in(level, r.facts()),
                     )
                 })
                 .unwrap_or(FrameLevel::Dynamic),
@@ -434,7 +434,7 @@ impl Analyser {
                 .as_ref()
                 .map_or_else(
                     || FrameLevel::parse(&args[0]),
-                    |r| FrameLevel::parse_in(&args[0], r),
+                    |r| FrameLevel::parse_in(&args[0], r.facts()),
                 )
                 .unwrap_or(FrameLevel::Dynamic)
         } else {

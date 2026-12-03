@@ -60,7 +60,7 @@ pub(super) fn transfer(
         .collect::<Vec<_>>();
     let resolution =
         tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-            actual.commands(),
+            actual.commands().facts(),
             Some(actual.context()),
             tcl_registry::InvocationWords::structured(
                 tcl_registry::InvocationWord::Literal(&original.target.command),
@@ -116,7 +116,7 @@ pub(super) fn hosted_scalar_transfer(
     }
     let resolution =
         tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-            actual.commands(),
+            actual.commands().facts(),
             Some(actual.context()),
             tcl_registry::InvocationWords::structured(
                 tcl_registry::InvocationWord::Literal(&original.target.command),
@@ -140,7 +140,7 @@ pub(super) fn hosted_scalar_transfer(
 /// operation's, or for a hosted F5 rule the hosted metadata's.
 fn source_model_store_facts(
     hosted: bool,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
     tokens: &crate::ir::CommandTokens,
 ) -> Option<InvocationFacts> {
@@ -166,7 +166,7 @@ impl super::SourceInvocationBinding {
         &self,
         tokens: &crate::ir::CommandTokens,
         metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<crate::variable_bindings::ConditionalLogicalScalarStore> {
         let original = self.original_conditional_operand_layout_advice(tokens, registry)?;
         self.conditional_logical_scalar_store(
@@ -184,7 +184,7 @@ impl super::SourceInvocationBinding {
         tokens: &crate::ir::CommandTokens,
         before: &crate::var_resolve::ResolveContext,
         metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<crate::variable_bindings::ConditionalLogicalScalarStore> {
         // naming.compiler.original-analysis-metadata-context
         // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md

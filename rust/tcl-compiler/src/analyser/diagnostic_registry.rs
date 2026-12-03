@@ -335,7 +335,7 @@ impl OriginalDiagnosticInvocation {
             && input.borrowed_context_registry().context() == self.context().context()
             && self
                 .words
-                .matches_registry(input.borrowed_context_registry().commands())
+                .matches_registry(input.borrowed_context_registry().commands().facts())
     }
     pub(super) fn with_schema<'r, T>(
         &'r self,

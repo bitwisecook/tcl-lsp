@@ -874,11 +874,12 @@ impl ResolvedContext {
     #[must_use]
     pub fn resolve_spec(
         &self,
-        registry: &CommandRegistry,
+        registry: crate::facts::FactView<'_>,
         name: &str,
     ) -> Option<&'static CommandSpec> {
+        let registry = registry.registry();
         self.resolve_spec_in_realm(
-            registry,
+            registry.facts(),
             name,
             tcl_dialect::model::InvocationRealm::RuleLoader,
         )
@@ -892,14 +893,14 @@ impl ResolvedContext {
         registry: &CommandRegistry,
         name: &str,
     ) -> Option<&'static CommandSpec> {
-        if let Some(spec) = self.resolve_spec(registry, name) {
+        if let Some(spec) = self.resolve_spec(registry.facts(), name) {
             return Some(spec);
         }
         let folded = name.to_lowercase();
         let mut matches = registry
             .command_names()
             .filter(|candidate| candidate.to_lowercase() == folded)
-            .filter_map(|candidate| self.resolve_spec(registry, candidate));
+            .filter_map(|candidate| self.resolve_spec(registry.facts(), candidate));
         let selected = matches.next()?;
         matches
             .all(|candidate| std::ptr::eq(candidate, selected))
@@ -911,10 +912,11 @@ impl ResolvedContext {
     #[must_use]
     pub fn resolve_spec_in_realm(
         &self,
-        registry: &CommandRegistry,
+        registry: crate::facts::FactView<'_>,
         name: &str,
         realm: tcl_dialect::model::InvocationRealm,
     ) -> Option<&'static CommandSpec> {
+        let registry = registry.registry();
         let query = self.authoring_query().with_realm(realm);
         let selected = registry.get_for_surface(name, Some(query));
         if selected.is_none() && crate::trace_deferred_writes_any() {
@@ -1194,7 +1196,7 @@ impl ResolvedContext {
             std::collections::BTreeMap::new();
         let mut command_count = 0usize;
         for name in registry.command_names() {
-            let Some(spec) = self.resolve_spec(registry, name) else {
+            let Some(spec) = self.resolve_spec(registry.facts(), name) else {
                 continue;
             };
             if !is_vendor_own(spec, vendor) {

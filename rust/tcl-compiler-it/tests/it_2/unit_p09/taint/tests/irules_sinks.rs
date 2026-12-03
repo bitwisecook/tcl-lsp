@@ -28,9 +28,9 @@ fn irules_warnings_for(source: &str) -> Vec<TaintWarning> {
     registry.load_surface(SurfaceLayer::Core(Family::F5Irules, ""));
     let profile = tcl_dialect::DialectProfile::irules();
     let registry = registry.project_for_profile(profile);
-    let cu = CompilationUnit::build_for_profile(source, &registry, false, profile)
-        .with_interprocedural(&registry, Some(profile));
-    tcl_compiler::taint::find_taint_warnings_for_cu(&cu, &registry, Some(profile))
+    let cu = CompilationUnit::build_for_profile(source, registry.facts(), false, profile)
+        .with_interprocedural(registry.facts(), Some(profile));
+    tcl_compiler::taint::find_taint_warnings_for_cu(&cu, registry.facts(), Some(profile))
 }
 
 #[test]
@@ -117,7 +117,7 @@ fn irule_sinks_do_not_fire_without_dialect() {
     // is active, and HTTP commands aren't sinks.
     let cu = CompilationUnit::build_for(
         "set u [HTTP::uri]\nHTTP::respond 200 content $u",
-        &registry,
+        registry.facts(),
         false,
     );
     let fu = cu.function("::top").unwrap();
@@ -126,7 +126,7 @@ fn irule_sinks_do_not_fire_without_dialect() {
         &fu.ssa,
         &fu.taints,
         &fu.sccp.executable_blocks,
-        &registry,
+        registry.facts(),
         None,
         &HashSet::new(),
     );

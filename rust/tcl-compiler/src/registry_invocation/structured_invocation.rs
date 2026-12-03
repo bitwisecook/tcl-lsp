@@ -29,7 +29,7 @@ use super::{
     host_structure_observer, source_structure,
 };
 use crate::ir::CommandTokens;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 use tcl_source::words::WordExpr;
 use tcl_source::words::WordPart;
 
@@ -93,7 +93,7 @@ impl LogicalStructuredInvocation {
     /// Original direct-word correspondence remains part of this issuer.
     pub(crate) fn with_metadata_schema<T>(
         &self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         context: InvocationMetadataContext<'_>,
         realm: tcl_dialect::model::InvocationRealm,
         apply: impl FnOnce(&tcl_registry::ResolvedInvocation<'_, '_>) -> Option<T>,
@@ -204,7 +204,7 @@ impl LogicalStructuredInvocation {
 
     pub(crate) fn body_scope<'a>(
         &self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         context: impl Into<InvocationMetadataContext<'a>>,
     ) -> Option<&'static tcl_registry::scoped::ScopedCommandEnv> {
         let context = context.into();
@@ -221,7 +221,7 @@ impl LogicalStructuredInvocation {
     /// certify an actual completion, handler effect or native instruction.
     pub(crate) fn conditional_completion_route(
         &self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> tcl_registry::completion_route::InvocationCompletionRoute {
         self.invocation.completion_route(registry)
     }
@@ -234,7 +234,7 @@ impl LogicalStructuredInvocation {
 /// Resolve logical structure through the selected handler and original words.
 /// Native compilation and runtime execution consume their separate receipts.
 pub(crate) fn logical_structured_invocation(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     tokens: &CommandTokens,
     bindings: Option<&crate::command_binding::SourceCommandBindings>,
 ) -> Option<LogicalStructuredInvocation> {
@@ -248,7 +248,7 @@ fn trace_original_structure(stage: &'static str, tokens: &CommandTokens, passed:
 }
 
 fn original_structured_source_selection(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: InvocationMetadataContext<'_>,
     tokens: &CommandTokens,
     bindings: Option<&crate::command_binding::SourceCommandBindings>,
@@ -302,7 +302,7 @@ fn simulation_static_word(word: &WordExpr, config: tcl_lexer::LexerConfig) -> bo
 }
 
 fn authored_simulation_structure_is_supported(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: InvocationMetadataContext<'_>,
     tokens: &CommandTokens,
     selected: &ResolvedStatementInvocation,
@@ -475,7 +475,7 @@ pub(super) fn static_body_evaluator_is_supported(
 }
 
 pub(super) fn original_structured_operands_are_supported(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     selected: &ResolvedStatementInvocation,
     source_roles: Option<&StructuredSourceRoles>,
     tokens: &CommandTokens,
@@ -495,7 +495,7 @@ pub(super) fn original_structured_operands_are_supported(
 }
 
 fn original_structured_operands_are_supported_untraced(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     selected: &ResolvedStatementInvocation,
     source_roles: Option<&StructuredSourceRoles>,
     tokens: &CommandTokens,
@@ -573,7 +573,7 @@ fn original_structured_operands_are_supported_untraced(
 }
 
 fn traced_original_source_purpose(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: InvocationMetadataContext<'_>,
     tokens: &CommandTokens,
 ) -> Option<crate::command_binding::OriginalInvocationSourcePurpose> {
@@ -601,7 +601,7 @@ fn traced_original_source_purpose(
 /// Select source structure using the caller's complete immutable context.
 /// Missing or foreign context refuses; this supplies no executed body/frame.
 pub(crate) fn logical_structured_invocation_with_metadata_context(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: InvocationMetadataContext<'_>,
     tokens: &CommandTokens,
     bindings: Option<&crate::command_binding::SourceCommandBindings>,
@@ -714,7 +714,7 @@ pub(crate) fn logical_structured_invocation_with_metadata_context(
 /// admission, physical frame or executed store.
 #[must_use]
 pub fn original_structured_invocation(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     tokens: &CommandTokens,
 ) -> Option<ResolvedStatementInvocation> {
     logical_structured_invocation(registry, tokens, None).map(|selected| selected.invocation)
@@ -726,7 +726,7 @@ pub fn original_structured_invocation(
 /// direct operand correspondence grants no entered frame or Normal completion.
 #[must_use]
 pub fn original_structured_invocation_with_metadata_context(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: InvocationMetadataContext<'_>,
     tokens: &CommandTokens,
 ) -> Option<ResolvedStatementInvocation> {
@@ -736,7 +736,7 @@ pub fn original_structured_invocation_with_metadata_context(
 
 /// Original declaration grammar, without a completed handler or CPP receipt.
 pub(super) fn original_declared_structured_invocation<'a>(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: impl Into<InvocationMetadataContext<'a>>,
     tokens: &CommandTokens,
 ) -> Option<ResolvedStatementInvocation> {
@@ -818,7 +818,7 @@ pub(super) fn original_declared_structured_invocation<'a>(
 /// Conditional source structure retained by a genuine Inline Control compiler.
 /// This purpose does not repair an unavailable runtime declaration or handler.
 fn original_inline_control_structured_invocation(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: InvocationMetadataContext<'_>,
     tokens: &CommandTokens,
 ) -> Option<ResolvedStatementInvocation> {

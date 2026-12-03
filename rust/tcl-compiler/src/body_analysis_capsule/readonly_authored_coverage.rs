@@ -30,7 +30,7 @@ use crate::compilation_unit::FunctionUnit;
 use crate::ir::{Module, Procedure, ProcedureBodyKind};
 use std::collections::{BTreeMap, BTreeSet};
 use tcl_names::command::{CommandAllocation, CommandAllocationSite};
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 /// A source coverage relation, never an installed implementation selection.
 pub(super) struct ReadonlyAuthoredCoverage {
@@ -67,13 +67,13 @@ enum Lowering {
 
 impl ReadonlyAuthoredCoverage {
     /// Complete readonly coverage of every body lowering, carried or not.
-    pub(super) fn capture(unit: &CompilationUnit, registry: &CommandRegistry) -> Option<Self> {
+    pub(super) fn capture(unit: &CompilationUnit, registry: FactView<'_>) -> Option<Self> {
         Self::relate(unit, registry, Inventory::Complete)
     }
 
     /// The exact pairs a build carries. Only a unit that carries nothing yet
     /// is paired; other body units keep their own analyses.
-    pub(super) fn pairs(unit: &CompilationUnit, registry: &CommandRegistry) -> Option<Self> {
+    pub(super) fn pairs(unit: &CompilationUnit, registry: FactView<'_>) -> Option<Self> {
         let module = &unit.ir_module;
         (module.carried_installed_lowerings.is_empty()
             && !module.installed_procedure_body_units.is_empty()
@@ -112,7 +112,7 @@ impl ReadonlyAuthoredCoverage {
 
     fn relate(
         unit: &CompilationUnit,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         inventory: Inventory,
     ) -> Option<Self> {
         let module = &unit.ir_module;

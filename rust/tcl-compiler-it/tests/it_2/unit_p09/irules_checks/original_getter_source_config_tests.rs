@@ -49,7 +49,7 @@ fn supplied_source(
     let cu = CompilationUnit::build_with_analysis_input(
         source,
         UnitBuildOptions {
-            registry: context.commands(),
+            registry: context.commands().facts(),
             defer_top_level: false,
             config,
             dialect: Some(environment.unit_profile()),
@@ -90,7 +90,7 @@ fn getter_source_keeps_function_config_and_selects_nested_parser_purpose() {
     assert_eq!(selected.leading_bom, tcl_lexer::LeadingBom::Skip);
     let warnings = find_unnormalised_getter_warnings(
         &cu,
-        context.commands(),
+        context.commands().facts(),
         Some(environment.unit_profile().surface_query()),
     );
     assert_eq!(warnings.len(), 1);
@@ -110,7 +110,7 @@ fn getter_source_keeps_original_children_and_ignores_report_values() {
         "[HTTP::uri]",
     ] {
         let (unit, context) = supplied_source(&format!("when HTTP_REQUEST {{{body}}}"), config);
-        let warnings = find_unnormalised_getter_warnings(&unit, context.commands(), query);
+        let warnings = find_unnormalised_getter_warnings(&unit, context.commands().facts(), query);
         assert_eq!(warnings.len(), 1, "{body}");
         assert!(warnings[0].message.contains("HTTP::uri -normalized"));
     }
@@ -120,13 +120,13 @@ fn getter_source_keeps_original_children_and_ignores_report_values() {
     ] {
         let (unit, context) = supplied_source(source, config);
         assert!(
-            find_unnormalised_getter_warnings(&unit, context.commands(), query).is_empty(),
+            find_unnormalised_getter_warnings(&unit, context.commands().facts(), query).is_empty(),
             "{source}"
         );
     }
     let (mut unit, context) = supplied_source("when HTTP_REQUEST {HTTP::uri}", config);
     assert_eq!(
-        find_unnormalised_getter_warnings(&unit, context.commands(), query).len(),
+        find_unnormalised_getter_warnings(&unit, context.commands().facts(), query).len(),
         1
     );
     let mut changed = false;
@@ -155,7 +155,7 @@ fn getter_source_keeps_original_children_and_ignores_report_values() {
         }
     }
     assert!(changed);
-    let warnings = find_unnormalised_getter_warnings(&unit, context.commands(), query);
+    let warnings = find_unnormalised_getter_warnings(&unit, context.commands().facts(), query);
     assert_eq!(warnings.len(), 1);
     assert!(warnings[0].message.contains("HTTP::uri -normalized"));
 }
@@ -168,7 +168,7 @@ fn getter_source_refuses_missing_foreign_and_changed_actual_owners() {
     let (original, context) = supplied(config);
     let query = Some(environment.unit_profile().surface_query());
     assert_eq!(
-        find_unnormalised_getter_warnings(&original, context.commands(), query).len(),
+        find_unnormalised_getter_warnings(&original, context.commands().facts(), query).len(),
         1
     );
     for change in 0..4 {
@@ -180,7 +180,7 @@ fn getter_source_refuses_missing_foreign_and_changed_actual_owners() {
             _ => cu.ir_module.lexer_config.leading_bom = tcl_lexer::LeadingBom::Skip,
         }
         assert!(
-            find_unnormalised_getter_warnings(&cu, context.commands(), query).is_empty(),
+            find_unnormalised_getter_warnings(&cu, context.commands().facts(), query).is_empty(),
             "Module axis {change}"
         );
     }
@@ -189,18 +189,18 @@ fn getter_source_refuses_missing_foreign_and_changed_actual_owners() {
         function.source_metadata_input = None;
     }
     assert_eq!(
-        find_unnormalised_getter_warnings(&cu, context.commands(), query),
+        find_unnormalised_getter_warnings(&cu, context.commands().facts(), query),
         [] as [tcl_compiler::irules_checks::IrulesCheckWarning; 0]
     );
     let foreign = tcl_registry::model::resolve_known_environment("tcl9.1")
         .unwrap()
         .default_context_registry();
     assert_eq!(
-        find_unnormalised_getter_warnings(&original, foreign.commands(), query),
+        find_unnormalised_getter_warnings(&original, foreign.commands().facts(), query),
         [] as [tcl_compiler::irules_checks::IrulesCheckWarning; 0]
     );
     assert_eq!(
-        find_unnormalised_getter_warnings(&original, context.commands(), query).len(),
+        find_unnormalised_getter_warnings(&original, context.commands().facts(), query).len(),
         1
     );
 }

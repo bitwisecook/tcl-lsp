@@ -419,7 +419,7 @@ fn a_stub_that_states_its_frame_effect_is_a_named_head() {
             .borrowed_context_registry()
             .commands();
         let unit = analysis
-            .original_optimiser_source_unit(source, registry, None)
+            .original_optimiser_source_unit(source, registry.facts(), None)
             .expect("authored source unit");
         let module = &unit.ir_module;
         let mut reasons = Vec::new();

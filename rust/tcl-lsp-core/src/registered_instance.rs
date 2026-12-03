@@ -23,7 +23,8 @@
 
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::command_binding::OriginalSourceRegisteredInstanceWords;
-use tcl_registry::{CommandRegistry, CommandSpec, SubCommand};
+use tcl_registry::facts::FactView;
+use tcl_registry::{CommandSpec, SubCommand};
 
 /// The proved registered-instance call whose head starts at `head`.
 pub(crate) fn words_at(
@@ -55,9 +56,8 @@ pub(crate) fn methods(
     {
         return None;
     }
-    let commands: &CommandRegistry = context.commands();
-    let methods = CommandRegistry::instance_method_providers_for_descriptor_at(
-        commands,
+    let commands: FactView<'_> = context.commands().facts();
+    let methods = commands.instance_method_providers_for_descriptor_at(
         spec,
         Some(available.authoring_query()),
         |owner| {

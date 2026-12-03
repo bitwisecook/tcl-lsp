@@ -527,7 +527,7 @@ impl ExprOps for ExprEval<'_> {
             let completion = crate::cmd_math::invoke_authored_function(self.vm, function, &args);
             return self.accept_completion(completion);
         }
-        if tcl_registry::native_expression_program::expression_function_dispatch(
+        if tcl_native_model::native_expression_program::expression_function_dispatch(
             self.vm.expression_evaluation_policy().as_ref(),
             self.vm.actual_native_invocation_dialect(),
         )
@@ -673,7 +673,7 @@ impl ExprOps for ExprEval<'_> {
 
     fn binary_other(&mut self, op: BinOp, left: Value, right: Value) -> Result<Value, TclError> {
         let provider =
-            tcl_registry::native_expression_program::authored_f5_string_predicate_provider(
+            tcl_native_model::native_expression_program::authored_f5_string_predicate_provider(
                 self.vm.expression_evaluation_policy().as_ref(),
             )
             .ok_or_else(|| self.unsupported("operator"))?;

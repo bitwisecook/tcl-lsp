@@ -49,7 +49,7 @@ fn the_identity_is_the_target_only_where_the_stamp_is_the_target_s_own() {
             .expect("the pack command resolves");
         assert_eq!(call.stamp_site(stamp), StampSite::Command);
         assert_eq!(
-            call.stamp_identity(&registry, stamp),
+            call.stamp_identity(registry.facts(), stamp),
             identity,
             "{alias_of:?}"
         );
@@ -72,7 +72,7 @@ fn an_override_with_an_unrelated_alias_keeps_its_own_identity() {
         .resolve_call("lassign", &["$l", "a"], None)
         .expect("lassign resolves");
     let stamp = CodegenStamp::Codegen(call.codegen_hook.expect("lassign's own hook"));
-    assert_eq!(call.stamp_identity(&registry, stamp), "lassign");
+    assert_eq!(call.stamp_identity(registry.facts(), stamp), "lassign");
 }
 
 /// A stamp in a window is a stamp: a spec carries it, lists it once however
@@ -172,7 +172,7 @@ fn a_windowed_stamp_records_the_target_s_identity_where_it_is_the_target_s_own()
         .expect("the pack command resolves");
     assert_eq!(at_9.codegen_hook, Some(CodegenHookId::Lassign));
     assert_eq!(at_9.stamp_site(stamp), StampSite::Command);
-    assert_eq!(at_9.stamp_identity(&registry, stamp), "lassign");
+    assert_eq!(at_9.stamp_identity(registry.facts(), stamp), "lassign");
     let at_8 = registry
         .resolve_call(
             "vendor::unpack",

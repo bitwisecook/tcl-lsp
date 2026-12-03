@@ -89,7 +89,7 @@ fn a_literal_call_resolves_to_the_registration() {
         path: Path::new("/w/my_plugin/rules/rule1.tcl"),
         text: RULE,
     };
-    let ctx = IlxContext::new(&registry, &store);
+    let ctx = IlxContext::new(registry.facts(), &store);
     // The `my_js_function` word of the `ILX::call` line.
     let call = method_fixture_call(doc, ctx);
     assert_eq!(call.method, "my_js_function");
@@ -118,7 +118,7 @@ fn references_reach_both_call_sites_and_the_registration() {
         path: Path::new("/w/my_plugin/rules/rule1.tcl"),
         text: RULE,
     };
-    let ctx = IlxContext::new(&registry, &store);
+    let ctx = IlxContext::new(registry.facts(), &store);
     let call = method_fixture_call(doc, ctx);
     let candidates = tcl_lsp_core::ilx_navigation::source_candidates(doc, ctx, &call);
     assert!(
@@ -175,7 +175,7 @@ fn references_from_the_registration_reach_the_rules() {
         path: js,
         text: EXTENSION,
     };
-    let ctx = IlxContext::new(&registry, &store);
+    let ctx = IlxContext::new(registry.facts(), &store);
     let registration = registration_at(doc, 2, 16).expect("a registration under the cursor");
     assert_eq!(registration.name, "my_js_function");
     let found =
@@ -234,7 +234,7 @@ fn a_plugin_named_unlike_its_directory_needs_a_declaration() {
     };
     // Undeclared: the directory-name convention has nothing to match, and
     // guessing from the extension name alone is what criterion 4 forbids.
-    let bare = IlxContext::new(&registry, &store);
+    let bare = IlxContext::new(registry.facts(), &store);
     let call = method_fixture_call(doc, bare);
     assert!(matches!(
         definition(doc, bare, &call),
@@ -281,7 +281,7 @@ fn a_declaration_replaces_the_convention_rather_than_competing_with_it() {
         text: RULE,
     };
     let roots = declared("my_plugin", "/w/ws_beta", &[]);
-    let ctx = IlxContext::new(&registry, &store).with_plugins(&roots);
+    let ctx = IlxContext::new(registry.facts(), &store).with_plugins(&roots);
     let call = method_fixture_call(doc, ctx);
     let IlxTarget::SourceCandidate(candidate) = definition(doc, ctx, &call) else {
         panic!("expected the declared workspace to win outright");
@@ -319,7 +319,7 @@ fn declared_rule_directories_are_searched_recursively() {
         text: EXTENSION,
     };
     let roots = declared("prod_plugin", "/w/ws_alpha", &["/repo/irules"]);
-    let ctx = IlxContext::new(&registry, &store).with_plugins(&roots);
+    let ctx = IlxContext::new(registry.facts(), &store).with_plugins(&roots);
     let registration = registration_at(doc, 2, 16).expect("the addMethod name");
     let found =
         tcl_lsp_core::ilx_navigation::source_candidates_from_registration(doc, ctx, &registration)
@@ -336,7 +336,7 @@ fn declared_rule_directories_are_searched_recursively() {
     );
     // Undeclared, the same request finds only the registration itself —
     // the workspace's own `rules/` is empty and nothing else is searched.
-    let bare = IlxContext::new(&registry, &store);
+    let bare = IlxContext::new(registry.facts(), &store);
     assert_eq!(
         references_from_registration(doc, bare, &registration).len(),
         1
@@ -353,7 +353,7 @@ fn a_plugin_word_that_names_no_workspace_abstains() {
         path: Path::new("/w/my_plugin/rules/rule1.tcl"),
         text: &text,
     };
-    let ctx = IlxContext::new(&registry, &store);
+    let ctx = IlxContext::new(registry.facts(), &store);
     let call = method_fixture_call(doc, ctx);
     assert_eq!(
         definition(doc, ctx, &call),
@@ -371,7 +371,7 @@ fn a_dynamic_handle_abstains_with_a_reason() {
         path: Path::new("/w/my_plugin/rules/rule1.tcl"),
         text: &text,
     };
-    let ctx = IlxContext::new(&registry, &store);
+    let ctx = IlxContext::new(registry.facts(), &store);
     let call = method_fixture_call(doc, ctx);
     assert_eq!(
         definition(doc, ctx, &call),
@@ -392,7 +392,7 @@ fn a_duplicate_registration_is_an_ambiguity_not_a_target() {
         path: Path::new("/w/my_plugin/rules/rule1.tcl"),
         text: RULE,
     };
-    let ctx = IlxContext::new(&registry, &store);
+    let ctx = IlxContext::new(registry.facts(), &store);
     let call = method_fixture_call(doc, ctx);
     assert!(
         matches!(definition(doc, ctx, &call), IlxTarget::Ambiguous { count, .. } if count == 2)
@@ -418,7 +418,7 @@ fn a_package_main_entry_point_is_followed() {
         path: Path::new("/w/p/rules/r.tcl"),
         text: &text,
     };
-    let ctx = IlxContext::new(&registry, &store);
+    let ctx = IlxContext::new(registry.facts(), &store);
     let call = method_fixture_call(doc, ctx);
     let IlxTarget::SourceCandidate(candidate) = definition(doc, ctx, &call) else {
         panic!("expected a readonly source registration candidate");
@@ -506,7 +506,7 @@ fn an_open_sibling_rule_is_scanned_under_its_own_analysis() {
     };
     let own = analyse(RULE);
     let sibling_sites = |open: &dyn tcl_lsp_core::ilx_navigation::OpenDocuments| {
-        let ctx = IlxContext::new(context.commands(), &store)
+        let ctx = IlxContext::new(context.commands().facts(), &store)
             .with_analysis(&own)
             .with_open_documents(open);
         let call = method_fixture_call(doc, ctx);
@@ -563,7 +563,7 @@ fn a_closed_sibling_rule_is_scanned_under_the_input_the_host_supplies() {
     let closed_text = format!("# closed sibling\n{RULE}");
     store.upsert(sibling, closed_text.as_bytes().to_vec());
     let none = OpenBuffers::default();
-    let ctx = IlxContext::new(context.commands(), &store)
+    let ctx = IlxContext::new(context.commands().facts(), &store)
         .with_analysis(&own)
         .with_open_documents(&none);
     let call = method_fixture_call(doc, ctx);
@@ -576,7 +576,7 @@ fn a_closed_sibling_rule_is_scanned_under_the_input_the_host_supplies() {
     let sibling_sites =
         |sibling_text: &str, open: &dyn tcl_lsp_core::ilx_navigation::OpenDocuments| {
             store.upsert(sibling, sibling_text.as_bytes().to_vec());
-            let ctx = IlxContext::new(context.commands(), &store)
+            let ctx = IlxContext::new(context.commands().facts(), &store)
                 .with_analysis(&own)
                 .with_open_documents(open);
             let call = method_fixture_call(doc, ctx);
@@ -606,7 +606,7 @@ fn a_closed_sibling_rule_is_scanned_under_the_input_the_host_supplies() {
 
     // The JavaScript end lists the same rule files from the entry point.
     let entry = Path::new("/w/my_plugin/extensions/my_extension/index.js");
-    let js_ctx = IlxContext::new(context.commands(), &store);
+    let js_ctx = IlxContext::new(context.commands().facts(), &store);
     assert_eq!(
         tcl_lsp_core::ilx_navigation::sibling_rule_files_from_registration(entry, js_ctx),
         vec![
@@ -635,7 +635,7 @@ fn an_unsaved_buffer_wins_over_the_file_on_disk() {
         js,
         "var f5 = require('f5-nodejs');\nvar ilx = new f5.ILXServer();\n\n\n\nilx.addMethod('my_js_function', cb);\n",
     );
-    let ctx = IlxContext::new(&registry, &store).with_open_documents(&typed);
+    let ctx = IlxContext::new(registry.facts(), &store).with_open_documents(&typed);
     let call = method_fixture_call(doc, ctx);
     let IlxTarget::SourceCandidate(candidate) = definition(doc, ctx, &call) else {
         panic!("the editor's copy of the extension must be what is read");
@@ -650,7 +650,7 @@ fn an_unsaved_buffer_wins_over_the_file_on_disk() {
     // The same seam in the other direction: an editor that has *removed*
     // the registration must stop resolving it, however stale the disk is.
     let emptied = OpenBuffers::holding(js, "var f5 = require('f5-nodejs');\n");
-    let ctx = IlxContext::new(&registry, &store).with_open_documents(&emptied);
+    let ctx = IlxContext::new(registry.facts(), &store).with_open_documents(&emptied);
     assert_eq!(
         definition(doc, ctx, &call),
         IlxTarget::Unresolved(IlxUnresolved::MethodNotRegistered)
@@ -668,7 +668,7 @@ fn plain_tcl_finds_no_method_word() {
         path: Path::new("/w/my_plugin/rules/rule1.tcl"),
         text: RULE,
     };
-    let ctx = IlxContext::new(&registry, &store);
+    let ctx = IlxContext::new(registry.facts(), &store);
     assert!(method_call_at(doc, ctx, 2, 34).is_none());
 }
 #[test]
@@ -683,8 +683,8 @@ fn original_ilx_navigation_does_not_join_unresolved_handles_by_method_labels() {
         path: Path::new("/w/rule.tcl"),
         text: source,
     };
-    let context = IlxContext::new(registry, &store);
-    let calls = tcl_irules::ilx_method_calls(source, registry);
+    let context = IlxContext::new(registry.facts(), &store);
+    let calls = tcl_irules::ilx_method_calls(source, registry.facts());
     assert_eq!(calls.len(), 2);
     let refs = references(doc, context, &calls[0]);
     assert_eq!(refs.len(), 1);
@@ -787,7 +787,7 @@ fn original_ilx_source_navigation_keeps_candidate_paths_and_handle_identity_sepa
     // docs/design/analysis/name-resolution-proofs/original-ilx-method-source-candidates.md
     let registry = registry();
     let store = workspace_store();
-    let context = IlxContext::new(&registry, &store);
+    let context = IlxContext::new(registry.facts(), &store);
     let document = IlxDocument {
         path: Path::new("/w/my_plugin/rules/rule1.tcl"),
         text: RULE,
@@ -878,7 +878,7 @@ fn original_ilx_analysis_ingress_keeps_configuration_and_never_recaptures_stale_
         path: Path::new("/w/my_plugin/rules/rule1.tcl"),
         text: source,
     };
-    let owned = IlxContext::new(context.commands(), &store).with_analysis(&skipping);
+    let owned = IlxContext::new(context.commands().facts(), &store).with_analysis(&skipping);
     let retained: Vec<_> = skipping
         .original_vendor_source_names()
         .map(|row| (row.site().offset, row.original_words().len()))
@@ -917,7 +917,7 @@ fn original_ilx_analysis_ingress_keeps_configuration_and_never_recaptures_stale_
         "source-only input issues no entered-event closure"
     );
     let different_config =
-        IlxContext::new(context.commands(), &store).with_analysis(&content_analysis);
+        IlxContext::new(context.commands().facts(), &store).with_analysis(&content_analysis);
     assert!(maybe_method(document, different_config).is_none());
     assert_eq!(
         tcl_lsp_core::ilx_navigation::source_candidates(document, different_config, &call),
@@ -938,7 +938,7 @@ fn original_ilx_analysis_ingress_keeps_configuration_and_never_recaptures_stale_
     assert!(
         maybe_method(
             document,
-            IlxContext::new(&foreign_store, &store).with_analysis(&skipping)
+            IlxContext::new(foreign_store.facts(), &store).with_analysis(&skipping)
         )
         .is_none()
     );
@@ -951,7 +951,7 @@ fn original_ilx_hover_keeps_constructor_source_labels_separate_from_handles() {
     // docs/design/analysis/name-resolution-proofs/original-ilx-method-source-candidates.md
     let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
     let source = "when HTTP_REQUEST {ILX::call [ILX::init p e] m}";
-    let calls = tcl_irules::ilx_method_calls(source, registry);
+    let calls = tcl_irules::ilx_method_calls(source, registry.facts());
     assert_eq!(calls.len(), 1);
     let text = tcl_lsp_core::ilx_navigation::hover_markdown(
         &calls[0],
@@ -960,7 +960,7 @@ fn original_ilx_hover_keeps_constructor_source_labels_separate_from_handles() {
     assert!(
         text.contains("Possible source constructor"),
         "{text}; original source vectors: {:?}",
-        tcl_irules::OriginalIrulesSourceContext::capture(source, registry).map(|context| {
+        tcl_irules::OriginalIrulesSourceContext::capture(source, registry.facts()).map(|context| {
             context
                 .source_vectors()
                 .iter()

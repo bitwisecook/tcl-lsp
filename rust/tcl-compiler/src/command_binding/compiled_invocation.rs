@@ -21,6 +21,7 @@
 use super::{Arc, ModuleCommandBindings, SourceCommandTarget, SourceInvocationBinding};
 use crate::command_binding::SourceOriginLexical;
 use tcl_names::command::CommandAllocationSite;
+use tcl_registry::NativeCompiledBodySelection;
 use tcl_registry::native_compilation::{
     NativeCompilationContext, NativeCompilationGuard, NativeCompilationMode,
     NativeCompilationSelection, NativeCompilationWordShape,
@@ -251,7 +252,7 @@ impl SourceInvocationBinding {
         &self,
         tokens: &crate::ir::CommandTokens,
         input: &crate::analyser::ResolvedAnalysisInput,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<Vec<tcl_lexer::NativeWord>> {
         if tokens.source_binding.as_ref() != Some(self)
             || tokens.synthetic.is_some()
@@ -760,7 +761,7 @@ pub(super) fn successful_handler_transfer(
     target: &SourceCommandTarget,
     effective: &[crate::registry_invocation::EffectiveInvocationWord],
     state: &ModuleCommandBindings,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     realm: tcl_dialect::model::InvocationRealm,
 ) -> Option<HandlerSourceTransfer> {
     if !target.registry_backed {

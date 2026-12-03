@@ -41,7 +41,7 @@ fn kinds(
     dialect: &'static tcl_dialect::DialectProfile,
     registry: &CommandRegistry,
 ) -> Vec<u32> {
-    full(src, dialect, registry)
+    full(src, dialect, registry.facts())
         .data
         .chunks(5)
         .map(|c| c[3])
@@ -53,7 +53,7 @@ fn decode_full(
     dialect: &'static tcl_dialect::DialectProfile,
     registry: &CommandRegistry,
 ) -> Vec<(u32, u32, u32, u32, u32)> {
-    let st = full(src, dialect, registry);
+    let st = full(src, dialect, registry.facts());
     let mut line = 0u32;
     let mut col = 0u32;
     let mut out = Vec::new();

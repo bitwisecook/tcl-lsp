@@ -31,7 +31,7 @@ use tcl_registry::value_transfer::ExactValue;
 /// of callable publication, completed definition reach and Native admission.
 pub(super) fn summary_procedure_bodies<'a>(
     module: &'a crate::ir::Module,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> HashMap<ProcedureId, &'a crate::ir::Procedure> {
     let mut procedures: HashMap<_, _> = module
         .procedures
@@ -56,7 +56,7 @@ pub(super) fn summary_procedure_bodies<'a>(
 pub(super) fn scan_all_procs(
     ir_module: &crate::ir::Module,
     source: SummaryBodyInputs<'_>,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     object_types: &HashMap<String, HashSet<String>>,
     identities: &crate::realm::CommandBindingRealm,

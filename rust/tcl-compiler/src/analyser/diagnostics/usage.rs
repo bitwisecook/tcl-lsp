@@ -64,7 +64,7 @@ impl Analyser {
         }
         let context = self.head_identities.source_metadata_context()?;
         crate::registry_invocation::InvocationMetadataContext::for_source_input(
-            context.commands(),
+            context.commands().facts(),
             input,
             self.file_lexer_config(),
             self.unit_profile,

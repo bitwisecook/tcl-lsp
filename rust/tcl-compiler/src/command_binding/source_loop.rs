@@ -327,7 +327,7 @@ impl SourceCommandBindings {
 fn retain_finite_element_objects(
     head: &mut ModuleCommandBindings,
     values: &[(&[u8], &[u8])],
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) {
     let Some(object) = super::literal_object_pool::SourceOrdinaryLiteralObject::list_element(head)
     else {

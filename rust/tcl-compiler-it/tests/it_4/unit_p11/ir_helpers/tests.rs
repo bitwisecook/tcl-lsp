@@ -33,7 +33,7 @@ fn standalone_expression_write_names_preserve_literal_operand_data() {
             start: 0,
             end: u32::try_from(source.len()).unwrap(),
         };
-        let names = defs_from_expr(&expression, &registry);
+        let names = defs_from_expr(&expression, registry.facts());
         assert!(
             names.iter().any(|name| name == expected),
             "{source}: {names:?}"
@@ -46,7 +46,7 @@ fn standalone_expression_write_names_preserve_literal_operand_data() {
         end: 17,
     };
     assert!(
-        !defs_from_expr(&expression, &registry)
+        !defs_from_expr(&expression, registry.facts())
             .iter()
             .any(|name| name == "selector")
     );
@@ -61,7 +61,7 @@ fn defs_from_expr_set_command() {
         start: 0,
         end: 9,
     };
-    let d = defs_from_expr(&expr, &reg);
+    let d = defs_from_expr(&expr, reg.facts());
     assert!(
         d.contains(&"x".to_string()),
         "should find set's VarWrite; got {d:?}"
@@ -78,7 +78,7 @@ fn cond_out_vars(cmd_text: &str) -> Vec<String> {
         start: 0,
         end: 0,
     };
-    tcl_compiler::ir_helpers::defs_from_expr(&expr, registry)
+    tcl_compiler::ir_helpers::defs_from_expr(&expr, registry.facts())
 }
 
 /// The registry's `ArgRole::VarWrite` query must answer for every command
@@ -199,7 +199,7 @@ fn compiled_word_surfaces_only_execute_when_unbraced() {
                 text: "prefix[set x 1]".into(),
                 braced,
             },
-            &registry,
+            registry.facts(),
         )
     };
     assert_eq!(defs(false), ["x"]);

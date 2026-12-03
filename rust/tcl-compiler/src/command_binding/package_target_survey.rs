@@ -110,7 +110,7 @@ impl SourceCommandBindings {
             offset,
         };
         let registry = input.borrowed_context_registry().commands();
-        let registry_key = registry.snapshot().semantic_key();
+        let registry_key = registry.facts().snapshot().semantic_key();
         let points = self
             .dispatch_points_at(offset)
             .filter(|point| !point.declaration_preview)

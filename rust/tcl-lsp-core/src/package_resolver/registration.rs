@@ -19,7 +19,7 @@
 //! Explicit standalone package-registration source data, without loading authority.
 
 use tcl_lexer::{LexerConfig, NativeWord, SourceImage, Token};
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 pub(super) struct Registration {
     name: Option<String>,
@@ -44,7 +44,7 @@ impl Registration {
         &self,
         source: &str,
         tokens: &[Vec<Token>],
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         config: LexerConfig,
     ) -> Option<(&str, &str, usize)> {
         if let Some((text, shown)) = &self.local {
@@ -80,7 +80,7 @@ pub(super) fn select_original_advertisement(
     tokens: &[Vec<Token>],
     image: &SourceImage,
     region: tcl_lexer::Span,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: LexerConfig,
     premise: std::sync::Arc<
         tcl_compiler::registry_invocation::source_structure::OriginalPackageIndexAdvertisement,

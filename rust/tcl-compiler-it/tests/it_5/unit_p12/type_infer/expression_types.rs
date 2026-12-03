@@ -38,8 +38,11 @@ fn expression_contents_types_use_original_element_and_literal_name_reads() {
             TclType::Double,
         ),
     ] {
-        let unit =
-            tcl_compiler::compilation_unit::CompilationUnit::build_for(source, registry, false);
+        let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for(
+            source,
+            registry.facts(),
+            false,
+        );
         assert_eq!(
             unit.function("::f").unwrap().return_type.tcl_type(),
             Some(expected),
@@ -56,8 +59,11 @@ fn written_container_reads_keep_raw_and_braced_variable_identity() {
         let source = format!(
             "proc f {{raw}} {{set items [list [expr {{$raw<<1}}]]; return [lindex {word} 0]}}; f 7"
         );
-        let unit =
-            tcl_compiler::compilation_unit::CompilationUnit::build_for(&source, registry, false);
+        let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for(
+            &source,
+            registry.facts(),
+            false,
+        );
         assert_eq!(
             unit.function("::f").unwrap().return_type.tcl_type(),
             Some(TclType::Int),

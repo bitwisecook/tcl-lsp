@@ -771,7 +771,7 @@ pub(crate) fn compute_declaration_intervals_with<S: std::hash::BuildHasher>(
     ssa: &SsaFunction,
     values: &HashMap<ValueKey, LatticeValue, S>,
     numbers: NumberSyntax,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> DeclarationIntervals {
     DeclarationIntervals(compute_intervals_kernel(
         cfg,
@@ -788,7 +788,7 @@ fn declaration_increment_input(
     block: BlockId,
     index: usize,
     symbol: Symbol,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<(ValueKey, i64)> {
     let tokens = view.source_tokens()?;
     let increment = crate::registry_invocation::declaration_increment_advice(registry, tokens)?;
@@ -809,7 +809,7 @@ fn declaration_increment_input(
 
 fn declaration_increment_inputs(
     ssa: &SsaFunction,
-    declaration: Option<&tcl_registry::CommandRegistry>,
+    declaration: Option<tcl_registry::facts::FactView<'_>>,
 ) -> HashMap<ValueKey, (ValueKey, i64)> {
     declaration.map_or_default(|registry| {
         ssa.blocks
@@ -844,7 +844,7 @@ fn compute_intervals_kernel<S: std::hash::BuildHasher>(
     ssa: &SsaFunction,
     values: &HashMap<ValueKey, LatticeValue, S>,
     numbers: NumberSyntax,
-    declaration: Option<&tcl_registry::CommandRegistry>,
+    declaration: Option<tcl_registry::facts::FactView<'_>>,
 ) -> HashMap<ValueKey, Interval> {
     let mut result: HashMap<ValueKey, Interval> = HashMap::new();
     let cur = |result: &HashMap<ValueKey, Interval>, key: &ValueKey| -> Interval {

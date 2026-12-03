@@ -35,7 +35,7 @@ pub(crate) struct SourceScopedLifecycleAdvice {
 impl SourceCommandBindings {
     pub(crate) fn scoped_lifecycle_advice(
         tokens: &CommandTokens,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<SourceScopedLifecycleAdvice> {
         let binding = tokens.source_binding.as_ref()?;
         if binding.runtime_reachability != super::SourceRuntimeReachability::Conditional {
@@ -80,7 +80,7 @@ impl super::OriginalCompilationLookupAdvice {
     pub(super) fn scoped_declaration_lifecycle_advice(
         &self,
         tokens: &CommandTokens,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         entry: &super::declaration_layout::OriginalDiagnosticFrameEntry,
     ) -> Option<SourceScopedLifecycleAdvice> {
         if !entry.owns_source(&self.site.source, self.site.offset)
@@ -106,7 +106,7 @@ impl super::OriginalCompilationLookupAdvice {
     pub(super) fn scoped_procedure_read_lifecycle_advice(
         &self,
         tokens: &CommandTokens,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         entry: &super::declaration_preview::OriginalProcedureReadFlowEntry,
     ) -> Option<SourceScopedLifecycleAdvice> {
         if !entry.owns_source(&self.site.source, self.site.offset)

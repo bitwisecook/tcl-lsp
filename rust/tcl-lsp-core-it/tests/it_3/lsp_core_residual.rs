@@ -64,11 +64,11 @@ fn reg() -> &'static CommandRegistry {
 // reflow could plausibly change meaning).
 
 fn fmt(src: &str) -> String {
-    format_tcl(src, &FormatterConfig::default(), reg())
+    format_tcl(src, &FormatterConfig::default(), reg().facts())
 }
 
 fn fmt_with(src: &str, cfg: &FormatterConfig) -> String {
-    format_tcl(src, cfg, reg())
+    format_tcl(src, cfg, reg().facts())
 }
 
 #[test]
@@ -278,7 +278,7 @@ fn fmt_already_formatted_is_unchanged() {
 fn inline(src: &str, cursor: u32) -> Option<String> {
     let analysis = Analyser::new().analyse(src, "tcl8.6").clone();
     let li = LineIndex::new(src);
-    inline_variable(src, cursor, &analysis, reg(), &li)
+    inline_variable(src, cursor, &analysis, reg().facts(), &li)
         .map(|r| r.try_apply(src).expect("checked refactoring edits"))
 }
 
@@ -436,7 +436,7 @@ fn decode(source: &str, dialect: &str) -> Vec<Tok> {
     let st = full(
         source,
         tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile(),
-        registry,
+        registry.facts(),
     );
     assert_eq!(st.data.len() % 5, 0, "stream must be 5-int aligned");
     let legend = legend_token_types();
@@ -537,7 +537,7 @@ fn st_proc_name_carries_definition_modifier() {
     let st = full(
         "proc myproc {} {}\n",
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
-        reg(),
+        reg().facts(),
     );
     // Tokens: [proc(keyword), myproc(function+definition), {} , {}].
     // The second token (offset 5..10) is the proc name.
@@ -570,7 +570,7 @@ fn st_subcommand_word_is_keyword_with_default_library() {
     let toks_packed = full(
         "string length $s\n",
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
-        reg(),
+        reg().facts(),
     );
     // Decode positions to find the subcommand word (col 7, len 6).
     let toks = decode("string length $s\n", "tcl8.6");
@@ -627,7 +627,7 @@ fn st_range_variant_restarts_delta_from_first_surviving_token() {
             end_line: 2,
             end_character: 0,
         },
-        reg(),
+        reg().facts(),
     );
     assert!(!r.data.is_empty(), "{:?}", r.data);
     assert_eq!(r.data.len() % 5, 0);
@@ -644,7 +644,7 @@ fn st_range_variant_restarts_delta_from_first_surviving_token() {
             < full(
                 src,
                 tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
-                reg()
+                reg().facts()
             )
             .data
             .len()
@@ -666,13 +666,13 @@ fn st_diff_appends_a_single_token_via_provider() {
     let before = full(
         "list x 1\n",
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
-        reg(),
+        reg().facts(),
     )
     .data;
     let after = full(
         "list x 1 2\n",
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
-        reg(),
+        reg().facts(),
     )
     .data;
     let edit = diff(&before, &after).expect("a single append edit");
@@ -686,7 +686,7 @@ fn st_diff_appends_a_single_token_via_provider() {
     let same_len = full(
         "list x 2\n",
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
-        reg(),
+        reg().facts(),
     )
     .data;
     assert_eq!(
@@ -705,7 +705,7 @@ fn minc(src: &str) -> String {
     minify_tcl(
         src,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
-        reg(),
+        reg().facts(),
     )
 }
 

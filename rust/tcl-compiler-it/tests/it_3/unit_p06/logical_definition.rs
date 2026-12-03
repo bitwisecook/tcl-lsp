@@ -62,11 +62,11 @@ proc p "other {last default}" {return SECOND}"#;
     {
         assert!(
             analysis
-                .original_procedure_formals(declaration, registry)
+                .original_procedure_formals(declaration, registry.facts())
                 .is_none()
         );
         let fields = analysis
-            .original_procedure_formal_name_sources(declaration, registry)
+            .original_procedure_formal_name_sources(declaration, registry.facts())
             .expect("independent actual Logical source recipe");
         assert_eq!(
             fields
@@ -91,13 +91,13 @@ proc p "other {last default}" {return SECOND}"#;
     foreign.insert(added);
     assert!(
         analysis
-            .original_procedure_formal_name_sources(&declarations[0], &foreign)
+            .original_procedure_formal_name_sources(&declarations[0], foreign.facts())
             .is_none()
     );
     analysis.resolved_input = None;
     assert!(
         analysis
-            .original_procedure_formal_name_sources(&declarations[0], registry)
+            .original_procedure_formal_name_sources(&declarations[0], registry.facts())
             .is_none()
     );
 }
@@ -114,7 +114,7 @@ fn escaped_logical_formal_parent_keeps_names_without_fabricating_spans() {
         .analyse(source, input.analyser_profile().name);
     let declaration = analysis.original_procedure_declarations().next().unwrap();
     let fields = analysis
-        .original_procedure_formal_name_sources(declaration, registry)
+        .original_procedure_formal_name_sources(declaration, registry.facts())
         .unwrap();
     assert_eq!(
         fields
@@ -126,7 +126,7 @@ fn escaped_logical_formal_parent_keeps_names_without_fabricating_spans() {
     assert!(fields.iter().all(|field| field.source_span().is_none()));
     assert!(
         analysis
-            .original_procedure_formals(declaration, registry)
+            .original_procedure_formals(declaration, registry.facts())
             .is_none()
     );
 }

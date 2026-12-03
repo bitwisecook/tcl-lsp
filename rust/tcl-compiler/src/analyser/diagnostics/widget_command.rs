@@ -32,7 +32,7 @@ use crate::command_binding::OriginalSourceRegisteredInstanceWords;
 use std::sync::Arc;
 use tcl_core_types::DiagCode;
 use tcl_lexer::{Span, Token};
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 /// An original occurrence to join to the completed immutable source owner.
 /// This offset is never sufficient without the whole source/tape correspondence.
@@ -201,7 +201,7 @@ impl Analyser {
     /// `ContextRegistry`, preserving known shadow, deletion and alias barriers.
     pub(in crate::analyser) fn flush_widget_dispatch_diagnostics(
         &mut self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) {
         // naming.source.original-registered-instance-words
         // docs/design/analysis/name-resolution-proofs/source-original-registered-instance-words.md
@@ -210,7 +210,9 @@ impl Analyser {
             return;
         };
         let context = input.context_registry();
-        if context.commands().snapshot().semantic_key() != registry.snapshot().semantic_key() {
+        if context.commands().facts().snapshot().semantic_key()
+            != registry.snapshot().semantic_key()
+        {
             return;
         }
         for site in sites {

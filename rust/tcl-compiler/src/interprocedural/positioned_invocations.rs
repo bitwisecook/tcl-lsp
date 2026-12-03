@@ -596,6 +596,7 @@ pub(super) fn scan_original_variable_read_effects(
         && input
             .context_registry()
             .commands()
+            .facts()
             .snapshot()
             .semantic_key()
             == ctx.registry.snapshot().semantic_key()

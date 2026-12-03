@@ -557,7 +557,9 @@ fn rule_irule_missing_object(
     }
     for (path, rule) in view.rules.iter() {
         let mut seen: HashSet<(String, String)> = HashSet::new();
-        for reference in extract_irules_object_references(&rule.source, None, irules_registry) {
+        for reference in
+            extract_irules_object_references(&rule.source, None, irules_registry.facts())
+        {
             let Some(kind) = classify_reference_kind(&reference.kinds) else {
                 continue;
             };

@@ -45,13 +45,14 @@
 //! module holds the richer inferred-by-analysis types.
 
 use bitflags::bitflags;
+use tcl_registry::facts::FactView;
 
+use tcl_registry::Traits;
 use tcl_registry::prelude::StorageType as RegistryStorageType;
 use tcl_registry::side_effects::{
     ConnectionSide as RegistryConnectionSide, SideEffect as RegistrySideEffect,
     SideEffectTarget as RegistryTarget,
 };
-use tcl_registry::{CommandRegistry, Traits};
 
 // StorageType — data shape of a target
 
@@ -349,7 +350,7 @@ fn variable_effect_context<'a>(
 
 fn resolved_variable_scope(
     name: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     context: &crate::var_resolve::ResolveContext,
 ) -> (StorageScope, Option<String>, String) {
@@ -459,7 +460,7 @@ fn lift_registry_storage_type(rt: RegistryStorageType) -> StorageType {
 /// argument-dependent shape inference is not implemented.
 #[must_use]
 pub fn storage_type_for_command(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     command: &str,
     _args: &[String],
 ) -> StorageType {
@@ -711,7 +712,7 @@ impl Default for CalleeSummary {
 /// are not implemented.
 #[must_use]
 pub fn classify_side_effects(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     command: &str,
     args: &[String],
     dialect: Option<&'static tcl_dialect::DialectProfile>,
@@ -735,7 +736,7 @@ pub fn classify_side_effects(
     reason = "sequential registry-trait dispatch; splitting hurts readability"
 )]
 pub fn classify_side_effects_with_context(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     command: &str,
     args: &[String],
     dialect: Option<&'static tcl_dialect::DialectProfile>,
@@ -949,7 +950,13 @@ pub fn classify_side_effects_in(
     if callee_summary.is_none() && surface.declares(command) {
         return classify_declared(surface, command, dialect);
     }
-    classify_side_effects(surface.commands(), command, args, dialect, callee_summary)
+    classify_side_effects(
+        surface.commands().facts(),
+        command,
+        args,
+        dialect,
+        callee_summary,
+    )
 }
 
 /// The side effects of a command the document declares, read off the facts
@@ -1065,7 +1072,7 @@ fn classify_from_callee_summary(
 /// - iRules context: `static::` targets use `ConnectionSide::Global`;
 ///   proc-local targets use `ConnectionSide::Both`.
 fn classify_variable_assignment(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     command: &str,
     args: &[String],
     idx: usize,
@@ -1252,7 +1259,7 @@ pub(crate) fn normal_handler_effect_regions(
 /// conservative UNKNOWN write). A `None` dialect selects with no
 /// availability filter, as before.
 fn dialect_side_effect_hints(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     command: &str,
     subcommand: Option<&str>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,

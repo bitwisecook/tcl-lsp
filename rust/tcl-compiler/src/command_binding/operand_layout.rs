@@ -23,6 +23,7 @@ use super::{
     SourceInvocationBinding, SourceNativeCompilationDependency,
 };
 use tcl_names::command::CommandAllocationSite;
+use tcl_registry::NativeOperandSelection;
 use tcl_registry::native_compilation::{
     NativeCompilationOperandLayout, NativeCompilationSpec, NativeCompilationWordShape,
 };

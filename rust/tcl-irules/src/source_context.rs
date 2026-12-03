@@ -26,6 +26,7 @@ fn selected_rule_procedure_operand(
 
 use std::collections::{HashSet, VecDeque};
 use std::sync::Arc;
+use tcl_registry::facts::FactView;
 
 use tcl_compiler::analyser::{Analyser, AnalysisResult, Diagnostic, ResolvedAnalysisInput};
 use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
@@ -35,7 +36,7 @@ use tcl_compiler::registry_invocation::source_structure::{
 };
 use tcl_lexer::{LexerConfig, SourceImage, Span};
 use tcl_registry::model::ContextRegistry;
-use tcl_registry::{CommandRegistry, RegistrySemanticKey, Traits};
+use tcl_registry::{RegistrySemanticKey, Traits};
 use tcl_syntax::naming::VendorSourceNamePurpose;
 
 /// Unmet report premise. These source candidates cannot certify execution.
@@ -433,7 +434,7 @@ fn source_vectors_from_analysis(
             continue;
         };
         if words.matches_source(image, config)
-            && words.matches_registry(context.commands())
+            && words.matches_registry(context.commands().facts())
             && words.context() == Some(context.context())
         {
             vectors.push((segment.span, words));
@@ -504,7 +505,7 @@ fn source_event_roots(
             module,
             label,
             procedure,
-            context.commands(),
+            context.commands().facts(),
         ) else {
             continue;
         };
@@ -831,7 +832,7 @@ impl OriginalIrulesSourceContext {
     /// The selected complete profile/configuration are captured at analysis;
     /// callers retaining independent overrides use `from_analysis` instead.
     #[must_use]
-    pub fn capture(source: &str, registry: &CommandRegistry) -> Option<Self> {
+    pub fn capture(source: &str, registry: FactView<'_>) -> Option<Self> {
         crate::executable::record_source_capture();
         let profile = registry
             .profile()
@@ -846,7 +847,7 @@ impl OriginalIrulesSourceContext {
         let unit = Arc::new(CompilationUnit::build_with_context_registry(
             source,
             UnitBuildOptions {
-                registry,
+                registry: registry.facts(),
                 defer_top_level: false,
                 config,
                 dialect: Some(profile),
@@ -1044,8 +1045,11 @@ impl OriginalIrulesSourceContext {
                 continue;
             };
             let mut matches = self.events.iter().filter(|event| {
-                event.event_word(&self.image, self.config, self.context_registry.commands())
-                    == Some(event_word)
+                event.event_word(
+                    &self.image,
+                    self.config,
+                    self.context_registry.commands().facts(),
+                ) == Some(event_word)
             });
             let Some(event) = matches.next() else {
                 unavailable_sites.push(span);

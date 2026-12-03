@@ -36,7 +36,7 @@ use std::hash::Hash;
 use std::sync::{Arc, Mutex, OnceLock};
 use tcl_names::namespace::SourceNamespaceKey;
 use tcl_names::origin::{SourceOriginId, SourceOriginKind};
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 impl PartialEq for OriginalSourceAnalysisOwner {
     fn eq(&self, other: &Self) -> bool {
@@ -115,7 +115,7 @@ fn source_entry_frame_and_options<'a>(
 fn initial_source_interpretation_state(
     image: &tcl_lexer::SourceImage,
     config: tcl_lexer::LexerConfig,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     options: SourceAnalysisOptions<'_>,
 ) -> ModuleCommandBindings {
     let mut state = ModuleCommandBindings::initial_with_options(registry, options, Some(config));
@@ -178,7 +178,7 @@ pub(super) fn root_source_execution_context<'a>(
     namespace: &'a str,
     namespace_key: &'a SourceNamespaceKey,
     config: tcl_lexer::LexerConfig,
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     options: SourceAnalysisOptions<'a>,
     source_purpose: tcl_lexer::SourceSegmentationPurpose,
 ) -> SourceExecutionContext<'a> {
@@ -381,11 +381,7 @@ impl SourceCommandBindings {
     /// is selected. Use [`Self::analyse_with_options`] for another runtime or
     /// interpreter history; assistance metadata alone is not an entry proof.
     #[must_use]
-    pub fn analyse(
-        source: &str,
-        config: tcl_lexer::LexerConfig,
-        registry: &CommandRegistry,
-    ) -> Self {
+    pub fn analyse(source: &str, config: tcl_lexer::LexerConfig, registry: FactView<'_>) -> Self {
         Self::analyse_in_namespace(source, "::", config, registry)
     }
 
@@ -395,7 +391,7 @@ impl SourceCommandBindings {
         source: &str,
         namespace: &str,
         config: tcl_lexer::LexerConfig,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Self {
         Self::analyse_in_namespace_with_options(
             source,
@@ -417,7 +413,7 @@ impl SourceCommandBindings {
     pub fn analyse_with_options(
         source: &str,
         config: tcl_lexer::LexerConfig,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         options: SourceAnalysisOptions<'_>,
     ) -> Self {
         Self::analyse_in_namespace_with_options(source, "::", config, registry, options)
@@ -429,7 +425,7 @@ impl SourceCommandBindings {
         source: &str,
         namespace: &str,
         config: tcl_lexer::LexerConfig,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         options: SourceAnalysisOptions<'_>,
     ) -> Self {
         let frame = if namespace == "::" {
@@ -447,7 +443,7 @@ impl SourceCommandBindings {
         source: &str,
         frame: &tcl_names::variable::VariableExecutionFrame,
         config: tcl_lexer::LexerConfig,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         options: SourceAnalysisOptions<'_>,
     ) -> Self {
         Self::analyse_image_in_frame_with_options(
@@ -467,7 +463,7 @@ impl SourceCommandBindings {
         image: &tcl_lexer::SourceImage,
         frame: &tcl_names::variable::VariableExecutionFrame,
         config: tcl_lexer::LexerConfig,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         options: SourceAnalysisOptions<'_>,
     ) -> Option<Self> {
         Self::analyse_image_in_frame_with_purpose(
@@ -488,7 +484,7 @@ impl SourceCommandBindings {
         image: &tcl_lexer::SourceImage,
         frame: &tcl_names::variable::VariableExecutionFrame,
         config: tcl_lexer::LexerConfig,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         options: SourceAnalysisOptions<'_>,
         purpose: tcl_lexer::SourceSegmentationPurpose,
     ) -> Option<Self> {
@@ -512,7 +508,7 @@ impl SourceCommandBindings {
         image: &tcl_lexer::SourceImage,
         frame: &tcl_names::variable::VariableExecutionFrame,
         config: tcl_lexer::LexerConfig,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         options: SourceAnalysisOptions<'_>,
         purpose: tcl_lexer::SourceSegmentationPurpose,
         native_formals: Option<&Arc<OriginalNativeCompilerFormals>>,
@@ -540,7 +536,7 @@ impl SourceCommandBindings {
     pub(crate) fn analyse_package_index_survey(
         source: &str,
         config: tcl_lexer::LexerConfig,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         options: SourceAnalysisOptions<'_>,
     ) -> Option<Self> {
         options.retained_logical_source_input(registry, Some(config))?;
@@ -613,7 +609,7 @@ impl SourceCommandBindings {
         options: &SourceAnalysisOptions<'_>,
         frame: &tcl_names::variable::VariableExecutionFrame,
         namespace_key: &SourceNamespaceKey,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> tcl_names::variable::VariableExecutionFrame {
         let Some(entry) = options
             .entry_procedure_frame()
@@ -650,7 +646,7 @@ impl SourceCommandBindings {
         image: &tcl_lexer::SourceImage,
         frame: &tcl_names::variable::VariableExecutionFrame,
         config: tcl_lexer::LexerConfig,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         options: SourceAnalysisOptions<'_>,
         entry: SourceInterpretationEntry<'_>,
     ) -> Self {
@@ -760,7 +756,7 @@ impl SourceCommandBindings {
     fn retain_completed_source_catalogues(
         &mut self,
         config: tcl_lexer::LexerConfig,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         memo_key: Option<source_analysis_cache::SourceAnalysisCacheKey>,
     ) {
         self.retain_logical_receiver_source_catalogues(config, registry);
@@ -780,7 +776,7 @@ impl SourceCommandBindings {
         callsite: u32,
         frame: &tcl_names::variable::VariableExecutionFrame,
         config: tcl_lexer::LexerConfig,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<Self> {
         let mut points = self.dispatch_points_at(callsite);
         let first = points.next()?;

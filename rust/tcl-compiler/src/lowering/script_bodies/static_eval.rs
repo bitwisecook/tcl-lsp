@@ -21,7 +21,8 @@
 use super::super::{Lowerer, SUBST_NOCOMMANDS_KINDS};
 use crate::ir::Statement;
 use tcl_lexer::{SourceSegmentationPurpose, TokenType};
-use tcl_registry::{ArgRole, CommandRegistry};
+use tcl_registry::ArgRole;
+use tcl_registry::facts::FactView;
 use tcl_source::segment::SegmentedCommand;
 
 /// If *`cmd_text`* is `list lit1 lit2 ...` with all-literal
@@ -124,7 +125,7 @@ pub(in super::super) fn eval_list_literal_body(
 /// when the body is safe to relax.
 pub(in super::super) fn body_has_dynamic_barrier(
     body_text: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
 ) -> bool {
     use tcl_lexer::TokenType;

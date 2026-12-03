@@ -41,7 +41,7 @@ fn original_native_and_explicit_standalone_dispatch_keep_their_reached_purpose()
     let native = SourceCommandBindings::analyse_with_options(
         source,
         config,
-        context.commands(),
+        context.commands().facts(),
         SourceAnalysisOptions {
             native_entry: Some(&entry),
             invocation_dialect: Some(dialect),
@@ -58,7 +58,7 @@ fn original_native_and_explicit_standalone_dispatch_keep_their_reached_purpose()
     assert!(native.original_recorded_head_name_input().is_some());
     assert!(native.proved_execution_target().is_some());
     assert!(native.proved_handler_target().is_some());
-    let standalone = SourceCommandBindings::analyse(source, config, context.commands())
+    let standalone = SourceCommandBindings::analyse(source, config, context.commands().facts())
         .invocation_at_source("", 0);
     assert_eq!(
         standalone.runtime_reachability(),
@@ -87,7 +87,7 @@ fn logical_original_statement(
     offset: u32,
 ) -> tcl_compiler::ir::CommandTokens {
     let mut lowerer = tcl_compiler::lowering::Lowerer::with_config(
-        input.borrowed_context_registry().commands(),
+        input.borrowed_context_registry().commands().facts(),
         input.lexer_config(),
     )
     .with_resolved_analysis_input(input.clone());
@@ -145,7 +145,7 @@ fn original_logical_root_and_nested_dispatch_keep_conditional_targets_and_origin
         let bindings = SourceCommandBindings::analyse_with_options(
             source,
             input.lexer_config(),
-            context.commands(),
+            context.commands().facts(),
             SourceAnalysisOptions::for_logical_source(&input).unwrap(),
         );
         let offset = u32::try_from(source.rfind(selected).unwrap()).unwrap();
@@ -185,7 +185,7 @@ fn original_logical_dispatch_condition_requires_exact_retained_input_and_availab
     let bindings = SourceCommandBindings::analyse_with_options(
         source,
         input.lexer_config(),
-        context.commands(),
+        context.commands().facts(),
         SourceAnalysisOptions::for_logical_source(&input).unwrap(),
     );
     assert_eq!(
@@ -195,7 +195,7 @@ fn original_logical_dispatch_condition_requires_exact_retained_input_and_availab
     let unknown = SourceCommandBindings::analyse_with_options(
         source,
         input.lexer_config(),
-        context.commands(),
+        context.commands().facts(),
         SourceAnalysisOptions {
             unknown_entry: true,
             ..Default::default()

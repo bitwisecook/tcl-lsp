@@ -26,12 +26,13 @@ mod field_comparison;
 
 use body_correspondence::{ReportBodyCorrespondence, ReportBodyInventory};
 use std::sync::{Arc, Mutex};
+use tcl_registry::facts::FactView;
 
 use super::{Analyser, AnalysisResult, ResolvedAnalysisInput};
 use crate::command_binding::{OriginalSourceAnalysisOwner, RetainedSourceModuleBindings};
 use crate::compilation_unit::{CompilationUnit, OriginalOptimiserSourceOrigin};
 use tcl_lexer::SourceImage;
-use tcl_registry::{CommandRegistry, RegistrySnapshot};
+use tcl_registry::RegistrySnapshot;
 
 /// Result of a complete, explicitly requested reporting comparison.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -173,7 +174,7 @@ impl ReportCaptureRequest {
         &self,
         analysis: &AnalysisResult,
         unit: &CompilationUnit,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) {
         let Ok(mut state) = self.0.lock() else {
             return;
@@ -279,7 +280,7 @@ impl ActualReportCapture {
     fn from_actual_unit(
         analysis: &AnalysisResult,
         unit: &CompilationUnit,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<Self> {
         let input = trace_capture_option(analysis.resolved_input.as_ref(), "capture.input")?;
         let realm = trace_capture_option(analysis.retained_command_realm(), "capture.realm")?;
@@ -333,7 +334,12 @@ impl ActualReportCapture {
                 "capture.analysis-image",
             )
             || trace_capture_gate(
-                registry.snapshot() != input.borrowed_context_registry().commands().snapshot(),
+                registry.snapshot()
+                    != input
+                        .borrowed_context_registry()
+                        .commands()
+                        .facts()
+                        .snapshot(),
                 "capture.registry",
             )
             || !analysis

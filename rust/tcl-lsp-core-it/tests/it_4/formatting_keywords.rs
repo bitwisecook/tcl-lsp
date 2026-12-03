@@ -29,7 +29,7 @@ use tcl_lsp_core::formatting::engine::format_tcl;
 
 fn fmt(src: &str, config: &FormatterConfig) -> String {
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    format_tcl(src, config, registry)
+    format_tcl(src, config, registry.facts())
 }
 
 fn default_fmt(src: &str) -> String {
@@ -196,7 +196,7 @@ fn formatting_never_changes_a_range_it_was_not_asked_about() {
             end_character: 100,
         },
         &FormatterConfig::default(),
-        registry,
+        registry.facts(),
     );
     let text = edits.iter().map(|e| e.new_text.clone()).collect::<String>();
     assert!(text.contains("string length $a"), "{text}");
@@ -315,7 +315,7 @@ fn an_irules_document_gets_the_same_rewrite() {
     // range to widen over.
     let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
     let config = FormatterConfig::for_profile(tcl_dialect::DialectProfile::irules());
-    let out = format_tcl("clock format $t -gmt yes\n", &config, registry);
+    let out = format_tcl("clock format $t -gmt yes\n", &config, registry.facts());
     assert!(out.contains("-gmt true"), "{out}");
 }
 
@@ -395,14 +395,14 @@ fn fmt_over_range(src: &str, dialect: &str) -> String {
     let config = FormatterConfig::for_profile(
         tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile(),
     );
-    format_tcl(src, &config, registry)
+    format_tcl(src, &config, registry.facts())
 }
 
 /// Format `src` against `dialect`'s registry with no declared range — the
 /// control for the range-aware cases.
 fn fmt_no_range(src: &str, dialect: &str) -> String {
     let registry = tcl_registry::model::ingress::static_context_for(dialect).commands();
-    format_tcl(src, &FormatterConfig::default(), registry)
+    format_tcl(src, &FormatterConfig::default(), registry.facts())
 }
 
 #[test]
@@ -477,7 +477,7 @@ fn fmt_in_range(src: &str, dialect: &str, range: &'static [&'static str]) -> Str
             tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile(),
         )
     };
-    format_tcl(src, &config, registry)
+    format_tcl(src, &config, registry.facts())
 }
 
 #[test]

@@ -656,7 +656,7 @@ fn collect(
     out: &mut PathConstantAssignments,
 ) {
     let generation = crate::environment_ingress::context_for_profile(profile);
-    let registry = generation.commands();
+    let registry = generation.commands().facts();
     for command in commands {
         let Some(head) = command.texts.first() else {
             continue;
@@ -754,7 +754,7 @@ fn collect(
 fn collect_namespace_body(
     command: &tcl_source::segment::SegmentedCommand,
     args: &[&str],
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     head: &str,
     body: usize,
     context: &PathCollectionContext<'_>,

@@ -129,7 +129,7 @@ fn pack_set(name: &str) -> PackSet {
 fn folds(registry: &CommandRegistry) -> Vec<String> {
     optimise_raw(
         "proc ::f {} {\n    set y [mylib::strlen abcde]\n}\n",
-        registry,
+        registry.facts(),
         None,
     )
     .into_iter()
@@ -295,7 +295,7 @@ fn reference_evaluation_under(
     pack_hooks::install_host(host);
     let registry = tcl_spectcl::install::registry_for_dialect_with_packs(dialect, &packs);
     let source = format!("proc ::p {{}} {{\n    set known [{call}]\n    return $known\n}}\n");
-    let unit = CompilationUnit::build_for_dialect(&source, &registry, false, dialect);
+    let unit = CompilationUnit::build_for_dialect(&source, registry.facts(), false, dialect);
     let answer = original_reference_evaluation(&unit, &registry);
     pack_hooks::clear_host();
     assert!(
@@ -341,7 +341,8 @@ fn original_reference_evaluation(
     let input = unit.ir_module.source_metadata_input.as_ref()?;
     let metadata =
         tcl_compiler::registry_invocation::InvocationMetadataContext::for_analysis_input(
-            registry, input,
+            registry.facts(),
+            input,
         )?;
     // Locate this fixture's one original whole-word substitution. This is
     // lexical source geometry, not a NormalTransferInvocation or store receipt.

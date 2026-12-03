@@ -63,7 +63,7 @@ impl SourceReadCatalogueMemo {
     pub(super) fn get_or_prepare(
         &self,
         seed: &OriginalSourceTransitionSeed,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<Arc<SourceReadCatalogue>> {
         seed.matches_registry(registry).then_some(())?;
         let find = |entries: &[CatalogueMemoEntry]| {
@@ -103,7 +103,7 @@ pub(super) struct SourceReadCatalogue {
 impl SourceReadCatalogue {
     pub(super) fn prepare(
         seed: &OriginalSourceTransitionSeed,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<Self> {
         let context = seed.source_context(registry)?;
         let tape = seed.prepare_for(&context, OriginalSourceCataloguePurpose::CompletePrefix)?;
@@ -229,7 +229,10 @@ impl SourceReadCatalogue {
             if binding.lookup_state.is_some() {
                 trace_rbs_required(
                     binding
-                        .original_invocation_metadata_at_point(tokens, self.context.commands())
+                        .original_invocation_metadata_at_point(
+                            tokens,
+                            self.context.commands().facts(),
+                        )
                         .ok(),
                     site.offset,
                     "scope.point-metadata",
@@ -465,7 +468,7 @@ pub(crate) fn source_targets_match_advice(
     };
     let Some(descriptor) = context
         .context()
-        .resolve_spec(context.commands(), advice.command())
+        .resolve_spec(context.commands().facts(), advice.command())
     else {
         return false;
     };
@@ -473,7 +476,7 @@ pub(crate) fn source_targets_match_advice(
         if !target.registry_backed
             || !context
                 .context()
-                .resolve_spec(context.commands(), &target.command)
+                .resolve_spec(context.commands().facts(), &target.command)
                 .is_some_and(|selected| std::ptr::eq(selected, descriptor))
             || target
                 .prepended

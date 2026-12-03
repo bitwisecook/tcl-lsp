@@ -155,7 +155,7 @@ fn original_registry_and_collection_receivers_keep_selected_child_operands() {
     let unit = CompilationUnit::build_with_analysis_input(
         source,
         UnitBuildOptions {
-            registry,
+            registry: registry.facts(),
             defer_top_level: false,
             config: input.lexer_config(),
             dialect: Some(input.unit_profile()),

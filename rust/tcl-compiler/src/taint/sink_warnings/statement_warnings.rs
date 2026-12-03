@@ -20,10 +20,10 @@
 
 use super::super::substitution_taint::hosted_argument_spellings;
 use super::super::{
-    CommandHeadContext, CommandRegistry, CommandTokens, HashMap, HashSet, SinkCall,
-    SinkWarningContext, SourceWarningRead, SsaFunction, SsaStatement, Statement, Symbol, TaintCtx,
-    TaintLattice, TaintScan, TaintSinkSource, TaintWarning, ValueKey, Version,
-    callback_static_word_value, parse_command_substitution_with_config,
+    CommandHeadContext, CommandTokens, HashMap, HashSet, SinkCall, SinkWarningContext,
+    SourceWarningRead, SsaFunction, SsaStatement, Statement, Symbol, TaintCtx, TaintLattice,
+    TaintScan, TaintSinkSource, TaintWarning, ValueKey, Version, callback_static_word_value,
+    parse_command_substitution_with_config,
 };
 use super::classification::{classify_network_interp_sinks, classify_sink, classify_source_sink};
 use super::command_heads::{
@@ -39,6 +39,7 @@ use super::option_injection::emit_option_injection;
 use super::pattern_operands::emit_regexp_pattern_warnings;
 use super::sink_emission::emit_sink_warnings;
 use super::source_reads::SourceWarningMetadata;
+use tcl_registry::facts::FactView;
 
 /// Classify every command substitution in the statement's written argument
 /// words as an invocation of its own. A substitution in the command word is
@@ -487,7 +488,7 @@ fn withdrawn_world_sink_candidate<H: std::hash::BuildHasher>(
 fn withdrawn_world_writes<S: std::hash::BuildHasher>(
     ssa: &SsaFunction,
     taints: &HashMap<ValueKey, TaintLattice, S>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     source: super::super::TaintSourceContext<'_>,
 ) -> HashMap<String, TaintLattice> {
@@ -610,7 +611,7 @@ fn emit_expr_statement_warnings<S: std::hash::BuildHasher>(
     taints: &HashMap<ValueKey, TaintLattice, S>,
     warnings: &mut Vec<TaintWarning>,
     source: crate::ssa::SsaSourceView<'_>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     (config, grammar): (tcl_lexer::LexerConfig, tcl_dialect::LexerGrammar),
 ) -> bool {
     let stmt = &ssa_stmt.statement;

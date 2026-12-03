@@ -83,7 +83,7 @@ impl SourceIrulesEventBody {
         body: &Script,
         image: tcl_lexer::SourceImage,
         config: LexerConfig,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         event_word: Option<tcl_lexer::NativeWord>,
     ) -> Self {
         let event_word = event_word.filter(|word| {
@@ -116,7 +116,7 @@ impl SourceIrulesEventBody {
         &self,
         image: &tcl_lexer::SourceImage,
         config: LexerConfig,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<&tcl_lexer::NativeWord> {
         (self.matches_source(image, config) && self.registry == registry.snapshot().semantic_key())
             .then_some(self.event_word.as_ref())
@@ -128,7 +128,7 @@ impl SourceIrulesEventBody {
         procedure: &Procedure,
         image: &tcl_lexer::SourceImage,
         config: LexerConfig,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> bool {
         self.declaration == procedure.span
             && self.body.as_ref() == &procedure.body
@@ -146,7 +146,7 @@ impl SourceIrulesEventBody {
         &self,
         body: &Script,
         config: LexerConfig,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<crate::var_resolve::ResolveContext> {
         if config != self.config.nested().normalized()
             || self.registry != registry.snapshot().semantic_key()

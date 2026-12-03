@@ -30,8 +30,8 @@
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
+use tcl_registry::facts::FactView;
 
-use tcl_registry::CommandRegistry;
 use tcl_registry::model::semantic::SemanticContext;
 use tcl_registry::value_transfer::AnalysisTier;
 
@@ -69,7 +69,7 @@ pub type BodyLoweringCache<'a> = dyn Fn(&str, &str) -> crate::ir::Script + 'a;
 #[derive(Clone, Copy)]
 pub struct UnitBuildOptions<'a> {
     /// Command registry the whole build resolves against.
-    pub registry: &'a CommandRegistry,
+    pub registry: FactView<'a>,
     /// `false` gives analyses the fully-inlined top-level CFG; `true`
     /// matches codegen, where top-level `foreach` / `catch` / `try` compile
     /// as opaque calls.
@@ -506,7 +506,7 @@ pub struct ModuleAnalysisFacts<'a> {
 #[derive(Clone, Copy)]
 pub struct UnitDialect<'a> {
     /// The document's command registry.
-    pub registry: &'a CommandRegistry,
+    pub registry: FactView<'a>,
     /// The document's body-lexing config.
     pub config: tcl_lexer::LexerConfig,
     /// Actual source availability; standalone callers explicitly supply none.
@@ -564,7 +564,7 @@ struct FunctionBuildInputs<'a> {
     /// Formal parameter names (seed `[info exists]` folds and param constants).
     params: &'a [String],
     /// The analysis dialect's command registry.
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     /// Known per-parameter constant folds, when the caller has them.
     param_constants: Option<
         &'a std::collections::HashMap<(String, crate::ssa::Version), crate::analyses::LatticeValue>,
@@ -1027,7 +1027,7 @@ pub fn semantic_context(
 /// takes three parameters rather than eight.
 #[derive(Clone, Copy)]
 struct BodyUnitContext<'a> {
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     known_class_set: &'a HashSet<String>,
     trace_facts: ModuleTraceFacts<'a>,
     /// Whole-module command-mutation trust — see
@@ -1053,7 +1053,7 @@ struct ProcedureBuildContext<'a> {
     ir_module: &'a IrModule,
     cfg_module: &'a CfgModule,
     cfg_context: Option<&'a CfgContext>,
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     known_class_set: &'a HashSet<String>,
     known_classes: &'a [String],

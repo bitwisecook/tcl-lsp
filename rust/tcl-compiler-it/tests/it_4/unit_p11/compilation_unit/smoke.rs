@@ -36,7 +36,7 @@ fn native_smoke_unit(source: &str) -> crate::unit_support::native_entry::Retaine
     let unit = CompilationUnit::build_with_context_registry(
         source,
         tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry: context.commands(),
+            registry: context.commands().facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::from_grammar(profile.grammar),
             dialect: Some(profile),

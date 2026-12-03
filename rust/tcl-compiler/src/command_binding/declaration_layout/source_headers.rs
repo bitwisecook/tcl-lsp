@@ -226,7 +226,7 @@ impl SourceCommandBindings {
         &self,
         tokens: &crate::ir::CommandTokens,
         scope: &crate::registry_invocation::OriginalAuthoredSourceBodyScope,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<crate::ir::CommandTokens> {
         if let Some(binding) = tokens.source_binding.as_ref() {
             let original =

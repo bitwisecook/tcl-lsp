@@ -46,7 +46,7 @@ fn hints_range(source: &str, range: LspRange) -> Vec<InlayHint> {
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         range,
         Some(&analysis),
-        Some(registry),
+        Some(registry.facts()),
         true,
         true,
     )

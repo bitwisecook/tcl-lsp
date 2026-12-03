@@ -53,7 +53,7 @@ fn selection_requires_binding_proof_under_a_context() {
             "`{name}` is in the `{environment}` store"
         );
         assert!(
-            resolve_invocation_in_context(store, context, name, &[]).is_none(),
+            resolve_invocation_in_context(store.facts(), context, name, &[]).is_none(),
             "`{name}` under `{environment}`: Absent ⇒ no invocation selection (I4)"
         );
         assert!(
@@ -61,7 +61,7 @@ fn selection_requires_binding_proof_under_a_context() {
             "`{name}` under `{environment}`: Absent ⇒ no call selection (I4)"
         );
         assert!(
-            resolve_invocation_in_context(store, None, name, &[]).is_none(),
+            resolve_invocation_in_context(store.facts(), None, name, &[]).is_none(),
             "the retained store profile still governs an omitted context"
         );
     }
@@ -101,7 +101,7 @@ fn a_redeclared_name_answers_nearest_wins() {
         "while",
         &[("script", ArgRole::Body), ("cond", ArgRole::Value)],
     ));
-    let view = DocumentCommandSurface::new(registry, Some(&shadowing));
+    let view = DocumentCommandSurface::new(registry.facts(), Some(&shadowing));
     assert_eq!(
         view.arg_indices_for_role("while", &args, ArgRole::Body),
         vec![0],
@@ -133,7 +133,7 @@ fn declared_traits_and_effects_answer_under_the_security_floor() {
             .with_side_effects(vec![mutation]),
     );
     surface.declare(declared("exec", &[("cmd", ArgRole::Value)]).with_pure(true));
-    let view = DocumentCommandSurface::new(registry, Some(&surface));
+    let view = DocumentCommandSurface::new(registry.facts(), Some(&surface));
 
     assert!(view.is_pure_at("my_fold", None));
     assert_eq!(view.traits("my_fold"), Some(Traits::empty()));

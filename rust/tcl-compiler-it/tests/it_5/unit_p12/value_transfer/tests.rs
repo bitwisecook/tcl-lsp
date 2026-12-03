@@ -37,7 +37,10 @@ fn an_array_set_writes_the_elements_it_names() {
                       puts \"$arr(k1) $arr(k2) $arr(k3)\"\n    set arr($i) x\n    puts $arr(k1)\n}\n";
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
-        source, registry, false, "tcl8.6",
+        source,
+        registry.facts(),
+        false,
+        "tcl8.6",
     );
     let function = fixture_id_if_present(&unit.procedures, "::p")
         .and_then(|id| unit.procedures.get(&id))
@@ -78,7 +81,10 @@ fn adjacent_command_substitutions_do_not_fold_as_one_call() {
     ] {
         let source = format!("proc p {{}} {{ set x {word}; return $x }}");
         let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
-            &source, registry, false, "tcl8.6",
+            &source,
+            registry.facts(),
+            false,
+            "tcl8.6",
         );
         let function = fixture_id_if_present(&unit.procedures, "::p")
             .and_then(|id| unit.procedures.get(&id))
@@ -100,7 +106,10 @@ fn adjacent_command_substitutions_do_not_fold_as_one_loop_list() {
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let source = "proc p {} { foreach v [list a][list b] {puts $v} }";
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
-        source, registry, false, "tcl8.6",
+        source,
+        registry.facts(),
+        false,
+        "tcl8.6",
     );
     let function = fixture_id_if_present(&unit.procedures, "::p")
         .and_then(|id| unit.procedures.get(&id))
@@ -125,7 +134,10 @@ fn a_proven_subject_resolves_the_targets_roles() {
                       regexp {(x)} $t -> m\n    puts \"$g $a $b $m\"\n}\n";
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
-        source, registry, false, "tcl8.6",
+        source,
+        registry.facts(),
+        false,
+        "tcl8.6",
     );
     let function = fixture_id_if_present(&unit.procedures, "::p")
         .and_then(|id| unit.procedures.get(&id))
@@ -163,7 +175,10 @@ fn proven_word_value_reads_the_lattice_at_the_statement() {
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let config = LexerConfig::for_profile(registry.profile());
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
-        source, registry, false, "tcl8.6",
+        source,
+        registry.facts(),
+        false,
+        "tcl8.6",
     );
     let function = fixture_id_if_present(&unit.procedures, "::p")
         .and_then(|id| unit.procedures.get(&id))
@@ -213,7 +228,10 @@ fn a_loop_header_binds_each_binder_its_elements() {
                       foreach {c c} {x y z w} {\n        puts $c\n    }\n}\n";
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
-        source, registry, false, "tcl8.6",
+        source,
+        registry.facts(),
+        false,
+        "tcl8.6",
     );
     let function = fixture_id_if_present(&unit.procedures, "::p")
         .and_then(|id| unit.procedures.get(&id))
@@ -265,7 +283,10 @@ fn a_subst_call_records_its_template_plan() {
                       subst -nocommands {a$b}\n    if {0} { subst {dead $x} }\n}\n";
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
-        source, registry, false, "tcl8.6",
+        source,
+        registry.facts(),
+        false,
+        "tcl8.6",
     );
     let function = fixture_id_if_present(&unit.procedures, "::p")
         .and_then(|id| unit.procedures.get(&id))
@@ -305,7 +326,10 @@ fn a_subst_call_records_its_template_plan() {
 fn selections_of(source: &str, dialect: &str) -> Vec<tcl_compiler::sccp::SelectionRecord> {
     let registry = tcl_registry::model::ingress::static_context_for(dialect).commands();
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
-        source, registry, false, dialect,
+        source,
+        registry.facts(),
+        false,
+        dialect,
     );
     fixture_id_if_present(&unit.procedures, "::p")
         .and_then(|id| unit.procedures.get(&id))
@@ -415,7 +439,10 @@ fn an_unreached_arm_is_a_selected_branch_fact() {
                       }\n";
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
-        source, registry, false, "tcl8.6",
+        source,
+        registry.facts(),
+        false,
+        "tcl8.6",
     );
     let function = fixture_id_if_present(&unit.procedures, "::p")
         .and_then(|id| unit.procedures.get(&id))
@@ -461,7 +488,10 @@ fn a_redefined_switch_records_no_selection() {
                       proc p {} {\nswitch -glob -- abc {a* {set r A} default {set r D}}\n}\n";
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
-        source, registry, false, "tcl8.6",
+        source,
+        registry.facts(),
+        false,
+        "tcl8.6",
     );
     let function = fixture_id_if_present(&unit.procedures, "::p")
         .and_then(|id| unit.procedures.get(&id))

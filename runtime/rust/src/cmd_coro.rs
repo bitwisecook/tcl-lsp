@@ -405,7 +405,7 @@ mod imp {
         // Restore the caller's context, hand back the yield value, then loop
         // servicing requests until an actual resume (or teardown) arrives.
         interp.coro_swap_generation(name);
-        use tcl_registry::native_coroutine_compilation::{
+        use tcl_native_model::native_coroutine_compilation::{
             NativeCoroutineInjectionProtocol, NativeCoroutineResumeArity,
         };
         let arity = if matches!(&outgoing, FromCoro::YieldTo(_)) {

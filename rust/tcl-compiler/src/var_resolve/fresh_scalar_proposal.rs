@@ -21,7 +21,8 @@
 use super::{BindingIdentity, ContentsPresence, ContentsWorld, ResolveContext, VariableFrameKind};
 use tcl_names::place::{CellGeneration, CellOwner, PlaceKind};
 use tcl_names::variable::VariableCellKey;
-use tcl_registry::{CommandRegistry, TraceOperation};
+use tcl_registry::TraceOperation;
+use tcl_registry::facts::FactView;
 use tcl_syntax::naming::{
     NamePolicyProtocol, NativeNameContext, NativeVariableInputForm, NativeVariableRootGeometry,
 };
@@ -52,7 +53,7 @@ impl ResolveContext {
     pub(crate) fn fresh_scalar_variable_slot(
         &self,
         name: &[u8],
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<FreshScalarVariableSlot> {
         if self.binding_identity != BindingIdentity::Bound
             || self.frame_kind != VariableFrameKind::Local

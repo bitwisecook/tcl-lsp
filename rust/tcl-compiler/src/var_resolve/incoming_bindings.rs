@@ -27,14 +27,14 @@ use super::{ContentsOrigin, ContentsPresence, ResolveContext};
 use tcl_core_types::NameBytes;
 use tcl_names::place;
 use tcl_names::place::{CellGeneration, CellIdentity, CellOwner, PlaceKind};
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 impl ResolveContext {
     /// Bind an unknown ordinary incoming activation value.
     /// Only the current physical activation's direct slot receives incoming
     /// provenance. Static, namespace, foreign and observed aliases retain unknown
     /// store provenance; this does not turn later unknown writes into live-ins.
-    pub fn bind_unknown_incoming(&mut self, variable: &str, registry: &CommandRegistry) {
+    pub fn bind_unknown_incoming(&mut self, variable: &str, registry: FactView<'_>) {
         self.define_unknown_contents(variable, registry);
         self.record_incoming_binding_origin(variable, registry);
     }
@@ -48,7 +48,7 @@ impl ResolveContext {
         &self,
         spelling: &str,
         slot: &str,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<CellIdentity> {
         let place = resolve_substitution_access(
             spelling,
@@ -74,12 +74,7 @@ impl ResolveContext {
     /// Bind a literal ordinary incoming value without inheriting an older store origin.
     /// A formal that writes static or foreign storage retains the literal bytes
     /// but cannot represent that write as this activation's SSA live-in.
-    pub fn bind_literal_incoming(
-        &mut self,
-        variable: &str,
-        value: &str,
-        registry: &CommandRegistry,
-    ) {
+    pub fn bind_literal_incoming(&mut self, variable: &str, value: &str, registry: FactView<'_>) {
         self.define_literal(variable, value, registry);
         self.record_incoming_binding_origin(variable, registry);
     }
@@ -96,7 +91,7 @@ impl ResolveContext {
             &crate::command_binding::original_name_value::OriginalProducedNameValue,
         >,
         protocol: tcl_syntax::naming::NativeNameProtocol,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<bool> {
         if self
             .execution_name_policy
@@ -175,7 +170,7 @@ impl ResolveContext {
         Some(true)
     }
 
-    fn record_incoming_binding_origin(&mut self, variable: &str, registry: &CommandRegistry) {
+    fn record_incoming_binding_origin(&mut self, variable: &str, registry: FactView<'_>) {
         let target = resolve_literal_access(
             variable,
             self,

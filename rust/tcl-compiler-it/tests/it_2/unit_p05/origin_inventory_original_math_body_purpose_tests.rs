@@ -43,7 +43,7 @@ fn original_math_body_inventory_keeps_extracted_bom_and_parent_origin() {
             let bindings = SourceCommandBindings::analyse_with_options(
                 source,
                 config,
-                registry,
+                registry.facts(),
                 tcl_compiler::command_binding::SourceAnalysisOptions {
                     invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(
                         profile,
@@ -62,7 +62,7 @@ fn original_math_body_inventory_keeps_extracted_bom_and_parent_origin() {
                 body.mapping,
                 tcl_names::origin::ExecutedScriptMapping::Contiguous { .. }
             ));
-            let calls = bindings.math_invocations_for_script(registry, body);
+            let calls = bindings.math_invocations_for_script(registry.facts(), body);
             assert_eq!(
                 calls.iter().any(|call| call.function == "abs"),
                 expected,

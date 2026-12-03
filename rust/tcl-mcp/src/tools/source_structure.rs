@@ -25,8 +25,8 @@ use serde_json::{Value, json};
 use std::collections::HashSet;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_lexer::{LineIndex, Utf16Col};
-use tcl_registry::CommandRegistry;
 use tcl_registry::events::EventRegistry;
+use tcl_registry::facts::FactView;
 
 /// Serialise a control-flow document symbol tree (nested-range shape).
 pub(super) fn doc_symbol_to_json(sym: &tcl_lsp_core::document_symbols::DocumentSymbol) -> Value {
@@ -119,7 +119,7 @@ pub(super) fn detect_events(source: &str, analysis: &AnalysisResult) -> Vec<Valu
 
 type SourceGraphBuilder = fn(
     &str,
-    &CommandRegistry,
+    FactView<'_>,
     Option<&tcl_compiler::analyser::ResolvedAnalysisInput>,
 ) -> Result<Value, tcl_lsp_core::graphs::GraphSourceInputDecline>;
 
@@ -131,7 +131,7 @@ fn supplied_source_graph(args: &Value, build: SourceGraphBuilder) -> Value {
         return refused("The graph's retained source input is unavailable");
     };
     let context = input.context_registry();
-    build(source, context.commands(), Some(input)).unwrap_or_else(refused)
+    build(source, context.commands().facts(), Some(input)).unwrap_or_else(refused)
 }
 
 pub(super) fn call_graph(args: &Value) -> Value {

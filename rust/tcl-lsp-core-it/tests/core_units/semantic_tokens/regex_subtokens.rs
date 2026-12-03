@@ -35,7 +35,7 @@ fn kinds(
     dialect: &'static tcl_dialect::DialectProfile,
     registry: &CommandRegistry,
 ) -> Vec<u32> {
-    full(src, dialect, registry)
+    full(src, dialect, registry.facts())
         .data
         .chunks(5)
         .map(|c| c[3])
@@ -47,7 +47,7 @@ fn decode(
     dialect: &'static tcl_dialect::DialectProfile,
     registry: &CommandRegistry,
 ) -> Vec<(u32, u32, u32)> {
-    let st = full(src, dialect, registry);
+    let st = full(src, dialect, registry.facts());
     let mut line = 0u32;
     let mut col = 0u32;
     let mut out = Vec::new();
@@ -69,7 +69,7 @@ fn decode_full(
     dialect: &'static tcl_dialect::DialectProfile,
     registry: &CommandRegistry,
 ) -> Vec<(u32, u32, u32, u32, u32)> {
-    let st = full(src, dialect, registry);
+    let st = full(src, dialect, registry.facts());
     let mut line = 0u32;
     let mut col = 0u32;
     let mut out = Vec::new();
@@ -127,7 +127,7 @@ fn lsearch_pattern_tokens_abstain_for_invalid_profiled_option_prefixes() {
         let tokens = full(
             source,
             tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile(),
-            &registry,
+            registry.facts(),
         );
         let mut line = 0u32;
         let mut column = 0u32;
@@ -225,11 +225,11 @@ fn regex_source_variable_highlights_def_site_literal() {
         "no regex tokens without a CU; got {plain:?}"
     );
     // With a CU, the `.*abc` literal at the `set` reads as a regex.
-    let cu = CompilationUnit::build_for(src, &registry, false);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
     let st = full_with_cu(
         src,
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
-        &registry,
+        registry.facts(),
         Some(&cu),
     );
     let toks = decode_semantic(&st);
@@ -275,8 +275,8 @@ fn regex_source_literal_is_retagged_in_every_body_kind() {
             "apply {{s} {\n  set re \".*x\"\n  regexp $re $s\n}} foo\n",
         ),
     ] {
-        let cu = CompilationUnit::build_for(src, &registry, false);
-        let toks = decode_semantic(&full_with_cu(src, profile, &registry, Some(&cu)));
+        let cu = CompilationUnit::build_for(src, registry.facts(), false);
+        let toks = decode_semantic(&full_with_cu(src, profile, registry.facts(), Some(&cu)));
         assert!(
             toks.iter()
                 .any(|&(_, _, _, k, _)| k == token_kind("regexpQuantifier")),

@@ -154,7 +154,7 @@ fn accumulator_hint_o123() {
     let registry = static_context_for(TCL).commands();
     let o123: Vec<_> = optimise_with_dialect(
         fac,
-        registry,
+        registry.facts(),
         Some(tcl_registry::model::ingress::resolve_environment(TCL).analyser_profile()),
     )
     .into_iter()

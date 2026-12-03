@@ -25,6 +25,8 @@ use tcl_native_model::native_compilation::{
     NativeCompilationSteps, NativeExpressionCompilerStep, NativeMathFunctionResolution,
 };
 use tcl_registry::NativeCompilationSelection as Selection;
+use tcl_registry::NativeCompiledBodySelection;
+use tcl_registry::NativeWordSelection;
 use tcl_registry::{InvocationWord, InvocationWords};
 use tcl_runtime_api::{NativeCompilationError, NativeCompilationErrorCommand};
 

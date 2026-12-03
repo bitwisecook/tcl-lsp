@@ -34,7 +34,7 @@ fn folded_eval_keeps_a_separate_executable_compilation_boundary() {
     let registry = native_registry();
     let module = tcl_compiler::lowering::lower_to_ir(
         "proc p {} {eval {set later CHILD}; set later PARENT; return $later}",
-        &registry,
+        registry.facts(),
     );
     let procedure = module
         .procedures
@@ -57,7 +57,7 @@ fn folded_eval_keeps_a_separate_executable_compilation_boundary() {
         })
         .expect("folded logical eval body");
     let original = block.tokens().expect("original invocation");
-    let executable = build_cfg_codegen_with_registry(&module, false, &registry);
+    let executable = build_cfg_codegen_with_registry(&module, false, registry.facts());
     let function = executable
         .procedures
         .get(&fixture_id(&executable.procedures, "::p"))
@@ -79,7 +79,7 @@ fn folded_eval_keeps_a_separate_executable_compilation_boundary() {
     assert_eq!(boundary.1, &original.argv_texts[1..]);
     assert!(!function.blocks.values().flat_map(|block| &block.statements)
             .any(|statement| matches!(statement, Statement::AssignConst { value, .. } if value == "CHILD")));
-    let analysis = build_cfg_with_registry(&module, false, &registry);
+    let analysis = build_cfg_with_registry(&module, false, registry.facts());
     assert!(
         analysis
             .procedures
@@ -93,15 +93,18 @@ fn folded_eval_keeps_a_separate_executable_compilation_boundary() {
                     return true;
                 }
                 statement.tokens().is_some_and(|tokens| {
-                    tcl_compiler::registry_invocation::advisory_value_assignments(&registry, tokens)
-                        .iter()
-                        .any(|assignment| {
-                            assignment.name == "later" && assignment.value.legacy_text() == "CHILD"
-                        })
+                    tcl_compiler::registry_invocation::advisory_value_assignments(
+                        registry.facts(),
+                        tokens,
+                    )
+                    .iter()
+                    .any(|assignment| {
+                        assignment.name == "later" && assignment.value.legacy_text() == "CHILD"
+                    })
                 })
             })
     );
-    let assembly = tcl_codegen::codegen::codegen_module(&executable, &module, &registry)
+    let assembly = tcl_codegen::codegen::codegen_module(&executable, &module, registry.facts())
         .expect("original source namespace");
     let body = assembly.procedures.values().next().expect("compiled p");
     assert!(body.lvt.find_bytes(b"later").is_some());

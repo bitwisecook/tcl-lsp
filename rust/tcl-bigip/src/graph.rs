@@ -551,9 +551,11 @@ impl<'a> EdgeBuilder<'a> {
         if !(matches!(node.module.as_str(), "ltm" | "gtm") && node.object_type == "rule") {
             return;
         }
-        for reference in
-            extract_irules_object_references(&node.body, Some(&node.module), irules_registry)
-        {
+        for reference in extract_irules_object_references(
+            &node.body,
+            Some(&node.module),
+            irules_registry.facts(),
+        ) {
             for &kind in &reference.kinds {
                 if let Some(target_id) = self.resolve(kind, &reference.name, &node.module) {
                     self.push(

@@ -239,7 +239,7 @@ impl Analyser {
     /// (`docs/design/analysis/tk-widget-instance-typing.md`).
     fn is_widget_command(&self, name: &str) -> bool {
         self.registry.as_deref().is_some_and(|r| {
-            r.get(name).is_some_and(|s| {
+            r.facts().get(name).is_some_and(|s| {
                 s.creates_instance_at.is_some() && s.required_package == Some(TK_PACKAGE)
             })
         })
@@ -250,7 +250,7 @@ impl Analyser {
         &self,
         name: &str,
     ) -> Option<tcl_registry::tk_geometry::TkGeometryManagerSpec> {
-        self.registry.as_deref()?.get(name)?.tk_geometry
+        self.registry.as_deref()?.facts().get(name)?.tk_geometry
     }
 
     /// Per-command Tk dispatch.  Tracks widget creation and geometry-manager
@@ -326,7 +326,7 @@ impl Analyser {
         let tears_down_tk_widget = self
             .registry
             .as_deref()
-            .and_then(|registry| registry.get(cmd_name))
+            .and_then(|registry| registry.facts().get(cmd_name))
             .is_some_and(|spec| {
                 spec.required_package == Some(TK_PACKAGE)
                     && spec
@@ -405,7 +405,7 @@ impl Analyser {
             let Some(spec) = self
                 .registry
                 .as_deref()
-                .and_then(|registry| registry.get(cmd_name))
+                .and_then(|registry| registry.facts().get(cmd_name))
             else {
                 return;
             };
@@ -806,7 +806,7 @@ impl Analyser {
         let Some(registry) = self.registry.as_deref() else {
             return;
         };
-        let Some(spec) = registry.get(cmd_name) else {
+        let Some(spec) = registry.facts().get(cmd_name) else {
             return;
         };
         let known: Vec<&str> = spec.switch_names(None);

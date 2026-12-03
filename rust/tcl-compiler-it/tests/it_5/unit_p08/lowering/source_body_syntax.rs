@@ -51,7 +51,7 @@ mod tests {
         let entry =
             tcl_compiler::command_binding::SourceAnalysisEntry::unknown_history_for_test(input);
         let mut lowerer = Lowerer::with_config(
-            input.borrowed_context_registry().commands(),
+            input.borrowed_context_registry().commands().facts(),
             input.lexer_config(),
         )
         .with_resolved_analysis_input(input.clone())
@@ -171,7 +171,7 @@ mod tests {
             "proc f {words} {puts {*}$words}\n",
         ] {
             let module = tcl_compiler::lowering::lower_to_ir_with(
-                Lowerer::with_config(&registry, tcl_lexer::LexerConfig::default())
+                Lowerer::with_config(registry.facts(), tcl_lexer::LexerConfig::default())
                     .with_source_body_syntax_cache(&cache),
                 source,
             );

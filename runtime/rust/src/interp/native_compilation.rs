@@ -29,6 +29,7 @@ use tcl_native_model::native_compilation::{
     NativeCompilationContext as Context, NativeCompilationFrame, NativeCompilationMode,
     NativeCompilationWordShape as Shape, NativeCompiledBodies,
 };
+use tcl_registry::NativeCompiledBodySelection;
 use tcl_registry::{ArgRole, InvocationFacts, InvocationWord, InvocationWords};
 use tcl_registry::{NativeCompilationSelection as Selection, NativeCompilationSpec};
 use tcl_runtime_api::{NativeCompilationAdmissionError, NativeCompilationError};

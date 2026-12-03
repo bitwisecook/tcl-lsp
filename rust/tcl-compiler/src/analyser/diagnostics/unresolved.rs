@@ -112,7 +112,7 @@ impl Analyser {
     /// source point. It does not predict failure of an autoload handler.
     pub fn emit_unresolved_command_diagnostics(
         &mut self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) {
         if self.unresolved_commands_emitted {
             return;
@@ -162,7 +162,7 @@ impl Analyser {
     /// Build suggestions only; presence comes from the shared positioned owner.
     pub(crate) fn command_existence_oracle(
         &self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> CommandExistenceOracle {
         CommandExistenceOracle {
             known: self.build_w123_known_names(registry),
@@ -182,12 +182,21 @@ impl Analyser {
 
     /// Catalogue and lexical names are candidates for a reviewed spelling fix.
     /// They provide no command-presence, namespace or implementation authority.
-    fn build_w123_known_names(&self, _registry: &tcl_registry::CommandRegistry) -> KnownNameTiers {
+    fn build_w123_known_names(
+        &self,
+        _registry: tcl_registry::facts::FactView<'_>,
+    ) -> KnownNameTiers {
         let context = self.analysis_context();
         let registry = context.commands();
         let mut candidates = registry
+            .facts()
             .command_names_in_any_dialect()
-            .filter(|name| context.context().resolve_spec(registry, name).is_some())
+            .filter(|name| {
+                context
+                    .context()
+                    .resolve_spec(registry.facts(), name)
+                    .is_some()
+            })
             .map(str::to_owned)
             .collect::<Vec<_>>();
         candidates.extend(self.result.all_procs.keys().cloned());
@@ -212,7 +221,8 @@ impl Analyser {
         ) else {
             return false;
         };
-        let surface = tcl_registry::model::DocumentCommandSurface::new(registry, Some(workspace));
+        let surface =
+            tcl_registry::model::DocumentCommandSurface::new(registry.facts(), Some(workspace));
         surface.declared_command(name).is_some()
             || surface
                 .declared_command(&tcl_registry::rooted_command_descriptor_label(name))
@@ -265,8 +275,11 @@ impl Analyser {
             self.registry
                 .as_deref()
                 .map_or(Presence::unavailable(), |registry| {
-                    self.head_identities
-                        .diagnostic_math_function_presence_at(registry, name, offset)
+                    self.head_identities.diagnostic_math_function_presence_at(
+                        registry.facts(),
+                        name,
+                        offset,
+                    )
                 })
         } else {
             match lookup {
@@ -354,7 +367,7 @@ impl Analyser {
         &mut self,
         oracle: &CommandExistenceOracle,
         emit_w123: bool,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) {
         let known = &oracle.known;
         // Pre-compute the deduplicated ``Vec<&str>`` over the
@@ -536,7 +549,7 @@ impl Analyser {
     fn unresolved_source_subject(
         &self,
         invocation: &crate::signature_scan::types::SignatureCommandInvocation,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<super::super::DiagnosticSubject> {
         use super::super::{DiagnosticSubject, SourceUnresolvedMathFunctionSubject};
         let offset = invocation.lookup.offset(invocation.range)?;
@@ -671,7 +684,7 @@ impl Analyser {
     /// It never claims installation, loading or eventual callable presence.
     pub fn emit_missing_package_require_diagnostics(
         &mut self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) {
         if self.disabled_diagnostics.contains("W120") || self.result.has_unresolved_provider_effects
         {
@@ -763,7 +776,7 @@ impl Analyser {
     /// retains its own source applicability; no executed ordering is asserted.
     pub fn emit_package_require_ordering_hints(
         &mut self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) {
         use tcl_registry::source_navigation::SourcePackageReferenceKind as Kind;
         if self.disabled_diagnostics.contains("H301") || self.result.has_dynamic_providers {

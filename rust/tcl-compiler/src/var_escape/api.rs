@@ -89,7 +89,11 @@ pub fn analyse_var_escape(
     interprocedural: bool,
 ) -> HashMap<BodyFrameId, ProcEscapeSummary> {
     if let Some(snapshot) = &module.registry_snapshot {
-        return analyse_var_escape_with_registry(module, interprocedural, snapshot.registry());
+        return analyse_var_escape_with_registry(
+            module,
+            interprocedural,
+            snapshot.registry().facts(),
+        );
     }
     let mut result: HashMap<BodyFrameId, ProcEscapeSummary> = HashMap::new();
     result.insert(
@@ -122,7 +126,7 @@ pub fn analyse_var_escape(
 pub fn analyse_var_escape_with_registry(
     module: &Module,
     interprocedural: bool,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> HashMap<BodyFrameId, ProcEscapeSummary> {
     let mut result: HashMap<BodyFrameId, ProcEscapeSummary> = HashMap::new();
     result.insert(
@@ -161,7 +165,11 @@ pub fn analyse_var_escape_cu(
     interprocedural: bool,
 ) -> HashMap<BodyFrameId, ProcEscapeSummary> {
     if let Some(snapshot) = &cu.ir_module.registry_snapshot {
-        return analyse_var_escape_cu_with_registry(cu, interprocedural, snapshot.registry());
+        return analyse_var_escape_cu_with_registry(
+            cu,
+            interprocedural,
+            snapshot.registry().facts(),
+        );
     }
     let mut result = HashMap::new();
     result.insert(
@@ -209,7 +217,7 @@ pub fn analyse_var_escape_cu(
 pub fn analyse_var_escape_cu_with_registry(
     cu: &CompilationUnit,
     interprocedural: bool,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> HashMap<BodyFrameId, ProcEscapeSummary> {
     let mut result: HashMap<BodyFrameId, ProcEscapeSummary> = HashMap::new();
     let top = analyse_cfg_function_with_registry(

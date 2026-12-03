@@ -204,7 +204,7 @@ impl OriginalBodySyntaxInventory {
         &mut self,
         script: &Script,
         retained: &crate::command_binding::RetainedSourceModuleBindings,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) {
         let sites = script
             .command_binding_sites
@@ -273,7 +273,7 @@ impl OriginalBodySyntaxInventory {
         &mut self,
         parent: &CommandTokens,
         retained: &crate::command_binding::RetainedSourceModuleBindings,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) {
         if !trace_nested_syntax_flag(
             "parent_owner",
@@ -511,8 +511,11 @@ impl OriginalBodySyntaxInventory {
             "source_syntax.alternatives",
             offset,
             None,
-            self.retained
-                .original_compiler_syntax_alternatives(tokens, &self.input, registry),
+            self.retained.original_compiler_syntax_alternatives(
+                tokens,
+                &self.input,
+                registry.facts(),
+            ),
         )?;
         let mut unanimous = None;
         for (ordinal, syntax) in alternatives.into_iter().enumerate() {
@@ -527,7 +530,7 @@ impl OriginalBodySyntaxInventory {
                 "source_syntax.closed",
                 offset,
                 Some(ordinal),
-                advice.closed_authored_simulation_source_lookup(tokens, metadata, registry),
+                advice.closed_authored_simulation_source_lookup(tokens, metadata, registry.facts()),
             ) {
                 return None;
             }
@@ -535,7 +538,12 @@ impl OriginalBodySyntaxInventory {
                 "source_syntax.layout",
                 offset,
                 Some(ordinal),
-                super::super::resolve_original_declared_layout(registry, metadata, tokens, &advice),
+                super::super::resolve_original_declared_layout(
+                    registry.facts(),
+                    metadata,
+                    tokens,
+                    &advice,
+                ),
             )?;
             let candidate = trace_body_syntax_option(
                 "source_syntax.words",
@@ -591,7 +599,7 @@ impl OriginalBodySyntaxInventory {
             .as_ref()?
             .original_expression_syntax_gaps(
                 tokens,
-                context.commands(),
+                context.commands().facts(),
                 &self.input,
                 &original,
                 candidate,
@@ -599,7 +607,7 @@ impl OriginalBodySyntaxInventory {
         Some(OriginalExpressionSyntaxGapCompaction {
             original,
             gaps,
-            registry: context.commands().snapshot().semantic_key(),
+            registry: context.commands().facts().snapshot().semantic_key(),
         })
     }
 
@@ -629,7 +637,7 @@ impl OriginalBodySyntaxInventory {
         Some(OriginalExpressionSyntaxGapCompaction {
             original,
             gaps,
-            registry: context.commands().snapshot().semantic_key(),
+            registry: context.commands().facts().snapshot().semantic_key(),
         })
     }
 }
@@ -686,7 +694,7 @@ fn compiler_source_words(
     )?;
     let context = input.borrowed_context_registry();
     let roles = selected.with_metadata_schema(
-        context.commands(),
+        context.commands().facts(),
         syntax.metadata(),
         syntax.realm(),
         |schema| {
@@ -717,12 +725,12 @@ fn compiler_source_words(
         operands_preserve_source_lookup: false,
         image: image.clone(),
         config,
-        registry: context.commands().snapshot().semantic_key(),
+        registry: context.commands().facts().snapshot().semantic_key(),
         context: Some(context.context().clone()),
         definition_parent: None,
     };
     let same = selected.with_metadata_schema(
-        context.commands(),
+        context.commands().facts(),
         syntax.metadata(),
         syntax.realm(),
         |original| {

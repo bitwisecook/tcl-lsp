@@ -267,7 +267,7 @@ impl Analyser {
     pub(in crate::analyser) fn refine_w103_paths(
         &mut self,
         cu: &crate::compilation_unit::CompilationUnit,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) {
         // Tcl 8.4 tilde expansion can carry the home directory's leading
         // character into the normalised result.
@@ -294,7 +294,7 @@ impl Analyser {
         &self,
         finding: &Diagnostic,
         cu: &crate::compilation_unit::CompilationUnit,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> bool {
         let Some(DiagnosticSubject::RegistrySource(subject)) = finding.subject() else {
             return false;
@@ -364,7 +364,7 @@ impl Analyser {
         &self,
         word: &str,
         offset: u32,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> bool {
         let Some((head, args)) =
             crate::value_shapes::parse_command_substitution_with_config(word, self.lexer_config())

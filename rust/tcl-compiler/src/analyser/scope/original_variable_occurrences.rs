@@ -328,7 +328,7 @@ impl Analyser {
                         receiver,
                         alias,
                         self.file_lexer_config(),
-                        registry,
+                        registry.facts(),
                     )
                 })
             });
@@ -389,7 +389,7 @@ impl Analyser {
                 &input,
                 receiver,
                 self.file_lexer_config(),
-                self.registry.as_deref()?,
+                self.registry.as_deref()?.facts(),
             )?;
         Some(
             SignatureSourceVariableOccurrence::from_original_local_input(
@@ -479,7 +479,7 @@ impl Analyser {
                     &input,
                     receiver,
                     self.file_lexer_config(),
-                    self.registry.as_deref()?,
+                    self.registry.as_deref()?.facts(),
                 )
             {
                 return SignatureSourceVariableOccurrence::from_original_namespace_cell(
@@ -497,7 +497,7 @@ impl Analyser {
                 &input,
                 receiver,
                 self.file_lexer_config(),
-                self.registry.as_deref()?,
+                self.registry.as_deref()?.facts(),
             )?;
             return Some(
                 SignatureSourceVariableOccurrence::from_original_local_input(

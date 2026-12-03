@@ -20,9 +20,10 @@
 //! splice of it needs, so a failure inside the splice can be presented by
 //! invoking the procedure instead.
 
-use super::{CommandRegistry, Script, SourceInvocationBinding, Statement};
+use super::{Script, SourceInvocationBinding, Statement};
 use crate::ir::{CommandTokens, Module};
 use crate::math_function_binding::{ExpressionMathBindings, OpenExpression};
+use tcl_registry::facts::FactView;
 use tcl_registry::world_effect::{CallbackKinds, Reentrancy, WorldStateDomain};
 
 /// Why a body may not be run again from its start.
@@ -73,7 +74,7 @@ pub enum ReExecutionDecline {
 pub fn re_executable_body(
     module: &Module,
     body: &Script,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Result<(), ReExecutionDecline> {
     use ReExecutionDecline as Decline;
     let mut pending = vec![body];
@@ -129,7 +130,7 @@ fn expression_verdict(
     module: &Module,
     statement: &Statement,
     tokens: &CommandTokens,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<Result<(), OpenExpression>> {
     let sites: Vec<tcl_lexer::Span> = match statement {
         Statement::AssignExpr { .. }
@@ -164,7 +165,7 @@ fn expression_verdict(
 fn math_function_re_executable(
     call: &crate::math_function_binding::ResolvedMathFunctionCall<'_>,
     arity: usize,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> bool {
     let Some(binding) = call
         .invocation
@@ -193,7 +194,7 @@ fn math_function_re_executable(
 fn invocation_re_executable(
     module: &Module,
     tokens: &CommandTokens,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     expression: Option<&Result<(), OpenExpression>>,
 ) -> Result<(), ReExecutionDecline> {
     let binding = tokens
@@ -215,7 +216,7 @@ fn binding_re_executable(
     module: &Module,
     tokens: &CommandTokens,
     binding: &SourceInvocationBinding,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     expression: Option<&Result<(), OpenExpression>>,
 ) -> Result<(), ReExecutionDecline> {
     use ReExecutionDecline as Decline;

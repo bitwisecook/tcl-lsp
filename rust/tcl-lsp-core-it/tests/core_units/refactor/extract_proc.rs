@@ -34,7 +34,7 @@ fn at_dialect(source: &str, needle: &str, dialect: &str) -> Option<Refactoring> 
     let analysis = Analyser::new().analyse(source, dialect);
     let start = u32::try_from(source.find(needle).expect("needle in source")).unwrap();
     let end = start + u32::try_from(needle.len()).unwrap();
-    extract_proc(source, (start, end), &analysis, &registry)
+    extract_proc(source, (start, end), &analysis, registry.facts())
 }
 fn outcome(source: &str, needle: &str) -> Result<String, String> {
     let action = at(source, needle).expect("a selection to extract");
@@ -690,7 +690,7 @@ fn tn_no_action_for_an_empty_selection() {
     let mut analyser = Analyser::new();
     let src = "set x 1\n";
     let analysis = analyser.analyse(src, "tcl9.0").clone();
-    assert!(extract_proc(src, (0, 0), &analysis, &registry).is_none());
+    assert!(extract_proc(src, (0, 0), &analysis, registry.facts()).is_none());
 }
 
 #[test]

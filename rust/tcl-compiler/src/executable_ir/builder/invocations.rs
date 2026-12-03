@@ -32,7 +32,7 @@ use crate::registry_invocation::{
     RegistryInvocationResolution as InvocationResolution,
     resolve_command_tokens_with_metadata_context,
 };
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 use tcl_source::words::NodeId;
 use tcl_source::words::SourceSite;
 use tcl_source::words::WordExpr;
@@ -40,7 +40,7 @@ use tcl_source::words::WordExpr;
 impl FunctionBuilder {
     fn retain_original_word_sources(
         &mut self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         context: Option<InvocationMetadataContext<'_>>,
         tokens: &crate::ir::CommandTokens,
         stages: &[Stage],
@@ -105,7 +105,7 @@ impl FunctionBuilder {
     #[allow(clippy::too_many_arguments)]
     pub(super) fn emit_call(
         &mut self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         context: Option<InvocationMetadataContext<'_>>,
         statement: &Statement,
         node: &NodeId,
@@ -167,7 +167,7 @@ impl FunctionBuilder {
 
     pub(super) fn emit_evaluated_region(
         &mut self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         site: &RegionEmissionSite<'_>,
         block: ExecutableBlockId,
         region: &crate::execution_region::EvaluatedBodyRegion,
@@ -258,7 +258,7 @@ impl FunctionBuilder {
 
     fn emit_evaluated_phases(
         &mut self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         site: &RegionEmissionSite<'_>,
         region: &crate::execution_region::EvaluatedBodyRegion,
         phase_entries: &[ExecutableBlockId],
@@ -422,7 +422,7 @@ fn exact_words(
 /// registry call; `InvocationFacts`/the unresolved projection own every fact
 /// retained in executable IR.
 fn resolve_invocation_facts(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,
     tokens: &crate::ir::CommandTokens,
     statement_index: usize,

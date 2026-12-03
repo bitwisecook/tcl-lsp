@@ -577,7 +577,7 @@ pub(crate) fn register(vm: &mut Vm) {
         "oo::configuresupport::configurableclass::property",
         "oo::configuresupport::configurableobject::property",
     ] {
-        if tcl_registry::native_tcloo_registration::compilation(
+        if tcl_native_model::native_tcloo_registration::compilation(
             identity,
             vm.actual_native_invocation_dialect(),
         )

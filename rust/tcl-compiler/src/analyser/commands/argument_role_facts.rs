@@ -128,7 +128,7 @@ impl Analyser {
         };
         let assistance = self
             .head_identities
-            .original_declaration_assistance(&tokens, registry);
+            .original_declaration_assistance(&tokens, registry.facts());
         let source_aliases =
             crate::registry_invocation::source_structure::original_registry_words_for_tokens(
                 &self.source,
@@ -171,7 +171,7 @@ impl Analyser {
                 .and_then(|shape| crate::registry_invocation::vendor_variable_write_advice(&shape))
         } else {
             crate::registry_invocation::original_variable_write_advice(
-                registry,
+                registry.facts(),
                 self.analysis_context().as_ref(),
                 &tokens,
             )

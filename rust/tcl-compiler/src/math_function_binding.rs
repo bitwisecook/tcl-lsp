@@ -176,7 +176,7 @@ impl<'a> ExpressionMathBindings<'a> {
     pub fn source_numeric_operands(
         &self,
         context: &tcl_syntax::expr::parser::ExprParseContext,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<(
         crate::tcl_expr_eval::Env,
         crate::tcl_expr_eval::NativeOperandProofs,
@@ -205,7 +205,7 @@ impl<'a> ExpressionMathBindings<'a> {
     pub(crate) fn source_operands_with_integer_contents(
         &self,
         context: &tcl_syntax::expr::parser::ExprParseContext,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<(
         crate::tcl_expr_eval::Env,
         crate::tcl_expr_eval::NativeOperandProofs,
@@ -245,7 +245,7 @@ impl<'a> ExpressionMathBindings<'a> {
         node: &crate::expr_ast::ExprNode,
         context: &tcl_syntax::expr::parser::ExprParseContext,
         policy: crate::tcl_expr_eval::FoldPolicy,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> bool {
         let Some(preparation) = self.preparation_for_context(context) else {
             return false;
@@ -507,7 +507,7 @@ impl<'a> ExpressionMathBindings<'a> {
     pub(crate) fn nested_numeric_normalisation_source(
         &self,
         context: &tcl_syntax::expr::parser::ExprParseContext,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         expected: &crate::expr_ast::ExprNode,
     ) -> Option<String> {
         let tokens = self.tokens?;
@@ -522,7 +522,7 @@ impl<'a> ExpressionMathBindings<'a> {
     /// The result is lexical data; execution equivalence remains independent.
     pub(crate) fn original_expression_child_operand(
         &self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
         original: (&crate::expr_ast::ExprNode, &str),
         child: (

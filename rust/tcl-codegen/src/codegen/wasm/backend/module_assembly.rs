@@ -44,14 +44,14 @@ use tcl_compiler::native_lowering::{
     ProcEntryDecline, lower_function,
 };
 use tcl_compiler::semantic_optimisation::SemanticOptimisationConfig;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 use tcl_runtime_api::codegen_abi::CodegenAbiImportId;
 
 /// The native tier's inputs, present only when the pipeline selected it.
 #[derive(Clone, Copy)]
 pub(super) struct NativeTier<'a> {
     pub(super) unit: &'a CompilationUnit,
-    pub(super) registry: &'a CommandRegistry,
+    pub(super) registry: FactView<'a>,
     pub(super) config: SemanticOptimisationConfig,
 }
 
@@ -264,7 +264,7 @@ pub(super) fn codegen(
     data_base: i64,
     standalone: bool,
     init: bool,
-    analysis: Option<(&CompilationUnit, &CommandRegistry)>,
+    analysis: Option<(&CompilationUnit, FactView<'_>)>,
     native: Option<NativeTier<'_>>,
     mode: WasmEmissionMode<'_>,
 ) -> (WasmModule, NativeTierReport) {

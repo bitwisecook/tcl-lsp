@@ -97,7 +97,7 @@ fn original_module(
     );
     let entry = crate::test_support::captured_native_entry(profile);
     // Native entry and complete conditional metadata retain their own owners.
-    let mut lowerer = Lowerer::with_config(&registry, input.lexer_config())
+    let mut lowerer = Lowerer::with_config(registry.facts(), input.lexer_config())
         .with_dialect(Some(profile))
         .with_resolved_analysis_input(input);
     lowerer.set_source_analysis_options(tcl_compiler::command_binding::SourceAnalysisOptions {

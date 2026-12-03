@@ -265,7 +265,9 @@ fn comment_facts_are_exact_slices_and_never_promote_pre_comment_noqa() {
     let facts = script_comment_facts(
         src,
         tcl_lexer::LexerConfig::for_file_dialect("tcl9.0"),
-        tcl_registry::model::ingress::static_context_for_profile(profile).commands(),
+        tcl_registry::model::ingress::static_context_for_profile(profile)
+            .commands()
+            .facts(),
     );
     assert_eq!(
         facts.len(),
@@ -322,7 +324,9 @@ fn script_comment_facts_reaches_expect_clause_flags_and_lambda_bodies() {
     let comments = script_comment_facts(
         src,
         tcl_lexer::LexerConfig::for_file_dialect("expect"),
-        tcl_registry::model::ingress::static_context_for_profile(profile).commands(),
+        tcl_registry::model::ingress::static_context_for_profile(profile)
+            .commands()
+            .facts(),
     );
     assert!(
         comments.iter().any(|fact| fact.line == 2),
@@ -346,7 +350,9 @@ fn script_comment_facts_reaches_definition_member_bodies() {
     let comments = script_comment_facts(
         src,
         tcl_lexer::LexerConfig::for_file_dialect("tcl9.0"),
-        tcl_registry::model::ingress::static_context_for_profile(profile).commands(),
+        tcl_registry::model::ingress::static_context_for_profile(profile)
+            .commands()
+            .facts(),
     );
     assert!(
         comments.iter().any(|fact| fact.line == 2),
@@ -362,7 +368,9 @@ fn script_comment_facts_reaches_nested_command_substitution_case_arms() {
     let comments = script_comment_facts(
         src,
         tcl_lexer::LexerConfig::for_file_dialect("tcl9.0"),
-        tcl_registry::model::ingress::static_context_for_profile(profile).commands(),
+        tcl_registry::model::ingress::static_context_for_profile(profile)
+            .commands()
+            .facts(),
     );
     assert!(
         comments.iter().any(|fact| fact.line == 2),
@@ -383,7 +391,9 @@ fn script_comment_facts_uses_proven_alias_identity_for_body_roles() {
     let comments = script_comment_facts(
         src,
         tcl_lexer::LexerConfig::for_file_dialect("tcl9.0"),
-        tcl_registry::model::ingress::static_context_for_profile(profile).commands(),
+        tcl_registry::model::ingress::static_context_for_profile(profile)
+            .commands()
+            .facts(),
     );
     assert!(
         comments.iter().any(|fact| fact.line == 2),
@@ -402,7 +412,9 @@ fn alias_to_user_proc_named_method_keeps_final_braced_data_inert() {
     let comments = script_comment_facts(
         src,
         tcl_lexer::LexerConfig::for_file_dialect("tcl9.0"),
-        tcl_registry::model::ingress::static_context_for_profile(profile).commands(),
+        tcl_registry::model::ingress::static_context_for_profile(profile)
+            .commands()
+            .facts(),
     );
     assert!(
         !comments.iter().any(|fact| fact.line == 6),
@@ -439,12 +451,12 @@ fn cooked_script_comment_markers_have_no_original_physical_line() {
         .unwrap();
         assert!(captured.literal(3).unwrap().starts_with(b"# noqa:"));
         assert_eq!(
-            script_comment_facts(source, config, registry),
+            script_comment_facts(source, config, registry.facts()),
             [] as [tcl_compiler::analyser::utils::ScriptCommentFact; 0]
         );
     }
     let source = "proc p {} {\n# noqa: W210\nputs hi\n}";
-    let facts = script_comment_facts(source, config, registry);
+    let facts = script_comment_facts(source, config, registry.facts());
     assert_eq!(facts.len(), 1);
     assert_eq!(facts[0].text, "# noqa: W210");
     assert_eq!(
@@ -469,7 +481,7 @@ fn irules_top_level_only_matches_registry() {
     // `{"proc"}`. Pinning the set surfaces registry-spec drift
     // here.
     let reg = CommandRegistry::build_default();
-    let cmds = irules_top_level_only(&reg);
+    let cmds = irules_top_level_only(reg.facts());
     assert!(
         cmds.contains("proc"),
         "expected `proc` in irules_top_level_only, got {cmds:?}",
@@ -485,7 +497,7 @@ fn recovery_known_commands_includes_registry_names() {
     crate::install_surfaces();
     let known = recovery_known_commands(
         "set x [foo\n",
-        &registry(),
+        registry().facts(),
         &std::sync::Arc::default(),
         tcl_lexer::LexerConfig::default(),
     );
@@ -504,7 +516,7 @@ fn recovery_known_commands_includes_extra_even_for_a_complete_script() {
         std::sync::Arc::new(["workspace_helper".to_string()].into_iter().collect());
     let known = recovery_known_commands(
         "set x 1\n",
-        &registry(),
+        registry().facts(),
         &extra,
         tcl_lexer::LexerConfig::default(),
     );
@@ -523,7 +535,7 @@ fn recovery_known_commands_shares_the_extra_set_rather_than_copying_it() {
     let before = std::sync::Arc::strong_count(&extra);
     let known = recovery_known_commands(
         "set q {\nunclosed\n",
-        &registry(),
+        registry().facts(),
         &extra,
         tcl_lexer::LexerConfig::default(),
     );
@@ -551,7 +563,7 @@ fn recovery_known_commands_skips_the_scan_for_a_complete_script() {
     // never runs on complete input anyway).
     let known = recovery_known_commands(
         "proc my_helper {} {}\nmy_helper\n",
-        &registry(),
+        registry().facts(),
         &std::sync::Arc::default(),
         tcl_lexer::LexerConfig::default(),
     );
@@ -565,7 +577,7 @@ fn recovery_known_commands_adds_user_proc_qualified_and_tail() {
     let src = "namespace eval myns {\n  proc helper {x} {return $x}\n}\n\nset q {\nunclosed\n";
     let known = recovery_known_commands(
         src,
-        &registry(),
+        registry().facts(),
         &std::sync::Arc::default(),
         tcl_lexer::LexerConfig::default(),
     );
@@ -588,8 +600,11 @@ fn original_recovery_procedure_declarations_keep_all_written_name_forms() {
     let source = "namespace eval source_names {proc SourceOnlyHelper {} {}}\nset unfinished {";
     let registry = registry();
     let config = tcl_lexer::LexerConfig::default();
-    let scan =
-        tcl_compiler::signature_scan::extract_signatures_with_config(source, config, &registry);
+    let scan = tcl_compiler::signature_scan::extract_signatures_with_config(
+        source,
+        config,
+        registry.facts(),
+    );
     let declaration = scan
         .procedure_declarations
         .iter()
@@ -600,7 +615,8 @@ fn original_recovery_procedure_declarations_keep_all_written_name_forms() {
         Some("::source_names::SourceOnlyHelper")
     );
     assert!(declaration.source_name.is_none());
-    let known = recovery_known_commands(source, &registry, &std::sync::Arc::default(), config);
+    let known =
+        recovery_known_commands(source, registry.facts(), &std::sync::Arc::default(), config);
     for spelling in [
         "::source_names::SourceOnlyHelper",
         "source_names::SourceOnlyHelper",
@@ -622,8 +638,11 @@ fn original_recovery_class_spellings_remain_metadata_under_the_complete_file_gat
     let source = format!("{complete}\nset unfinished {{");
     let registry = registry();
     let config = tcl_lexer::LexerConfig::default();
-    let scan =
-        tcl_compiler::signature_scan::extract_signatures_with_config(&source, config, &registry);
+    let scan = tcl_compiler::signature_scan::extract_signatures_with_config(
+        &source,
+        config,
+        registry.facts(),
+    );
     let declaration = scan
         .class_declarations
         .iter()
@@ -634,7 +653,12 @@ fn original_recovery_class_spellings_remain_metadata_under_the_complete_file_gat
         Some("::source_classes::SourceOnlyClass")
     );
     assert!(declaration.source_name.is_none());
-    let known = recovery_known_commands(&source, &registry, &std::sync::Arc::default(), config);
+    let known = recovery_known_commands(
+        &source,
+        registry.facts(),
+        &std::sync::Arc::default(),
+        config,
+    );
     for spelling in [
         "::source_classes::SourceOnlyClass",
         "source_classes::SourceOnlyClass",
@@ -642,11 +666,16 @@ fn original_recovery_class_spellings_remain_metadata_under_the_complete_file_gat
     ] {
         assert!(known.contains(spelling), "{spelling}");
     }
-    let closed = recovery_known_commands(complete, &registry, &std::sync::Arc::default(), config);
+    let closed = recovery_known_commands(
+        complete,
+        registry.facts(),
+        &std::sync::Arc::default(),
+        config,
+    );
     assert!(!closed.contains("SourceOnlyClass"));
     let dynamic = recovery_known_commands(
         "proc $unknown_name {} {}\nset unfinished {",
-        &registry,
+        registry.facts(),
         &std::sync::Arc::default(),
         config,
     );
@@ -663,7 +692,7 @@ fn recovery_known_commands_adds_the_leading_colon_colon_form_too() {
     let src = "namespace eval myns {\n  proc helper {x} {return $x}\n}\n\nset q {\nunclosed\n";
     let known = recovery_known_commands(
         src,
-        &registry(),
+        registry().facts(),
         &std::sync::Arc::default(),
         tcl_lexer::LexerConfig::default(),
     );
@@ -679,7 +708,7 @@ fn recovery_known_commands_adds_user_class_and_alias() {
     let src = "oo::class create Widget {}\ninterp alias {} greet {} puts hi\n\nset q {\nunclosed\n";
     let known = recovery_known_commands(
         src,
-        &registry(),
+        registry().facts(),
         &std::sync::Arc::default(),
         tcl_lexer::LexerConfig::default(),
     );
@@ -693,7 +722,7 @@ fn recovery_known_commands_adds_rename_target() {
     let src = "rename puts my_puts\n\nset q {\nunclosed\n";
     let known = recovery_known_commands(
         src,
-        &registry(),
+        registry().facts(),
         &std::sync::Arc::default(),
         tcl_lexer::LexerConfig::default(),
     );
@@ -709,7 +738,7 @@ fn recovery_known_commands_adds_namespaced_rename_target() {
     let src = "namespace eval myns {\n  rename puts loud_puts\n}\n\nset q {\nunclosed\n";
     let known = recovery_known_commands(
         src,
-        &registry(),
+        registry().facts(),
         &std::sync::Arc::default(),
         tcl_lexer::LexerConfig::default(),
     );
@@ -731,7 +760,7 @@ fn recovery_known_commands_rename_to_empty_deletes_not_defines() {
     let src = "rename puts {}\n\nset q {\nunclosed\n";
     let known = recovery_known_commands(
         src,
-        &registry(),
+        registry().facts(),
         &std::sync::Arc::default(),
         tcl_lexer::LexerConfig::default(),
     );
@@ -744,7 +773,7 @@ fn recovery_known_commands_does_not_invent_undefined_names() {
     let src = "set q {\nunclosed\n";
     let known = recovery_known_commands(
         src,
-        &registry(),
+        registry().facts(),
         &std::sync::Arc::default(),
         tcl_lexer::LexerConfig::default(),
     );

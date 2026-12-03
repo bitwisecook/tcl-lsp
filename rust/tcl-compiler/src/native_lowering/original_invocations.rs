@@ -22,7 +22,7 @@ use crate::ir::CommandTokens;
 use crate::ir::Module;
 use crate::ir::Script;
 use crate::registry_invocation::InvocationMetadataContext;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 use tcl_source::words::WordExpr;
 
 /// Immutable source carriers, without dispatch or compiler admission.
@@ -35,7 +35,7 @@ pub(super) struct OriginalInvocations {
 impl OriginalInvocations {
     pub(super) fn for_module(
         module: &Module,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         source: &str,
     ) -> Option<Self> {
         (module.source.bytes() == source.as_bytes()).then_some(())?;

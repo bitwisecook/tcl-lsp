@@ -25,7 +25,7 @@ use crate::cfg_builder::upvar_info::UpvarInfo;
 use crate::registry_invocation::OwnedInvocationMetadataContext;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 /// Data consumed by the original CFG and function-lattice workers. Constructing
 /// this view supplies no provenance; the retained original request checks every
@@ -128,7 +128,7 @@ struct WorkerInputs {
     analysis_context: crate::value_transfer::AnalysisContextKey,
 }
 impl WorkerInputs {
-    fn matches_request(&self, request: &LatticeRequest<'_>, registry: &CommandRegistry) -> bool {
+    fn matches_request(&self, request: &LatticeRequest<'_>, registry: FactView<'_>) -> bool {
         self.qname == request.qname
             && self.params == request.params
             && &self.context.upvar_procs == request.upvar_procs
@@ -198,7 +198,7 @@ impl OriginalLatticeRequestSeal {
     pub(super) fn capture(
         request: &LatticeRequest<'_>,
         scope: &OriginalLatticeRequestScope,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Self {
         Self {
             module: Arc::clone(&scope.module),
@@ -211,7 +211,7 @@ impl OriginalLatticeRequestSeal {
             registry: registry.snapshot(),
         }
     }
-    fn matches(&self, request: &LatticeRequest<'_>, registry: &CommandRegistry) -> bool {
+    fn matches(&self, request: &LatticeRequest<'_>, registry: FactView<'_>) -> bool {
         self.module.as_ref() == request.module
             && self.body_id == request.body_id
             && self.body == *request.body
@@ -225,11 +225,7 @@ impl OriginalLatticeRequestSeal {
 }
 
 impl LatticeRequest<'_> {
-    fn worker_inputs(
-        &self,
-        registry: &CommandRegistry,
-        context: Arc<WorkerContext>,
-    ) -> WorkerInputs {
+    fn worker_inputs(&self, registry: FactView<'_>, context: Arc<WorkerContext>) -> WorkerInputs {
         WorkerInputs {
             qname: self.qname.to_owned(),
             params: self.params.to_vec(),
@@ -257,7 +253,7 @@ impl LatticeRequest<'_> {
     }
     fn original_worker_seal(
         &self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<Arc<OriginalLatticeRequestSeal>> {
         let original = self.original_worker_request?;
         original
@@ -267,7 +263,7 @@ impl LatticeRequest<'_> {
     pub(super) fn accepts_original_worker_result(
         &self,
         result: &FunctionUnit,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> bool {
         let Some(original) = result.original_lattice_worker.as_ref() else {
             return false;
@@ -317,7 +313,7 @@ impl BodyLatticeInputs {
     pub(crate) fn retain_original_worker_recipe(
         &mut self,
         request: &LatticeRequest<'_>,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         neutral: bool,
     ) {
         let Some(original) = request.original_worker_seal(registry) else {
@@ -356,7 +352,7 @@ impl BodyLatticeInputs {
     #[must_use]
     pub fn retain_original_worker_request(
         request: &LatticeRequest<'_>,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<Self> {
         request.original_worker_seal(registry)?;
         let mut body = Self::from(request.body.clone());
@@ -369,7 +365,7 @@ impl BodyLatticeInputs {
     pub fn original_function_lattice(
         &self,
         input: &OriginalFunctionLatticeInputs<'_>,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<FunctionUnit> {
         let recipe = self.original_worker_recipe.as_ref()?;
         if !recipe.body.original_worker_body_matches(self)
@@ -546,7 +542,7 @@ impl BodyLatticeInputs {
     #[must_use]
     pub fn retain_original_worker_template(
         request: &LatticeRequest<'_>,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<OriginalFunctionLatticeTemplate> {
         let original = request.original_worker_seal(registry)?;
         let metadata = request.original_metadata_context(registry);

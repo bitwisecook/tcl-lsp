@@ -20,10 +20,10 @@
 //!
 //! This is a syntax/preparation receipt, not command or math-function authority.
 
+use crate::InvocationDialect;
 use crate::native_compiler_word_projection::NativeCompilerWordOperand;
 use crate::native_compiler_words::NativeCompilerWords;
 use tcl_lexer::Span;
-use tcl_native_model::InvocationDialect;
 use tcl_syntax::expr::NativeExprNode;
 use tcl_syntax::expr::parser::{CheckedExprParse, ExprParseContext};
 
@@ -78,7 +78,7 @@ pub fn native_expression_evaluation_policy(
 #[must_use]
 pub fn authored_expression_evaluation_policy(
     profile: &tcl_dialect::DialectProfile,
-    parser: tcl_native_model::LogicalExpressionParseProvider,
+    parser: crate::LogicalExpressionParseProvider,
     numeric: Option<tcl_syntax::logical_numeric_simulation::AuthoredLogicalNumericSimulation>,
 ) -> Option<tcl_runtime_api::expression_policy::ExpressionEvaluationPolicy> {
     let dialect = InvocationDialect::of_profile(profile);
@@ -121,7 +121,7 @@ pub fn authored_f5_string_predicate_provider(
 pub fn expression_function_dispatch(
     policy: Option<&tcl_runtime_api::expression_policy::ExpressionEvaluationPolicy>,
     physical: InvocationDialect,
-) -> Option<crate::mathfunc::NativeMathFunctionDispatch> {
+) -> Option<crate::native_mathfunc::NativeMathFunctionDispatch> {
     use tcl_runtime_api::expression_policy::ExpressionEvaluationOrigin;
     let policy = policy?;
     let ExpressionEvaluationOrigin::Native(point) = policy.origin else {
@@ -134,7 +134,7 @@ pub fn expression_function_dispatch(
     {
         return None;
     }
-    crate::mathfunc::native_function_dispatch(physical)
+    crate::native_mathfunc::native_function_dispatch(physical)
 }
 
 /// Original compilation entry selects evaluation and physical function lookup
@@ -142,7 +142,7 @@ pub fn expression_function_dispatch(
 #[must_use]
 pub fn compilation_expression_function_dispatch(
     entry: &tcl_runtime_api::NativeCompilationEntry,
-) -> Option<crate::mathfunc::NativeMathFunctionDispatch> {
+) -> Option<crate::native_mathfunc::NativeMathFunctionDispatch> {
     let policy = entry.expression_policy.as_ref()?;
     if entry.invocation_policy != Some(policy.profile) {
         return None;
@@ -167,7 +167,10 @@ pub enum ExpressionProgramEmission {
     Unavailable,
 }
 
-fn authored_source_policy(
+/// Whether `policy` is the authored Tcl 8.4 source evaluator with its own
+/// numeric simulation, up to the authored function provider.
+#[must_use]
+pub fn authored_source_policy(
     policy: &tcl_runtime_api::expression_policy::ExpressionEvaluationPolicy,
 ) -> bool {
     use tcl_runtime_api::expression_policy::ExpressionEvaluationOrigin;
@@ -179,7 +182,7 @@ fn authored_source_policy(
     };
     let mut expected = authored_expression_evaluation_policy(
         policy.profile.profile(),
-        tcl_native_model::LogicalExpressionParseProvider::Tcl84CoreSimulation,
+        crate::LogicalExpressionParseProvider::Tcl84CoreSimulation,
         Some(numeric),
     );
     if let Some(expected) = &mut expected {
@@ -316,34 +319,6 @@ pub fn expression_program_emission(
         Some(policy),
         InvocationDialect::of_point(point),
     )
-}
-
-/// Share emission selection with a runtime retaining its actual engine and
-/// policy directly. Missing engine or function capability remains unavailable.
-#[must_use]
-pub fn expression_program_emission_for_policy(
-    program: &NativeExpressionProgram,
-    policy: Option<&tcl_runtime_api::expression_policy::ExpressionEvaluationPolicy>,
-    physical: InvocationDialect,
-) -> ExpressionProgramEmission {
-    if physical.execution_point().is_none() {
-        return ExpressionProgramEmission::Unavailable;
-    }
-    if program.evaluation_policy_matches(policy, physical) {
-        return ExpressionProgramEmission::Native;
-    }
-    if let Some(policy) = policy.filter(|policy| authored_source_policy(policy))
-        && let CheckedExprParse::Parsed(tree) =
-            tcl_syntax::expr::parser::parse_expr_bytes_checked_with_context(
-                &program.source,
-                &policy.context,
-            )
-        && (expression_tree_is_call_free(&tree)
-            || crate::authored_math_functions::provider(policy).is_some())
-    {
-        return ExpressionProgramEmission::AuthoredSource;
-    }
-    ExpressionProgramEmission::Unavailable
 }
 
 /// Compiler name effects of retained checked expression syntax only.
@@ -510,8 +485,8 @@ impl NativeExpressionProgram {
         }
         if !matches!(self.context.native_syntax,
             NativeExprSyntax::Tcl(version) if version >= tcl_dialect::TclVersion::V8_5)
-            || crate::mathfunc::native_function_dispatch(dialect)
-                != Some(crate::mathfunc::NativeMathFunctionDispatch::CommandTable)
+            || crate::native_mathfunc::native_function_dispatch(dialect)
+                != Some(crate::native_mathfunc::NativeMathFunctionDispatch::CommandTable)
         {
             return Effects::Unknown;
         }
@@ -872,11 +847,55 @@ pub fn prepare_native_expression_program(
     })
 }
 
+/// Share emission selection with a runtime retaining its actual engine and
+/// policy directly. Missing engine or function capability remains unavailable.
+#[must_use]
+pub fn expression_program_emission_for_policy(
+    program: &NativeExpressionProgram,
+    policy: Option<&tcl_runtime_api::expression_policy::ExpressionEvaluationPolicy>,
+    physical: InvocationDialect,
+) -> ExpressionProgramEmission {
+    if physical.execution_point().is_none() {
+        return ExpressionProgramEmission::Unavailable;
+    }
+    if program.evaluation_policy_matches(policy, physical) {
+        return ExpressionProgramEmission::Native;
+    }
+    if let Some(policy) = policy.filter(|policy| authored_source_policy(policy))
+        && let CheckedExprParse::Parsed(tree) =
+            tcl_syntax::expr::parser::parse_expr_bytes_checked_with_context(
+                &program.source,
+                &policy.context,
+            )
+        && (expression_tree_is_call_free(&tree)
+            || authored_math_function_provider(policy).is_some())
+    {
+        return ExpressionProgramEmission::AuthoredSource;
+    }
+    ExpressionProgramEmission::Unavailable
+}
+
+/// Select only an explicitly installed, internally consistent authored provider.
+/// Native expression policies and parsing/numeric capabilities alone decline.
+#[must_use]
+pub fn authored_math_function_provider(
+    policy: &tcl_runtime_api::expression_policy::ExpressionEvaluationPolicy,
+) -> Option<tcl_runtime_api::expression_policy::AuthoredMathFunctionProvider> {
+    let selected = policy.authored_functions?;
+    let mut expected = authored_expression_evaluation_policy(
+        policy.profile.profile(),
+        crate::LogicalExpressionParseProvider::Tcl84CoreSimulation,
+        policy.numeric_simulation,
+    )?;
+    expected.authored_functions = Some(selected);
+    (expected == *policy && policy.numeric_simulation.is_some()).then_some(selected)
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
     fn authored_f5_predicates_require_installed_policy_and_reject_native_c_and_jim() {
-        use tcl_native_model::LogicalExpressionParseProvider;
+        use crate::LogicalExpressionParseProvider;
         use tcl_syntax::expr::operators::AuthoredF5StringPredicateProvider;
         let mut policy = authored_expression_evaluation_policy(
             tcl_dialect::DialectProfile::irules(),
@@ -892,7 +911,7 @@ mod tests {
         policy.context.f5_word_grammar = None;
         assert_eq!(authored_f5_string_predicate_provider(Some(&policy)), None);
         for name in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
-            let profile = crate::model::resolve_environment(name).unit_profile();
+            let profile = crate::test_profiles::resolve_environment(name).unit_profile();
             let dialect = InvocationDialect::of_profile(profile);
             let policy =
                 native_expression_evaluation_policy(profile, dialect.execution_point().unwrap())
@@ -912,7 +931,7 @@ mod tests {
 
     #[test]
     fn expression_evaluator_selects_actual_function_protocol_and_withdraws_foreign_policy() {
-        use crate::mathfunc::NativeMathFunctionDispatch;
+        use crate::native_mathfunc::NativeMathFunctionDispatch;
         use tcl_dialect::TclVersion;
         for version in [
             TclVersion::V8_4,
@@ -965,7 +984,7 @@ mod tests {
 
     #[test]
     fn authored_expression_source_requires_installed_scalar_policy_and_no_implicit_calls() {
-        use tcl_native_model::LogicalExpressionParseProvider;
+        use crate::LogicalExpressionParseProvider;
         use tcl_syntax::logical_numeric_simulation::AuthoredLogicalNumericSimulation;
         let physical = InvocationDialect::for_version(tcl_dialect::TclVersion::V9_0);
         let profile = tcl_dialect::DialectProfile::irules();
@@ -1058,7 +1077,7 @@ mod tests {
         let physical = InvocationDialect::for_version(tcl_dialect::TclVersion::V9_0);
         let policy = authored_expression_evaluation_policy(
             tcl_dialect::DialectProfile::irules(),
-            tcl_native_model::LogicalExpressionParseProvider::Tcl84CoreSimulation,
+            crate::LogicalExpressionParseProvider::Tcl84CoreSimulation,
             Some(
                 tcl_syntax::logical_numeric_simulation::AuthoredLogicalNumericSimulation::Tcl84Core,
             ),
@@ -1121,7 +1140,7 @@ mod tests {
         let profile = tcl_dialect::DialectProfile::irules();
         let policy = authored_expression_evaluation_policy(
             profile,
-            tcl_native_model::LogicalExpressionParseProvider::Tcl84CoreSimulation,
+            crate::LogicalExpressionParseProvider::Tcl84CoreSimulation,
             Some(
                 tcl_syntax::logical_numeric_simulation::AuthoredLogicalNumericSimulation::Tcl84Core,
             ),
@@ -1163,7 +1182,7 @@ mod tests {
         ));
         let parser_only = authored_expression_evaluation_policy(
             profile,
-            tcl_native_model::LogicalExpressionParseProvider::Tcl84CoreSimulation,
+            crate::LogicalExpressionParseProvider::Tcl84CoreSimulation,
             None,
         )
         .unwrap();
@@ -1335,7 +1354,7 @@ mod tests {
     ) -> Option<NativeExpressionProgram> {
         let source = format!("expr {{{expression}}}");
         let image = tcl_lexer::SourceImage::native(source.as_bytes());
-        let dialect = tcl_native_model::InvocationDialect::for_version(version);
+        let dialect = crate::InvocationDialect::for_version(version);
         let command = tcl_lexer::native_script_words_in(
             image.clone(),
             Span::new(0, image.len().try_into().unwrap()),
@@ -1392,7 +1411,7 @@ mod tests {
                 };
             assert_eq!(foreign.compiler_name_effects(dialect), Effects::Unknown);
         }
-        let profile = crate::model::resolve_environment("jim").unit_profile();
+        let profile = crate::test_profiles::resolve_environment("jim").unit_profile();
         let dialect = InvocationDialect::of_profile(profile);
         let mut jim = prepare("Pi()", tcl_dialect::TclVersion::V8_6);
         jim.context = dialect.expression_parse_context(None);

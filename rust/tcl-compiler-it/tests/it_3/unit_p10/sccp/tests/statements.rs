@@ -36,7 +36,7 @@ fn an_opaque_switch_arm_leaves_what_it_writes_without_a_constant_or_a_settled_ex
             &format!(
                 "proc f {{s}} {{ set go 1; switch {arm} -- $s {{ q* {{ set go 0; set fresh 1 }} }}; puts $go; puts $fresh }}"
             ),
-            &registry,
+            registry.facts(),
             false,
         );
         let f = cu.function("::f").expect("procedure analysed");
@@ -46,7 +46,7 @@ fn an_opaque_switch_arm_leaves_what_it_writes_without_a_constant_or_a_settled_ex
     // A name no arm writes keeps its constant.
     let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(
         "proc f {s} { set go 1; switch -glob -- $s { q* { set other 0 } }; puts $go }",
-        &registry,
+        registry.facts(),
         false,
     );
     let f = cu.function("::f").expect("procedure analysed");
@@ -67,21 +67,24 @@ fn an_opaque_switch_arm_that_runs_a_writer_or_a_barrier_leaves_the_name_unsettle
         "proc f {s} { set go 1; switch -glob -- $s { q* { dict with d { set go 0 } } }; puts $go }",
         "proc f {s} { set go 1; switch -glob -- $s { q* { eval $s } }; puts $go }",
     ] {
-        let cu =
-            tcl_compiler::compilation_unit::CompilationUnit::build_for(source, &registry, false);
+        let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(
+            source,
+            registry.facts(),
+            false,
+        );
         let f = cu.function("::f").expect("procedure analysed");
         assert_eq!(last_value(f, "go"), LatticeValue::Overdefined, "{source}");
     }
     let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(
         "set go 1\nswitch -glob -- [gets stdin] { q* { namespace eval :: {set go 0} } }\nputs $go\n",
-        &registry,
+        registry.facts(),
         false,
     );
     let f = cu.function("::top").expect("top level analysed");
     assert_eq!(last_value(f, "go"), LatticeValue::Overdefined);
     let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(
         "proc hit {} {global hits; incr hits}\nproc f {s} { set go 1; switch -glob -- $s { q* { hit } }; puts $go }",
-        &registry,
+        registry.facts(),
         false,
     );
     let f = cu.function("::f").expect("procedure analysed");
@@ -103,21 +106,24 @@ fn the_names_a_callback_writes_are_never_constant() {
         "proc tick {} { set ::go 0 }\nset go 1\nafter 100 tick\nputs $go\n",
         "set go 1\nafter 100 { set $name 0 }\nputs $go\n",
     ] {
-        let cu =
-            tcl_compiler::compilation_unit::CompilationUnit::build_for(source, &registry, false);
+        let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(
+            source,
+            registry.facts(),
+            false,
+        );
         let f = cu.function("::top").expect("top level analysed");
         assert_eq!(last_value(f, "go"), LatticeValue::Overdefined, "{source}");
     }
     let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(
         "after 100 { set go 0 }\nproc p {} { global go; set go 1; puts $go }\n",
-        &registry,
+        registry.facts(),
         false,
     );
     let f = cu.function("::p").expect("procedure analysed");
     assert_eq!(last_value(f, "go"), LatticeValue::Overdefined);
     let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(
         "set unrelated 0\nafter 100 { set go 0 }\nputs $unrelated\n",
-        &registry,
+        registry.facts(),
         false,
     );
     let f = cu.function("::top").expect("top level analysed");
@@ -129,7 +135,8 @@ fn the_names_a_callback_writes_are_never_constant() {
 
 fn last_values(source: &str, name: &str, names: &[&str]) -> Vec<LatticeValue> {
     let registry = registry();
-    let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(source, &registry, false);
+    let cu =
+        tcl_compiler::compilation_unit::CompilationUnit::build_for(source, registry.facts(), false);
     let f = cu.function(name).expect("function analysed");
     names
         .iter()
@@ -199,8 +206,11 @@ fn a_nested_write_is_the_definition_its_embedded_call_makes_and_the_host_takes_t
     assert_eq!(last_values(skipped, "::p", &["r"]), [int(3)], "{skipped}");
     let preserved = "proc p {} {set x 1; set r [expr {0 && [incr x]}]; return $x}\n";
     let registry = registry();
-    let cu =
-        tcl_compiler::compilation_unit::CompilationUnit::build_for(preserved, &registry, false);
+    let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(
+        preserved,
+        registry.facts(),
+        false,
+    );
     let f = cu.function("::p").expect("analysed");
     let x = f.ssa.var_symbol("x").expect("x");
     assert_eq!(
@@ -383,7 +393,7 @@ fn an_unseen_call_widens_the_versions_it_leaves_and_no_earlier_or_later_one() {
     let registry = registry();
     let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(
         "set x 1\nputs $x\nfoo\nputs $x\nset y 2\nset x 3\nputs $x$y\n",
-        &registry,
+        registry.facts(),
         false,
     );
     let top = cu.function("::top").expect("top level analysed");
@@ -409,14 +419,14 @@ fn an_unseen_call_widens_the_versions_it_leaves_and_no_earlier_or_later_one() {
     );
     let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(
         "proc p {} { set x 1; foo; puts $x }\n",
-        &registry,
+        registry.facts(),
         false,
     );
     let p = cu.function("::p").expect("procedure analysed");
     assert_eq!(last_value(p, "x"), LatticeValue::Overdefined);
     let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(
         "proc foo {} { puts hi }\nset x 1\nfoo\nputs $x\n",
-        &registry,
+        registry.facts(),
         false,
     );
     let top = cu.function("::top").expect("top level analysed");
@@ -427,7 +437,7 @@ fn an_unseen_call_widens_the_versions_it_leaves_and_no_earlier_or_later_one() {
     // The `::` spelling is externally mutable whatever the call.
     let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(
         "set ::x 1\nputs $::x\n",
-        &registry,
+        registry.facts(),
         false,
     );
     let f = cu.function("::top").expect("top level analysed");

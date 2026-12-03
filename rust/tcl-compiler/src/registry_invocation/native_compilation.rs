@@ -33,8 +33,11 @@ use super::{AdmittedNativeCompilerInvocation, EffectiveCommandWords, ResolvedSta
 use crate::ir::CommandTokens;
 use crate::ir::Statement;
 use tcl_dialect::EscapeSyntax;
+use tcl_registry::NativeCompiledBodySelection;
+use tcl_registry::NativeWordSelection;
+use tcl_registry::facts::FactView;
 use tcl_registry::model::semantic::SemanticContext;
-use tcl_registry::{CommandRegistry, InvocationFacts, InvocationWords};
+use tcl_registry::{InvocationFacts, InvocationWords};
 use tcl_source::words::WordExpr;
 use tcl_source::words::WordPart;
 use tcl_syntax::word_rules::WordValueRules;
@@ -164,7 +167,7 @@ impl AdmittedNativeCompilerInvocation {
 /// or runtime handler is uncertain. This carrier cannot license normal transfer.
 #[must_use]
 pub fn admitted_native_compiler_invocation(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<SemanticContext>,
     tokens: &CommandTokens,
 ) -> Option<AdmittedNativeCompilerInvocation> {
@@ -333,7 +336,7 @@ fn native_simple_text_component(text: &str) -> bool {
 /// only; callers still need actual token selection and runtime entry validation.
 #[must_use]
 pub fn native_compilation_syntax(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     tokens: &CommandTokens,
     dialect: tcl_native_model::InvocationDialect,
     context: tcl_registry::native_compilation::NativeCompilationContext,
@@ -522,7 +525,7 @@ pub fn original_block_runtime_invocation(statement: &Statement) -> Option<Statem
 /// insufficient; it does not authorise inheriting a default child context.
 #[must_use]
 pub fn proved_native_inline_body_context(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     tokens: &CommandTokens,
     enclosing: tcl_registry::native_compilation::NativeCompilationContext,
     operand: usize,

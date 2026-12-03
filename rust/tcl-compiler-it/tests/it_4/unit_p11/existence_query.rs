@@ -44,7 +44,10 @@ fn query_tokens_from_source(
     };
     assert!(options.native_entry.is_none() && options.source_point_entry.is_none());
     let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
-        source, config, &registry, options,
+        source,
+        config,
+        registry.facts(),
+        options,
     );
     if let Some(missing) = root_f_missing {
         let end = u32::try_from(source.rfind("list").unwrap()).unwrap();

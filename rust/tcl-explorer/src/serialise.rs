@@ -122,9 +122,12 @@ pub(crate) fn retained_explorer_source<'a>(
         return None;
     }
     let registry = module.registry_snapshot.as_ref()?.registry();
-    let realm = tcl_compiler::realm::document_realm_bindings_for_module(module, registry)?;
+    let realm = tcl_compiler::realm::document_realm_bindings_for_module(module, registry.facts())?;
     let input = module.source_metadata_input.as_ref()?;
-    tcl_compiler::registry_invocation::InvocationMetadataContext::for_module(registry, module)?;
+    tcl_compiler::registry_invocation::InvocationMetadataContext::for_module(
+        registry.facts(),
+        module,
+    )?;
     if input.lexer_config() != module.lexer_config || !realm.matches_resolved_analysis_input(input)
     {
         return None;
@@ -151,7 +154,7 @@ fn rewritten_explorer_result(
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
         source,
         tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry: retained.registry,
+            registry: retained.registry.facts(),
             defer_top_level: false,
             config: retained.config,
             dialect: Some(profile),
@@ -161,9 +164,9 @@ fn rewritten_explorer_result(
         None,
         retained.input,
     )
-    .with_interprocedural(retained.registry, Some(profile))
-    .with_retained_memory_ssa(retained.registry)
-    .with_retained_deep_semantic_analysis(retained.registry);
+    .with_interprocedural(retained.registry.facts(), Some(profile))
+    .with_retained_memory_ssa(retained.registry.facts())
+    .with_retained_deep_semantic_analysis(retained.registry.facts());
     ExplorerResult {
         source: source.to_owned(),
         dialect: dialect_label.to_owned(),
@@ -284,7 +287,7 @@ fn optimised_result(result: &ExplorerResult) -> Option<(crate::ExplorerResult, S
     let retained = retained_explorer_source(result, &result.source)?;
     let optimised = apply_optimisations(
         &result.source,
-        &optimise_unit(&result.unit, retained.registry, retained.dialect),
+        &optimise_unit(&result.unit, retained.registry.facts(), retained.dialect),
     );
     if optimised == result.source {
         return None;
@@ -319,20 +322,24 @@ fn serialise_stats(result: &ExplorerResult) -> Value {
         })
         .sum();
 
-    let shimmer = find_shimmer_warnings_for_cu(&result.unit, registry).len()
-        + find_thunking_warnings_for_cu(&result.unit, registry).len()
-        + find_byte_array_warnings_for_cu(&result.unit, registry).len();
-    let mut gvn = find_redundancies_for_cu(&result.unit, registry, dialect);
+    let shimmer = find_shimmer_warnings_for_cu(&result.unit, registry.facts()).len()
+        + find_thunking_warnings_for_cu(&result.unit, registry.facts()).len()
+        + find_byte_array_warnings_for_cu(&result.unit, registry.facts()).len();
+    let mut gvn = find_redundancies_for_cu(&result.unit, registry.facts(), dialect);
     gvn.extend(find_partial_redundancies_for_cu(
         &result.unit,
-        registry,
+        registry.facts(),
         dialect,
     ));
-    gvn.extend(find_loop_invariants_for_cu(&result.unit, registry, dialect));
-    let taint = taint_warning_report_for_cu(&result.unit, registry, dialect);
-    let rewrites = optimise_unit(&result.unit, registry, dialect).len();
+    gvn.extend(find_loop_invariants_for_cu(
+        &result.unit,
+        registry.facts(),
+        dialect,
+    ));
+    let taint = taint_warning_report_for_cu(&result.unit, registry.facts(), dialect);
+    let rewrites = optimise_unit(&result.unit, registry.facts(), dialect).len();
     // Dead stores are O109 optimiser findings (no standalone liveness pass).
-    let dead_stores = find_dead_stores(&result.unit, registry, dialect).len();
+    let dead_stores = find_dead_stores(&result.unit, registry.facts(), dialect).len();
 
     json!({
         "procedures": result.unit.ir_module.procedures.len(),

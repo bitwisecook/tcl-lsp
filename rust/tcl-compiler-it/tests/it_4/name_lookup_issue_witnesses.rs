@@ -59,11 +59,11 @@ fn diagnostics(source: &str, dialect: &str) -> Vec<(DiagCode, String)> {
         .map(|diagnostic| (diagnostic.code, diagnostic.message))
         .collect();
     let registry = static_context_for(dialect).commands();
-    let unit = CompilationUnit::build_for_dialect(source, registry, false, dialect);
+    let unit = CompilationUnit::build_for_dialect(source, registry.facts(), false, dialect);
     result.extend(
         run_all_checks(
             &unit,
-            registry,
+            registry.facts(),
             Some(resolve_environment(dialect).analyser_profile()),
         )
         .into_iter()
@@ -80,7 +80,7 @@ fn original_and_rewritten_print(source: &str, expected: &str) {
         let registry = static_context_for(dialect).commands();
         let (rewritten, _) = optimise_source_multipass(
             source,
-            registry,
+            registry.facts(),
             Some(resolve_environment(dialect).analyser_profile()),
             8,
         );
@@ -100,7 +100,7 @@ fn root_and_a_procedure_named_top_have_independent_trace_versions() {
     for version in TclVersion::ALL {
         let dialect = version.dialect_profile_name();
         let registry = static_context_for(dialect).commands();
-        let unit = CompilationUnit::build_for_dialect(ROOT_BODY, registry, false, dialect);
+        let unit = CompilationUnit::build_for_dialect(ROOT_BODY, registry.facts(), false, dialect);
         assert_eq!(unit.procedures.len(), 1);
         let _ = diagnostics(ROOT_BODY, dialect);
     }

@@ -26,6 +26,11 @@
 //! Constructed reporting keys use the shared name owner. Their rendered text
 //! cannot recover a unique native namespace or command allocation.
 
+pub use tcl_native_model::native_mathfunc::{
+    NativeMathFunctionDispatch, jim_fixed_math_function_names, native_function_dispatch,
+    native_math_protocol,
+};
+
 use tcl_dialect::{DialectProfile, TclVersion};
 use tcl_syntax::expr::mathfunc::MathFuncSince;
 
@@ -353,18 +358,6 @@ pub fn command_wrappers_available(profile: &'static DialectProfile) -> bool {
     expr_grammar_ceiling(profile).is_none_or(|ceiling| ceiling >= MathFuncSince::V8_5)
 }
 
-/// Fixed native functions measured in the current math-enabled Jim build.
-/// An unmeasured Jim release never inherits C Tcl's open math command table.
-#[must_use]
-pub fn jim_fixed_math_function_names(
-    dialect: tcl_native_model::InvocationDialect,
-) -> Option<&'static [&'static str]> {
-    dialect
-        .core_point
-        .is_some_and(|point| point.release() == tcl_dialect::model::Release::JIM_0_84)
-        .then_some(tcl_syntax::expr::mathfunc::jim_fixed_function_names())
-}
-
 /// Presence in the original stock fixed-function registration roster of a
 /// fresh native interpreter. The caller separately retains that fresh,
 /// unchanged table contract; actual runtime tables override this advice.
@@ -388,50 +381,6 @@ pub fn fresh_fixed_function_presence(
         }
         _ => None,
     }
-}
-
-/// Native lookup protocol for reached expression function calls.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum NativeMathFunctionDispatch {
-    /// Actual interpreter-owned registration table; command names cannot replace it.
-    FixedTable,
-    /// Namespace-relative Tcl command lookup after evaluating function operands.
-    CommandTable,
-}
-
-/// Select the native protocol from actual engine axes, independently of the
-/// assistance catalogue. Unknown engines and unmeasured Jim releases abstain.
-#[must_use]
-pub fn native_function_dispatch(
-    dialect: tcl_native_model::InvocationDialect,
-) -> Option<NativeMathFunctionDispatch> {
-    use tcl_dialect::model::Family;
-    match dialect.family()? {
-        Family::Tcl => dialect.tcl_version.map(|version| {
-            if version == TclVersion::V8_4 {
-                NativeMathFunctionDispatch::FixedTable
-            } else {
-                NativeMathFunctionDispatch::CommandTable
-            }
-        }),
-        Family::Jim => {
-            jim_fixed_math_function_names(dialect).map(|_| NativeMathFunctionDispatch::FixedTable)
-        }
-        _ => None,
-    }
-}
-
-/// Select the numeric implementation independently of function lookup.
-/// Unknown native policies never silently acquire C math semantics.
-#[must_use]
-pub fn native_math_protocol(
-    dialect: tcl_native_model::InvocationDialect,
-) -> Option<tcl_syntax::expr::mathfunc::NativeMathProtocol> {
-    use tcl_syntax::expr::mathfunc::NativeMathProtocol;
-    if dialect.family() == Some(tcl_dialect::model::Family::Jim) {
-        return jim_fixed_math_function_names(dialect).map(|_| NativeMathProtocol::Jim084);
-    }
-    dialect.tcl_version.map(|_| NativeMathProtocol::Tcl)
 }
 
 /// Audited scalar native implementation, separate from its command spelling.

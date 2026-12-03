@@ -76,7 +76,7 @@ fn sccp_no_traces(
         policy,
         TraceInputs {
             source_metadata_input: None,
-            registry: &registry(),
+            registry: registry().facts(),
             traced_variables: &BTreeSet::new(),
             has_dynamic_variable_trace: false,
             deferred_writes: &tcl_compiler::ir::NO_DEFERRED_WRITES,
@@ -205,7 +205,9 @@ fn folds_for(dialect: &str) -> BuiltinFoldInputs<'static> {
     let environment = tcl_registry::model::ingress::resolve_environment(dialect);
     BuiltinFoldInputs {
         source_metadata_input: None,
-        registry: tcl_registry::model::ingress::static_context_for(dialect).commands(),
+        registry: tcl_registry::model::ingress::static_context_for(dialect)
+            .commands()
+            .facts(),
         mutations: MUTATIONS.get_or_init(Default::default),
         dialect: Some(environment.analyser_profile()),
         defining_class: None,
@@ -239,7 +241,7 @@ fn assign_value_stmt(ssa: &mut SsaFunction, name: &str, value: &str, ver: u32) -
 }
 
 fn cu(src: &str) -> tcl_compiler::compilation_unit::CompilationUnit {
-    tcl_compiler::compilation_unit::CompilationUnit::build_for(src, &registry(), false)
+    tcl_compiler::compilation_unit::CompilationUnit::build_for(src, registry().facts(), false)
 }
 
 /// The value the solver gives the last definition of `name` in `f`.
@@ -265,7 +267,10 @@ fn last_value(f: &tcl_compiler::compilation_unit::FunctionUnit, name: &str) -> L
 fn settled(dialect: &str, source: &str, name: &str) -> LatticeValue {
     let registry = tcl_registry::model::ingress::static_context_for(dialect).commands();
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
-        source, registry, false, dialect,
+        source,
+        registry.facts(),
+        false,
+        dialect,
     );
     last_value(unit.function("::p").expect("::p is analysed"), name)
 }
@@ -275,7 +280,10 @@ fn settled(dialect: &str, source: &str, name: &str) -> LatticeValue {
 fn settled_at(dialect: &str, source: &str, name: &str, version: u32) -> LatticeValue {
     let registry = tcl_registry::model::ingress::static_context_for(dialect).commands();
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
-        source, registry, false, dialect,
+        source,
+        registry.facts(),
+        false,
+        dialect,
     );
     let function = unit.function("::p").expect("::p is analysed");
     let symbol = function
@@ -299,7 +307,10 @@ fn settled_body(dialect: &str, body: &str, name: &str) -> LatticeValue {
     let source = format!("when RULE_INIT {{{body}}}");
     let registry = tcl_registry::model::ingress::static_context_for(dialect).commands();
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
-        &source, registry, false, dialect,
+        &source,
+        registry.facts(),
+        false,
+        dialect,
     );
     last_value(
         unit.function("::when::RULE_INIT")
@@ -354,7 +365,7 @@ fn evaluate_pristine<S: std::hash::BuildHasher>(
         &HashSet::new(),
         TraceInputs {
             source_metadata_input: None,
-            registry: &registry,
+            registry: registry.facts(),
             traced_variables: &BTreeSet::new(),
             has_dynamic_variable_trace: false,
             deferred_writes: &tcl_compiler::ir::NO_DEFERRED_WRITES,
@@ -363,7 +374,7 @@ fn evaluate_pristine<S: std::hash::BuildHasher>(
         },
         Some(BuiltinFoldInputs {
             source_metadata_input: None,
-            registry: &registry,
+            registry: registry.facts(),
             mutations: &tcl_compiler::command_binding::ModuleCommandMutations::default(),
             dialect: None,
             defining_class: None,
@@ -398,7 +409,7 @@ fn sccp_pristine(cfg: &CfgFunction, ssa: &SsaFunction, policy: FoldPolicy) -> Sc
         &HashSet::new(),
         TraceInputs {
             source_metadata_input: None,
-            registry: &registry,
+            registry: registry.facts(),
             traced_variables: &BTreeSet::new(),
             has_dynamic_variable_trace: false,
             deferred_writes: &tcl_compiler::ir::NO_DEFERRED_WRITES,
@@ -407,7 +418,7 @@ fn sccp_pristine(cfg: &CfgFunction, ssa: &SsaFunction, policy: FoldPolicy) -> Sc
         },
         Some(BuiltinFoldInputs {
             source_metadata_input: None,
-            registry: &registry,
+            registry: registry.facts(),
             mutations: &tcl_compiler::command_binding::ModuleCommandMutations::default(),
             dialect: None,
             defining_class: None,

@@ -163,7 +163,10 @@ fn a_qualified_nested_cell_update_is_a_global_write() {
     crate::install_surfaces();
     let registry = static_context_for("tcl8.6").commands();
     for body in ["set y [incr ::hits]", "set y [expr {[incr ::hits] + 1}]"] {
-        let module = lower_to_ir(&format!("proc bump {{}} {{{body}; return $y}}\n"), registry);
+        let module = lower_to_ir(
+            &format!("proc bump {{}} {{{body}; return $y}}\n"),
+            registry.facts(),
+        );
         let writes = detect_global_write_procs(&module);
         assert!(
             writes[&fixture_id(&module.procedures, "::bump")]
@@ -178,7 +181,10 @@ fn a_qualified_nested_cell_update_is_a_global_write() {
             "{body}: {writes:?}"
         );
     }
-    let module = lower_to_ir("proc bump {} {set y [incr hits]; return $y}\n", registry);
+    let module = lower_to_ir(
+        "proc bump {} {set y [incr hits]; return $y}\n",
+        registry.facts(),
+    );
     let writes = detect_global_write_procs(&module);
     assert!(
         writes[&fixture_id(&module.procedures, "::bump")].is_empty(),

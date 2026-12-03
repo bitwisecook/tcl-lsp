@@ -43,7 +43,7 @@ impl OriginalDeclarationCallLayoutAdvice {
     pub(crate) fn original_authored_source_targets(
         &self,
         tokens: &crate::ir::CommandTokens,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<&[super::super::SourceCommandTarget]> {
         if !self.layout.is_authored_standalone_source() || !self.source_targets_are_closed() {
             return None;
@@ -86,7 +86,7 @@ impl DeclarationReadOccurrenceAdvice {
         ssa: &crate::ssa::SsaFunction,
         block: crate::cfg::BlockId,
         index: usize,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<(crate::ssa::Symbol, crate::ssa::Version)> {
         let tokens = crate::ssa::SsaSourceView::at_statement(ssa, block, index).source_tokens()?;
         let binding = tokens.source_binding.as_ref()?;
@@ -111,7 +111,7 @@ impl DeclarationVariableOperandAdvice {
         ssa: &crate::ssa::SsaFunction,
         block: crate::cfg::BlockId,
         index: usize,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<(crate::ssa::Symbol, crate::ssa::Version)> {
         let tokens = crate::ssa::SsaSourceView::at_statement(ssa, block, index).source_tokens()?;
         let binding = tokens.source_binding.as_ref()?;
@@ -194,7 +194,7 @@ impl super::super::SourceInvocationBinding {
     pub(crate) fn original_authored_declaration_scalar_layout(
         &self,
         tokens: &crate::ir::CommandTokens,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<super::super::OriginalCompilationLookupAdvice> {
         if self.lookup_state.is_some()
             || self.has_original_native_source_command()
@@ -270,7 +270,7 @@ impl super::super::SourceInvocationBinding {
         &self,
         tokens: &crate::ir::CommandTokens,
         arguments: &[usize],
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<Vec<tcl_names::variable::VariableCellKey>> {
         self.declaration_operand_layout_advice(tokens)?;
         let rows = original_declaration_layouts(self.declaration_layout_observations.as_deref()?)?;
@@ -317,7 +317,7 @@ impl super::super::SourceInvocationBinding {
     /// qualified names and unavailable geometry provide no local advice.
     pub(crate) fn declaration_read_occurrences(
         &self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         tokens: &crate::ir::CommandTokens,
     ) -> Option<Vec<DeclarationReadOccurrenceAdvice>> {
         let layout = self.declaration_operand_layout_advice(tokens)?;
@@ -437,7 +437,7 @@ impl super::super::SourceInvocationBinding {
     /// Callers separately select the operation/operand role; this is no access.
     pub(crate) fn declaration_variable_operand_advice(
         &self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         tokens: &crate::ir::CommandTokens,
         word: &tcl_source::words::WordExpr,
     ) -> Option<DeclarationVariableOperandAdvice> {
@@ -551,7 +551,7 @@ impl super::super::SourceInvocationBinding {
         &self,
         tokens: &crate::ir::CommandTokens,
         input: &crate::analyser::ResolvedAnalysisInput,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<Vec<super::super::SourceCommandTarget>> {
         let metadata = self.original_invocation_metadata_for_input(tokens, input, registry)?;
         (self.original_invocation_source_purpose(tokens, metadata, registry)?

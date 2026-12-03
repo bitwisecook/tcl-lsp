@@ -18,6 +18,7 @@
 
 //! Original native `TclOO` helper compiler geometry, independent of method entry.
 
+use crate::InvocationDialect;
 use crate::SemanticOperationId;
 use crate::native_compilation::{
     NativeCompilationGuard, NativeCompilationSelection, NativeCompilationWordShape,
@@ -25,7 +26,6 @@ use crate::native_compilation::{
 use crate::native_compiler_words::NativeCompilerWords;
 use crate::native_instruction_plan::NativeArgumentListStep;
 use tcl_dialect::TclVersion;
-use tcl_native_model::InvocationDialect;
 
 /// Original C `TclOO` `self` helper table used by its native Index getter.
 pub const SELF_SUBCOMMANDS: &[&str] = &[
@@ -110,6 +110,16 @@ pub enum NativeTclOoInstruction {
     },
 }
 
+fn object_info_operation(helper: NativeTclOoHelper) -> Option<NativeTclOoObjectInfo> {
+    match helper {
+        NativeTclOoHelper::ObjectClass => Some(NativeTclOoObjectInfo::Class),
+        NativeTclOoHelper::ObjectNamespace => Some(NativeTclOoObjectInfo::Namespace),
+        NativeTclOoHelper::ObjectIsObject => Some(NativeTclOoObjectInfo::IsObject),
+        NativeTclOoHelper::ObjectCreationId => Some(NativeTclOoObjectInfo::CreationId),
+        NativeTclOoHelper::Next | NativeTclOoHelper::NextTo | NativeTclOoHelper::SelfObject => None,
+    }
+}
+
 /// Select only original source geometries accepted by the actual helper hook.
 /// This metadata establishes neither registration nor an active method frame.
 #[must_use]
@@ -176,16 +186,6 @@ pub fn select(
         }
     } else {
         Selection::Generic
-    }
-}
-
-fn object_info_operation(helper: NativeTclOoHelper) -> Option<NativeTclOoObjectInfo> {
-    match helper {
-        NativeTclOoHelper::ObjectClass => Some(NativeTclOoObjectInfo::Class),
-        NativeTclOoHelper::ObjectNamespace => Some(NativeTclOoObjectInfo::Namespace),
-        NativeTclOoHelper::ObjectIsObject => Some(NativeTclOoObjectInfo::IsObject),
-        NativeTclOoHelper::ObjectCreationId => Some(NativeTclOoObjectInfo::CreationId),
-        NativeTclOoHelper::Next | NativeTclOoHelper::NextTo | NativeTclOoHelper::SelfObject => None,
     }
 }
 

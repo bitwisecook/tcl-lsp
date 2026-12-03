@@ -42,8 +42,8 @@
 use super::encoding::{leb128_signed, leb128_unsigned};
 use super::ir::{ValType, WasmData, WasmFunction, WasmInstruction, WasmModule, WasmOp};
 use std::collections::{HashMap, HashSet};
+use tcl_registry::facts::FactView;
 
-use tcl_registry::CommandRegistry;
 use tcl_syntax::expr::{BinOp, ExprNode};
 
 use tcl_compiler::compilation_unit::CompilationUnit;
@@ -756,7 +756,7 @@ pub(super) enum WasmEmissionMode<'a> {
 /// unsupported statements always fall back inside this emitter.
 pub(super) fn emit_wasm(
     unit: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     options: WasmCompileOptions,
     mode: WasmEmissionMode<'_>,
 ) -> (WasmModule, NativeTierReport) {

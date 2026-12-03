@@ -47,7 +47,7 @@ mod case_list_tests {
                    \x20       default  { pool /Common/fallback }\n\
                    \x20   }\n\
                    }\n";
-        let names: Vec<String> = extract_irules_object_references(src, None, &registry)
+        let names: Vec<String> = extract_irules_object_references(src, None, registry.facts())
             .into_iter()
             .map(|r| r.name)
             .collect();
@@ -63,7 +63,8 @@ mod case_list_tests {
         crate::support::install_surfaces();
         let source = "when HTTP_REQUEST {pool /Common/literal; set p /Common/guess; pool $p}";
         let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
-        let context = tcl_irules::OriginalIrulesSourceContext::capture(source, registry).unwrap();
+        let context =
+            tcl_irules::OriginalIrulesSourceContext::capture(source, registry.facts()).unwrap();
         let original = extract_original_irules_source_object_references(source, &context, None);
         assert_eq!(
             original
@@ -78,7 +79,7 @@ mod case_list_tests {
             command.args = vec!["fake".to_owned()];
         }
         assert_eq!(
-            extract_irules_object_references_in_closure(source, None, registry, &displayed),
+            extract_irules_object_references_in_closure(source, None, registry.facts(), &displayed),
             original
         );
         assert_eq!(

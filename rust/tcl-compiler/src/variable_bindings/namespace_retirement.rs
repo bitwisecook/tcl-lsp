@@ -22,17 +22,16 @@ use crate::ir::Statement;
 use crate::var_resolve::{ResolveContext, cell_key};
 use tcl_names::place;
 use tcl_names::place::{CellGeneration, Place};
+use tcl_registry::facts::FactView;
 use tcl_registry::model::semantic::SemanticContext;
-use tcl_registry::{
-    CommandRegistry, NamespaceTransition, NamespaceTransitionTarget, StateTransition,
-};
+use tcl_registry::{NamespaceTransition, NamespaceTransitionTarget, StateTransition};
 
 /// Cell-store destruction declared by a namespace-deletion transition.
 #[must_use]
 pub fn namespace_destruction_places(
     statement: &Statement,
     state: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Vec<Place> {
     namespace_destruction_places_with_metadata_context(
         statement,
@@ -53,7 +52,7 @@ pub fn namespace_destruction_places(
 pub(crate) fn namespace_destruction_places_with_metadata_context(
     statement: &Statement,
     state: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     metadata: Option<crate::registry_invocation::InvocationMetadataSelection<'_>>,
 ) -> Vec<Place> {
     let Some(metadata) = metadata else {

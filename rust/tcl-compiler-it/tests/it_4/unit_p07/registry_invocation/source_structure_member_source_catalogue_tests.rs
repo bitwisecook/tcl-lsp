@@ -93,7 +93,7 @@ fn absolute_member_alias_catalogue_retains_generic_source_metadata() {
             realm.stamp_original_tokens(&mut tokens);
             assert!(
                 tcl_compiler::registry_invocation::normal_transfer_invocation(
-                    input.borrowed_context_registry().commands(),
+                    input.borrowed_context_registry().commands().facts(),
                     None,
                     &tokens
                 )
@@ -101,7 +101,7 @@ fn absolute_member_alias_catalogue_retains_generic_source_metadata() {
             );
             assert!(
                 tcl_compiler::registry_invocation::admitted_native_compiler_invocation(
-                    input.borrowed_context_registry().commands(),
+                    input.borrowed_context_registry().commands().facts(),
                     None,
                     &tokens
                 )

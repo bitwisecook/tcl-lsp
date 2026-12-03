@@ -49,7 +49,7 @@ use crate::var_escape::types::{EscapeTag, ProcEscapeSummary};
 fn apply_original_substitution_scan(
     tokens: Option<&crate::ir::CommandTokens>,
     state: &mut EscapeState,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) {
     let Some(tokens) = tokens else {
         state.mark_pessimistic();
@@ -79,7 +79,7 @@ fn apply_original_substitution_scan(
 pub(crate) fn handle_call(
     stmt: &Statement,
     state: &mut EscapeState,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) {
     let Statement::Call {
         command, tokens, ..
@@ -153,7 +153,11 @@ pub(crate) fn handle_call(
 /// Handle an ``eval`` barrier: literal body is recursively walked
 /// with `escape_every_name_touched`; non-literal body is
 /// pessimistic.
-fn handle_eval(args: &[String], state: &mut EscapeState, registry: &tcl_registry::CommandRegistry) {
+fn handle_eval(
+    args: &[String],
+    state: &mut EscapeState,
+    registry: tcl_registry::facts::FactView<'_>,
+) {
     use crate::var_escape::types::{Barrier, BarrierKind, EscapeReason, EscapeReasonKind};
     if args.is_empty() {
         state.record_barrier(Barrier::with_detail(BarrierKind::Eval, "eval (no body)"));
@@ -217,7 +221,7 @@ fn handle_eval(args: &[String], state: &mut EscapeState, registry: &tcl_registry
 fn handle_uplevel(
     args: &[String],
     state: &mut EscapeState,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) {
     use crate::var_escape::types::{Barrier, BarrierKind};
     if args.is_empty() {
@@ -284,7 +288,7 @@ fn handle_barrier(
     stmt: &Statement,
     args: &[String],
     state: &mut EscapeState,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) {
     use crate::var_escape::types::{Barrier, BarrierKind};
     // Any Statement::Barrier means the codegen can dispatch to the
@@ -324,7 +328,7 @@ fn synthesise_uplevel_args(tokens: Option<&crate::ir::CommandTokens>) -> Vec<Str
 /// `eval` (vs `namespace eval`).
 fn is_eval_block(
     tokens: Option<&crate::ir::CommandTokens>,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> bool {
     tokens
         .and_then(|tokens| invocation_facts_from_tokens(tokens, registry))
@@ -343,7 +347,7 @@ fn is_eval_block(
 pub(crate) fn escape_every_name_touched(
     script: &Script,
     state: &mut EscapeState,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) {
     for stmt in &script.statements {
         if stmt.is_executable_invocation()
@@ -379,7 +383,7 @@ fn escape_assign_or_incr(
     stmt: &Statement,
     tokens: Option<&crate::ir::CommandTokens>,
     state: &mut EscapeState,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> bool {
     let name = match stmt {
         Statement::AssignConst { name, .. }
@@ -423,7 +427,7 @@ fn escape_assign_or_incr(
 fn escape_call_or_barrier(
     stmt: &Statement,
     state: &mut EscapeState,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> bool {
     match stmt {
         Statement::Call { defs, reads, .. } => {
@@ -450,7 +454,7 @@ fn escape_call_or_barrier(
 fn escape_structural(
     stmt: &Statement,
     state: &mut EscapeState,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) {
     match stmt {
         Statement::If {
@@ -532,7 +536,7 @@ fn walk_assign_or_incr(
     stmt: &Statement,
     tokens: Option<&crate::ir::CommandTokens>,
     state: &mut EscapeState,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> bool {
     let original_name = match stmt {
         Statement::AssignConst { name, .. }
@@ -619,7 +623,7 @@ fn walk(
     script: &Script,
     state: &mut EscapeState,
     depth: u32,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) {
     if MAX_ESCAPE_WALK_DEPTH.exceeded(depth) {
         return;
@@ -637,7 +641,7 @@ fn walk_statement(
     stmt: &Statement,
     state: &mut EscapeState,
     depth: u32,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) {
     // A typed statement keeps no words of its own; the script retains the
     // original invocation it was lowered from.
@@ -687,7 +691,7 @@ fn walk_structured_statement(
     stmt: &Statement,
     state: &mut EscapeState,
     depth: u32,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) {
     let nested_depth = depth + 1;
     match stmt {
@@ -781,7 +785,7 @@ pub fn analyse_script<I: IntoIterator<Item = String>>(
 pub fn analyse_script_with_registry<I: IntoIterator<Item = String>>(
     body: &Script,
     params: I,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> ProcEscapeSummary {
     let inventory = collect_known_name_inventory_with_registry(params, body, registry);
     let mut state = EscapeState::new(inventory.names)

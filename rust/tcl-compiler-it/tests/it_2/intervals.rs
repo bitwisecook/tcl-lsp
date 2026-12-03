@@ -147,7 +147,7 @@ fn messages(src: &str, code: &str) -> Vec<String> {
 /// Build `src` and return its `::f` `FunctionUnit` (the lower→cfg→ssa→sccp
 /// pipeline collapsed into the shared `CompilationUnit` build).
 fn func(src: &str) -> (CompilationUnit, tcl_compiler::ir::ProcedureId) {
-    let unit = CompilationUnit::build_for(src, static_context_for(D).commands(), false);
+    let unit = CompilationUnit::build_for(src, static_context_for(D).commands().facts(), false);
     let id = fixture_id(&unit.ir_module.procedures, "::f");
     (unit, id)
 }
@@ -1072,7 +1072,8 @@ mod dialect_numerals {
     fn guard_ceiling(literal: &str, dialect: &str) -> Option<i64> {
         let src =
             format!("proc f {{}} {{ set i 0\n while {{$i < {literal}}} {{ puts $i\n incr i }} }}");
-        let cu = CompilationUnit::build_for(&src, static_context_for(dialect).commands(), false);
+        let cu =
+            CompilationUnit::build_for(&src, static_context_for(dialect).commands().facts(), false);
         let fu = cu
             .procedures
             .get(&fixture_id(&cu.procedures, "::f"))
@@ -1171,7 +1172,11 @@ mod dialect_numerals {
     fn leading_zero_const_value_abstains() {
         crate::install_surfaces();
         let x1 = |src: &str, dialect: &str| -> Option<Interval> {
-            let cu = CompilationUnit::build_for(src, static_context_for(dialect).commands(), false);
+            let cu = CompilationUnit::build_for(
+                src,
+                static_context_for(dialect).commands().facts(),
+                false,
+            );
             let fu = cu
                 .procedures
                 .get(&fixture_id(&cu.procedures, "::f"))

@@ -38,12 +38,12 @@ pub(super) fn collect_unseen_call_sites(
     semantics: UndefSuppressionSemantics<'_>,
 ) -> Vec<(BlockId, usize)> {
     let registry = semantics.context.commands();
-    let Some(metadata) = fu.invocation_metadata_context(registry) else {
+    let Some(metadata) = fu.invocation_metadata_context(registry.facts()) else {
         return Vec::new();
     };
     let sources = |statement: &crate::ir::Statement| {
         crate::registry_invocation::resolved_statement_invocation_with_metadata_context(
-            registry,
+            registry.facts(),
             Some(metadata),
             statement,
         )
@@ -83,7 +83,7 @@ pub(super) fn collect_expr_cmd_sub_writes(
 ) -> FxHashMap<String, Vec<(BlockId, usize)>> {
     let mut out = FxHashMap::<String, Vec<(BlockId, usize)>>::default();
     let registry = semantics.context.commands();
-    let Some(metadata) = fu.invocation_metadata_context(registry) else {
+    let Some(metadata) = fu.invocation_metadata_context(registry.facts()) else {
         return out;
     };
     let Some(input) = metadata.source_analysis_input() else {
@@ -243,7 +243,7 @@ fn collect_original_command_writes(
     let Some(footprint) = binding.original_materialized_footprint(
         &tokens,
         semantics.source,
-        semantics.context.commands(),
+        semantics.context.commands().facts(),
         Some(metadata),
     ) else {
         return;
@@ -336,7 +336,8 @@ pub(super) fn collect_script_concat_writes(
             {
                 continue;
             }
-            let Some(metadata) = fu.invocation_metadata_context(semantics.context.commands())
+            let Some(metadata) =
+                fu.invocation_metadata_context(semantics.context.commands().facts())
             else {
                 continue;
             };
@@ -354,7 +355,7 @@ pub(super) fn collect_script_concat_writes(
             let Some(footprint) = binding.original_materialized_footprint(
                 tokens,
                 semantics.source,
-                semantics.context.commands(),
+                semantics.context.commands().facts(),
                 Some(metadata),
             ) else {
                 continue;

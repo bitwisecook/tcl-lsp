@@ -19,14 +19,13 @@
 //! Execution trace hazards from the same selected invocation and original target.
 
 use super::{InvocationMetadataContext, resolved_handler_invocation_with_metadata_context};
-use tcl_registry::{
-    CommandRegistry, StateTransition, TraceTarget, TraceTransition, TransitionSubject,
-};
+use tcl_registry::facts::FactView;
+use tcl_registry::{StateTransition, TraceTarget, TraceTransition, TransitionSubject};
 
 /// Read the purpose issued by the original binding, after its complete source
 /// metadata join. Raw input eligibility never downgrades a Native point.
 fn original_trace_source_purpose(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     metadata: InvocationMetadataContext<'_>,
     tokens: &crate::ir::CommandTokens,
 ) -> Option<crate::command_binding::OriginalInvocationSourcePurpose> {
@@ -41,7 +40,7 @@ fn original_trace_source_purpose(
 /// lookup geometry. Missing or noninjective geometry leaves the hazard dynamic.
 /// Explicit Logical/standalone source advice has its separate written grammar.
 pub(crate) fn original_execution_trace_keys(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     metadata: InvocationMetadataContext<'_>,
     tokens: &crate::ir::CommandTokens,
     subject: &TransitionSubject,
@@ -99,7 +98,7 @@ pub(crate) fn original_execution_trace_keys(
 /// spelling inventory. The initial Native entry trace bit is checked even when
 /// that inventory is empty. Descriptor labels remain independent pure data.
 pub(crate) fn original_invocation_has_execution_trace(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     metadata: InvocationMetadataContext<'_>,
     tokens: &crate::ir::CommandTokens,
     descriptor: tcl_registry::CanonicalCommandDescriptorKey<'_>,
@@ -164,7 +163,7 @@ pub(crate) fn original_invocation_has_execution_trace(
 /// A source fold can neither erase a recorded observer nor ignore an
 /// observer already installed on a captured native command token.
 pub(crate) fn source_fold_has_execution_trace(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     metadata: InvocationMetadataContext<'_>,
     tokens: &crate::ir::CommandTokens,
     descriptor: tcl_registry::CanonicalCommandDescriptorKey<'_>,
@@ -196,7 +195,7 @@ fn trace_inventory_contains(traced: &std::collections::BTreeSet<String>, command
 /// Combine the module's trace inventory and retained call-site evidence for
 /// a procedure whose source call would be erased by folding.
 pub(crate) fn source_procedure_fold_has_execution_trace(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     metadata: InvocationMetadataContext<'_>,
     tokens: &crate::ir::CommandTokens,
     target: &crate::command_binding::SourceCommandTarget,
@@ -224,7 +223,7 @@ pub(crate) fn source_procedure_fold_has_execution_trace(
 /// A future fresh source allocation requires its separate sealed absence proof;
 /// constructed keys and empty spelling inventories never provide that proof.
 pub(crate) fn original_procedure_has_execution_trace(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     metadata: Option<InvocationMetadataContext<'_>>,
     tokens: Option<&crate::ir::CommandTokens>,
     callee: &str,

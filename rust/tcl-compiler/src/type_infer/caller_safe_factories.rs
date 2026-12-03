@@ -22,7 +22,6 @@ use super::TypePropagationMetadata;
 use crate::cfg::{Function as CfgFunction, Terminator};
 use crate::ir::Statement;
 use std::collections::HashSet;
-use tcl_registry::CommandRegistry;
 
 /// Account for an empty declaration through its actual original source schema.
 /// The descriptive roster checks inclusion only; it cannot select a factory.
@@ -50,7 +49,7 @@ pub(super) fn empty_source_class(
     }
     let selector =
         crate::registry_invocation::invocation_word(selected.effective.words.get(1)?).literal()?;
-    let method = CommandRegistry::manufacturer_method_for_descriptor(spec, selector)?;
+    let method = tcl_registry::facts::FactView::manufacturer_method_for_descriptor(spec, selector)?;
     let body_index = usize::from(method.definition_body_at?);
     let name_index = usize::from(method.names_instance_at?);
     let name_word = selected.effective.written_argument(name_index)?;

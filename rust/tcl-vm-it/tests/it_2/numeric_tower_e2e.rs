@@ -156,9 +156,9 @@ impl CompileService for CompilerSvc {
         if let Some(msg) = tcl_compiler::lowering::first_fatal_parse_error(src) {
             return Err(CompileError::Message(msg));
         }
-        let ir = lower_to_ir(src, &self.registry);
+        let ir = lower_to_ir(src, self.registry.facts());
         let cfg = build_cfg_codegen(&ir, false);
-        Ok(codegen_module(&cfg, &ir, &self.registry).expect("original source namespace"))
+        Ok(codegen_module(&cfg, &ir, self.registry.facts()).expect("original source namespace"))
     }
 
     /// A VM pinned to a release compiles its run-time scripts for that
@@ -176,12 +176,12 @@ impl CompileService for CompilerSvc {
         }
         let ir = tcl_compiler::lowering::lower_to_ir_for_bytecode_with_dialect(
             src,
-            registry,
+            registry.facts(),
             config,
             Some(profile),
         );
         let cfg = build_cfg_codegen(&ir, false);
-        Ok(codegen_module(&cfg, &ir, registry).expect("original source namespace"))
+        Ok(codegen_module(&cfg, &ir, registry.facts()).expect("original source namespace"))
     }
 }
 
@@ -214,12 +214,12 @@ fn run_at(src: &str, version: tcl_dialect::TclVersion) -> String {
     let registry = tcl_registry::model::ingress::static_context_for_profile(profile).commands();
     let ir = lower_to_ir_with_dialect(
         src,
-        registry,
+        registry.facts(),
         tcl_lexer::LexerConfig::from_grammar(profile.grammar),
         Some(profile),
     );
     let cfg = build_cfg_codegen(&ir, false);
-    let asm = codegen_module(&cfg, &ir, registry).expect("original source namespace");
+    let asm = codegen_module(&cfg, &ir, registry.facts()).expect("original source namespace");
     let buf = Rc::new(RefCell::new(Vec::new()));
     let mut vm =
         tcl_vm::test_support::native_vm_for_release(version, Box::new(Capture(Rc::clone(&buf))));

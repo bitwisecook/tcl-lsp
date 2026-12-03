@@ -138,7 +138,7 @@ fn program(exports: &NamespaceExportSnapshot) -> ProgramExports<'_> {
 /// The resolution context a workspace-backed host hands every provider.
 fn resolution(exports: &NamespaceExportSnapshot) -> CallResolution<'_> {
     CallResolution {
-        registry: Some(reg()),
+        registry: Some(reg().facts()),
         program: Some(program(exports)),
     }
 }
@@ -395,7 +395,7 @@ fn code_actions_offer_the_reached_body_for_inlining() {
 fn without_a_workspace_view_every_provider_keeps_the_document_only_answer() {
     crate::common::install_surfaces();
     let analysis = analyse(MAIN);
-    let doc_only = CallResolution::document_only().with_registry(reg());
+    let doc_only = CallResolution::document_only().with_registry(reg().facts());
 
     // `MAIN` holds an export record for `::src` (of `other`) but none for
     // `helper`, which the document-only rule reads as "not exported" — so the
@@ -449,10 +449,16 @@ fn without_a_workspace_view_every_provider_keeps_the_document_only_answer() {
 fn the_legacy_entry_points_still_equal_the_document_only_program_view() {
     crate::common::install_surfaces();
     let analysis = analyse(MAIN);
-    let doc_only = CallResolution::document_only().with_registry(reg());
+    let doc_only = CallResolution::document_only().with_registry(reg().facts());
 
     assert_eq!(
-        tcl_lsp_core::signature_help::signature_help(MAIN, call_line(), 8, &analysis, Some(reg())),
+        tcl_lsp_core::signature_help::signature_help(
+            MAIN,
+            call_line(),
+            8,
+            &analysis,
+            Some(reg().facts())
+        ),
         tcl_lsp_core::signature_help::signature_help_in_program(
             MAIN,
             call_line(),
@@ -469,7 +475,7 @@ fn the_legacy_entry_points_still_equal_the_document_only_program_view() {
             tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
             WHOLE_FILE,
             Some(&analysis),
-            Some(reg()),
+            Some(reg().facts()),
             true,
             true,
         ),

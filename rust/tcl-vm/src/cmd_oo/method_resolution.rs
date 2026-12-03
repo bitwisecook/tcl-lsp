@@ -434,7 +434,14 @@ pub(super) fn unknown_method(
         .iter()
         .map(|name| method_report_bytes(vm, name))
         .collect();
+    if !external {
+        // `my` also reaches `oo::object`'s unexported built-ins.
+        names.extend(
+            ["<cloned>", "eval", "unknown", "variable", "varname"].map(|n| n.as_bytes().to_vec()),
+        );
+    }
     names.sort();
+    names.dedup();
     let mut message = b"unknown method \"".to_vec();
     message.extend_from_slice(&method_report_bytes(vm, method));
     message.extend_from_slice(b"\": must be ");

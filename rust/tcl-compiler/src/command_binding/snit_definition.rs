@@ -371,7 +371,7 @@ impl SourceInvocationBinding {
     #[must_use]
     pub fn nominal_definition_name_result(
         &self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<DefinitionDispatcher> {
         let target = self.proved_target()?;
         let snapshot = &self.lookup_state.as_ref()?.state;

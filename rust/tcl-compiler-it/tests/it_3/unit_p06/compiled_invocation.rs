@@ -36,7 +36,7 @@ fn analyse(
     SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::from_grammar(dialect.lexer_grammar),
-        &tcl_registry::CommandRegistry::build_default(),
+        tcl_registry::CommandRegistry::build_default().facts(),
         SourceAnalysisOptions {
             invocation_dialect: Some(dialect),
             native_compilation: NativeCompilationContext {
@@ -376,7 +376,7 @@ fn unknown_compiler_keeps_possible_body_inventory_and_may_stores() {
     let analysis = SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::for_dialect("f5-irules"),
-        registry,
+        registry.facts(),
         SourceAnalysisOptions {
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(
                 registry.profile().unwrap(),
@@ -401,7 +401,7 @@ fn unknown_compiler_keeps_possible_body_inventory_and_may_stores() {
     let flag = tcl_compiler::var_resolve::canonical_literal_variable_key(
         "flag",
         &binding.variable_context,
-        registry,
+        registry.facts(),
     )
     .expect("original setter operand selects its own namespace cell");
     let after = u32::try_from(source.find("list final").unwrap()).unwrap();
@@ -545,7 +545,7 @@ fn unknown_compiler_protocol_can_retain_handler_identity_without_an_opcode() {
     let analysis = SourceCommandBindings::analyse_with_options(
         "set x 1",
         tcl_lexer::LexerConfig::for_dialect("f5-irules"),
-        registry,
+        registry.facts(),
         SourceAnalysisOptions {
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(
                 registry.profile().expect("selected F5 profile"),

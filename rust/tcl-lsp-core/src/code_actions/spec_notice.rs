@@ -22,7 +22,8 @@ use std::collections::{BTreeMap, VecDeque};
 use std::sync::{Arc, Mutex, OnceLock};
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_lexer::{LexerConfig, NativeWord, SourceImage, Span};
-use tcl_registry::{CommandRegistry, RegistrySemanticKey};
+use tcl_registry::RegistrySemanticKey;
+use tcl_registry::facts::FactView;
 
 /// Property/flag position metadata, independent of diagnostic prose.
 /// Actual loader rejection remains the producer's separately owned fact.
@@ -408,7 +409,7 @@ impl SpecPackNoticeData {
         &self,
         source: &str,
         analysis: &AnalysisResult,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         diagnostic: &super::ContextDiagnostic,
     ) -> bool {
         let Some(config) = analysis.body_lexer_config else {

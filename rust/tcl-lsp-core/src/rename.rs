@@ -29,7 +29,7 @@
 
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_lexer::LineIndex;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 use crate::definition::LspRange;
 use crate::hover::find_word_span_at_position;
@@ -95,7 +95,7 @@ pub fn is_safe_symbol_name(name: &str) -> bool {
 /// silently dispatch the user's calls to the built-in instead
 /// of the renamed proc).
 #[must_use]
-pub fn is_builtin_command_name(name: &str, registry: &CommandRegistry) -> bool {
+pub fn is_builtin_command_name(name: &str, registry: FactView<'_>) -> bool {
     registry.command_names().any(|n| n == name)
 }
 
@@ -367,7 +367,7 @@ pub fn rename(
     character: u32,
     new_name: &str,
     analysis: &AnalysisResult,
-    registry: Option<&CommandRegistry>,
+    registry: Option<FactView<'_>>,
 ) -> Vec<TextEdit> {
     rename_with_diagnosis(
         source, dialect, line, character, new_name, analysis, registry,
@@ -406,7 +406,7 @@ pub fn rename_outcome(
     character: u32,
     new_name: &str,
     analysis: &AnalysisResult,
-    registry: Option<&CommandRegistry>,
+    registry: Option<FactView<'_>>,
 ) -> tcl_core_types::EditorOutcome<Vec<TextEdit>, LspRange> {
     let edits = rename_with_diagnosis(
         source, dialect, line, character, new_name, analysis, registry,
@@ -484,7 +484,7 @@ pub fn rename_with_diagnosis(
     character: u32,
     new_name: &str,
     analysis: &AnalysisResult,
-    registry: Option<&CommandRegistry>,
+    registry: Option<FactView<'_>>,
 ) -> Result<Vec<TextEdit>, crate::rename_safety::RenameRefusal> {
     rename_in_program(
         source,

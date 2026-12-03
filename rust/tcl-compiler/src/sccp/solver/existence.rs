@@ -28,7 +28,6 @@ use crate::ir::Statement;
 use crate::ssa::{SsaFunction, SsaStatement, Symbol, ValueKey};
 use crate::value_transfer::LatticeDriver;
 use std::collections::{HashMap, HashSet};
-use tcl_registry::CommandRegistry;
 use tcl_registry::value_transfer::{BindingKind, DomainFact, Existence, FactView};
 
 impl ExistenceAt<'_> {
@@ -207,7 +206,7 @@ impl ExistenceRun {
             &[BranchFact],
             crate::dynamic_names::DynamicNameBarrier,
         ),
-        registry: &CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Self {
         // The SSA's symbols, then a slot per place only an existence query
         // names, in that order, so a symbol's slot is its index.
@@ -499,7 +498,7 @@ impl ExistenceRun {
 fn query_only_places(
     cfg: &CfgFunction,
     ssa: &SsaFunction,
-    registry: &CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     config: tcl_lexer::LexerConfig,
 ) -> Vec<String> {
     let mut names = Vec::new();
@@ -606,7 +605,7 @@ fn collect_query_names(
 fn entry_fact(
     name: &str,
     entry: ExistenceEntry<'_>,
-    registry: &CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     dialect: Option<tcl_dialect::model::SurfaceQuery<'static>>,
 ) -> Existence {
     if entry.initial_state == ExistenceInitialState::InheritedFrame {
@@ -672,7 +671,7 @@ fn linked_to_state(name: &str, entry: ExistenceEntry<'_>) -> bool {
 fn special_at_entry(
     name: &str,
     entry: ExistenceEntry<'_>,
-    registry: &CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     dialect: Option<tcl_dialect::model::SurfaceQuery<'static>>,
 ) -> Option<&'static tcl_registry::special_vars::SpecialVarSpec> {
     entry
@@ -690,7 +689,7 @@ fn special_at_entry(
 pub(in super::super) fn linked_elsewhere(
     name: &str,
     entry: ExistenceEntry<'_>,
-    registry: &CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     dialect: Option<tcl_dialect::model::SurfaceQuery<'static>>,
 ) -> bool {
     let base = place_base(name);

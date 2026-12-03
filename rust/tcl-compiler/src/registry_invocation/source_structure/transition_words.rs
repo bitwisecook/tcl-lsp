@@ -183,7 +183,8 @@ fn native_source_metadata(
                 trace_original_source_role_option(
                     "metadata.point_candidate",
                     segment.argv.first().map(|word| word.span.start()),
-                    binding.original_catalogue_source_candidate_from_tokens(&tokens, registry),
+                    binding
+                        .original_catalogue_source_candidate_from_tokens(&tokens, registry.facts()),
                 )
             })
             .or_else(|| {
@@ -193,7 +194,10 @@ fn native_source_metadata(
                     realm
                         .source_bindings_ref()
                         .original_future_source_catalogue_candidate(
-                            &image, config, &tokens, registry,
+                            &image,
+                            config,
+                            &tokens,
+                            registry.facts(),
                         ),
                 )
             });
@@ -368,7 +372,7 @@ fn conditional_source_registry_words(
         operands_preserve_source_lookup: false,
         image,
         config,
-        registry: registry.snapshot().semantic_key(),
+        registry: registry.facts().snapshot().semantic_key(),
         context: Some(context.context().clone()),
         definition_parent: None,
     })
@@ -548,7 +552,7 @@ fn source_transition_words_with_segment_in_image(
         operands_preserve_source_lookup: false,
         image,
         config,
-        registry: context.commands().snapshot().semantic_key(),
+        registry: context.commands().facts().snapshot().semantic_key(),
         context: Some(context.context().clone()),
         definition_parent: None,
     })

@@ -25,6 +25,7 @@ use crate::{
 };
 
 impl Backend {
+    #[allow(clippy::too_many_lines)] // one request handler, step by step
     pub(crate) async fn serve_did_open(&self, params: DidOpenTextDocumentParams) {
         // Apply document-sync mutations in arrival order (see `EditOrder`). The
         // ticket must be drawn before the first await.

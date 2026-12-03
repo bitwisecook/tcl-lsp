@@ -31,8 +31,11 @@ fn first_substitution_head_uses_pre_invocation_value_only() {
     ] {
         let source = format!("oo::class create Dog {{}}\nset class Dog\n{middle}\nputs $class\n");
         let registry = tcl_registry::default_registry();
-        let cu =
-            tcl_compiler::compilation_unit::CompilationUnit::build_for(&source, registry, false);
+        let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(
+            &source,
+            registry.facts(),
+            false,
+        );
         let fu = &cu.top_level;
         let offset = u32::try_from(source.find("$class new").unwrap()).unwrap();
         let got = const_contributors(fu, offset, "class", tcl_lexer::LexerConfig::default());
@@ -55,8 +58,11 @@ fn first_substitution_head_uses_pre_invocation_value_only() {
 fn list_result(source: &str) -> Option<(String, Span)> {
     let registry = tcl_registry::CommandRegistry::build_default();
     let source = format!("{source}; puts $cmd");
-    let unit =
-        tcl_compiler::compilation_unit::CompilationUnit::build_for(&source, &registry, false);
+    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for(
+        &source,
+        registry.facts(),
+        false,
+    );
     let offset = u32::try_from(source.rfind("$cmd").unwrap()).unwrap();
     let contributors = const_contributors(
         &unit.top_level,

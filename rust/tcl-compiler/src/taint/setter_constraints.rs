@@ -26,7 +26,7 @@ use crate::ir::Statement;
 use crate::sccp::cfg_order;
 use crate::ssa::{SsaFunction, ValueKey};
 use std::collections::{HashMap, HashSet};
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 // IRULE3101 — setter-constraint violations
 
@@ -50,7 +50,7 @@ pub fn find_setter_constraint_warnings<
     V: std::hash::BuildHasher,
     E: std::hash::BuildHasher,
 >(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     cfg: &CfgFunction,
     ssa: &SsaFunction,
     taints: &HashMap<ValueKey, TaintLattice, S>,

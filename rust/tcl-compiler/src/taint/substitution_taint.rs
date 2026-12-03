@@ -29,7 +29,7 @@ use crate::ir::CommandTokens;
 use crate::ssa::{Symbol, ValueKey};
 use std::collections::HashMap;
 use tcl_lexer::Span;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 use tcl_source::limits::MAX_EXPR_NODE_DEPTH;
 
 pub(super) fn expr_yields_boolean(expr: &ExprNode) -> bool {
@@ -203,7 +203,7 @@ fn hosted_substitution_is_taint_source(
     metadata: &crate::registry_invocation::OriginalConditionalVendorRegistryMetadata,
     effective: &crate::registry_invocation::EffectiveCommandWords,
     args: &[String],
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> bool {
     // Conditional source getters cannot issue sanitiser or shape safety.
     // May-taint remains independent of Native dispatch and effects.

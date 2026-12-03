@@ -77,7 +77,7 @@ fn original_selected_worker_trace_veto_and_dictionary_operation_are_distinct() {
             panic!("retained original source");
         };
         let NativeByteCommandPlan::Registered(selected) =
-            native_byte_command_plan(words, &entry, &registry, context).unwrap()
+            native_byte_command_plan(words, &entry, registry.facts(), context).unwrap()
         else {
             panic!("actual dictionary worker instruction");
         };
@@ -110,7 +110,7 @@ fn original_selected_worker_trace_veto_and_dictionary_operation_are_distinct() {
         );
         entry.commands[1].has_execution_trace = true;
         assert_eq!(
-            native_byte_command_plan(words, &entry, &registry, context).unwrap(),
+            native_byte_command_plan(words, &entry, registry.facts(), context).unwrap(),
             NativeByteCommandPlan::Generic
         );
     }
@@ -224,7 +224,7 @@ fn literal_expansion_selects_original_ensemble_member_and_dictionary_operands() 
             panic!("original expansion geometry");
         };
         let NativeByteCommandPlan::Registered(selected) =
-            native_byte_command_plan(words, &entry, &registry, context).unwrap()
+            native_byte_command_plan(words, &entry, registry.facts(), context).unwrap()
         else {
             panic!("actual expanded member compiler");
         };
@@ -262,7 +262,7 @@ fn configured_byte_worker_priming_keeps_original_token_despite_reported_colons()
         else {
             panic!("original native command");
         };
-        let selected = native_byte_command_plan(words, &entry, &registry, context).unwrap();
+        let selected = native_byte_command_plan(words, &entry, registry.facts(), context).unwrap();
         if version == tcl_dialect::TclVersion::V8_5 {
             assert_eq!(selected, NativeByteCommandPlan::Generic);
             continue;

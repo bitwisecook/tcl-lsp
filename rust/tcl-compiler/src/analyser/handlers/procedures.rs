@@ -439,7 +439,7 @@ impl Analyser {
             });
         let env = super::super::param_traits::TraitScanEnv {
             surface: tcl_registry::model::DocumentCommandSurface::new(
-                registry,
+                registry.facts(),
                 self.declared_commands.as_ref(),
             ),
             config: self.file_lexer_config(),
@@ -497,7 +497,11 @@ impl Analyser {
         Some(
             self.registry
                 .as_deref()
-                .and_then(|registry| registry.procedure_definition_words(command, &arg_words))
+                .and_then(|registry| {
+                    registry
+                        .facts()
+                        .procedure_definition_words(command, &arg_words)
+                })
                 .unwrap_or(tcl_registry::ProcedureWords::TCL_PROC),
         )
     }
@@ -948,7 +952,7 @@ impl Analyser {
                 )
             })
             .and_then(|arguments| {
-                registry.irules_top_level_declaration(
+                registry.facts().irules_top_level_declaration(
                     "proc",
                     arguments,
                     &tcl_registry::events::EventRegistry::build(),
@@ -1183,8 +1187,9 @@ impl Analyser {
         let Some(registry) = self.registry.as_deref() else {
             return false;
         };
-        let mut carriers =
-            registry.commands_with_trait(tcl_registry::Traits::UNRESOLVED_COMMAND_HANDLER);
+        let mut carriers = registry
+            .facts()
+            .commands_with_trait(tcl_registry::Traits::UNRESOLVED_COMMAND_HANDLER);
         carriers.sort_unstable();
         carriers.iter().any(|name| {
             qualified == crate::naming::qualify("::", name)

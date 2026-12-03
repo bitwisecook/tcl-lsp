@@ -29,14 +29,14 @@ use super::word_resolution::{
     RegistryInvocationResolution, resolve_effective_tokens_with_metadata_context_and_case,
 };
 use crate::ir::CommandTokens;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 use tcl_registry::model::semantic::SemanticContext;
 use tcl_source::words::WordExpr;
 
 /// Possible effect regions on the selected handler's normal route. No
 /// completion, compiler, purity or unknown-residual obligation is withdrawn.
 pub(crate) fn possible_normal_handler_effect_regions_with_metadata_context(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,
     tokens: &CommandTokens,
 ) -> Option<(
@@ -54,7 +54,7 @@ pub(crate) fn possible_normal_handler_effect_regions_with_metadata_context(
 /// does not require an expression preparation, successful execution or CPP.
 /// Consumers close any value/evaluation obligations through their own owner.
 pub(crate) fn original_selected_handler_layout_invocation(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     tokens: &CommandTokens,
 ) -> Option<ResolvedStatementInvocation> {
     let context = body_assistance_context(registry, tokens)?;
@@ -64,7 +64,7 @@ pub(crate) fn original_selected_handler_layout_invocation(
 /// Selected callback grammar from an actual handler or its authentic
 /// declaration observation. This supplies no successful handler or CPP entry.
 pub(crate) fn original_callback_invocation(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     tokens: &CommandTokens,
 ) -> Option<ResolvedStatementInvocation> {
     let context = body_assistance_context(registry, tokens)?;
@@ -72,7 +72,7 @@ pub(crate) fn original_callback_invocation(
 }
 
 pub(crate) fn original_callback_invocation_with_metadata_context(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: InvocationMetadataContext<'_>,
     tokens: &CommandTokens,
 ) -> Option<ResolvedStatementInvocation> {
@@ -116,7 +116,7 @@ fn trace_callback_selection(
 }
 
 pub(crate) fn resolved_handler_invocation(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<SemanticContext>,
     tokens: &CommandTokens,
 ) -> Option<ResolvedStatementInvocation> {
@@ -128,7 +128,7 @@ pub(crate) fn resolved_handler_invocation(
 }
 
 pub(crate) fn resolved_handler_invocation_with_metadata_context(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,
     tokens: &CommandTokens,
 ) -> Option<ResolvedStatementInvocation> {
@@ -236,7 +236,7 @@ pub fn resolved_declared_assistance<'a>(
 /// the execution carrier; this route cannot license CFG pruning or an opcode.
 #[must_use]
 pub fn normal_handler_completion_route(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<SemanticContext>,
     tokens: &CommandTokens,
 ) -> tcl_registry::completion_route::InvocationCompletionRoute {
@@ -261,7 +261,7 @@ pub struct NormalUserProcedureInvocation {
 /// spelling and an unknown actual command binding cannot provide this proof.
 #[must_use]
 pub fn normal_user_procedure_invocation(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<SemanticContext>,
     tokens: &CommandTokens,
 ) -> Option<NormalUserProcedureInvocation> {
@@ -273,7 +273,7 @@ pub fn normal_user_procedure_invocation(
 }
 
 pub(crate) fn normal_user_procedure_invocation_with_metadata_context(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,
     tokens: &CommandTokens,
 ) -> Option<NormalUserProcedureInvocation> {

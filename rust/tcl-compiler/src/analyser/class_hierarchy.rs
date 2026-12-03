@@ -628,7 +628,7 @@ impl ClassHierarchy {
     #[must_use]
     pub fn property_accessor_methods(
         &self,
-        registry: Option<&tcl_registry::CommandRegistry>,
+        registry: Option<tcl_registry::facts::FactView<'_>>,
         class_name: &str,
     ) -> Vec<&'static str> {
         let Some(registry) = registry else {
@@ -658,7 +658,7 @@ impl ClassHierarchy {
     #[must_use]
     pub fn is_property_accessor(
         &self,
-        registry: Option<&tcl_registry::CommandRegistry>,
+        registry: Option<tcl_registry::facts::FactView<'_>>,
         class_name: &str,
         method: &str,
     ) -> bool {
@@ -681,7 +681,7 @@ impl ClassHierarchy {
     #[must_use]
     pub fn known_methods(
         &self,
-        registry: Option<&tcl_registry::CommandRegistry>,
+        registry: Option<tcl_registry::facts::FactView<'_>>,
         class_name: &str,
     ) -> Vec<String> {
         let mut out: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();

@@ -29,7 +29,10 @@ fn stable_call_findings(registry: &CommandRegistry, source: &str) -> Vec<Redunda
     let profile = tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile();
     let registry = &registry.project_for_profile(profile);
     let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
-        source, registry, false, profile,
+        source,
+        registry.facts(),
+        false,
+        profile,
     );
     assert!(
         cu.top_level
@@ -40,7 +43,7 @@ fn stable_call_findings(registry: &CommandRegistry, source: &str) -> Vec<Redunda
         "executable semantic source must be retained for {source}: {:?}",
         cu.top_level.semantic_facts.executable(),
     );
-    let findings = find_redundancies_for_function(registry, &cu.top_level, Some(profile));
+    let findings = find_redundancies_for_function(registry.facts(), &cu.top_level, Some(profile));
     if !findings.is_empty() {
         assert!(
             cu.top_level
@@ -513,7 +516,7 @@ fn procedure_units_abstain_under_the_unknown_world_entry_assumption() {
     let registry = CommandRegistry::build_default();
     let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
         "proc p {items} {\nllength $items\nllength $items\n}",
-        &registry,
+        registry.facts(),
         false,
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
     );
@@ -522,7 +525,7 @@ fn procedure_units_abstain_under_the_unknown_world_entry_assumption() {
         .expect("the proc unit is built");
     assert!(
         !find_redundancies(
-            &registry,
+            registry.facts(),
             &procedure.cfg,
             &procedure.ssa,
             Some(tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile())
@@ -532,7 +535,7 @@ fn procedure_units_abstain_under_the_unknown_world_entry_assumption() {
     );
     assert_eq!(
         find_redundancies_for_function(
-            &registry,
+            registry.facts(),
             procedure,
             Some(tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile())
         )
@@ -548,13 +551,13 @@ fn repeated_stable_calls_in_a_while_body_are_mapped() {
     let registry = CommandRegistry::build_default();
     let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
         "while {$go} {\nllength {a b}\nllength {a b}\n}",
-        &registry,
+        registry.facts(),
         false,
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
     );
     assert!(
         !find_redundancies(
-            &registry,
+            registry.facts(),
             &cu.top_level.cfg,
             &cu.top_level.ssa,
             Some(tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile())
@@ -564,7 +567,7 @@ fn repeated_stable_calls_in_a_while_body_are_mapped() {
     );
     assert!(
         !find_redundancies_for_function(
-            &registry,
+            registry.facts(),
             &cu.top_level,
             Some(tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile())
         )

@@ -22,7 +22,9 @@ use super::{
     obj, BodyExecution, Builder, Code, CommandInstruction, HashMap, Interp, NamespaceOperand,
     NativeBodyArtifact, NativeCompilerWords, WordInstruction,
 };
-use tcl_registry::native_coroutine_compilation::{NativeCoroutineInstruction, NativeCoroutineStep};
+use tcl_native_model::native_coroutine_compilation::{
+    NativeCoroutineInstruction, NativeCoroutineStep,
+};
 
 pub(super) struct CoroutineOperation {
     steps: Vec<CoroutineStep>,

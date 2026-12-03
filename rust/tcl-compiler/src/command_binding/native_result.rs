@@ -117,7 +117,7 @@ pub(super) fn capture_original_read_completion(
     native: super::SourceNativeInvocation<'_>,
     facts: &tcl_registry::InvocationFacts,
     state: &ModuleCommandBindings,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<crate::var_resolve::OriginalNormalValueRead> {
     // Implementation contract: naming.variable.original-set-read-completion
     // docs/design/analysis/name-resolution-proofs/original-set-read-completion.md

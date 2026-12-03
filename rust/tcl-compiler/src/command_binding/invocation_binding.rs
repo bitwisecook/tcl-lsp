@@ -36,7 +36,7 @@ use tcl_names::command::BindingKind;
 use tcl_names::command::{AllocationIncarnation, CommandAllocationSite};
 use tcl_names::namespace::SourceNamespaceKey;
 use tcl_names::origin::{ExecutedScriptSource, SourceOriginId, SourceOriginKind};
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 impl SourceConstructorEntry {
     /// Exact authored constructor declaration and its source instance.
@@ -280,7 +280,7 @@ impl SourceInvocationBinding {
     pub(crate) fn original_authored_scalar_body_scope(
         &self,
         tokens: &crate::ir::CommandTokens,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<&crate::registry_invocation::OriginalAuthoredSourceBodyScope> {
         if tokens.source_binding.as_ref() != Some(self) {
             return None;
@@ -308,7 +308,7 @@ impl SourceInvocationBinding {
     pub(crate) fn original_authored_source_body_scope_for_name_roles(
         &self,
         tokens: &crate::ir::CommandTokens,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<&crate::registry_invocation::OriginalAuthoredSourceBodyScope> {
         if self.has_original_source_layout_owner()
             || self.original_logical_source_advice.is_some()
@@ -331,7 +331,7 @@ impl SourceInvocationBinding {
     pub(crate) fn original_logical_source_input_for_name_roles(
         &self,
         tokens: &crate::ir::CommandTokens,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<&crate::analyser::ResolvedAnalysisInput> {
         if self.has_original_source_layout_owner() {
             return None;
@@ -347,7 +347,7 @@ impl SourceInvocationBinding {
     pub(crate) fn original_logical_source_site_for_name_roles(
         &self,
         tokens: &crate::ir::CommandTokens,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<&CommandAllocationSite> {
         self.original_logical_source_input_for_name_roles(tokens, registry)?;
         Some(self.original_logical_source_advice.as_deref()?.site())
@@ -357,7 +357,7 @@ impl SourceInvocationBinding {
         &self,
         tokens: &crate::ir::CommandTokens,
         input: &crate::analyser::ResolvedAnalysisInput,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<crate::registry_invocation::source_structure::OriginalRegistryWords> {
         if self.has_original_source_layout_owner()
             || tokens.source_binding.as_ref() != Some(self)
@@ -371,7 +371,8 @@ impl SourceInvocationBinding {
         let context = input.borrowed_context_registry();
         let image = advice.site().source.source_image();
         let config = input.lexer_config();
-        if registry.snapshot().semantic_key() != context.commands().snapshot().semantic_key()
+        if registry.snapshot().semantic_key()
+            != context.commands().facts().snapshot().semantic_key()
             || advice.logical_source_input() != Some(input)
             || !advice.matches_source(image, config)
             || !advice.matches_context(context)
@@ -538,7 +539,7 @@ impl SourceInvocationBinding {
     /// catalogues. Such a command (another dialect's, a vendor's or a
     /// package's) is the host's to provide, so its catalogued semantics stand
     /// in for the missing lookup (#2427).
-    pub(crate) fn reaches_only_a_catalogued_absent_head(&self, registry: &CommandRegistry) -> bool {
+    pub(crate) fn reaches_only_a_catalogued_absent_head(&self, registry: FactView<'_>) -> bool {
         let Some(head) = self.lookup_word.as_deref() else {
             return false;
         };
@@ -725,7 +726,7 @@ impl SourceInvocationBinding {
     pub(crate) fn retained_registry_for_tokens(
         &self,
         tokens: &crate::ir::CommandTokens,
-    ) -> Option<&tcl_registry::CommandRegistry> {
+    ) -> Option<tcl_registry::facts::FactView<'_>> {
         if !self.has_original_source_layout_owner()
             && let Some(scope) = self.original_authored_source_body_scope.as_deref()
         {
@@ -735,8 +736,10 @@ impl SourceInvocationBinding {
             );
         }
         Some(
-            self.retained_registry_snapshot_for_tokens(tokens)?
-                .registry(),
+            (self
+                .retained_registry_snapshot_for_tokens(tokens)?
+                .registry())
+            .facts(),
         )
     }
 
@@ -752,7 +755,7 @@ impl SourceInvocationBinding {
             .registry_owner
             .as_ref()?;
         self.original_lexer_config_for_tokens(tokens)?;
-        self.original_invocation_metadata_at_point(tokens, owner.registry())
+        self.original_invocation_metadata_at_point(tokens, owner.registry().facts())
             .ok()?;
         Some(owner)
     }
@@ -989,7 +992,7 @@ impl SourceInvocationBinding {
     /// A class result whose original manufacturer and construction closure
     /// are proved at this invocation, with the captured effective arguments.
     #[must_use]
-    pub fn proved_construction_result(&self, registry: &CommandRegistry) -> Option<String> {
+    pub fn proved_construction_result(&self, registry: FactView<'_>) -> Option<String> {
         let target = self
             .proved_execution_target()
             .filter(|target| target.kind == BindingKind::Class)?;
@@ -1026,7 +1029,7 @@ impl SourceInvocationBinding {
     #[must_use]
     pub fn constructor_entry(
         &self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<(&SourceCommandTarget, &SourceConstructorEntry, usize)> {
         let (factory, target) = self.proved_class_definition_factory()?;
         let snapshot = &self.lookup_state.as_ref()?.state;

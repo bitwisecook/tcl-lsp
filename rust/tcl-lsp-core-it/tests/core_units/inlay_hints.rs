@@ -59,7 +59,7 @@ fn type_labels_for_dialect(
         dialect,
         whole_document_range(src),
         Some(&analysis),
-        Some(&reg),
+        Some(reg.facts()),
         true,
         false,
     )
@@ -101,7 +101,7 @@ fn both_families_disabled_yields_nothing() {
         tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
         whole_document_range(src),
         Some(&analysis),
-        Some(&reg),
+        Some(reg.facts()),
         false,
         false,
     );
@@ -121,7 +121,7 @@ fn builtin_hint_consumes_value_taking_option() {
         tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
         whole_document_range(src),
         Some(&analysis),
-        Some(&reg),
+        Some(reg.facts()),
         false,
         true,
     );
@@ -144,7 +144,7 @@ fn builtin_hint_for_subcommand_positional() {
         tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
         whole_document_range(src),
         Some(&analysis),
-        Some(&reg),
+        Some(reg.facts()),
         false,
         true,
     );
@@ -167,7 +167,7 @@ fn builtin_hint_one_arg_labels_required_trailing_positional() {
         tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
         whole_document_range(src),
         Some(&analysis),
-        Some(&reg),
+        Some(reg.facts()),
         false,
         true,
     );
@@ -188,7 +188,7 @@ fn builtin_hint_skips_call_site_flags() {
         tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
         whole_document_range(src),
         Some(&analysis),
-        Some(&reg),
+        Some(reg.facts()),
         false,
         true,
     );
@@ -216,7 +216,7 @@ fn builtin_hint_treats_negative_number_as_positional() {
         tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
         whole_document_range(src),
         Some(&analysis),
-        Some(&reg),
+        Some(reg.facts()),
         false,
         true,
     );
@@ -238,7 +238,7 @@ fn builtin_hint_two_args_fill_optional_then_required() {
         tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
         whole_document_range(src),
         Some(&analysis),
-        Some(&reg),
+        Some(reg.facts()),
         false,
         true,
     );
@@ -304,7 +304,7 @@ fn deeply_nested_namespaces_survive_type_hints() {
                 tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
                 whole_document_range(&src),
                 Some(&analysis),
-                Some(&reg),
+                Some(reg.facts()),
                 true,
                 false,
             );
@@ -525,7 +525,7 @@ fn namespaced_proc_does_not_hijack_builtin_hints_from_global() {
         tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
         whole_document_range(src),
         Some(&analysis),
-        Some(&registry),
+        Some(registry.facts()),
         false,
         true,
     );
@@ -609,7 +609,7 @@ fn out_of_range_segments_are_skipped_without_changing_in_range_results() {
         tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
         full,
         Some(&analysis),
-        Some(&reg),
+        Some(reg.facts()),
         false,
         true,
     );
@@ -618,7 +618,7 @@ fn out_of_range_segments_are_skipped_without_changing_in_range_results() {
         tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
         narrow,
         Some(&analysis),
-        Some(&reg),
+        Some(reg.facts()),
         false,
         true,
     );
@@ -644,7 +644,7 @@ fn qualified_call_hints_from_namespaced_proc() {
         tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
         whole_document_range(src),
         Some(&analysis),
-        Some(&registry),
+        Some(registry.facts()),
         false,
         true,
     );
@@ -683,7 +683,7 @@ fn same_named_vars_in_different_procs_do_not_bleed_types() {
         tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
         whole_document_range(src),
         Some(&analysis),
-        Some(&reg),
+        Some(reg.facts()),
         true,
         false,
     );
@@ -750,7 +750,7 @@ fn type_and_parameter_families_gate_independently() {
         tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
         whole_document_range(src),
         Some(&analysis),
-        Some(&reg),
+        Some(reg.facts()),
         true,
         false,
     );
@@ -764,7 +764,7 @@ fn type_and_parameter_families_gate_independently() {
         tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
         whole_document_range(src),
         Some(&analysis),
-        Some(&reg),
+        Some(reg.facts()),
         false,
         true,
     );
@@ -790,7 +790,7 @@ fn type_hint_for_integer_set() {
         tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
         whole_document_range(src),
         Some(&analysis),
-        Some(&reg),
+        Some(reg.facts()),
         true,
         false,
     );
@@ -849,7 +849,7 @@ fn user_proc_takes_precedence_over_builtin() {
         tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
         whole_document_range(src),
         Some(&analysis),
-        Some(&reg),
+        Some(reg.facts()),
         false,
         true,
     );

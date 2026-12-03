@@ -158,7 +158,7 @@ fn closed_program_linear_entry(function: &FunctionUnit) -> Option<(&Block, &SsaB
 
 struct ClosedStatementInputs<'a> {
     pub(super) unit: &'a CompilationUnit,
-    pub(super) registry: &'a tcl_registry::CommandRegistry,
+    pub(super) registry: tcl_registry::facts::FactView<'a>,
     pub(super) mutations: &'a crate::command_binding::ModuleCommandMutations,
     pub(super) direct_calls: &'a BTreeMap<DirectCallSiteId, DirectProcDecision>,
     pub(super) semantic_calls: &'a BTreeMap<DirectCallSiteId, SemanticCallDecision>,
@@ -386,7 +386,7 @@ fn cover_closed_statement(
 
 pub(super) fn prove_closed_program_coverage(
     unit: &CompilationUnit,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     environment: CommonAotEnvironment,
     mutations: &crate::command_binding::ModuleCommandMutations,
     direct_calls: &BTreeMap<DirectCallSiteId, DirectProcDecision>,

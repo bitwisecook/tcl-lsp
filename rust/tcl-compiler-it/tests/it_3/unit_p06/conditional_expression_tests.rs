@@ -33,7 +33,7 @@ fn inspect_native_root_model(
     let bindings = SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-        registry,
+        registry.facts(),
         SourceAnalysisOptions {
             native_entry: Some(&entry),
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
@@ -79,7 +79,7 @@ fn original(
     let bindings = SourceCommandBindings::analyse_with_options(
         source,
         config,
-        registry,
+        registry.facts(),
         SourceAnalysisOptions {
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
             native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
@@ -125,7 +125,7 @@ fn completed_source_values_keep_expression_and_admission_owners() {
             let unit = CompilationUnit::build_with_analysis_input_and_source_settings(
                 source,
                 UnitBuildOptions {
-                    registry,
+                    registry: registry.facts(),
                     defer_top_level: false,
                     config: input.lexer_config(),
                     dialect: Some(input.unit_profile()),

@@ -145,7 +145,7 @@ pub(in crate::analyser) mod widget_command;
 /// Logical rows require a closed original call and its complete retained input;
 /// reporting procedure names corroborate that target without selecting one.
 struct UnitCommandResolver<'a> {
-    registry: &'a tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'a>,
     generation: std::sync::Arc<tcl_registry::model::ContextRegistry>,
     procedures: HashSet<tcl_names::command::CommandAllocationSite>,
     logical_definitions: Option<HashSet<String>>,
@@ -278,7 +278,7 @@ impl UnitCommandResolver<'_> {
 impl Analyser {
     fn unit_command_resolver<'a>(
         &self,
-        registry: &'a tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'a>,
     ) -> UnitCommandResolver<'a> {
         UnitCommandResolver {
             registry,
@@ -422,7 +422,7 @@ impl Analyser {
                 .as_ref()
                 .is_some_and(|current| current != &input)
             || crate::registry_invocation::InvocationMetadataContext::for_source_input(
-                registry,
+                registry.facts(),
                 &input,
                 self.file_lexer_config(),
                 self.unit_profile,
@@ -444,7 +444,7 @@ impl Analyser {
         // rebuilding the whole-file unit.  Equal by construction to the
         // freshly-built unit.
         if let Some(cu) = self.cu_override.take() {
-            self.emit_cfg_ssa_diagnostics_with_cu(cu.as_unit(), registry);
+            self.emit_cfg_ssa_diagnostics_with_cu(cu.as_unit(), registry.facts());
             return;
         }
         // The actual input clone retains the same immutable generation across
@@ -474,7 +474,7 @@ impl Analyser {
             // document with `{*}` expansion and no F5 word break
             // (redesign §11.4 row E1, §9.1 defect 1).
             let options = crate::compilation_unit::UnitBuildOptions {
-                registry,
+                registry: registry.facts(),
                 defer_top_level: false,
                 config: self.file_lexer_config(),
                 dialect: dialect_opt,
@@ -494,8 +494,8 @@ impl Analyser {
                 &input,
                 &settings,
             )
-            .with_interprocedural(registry, dialect_opt);
-            self.emit_cfg_ssa_diagnostics_with_cu(&cu, registry);
+            .with_interprocedural(registry.facts(), dialect_opt);
+            self.emit_cfg_ssa_diagnostics_with_cu(&cu, registry.facts());
         }));
     }
 
@@ -507,7 +507,7 @@ impl Analyser {
     fn settle_cu_derived_facts(
         &mut self,
         cu: &crate::compilation_unit::CompilationUnit,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) {
         self.refine_w103_paths(cu, registry);
         self.settle_pending_instance_class_sites(cu);
@@ -526,7 +526,7 @@ impl Analyser {
     fn produce_object_handle_facts(
         &mut self,
         cu: &crate::compilation_unit::CompilationUnit,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) {
         self.result.optimiser_source_origin = cu.original_optimiser_source_origin().cloned();
 
@@ -565,7 +565,7 @@ impl Analyser {
     pub fn emit_cfg_ssa_diagnostics_with_cu(
         &mut self,
         cu: &crate::compilation_unit::CompilationUnit,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) {
         let phase_start = ((cfg!(any(test, debug_assertions))
             && tcl_dialect::trace_env::var_os("TCL_LSP_TRACE_SOURCE_PHASES").is_some())
@@ -725,7 +725,7 @@ impl Analyser {
     fn emit_procedure_body_diagnostics(
         &mut self,
         cu: &crate::compilation_unit::CompilationUnit,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         traced_globals: &HashSet<String>,
         (unit_commands, module): (
             &UnitCommandResolver<'_>,
@@ -800,7 +800,7 @@ impl Analyser {
     fn emit_hosted_procedure_body_diagnostics(
         &mut self,
         cu: &crate::compilation_unit::CompilationUnit,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) {
         for (id, function) in &cu.body_units {
             if crate::source_graph::hosted_procedure_body_for_function(
@@ -820,7 +820,7 @@ impl Analyser {
     fn emit_method_body_diagnostics(
         &mut self,
         cu: &crate::compilation_unit::CompilationUnit,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         traced_globals: &HashSet<String>,
         (unit_commands, module): (
             &UnitCommandResolver<'_>,
@@ -893,7 +893,7 @@ impl Analyser {
     fn emit_fresh_frame_body_diagnostics(
         &mut self,
         cu: &crate::compilation_unit::CompilationUnit,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         traced_globals: &HashSet<String>,
         (unit_commands, module): (
             &UnitCommandResolver<'_>,
@@ -911,7 +911,7 @@ impl Analyser {
     fn emit_original_native_declaration_diagnostics(
         &mut self,
         cu: &crate::compilation_unit::CompilationUnit,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         (unit_commands, module): (
             &UnitCommandResolver<'_>,
             &crate::interprocedural::ModuleProcedures<'_>,
@@ -946,19 +946,20 @@ impl Analyser {
     ) {
         let context = self.analysis_context();
         let registry = self.registry.as_deref().unwrap_or(context.commands());
-        let Some(metadata) = module.invocation_metadata_context_for_function(function, registry)
+        let Some(metadata) =
+            module.invocation_metadata_context_for_function(function, registry.facts())
         else {
             return;
         };
         let scope_aliases = crate::optimiser::elimination::scan_scope_aliases_with_metadata_context(
             &function.cfg,
-            registry,
+            registry.facts(),
             Some(metadata),
         );
         let global_aliases =
             crate::optimiser::elimination::scan_global_scope_aliases_with_metadata_context(
                 &function.cfg,
-                registry,
+                registry.facts(),
                 Some(metadata),
             );
         let defined = collect_defined_vars(&function.cfg);
@@ -1006,7 +1007,7 @@ impl Analyser {
     fn emit_lambda_body_diagnostics(
         &mut self,
         cu: &crate::compilation_unit::CompilationUnit,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         traced_globals: &HashSet<String>,
         (unit_commands, module): (
             &UnitCommandResolver<'_>,
@@ -1171,7 +1172,7 @@ impl Analyser {
         );
         let exists_guards = collect_existence_guards(
             function_unit,
-            suppression_context.commands(),
+            suppression_context.commands().facts(),
             function_unit.source_lexer_config(),
         );
         let rbs_params: HashSet<&str> =
@@ -1246,20 +1247,19 @@ impl Analyser {
         let generation = self.analysis_context();
         let scan_registry = self.registry.as_deref().unwrap_or(generation.commands());
         let metadata = match module {
-            Some(module) => {
-                module.invocation_metadata_context_for_function(function_unit, scan_registry)
-            }
-            None => function_unit.invocation_metadata_context(scan_registry),
+            Some(module) => module
+                .invocation_metadata_context_for_function(function_unit, scan_registry.facts()),
+            None => function_unit.invocation_metadata_context(scan_registry.facts()),
         }?;
         let scope_aliases = crate::optimiser::elimination::scan_scope_aliases_with_metadata_context(
             &function_unit.cfg,
-            scan_registry,
+            scan_registry.facts(),
             Some(metadata),
         );
         let global_aliases =
             crate::optimiser::elimination::scan_global_scope_aliases_with_metadata_context(
                 &function_unit.cfg,
-                scan_registry,
+                scan_registry.facts(),
                 Some(metadata),
             );
         // Both physical-store warnings only emit for statement definitions.
@@ -1276,7 +1276,7 @@ impl Analyser {
             textually_referenced = crate::optimiser::elimination::collect_textual_var_references(
                 &self.source,
                 function_unit,
-                scan_registry,
+                scan_registry.facts(),
             );
             textually_referenced.extend(cross_event_vars.iter().cloned());
         }
@@ -1465,7 +1465,7 @@ pub(crate) fn writes_externally_read_special_variable(
     fu: &crate::compilation_unit::FunctionUnit,
     definition: &crate::def_use::DefSite,
     cell: &tcl_names::variable::VariableCellKey,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     dialect: Option<tcl_dialect::model::SurfaceQuery<'_>>,
 ) -> bool {
     helpers::special_variable_definition(fu, definition, cell, registry)

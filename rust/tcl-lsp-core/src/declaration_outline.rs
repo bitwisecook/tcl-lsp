@@ -50,9 +50,9 @@ use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::registry_invocation::source_structure::source_registry_words;
 use tcl_dialect::DialectProfile;
 use tcl_lexer::{LexerConfig, Span, TokenType};
-use tcl_registry::CommandRegistry;
 use tcl_registry::arg_role::ArgRole;
 use tcl_registry::definer::DefinitionBodyGrammar;
+use tcl_registry::facts::FactView;
 use tcl_source::segment::SegmentedCommand;
 use tcl_source::segment::segment_commands_with_offset_and_config;
 
@@ -136,7 +136,7 @@ pub fn declarations(source: &str, dialect: &'static DialectProfile) -> Vec<Block
             depth: 0,
         },
         grammar,
-        registry,
+        registry.facts(),
         &config,
     )
 }
@@ -357,7 +357,7 @@ fn block_shape(
     head: &str,
     args: &[&str],
     parent: &'static DefinitionBodyGrammar,
-    registry: &'static CommandRegistry,
+    registry: FactView<'static>,
 ) -> Option<BlockShape> {
     // A block keyword is a member of the enclosing document grammar, not a
     // global command, so it is read through that relation.
@@ -387,7 +387,7 @@ fn collect(
     original: &str,
     region: Region<'_>,
     parent: &'static DefinitionBodyGrammar,
-    registry: &'static CommandRegistry,
+    registry: FactView<'static>,
     config: &LexerConfig,
 ) -> Vec<BlockDeclaration> {
     let Region {

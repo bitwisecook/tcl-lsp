@@ -14,7 +14,7 @@ fn min(source: &str) -> String {
     minify_tcl(
         source,
         DialectProfile::find("tcl8.6").unwrap(),
-        &CommandRegistry::build_default(),
+        CommandRegistry::build_default().facts(),
     )
 }
 
@@ -35,7 +35,7 @@ fn aggressive_no_abbrev(source: &str) -> String {
         source,
         DialectProfile::find("tcl8.6").unwrap(),
         true,
-        &CommandRegistry::build_default(),
+        CommandRegistry::build_default().facts(),
     )
     .source
 }
@@ -49,7 +49,7 @@ fn min_compact(source: &str) -> String {
         source,
         DialectProfile::find("tcl8.6").unwrap(),
         false,
-        &CommandRegistry::build_default(),
+        CommandRegistry::build_default().facts(),
     )
     .0
 }
@@ -59,17 +59,23 @@ fn min_compact_isolated(source: &str) -> String {
         source,
         DialectProfile::find("tcl8.6").unwrap(),
         true,
-        &CommandRegistry::build_default(),
+        CommandRegistry::build_default().facts(),
     )
     .0
 }
 
 fn min_dialect(source: &str, profile: &'static DialectProfile) -> String {
-    minify_tcl(source, profile, &CommandRegistry::build_default())
+    minify_tcl(source, profile, CommandRegistry::build_default().facts())
 }
 
 fn aggressive_min(source: &str, profile: &'static DialectProfile) -> String {
-    minify_tcl_aggressive(source, profile, false, &CommandRegistry::build_default()).source
+    minify_tcl_aggressive(
+        source,
+        profile,
+        false,
+        CommandRegistry::build_default().facts(),
+    )
+    .source
 }
 
 /// tclsh oracle (8.6.16 and 9.0.4, byte-identical): `interp alias {} maybe
@@ -1126,7 +1132,7 @@ mod tests {
             let out = minify_tcl(
                 "set {a b} 1\nputs ${a b}\n",
                 tcl_registry::model::ingress::resolve_environment(release).analyser_profile(),
-                &registry,
+                registry.facts(),
             );
             assert!(
                 out.contains("${a b}"),
@@ -1137,7 +1143,7 @@ mod tests {
         let out = minify_tcl(
             "set plain 1\nputs ${plain}\n",
             tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
-            &registry,
+            registry.facts(),
         );
         assert!(out.contains("$plain"), "{out}");
         assert!(!out.contains("${plain}"), "{out}");
@@ -1183,7 +1189,7 @@ mod tests {
             src,
             tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
             false,
-            &registry,
+            registry.facts(),
         );
         // With no applicable optimisations this equals the compact tier
         // (proc name preserved — public identity).
@@ -1354,7 +1360,7 @@ mod tests {
             "proc f {} {\n    set config(database) 1\n    puts $config(database)\n}\n",
             tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
             false,
-            &registry,
+            registry.facts(),
         );
         assert!(!sym.format().contains("Array members"), "{}", sym.format());
     }
@@ -1379,7 +1385,7 @@ mod tests {
                 src,
                 tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
                 false,
-                &registry,
+                registry.facts(),
             );
             assert_eq!(res.source, expected, "collision corrupted the output");
         }
@@ -1644,7 +1650,7 @@ mod tests {
             "interp alias {} str {} string\nstr toupper $::env(HOME)\n",
             tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
             true,
-            &registry,
+            registry.facts(),
         );
         assert!(
             aliased.source.contains("str tou "),
@@ -1658,7 +1664,7 @@ mod tests {
             "set y 1\nstr toupper $::env(HOME)\n",
             tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
             true,
-            &registry,
+            registry.facts(),
         );
         assert!(
             unbound.source.contains("str toupper"),
@@ -1753,12 +1759,12 @@ mod tests {
         let nine = minify_tcl(
             src,
             tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
-            &registry,
+            registry.facts(),
         );
         let eight = minify_tcl(
             src,
             tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
-            &registry,
+            registry.facts(),
         );
         assert!(
             !nine.contains('"'),
@@ -1914,7 +1920,7 @@ mod tests {
                 "puts [string compare $a $b]\n",
                 tcl_registry::model::ingress::resolve_environment("tcl8.5").analyser_profile(),
                 false,
-                registry,
+                registry.facts(),
             )
             .source;
             let emitted = out.split_whitespace().find(|w| "compare".starts_with(*w));

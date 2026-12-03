@@ -32,7 +32,7 @@ fn module(source: &str) -> tcl_compiler::ir::Module {
         config,
     );
     tcl_compiler::lowering::lower_to_ir_with(
-        tcl_compiler::lowering::Lowerer::with_config(context.commands(), config)
+        tcl_compiler::lowering::Lowerer::with_config(context.commands().facts(), config)
             .with_resolved_analysis_input(input),
         source,
     )
@@ -82,12 +82,13 @@ fn dictionary_prefix_and_expansion_keep_original_slot_ownership() {
         let registry = input.borrowed_context_registry().commands();
         let context =
             tcl_compiler::registry_invocation::InvocationMetadataContext::for_analysis_input(
-                registry, input,
+                registry.facts(),
+                input,
             )
             .unwrap();
         assert!(
             tcl_compiler::registry_invocation::original_structured_invocation_with_metadata_context(
-                registry, context, tokens
+                registry.facts(), context, tokens
             )
             .is_none(),
             "shifted original operands cannot borrow direct source structure: {source}"

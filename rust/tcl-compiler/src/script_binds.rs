@@ -25,7 +25,8 @@
 //! Variable lists use the retained lexical policy's Tcl list grammar.
 //! A depth limit returns no ownership advice; it never invents a binding.
 
-use tcl_registry::{ArgRole, CommandRegistry};
+use tcl_registry::ArgRole;
+use tcl_registry::facts::FactView;
 
 fn rbs_read_option<T>(stage: &str, value: Option<T>) -> Option<T> {
     #[cfg(test)]
@@ -72,7 +73,7 @@ pub(crate) enum Ownership {
 /// Full supplied availability, grammar and installer lookup remain independent
 /// of entered scripts, variable frames, successful stores or read exclusion.
 pub(crate) fn original_literal_body_ownership(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
     parent_tokens: &crate::ir::CommandTokens,
     written_argument: usize,
@@ -98,7 +99,7 @@ pub(crate) fn script_binds_name(
     word: &str,
     name: &str,
     ownership: Ownership,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
 ) -> bool {
     script_image_binds_name(
@@ -118,7 +119,7 @@ pub(crate) fn script_image_binds_name(
     image: &tcl_lexer::SourceImage,
     name: &str,
     ownership: Ownership,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
 ) -> bool {
     let Ok(text) = image.try_text() else {
@@ -134,7 +135,7 @@ fn binds(
     script: &tcl_lexer::SourceImage,
     name: &str,
     ownership: Ownership,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
     depth: u8,
 ) -> bool {
@@ -332,7 +333,7 @@ pub(crate) fn authored_procedure_read_advice(
         "recipe.declaration",
         realm
             .source_bindings_ref()
-            .original_procedure_read_declaration(&tokens, context.commands(), input),
+            .original_procedure_read_declaration(&tokens, context.commands().facts(), input),
     )?;
     let body_span = rbs_read_option("recipe.body_span", recipe.original_body_span())?;
     let body = rbs_read_option("recipe.body_source", procedure.body_source.as_ref())?;

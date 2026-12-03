@@ -21,7 +21,7 @@
 use super::{CompilationUnit, FunctionUnit};
 use crate::cfg::Function as CfgFunction;
 use std::collections::HashSet;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 impl CompilationUnit {
     /// Select the current top-level unit (`None`) or a Module-issued procedure,
@@ -148,7 +148,7 @@ impl CompilationUnit {
     pub(crate) fn original_native_declaration_for_function(
         &self,
         function: &FunctionUnit,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<&crate::ir::Procedure> {
         let body = function.body_id?;
         if self.ir_module.source.try_text().ok() != Some(self.source.as_str())
@@ -175,7 +175,7 @@ impl CompilationUnit {
     pub(crate) fn original_native_declaration_static_read_alternatives(
         &self,
         function: &FunctionUnit,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<crate::command_binding::OriginalProcedureStaticReadAlternatives> {
         let procedure = self.original_native_declaration_for_function(function, registry)?;
         let entry = &self.ir_module.source_entry;
@@ -217,7 +217,7 @@ impl CompilationUnit {
         &self,
         id: crate::ir::ProcedureId,
         candidate: &FunctionUnit,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> bool {
         let Some(procedure) = self.original_procedure_for_body(id) else {
             return false;
@@ -345,7 +345,7 @@ impl CompilationUnit {
     /// must still match. Names grant no Native class or Normal result identity.
     pub(crate) fn retained_source_class_names(
         &self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<&HashSet<String>> {
         if self.ir_module.source != tcl_lexer::SourceImage::document(&self.source) {
             return None;

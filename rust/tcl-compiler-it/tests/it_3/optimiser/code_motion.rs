@@ -238,7 +238,12 @@ fn removed_and_replayed_statements_keep_their_closer() {
 /// deletion passes read.
 fn top_level_unit(src: &str) -> tcl_compiler::compilation_unit::CompilationUnit {
     let registry = static_context_for(TCL).commands();
-    tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(src, registry, false, TCL)
+    tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
+        src,
+        registry.facts(),
+        false,
+        TCL,
+    )
 }
 
 /// `(licm, pre)` finding counts under the executable set the deletion passes
@@ -251,7 +256,7 @@ fn gvn_offers_under_sccp(src: &str) -> (usize, usize) {
     let executable = &fu.sccp.executable_blocks;
     (
         tcl_compiler::gvn::find_loop_invariants(
-            registry,
+            registry.facts(),
             &fu.cfg,
             &fu.ssa,
             executable,
@@ -259,7 +264,7 @@ fn gvn_offers_under_sccp(src: &str) -> (usize, usize) {
         )
         .len(),
         tcl_compiler::gvn::find_partial_redundancies(
-            registry,
+            registry.facts(),
             &fu.cfg,
             &fu.ssa,
             executable,
@@ -334,7 +339,7 @@ fn production_gvn_entries_read_the_sccp_executable_fact_issue_1385() {
     );
     assert!(
         tcl_compiler::gvn::find_loop_invariants_for_function(
-            registry,
+            registry.facts(),
             fu,
             Some(tcl_registry::model::ingress::resolve_environment(TCL).analyser_profile())
         )
@@ -343,7 +348,7 @@ fn production_gvn_entries_read_the_sccp_executable_fact_issue_1385() {
     );
     assert!(
         tcl_compiler::gvn::find_partial_redundancies_for_function(
-            registry,
+            registry.facts(),
             fu,
             Some(tcl_registry::model::ingress::resolve_environment(TCL).analyser_profile())
         )

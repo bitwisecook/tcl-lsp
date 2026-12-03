@@ -32,7 +32,7 @@ fn analyse(source: &str, files: &[TrustedSourceModuleLoader]) -> SourceCommandBi
     SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-        &registry,
+        registry.facts(),
         SourceAnalysisOptions {
             trusted_source_modules: files,
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),

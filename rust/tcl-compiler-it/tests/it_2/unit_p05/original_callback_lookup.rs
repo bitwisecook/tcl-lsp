@@ -34,7 +34,7 @@ fn bindings(
     SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::from_grammar(dialect.lexer_grammar),
-        registry,
+        registry.facts(),
         SourceAnalysisOptions {
             invocation_dialect: Some(dialect),
             native_compilation: NativeCompilationContext {
@@ -105,7 +105,7 @@ fn prefix(
         tcl_lexer::LexerConfig::from_grammar(dialect.lexer_grammar),
     );
     tokens.source_binding = Some(binding.clone());
-    binding.original_callback_prefix(&tokens, written, registry)
+    binding.original_callback_prefix(&tokens, written, registry.facts())
 }
 
 #[test]
@@ -206,12 +206,12 @@ fn original_callback_scope_refuses_foreign_vectors_and_installer_head_lookup() {
     tokens.source_binding = None;
     assert!(
         binding
-            .original_callback_prefix(&tokens, 2, &registry)
+            .original_callback_prefix(&tokens, 2, registry.facts())
             .is_none()
     );
     tokens.source_binding = Some(binding.clone());
     let callback = binding
-        .original_callback_prefix(&tokens, 2, &registry)
+        .original_callback_prefix(&tokens, 2, registry.facts())
         .unwrap();
     assert!(
         binding
@@ -222,7 +222,7 @@ fn original_callback_scope_refuses_foreign_vectors_and_installer_head_lookup() {
     shortened.word_exprs.pop();
     assert!(
         binding
-            .original_callback_prefix(&shortened, 2, &registry)
+            .original_callback_prefix(&shortened, 2, registry.facts())
             .is_none()
     );
 }

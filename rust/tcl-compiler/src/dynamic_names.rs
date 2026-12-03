@@ -116,8 +116,9 @@
 //! its variable is named `set`; invoking it with `string` defines no variable.
 
 use tcl_lexer::LexerConfig;
+use tcl_registry::facts::FactView;
 use tcl_registry::frame_effect::{FrameArgLayout, FrameEffectSpec};
-use tcl_registry::{ArgRole, CommandRegistry, Traits};
+use tcl_registry::{ArgRole, Traits};
 
 use crate::cfg::{Function as CfgFunction, Terminator};
 use crate::expr_ast::ExprNode;
@@ -680,7 +681,7 @@ fn pattern_matches(pattern: &[NamePiece], candidate: &str) -> bool {
 /// pipeline's [`crate::compilation_unit::UnitBuildOptions::config`]) should
 /// pass that instead.
 #[must_use]
-pub fn lexer_config_for(registry: &CommandRegistry) -> LexerConfig {
+pub fn lexer_config_for(registry: FactView<'_>) -> LexerConfig {
     LexerConfig::for_profile(registry.profile())
 }
 
@@ -704,7 +705,7 @@ pub fn lexer_config_for(registry: &CommandRegistry) -> LexerConfig {
 #[must_use]
 pub fn dynamic_name_barrier(
     cfg: &CfgFunction,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: LexerConfig,
 ) -> DynamicNameBarrier {
     dynamic_name_barrier_in(cfg, registry, config, |_| true)
@@ -715,7 +716,7 @@ pub fn dynamic_name_barrier(
 #[must_use]
 pub fn dynamic_name_barrier_in(
     cfg: &CfgFunction,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: LexerConfig,
     executable: impl Fn(&crate::cfg::BlockId) -> bool,
 ) -> DynamicNameBarrier {
@@ -746,7 +747,7 @@ pub fn dynamic_name_barrier_in(
 #[must_use]
 pub fn statement_barrier(
     stmt: &Statement,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     declared: &DeclaredFrameEffects,
     config: LexerConfig,
 ) -> DynamicNameBarrier {
@@ -760,7 +761,7 @@ pub fn statement_barrier(
 pub fn statement_barrier_for_cfg(
     stmt: &Statement,
     (cfg, block, index): (&CfgFunction, crate::cfg::BlockId, usize),
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: LexerConfig,
 ) -> DynamicNameBarrier {
     statement_barrier_with_commands(
@@ -794,7 +795,7 @@ fn statement_barrier_with_commands(
 #[must_use]
 pub fn terminator_barrier(
     terminator: &Terminator,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     declared: &DeclaredFrameEffects,
     config: LexerConfig,
 ) -> DynamicNameBarrier {
@@ -806,7 +807,7 @@ pub fn terminator_barrier(
 pub fn terminator_barrier_for_cfg(
     terminator: &Terminator,
     cfg: &CfgFunction,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: LexerConfig,
 ) -> DynamicNameBarrier {
     let commands = Commands::for_cfg(cfg, registry, config);
@@ -876,7 +877,7 @@ fn terminator_barrier_with_commands(
 
 #[derive(Clone, Copy)]
 struct Commands<'a> {
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     declared: &'a DeclaredFrameEffects,
     // None is terminal supplied refusal; Standalone explicitly selects the
     // profile-less standalone mode.
@@ -885,7 +886,7 @@ struct Commands<'a> {
 }
 
 impl<'a> Commands<'a> {
-    fn standalone(registry: &'a CommandRegistry, declared: &'a DeclaredFrameEffects) -> Self {
+    fn standalone(registry: FactView<'a>, declared: &'a DeclaredFrameEffects) -> Self {
         Self {
             registry,
             declared,
@@ -894,7 +895,7 @@ impl<'a> Commands<'a> {
         }
     }
 
-    fn for_cfg(cfg: &'a CfgFunction, registry: &'a CommandRegistry, config: LexerConfig) -> Self {
+    fn for_cfg(cfg: &'a CfgFunction, registry: FactView<'a>, config: LexerConfig) -> Self {
         let owner = &cfg.metadata_context;
         let metadata = if owner
             .source_analysis_input()
@@ -1498,7 +1499,7 @@ fn scan_frame_effect(
     args: &[&str],
     arg_braced: Option<&[bool]>,
     barrier: &mut DynamicNameBarrier,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: Option<tcl_native_model::InvocationDialect>,
 ) {
     match frame.layout {

@@ -19,12 +19,13 @@
 //! T100: tainted operands an expression or a command argument coerces to a number.
 
 use super::super::{
-    CommandRegistry, DiagCode, ExprNode, FxHashSet, HashMap, HashSet, MAX_EXPR_NODE_DEPTH,
-    SinkCall, Span, Symbol, TaintLattice, TaintScan, TaintWarning, ValueKey, Version, WordExpr,
-    dialect_to_point, scan_argument_names,
+    DiagCode, ExprNode, FxHashSet, HashMap, HashSet, MAX_EXPR_NODE_DEPTH, SinkCall, Span, Symbol,
+    TaintLattice, TaintScan, TaintWarning, ValueKey, Version, WordExpr, dialect_to_point,
+    scan_argument_names,
 };
 use super::classification::selected_sink_schema;
 use super::sink_wrappers::var_consumed_by_sanitiser;
+use tcl_registry::facts::FactView;
 
 /// One `ExprNode::Var` occurrence sitting in a numeric-coercion-relevant
 /// operator position — the KCS T100 "expr operand: numeric coercion"
@@ -222,7 +223,7 @@ pub(super) fn expression_read_taint<S: std::hash::BuildHasher>(
     source: crate::ssa::SsaSourceView<'_>,
     node: &ExprNode,
     base: Option<u32>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     taints: &HashMap<ValueKey, TaintLattice, S>,
 ) -> Option<CoercionTaint> {
     let reference = source.read_expression_variable(node, base)?;

@@ -38,7 +38,7 @@ fn inventory_in(source: &[u8], engine: &str) -> SourceCommandBindings {
         &tcl_lexer::SourceImage::native(source),
         &tcl_names::variable::VariableExecutionFrame::Global,
         tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-        registry,
+        registry.facts(),
         SourceAnalysisOptions {
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
             native_compilation: NativeCompilationContext {

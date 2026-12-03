@@ -36,7 +36,7 @@ fn array_lookup_controls_body_entry_before_iterator_stores() {
         let bindings = SourceCommandBindings::analyse_with_options(
             &source,
             tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-            &registry,
+            registry.facts(),
             tcl_compiler::command_binding::SourceAnalysisOptions {
                 invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
                 native_compilation: tcl_registry::native_compilation::NativeCompilationContext {

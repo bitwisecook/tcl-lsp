@@ -53,7 +53,7 @@ fn native_fixture(
     let unit = CompilationUnit::build_with_context_registry(
         source,
         UnitBuildOptions {
-            registry: context.commands(),
+            registry: context.commands().facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::for_dialect("tcl8.6"),
             dialect: Some(profile),
@@ -96,7 +96,7 @@ fn original_cfg_binding_replay_keeps_native_move_and_delete_horizons() {
     };
     let renamed = original_index("saved_set", 0);
     let after_delete = original_index("set", 0);
-    let flow = analyse_command_binding(cfg, context.commands(), &[]);
+    let flow = analyse_command_binding(cfg, context.commands().facts(), &[]);
     assert_eq!(
         flow.binding_at(cfg.entry, renamed, "set").kind,
         BindingKind::Opaque
@@ -122,7 +122,7 @@ fn original_cfg_lookup_uses_per_point_native_namespace_not_reported_function_nam
     let mut cfg = unit.top_level.cfg.clone();
     cfg.name = "::unrelated::display_name".into();
     cfg.namespace_context = Some(Box::new(SourceNamespaceKey::authored("::unrelated")));
-    let flow = analyse_command_binding(&cfg, context.commands(), &[]);
+    let flow = analyse_command_binding(&cfg, context.commands().facts(), &[]);
     assert!(flow.is_original_builtin_at(cfg.entry, 0, "set"));
     assert!(!flow.has_wildcard());
     assert!(flow.rebound_names().is_empty());
@@ -136,14 +136,14 @@ fn original_cfg_lookup_refuses_missing_foreign_and_changed_source_metadata() {
     let (_owner, unit, context) = native_fixture("set result VALUE");
     let cfg = &unit.top_level.cfg;
     assert!(
-        analyse_command_binding(cfg, context.commands(), &[])
+        analyse_command_binding(cfg, context.commands().facts(), &[])
             .is_original_builtin_at(cfg.entry, 0, "set")
     );
     let mut erased = cfg.clone();
     erased.command_binding_sites.clear();
     assert!(erased.executed_source.is_some());
     assert_eq!(
-        analyse_command_binding(&erased, context.commands(), &[])
+        analyse_command_binding(&erased, context.commands().facts(), &[])
             .binding_at(erased.entry, 0, "set")
             .kind,
         BindingKind::Unknown
@@ -169,7 +169,7 @@ fn original_cfg_logical_lookup_keeps_its_positive_owner_separate_from_native_nam
     let unit = CompilationUnit::build_with_analysis_input(
         "set result VALUE",
         UnitBuildOptions {
-            registry: context.commands(),
+            registry: context.commands().facts(),
             defer_top_level: false,
             config,
             dialect: Some(profile),
@@ -189,7 +189,7 @@ fn original_cfg_logical_lookup_keeps_its_positive_owner_separate_from_native_nam
     assert!(original.original_head_name_input(tokens).is_none());
     cfg.name = "::unrelated::display_name".into();
     assert!(
-        analyse_command_binding(&cfg, context.commands(), &[])
+        analyse_command_binding(&cfg, context.commands().facts(), &[])
             .is_original_builtin_at(cfg.entry, 0, "set")
     );
 }

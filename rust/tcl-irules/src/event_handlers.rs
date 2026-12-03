@@ -19,7 +19,8 @@
 //! Registry-driven extraction of iRules event handlers and effective priorities.
 
 use tcl_compiler::registry_invocation::source_structure::OriginalRegistryWords;
-use tcl_registry::{ArgRole, CommandRegistry, Traits};
+use tcl_registry::facts::FactView;
+use tcl_registry::{ArgRole, Traits};
 
 use crate::OriginalIrulesSourceContext;
 
@@ -36,7 +37,7 @@ pub struct IrulesEventHandler {
 #[must_use]
 pub fn extract_irules_event_handlers(
     source: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Vec<IrulesEventHandler> {
     OriginalIrulesSourceContext::capture(source, registry).map_or_else(Vec::new, |context| {
         extract_original_irules_event_handlers(source, &context)

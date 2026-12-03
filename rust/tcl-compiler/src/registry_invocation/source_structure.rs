@@ -40,7 +40,7 @@ pub use crate::command_binding::{
 };
 
 use crate::analyser::AnalysisResult;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 mod advice_queries;
 mod expression_rewrites;
@@ -907,7 +907,7 @@ impl OriginalRegistryWords {
         arguments: &[tcl_registry::InvocationWord<'_>],
         project: impl FnOnce(&tcl_registry::ResolvedInvocation<'r, '_>) -> T,
     ) -> Option<T> {
-        if !self.matches_registry(context.commands())
+        if !self.matches_registry(context.commands().facts())
             || self.context.as_ref() != Some(context.context())
             || matches!(&self.source, OriginalRegistrySource::SourceTransitions(advice) if !advice.matches_context(context))
             || matches!(&self.source, OriginalRegistrySource::ProducedPrefix(prefix) if !prefix.matches_source_context(&self.image, self.config, context))
@@ -936,11 +936,12 @@ impl OriginalRegistryWords {
                 .flatten()?;
             let descriptor = context
                 .commands()
+                .facts()
                 .authored_document_member_descriptor(grammar, &self.command)?;
             let selected = tcl_registry::registry::resolve_source_descriptor_invocation(
                 descriptor,
                 invocation,
-                context.commands().source_descriptor_availability(
+                context.commands().facts().source_descriptor_availability(
                     descriptor,
                     Some(context.context().authoring_query()),
                 ),
@@ -951,14 +952,14 @@ impl OriginalRegistryWords {
         if let OriginalRegistrySource::Scoped(scoped) = &self.source {
             if scoped.body().context() != context.context()
                 || !scoped.body().matches_source(&self.image, self.config)
-                || !scoped.body().matches_registry(context.commands())
+                || !scoped.body().matches_registry(context.commands().facts())
             {
                 return None;
             }
             let selected = tcl_registry::registry::resolve_source_descriptor_invocation(
                 scoped.descriptor(),
                 invocation,
-                context.commands().source_descriptor_availability(
+                context.commands().facts().source_descriptor_availability(
                     scoped.body().parent_descriptor(),
                     Some(context.context().authoring_query()),
                 ),
@@ -967,7 +968,7 @@ impl OriginalRegistryWords {
             return Some(project(&selected));
         }
         let selected = tcl_registry::model::assembly::resolve_invocation_words_in_context(
-            context.commands(),
+            context.commands().facts(),
             Some(context.context()),
             invocation,
         )?;
@@ -1057,7 +1058,7 @@ impl OriginalRegistryWords {
 
     /// Registry contents used by the issuer, independent of reporting names.
     #[must_use]
-    pub fn matches_registry(&self, registry: &CommandRegistry) -> bool {
+    pub fn matches_registry(&self, registry: FactView<'_>) -> bool {
         self.registry == registry.snapshot().semantic_key()
     }
     /// Original expression command regions under the caller's retained complete

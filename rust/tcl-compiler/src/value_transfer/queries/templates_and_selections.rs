@@ -22,11 +22,12 @@ use super::super::argument_words::{OperandSource, plan_clause_count, switch_argu
 use super::super::lattice_inputs::word_parts;
 use crate::ir::Statement;
 use tcl_lexer::{LexerConfig, Span};
+use tcl_registry::facts::FactView;
 use tcl_registry::value_transfer::{
     AnalysisContext, AnalysisTier, Budget, FactDomain, OperandId, PlanAnswer, SelectionFact,
     TransferAnswer, WordPart, WordStructure,
 };
-use tcl_registry::{CommandRegistry, InvocationWord, InvocationWords, ResolvedInvocation};
+use tcl_registry::{InvocationWord, InvocationWords, ResolvedInvocation};
 use tcl_syntax::word_rules::WordValueRules;
 
 /// The already selected descriptor's template structure under complete source
@@ -35,7 +36,7 @@ use tcl_syntax::word_rules::WordValueRules;
 /// The Structure tier grants neither a current value nor successful evaluation.
 pub(crate) fn source_template_plan(
     schema: &ResolvedInvocation<'_, '_>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
     config: LexerConfig,
 ) -> Option<tcl_registry::value_transfer::TemplateWordPlan> {
@@ -111,7 +112,7 @@ impl SourceWord {
 /// declares no template plan or the plan declines.
 #[must_use]
 pub fn literal_template_plan(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     head: &str,
     args: &[&str],
     source: impl Fn(usize) -> SourceWord,
@@ -227,7 +228,7 @@ fn literal_selection_inputs<'a>(
 /// spell it otherwise (`$mode`). `None` where the head declares no
 /// selection, or the plan or the transfer declines.
 pub(crate) fn literal_selection(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     head: &str,
     words: &[(&str, WordForm)],
     subject: Option<&str>,
@@ -297,7 +298,7 @@ const fn form_of(source: OperandSource) -> WordForm {
 /// renames `subject` and leaves `raw_args` — and where the words'
 /// delimiters were recorded; `None` otherwise.
 pub(crate) fn statement_selection(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     stmt: &Statement,
     subject: &str,
 ) -> Option<SelectionFact> {

@@ -25,8 +25,9 @@ use super::{
 use crate::ir::CommandTokens;
 use crate::signature_scan::scope::SignatureSourceNameInput;
 use tcl_names::command::{BindingKind, CommandAllocationSite};
+use tcl_registry::definer::MemberVisibility;
+use tcl_registry::facts::FactView;
 use tcl_registry::native_tcloo_bootstrap::NativeClassFactoryGrammar as _;
-use tcl_registry::{CommandRegistry, definer::MemberVisibility};
 
 /// One actual original class invocation whose selected default manufacturer
 /// has no represented constructor, destructor, filter or initializer body.
@@ -66,7 +67,7 @@ impl SourceInvocationBinding {
     pub fn original_default_manufacture_shape(
         &self,
         tokens: &CommandTokens,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<OriginalDefaultManufactureShape> {
         if self.runtime_reachability() != SourceRuntimeReachability::Reached
             || tokens.source_binding.as_ref() != Some(self)

@@ -53,7 +53,7 @@ fn a_command_whose_words_raised_was_entered_and_the_next_was_not() {
         let bindings = SourceCommandBindings::analyse_with_options(
             source,
             tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-            registry,
+            registry.facts(),
             SourceAnalysisOptions {
                 invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
                 native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(

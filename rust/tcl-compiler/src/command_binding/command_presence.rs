@@ -49,7 +49,7 @@ impl SourceCommandBindings {
     /// no registration, completion, runtime token or compiler authority.
     pub fn diagnostic_math_function_presence_at(
         &self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         function: &str,
         offset: u32,
     ) -> SourceCommandSlotPresence {

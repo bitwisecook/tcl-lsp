@@ -32,7 +32,7 @@ fn analyse(source: &str, profile: &str) -> SourceCommandBindings {
     SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-        &registry,
+        registry.facts(),
         SourceAnalysisOptions {
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
             native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
@@ -160,8 +160,9 @@ fn inherited_lifecycle_uses_declaring_provider_and_actual_receiver() {
             let invocation = bindings.invocation_at_source("C", factory);
             let (provider, entry, _) = invocation
                 .constructor_entry(
-                    &tcl_registry::CommandRegistry::build_default()
-                        .project_for_profile(tcl_dialect::DialectProfile::find(profile).unwrap()),
+                    tcl_registry::CommandRegistry::build_default()
+                        .project_for_profile(tcl_dialect::DialectProfile::find(profile).unwrap())
+                        .facts(),
                 )
                 .expect(&source);
             assert_eq!(provider.command, "::B", "{profile}: {source}");

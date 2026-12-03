@@ -618,7 +618,7 @@ impl Analyser {
             )
         };
         let manufacturer = match user_factory.as_ref() {
-            None => tcl_registry::CommandRegistry::manufacturer_method_for_descriptor(
+            None => tcl_registry::facts::FactView::manufacturer_method_for_descriptor(
                 registry_definer?,
                 &args[0],
             )

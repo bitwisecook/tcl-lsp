@@ -95,7 +95,7 @@ fn extract_node_per_def_with_sccp_lattice() {
         FoldPolicy::default(),
         tcl_compiler::sccp::TraceInputs {
             source_metadata_input: None,
-            registry: &registry,
+            registry: registry.facts(),
             traced_variables: &BTreeSet::new(),
             has_dynamic_variable_trace: false,
             deferred_writes: &tcl_compiler::ir::NO_DEFERRED_WRITES,

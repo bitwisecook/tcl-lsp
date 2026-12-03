@@ -22,7 +22,8 @@
 use super::{ContentsOrigin, ContentsPresence, ResolveContext, RootContentsKind};
 use tcl_names::place::{CellOwner, IndexKind, Place, PlaceKind};
 use tcl_native_model::InvocationDialect;
-use tcl_registry::{CommandRegistry, TraceOperation};
+use tcl_registry::TraceOperation;
+use tcl_registry::facts::FactView;
 
 /// Independently closed before-store address, container and callback obligations.
 /// The handler's argument completion and original worker remain separate.
@@ -37,7 +38,7 @@ pub(crate) struct OriginalNormalValueWrite {
 }
 
 impl OriginalNormalValueWrite {
-    pub(crate) fn is_current(&self, context: &ResolveContext, registry: &CommandRegistry) -> bool {
+    pub(crate) fn is_current(&self, context: &ResolveContext, registry: FactView<'_>) -> bool {
         let root = self.receiver.base();
         context.invocation_dialect == Some(self.dialect)
             && context.contents_origin(&self.receiver) == self.origin
@@ -52,7 +53,7 @@ impl ResolveContext {
     pub(crate) fn original_normal_value_write(
         &self,
         receiver: &Place,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<OriginalNormalValueWrite> {
         self.original_write_is_normal(receiver, registry)
             .then(|| OriginalNormalValueWrite {
@@ -71,7 +72,7 @@ impl ResolveContext {
     pub(super) fn original_dictionary_root_valid(
         &self,
         root: &Place,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<bool> {
         let dialect = self.invocation_dialect?;
         if let Some(read) = self.original_name_read_result(root, registry) {
@@ -80,7 +81,7 @@ impl ResolveContext {
         dialect.dictionary_variable_root_valid(self.literal_contents_at(root, registry)?.as_bytes())
     }
 
-    fn original_write_is_normal(&self, receiver: &Place, registry: &CommandRegistry) -> bool {
+    fn original_write_is_normal(&self, receiver: &Place, registry: FactView<'_>) -> bool {
         use tcl_dialect::VariableContainerModel;
         if self.binding_identity != super::BindingIdentity::Bound
             || self
@@ -186,7 +187,7 @@ impl ResolveContext {
     fn original_contents_release_is_closed(
         &self,
         receiver: &Place,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> bool {
         use crate::native_numeric::StoredNativeRepresentation;
         if !self.current_contents_generation(receiver) {

@@ -26,6 +26,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use tcl_dialect::model::SurfaceQuery;
+use tcl_registry::facts::FactView;
 
 use serde::{Deserialize, Serialize};
 use tcl_compiler::analyser::{Analyser, AnalysisResult, ResolvedAnalysisInput};
@@ -35,7 +36,7 @@ use tcl_registry::hooks::AnalyserHookId;
 use tcl_registry::hover::OptionSpec;
 use tcl_registry::spec::resolve_option_prefix;
 use tcl_registry::tk_geometry::TkGeometryContainerPolicy;
-use tcl_registry::{CommandRegistry, CommandSpec, InvocationWord, InvocationWords, Traits};
+use tcl_registry::{CommandSpec, InvocationWord, InvocationWords, Traits};
 use tcl_source::segment::SegmentedCommand;
 
 use crate::executable_regions::{ExecutableContext, visit_analysis_executable_commands};
@@ -401,7 +402,7 @@ impl std::ops::Deref for TkSourceCommand<'_> {
 pub fn analyse_tk_ui(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> TkUiModel {
     // naming.core.original-tk-source-context
     // docs/design/analysis/name-resolution-proofs/core-original-tk-source-context.md
@@ -445,7 +446,7 @@ pub fn analyse_tk_ui_with_analysis(source: &str, retained: &AnalysisResult) -> T
             &command,
             &head,
             TkRegistryContext {
-                registry,
+                registry: registry.facts(),
                 source_analysis: retained,
             },
             Some(context.context().authoring_query()),
@@ -568,7 +569,7 @@ fn finish_tk_analysis(analysis: TkAnalysis) -> TkUiModel {
 
 #[derive(Clone, Copy)]
 struct TkRegistryContext<'a> {
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     source_analysis: &'a AnalysisResult,
 }
 
@@ -666,7 +667,7 @@ fn cap_uncertainties(uncertainties: &mut Vec<TkUiUncertainty>) -> usize {
 fn tk_source_analysis(
     source: &str,
     profile: &'static tcl_dialect::DialectProfile,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> AnalysisResult {
     let generation = tcl_registry::model::context_for_profile(profile);
     let context =
@@ -864,7 +865,7 @@ fn collect_widget(
 fn collect_known_widget_mutation(
     command: &TkSourceCommand<'_>,
     resolved_head: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: Option<SurfaceQuery<'_>>,
     widgets: &mut BTreeMap<String, CollectedWidget>,
     pending_widget_calls: &mut BTreeMap<String, Vec<PendingWidgetCall>>,
@@ -933,7 +934,7 @@ fn collect_known_widget_mutation(
 fn apply_pending_widget_calls(
     command: &TkSourceCommand<'_>,
     constructor: &CommandSpec,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: Option<SurfaceQuery<'_>>,
     analysis: &mut TkAnalysis,
 ) {
@@ -996,7 +997,7 @@ fn collect_registry_lifecycle_effect(
     command: &TkSourceCommand<'_>,
     resolved_head: &str,
     spec: &CommandSpec,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     source_analysis: &AnalysisResult,
     analysis: &mut TkAnalysis,
     context: ExecutableContext,

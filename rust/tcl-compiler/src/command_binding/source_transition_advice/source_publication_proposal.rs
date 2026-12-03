@@ -158,7 +158,7 @@ fn generated_requirements(
         let arguments = registry_words(written.get(1..)?);
         let resolution =
             tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                context.commands(),
+                context.commands().facts(),
                 Some(context.context()),
                 tcl_registry::InvocationWords::structured(
                     tcl_registry::InvocationWord::Literal(&descriptor),

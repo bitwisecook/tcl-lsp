@@ -85,7 +85,9 @@ fn whole_expression_result_replaces_operand_result() {
         u32::try_from(source.find("set observed").unwrap()).unwrap(),
     );
     assert_eq!(
-        after.variable_context.literal_value("result", &registry),
+        after
+            .variable_context
+            .literal_value("result", registry.facts()),
         Some("3")
     );
 
@@ -148,7 +150,7 @@ fn runtime_variable_coercion_follows_the_original_expression_read() {
     let bindings = SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-        registry,
+        registry.facts(),
         tcl_compiler::command_binding::SourceAnalysisOptions {
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
             native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
@@ -169,10 +171,10 @@ fn runtime_variable_coercion_follows_the_original_expression_read() {
         let place = tcl_compiler::var_resolve::resolve_substitution_access(
             &read.original_spelling,
             context,
-            registry,
+            registry.facts(),
             tcl_registry::TraceOperation::Read,
         );
-        assert!(context.read_produces_value(&place, registry));
+        assert!(context.read_produces_value(&place, registry.facts()));
         assert_eq!(
             context.contents_representation_at(&place),
             tcl_syntax::value::ValueRepresentation::Dict
@@ -186,11 +188,13 @@ fn runtime_variable_coercion_follows_the_original_expression_read() {
         "hay",
         &after.variable_context,
         false,
-        registry,
+        registry.facts(),
         tcl_registry::TraceOperation::Read,
     );
     assert_eq!(
-        after.variable_context.literal_contents_at(&place, registry),
+        after
+            .variable_context
+            .literal_contents_at(&place, registry.facts()),
         Some("a b")
     );
     assert_eq!(
@@ -203,7 +207,7 @@ fn analyse(source: &str) -> (SourceCommandBindings, ExecutedScriptSource) {
     let bindings = SourceCommandBindings::analyse(
         source,
         tcl_lexer::LexerConfig::default(),
-        &tcl_registry::CommandRegistry::build_default(),
+        tcl_registry::CommandRegistry::build_default().facts(),
     );
     let script =
         ExecutedScriptSource::contiguous(Arc::clone(bindings.source_origin().unwrap()), source, 0)
@@ -220,7 +224,7 @@ fn c84_script_preparation_retains_exact_compiler_visits() {
     let bindings = SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-        &registry,
+        registry.facts(),
         tcl_compiler::command_binding::SourceAnalysisOptions {
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
             native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
@@ -374,7 +378,7 @@ fn scoped_nested_normalisation_keeps_original_world_frame_and_source() {
             let bindings = SourceCommandBindings::analyse_with_options(
                 &source,
                 config,
-                registry,
+                registry.facts(),
                 tcl_compiler::command_binding::SourceAnalysisOptions {
                     invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(
                         profile,
@@ -442,7 +446,7 @@ fn selected_nested_normalisation_projects_actual_operand_and_command_source() {
             let bindings = SourceCommandBindings::analyse_with_options(
                 &source,
                 config,
-                registry,
+                registry.facts(),
                 tcl_compiler::command_binding::SourceAnalysisOptions {
                     invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(
                         profile,
@@ -492,7 +496,7 @@ fn conditional_expression_categories_require_closed_lookup_but_keep_may_tree() {
     let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
         source,
         config,
-        registry,
+        registry.facts(),
         tcl_compiler::command_binding::SourceAnalysisOptions {
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
             ..Default::default()
@@ -520,7 +524,7 @@ fn evaluated_expression_source_cannot_replace_original_advisory_owner() {
     let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
         source,
         config,
-        registry,
+        registry.facts(),
         tcl_compiler::command_binding::SourceAnalysisOptions {
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
             ..Default::default()

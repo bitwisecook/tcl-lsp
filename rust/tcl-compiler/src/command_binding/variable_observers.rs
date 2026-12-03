@@ -936,7 +936,7 @@ impl SourceCommandBindings {
 fn captured_read_result(
     lease: crate::captured_cell::CapturedCellLeaseId,
     state: &mut ModuleCommandBindings,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> SourceOutcomes {
     use crate::captured_cell::CapturedCellState;
     use crate::var_resolve::ContentsPresence;
@@ -1054,7 +1054,7 @@ fn captured_native_receiver(
     arguments: tcl_registry::InvocationArguments<'_>,
     facts: &tcl_registry::InvocationFacts,
     state: &crate::var_resolve::ResolveContext,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     operands: &crate::variable_bindings::OriginalVariableInvocation,
 ) -> Option<(Place, Vec<Place>)> {
     let writes = crate::variable_bindings::source_variable_write_places_with_original_operands(
@@ -1112,7 +1112,7 @@ fn increment_initialises_zero(
 fn closed_receiver_observers(
     receiver: &Place,
     variables: &crate::var_resolve::ResolveContext,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> bool {
     [TraceOperation::Read, TraceOperation::Write]
         .into_iter()
@@ -1235,7 +1235,7 @@ fn mixed_unset_reaches_constant(
     native: super::SourceNativeInvocation<'_>,
     facts: &tcl_registry::InvocationFacts,
     variables: &crate::var_resolve::ResolveContext,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> bool {
     facts
         .arg_roles

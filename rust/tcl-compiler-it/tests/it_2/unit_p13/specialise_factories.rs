@@ -30,7 +30,7 @@ fn registry() -> CommandRegistry {
 }
 
 fn factory(source: &str) -> Module {
-    lower_to_ir(source, &registry())
+    lower_to_ir(source, registry().facts())
 }
 
 fn installed(module: &Module) -> Vec<&tcl_compiler::ir::Procedure> {
@@ -49,7 +49,7 @@ fn cap_limits_metadata_and_preserves_calls() {
     );
     assert_eq!(installed(&module).len(), 2);
     let before = module.top_level.clone();
-    specialise_factories_with_cap(&mut module, &registry(), 1);
+    specialise_factories_with_cap(&mut module, registry().facts(), 1);
     assert_eq!(installed(&module).len(), 1);
     assert_eq!(module.top_level, before);
     assert!(fixture_id_if_present(&module.procedures, "::a").is_none());
@@ -63,7 +63,7 @@ fn installed_factory_body_is_analysis_only_and_call_is_retained() {
         "proc F {name value} {proc $name {x} [subst -nocommands {return $value}]}\nF made 7",
     );
     let before = module.top_level.clone();
-    specialise_factories(&mut module, &registry());
+    specialise_factories(&mut module, registry().facts());
     let units = installed(&module);
     assert_eq!(
         units.len(),
@@ -90,10 +90,10 @@ fn jim_definition_result_and_native_call_are_preserved() {
     let registry = tcl_registry::model::ingress::static_context_for("jim").commands();
     let mut module = lower_to_ir(
         "proc F {name value} {proc $name {} [subst -nocommands {return $value}]}\nset result [F made 7]",
-        registry,
+        registry.facts(),
     );
     let before = module.top_level.clone();
-    specialise_factories(&mut module, registry);
+    specialise_factories(&mut module, registry.facts());
     assert_eq!(installed(&module).len(), 1);
     assert_eq!(module.top_level, before);
     assert!(fixture_id_if_present(&module.procedures, "::made").is_none());

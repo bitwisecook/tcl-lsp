@@ -95,8 +95,8 @@ fn empty_namespace_eval_prefix_enters_the_global_body() {
         for (body, moved) in [("rename set saved_set", true), ("\"unterminated", false)] {
             let source =
                 format!("interp alias {{}} in_empty {{}} namespace eval {{}}\nin_empty {{{body}}}");
-            let cu = CompilationUnit::build_for_profile(&source, &reg, false, profile);
-            let mutations = scan_module_command_mutations(&cu.ir_module, &reg);
+            let cu = CompilationUnit::build_for_profile(&source, reg.facts(), false, profile);
+            let mutations = scan_module_command_mutations(&cu.ir_module, reg.facts());
             assert!(
                 !mutations.has_dynamic_mutation(),
                 "{}: {body}",
@@ -180,7 +180,7 @@ fn uplevel_global_proc_body_is_recovered_in_its_runtime_namespace() {
             cu.ir_module.redefined_procedures.contains("::p"),
             "the #0 body is lowered in the same global namespace Tcl selects"
         );
-        let mutations = scan_module_command_mutations(&cu.ir_module, &reg);
+        let mutations = scan_module_command_mutations(&cu.ir_module, reg.facts());
         assert!(
             !mutations.trusts("expr"),
             "the recovered body must mutate global expr, not ::n::expr: {wrapper}"

@@ -297,7 +297,7 @@ impl OriginalMathFunctionOccurrence {
     #[must_use]
     pub fn selected_registry_spec<'a>(
         &self,
-        registry: &'a tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'a>,
     ) -> Option<&'a tcl_registry::CommandSpec> {
         (self.registry == registry.snapshot().semantic_key()).then_some(())?;
         registry.selected_math_function_spec(self.registry_identity()?, self.dispatch)
@@ -310,7 +310,7 @@ impl OriginalMathFunctionOccurrence {
         &self,
         image: &SourceImage,
         config: LexerConfig,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> bool {
         self.source.source_image() == image
             && self.config == config
@@ -326,7 +326,7 @@ impl SourceCommandBindings {
     #[must_use]
     pub fn original_math_functions_in_source(
         &self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         image: &SourceImage,
         config: LexerConfig,
         region: Span,
@@ -338,7 +338,7 @@ impl SourceCommandBindings {
     /// region-independent occurrences from `memo`.
     pub(crate) fn original_math_functions_in_source_with(
         &self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         image: &SourceImage,
         config: LexerConfig,
         region: Span,
@@ -428,7 +428,7 @@ impl SourceCommandBindings {
     #[allow(clippy::too_many_arguments)]
     fn original_word_function_occurrences(
         &self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         site: &CommandAllocationSite,
         first: &DeclarationLayoutObservation,
         rows: &[&DeclarationLayoutObservation],
@@ -466,7 +466,7 @@ impl SourceCommandBindings {
 
     fn original_expression_function_occurrences(
         &self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         site: &CommandAllocationSite,
         expression: &super::SourceConditionalExpressionEvaluation,
         rows: &[&DeclarationLayoutObservation],

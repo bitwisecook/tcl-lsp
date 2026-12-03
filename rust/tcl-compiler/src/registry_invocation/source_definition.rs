@@ -18,7 +18,8 @@
 
 use crate::analyser::ResolvedAnalysisInput;
 use crate::ir::CommandTokens;
-use tcl_registry::{ArgRole, CommandRegistry};
+use tcl_registry::ArgRole;
+use tcl_registry::facts::FactView;
 
 /// Selected original definition syntax, without a handler or entered frame.
 pub(crate) struct OriginalLogicalSourceDefinitionLayout {
@@ -30,7 +31,7 @@ pub(crate) struct OriginalLogicalSourceDefinitionLayout {
 }
 
 pub(crate) fn original_logical_source_definition_layout(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     input: &ResolvedAnalysisInput,
     tokens: &CommandTokens,
 ) -> Option<OriginalLogicalSourceDefinitionLayout> {

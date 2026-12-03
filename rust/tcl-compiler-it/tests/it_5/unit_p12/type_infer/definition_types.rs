@@ -48,7 +48,11 @@ fn var_write_typing_shapes_destructure_target_types() {
     crate::install_surfaces();
 
     // `lassign` element target — OVERDEFINED, never List.
-    let cu = CompilationUnit::build_for("set p [list 1 2 3]\nlassign $p x", &registry(), false);
+    let cu = CompilationUnit::build_for(
+        "set p [list 1 2 3]\nlassign $p x",
+        registry().facts(),
+        false,
+    );
     let fu = cu.function("::top").unwrap();
     assert!(
         none_known(fu, "x"),
@@ -57,12 +61,12 @@ fn var_write_typing_shapes_destructure_target_types() {
     );
 
     // `regexp` capture — OVERDEFINED, never Int (the match count).
-    let cu = CompilationUnit::build_for("regexp {(.)} $s c", &registry(), false);
+    let cu = CompilationUnit::build_for("regexp {(.)} $s c", registry().facts(), false);
     let fu = cu.function("::top").unwrap();
     assert!(none_known(fu, "c"), "regexp capture must not be Known Int");
     // Over exact operands the route writes the capture: the
     // String it matched, still never the count.
-    let cu = CompilationUnit::build_for("regexp {(.)} abc c", &registry(), false);
+    let cu = CompilationUnit::build_for("regexp {(.)} abc c", registry().facts(), false);
     let fu = cu.function("::top").unwrap();
     assert!(
         any_known(fu, "c", TclType::String) && !any_known(fu, "c", TclType::Int),
@@ -71,12 +75,12 @@ fn var_write_typing_shapes_destructure_target_types() {
     );
 
     // `scan` target — OVERDEFINED (format-dependent), never Int.
-    let cu = CompilationUnit::build_for("scan $s %s word", &registry(), false);
+    let cu = CompilationUnit::build_for("scan $s %s word", registry().facts(), false);
     let fu = cu.function("::top").unwrap();
     assert!(none_known(fu, "word"), "scan target must not be Known Int");
     // Over exact operands the route writes the conversion: the
     // String `%s` built, still never the count.
-    let cu = CompilationUnit::build_for("scan hello %s word", &registry(), false);
+    let cu = CompilationUnit::build_for("scan hello %s word", registry().facts(), false);
     let fu = cu.function("::top").unwrap();
     assert!(
         any_known(fu, "word", TclType::String) && !any_known(fu, "word", TclType::Int),
@@ -85,7 +89,7 @@ fn var_write_typing_shapes_destructure_target_types() {
     );
 
     // `binary scan` target (subcommand-level typing) — OVERDEFINED.
-    let cu = CompilationUnit::build_for("binary scan $d a3 chars", &registry(), false);
+    let cu = CompilationUnit::build_for("binary scan $d a3 chars", registry().facts(), false);
     let fu = cu.function("::top").unwrap();
     assert!(
         none_known(fu, "chars"),
@@ -94,13 +98,13 @@ fn var_write_typing_shapes_destructure_target_types() {
 
     // `gets chan line` — Fixed(String): the target is the read line, a
     // String, not the character count the two-arg form returns.
-    let cu = CompilationUnit::build_for("set ch stdin; gets $ch ::line", &registry(), false);
+    let cu = CompilationUnit::build_for("set ch stdin; gets $ch ::line", registry().facts(), false);
     let fu = cu.function("::top").unwrap();
     assert!(
         any_known(fu, "::line", TclType::String),
         "gets target must be Known String: {:?}; escaping {:?}; operations {:?}",
         fu.types,
-        tcl_compiler::var_observability::analyse_var_observability(&fu.cfg, &registry())
+        tcl_compiler::var_observability::analyse_var_observability(&fu.cfg, registry().facts())
             .escaping_var_names(),
         fu.ssa
             .blocks
@@ -114,7 +118,7 @@ fn var_write_typing_shapes_destructure_target_types() {
                     .collect::<Vec<_>>(),
                 &statement.may_defs,
                 tcl_compiler::registry_invocation::resolved_statement_invocation(
-                    &registry(),
+                    registry().facts(),
                     None,
                     &statement.statement,
                 )
@@ -125,7 +129,7 @@ fn var_write_typing_shapes_destructure_target_types() {
 
     // `lpop listVar` — Fixed(List): the variable is left holding the
     // shortened list, not the popped element (String) it returns.
-    let cu = CompilationUnit::build_for("set l [list 1 2 3]\nlpop l", &registry(), false);
+    let cu = CompilationUnit::build_for("set l [list 1 2 3]\nlpop l", registry().facts(), false);
     let fu = cu.function("::top").unwrap();
     assert!(
         any_known(fu, "l", TclType::List),
@@ -139,7 +143,7 @@ fn var_write_typing_shapes_destructure_target_types() {
 fn assign_value_pure_var_ref_inherits_type() {
     use tcl_compiler::compilation_unit::CompilationUnit;
     crate::install_surfaces();
-    let cu = CompilationUnit::build_for("set x 42\nset y $x", &registry(), false);
+    let cu = CompilationUnit::build_for("set x 42\nset y $x", registry().facts(), false);
     let fu = cu.function("::top").unwrap();
     // x should be Int; y (which copies x) should also be Int.
     let x_is_int = fu
@@ -164,7 +168,7 @@ fn aliased_set_call_types_def_from_value() {
     crate::install_surfaces();
     let cu = CompilationUnit::build_for(
         "interp alias {} myset {} set\nproc ::g {} { myset x 5\n return $x }",
-        &registry(),
+        registry().facts(),
         false,
     );
     let fu = cu.function("::g").unwrap();
@@ -188,8 +192,11 @@ fn assign_value_command_sub_uses_return_type() {
     use tcl_compiler::compilation_unit::CompilationUnit;
     crate::install_surfaces();
     // `llength` returns Int per the registry.
-    let cu =
-        CompilationUnit::build_for("set lst {a b c}\nset n [llength $lst]", &registry(), false);
+    let cu = CompilationUnit::build_for(
+        "set lst {a b c}\nset n [llength $lst]",
+        registry().facts(),
+        false,
+    );
     let fu = cu.function("::top").unwrap();
     let n_is_int = fu
         .types
@@ -207,7 +214,7 @@ fn normal_result_representation_does_not_require_an_opcode() {
     let source = "when HTTP_REQUEST {set input {a b}; set size [llength $input]}";
     let cu = CompilationUnit::build_for_profile(
         source,
-        &registry,
+        registry.facts(),
         false,
         tcl_dialect::DialectProfile::irules(),
     );
@@ -221,7 +228,7 @@ fn normal_result_representation_does_not_require_an_opcode() {
     );
     let shadow = CompilationUnit::build_for_profile(
         "proc llength {args} {return arbitrary}; when HTTP_REQUEST {set input {a b}; set size [llength $input]}",
-        &registry,
+        registry.facts(),
         false,
         tcl_dialect::DialectProfile::irules(),
     );
@@ -242,7 +249,7 @@ fn last_def_type(body: &str, name: &str) -> TypeLattice {
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for(
         &format!("proc f {{pipe}} {{{body}}}"),
-        registry,
+        registry.facts(),
         false,
     );
     let function = unit.function("::f").expect("procedure body");

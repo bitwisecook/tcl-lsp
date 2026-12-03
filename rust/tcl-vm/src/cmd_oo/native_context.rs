@@ -420,9 +420,9 @@ pub(super) fn register_definition_workers(vm: &mut Vm) {
     let dialect = vm.actual_native_invocation_dialect();
     for layer in [ObjectDispatchLayer::Class, ObjectDispatchLayer::Object] {
         for &(member, class_handler, object_handler) in DEFINITION_WORKERS {
-            if let Some(identity) =
-                tcl_registry::native_tcloo_registration::definition_identity(member, layer, dialect)
-            {
+            if let Some(identity) = tcl_native_model::native_tcloo_registration::definition_identity(
+                member, layer, dialect,
+            ) {
                 vm.register_stock_builtin(
                     identity,
                     if layer == ObjectDispatchLayer::Class {
@@ -434,7 +434,7 @@ pub(super) fn register_definition_workers(vm: &mut Vm) {
             }
         }
     }
-    if tcl_registry::native_tcloo_registration::compilation("oo::UnknownDefinition", dialect)
+    if tcl_native_model::native_tcloo_registration::compilation("oo::UnknownDefinition", dialect)
         .is_some()
     {
         vm.register_stock_builtin("oo::UnknownDefinition", unknown_definition);

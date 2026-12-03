@@ -36,13 +36,13 @@ fn registry() -> &'static CommandRegistry {
 
 fn run_pass(source: &str) -> Vec<Optimisation> {
     let reg = registry();
-    let cu = CompilationUnit::build_for_dialect(source, reg, false, "tcl8.6");
+    let cu = CompilationUnit::build_for_dialect(source, reg.facts(), false, "tcl8.6");
     let mut ctx = PassContext::with_dialect(
         &cu.source,
         InterproceduralAnalysis::default(),
         reg.profile(),
     );
-    ctx.registry = Some(reg);
+    ctx.registry = Some(reg.facts());
     ctx.ir_module = Some(&cu.ir_module);
     run(&mut ctx, &cu);
     ctx.optimisations
@@ -55,13 +55,13 @@ fn run_pass_with_dialect(
     let reg = tcl_registry::model::ingress::static_context_for(dialect.name)
         .commands()
         .clone();
-    let cu = CompilationUnit::build_for_profile(source, &reg, false, dialect);
+    let cu = CompilationUnit::build_for_profile(source, reg.facts(), false, dialect);
     let mut ctx = PassContext::with_dialect(
         &cu.source,
         InterproceduralAnalysis::default(),
         Some(dialect),
     );
-    ctx.registry = Some(&reg);
+    ctx.registry = Some(reg.facts());
     ctx.ir_module = Some(&cu.ir_module);
     run(&mut ctx, &cu);
     ctx.optimisations
@@ -672,13 +672,13 @@ fn o123_requires_associative_operator() {
 fn run_passes_dispatches_tail_call() {
     crate::install_surfaces();
     let reg = registry();
-    let cu = CompilationUnit::build_for_dialect("proc ::f {} { f }", reg, false, "tcl8.6");
+    let cu = CompilationUnit::build_for_dialect("proc ::f {} { f }", reg.facts(), false, "tcl8.6");
     let mut ctx = PassContext::with_dialect(
         &cu.source,
         InterproceduralAnalysis::default(),
         reg.profile(),
     );
-    ctx.registry = Some(reg);
+    ctx.registry = Some(reg.facts());
     ctx.ir_module = Some(&cu.ir_module);
     tcl_compiler::optimiser::run_passes(
         &mut ctx,

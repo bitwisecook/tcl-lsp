@@ -50,7 +50,7 @@ fn logical_frame_source_roles_use_consensus_without_native_frame_facts() {
     ] {
         let resolution =
             tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                context.commands(),
+                context.commands().facts(),
                 Some(context.context()),
                 InvocationWords::structured(InvocationWord::Literal(head), &arguments)
                     .with_dialect(dialect),
@@ -127,7 +127,7 @@ fn logical_frame_source_roles_keep_dynamic_divergent_and_expanded_layouts_unknow
     ] {
         let resolution =
             tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                context.commands(),
+                context.commands().facts(),
                 Some(context.context()),
                 InvocationWords::structured(InvocationWord::Literal("upvar"), &arguments)
                     .with_dialect(InvocationDialect::of_profile(profile)),

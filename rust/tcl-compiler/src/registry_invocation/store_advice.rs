@@ -26,7 +26,7 @@ use crate::ir::CommandTokens;
 use crate::var_resolve::ContentsOrigin;
 use tcl_names::command::CommandAllocationSite;
 use tcl_names::place::{CellGeneration, CellOwner, Place, PlaceKind};
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 use tcl_source::words::WordExpr;
 
 /// Original declared setter ordering, independent of physical store entry.
@@ -98,7 +98,7 @@ impl ConditionalUnreadLocalStoreAdvice {
 /// operands withdraw this diagnostic projection. It changes no liveness or
 /// dead-store removal permission.
 pub(crate) fn conditional_unread_local_store_advice(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,
     tokens: &CommandTokens,
     report: &crate::command_binding::DeclarationFlowReport,
@@ -154,7 +154,7 @@ impl OverwrittenLocalStoreAdvice {
 /// an observer-free interval. Callers must additionally prove adjacency in
 /// their original statement sequence, without crossing a branch or callback.
 pub(crate) fn overwritten_local_store_advice(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,
     first: &CommandTokens,
     next: &CommandTokens,
@@ -180,7 +180,7 @@ impl ConditionalOverwrittenLocalStoreAdvice {
 /// Preserve original source, dispatch, physical cell and contents-order
 /// requirements while retaining the explicit object-callback condition.
 pub(crate) fn conditional_overwritten_local_store_advice(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,
     first: &CommandTokens,
     next: &CommandTokens,
@@ -190,7 +190,7 @@ pub(crate) fn conditional_overwritten_local_store_advice(
 }
 
 fn overwrite_interval(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,
     first: &CommandTokens,
     next: &CommandTokens,
@@ -243,7 +243,7 @@ fn overwrite_interval(
 }
 
 fn original_literal_store(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,
     tokens: &CommandTokens,
 ) -> Option<Place> {

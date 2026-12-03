@@ -29,7 +29,7 @@ fn analyse(
     tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::from_grammar(dialect.lexer_grammar),
-        registry,
+        registry.facts(),
         tcl_compiler::command_binding::SourceAnalysisOptions {
             invocation_dialect: Some(dialect),
             native_compilation: tcl_registry::native_compilation::NativeCompilationContext {

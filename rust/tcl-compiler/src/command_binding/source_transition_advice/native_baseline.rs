@@ -68,7 +68,7 @@ impl AdviceGraph {
                 NativeCommandImplementation::Registry { identity, .. }
                     if context
                         .context()
-                        .resolve_spec(context.commands(), identity)
+                        .resolve_spec(context.commands().facts(), identity)
                         .is_some() =>
                 {
                     AdviceCell::Descriptor(identity.clone(), Vec::new())

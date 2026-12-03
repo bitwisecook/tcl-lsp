@@ -31,7 +31,7 @@ fn event_completion_does_not_fire_in_plain_tcl_dialect() {
         0,
         7,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -52,7 +52,7 @@ fn event_completion_marks_detail_as_irules_event() {
         0,
         7,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -76,7 +76,7 @@ fn event_completion_skipped_at_word_index_other_than_1() {
         0,
         19,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -99,7 +99,7 @@ fn event_completion_surfaces_when_handler_first_arg() {
         0,
         7,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("f5-irules").analyser_profile(),
     );
@@ -124,7 +124,7 @@ fn fuzzy_subcommand_offers_length_for_lenght() {
         0,
         13,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -143,7 +143,7 @@ fn fuzzy_switch_offers_nocase_for_ncoase() {
         0,
         13,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -194,7 +194,7 @@ fn option_enum_value_completion_offers_members() {
         0,
         col,
         &cur,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_lsp_core::profile_for_dialect("tk"),
     );
@@ -215,7 +215,7 @@ fn prefix_subcommand_list_pinned() {
         0,
         9,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -234,7 +234,7 @@ fn string_is_class_detail_is_surfaced() {
         0,
         15,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -261,7 +261,7 @@ fn string_is_completes_character_classes() {
         0,
         11,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -289,7 +289,7 @@ fn string_is_lists_all_classes_with_empty_partial() {
         0,
         10,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -318,7 +318,7 @@ fn sub_subcommand_completion_surfaces_at_word_index_2() {
         0,
         12,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -348,7 +348,7 @@ fn sub_subcommand_completion_surfaces_at_word_index_2() {
         0,
         16,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -373,7 +373,7 @@ fn subcommand_completion_falls_through_when_word_index_not_1() {
         0,
         15,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -401,7 +401,7 @@ fn subcommand_completion_is_version_gated_by_the_profile() {
         0,
         5,
         &analysis,
-        Some(registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -419,7 +419,7 @@ fn subcommand_completion_is_version_gated_by_the_profile() {
         0,
         5,
         &analysis90,
-        Some(registry90),
+        Some(registry90.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
     );
@@ -440,7 +440,7 @@ fn subcommand_completion_lists_all_subcommands_with_empty_partial() {
         0,
         7,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -467,7 +467,7 @@ fn subcommand_completion_skipped_when_command_has_no_subcommands() {
         1,
         8,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -491,7 +491,7 @@ fn subcommand_completion_surfaces_subcommands_at_word_index_1() {
         0,
         8,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -520,7 +520,7 @@ fn subcommand_without_arg_values_falls_through() {
         0,
         15,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -543,7 +543,7 @@ fn switch_completion_gates_options_by_dialect() {
         0,
         10,
         &old_analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     )
@@ -560,7 +560,7 @@ fn switch_completion_gates_options_by_dialect() {
         0,
         10,
         &new_analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
     )
@@ -585,7 +585,7 @@ fn switch_completion_gates_options_by_package_version() {
         1,
         11,
         &a1,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     )
@@ -604,7 +604,7 @@ fn switch_completion_gates_options_by_package_version() {
         1,
         11,
         &a2,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     )
@@ -629,7 +629,7 @@ fn switch_completion_lists_all_options_for_bare_dash() {
         0,
         9,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -659,7 +659,7 @@ fn switch_completion_resolves_subcommand_scoped_options() {
         0,
         23,
         &old_analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     )
@@ -676,7 +676,7 @@ fn switch_completion_resolves_subcommand_scoped_options() {
         0,
         23,
         &new_analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
     )
@@ -702,7 +702,7 @@ fn switch_completion_surfaces_options_for_dash_partial() {
         0,
         10,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -736,7 +736,7 @@ fn switch_option_completion_respects_profile_gating() {
         0,
         8,
         &analysis,
-        Some(registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("f5-iapps").analyser_profile(),
     );
@@ -757,7 +757,7 @@ fn switch_option_completion_respects_profile_gating() {
         0,
         8,
         &analysis9,
-        Some(registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("f5-iapps").analyser_profile(),
     );

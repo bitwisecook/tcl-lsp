@@ -27,11 +27,12 @@
 //! to this IR without teaching target emitters about Tcl command names.
 
 use std::collections::BTreeMap;
+use tcl_registry::facts::FactView;
 
 use tcl_core_types::Code as CompletionCode;
+use tcl_registry::SemanticOperationId;
 use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::model::semantic::SemanticContext;
-use tcl_registry::{CommandRegistry, SemanticOperationId};
 
 use crate::expr_ast::ExprNode;
 use crate::ir::Script;
@@ -1051,7 +1052,7 @@ pub enum SourceCompatibilityDecline {
 /// opaque regions. No optimisation or backend specialisation is enabled by
 /// this adapter.
 pub fn build_linear_executable_ir(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<SemanticContext>,
     function: ExecutableFunctionId,
     script: &Script,
@@ -1072,7 +1073,7 @@ pub enum ExecutableMetadataBuildDecline {
 /// foreign input refuse before visiting source; nested bodies retain the same
 /// owner. This supplies no Native invocation or compilation authority.
 pub fn build_linear_executable_ir_with_metadata_context(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,
     function: ExecutableFunctionId,
     script: &Script,
@@ -1085,7 +1086,7 @@ pub fn build_linear_executable_ir_with_metadata_context(
 }
 
 fn build_executable_ir_with_metadata_context(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,
     function: ExecutableFunctionId,
     script: &Script,

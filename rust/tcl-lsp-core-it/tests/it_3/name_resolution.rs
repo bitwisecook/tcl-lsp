@@ -117,7 +117,7 @@ fn kind_of(src: &str, dialect: &str, needle: &str) -> Option<String> {
     let st = full(
         src,
         tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile(),
-        registry,
+        registry.facts(),
     );
     let legend = legend_token_types();
     let (mut l, mut c) = (0u32, 0u32);

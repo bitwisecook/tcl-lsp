@@ -31,7 +31,6 @@ use crate::ssa::{SsaFunction, Symbol, ValueKey};
 use crate::tcl_expr_eval::FoldPolicy;
 use crate::value_transfer::LatticeDriver;
 use std::collections::{BTreeSet, HashMap, HashSet};
-use tcl_registry::CommandRegistry;
 use tcl_registry::value_transfer::{
     BindingKind, DependencyEvidence, DomainFact, ExactValue, Existence, FactDomain, FactView,
 };
@@ -131,7 +130,7 @@ pub(super) fn branch_facts(
 #[derive(Clone, Copy)]
 struct Readings<'a> {
     cfg: &'a CfgFunction,
-    registry: &'a CommandRegistry,
+    registry: tcl_registry::facts::FactView<'a>,
     config: tcl_lexer::LexerConfig,
     policy: FoldPolicy,
     trusted: &'a dyn Fn(&str) -> bool,

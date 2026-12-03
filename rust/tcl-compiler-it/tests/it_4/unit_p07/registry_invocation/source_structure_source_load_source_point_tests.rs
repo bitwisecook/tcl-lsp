@@ -95,7 +95,7 @@ fn assert_child_unit_keeps_source_point(
     let unit = child
         .original_optimiser_source_unit(
             child_source,
-            input.borrowed_context_registry().commands(),
+            input.borrowed_context_registry().commands().facts(),
             None,
         )
         .expect("same retained child entry CU");
@@ -122,7 +122,7 @@ fn assert_child_unit_keeps_source_point(
         child
             .original_optimiser_source_unit(
                 "proc run {} {WRONG}",
-                input.borrowed_context_registry().commands(),
+                input.borrowed_context_registry().commands().facts(),
                 None
             )
             .is_none()

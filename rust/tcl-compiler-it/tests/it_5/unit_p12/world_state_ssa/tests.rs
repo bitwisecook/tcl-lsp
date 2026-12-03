@@ -40,9 +40,9 @@ use tcl_compiler::world_state_ssa::*;
 
 fn compiled_function(source: &str, id: usize) -> ExecutableFunction {
     let registry = CommandRegistry::build_default();
-    let module = lower_to_ir(source, &registry);
+    let module = lower_to_ir(source, registry.facts());
     build_linear_executable_ir(
-        &registry,
+        registry.facts(),
         Some(test_context()),
         ExecutableFunctionId::new(id),
         &module.top_level,

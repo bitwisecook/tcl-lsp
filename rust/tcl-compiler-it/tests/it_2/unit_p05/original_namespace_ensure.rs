@@ -28,7 +28,7 @@ fn analyse(
     tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::from_grammar(dialect.lexer_grammar),
-        owner.commands(),
+        owner.commands().facts(),
         tcl_compiler::command_binding::SourceAnalysisOptions {
             invocation_dialect: Some(dialect),
             native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),

@@ -30,6 +30,7 @@
 mod original_read_source;
 pub(crate) use original_read_source::{ArgumentReadInput, argument_calls, evaluates_arguments};
 
+use tcl_registry::facts::FactView;
 use tcl_registry::{ArgRole, CommandRegistry, Traits};
 
 use crate::cfg::{Function, Terminator};
@@ -51,7 +52,7 @@ pub use crate::variable_bindings::{
 #[must_use]
 pub fn build_resolve_context(cfg: &Function, fn_qname: &str) -> ResolveContext {
     let registry = CommandRegistry::build_default();
-    let points = build_point_resolve_contexts(cfg, fn_qname, &registry);
+    let points = build_point_resolve_contexts(cfg, fn_qname, registry.facts());
     let mut result = ResolveContext::for_function(fn_qname);
     for (&id, block) in &cfg.blocks {
         result.join(points.before_terminator(id));
@@ -79,7 +80,7 @@ fn is_braced_literal(tokens: Option<&CommandTokens>, arg_index: usize) -> bool {
 pub fn statement_mutation_places(
     statement: &Statement,
     context: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Vec<Place> {
     statement_mutation_places_with_metadata_context(
         statement,
@@ -98,7 +99,7 @@ pub fn statement_mutation_places(
 fn statement_mutation_places_with_metadata_context(
     statement: &Statement,
     context: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     metadata: Option<crate::registry_invocation::InvocationMetadataSelection<'_>>,
 ) -> Vec<Place> {
     if statement.has_opaque_native_accesses() {
@@ -147,7 +148,7 @@ pub fn statement_mutation_places_with_continuation(
     statement: &Statement,
     before: &ResolveContext,
     after: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Vec<Place> {
     statement_mutation_places_with_continuation_with_metadata_context(
         statement,
@@ -168,7 +169,7 @@ fn statement_mutation_places_with_continuation_with_metadata_context(
     statement: &Statement,
     before: &ResolveContext,
     after: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     metadata: Option<crate::registry_invocation::InvocationMetadataSelection<'_>>,
 ) -> Vec<Place> {
     if let Some(effects) =
@@ -205,7 +206,7 @@ pub fn statement_destruction_places_with_continuation(
     statement: &Statement,
     before: &ResolveContext,
     after: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Vec<Place> {
     statement_destruction_places_with_continuation_with_metadata_context(
         statement,
@@ -226,7 +227,7 @@ pub(crate) fn statement_destruction_places_with_continuation_with_metadata_conte
     statement: &Statement,
     before: &ResolveContext,
     after: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     metadata: Option<crate::registry_invocation::InvocationMetadataSelection<'_>>,
 ) -> Vec<Place> {
     if let Some(effects) =
@@ -264,7 +265,7 @@ pub(crate) fn statement_destruction_places_with_continuation_with_metadata_conte
 
 fn variable_operand_binding_phase_with_metadata_context(
     statement: &Statement,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
 ) -> tcl_registry::native_compilation::VariableOperandBindingPhase {
     use tcl_registry::native_compilation::VariableOperandBindingPhase;
@@ -287,7 +288,7 @@ pub(crate) fn ssa_destruction_keys(
     statement: &Statement,
     before: &ResolveContext,
     after: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     metadata: Option<crate::registry_invocation::InvocationMetadataSelection<'_>>,
 ) -> Vec<(tcl_names::variable::VariableCellKey, bool)> {
     let actual: Vec<_> = statement_destruction_places_with_continuation_with_metadata_context(
@@ -356,7 +357,7 @@ pub(crate) fn statement_destruction_places_at(
     block: crate::cfg::BlockId,
     index: usize,
     points: &PointResolveContexts,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Vec<Place> {
     statement_destruction_places_with_continuation_with_metadata_context(
         statement,
@@ -369,11 +370,7 @@ pub(crate) fn statement_destruction_places_at(
 
 /// The places *stmt* defines a value in (element-granular).
 #[must_use]
-pub fn def_places(
-    stmt: &Statement,
-    ctx: &ResolveContext,
-    registry: &CommandRegistry,
-) -> Vec<Place> {
+pub fn def_places(stmt: &Statement, ctx: &ResolveContext, registry: FactView<'_>) -> Vec<Place> {
     if stmt.has_opaque_native_accesses() {
         return Vec::new();
     }
@@ -442,7 +439,7 @@ pub fn def_places(
 fn invocation_def_places(
     stmt: &Statement,
     ctx: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Vec<Place> {
     let context = registry
         .profile()
@@ -458,7 +455,7 @@ fn invocation_def_places(
 pub(crate) fn resolved_invocation_variable_definitions(
     invocation: &crate::registry_invocation::ResolvedStatementInvocation,
     ctx: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     output_order: Option<&[usize]>,
 ) -> Vec<(usize, Place)> {
     let facts = invocation.facts.as_ref();
@@ -519,7 +516,7 @@ pub fn def_places_with_continuation(
     stmt: &Statement,
     before: &ResolveContext,
     after: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Vec<Place> {
     def_places_with_continuation_with_metadata_context(
         stmt,
@@ -540,7 +537,7 @@ fn def_places_with_continuation_with_metadata_context(
     stmt: &Statement,
     before: &ResolveContext,
     after: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     metadata: Option<crate::registry_invocation::InvocationMetadataSelection<'_>>,
 ) -> Vec<Place> {
     if let Some(effects) = crate::dictionary_bindings::scope_marker_effects(stmt, before, registry)
@@ -593,7 +590,7 @@ pub fn def_places_at(
     block: crate::cfg::BlockId,
     index: usize,
     points: &PointResolveContexts,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Vec<Place> {
     use tcl_registry::native_compilation::VariableOperandBindingPhase;
     let metadata = points.source_metadata_owner().metadata_context(registry);
@@ -694,7 +691,7 @@ fn command_reads(
     script_text: &str,
     ctx: &ResolveContext,
     out: &mut Vec<Place>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) {
     let Some(commands) = nested_script_commands(script_text, ctx, out, registry) else {
         return;
@@ -725,7 +722,7 @@ fn nested_script_commands(
     script_text: &str,
     ctx: &ResolveContext,
     out: &mut Vec<Place>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<Vec<tcl_lexer::NativeScriptCommandWords>> {
     let Some(config) = ctx.read_lexer_config(registry) else {
         out.push(place::unknown_top());
@@ -758,7 +755,7 @@ fn command_role_reads(
     dialect: Option<tcl_native_model::InvocationDialect>,
     ctx: &ResolveContext,
     out: &mut Vec<Place>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) {
     match crate::registry_invocation::standalone_written_source_name_roles(registry, words, dialect)
     {
@@ -803,7 +800,7 @@ fn command_role_reads(
 
 /// Resolve reads in a single word: `$`-refs (precise, with array index) at the
 /// top level, and any `[...]` command substitution recursively.
-fn word_reads(text: &str, ctx: &ResolveContext, out: &mut Vec<Place>, registry: &CommandRegistry) {
+fn word_reads(text: &str, ctx: &ResolveContext, out: &mut Vec<Place>, registry: FactView<'_>) {
     if text.is_empty() {
         return;
     }
@@ -826,7 +823,7 @@ fn word_variable_reads(
     config: tcl_lexer::LexerConfig,
     ctx: &ResolveContext,
     out: &mut Vec<Place>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) {
     if !text.contains('$') {
         return;
@@ -856,7 +853,7 @@ fn word_variable_reads(
 fn invocation_reads(
     stmt: &Statement,
     ctx: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     out: &mut Vec<Place>,
 ) {
     let (Statement::Call {
@@ -944,11 +941,7 @@ fn invocation_reads(
 /// and the name/index variables read to *form* a dynamic target/ref (`set $X`
 /// reads `X`; `$arr($i)` reads `i`) via [`places_read_to_form`].
 #[must_use]
-pub fn read_places(
-    stmt: &Statement,
-    ctx: &ResolveContext,
-    registry: &CommandRegistry,
-) -> Vec<Place> {
+pub fn read_places(stmt: &Statement, ctx: &ResolveContext, registry: FactView<'_>) -> Vec<Place> {
     if stmt.has_opaque_native_accesses() {
         return vec![place::unknown_top()];
     }
@@ -1050,7 +1043,7 @@ pub fn read_places_at(
     block: crate::cfg::BlockId,
     index: usize,
     points: &PointResolveContexts,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Vec<Place> {
     let context = points.before_statement(block, index);
     if stmt.has_opaque_native_accesses() {
@@ -1088,7 +1081,7 @@ pub fn terminator_read_places_at(
     term: &Terminator,
     block: crate::cfg::BlockId,
     points: &PointResolveContexts,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Vec<Place> {
     let context = points.before_terminator(block);
     let Some(tokens) = points.source_tokens_at(block, usize::MAX) else {
@@ -1121,7 +1114,7 @@ fn source_read_places(
     tokens: &CommandTokens,
     accesses: &[crate::command_binding::SourceVariableAccess],
     context: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     input: ArgumentReadInput<'_>,
 ) -> Vec<Place> {
     let mut out: Vec<_> = accesses
@@ -1161,7 +1154,7 @@ fn source_read_places(
 #[must_use]
 pub fn invocation_execution_read_places(
     tokens: &CommandTokens,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Vec<Place> {
     invocation_execution_read_contexts(tokens, registry)
         .into_iter()
@@ -1176,7 +1169,7 @@ pub fn invocation_execution_read_places(
 #[must_use]
 pub fn invocation_argument_execution_read_places(
     tokens: &CommandTokens,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Vec<Place> {
     argument_execution_reads(tokens, registry, ArgumentReadInput::Standalone)
 }
@@ -1186,7 +1179,7 @@ pub(crate) fn invocation_argument_execution_read_places_at(
     points: &PointResolveContexts,
     block: crate::cfg::BlockId,
     index: usize,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Vec<Place> {
     let Some(tokens) = points.source_tokens_at(block, index) else {
         return if points.source_arguments_unknown_at(block, index, registry) {
@@ -1204,7 +1197,7 @@ pub(crate) fn invocation_argument_execution_read_places_at(
 
 fn argument_execution_reads(
     tokens: &CommandTokens,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     input: ArgumentReadInput<'_>,
 ) -> Vec<Place> {
     let Some(calls) = argument_calls(tokens, registry, input) else {
@@ -1219,7 +1212,7 @@ fn argument_execution_reads(
 
 pub(crate) fn invocation_read_grammar(
     tokens: &CommandTokens,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> tcl_lexer::LexerConfig {
     tokens
         .source_binding
@@ -1236,7 +1229,7 @@ pub(crate) fn invocation_read_grammar(
 #[must_use]
 pub fn invocation_execution_read_contexts<'a>(
     tokens: &'a CommandTokens,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Vec<(Place, &'a ResolveContext)> {
     if tokens.synthetic.is_some() {
         return Vec::new();
@@ -1272,7 +1265,7 @@ pub fn invocation_execution_read_contexts<'a>(
 fn named_invocation_reads(
     tokens: &CommandTokens,
     fallback: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
     out: &mut Vec<Place>,
 ) {
@@ -1301,7 +1294,7 @@ fn named_invocation_reads(
 pub fn terminator_read_places(
     term: &Terminator,
     ctx: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Vec<Place> {
     let mut out: Vec<Place> = Vec::new();
     let grammar = registry
@@ -1397,7 +1390,7 @@ fn must_alias_killed_in_block(
     def_place: &Place,
     block_id: crate::cfg::BlockId,
     points: &PointResolveContexts,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> bool {
     use tcl_names::place::IndexKind;
     let def_is_literal = match def_place.kind {
@@ -1454,7 +1447,7 @@ fn must_alias_killed_in_block(
 pub fn element_writes_observed_by_reads(
     cfg: &Function,
     fn_qname: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> std::collections::HashSet<(String, i32)> {
     let points = build_point_resolve_contexts(cfg, fn_qname, registry);
     element_writes_observed_with_contexts(cfg, &points, registry)
@@ -1465,7 +1458,7 @@ pub fn element_writes_observed_by_reads(
 pub fn element_writes_observed_with_contexts(
     cfg: &Function,
     points: &PointResolveContexts,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> std::collections::HashSet<(String, i32)> {
     use std::collections::HashSet;
 
@@ -1540,7 +1533,7 @@ pub fn write_observed_by_unknown_access(
     statement_index: usize,
     written: &Place,
     points: &PointResolveContexts,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> bool {
     let mut pending = vec![(block, statement_index.saturating_add(1))];
     let mut visited = std::collections::HashSet::new();

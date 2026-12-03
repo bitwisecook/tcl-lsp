@@ -5,11 +5,11 @@ fn reached_iteration_assignments_replace_missing_incoming_provenance() {
     let dialect = tcl_native_model::InvocationDialect::for_version(tcl_dialect::TclVersion::V8_6);
     let mut state = ResolveContext::for_function("::p");
     state.invocation_dialect = Some(dialect);
-    state.define_literal("unrelated", "KEEP", registry);
+    state.define_literal("unrelated", "KEEP", registry.facts());
     let words = [tcl_registry::InvocationWord::Literal("x y")];
     let arguments = tcl_registry::InvocationArguments::structured(&words).with_dialect(dialect);
     assert_eq!(
-        transfer_source_iteration_bindings(&mut state, &[0], arguments, registry, 77),
+        transfer_source_iteration_bindings(&mut state, &[0], arguments, registry.facts(), 77),
         SourceIterationBindingOutcome::Entered
     );
     for name in ["x", "y"] {
@@ -17,7 +17,7 @@ fn reached_iteration_assignments_replace_missing_incoming_provenance() {
             name,
             &state,
             false,
-            registry,
+            registry.facts(),
             tcl_registry::TraceOperation::Read,
         );
         assert_eq!(
@@ -28,9 +28,12 @@ fn reached_iteration_assignments_replace_missing_incoming_provenance() {
             state.contents_presence(&target),
             tcl_compiler::var_resolve::ContentsPresence::Defined
         );
-        assert_eq!(state.literal_value(name, registry), None);
+        assert_eq!(state.literal_value(name, registry.facts()), None);
     }
-    assert_eq!(state.literal_value("unrelated", registry), Some("KEEP"));
+    assert_eq!(
+        state.literal_value("unrelated", registry.facts()),
+        Some("KEEP")
+    );
 }
 
 #[test]
@@ -55,19 +58,19 @@ fn iteration_kind_error_preserves_prior_stores_and_selected_container_policy() {
         let registry = tcl_registry::model::ingress::static_context_for(profile).commands();
         let mut state = ResolveContext::for_function("::p");
         state.invocation_dialect = Some(dialect);
-        state.define_literal("a(k)", "OLD", registry);
+        state.define_literal("a(k)", "OLD", registry.facts());
         let element = resolve_literal_access(
             "a(k)",
             &state,
             false,
-            registry,
+            registry.facts(),
             tcl_registry::TraceOperation::Write,
         );
         state.record_contents_write(&element, 1, false);
         let words = [tcl_registry::InvocationWord::Literal("x a")];
         let arguments = tcl_registry::InvocationArguments::structured(&words).with_dialect(dialect);
         assert_eq!(
-            transfer_source_iteration_bindings(&mut state, &[0], arguments, registry, 77),
+            transfer_source_iteration_bindings(&mut state, &[0], arguments, registry.facts(), 77),
             expected,
             "{profile}"
         );
@@ -75,7 +78,7 @@ fn iteration_kind_error_preserves_prior_stores_and_selected_container_policy() {
             "x",
             &state,
             false,
-            registry,
+            registry.facts(),
             tcl_registry::TraceOperation::Read,
         );
         assert_eq!(
@@ -95,8 +98,11 @@ fn native_loop_conditions_retain_source_reads_without_replay_boundaries() {
         "for {set i 0} {$x} {incr x -1} {}",
     ] {
         let source = format!("proc p {{}} {{set x 1; {loop_script}}}");
-        let unit =
-            tcl_compiler::compilation_unit::CompilationUnit::build_for(&source, registry, false);
+        let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for(
+            &source,
+            registry.facts(),
+            false,
+        );
         let function = unit.function("::p").unwrap();
         let conditions: Vec<_> = function
             .cfg
@@ -131,7 +137,7 @@ fn native_loop_conditions_retain_source_reads_without_replay_boundaries() {
             let view = tcl_compiler::ssa::SsaSourceView::at_terminator(&function.ssa, block);
             assert!(view.source_tokens().is_some(), "{loop_script}");
             assert!(
-                view.read_expression_variable_contents(condition, base, registry)
+                view.read_expression_variable_contents(condition, base, registry.facts())
                     .is_some(),
                 "{loop_script}"
             );
@@ -170,34 +176,46 @@ fn ordered_output_addresses_decline_only_after_possible_observers() {
         .unwrap()
         .facts();
     let mut state = ResolveContext::for_function("::p");
-    state.define_literal("result", "OLD", registry);
-    state.define_literal("options", "OLD", registry);
+    state.define_literal("result", "OLD", registry.facts());
+    state.define_literal("options", "OLD", registry.facts());
     let result = variable_operand_access(
         arguments,
         1,
         &state,
-        registry,
+        registry.facts(),
         tcl_registry::TraceOperation::Write,
         false,
     );
     state.traced.insert(cell_key(&result));
     assert_eq!(
-        uncertain_variable_output_addresses(&facts, arguments, &state, registry, Some(&[1, 2])),
+        uncertain_variable_output_addresses(
+            &facts,
+            arguments,
+            &state,
+            registry.facts(),
+            Some(&[1, 2])
+        ),
         std::collections::BTreeSet::from([2])
     );
     assert!(
-        uncertain_variable_output_addresses(&facts, arguments, &state, registry, Some(&[2, 1]))
-            .is_empty()
+        uncertain_variable_output_addresses(
+            &facts,
+            arguments,
+            &state,
+            registry.facts(),
+            Some(&[2, 1])
+        )
+        .is_empty()
     );
     assert_eq!(
-        uncertain_variable_output_addresses(&facts, arguments, &state, registry, None),
+        uncertain_variable_output_addresses(&facts, arguments, &state, registry.facts(), None),
         std::collections::BTreeSet::from([2])
     );
     let writes = source_variable_write_places_with_output_order(
         &facts,
         arguments,
         &state,
-        registry,
+        registry.facts(),
         Some(&[1, 2]),
     );
     assert!(writes.iter().any(|place| place.kind == PlaceKind::Unknown));
@@ -206,13 +224,13 @@ fn ordered_output_addresses_decline_only_after_possible_observers() {
         arguments,
         2,
         &state,
-        registry,
+        registry.facts(),
         tcl_registry::TraceOperation::Write,
         false,
     );
     state.traced.insert(cell_key(&options));
     assert_eq!(
-        uncertain_variable_output_addresses(&facts, arguments, &state, registry, None),
+        uncertain_variable_output_addresses(&facts, arguments, &state, registry.facts(), None),
         std::collections::BTreeSet::from([1, 2])
     );
 }
@@ -238,13 +256,16 @@ fn bounded_array_store_preserves_unrelated_namespace_and_value_facts() {
         .expect("native set")
         .facts();
     let mut state = ResolveContext::for_function("::top");
-    state.define_literal("unrelated", "KEPT", registry);
-    let writes = source_variable_write_places(&facts, arguments, &state, registry);
+    state.define_literal("unrelated", "KEPT", registry.facts());
+    let writes = source_variable_write_places(&facts, arguments, &state, registry.facts());
     assert_eq!(writes.len(), 1);
     assert_eq!(writes[0].kind, PlaceKind::ArrayElem);
     assert_eq!(writes[0].name, "a");
-    transfer_source_namespace_cells(&mut state, &facts, arguments, registry, false, 10);
-    assert_eq!(state.literal_value("unrelated", registry), Some("KEPT"));
+    transfer_source_namespace_cells(&mut state, &facts, arguments, registry.facts(), false, 10);
+    assert_eq!(
+        state.literal_value("unrelated", registry.facts()),
+        Some("KEPT")
+    );
     assert!(state.namespace_cells.present.contains("::a"));
     assert!(!state.dynamic_bindings);
 }
@@ -257,30 +278,34 @@ fn caller_reference_distinguishes_defined_unknown_contents_from_absence() {
     parent.invocation_dialect = Some(tcl_native_model::InvocationDialect::of_profile(
         tcl_registry::model::ingress::resolve_environment("jim").unit_profile(),
     ));
-    parent.define_unknown_contents("parameter", registry);
+    parent.define_unknown_contents("parameter", registry.facts());
     let frame = tcl_names::variable::VariableExecutionFrame::Procedure {
         namespace: "::".to_owned(),
         identity: "reference-call".to_owned(),
     };
     let mut child = parent.enter_called_frame(&frame);
     assert_eq!(
-        bind_caller_reference(&mut child, "v", Some("parameter"), registry),
+        bind_caller_reference(&mut child, "v", Some("parameter"), registry.facts()),
         CallerReferenceBinding::Bound
     );
     assert_eq!(
-        tcl_compiler::var_resolve::canonical_literal_variable_name("v", &child, registry),
-        tcl_compiler::var_resolve::canonical_literal_variable_name("parameter", &parent, registry)
+        tcl_compiler::var_resolve::canonical_literal_variable_name("v", &child, registry.facts()),
+        tcl_compiler::var_resolve::canonical_literal_variable_name(
+            "parameter",
+            &parent,
+            registry.facts()
+        )
     );
-    assert_eq!(child.literal_value("v", registry), None);
+    assert_eq!(child.literal_value("v", registry.facts()), None);
     let mut child = parent.enter_called_frame(&frame);
     assert_eq!(
-        bind_caller_reference(&mut child, "v", Some("absent"), registry),
+        bind_caller_reference(&mut child, "v", Some("absent"), registry.facts()),
         CallerReferenceBinding::Missing
     );
     parent.widen();
     let mut child = parent.enter_called_frame(&frame);
     assert_eq!(
-        bind_caller_reference(&mut child, "v", Some("absent"), registry),
+        bind_caller_reference(&mut child, "v", Some("absent"), registry.facts()),
         CallerReferenceBinding::Unknown
     );
 }
@@ -294,34 +319,44 @@ fn no_value_list_append_preserves_existing_cells_and_initialises_missing_cells()
         );
         let mut state = ResolveContext::for_function("::p");
         state.invocation_dialect = Some(dialect);
-        state.define_literal("x", "OLD", registry);
+        state.define_literal("x", "OLD", registry.facts());
         let arguments = tcl_registry::InvocationArguments::literals(&["x"]).with_dialect(dialect);
         let facts = registry
             .resolve_invocation("lappend", &["x"], dialect.authoring_query())
             .expect("native no-value form")
             .facts();
-        let before = resolve_literal_place("x", &state, false, registry);
-        let origin = state.read_contents_origin(&before, registry);
+        let before = resolve_literal_place("x", &state, false, registry.facts());
+        let origin = state.read_contents_origin(&before, registry.facts());
         assert_eq!(
-            source_variable_write_places(&facts, arguments, &state, registry).len(),
+            source_variable_write_places(&facts, arguments, &state, registry.facts()).len(),
             0
         );
-        transfer_source_namespace_cells(&mut state, &facts, arguments, registry, false, 50);
-        assert_eq!(state.literal_value("x", registry), Some("OLD"));
-        assert_eq!(state.read_contents_origin(&before, registry), origin);
+        transfer_source_namespace_cells(&mut state, &facts, arguments, registry.facts(), false, 50);
+        assert_eq!(state.literal_value("x", registry.facts()), Some("OLD"));
+        assert_eq!(
+            state.read_contents_origin(&before, registry.facts()),
+            origin
+        );
         let missing = tcl_registry::InvocationArguments::literals(&["new"]).with_dialect(dialect);
         let missing_facts = registry
             .resolve_invocation("lappend", &["new"], dialect.authoring_query())
             .expect("native no-value form")
             .facts();
-        let target = resolve_literal_place("new", &state, false, registry);
+        let target = resolve_literal_place("new", &state, false, registry.facts());
         state.contents_presence.insert(
             tcl_compiler::var_resolve::cell_key(&target),
             tcl_compiler::var_resolve::ContentsPresence::Undefined,
         );
-        transfer_source_namespace_cells(&mut state, &missing_facts, missing, registry, false, 60);
+        transfer_source_namespace_cells(
+            &mut state,
+            &missing_facts,
+            missing,
+            registry.facts(),
+            false,
+            60,
+        );
         assert_eq!(
-            state.literal_value("new", registry),
+            state.literal_value("new", registry.facts()),
             Some(""),
             "{environment}"
         );
@@ -378,7 +413,11 @@ fn with_probe_state(
 ) {
     let registry = tcl_registry::model::ingress::static_context_for(dialect).commands();
     let source = format!("proc f {{}} {{{script}\nputs PROBE}}");
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for(&source, registry, false);
+    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for(
+        &source,
+        registry.facts(),
+        false,
+    );
     let function = unit.function("::f").expect("procedure body");
     let points = function.ssa.point_contexts.as_ref().unwrap();
     let (block, index) = function
@@ -404,14 +443,14 @@ fn current_frame_alias_retargets_at_the_binding_operation() {
     crate::install_surfaces();
     let mut first = None;
     with_probe_state("upvar 0 x y", "tcl8.6", |state, registry| {
-        let y = resolve_place("y", state, false, registry);
-        assert_eq!(y, resolve_place("x", state, false, registry));
+        let y = resolve_place("y", state, false, registry.facts());
+        assert_eq!(y, resolve_place("x", state, false, registry.facts()));
         first = Some(y);
     });
     let first = first.unwrap();
     with_probe_state("upvar 0 x y\nupvar 0 z y", "tcl8.6", |state, registry| {
-        let second = resolve_place("y", state, false, registry);
-        assert_eq!(second, resolve_place("z", state, false, registry));
+        let second = resolve_place("y", state, false, registry.facts());
+        assert_eq!(second, resolve_place("z", state, false, registry.facts()));
         assert!(!place::overlap(&first, &second));
     });
 }
@@ -432,7 +471,7 @@ fn alias_chain_retargeting_follows_the_runtime_link_policy() {
             dialect,
             |state, registry| {
                 assert_eq!(
-                    state.literal_value("b", registry),
+                    state.literal_value("b", registry.facts()),
                     Some(expected),
                     "{dialect}: {state:#?}"
                 );
@@ -447,20 +486,22 @@ fn trace_callbacks_follow_operation_and_exact_element_address() {
     crate::install_surfaces();
     let first = "trace add variable a(k) write callback";
     with_probe_state(first, "tcl8.6", |state, registry| {
-        assert!(resolve_literal_access("a(k)", state, false, registry, Write).observed);
-        assert!(!resolve_literal_access("a(j)", state, false, registry, Write).observed);
-        assert!(!resolve_literal_access("a(k)", state, false, registry, Read).observed);
-        assert!(!resolve_literal_access("a", state, true, registry, Unset).observed);
-        assert!(resolve_literal_access("a", state, true, registry, Write).observed);
+        assert!(resolve_literal_access("a(k)", state, false, registry.facts(), Write).observed);
+        assert!(!resolve_literal_access("a(j)", state, false, registry.facts(), Write).observed);
+        assert!(!resolve_literal_access("a(k)", state, false, registry.facts(), Read).observed);
+        assert!(!resolve_literal_access("a", state, true, registry.facts(), Unset).observed);
+        assert!(resolve_literal_access("a", state, true, registry.facts(), Write).observed);
     });
     let second = format!("{first}\ntrace add variable a read callback");
     with_probe_state(&second, "tcl8.6", |state, registry| {
-        assert!(resolve_literal_access("a(j)", state, false, registry, Read).observed);
-        assert!(!resolve_literal_access("unrelated", state, false, registry, Write).observed);
+        assert!(resolve_literal_access("a(j)", state, false, registry.facts(), Read).observed);
+        assert!(
+            !resolve_literal_access("unrelated", state, false, registry.facts(), Write).observed
+        );
     });
     let third = format!("{second}\ntrace add variable a(j) unset callback");
     with_probe_state(&third, "tcl8.6", |state, registry| {
-        assert!(resolve_literal_access("a", state, false, registry, Unset).observed);
+        assert!(resolve_literal_access("a", state, false, registry.facts(), Unset).observed);
     });
 }
 
@@ -473,16 +514,22 @@ fn braced_substitution_preserves_literal_element_and_dollar_name() {
         "tcl8.6",
         |state, registry| {
             let literal = tcl_compiler::var_resolve::resolve_substitution_access(
-                "${a($i)}", state, registry, Read,
+                "${a($i)}",
+                state,
+                registry.facts(),
+                Read,
             );
             assert_eq!(
                 literal.index.as_ref().map(|index| index.kind),
                 Some(place::IndexKind::Literal)
             );
             assert!(literal.observed);
-            assert!(!resolve_literal_access("a(k)", state, false, registry, Read).observed);
+            assert!(!resolve_literal_access("a(k)", state, false, registry.facts(), Read).observed);
             let dynamic = tcl_compiler::var_resolve::resolve_substitution_access(
-                "$a($i)", state, registry, Read,
+                "$a($i)",
+                state,
+                registry.facts(),
+                Read,
             );
             assert_eq!(
                 dynamic.index.as_ref().map(|index| index.kind),
@@ -491,7 +538,10 @@ fn braced_substitution_preserves_literal_element_and_dollar_name() {
             assert!(dynamic.observed);
             assert!(
                 tcl_compiler::var_resolve::resolve_substitution_access(
-                    "${$x}", state, registry, Read
+                    "${$x}",
+                    state,
+                    registry.facts(),
+                    Read
                 )
                 .observed
             );
@@ -505,8 +555,8 @@ fn scalar_unset_preserves_alias() {
     let scalar = "set x 1\nupvar 0 x y\nunset y";
     with_probe_state(scalar, "tcl8.6", |state, registry| {
         assert_eq!(
-            resolve_place("y", state, false, registry),
-            resolve_place("x", state, false, registry)
+            resolve_place("y", state, false, registry.facts()),
+            resolve_place("x", state, false, registry.facts())
         );
     });
 }
@@ -517,11 +567,11 @@ fn unset_removes_element_trace_before_recreation() {
     crate::install_surfaces();
     let element = "set a(k) 1\ntrace add variable a(k) write callback\nunset a(k)";
     with_probe_state(element, "tcl8.6", |state, registry| {
-        assert!(!resolve_literal_access("a(k)", state, false, registry, Write).observed);
+        assert!(!resolve_literal_access("a(k)", state, false, registry.facts(), Write).observed);
     });
     let root = format!("{element}\nset a(k) 2\ntrace add variable a(k) write callback\nunset a");
     with_probe_state(&root, "tcl8.6", |state, registry| {
-        assert!(!resolve_literal_access("a(k)", state, false, registry, Write).observed);
+        assert!(!resolve_literal_access("a(k)", state, false, registry.facts(), Write).observed);
     });
 }
 
@@ -533,16 +583,16 @@ fn exact_trace_removal_counts_duplicates_and_tracks_cells_across_alias_retargeti
                  trace add variable y read callback\n\
                  upvar 0 z y";
     with_probe_state(added, "tcl8.6", |state, registry| {
-        assert!(!resolve_place("y", state, false, registry).observed);
-        assert!(resolve_place("x", state, false, registry).observed);
+        assert!(!resolve_place("y", state, false, registry.facts()).observed);
+        assert!(resolve_place("x", state, false, registry.facts()).observed);
     });
     let once = format!("{added}\ntrace remove variable x read callback");
     with_probe_state(&once, "tcl8.6", |state, registry| {
-        assert!(resolve_place("x", state, false, registry).observed);
+        assert!(resolve_place("x", state, false, registry.facts()).observed);
     });
     let twice = format!("{once}\ntrace remove variable x read callback");
     with_probe_state(&twice, "tcl8.6", |state, registry| {
-        assert!(!resolve_place("x", state, false, registry).observed);
+        assert!(!resolve_place("x", state, false, registry.facts()).observed);
     });
 }
 
@@ -557,7 +607,9 @@ fn namespace_deletion_removes_trace_registrations_from_old_cells() {
          namespace eval ::N {}",
         "tcl8.6",
         |state, registry| {
-            assert!(!resolve_literal_access("::N::x", state, false, registry, Write).observed);
+            assert!(
+                !resolve_literal_access("::N::x", state, false, registry.facts(), Write).observed
+            );
         },
     );
 }

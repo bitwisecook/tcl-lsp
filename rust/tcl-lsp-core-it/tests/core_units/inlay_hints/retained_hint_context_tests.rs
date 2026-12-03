@@ -18,13 +18,13 @@
 
 use super::*;
 use tcl_lexer::LineIndex;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 fn hints(
     source: &str,
     analysis: &AnalysisResult,
     profile: &'static tcl_dialect::DialectProfile,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Vec<InlayHint> {
     inlay_hints_in_program(
         source,
@@ -37,7 +37,7 @@ fn hints(
         },
         Some(analysis),
         tcl_lsp_core::definition::CallResolution {
-            registry: Some(registry),
+            registry: Some(registry.facts()),
             program: None,
         },
         true,
@@ -97,7 +97,12 @@ fn logical_format_hints_keep_actual_context_and_full_source_currency() {
             .analyse(source, "presentation-only");
         assert!(analysis.allows_lexical_declaration_advice());
         analysis.command_invocations.clear();
-        let out = hints(source, &analysis, input.unit_profile(), context.commands());
+        let out = hints(
+            source,
+            &analysis,
+            input.unit_profile(),
+            context.commands().facts(),
+        );
         assert_eq!(
             out.iter().any(|hint| hint.label == "year"),
             expected,
@@ -108,7 +113,7 @@ fn logical_format_hints_keep_actual_context_and_full_source_currency() {
                 &source.replace("%Y", "%m"),
                 &analysis,
                 input.unit_profile(),
-                context.commands()
+                context.commands().facts()
             ),
             [] as [tcl_lsp_core::inlay_hints::InlayHint; 0]
         );
@@ -121,7 +126,12 @@ fn logical_format_hints_keep_actual_context_and_full_source_currency() {
             input.lexer_config(),
         ));
         assert_eq!(
-            hints(source, &analysis, input.unit_profile(), context.commands()),
+            hints(
+                source,
+                &analysis,
+                input.unit_profile(),
+                context.commands().facts()
+            ),
             [] as [tcl_lsp_core::inlay_hints::InlayHint; 0]
         );
     }
@@ -144,7 +154,12 @@ fn logical_format_hints_keep_nested_escaped_words_and_refuse_captured_anchors() 
         let analysis = Analyser::new()
             .with_resolved_input(input.clone())
             .analyse(source, "presentation-only");
-        let out = hints(source, &analysis, input.unit_profile(), context.commands());
+        let out = hints(
+            source,
+            &analysis,
+            input.unit_profile(),
+            context.commands().facts(),
+        );
         let formats = out
             .iter()
             .filter(|hint| hint.label == "int")
@@ -169,9 +184,14 @@ fn logical_format_hints_keep_nested_escaped_words_and_refuse_captured_anchors() 
             .with_resolved_input(input.clone())
             .analyse(source, "presentation-only");
         assert!(
-            hints(source, &analysis, input.unit_profile(), context.commands())
-                .iter()
-                .all(|hint| hint.label != "int"),
+            hints(
+                source,
+                &analysis,
+                input.unit_profile(),
+                context.commands().facts()
+            )
+            .iter()
+            .all(|hint| hint.label != "int"),
             "{source}"
         );
     }
@@ -203,7 +223,7 @@ fn logical_format_escape_hints_use_the_complete_selected_grammar() {
                 source,
                 &analysis,
                 input.unit_profile(),
-                input.context_registry().commands()
+                input.context_registry().commands().facts()
             )
             .iter()
             .any(|hint| hint.label == "int"),
@@ -337,7 +357,12 @@ fn logical_parameter_hints_keep_actual_context_and_original_source_currency() {
             .with_resolved_input(input.clone())
             .analyse(source, "presentation-only");
         analysis.command_invocations.clear();
-        let out = hints(source, &analysis, input.unit_profile(), context.commands());
+        let out = hints(
+            source,
+            &analysis,
+            input.unit_profile(),
+            context.commands().facts(),
+        );
         assert_eq!(
             out.iter().any(|hint| hint.kind == InlayHintKind::Parameter),
             expected,
@@ -348,7 +373,7 @@ fn logical_parameter_hints_keep_actual_context_and_original_source_currency() {
                 "string cat C D",
                 &analysis,
                 input.unit_profile(),
-                context.commands()
+                context.commands().facts()
             ),
             [] as [tcl_lsp_core::inlay_hints::InlayHint; 0]
         );
@@ -361,7 +386,12 @@ fn logical_parameter_hints_keep_actual_context_and_original_source_currency() {
             input.lexer_config(),
         ));
         assert_eq!(
-            hints(source, &analysis, input.unit_profile(), context.commands()),
+            hints(
+                source,
+                &analysis,
+                input.unit_profile(),
+                context.commands().facts()
+            ),
             [] as [tcl_lsp_core::inlay_hints::InlayHint; 0]
         );
     }
@@ -383,7 +413,12 @@ fn logical_parameter_hints_keep_nested_and_prefix_ordinals_without_captured_anch
         let analysis = Analyser::new()
             .with_resolved_input(input.clone())
             .analyse(source, "presentation-only");
-        let out = hints(source, &analysis, input.unit_profile(), context.commands());
+        let out = hints(
+            source,
+            &analysis,
+            input.unit_profile(),
+            context.commands().facts(),
+        );
         let actual = out
             .iter()
             .filter(|hint| hint.label == "charIndex:")
@@ -409,12 +444,17 @@ fn logical_parameter_hints_keep_nested_and_prefix_ordinals_without_captured_anch
         let offset = u32::try_from(source.rfind(';').map_or(0, |offset| offset + 1)).unwrap();
         let position = LineIndex::new(source).position_at_utf16(offset, source);
         assert!(
-            hints(source, &analysis, input.unit_profile(), context.commands())
-                .iter()
-                .all(|hint| hint.kind != InlayHintKind::Parameter
-                    || hint.position_line < position.line
-                    || hint.position_line == position.line
-                        && hint.position_character < position.character.get()),
+            hints(
+                source,
+                &analysis,
+                input.unit_profile(),
+                context.commands().facts()
+            )
+            .iter()
+            .all(|hint| hint.kind != InlayHintKind::Parameter
+                || hint.position_line < position.line
+                || hint.position_line == position.line
+                    && hint.position_character < position.character.get()),
             "{source}"
         );
     }
@@ -430,7 +470,7 @@ fn original_hint_metadata_keeps_the_generation_after_reporting_maps_are_cleared(
     let profile = analysis.resolved_profile().unwrap();
     let retained_context = analysis.resolved_input.as_ref().unwrap().context_registry();
     let registry = retained_context.commands();
-    let expected = hints(source, &analysis, profile, registry);
+    let expected = hints(source, &analysis, profile, registry.facts());
     assert!(
         expected.iter().any(|hint| hint.label == "int"),
         "{expected:?}"
@@ -440,9 +480,12 @@ fn original_hint_metadata_keeps_the_generation_after_reporting_maps_are_cleared(
     analysis.global_scope.procs.clear();
     analysis.global_scope.variables.clear();
     analysis.dialect = "foreign presentation label".to_owned();
-    assert_eq!(hints(source, &analysis, profile, registry), expected);
     assert_eq!(
-        hints("format {%x} 3", &analysis, profile, registry),
+        hints(source, &analysis, profile, registry.facts()),
+        expected
+    );
+    assert_eq!(
+        hints("format {%x} 3", &analysis, profile, registry.facts()),
         [] as [tcl_lsp_core::inlay_hints::InlayHint; 0]
     );
 
@@ -458,7 +501,7 @@ fn original_hint_metadata_keeps_the_generation_after_reporting_maps_are_cleared(
     );
     analysis.resolved_input = Some(foreign);
     assert_eq!(
-        hints(source, &analysis, profile, registry),
+        hints(source, &analysis, profile, registry.facts()),
         [] as [tcl_lsp_core::inlay_hints::InlayHint; 0]
     );
 }
@@ -487,7 +530,7 @@ fn original_inlay_hints_keep_retained_profile_registry_and_whole_source() {
             source,
             &analysis,
             tcl_lsp_core::profile_for_dialect("jim"),
-            tcl_lsp_core::registry_for_dialect("jim")
+            tcl_lsp_core::registry_for_dialect("jim").facts()
         ),
         expected,
     );
@@ -504,7 +547,7 @@ fn original_inlay_hints_keep_retained_profile_registry_and_whole_source() {
             source,
             &analysis,
             profile,
-            tcl_lsp_core::registry_for_dialect("tcl8.6")
+            tcl_lsp_core::registry_for_dialect("tcl8.6").facts()
         ),
         [] as [tcl_lsp_core::inlay_hints::InlayHint; 0]
     );
@@ -521,7 +564,7 @@ fn original_format_hints_follow_actual_nested_roles_and_known_shadow() {
         source,
         &analysis,
         tcl_lsp_core::profile_for_dialect("jim"),
-        tcl_lsp_core::registry_for_dialect("jim"),
+        tcl_lsp_core::registry_for_dialect("jim").facts(),
     );
     assert!(out.iter().any(|hint| hint.label == "int"), "{out:?}");
     let source = "proc format args {return ignored}\nproc p {} {format {%d} 3}";
@@ -530,7 +573,7 @@ fn original_format_hints_follow_actual_nested_roles_and_known_shadow() {
         source,
         &analysis,
         tcl_lsp_core::profile_for_dialect("tcl8.6"),
-        tcl_lsp_core::registry_for_dialect("tcl8.6"),
+        tcl_lsp_core::registry_for_dialect("tcl8.6").facts(),
     );
     assert!(!out.iter().any(|hint| hint.label == "int"), "{out:?}");
 }

@@ -112,7 +112,7 @@ impl OriginalSourceInterpreterHandleBody {
         self.cell.creation.site().source.source_image() == image
             && self.config == config
             && self.context == *context.context()
-            && self.registry == context.commands().snapshot().semantic_key()
+            && self.registry == context.commands().facts().snapshot().semantic_key()
             && self
                 .cell
                 .creation
@@ -240,7 +240,7 @@ impl AdviceInvocationContext<'_> {
             original: Arc::from(native),
             body: body.clone(),
             context: self.context.context().clone(),
-            registry: self.context.commands().snapshot().semantic_key(),
+            registry: self.context.commands().facts().snapshot().semantic_key(),
             config: self.config,
         })
     }

@@ -27,6 +27,7 @@ use tcl_compiler::ir::Statement;
 use tcl_compiler::registry_invocation::RegistryInvocationResolution;
 use tcl_compiler::registry_invocation::resolve_command_tokens_with_metadata_context;
 use tcl_lexer::Span;
+use tcl_registry::facts::FactView;
 #[test]
 fn condition_argv_and_native_emitters_share_actual_abi_import_indices() {
     let mut module = WasmModule::new();
@@ -69,7 +70,7 @@ fn top_level_facts(source: &str) -> FunctionFacts {
     function_facts(
         &unit.top_level,
         &unit.ir_module,
-        context.commands(),
+        context.commands().facts(),
         &unit.command_mutations,
         true,
     )
@@ -115,7 +116,7 @@ fn native_source_unit_borrowed(
     let unit = CompilationUnit::build_with_context_registry(
         source,
         tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry: context.commands(),
+            registry: context.commands().facts(),
             defer_top_level: false,
             config,
             dialect: Some(profile),
@@ -131,7 +132,7 @@ fn native_source_unit_borrowed(
 fn assignment_facts(
     function: &FunctionUnit,
     unit: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> FunctionFacts {
     function_facts(
         function,
@@ -145,7 +146,7 @@ fn assignment_facts(
 fn original_assignment_diagnostics(
     function: &FunctionUnit,
     unit: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> String {
     let metadata = function.invocation_metadata_context_for_module(registry, &unit.ir_module);
     let initial = procedure_shadow_obligations(&unit.ir_module, registry, true)

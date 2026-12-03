@@ -54,7 +54,7 @@ fn public_ssa_reborrows_the_supplied_host_grammar_for_return_reads() {
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
         source,
         tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry,
+            registry: registry.facts(),
             config,
             dialect: Some(profile),
             defer_top_level: false,
@@ -70,11 +70,11 @@ fn public_ssa_reborrows_the_supplied_host_grammar_for_return_reads() {
         &block.terminator,
         Some(tcl_compiler::cfg::Terminator::Return { value: Some(value), .. }) if value == "$($::value)"
     )));
-    let explicit = build_ssa_with_config(cfg, registry, config);
+    let explicit = build_ssa_with_config(cfg, registry.facts(), config);
     assert!(cfg.blocks.keys().any(|&block| {
         explicit
             .var_symbol_at_terminator(block, "::value")
             .is_some()
     }));
-    assert_eq!(build_ssa(cfg, registry), explicit);
+    assert_eq!(build_ssa(cfg, registry.facts()), explicit);
 }

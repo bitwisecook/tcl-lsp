@@ -37,7 +37,7 @@ fn analyse_for_profile(
     let bindings = SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-        &registry,
+        registry.facts(),
         SourceAnalysisOptions {
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
             native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
@@ -67,7 +67,7 @@ fn actual_method_entry_links_declared_instance_cells_without_shadowing_formals()
         let bindings = SourceCommandBindings::analyse_with_options(
             &source,
             tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-            registry,
+            registry.facts(),
             SourceAnalysisOptions {
                 native_entry: Some(&entry),
                 invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
@@ -81,8 +81,10 @@ fn actual_method_entry_links_declared_instance_cells_without_shadowing_formals()
         let offset = u32::try_from(source.find("::info exists y").unwrap()).unwrap();
         let binding = bindings.invocation_at_source("::info", offset);
         let context = &binding.variable_context;
-        let x = tcl_compiler::var_resolve::resolve_literal_place("x", context, false, registry);
-        let y = tcl_compiler::var_resolve::resolve_literal_place("y", context, false, registry);
+        let x =
+            tcl_compiler::var_resolve::resolve_literal_place("x", context, false, registry.facts());
+        let y =
+            tcl_compiler::var_resolve::resolve_literal_place("y", context, false, registry.facts());
         assert!(matches!(
             x.cell.as_ref().map(|cell| &cell.owner),
             Some(tcl_names::place::CellOwner::Activation(_))
@@ -118,22 +120,30 @@ fn declared_receiver_factory_advice_keeps_unknown_execution_separate() {
         bindings.invocation_at_source("D", u32::try_from(source.find("D new").unwrap()).unwrap());
     assert!(factory.proved_class_definition_factory().is_none());
     assert!(factory.unknown);
-    let candidates = factory.class_factory_candidates(&registry);
+    let candidates = factory.class_factory_candidates(registry.facts());
     assert_eq!(candidates.len(), 1);
     assert_eq!(candidates[0].command, "::D");
     let dispatch =
         bindings.invocation_at_source("my", u32::try_from(source.find("my obj").unwrap()).unwrap());
-    assert!(dispatch.receiver_self_method_entry(&registry).is_none());
-    let methods = dispatch.declared_self_method_candidates(&registry);
+    assert!(
+        dispatch
+            .receiver_self_method_entry(registry.facts())
+            .is_none()
+    );
+    let methods = dispatch.declared_self_method_candidates(registry.facts());
     assert!(methods.iter().any(|entry| entry.name() == "obj"));
-    assert!(dispatch.proved_construction_result(&registry).is_none());
+    assert!(
+        dispatch
+            .proved_construction_result(registry.facts())
+            .is_none()
+    );
 
     let source = "oo::class create D {}; rename D {}; proc D args {return plain}; oo::class create C {method obj {} {return [D new]}}";
     let (bindings, registry) = analyse(source);
     let factory =
         bindings.invocation_at_source("D", u32::try_from(source.find("D new").unwrap()).unwrap());
     assert_eq!(
-        factory.class_factory_candidates(&registry),
+        factory.class_factory_candidates(registry.facts()),
         [] as [&tcl_compiler::command_binding::SourceCommandTarget; 0]
     );
 }
@@ -145,7 +155,7 @@ fn captured_dynamic_factory_selector_does_not_borrow_a_written_member() {
     let (bindings, registry) = analyse(source);
     let mut factory =
         bindings.invocation_at_source("D", u32::try_from(source.find("D new").unwrap()).unwrap());
-    assert_eq!(factory.class_factory_candidates(&registry).len(), 1);
+    assert_eq!(factory.class_factory_candidates(registry.facts()).len(), 1);
     for target in &mut factory.targets {
         target.prepended.insert(
             0,
@@ -153,7 +163,7 @@ fn captured_dynamic_factory_selector_does_not_borrow_a_written_member() {
         );
     }
     assert_eq!(
-        factory.class_factory_candidates(&registry),
+        factory.class_factory_candidates(registry.facts()),
         [] as [&tcl_compiler::command_binding::SourceCommandTarget; 0]
     );
 }
@@ -201,7 +211,7 @@ fn deferred_self_builtin_inventory_has_no_receiving_allocation() {
         let offset = u32::try_from(source.find("my variable").unwrap()).unwrap();
         let binding = bindings.invocation_at_source("my", offset);
         let candidate = binding
-            .receiver_self_builtin_candidates(&registry)
+            .receiver_self_builtin_candidates(registry.facts())
             .expect(source);
         assert_eq!(candidate.operation().is_some(), operation, "{source}");
         assert!(candidate.unknown(), "{source}");
@@ -221,7 +231,7 @@ fn deferred_self_builtin_inventory_has_no_receiving_allocation() {
         assert!(
             bindings
                 .invocation_at_source(head, offset)
-                .receiver_self_builtin_candidates(&registry)
+                .receiver_self_builtin_candidates(registry.facts())
                 .is_none(),
             "{source}"
         );
@@ -239,7 +249,7 @@ fn reached_self_builtin_selection_retains_actual_receiver_and_override() {
         let offset = u32::try_from(source.find("my variable").unwrap()).unwrap();
         let binding = bindings.invocation_at_source("my", offset);
         let candidate = binding
-            .receiver_self_builtin_candidates(&registry)
+            .receiver_self_builtin_candidates(registry.facts())
             .expect(&source);
         assert_eq!(candidate.operation().is_some(), builtin, "{source}");
         assert!(!candidate.unknown(), "{source}");
@@ -259,7 +269,9 @@ fn original_forward_override_cannot_select_the_stock_receiver_linker() {
             let (bindings, registry) = analyse_for_profile(&source, dialect);
             let offset = u32::try_from(source.find("my variable").unwrap()).unwrap();
             let binding = bindings.invocation_at_source("my", offset);
-            let candidate = binding.receiver_self_builtin_candidates(&registry).unwrap();
+            let candidate = binding
+                .receiver_self_builtin_candidates(registry.facts())
+                .unwrap();
             assert!(candidate.operation().is_none(), "{dialect}: {tail}");
             if tail.is_empty() {
                 assert!(bindings.original_completed_command_world().is_some());
@@ -283,7 +295,7 @@ fn internal_navigation_requires_the_reached_receiver_after_arguments() {
         let (bindings, registry) = analyse(&source);
         let offset = u32::try_from(source.find("my Q").unwrap()).unwrap();
         let binding = bindings.invocation_at_source("my", offset);
-        let entry = binding.receiver_self_method_entry(&registry);
+        let entry = binding.receiver_self_method_entry(registry.facts());
         assert_eq!(entry.is_some(), reached, "{source}");
         if let Some((receiver, entry, _)) = entry {
             assert_eq!(receiver.command, "::C");
@@ -297,7 +309,7 @@ fn internal_navigation_requires_the_reached_receiver_after_arguments() {
     assert!(
         bindings
             .invocation_at_source("my", offset)
-            .receiver_self_method_entry(&registry)
+            .receiver_self_method_entry(registry.facts())
             .is_none()
     );
 }
@@ -317,7 +329,7 @@ fn private_dispatcher_replacement_is_distinct_from_class_dispatch() {
         assert!(
             bindings
                 .invocation_at_source("my", offset)
-                .receiver_self_method_entry(&registry)
+                .receiver_self_method_entry(registry.facts())
                 .is_none(),
             "{source}"
         );
@@ -366,7 +378,8 @@ fn class_object_method_entry_does_not_borrow_instance_variable_links() {
     let offset = u32::try_from(source.find("::info exists x").unwrap()).unwrap();
     let binding = bindings.invocation_at_source("::info", offset);
     let context = &binding.variable_context;
-    let place = tcl_compiler::var_resolve::resolve_literal_place("x", context, false, &registry);
+    let place =
+        tcl_compiler::var_resolve::resolve_literal_place("x", context, false, registry.facts());
     assert!(!matches!(
         place.cell.as_ref().map(|cell| &cell.owner),
         Some(tcl_names::place::CellOwner::AllocatedInstance(_))
@@ -407,7 +420,9 @@ fn actual_builtin_links_use_allocated_storage_and_survive_method_return() {
         let offset = u32::try_from(source.rfind("$answer").unwrap()).unwrap();
         let point = bindings.invocation_at_source("puts", offset.saturating_sub(5));
         assert_eq!(
-            point.variable_context.literal_value("answer", &registry),
+            point
+                .variable_context
+                .literal_value("answer", registry.facts()),
             Some("7"),
             "{source}"
         );

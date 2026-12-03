@@ -269,7 +269,7 @@ const MAX_CACHE_ENTRIES: usize = 8192;
 /// only when declared inputs permit it; unavailable hosts retain the family's
 /// silence.
 #[must_use]
-pub fn dispatch(slot: HookSlot, call: &HookCall<'_>) -> HookAnswer {
+pub(crate) fn dispatch(slot: HookSlot, call: &HookCall<'_>) -> HookAnswer {
     if external_evaluators_blocked() {
         return HookAnswer::Abstain;
     }

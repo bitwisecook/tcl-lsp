@@ -362,7 +362,7 @@ impl Analyser {
         let Ok(context) = self.try_analysis_context() else {
             return own;
         };
-        own.over_workspace_procedures(Some(workspace), context.commands())
+        own.over_workspace_procedures(Some(workspace), context.commands().facts())
     }
 
     /// Supply the workspace's **subclass-provided method** view — the

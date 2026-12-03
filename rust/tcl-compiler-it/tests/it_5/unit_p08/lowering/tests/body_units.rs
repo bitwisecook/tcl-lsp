@@ -32,7 +32,7 @@ fn crlf_namespace_eval_body_unit_spans_its_written_region() {
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let module = super::super::lower_to_ir_with_dialect(
         source,
-        registry,
+        registry.facts(),
         tcl_lexer::LexerConfig::for_dialect("tcl8.6"),
         Some(tcl_dialect::DialectProfile::find("tcl8.6").expect("profile")),
     );
@@ -57,7 +57,7 @@ fn apply_body_proc_registers_in_lambda_namespace_not_callers() {
     let src = "namespace eval foo {\n\
                    \x20   apply {{} { proc helper {} { return 1 } }}\n\
                    }\n";
-    let m = lower_to_ir(src, &reg());
+    let m = lower_to_ir(src, reg().facts());
     assert!(
         fixture_id_if_present(&m.procedures, "::helper").is_some(),
         "apply body proc must register in the global namespace: {:?}",
@@ -75,7 +75,7 @@ fn apply_body_proc_uses_explicit_lambda_namespace() {
     crate::install_surfaces();
     // A lambda whose element 2 pins a namespace runs its body there.
     let src = "apply {{} { proc helper {} { return 1 } } ::bar}\n";
-    let m = lower_to_ir(src, &reg());
+    let m = lower_to_ir(src, reg().facts());
     assert!(
         fixture_id_if_present(&m.procedures, "::bar::helper").is_some(),
         "explicit lambda namespace must be honoured: {:?}",
@@ -92,7 +92,7 @@ fn apply_body_proc_uses_explicit_lambda_namespace() {
 fn apply_relative_lambda_namespace_homes_globally_not_to_the_caller() {
     crate::install_surfaces();
     let src = "proc ::caller::p {} { apply {{} { proc helper {} { return 1 } } sub} }\n";
-    let m = lower_to_ir(src, &reg());
+    let m = lower_to_ir(src, reg().facts());
     assert!(
         fixture_id_if_present(&m.procedures, "::sub::helper").is_some(),
         "relative lambda ns must resolve against ::: {:?}",

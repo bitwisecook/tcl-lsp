@@ -60,7 +60,7 @@ fn invoke(
     words: &[WordExpr],
 ) -> ExecutableInstruction {
     let resolution = resolve_word_exprs(
-        registry(),
+        registry().facts(),
         Some(SemanticContext::for_environment("tcl9.0")),
         words,
     )

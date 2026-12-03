@@ -204,7 +204,7 @@ fn literal_with_embedded_stx_appears_escaped_in_disassembly() {
         expr: None,
         braced: false,
     });
-    let fa = codegen_function(&cfg, &[], false, &registry());
+    let fa = codegen_function(&cfg, &[], false, registry().facts());
     let text = format_function_asm(&fa);
     assert!(!text.contains('\x02'));
     assert!(text.contains("\\u0000\\u0002-"));

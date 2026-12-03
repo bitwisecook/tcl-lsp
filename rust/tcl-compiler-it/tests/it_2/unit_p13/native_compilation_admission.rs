@@ -29,7 +29,10 @@ fn lowered_and_cfg_entries_retain_the_same_compiler_obligation() {
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.4").unwrap());
     let source = "set flag 0; set before 1; if {$flag} {set}";
     let direct = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
-        source, &registry, false, "tcl8.4",
+        source,
+        registry.facts(),
+        false,
+        "tcl8.4",
     );
     assert!(
         direct
@@ -52,7 +55,7 @@ fn lowered_and_cfg_entries_retain_the_same_compiler_obligation() {
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_source_entry(
         source,
         tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry: &registry,
+            registry: registry.facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::from_grammar(profile.grammar),
             dialect: Some(profile),

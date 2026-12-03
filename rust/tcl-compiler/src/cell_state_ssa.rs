@@ -20,8 +20,7 @@
 //! predecessors and overlapping writes, never block enumeration order.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
-
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 use crate::cfg::{BlockId, Function};
 use crate::place_bridge::{read_places_at, terminator_read_places_at};
@@ -49,7 +48,7 @@ struct Access {
 pub fn build_cell_state_ssa(
     cfg: &Function,
     points: &PointResolveContexts,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Result<StateSsa<Place>, StateSsaError> {
     let accesses = collect_accesses(cfg, points, registry)?;
     let mut locations = Vec::new();
@@ -102,7 +101,7 @@ fn allocate(next: &mut u32) -> Result<StateVersion, StateSsaError> {
 fn collect_accesses(
     cfg: &Function,
     points: &PointResolveContexts,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Result<BTreeMap<BlockId, Vec<Access>>, StateSsaError> {
     let mut accesses = BTreeMap::new();
     let mut next = 0;
@@ -149,7 +148,7 @@ fn collect_terminator_accesses(
     terminator: &crate::cfg::Terminator,
     block: BlockId,
     points: &PointResolveContexts,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     represented_writes: &std::collections::HashSet<u32>,
     next: &mut u32,
 ) -> Result<Vec<Access>, StateSsaError> {
@@ -187,7 +186,7 @@ fn collect_statement_accesses(
     statement: &crate::ir::Statement,
     point: (BlockId, usize),
     points: &PointResolveContexts,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     represented_writes: &std::collections::HashSet<u32>,
     next: &mut u32,
 ) -> Result<Vec<Access>, StateSsaError> {
@@ -269,7 +268,7 @@ fn collect_statement_accesses(
 fn unrepresented_read_clobbers(
     points: &PointResolveContexts,
     point: (BlockId, usize),
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     represented_writes: &std::collections::HashSet<u32>,
 ) -> Vec<Place> {
     let mut nested_clobbers = Vec::new();

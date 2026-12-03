@@ -42,7 +42,7 @@ fn labels_at(source: &str, dialect: &'static str, line: u32, character: u32) -> 
         line,
         character,
         &analysis,
-        Some(registry),
+        Some(registry.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile(),
     )

@@ -109,7 +109,7 @@ impl SourceConditionalRegionEntry {
             .input()
             .borrowed_context_registry();
         (context.context() == expected.context()
-            && context.commands().snapshot() == expected.commands().snapshot())
+            && context.commands().facts().snapshot() == expected.commands().facts().snapshot())
         .then(|| Arc::clone(&self.0.graph))
     }
 
@@ -914,7 +914,11 @@ fn walk_region_uncached(
     )?;
     let supplied = point.internal_region_entry()?;
     let options = supplied.options();
-    let mut state = point.child_state(context.commands(), options, Some(frame.context.config))?;
+    let mut state = point.child_state(
+        context.commands().facts(),
+        options,
+        Some(frame.context.config),
+    )?;
     let origin = Arc::new(SourceOriginId::from_kind(
         SourceOriginKind::InheritedPoint {
             parent: point.source_origin(),
@@ -963,7 +967,7 @@ fn walk_region_uncached(
         frame.base,
         frame.commands.get(frame.next..)?,
         &mut state,
-        &frame.context.borrowed(context.commands()),
+        &frame.context.borrowed(context.commands().facts()),
         None,
     );
     trace_source_procedure_region(&origin, &entry, &frame, &outcomes, &bindings);

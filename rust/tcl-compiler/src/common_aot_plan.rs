@@ -194,7 +194,7 @@ impl AotMetadataSelection {
     fn for_function<'a>(
         self,
         function: &'a FunctionUnit,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         module: &crate::ir::Module,
     ) -> Option<InvocationMetadataContext<'a>> {
         match self {
@@ -216,7 +216,7 @@ impl CommonAotProofPlan {
     #[must_use]
     pub fn build(
         unit: &CompilationUnit,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         context: Option<SemanticContext>,
         config: SemanticOptimisationConfig,
         environment: CommonAotEnvironment,
@@ -236,7 +236,7 @@ impl CommonAotProofPlan {
     #[must_use]
     pub fn build_with_retained_metadata(
         unit: &CompilationUnit,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         config: SemanticOptimisationConfig,
         environment: CommonAotEnvironment,
     ) -> Self {
@@ -251,7 +251,7 @@ impl CommonAotProofPlan {
 
     fn build_with_selection(
         unit: &CompilationUnit,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         selection: AotMetadataSelection,
         config: SemanticOptimisationConfig,
         environment: CommonAotEnvironment,

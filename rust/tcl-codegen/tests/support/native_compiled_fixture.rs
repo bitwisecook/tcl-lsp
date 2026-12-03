@@ -236,8 +236,14 @@ impl CompileService for ObserveCompilation {
             let registry =
                 tcl_registry::model::ingress::static_context_for_profile(profile).commands();
             let wrapped = result.is_ok()
-                && NativeCompiledProcedure::lower(request, registry, profile, entry, dispatch)
-                    .is_ok();
+                && NativeCompiledProcedure::lower(
+                    request,
+                    registry.facts(),
+                    profile,
+                    entry,
+                    dispatch,
+                )
+                .is_ok();
             let active_grammar = BytecodeCompileService::native_entry_options(entry, Some(profile))
                 .invocation_dialect
                 .and_then(tcl_native_model::InvocationDialect::parameter_grammar);
@@ -251,7 +257,8 @@ impl CompileService for ObserveCompilation {
         }
         let compiled = result?;
         let registry = tcl_registry::model::ingress::static_context_for_profile(profile).commands();
-        let original = NativeCompiledProcedure::lower(request, registry, profile, entry, dispatch)?;
+        let original =
+            NativeCompiledProcedure::lower(request, registry.facts(), profile, entry, dispatch)?;
         self.observed.borrow_mut().push((original, entry.clone()));
         Ok(compiled)
     }

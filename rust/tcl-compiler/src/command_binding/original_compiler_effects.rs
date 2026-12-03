@@ -20,6 +20,7 @@
 
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
+use tcl_registry::NativeCompilerNameEffectSelection;
 
 use super::{ModuleCommandBindings, SourceExecutionContext};
 use crate::signature_scan::scope::SignatureSourceNameInput;

@@ -172,7 +172,7 @@ pub(super) fn boxed_body_resolution<'r: 'w, 'w>(
 ) -> Box<tcl_registry::StructuredInvocationResolution<'r, 'w>> {
     Box::new(
         tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-            context.commands(),
+            context.commands().facts(),
             Some(context.context()),
             tcl_registry::InvocationWords::structured(
                 tcl_registry::InvocationWord::Literal(command),

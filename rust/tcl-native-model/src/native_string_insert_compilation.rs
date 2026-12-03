@@ -22,9 +22,9 @@
 //! string and the insertion. A dynamic index, or any word count but three
 //! operands, fails the member compiler.
 
+use crate::native_compilation::NativeCompilerImplementationLookup;
 use crate::native_compilation::{
-    NativeCompilationSelection, NativeCompilationWordShape as Shape,
-    NativeCompilerImplementationLookup, NativeNamedInvocationProtocol,
+    NativeCompilationSelection, NativeCompilationWordShape as Shape, NativeNamedInvocationProtocol,
 };
 use crate::native_compiler_word_projection::{
     NativeCompilerWordOperand, project_native_compiler_words,
@@ -33,7 +33,8 @@ use crate::native_compiler_words::NativeCompilerWords;
 use crate::native_scalar_compilation::NativeScalarScope;
 use tcl_dialect::TclVersion;
 
-pub(crate) const STRING_INSERT_IMPLEMENTATION: NativeCompilerImplementationLookup =
+/// The original private `string insert` worker its compiler names.
+pub const STRING_INSERT_IMPLEMENTATION: NativeCompilerImplementationLookup =
     NativeCompilerImplementationLookup {
         ensemble: "::string",
         member: "insert",
@@ -184,7 +185,7 @@ mod tests {
     use NativeStringInsertOperation as Operation;
 
     fn recipe(source: &str, version: TclVersion) -> Option<NativeStringInsertInstruction> {
-        let dialect = tcl_native_model::InvocationDialect::for_version(version);
+        let dialect = crate::InvocationDialect::for_version(version);
         let parsed = tcl_lexer::native_script_words_in(
             tcl_lexer::SourceImage::native(source.as_bytes()),
             tcl_lexer::Span::new(0, u32::try_from(source.len()).unwrap()),

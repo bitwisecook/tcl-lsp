@@ -68,7 +68,7 @@ impl FreshAnalysisDriver {
         let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input_and_source_settings(
             &text,
             tcl_compiler::compilation_unit::UnitBuildOptions {
-                registry,
+                registry: registry.facts(),
                 defer_top_level: false,
                 config: input.lexer_config(),
                 dialect: Some(input.unit_profile()),
@@ -78,7 +78,7 @@ impl FreshAnalysisDriver {
             None,
             input,
             &settings,
-        ).with_interprocedural(registry, Some(input.unit_profile()));
+        ).with_interprocedural(registry.facts(), Some(input.unit_profile()));
         self.analyser.set_cu_override(Arc::new(unit));
         self.analyse(&text, dialect, None)
     }
@@ -198,7 +198,7 @@ impl Backend {
                     && cached.resolved_input.as_ref() == Some(&input)
                     && cached.accepts_source_analyser_settings(
                         &text,
-                        input.borrowed_context_registry().commands(),
+                        input.borrowed_context_registry().commands().facts(),
                         &driver.analyser,
                     )
                 {

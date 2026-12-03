@@ -215,7 +215,7 @@ impl AnalysisResult {
     pub fn original_procedure_formals(
         &self,
         declaration: &crate::signature_scan::original_name::SourceDeclarationMetadata<ProcDef>,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<crate::signature_scan::formal_parameters::SignatureSourceFormalParameters> {
         if !self.retains_original_procedure(declaration)
             || !self.matches_original_source_image(
@@ -237,7 +237,7 @@ impl AnalysisResult {
     pub fn conditional_native_procedure_formal_name_sources(
         &self,
         declaration: &crate::signature_scan::original_name::SourceDeclarationMetadata<ProcDef>,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<Vec<crate::signature_scan::formal_parameters::OriginalSourceFormalName>> {
         if !self
             .original_procedure_metadata
@@ -274,7 +274,7 @@ impl AnalysisResult {
     pub fn original_procedure_formal_name_sources(
         &self,
         declaration: &crate::signature_scan::original_name::SourceDeclarationMetadata<ProcDef>,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<Vec<crate::signature_scan::formal_parameters::OriginalSourceFormalName>> {
         if !self.retains_original_procedure(declaration)
             || !self.matches_original_source_image(

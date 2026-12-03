@@ -276,6 +276,7 @@ impl SourceInvocationBinding {
                 &input
                     .context_registry()
                     .commands()
+                    .facts()
                     .snapshot()
                     .semantic_key(),
             )
@@ -296,7 +297,7 @@ impl SourceInvocationBinding {
             .baseline
             .declared_surface
             .as_ref()?
-            .document_surface(context.commands());
+            .document_surface(context.commands().facts());
         let declaration = surface.declared_command(&candidate.name)?;
         DeclaredSourceSelection::authored(
             site.clone(),

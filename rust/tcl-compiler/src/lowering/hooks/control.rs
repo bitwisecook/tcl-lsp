@@ -118,7 +118,7 @@ pub fn try_lower_expr(cmd: &LoweringCommand<'_>) -> Option<Statement> {
 pub fn try_lower_return(
     cmd: &LoweringCommand<'_>,
     aliases: &CommandAliasMap,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     context: Option<&tcl_registry::model::ResolvedContext>,
 ) -> Option<Statement> {
     let barrier = |reason: &str| Statement::Barrier {
@@ -199,7 +199,7 @@ struct ReturnValueLowering {
 fn lower_return_value(
     cmd: &LoweringCommand<'_>,
     aliases: &CommandAliasMap,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     context: Option<&tcl_registry::model::ResolvedContext>,
 ) -> ReturnValueLowering {
     let mut expr = None;

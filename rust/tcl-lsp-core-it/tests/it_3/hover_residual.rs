@@ -422,7 +422,7 @@ fn residual_hover_option_word_of_command() {
     let analysis = analyse(src);
     let reg = registry();
     // Cursor on the `-exact` option word.
-    let h = hover(src, 0, 11, &analysis, Some(&reg)).expect("option hover");
+    let h = hover(src, 0, 11, &analysis, Some(reg.facts())).expect("option hover");
     assert!(
         h.value.contains("option of `lsearch`"),
         "expected option framing: {}",
@@ -442,7 +442,7 @@ fn residual_hover_cursor_on_command_word_is_not_subcommand() {
     let analysis = analyse(src);
     let reg = registry();
     // Cursor on the `string` command word (col 2), NOT on `length`.
-    let h = hover(src, 0, 2, &analysis, Some(&reg)).expect("command hover");
+    let h = hover(src, 0, 2, &analysis, Some(reg.facts())).expect("command hover");
     assert!(h.value.contains("built-in command"), "{}", h.value);
     assert!(
         h.value.contains("length"),
@@ -733,7 +733,7 @@ fn residual_hover_var_intrep_string_with_registry() {
     let analysis = analyse(src);
     let reg = registry();
     // Cursor on the `$s` reference (line 1, col 6).
-    let h = hover(src, 1, 6, &analysis, Some(&reg)).expect("var hover");
+    let h = hover(src, 1, 6, &analysis, Some(reg.facts())).expect("var hover");
     assert!(h.value.contains("**Variable** `s`"), "{}", h.value);
     assert!(
         h.value.contains("**Inferred intrep**"),
@@ -831,5 +831,5 @@ fn residual_hover_unknown_command_with_registry_is_none() {
     let src = "totallymadeupcmd arg\n";
     let analysis = analyse(src);
     let reg = registry();
-    assert!(hover(src, 0, 4, &analysis, Some(&reg)).is_none());
+    assert!(hover(src, 0, 4, &analysis, Some(reg.facts())).is_none());
 }

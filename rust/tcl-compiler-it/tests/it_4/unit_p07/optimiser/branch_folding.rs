@@ -58,7 +58,7 @@ fn branch_proc_calls_propagates_constant_into_non_folded_branch() {
     // the "no constant available" code path.
     let cu = CompilationUnit::build_for(
         "set cond 1\nif {$flag} { set cond 2 }\nif {$cond} { set x 1 }",
-        &registry(),
+        registry().facts(),
         false,
     );
     let mut ctx = PassContext::new(&cu.source, InterproceduralAnalysis::default());
@@ -83,7 +83,7 @@ fn branch_proc_calls_emits_o100_when_const_propagates() {
     let registry = registry();
     let cu = CompilationUnit::build_for(
         "set y [gets stdin]\nset x 5\nif {$x < $y} { set z 1 }",
-        &registry,
+        registry.facts(),
         false,
     );
     let mut ctx = crate::unit_p07::optimiser::pass_context::build_pass_context(
@@ -113,7 +113,7 @@ fn branch_proc_calls_emits_o100_when_const_propagates() {
 fn missing_terminator_source_owner_declines_source_rewrite() {
     crate::install_surfaces();
     let source = "if {2 + 2 == 4} { puts a } else { puts b }";
-    let mut cu = CompilationUnit::build_for(source, &registry(), false);
+    let mut cu = CompilationUnit::build_for(source, registry().facts(), false);
     cu.top_level.cfg.terminator_sources.clear();
     let mut ctx = build_ctx(source);
     run(&mut ctx, &cu);
@@ -129,7 +129,11 @@ fn branch_folding_runs_via_run_passes_dispatch() {
     crate::install_surfaces();
     // Smoke-test the PassId::BranchFolding wiring end-to-end
     // from a real source string using the full pipeline.
-    let cu = CompilationUnit::build_for("if {1} { set x 1 } else { set y 2 }", &registry(), false);
+    let cu = CompilationUnit::build_for(
+        "if {1} { set x 1 } else { set y 2 }",
+        registry().facts(),
+        false,
+    );
     let mut ctx = build_ctx(&cu.source);
     tcl_compiler::optimiser::run_passes(&mut ctx, &cu, &[PassId::BranchFolding]);
     assert!(
@@ -150,7 +154,7 @@ fn branch_condition_redundant_expr_emits_o115() {
     let registry = registry();
     let cu = CompilationUnit::build_for(
         "if {[expr {$x}]} { puts a } else { puts b }",
-        &registry,
+        registry.facts(),
         false,
     );
     let mut ctx = crate::unit_p07::optimiser::pass_context::build_pass_context(
@@ -176,10 +180,10 @@ fn renamed_expr_blocks_branch_condition_unwrap() {
     // the O115 unwrap must not fire.
     let source = "rename expr real_expr\nif {[expr {$x}]} { puts a } else { puts b }";
     let reg = registry();
-    let cu = CompilationUnit::build_for(source, &reg, false);
+    let cu = CompilationUnit::build_for(source, reg.facts(), false);
     let mut ctx = build_ctx(&cu.source);
     ctx.command_mutations =
-        tcl_compiler::command_binding::scan_module_command_mutations(&cu.ir_module, &reg);
+        tcl_compiler::command_binding::scan_module_command_mutations(&cu.ir_module, reg.facts());
     tcl_compiler::optimiser::run_passes(&mut ctx, &cu, &[PassId::BranchFolding]);
     assert!(
         ctx.optimisations.iter().all(|o| o.code != DiagCode::O115),
@@ -198,10 +202,10 @@ fn plain_branch_condition_fold_unaffected_by_expr_rename() {
     // branch fold.
     let source = "rename expr real_expr\nif {2 + 2 == 4} { puts a } else { puts b }";
     let reg = registry();
-    let cu = CompilationUnit::build_for(source, &reg, false);
+    let cu = CompilationUnit::build_for(source, reg.facts(), false);
     let mut ctx = build_ctx(&cu.source);
     ctx.command_mutations =
-        tcl_compiler::command_binding::scan_module_command_mutations(&cu.ir_module, &reg);
+        tcl_compiler::command_binding::scan_module_command_mutations(&cu.ir_module, reg.facts());
     tcl_compiler::optimiser::run_passes(&mut ctx, &cu, &PassId::all());
     assert!(
         ctx.optimisations

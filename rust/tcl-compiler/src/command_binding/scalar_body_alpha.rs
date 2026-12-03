@@ -72,7 +72,7 @@ impl OriginalScalarBodyAlphaRename {
 
     /// Exact semantic Registry selection retained by this equivalence proof.
     #[must_use]
-    pub fn matches_registry(&self, registry: &tcl_registry::CommandRegistry) -> bool {
+    pub fn matches_registry(&self, registry: tcl_registry::facts::FactView<'_>) -> bool {
         self.registry == registry.snapshot().semantic_key()
     }
 }
@@ -110,7 +110,7 @@ impl OriginalLocalStoreAlphaRename {
     }
     /// Exact semantic Registry selection used for both original operations.
     #[must_use]
-    pub fn matches_registry(&self, registry: &tcl_registry::CommandRegistry) -> bool {
+    pub fn matches_registry(&self, registry: tcl_registry::facts::FactView<'_>) -> bool {
         self.registry == registry.snapshot().semantic_key()
     }
 }
@@ -128,7 +128,7 @@ struct ScalarAlphaRowContext<'a> {
     name: &'a tcl_core_types::NameBytes,
     image: &'a SourceImage,
     config: LexerConfig,
-    registry: &'a tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'a>,
 }
 
 fn validate_alpha_formal<'a>(
@@ -242,7 +242,7 @@ fn validate_alpha_return_contract(
     row: &super::declaration_layout::DeclarationLayoutObservation,
     target: &super::SourceCommandTarget,
     config: LexerConfig,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<()> {
     trace_alpha("return-contract", body_site.offset);
     let advice = super::original_site_operand_layout_advice(
@@ -300,7 +300,7 @@ impl SourceCommandBindings {
         >,
         symbol: &SignatureSourceVariableSymbol,
         proposed: &[u8],
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<OriginalScalarBodyAlphaRename> {
         let body = self.original_declared_procedure_at(declaration.declaration_site(), registry)?;
         if body.original_parameters.as_ref()?.parameters().len() != 1 {
@@ -316,7 +316,7 @@ impl SourceCommandBindings {
         >,
         symbol: &SignatureSourceVariableSymbol,
         proposed: &[u8],
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<OriginalScalarBodyAlphaRename> {
         let site = declaration.declaration_site();
         trace_alpha("consumer-correspondence", site.offset);
@@ -514,7 +514,7 @@ impl SourceCommandBindings {
         >,
         symbol: &SignatureSourceVariableSymbol,
         proposed: &[u8],
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<OriginalLocalStoreAlphaRename> {
         let site = declaration.declaration_site();
         let config = declaration.name_input().lexer_config();
@@ -741,7 +741,7 @@ fn validate_local_store_contract(
     row: &super::declaration_layout::DeclarationLayoutObservation,
     target: &super::SourceCommandTarget,
     config: LexerConfig,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<()> {
     let advice = super::original_site_operand_layout_advice(
         site,

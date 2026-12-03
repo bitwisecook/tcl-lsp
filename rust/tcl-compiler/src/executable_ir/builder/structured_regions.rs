@@ -34,8 +34,9 @@ use crate::ir::Script;
 use crate::ir::Statement;
 use crate::ir::SwitchMode;
 use crate::registry_invocation::InvocationMetadataContext;
+use tcl_registry::SemanticOperationId;
+use tcl_registry::facts::FactView;
 use tcl_registry::hooks::LoweringHookId;
-use tcl_registry::{CommandRegistry, SemanticOperationId};
 use tcl_source::words::NodeId;
 use tcl_source::words::SourceSite;
 
@@ -91,7 +92,7 @@ impl FunctionBuilder {
     #[allow(clippy::too_many_arguments, clippy::too_many_lines)]
     pub(super) fn emit_structured_region(
         &mut self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         context: Option<InvocationMetadataContext<'_>>,
         statement: &Statement,
         original_tokens: Option<&crate::ir::CommandTokens>,
@@ -304,7 +305,7 @@ impl FunctionBuilder {
     #[allow(clippy::too_many_arguments)]
     fn emit_if(
         &mut self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         context: Option<InvocationMetadataContext<'_>>,
         statement: &Statement,
         original_tokens: Option<&crate::ir::CommandTokens>,
@@ -361,7 +362,7 @@ impl FunctionBuilder {
     #[allow(clippy::too_many_lines)]
     fn emit_condition_loop(
         &mut self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         context: Option<InvocationMetadataContext<'_>>,
         statement: &Statement,
         original_tokens: Option<&crate::ir::CommandTokens>,
@@ -434,7 +435,7 @@ impl FunctionBuilder {
     #[allow(clippy::too_many_arguments)]
     fn emit_cursor_loop(
         &mut self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         context: Option<InvocationMetadataContext<'_>>,
         statement: &Statement,
         original_tokens: Option<&crate::ir::CommandTokens>,
@@ -524,7 +525,7 @@ impl FunctionBuilder {
     #[allow(clippy::too_many_arguments)]
     fn emit_switch(
         &mut self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         context: Option<InvocationMetadataContext<'_>>,
         statement: &Statement,
         original_tokens: Option<&crate::ir::CommandTokens>,
@@ -626,7 +627,7 @@ impl FunctionBuilder {
 }
 
 fn original_switch_subject_source(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     statement: &Statement,
     tokens: &crate::ir::CommandTokens,
     parts: &SwitchParts<'_>,
@@ -683,7 +684,7 @@ fn next_switch_body(
 }
 
 fn original_list_iterator_sources(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     statement: &Statement,
     iterators: &[crate::ir::ForeachIterator],
 ) -> Option<Vec<(Vec<String>, usize)>> {

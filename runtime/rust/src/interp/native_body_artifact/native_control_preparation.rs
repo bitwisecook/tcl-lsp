@@ -126,7 +126,7 @@ impl Builder<'_> {
                 }
                 Visit::Expression(operand) => {
                     let program =
-                        tcl_registry::native_expression_program::prepare_native_expression_program(
+                        tcl_native_model::native_expression_program::prepare_native_expression_program(
                             captured,
                             operand,
                             self.interp.native_invocation_dialect(),
@@ -145,7 +145,7 @@ impl Builder<'_> {
         captured: &NativeCompilerWords<'_>,
         visits: &[Visit],
     ) -> Result<(), ValueError> {
-        if tcl_registry::native_expression_program::control_boolean_probes_match(
+        if tcl_native_model::native_expression_program::control_boolean_probes_match(
             visits,
             captured,
             self.stamp.expression_policy.as_ref(),

@@ -19,11 +19,12 @@
 //! Positioned original declaration grammar for source navigation.
 
 use super::{
-    CommandRegistry, CommandTokens, EffectiveInvocationWord, InvocationWord,
-    RegistryInvocationResolution, effective_invocation_word, effective_words_for_target,
-    frozen_argument_words, resolve_registry_words_in_realm,
+    CommandTokens, EffectiveInvocationWord, InvocationWord, RegistryInvocationResolution,
+    effective_invocation_word, effective_words_for_target, frozen_argument_words,
+    resolve_registry_words_in_realm,
 };
 use crate::signature_scan::scope::SignatureNamespaceChild;
+use tcl_registry::facts::FactView;
 
 /// A declaration name and its original written argument. This is source
 /// navigation advice, never a successful alias, physical cell or editable
@@ -921,7 +922,7 @@ fn written_alias_operand<'a>(
 }
 
 pub(crate) fn original_declaration_assistance(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     tokens: &CommandTokens,
     advice: &crate::command_binding::OriginalCompilationLookupAdvice,
 ) -> Option<OriginalDeclarationAssistance> {

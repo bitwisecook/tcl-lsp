@@ -160,7 +160,7 @@ impl OriginalProjectSourceLoad {
             && self.words.matches_source(image, input.lexer_config())
             && self
                 .words
-                .matches_registry(input.borrowed_context_registry().commands())
+                .matches_registry(input.borrowed_context_registry().commands().facts())
             && self.words.context() == Some(input.borrowed_context_registry().context())
             && self
                 .path_word()

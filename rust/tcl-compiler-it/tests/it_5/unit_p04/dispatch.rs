@@ -33,7 +33,7 @@ fn unknown_command_returns_none() {
     let plain = tcl_compiler::environment_ingress::context_for_profile(
         tcl_dialect::DialectProfile::plain_tcl(),
     );
-    let sig = signature_for_command(&reg, "definitely_not_a_command_xyz", plain.context());
+    let sig = signature_for_command(reg.facts(), "definitely_not_a_command_xyz", plain.context());
     assert!(sig.is_none());
 }
 
@@ -44,8 +44,8 @@ fn simple_command_returns_simple_sig() {
     let plain = tcl_compiler::environment_ingress::context_for_profile(
         tcl_dialect::DialectProfile::plain_tcl(),
     );
-    let sig =
-        signature_for_command(&reg, "set", plain.context()).expect("set should be in registry");
+    let sig = signature_for_command(reg.facts(), "set", plain.context())
+        .expect("set should be in registry");
     let CommandSignature::Simple(cs) = sig else {
         panic!("expected Simple, got {sig:?}");
     };
@@ -60,7 +60,7 @@ fn subcommand_command_returns_with_subcommands() {
     let plain = tcl_compiler::environment_ingress::context_for_profile(
         tcl_dialect::DialectProfile::plain_tcl(),
     );
-    let sig = signature_for_command(&reg, "string", plain.context())
+    let sig = signature_for_command(reg.facts(), "string", plain.context())
         .expect("string should be in registry");
     let CommandSignature::WithSubcommands(scs) = sig else {
         panic!("expected WithSubcommands, got {sig:?}");
@@ -80,7 +80,8 @@ fn proc_returns_simple_sig_with_arity() {
     let plain = tcl_compiler::environment_ingress::context_for_profile(
         tcl_dialect::DialectProfile::plain_tcl(),
     );
-    let sig = signature_for_command(&reg, "proc", plain.context()).expect("proc should be there");
+    let sig =
+        signature_for_command(reg.facts(), "proc", plain.context()).expect("proc should be there");
     let CommandSignature::Simple(cs) = sig else {
         panic!("proc should be Simple");
     };
@@ -98,7 +99,8 @@ fn dialect_filter_changes_subcommand_visibility() {
     let tcl84 = tcl_compiler::environment_ingress::context_for_profile(
         tcl_registry::model::ingress::resolve_environment("tcl8.4").analyser_profile(),
     );
-    let sig = signature_for_command(&reg, "info", tcl84.context()).expect("info present in 8.4");
+    let sig =
+        signature_for_command(reg.facts(), "info", tcl84.context()).expect("info present in 8.4");
     let CommandSignature::WithSubcommands(scs) = sig else {
         panic!("info should have subcommands");
     };

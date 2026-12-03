@@ -46,8 +46,12 @@ fn from_entry(
     let image = tcl_lexer::SourceImage::document(source);
     let config = input.lexer_config();
     let registry = input.borrowed_context_registry().commands();
-    let bindings =
-        SourceCommandBindings::analyse_with_options(source, config, registry, entry.options());
+    let bindings = SourceCommandBindings::analyse_with_options(
+        source,
+        config,
+        registry.facts(),
+        entry.options(),
+    );
     let segment =
         tcl_source::segment::segment_commands_image_with_offset_and_config(&image, 0, config)
             .unwrap()
@@ -101,16 +105,17 @@ fn original_native_jim_source_advice_cannot_borrow_raw_logical_input_eligibility
     // Actual held source purpose only, independently of execution permission.
     let fixture = native("if {1} {set value VALUE}", "jimtcl");
     let registry = fixture.input.borrowed_context_registry().commands();
-    let metadata = InvocationMetadataContext::for_analysis_input(registry, &fixture.input).unwrap();
+    let metadata =
+        InvocationMetadataContext::for_analysis_input(registry.facts(), &fixture.input).unwrap();
     assert!(metadata.permits_logical_source_names());
     let binding = fixture.tokens.source_binding.as_ref().unwrap();
     assert_eq!(
-        binding.original_source_advice_purpose(&fixture.tokens, metadata, registry),
+        binding.original_source_advice_purpose(&fixture.tokens, metadata, registry.facts()),
         Some(OriginalInvocationSourcePurpose::Execution)
     );
     assert!(
         original_logical_operation_invocation_with_metadata_context(
-            registry,
+            registry.facts(),
             metadata,
             &fixture.tokens,
         )
@@ -126,16 +131,21 @@ fn original_native_unentered_declaration_keeps_geometry_without_invocation_permi
     // A Native request's lexical layout remains distinct from actual entry.
     let fixture = native("return DONE; if {1} {set value VALUE}", "tcl8.4");
     let registry = fixture.input.borrowed_context_registry().commands();
-    let metadata = InvocationMetadataContext::for_analysis_input(registry, &fixture.input).unwrap();
+    let metadata =
+        InvocationMetadataContext::for_analysis_input(registry.facts(), &fixture.input).unwrap();
     let binding = fixture.tokens.source_binding.as_ref().unwrap();
     assert!(binding.invocation_site().is_some());
     assert!(
         binding
-            .original_invocation_metadata_for_input(&fixture.tokens, &fixture.input, registry,)
+            .original_invocation_metadata_for_input(
+                &fixture.tokens,
+                &fixture.input,
+                registry.facts(),
+            )
             .is_none()
     );
     assert_eq!(
-        binding.original_source_advice_purpose(&fixture.tokens, metadata, registry),
+        binding.original_source_advice_purpose(&fixture.tokens, metadata, registry.facts()),
         Some(OriginalInvocationSourcePurpose::Execution)
     );
     assert!(binding.proved_execution_target().is_none());

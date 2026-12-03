@@ -46,7 +46,7 @@ fn propagation_and_constant_folding_core() {
     let registry = static_context_for(TCL).commands();
     let (reassign_out, _) = optimise_source_multipass(
         "set a 1\nset a 5\nset b [expr {$a + 2}]",
-        registry,
+        registry.facts(),
         Some(tcl_registry::model::ingress::resolve_environment(TCL).analyser_profile()),
         10,
     );
@@ -307,7 +307,7 @@ fn incr_of_a_constant_folds_through_to_its_reads() {
         ),
     ] {
         assert_eq!(optimised(src, TCL), single, "single pass over {src:?}");
-        let (fixed, opts) = optimise_source_multipass(src, registry, None, 5);
+        let (fixed, opts) = optimise_source_multipass(src, registry.facts(), None, 5);
         // Deletion leaves the blank lines behind, as every other multipass
         // case in this file does; what matters is that the feeding statements
         // are gone and the read carries the folded value.
@@ -446,7 +446,7 @@ fn multipass_string_build_collapses_to_literal() {
     let src = "proc build_banner {} {\n    set msg {Hello}\n    append msg { }\n    append msg World\n    return $msg\n}\n";
     let (out, _) = optimise_source_multipass(
         src,
-        registry,
+        registry.facts(),
         Some(tcl_registry::model::ingress::resolve_environment(TCL).analyser_profile()),
         10,
     );

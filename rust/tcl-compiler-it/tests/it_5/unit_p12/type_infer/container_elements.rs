@@ -29,7 +29,7 @@ fn dict_of_objects_retrieval_types_element() {
     let src = "oo::class create Pin { method cfg {args} {} }\n\
                    dict set pins a [Pin new]\n\
                    set p [dict get $pins a]\n";
-    let cu = CompilationUnit::build_for(src, &registry(), false);
+    let cu = CompilationUnit::build_for(src, registry().facts(), false);
     let fu = cu.function("::top").expect("top level");
     let pins_ok = fu.types.iter().any(|((name, _), t)| {
         fu.ssa.var_name(*name) == "pins" && t.element_class() == Some("::Pin")
@@ -58,7 +58,7 @@ fn list_of_objects_lindex_types_element() {
     let src = "oo::class create Pin {}\n\
                    lappend pins [Pin new]\n\
                    set p [lindex $pins 0]\n";
-    let cu = CompilationUnit::build_for(src, &registry(), false);
+    let cu = CompilationUnit::build_for(src, registry().facts(), false);
     let fu = cu.function("::top").expect("top level");
     let p_ok = fu.types.iter().any(|((name, _), t)| {
         fu.ssa.var_name(*name) == "p"
@@ -77,7 +77,7 @@ fn heterogeneous_object_collection_drops_element_class() {
     let src = "oo::class create A {}\noo::class create B {}\n\
                    dict set d k1 [A new]\n\
                    dict set d k2 [B new]\n";
-    let cu = CompilationUnit::build_for(src, &registry(), false);
+    let cu = CompilationUnit::build_for(src, registry().facts(), false);
     let fu = cu.function("::top").expect("top level");
     // The latest `d` version must not claim a single element class.
     let widened = fu
@@ -145,7 +145,7 @@ fn list_builder_tracks_committed_element_and_lindex_retrieves_it() {
     crate::install_surfaces();
     let cu = CompilationUnit::build_for(
         "set l [list [expr {2**20}] other]\nset first [lindex $l 0]",
-        &registry(),
+        registry().facts(),
         false,
     );
     let l = type_of(&cu, "::top", "l");
@@ -176,7 +176,7 @@ fn list_builder_tracks_arity_of_unknown_words() {
     crate::install_surfaces();
     let cu = CompilationUnit::build_for(
         "proc f {a b} { set l [list $a $b]\n return $l }",
-        &registry(),
+        registry().facts(),
         false,
     );
     let l = type_of(&cu, "::f", "l");
@@ -196,7 +196,7 @@ fn lassign_of_committed_object_list_types_targets() {
     crate::install_surfaces();
     let cu = CompilationUnit::build_for(
         "oo::class create Foo {}\nset l [list [Foo new] [Foo new]]\nlassign $l a b",
-        &registry(),
+        registry().facts(),
         false,
     );
     let a = type_of(&cu, "::top", "a");
@@ -215,7 +215,7 @@ fn lassign_of_literal_list_targets_stay_overdefined() {
     crate::install_surfaces();
     let cu = CompilationUnit::build_for(
         "set point [list 1 2 3]\nlassign $point x y z",
-        &registry(),
+        registry().facts(),
         false,
     );
     let x = type_of(&cu, "::top", "x");
@@ -230,7 +230,7 @@ fn lassign_past_arity_is_empty_string() {
     crate::install_surfaces();
     let cu = CompilationUnit::build_for(
         "set l [list [expr {1+1}]]\nlassign $l a b",
-        &registry(),
+        registry().facts(),
         false,
     );
     let b = type_of(&cu, "::top", "b");
@@ -245,7 +245,7 @@ fn dict_create_and_get_track_object_values() {
     crate::install_surfaces();
     let cu = CompilationUnit::build_for(
         "oo::class create Pin {}\nset pins [dict create p1 [Pin new] p2 [Pin new]]\nset p [dict get $pins p1]",
-        &registry(),
+        registry().facts(),
         false,
     );
     let pins = type_of(&cu, "::top", "pins");
@@ -263,7 +263,7 @@ fn lappend_object_evolves_element_class_through_rename() {
     crate::install_surfaces();
     let cu = CompilationUnit::build_for(
         "oo::class create Foo {}\nset acc [list]\nlappend acc [Foo new]\nlappend acc [Foo new]",
-        &registry(),
+        registry().facts(),
         false,
     );
     let acc = type_of(&cu, "::top", "acc");
@@ -280,7 +280,7 @@ fn foreach_var_takes_uniform_element_shape() {
     crate::install_surfaces();
     let cu = CompilationUnit::build_for(
         "oo::class create Foo {}\nset l [list [Foo new] [Foo new]]\nforeach o $l { puts $o }",
-        &registry(),
+        registry().facts(),
         false,
     );
     let fu = cu.function("::top").unwrap();
@@ -302,7 +302,7 @@ fn array_elements_type_independently() {
     crate::install_surfaces();
     let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(
         "proc f {} {\n    set arr(a) 5\n    set arr(b) \"hello world\"\n    return $arr(a)\n}",
-        &tcl_registry::CommandRegistry::build_default(),
+        tcl_registry::CommandRegistry::build_default().facts(),
         false,
     );
     let fu = cu.function("::f").unwrap();
@@ -340,7 +340,7 @@ fn dynamic_key_write_joins_element_types() {
     crate::install_surfaces();
     let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(
         "proc f {k} {\n    set a(x) 5\n    set a($k) 9\n    return $a(x)\n}",
-        &tcl_registry::CommandRegistry::build_default(),
+        tcl_registry::CommandRegistry::build_default().facts(),
         false,
     );
     let fu = cu.function("::f").unwrap();
@@ -353,7 +353,7 @@ fn dynamic_key_write_joins_element_types() {
 
     let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(
         "proc g {k} {\n    set a(x) 5\n    set a($k) \"s t\"\n    return $a(x)\n}",
-        &tcl_registry::CommandRegistry::build_default(),
+        tcl_registry::CommandRegistry::build_default().facts(),
         false,
     );
     let fu = cu.function("::g").unwrap();
@@ -382,7 +382,8 @@ fn dict_value_effects_match_oracle() {
 fn assert_dict_value_effects(profile: &'static tcl_dialect::DialectProfile) {
     let reg = tcl_registry::CommandRegistry::build_default().project_for_profile(profile);
     let elements_of = |src: &str, qname: &str, var: &str| -> Vec<Option<TclType>> {
-        let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(src, &reg, false);
+        let cu =
+            tcl_compiler::compilation_unit::CompilationUnit::build_for(src, reg.facts(), false);
         let fu = cu.function(qname).unwrap();
         let mut symbols = HashSet::new();
         symbols.extend(fu.ssa.var_symbol(var));

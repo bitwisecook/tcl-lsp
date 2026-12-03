@@ -122,7 +122,7 @@ fn stock_process_stdout_is_not_reissued_for_supplied_unknown_history() {
         config,
     );
     let fresh = tcl_compiler::command_binding::SourceAnalysisEntry::for_supplied_source(
-        context.commands(),
+        context.commands().facts(),
         &input,
         config,
         Some(input.unit_profile()),

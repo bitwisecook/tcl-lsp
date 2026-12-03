@@ -32,7 +32,7 @@ use crate::ir::ProcedureId;
 use crate::ir::Statement;
 use std::collections::{HashMap, HashSet};
 use tcl_core_types::BodyFrameId;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 use tcl_source::words::WordExpr;
 
 /// VTA-lite object-flow fixpoint.  Propagates object classes from the seeded
@@ -44,7 +44,7 @@ use tcl_source::words::WordExpr;
 /// this module.
 pub(super) fn propagate_object_flow(
     cu: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     returns: &HashMap<ProcedureId, String>,
     sink: &mut FactSink,
 ) {
@@ -210,7 +210,7 @@ impl EdgeClasses {
 /// and iterates until nothing changes.
 fn scan_flow_edges(
     cu: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     facts: &ObjectHandleFacts,
     scoped: Option<&OwnerIndex>,
     index: &FlowIndex,
@@ -731,7 +731,7 @@ pub(super) fn deref_arg_var<'a>(word: &'a WordExpr, ctx: ScanContext<'_>) -> Opt
 fn literal_source_word(
     word: &WordExpr,
     parent: &crate::ir::CommandTokens,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<String> {
     let config =
         parent.native_lexer_config(tcl_lexer::LexerConfig::for_profile(registry.profile()));

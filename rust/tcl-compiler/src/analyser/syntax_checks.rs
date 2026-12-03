@@ -35,9 +35,9 @@
 
 use std::collections::HashSet;
 use tcl_core_types::DiagCode;
+use tcl_registry::facts::FactView;
 
 use tcl_lexer::{Span, Token, TokenType};
-use tcl_registry::CommandRegistry;
 
 use super::types::{CodeFix, Diagnostic, Severity};
 use tcl_source::segment::SegmentedCommand;
@@ -310,7 +310,7 @@ pub(crate) fn unterminated_delimiter_diagnostics(
     cmd: &SegmentedCommand,
     source: &str,
     region_end: usize,
-    registry: Option<&CommandRegistry>,
+    registry: Option<FactView<'_>>,
     known: &super::utils::RecoveryKnownCommands,
 ) -> Vec<Diagnostic> {
     let mut out = Vec::new();
@@ -483,7 +483,7 @@ fn detect_e203(
     tok: &Token,
     cmd: &SegmentedCommand,
     source: &str,
-    registry: Option<&CommandRegistry>,
+    registry: Option<FactView<'_>>,
     known: &super::utils::RecoveryKnownCommands,
 ) -> Diagnostic {
     let brace_off = tok.span.start();
@@ -521,11 +521,7 @@ fn detect_e203(
 /// expression-role argument of its command (`if`/`while`/`for` condition,
 /// `expr`, …). Resolves the token's argv index, then queries the registry
 /// for the command's `ArgRole::Expr` argument indices.
-fn unterminated_arg_is_expr(
-    tok: &Token,
-    cmd: &SegmentedCommand,
-    registry: &CommandRegistry,
-) -> bool {
+fn unterminated_arg_is_expr(tok: &Token, cmd: &SegmentedCommand, registry: FactView<'_>) -> bool {
     // Find the argv word whose representative token is this brace word.
     let Some(word_idx) = cmd
         .argv
@@ -650,7 +646,7 @@ fn extract_first_word(stripped: &str) -> &str {
 pub(crate) fn stray_closer_diagnostics(
     cmd: &SegmentedCommand,
     source: &str,
-    registry: Option<&CommandRegistry>,
+    registry: Option<FactView<'_>>,
     extra_known: impl Fn() -> HashSet<String>,
 ) -> Vec<Diagnostic> {
     let tokens = &cmd.all_tokens;
@@ -780,7 +776,7 @@ fn make_e100(
     bracket_idx: usize,
     rel: usize,
     source: &str,
-    registry: Option<&CommandRegistry>,
+    registry: Option<FactView<'_>>,
     extra_known: &HashSet<String>,
 ) -> Diagnostic {
     let bracket_off = tokens[bracket_idx].span.start() + u32::try_from(rel).unwrap_or(0);
@@ -844,7 +840,7 @@ pub(crate) fn find_bracket_insertion_point(
     bracket_idx: usize,
     bracket_off: u32,
     source: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     extra_known: &HashSet<String>,
 ) -> Option<u32> {
     let known: HashSet<&str> = registry

@@ -51,7 +51,7 @@ fn selected_logical_result_binding_axis_keeps_native_effects_unknown() {
     ] {
         let resolution =
             tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                context.commands(),
+                context.commands().facts(),
                 Some(context.context()),
                 tcl_registry::InvocationWords::structured(
                     tcl_registry::InvocationWord::Literal("return"),

@@ -39,7 +39,7 @@ fn held_jim_entry_receives_no_authored_pristine_dispatch_proof() {
     let unit = CompilationUnit::build_with_context_registry(
         "llength {A B}",
         UnitBuildOptions {
-            registry,
+            registry: registry.facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::for_dialect(profile.name),
             dialect: Some(profile),
@@ -50,14 +50,14 @@ fn held_jim_entry_receives_no_authored_pristine_dispatch_proof() {
         std::sync::Arc::clone(&context),
     );
     let metadata = crate::registry_invocation::InvocationMetadataContext::for_module(
-        registry,
+        registry.facts(),
         &unit.ir_module,
     )
     .unwrap();
     assert!(metadata.permits_logical_source_names());
     assert_eq!(
         unit.ir_module
-            .original_invocation_source_purpose(registry, metadata),
+            .original_invocation_source_purpose(registry.facts(), metadata),
         Some(crate::command_binding::OriginalInvocationSourcePurpose::Execution)
     );
     let executable = unit
@@ -69,7 +69,7 @@ fn held_jim_entry_receives_no_authored_pristine_dispatch_proof() {
     let proofs = analyse_original_dispatch_stability(
         executable,
         DispatchEntryAssumption::PristineRegistryWorld,
-        registry,
+        registry.facts(),
         Some(metadata),
     );
     assert!(proofs.sites.is_empty());

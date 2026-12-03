@@ -173,7 +173,7 @@ pub fn function_optimisations<'db>(
     let capsule = deps.capsule(db);
     let registry = capsule.registry_snapshot().shared_registry();
     let dialect = deps.effective_dialect(db).map(|profile| profile.profile());
-    Arc::new(capsule.original_body_optimiser_report(&registry, dialect))
+    Arc::new(capsule.original_body_optimiser_report(registry.facts(), dialect))
 }
 
 /// Whether `module` carries any whole-module trace fact (execution *or*
@@ -248,7 +248,7 @@ pub(super) fn solve_optimisations<'db>(
         || !every_proc_keyed
         || reads_module
     {
-        return tcl_compiler::optimiser::optimise_unit(cu, registry, dialect_opt);
+        return tcl_compiler::optimiser::optimise_unit(cu, registry.facts(), dialect_opt);
     }
 
     let retained = Arc::new(cu.clone());
@@ -258,13 +258,13 @@ pub(super) fn solve_optimisations<'db>(
             tcl_compiler::body_analysis_capsule::BodyAnalysisCapsule::retain(
                 Arc::clone(&retained),
                 *id,
-                registry,
+                registry.facts(),
             )
             .map(|capsule| (*id, capsule))
         })
         .collect();
     let Some(capsules) = capsules else {
-        return tcl_compiler::optimiser::optimise_unit(cu, registry, dialect_opt);
+        return tcl_compiler::optimiser::optimise_unit(cu, registry.facts(), dialect_opt);
     };
     // Readonly source certificates retain the actual mutation/trace facts in
     // their dependency value. Reusing that same conservative analysis does not
@@ -276,7 +276,7 @@ pub(super) fn solve_optimisations<'db>(
         && (capsules.is_empty()
             || !capsules.values().all(tcl_compiler::body_analysis_capsule::BodyAnalysisCapsule::has_closed_readonly_source_correspondence))
     {
-        return tcl_compiler::optimiser::optimise_unit(cu, registry, dialect_opt);
+        return tcl_compiler::optimiser::optimise_unit(cu, registry.facts(), dialect_opt);
     }
     let body_capsules: Vec<_> = source_bodies
         .iter()
@@ -284,7 +284,7 @@ pub(super) fn solve_optimisations<'db>(
         .collect();
     let mut assembly = tcl_compiler::optimiser::OriginalOptimiserAssembly::for_body_partition(
         cu,
-        registry,
+        registry.facts(),
         dialect_opt,
         &body_capsules,
     );
@@ -301,7 +301,7 @@ pub(super) fn solve_optimisations<'db>(
             db,
             capsule.clone(),
             dialect_opt.map(tcl_dialect::DialectProfile::cache_key),
-            capsule.original_optimiser_analysis_context(registry, dialect_opt),
+            capsule.original_optimiser_analysis_context(registry.facts(), dialect_opt),
         );
         let report = function_optimisations(db, deps);
         assembly.append_body(capsule, report.as_ref());
@@ -311,7 +311,7 @@ pub(super) fn solve_optimisations<'db>(
     // The same single raw worker and unchanged whole-module tail are reused.
     let top_unit = top_level_only_unit(&assembly);
     let top_report =
-        tcl_compiler::optimiser::optimise_unit_raw_report(&top_unit, registry, dialect_opt);
+        tcl_compiler::optimiser::optimise_unit_raw_report(&top_unit, registry.facts(), dialect_opt);
     assembly.append_top_level(&top_report);
     assembly.finish_report()
 }

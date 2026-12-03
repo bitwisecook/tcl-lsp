@@ -101,8 +101,8 @@ fn simulated_incr_reads_the_counter_under_the_release() {
             &StaticEnv::new(),
             100,
             LoopSemantics {
-                policy: FoldPolicy::from_registry(registry),
-                registry,
+                policy: FoldPolicy::from_registry(registry.facts()),
+                registry: registry.facts(),
             },
         )
         .map(|env| env.get("i").cloned())
@@ -132,7 +132,7 @@ fn summarise_counts_iterations_to_five() {
         1000,
         LoopSemantics {
             policy: FoldPolicy::default(),
-            registry: &registry(),
+            registry: registry().facts(),
         },
     )
     .expect("summarised");
@@ -156,7 +156,7 @@ fn summarise_body_accumulates_counter() {
         1000,
         LoopSemantics {
             policy: FoldPolicy::default(),
-            registry: &registry(),
+            registry: registry().facts(),
         },
     )
     .expect("summarised");
@@ -180,7 +180,7 @@ fn summarise_respects_iteration_cap() {
         100,
         LoopSemantics {
             policy: FoldPolicy::default(),
-            registry: &registry(),
+            registry: registry().facts(),
         },
     );
     assert!(result.is_none(), "should exceed the 100-iter cap");
@@ -215,7 +215,7 @@ fn summarise_unsupported_statement_returns_none() {
             1000,
             LoopSemantics {
                 policy: FoldPolicy::default(),
-                registry: &registry()
+                registry: registry().facts()
             }
         )
         .is_none()
@@ -283,7 +283,9 @@ fn v_after(switch: Statement, value: &str) -> Option<StaticValue> {
         1000,
         LoopSemantics {
             policy: FoldPolicy::default(),
-            registry: tcl_registry::model::ingress::static_context_for("tcl8.6").commands(),
+            registry: tcl_registry::model::ingress::static_context_for("tcl8.6")
+                .commands()
+                .facts(),
         },
     )?
     .remove("v")
@@ -319,7 +321,7 @@ fn summarise_resolves_if_else_branch_in_body() {
         1000,
         LoopSemantics {
             policy: FoldPolicy::default(),
-            registry: &registry(),
+            registry: registry().facts(),
         },
     )
     .expect("summarised");
@@ -344,7 +346,7 @@ fn summarise_resolves_switch_dispatch_in_body() {
         1000,
         LoopSemantics {
             policy: FoldPolicy::default(),
-            registry: &registry(),
+            registry: registry().facts(),
         },
     )
     .expect("summarised");
@@ -463,7 +465,7 @@ fn summarise_bails_on_unresolvable_switch_subject() {
         1000,
         LoopSemantics {
             policy: FoldPolicy::default(),
-            registry: &registry(),
+            registry: registry().facts(),
         },
     );
     assert!(result.is_none(), "unresolvable switch subject should bail");
@@ -492,7 +494,7 @@ fn summarise_forwards_for_statement_helper() {
         100,
         LoopSemantics {
             policy: FoldPolicy::default(),
-            registry: &registry(),
+            registry: registry().facts(),
         },
     )
     .expect("summarised");

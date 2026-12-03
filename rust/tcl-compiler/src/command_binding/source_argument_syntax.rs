@@ -89,7 +89,7 @@ impl SourceInvocationBinding {
         &'a self,
         tokens: &CommandTokens,
         input: &crate::analyser::ResolvedAnalysisInput,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<OriginalSourceArgumentSyntaxView<'a>> {
         let syntax = self.original_argument_syntax.as_deref()?;
         if tokens.source_binding.as_ref() != Some(self)
@@ -230,7 +230,7 @@ impl SourceInvocationBinding {
         parent: &CommandTokens,
         child: Option<&CommandTokens>,
         input: &crate::analyser::ResolvedAnalysisInput,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<Vec<super::OriginalCompilationLookupAdvice>> {
         self.original_source_argument_syntax(parent, input, registry)?;
         if self.original_compiler_words.is_some()
@@ -421,7 +421,7 @@ impl SourceInvocationBinding {
             return None;
         }
         crate::registry_invocation::InvocationMetadataContext::for_source_input(
-            input.context_registry().commands(),
+            input.context_registry().commands().facts(),
             original,
             syntax.config,
             Some(original.unit_profile()),

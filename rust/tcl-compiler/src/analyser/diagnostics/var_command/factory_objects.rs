@@ -31,7 +31,7 @@ impl Analyser {
         &self,
         word: &tcl_source::words::WordExpr,
         parent: Option<&crate::ir::CommandTokens>,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         module: &crate::ir::Module,
     ) -> (bool, Option<BodyFrameId>) {
         let Some(commands) =
@@ -48,7 +48,7 @@ impl Analyser {
     pub(super) fn nominal_tokens_object_result(
         &self,
         tokens: &crate::ir::CommandTokens,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         module: &crate::ir::Module,
     ) -> (bool, Option<BodyFrameId>) {
         use crate::registry_invocation::registry_invocation_assistance_in_context;
@@ -96,7 +96,7 @@ impl Analyser {
     pub(super) fn compute_factory_object_ranges(
         &self,
         cu: &crate::compilation_unit::CompilationUnit,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> FactoryObjectAdvice {
         // naming.compiler.original-analysis-metadata-context
         // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
@@ -229,7 +229,7 @@ struct FactoryMaps {
 /// Conditional original return syntax supplies no completion or returned value.
 pub(super) fn original_source_return_operand<'a>(
     module: &crate::ir::Module,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     tokens: &'a crate::ir::CommandTokens,
 ) -> Option<&'a tcl_source::words::WordExpr> {
     let source = crate::registry_invocation::source_structure::original_registry_words_for_module(
@@ -308,7 +308,7 @@ fn collect_factory_body_facts(
                 }),
             };
             for word in stmt.tokens().into_iter().flat_map(|tokens| {
-                original_source_return_operand(module, context.commands(), tokens)
+                original_source_return_operand(module, context.commands().facts(), tokens)
                     .cloned()
                     .into_iter()
                     .chain(

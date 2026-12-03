@@ -177,7 +177,7 @@ impl VendorSourceCatalogueBarriers {
     /// Same retained Registry store and complete availability context.
     #[must_use]
     pub fn matches_context(&self, context: &ContextRegistry) -> bool {
-        self.registry == context.commands().snapshot().semantic_key()
+        self.registry == context.commands().facts().snapshot().semantic_key()
             && &self.context == context.context()
     }
 }
@@ -227,7 +227,7 @@ pub(super) fn capture_in_script_body(
         head.clone(),
         selected_prefixes.to_vec(),
         body.source_regions().to_vec(),
-        context.commands().snapshot().semantic_key(),
+        context.commands().facts().snapshot().semantic_key(),
     );
     let known = BODY_BARRIERS.with_borrow(|memo| {
         memo.get(&key)?
@@ -320,7 +320,7 @@ fn capture_region(
     let mut receipt = VendorSourceCatalogueBarriers {
         head: head.clone(),
         context: context.context().clone(),
-        registry: context.commands().snapshot().semantic_key(),
+        registry: context.commands().facts().snapshot().semantic_key(),
         original: Vec::new(),
         schemas: Vec::new(),
         unknown_transitions: false,
@@ -445,6 +445,7 @@ fn nominal_name_hazards(
         .collect::<Vec<_>>();
     context
         .commands()
+        .facts()
         .nominal_source_command_name_hazards(tcl_registry::InvocationWords::structured(
             tcl_registry::InvocationWord::Literal(command),
             &arguments,

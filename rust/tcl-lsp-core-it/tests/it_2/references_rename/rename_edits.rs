@@ -326,7 +326,7 @@ fn rename_proc_to_builtin_command_name_is_blocked_with_registry() {
         6,
         "puts",
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
     );
     assert!(
         edits.is_empty(),
@@ -348,7 +348,7 @@ fn rename_proc_to_non_builtin_succeeds_with_registry() {
         6,
         "salut",
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
     );
     assert!(
         !edits.is_empty(),
@@ -372,7 +372,7 @@ fn rename_var_to_builtin_name_is_allowed() {
         6,
         "puts",
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
     );
     assert!(
         !edits.is_empty(),

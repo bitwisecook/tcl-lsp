@@ -181,7 +181,7 @@ impl Interp {
         tcl_registry::compile_84::compile_failure(
             source,
             &tcl_registry::compile_84::Compile {
-                registry,
+                registry: registry.facts(),
                 point: self.0.dialect_point.get(),
                 segmenter: &parser,
                 in_procedure,

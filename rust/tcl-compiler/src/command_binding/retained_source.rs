@@ -20,13 +20,14 @@
 
 use crate::command_binding::SourceOriginLexical;
 use std::sync::Arc;
+use tcl_registry::facts::FactView;
 
 use super::{
     ModuleCommandBindings, SourceAnalysisEntry, SourceAnalysisOptions, SourceCommandBindings,
 };
 use crate::ir::{Module, Procedure, TopLevelKind};
 use tcl_names::variable::VariableExecutionFrame;
-use tcl_registry::{CommandRegistry, RegistrySemanticKey};
+use tcl_registry::RegistrySemanticKey;
 
 impl SourceCommandBindings {
     /// Match only this collector's genuine original analysis-owner attachment.
@@ -114,7 +115,7 @@ impl RetainedSourceModuleBindings {
     pub(crate) fn observes_value_representation(
         &self,
         module: &Module,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> bool {
         let observes = |name: &str| {
             registry.get(name).is_some_and(|spec| {
@@ -183,7 +184,7 @@ impl RetainedSourceModuleBindings {
     pub(crate) fn document_realm_for_module(
         &self,
         module: &Module,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         build: impl FnOnce(&SourceCommandBindings) -> crate::realm::CommandBindingRealm,
     ) -> Option<Arc<crate::realm::CommandBindingRealm>> {
         let bindings = self.positioned_for_module(module, registry)?;
@@ -342,7 +343,7 @@ pub(crate) struct SuppliedSourceAnalysisIssuance {
 
 impl SuppliedSourceAnalysisIssuance {
     pub(crate) fn issue(
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         input: &crate::analyser::ResolvedAnalysisInput,
         config: tcl_lexer::LexerConfig,
         profile: Option<&tcl_dialect::DialectProfile>,
@@ -368,7 +369,7 @@ impl SuppliedSourceAnalysisIssuance {
         (entry, issued)
     }
 
-    fn matches(&self, module: &Module, registry: &CommandRegistry) -> bool {
+    fn matches(&self, module: &Module, registry: FactView<'_>) -> bool {
         self.registry == registry.snapshot().semantic_key()
             && self.grammar == module.native_lexer_config()
             && self.entry == module.source_entry
@@ -382,7 +383,7 @@ impl SuppliedSourceAnalysisIssuance {
 pub(crate) struct FreshNativeSourceAnalysis<'a> {
     retained: &'a RetainedSourceModuleBindings,
     input: &'a crate::analyser::ResolvedAnalysisInput,
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
 }
 
 impl FreshNativeSourceAnalysis<'_> {
@@ -404,7 +405,7 @@ impl RetainedSourceModuleBindings {
     pub(crate) fn fresh_native_source_analysis<'a>(
         &'a self,
         module: &'a Module,
-        registry: &'a CommandRegistry,
+        registry: FactView<'a>,
     ) -> Option<FreshNativeSourceAnalysis<'a>> {
         let positioned = self.positioned_for_module(module, registry)?;
         let input = self.entry.metadata_context.source_analysis_input()?;
@@ -440,7 +441,7 @@ impl RetainedSourceModuleBindings {
         &self,
         image: &tcl_lexer::SourceImage,
         input: &crate::analyser::ResolvedAnalysisInput,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         owner: &Arc<super::OriginalSourceAnalysisOwner>,
     ) -> bool {
         self.source == *image
@@ -460,7 +461,7 @@ impl RetainedSourceModuleBindings {
     pub(crate) fn retain(
         bindings: &SourceCommandBindings,
         module: &Module,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         supplied_source: Option<&SuppliedSourceAnalysisIssuance>,
     ) -> Option<Arc<Self>> {
         if bindings.root_origin.as_ref()?.source_image() != &module.source
@@ -510,7 +511,8 @@ impl RetainedSourceModuleBindings {
     /// Check the same exact original Module inputs without deriving a clone.
     /// This is a source-owner join, independently of any reached dispatch.
     #[doc(hidden)]
-    pub fn matches_module(&self, module: &Module, registry: &CommandRegistry) -> bool {
+    #[must_use]
+    pub fn matches_module(&self, module: &Module, registry: FactView<'_>) -> bool {
         self.source == module.source
             && self.entry == module.source_entry
             && self.entry.metadata_context.source_analysis_input()
@@ -526,10 +528,11 @@ impl RetainedSourceModuleBindings {
     /// Original top-level source namespace for artifact geometry. Reporting
     /// labels cannot select it; runtime admission remains independent.
     #[doc(hidden)]
+    #[must_use]
     pub fn original_top_namespace_for_module(
         &self,
         module: &Module,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<&tcl_names::namespace::SourceNamespaceKey> {
         (self.source == module.own_source()
             && self.entry == module.source_entry
@@ -555,7 +558,7 @@ impl RetainedSourceModuleBindings {
     pub fn positioned_for_module(
         &self,
         module: &Module,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<&SourceCommandBindings> {
         self.positioned_owner_for_module(module, registry)
             .map(Arc::as_ref)
@@ -565,7 +568,7 @@ impl RetainedSourceModuleBindings {
     pub(crate) fn positioned_owner_for_module(
         &self,
         module: &Module,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<&Arc<SourceCommandBindings>> {
         // naming.source.retained-positioned-command-realm
         // docs/design/analysis/name-resolution-proofs/retained-positioned-command-realm.md
@@ -586,7 +589,7 @@ impl RetainedSourceModuleBindings {
     pub(crate) fn matches_inherited_point_report_body(
         &self,
         module: &Module,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         id: crate::ir::ProcedureId,
         body: &Procedure,
     ) -> bool {
@@ -661,7 +664,7 @@ impl RetainedSourceModuleBindings {
     pub(crate) fn inherited_empty_installed_report_custody<'a>(
         &'a self,
         module: &'a Module,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         id: crate::ir::ProcedureId,
         body: &'a Procedure,
     ) -> Option<InheritedEmptyInstalledReportCustody<'a>> {
@@ -732,7 +735,7 @@ impl RetainedSourceModuleBindings {
         &self,
         module: &Module,
         body_id: crate::ir::ProcedureId,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<crate::signature_scan::formal_parameters::SourceProcedureFormalTopology> {
         let positioned = self.positioned_for_module(module, registry)?;
         let (_, procedure) = module
@@ -822,7 +825,7 @@ impl RetainedSourceModuleBindings {
         &self,
         module: &Module,
         body: crate::ir::ProcedureId,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<tcl_names::command::SourceCommandKey> {
         if !module.procedure_ids.owns(body) {
             return None;
@@ -875,7 +878,7 @@ impl RetainedSourceModuleBindings {
         body: crate::ir::ProcedureId,
         span: tcl_lexer::Span,
         input: &crate::analyser::ResolvedAnalysisInput,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) {
         self.positioned
             .trace_original_body_compiler_census(body, span, input, registry);
@@ -887,7 +890,7 @@ impl RetainedSourceModuleBindings {
         &'a self,
         tokens: &crate::ir::CommandTokens,
         input: &crate::analyser::ResolvedAnalysisInput,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<Vec<super::compiler_inventory::OriginalCompilerArgumentSyntax<'a>>> {
         if !self.owns_original_analysis_attachment(tokens)
             || self.grammar != input.lexer_config()
@@ -941,7 +944,7 @@ impl RetainedSourceModuleBindings {
         module: &Module,
         body: crate::ir::ProcedureId,
         tokens: &crate::ir::CommandTokens,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> bool {
         let Some(input) = module.source_metadata_input.as_ref() else {
             return false;
@@ -1039,7 +1042,7 @@ impl RetainedSourceModuleBindings {
     pub(super) fn projection(
         &self,
         module: &Module,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         options: SourceAnalysisOptions<'_>,
     ) -> Option<ModuleCommandBindings> {
         if !self.matches_module(module, registry) || self.entry.options() != options {

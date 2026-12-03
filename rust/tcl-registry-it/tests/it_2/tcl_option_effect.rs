@@ -312,7 +312,7 @@ fn regexp_layout_effects_are_reported_as_shifts() {
         let context = generation.context();
         let registry = generation.commands();
         let spec = context
-            .resolve_spec(registry, "regexp")
+            .resolve_spec(registry.facts(), "regexp")
             .expect("provider has regexp metadata");
         let dialect = tcl_native_model::InvocationDialect::of_profile(
             registry.profile().expect("provider owns its profile"),

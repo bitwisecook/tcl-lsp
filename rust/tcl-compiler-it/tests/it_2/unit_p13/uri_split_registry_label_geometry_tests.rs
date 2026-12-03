@@ -68,7 +68,7 @@ fn uri_family_catalogue_keeps_exact_descriptor_prefixes_and_availability() {
             .context()
             .spec_available(registry.get_exact("UNAVAILABLE::uri").unwrap())
     );
-    let families = uri_families(&registry);
+    let families = uri_families(registry.facts());
     for (name, path, query) in [
         ("GROUP::uri", Some("GROUP::path"), None),
         ("::ROOTED::uri", None, Some("::ROOTED::query")),

@@ -35,9 +35,10 @@
 //! of a procedure whose body holds one, any procedure may run.
 
 use std::collections::{BTreeSet, HashMap, HashSet};
+use tcl_registry::facts::FactView;
 
 use tcl_lexer::Span;
-use tcl_registry::{ArgRole, CommandRegistry, ScriptTiming, Traits};
+use tcl_registry::{ArgRole, ScriptTiming, Traits};
 
 use crate::ir::CommandTokens;
 use crate::ir::Module;
@@ -65,7 +66,7 @@ pub(crate) struct EagerInvocations {
 impl EagerInvocations {
     /// The fact for `ir_module`, its commands read from `registry`.
     #[must_use]
-    pub(crate) fn of(ir_module: &Module, registry: &CommandRegistry) -> Self {
+    pub(crate) fn of(ir_module: &Module, registry: FactView<'_>) -> Self {
         let known: HashSet<ProcedureId> = ir_module.procedures.keys().copied().collect();
         let units: Vec<Span> = ir_module
             .body_lowerings()
@@ -222,7 +223,7 @@ pub(crate) struct DefinitionReach {
 impl DefinitionReach {
     /// The reach for `ir_module`, its commands read from `registry`.
     #[must_use]
-    pub(crate) fn of(ir_module: &Module, registry: &CommandRegistry) -> Self {
+    pub(crate) fn of(ir_module: &Module, registry: FactView<'_>) -> Self {
         Self {
             invocations: EagerInvocations::of(ir_module, registry),
             points: definition_points(ir_module),
@@ -339,7 +340,7 @@ struct Reach {
 
 /// The walk over what a statement runs before it completes.
 struct Walk<'a> {
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     config: tcl_lexer::LexerConfig,
     known: &'a HashSet<ProcedureId>,
     module: &'a Module,

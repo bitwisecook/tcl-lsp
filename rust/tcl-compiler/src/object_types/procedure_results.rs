@@ -23,13 +23,13 @@ use super::constructor_harvest::constructor_class;
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::ir::ProcedureId;
 use std::collections::HashMap;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 /// Callee proc qualified name → the class of the object it returns (the
 /// factory-proc signal behind `set c [makeThing]`).
 pub(super) fn retain_normal_procedure_result_types(
     cu: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     facts: &mut ObjectHandleFacts,
 ) {
     let Some(known_classes) = cu.retained_source_class_names(registry) else {
@@ -147,7 +147,7 @@ pub(super) fn returning_procs(cu: &CompilationUnit) -> HashMap<ProcedureId, Stri
 /// These flow candidates never populate the strict returned-object type map.
 pub(super) fn returning_proc_candidates(
     cu: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     source_analysis: Option<&crate::analyser::AnalysisResult>,
 ) -> HashMap<ProcedureId, String> {
     let mut returns = returning_procs(cu);

@@ -26,7 +26,8 @@ use crate::naming::normalise_qualified_name as nqn;
 use crate::var_escape::helpers::invocation_facts;
 use std::hash::Hash;
 use tcl_names::command::BindingKind;
-use tcl_registry::{CommandRegistry, StateTransition, StateTransitionDomain};
+use tcl_registry::facts::FactView;
+use tcl_registry::{StateTransition, StateTransitionDomain};
 
 /// Whether every command-*binding* subject this scan saw could be named.
 ///
@@ -379,7 +380,7 @@ impl CommandTrustSnapshot {
 /// the whole module as the `::n::expr` case is.
 pub(super) fn builtin_shadowed_by_qualified_definition(
     name: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<String> {
     let (holder, tail) = tcl_syntax::naming::key_holder_and_tail(name);
     if holder.is_empty() || tail.is_empty() {
@@ -418,7 +419,7 @@ pub(super) fn builtin_shadowed_by_qualified_definition(
 /// that mutates.
 fn declares_command_binding_effect(
     script: &crate::ir::Script,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     depth: u32,
 ) -> bool {
     if crate::optimiser::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
@@ -433,7 +434,7 @@ fn declares_command_binding_effect(
 }
 
 /// The single-statement half of [`declares_command_binding_effect`].
-fn statement_declares_command_binding_effect(stmt: &Statement, registry: &CommandRegistry) -> bool {
+fn statement_declares_command_binding_effect(stmt: &Statement, registry: FactView<'_>) -> bool {
     let Some(facts) = invocation_facts(stmt, registry) else {
         return false;
     };
@@ -468,7 +469,7 @@ fn statement_declares_command_binding_effect(stmt: &Statement, registry: &Comman
 #[must_use]
 pub fn scan_module_command_mutations(
     ir_module: &crate::ir::Module,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> ModuleCommandMutations {
     let command_bindings = ModuleCommandBindings::analyse(ir_module, registry);
     scan_module_command_mutations_with_bindings(ir_module, registry, &command_bindings)
@@ -485,7 +486,7 @@ pub fn scan_module_command_mutations(
 #[doc(hidden)]
 pub fn scan_module_command_mutations_with_bindings(
     ir_module: &crate::ir::Module,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     command_bindings: &ModuleCommandBindings,
 ) -> ModuleCommandMutations {
     let mut projected = command_bindings.mutation_projection(registry);
@@ -511,7 +512,7 @@ pub fn scan_module_command_mutations_with_bindings(
 /// it. The original source bytes are searched as bytes.
 pub(super) fn module_may_set_precision(
     ir_module: &crate::ir::Module,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> PrecisionWrites {
     let Some(variable) = registry.numbers().precision_variable() else {
         return PrecisionWrites::Unwritten;

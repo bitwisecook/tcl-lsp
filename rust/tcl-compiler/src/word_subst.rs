@@ -262,7 +262,7 @@ impl EnteredExpressionEvaluation {
 pub(crate) fn entered_expression_evaluations(
     tokens: Option<&CommandTokens>,
     config: tcl_lexer::LexerConfig,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> Vec<EnteredExpressionEvaluation> {
     lifted_calls(tokens, config)
         .into_iter()
@@ -272,7 +272,7 @@ pub(crate) fn entered_expression_evaluations(
 
 fn entered_expression_evaluation(
     tokens: &CommandTokens,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<EnteredExpressionEvaluation> {
     let binding = tokens.source_binding.as_ref()?;
     if binding.runtime_reachability() != crate::command_binding::SourceRuntimeReachability::Reached

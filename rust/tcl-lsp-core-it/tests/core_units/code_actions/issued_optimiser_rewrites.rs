@@ -42,7 +42,7 @@ fn produced(source: &str, code: DiagCode) -> (AnalysisResult, Vec<Optimisation>)
     let unit = CompilationUnit::build_standalone_with_analysis_input(
         source,
         UnitBuildOptions {
-            registry,
+            registry: registry.facts(),
             defer_top_level: false,
             config: input.lexer_config(),
             dialect: Some(input.unit_profile()),
@@ -52,8 +52,8 @@ fn produced(source: &str, code: DiagCode) -> (AnalysisResult, Vec<Optimisation>)
         &input,
     )
     .unwrap()
-    .with_interprocedural(registry, Some(input.unit_profile()));
-    let raw = optimise_unit_raw(&unit, registry, Some(input.unit_profile()));
+    .with_interprocedural(registry.facts(), Some(input.unit_profile()));
+    let raw = optimise_unit_raw(&unit, registry.facts(), Some(input.unit_profile()));
     assert!(
         raw.iter()
             .all(|member| member.original_rewrite_batch().is_none())
@@ -65,11 +65,16 @@ fn produced(source: &str, code: DiagCode) -> (AnalysisResult, Vec<Optimisation>)
         .collect();
     assert_eq!(raw_group.len(), 2);
     assert!(
-        finalise_optimisations(&raw_group[..1], &unit, registry, Some(input.unit_profile()))
-            .iter()
-            .all(|member| member.original_rewrite_batch().is_none())
+        finalise_optimisations(
+            &raw_group[..1],
+            &unit,
+            registry.facts(),
+            Some(input.unit_profile())
+        )
+        .iter()
+        .all(|member| member.original_rewrite_batch().is_none())
     );
-    let issued = optimise_unit(&unit, registry, Some(input.unit_profile()));
+    let issued = optimise_unit(&unit, registry.facts(), Some(input.unit_profile()));
     let manual = Optimisation::new(
         DiagCode::O114,
         "manual",
@@ -77,9 +82,14 @@ fn produced(source: &str, code: DiagCode) -> (AnalysisResult, Vec<Optimisation>)
         "incr x",
     );
     assert!(
-        finalise_optimisations(&[manual], &unit, registry, Some(input.unit_profile()))
-            .iter()
-            .all(|member| member.original_rewrite_batch().is_none())
+        finalise_optimisations(
+            &[manual],
+            &unit,
+            registry.facts(),
+            Some(input.unit_profile())
+        )
+        .iter()
+        .all(|member| member.original_rewrite_batch().is_none())
     );
     let mut current_analyser = Analyser::new().with_resolved_input(input.clone());
     current_analyser.set_cu_override(std::sync::Arc::new(unit));

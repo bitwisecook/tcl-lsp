@@ -67,11 +67,11 @@ fn optimiser_groups_keep_producer_settings_and_refuse_foreign_settings() {
     let input = current.resolved_input.as_ref().unwrap();
     let registry = input.borrowed_context_registry().commands();
     let unit = current
-        .original_optimiser_source_unit(source, registry, None)
+        .original_optimiser_source_unit(source, registry.facts(), None)
         .unwrap()
-        .with_interprocedural(registry, Some(input.unit_profile()));
+        .with_interprocedural(registry.facts(), Some(input.unit_profile()));
     let rewrite =
-        tcl_compiler::optimiser::optimise_unit(&unit, registry, Some(input.unit_profile()))
+        tcl_compiler::optimiser::optimise_unit(&unit, registry.facts(), Some(input.unit_profile()))
             .into_iter()
             .find(|row| row.code == tcl_core_types::DiagCode::O101)
             .expect("actual constant-fold worker result");
@@ -226,7 +226,7 @@ fn logical_check_issuer(
     let unit = CompilationUnit::build_with_analysis_input(
         source,
         tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry,
+            registry: registry.facts(),
             defer_top_level: false,
             config,
             dialect: Some(profile),
@@ -250,7 +250,7 @@ incr x
     let registry = CommandRegistry::build_default();
     let config = LexerConfig::default();
     let (current, unit) = logical_check_issuer(source, &registry, config);
-    let checks = run_all_checks(&unit, &registry, None);
+    let checks = run_all_checks(&unit, registry.facts(), None);
     assert!(
         checks
             .iter()
@@ -328,7 +328,7 @@ fn original_check_currency_refuses_same_store_changed_availability_and_missing_i
     let (current, unit) = logical_check_issuer(source, &registry, config);
     let input = current.resolved_input.as_ref().unwrap();
     let profile = input.unit_profile();
-    let checks = run_all_checks(&unit, &registry, None);
+    let checks = run_all_checks(&unit, registry.facts(), None);
     assert!(
         checks
             .iter()
@@ -364,7 +364,7 @@ fn original_check_currency_refuses_same_store_changed_availability_and_missing_i
     let mut missing = checks.clone();
     tcl_compiler::compiler_checks::retain_diagnostic_source_context(
         &missing_unit,
-        &registry,
+        registry.facts(),
         &mut missing,
     );
     assert!(missing.iter().all(|row| row.source_context.is_none()));

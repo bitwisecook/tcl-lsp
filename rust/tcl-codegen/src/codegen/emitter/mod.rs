@@ -37,8 +37,7 @@ pub mod terminator;
 pub mod try_blocks;
 
 use std::collections::HashMap;
-
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 use tcl_compiler::cfg::{CfgModule, Function as CfgFunction};
 use tcl_compiler::ir::Module as IrModule;
@@ -65,7 +64,7 @@ pub fn codegen_function(
     cfg: &CfgFunction,
     params: &[&str],
     is_proc: bool,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> FunctionAsm {
     let mut ctx = CodegenCtx::new(is_proc, params, registry);
     generate::generate(&mut ctx, cfg)
@@ -83,7 +82,7 @@ struct ModuleTarget<'a> {
 
 /// Registry, original source and grammar shared by one module's functions.
 struct ModuleEmit<'a> {
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     source: tcl_lexer::SourceImage,
     line_index: tcl_lexer::LineIndex,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
@@ -265,7 +264,7 @@ fn emit_profile(dialect: Option<&str>) -> Option<&'static tcl_dialect::DialectPr
 pub fn codegen_module(
     cfg_module: &CfgModule,
     ir_module: &IrModule,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Result<ModuleAsm, tcl_runtime_api::CompileError> {
     let command_mutations =
         tcl_compiler::command_binding::scan_module_command_mutations(ir_module, registry);
@@ -283,7 +282,7 @@ pub fn codegen_module(
 pub fn codegen_module_with_command_mutations(
     cfg_module: &CfgModule,
     ir_module: &IrModule,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     command_mutations: &tcl_compiler::command_binding::ModuleCommandMutations,
 ) -> Result<ModuleAsm, tcl_runtime_api::CompileError> {
     codegen_module_with_emission_scope(
@@ -303,7 +302,7 @@ pub fn codegen_module_with_command_mutations(
 pub fn codegen_module_with_emission_scope(
     cfg_module: &CfgModule,
     ir_module: &IrModule,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     command_mutations: &tcl_compiler::command_binding::ModuleCommandMutations,
     scope: ModuleEmissionScope,
 ) -> Result<ModuleAsm, tcl_runtime_api::CompileError> {
@@ -329,7 +328,7 @@ pub fn codegen_procedure_module(
     cfg_module: &CfgModule,
     ir_module: &IrModule,
     params: &[&str],
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Result<ModuleAsm, tcl_runtime_api::CompileError> {
     let command_mutations =
         tcl_compiler::command_binding::scan_module_command_mutations(ir_module, registry);
@@ -351,7 +350,7 @@ pub fn codegen_procedure_module_with_command_mutations(
     cfg_module: &CfgModule,
     ir_module: &IrModule,
     params: &[&str],
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     command_mutations: &tcl_compiler::command_binding::ModuleCommandMutations,
 ) -> Result<ModuleAsm, tcl_runtime_api::CompileError> {
     let parameters: Vec<_> = params
@@ -376,7 +375,7 @@ pub fn codegen_procedure_module_with_native_parameters_and_command_mutations(
     cfg_module: &CfgModule,
     ir_module: &IrModule,
     params: &[tcl_runtime_api::NameBytes],
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     command_mutations: &tcl_compiler::command_binding::ModuleCommandMutations,
 ) -> Result<ModuleAsm, tcl_runtime_api::CompileError> {
     codegen_procedure_module_with_emission_scope(
@@ -398,7 +397,7 @@ pub fn codegen_procedure_module_with_emission_scope(
     cfg_module: &CfgModule,
     ir_module: &IrModule,
     params: &[tcl_runtime_api::NameBytes],
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     command_mutations: &tcl_compiler::command_binding::ModuleCommandMutations,
     scope: ModuleEmissionScope,
 ) -> Result<ModuleAsm, tcl_runtime_api::CompileError> {
@@ -520,7 +519,7 @@ fn module_source_proofs(
 fn module_emission_context<'a>(
     ir_module: &'a IrModule,
     scope: ModuleEmissionScope,
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     command_mutations: &'a tcl_compiler::command_binding::ModuleCommandMutations,
 ) -> ModuleEmit<'a> {
     let src = &ir_module.source;
@@ -603,7 +602,7 @@ fn codegen_module_with_top_context(
     cfg_module: &CfgModule,
     ir_module: &IrModule,
     target: ModuleTarget<'_>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     command_mutations: &tcl_compiler::command_binding::ModuleCommandMutations,
 ) -> Result<ModuleAsm, tcl_runtime_api::CompileError> {
     let module = module_emission_context(ir_module, target.scope, registry, command_mutations);

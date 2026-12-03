@@ -35,7 +35,7 @@ fn analyse(source: &str) -> SourceCommandBindings {
     SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-        owner.commands(),
+        owner.commands().facts(),
         tcl_compiler::command_binding::SourceAnalysisOptions {
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
             native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),

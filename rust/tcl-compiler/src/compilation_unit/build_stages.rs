@@ -37,7 +37,7 @@ use crate::cfg_builder::PreparedCfgContext;
 use crate::ir::Module as IrModule;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 pub(super) struct RetainedLoweredSource {
     pub(super) ir_module: IrModule,
@@ -244,7 +244,7 @@ struct RetainedProcedureBuildInputs<'borrow, 'module, 'registry> {
     pub(super) cfg_module: &'module CfgModule,
     facts: &'borrow RetainedModuleFacts<'module>,
     module_procedures: &'borrow crate::interprocedural::ModuleProcedures<'module>,
-    pub(super) registry: &'registry CommandRegistry,
+    pub(super) registry: FactView<'registry>,
     pub(super) dialect: Option<&'static tcl_dialect::DialectProfile>,
     pub(super) config: tcl_lexer::LexerConfig,
 }

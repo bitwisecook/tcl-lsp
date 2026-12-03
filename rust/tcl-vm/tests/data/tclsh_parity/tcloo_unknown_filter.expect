@@ -1,0 +1,272 @@
+==== 8.4 file ====
+no TclOO
+==== 8.4 stdin ====
+no TclOO
+==== 8.5 file ====
+no TclOO
+==== 8.5 stdin ====
+no TclOO
+==== 8.6 file ====
+0 <unknown:-sync:get k>
+0 <unknown:nosuch:>
+0 <U:p>
+0 <p>
+0 <U:z>
+1 <wrong # args: should be "d m">
+0 <base:x:1>
+0 <override(base:x:1)>
+0 <mix(base:y:2)>
+0 <mix(base:y:3)>
+0 <own:z>
+1 <unknown method "bar": must be destroy or foo>
+1 <unknown method "unknown": must be destroy or foo>
+1 <unknown method "bar": must be <cloned>, destroy, eval, foo, t, unknown, variable or varname>
+1 <wrong # args: should be "my unknown method ?arg ...?">
+G destroy
+g gone: 1
+filter trace target=::F real filter=::F class trace args=7
+0 <real 7>
+filter trace target=::F unknown filter=::F class trace args=missing a b
+0 <F unknown missing>
+filter trace target=::F inner filter=::F class trace args=
+filter trace target=::F real filter=::F class trace args=1
+0 <real 1>
+class filters: trace
+object filters: otrace
+otrace ::f2 object otrace
+filter trace target=::F unknown filter=::F class trace args=nope
+0 <F unknown nope>
+otrace ::f2 object otrace
+filter trace target=::oo::object destroy filter=::F class trace args=
+1 <invalid command name "f2">
+0 <real 2>
+0 <F unknown missing>
+0 <F unknown eval>
+mixin filter ::FM class mf
+base filter ::FB class bf
+0 <FB unknown whatever 1>
+dup filters: bf bf bf
+mixin filter ::FM class mf
+base filter ::FB class bf
+0 <FB unknown whatever 2>
+1 <unknown method "other": must be destroy or m>
+==== 8.6 stdin ====
+0 <unknown:-sync:get k>
+0 <unknown:nosuch:>
+0 <U:p>
+0 <p>
+0 <U:z>
+1 <wrong # args: should be "d m">
+0 <base:x:1>
+0 <override(base:x:1)>
+0 <mix(base:y:2)>
+0 <mix(base:y:3)>
+0 <own:z>
+1 <unknown method "bar": must be destroy or foo>
+1 <unknown method "unknown": must be destroy or foo>
+1 <unknown method "bar": must be <cloned>, destroy, eval, foo, t, unknown, variable or varname>
+1 <wrong # args: should be "my unknown method ?arg ...?">
+G destroy
+g gone: 1
+filter trace target=::F real filter=::F class trace args=7
+0 <real 7>
+filter trace target=::F unknown filter=::F class trace args=missing a b
+0 <F unknown missing>
+filter trace target=::F inner filter=::F class trace args=
+filter trace target=::F real filter=::F class trace args=1
+0 <real 1>
+class filters: trace
+object filters: otrace
+otrace ::f2 object otrace
+filter trace target=::F unknown filter=::F class trace args=nope
+0 <F unknown nope>
+otrace ::f2 object otrace
+filter trace target=::oo::object destroy filter=::F class trace args=
+1 <invalid command name "f2">
+0 <real 2>
+0 <F unknown missing>
+0 <F unknown eval>
+mixin filter ::FM class mf
+base filter ::FB class bf
+0 <FB unknown whatever 1>
+dup filters: bf bf bf
+mixin filter ::FM class mf
+base filter ::FB class bf
+0 <FB unknown whatever 2>
+1 <unknown method "other": must be destroy or m>
+==== 9.0 file ====
+0 <unknown:-sync:get k>
+0 <unknown:nosuch:>
+0 <U:p>
+0 <p>
+0 <U:z>
+1 <wrong # args: should be "d m">
+0 <base:x:1>
+0 <override(base:x:1)>
+0 <mix(base:y:2)>
+0 <mix(base:y:3)>
+0 <own:z>
+1 <unknown method "bar": must be destroy or foo>
+1 <unknown method "unknown": must be destroy or foo>
+1 <unknown method "bar": must be <cloned>, destroy, eval, foo, t, unknown, variable or varname>
+1 <wrong # args: should be "my unknown method ?arg ...?">
+G destroy
+g gone: 1
+filter trace target=::F real filter=::F class trace args=7
+0 <real 7>
+filter trace target=::F unknown filter=::F class trace args=missing a b
+0 <F unknown missing>
+filter trace target=::F inner filter=::F class trace args=
+filter trace target=::F real filter=::F class trace args=1
+0 <real 1>
+class filters: trace
+object filters: otrace
+otrace ::f2 object otrace
+filter trace target=::F unknown filter=::F class trace args=nope
+0 <F unknown nope>
+otrace ::f2 object otrace
+filter trace target=::oo::object destroy filter=::F class trace args=
+1 <invalid command name "f2">
+0 <real 2>
+0 <F unknown missing>
+0 <F unknown eval>
+mixin filter ::FM class mf
+base filter ::FB class bf
+0 <FB unknown whatever 1>
+dup filters: bf bf bf
+mixin filter ::FM class mf
+base filter ::FB class bf
+0 <FB unknown whatever 2>
+1 <unknown method "other": must be destroy or m>
+==== 9.0 stdin ====
+0 <unknown:-sync:get k>
+0 <unknown:nosuch:>
+0 <U:p>
+0 <p>
+0 <U:z>
+1 <wrong # args: should be "d m">
+0 <base:x:1>
+0 <override(base:x:1)>
+0 <mix(base:y:2)>
+0 <mix(base:y:3)>
+0 <own:z>
+1 <unknown method "bar": must be destroy or foo>
+1 <unknown method "unknown": must be destroy or foo>
+1 <unknown method "bar": must be <cloned>, destroy, eval, foo, t, unknown, variable or varname>
+1 <wrong # args: should be "my unknown method ?arg ...?">
+G destroy
+g gone: 1
+filter trace target=::F real filter=::F class trace args=7
+0 <real 7>
+filter trace target=::F unknown filter=::F class trace args=missing a b
+0 <F unknown missing>
+filter trace target=::F inner filter=::F class trace args=
+filter trace target=::F real filter=::F class trace args=1
+0 <real 1>
+class filters: trace
+object filters: otrace
+otrace ::f2 object otrace
+filter trace target=::F unknown filter=::F class trace args=nope
+0 <F unknown nope>
+otrace ::f2 object otrace
+filter trace target=::oo::object destroy filter=::F class trace args=
+1 <invalid command name "f2">
+0 <real 2>
+0 <F unknown missing>
+0 <F unknown eval>
+mixin filter ::FM class mf
+base filter ::FB class bf
+0 <FB unknown whatever 1>
+dup filters: bf bf bf
+mixin filter ::FM class mf
+base filter ::FB class bf
+0 <FB unknown whatever 2>
+1 <unknown method "other": must be destroy or m>
+==== 9.1 file ====
+0 <unknown:-sync:get k>
+0 <unknown:nosuch:>
+0 <U:p>
+0 <p>
+0 <U:z>
+1 <wrong # args: should be "d m">
+0 <base:x:1>
+0 <override(base:x:1)>
+0 <mix(base:y:2)>
+0 <mix(base:y:3)>
+0 <own:z>
+1 <unknown method "bar": must be destroy or foo>
+1 <unknown method "unknown": must be destroy or foo>
+1 <unknown method "bar": must be <cloned>, destroy, eval, foo, t, unknown, variable or varname>
+1 <wrong # args: should be "my unknown method ?arg ...?">
+G destroy
+g gone: 1
+filter trace target=::F real filter=::F class trace args=7
+0 <real 7>
+filter trace target=::F unknown filter=::F class trace args=missing a b
+0 <F unknown missing>
+filter trace target=::F inner filter=::F class trace args=
+filter trace target=::F real filter=::F class trace args=1
+0 <real 1>
+class filters: trace
+object filters: otrace
+otrace ::f2 object otrace
+filter trace target=::F unknown filter=::F class trace args=nope
+0 <F unknown nope>
+otrace ::f2 object otrace
+filter trace target=::oo::object destroy filter=::F class trace args=
+1 <invalid command name "f2">
+0 <real 2>
+0 <F unknown missing>
+0 <F unknown eval>
+mixin filter ::FM class mf
+base filter ::FB class bf
+0 <FB unknown whatever 1>
+dup filters: bf bf bf
+mixin filter ::FM class mf
+base filter ::FB class bf
+0 <FB unknown whatever 2>
+1 <unknown method "other": must be destroy or m>
+==== 9.1 stdin ====
+0 <unknown:-sync:get k>
+0 <unknown:nosuch:>
+0 <U:p>
+0 <p>
+0 <U:z>
+1 <wrong # args: should be "d m">
+0 <base:x:1>
+0 <override(base:x:1)>
+0 <mix(base:y:2)>
+0 <mix(base:y:3)>
+0 <own:z>
+1 <unknown method "bar": must be destroy or foo>
+1 <unknown method "unknown": must be destroy or foo>
+1 <unknown method "bar": must be <cloned>, destroy, eval, foo, t, unknown, variable or varname>
+1 <wrong # args: should be "my unknown method ?arg ...?">
+G destroy
+g gone: 1
+filter trace target=::F real filter=::F class trace args=7
+0 <real 7>
+filter trace target=::F unknown filter=::F class trace args=missing a b
+0 <F unknown missing>
+filter trace target=::F inner filter=::F class trace args=
+filter trace target=::F real filter=::F class trace args=1
+0 <real 1>
+class filters: trace
+object filters: otrace
+otrace ::f2 object otrace
+filter trace target=::F unknown filter=::F class trace args=nope
+0 <F unknown nope>
+otrace ::f2 object otrace
+filter trace target=::oo::object destroy filter=::F class trace args=
+1 <invalid command name "f2">
+0 <real 2>
+0 <F unknown missing>
+0 <F unknown eval>
+mixin filter ::FM class mf
+base filter ::FB class bf
+0 <FB unknown whatever 1>
+dup filters: bf bf bf
+mixin filter ::FM class mf
+base filter ::FB class bf
+0 <FB unknown whatever 2>
+1 <unknown method "other": must be destroy or m>

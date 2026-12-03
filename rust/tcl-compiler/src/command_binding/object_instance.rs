@@ -102,7 +102,7 @@ impl SourceInvocationBinding {
     #[must_use]
     pub fn class_factory_candidates(
         &self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Vec<&SourceCommandTarget> {
         let Some(snapshot) = self.lookup_state.as_ref() else {
             return Vec::new();
@@ -619,7 +619,7 @@ impl ModuleCommandBindings {
     pub(super) fn retire_constructed_allocation(
         &mut self,
         proof: &SourceObjectInstanceProof,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) {
         let allocation = proof.allocation();
         let callbacks = self
@@ -664,7 +664,7 @@ impl ModuleCommandBindings {
     pub(super) fn object_read_proof(
         &self,
         place: &tcl_names::place::Place,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<Arc<SourceObjectInstanceProof>> {
         if place.dynamic || place.observed || self.opaque_domain {
             return None;

@@ -467,13 +467,13 @@ fn assert_closed_tk_descriptor_contexts(
     assert!(
         available
             .context()
-            .resolve_spec(commands, "scale")
+            .resolve_spec(commands.facts(), "scale")
             .is_some()
     );
     assert!(
         unavailable
             .context()
-            .resolve_spec(commands, "scale")
+            .resolve_spec(commands.facts(), "scale")
             .is_none()
     );
     assert!(!unavailable.context().required_package_available(Some("Tk")));
@@ -536,7 +536,7 @@ fn callback_arity_closed_tk_descriptors_do_not_select_local_headers() {
                 .unwrap()
                 .borrowed_context_registry()
                 .context()
-                .resolve_spec(&commands, "scale")
+                .resolve_spec(commands.facts(), "scale")
                 .is_none()
         );
         let diagnostics =
@@ -556,7 +556,7 @@ fn callback_arity_closed_tk_descriptors_do_not_select_local_headers() {
             .unwrap()
             .borrowed_context_registry()
             .context()
-            .resolve_spec(&commands, "scale")
+            .resolve_spec(commands.facts(), "scale")
             .is_some()
     );
     let diagnostics =
@@ -691,7 +691,10 @@ fn assert_foreign_callback_sources_refuse_local_headers(
             "struct::tree",
         ] {
             assert!(
-                current.context().resolve_spec(commands, command).is_some(),
+                current
+                    .context()
+                    .resolve_spec(commands.facts(), command)
+                    .is_some(),
                 "{source}: ordinary library metadata remains available"
             );
         }
@@ -800,13 +803,13 @@ fn callback_arity_foreign_library_source_contexts_do_not_select_local_headers() 
         assert!(
             available
                 .context()
-                .resolve_spec(&commands, command)
+                .resolve_spec(commands.facts(), command)
                 .is_some()
         );
         assert!(
             unavailable
                 .context()
-                .resolve_spec(&commands, command)
+                .resolve_spec(commands.facts(), command)
                 .is_some()
         );
     }

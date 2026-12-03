@@ -24,6 +24,7 @@ use crate::ir::{CommandTokens, Statement};
 use crate::registry_invocation::OwnedInvocationMetadataContext as CfgMetadataContext;
 use std::sync::Arc;
 use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 impl CfgCommandClasses {
     fn proved_statement_command(stmt: &Statement) -> Option<&str> {
@@ -34,7 +35,7 @@ impl CfgCommandClasses {
             .proved_execution_target()?;
         target.registry_backed.then_some(target.command.as_str())
     }
-    pub(super) fn from_registry(registry: &CommandRegistry) -> Self {
+    pub(super) fn from_registry(registry: FactView<'_>) -> Self {
         Self {
             registry: registry.snapshot(),
             metadata: CfgMetadataContext::Standalone,
@@ -42,7 +43,7 @@ impl CfgCommandClasses {
     }
 
     pub(super) fn from_source_input(
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         input: Option<&crate::analyser::ResolvedAnalysisInput>,
     ) -> Self {
         let mut classes = Self::from_registry(registry);
@@ -60,7 +61,7 @@ impl CfgCommandClasses {
     }
 
     pub(super) fn from_metadata_input(
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         input: crate::registry_invocation::InvocationMetadataInput<'_>,
     ) -> Self {
         let mut classes = Self::from_registry(registry);
@@ -74,7 +75,7 @@ impl CfgCommandClasses {
     }
 
     pub(super) fn from_metadata(
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         metadata: Option<Arc<tcl_registry::model::ContextRegistry>>,
     ) -> Self {
         let mut classes = Self::from_registry(registry);
@@ -88,7 +89,8 @@ impl CfgCommandClasses {
     pub(super) fn metadata_context(
         &self,
     ) -> Option<crate::registry_invocation::InvocationMetadataSelection<'_>> {
-        self.metadata.metadata_context(self.registry.registry())
+        self.metadata
+            .metadata_context(self.registry.registry().facts())
     }
 
     /// Source numeral grammar is independent of catalogue availability.
@@ -105,7 +107,7 @@ impl CfgCommandClasses {
                 Numbers::Target(config.grammar_over(input.unit_profile().grammar).numbers)
             }
             CfgMetadataContext::Standalone => {
-                Numbers::of_profile(self.registry.registry().profile())
+                Numbers::of_profile(self.registry.registry().facts().profile())
             }
             CfgMetadataContext::Supplied(_)
             | CfgMetadataContext::SuppliedSource(_)
@@ -118,7 +120,7 @@ impl CfgCommandClasses {
         tokens: &CommandTokens,
     ) -> Option<crate::registry_invocation::ResolvedStatementInvocation> {
         crate::registry_invocation::resolved_tokens_invocation_with_metadata_context(
-            self.registry.registry(),
+            self.registry.registry().facts(),
             self.metadata_context()?.context(),
             tokens,
         )
@@ -131,7 +133,7 @@ impl CfgCommandClasses {
         match &self.metadata {
             CfgMetadataContext::Supplied(context) => {
                 crate::registry_invocation::logical_structured_invocation_with_metadata_context(
-                    self.registry.registry(),
+                    self.registry.registry().facts(),
                     context.as_ref().into(),
                     tokens,
                     None,
@@ -139,9 +141,9 @@ impl CfgCommandClasses {
             }
             CfgMetadataContext::SuppliedSource(input) => {
                 crate::registry_invocation::logical_structured_invocation_with_metadata_context(
-                    self.registry.registry(),
+                    self.registry.registry().facts(),
                     crate::registry_invocation::InvocationMetadataContext::for_analysis_input(
-                        self.registry.registry(),
+                        self.registry.registry().facts(),
                         input,
                     )?,
                     tokens,
@@ -150,7 +152,7 @@ impl CfgCommandClasses {
             }
             CfgMetadataContext::Standalone => {
                 crate::registry_invocation::logical_structured_invocation(
-                    self.registry.registry(),
+                    self.registry.registry().facts(),
                     tokens,
                     None,
                 )
@@ -170,16 +172,18 @@ impl CfgCommandClasses {
             .filter(|context| context.source_analysis_input().is_some())?;
         if let Some(route) =
             crate::registry_invocation::original_native_source_conditional_completion(
-                registry, metadata, tokens,
+                registry.facts(),
+                metadata,
+                tokens,
             )
         {
             return Some(route);
         }
         let invocation = crate::registry_invocation::original_logical_operation_invocation_with_metadata_context(
-            registry, metadata, tokens,
+            registry.facts(), metadata, tokens,
         )?;
         invocation.dialect?;
-        Some(invocation.completion_route(registry))
+        Some(invocation.completion_route(registry.facts()))
     }
 
     pub(super) fn exact_completion(
@@ -189,7 +193,7 @@ impl CfgCommandClasses {
     ) -> Option<tcl_registry::registry::ExactInvocationCompletion> {
         exact_statement_completion(
             stmt,
-            self.registry.registry(),
+            self.registry.registry().facts(),
             resolve,
             self.metadata_context()?
                 .context()
@@ -213,7 +217,7 @@ impl CfgCommandClasses {
         Self::proved_statement_command(stmt)?;
         let registry = self.registry.registry();
         self.resolved_tokens(stmt.tokens()?)
-            .map(|invocation| invocation.completion_route(registry))
+            .map(|invocation| invocation.completion_route(registry.facts()))
     }
 
     /// The completion codes `stmt` may produce, read from its registry route.
@@ -244,6 +248,6 @@ impl CfgCommandClasses {
 
 impl Default for CfgCommandClasses {
     fn default() -> Self {
-        Self::from_registry(&CommandRegistry::build_default())
+        Self::from_registry(CommandRegistry::build_default().facts())
     }
 }

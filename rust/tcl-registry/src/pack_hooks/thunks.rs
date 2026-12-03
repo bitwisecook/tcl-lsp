@@ -18,13 +18,13 @@
 
 //! The per-family thunks: each turns a shipped hook signature into a `HookCall` and reads the answer back.
 
-use super::dispatch::dispatch;
 use super::{
     ConstraintCallCtx, HookAnswer, HookCall, HookFamily, HookSlot, HookWord, OptionCallCtx,
     PackTransition, current_dialect,
 };
 use crate::arg_role::{AppendedArity, ArgRole};
 use crate::clause_shape::ClauseShapeIssue;
+use crate::facts::HookDispatch;
 use crate::hover::{OptionValueOutcome, ScriptTiming};
 use crate::invocation_words::{
     CommandPrefixArguments, InvocationArguments, InvocationWord, InvocationWordKind,
@@ -111,7 +111,7 @@ pub(super) fn call_of<'w>(words: &'w [HookWord<'w>], version: Option<TclVersion>
 
 pub(super) fn arg_role_thunk<const N: u16>(args: &[&str]) -> Vec<(u8, ArgRole)> {
     let words = literal_words(args);
-    match dispatch(
+    match HookDispatch::thread().answer(
         HookSlot {
             family: HookFamily::ArgRoleResolver,
             index: N,
@@ -127,7 +127,7 @@ pub(super) fn command_prefix_thunk<const N: u16>(
     args: CommandPrefixArguments<'_>,
 ) -> Vec<(u8, AppendedArity)> {
     let words = structured_words(args.words());
-    match dispatch(
+    match HookDispatch::thread().answer(
         HookSlot {
             family: HookFamily::CommandPrefixResolver,
             index: N,
@@ -143,7 +143,7 @@ pub(super) fn script_timing_thunk<const N: u16>(
     args: InvocationArguments<'_>,
 ) -> Vec<(u8, ScriptTiming)> {
     let words = structured_words(args);
-    match dispatch(
+    match HookDispatch::thread().answer(
         HookSlot {
             family: HookFamily::ScriptTimingResolver,
             index: N,
@@ -157,7 +157,7 @@ pub(super) fn script_timing_thunk<const N: u16>(
 
 pub(super) fn const_fold_thunk<const N: u16>(args: &[&str]) -> Option<String> {
     let words = literal_words(args);
-    match dispatch(
+    match HookDispatch::thread().answer(
         HookSlot {
             family: HookFamily::ConstFold,
             index: N,
@@ -174,7 +174,7 @@ pub(super) fn const_fold_versioned_thunk<const N: u16>(
     version: Option<TclVersion>,
 ) -> Option<String> {
     let words = literal_words(args);
-    match dispatch(
+    match HookDispatch::thread().answer(
         HookSlot {
             family: HookFamily::ConstFoldVersioned,
             index: N,
@@ -191,7 +191,7 @@ pub(super) fn taint_sink_thunk<const N: u16>(args: &[&str]) -> bool {
     // Silence keeps the finding alive: only an explicit `sink-suppressed`
     // turns the sink off.
     !matches!(
-        dispatch(
+        HookDispatch::thread().answer(
             HookSlot {
                 family: HookFamily::TaintSinkGate,
                 index: N,
@@ -219,7 +219,7 @@ pub(super) fn context_gate_thunk<const N: u16>(
         budget: ImplementationBudget::default(),
         depends: &[],
     };
-    match dispatch(
+    match HookDispatch::thread().answer(
         HookSlot {
             family: HookFamily::ContextGate,
             index: N,
@@ -235,7 +235,7 @@ pub(super) fn literal_validator_thunk<const N: u16>(
     args: InvocationArguments<'_>,
 ) -> LiteralArgumentValidation {
     let words = structured_words(args);
-    match dispatch(
+    match HookDispatch::thread().answer(
         HookSlot {
             family: HookFamily::LiteralArgumentValidator,
             index: N,
@@ -252,7 +252,7 @@ pub(super) fn clause_shape_thunk<const N: u16>(
 ) -> Option<ClauseShapeIssue> {
     args.exact_argv_len()?;
     let words = structured_words(args);
-    match dispatch(
+    match HookDispatch::thread().answer(
         HookSlot {
             family: HookFamily::ClauseShapeCheck,
             index: N,
@@ -282,7 +282,7 @@ pub(super) fn option_arity_thunk<const N: u16>(args: &[&str], start: usize) -> O
         budget: ImplementationBudget::default(),
         depends: &[],
     };
-    match dispatch(
+    match HookDispatch::thread().answer(
         HookSlot {
             family: HookFamily::OptionArity,
             index: N,
@@ -352,7 +352,7 @@ pub(super) fn constraints_thunk<const N: u16>(
         budget: ImplementationBudget::default(),
         depends: &[],
     };
-    match dispatch(
+    match HookDispatch::thread().answer(
         HookSlot {
             family: HookFamily::Constraints,
             index: N,
@@ -370,7 +370,7 @@ pub(super) fn state_transition_thunk<const N: u16>(
     arguments: InvocationArguments<'_>,
 ) -> StateTransitions {
     let words = structured_words(arguments);
-    match dispatch(
+    match HookDispatch::thread().answer(
         HookSlot {
             family: HookFamily::StateTransitionResolver,
             index: N,

@@ -35,14 +35,14 @@ use crate::expr_ast::ExprNode;
 use crate::ssa::{SsaFunction, SsaSourceView, ValueKey};
 use crate::tcl_expr_eval::FoldPolicy;
 use std::collections::{HashMap, HashSet};
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 fn seed_value_facts(
     cfg: &CfgFunction,
     ssa: &SsaFunction,
     param_constants: Option<&HashMap<(String, crate::ssa::Version), LatticeValue>>,
     policy: FoldPolicy,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> (HashMap<ValueKey, LatticeValue>, tcl_dialect::LexerGrammar) {
     let mut values = seeded_values(param_constants, |name| {
         ssa.point_contexts.as_ref().map_or_else(

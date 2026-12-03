@@ -37,8 +37,9 @@ pub use tcl_registry::model::ingress::{
 /// selects the compiler's documented Tcl 9.0 target;
 /// this choice is made by the driver, never inferred by the source interpreter.
 #[doc(hidden)]
+#[must_use]
 pub fn authoring_invocation_dialect(
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     profile: Option<&tcl_dialect::DialectProfile>,
     config: tcl_lexer::LexerConfig,
 ) -> tcl_native_model::InvocationDialect {

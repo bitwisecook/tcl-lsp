@@ -21,9 +21,10 @@
 
 use std::cell::OnceCell;
 use std::collections::{HashMap, HashSet};
+use tcl_registry::facts::FactView;
 
 use tcl_lexer::LexerConfig;
-use tcl_registry::{ArgRole, BodyKind, CommandRegistry, ScriptLookupScope, ScriptTiming, Traits};
+use tcl_registry::{ArgRole, BodyKind, ScriptLookupScope, ScriptTiming, Traits};
 
 use crate::cfg_builder::global_write_info::{
     GlobalWriteInfo, detect_global_write_procs_with_registry,
@@ -38,7 +39,7 @@ use crate::registry_invocation::{
 
 type SelectedScriptOperands = (Vec<(u8, ArgRole)>, Vec<usize>);
 
-pub(super) fn scan_module(module: &Module, registry: &CommandRegistry) -> DeferredWrites {
+pub(super) fn scan_module(module: &Module, registry: FactView<'_>) -> DeferredWrites {
     if InvocationMetadataContext::for_module(registry, module).is_none() {
         return DeferredWrites {
             any: true,
@@ -72,7 +73,7 @@ pub(super) fn scan_module(module: &Module, registry: &CommandRegistry) -> Deferr
 
 struct SourceScan<'a> {
     module: &'a Module,
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     procedures: OnceCell<HashMap<crate::ir::ProcedureId, GlobalWriteInfo>>,
     original_frame_declarations:
         OnceCell<std::collections::HashSet<&'a tcl_names::command::CommandAllocationSite>>,

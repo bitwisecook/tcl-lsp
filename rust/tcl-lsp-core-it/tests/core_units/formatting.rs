@@ -26,17 +26,17 @@ fn fmt(src: &str) -> String {
     format_tcl(
         src,
         &FormatterConfig::default(),
-        &CommandRegistry::build_default(),
+        CommandRegistry::build_default().facts(),
     )
 }
 fn fmt_with(src: &str, config: &FormatterConfig) -> String {
-    format_tcl(src, config, &CommandRegistry::build_default())
+    format_tcl(src, config, CommandRegistry::build_default().facts())
 }
 fn fmt_dialect(src: &str, dialect: &'static tcl_dialect::DialectProfile) -> String {
     format_tcl(
         src,
         &FormatterConfig::for_profile(dialect),
-        tcl_lsp_core::registry_for_dialect_profile(dialect),
+        tcl_lsp_core::registry_for_dialect_profile(dialect).facts(),
     )
 }
 fn check(input: &str, expected: &str) {
@@ -73,7 +73,7 @@ fn original_formatter_range_uses_the_selected_script_prologue_purpose() {
             end_character: 20,
         },
         &config,
-        context.commands(),
+        context.commands().facts(),
     );
     assert_eq!(edits.len(), 1);
     assert_eq!(edits[0].new_text, "\u{feff}puts 1\n");
@@ -86,16 +86,16 @@ fn original_source_formatting_uses_effective_roles_without_widening_captured_ope
     let registry = tcl_registry::model::ingress::context_for_profile(profile);
     let config = FormatterConfig::for_profile(profile);
     let source = "interp alias {} branch {} if 1\nbranch {puts    selected}\n";
-    let result = format_tcl(source, &config, registry.commands());
+    let result = format_tcl(source, &config, registry.commands().facts());
     assert!(
         result.contains("branch {\n    puts selected\n}"),
         "{result}"
     );
     let source = "proc branch {args} {}\nbranch {puts    data}\n";
-    let result = format_tcl(source, &config, registry.commands());
+    let result = format_tcl(source, &config, registry.commands().facts());
     assert!(result.contains("branch {puts    data}"), "{result}");
     let source = "for {set i 0} {$i < 2} {incr i} {puts    selected}\n";
-    let result = format_tcl(source, &config, registry.commands());
+    let result = format_tcl(source, &config, registry.commands().facts());
     assert!(
         result.starts_with("for {set i 0} {$i < 2} {incr i} {\n"),
         "{result}"
@@ -112,14 +112,14 @@ fn original_source_formatting_braces_only_a_retained_literal_equivalence() {
         enforce_braced_expr: true,
         ..FormatterConfig::for_profile(profile)
     };
-    let literal = format_tcl("expr \"1 + 2\"\n", &config, registry.commands());
+    let literal = format_tcl("expr \"1 + 2\"\n", &config, registry.commands().facts());
     assert_eq!(literal, "expr {1 + 2}\n");
-    let dynamic = format_tcl("expr $value\n", &config, registry.commands());
+    let dynamic = format_tcl("expr $value\n", &config, registry.commands().facts());
     assert_eq!(dynamic, "expr $value\n");
     let shadowed = format_tcl(
         "proc expr {args} {}\nexpr \"1 + 2\"\n",
         &config,
-        registry.commands(),
+        registry.commands().facts(),
     );
     assert!(shadowed.ends_with("expr \"1 + 2\"\n"), "{shadowed}");
 }
@@ -381,7 +381,7 @@ fn irule_brace_chain_gets_a_space() {
     // preset the formatter parses it as two words and re-emits `} {`.
     let registry = CommandRegistry::build_default();
     let config = FormatterConfig::for_profile(tcl_dialect::DialectProfile::irules());
-    let out = format_tcl("if { 1 }{\n    pool p\n}\n", &config, &registry);
+    let out = format_tcl("if { 1 }{\n    pool p\n}\n", &config, registry.facts());
     assert!(!out.contains("}{"), "left `}}{{` unfixed:\n{out}");
     assert!(out.contains("} {"), "no `}} {{`:\n{out}");
 
@@ -391,7 +391,7 @@ fn irule_brace_chain_gets_a_space() {
     let plain = format_tcl(
         "if { 1 }{\n    pool p\n}\n",
         &FormatterConfig::default(),
-        &registry,
+        registry.facts(),
     );
     assert!(
         plain.contains("}{"),
@@ -413,7 +413,7 @@ fn the_irules_profile_alone_decides_the_ghost_separator() {
         let out = format_tcl(
             source,
             &FormatterConfig::for_profile(profile_of(spelling)),
-            registry,
+            registry.facts(),
         );
         assert!(out.contains("} {"), "{spelling} emitted no `}} {{`:\n{out}");
         assert!(
@@ -426,7 +426,7 @@ fn the_irules_profile_alone_decides_the_ghost_separator() {
     let tcl9 = format_tcl(
         source,
         &FormatterConfig::for_profile(profile_of("tcl9.0")),
-        registry,
+        registry.facts(),
     );
     assert!(
         tcl9.contains("}{"),
@@ -925,7 +925,7 @@ fn multiline_braced_data_keeps_its_original_continuation() {
             format_tcl(
                 source,
                 &FormatterConfig::for_profile(profile),
-                context.commands()
+                context.commands().facts()
             ),
             source,
             "{name}"
@@ -1004,7 +1004,10 @@ fn enforce_braced_variables_rewrites_dollar_refs() {
         enforce_braced_variables: true,
         ..FormatterConfig::default()
     };
-    assert_eq!(format_tcl("puts $x\n", &cfg, &registry), "puts ${x}\n");
+    assert_eq!(
+        format_tcl("puts $x\n", &cfg, registry.facts()),
+        "puts ${x}\n"
+    );
 }
 
 #[test]
@@ -1165,7 +1168,9 @@ fn a_declaration_documents_member_blocks_indent_at_every_depth() {
         format_tcl(
             source,
             &config,
-            tcl_registry::model::static_context_for("spectcl").commands()
+            tcl_registry::model::static_context_for("spectcl")
+                .commands()
+                .facts()
         ),
         "speclib demo 1 {\n    command foo {\n        synopsis {foo value}\n        arity 1\n    }\n}\n"
     );
@@ -1373,7 +1378,7 @@ mod provider_tests {
 
     fn range_fmt(source: &str, range: LspRange) -> Vec<TextEdit> {
         let registry = tcl_registry::CommandRegistry::build_default();
-        range_formatting(source, range, &FormatterConfig::default(), &registry)
+        range_formatting(source, range, &FormatterConfig::default(), registry.facts())
     }
 
     #[test]
@@ -1396,7 +1401,7 @@ mod provider_tests {
                 end_character: 0,
             },
             &config,
-            &registry,
+            registry.facts(),
         );
         assert_eq!(edits, [] as [tcl_lsp_core::rename::TextEdit; 0]);
     }
@@ -1423,7 +1428,7 @@ mod provider_tests {
                 end_character: 100,
             },
             &config,
-            &registry,
+            registry.facts(),
         );
         assert_eq!(edits.len(), 1, "{edits:?}");
         assert!(
@@ -1439,9 +1444,9 @@ mod provider_tests {
         let registry = tcl_registry::CommandRegistry::build_default();
         let src = "proc foo {} {\n    set x 1\n}\n";
         assert!(
-            formatting(src, &registry).is_empty(),
+            formatting(src, registry.facts()).is_empty(),
             "{:?}",
-            formatting(src, &registry)
+            formatting(src, registry.facts())
         );
     }
 
@@ -1708,7 +1713,7 @@ fn variable_style_proposals_keep_original_array_indices_and_selected_name_gramma
             ("puts ${a{b}c}\n", "puts ${a{b}c}\n"),
         ] {
             assert_eq!(
-                format_tcl(source, &config, &registry),
+                format_tcl(source, &config, registry.facts()),
                 expected,
                 "{dialect}"
             );
@@ -1794,13 +1799,13 @@ fn procedure_spacing_uses_selected_source_traits() {
     let qualified = format_tcl(
         "::proc first {} {}\n::proc second {} {}\n",
         &config,
-        registry.commands(),
+        registry.commands().facts(),
     );
     assert_eq!(qualified, "::proc first {} {}\n\n\n::proc second {} {}\n");
     let shadowed = format_tcl(
         "proc proc {args} {}\nproc first\nproc second\n",
         &config,
-        registry.commands(),
+        registry.commands().facts(),
     );
     assert!(
         shadowed.ends_with("proc first\nproc second\n"),

@@ -184,7 +184,7 @@ impl OriginalSourceProcedurePublications {
         self.image == *image
             && self.config == config
             && self.context == *context.context()
-            && self.registry == context.commands().snapshot().semantic_key()
+            && self.registry == context.commands().facts().snapshot().semantic_key()
     }
     /// Shared readonly candidates. Represented headers use current source cells;
     /// known deletion/replacement does not fall back to their original spelling.
@@ -278,7 +278,7 @@ impl AdviceInvocationContext<'_> {
             image: self.origin.source_image().clone(),
             config: self.config,
             context: self.context.context().clone(),
-            registry: self.context.commands().snapshot().semantic_key(),
+            registry: self.context.commands().facts().snapshot().semantic_key(),
             policy,
         });
     }

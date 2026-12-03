@@ -34,7 +34,7 @@ fn reg() -> std::sync::Arc<CommandRegistry> {
 }
 
 fn body_of(src: &str) -> Script {
-    let m = lower_to_ir(src, &reg());
+    let m = lower_to_ir(src, reg().facts());
     m.top_level
 }
 
@@ -61,7 +61,7 @@ fn descends_into_if_body() {
     crate::install_surfaces();
     let module = lower_to_ir(
         "proc f {condition} {if {$condition} {set inside_if 1} else {set inside_else 2}}",
-        &reg(),
+        reg().facts(),
     );
     let body = &module
         .procedures
@@ -133,7 +133,7 @@ fn descends_into_block_body() {
     crate::install_surfaces();
     // ``eval {set y 5}`` lowers to a Statement::Block in a proc
     // context — collect_known_names should descend into it.
-    let m = lower_to_ir("proc f {} { eval {set y 5} }", &reg());
+    let m = lower_to_ir("proc f {} { eval {set y 5} }", reg().facts());
     let proc = fixture_id_if_present(&m.procedures, "::f")
         .and_then(|id| m.procedures.get(&id))
         .unwrap();

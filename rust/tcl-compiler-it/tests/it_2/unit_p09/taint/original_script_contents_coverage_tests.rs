@@ -35,7 +35,7 @@ fn root_source_versions_stay_unknown_and_only_complete_literal_coverage_is_clean
         ("set x SAFE; if {$condition} {set x $y}; eval $x", false),
         ("set x SAFE; eval $x [set x $y]", false),
     ] {
-        let unit = CompilationUnit::build_for(text, registry, false);
+        let unit = CompilationUnit::build_for(text, registry.facts(), false);
         let codes = crate::unit_p09::taint::taint_codes(&unit, registry);
         assert_eq!(codes.is_empty(), literal, "{text}: {codes:?}");
     }
@@ -47,7 +47,7 @@ fn root_source_versions_stay_unknown_and_only_complete_literal_coverage_is_clean
 fn removing_an_unknown_middle_statement_cannot_create_literal_source_coverage() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    let unit = CompilationUnit::build_for("set x SAFE; set x $y; eval $x", registry, false);
+    let unit = CompilationUnit::build_for("set x SAFE; set x $y; eval $x", registry.facts(), false);
     assert_ne!(
         crate::unit_p09::taint::taint_codes(&unit, registry),
         [] as [tcl_core_types::DiagCode; 0]

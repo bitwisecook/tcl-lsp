@@ -40,13 +40,17 @@ pub fn serialise_gvn(result: &ExplorerResult, li: &LineIndex, source: &str) -> V
     };
     let registry = retained.registry;
     let dialect = retained.dialect;
-    let mut all = find_redundancies_for_cu(&result.unit, registry, dialect);
+    let mut all = find_redundancies_for_cu(&result.unit, registry.facts(), dialect);
     all.extend(find_partial_redundancies_for_cu(
         &result.unit,
-        registry,
+        registry.facts(),
         dialect,
     ));
-    all.extend(find_loop_invariants_for_cu(&result.unit, registry, dialect));
+    all.extend(find_loop_invariants_for_cu(
+        &result.unit,
+        registry.facts(),
+        dialect,
+    ));
 
     let mut seen = std::collections::HashSet::new();
     let out: Vec<Value> = all
@@ -83,7 +87,7 @@ pub fn serialise_optimisations(result: &ExplorerResult, li: &LineIndex, source: 
     let Some(retained) = retained_explorer_source(result, source) else {
         return Value::Null;
     };
-    let opts: Vec<Value> = optimise_unit(&result.unit, retained.registry, retained.dialect)
+    let opts: Vec<Value> = optimise_unit(&result.unit, retained.registry.facts(), retained.dialect)
         .iter()
         .map(|o| {
             json!({
@@ -114,28 +118,29 @@ pub fn serialise_optimiser_passes(result: &ExplorerResult, li: &LineIndex, sourc
     let Some(retained) = retained_explorer_source(result, source) else {
         return Value::Null;
     };
-    let passes: Vec<Value> = optimise_by_pass(&result.unit, retained.registry, retained.dialect)
-        .iter()
-        .map(|(pass, opts)| {
-            let optimisations: Vec<Value> = opts
-                .iter()
-                .map(|o| {
-                    json!({
-                        "code": o.code.as_str(),
-                        "message": o.message,
-                        "range": range_dict(o.span, li, source),
-                        "replacement": o.replacement,
-                        "hintOnly": o.hint_only,
+    let passes: Vec<Value> =
+        optimise_by_pass(&result.unit, retained.registry.facts(), retained.dialect)
+            .iter()
+            .map(|(pass, opts)| {
+                let optimisations: Vec<Value> = opts
+                    .iter()
+                    .map(|o| {
+                        json!({
+                            "code": o.code.as_str(),
+                            "message": o.message,
+                            "range": range_dict(o.span, li, source),
+                            "replacement": o.replacement,
+                            "hintOnly": o.hint_only,
+                        })
                     })
+                    .collect();
+                json!({
+                    "id": pass.as_str(),
+                    "label": pass.label(),
+                    "count": optimisations.len(),
+                    "optimisations": optimisations,
                 })
-                .collect();
-            json!({
-                "id": pass.as_str(),
-                "label": pass.label(),
-                "count": optimisations.len(),
-                "optimisations": optimisations,
             })
-        })
-        .collect();
+            .collect();
     Value::Array(passes)
 }

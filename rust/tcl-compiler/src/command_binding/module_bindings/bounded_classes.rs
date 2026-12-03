@@ -27,7 +27,8 @@ use super::super::{
 use std::hash::Hash;
 use std::sync::Arc;
 use tcl_names::command::{BindingKind, CommandIdentity};
-use tcl_registry::{CommandRegistry, StateTransition};
+use tcl_registry::StateTransition;
+use tcl_registry::facts::FactView;
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub(in super::super) struct BoundedClassConstruction {
@@ -267,7 +268,7 @@ impl ModuleCommandBindings {
         &mut self,
         target: &SourceCommandTarget,
         words: &[crate::registry_invocation::EffectiveInvocationWord],
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         namespace: &str,
         realm: tcl_dialect::model::InvocationRealm,
     ) -> bool {

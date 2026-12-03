@@ -1213,7 +1213,7 @@ fn original_teardown_source_layout_uses_selected_effective_argv() {
     let owner = tcl_registry::model::ingress::resolve_environment("tk").default_context_registry();
     let selected =
         tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-            owner.commands(),
+            owner.commands().facts(),
             Some(owner.context()),
             tcl_registry::InvocationWords::structured(
                 Literal("destroy"),
@@ -1232,7 +1232,7 @@ fn original_teardown_source_layout_uses_selected_effective_argv() {
 
     let expanded =
         tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-            owner.commands(),
+            owner.commands().facts(),
             Some(owner.context()),
             tcl_registry::InvocationWords::structured(Literal("destroy"), &[Expanded]),
             tcl_dialect::model::InvocationRealm::RuleLoader,

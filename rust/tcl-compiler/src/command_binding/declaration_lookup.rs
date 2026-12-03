@@ -27,7 +27,7 @@ use super::declaration_layout::{DeclarationLayoutObservation, original_declarati
 use super::{SourceCommandDefinition, SourceInvocationBinding};
 use crate::ir::CommandTokens;
 use tcl_lexer::{ExecutablePart, NativeWord};
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct OriginalNameSelection {
@@ -198,7 +198,7 @@ impl SourceInvocationBinding {
     pub(crate) fn original_call_retains_formal_roots(
         &self,
         tokens: &CommandTokens,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> bool {
         if !self.original_declared_call_keeps_written_arguments(tokens) {
             return false;
@@ -268,7 +268,7 @@ impl SourceInvocationBinding {
     pub(crate) fn original_proposed_formal_writes(
         &self,
         tokens: &CommandTokens,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         names: &[tcl_core_types::NameBytes],
     ) -> bool {
         let Some(rows) = self
@@ -313,7 +313,7 @@ impl SourceInvocationBinding {
     pub fn original_proposed_registry_commands(
         &self,
         tokens: &CommandTokens,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         names: &[&str],
     ) -> bool {
         let Some(site) = self.invocation_site() else {
@@ -443,7 +443,7 @@ impl SourceInvocationBinding {
     pub(crate) fn original_declared_definition_reference(
         &self,
         tokens: &CommandTokens,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<SourceCommandDefinition> {
         if let Some(reference) = self.evaluated_command_reference() {
             return reference
@@ -501,7 +501,7 @@ impl SourceInvocationBinding {
         written: usize,
         body: tcl_lexer::Span,
         command: usize,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<SourceCommandDefinition> {
         use crate::signature_scan::scope::{SignatureSourceNameInput, SignatureSourceNameValue};
         let site = self.invocation_site()?;
@@ -594,7 +594,7 @@ impl SourceInvocationBinding {
     pub(crate) fn original_source_operands_preserve_lookup(
         &self,
         tokens: &CommandTokens,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> bool {
         if tokens.source_binding.as_ref() != Some(self) {
             return false;
@@ -635,7 +635,7 @@ impl SourceInvocationBinding {
     pub(super) fn original_operands_preserve_lookup(
         &self,
         tokens: &CommandTokens,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         observation: &DeclarationLayoutObservation,
         depth: u32,
     ) -> bool {
@@ -692,7 +692,7 @@ impl SourceInvocationBinding {
         name: tcl_lexer::Span,
         protocol: tcl_syntax::native_string::NativeStringProtocol,
         observation: &DeclarationLayoutObservation,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> bool {
         let arena = word.executable_parts();
         let context = &observation.snapshot.state.source_variables;
@@ -743,7 +743,7 @@ impl SourceInvocationBinding {
         word: &NativeWord,
         body: tcl_lexer::Span,
         parent: &CommandTokens,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         observation: &DeclarationLayoutObservation,
         depth: u32,
     ) -> bool {
@@ -815,7 +815,7 @@ impl SourceInvocationBinding {
     fn original_word_preserves_lookup(
         word: &NativeWord,
         parent: &CommandTokens,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         observation: &DeclarationLayoutObservation,
         protocol: tcl_syntax::native_string::NativeStringProtocol,
         depth: u32,
@@ -874,7 +874,7 @@ fn original_formal_word_retains_root(
     context: &crate::var_resolve::ResolveContext,
     protocol: tcl_syntax::native_string::NativeStringProtocol,
     topology: &super::formal_topology::OriginalFormalTopology,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> bool {
     if word.group().expand {
         return false;

@@ -59,8 +59,8 @@ fn reached_helper_and_alias_retain_the_callers_worker_namespace() {
         worker: Some(2),
         connection: Some(31),
     });
-    caller.define_literal("::static::counter", "OLD", registry);
-    let target = resolve_literal_place("static::counter", &caller, false, registry);
+    caller.define_literal("::static::counter", "OLD", registry.facts());
+    let target = resolve_literal_place("static::counter", &caller, false, registry.facts());
     let mut helper = caller.enter_called_frame(&VariableExecutionFrame::Procedure {
         namespace: "::".to_owned(),
         identity: "helper-call:17".to_owned(),
@@ -69,7 +69,7 @@ fn reached_helper_and_alias_retain_the_callers_worker_namespace() {
     helper
         .alias_bindings
         .insert("alias".to_owned(), target.clone());
-    let alias = resolve_literal_place("alias", &helper, false, registry);
+    let alias = resolve_literal_place("alias", &helper, false, registry.facts());
     assert_eq!(alias.cell, target.cell);
     let cell = alias
         .cell
@@ -81,17 +81,17 @@ fn reached_helper_and_alias_retain_the_callers_worker_namespace() {
     );
     assert_eq!(cell.execution.unwrap().connection, None);
     assert_eq!(cell.execution.unwrap().worker, Some(2));
-    helper.define_literal("alias", "NEW", registry);
+    helper.define_literal("alias", "NEW", registry.facts());
     let restored = restore_execution_frame(&caller, &helper);
     assert_eq!(
-        restored.literal_value("::static::counter", registry),
+        restored.literal_value("::static::counter", registry.facts()),
         Some("NEW")
     );
-    let ordinary = resolve_literal_place("::global", &helper, false, registry);
+    let ordinary = resolve_literal_place("::global", &helper, false, registry.facts());
     assert_eq!(ordinary.cell.as_ref().unwrap().execution, cell.execution);
-    let local = resolve_literal_place("local", &helper, false, registry);
+    let local = resolve_literal_place("local", &helper, false, registry.facts());
     assert_eq!(local.cell.as_ref().unwrap().execution, caller.execution);
-    let nested = resolve_literal_place("::app::static::counter", &helper, false, registry);
+    let nested = resolve_literal_place("::app::static::counter", &helper, false, registry.facts());
     assert_ne!(nested.cell, target.cell);
     assert_ne!(
         nested.cell.as_ref().unwrap().storage_domain,
@@ -109,21 +109,21 @@ fn hosted_storage_requires_selected_context_and_retained_namespace_geometry() {
     let stock = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let mut context = ResolveContext::for_function("::event");
     retain_worker_namespace_geometry(&mut context);
-    let target = resolve_literal_place("::static::counter", &context, false, stock);
+    let target = resolve_literal_place("::static::counter", &context, false, stock.facts());
     assert_eq!(
         target.cell.as_ref().unwrap().storage_domain,
         Some(VariableStorageDomain::WorkerNamespace)
     );
     assert_eq!(
         target.cell,
-        resolve_literal_place("::static::counter", &context, false, irules).cell
+        resolve_literal_place("::static::counter", &context, false, irules.facts()).cell
     );
-    let root = resolve_literal_place("::counter", &context, false, stock);
+    let root = resolve_literal_place("::counter", &context, false, stock.facts());
     assert_eq!(
         root.cell.as_ref().unwrap().storage_domain,
         Some(VariableStorageDomain::CmpGlobal)
     );
-    let nested = resolve_literal_place("::app::static::counter", &context, false, stock);
+    let nested = resolve_literal_place("::app::static::counter", &context, false, stock.facts());
     assert_eq!(
         nested.cell.as_ref().unwrap().storage_domain,
         Some(VariableStorageDomain::InterpreterNamespace)
@@ -132,7 +132,7 @@ fn hosted_storage_requires_selected_context_and_retained_namespace_geometry() {
         if host != BigIpExecutionContext::TmmIRule {
             let mut other = context.clone();
             other.hosted_execution_context = Some(host);
-            let target = resolve_literal_place("::static::counter", &other, false, irules);
+            let target = resolve_literal_place("::static::counter", &other, false, irules.facts());
             assert_eq!(
                 target.cell.as_ref().unwrap().storage_domain,
                 Some(VariableStorageDomain::InterpreterNamespace)
@@ -140,7 +140,7 @@ fn hosted_storage_requires_selected_context_and_retained_namespace_geometry() {
         }
     }
     context.hosted_execution_context = None;
-    let target = resolve_literal_place("::static::counter", &context, false, irules);
+    let target = resolve_literal_place("::static::counter", &context, false, irules.facts());
     assert_eq!(
         target.cell.as_ref().unwrap().storage_domain,
         Some(VariableStorageDomain::InterpreterNamespace)
@@ -149,7 +149,7 @@ fn hosted_storage_requires_selected_context_and_retained_namespace_geometry() {
     unavailable.hosted_execution_context = Some(BigIpExecutionContext::TmmIRule);
     unavailable.known_namespaces.insert("::static".into());
     assert_eq!(
-        resolve_literal_place("::static::counter", &unavailable, false, irules)
+        resolve_literal_place("::static::counter", &unavailable, false, irules.facts())
             .cell
             .unwrap()
             .storage_domain,
@@ -166,9 +166,9 @@ fn different_hosted_contexts_with_equal_values_withdraw_cell_contents() {
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let mut first = ResolveContext::for_function("::event");
     retain_worker_namespace_geometry(&mut first);
-    first.define_literal("::static::counter", "7", registry);
+    first.define_literal("::static::counter", "7", registry.facts());
     assert_eq!(
-        first.literal_value("::static::counter", registry),
+        first.literal_value("::static::counter", registry.facts()),
         Some("7")
     );
     let entered = first.enter_called_frame(&VariableExecutionFrame::Procedure {
@@ -187,7 +187,10 @@ fn different_hosted_contexts_with_equal_values_withdraw_cell_contents() {
     other.hosted_execution_context = Some(BigIpExecutionContext::IAppImplementation);
     first.join(&other);
     assert_eq!(first.hosted_execution_context, None);
-    assert_eq!(first.literal_value("::static::counter", registry), None);
+    assert_eq!(
+        first.literal_value("::static::counter", registry.facts()),
+        None
+    );
     assert!(first.constant_values.is_empty());
     assert!(first.dynamic_bindings);
     assert!(first.dynamic_traces);

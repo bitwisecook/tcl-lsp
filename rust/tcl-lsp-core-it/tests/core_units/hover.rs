@@ -77,7 +77,7 @@ fn hover_on_var_surfaces_inferred_intrep() {
     let source = "set x 1\nset y $x\n";
     let analysis = analyse(source);
     let registry = CommandRegistry::build_default();
-    let result = hover(source, 1, 7, &analysis, Some(&registry)).expect("hover");
+    let result = hover(source, 1, 7, &analysis, Some(registry.facts())).expect("hover");
     assert!(
         result.value.contains("**Variable** `x`"),
         "{}",
@@ -107,7 +107,7 @@ fn hover_inference_keeps_same_named_variables_in_the_selected_source_body() {
             position.line,
             position.character.get(),
             &analysis,
-            Some(&registry),
+            Some(registry.facts()),
         )
         .expect("selected local variable hover");
         assert!(
@@ -137,7 +137,7 @@ fn hover_inference_uses_the_represented_read_version_after_reassignment() {
         position.line,
         position.character.get(),
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
     )
     .expect("current variable read hover");
     assert!(
@@ -158,7 +158,7 @@ fn hover_on_pure_literal_surfaces_first_used_as() {
     let source = "set l {1 2 3}\nllength $l\n";
     let analysis = analyse(source);
     let registry = CommandRegistry::build_default();
-    let result = hover(source, 1, 9, &analysis, Some(&registry)).expect("hover");
+    let result = hover(source, 1, 9, &analysis, Some(registry.facts())).expect("hover");
     assert!(
         result.value.contains("**Variable** `l`"),
         "{}",
@@ -179,7 +179,7 @@ fn hover_committed_producer_has_no_first_used_as() {
     let source = "set l [list 1 2 3]\nllength $l\n";
     let analysis = analyse(source);
     let registry = CommandRegistry::build_default();
-    let result = hover(source, 1, 9, &analysis, Some(&registry)).expect("hover");
+    let result = hover(source, 1, 9, &analysis, Some(registry.facts())).expect("hover");
     assert!(
         !result.value.contains("first used as"),
         "committed producers must not carry the pushback label: {}",
@@ -207,7 +207,7 @@ fn special_var_hover_documents_auto_path() {
     let source = "puts $auto_path\n";
     let analysis = analyse(source);
     let registry = CommandRegistry::build_default();
-    let result = hover(source, 0, 8, &analysis, Some(&registry)).expect("hover");
+    let result = hover(source, 0, 8, &analysis, Some(registry.facts())).expect("hover");
     assert!(
         result.value.contains("special variable"),
         "{}",
@@ -228,7 +228,7 @@ fn special_var_hover_is_dialect_aware() {
             0,
             8,
             &analysis,
-            Some(&registry),
+            Some(registry.facts()),
             tcl_dialect::DialectProfile::irules(),
         )
         .is_none()
@@ -241,7 +241,7 @@ fn special_var_hover_is_dialect_aware() {
         0,
         10,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         tcl_dialect::DialectProfile::irules(),
     )
     .expect("iRules special-array hover");
@@ -273,10 +273,11 @@ fn hover_global_call_fallback_is_deterministic() {
     let src = "namespace eval z {\n    proc helper {a} { return 26 }\n}\nnamespace eval a {\n    proc helper {b} { return 1 }\n}\nhelper 1\n";
     let analysis = analyse(src);
     let registry = tcl_registry::CommandRegistry::build_default();
-    let first = hover(src, 6, 2, &analysis, Some(&registry)).expect("hover on global call");
+    let first = hover(src, 6, 2, &analysis, Some(registry.facts())).expect("hover on global call");
     assert!(first.value.contains("proc ::a::helper"), "{}", first.value);
     for attempt in 0..8 {
-        let repeat = hover(src, 6, 2, &analysis, Some(&registry)).expect("hover on global call");
+        let repeat =
+            hover(src, 6, 2, &analysis, Some(registry.facts())).expect("hover on global call");
         assert_eq!(first, repeat, "attempt {attempt}: hover must be stable");
     }
 }
@@ -301,9 +302,9 @@ fn hover_namespace_proc_set_shadows_builtin_inside_namespace_only() {
     let src = "namespace eval ns {\n    proc set {key value} { return $value }\n    set x 1\n}\nset y 2\n";
     let analysis = analyse(src);
     let registry = tcl_registry::CommandRegistry::build_default();
-    let inside = hover(src, 2, 5, &analysis, Some(&registry)).expect("hover inside ns");
+    let inside = hover(src, 2, 5, &analysis, Some(registry.facts())).expect("hover inside ns");
     assert!(inside.value.contains("proc ::ns::set"), "{}", inside.value);
-    let global = hover(src, 4, 1, &analysis, Some(&registry)).expect("hover at global");
+    let global = hover(src, 4, 1, &analysis, Some(registry.facts())).expect("hover at global");
     assert!(global.value.contains("built-in"), "{}", global.value);
     assert!(!global.value.contains("::ns::set"), "{}", global.value);
 }
@@ -518,7 +519,7 @@ fn class_hover_disambiguates_same_name_across_namespaces() {
     let analysis = analyse(source);
     let registry = tcl_registry::CommandRegistry::build_default();
     let (line, character) = pos_of(source, "Shape", 2);
-    let result = hover(source, line, character, &analysis, Some(&registry)).expect("hover");
+    let result = hover(source, line, character, &analysis, Some(registry.facts())).expect("hover");
     assert!(result.value.contains("::A::Shape"), "{}", result.value);
     assert!(result.value.contains("::A::Circle"), "{}", result.value);
     assert!(!result.value.contains("::B::Shape"), "{}", result.value);
@@ -532,7 +533,7 @@ fn builtin_hover_omits_requires_for_core_command() {
     let src = "lindex $l 0\n";
     let analysis = analyse(src);
     let registry = tcl_registry::CommandRegistry::build_default();
-    let h = hover(src, 0, 2, &analysis, Some(&registry)).expect("hover");
+    let h = hover(src, 0, 2, &analysis, Some(registry.facts())).expect("hover");
     assert!(!h.value.contains("**Requires**"), "{}", h.value);
 }
 
@@ -543,7 +544,7 @@ fn hover_fires_for_builtin_command_with_registry() {
     let mut a = tcl_compiler::analyser::Analyser::new();
     let analysis = a.analyse(src, "tcl8.6").clone();
     let registry = tcl_registry::CommandRegistry::build_default();
-    let h = hover(src, 0, 2, &analysis, Some(&registry)).expect("hover");
+    let h = hover(src, 0, 2, &analysis, Some(registry.facts())).expect("hover");
     assert!(h.value.contains("built-in command"), "{}", h.value);
 }
 
@@ -555,7 +556,7 @@ fn builtin_hover_shows_requires_when_package_not_imported() {
     let src = "http::geturl $url\n";
     let analysis = analyse(src);
     let registry = tcl_registry::CommandRegistry::build_default();
-    let h = hover(src, 0, 6, &analysis, Some(&registry)).expect("hover");
+    let h = hover(src, 0, 6, &analysis, Some(registry.facts())).expect("hover");
     assert!(
         h.value.contains("**Requires**: `package require http`"),
         "{}",
@@ -572,7 +573,7 @@ fn builtin_hover_resolves_imported_command() {
     let src = "namespace import ::tcltest::*\ntest t-1 {desc} -body { set x 1 } -result 1\n";
     let analysis = analyse(src);
     let registry = tcl_registry::CommandRegistry::build_default();
-    let h = hover(src, 1, 2, &analysis, Some(&registry)).expect("hover on bare `test`");
+    let h = hover(src, 1, 2, &analysis, Some(registry.facts())).expect("hover on bare `test`");
     assert!(
         h.value.contains("tcltest::test"),
         "bare imported `test` must hover as tcltest::test: {}",
@@ -587,7 +588,7 @@ fn builtin_hover_omits_requires_when_package_imported() {
     let src = "package require http\nhttp::geturl $url\n";
     let analysis = analyse(src);
     let registry = tcl_registry::CommandRegistry::build_default();
-    let h = hover(src, 1, 6, &analysis, Some(&registry)).expect("hover");
+    let h = hover(src, 1, 6, &analysis, Some(registry.facts())).expect("hover");
     assert!(!h.value.contains("**Requires**"), "{}", h.value);
 }
 
@@ -602,7 +603,7 @@ fn builtin_hover_ignores_nested_namespace_import() {
     let registry = tcl_registry::CommandRegistry::build_default();
     // `test` is on line 1 (top level) — out of the `ns` import's scope.
     assert!(
-        hover(src, 1, 2, &analysis, Some(&registry)).is_none(),
+        hover(src, 1, 2, &analysis, Some(registry.facts())).is_none(),
         "a nested-namespace import must not resolve a top-level bare `test`",
     );
 }
@@ -616,7 +617,7 @@ fn builtin_hover_ignores_import_after_cursor() {
     let analysis = analyse(src);
     let registry = tcl_registry::CommandRegistry::build_default();
     assert!(
-        hover(src, 0, 2, &analysis, Some(&registry)).is_none(),
+        hover(src, 0, 2, &analysis, Some(registry.facts())).is_none(),
         "an import after the cursor must not retroactively resolve `test`",
     );
 }
@@ -628,7 +629,7 @@ fn hover_fires_for_subcommand_with_registry() {
     let mut a = tcl_compiler::analyser::Analyser::new();
     let analysis = a.analyse(src, "tcl8.6").clone();
     let registry = tcl_registry::CommandRegistry::build_default();
-    let h = hover(src, 0, 10, &analysis, Some(&registry)).expect("hover");
+    let h = hover(src, 0, 10, &analysis, Some(registry.facts())).expect("hover");
     assert!(h.value.contains("subcommand"), "{}", h.value);
 }
 
@@ -639,7 +640,7 @@ fn builtin_hover_bare_test_without_import_is_none() {
     let src = "test t-1 {desc}\n";
     let analysis = analyse(src);
     let registry = tcl_registry::CommandRegistry::build_default();
-    assert!(hover(src, 0, 0, &analysis, Some(&registry)).is_none());
+    assert!(hover(src, 0, 0, &analysis, Some(registry.facts())).is_none());
 }
 
 #[test]
@@ -809,7 +810,7 @@ fn obj_method_hover_fires_for_bareword_widget() {
     let src = "package require Tk\nttk::treeview .t\n.t instate {selected} {}\n";
     let analysis = analyse(src);
     // Line 2 `.t instate …` — cursor on `instate` (col 3).
-    let h = hover(src, 2, 3, &analysis, Some(&reg)).expect("hover");
+    let h = hover(src, 2, 3, &analysis, Some(reg.facts())).expect("hover");
     assert!(h.value.contains("ttk::treeview instate"), "{}", h.value);
 }
 
@@ -983,7 +984,7 @@ fn obj_method_hover_fires_for_var_captured_widget() {
     let src = "package require Tk\nset lb [listbox .l]\n$lb curselection\n";
     let analysis = analyse(src);
     // Line 2 `$lb curselection` — cursor on `curselection` (col 4).
-    let h = hover(src, 2, 4, &analysis, Some(&reg)).expect("hover");
+    let h = hover(src, 2, 4, &analysis, Some(reg.facts())).expect("hover");
     assert!(h.value.contains("listbox curselection"), "{}", h.value);
 }
 
@@ -1078,7 +1079,7 @@ fn widget_method_hover_follows_the_resolved_tk_lifecycle() {
         let analysis = analyse_for(src, dialect);
         let profile = tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile();
         let registry = tcl_registry::model::ingress::static_context_for(dialect).commands();
-        let hover = hover_with_profile(src, 2, 6, &analysis, Some(registry), profile);
+        let hover = hover_with_profile(src, 2, 6, &analysis, Some(registry.facts()), profile);
         assert_eq!(
             hover.is_some(),
             expected,
@@ -1098,7 +1099,11 @@ fn widget_method_hover_follows_the_resolved_tk_lifecycle() {
         2,
         6,
         &raised_analysis,
-        Some(tcl_registry::model::ingress::static_context_for("tcl9.0").commands()),
+        Some(
+            tcl_registry::model::ingress::static_context_for("tcl9.0")
+                .commands()
+                .facts(),
+        ),
         tcl90,
     );
     assert!(
@@ -1235,7 +1240,7 @@ fn dynamic_leading_options_abstain_for_pattern_and_regsub_format_hovers() {
         let analysis = analyse(src);
         let (line, character) = position_of(src, needle);
         assert!(
-            !hover(src, line, character, &analysis, Some(&registry)).is_some_and(|found| {
+            !hover(src, line, character, &analysis, Some(registry.facts())).is_some_and(|found| {
                 found.value.contains("Regex pattern")
                     || found.value.contains("Glob pattern")
                     || found.value.contains("Substitution spec")
@@ -1247,7 +1252,7 @@ fn dynamic_leading_options_abstain_for_pattern_and_regsub_format_hovers() {
     let src = "regsub -start $start {a} $value {\\1}\n";
     let analysis = analyse(src);
     let (line, character) = position_of(src, "\\1");
-    let found = hover(src, line, character, &analysis, Some(&registry)).expect("hover");
+    let found = hover(src, line, character, &analysis, Some(registry.facts())).expect("hover");
     assert!(
         found.value.contains("Substitution spec"),
         "a declared -start value has a fixed width: {}",
@@ -1397,7 +1402,7 @@ fn lsearch_pattern_hover_uses_the_documents_profiled_option_set() {
             0,
             cursor,
             &analysis,
-            Some(&tcl_registry::CommandRegistry::build_default()),
+            Some(tcl_registry::CommandRegistry::build_default().facts()),
             profile,
         );
         assert_eq!(
@@ -1581,7 +1586,7 @@ fn hover_explains_a_computed_format_string() {
     let src = "set fmt \"%-20s %d\"\nformat $fmt a 1\n";
     let analysis = analyse(src);
     let (line, character) = position_of(src, "$fmt");
-    let found = hover(src, line, character, &analysis, Some(&registry)).expect("hover");
+    let found = hover(src, line, character, &analysis, Some(registry.facts())).expect("hover");
     assert!(
         found.value.contains("**Format string** (sprintf-style)"),
         "{}",
@@ -1599,7 +1604,7 @@ fn hover_explains_a_computed_format_string() {
     let src = "proc p {fmt} {\n    format $fmt a 1\n}\n";
     let analysis = analyse(src);
     let (line, character) = position_of(src, "$fmt");
-    let found = hover(src, line, character, &analysis, Some(&registry)).expect("hover");
+    let found = hover(src, line, character, &analysis, Some(registry.facts())).expect("hover");
     assert!(
         found.value.contains("**Variable** `fmt`"),
         "{}",
@@ -1798,7 +1803,7 @@ fn embedded_pattern_and_format_hovers_follow_document_commands() {
             position.line,
             position.character.get(),
             &analysis,
-            Some(&CommandRegistry::build_default()),
+            Some(CommandRegistry::build_default().facts()),
         )
         .unwrap_or_else(|| panic!("missing hover for {source}"));
         assert!(card.value.contains(heading), "{source}: {}", card.value);
@@ -1826,7 +1831,7 @@ fn embedded_pattern_hover_refuses_dynamic_options_and_shadowed_commands() {
             position.line,
             position.character.get(),
             &analysis,
-            Some(&CommandRegistry::build_default()),
+            Some(CommandRegistry::build_default().facts()),
         );
         assert!(
             card.is_none_or(|card| !card.value.contains("pattern")),
@@ -1847,7 +1852,7 @@ fn alias_head_hover_does_not_claim_a_same_named_data_argument() {
         position.line,
         position.character.get(),
         &analysis,
-        Some(&CommandRegistry::build_default()),
+        Some(CommandRegistry::build_default().facts()),
     );
     assert!(card.is_none_or(|card| !card.value.contains("Command alias")));
 }

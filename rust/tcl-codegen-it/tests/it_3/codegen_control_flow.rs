@@ -79,7 +79,7 @@ fn dictionary_iterations_close_the_same_indexed_search_on_both_exits() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     for map in [false, true] {
-        let mut ctx = CodegenCtx::new(true, &["d"], &registry);
+        let mut ctx = CodegenCtx::new(true, &["d"], registry.facts());
         let emitted = if map {
             ctx.emit_dict_map("k v", "$d", "set result $v")
         } else {
@@ -131,7 +131,7 @@ fn dictionary_bodies_keep_abrupt_completions_in_their_original_activation() {
     let registry = CommandRegistry::build_default();
     for body in ["error BODY", "break", "continue", "return BODY"] {
         for map in [false, true] {
-            let mut ctx = CodegenCtx::new(true, &["d"], &registry);
+            let mut ctx = CodegenCtx::new(true, &["d"], registry.facts());
             assert!(if map {
                 ctx.emit_dict_map("k v", "$d", body)
             } else {
@@ -154,7 +154,7 @@ fn dictionary_bodies_keep_abrupt_completions_in_their_original_activation() {
             );
         }
         for with in [false, true] {
-            let mut ctx = CodegenCtx::new(true, &["d"], &registry);
+            let mut ctx = CodegenCtx::new(true, &["d"], registry.facts());
             assert!(if with {
                 ctx.emit_dict_with("d", body)
             } else {
@@ -204,7 +204,7 @@ fn catch_body_expr_follows_the_compile_target_release() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
 
-    let mut old = CodegenCtx::new(true, &[], &registry);
+    let mut old = CodegenCtx::new(true, &[], registry.facts());
     old.dialect =
         Some(tcl_registry::model::ingress::resolve_environment("tcl8.4").analyser_profile());
     old.emit_catch_body("expr {2 ** 3}");
@@ -212,7 +212,7 @@ fn catch_body_expr_follows_the_compile_target_release() {
     assert!(ops.contains(&Op::EXPR_STK), "{ops:?}");
     assert!(old.literals.entries().iter().any(|l| l == "2 ** 3"));
 
-    let mut modern = CodegenCtx::new(true, &[], &registry);
+    let mut modern = CodegenCtx::new(true, &[], registry.facts());
     modern.dialect =
         Some(tcl_registry::model::ingress::resolve_environment("tcl8.5").analyser_profile());
     modern.emit_catch_body("expr {2 ** 3}");
@@ -228,7 +228,7 @@ fn catch_body_expr_follows_the_compile_target_release() {
 fn catch_body_preserves_argument_expansion() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &["args"], &registry);
+    let mut ctx = CodegenCtx::new(true, &["args"], registry.facts());
     ctx.dialect =
         Some(tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile());
 
@@ -250,7 +250,7 @@ fn catch_body_preserves_argument_expansion() {
 fn catch_inline_emits_begin_end_catch() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     ctx.emit_catch_inline("set x 1", Some("result"), None);
     let ops: Vec<Op> = ctx.instructions.iter().map(|i| i.op).collect();
     assert!(ops.contains(&Op::BEGIN_CATCH4));
@@ -261,7 +261,7 @@ fn catch_inline_emits_begin_end_catch() {
 fn inline_catch_ignores_a_trailing_unseen_call_marker() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     let mut cfg = CfgFunction::new("::p", "entry_0");
     let body = cfg.intern_block("catch_body_1");
     cfg.blocks.insert(
@@ -305,7 +305,7 @@ fn inline_catch_ignores_a_trailing_unseen_call_marker() {
 fn catch_inline_incomplete_body_uses_the_shared_parse_failure() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     ctx.emit_catch_inline("set x {", Some("result"), None);
     let ctx = ctx.into_function_asm(String::new());
 
@@ -333,7 +333,7 @@ fn catch_inline_incomplete_body_uses_the_shared_parse_failure() {
 fn catch_inline_runs_complete_prefix_before_fatal_command_tail() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     ctx.emit_catch_inline("incr side; set x \"", Some("result"), None);
 
     let ops: Vec<Op> = ctx
@@ -373,7 +373,7 @@ fn catch_inline_runs_complete_prefix_before_fatal_command_tail() {
 fn nested_try_multicommand_phases_keep_live_ranges_and_boundaries() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     ctx.dialect =
         Some(tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile());
     let normal = ctx.fresh_label("normal");
@@ -425,7 +425,7 @@ fn nested_try_multicommand_phases_keep_live_ranges_and_boundaries() {
 fn nested_try_binds_both_typed_handler_variables() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     let normal = ctx.fresh_label("normal");
 
     ctx.emit_try_on_error_inline(
@@ -463,7 +463,7 @@ fn nested_try_receiver_name_data_retains_generic_output_protocol() {
         "{$literal} options",
         "{arr(key)} options",
     ] {
-        let mut ctx = CodegenCtx::new(true, &[], &registry);
+        let mut ctx = CodegenCtx::new(true, &[], registry.facts());
         let body = format!("try {{error boom}} on error {{{variable_list}}} {{set handled yes}}");
         assert!(ctx.emit_catch_inline(&body, Some("result"), None));
         let ops: Vec<_> = ctx
@@ -500,7 +500,7 @@ fn nested_try_receiver_name_data_retains_generic_output_protocol() {
 fn nested_try_declines_unbraced_dynamic_phase_words() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
 
     ctx.emit_catch_inline(
         "try $body on error {message options} $handler",
@@ -532,7 +532,7 @@ fn nested_try_declines_unbraced_dynamic_phase_words() {
 fn catch_inline_stores_result_var() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     ctx.emit_catch_inline("set x 1", Some("res"), None);
     let ops: Vec<Op> = ctx.instructions.iter().map(|i| i.op).collect();
     assert!(ops.contains(&Op::STORE_SCALAR1));
@@ -542,7 +542,7 @@ fn catch_inline_stores_result_var() {
 fn catch_inline_with_options_declines_without_selection() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     assert!(!ctx.emit_catch_inline("set x 1", Some("res"), Some("opts")));
     assert_eq!(ctx.instructions, [] as [tcl_bytecode::Instruction; 0]);
     assert_eq!(ctx.lvt.entries(), [] as [tcl_runtime_api::NameBytes; 0]);
@@ -552,7 +552,7 @@ fn catch_inline_with_options_declines_without_selection() {
 fn catch_return_simple() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     ctx.emit_catch_return(&[("hello".into(), false)]);
     let ops: Vec<Op> = ctx.instructions.iter().map(|i| i.op).collect();
     assert!(ops.contains(&Op::RETURN_IMM));
@@ -562,7 +562,7 @@ fn catch_return_simple() {
 fn catch_return_with_code() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     ctx.emit_catch_return(&[
         ("-code".into(), false),
         ("error".into(), false),
@@ -576,7 +576,7 @@ fn catch_return_with_code() {
 fn catch_error_emits_return_imm() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     ctx.emit_catch_error("error", "error oops", &[("oops".into(), false)]);
     let ops: Vec<Op> = ctx.instructions.iter().map(|i| i.op).collect();
     assert!(ops.contains(&Op::RETURN_IMM));
@@ -600,7 +600,7 @@ fn needs_start_cmd_trait_matches_previous_hardcoded_set() {
 fn catch_body_break_emits_break_op() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     ctx.emit_catch_body("break");
     let ops: Vec<Op> = ctx.instructions.iter().map(|i| i.op).collect();
     assert!(ops.contains(&Op::BREAK), "expected BREAK, got {ops:?}");
@@ -617,12 +617,12 @@ fn catch_body_qualified_error_compiles_as_error() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let qualified = {
-        let mut ctx = CodegenCtx::new(true, &[], &registry);
+        let mut ctx = CodegenCtx::new(true, &[], registry.facts());
         ctx.emit_catch_body("::error boom");
         ctx.instructions.iter().map(|i| i.op).collect::<Vec<Op>>()
     };
     let bare = {
-        let mut ctx = CodegenCtx::new(true, &[], &registry);
+        let mut ctx = CodegenCtx::new(true, &[], registry.facts());
         ctx.emit_catch_body("error boom");
         ctx.instructions.iter().map(|i| i.op).collect::<Vec<Op>>()
     };
@@ -637,7 +637,7 @@ fn catch_body_qualified_error_compiles_as_error() {
 fn catch_body_throw_stays_generic() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     ctx.emit_catch_body("throw {A B} boom");
     let ops: Vec<Op> = ctx.instructions.iter().map(|i| i.op).collect();
     assert!(!ops.contains(&Op::RETURN_IMM), "no inline throw: {ops:?}");

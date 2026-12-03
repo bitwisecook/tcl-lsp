@@ -136,7 +136,11 @@ fn hover_text(src: &str, line: u32, character: u32, analysis: &AnalysisResult) -
         line,
         character,
         analysis,
-        Some(tcl_registry::model::ingress::static_context_for("tcl8.6").commands()),
+        Some(
+            tcl_registry::model::ingress::static_context_for("tcl8.6")
+                .commands()
+                .facts(),
+        ),
     )
     .map(|h| h.value)
 }

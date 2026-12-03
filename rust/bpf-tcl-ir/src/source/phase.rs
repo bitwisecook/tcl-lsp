@@ -80,7 +80,7 @@ impl BpfSourceScript {
         let context = source
             .module_context
             .as_ref()
-            .filter(|context| context.matches_module(module, registry))
+            .filter(|context| context.matches_module(module, registry.facts()))
             .ok_or_else(|| unavailable(Span::empty(0)))?;
         let mut supplied = module.top_level.clone();
         discard_execution_proofs(&mut supplied);
@@ -112,7 +112,7 @@ impl BpfSourceScript {
 
     pub(crate) fn matches_module(&self, module: &Module, registry: &CommandRegistry) -> bool {
         self.registry.semantic_key() == registry.snapshot().semantic_key()
-            && self.context.matches_module(module, registry)
+            && self.context.matches_module(module, registry.facts())
     }
     pub(crate) fn original_source(&self) -> &OriginalBpfSource {
         &self.source
@@ -208,10 +208,12 @@ impl BpfSourceScript {
             None => unrolled,
         };
         crate::capability::check_policy(&expanded, &self.environment.policy, registry)?;
-        let Some(effects) =
-            self.context
-                .closed_effects_for(module, registry, &expanded, self.source.config)
-        else {
+        let Some(effects) = self.context.closed_effects_for(
+            module,
+            registry.facts(),
+            &expanded,
+            self.source.config,
+        ) else {
             return Err(diagnose_unclosed(
                 name,
                 &expanded,
@@ -224,7 +226,7 @@ impl BpfSourceScript {
             name,
             &expanded,
             module,
-            registry,
+            registry.facts(),
             self.source.config,
             &effects,
         )
@@ -261,7 +263,12 @@ fn diagnose_unclosed(
     config: LexerConfig,
 ) -> BpfError {
     let function = tcl_compiler::cfg_builder::build_cfg_function_in_runtime_selected_scope(
-        name, script, false, registry, false, config,
+        name,
+        script,
+        false,
+        registry.facts(),
+        false,
+        config,
     );
     match crate::lower::diagnose_function(&function, prog_type, registry, config) {
         Err(error) => error,
@@ -306,7 +313,7 @@ fn bind_original(
                     source.config,
                     source.purpose,
                     args,
-                    registry,
+                    registry.facts(),
                 ) {
                     return Err(unavailable(span));
                 }

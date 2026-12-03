@@ -38,11 +38,11 @@ impl Analyser {
     ) -> Option<StaticReadUseScope<'a>> {
         let registry = self.profile_registry();
         let input = fu.source_metadata_input()?;
-        fu.invocation_metadata_context(&registry)?;
+        fu.invocation_metadata_context(registry.facts())?;
         let source = rbs_read_option(
             "static_lookup_alternatives",
             unit.and_then(|unit| {
-                unit.original_native_declaration_static_read_alternatives(fu, &registry)
+                unit.original_native_declaration_static_read_alternatives(fu, registry.facts())
             }),
         )?;
         source
@@ -66,7 +66,12 @@ impl Analyser {
     ) -> Option<std::sync::Arc<crate::command_binding::DeclarationFlowReport>> {
         rbs_read_option(
             "function_flow",
-            function_declaration_flow(fu, procedure, original_image, &self.profile_registry()),
+            function_declaration_flow(
+                fu,
+                procedure,
+                original_image,
+                self.profile_registry().facts(),
+            ),
         )
         .or_else(|| {
             rbs_read_option(
@@ -76,7 +81,7 @@ impl Analyser {
                     .original_procedure_read_flow(
                         procedure,
                         original_image,
-                        &self.profile_registry(),
+                        self.profile_registry().facts(),
                         self.result.resolved_input.as_ref()?,
                     ),
             )
@@ -162,7 +167,7 @@ impl Analyser {
                 || super::super::helpers::original_read_cannot_be_undefined_at_span(
                     fu,
                     span,
-                    &self.profile_registry(),
+                    self.profile_registry().facts(),
                 )
             {
                 continue;
@@ -180,7 +185,7 @@ impl Analyser {
                                     && span.end() <= original.end()
                                     && super::super::helpers::original_read_cell(
                                         access,
-                                        &self.profile_registry(),
+                                        self.profile_registry().facts(),
                                     )
                                     .is_some_and(|cell| {
                                         exists_guards.iter().any(|(guard, dominator)| {
@@ -240,7 +245,7 @@ impl Analyser {
     ) -> Option<std::collections::HashMap<String, tcl_lexer::Span>> {
         let input = fu.source_metadata_input()?;
         let registry = self.profile_registry();
-        fu.invocation_metadata_context(&registry)?;
+        fu.invocation_metadata_context(registry.facts())?;
         let image = tcl_lexer::SourceImage::document(&self.source);
         let occurrences = fu.ssa.blocks.iter().find_map(|(&block, data)| {
             (0..data.statements.len())
@@ -252,7 +257,11 @@ impl Analyser {
                         .source_binding
                         .as_ref()?
                         .original_declared_procedure_read_occurrences(
-                            tokens, input, procedure, &image, &registry,
+                            tokens,
+                            input,
+                            procedure,
+                            &image,
+                            registry.facts(),
                         )
                 })
         })?;
@@ -268,7 +277,9 @@ impl Analyser {
                 || ctx.supp.suppresses(name)
                 || ctx.extra_known_defined.contains(name)
                 || super::super::helpers::original_read_cannot_be_undefined_at_span(
-                    fu, span, &registry,
+                    fu,
+                    span,
+                    registry.facts(),
                 )
             {
                 continue;
@@ -284,15 +295,16 @@ impl Analyser {
                                 let original = fu.abs_span(access.source.span);
                                 original.start() <= span.start()
                                     && span.end() <= original.end()
-                                    && super::super::helpers::original_read_cell(access, &registry)
-                                        .is_some_and(|cell| {
-                                            exists_guards.iter().any(|(guard, dominator)| {
-                                                guard == &cell
-                                                    && block_dominated_by(
-                                                        &fu.ssa, block, *dominator,
-                                                    )
-                                            })
+                                    && super::super::helpers::original_read_cell(
+                                        access,
+                                        registry.facts(),
+                                    )
+                                    .is_some_and(|cell| {
+                                        exists_guards.iter().any(|(guard, dominator)| {
+                                            guard == &cell
+                                                && block_dominated_by(&fu.ssa, block, *dominator)
                                         })
+                                    })
                             })
                         })
                     })
@@ -311,7 +323,7 @@ impl Analyser {
         read_reference: Option<crate::ssa::SsaReadReference>,
         killed: bool,
         ctx: &ReadBeforeSetCtx<'_>,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> bool {
         let incoming = access.context_alternatives().iter().all(|context| {
             let place = access.place_in_context(context, registry);
@@ -326,7 +338,7 @@ impl Analyser {
                 ctx.initial_global,
                 ctx.global_aliases,
                 Some(self.analysis_context().context().authoring_query()),
-                &self.profile_registry(),
+                self.profile_registry().facts(),
             );
             facts.lazy_read || incoming && facts.readable
         })
@@ -400,7 +412,7 @@ impl Analyser {
                         .read_contents_presence_alternatives_at(
                             &access.source,
                             &access.original_spelling,
-                            &registry,
+                            registry.facts(),
                         )
                         .filter(|presence| presence.may_be_undefined())
                     else {
@@ -408,18 +420,21 @@ impl Analyser {
                     };
                     // Reading a live array as a scalar is a wrong-kind error,
                     // rather than evidence that the root cell is undefined.
-                    if super::super::helpers::original_read_is_live_array_scalar(access, &registry)
-                    {
+                    if super::super::helpers::original_read_is_live_array_scalar(
+                        access,
+                        registry.facts(),
+                    ) {
                         continue;
                     }
-                    let read_cell = super::super::helpers::original_read_cell(access, &registry);
+                    let read_cell =
+                        super::super::helpers::original_read_cell(access, registry.facts());
                     if read_cell.as_ref().is_some_and(|cell| {
                         super::super::helpers::original_condition_read_is_guarded(
                             fu,
                             block,
                             fu.abs_span(access.source.span),
                             cell,
-                            &registry,
+                            registry.facts(),
                         )
                     }) {
                         continue;
@@ -451,7 +466,7 @@ impl Analyser {
                         read_reference,
                         killed,
                         ctx,
-                        &registry,
+                        registry.facts(),
                     );
                     if startup_readable
                         || read_cell

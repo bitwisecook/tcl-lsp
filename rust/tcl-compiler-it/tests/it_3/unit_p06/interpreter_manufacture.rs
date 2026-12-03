@@ -34,7 +34,7 @@ fn interpreter_factory_installs_only_the_actual_parent_slot() {
         let bindings = SourceCommandBindings::analyse_with_options(
             source,
             tcl_lexer::LexerConfig::for_profile(registry.profile()),
-            registry,
+            registry.facts(),
             SourceAnalysisOptions {
                 invocation_dialect: Some(tcl_native_model::InvocationDialect::for_version(version)),
                 native_compilation: tcl_registry::native_compilation::NativeCompilationContext {

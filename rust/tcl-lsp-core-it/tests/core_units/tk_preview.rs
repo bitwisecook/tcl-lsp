@@ -27,12 +27,20 @@ use tcl_registry::traits::Traits;
 
 fn model(source: &str) -> TkUiModel {
     let dialect = profile_for_dialect("tk");
-    analyse_tk_ui(source, dialect, registry_for_dialect_profile(dialect))
+    analyse_tk_ui(
+        source,
+        dialect,
+        registry_for_dialect_profile(dialect).facts(),
+    )
 }
 
 fn model_in_dialect(source: &str, name: &str) -> TkUiModel {
     let dialect = profile_for_dialect(name);
-    analyse_tk_ui(source, dialect, registry_for_dialect_profile(dialect))
+    analyse_tk_ui(
+        source,
+        dialect,
+        registry_for_dialect_profile(dialect).facts(),
+    )
 }
 
 #[test]
@@ -225,7 +233,7 @@ fn original_tk_source_context_keeps_explicit_store_version_and_operand_boundarie
     let supplied = profile_for_dialect("tcl8.6");
     let newer = registry_for_dialect_profile(profile_for_dialect("tcl9.1"));
     let source = "package require Tk\nttk::toggleswitch .unavailable\nframe .kept";
-    let ui = analyse_tk_ui(source, supplied, newer);
+    let ui = analyse_tk_ui(source, supplied, newer.facts());
     assert!(ui.tk_active);
     assert_eq!(ui.widget_count, 2);
     assert_eq!(ui.root.unwrap().children[0].path, ".kept");
@@ -388,7 +396,7 @@ fn all_registry_geometry_managers_are_consumed_without_a_command_list() {
     assert_ne!(managers, [] as [&str; 0]);
     for manager in managers {
         let source = format!("frame .w; {manager} .w");
-        let ui = analyse_tk_ui(&source, dialect, registry);
+        let ui = analyse_tk_ui(&source, dialect, registry.facts());
         let widget = &ui.root.as_ref().expect("Tk dialect is active").children[0];
         assert_eq!(
             widget.geometry.as_ref().map(|item| item.manager.as_str()),

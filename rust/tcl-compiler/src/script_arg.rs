@@ -36,7 +36,7 @@
 //! [`Traits::BUILDS_COMMAND_PREFIX`]: tcl_registry::Traits::BUILDS_COMMAND_PREFIX
 
 use tcl_lexer::{Span, Token, TokenType};
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 use tcl_source::segment::SegmentedCommand;
 
@@ -48,7 +48,7 @@ use tcl_source::segment::SegmentedCommand;
 /// script execution; callers retain the enclosing selected argument role.
 #[must_use]
 pub fn list_quoted_script_command(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     tok: Token,
     text: &str,
 ) -> Option<SegmentedCommand> {
@@ -109,7 +109,7 @@ pub(crate) fn original_list_built_script_command(
 /// which this function cannot see.
 #[must_use]
 pub fn list_build_effective_command(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     seg: &SegmentedCommand,
 ) -> Option<SegmentedCommand> {
     crate::signature_scan::command_prefix::list_build_is_literal(registry, seg)

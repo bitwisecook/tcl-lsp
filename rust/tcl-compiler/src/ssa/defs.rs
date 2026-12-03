@@ -27,7 +27,7 @@ use crate::variable_bindings::PointResolveContexts;
 use rustc_hash::FxHashSet;
 use std::collections::BTreeSet;
 use tcl_names::variable::VariableCellKey;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 use tcl_source::words::WordExpr;
 use tcl_source::words::WordPart;
 use tcl_syntax::naming::unattributed_dynamic_written_variable_target as is_dynamic_write_target;
@@ -35,7 +35,7 @@ use tcl_syntax::naming::unattributed_dynamic_written_variable_target as is_dynam
 pub(super) fn bound_names(
     names: Vec<String>,
     context: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Vec<VariableCellKey> {
     let mut bound = Vec::new();
     for name in names {
@@ -102,7 +102,7 @@ pub(super) fn bound_defs(
 /// (via registry roles when `registry` is supplied), and `dict for`/
 /// `dict map` barriers.
 ///
-/// Pass `Some(&CommandRegistry)` when available so barrier defs route
+/// Pass `Some(FactView<'_>)` when available so barrier defs route
 /// through the registry's `ArgRole::VarWrite` query; pass
 /// `None` for the string-match fallback used by the unit-test
 /// helpers.
@@ -121,7 +121,7 @@ pub fn defs_of(stmt: &Statement) -> Vec<String> {
 /// subcommand, the one before it the base command (`… ::tcl::dict::for` →
 /// `dict for`). Callers without a registry (test helpers) fall back to the
 /// suffix heuristic, mirroring the trace fallback below.
-fn barrier_is_loop_list_header(command: &str, registry: Option<&CommandRegistry>) -> bool {
+fn barrier_is_loop_list_header(command: &str, registry: Option<FactView<'_>>) -> bool {
     let Some(registry) = registry else {
         let tail = crate::naming::written_command_tail(command.as_bytes());
         return crate::naming::is_qualified(command.as_bytes())
@@ -185,7 +185,7 @@ fn loop_var_list_word_is_static(word: Option<&WordExpr>, text: &str) -> bool {
 /// `CREATES_DYNAMIC_BARRIER`: `trace` is a dynamic barrier but not a scope
 /// alias, so `trace add variable x` must still surface its `VarWrite` def.
 fn registry_barrier_defs(
-    reg: &CommandRegistry,
+    reg: FactView<'_>,
     command: &str,
     args: &[String],
     tokens: Option<&CommandTokens>,
@@ -365,7 +365,7 @@ pub(super) fn selected_barrier_defs(
 /// `upvar` are handled by `var_scoping`, not by SSA's per-arg
 /// `VarWrite` walk).
 #[must_use]
-pub fn defs_of_with_registry(stmt: &Statement, registry: Option<&CommandRegistry>) -> Vec<String> {
+pub fn defs_of_with_registry(stmt: &Statement, registry: Option<FactView<'_>>) -> Vec<String> {
     defs_of_in_context(stmt, registry.map(SsaInvocationContext::standalone))
 }
 
@@ -374,7 +374,7 @@ pub fn defs_of_with_registry(stmt: &Statement, registry: Option<&CommandRegistry
 /// typed structural writes and Normal-transfer checks retain their own purpose.
 pub(crate) fn defs_of_with_metadata_context(
     stmt: &Statement,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
 ) -> Vec<String> {
     defs_of_in_context(
@@ -461,7 +461,7 @@ pub(super) fn defs_of_in_context(
                 // one variable.  A malformed var-list makes the command fail
                 // before its body runs, so it contributes no reaching defs.
                 return tcl_syntax::word_rules::WordValueRules::of_profile(
-                    registry.and_then(tcl_registry::CommandRegistry::profile),
+                    registry.and_then(tcl_registry::facts::FactView::profile),
                 )
                 .split_list(&args[0])
                 .map_or_default(|names| {
@@ -541,7 +541,7 @@ pub(super) fn defs_of_in_context(
 /// states them as its own definitions, and they are may-definitions too, as
 /// are the callee-summary names merged onto a call under supplied metadata.
 /// Every other statement kind returns nothing.
-pub(crate) fn switch_may_defs(stmt: &Statement, registry: &CommandRegistry) -> Vec<String> {
+pub(crate) fn switch_may_defs(stmt: &Statement, registry: FactView<'_>) -> Vec<String> {
     switch_may_defs_in_context(stmt, SsaInvocationContext::standalone(registry))
 }
 
@@ -608,7 +608,7 @@ pub(super) fn switch_may_defs_in_context(
 pub(crate) fn refreshed_bases(
     stmt: &Statement,
     function: &crate::compilation_unit::FunctionUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Vec<String> {
     if function.source_metadata_input().is_none() && function.cfg.metadata_context.is_standalone() {
         return bases_refreshed_by(&switch_may_defs(stmt, registry));
@@ -635,7 +635,7 @@ fn bases_refreshed_by(stated: &[String]) -> Vec<String> {
 /// substitution in one of its words, may write.
 pub(crate) fn nested_writes(
     script: &crate::ir::Script,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     out: &mut BTreeSet<String>,
 ) -> bool {
     nested_writes_in_context(script, SsaInvocationContext::standalone(registry), out)
@@ -707,7 +707,7 @@ const MAX_COLLAPSED_EXTRA_DEFS_DEPTH: tcl_core_types::RecursionLimit =
 /// Source-owned callers use their complete retained statement inventories.
 pub(super) fn collapsed_extra_defs(
     script: &crate::ir::Script,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     depth: u32,
 ) -> BTreeSet<String> {
     use crate::ir_helpers::{defs_from_expr, defs_from_ir_script};

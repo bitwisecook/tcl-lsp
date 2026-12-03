@@ -137,7 +137,7 @@ fn conditional_collection_advice_mints_one_not_preferred_bootstrap_subject() {
         tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
             source,
             tcl_compiler::compilation_unit::UnitBuildOptions {
-                registry: context.commands(),
+                registry: context.commands().facts(),
                 defer_top_level: false,
                 config,
                 dialect: Some(environment.unit_profile()),
@@ -153,7 +153,7 @@ fn conditional_collection_advice_mints_one_not_preferred_bootstrap_subject() {
     let analysis = analyser.analyse(source, environment.analyser_profile().name);
     let diagnostics = tcl_compiler::compiler_checks::run_all_checks(
         &unit,
-        context.commands(),
+        context.commands().facts(),
         Some(environment.unit_profile()),
     );
     let mut diagnostic = diagnostics
@@ -166,7 +166,7 @@ fn conditional_collection_advice_mints_one_not_preferred_bootstrap_subject() {
     for registry in [context.commands(), foreign.commands(), context.commands()] {
         tcl_compiler::compiler_checks::retain_diagnostic_source_context(
             &unit,
-            registry,
+            registry.facts(),
             std::slice::from_mut(&mut diagnostic),
         );
         let data = ContextDiagnosticData::from_compiler_diagnostic(&diagnostic)
@@ -239,7 +239,7 @@ fn original_bootstrap_actions_use_current_selected_handler_and_payload_metadata(
             context_diagnostic_actions_in_analysis(
                 source,
                 &analysis,
-                tcl_lsp_core::registry_for_dialect("tcl8.6"),
+                tcl_lsp_core::registry_for_dialect("tcl8.6").facts(),
                 std::slice::from_ref(&diagnostic)
             ),
             [] as [tcl_lsp_core::code_actions::CodeAction; 0]
@@ -335,7 +335,7 @@ fn original_diagnostic_actions_refuse_stale_source_configuration_registry_and_ra
         context_diagnostic_actions_in_analysis(
             source,
             &analysis,
-            tcl_lsp_core::registry_for_dialect("tcl9.1"),
+            tcl_lsp_core::registry_for_dialect("tcl9.1").facts(),
             std::slice::from_ref(&diagnostic)
         ),
         [] as [tcl_lsp_core::code_actions::CodeAction; 0]
@@ -370,21 +370,21 @@ fn original_profile_actions_use_selected_context_and_ignore_reporting_names() {
         .snapshot()
         .shared_registry();
     let expected =
-        profiles_action(source, &analysis, &registry).expect("actual HTTP source metadata");
+        profiles_action(source, &analysis, registry.facts()).expect("actual HTTP source metadata");
     for invocation in &mut analysis.command_invocations {
         invocation.name = "SSL::counterfactual".to_owned();
     }
     analysis.all_procs.clear();
     assert_eq!(
-        profiles_action(source, &analysis, &registry),
+        profiles_action(source, &analysis, registry.facts()),
         Some(expected)
     );
-    assert!(profiles_action(&format!("{source}# changed"), &analysis, &registry).is_none());
+    assert!(profiles_action(&format!("{source}# changed"), &analysis, registry.facts()).is_none());
     assert!(
         profiles_action(
             source,
             &analysis,
-            tcl_lsp_core::registry_for_dialect("f5-tmsh")
+            tcl_lsp_core::registry_for_dialect("f5-tmsh").facts()
         )
         .is_none()
     );

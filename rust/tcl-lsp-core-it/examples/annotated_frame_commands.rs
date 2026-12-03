@@ -94,7 +94,7 @@ fn command_records(
     let unit = CompilationUnit::build_with_analysis_input(
         source,
         UnitBuildOptions {
-            registry,
+            registry: registry.facts(),
             defer_top_level: false,
             config,
             dialect: Some(input.unit_profile()),
@@ -108,7 +108,7 @@ fn command_records(
     let bindings = module
         .retained_source_bindings
         .as_ref()
-        .and_then(|owner| owner.positioned_for_module(module, registry))
+        .and_then(|owner| owner.positioned_for_module(module, registry.facts()))
         .expect("compiler retained the original source binding");
     // Enumerate exact byte positions in these short fixtures. The binding
     // owner determines which positions reached dispatch.
@@ -266,9 +266,9 @@ impl Answer {
 
 fn binding_answer(record: &SourceInvocationBinding, registry: &CommandRegistry) -> Option<Answer> {
     if let Some(method) = record
-        .receiver_self_method_entry(registry)
+        .receiver_self_method_entry(registry.facts())
         .map(|(_, method, _)| method)
-        .or_else(|| record.receiver_next_method_entry(registry))
+        .or_else(|| record.receiver_next_method_entry(registry.facts()))
     {
         let owner = method.declaring_class()?;
         return Some(Answer::Method(owner.command.clone(), method.name().into()));
@@ -333,14 +333,20 @@ fn consumer_answers(
         .into_iter()
         .map(|range| range.start_line + 1)
         .collect();
-    let hover = tcl_lsp_core::hover::hover(source, pos.line, character, analysis, Some(registry))
-        .and_then(|hover| {
-            hover
-                .value
-                .lines()
-                .find(|line| !line.is_empty() && !line.starts_with("```"))
-                .map(str::to_owned)
-        });
+    let hover = tcl_lsp_core::hover::hover(
+        source,
+        pos.line,
+        character,
+        analysis,
+        Some(registry.facts()),
+    )
+    .and_then(|hover| {
+        hover
+            .value
+            .lines()
+            .find(|line| !line.is_empty() && !line.starts_with("```"))
+            .map(str::to_owned)
+    });
     let diagnostics = analysis
         .diagnostics
         .iter()

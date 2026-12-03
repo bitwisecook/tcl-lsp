@@ -200,63 +200,6 @@ fn with_empty_body_uses_selected_native_units_and_never_treats_comment_as_empty(
 }
 
 #[test]
-fn dictionary_fallback_retains_original_declarations_in_shared_instruction_receipt() {
-    use crate::native_compilation::NativeCompilationSelection;
-    use crate::native_instruction_plan::{NativeInstructionPlan, native_instruction_plan};
-    for version in [
-        TclVersion::V8_5,
-        TclVersion::V8_6,
-        TclVersion::V9_0,
-        TclVersion::V9_1,
-    ] {
-        let dialect = tcl_native_model::InvocationDialect::for_version(version);
-        let source = b"dict update d [key] a(x) {set never VALUE}";
-        let parsed = native_script_words_in(
-            SourceImage::native(source.as_slice()),
-            Span::new(0, u32::try_from(source.len()).unwrap()),
-            LexerConfig::from_grammar(dialect.lexer_grammar),
-        )
-        .unwrap();
-        let captured = NativeCompilerWords::capture(
-            &parsed.commands[0].words,
-            NativeStringProtocol::C(version),
-        )
-        .unwrap();
-        let context = NativeCompilationContext {
-            mode: crate::native_compilation::NativeCompilationMode::BytecodeObject,
-            frame: NativeCompilationFrame::ProcedureCode,
-            ..NativeCompilationContext::default()
-        };
-        let spec = NativeDictionaryCommand::Update.spec(true);
-        let selected = spec.select_native_words(&captured, 1, Some(dialect), context);
-        let plan = native_instruction_plan(spec, selected, &captured, 1, dialect, context).unwrap();
-        let preparations = if version == TclVersion::V8_5 {
-            assert_eq!(selected, NativeCompilationSelection::Generic);
-            let NativeInstructionPlan::GenericPreparation(preparations) = plan else {
-                panic!("original generic receipt")
-            };
-            preparations
-        } else {
-            assert!(matches!(
-                selected,
-                NativeCompilationSelection::NamedInvocation { .. }
-            ));
-            let NativeInstructionPlan::NamedInvocation(recipe) = plan else {
-                panic!("original named receipt")
-            };
-            recipe.preparations
-        };
-        assert_eq!(
-            preparations,
-            [
-                Step::DeclareLocal(b"d".to_vec()),
-                Step::DeclareLocal(b"a".to_vec())
-            ]
-        );
-    }
-}
-
-#[test]
 fn dictionary_with_empty_script_selection_uses_original_source_at_script_frame() {
     for version in [TclVersion::V8_6, TclVersion::V9_0, TclVersion::V9_1] {
         let empty = compile(

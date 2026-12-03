@@ -95,8 +95,9 @@
 //! [soundness]: crate::dynamic_names
 
 use std::collections::{BTreeMap, BTreeSet};
+use tcl_registry::facts::FactView;
 
-use tcl_registry::{CommandRegistry, InvocationArgument, InvocationArguments, InvocationWord};
+use tcl_registry::{InvocationArgument, InvocationArguments, InvocationWord};
 
 use crate::command_binding::{ModuleCommandBindings, ResolvedBindingInvocation};
 use crate::ir::{CommandTokens, ExecutionNamespace, Script, Statement};
@@ -477,7 +478,7 @@ impl UpvarInfo {
 pub(crate) fn method_reaches_caller_frame(
     module: &crate::ir::Module,
     body_id: crate::ir::ProcedureId,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> bool {
     let Some(method) = module
         .methods
@@ -539,7 +540,7 @@ pub(crate) fn method_reaches_caller_frame(
 pub(crate) fn collect_upvar_targets_with_registry(
     body: &Script,
     params: &[String],
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> UpvarInfo {
     collect_upvar_targets_inner(
         body,
@@ -555,7 +556,7 @@ pub(crate) fn collect_upvar_targets_with_registry(
 pub(super) fn collect_upvar_targets_with_bindings(
     body: &Script,
     params: &[String],
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     bindings: &ModuleCommandBindings,
     namespace: &tcl_names::namespace::SourceNamespaceKey,
     module: &crate::ir::Module,
@@ -598,7 +599,7 @@ impl UpvarBindings<'_> {
     fn resolve_statement(
         self,
         statement: &Statement,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         namespace: &(impl crate::command_binding::NamespaceKeyQuery + ?Sized),
     ) -> Vec<ResolvedBindingInvocation> {
         self.source.resolve_statement_with_metadata_context(
@@ -611,7 +612,7 @@ impl UpvarBindings<'_> {
     fn resolve_command_words(
         self,
         words: &[crate::ir_helpers::CommandWord],
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         namespace: &(impl crate::command_binding::NamespaceKeyQuery + ?Sized),
     ) -> Vec<tcl_registry::InvocationFacts> {
         self.source.resolve_command_words_with_metadata_context(
@@ -650,7 +651,7 @@ struct LogicalFrameScan<'a> {
     tokens: &'a CommandTokens,
     current: FrameContext,
     params: &'a [String],
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     bindings: UpvarBindings<'a>,
     namespace: &'a tcl_names::namespace::SourceNamespaceKey,
     depth: u32,

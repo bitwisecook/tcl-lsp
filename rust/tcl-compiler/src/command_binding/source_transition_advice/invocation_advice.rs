@@ -305,7 +305,7 @@ impl AdviceInvocationContext<'_> {
             arguments: arguments.to_vec(),
             command: facts.canonical_command.clone(),
             context: self.context.context().clone(),
-            registry: self.context.commands().snapshot().semantic_key(),
+            registry: self.context.commands().facts().snapshot().semantic_key(),
             config: self.config,
             dialect: self.dialect,
             roles,
@@ -489,7 +489,7 @@ impl AdviceInvocationContext<'_> {
         let args = [tcl_registry::InvocationWord::Dynamic];
         let resolution =
             tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                self.context.commands(),
+                self.context.commands().facts(),
                 Some(self.context.context()),
                 tcl_registry::InvocationWords::structured(
                     tcl_registry::InvocationWord::Literal(&name),
@@ -633,7 +633,7 @@ impl AdviceInvocationContext<'_> {
         let words = registry_words(&arguments);
         let resolution =
             tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                self.context.commands(),
+                self.context.commands().facts(),
                 Some(self.context.context()),
                 tcl_registry::InvocationWords::structured(
                     tcl_registry::InvocationWord::Literal(&command),

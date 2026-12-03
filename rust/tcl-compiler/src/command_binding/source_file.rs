@@ -23,6 +23,7 @@ use super::{
     SourceNativeInvocation, SourceOutcomes, opaque_source_invocation,
 };
 use tcl_native_model::source_file::SourceFileSelection;
+use tcl_registry::NativeCompiledBodySelection;
 use tcl_registry::completion::CompletionCode;
 use tcl_registry::completion_route::InvocationCompletionRoute as Route;
 

@@ -106,9 +106,9 @@ fn incr_immediate() {
 fn proc_return_folds_to_done() {
     crate::install_surfaces();
     let reg = registry();
-    let ir = lower_to_ir("proc foo {} { return 42 }", &reg);
+    let ir = lower_to_ir("proc foo {} { return 42 }", reg.facts());
     let cfg = build_cfg(&ir, false);
-    let module = codegen_module(&cfg, &ir, &reg).expect("original source namespace");
+    let module = codegen_module(&cfg, &ir, reg.facts()).expect("original source namespace");
     assert!(fixture_id_if_present(&module.procedures, "::foo").is_some());
     // Tail-position return is folded to done (matching tclsh).
     assert!(

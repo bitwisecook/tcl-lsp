@@ -33,7 +33,7 @@ fn native_module(source: &str) -> (tcl_vm::Vm, Module) {
     let (runtime, entry) =
         crate::unit_support::native_entry::captured_native_entry_with_owner(profile);
     let mut lowerer = Lowerer::with_config(
-        registry,
+        registry.facts(),
         tcl_lexer::LexerConfig::from_grammar(profile.grammar),
     );
     lowerer.set_source_analysis_options(SourceAnalysisOptions {
@@ -122,7 +122,7 @@ fn original_event_body_keeps_conditional_frame_without_claiming_entry() {
     let source = "when HTTP_REQUEST {set debug 1; puts $debug}";
     let module = lower_to_ir_with(
         Lowerer::with_config(
-            registry,
+            registry.facts(),
             tcl_lexer::LexerConfig::from_grammar(profile.grammar),
         )
         .with_dialect(Some(profile)),
@@ -189,7 +189,7 @@ fn original_replaced_and_retired_declarations_keep_analysis_only_coverage() {
     let owner = tcl_registry::model::ingress::static_context_for("tcl8.6");
     tcl_compiler::specialise_factories::specialise_factories_with_cap(
         &mut module,
-        owner.commands(),
+        owner.commands().facts(),
         0,
     );
     assert!(module.original_declaration_body_units.is_empty());

@@ -64,7 +64,11 @@ fn resolve_costs(dialect: &str) {
     let start = Instant::now();
     for _ in 0..RESOLVE_ROUNDS {
         for name in &names {
-            black_box(context.context().resolve_spec(&store, black_box(name)));
+            black_box(
+                context
+                    .context()
+                    .resolve_spec(store.facts(), black_box(name)),
+            );
         }
     }
     let known = start.elapsed();
@@ -72,7 +76,11 @@ fn resolve_costs(dialect: &str) {
     let start = Instant::now();
     for _ in 0..RESOLVE_ROUNDS {
         for name in &unknown {
-            black_box(context.context().resolve_spec(&store, black_box(name)));
+            black_box(
+                context
+                    .context()
+                    .resolve_spec(store.facts(), black_box(name)),
+            );
         }
     }
     let missing = start.elapsed();

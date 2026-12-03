@@ -160,7 +160,7 @@ impl SourceCommandBindings {
     pub(crate) fn original_logical_procedure_declaration(
         &self,
         tokens: &crate::ir::CommandTokens,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         input: &crate::analyser::ResolvedAnalysisInput,
     ) -> Option<LogicalProcedureDeclaration> {
         let site = tokens.source_binding.as_ref()?.invocation_site()?;
@@ -176,7 +176,7 @@ impl SourceCommandBindings {
     fn original_logical_procedure_declaration_at(
         &self,
         site: &CommandAllocationSite,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         input: &crate::analyser::ResolvedAnalysisInput,
     ) -> Option<LogicalProcedureDeclaration> {
         // naming.compiler.original-analysis-metadata-context
@@ -185,6 +185,7 @@ impl SourceCommandBindings {
             || input
                 .context_registry()
                 .commands()
+                .facts()
                 .snapshot()
                 .semantic_key()
                 != registry.snapshot().semantic_key()
@@ -209,7 +210,7 @@ impl SourceCommandBindings {
     pub(in super::super) fn original_logical_procedure_source_slot(
         &self,
         procedure: &crate::ir::Procedure,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         input: &crate::analyser::ResolvedAnalysisInput,
     ) -> Option<tcl_names::command::SourceCommandKey> {
         let declaration = self.original_logical_procedure_declaration_at(
@@ -231,7 +232,7 @@ impl SourceCommandBindings {
     pub(crate) fn original_procedure_read_declaration(
         &self,
         tokens: &crate::ir::CommandTokens,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         input: &crate::analyser::ResolvedAnalysisInput,
     ) -> Option<OriginalProcedureReadDeclaration> {
         // naming.compiler.original-analysis-metadata-context
@@ -299,7 +300,7 @@ fn native_procedure_read_recipe(
     row: &DeclarationLayoutObservation,
     target: &super::super::SourceCommandTarget,
     advice: &super::super::OriginalCompilationLookupAdvice,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
 ) -> Option<OriginalProcedureReadDeclaration> {
     let dialect = advice.dialect();

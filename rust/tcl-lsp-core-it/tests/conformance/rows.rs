@@ -167,8 +167,11 @@ fn dialect_columns(
     };
     let environment = tcl_registry::model::ingress::resolve_environment(name);
     let context = environment.default_context_registry();
-    let proposals =
-        tcl_compiler::optimiser::optimise_with_dialect(source, context.commands(), Some(profile));
+    let proposals = tcl_compiler::optimiser::optimise_with_dialect(
+        source,
+        context.commands().facts(),
+        Some(profile),
+    );
     // Hints carry no replacement and are never applied; the executed file
     // takes every applicable rewrite, as `minify` does.
     let folds = proposals
@@ -404,22 +407,27 @@ fn editor_answers(
                 character,
                 "renamed",
                 analysis,
-                Some(registry),
+                Some(registry.facts()),
             )
             .iter()
             .map(|edit| position(&edit.range))
             .collect();
             rename.sort();
-            let hover =
-                tcl_lsp_core::hover::hover(source, line, character, analysis, Some(registry))
-                    .and_then(|hover| {
-                        hover
-                            .value
-                            .lines()
-                            .find(|text| !text.is_empty() && !text.starts_with("```"))
-                            .map(str::to_owned)
-                    })
-                    .unwrap_or_else(|| "-".to_owned());
+            let hover = tcl_lsp_core::hover::hover(
+                source,
+                line,
+                character,
+                analysis,
+                Some(registry.facts()),
+            )
+            .and_then(|hover| {
+                hover
+                    .value
+                    .lines()
+                    .find(|text| !text.is_empty() && !text.starts_with("```"))
+                    .map(str::to_owned)
+            })
+            .unwrap_or_else(|| "-".to_owned());
             let diagnostics = analysis
                 .diagnostics
                 .iter()
@@ -432,7 +440,7 @@ fn editor_answers(
                     line,
                     character,
                     analysis,
-                    Some(registry),
+                    Some(registry.facts()),
                     None,
                     profile,
                 )

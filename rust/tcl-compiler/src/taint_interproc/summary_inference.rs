@@ -30,7 +30,8 @@ use crate::taint::{
     TaintSourceContext, instance_classes_for_function, propagate_taints, word_taint,
 };
 use std::collections::{HashMap, HashSet};
-use tcl_registry::{Arity, CommandRegistry};
+use tcl_registry::Arity;
+use tcl_registry::facts::FactView;
 
 // Return-taint collection
 
@@ -292,7 +293,7 @@ pub(super) fn run_propagation(
     graph: &TaintGraph<'_>,
     fu: &FunctionUnit,
     instance_classes: &LocalInstanceClasses,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     interproc: Option<&crate::interprocedural::InterproceduralAnalysis>,
     source: TaintSourceContext<'_>,
     param_taints: Option<&HashMap<String, TaintLattice>>,
@@ -315,7 +316,7 @@ pub(super) fn run_propagation(
 /// Build a [`TaintCtx`] for evaluating return-value words of `fu`.
 pub(super) fn return_ctx<'a>(
     fu: &'a FunctionUnit,
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     interproc: Option<&'a crate::interprocedural::InterproceduralAnalysis>,
     source: TaintSourceContext<'a>,
     known: &'a HashSet<crate::ir::ProcedureId>,
@@ -402,7 +403,7 @@ pub type InferProcSummaryFn<'a> = dyn FnMut(
 pub fn infer_proc_summary(
     cu: &CompilationUnit,
     body_id: ProcedureId,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     interproc: Option<&crate::interprocedural::InterproceduralAnalysis>,
     _dialect: Option<&'static tcl_dialect::DialectProfile>,
     known: &HashSet<ProcedureId>,

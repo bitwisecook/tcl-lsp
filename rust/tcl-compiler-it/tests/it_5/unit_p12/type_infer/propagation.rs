@@ -105,7 +105,7 @@ fn integer_literal_infers_int() {
         &f,
         &ssa,
         &sccp,
-        &registry(),
+        registry().facts(),
         &HashSet::new(),
         &HashSet::new(),
         tcl_compiler::compilation_unit::ModuleTraceFacts::none(),
@@ -163,7 +163,7 @@ fn phi_joins_types_from_executable_preds() {
         &cfg,
         &ssa,
         &sccp,
-        &registry(),
+        registry().facts(),
         &HashSet::new(),
         &HashSet::new(),
         tcl_compiler::compilation_unit::ModuleTraceFacts::none(),
@@ -184,7 +184,7 @@ fn conditionally_assigned_param_merges_to_overdefined() {
     // so the merged type is OVERDEFINED — never Known Int.
     let cu = CompilationUnit::build_for(
         "proc ::p {c x} { if {$c} { set x 5 }\n return $x }",
-        &registry(),
+        registry().facts(),
         false,
     );
     let fu = cu.function("::p").unwrap();
@@ -226,7 +226,7 @@ fn unconditionally_assigned_param_still_typed() {
     // path, so its post-assignment type stays Known Int.
     let cu = CompilationUnit::build_for(
         "proc ::q {c} { set y 5\n if {$c} { set y 7 } else { set y 9 }\n return $y }",
-        &registry(),
+        registry().facts(),
         false,
     );
     let fu = cu.function("::q").unwrap();

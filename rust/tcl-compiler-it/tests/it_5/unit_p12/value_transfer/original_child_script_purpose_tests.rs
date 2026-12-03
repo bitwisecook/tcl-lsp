@@ -46,7 +46,7 @@ fn supplied(
     let unit = CompilationUnit::build_with_analysis_input(
         source,
         UnitBuildOptions {
-            registry: context.commands(),
+            registry: context.commands().facts(),
             defer_top_level: false,
             config,
             dialect: Some(input.unit_profile()),
@@ -102,7 +102,7 @@ fn original_return_region_keeps_bom_alias_first_close_and_whole_word_config() {
         );
         assert!(
             function
-                .invocation_metadata_context_for_module(context.commands(), &unit.ir_module)
+                .invocation_metadata_context_for_module(context.commands().facts(), &unit.ir_module)
                 .is_some()
         );
         let mut unreached = function.clone();

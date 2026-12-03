@@ -151,7 +151,11 @@ fn configurable_class_knows_configure_but_not_cget() {
         )
         .clone();
     let known = r.class_hierarchy().known_methods(
-        Some(tcl_registry::model::ingress::static_context_for("tcl9.0").commands()),
+        Some(
+            tcl_registry::model::ingress::static_context_for("tcl9.0")
+                .commands()
+                .facts(),
+        ),
         "::C",
     );
     assert!(known.contains(&"configure".to_owned()), "{known:?}");

@@ -36,10 +36,10 @@ use crate::ir::Statement;
 use crate::var_resolve::{ResolveContext, cell_key, project_access, resolve_literal_access};
 use tcl_names::place;
 use tcl_names::place::{CellGeneration, Place, PlaceKind};
+use tcl_registry::facts::FactView;
 use tcl_registry::model::semantic::SemanticContext;
 use tcl_registry::{
-    CommandRegistry, NamespaceTransition, StateTransition, StateTransitionDomain,
-    StateTransitionKnowledge, Traits,
+    NamespaceTransition, StateTransition, StateTransitionDomain, StateTransitionKnowledge, Traits,
 };
 
 /// Apply the successful continuation of one statement. Cell operations with
@@ -47,7 +47,7 @@ use tcl_registry::{
 pub fn transfer_statement(
     state: &mut ResolveContext,
     statement: &Statement,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) {
     if statement.has_opaque_native_accesses() {
         state.widen();
@@ -135,7 +135,7 @@ fn transfer_invocation(
     state: &mut ResolveContext,
     statement: &Statement,
     tokens: Option<&crate::ir::CommandTokens>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) {
     let Some(tokens) = tokens else {
         state.widen();
@@ -202,7 +202,7 @@ pub enum SourceIterationBindingOutcome {
 pub(crate) fn transfer_finite_iteration_bindings(
     state: &mut ResolveContext,
     values: &[(&[u8], &[u8])],
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     source_offset: u32,
 ) -> SourceIterationBindingOutcome {
     use SourceIterationBindingOutcome as Outcome;
@@ -238,7 +238,7 @@ pub fn transfer_source_iteration_bindings(
     state: &mut ResolveContext,
     variable_lists: &[usize],
     arguments: tcl_registry::InvocationArguments<'_>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     source_offset: u32,
 ) -> SourceIterationBindingOutcome {
     use SourceIterationBindingOutcome as Outcome;
@@ -292,7 +292,7 @@ pub(crate) fn transfer_resolved_invocation(
     tokens: &crate::ir::CommandTokens,
     facts: &tcl_registry::InvocationFacts,
     arguments: tcl_registry::InvocationArguments<'_>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     output: (Option<&[usize]>, Option<&OriginalVariableInvocation>),
 ) {
     let (output_order, original) = output;
@@ -385,7 +385,7 @@ fn record_resolved_contents_writes(
     state: &mut ResolveContext,
     facts: &tcl_registry::InvocationFacts,
     arguments: tcl_registry::InvocationArguments<'_>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     writes: &[Place],
     source_offset: u32,
     operands: Option<&OriginalVariableInvocation>,
@@ -416,7 +416,7 @@ fn record_resolved_contents_writes(
 fn transfer_resolved_state_transitions(
     state: &mut ResolveContext,
     facts: &tcl_registry::InvocationFacts,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     script_interpreted: bool,
     source_offset: u32,
     operands: Option<&OriginalVariableInvocation>,
@@ -456,7 +456,7 @@ fn establish_resolved_written_lifetimes(
     state: &mut ResolveContext,
     facts: &tcl_registry::InvocationFacts,
     arguments: tcl_registry::InvocationArguments<'_>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     output_order: Option<&[usize]>,
     operands: &OriginalVariableInvocation,
     source_offset: u32,
@@ -498,7 +498,7 @@ fn destroy_invocation_roots(
     facts: &tcl_registry::InvocationFacts,
     arguments: tcl_registry::InvocationArguments<'_>,
     source: u32,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) {
     let mut touched = false;
     for &(index, role) in &facts.arg_roles {
@@ -590,7 +590,7 @@ fn apply_effects(
 pub(super) fn apply_transition(
     state: &mut ResolveContext,
     transition: &StateTransition,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     source_offset: u32,
 ) {
     match transition {
@@ -632,7 +632,7 @@ fn normal_output_is_written_impl(
     arguments: tcl_registry::InvocationArguments<'_>,
     target: &Place,
     state: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     operands: Option<&OriginalVariableInvocation>,
 ) -> bool {
     if target.observed || target.dynamic || target.cell.is_none() {

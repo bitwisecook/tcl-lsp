@@ -19,11 +19,11 @@
 //! Conditional source layout and completion for declaration diagnostics.
 
 use super::{
-    CommandRegistry, CommandTokens, EffectiveCommandWords, EffectiveInvocationWord, InvocationWord,
-    InvocationWords, RegistryInvocationResolution, effective_invocation_word,
-    effective_words_for_target, frozen_argument_words,
-    resolve_registry_words_in_realm_with_metadata_context,
+    CommandTokens, EffectiveCommandWords, EffectiveInvocationWord, InvocationWord, InvocationWords,
+    RegistryInvocationResolution, effective_invocation_word, effective_words_for_target,
+    frozen_argument_words, resolve_registry_words_in_realm_with_metadata_context,
 };
+use tcl_registry::facts::FactView;
 use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::script_body_flow::ScriptBodyFlow;
 use tcl_registry::{ArgRole, SemanticOperationId, Traits};
@@ -194,7 +194,7 @@ pub(crate) struct DeclarationLifecycleInvocation {
 /// Exact original declaration layout under its selected provider semantics.
 /// No installed command, entered phase or native CPP is granted.
 pub(crate) fn declaration_lifecycle_invocation(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     tokens: &CommandTokens,
 ) -> Option<DeclarationLifecycleInvocation> {
     let advice = tokens
@@ -206,7 +206,7 @@ pub(crate) fn declaration_lifecycle_invocation(
 
 impl DeclarationLifecycleInvocation {
     pub(crate) fn for_layout(
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         tokens: &CommandTokens,
         advice: &crate::command_binding::OriginalCompilationLookupAdvice,
     ) -> Option<DeclarationLifecycleInvocation> {
@@ -272,7 +272,7 @@ impl DeclarationLifecycleInvocation {
 }
 
 pub(crate) fn declaration_invocation_flow(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     tokens: &CommandTokens,
     advice: &crate::command_binding::OriginalCompilationLookupAdvice,
 ) -> Option<DeclarationInvocationFlow> {
@@ -285,7 +285,7 @@ pub(crate) fn declaration_invocation_flow(
 }
 
 pub(crate) fn declaration_invocation_flow_in_frame(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     tokens: &CommandTokens,
     advice: &crate::command_binding::OriginalCompilationLookupAdvice,
     frame: tcl_registry::VariableAliasFrame,
@@ -352,7 +352,7 @@ pub(crate) fn declaration_invocation_flow_in_frame(
 /// Compare two original source selections under their retained metadata, without
 /// granting handler or execution identity. Every declared target must agree.
 pub(crate) fn declaration_source_flow_corresponds(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     tokens: &CommandTokens,
     advice: &crate::command_binding::OriginalCompilationLookupAdvice,
     source_flow: &DeclarationInvocationFlow,
@@ -440,7 +440,7 @@ pub(crate) fn declaration_source_flow_corresponds(
 /// Readonly declaration flow from the exact shared original-body catalogue.
 /// The result retains conditional source effects, never execution admission.
 pub(crate) fn declaration_source_read_flow(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     tokens: &CommandTokens,
     scope: &crate::command_binding::SourceReadScope,
     frame: tcl_registry::VariableAliasFrame,
@@ -467,7 +467,7 @@ pub(crate) fn declaration_source_read_flow(
 /// Project the same retained original Registry words without changing their
 /// source variant or applicability obligations.
 pub(crate) fn declaration_original_words_flow(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     tokens: &CommandTokens,
     words: super::source_structure::OriginalRegistryWords,
     context: &tcl_registry::model::ContextRegistry,
@@ -533,7 +533,7 @@ pub(crate) fn declaration_original_words_flow(
 }
 
 fn declaration_flow_for_original_schema(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     effective: EffectiveCommandWords,
     values: &[EffectiveInvocationWord],
     facts: &tcl_registry::InvocationFacts,
@@ -626,7 +626,7 @@ pub(crate) struct DeclarationDictionaryScopeAdvice {
 }
 
 pub(crate) fn declaration_dictionary_scope_advice(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     tokens: &CommandTokens,
 ) -> Option<DeclarationDictionaryScopeAdvice> {
     let binding = tokens.source_binding.as_ref()?;
@@ -763,7 +763,7 @@ pub(crate) fn declared_argument_words(
 /// transition ran or that its caller cell was read or written.
 fn retain_declared_caller_alias_operands(
     selected: &mut DeclarationInvocationFlow,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     metadata: Option<super::InvocationMetadataContext<'_>>,
     advice: &crate::command_binding::OriginalCompilationLookupAdvice,
 ) -> Option<()> {
@@ -918,7 +918,7 @@ fn retain_declared_local_values(
 
 fn retain_declared_aliases_and_case(
     selected: &mut DeclarationInvocationFlow,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     facts: &tcl_registry::InvocationFacts,
     arguments: tcl_registry::InvocationArguments<'_>,
     dialect: tcl_native_model::InvocationDialect,

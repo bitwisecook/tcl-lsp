@@ -53,7 +53,7 @@ fn registry() -> CommandRegistry {
 
 fn run_pass(source: &str) -> Vec<Optimisation> {
     let registry = registry();
-    let cu = CompilationUnit::build_for(source, &registry, false);
+    let cu = CompilationUnit::build_for(source, registry.facts(), false);
     let profile = tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile();
     let mut ctx =
         crate::unit_p07::optimiser::pass_context::build_pass_context(&cu, &registry, Some(profile));
@@ -66,7 +66,7 @@ fn run_pass(source: &str) -> Vec<Optimisation> {
 /// resolves no command's selection.
 fn run_pass_in(source: &str, dialect: &str) -> Vec<Optimisation> {
     let registry = tcl_registry::model::ingress::static_context_for(dialect).commands();
-    let cu = CompilationUnit::build_for_dialect(source, registry, false, dialect);
+    let cu = CompilationUnit::build_for_dialect(source, registry.facts(), false, dialect);
     let profile = tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile();
     let mut ctx =
         crate::unit_p07::optimiser::pass_context::build_pass_context(&cu, registry, Some(profile));
@@ -572,7 +572,7 @@ fn original_sccp_environment_withdraws_rebound_source_names_despite_display_coll
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let source = "proc p {} {set firstcell OLD; set secondcell NEW; upvar 0 firstcell a; set observed $a; upvar 0 secondcell a; return $a}; p";
-    let mut unit = CompilationUnit::build_for_dialect(source, registry, false, "tcl8.6");
+    let mut unit = CompilationUnit::build_for_dialect(source, registry.facts(), false, "tcl8.6");
     let function = {
         let id = fixture_id(&unit.procedures, "::p");
         unit.procedures.get_mut(&id)

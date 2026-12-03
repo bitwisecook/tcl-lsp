@@ -26,6 +26,8 @@ use super::{
 };
 use crate::command_binding::SourceOriginLexical;
 use tcl_names::command::{BindingKind, CommandAllocationSite};
+use tcl_registry::NativeCompilerNameEffectSelection;
+use tcl_registry::NativeWordSelection;
 use tcl_registry::native_compilation::{NativeCompilationGuard, NativeCompilationSelection};
 
 pub(super) struct RegisteredCompilerSelection {

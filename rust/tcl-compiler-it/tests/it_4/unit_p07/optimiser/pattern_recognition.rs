@@ -40,7 +40,7 @@ fn registry() -> CommandRegistry {
 
 fn run_pass(source: &str) -> Vec<Optimisation> {
     let registry = registry();
-    let cu = CompilationUnit::build_for(source, &registry, false);
+    let cu = CompilationUnit::build_for(source, registry.facts(), false);
     let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
     let mut ctx =
         crate::unit_p07::optimiser::pass_context::build_pass_context(&cu, &registry, Some(profile));
@@ -265,7 +265,7 @@ fn multi_set_packing_keeps_unproved_final_result_as_a_hint() {
 #[test]
 fn multi_set_packing_uses_lassign_on_tcl86() {
     crate::install_surfaces();
-    let cu = CompilationUnit::build_for("set a 1\nset b 2\nset c 3", &registry(), false);
+    let cu = CompilationUnit::build_for("set a 1\nset b 2\nset c 3", registry().facts(), false);
     let mut ctx = tcl_compiler::optimiser::PassContext::with_dialect(
         &cu.source,
         InterproceduralAnalysis::default(),
@@ -286,8 +286,12 @@ fn multi_set_packing_skipped_on_tcl9() {
     crate::install_surfaces();
     let profile = tcl_dialect::DialectProfile::find("tcl9.0").unwrap();
     let selected = CommandRegistry::build_default().project_for_profile(profile);
-    let cu =
-        CompilationUnit::build_for_profile("set a 1\nset b 2\nset c 3", &selected, false, profile);
+    let cu = CompilationUnit::build_for_profile(
+        "set a 1\nset b 2\nset c 3",
+        selected.facts(),
+        false,
+        profile,
+    );
     let mut ctx = tcl_compiler::optimiser::PassContext::with_dialect(
         &cu.source,
         InterproceduralAnalysis::default(),
@@ -352,7 +356,7 @@ fn string_build_chain_folds_via_pattern_recognition() {
 fn run_passes_dispatches_pattern_recognition() {
     crate::install_surfaces();
     let registry = registry();
-    let cu = CompilationUnit::build_for("set x 0\nset x [expr {$x + 1}]", &registry, false);
+    let cu = CompilationUnit::build_for("set x 0\nset x [expr {$x + 1}]", registry.facts(), false);
     let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
     let mut ctx =
         crate::unit_p07::optimiser::pass_context::build_pass_context(&cu, &registry, Some(profile));

@@ -18,6 +18,8 @@
 
 //! Compiler traversal precedes execution, including unreachable inline bodies.
 
+use tcl_registry::NativeCompiledBodySelection;
+use tcl_registry::NativeWordSelection;
 pub(super) mod expression_syntax;
 #[doc(hidden)]
 pub mod ordered_locals;
@@ -364,7 +366,7 @@ pub(super) fn preflight_image(
 
 pub(super) fn materialise_error_storage(
     state: &mut ModuleCommandBindings,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) {
     let Some(storage) = state
         .baseline

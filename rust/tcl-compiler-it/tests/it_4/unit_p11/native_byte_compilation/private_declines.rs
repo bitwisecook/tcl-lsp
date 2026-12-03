@@ -68,7 +68,7 @@ fn dynamic_string_is_decline_is_private_and_does_not_admit_ensemble_workers() {
         panic!("original private call")
     };
     assert_eq!(
-        native_byte_command_plan(words, &entry, &registry, context).unwrap(),
+        native_byte_command_plan(words, &entry, registry.facts(), context).unwrap(),
         NativeByteCommandPlan::Generic
     );
     let public = source_module(b"ensemble member $class -strict $subject", &entry);
@@ -77,7 +77,7 @@ fn dynamic_string_is_decline_is_private_and_does_not_admit_ensemble_workers() {
         panic!("original public call")
     };
     assert_eq!(
-        native_byte_command_plan(words, &entry, &registry, context),
+        native_byte_command_plan(words, &entry, registry.facts(), context),
         Err(NativeByteCommandUnavailable::Recipe)
     );
     entry.commands[0]
@@ -91,7 +91,7 @@ fn dynamic_string_is_decline_is_private_and_does_not_admit_ensemble_workers() {
         .1
         .push(Some("prefix".into()));
     assert_eq!(
-        native_byte_command_plan(words, &entry, &registry, context),
+        native_byte_command_plan(words, &entry, registry.facts(), context),
         Ok(NativeByteCommandPlan::Generic)
     );
 }
@@ -122,17 +122,17 @@ fn dynamic_format_word_decline_keeps_original_dispatch_owner() {
         panic!("original format invocation")
     };
     assert_eq!(
-        native_byte_command_plan(words, &entry, &registry, context),
+        native_byte_command_plan(words, &entry, registry.facts(), context),
         Ok(NativeByteCommandPlan::Generic)
     );
     entry.commands[0].token += 1;
     assert_eq!(
-        native_byte_command_plan(words, &entry, &registry, context),
+        native_byte_command_plan(words, &entry, registry.facts(), context),
         Ok(NativeByteCommandPlan::Generic)
     );
     entry.commands[0].has_execution_trace = true;
     assert_eq!(
-        native_byte_command_plan(words, &entry, &registry, context),
+        native_byte_command_plan(words, &entry, registry.facts(), context),
         Ok(NativeByteCommandPlan::Generic)
     );
     entry.commands[0].has_execution_trace = false;
@@ -141,7 +141,7 @@ fn dynamic_format_word_decline_keeps_original_dispatch_owner() {
         .as_mut()
         .unwrap()
         .registry_identity = "::foreign::format".into();
-    assert!(native_byte_command_plan(words, &entry, &registry, context).is_err());
+    assert!(native_byte_command_plan(words, &entry, registry.facts(), context).is_err());
 }
 
 #[test]
@@ -175,17 +175,17 @@ fn dynamic_format_word_zero_two_values_keep_original_owner() {
             panic!("original format invocation")
         };
         assert_eq!(
-            native_byte_command_plan(words, &entry, &registry, context),
+            native_byte_command_plan(words, &entry, registry.facts(), context),
             Ok(NativeByteCommandPlan::Generic)
         );
         entry.commands[0].token += 1;
         assert_eq!(
-            native_byte_command_plan(words, &entry, &registry, context),
+            native_byte_command_plan(words, &entry, registry.facts(), context),
             Ok(NativeByteCommandPlan::Generic)
         );
         entry.commands[0].has_execution_trace = true;
         assert_eq!(
-            native_byte_command_plan(words, &entry, &registry, context),
+            native_byte_command_plan(words, &entry, registry.facts(), context),
             Ok(NativeByteCommandPlan::Generic)
         );
         entry.commands[0].has_execution_trace = false;
@@ -194,7 +194,7 @@ fn dynamic_format_word_zero_two_values_keep_original_owner() {
             .as_mut()
             .unwrap()
             .registry_identity = "::foreign::format".into();
-        assert!(native_byte_command_plan(words, &entry, &registry, context).is_err());
+        assert!(native_byte_command_plan(words, &entry, registry.facts(), context).is_err());
     }
 }
 
@@ -244,7 +244,7 @@ fn ascii_failindex_decline_is_private_and_does_not_admit_ensemble_workers() {
         panic!("original private call")
     };
     assert_eq!(
-        native_byte_command_plan(words, &entry, &registry, context).unwrap(),
+        native_byte_command_plan(words, &entry, registry.facts(), context).unwrap(),
         NativeByteCommandPlan::Generic
     );
     let public = source_module(b"ensemble member ascii -failindex index $subject", &entry);
@@ -253,7 +253,7 @@ fn ascii_failindex_decline_is_private_and_does_not_admit_ensemble_workers() {
         panic!("original public call")
     };
     assert_eq!(
-        native_byte_command_plan(words, &entry, &registry, context),
+        native_byte_command_plan(words, &entry, registry.facts(), context),
         Err(NativeByteCommandUnavailable::Recipe)
     );
     entry.commands[0]
@@ -267,7 +267,7 @@ fn ascii_failindex_decline_is_private_and_does_not_admit_ensemble_workers() {
         .1
         .push(Some("prefix".into()));
     assert_eq!(
-        native_byte_command_plan(words, &entry, &registry, context),
+        native_byte_command_plan(words, &entry, registry.facts(), context),
         Ok(NativeByteCommandPlan::Generic)
     );
 }

@@ -49,7 +49,7 @@ fn build_ssa_linear() {
     ];
     func.blocks.get_mut(&entry).unwrap().terminator = Some(make_return());
 
-    let ssa = build_ssa(&func, &reg);
+    let ssa = build_ssa(&func, reg.facts());
     assert_eq!(ssa.name, "::test");
     assert_eq!(ssa.entry, entry);
 
@@ -132,7 +132,7 @@ fn build_ssa_diamond_phi() {
             foreach_groups: None,
         });
 
-    let ssa = build_ssa(&func, &reg);
+    let ssa = build_ssa(&func, reg.facts());
 
     // x is defined in both then and else and read at end, so the end block
     // should have a phi for x.
@@ -199,7 +199,7 @@ fn exact_jim_config_places_and_versions_phi_for_expr_sugar_return() {
         leading_bom: tcl_lexer::LeadingBom::Skip,
         ..tcl_lexer::LexerConfig::for_dialect("jim")
     };
-    let ssa = build_ssa_with_config(&func, &reg, jim);
+    let ssa = build_ssa_with_config(&func, reg.facts(), jim);
     let a = ssa.var_symbol("a").expect("Jim return read interns a");
     let phi = ssa.blocks[&end]
         .phis
@@ -226,7 +226,11 @@ fn exact_jim_config_places_and_versions_phi_for_expr_sugar_return() {
             .is_none_or(|symbol| { !ssa.blocks[&end].phis.iter().any(|phi| phi.name == symbol) })
     );
     // Tcl 8.6 substitutes both names in the empty-named array's index.
-    let tcl = build_ssa_with_config(&func, &reg, tcl_lexer::LexerConfig::for_dialect("tcl8.6"));
+    let tcl = build_ssa_with_config(
+        &func,
+        reg.facts(),
+        tcl_lexer::LexerConfig::for_dialect("tcl8.6"),
+    );
     assert!(
         ["a", "b"].into_iter().all(|name| {
             tcl.var_symbol(name)
@@ -270,7 +274,7 @@ fn build_ssa_loop() {
             safe_on_uninit: false,
         });
 
-    let ssa = build_ssa(&func, &reg);
+    let ssa = build_ssa(&func, reg.facts());
 
     // header should have a phi for i (from entry and body).
     let si = ssa.var_symbol("i").expect("i interned");
@@ -289,7 +293,7 @@ fn aliased_set_preserves_aliased_nested_expr_read_in_call_ir_for_ssa() {
     let entry: crate::unit_support::native_entry::CapturedNativeEntry =
         crate::unit_support::native_entry::captured_native_entry(profile);
     let lower = |source: &str| {
-        let mut lowerer = tcl_compiler::lowering::Lowerer::new(&reg);
+        let mut lowerer = tcl_compiler::lowering::Lowerer::new(reg.facts());
         lowerer.set_source_analysis_options(tcl_compiler::command_binding::SourceAnalysisOptions {
             native_entry: Some(&entry),
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
@@ -310,18 +314,22 @@ fn aliased_set_preserves_aliased_nested_expr_read_in_call_ir_for_ssa() {
         .last()
         .expect("aliased set call");
     assert!(
-        defs_of_with_registry(call, Some(&reg)).contains(&"y".to_owned()),
+        defs_of_with_registry(call, Some(reg.facts())).contains(&"y".to_owned()),
         "aliased set must define y: {call:?}"
     );
     let mut scanner = VarReferenceScanner::new(VarScanOptions::default());
     assert!(
-        uses_of(call, &mut scanner, &reg).contains(&"x".to_owned()),
+        uses_of(call, &mut scanner, reg.facts()).contains(&"x".to_owned()),
         "SSA must consume the proved aliased expression read"
     );
     let failed =
         lower("interp alias {} myset {} set\ninterp alias {} e {} expr\nmyset y [e {$x+1}]\n");
     assert!(
-        defs_of_with_registry(failed.top_level.statements.last().unwrap(), Some(&reg)).is_empty(),
+        defs_of_with_registry(
+            failed.top_level.statements.last().unwrap(),
+            Some(reg.facts())
+        )
+        .is_empty(),
         "an argument read failure cannot define the setter's output"
     );
 }
@@ -353,7 +361,7 @@ fn setter_source_reads_use_selected_child_expression_owners() {
                 true,
             ),
         ] {
-            let mut lowerer = tcl_compiler::lowering::Lowerer::new(&registry);
+            let mut lowerer = tcl_compiler::lowering::Lowerer::new(registry.facts());
             lowerer.set_source_analysis_options(
                 tcl_compiler::command_binding::SourceAnalysisOptions {
                     native_entry: Some(&entry),
@@ -379,14 +387,14 @@ fn setter_source_reads_use_selected_child_expression_owners() {
                 });
             assert!(tokens.source_binding.is_some(), "{dialect}: {source}");
             assert!(
-                defs_of_with_registry(call, Some(&registry)).contains(&"output".to_owned()),
+                defs_of_with_registry(call, Some(registry.facts())).contains(&"output".to_owned()),
                 "{dialect}: actual setter definition is an independent positive: {call:?}",
             );
             let mut scanner = VarReferenceScanner::with_config(
                 VarScanOptions::default(),
                 module.native_lexer_config(),
             );
-            let names = uses_of(call, &mut scanner, &registry);
+            let names = uses_of(call, &mut scanner, registry.facts());
             assert_eq!(
                 names.iter().any(|name| name == read),
                 expected,
@@ -404,7 +412,7 @@ fn build_ssa_empty_function() {
     let entry = func.entry;
     func.blocks.get_mut(&entry).unwrap().terminator = Some(make_return());
 
-    let ssa = build_ssa(&func, &reg);
+    let ssa = build_ssa(&func, reg.facts());
     assert_eq!(ssa.blocks.len(), 1);
     assert_eq!(ssa.blocks[&entry].phis, [] as [tcl_compiler::ssa::Phi; 0]);
     assert_eq!(
@@ -433,7 +441,7 @@ fn complexity_guard_skips_oversized_ssa() {
     assert!(big.blocks.len() > COMPLEXITY_GUARD_BLOCKS);
     assert!(is_complexity_guarded(&big));
 
-    let ssa = build_ssa(&big, &reg);
+    let ssa = build_ssa(&big, reg.facts());
     assert_eq!(ssa.blocks.len(), 0, "guarded SSA must be trivial");
     assert_eq!(ssa.name, "::big");
     assert_eq!(ssa.entry, b0);

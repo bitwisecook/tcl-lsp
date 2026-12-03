@@ -308,7 +308,7 @@ pub fn parse_pkg_index(
     let mut out = Vec::new();
     reachability::scan_selected_registrations(
         content,
-        registry,
+        registry.facts(),
         // dialect-drift-ok: a package file on disk (pkgIndex.tcl, tclIndex or a file they source) carries no document dialect; every loader reads it under C Tcl's default grammar
         tcl_lexer::LexerConfig::default(),
         &mut |selected| {
@@ -324,7 +324,7 @@ pub fn parse_pkg_index(
                     &registration,
                     text,
                     words,
-                    registry,
+                    registry.facts(),
                     // dialect-drift-ok: a package file on disk (pkgIndex.tcl, tclIndex or a file they source) carries no document dialect; every loader reads it under C Tcl's default grammar
                     tcl_lexer::LexerConfig::default(),
                 )
@@ -561,7 +561,7 @@ pub fn package_requires_in(content: &str) -> Vec<String> {
         };
         let Some(schema) =
             tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                registry_context.commands(),
+                registry_context.commands().facts(),
                 Some(registry_context.context()),
                 tcl_registry::InvocationWords::structured(head, arguments).with_dialect(dialect),
                 tcl_dialect::model::InvocationRealm::InterpreterRuntime,

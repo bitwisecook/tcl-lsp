@@ -47,7 +47,7 @@ use tcl_syntax::naming::whole_scalar_variable_reference_name;
 /// comment).
 fn statement_may_have_untracked_effects(
     stmt: &Statement,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
     traced: &std::collections::BTreeSet<String>,
     has_dynamic_trace: bool,
@@ -201,7 +201,7 @@ pub(super) fn run_store_to_load_forwarding(ctx: &mut PassContext<'_>, fu: &Funct
 struct ForwardEnv<'a> {
     pub(super) ctx: &'a PassContext<'a>,
     fu: &'a FunctionUnit,
-    pub(super) registry: &'a tcl_registry::CommandRegistry,
+    pub(super) registry: tcl_registry::facts::FactView<'a>,
     context: Option<crate::registry_invocation::InvocationMetadataContext<'a>>,
     aliased: &'a std::collections::HashSet<String>,
     traced: &'a std::collections::BTreeSet<String>,
@@ -527,7 +527,7 @@ pub(super) fn locate_use_var(
     source: crate::ssa::SsaSourceView<'_>,
     symbol: crate::ssa::Symbol,
     version: crate::ssa::Version,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     config: tcl_lexer::LexerConfig,
 ) -> Option<(tcl_lexer::Span, bool)> {
     use tcl_source::words::WordExpr;

@@ -324,7 +324,7 @@ pub fn attach_reach_for_source_context(
 #[must_use]
 pub fn attach_reach(source: &str) -> AttachReach {
     let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
-    tcl_irules::OriginalIrulesSourceContext::capture(source, registry)
+    tcl_irules::OriginalIrulesSourceContext::capture(source, registry.facts())
         .map_or_else(AttachReach::default, |context| {
             attach_reach_for_source_context(source, &context)
         })
@@ -350,7 +350,8 @@ pub fn proc_call_refs(source: &str) -> Vec<String> {
         context.clone(),
         LexerConfig::from_grammar(profile.grammar),
     );
-    let unit = CompilationUnit::build_for_profile(source, context.commands(), false, profile);
+    let unit =
+        CompilationUnit::build_for_profile(source, context.commands().facts(), false, profile);
     let mut analyser = tcl_compiler::analyser::Analyser::new().with_resolved_input(input);
     analyser.set_owned_cu_override(unit);
     let analysis = analyser.analyse(source, profile.name);
@@ -428,7 +429,7 @@ pub fn proc_call_refs_for_analysis(
             continue;
         };
         if !selected.matches_source(&image, config)
-            || !selected.matches_registry(context.commands())
+            || !selected.matches_registry(context.commands().facts())
         {
             continue;
         }

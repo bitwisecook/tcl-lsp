@@ -21,7 +21,7 @@
 use super::{CfgCommandClasses, MAX_LOWER_DEPTH};
 use crate::ir::{Script, Statement};
 use std::collections::BTreeSet;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 // Definite-assignment ("flow facts") over un-lowered IR scripts
 //
@@ -83,7 +83,7 @@ fn normal() -> Completion {
 /// `exit 09` is an invalid octal in 8.x but status 9 in 9.0.
 pub(super) fn exact_statement_completion(
     stmt: &Statement,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     resolve: &dyn Fn(&str) -> Option<crate::ir_helpers::ResolvedEmbeddedHead>,
     query: Option<tcl_dialect::model::SurfaceQuery<'_>>,
 ) -> Option<tcl_registry::registry::ExactInvocationCompletion> {
@@ -312,7 +312,7 @@ fn intersect_completing(
 /// letting it be claimed defined.
 pub(crate) fn switch_must_defines(
     stmt: &Statement,
-    registry: Option<&CommandRegistry>,
+    registry: Option<FactView<'_>>,
 ) -> BTreeSet<String> {
     let command_classes = registry.map_or_else(CfgCommandClasses::default, |registry| {
         CfgCommandClasses::from_registry(registry)
@@ -325,7 +325,7 @@ pub(crate) fn switch_must_defines(
 /// standalone catalogue. Original structural writes retain their IR ownership.
 pub(crate) fn switch_must_defines_with_source_input(
     stmt: &Statement,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     input: Option<&crate::analyser::ResolvedAnalysisInput>,
 ) -> BTreeSet<String> {
     if input.is_none() {

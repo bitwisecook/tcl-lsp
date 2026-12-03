@@ -84,7 +84,8 @@ use crate::original_invocation::schema_argument_roles;
 use tcl_lexer::{LexerConfig, LineIndex};
 #[cfg(test)]
 use tcl_lexer::{Token, TokenType};
-use tcl_registry::{ArgRole, CommandRegistry};
+use tcl_registry::ArgRole;
+use tcl_registry::facts::FactView;
 use tcl_source::segment::SegmentedCommand;
 use tcl_source::segment::segment_commands_with_offset_and_config;
 
@@ -319,7 +320,7 @@ pub(crate) enum TemplateSubstitution {
 pub(crate) struct FrameWalk<'a> {
     analysis: &'a tcl_compiler::analyser::AnalysisResult,
     dialect: &'static tcl_dialect::DialectProfile,
-    nesting: &'a CommandRegistry,
+    nesting: FactView<'a>,
     identities: &'a tcl_compiler::realm::CommandBindingRealm,
     lexical: bool,
     complete: std::cell::Cell<bool>,
@@ -1045,7 +1046,7 @@ pub fn find_command_at(
     source: &str,
     cursor: u32,
     predicate: Option<&str>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: LexerConfig,
 ) -> Option<SegmentedCommand> {
     let source_owner = standalone_source_registry_context(source, registry, config);
@@ -1076,7 +1077,7 @@ pub fn find_command_at(
 #[must_use]
 pub fn walk_commands(
     source: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: LexerConfig,
 ) -> Vec<(Vec<String>, u32, u32)> {
     let line_index = LineIndex::new(source);
@@ -1103,7 +1104,7 @@ pub fn walk_commands(
 /// document's lexer config and its line index.
 struct WalkCtx<'a> {
     full: &'a str,
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     config: LexerConfig,
     source_owner: Option<
         &'a tcl_compiler::registry_invocation::source_structure::OriginalSourceRegistryContext,
@@ -1154,7 +1155,7 @@ struct FindCtx<'a> {
     full: &'a str,
     cursor: u32,
     predicate: Option<&'a str>,
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     config: LexerConfig,
     source_owner: Option<
         &'a tcl_compiler::registry_invocation::source_structure::OriginalSourceRegistryContext,
@@ -1215,7 +1216,7 @@ struct BodyWord {
 /// This is a standalone source interpretation, not an analysed runtime world.
 fn standalone_source_registry_context(
     source: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: LexerConfig,
 ) -> Option<tcl_compiler::registry_invocation::source_structure::OriginalSourceRegistryContext> {
     let profile = registry.profile()?;
@@ -1238,7 +1239,7 @@ fn standalone_source_registry_context(
 fn body_words(
     source: &str,
     cmd: &SegmentedCommand,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: LexerConfig,
 ) -> Vec<BodyWord> {
     standalone_source_registry_context(source, registry, config).map_or_else(
@@ -1280,7 +1281,7 @@ fn body_words_with_owner(
 fn body_words_with_registry_schema(
     source: &str,
     cmd: &SegmentedCommand,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: LexerConfig,
 ) -> Vec<BodyWord> {
     let tokens = tcl_compiler::ir::CommandTokens::from_segmented(

@@ -21,6 +21,7 @@
 
 use std::collections::HashMap;
 use std::collections::HashSet;
+use std::fmt::Write as _;
 use tcl_compiler::analyser::param_traits::TraitScanEnv;
 use tcl_compiler::analyser::param_traits::caller_frame_literal_targets;
 use tcl_compiler::analyser::param_traits::caller_frame_upvar_params;
@@ -38,7 +39,7 @@ fn traits_under(prelude: &str, body: &str) -> HashMap<String, HashSet<ProcArgTra
         &["body", "v"],
         body,
         TraitScanEnv {
-            surface: DocumentCommandSurface::new(&registry, None),
+            surface: DocumentCommandSurface::new(registry.facts(), None),
             config: LexerConfig::default(),
             identities: &identities,
             executed_source: identities.executed_script_for_word(body_span),
@@ -88,7 +89,7 @@ fn analysed_traits(
 fn stubs(rows: &[&str]) -> String {
     let mut out = String::from("# tcl-lsp: stubs-begin\n");
     for row in rows {
-        out.push_str(&format!("# tcl-lsp: stub {row}\n"));
+        let _ = writeln!(out, "# tcl-lsp: stub {row}");
     }
     out.push_str("# tcl-lsp: stubs-end\n");
     out
@@ -113,7 +114,7 @@ fn realm_for_body(
     let identities = tcl_compiler::realm::document_realm_bindings(
         &source,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
-        &registry,
+        registry.facts(),
     );
     let segments = segment_commands_with_offset_and_config(&source, 0, LexerConfig::default());
     let body_span = segments.last().unwrap().argv.last().unwrap().span;
@@ -227,23 +228,24 @@ fn declared_roles_cannot_restore_a_replaced_or_opaque_slot() {
     crate::install_surfaces();
     // The `rename $old output;` opaque-slot case is item 499's open question:
     // through the public analysis the declared role is still surfaced.
-    for prelude in ["proc my_eval args {return ordinary};"] {
-        let prelude = format!("{}{prelude}\n", stubs(&["my_eval {script:body}"]));
-        let traits = analysed_traits(&prelude, "body", "my_eval $body");
-        assert!(
-            !traits
-                .get("body")
-                .is_some_and(|traits| traits.contains(&ProcArgTrait::Body)),
-            "{prelude}"
-        );
-    }
+    let prelude = format!(
+        "{}proc my_eval args {{return ordinary}};\n",
+        stubs(&["my_eval {script:body}"])
+    );
+    let traits = analysed_traits(&prelude, "body", "my_eval $body");
+    assert!(
+        !traits
+            .get("body")
+            .is_some_and(|traits| traits.contains(&ProcArgTrait::Body)),
+        "{prelude}"
+    );
 }
 
 /// A scan environment over `registry` with no document declarations and
 /// no document binding facts — what a bare-body unit test scans under.
 fn env_for(registry: &CommandRegistry, config: LexerConfig) -> TraitScanEnv<'_> {
     TraitScanEnv {
-        surface: DocumentCommandSurface::new(registry, None),
+        surface: DocumentCommandSurface::new(registry.facts(), None),
         config,
         executed_source: None,
         original_logical_body: None,
@@ -254,7 +256,7 @@ fn env_for(registry: &CommandRegistry, config: LexerConfig) -> TraitScanEnv<'_> 
                 tcl_compiler::realm::document_realm_bindings(
                     "",
                     tcl_dialect::DialectProfile::find("tcl9.0").expect("test native core"),
-                    tcl_registry::default_registry(),
+                    tcl_registry::default_registry().facts(),
                 )
             }))
         },
@@ -298,7 +300,7 @@ fn positioned_own_body_tracks_local_symbolic_copy_without_a_caller() {
     let identities = tcl_compiler::realm::document_realm_bindings(
         source,
         tcl_dialect::DialectProfile::find("tcl8.6").unwrap(),
-        registry,
+        registry.facts(),
     );
     let command = segment_commands_with_offset_and_config(source, 0, LexerConfig::default())
         .pop()
@@ -307,7 +309,7 @@ fn positioned_own_body_tracks_local_symbolic_copy_without_a_caller() {
         .executed_script_for_word(command.argv.last().unwrap().span)
         .unwrap();
     let env = TraitScanEnv {
-        surface: DocumentCommandSurface::new(registry, None),
+        surface: DocumentCommandSurface::new(registry.facts(), None),
         config: LexerConfig::default(),
         identities: &identities,
         executed_source: Some(script),
@@ -338,14 +340,14 @@ fn declaration_retains_symbolic_caller_name_without_caller_identity() {
         let identities = tcl_compiler::realm::document_realm_bindings(
             &source,
             tcl_dialect::DialectProfile::find("tcl8.6").unwrap(),
-            registry,
+            registry.facts(),
         );
         let commands = segment_commands_with_offset_and_config(&source, 0, LexerConfig::default());
         let script = identities
             .executed_script_for_word(commands[0].argv.last().unwrap().span)
             .unwrap();
         let env = TraitScanEnv {
-            surface: DocumentCommandSurface::new(registry, None),
+            surface: DocumentCommandSurface::new(registry.facts(), None),
             config: LexerConfig::default(),
             identities: &identities,
             executed_source: Some(script),

@@ -129,6 +129,7 @@
 
 #[cfg(test)]
 use std::collections::{BTreeMap, HashMap, HashSet};
+use tcl_registry::facts::FactView;
 
 mod lexical_keywords;
 mod lexical_metadata;
@@ -137,7 +138,6 @@ pub use original::{MinifyOptions, MinifyRefusal, MinifyTier, minify_with_analysi
 
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_lexer::{Lexer, LexerConfig, SourceEdit, SourceMap, Span, Token, apply_edits};
-use tcl_registry::CommandRegistry;
 
 mod aliasing;
 mod case_lists;
@@ -235,7 +235,7 @@ impl MinifyResult {
 pub fn minify_tcl(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> String {
     minify_with_profile(source, dialect, registry, MinifyOptions::default()).source
 }
@@ -250,7 +250,7 @@ pub fn minify_tcl_aggressive(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
     isolated: bool,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> MinifyResult {
     minify_tcl_aggressive_with(source, dialect, isolated, registry, true)
 }
@@ -266,7 +266,7 @@ pub fn minify_tcl_aggressive_with(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
     isolated: bool,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     abbreviations: bool,
 ) -> MinifyResult {
     minify_with_profile(
@@ -299,7 +299,7 @@ fn lexical_aggressive(
     // Apply the optimiser's semantic-preserving rewrites.
     let profile = dialect;
     let optimisations =
-        tcl_compiler::optimiser::optimise_with_dialect(source, registry, Some(profile));
+        tcl_compiler::optimiser::optimise_with_dialect(source, registry.facts(), Some(profile));
     let opt_count = optimisations.iter().filter(|o| !o.hint_only).count();
     let mut opt_edits: Vec<_> = optimisations
         .iter()
@@ -366,7 +366,7 @@ pub fn minify_tcl_compact(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
     isolated: bool,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> (String, SymbolMap) {
     let result = minify_with_profile(
         source,
@@ -401,7 +401,7 @@ fn lexical_compact(
 pub fn minify_with_profile(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     options: MinifyOptions,
 ) -> MinifyResult {
     let analysis = original::analysis_for_profile(source, dialect, registry);
@@ -427,7 +427,7 @@ fn lexical_default(source: &str, analysis: &AnalysisResult) -> Result<String, Mi
             input,
             dialect: input.unit_profile(),
             config: input.lexer_config(),
-            registry: context.commands(),
+            registry: context.commands().facts(),
             context: &context,
             identities,
         },
@@ -457,7 +457,7 @@ struct MinifyEnv<'a> {
     /// Actual full availability generation; no profile-default re-selection.
     context: &'a tcl_registry::model::ContextRegistry,
     /// The registry the argument roles and clause-list shapes come from.
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     /// The document's statically proven command-identity facts
     /// ([`tcl_compiler::realm`]), so a body / lambda / expression /
     /// clause-list argument is recognised by the command a head *is* rather

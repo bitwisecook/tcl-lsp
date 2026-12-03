@@ -29,7 +29,7 @@ fn authored_scalar_ssa_keeps_source_frames_separate_from_cells_and_each_other() 
     let source = "proc first {} {set value ONE; return $value}\nproc second {} {set value TWO; return $value}\n";
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_with_config(
         source,
-        &registry,
+        registry.facts(),
         false,
         tcl_lexer::LexerConfig::default(),
     );
@@ -42,7 +42,7 @@ fn authored_scalar_ssa_keeps_source_frames_separate_from_cells_and_each_other() 
                     u32::try_from(offset).unwrap() + 4,
                     u32::try_from(offset).unwrap() + 9,
                 ),
-                &registry,
+                registry.facts(),
             )
             .expect("retained authored scalar definition")
         })
@@ -67,7 +67,7 @@ fn authored_scalar_bodies_retain_real_source_definitions_without_native_admissio
     let source = "proc p {} {set value 123; set value TEXT; return $value}\n";
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_with_config(
         source,
-        &registry,
+        registry.facts(),
         false,
         tcl_lexer::LexerConfig::default(),
     );
@@ -88,13 +88,15 @@ fn authored_scalar_bodies_retain_real_source_definitions_without_native_admissio
             .unwrap();
         assert!(
             tcl_compiler::registry_invocation::normal_representation_invocation_with_metadata_context(
-                &registry, None, tokens,
+                registry.facts(), None, tokens,
             )
             .is_none()
         );
         assert!(
             tcl_compiler::registry_invocation::admitted_native_compiler_invocation(
-                &registry, None, tokens
+                registry.facts(),
+                None,
+                tokens
             )
             .is_none()
         );
@@ -110,7 +112,7 @@ fn authored_scalar_bodies_retain_real_source_definitions_without_native_admissio
                     u32::try_from(offset).unwrap() + 4,
                     u32::try_from(offset).unwrap() + 9,
                 ),
-                &registry,
+                registry.facts(),
             )
             .expect("retained authored scalar definition")
         })
@@ -127,7 +129,7 @@ fn authored_scalar_bodies_retain_real_source_definitions_without_native_admissio
     let read = tcl_compiler::ssa::original_source_read_at_unit(
         &unit,
         tcl_lexer::Span::new(offset, offset + 6),
-        &registry,
+        registry.facts(),
     )
     .expect("actual authored source read");
     assert!(std::ptr::eq(read.function(), function));
@@ -149,7 +151,7 @@ fn authored_scalar_source_keeps_alias_array_computed_and_expanded_cases_generic(
         "interp alias {} setter {} set; proc p {} {setter value TEXT}",
         "proc set args {return OVERRIDE}; proc p {} {set value TEXT}",
     ] {
-        let module = tcl_compiler::lowering::lower_to_ir(source, &registry);
+        let module = tcl_compiler::lowering::lower_to_ir(source, registry.facts());
         let mut tested = 0;
         for (_, procedure) in module.original_source_procedure_bodies() {
             for statement in &procedure.body.statements {
@@ -184,7 +186,7 @@ fn authored_scalar_return_refuses_combined_arrays_and_nul_names() {
         "proc p {} {return ${array(key)}}",
         "proc p {} {return ${nul\0name}}",
     ] {
-        let module = tcl_compiler::lowering::lower_to_ir(source, &registry);
+        let module = tcl_compiler::lowering::lower_to_ir(source, registry.facts());
         let bodies = module
             .original_source_procedure_bodies()
             .collect::<Vec<_>>();
@@ -206,7 +208,7 @@ fn authored_control_bodies_keep_source_scope_without_execution_owners() {
     let registry = CommandRegistry::build_default();
     let module = tcl_compiler::lowering::lower_to_ir(
         "proc p {} {if {$x} {set {$literal} VALUE}; catch {set {$other} VALUE} result}",
-        &registry,
+        registry.facts(),
     );
     let (_, procedure) = module.original_source_procedure_bodies().next().unwrap();
     let tcl_compiler::ir::Statement::If { clauses, .. } = &procedure.body.statements[0] else {
@@ -220,13 +222,17 @@ fn authored_control_bodies_keep_source_scope_without_execution_owners() {
         .unwrap();
     assert!(
         tcl_compiler::registry_invocation::normal_representation_invocation_with_metadata_context(
-            &registry, None, tokens
+            registry.facts(),
+            None,
+            tokens
         )
         .is_none()
     );
     assert!(
         tcl_compiler::registry_invocation::admitted_native_compiler_invocation(
-            &registry, None, tokens
+            registry.facts(),
+            None,
+            tokens
         )
         .is_none()
     );
@@ -234,7 +240,8 @@ fn authored_control_bodies_keep_source_scope_without_execution_owners() {
         procedure.body.statements[1],
         tcl_compiler::ir::Statement::Catch { .. }
     ));
-    let top = tcl_compiler::lowering::lower_to_ir("if {$x} {catch {set x 1} result}", &registry);
+    let top =
+        tcl_compiler::lowering::lower_to_ir("if {$x} {catch {set x 1} result}", registry.facts());
     let tcl_compiler::ir::Statement::If { clauses, .. } = &top.top_level.statements[0] else {
         panic!("original top-level conditional If");
     };

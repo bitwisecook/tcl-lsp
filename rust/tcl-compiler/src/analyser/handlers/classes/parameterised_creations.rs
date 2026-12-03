@@ -154,7 +154,7 @@ impl Analyser {
         let Some(registry) = self.registry.as_deref() else {
             return;
         };
-        let candidates = self.parameterised_creation_sites(registry);
+        let candidates = self.parameterised_creation_sites(registry.facts());
         if candidates.is_empty() {
             return;
         }
@@ -352,7 +352,7 @@ impl Analyser {
     /// segmented twice.
     fn parameterised_creation_sites(
         &self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Vec<ParameterisedCreation> {
         let mut out = Vec::new();
         for (qname, proc_def) in &self.result.all_procs {
@@ -376,7 +376,7 @@ impl Analyser {
 
     fn collect_parameterised_creation_sites(
         &self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         proc_context: ParameterisedProc<'_>,
         body_span: Span,
         control_path: &mut Vec<ControlArm>,
@@ -534,11 +534,15 @@ impl Analyser {
             }
 
             let args: Vec<&str> = seg.args().iter().map(String::as_str).collect();
-            let mut body_indices =
-                registry.arg_indices_for_role(seg.name(), &args, tcl_registry::ArgRole::Body);
+            let mut body_indices = registry.facts().arg_indices_for_role(
+                seg.name(),
+                &args,
+                tcl_registry::ArgRole::Body,
+            );
             body_indices.sort_unstable();
             body_indices.dedup();
             let case_call = registry
+                .facts()
                 .case_invocation(seg.name(), &args, Some(context.context().authoring_query()))
                 .and_then(|(_, invocation)| invocation.clause_list_index);
             for body_idx in body_indices {
@@ -549,7 +553,7 @@ impl Analyser {
                     continue;
                 };
                 if case_call == Some(body_idx) {
-                    let Some((case, _)) = registry.case_invocation(
+                    let Some((case, _)) = registry.facts().case_invocation(
                         seg.name(),
                         &args,
                         Some(context.context().authoring_query()),

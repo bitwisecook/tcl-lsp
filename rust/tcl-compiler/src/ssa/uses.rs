@@ -23,7 +23,7 @@ use super::{SsaInvocationContext, UseClass};
 use crate::ir::{CommandTokens, Statement};
 use crate::var_refs::VarReferenceScanner;
 use std::collections::{BTreeSet, HashSet};
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 use tcl_syntax::naming::unattributed_dynamic_written_variable_target as is_dynamic_write_target;
 
 mod script_reads;
@@ -47,7 +47,7 @@ use word_scan::{scan_command_words, scan_nested_substitution_words};
 pub fn uses_of(
     stmt: &Statement,
     scanner: &mut VarReferenceScanner,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Vec<String> {
     if !stmt.is_executable_invocation() {
         return Vec::new();
@@ -105,7 +105,7 @@ impl ClassifiedUses {
 pub fn uses_of_classified(
     stmt: &Statement,
     scanner: &mut VarReferenceScanner,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Vec<(String, UseClass)> {
     uses_of_classified_in_context(stmt, scanner, SsaInvocationContext::standalone(registry))
 }

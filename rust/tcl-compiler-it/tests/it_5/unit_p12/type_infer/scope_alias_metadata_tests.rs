@@ -55,7 +55,7 @@ fn dialect_variable_writes_retain_the_selected_types_and_frame_policy() {
         let unit = CompilationUnit::build_with_analysis_input(
             source,
             UnitBuildOptions {
-                registry: context.commands(),
+                registry: context.commands().facts(),
                 defer_top_level: false,
                 config: input.lexer_config(),
                 dialect: Some(profile),

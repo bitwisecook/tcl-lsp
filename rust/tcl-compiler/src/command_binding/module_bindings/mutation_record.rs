@@ -31,7 +31,7 @@ use crate::naming::normalise_qualified_name as nqn;
 use std::sync::Arc;
 use tcl_names::command::{BindingKind, SourceCommandKey};
 use tcl_names::namespace::SourceNamespaceKey;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 impl ModuleCommandBindings {
     /// Widen command resolution without claiming an unknown command-table
@@ -212,7 +212,7 @@ impl ModuleCommandBindings {
     /// recorded by the same resolved invocation walk, including alias prefixes
     /// and recovered executable roots.
     #[must_use]
-    pub(crate) fn mutation_projection(&self, registry: &CommandRegistry) -> ModuleCommandMutations {
+    pub(crate) fn mutation_projection(&self, registry: FactView<'_>) -> ModuleCommandMutations {
         let mut names = std::collections::HashSet::new();
         for (key, observed) in self.bindings.iter() {
             let Some(name) = self.callable_spelling_for_key(key) else {
@@ -315,7 +315,7 @@ impl ModuleCommandBindings {
     pub(crate) fn script_has_opaque_binding_effect(
         &self,
         script: &Script,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         namespace: &str,
     ) -> bool {
         let mut baseline = self.clone();

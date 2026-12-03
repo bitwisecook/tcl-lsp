@@ -95,10 +95,10 @@
 //! value copies it".
 
 use std::collections::{HashMap, HashSet};
+use tcl_registry::facts::FactView;
 
 use tcl_core_types::DiagCode;
 use tcl_lexer::Span;
-use tcl_registry::CommandRegistry;
 
 use crate::cfg::{BlockId, Function as CfgFunction};
 use crate::def_use::{DefUseFacts, UseKind, UseSite};
@@ -135,7 +135,7 @@ fn mutation_target(stmt: &Statement, context: super::ShimmerContext<'_>) -> Opti
 
 /// Function-wide inputs and memos threaded through the walk.
 struct SharingCtx<'a> {
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     context: super::ShimmerContext<'a>,
     cfg: &'a CfgFunction,
     ssa: &'a SsaFunction,

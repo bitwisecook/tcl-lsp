@@ -35,7 +35,7 @@ use std::{
     sync::Arc,
 };
 use tcl_names::origin::SourceOriginId;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 use tcl_source::words::SourceSite;
 
 macro_rules! trace_formal {
@@ -62,7 +62,7 @@ fn direct_formal_argument_value(
     source: &SourceSite,
     index: usize,
     parameters: &[&str],
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<(CommandTokens, String)> {
     // naming.tcloo.original-declared-receiver-caller-traits
     // docs/design/analysis/name-resolution-proofs/tcloo-original-declared-receiver-caller-traits.md
@@ -166,7 +166,7 @@ impl SourceCommandBindings {
     fn formal_source_owner_matches(
         &self,
         owner: &OwnedInvocationMetadataContext,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<()> {
         let actual = self.source_metadata_owner();
         match (actual, owner) {
@@ -203,7 +203,7 @@ impl SourceCommandBindings {
         source: &SourceSite,
         spelling: &str,
         parameters: &[&str],
-        selection: (&CommandRegistry, &OwnedInvocationMetadataContext),
+        selection: (FactView<'_>, &OwnedInvocationMetadataContext),
     ) -> Option<String> {
         let (registry, owner) = selection;
         self.formal_source_owner_matches(owner, registry)?;
@@ -254,7 +254,7 @@ impl SourceCommandBindings {
         source: &SourceSite,
         spelling: &str,
         parameters: &[&str],
-        selection: (&CommandRegistry, &OwnedInvocationMetadataContext),
+        selection: (FactView<'_>, &OwnedInvocationMetadataContext),
     ) -> Option<String> {
         let (registry, owner) = selection;
         let mut agreed = None;
@@ -350,7 +350,7 @@ impl SourceCommandBindings {
         &self,
         site: &tcl_names::command::CommandAllocationSite,
         observation: &super::declaration_layout::DeclarationLayoutObservation,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> bool {
         // naming.tcloo.original-declared-receiver-caller-traits
         // docs/design/analysis/name-resolution-proofs/tcloo-original-declared-receiver-caller-traits.md
@@ -375,7 +375,7 @@ impl SourceCommandBindings {
         &self,
         site: &tcl_names::command::CommandAllocationSite,
         observation: &super::declaration_layout::DeclarationLayoutObservation,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<Arc<super::declaration_flow::DeclarationFlowReport>> {
         let binding = original_formal_observation_binding(site, observation);
         self.attach_declaration_operand_layout(binding, Some(&site.source), site.offset)
@@ -390,7 +390,7 @@ impl SourceCommandBindings {
         invocation: u32,
         word: &tcl_source::words::WordExpr,
         parameters: &[&str],
-        selection: (&CommandRegistry, &OwnedInvocationMetadataContext),
+        selection: (FactView<'_>, &OwnedInvocationMetadataContext),
     ) -> Vec<String> {
         let (registry, owner) = selection;
         if self.formal_source_owner_matches(owner, registry).is_none() {
@@ -412,7 +412,7 @@ impl SourceCommandBindings {
         invocation: u32,
         word: &tcl_source::words::WordExpr,
         parameters: &[&str],
-        selection: (&CommandRegistry, &OwnedInvocationMetadataContext),
+        selection: (FactView<'_>, &OwnedInvocationMetadataContext),
     ) -> Vec<String> {
         fn direct(
             owner: &super::SourceVariableEvaluationOwner,
@@ -460,7 +460,7 @@ impl SourceCommandBindings {
         &self,
         entry: &SourceConditionalBodyEntry,
         access: &SourceVariableAccess,
-        selection: (&CommandRegistry, &OwnedInvocationMetadataContext),
+        selection: (FactView<'_>, &OwnedInvocationMetadataContext),
         declaration_only: bool,
     ) -> Option<String> {
         let mut work = vec![(access, false)];
@@ -523,7 +523,7 @@ impl SourceCommandBindings {
         entry: &SourceConditionalBodyEntry,
         access: &SourceVariableAccess,
         context: &ResolveContext,
-        selection: (&CommandRegistry, &OwnedInvocationMetadataContext),
+        selection: (FactView<'_>, &OwnedInvocationMetadataContext),
     ) -> Option<FormalValueSource<'a>> {
         let (registry, owner) = selection;
         trace_formal!(
@@ -712,7 +712,7 @@ fn incoming_formal_value(
     entry: &SourceConditionalBodyEntry,
     spelling: &str,
     context: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<String> {
     if context.dynamic_bindings {
         return None;

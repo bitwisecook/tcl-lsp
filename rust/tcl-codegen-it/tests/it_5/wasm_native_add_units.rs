@@ -35,8 +35,8 @@ fn options(passes: &[SemanticOptimisationPassId]) -> WasmCompileOptions {
 
 fn plan_of(source: &str, options: WasmCompileOptions) -> WasmCodegenPlan {
     let registry = CommandRegistry::build_default();
-    let unit = CompilationUnit::build_for_dialect(source, &registry, false, "tcl9.0");
-    compile_wasm(&unit, &registry, options).plan
+    let unit = CompilationUnit::build_for_dialect(source, registry.facts(), false, "tcl9.0");
+    compile_wasm(&unit, registry.facts(), options).plan
 }
 
 /// One line per rejected premise: the premise (and its pass), the reason,

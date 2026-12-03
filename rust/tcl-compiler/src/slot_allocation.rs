@@ -49,8 +49,7 @@
 //! walk, the phi handling, and the greedy colouring build on that.
 
 use std::collections::{HashMap, HashSet};
-
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 use crate::cfg::{self, BlockId, Terminator};
 use crate::ssa::{SsaFunction, SsaStatement, Symbol};
@@ -71,7 +70,7 @@ fn terminator_read_symbols(
     id: BlockId,
     block: &cfg::Block,
     ssa: &SsaFunction,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> HashSet<Symbol> {
     let Some(term) = block.terminator.as_ref() else {
         return HashSet::new();
@@ -153,7 +152,7 @@ fn terminator_read_names(
     id: BlockId,
     block: &cfg::Block,
     ssa: &SsaFunction,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> HashSet<String> {
     terminator_read_symbols(cfg, id, block, ssa, registry)
         .into_iter()
@@ -190,7 +189,7 @@ fn stmt_def_names(stmt: &SsaStatement, ssa: &SsaFunction) -> HashSet<String> {
 fn block_use_def(
     cfg: &cfg::Function,
     ssa: &SsaFunction,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> (
     HashMap<BlockId, HashSet<String>>,
     HashMap<BlockId, HashSet<String>>,
@@ -256,7 +255,7 @@ fn block_use_def(
 pub fn live_out_by_name(
     cfg: &cfg::Function,
     ssa: &SsaFunction,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> HashMap<BlockId, HashSet<String>> {
     live_out_by_name_counted(cfg, ssa, registry).0
 }
@@ -272,7 +271,7 @@ struct ScalarBlockLiveness {
 fn scalar_block_liveness(
     cfg: &cfg::Function,
     ssa: &SsaFunction,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> HashMap<BlockId, ScalarBlockLiveness> {
     let mut inputs = HashMap::new();
     for (id, block) in &cfg.blocks {
@@ -352,7 +351,7 @@ fn scalar_live_out(
 pub(crate) fn unseen_code_live_names(
     cfg: &cfg::Function,
     ssa: &SsaFunction,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> HashMap<BlockId, HashMap<usize, HashSet<Symbol>>> {
     live_names_at_effects(cfg, ssa, registry, |_, _, stmt| {
         crate::ssa::is_unseen_call_marker(&stmt.statement) || stmt.statement.is_opaque_script_body()
@@ -366,7 +365,7 @@ pub(crate) fn unseen_code_live_names(
 pub(crate) fn unproved_store_live_names(
     cfg: &cfg::Function,
     ssa: &SsaFunction,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> HashMap<BlockId, HashMap<usize, HashSet<Symbol>>> {
     live_names_at_effects(cfg, ssa, registry, |_, _, stmt| {
         stmt.defs.is_empty()
@@ -389,7 +388,7 @@ pub(crate) fn unproved_store_live_names(
 pub(crate) fn summary_store_live_names(
     cfg: &cfg::Function,
     ssa: &SsaFunction,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     fallback: &HashSet<(BlockId, usize)>,
 ) -> HashMap<BlockId, HashMap<usize, HashSet<Symbol>>> {
     if fallback.is_empty() {
@@ -422,7 +421,7 @@ pub(crate) fn summary_store_live_names(
 pub(crate) fn unavailable_metadata_terminator_live_names(
     cfg: &cfg::Function,
     ssa: &SsaFunction,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
 ) -> HashMap<BlockId, HashSet<Symbol>> {
     let unavailable = ssa.point_contexts.as_ref().is_some_and(|points| {
@@ -452,7 +451,7 @@ pub(crate) fn unavailable_metadata_terminator_live_names(
 pub(crate) fn unavailable_metadata_effect_live_names(
     cfg: &cfg::Function,
     ssa: &SsaFunction,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> HashMap<BlockId, HashMap<usize, HashSet<Symbol>>> {
     let unavailable = ssa.point_contexts.as_ref().is_some_and(|points| {
         let owner = points.source_metadata_owner();
@@ -469,7 +468,7 @@ pub(crate) fn unavailable_metadata_effect_live_names(
 fn live_names_at_effects(
     cfg: &cfg::Function,
     ssa: &SsaFunction,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     mut is_effect: impl FnMut(BlockId, usize, &crate::ssa::SsaStatement) -> bool,
 ) -> HashMap<BlockId, HashMap<usize, HashSet<Symbol>>> {
     if !ssa.blocks.iter().any(|(&block, data)| {
@@ -511,7 +510,7 @@ fn live_names_at_effects(
 fn live_out_by_name_counted(
     cfg: &cfg::Function,
     ssa: &SsaFunction,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> (HashMap<BlockId, HashSet<String>>, usize) {
     let (use_map, def_map) = block_use_def(cfg, ssa, registry);
 
@@ -608,7 +607,7 @@ pub fn build_interference<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher
     cfg: &cfg::Function,
     ssa: &SsaFunction,
     live_out: &HashMap<BlockId, HashSet<String, S2>, S1>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Interference {
     let mut graph: Interference = HashMap::new();
 
@@ -667,7 +666,7 @@ pub fn coalesce_slots<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher>(
     ssa: &SsaFunction,
     live_out: &HashMap<BlockId, HashSet<String, S2>, S1>,
     params: &[String],
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> SlotMapping {
     // Colour `name` with the lowest slot not taken by a coloured neighbour.
     fn assign(name: &str, graph: &Interference, colour: &mut SlotMapping) {

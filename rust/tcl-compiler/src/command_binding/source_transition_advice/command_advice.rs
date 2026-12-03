@@ -227,7 +227,7 @@ impl OriginalSourceCommandTransitionAdvice {
     #[must_use]
     pub fn matches_context(&self, context: &ContextRegistry) -> bool {
         self.context == *context.context()
-            && self.registry == context.commands().snapshot().semantic_key()
+            && self.registry == context.commands().facts().snapshot().semantic_key()
             && self
                 .logical_body
                 .as_ref()

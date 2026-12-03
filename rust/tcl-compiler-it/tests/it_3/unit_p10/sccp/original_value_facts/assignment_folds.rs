@@ -218,12 +218,15 @@ fn settled_n(dialect: Option<&str>, source: &str) -> Option<LatticeValue> {
         Some(dialect) => {
             let registry = tcl_registry::model::ingress::static_context_for(dialect).commands();
             tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
-                source, registry, false, dialect,
+                source,
+                registry.facts(),
+                false,
+                dialect,
             )
         }
         None => tcl_compiler::compilation_unit::CompilationUnit::build_for(
             source,
-            &CommandRegistry::build_default(),
+            CommandRegistry::build_default().facts(),
             false,
         ),
     };

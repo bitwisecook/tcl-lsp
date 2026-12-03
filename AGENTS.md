@@ -137,7 +137,13 @@ analyser, or LSP — those are generic consumers. When a command needs
 behaviour the spec cannot express, **extend `CommandSpec`** — a field, a small
 descriptor, or a typed hook ID the consumer dispatches on (`hooks.rs`,
 `side_effects`, `taint_*`, `arg_role_resolver`, `definition_body`) — rather
-than teaching a consumer about the command by name. Argument roles,
+than teaching a consumer about the command by name. The typed lowering,
+codegen and inline-codegen hook IDs (`LoweringHookId`, `CodegenHookId`,
+`InlineCodegenHookId`), `SemanticOperationId`, `IntrinsicId` and `Arity` are
+owned by `tcl-native-model`, below the registry, because the engines read
+them too; `tcl-registry` re-exports each at its old path, so a spec and a
+consumer name them as before, and a new variant is added in the native model.
+Argument roles,
 definition-body grammars (TclOO, snit, and itcl are pure data over
 `MemberKind` and each member's `MemberEffect`; a new class system is a
 `DefinitionBodyGrammar` plus a `DefinerFamily` arm, not walker code, and a

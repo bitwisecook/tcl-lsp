@@ -218,7 +218,7 @@ pub(super) fn harvest_dict_with_suppression(
     considered: &HashSet<BlockId>,
     s: &mut UndefSuppression,
     rules: tcl_syntax::word_rules::WordValueRules,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) {
     for &bn in considered {
         let Some(block) = fu.cfg.blocks.get(&bn) else {
@@ -303,7 +303,7 @@ fn dictionary_suppression_literal(
     idx: usize,
     dvar: &str,
     tokens: &crate::ir::CommandTokens,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<String> {
     use crate::ir::Statement;
 
@@ -443,19 +443,19 @@ pub(in super::super) fn build_undef_suppression(
     } = semantics;
     let registry = semantics.context.commands();
     let commands = registry;
-    let call_steps = call_steps(fu, considered, module, commands);
+    let call_steps = call_steps(fu, considered, module, commands.facts());
     let UndefIndexMaps {
         phi_def,
         phi_block,
         killed,
         may_defs,
-    } = build_phi_undef_index(fu, considered, registry, &call_steps);
-    let exists_guards = collect_existence_guards(fu, registry, lexer_config);
+    } = build_phi_undef_index(fu, considered, registry.facts(), &call_steps);
+    let exists_guards = collect_existence_guards(fu, registry.facts(), lexer_config);
     // Phi versions that can reach an undef origin on some executable path —
     // a statement read of one is read-before-set. The per-use existence
     // guard + suppression set still apply in the emitter loop.
     let undef_ctx = PhiUndefCtx {
-        registry: commands,
+        registry: commands.facts(),
         phi_def: &phi_def,
         phi_block: &phi_block,
         killed: &killed,
@@ -526,7 +526,7 @@ pub(in super::super) fn build_undef_suppression(
         loop_entry_only_undef,
         ..Default::default()
     };
-    harvest_dict_with_suppression(fu, considered, &mut s, rules, registry);
+    harvest_dict_with_suppression(fu, considered, &mut s, rules, registry.facts());
 
     // Names with a concrete (version > 0) statement or phi definition — a
     // dict-with scope never suppresses these (they are genuinely set).

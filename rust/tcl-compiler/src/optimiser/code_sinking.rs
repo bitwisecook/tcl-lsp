@@ -790,7 +790,7 @@ fn original_condition_source_read(
 fn decision_condition_substitution_touches_var(
     stmt: &Statement,
     var: &str,
-    registry: Option<&tcl_registry::CommandRegistry>,
+    registry: Option<tcl_registry::facts::FactView<'_>>,
 ) -> bool {
     let Some(registry) = registry else {
         // Without a registry no substitution can be resolved, and the

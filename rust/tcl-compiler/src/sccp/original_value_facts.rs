@@ -24,8 +24,7 @@
 //! targets down to `Overdefined`.
 
 use std::collections::{BTreeSet, HashMap, HashSet};
-
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 #[cfg(test)]
 use crate::analyses::MAX_CONSTSET_SIZE;
@@ -381,8 +380,8 @@ impl PartialEq for SemanticValueProjection {
 impl SemanticValueProjection {
     /// Metadata snapshot retained by this function's actual construction.
     /// Consumers still require their own positioned handler/source proof.
-    pub(crate) fn retained_registry(&self) -> Option<&tcl_registry::CommandRegistry> {
-        Some(self.inputs.as_ref()?.registry.registry())
+    pub(crate) fn retained_registry(&self) -> Option<tcl_registry::facts::FactView<'_>> {
+        Some(self.inputs.as_ref()?.registry.registry().facts())
     }
 
     /// Readonly currency of the actual construction inputs, independently of
@@ -391,7 +390,7 @@ impl SemanticValueProjection {
     #[must_use]
     pub(crate) fn matches_source_input(
         &self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         source: &crate::analyser::ResolvedAnalysisInput,
     ) -> bool {
         let Some(input) = self.inputs.as_ref() else {
@@ -459,7 +458,7 @@ impl SemanticValueProjection {
                         analysis_context: None,
                         existence: None,
                         source_metadata_input: input.source_metadata_input.as_ref(),
-                        registry,
+                        registry: registry.facts(),
                         traced_variables: &input.traced_variables,
                         has_dynamic_variable_trace: input.has_dynamic_variable_trace,
                     },
@@ -469,7 +468,7 @@ impl SemanticValueProjection {
                         .zip(input.fold_registry.as_ref())
                         .map(|(mutations, fold_registry)| BuiltinFoldInputs {
                             source_metadata_input: input.fold_source_metadata_input.as_ref(),
-                            registry: fold_registry.registry(),
+                            registry: fold_registry.registry().facts(),
                             mutations,
                             dialect: input.dialect,
                             defining_class: input.defining_class.as_deref(),
@@ -525,13 +524,13 @@ struct StoreInputs<'a> {
     /// accesses ([`SsaFunction::has_opaque_native_accesses_in`]).
     opaque_native_accesses: bool,
     folds: Option<BuiltinFoldInputs<'a>>,
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
 }
 
 /// Read-only inputs shared by [`sccp_process_terminator`].
 struct TerminatorInputs<'a> {
     math_dependencies: Option<&'a MathDependencies>,
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     cfg: &'a CfgFunction,
     ssa: &'a SsaFunction,
     values: &'a HashMap<ValueKey, LatticeValue>,
@@ -559,11 +558,11 @@ struct MathFoldContext<'a> {
     point: Option<ExpressionEvaluationPoint>,
     bindings: ExpressionMathBindings<'a>,
     dependencies: Option<&'a MathDependencies>,
-    incoming_reads: Option<(SsaSourceView<'a>, &'a CommandRegistry)>,
+    incoming_reads: Option<(SsaSourceView<'a>, FactView<'a>)>,
 }
 
 impl<'a> MathFoldContext<'a> {
-    fn with_incoming_reads(self, source: SsaSourceView<'a>, registry: &'a CommandRegistry) -> Self {
+    fn with_incoming_reads(self, source: SsaSourceView<'a>, registry: FactView<'a>) -> Self {
         Self {
             incoming_reads: Some((source, registry)),
             ..self
@@ -574,7 +573,7 @@ impl<'a> MathFoldContext<'a> {
 #[derive(Clone, Copy)]
 struct RetainedExpressionFoldInputs<'a> {
     source_metadata_input: Option<&'a crate::analyser::ResolvedAnalysisInput>,
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     policy: FoldPolicy,
     math: Option<MathFoldContext<'a>>,
 }
@@ -596,7 +595,7 @@ struct RetainedExpressionFoldInputs<'a> {
 #[derive(Clone, Copy)]
 struct BranchFold<'a> {
     math_dependencies: Option<&'a MathDependencies>,
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     policy: FoldPolicy,
     grammar: tcl_dialect::LexerGrammar,
     /// The document configuration a `Raw` whole-variable operand (the

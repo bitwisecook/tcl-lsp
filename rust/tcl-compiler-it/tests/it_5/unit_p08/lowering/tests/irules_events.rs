@@ -39,7 +39,7 @@ fn irules_priority_uses_proved_native_identity_and_frozen_argument_value() {
     ] {
         let module = lower_to_ir_with_config(
             source,
-            registry,
+            registry.facts(),
             tcl_lexer::LexerConfig::from_grammar(profile.grammar),
         );
         assert_eq!(
@@ -65,7 +65,7 @@ fn irules_event_priorities_follow_file_state_and_keep_repeated_handlers() {
              when HTTP_REQUEST {}\n\
              when HTTP_REQUEST priority 200 {}\n\
              when HTTP_REQUEST {}",
-        registry,
+        registry.facts(),
         tcl_lexer::LexerConfig::from_grammar(profile.grammar),
     );
 
@@ -102,7 +102,7 @@ fn irules_declaration_body_shape_gates_lowered_regions() {
              when NOT_A_REAL_EVENT {}\n\
              when HTTP_REQUEST priority 200 {}\n\
              when HTTP_REQUEST {}",
-        registry,
+        registry.facts(),
         tcl_lexer::LexerConfig::from_grammar(profile.grammar),
     );
 
@@ -156,7 +156,7 @@ fn irules_declarations_only_lower_at_the_file_surface() {
                  }\n\
                  pool live_proc\n\
              }\n",
-        registry,
+        registry.facts(),
         tcl_lexer::LexerConfig::from_grammar(profile.grammar),
     );
 
@@ -194,7 +194,7 @@ fn registry_dispatch_when_lowers_via_lower_when_with_irules_loaded() {
     let registry = tcl_registry::model::ingress::static_context_for_profile(profile).commands();
     let m = lower_to_ir_with_config(
         "when HTTP_REQUEST { set q 1 }",
-        registry,
+        registry.facts(),
         tcl_lexer::LexerConfig::for_profile(Some(profile)),
     );
     let stmt = m.top_level.statements.first().expect("at least one stmt");
@@ -225,7 +225,7 @@ fn registry_dispatch_when_without_irules_loaded_falls_through() {
     // an event handler.  Pinning this behaviour catches
     // future drift if `build_default()` ever folds in
     // iRules.
-    let m = lower_to_ir("when HTTP_REQUEST { set q 1 }", &reg());
+    let m = lower_to_ir("when HTTP_REQUEST { set q 1 }", reg().facts());
     let stmt = m.top_level.statements.first().expect("at least one stmt");
     match stmt {
         Statement::Call { command, .. } => assert_eq!(

@@ -34,7 +34,7 @@ fn the_existence_guard_refines_its_edges() {
         "proc f {c} { if {$c} { set x 1 }; if {[info exists x]} { puts $x } else { puts none }; puts $x }\n\
              proc g {c} { if {$c} { set x 1 }; if {![info exists x]} { puts none } else { puts $x }; puts $x }\n\
              proc h {} { global x; if {[info exists x]} { puts $x } else { puts none }; puts $x }\n",
-        &registry,
+        registry.facts(),
         false,
     );
     let h = cu.function("::h").expect("procedure analysed");
@@ -85,7 +85,7 @@ fn an_impure_operand_ends_the_facts_before_it() {
         "proc f {c} { if {$c} { set x 1; set y 1 }; if {[info exists x] && [info exists y]} { puts $x$y } }\n\
              proc g {c} { if {$c} { set x 1 }; if {[otherproc] && [info exists x]} { puts $x } }\n\
              proc h {c} { if {$c} { set x 1 }; if {[info exists x] && [otherproc]} { puts $x } }\n",
-        &registry,
+        registry.facts(),
         false,
     );
     let bound = vec![Existence::Bound(BindingKind::Either)];
@@ -114,7 +114,7 @@ fn an_externally_mutable_place_is_never_refined() {
              proc p {} { if {[info exists ::errorInfo]} {puts $::errorInfo} }\n\
              oo::class create C {\n variable x\n \
              method m {} { ::if {[::info exists x]} {::return $x}; ::return none }\n}\n",
-        &registry,
+        registry.facts(),
         false,
     );
     for unit in ["::top", "::p"] {
@@ -157,8 +157,11 @@ fn a_return_that_leaves_the_procedure_widens_nothing() {
     let registry = registry();
     let value_of_es = |body: &str| {
         let source = format!("proc r {{script}} {{\n    set es abc\n    {body}\n}}\n");
-        let cu =
-            tcl_compiler::compilation_unit::CompilationUnit::build_for(&source, &registry, false);
+        let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(
+            &source,
+            registry.facts(),
+            false,
+        );
         let r = cu.function("::r").expect("the procedure analysed");
         let es = r.ssa.var_symbol("es").expect("the variable");
         r.sccp.values.get(&(es, 1)).cloned()
@@ -182,7 +185,7 @@ fn a_barrier_ends_the_refinement() {
     let registry = registry();
     let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(
         "proc m {script c} { if {$c} {set x 1}; if {[info exists x]} { puts $x; eval $script; puts $x } }\n",
-        &registry,
+        registry.facts(),
         false,
     );
     let m = cu.function("::m").expect("the procedure analysed");
@@ -211,7 +214,7 @@ fn a_negated_guard_never_refines_a_special_variable() {
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
         "if {![info exists errorCode]} { puts none } else { puts $errorCode }\nputs $errorCode\n",
-        registry,
+        registry.facts(),
         false,
         "tcl8.6",
     );
@@ -433,7 +436,10 @@ fn each_shape_refines_the_edge_its_table_row_names() {
         .collect::<Vec<_>>()
         .join("\n");
     let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
-        &source, registry, false, "tcl8.6",
+        &source,
+        registry.facts(),
+        false,
+        "tcl8.6",
     );
     for (name, _, expected) in cases {
         let f = cu
@@ -484,7 +490,7 @@ fn a_value_refinement_holds_where_every_path_carries_it() {
     let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(
         "proc p {x c} {if {$x eq \"a\"} {if {$c} {puts 1} else {puts 2}; puts $x}; puts $x}\n\
              proc m {x script} {if {$x eq \"a\"} {puts $x; time $script; puts $x}}\n",
-        &registry,
+        registry.facts(),
         false,
     );
     let a = LatticeValue::Const(ConstValue::String("a".into()));

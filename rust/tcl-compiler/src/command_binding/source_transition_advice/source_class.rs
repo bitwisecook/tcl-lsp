@@ -81,7 +81,7 @@ impl OriginalSourceClassDeclaration {
         self.factory.matches_context(context).then_some(())?;
         context
             .context()
-            .resolve_spec(context.commands(), self.factory.command())?
+            .resolve_spec(context.commands().facts(), self.factory.command())?
             .definition_body
     }
     /// Exact original factory/name occurrence correspondence. This is a
@@ -148,9 +148,9 @@ impl OriginalSourceClassDeclaration {
                 std::str::from_utf8(self.factory.arguments.first()?.value.as_deref()?).ok()?;
             let spec = context
                 .context()
-                .resolve_spec(context.commands(), self.factory.command())?;
+                .resolve_spec(context.commands().facts(), self.factory.command())?;
             usize::from(
-                tcl_registry::CommandRegistry::manufacturer_method_for_descriptor(spec, selector)?
+                tcl_registry::facts::FactView::manufacturer_method_for_descriptor(spec, selector)?
                     .definition_body_at?,
             )
         } else {
@@ -553,7 +553,7 @@ impl OriginalSourceConstructorCall {
         }
         let spec = context
             .context()
-            .resolve_spec(context.commands(), factory.command());
+            .resolve_spec(context.commands().facts(), factory.command());
         #[cfg(test)]
         if trace_enabled {
             trace("attempt.selected_spec", spec.is_some());
@@ -888,7 +888,7 @@ impl AdviceInvocationContext<'_> {
         } else if grammar.profile.has_native_definition_workers() {
             let selector =
                 std::str::from_utf8(invocation.arguments.first()?.value.as_deref()?).ok()?;
-            let manufacturer = tcl_registry::CommandRegistry::manufacturer_method_for_descriptor(
+            let manufacturer = tcl_registry::facts::FactView::manufacturer_method_for_descriptor(
                 selected, selector,
             )?;
             usize::from(manufacturer.names_instance_at?)

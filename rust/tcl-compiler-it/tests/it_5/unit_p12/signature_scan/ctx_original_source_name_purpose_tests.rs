@@ -29,8 +29,11 @@ fn original_standalone_scan_keeps_static_unicode_namespace_metadata_without_name
     assert!(registry.profile().is_none());
     let config = LexerConfig::for_file_grammar(tcl_dialect::LexerGrammar::default());
     let source = r"namespace eval n\u03bb {proc p {} {}; namespace eval : {proc q {} {}}}";
-    let result =
-        tcl_compiler::signature_scan::extract_signatures_with_config(source, config, &registry);
+    let result = tcl_compiler::signature_scan::extract_signatures_with_config(
+        source,
+        config,
+        registry.facts(),
+    );
     let procedure = &result.procs["::nλ::p"];
     assert!(procedure.source_name.is_none());
     assert_eq!(

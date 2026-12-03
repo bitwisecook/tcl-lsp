@@ -18,6 +18,7 @@
 
 //! Original native if/while/for/catch compiler recipes.
 
+use crate::InvocationDialect;
 use crate::native_compilation::{
     NativeCompilationContext, NativeCompilationGrammar, NativeCompiledBodyContext,
 };
@@ -33,7 +34,6 @@ use crate::native_expression_program::{
     NativeExpressionProgram, prepare_native_expression_program,
 };
 use tcl_lexer::Span;
-use tcl_native_model::InvocationDialect;
 
 /// A native script operand, including catch/for's substituted-script path.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -220,7 +220,8 @@ pub enum NativeControlInstructionUnavailable {
     Operation,
 }
 
-pub(crate) fn native_control_body(
+/// Project a retained script-body operand for a control compiler.
+pub fn native_control_body(
     words: &NativeCompilerWords<'_>,
     word: &NativeProjectedCompilerWord,
 ) -> Result<NativeControlBody, NativeControlInstructionUnavailable> {
@@ -232,7 +233,8 @@ pub(crate) fn native_control_body(
             .map_err(|_| NativeControlInstructionUnavailable::Geometry)?,
     })
 }
-pub(crate) fn visit_body(
+/// Record a retained body's visit among a control compiler's preparation steps.
+pub fn visit_body(
     visits: &mut Vec<Visit>,
     body: &NativeControlBody,
     context: NativeCompiledBodyContext,

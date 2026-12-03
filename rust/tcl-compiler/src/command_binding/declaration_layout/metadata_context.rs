@@ -30,7 +30,7 @@ impl super::super::OriginalCompilationLookupAdvice {
     /// Only explicit Standalone may return `Ok(None)`.
     pub(crate) fn original_declaration_metadata_context(
         &self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         tokens: &crate::ir::CommandTokens,
     ) -> Result<
         Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
@@ -55,7 +55,7 @@ impl super::super::OriginalCompilationLookupAdvice {
         &self,
         tokens: &crate::ir::CommandTokens,
         metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> bool {
         let Ok(Some(original)) = self.original_declaration_metadata_context(registry, tokens)
         else {
@@ -111,7 +111,7 @@ impl super::super::OriginalCompilationLookupAdvice {
     pub(crate) fn original_source_purpose(
         &self,
         metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<super::super::OriginalInvocationSourcePurpose> {
         self.source_purpose_state()
             .retained_original_source_purpose(metadata, registry)
@@ -140,11 +140,12 @@ impl super::super::SourceInvocationBinding {
     /// A reached point retains its terminal invocation checks; only its absence
     /// permits the existing exact declaration/compiler source correspondence.
     #[doc(hidden)]
+    #[must_use]
     pub fn original_source_advice_purpose(
         &self,
         tokens: &crate::ir::CommandTokens,
         metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<super::super::OriginalInvocationSourcePurpose> {
         if self.lookup_state.is_some() {
             return self.original_invocation_source_purpose(tokens, metadata, registry);
@@ -185,7 +186,7 @@ impl super::super::SourceCommandBindings {
         image: &tcl_lexer::SourceImage,
         config: tcl_lexer::LexerConfig,
         metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<super::super::OriginalInvocationSourcePurpose> {
         if !self.matches_original_source_image(image, config)
             || metadata
@@ -202,7 +203,7 @@ impl super::super::SourceCommandBindings {
 impl<'a> OriginalDeclarationWordSource<'a> {
     pub(super) fn metadata_context(
         &self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         tokens: &crate::ir::CommandTokens,
         purpose: OriginalWordSourcePurpose,
     ) -> Result<
@@ -290,7 +291,7 @@ impl super::super::SourceInvocationBinding {
     pub(crate) fn original_declaration_argument_metadata(
         &self,
         tokens: &crate::ir::CommandTokens,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<crate::registry_invocation::InvocationMetadataContext<'_>> {
         if self.lookup_state.is_some() {
             return None;
@@ -339,7 +340,7 @@ impl super::super::SourceInvocationBinding {
     pub(crate) fn original_declaration_metadata_for_source(
         &self,
         tokens: &crate::ir::CommandTokens,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<crate::registry_invocation::InvocationMetadataContext<'_>> {
         if self.lookup_state.is_some() {
             return None;

@@ -209,7 +209,7 @@ fn operator_heads_carry_the_trait_and_follow_the_profile_shape() {
     let tcl90 = tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile();
     for op in ["+", "eq", "tcl::mathop::+"] {
         assert!(
-            ctx_for(tcl90).resolve_spec(reg, op).is_some(),
+            ctx_for(tcl90).resolve_spec(reg.facts(), op).is_some(),
             "{op} resolves under tcl9.0"
         );
     }
@@ -220,7 +220,7 @@ fn operator_heads_carry_the_trait_and_follow_the_profile_shape() {
     let irules = DialectProfile::irules();
     for op in ["+", "eq", "tcl::mathop::+"] {
         assert!(
-            ctx_for(irules).resolve_spec(ireg, op).is_none(),
+            ctx_for(irules).resolve_spec(ireg.facts(), op).is_none(),
             "{op} must not resolve under f5-irules"
         );
         assert!(
@@ -237,7 +237,7 @@ fn operator_heads_carry_the_trait_and_follow_the_profile_shape() {
     let tcl84 = tcl_registry::model::ingress::resolve_environment("tcl8.4").analyser_profile();
     for op in ["+", "eq", "tcl::mathop::+"] {
         assert!(
-            ctx_for(tcl84).resolve_spec(reg84, op).is_none(),
+            ctx_for(tcl84).resolve_spec(reg84.facts(), op).is_none(),
             "{op} must not resolve under tcl8.4"
         );
         assert!(
@@ -262,7 +262,7 @@ fn irules_subcommands_named_like_banned_commands_stay_available() {
     let irules = DialectProfile::irules();
     for (cmd, sub_name) in [("DNS::header", "cd"), ("IP::stats", "in")] {
         let spec = ctx_for(irules)
-            .resolve_spec(reg, cmd)
+            .resolve_spec(reg.facts(), cmd)
             .unwrap_or_else(|| panic!("{cmd} resolves under f5-irules"));
         assert!(
             ctx_for(irules)
@@ -289,14 +289,14 @@ fn irules_banned_commands_never_resolve() {
     // non-IRULES surface, not a ban list).
     for banned in IRULES_BANNED {
         assert!(
-            ctx_for(irules).resolve_spec(reg, banned).is_none(),
+            ctx_for(irules).resolve_spec(reg.facts(), banned).is_none(),
             "{banned}: banned command must not resolve under f5-irules"
         );
     }
     // TN: the iRules-enabled core and the F5 surface still resolve.
     for allowed in ["set", "if", "string", "foreach", "pool", "when", "log"] {
         assert!(
-            ctx_for(irules).resolve_spec(reg, allowed).is_some(),
+            ctx_for(irules).resolve_spec(reg.facts(), allowed).is_some(),
             "{allowed}: must resolve under f5-irules"
         );
     }
@@ -304,7 +304,9 @@ fn irules_banned_commands_never_resolve() {
     // iRules runtime — via the version tags (which lack the IRULES bit).
     for versioned in ["dict", "lassign", "apply", "lmap", "coroutine"] {
         assert!(
-            ctx_for(irules).resolve_spec(reg, versioned).is_none(),
+            ctx_for(irules)
+                .resolve_spec(reg.facts(), versioned)
+                .is_none(),
             "{versioned}: 8.5+/8.6 core is never present in iRules (D3)"
         );
     }
@@ -346,13 +348,13 @@ fn additive_profiles_resolve_their_embedded_tcl_core() {
         let reg = static_context_for(dialect).commands();
         for name in resolves {
             assert!(
-                ctx_for(profile).resolve_spec(reg, name).is_some(),
+                ctx_for(profile).resolve_spec(reg.facts(), name).is_some(),
                 "{dialect}: {name} must resolve (embedded-core fix)"
             );
         }
         for name in unavailable {
             assert!(
-                ctx_for(profile).resolve_spec(reg, name).is_none(),
+                ctx_for(profile).resolve_spec(reg.facts(), name).is_none(),
                 "{dialect}: {name} must stay unavailable"
             );
         }
@@ -376,8 +378,16 @@ fn bpf_registry_is_stamped_with_its_tcl90_embedding() {
     assert_eq!(registry.runtime_version(), Some(TclVersion::V9_0));
     assert_eq!(registry.numbers(), NumberSyntax::Tcl90);
     assert_eq!(registry.octal_fold_policy(), Some(false));
-    assert!(ctx_for(profile).resolve_spec(registry, "zipfs").is_some());
-    assert!(ctx_for(profile).resolve_spec(registry, "setint").is_some());
+    assert!(
+        ctx_for(profile)
+            .resolve_spec(registry.facts(), "zipfs")
+            .is_some()
+    );
+    assert!(
+        ctx_for(profile)
+            .resolve_spec(registry.facts(), "setint")
+            .is_some()
+    );
 }
 
 /// Alias canonicalisation is load-bearing (§2.4): the legacy `irules`
@@ -387,8 +397,16 @@ fn irules_alias_resolves_like_the_canonical_profile() {
     crate::install_surfaces();
     let via_alias = DialectProfile::irules();
     let reg = static_context_for("f5-irules").commands();
-    assert!(ctx_for(via_alias).resolve_spec(reg, "exec").is_none());
-    assert!(ctx_for(via_alias).resolve_spec(reg, "pool").is_some());
+    assert!(
+        ctx_for(via_alias)
+            .resolve_spec(reg.facts(), "exec")
+            .is_none()
+    );
+    assert!(
+        ctx_for(via_alias)
+            .resolve_spec(reg.facts(), "pool")
+            .is_some()
+    );
 }
 
 /// §5.2 option gating: `intersects` membership plus the version ceiling.
@@ -402,7 +420,7 @@ fn option_gating_resolves_inherited_vendor_options() {
     let reg = static_context_for("expect").commands();
     let expect = tcl_registry::model::ingress::resolve_environment("expect").analyser_profile();
     let spec = ctx_for(expect)
-        .resolve_spec(reg, "expect_after")
+        .resolve_spec(reg.facts(), "expect_after")
         .expect("expect_after resolves under expect");
     // TP: inherited (gate = parent EXPECT) options resolve under expect.
     let names = ctx_for(expect).available_option_names(spec);

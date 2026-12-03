@@ -275,10 +275,12 @@ fn profile_mutation_recompiles_cached_bodies_and_rejects_live_continuations() {
         "bytecode compiled for dialect profile tcl8.5 cannot run under tcl8.4"
     );
     let generic_registry = tcl_registry::CommandRegistry::build_default();
-    let generic_ir =
-        tcl_compiler::lowering::lower_to_ir_for_bytecode("lassign {a b} x", &generic_registry);
+    let generic_ir = tcl_compiler::lowering::lower_to_ir_for_bytecode(
+        "lassign {a b} x",
+        generic_registry.facts(),
+    );
     let generic_cfg = build_cfg_codegen(&generic_ir, false);
-    let generic_aot = codegen_module(&generic_cfg, &generic_ir, &generic_registry)
+    let generic_aot = codegen_module(&generic_cfg, &generic_ir, generic_registry.facts())
         .expect("original source namespace");
     assert_eq!(
         foreign_vm.run_module(&generic_aot).result.to_str().as_ref(),
@@ -288,12 +290,12 @@ fn profile_mutation_recompiles_cached_bodies_and_rejects_live_continuations() {
     let traced_config = tcl_lexer::LexerConfig::from_grammar(v85.grammar);
     let traced_ir = tcl_compiler::lowering::lower_to_ir_traced_with_dialect(
         "lassign {a b} x",
-        traced_registry,
+        traced_registry.facts(),
         traced_config,
         Some(v85),
     );
     let traced_cfg = build_cfg_codegen(&traced_ir, false);
-    let traced_aot = codegen_module(&traced_cfg, &traced_ir, traced_registry)
+    let traced_aot = codegen_module(&traced_cfg, &traced_ir, traced_registry.facts())
         .expect("original source namespace");
     assert!(std::ptr::eq(traced_aot.profile, v85));
     assert_eq!(

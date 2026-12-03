@@ -38,7 +38,7 @@ fn original_source_values_and_standalone_templates_agree_without_a_second_unwrap
         pool none
     }"#;
     let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
-    let context = tcl_irules::OriginalIrulesSourceContext::capture(source, registry)
+    let context = tcl_irules::OriginalIrulesSourceContext::capture(source, registry.facts())
         .expect("actual original hosted source owns its words and selected schema");
     let commands = context
         .commands()

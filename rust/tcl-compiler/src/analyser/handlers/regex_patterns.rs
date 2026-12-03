@@ -84,11 +84,11 @@ impl Analyser {
             return crate::registry_invocation::normal_representation_invocation_in_context(
                 &context, &tokens,
             )?
-            .pattern_source_argument_index(context.commands());
+            .pattern_source_argument_index(context.commands().facts());
         }
         crate::regex_source::source_pattern_index(
             &self.source,
-            context.commands(),
+            context.commands().facts(),
             command,
             arg_tokens,
             self.file_lexer_config(),

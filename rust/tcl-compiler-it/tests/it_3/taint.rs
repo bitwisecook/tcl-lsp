@@ -121,19 +121,19 @@ const RULE_PREFIX: &str = "when HTTP_REQUEST {\n";
 fn warns(src: &str, dialect: &str) -> Vec<TaintWarning> {
     let src = &rule_source(src, dialect);
     let registry = static_context_for(dialect).commands();
-    let cu = CompilationUnit::build_for(src, registry, false);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
     let dialect_opt = (!dialect.is_empty())
         .then(|| tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile());
-    find_taint_warnings_for_cu(&cu, registry, dialect_opt)
+    find_taint_warnings_for_cu(&cu, registry.facts(), dialect_opt)
 }
 
 /// [`warns`] for a unit built with the profile's invocation dialect.
 fn dialect_warns(src: &str, dialect: &str) -> Vec<TaintWarning> {
     let src = &rule_source(src, dialect);
     let registry = static_context_for(dialect).commands();
-    let cu = CompilationUnit::build_for_dialect(src, registry, false, dialect);
+    let cu = CompilationUnit::build_for_dialect(src, registry.facts(), false, dialect);
     let profile = tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile();
-    find_taint_warnings_for_cu(&cu, registry, Some(profile))
+    find_taint_warnings_for_cu(&cu, registry.facts(), Some(profile))
 }
 
 /// [`dialect_warns`] where an undefined `$fd` gets a defined channel first.

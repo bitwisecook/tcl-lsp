@@ -35,7 +35,7 @@ puts done";
     let registry = CommandRegistry::build_default();
     let start = u32::try_from(source.find("puts $x").unwrap()).unwrap();
     let selection = (start, start + 7);
-    let action = extract_proc(source, selection, &analysis, &registry).unwrap();
+    let action = extract_proc(source, selection, &analysis, registry.facts()).unwrap();
     assert!(action.disabled.is_none(), "{:?}", action.disabled);
     assert!(
         action
@@ -44,7 +44,7 @@ puts done";
             .contains("proc extracted_proc {x}")
     );
     analysis.resolved_input = None;
-    assert!(extract_proc(source, selection, &analysis, &registry).is_none());
+    assert!(extract_proc(source, selection, &analysis, registry.facts()).is_none());
 }
 
 #[test]
@@ -80,7 +80,7 @@ fn logical_extraction_scalar_proposals_keep_selected_grammar_and_refuse_unwritab
             &source,
             (0, u32::try_from(selected.len()).unwrap()),
             &analysis,
-            driver.commands(),
+            driver.commands().facts(),
         )
         .unwrap();
         if let Some(reference) = expected {
@@ -143,7 +143,7 @@ fn original_extraction_uses_retained_brace_grammar_and_withdraws_changed_owners(
             .analyse(source, "reporting label");
         assert!(analysis.allows_lexical_declaration_advice());
         assert_eq!(analysis.body_lexer_config, Some(config));
-        let action = extract_proc(source, selection, &analysis, registry).unwrap();
+        let action = extract_proc(source, selection, &analysis, registry.facts()).unwrap();
         assert!(action.disabled.is_none(), "{:?}", action.disabled);
         let rewritten = action.try_apply(source).unwrap();
         assert!(
@@ -157,14 +157,22 @@ fn original_extraction_uses_retained_brace_grammar_and_withdraws_changed_owners(
 
         let mut missing = analysis.clone();
         missing.resolved_input = None;
-        assert!(extract_proc(source, selection, &missing, registry).is_none());
+        assert!(extract_proc(source, selection, &missing, registry.facts()).is_none());
         let mut stale = analysis.clone();
         stale.body_lexer_config.as_mut().unwrap().braced_var = match style {
             BracedVarStyle::FirstClose => BracedVarStyle::Tcl9Nesting,
             BracedVarStyle::Tcl9Nesting => BracedVarStyle::FirstClose,
         };
-        assert!(extract_proc(source, selection, &stale, registry).is_none());
-        assert!(extract_proc(&format!("#{source}"), selection, &analysis, registry).is_none());
+        assert!(extract_proc(source, selection, &stale, registry.facts()).is_none());
+        assert!(
+            extract_proc(
+                &format!("#{source}"),
+                selection,
+                &analysis,
+                registry.facts()
+            )
+            .is_none()
+        );
 
         let foreign = tcl_registry::model::ingress::resolve_known_environment("tcl8.6")
             .unwrap()
@@ -176,7 +184,7 @@ fn original_extraction_uses_retained_brace_grammar_and_withdraws_changed_owners(
             changed.resolved_input = Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
                 profile, profile, context, config,
             ));
-            assert!(extract_proc(source, selection, &changed, registry).is_none());
+            assert!(extract_proc(source, selection, &changed, registry.facts()).is_none());
         }
     }
 }

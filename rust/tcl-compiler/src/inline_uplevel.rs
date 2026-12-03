@@ -24,11 +24,12 @@
 //! and rewrites every callsite to splice the body inline.
 
 use std::collections::HashMap;
+use tcl_registry::facts::FactView;
 
 use crate::ir::{CommandTokens, Module, Procedure, Script, Statement};
 use crate::lowering::Lowerer;
+use tcl_registry::FRAME_REACH_TRAITS;
 use tcl_registry::frame_effect::{FrameArgLayout, FrameLevel};
-use tcl_registry::{CommandRegistry, FRAME_REACH_TRAITS};
 
 /// Recognised passthrough proc shape used by the rewriter.
 #[derive(Debug, Clone)]
@@ -64,7 +65,7 @@ pub enum PassthroughShape {
 #[must_use]
 pub fn detect_passthrough_candidates(
     module: &Module,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> HashMap<crate::ir::ProcedureId, PassthroughShape> {
     let mut out = HashMap::new();
     for (id, proc) in &module.procedures {
@@ -81,7 +82,7 @@ pub fn detect_passthrough_candidates(
 #[must_use]
 pub fn detect_static_passthrough(
     module: &Module,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> HashMap<crate::ir::ProcedureId, Script> {
     detect_passthrough_candidates(module, registry)
         .into_iter()
@@ -96,7 +97,7 @@ pub fn detect_static_passthrough(
 /// return `None`.
 fn classify_passthrough(
     proc: &Procedure,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: Option<tcl_native_model::InvocationDialect>,
 ) -> Option<PassthroughShape> {
     if let Some(body) = static_passthrough_body(proc, registry) {
@@ -120,7 +121,7 @@ fn classify_passthrough(
 /// commands. The absolute `uplevel #1` names a frame counted down
 /// from the global one, so it is not the same-frame idiom and is
 /// rejected alongside `#0`.
-fn static_passthrough_body(proc: &Procedure, registry: &CommandRegistry) -> Option<Script> {
+fn static_passthrough_body(proc: &Procedure, registry: FactView<'_>) -> Option<Script> {
     if !proc.params.is_empty() {
         return None;
     }
@@ -157,7 +158,7 @@ fn static_passthrough_body(proc: &Procedure, registry: &CommandRegistry) -> Opti
 /// confirm the dispatcher's surface shape.
 fn param_body_passthrough_param(
     proc: &Procedure,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: Option<tcl_native_model::InvocationDialect>,
 ) -> Option<(String, Vec<String>, tcl_registry::FrameEffectSpec)> {
     if proc.params.len() != 1 {
@@ -267,14 +268,14 @@ fn param_body_passthrough_param(
 /// `argparse`, `tailcall`, `eval`, and `info level` are covered alongside
 /// `uplevel` / `upvar` without this pass naming a command.
 #[must_use]
-pub fn body_has_frame_reach(script: &Script, registry: &CommandRegistry) -> bool {
+pub fn body_has_frame_reach(script: &Script, registry: FactView<'_>) -> bool {
     script
         .statements
         .iter()
         .any(|stmt| statement_has_frame_reach(stmt, registry))
 }
 
-fn statement_has_frame_reach(stmt: &Statement, registry: &CommandRegistry) -> bool {
+fn statement_has_frame_reach(stmt: &Statement, registry: FactView<'_>) -> bool {
     let reaches = |script: &Script| body_has_frame_reach(script, registry);
     match stmt {
         Statement::UpFrame { .. } => true,
@@ -319,7 +320,7 @@ fn statement_has_frame_reach(stmt: &Statement, registry: &CommandRegistry) -> bo
 /// Traits such as `info level` and `info frame` belong to the selected
 /// subcommand. Missing implementation, frame, or argument evidence declines
 /// inlining; written command spelling does not supply execution proof.
-fn invocation_reaches_frame(stmt: &Statement, registry: &CommandRegistry) -> bool {
+fn invocation_reaches_frame(stmt: &Statement, registry: FactView<'_>) -> bool {
     let Some(tokens) = stmt.tokens() else {
         return true;
     };
@@ -474,7 +475,7 @@ fn statement_scripts_escape(scripts: &[&Script], in_loop: bool) -> bool {
 ///
 /// Safe to call multiple times — already-inlined callsites no
 /// longer match the pattern.
-pub fn inline_uplevel_passthrough(module: &mut Module, registry: &CommandRegistry) {
+pub fn inline_uplevel_passthrough(module: &mut Module, registry: FactView<'_>) {
     let source_image = module.source.clone();
     let Ok(source) = source_image.try_text() else {
         return;
@@ -532,7 +533,7 @@ pub fn inline_uplevel_passthrough(module: &mut Module, registry: &CommandRegistr
 struct InlineContext<'a> {
     candidates: &'a HashMap<crate::ir::ProcedureId, PassthroughShape>,
     catalogue: &'a Module,
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     bindings: &'a crate::command_binding::SourceCommandBindings,
     config: tcl_lexer::LexerConfig,
     entry: &'a crate::command_binding::SourceAnalysisEntry,
@@ -645,13 +646,13 @@ fn try_inline_callsite(
                 span.start(),
                 &call_proof.variable_frame,
                 config,
-                registry,
+                *registry,
             )?;
-            let mut lowerer = Lowerer::with_config(registry, config);
+            let mut lowerer = Lowerer::with_config(*registry, config);
             lowerer.set_source_analysis_options(entry.options());
             let inlined =
                 lowerer.lower_into_script_with_bindings(literal, base, namespace, selected);
-            if body_has_frame_reach(&inlined, registry) || body_has_completion_escape(&inlined) {
+            if body_has_frame_reach(&inlined, *registry) || body_has_completion_escape(&inlined) {
                 return None;
             }
             Some(Statement::Block {

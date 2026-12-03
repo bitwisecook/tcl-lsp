@@ -272,7 +272,7 @@ pub use tcloo::{
 /// Look up a named definition grammar in the installed command surfaces.
 #[must_use]
 pub fn named_grammar(name: &str) -> Option<&'static DefinitionBodyGrammar> {
-    crate::try_installed()?.native_hook(name, |hooks| hooks.definition_body)
+    crate::facts::HookDispatch::thread().native(name, |hooks| hooks.definition_body)
 }
 
 /// The installed grammar for `TclOO` class definition bodies, if present.

@@ -110,7 +110,7 @@ impl Backend {
                 pos.character,
                 tcl_lsp_core::profile_for_dialect(&dialect),
                 &analysis,
-                &registry,
+                registry.facts(),
             )
         })
         .await
@@ -897,7 +897,7 @@ impl Backend {
                 pos.character,
                 &analysis,
                 core_definition::CallResolution {
-                    registry: Some(&registry),
+                    registry: Some(registry.facts()),
                     program: Some(core_definition::ProgramExports {
                         uri: &uri_key,
                         oracle: exports.as_ref(),
@@ -1013,7 +1013,7 @@ impl Backend {
                 pos.line,
                 pos.character,
                 &analysis_worker,
-                Some(&registry),
+                Some(registry.facts()),
                 hover_profile,
                 Some(core_definition::ProgramExports {
                     uri: &uri_key,

@@ -20,7 +20,7 @@
 
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_lexer::{LexerConfig, LineIndex, Span};
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 use tcl_source::segment::SegmentedCommand;
 
 use super::{RefactorEdit, Refactoring};
@@ -42,7 +42,7 @@ pub fn inline_variable(
     source: &str,
     cursor: u32,
     analysis: &AnalysisResult,
-    _registry: &CommandRegistry,
+    _registry: FactView<'_>,
     _line_index: &LineIndex,
 ) -> Option<Refactoring> {
     let current = crate::original_context::CurrentSourceContext::capture(source, analysis)?;
@@ -419,7 +419,7 @@ fn logical_set_operands(
 struct OriginalInlineContext<'a> {
     image: tcl_lexer::SourceImage,
     config: LexerConfig,
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     metadata: Option<tcl_compiler::registry_invocation::InvocationMetadataContext<'a>>,
     original: tcl_compiler::ir::CommandTokens,
     offset: u32,

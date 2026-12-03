@@ -40,14 +40,19 @@ fn switch_coerced(release: Option<&str>, args: &[&str]) -> Vec<usize> {
 fn gets_is_a_taint_source() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    assert!(is_taint_source(&registry, "gets", &["stdin"], None));
+    assert!(is_taint_source(registry.facts(), "gets", &["stdin"], None));
 }
 
 #[test]
 fn chan_gets_is_a_taint_source() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    assert!(is_taint_source(&registry, "chan", &["gets", "stdin"], None));
+    assert!(is_taint_source(
+        registry.facts(),
+        "chan",
+        &["gets", "stdin"],
+        None
+    ));
 }
 
 #[test]
@@ -55,7 +60,7 @@ fn chan_configure_is_not_a_taint_source() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     assert!(!is_taint_source(
-        &registry,
+        registry.facts(),
         "chan",
         &["configure", "$ch"],
         None
@@ -66,7 +71,7 @@ fn chan_configure_is_not_a_taint_source() {
 fn non_source_has_no_source_colour() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    assert!(taint_source_colour(&registry, "string", &["length", "$x"], None).is_none());
+    assert!(taint_source_colour(registry.facts(), "string", &["length", "$x"], None).is_none());
 }
 
 /// `string map` earns `CRLF_FREE` only from a mapping that provably
@@ -76,7 +81,7 @@ fn non_source_has_no_source_colour() {
 fn string_map_claims_crlf_free_only_for_a_crlf_deleting_mapping() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let colour = |args: &[&str]| taint_transform_for_call(&registry, "string", args);
+    let colour = |args: &[&str]| taint_transform_for_call(registry.facts(), "string", args);
     let crlf = r#"{"\n" "" "\r" ""}"#;
     assert_eq!(
         colour(&["map", crlf, "$x"]),
@@ -132,7 +137,7 @@ y"}"#,
 fn string_length_is_a_sanitiser() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    assert!(is_sanitiser(&registry, "string", &["length", "$x"]));
+    assert!(is_sanitiser(registry.facts(), "string", &["length", "$x"]));
 }
 
 /// A call shape that hands back attacker-derived text is not a sanitiser,
@@ -145,22 +150,26 @@ fn per_form_results_that_carry_text_are_not_sanitisers() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     assert!(
-        is_sanitiser(&registry, "regexp", &["{a}", "$x"]),
+        is_sanitiser(registry.facts(), "regexp", &["{a}", "$x"]),
         "a bare regexp really does return a 0/1 match flag"
     );
     assert!(!is_sanitiser(
-        &registry,
+        registry.facts(),
         "regexp",
         &["-inline", "{a}", "$x"]
     ));
-    assert!(!is_sanitiser(&registry, "lsearch", &["-inline", "$l", "a"]));
     assert!(!is_sanitiser(
-        &registry,
+        registry.facts(),
+        "lsearch",
+        &["-inline", "$l", "a"]
+    ));
+    assert!(!is_sanitiser(
+        registry.facts(),
         "regsub",
         &["-all", "a", "$x", "b"]
     ));
     assert!(
-        is_sanitiser(&registry, "regsub", &["-all", "a", "$x", "b", "out"]),
+        is_sanitiser(registry.facts(), "regsub", &["-all", "a", "$x", "b", "out"]),
         "the varName form really does return a replacement count"
     );
 }
@@ -172,7 +181,7 @@ fn encoding_convertfrom_is_a_taint_source() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     assert!(is_taint_source(
-        &registry,
+        registry.facts(),
         "encoding",
         &["convertfrom", "utf-8", "$bytes"],
         None,
@@ -185,7 +194,12 @@ fn encoding_convertfrom_is_a_taint_source() {
 fn encoding_system_is_not_a_taint_source() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    assert!(!is_taint_source(&registry, "encoding", &["system"], None,));
+    assert!(!is_taint_source(
+        registry.facts(),
+        "encoding",
+        &["system"],
+        None,
+    ));
 }
 
 /// `exec` suppresses T100 on a `SHELL_ATOM` value,
@@ -195,15 +209,15 @@ fn sink_safe_colours_are_populated() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     assert_eq!(
-        taint_sink_safe_colour(&registry, "exec"),
+        taint_sink_safe_colour(registry.facts(), "exec"),
         Some(TaintColour::SHELL_ATOM)
     );
     assert_eq!(
-        taint_sink_safe_colour(&registry, "eval"),
+        taint_sink_safe_colour(registry.facts(), "eval"),
         Some(TaintColour::LIST_CANONICAL)
     );
     assert_eq!(
-        taint_sink_safe_colour(&registry, "uplevel"),
+        taint_sink_safe_colour(registry.facts(), "uplevel"),
         Some(TaintColour::LIST_CANONICAL)
     );
 }
@@ -215,21 +229,21 @@ fn sink_safe_colours_are_populated() {
 fn sink_classification_is_populated() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let puts = classify_taint_sinks(&registry, "puts", None, None);
+    let puts = classify_taint_sinks(registry.facts(), "puts", None, None);
     assert_eq!(puts.output_sink, Some("T101"));
     assert!(!puts.output_sink_is_subcommand_qualified);
 
-    let socket = classify_taint_sinks(&registry, "socket", None, None);
+    let socket = classify_taint_sinks(registry.facts(), "socket", None, None);
     assert!(socket.is_network_sink);
 
-    let geturl = classify_taint_sinks(&registry, "http::geturl", None, None);
+    let geturl = classify_taint_sinks(registry.facts(), "http::geturl", None, None);
     assert!(geturl.is_network_sink);
     assert_eq!(
         registry.get("http::geturl").unwrap().credential_options,
         &["-headers"]
     );
 
-    let interp = classify_taint_sinks(&registry, "interp", Some("eval"), None);
+    let interp = classify_taint_sinks(registry.facts(), "interp", Some("eval"), None);
     assert_eq!(interp.interp_eval_subcommands, &["eval", "invokehidden"]);
 }
 
@@ -247,19 +261,19 @@ fn transforms_are_populated() {
     );
     assert_eq!(
         taint_transform_for_call(
-            &registry,
+            registry.facts(),
             "string",
             &["map", r#"{& &amp; < &lt; > &gt; {"} &quot; ' &#39;}"#, "$x"],
         ),
         Some(TaintColour::HTML_ESCAPED)
     );
     assert_eq!(
-        taint_transform_for_call(&registry, "string", &["map", r"{\r {} \n {}}", "$x"]),
+        taint_transform_for_call(registry.facts(), "string", &["map", r"{\r {} \n {}}", "$x"]),
         Some(TaintColour::CRLF_FREE)
     );
     assert_eq!(
         taint_transform_for_call(
-            &registry,
+            registry.facts(),
             "string",
             &[
                 "map",
@@ -276,7 +290,7 @@ fn transforms_are_populated() {
         r#"{& &amp; < <b> > &gt; {"} &quot; ' &#39;}"#,
     ] {
         assert_eq!(
-            taint_transform_for_call(&registry, "string", &["map", partial, "$x"]),
+            taint_transform_for_call(registry.facts(), "string", &["map", partial, "$x"]),
             None,
             "{partial}"
         );

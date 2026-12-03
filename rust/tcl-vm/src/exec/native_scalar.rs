@@ -19,7 +19,7 @@
 //! Original scalar getters and genuine native integer result manufacture.
 
 use super::{Value, Vm};
-use tcl_registry::native_scalar_compilation::NativeScalarOperation;
+use tcl_native_model::native_scalar_compilation::NativeScalarOperation;
 use tcl_syntax::value::{ValueError, ValueOps};
 
 impl Vm {

@@ -20,14 +20,14 @@
 //! Callback inventory uses `OriginalCallbackPrefix` and its original issuer.
 
 use tcl_lexer::{Token, TokenType};
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 use tcl_source::segment::SegmentedCommand;
 use tcl_source::segment::segment_commands_with_offset_and_config;
 
 /// Legacy structural list-build assistance for the explicit script-argument
 /// compatibility path. Original callback consumers use their typed issuer.
 pub(crate) fn list_quoted_command_segment(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     tok: Token,
     text: &str,
 ) -> Option<SegmentedCommand> {
@@ -52,7 +52,7 @@ pub(crate) fn list_quoted_command_segment(
 /// Split out of [`list_quoted_command_segment`] so
 /// [`crate::script_arg::list_build_effective_command`] applies exactly the
 /// same guard to a segment it already holds, rather than re-deriving one.
-pub(crate) fn list_build_is_literal(registry: &CommandRegistry, seg: &SegmentedCommand) -> bool {
+pub(crate) fn list_build_is_literal(registry: FactView<'_>, seg: &SegmentedCommand) -> bool {
     if seg.texts.len() < 2 {
         return false;
     }

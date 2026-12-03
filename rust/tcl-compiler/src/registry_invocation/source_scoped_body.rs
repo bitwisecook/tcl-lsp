@@ -132,7 +132,7 @@ impl OriginalSourceScopedBody {
     }
     /// Exact Registry semantic contents used by the retained source schema.
     #[must_use]
-    pub fn matches_registry(&self, registry: &tcl_registry::CommandRegistry) -> bool {
+    pub fn matches_registry(&self, registry: tcl_registry::facts::FactView<'_>) -> bool {
         self.registry == registry.snapshot().semantic_key()
     }
 }
@@ -189,7 +189,7 @@ fn retain_body(
         body: body.clone(),
         content: body.content_span().ok()?,
         context: context.context().clone(),
-        registry: context.commands().snapshot().semantic_key(),
+        registry: context.commands().facts().snapshot().semantic_key(),
         source,
         parent,
         environment,
@@ -215,7 +215,7 @@ pub(crate) fn original_source_scoped_bodies(
         let shape = metadata.shape();
         let Some(parent) = context
             .context()
-            .resolve_spec(context.commands(), shape.command())
+            .resolve_spec(context.commands().facts(), shape.command())
         else {
             return Vec::new();
         };
@@ -255,7 +255,7 @@ pub(crate) fn original_source_scoped_bodies(
     let metadata = Arc::new(metadata);
     let Some(parent) = context
         .context()
-        .resolve_spec(context.commands(), metadata.command())
+        .resolve_spec(context.commands().facts(), metadata.command())
     else {
         return Vec::new();
     };
@@ -291,10 +291,15 @@ fn selected_bodies(
 ) -> Option<Vec<OriginalSourceScopedBody>> {
     let registry = context.commands();
     let assistance = Arc::new(super::original_registry_invocation_assistance(
-        registry, None, tokens,
+        registry.facts(),
+        None,
+        tokens,
     )?);
     let selected = assistance.unanimous_command_words()?;
-    let Some(parent) = context.context().resolve_spec(registry, selected.command()) else {
+    let Some(parent) = context
+        .context()
+        .resolve_spec(registry.facts(), selected.command())
+    else {
         return Some(Vec::new());
     };
     let Some(environment) = parent.body_scope else {
@@ -308,7 +313,7 @@ fn selected_bodies(
         .collect::<Vec<_>>();
     let resolution =
         tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-            registry,
+            registry.facts(),
             Some(context.context()),
             tcl_registry::InvocationWords::structured(
                 tcl_registry::InvocationWord::Literal(selected.command()),
@@ -468,7 +473,9 @@ pub(super) fn normal_source_case_bodies_for(
     words: &super::source_structure::OriginalRegistryWords,
     context: &ContextRegistry,
 ) -> Option<OriginalNormalSourceCaseBodies> {
-    if words.context() != Some(context.context()) || !words.matches_registry(context.commands()) {
+    if words.context() != Some(context.context())
+        || !words.matches_registry(context.commands().facts())
+    {
         return None;
     }
     if words.origins().iter().enumerate().any(|(ordinal, origin)| {
@@ -666,7 +673,7 @@ impl OriginalSourceScriptBody {
     #[must_use]
     pub fn matches_context(&self, context: &ContextRegistry) -> bool {
         self.source.context() == Some(context.context())
-            && self.source.matches_registry(context.commands())
+            && self.source.matches_registry(context.commands().facts())
     }
 
     /// This original script role preserves immediate caller source metadata.

@@ -82,12 +82,12 @@ fn reg() -> CommandRegistry {
 
 /// `source → Module`.
 fn module_for(source: &str) -> Module {
-    CompilationUnit::build_for(source, &reg(), false).ir_module
+    CompilationUnit::build_for(source, reg().facts(), false).ir_module
 }
 
 /// Run the whole-module inline transform over a fresh module.
 fn inlined(source: &str) -> Module {
-    inline_module(module_for(source), &reg())
+    inline_module(module_for(source), reg().facts())
 }
 
 /// The body statements of one proc in `module`.
@@ -1101,7 +1101,7 @@ fn idempotent_reinlining_preserves_renamed_names() {
     // renamed slots stay byte-identical (the renamer never double-mangles).
     let once =
         inlined("proc add {a b} { set t [expr {$a + $b}]\nputs $t }\nproc caller {} { add 1 2 }\n");
-    let twice = inline_module(once.clone(), &reg());
+    let twice = inline_module(once.clone(), reg().facts());
     assert_eq!(once, twice, "second pass leaves renamed names unchanged");
 }
 

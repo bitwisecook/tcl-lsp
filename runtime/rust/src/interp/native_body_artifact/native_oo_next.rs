@@ -61,11 +61,11 @@ impl Interp {
         &mut self,
         artifact: &NativeBodyArtifact,
         command: &CommandInstruction,
-        recipe: &tcl_registry::native_tcloo_compilation::NativeTclOoInstruction,
+        recipe: &tcl_native_model::native_tcloo_compilation::NativeTclOoInstruction,
         literal_slots: &[Option<usize>],
         execution: &mut BodyExecution,
     ) -> Result<Code, Code> {
-        let tcl_registry::native_tcloo_compilation::NativeTclOoInstruction::Next {
+        let tcl_native_model::native_tcloo_compilation::NativeTclOoInstruction::Next {
             class,
             words,
             list,

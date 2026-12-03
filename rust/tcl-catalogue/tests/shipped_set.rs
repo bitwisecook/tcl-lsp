@@ -152,7 +152,7 @@ fn c7_hint_walk_counterexamples() {
     ) -> Option<Vec<SideEffect>> {
         let spec = generation
             .context()
-            .resolve_spec(generation.commands(), command)?;
+            .resolve_spec(generation.commands().facts(), command)?;
         if let Some(sub_name) = subcommand
             && let Some(sub) = spec.resolve_subcommand(sub_name)
             && !sub.side_effects.lower_bound().is_empty()
@@ -177,7 +177,7 @@ fn c7_hint_walk_counterexamples() {
             sub_names.dedup();
             for subcommand in sub_names {
                 let walked = tcl_registry::model::side_effect_hints_in_context(
-                    store,
+                    store.facts(),
                     Some(generation.context()),
                     name,
                     subcommand,

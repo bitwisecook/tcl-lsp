@@ -73,12 +73,12 @@ fn native_namespace_variables_keep_equal_displays_distinct() {
         let mut left = world(version, key(10, &["a:", "b"]));
         let mut right = world(version, key(20, &["a", ":b"]));
         assert_eq!(left.namespace, right.namespace);
-        let l = resolve_literal_place("x", &left, false, &registry);
-        let r = resolve_literal_place("x", &right, false, &registry);
+        let l = resolve_literal_place("x", &left, false, registry.facts());
+        let r = resolve_literal_place("x", &right, false, registry.facts());
         assert_ne!(cell_key(&l), cell_key(&r));
         assert!(!place::overlap(&l, &r));
-        left.define_literal("x", "LEFT", &registry);
-        right.define_literal("x", "RIGHT", &registry);
+        left.define_literal("x", "LEFT", registry.facts());
+        right.define_literal("x", "RIGHT", registry.facts());
         assert_eq!(
             left.constant_values.get(&cell_key(&l)).map(String::as_str),
             Some("LEFT")
@@ -93,8 +93,18 @@ fn native_namespace_variables_keep_equal_displays_distinct() {
                 .is_none()
         );
         assert_eq!(
-            cell_key(&resolve_literal_place("::g", &left, false, &registry)),
-            cell_key(&resolve_literal_place("::g", &right, false, &registry))
+            cell_key(&resolve_literal_place(
+                "::g",
+                &left,
+                false,
+                registry.facts()
+            )),
+            cell_key(&resolve_literal_place(
+                "::g",
+                &right,
+                false,
+                registry.facts()
+            ))
         );
     }
 }
@@ -122,7 +132,7 @@ fn native_qualified_variable_fallback_keeps_release_and_candidate_order() {
             simple: "x".into(),
         };
         state.namespace_cells.present.insert(expected.clone());
-        let target = resolve_literal_place("N::x", &state, false, &registry);
+        let target = resolve_literal_place("N::x", &state, false, registry.facts());
         if version < TclVersion::V9_0 {
             assert_eq!(cell_key(&target), expected);
         } else {
@@ -131,7 +141,7 @@ fn native_qualified_variable_fallback_keeps_release_and_candidate_order() {
         state.namespace_inventory = tcl_compiler::var_resolve::NamespaceInventoryClosure::Open;
         if version < TclVersion::V9_0 {
             assert_eq!(
-                resolve_literal_place("N::x", &state, false, &registry).kind,
+                resolve_literal_place("N::x", &state, false, registry.facts()).kind,
                 PlaceKind::Unknown
             );
         }
@@ -144,8 +154,8 @@ fn native_namespace_links_selected_frames_and_traces_use_original_cells() {
     let registry = CommandRegistry::build_default();
     let mut left = world(TclVersion::V8_6, key(10, &["a:", "b"]));
     let right = world(TclVersion::V8_6, key(20, &["a", ":b"]));
-    let l = resolve_literal_place("a(k)", &left, false, &registry);
-    let r = resolve_literal_place("a(k)", &right, false, &registry);
+    let l = resolve_literal_place("a(k)", &left, false, registry.facts());
+    let r = resolve_literal_place("a(k)", &right, false, registry.facts());
     assert!(!place::overlap(&l, &r));
     left.trace_registrations.insert(
         trace_key(&l),
@@ -166,7 +176,12 @@ fn native_namespace_links_selected_frames_and_traces_use_original_cells() {
     child.caller = Some(std::sync::Arc::from(left.clone()));
     child.alias_bindings.insert("alias", l.clone());
     assert_eq!(
-        cell_key(&resolve_literal_place("alias", &child, false, &registry)),
+        cell_key(&resolve_literal_place(
+            "alias",
+            &child,
+            false,
+            registry.facts()
+        )),
         cell_key(&l)
     );
     let caller = child
@@ -174,7 +189,12 @@ fn native_namespace_links_selected_frames_and_traces_use_original_cells() {
         .unwrap();
     assert_eq!(caller.namespace_identity, left.namespace_identity);
     assert_eq!(
-        cell_key(&resolve_literal_place("a(k)", &caller, false, &registry)),
+        cell_key(&resolve_literal_place(
+            "a(k)",
+            &caller,
+            false,
+            registry.facts()
+        )),
         cell_key(&l)
     );
 }
@@ -189,8 +209,8 @@ fn retained_deleted_current_does_not_replace_written_namespace_lookup() {
     state.namespace_addressable_identities.remove(&old);
     state.namespace_addressable_identities.insert(new.clone());
     state.namespace_identities.insert(new.clone());
-    let bare = resolve_literal_place("x", &state, false, &registry);
-    let written = resolve_literal_place("::N::x", &state, false, &registry);
+    let bare = resolve_literal_place("x", &state, false, registry.facts());
+    let written = resolve_literal_place("::N::x", &state, false, registry.facts());
     assert_eq!(
         cell_key(&bare),
         VariableCellKey::Namespace {
@@ -223,10 +243,10 @@ fn authored_static_publication_observes_only_actual_link_target_namespace() {
         recipients: vec![],
         outward_observers: NativeVariableObserverPresence::Present,
     });
-    let target = resolve_literal_place("a(k)", &state, false, &registry);
-    let global = resolve_literal_place("::global", &state, false, &registry);
+    let target = resolve_literal_place("a(k)", &state, false, registry.facts());
+    let global = resolve_literal_place("::global", &state, false, registry.facts());
     state.alias_bindings.insert("linked", target.clone());
-    let linked = resolve_literal_place("linked", &state, false, &registry);
+    let linked = resolve_literal_place("linked", &state, false, registry.facts());
     assert!(project_access(linked, &state, tcl_registry::TraceOperation::Write).observed);
     assert!(project_access(target.clone(), &state, tcl_registry::TraceOperation::Unset).observed);
     assert!(!project_access(target.clone(), &state, tcl_registry::TraceOperation::Read).observed);
@@ -253,7 +273,7 @@ fn jim_namespace_variable_uses_retained_flat_object_bytes() {
     state.namespace_objects.insert(root.clone(), "".into());
     state.namespace_objects.insert(current, "a:::b".into());
     state.ns_vars.insert("x".into());
-    let target = resolve_literal_place("x", &state, false, &registry);
+    let target = resolve_literal_place("x", &state, false, registry.facts());
     assert_eq!(
         cell_key(&target),
         VariableCellKey::Namespace {

@@ -21,10 +21,8 @@
 use super::{Arc, BodyProofScope, ModuleCommandBindings, Script, SourceInvocationBinding};
 use crate::registry_invocation::{OwnedInvocationMetadataContext, RegistryInvocationShape};
 use tcl_names::origin::SourceOriginId;
-use tcl_registry::{
-    CommandRegistry,
-    world_effect::{CallbackKinds, WorldStateDomain},
-};
+use tcl_registry::facts::FactView;
+use tcl_registry::world_effect::{CallbackKinds, WorldStateDomain};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct OriginalRegistryDependency {
@@ -157,7 +155,7 @@ impl ModuleCommandBindings {
         &self,
         body: &Script,
         scope: BodyProofScope<'_>,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<AnalyticalBodyCorrespondence> {
         let OwnedInvocationMetadataContext::SuppliedSource(input) = &self.baseline.metadata_context
         else {
@@ -253,7 +251,7 @@ impl ModuleCommandBindings {
         scope: BodyProofScope<'_>,
         module: &crate::ir::Module,
         id: crate::ir::ProcedureId,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<AnalyticalBodyCorrespondence> {
         let input = module.source_metadata_input.as_ref()?;
         let card = module.original_native_declaration_body_units.get(&id)?;
@@ -307,7 +305,7 @@ impl ModuleCommandBindings {
         scope: BodyProofScope<'_>,
         module: &crate::ir::Module,
         id: crate::ir::ProcedureId,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<AnalyticalBodyCorrespondence> {
         let card = module.original_authored_declaration_body_units.get(&id)?;
         let procedure = module.body_units.get(&id)?;
@@ -363,7 +361,7 @@ impl ModuleCommandBindings {
         body: &Script,
         scope: BodyProofScope<'_>,
         owner: ReadonlySourceBody<'_>,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         purpose: CorrespondencePurpose,
     ) -> Option<AnalyticalBodyCorrespondence> {
         let mut projection = body.clone();
@@ -443,7 +441,7 @@ fn collect_registry_dependencies(
     tokens: &crate::ir::CommandTokens,
     scope: BodyProofScope<'_>,
     bindings: &ModuleCommandBindings,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dependencies: &mut std::collections::BTreeMap<u32, AnalyticalCommandDependency>,
     relocation: &mut crate::var_resolve::VariableProofRelocation,
 ) -> Option<()> {
@@ -493,7 +491,7 @@ fn collect_analytical_projection_dependencies(
     projection: &mut Script,
     scope: BodyProofScope<'_>,
     bindings: &ModuleCommandBindings,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dependencies: &mut std::collections::BTreeMap<u32, AnalyticalCommandDependency>,
     relocation: &mut crate::var_resolve::VariableProofRelocation,
 ) -> bool {
@@ -552,7 +550,7 @@ fn collect_readonly_projection_dependencies(
     scope: BodyProofScope<'_>,
     bindings: &ModuleCommandBindings,
     owner: ReadonlySourceBody<'_>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dependencies: &mut std::collections::BTreeMap<u32, AnalyticalCommandDependency>,
     relocation: &mut crate::var_resolve::VariableProofRelocation,
 ) -> bool {
@@ -627,7 +625,7 @@ fn original_registry_dependency(
     tokens: &crate::ir::CommandTokens,
     scope: BodyProofScope<'_>,
     bindings: &ModuleCommandBindings,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<OriginalRegistryDependency> {
     let proof = tokens.source_binding.as_ref()?;
     let site = proof.invocation_site()?;
@@ -786,7 +784,7 @@ fn collect_readonly_source_registry_dependencies(
     scope: BodyProofScope<'_>,
     bindings: &ModuleCommandBindings,
     owner: ReadonlySourceBody<'_>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dependencies: &mut std::collections::BTreeMap<u32, AnalyticalCommandDependency>,
     relocation: &mut crate::var_resolve::VariableProofRelocation,
 ) -> Option<()> {
@@ -877,7 +875,7 @@ fn original_native_source_registry_dependency(
     tokens: &crate::ir::CommandTokens,
     scope: BodyProofScope<'_>,
     bindings: &ModuleCommandBindings,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<OriginalRegistryDependency> {
     let proof = tokens.source_binding.as_ref()?;
     let site = proof.invocation_site()?;
@@ -980,7 +978,7 @@ fn original_native_source_schema_dependency(
     bindings: &ModuleCommandBindings,
     module: &crate::ir::Module,
     body: crate::ir::ProcedureId,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<NativeSourceSchemaDependency> {
     let proof = tokens.source_binding.as_ref()?;
     if !proof.original_native_source_owner_for_body(tokens, module, body, registry)
@@ -1082,7 +1080,7 @@ fn original_authored_source_schema_dependency(
     bindings: &ModuleCommandBindings,
     module: &crate::ir::Module,
     body: crate::ir::ProcedureId,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<AuthoredSourceSchemaDependency> {
     let proof = tokens.source_binding.as_ref()?;
     let card = module.original_authored_declaration_body_units.get(&body)?;

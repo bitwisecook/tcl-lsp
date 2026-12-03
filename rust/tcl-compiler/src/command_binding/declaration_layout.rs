@@ -105,7 +105,7 @@ impl OriginalBodyParameterSourceScope {
         &self,
         tokens: &crate::ir::CommandTokens,
         config: tcl_lexer::LexerConfig,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<Vec<tcl_lexer::NativeWord>> {
         if let OriginalDiagnosticFrameEntry::Body(body) = self.entry.as_ref() {
             return self

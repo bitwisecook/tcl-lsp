@@ -412,7 +412,7 @@ fn original_unknown_handler_scopes_require_selected_supported_callback_operands(
                 let arguments = [Literal("unknown"), callback];
                 let resolution =
                         tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                            context.commands(),
+                            context.commands().facts(),
                             Some(context.context()),
                             InvocationWords::structured(Literal(head), &arguments),
                             tcl_dialect::model::InvocationRealm::RuleLoader,
@@ -431,7 +431,7 @@ fn original_unknown_handler_scopes_require_selected_supported_callback_operands(
             for arguments in [vec![Literal("unknown")], vec![Literal("unknown"), Expanded]] {
                 let resolution =
                         tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                            context.commands(),
+                            context.commands().facts(),
                             Some(context.context()),
                             InvocationWords::structured(Literal(head), &arguments),
                             tcl_dialect::model::InvocationRealm::RuleLoader,

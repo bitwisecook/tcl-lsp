@@ -29,7 +29,8 @@ fn members() -> Option<&'static MemberTable> {
     if let Some(table) = TABLE.get() {
         return Some(table);
     }
-    let members = crate::try_installed()?.native_hook("info", |hooks| hooks.native_jim_info)?;
+    let members =
+        crate::facts::HookDispatch::thread().native("info", |hooks| hooks.native_jim_info)?;
     Some(TABLE.get_or_init(|| {
         let names: Box<[_]> = members.iter().map(|member| member.name).collect();
         (names, members)

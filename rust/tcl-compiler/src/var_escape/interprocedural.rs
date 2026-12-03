@@ -68,7 +68,7 @@ impl EscapeCallGraph {
 
     pub(crate) fn for_module(
         module: &crate::ir::Module,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Self {
         use tcl_core_types::BodyFrameId;
         let mut graph = Self::default();
@@ -159,7 +159,7 @@ impl EscapeCallGraph {
         command: &str,
         tokens: &crate::ir::CommandTokens,
         module: &crate::ir::Module,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) {
         if let Some(ids) =
             crate::registry_invocation::original_source_procedure_ids_for_word_for_module(

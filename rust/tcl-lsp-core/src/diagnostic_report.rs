@@ -39,6 +39,7 @@
 
 use std::collections::BTreeSet;
 use std::sync::Arc;
+use tcl_registry::facts::FactView;
 
 use tcl_compiler::analyser::{Analyser, AnalysisResult, bidi_control_diagnostics};
 use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
@@ -51,7 +52,6 @@ use tcl_compiler::unit_scope::CallSiteEvidence;
 use tcl_core_types::{DiagCode, Severity};
 use tcl_dialect::DialectProfile;
 use tcl_lexer::{LexerConfig, LineIndex};
-use tcl_registry::CommandRegistry;
 
 use crate::diagnostic_policy::{Directives, Finding, Policy, Producer, Report, apply};
 use crate::source_decode::{DecodeReport, encoding_integrity_diagnostics};
@@ -176,7 +176,7 @@ pub struct StandaloneDocument<'a> {
     /// The document's dialect.
     pub dialect: &'static DialectProfile,
     /// The registry the surface resolved for the dialect.
-    pub registry: &'a CommandRegistry,
+    pub registry: FactView<'a>,
     /// `Analyser::with_pack_overlay`'s key.
     pub pack_overlay: u64,
     /// Cross-file call-site evidence, when the surface gathered any.
@@ -417,7 +417,7 @@ pub struct OptimisedSource {
 #[must_use]
 pub fn optimise_under_policy(
     source: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     input: Option<&tcl_compiler::analyser::ResolvedAnalysisInput>,
     max_iterations: usize,
     policy: &Policy,
@@ -432,7 +432,7 @@ pub fn optimise_under_policy_at(
     source: &str,
     file_path: Option<&str>,
     (registry, input): (
-        &CommandRegistry,
+        FactView<'_>,
         Option<&tcl_compiler::analyser::ResolvedAnalysisInput>,
     ),
     max_iterations: usize,
@@ -486,7 +486,7 @@ pub fn optimise_under_policy_at(
 #[must_use]
 pub fn optimise_under_policy_from_analysis(
     source: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     analysis: &AnalysisResult,
     max_iterations: usize,
     policy: &Policy,

@@ -21,8 +21,9 @@
 use std::collections::HashSet;
 use tcl_dialect::model::SurfaceQuery;
 use tcl_lexer::{Span, TokenType};
+use tcl_registry::ArgRole;
 use tcl_registry::definer::DefinitionBodyGrammar;
-use tcl_registry::{ArgRole, CommandRegistry};
+use tcl_registry::facts::FactView;
 
 /// Physical source comments under the actual complete analysis and Registry.
 /// Authored Body, member/case/lambda geometry stays source syntax only; this
@@ -80,7 +81,7 @@ pub struct ScriptCommentFact {
 pub fn script_comment_facts(
     source: &str,
     config: tcl_lexer::LexerConfig,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> Vec<ScriptCommentFact> {
     // Every retained physical comment includes its original marker byte.
     // An absent marker closes this inventory without selecting body roles.
@@ -188,7 +189,7 @@ fn original_script_comment_facts_for_position(
 struct CommentLineWalker<'a> {
     whole: &'a str,
     pub(super) config: tcl_lexer::LexerConfig,
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     identities: std::borrow::Cow<'a, crate::realm::CommandBindingRealm>,
     source_context: Option<
         std::sync::Arc<crate::registry_invocation::source_structure::OriginalSourceRegistryContext>,
@@ -204,7 +205,7 @@ impl<'a> CommentLineWalker<'a> {
     pub(super) fn new(
         whole: &'a str,
         config: tcl_lexer::LexerConfig,
-        registry: &'a CommandRegistry,
+        registry: FactView<'a>,
     ) -> Self {
         let source_context = registry.profile().filter(|profile| {
             tcl_native_model::InvocationDialect::of_profile(profile).authored_name_policy().is_some()
@@ -506,7 +507,7 @@ impl<'a> CommentLineWalker<'a> {
                     .with_source_schema(&context, |schema| {
                         context
                             .context()
-                            .resolve_spec(context.commands(), schema.canonical_command)
+                            .resolve_spec(context.commands().facts(), schema.canonical_command)
                             .and_then(|spec| spec.definition_body)
                     })
                     .flatten()

@@ -130,7 +130,7 @@ fn source_entry_caller_metadata_requires_an_independent_supplied_input() {
     let profile = tcl_dialect::DialectProfile::find("tcl9.0").unwrap();
     let missing = scan_source_call_sites_with_source_entry(
         source,
-        &registry(),
+        registry().facts(),
         None,
         profile,
         &known(&["::helper"]),

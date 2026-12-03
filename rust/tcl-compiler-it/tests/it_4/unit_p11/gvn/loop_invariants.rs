@@ -90,7 +90,7 @@ fn find_loop_invariants_detects_hoistable_llength() {
     ssa.blocks.insert(body, b);
     ssa.blocks.insert(exit, empty_ssa_block("exit"));
 
-    let results = find_loop_invariants(&registry, &cfg, &ssa, &all_blocks(&cfg), None);
+    let results = find_loop_invariants(registry.facts(), &cfg, &ssa, &all_blocks(&cfg), None);
     assert_eq!(results.len(), 1);
     // Canonical: loop-invariant code motion is O106 (not O107,
     // which is unreachable dead code).
@@ -185,7 +185,7 @@ fn find_loop_invariants_skips_branch_that_does_not_dominate_latch() {
     ssa.blocks.insert(latch, empty_ssa_block("latch"));
     ssa.blocks.insert(exit, empty_ssa_block("exit"));
 
-    let results = find_loop_invariants(&registry, &cfg, &ssa, &all_blocks(&cfg), None);
+    let results = find_loop_invariants(registry.facts(), &cfg, &ssa, &all_blocks(&cfg), None);
     assert_eq!(
         results.len(),
         0,
@@ -288,7 +288,7 @@ fn find_loop_invariants_skips_loop_defined_var() {
     ssa.blocks.insert(body, b);
     ssa.blocks.insert(exit, empty_ssa_block("exit"));
 
-    let results = find_loop_invariants(&registry, &cfg, &ssa, &all_blocks(&cfg), None);
+    let results = find_loop_invariants(registry.facts(), &cfg, &ssa, &all_blocks(&cfg), None);
     assert_eq!(results, [] as [tcl_compiler::gvn::RedundantComputation; 0]);
 }
 
@@ -310,7 +310,7 @@ fn find_loop_invariants_no_loops_empty() {
     ssa.idom.insert(cfg.entry, None);
     ssa.blocks.insert(cfg.entry, empty_ssa_block("entry"));
     assert_eq!(
-        find_loop_invariants(&registry, &cfg, &ssa, &all_blocks(&cfg), None),
+        find_loop_invariants(registry.facts(), &cfg, &ssa, &all_blocks(&cfg), None),
         [] as [tcl_compiler::gvn::RedundantComputation; 0]
     );
 }

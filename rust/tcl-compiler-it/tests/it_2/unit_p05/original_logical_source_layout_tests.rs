@@ -64,7 +64,7 @@ fn original(source: &str, input: &ResolvedAnalysisInput) -> tcl_compiler::ir::Co
         &image,
         &tcl_names::variable::VariableExecutionFrame::Unknown,
         config,
-        input.borrowed_context_registry().commands(),
+        input.borrowed_context_registry().commands().facts(),
         SourceAnalysisOptions::for_logical_source(input).unwrap(),
     )
     .unwrap();
@@ -106,10 +106,10 @@ fn original_logical_reached_roles_keep_full_metadata_and_selected_availability()
     let input = input();
     let registry = input.borrowed_context_registry().commands();
     let tokens = original("puts {[dict size DATA]}", &input);
-    let current = InvocationMetadataContext::for_analysis_input(registry, &input).unwrap();
+    let current = InvocationMetadataContext::for_analysis_input(registry.facts(), &input).unwrap();
     assert!(
         tcl_compiler::registry_invocation::original_logical_operation_invocation_with_metadata_context(
-            registry, current, &tokens,
+            registry.facts(), current, &tokens,
         )
         .is_some()
     );
@@ -121,10 +121,11 @@ fn original_logical_reached_roles_keep_full_metadata_and_selected_availability()
         input.context_registry(),
         config,
     );
-    let changed = InvocationMetadataContext::for_analysis_input(registry, &changed).unwrap();
+    let changed =
+        InvocationMetadataContext::for_analysis_input(registry.facts(), &changed).unwrap();
     assert!(
         tcl_compiler::registry_invocation::original_logical_operation_invocation_with_metadata_context(
-            registry, changed, &tokens,
+            registry.facts(), changed, &tokens,
         )
         .is_none()
     );
@@ -137,7 +138,7 @@ fn original_logical_reached_roles_keep_full_metadata_and_selected_availability()
         foreign,
         input.lexer_config(),
     );
-    assert!(InvocationMetadataContext::for_analysis_input(registry, &foreign).is_none());
+    assert!(InvocationMetadataContext::for_analysis_input(registry.facts(), &foreign).is_none());
 }
 
 #[test]
@@ -162,7 +163,7 @@ fn original_native_unknown_frame_cannot_borrow_logical_source_layout() {
         &image,
         &tcl_names::variable::VariableExecutionFrame::Unknown,
         config,
-        context.commands(),
+        context.commands().facts(),
         SourceAnalysisOptions {
             native_entry: Some(&entry),
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),

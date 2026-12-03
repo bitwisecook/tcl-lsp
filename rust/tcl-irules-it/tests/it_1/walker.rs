@@ -65,7 +65,7 @@ fn walker_matches_golden() {
 
     for (i, ((_, want), (source, rule_module))) in golden_rows.iter().zip(&cases).enumerate() {
         let want = *want;
-        let refs = extract_irules_object_references(source, Some(rule_module), &reg);
+        let refs = extract_irules_object_references(source, Some(rule_module), reg.facts());
         let got = if refs.is_empty() {
             "-".to_owned()
         } else {

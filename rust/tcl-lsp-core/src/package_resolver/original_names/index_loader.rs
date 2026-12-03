@@ -674,7 +674,7 @@ impl<'a> IndexLoader<'a> {
         dialect.word_values = tcl_syntax::word_rules::WordValueRules::from_config(&self.config);
         let selected =
             tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                context.commands(),
+                context.commands().facts(),
                 Some(context.context()),
                 InvocationWords::structured(head, arguments).with_dialect(dialect),
                 tcl_dialect::model::InvocationRealm::RuleLoader,

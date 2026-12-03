@@ -29,7 +29,7 @@ use super::{
 };
 use std::collections::BTreeSet;
 use std::sync::{Arc, OnceLock};
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 impl DeferredSourceBody {
     pub(super) fn implementation_id(&self) -> DeferredImplementationId {
@@ -45,7 +45,7 @@ pub(super) fn seed_deferred_inputs(
     branch: &mut ModuleCommandBindings,
     root: &DeferredSourceBody,
     frame: &tcl_names::variable::VariableExecutionFrame,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) {
     #[cfg(any(test, debug_assertions))]
     let _timing = root_owner_work::Timing::at(root_owner_work::Query::Frame);
@@ -171,7 +171,7 @@ impl SourceCommandBindings {
         &mut self,
         incoming: &ModuleCommandBindings,
         config: tcl_lexer::LexerConfig,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) {
         use crate::analysis_control::{AnalysisCheckpoint, checkpoint};
         #[cfg(any(test, debug_assertions))]
@@ -249,7 +249,7 @@ impl SourceCommandBindings {
         &mut self,
         incoming: &ModuleCommandBindings,
         config: tcl_lexer::LexerConfig,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) {
         let entries = self
             .deferred_entry_states(incoming)
@@ -395,7 +395,7 @@ impl SourceCommandBindings {
         root: &DeferredSourceBody,
         incoming: &ModuleCommandBindings,
         config: tcl_lexer::LexerConfig,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) {
         self.walk_deferred_entry_with(root, incoming, config, registry, false);
     }
@@ -405,7 +405,7 @@ impl SourceCommandBindings {
         root: &DeferredSourceBody,
         incoming: &ModuleCommandBindings,
         config: tcl_lexer::LexerConfig,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         after_load: bool,
     ) {
         #[cfg(any(test, debug_assertions))]

@@ -27,7 +27,7 @@ use super::{
 use crate::naming::normalise_qualified_name as nqn;
 use std::collections::BTreeSet;
 use tcl_names::namespace::SourceNamespaceKey;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 /// Apply command-binding transitions from a statically readable script body
 /// evaluated by a runtime barrier. Structural commands whose body location or
@@ -37,7 +37,7 @@ use tcl_registry::CommandRegistry;
 #[allow(clippy::too_many_lines)]
 pub(super) fn apply_readable_evaluated_body(
     invocation: &ResolvedBindingInvocation,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     bindings: &mut ModuleCommandBindings,
     observed: &mut Option<ModuleCommandBindings>,
     namespace: &crate::ir_helpers::ExecutionNamespace,
@@ -325,7 +325,7 @@ pub(super) fn apply_readable_evaluated_body(
 /// reinterpret any command.
 fn command_bindings_unchanged_by_script(
     source: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     bindings: &ModuleCommandBindings,
 ) -> bool {
     let mut namespaces = BTreeSet::from([
@@ -364,7 +364,7 @@ fn command_bindings_unchanged_by_script(
 fn readable_script_argument(
     invocation: &ResolvedBindingInvocation,
     index: usize,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     bindings: &ModuleCommandBindings,
     namespace: &crate::ir_helpers::ExecutionNamespace,
 ) -> Option<String> {
@@ -376,7 +376,7 @@ fn readable_script_argument(
 pub(super) fn readable_script_argument_with_optional_metadata(
     invocation: &ResolvedBindingInvocation,
     index: usize,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     bindings: &ModuleCommandBindings,
     namespace: &crate::ir_helpers::ExecutionNamespace,
     metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
@@ -449,7 +449,7 @@ fn qualified_namespace(parent: &str, child: &str) -> Option<String> {
 /// evaluated builder, Native lookup, frame or result object is invented.
 pub(crate) fn constructed_script_words_with_metadata_context(
     word: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     bindings: &ModuleCommandBindings,
     namespace: &(impl NamespaceKeyQuery + ?Sized),
     metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
@@ -466,7 +466,7 @@ pub(crate) fn constructed_script_words_with_metadata_context(
 
 pub(in super::super) fn constructed_script_words_with_optional_metadata(
     word: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     bindings: &ModuleCommandBindings,
     namespace: &(impl NamespaceKeyQuery + ?Sized),
     metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,

@@ -20,6 +20,7 @@
 
 use super::*;
 use tcl_lexer::{LexerConfig, SourceImage, Span};
+use tcl_registry::NativeWordSelection;
 use tcl_registry::native_compiler_words::NativeCompilerWords;
 use tcl_syntax::native_string::NativeStringProtocol;
 

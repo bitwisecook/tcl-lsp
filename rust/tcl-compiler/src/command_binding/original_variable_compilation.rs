@@ -26,8 +26,9 @@ use crate::signature_scan::scope::SignatureSourceNameInput;
 use crate::signature_scan::variable_name::SignatureSourceVariableRoot;
 use crate::var_resolve::ResolveContext;
 use tcl_names::place::Place;
+use tcl_registry::facts::FactView;
 use tcl_registry::{
-    CommandRegistry, TraceOperation,
+    TraceOperation,
     native_compilation::{
         NativeCompilationContext, NativeCompilationFrame, NativeCompilationMode,
         NativeCompilationSelection,
@@ -173,7 +174,7 @@ impl OriginalSourceLexicalCompilation {
         root: &SignatureSourceVariableRoot,
         element: Option<&SignatureSourceNameInput>,
         context: &ResolveContext,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         operation: TraceOperation,
     ) -> Place {
         let result = self.resolve_root_inner(root, element, context, registry, operation);
@@ -217,7 +218,7 @@ impl OriginalSourceLexicalCompilation {
         root: &SignatureSourceVariableRoot,
         element: Option<&SignatureSourceNameInput>,
         context: &ResolveContext,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         operation: TraceOperation,
     ) -> Place {
         if context.activation != self.activation
@@ -378,7 +379,7 @@ impl OriginalCompiledVariableOperand {
     pub(crate) fn resolve(
         &self,
         context: &ResolveContext,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         whole_array: bool,
         operation: TraceOperation,
     ) -> Place {
@@ -625,7 +626,7 @@ pub(crate) fn resolve_original_compiler_variable_operand(
     compilation: &OriginalSourceVariableCompilation<'_>,
     written: usize,
     context: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     operation: TraceOperation,
 ) -> Place {
     original_compiler_variable_operand(compilation, written, context)

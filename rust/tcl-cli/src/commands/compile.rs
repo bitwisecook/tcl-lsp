@@ -61,7 +61,7 @@ fn maybe_optimise(
         let profile = tcl_cli_support::environment::profile_for_dialect(dialect);
         apply_optimisations(
             source,
-            &optimise_with_dialect(source, registry, Some(profile)),
+            &optimise_with_dialect(source, registry.facts(), Some(profile)),
         )
     } else {
         source.to_owned()
@@ -76,7 +76,7 @@ fn lower_disassembly_document(
 ) -> tcl_compiler::ir::Module {
     lower_to_ir_for_bytecode_with_dialect(
         source,
-        registry,
+        registry.facts(),
         tcl_lexer::LexerConfig::for_file_grammar(dialect.grammar),
         Some(dialect),
     )
@@ -98,8 +98,8 @@ pub fn run_dis(input: &InputArgs, optimise_on: bool) -> anyhow::Result<u8> {
     );
 
     let ir = lower_disassembly_document(&source, &registry, dialect);
-    let cfg = build_cfg_codegen_with_registry(&ir, false, &registry);
-    let mut module = codegen_module(&cfg, &ir, &registry)?;
+    let cfg = build_cfg_codegen_with_registry(&ir, false, registry.facts());
+    let mut module = codegen_module(&cfg, &ir, registry.facts())?;
     tcl_explorer::live_entry::recompile_through_live_entry(&ir, &mut module);
     let wide_names = dialect
         .runtime_version()
@@ -131,9 +131,9 @@ pub fn run_compwasm(
     let registry = registry_for_dialect(dialect.name);
     let source = combine_sources(&documents);
 
-    let unit = CompilationUnit::build_for_dialect(&source, &registry, false, dialect.name);
+    let unit = CompilationUnit::build_for_dialect(&source, registry.facts(), false, dialect.name);
     let options = WasmCompileOptions::hosted().with_semantic_optimisations(optimisations);
-    let mut wasm = compile_wasm(&unit, &registry, options);
+    let mut wasm = compile_wasm(&unit, registry.facts(), options);
     let bytes = wasm.to_bytes();
 
     // Unlike the other verbs, `compwasm` defaults to a file, not stdout: a bare

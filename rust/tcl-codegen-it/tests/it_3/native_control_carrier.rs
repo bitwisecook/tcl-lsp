@@ -56,7 +56,7 @@ fn native_control_module(
     lower_script_module_for_bytecode_with_options(
         source,
         "",
-        &registry,
+        registry.facts(),
         tcl_lexer::LexerConfig::from_grammar(profile.grammar),
         Some(profile),
         false,

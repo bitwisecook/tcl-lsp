@@ -40,10 +40,11 @@ fn resolve(src: &str) -> Vec<SiteReport> {
     let reg = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let mut a = Analyser::new();
     let result = a.analyse(src, "tcl8.6");
-    let cu = CompilationUnit::build_for_dialect(src, reg, false, "tcl8.6").with_interprocedural(
-        reg,
-        Some(tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile()),
-    );
+    let cu = CompilationUnit::build_for_dialect(src, reg.facts(), false, "tcl8.6")
+        .with_interprocedural(
+            reg.facts(),
+            Some(tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile()),
+        );
     let ns = NsContext::from_result(&result);
     let (reports, _stats) = analyse_dispatch(
         &cu,

@@ -24,7 +24,7 @@ fn analyse(source: &str, engine: &str) -> SourceCommandBindings {
     SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-        registry,
+        registry.facts(),
         SourceAnalysisOptions {
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
             native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
@@ -74,7 +74,7 @@ fn same_actual_source_template_and_append_close_only_string_effects() {
             "greeting",
             context,
             false,
-            registry,
+            registry.facts(),
             tcl_registry::TraceOperation::Read,
         );
         assert_eq!(
@@ -83,7 +83,7 @@ fn same_actual_source_template_and_append_close_only_string_effects() {
         );
         assert!(
             context
-                .contents_native_numeric_category_at(&place, registry)
+                .contents_native_numeric_category_at(&place, registry.facts())
                 .is_none()
         );
     }
@@ -110,11 +110,11 @@ fn unknown_component_and_observers_cannot_launder_a_string_result_receipt() {
             "greeting",
             context,
             false,
-            registry,
+            registry.facts(),
             tcl_registry::TraceOperation::Read,
         );
         assert!(
-            !context.contents_native_string_access_closed_at(&place, registry),
+            !context.contents_native_string_access_closed_at(&place, registry.facts()),
             "{source}"
         );
     }

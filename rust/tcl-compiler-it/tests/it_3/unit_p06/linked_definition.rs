@@ -26,7 +26,7 @@ fn final_invocation(source: &str) -> SourceInvocationBinding {
     let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse(
         source,
         tcl_lexer::LexerConfig::default(),
-        &registry,
+        registry.facts(),
     );
     let offset = u32::try_from(source.rfind("bridge VALUE").unwrap()).unwrap();
     bindings.invocation_at_source("", offset)

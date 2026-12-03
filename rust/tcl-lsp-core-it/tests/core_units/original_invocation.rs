@@ -30,8 +30,11 @@ fn logical_word_contents(
     span: Span,
 ) -> Option<String> {
     unit.functions().find_map(|function| {
-        let values =
-            OriginalDiagnosticValues::for_module_function(&unit.ir_module, function, registry)?;
+        let values = OriginalDiagnosticValues::for_module_function(
+            &unit.ir_module,
+            function,
+            registry.facts(),
+        )?;
         let (statement, word) = values.word_at(span)?;
         values.word_contents(statement, word)
     })
@@ -116,7 +119,7 @@ fn original_core_word_contents_use_logical_advice_without_executable_constants()
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
         source,
         tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry: context.commands(),
+            registry: context.commands().facts(),
             defer_top_level: false,
             config,
             dialect: Some(profile),

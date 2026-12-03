@@ -56,14 +56,15 @@ fn real_jobs_lower_and_keep_semantics_around_boundary_regions() {
     for fixture in FIXTURES {
         // Exercise the public lowering API independently of CompilationUnit so
         // a unit-builder shortcut cannot hide a source-parser failure.
-        let ir = lower_to_ir(fixture.source, registry);
+        let ir = lower_to_ir(fixture.source, registry.facts());
         assert!(
             ir.top_level.statements.len() > 1,
             "{} should remain a multi-statement real program",
             fixture.name,
         );
 
-        let unit = CompilationUnit::build_for_dialect(fixture.source, registry, false, "tcl8.6");
+        let unit =
+            CompilationUnit::build_for_dialect(fixture.source, registry.facts(), false, "tcl8.6");
         assert_eq!(
             unit.top_level.semantic_facts.metadata_context(),
             Some(static_context_for("tcl8.6").context()),
@@ -113,8 +114,9 @@ fn real_jobs_compile_with_the_canonical_wasm_api() {
     let registry = static_context_for("tcl8.6").commands();
 
     for fixture in FIXTURES {
-        let unit = CompilationUnit::build_for_dialect(fixture.source, registry, false, "tcl8.6");
-        let mut wasm = compile_wasm(&unit, registry, WasmCompileOptions::hosted());
+        let unit =
+            CompilationUnit::build_for_dialect(fixture.source, registry.facts(), false, "tcl8.6");
+        let mut wasm = compile_wasm(&unit, registry.facts(), WasmCompileOptions::hosted());
         let bytes = wasm.to_bytes();
 
         // `WasmModule::to_bytes` is the library's validated binary encoder;

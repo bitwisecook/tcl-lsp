@@ -105,7 +105,10 @@ impl Analyser {
         self.retain_original_comment_suppressions(source);
         self.recovery_known_commands = super::super::utils::recovery_known_commands(
             source,
-            self.registry.as_deref().expect("registry just stashed"),
+            self.registry
+                .as_deref()
+                .expect("registry just stashed")
+                .facts(),
             &self.extra_commands,
             self.file_lexer_config(),
         );
@@ -206,7 +209,10 @@ impl Analyser {
         self.retain_original_comment_suppressions(source);
         self.recovery_known_commands = super::super::utils::recovery_known_commands(
             source,
-            self.registry.as_deref().expect("registry just stashed"),
+            self.registry
+                .as_deref()
+                .expect("registry just stashed")
+                .facts(),
             &self.extra_commands,
             self.file_lexer_config(),
         );
@@ -313,7 +319,7 @@ impl Analyser {
         // authority on the command stream + its attached comments.)
         let generation = self.analysis_context();
         let known: std::collections::HashSet<&str> =
-            generation.commands().command_names().collect();
+            generation.commands().facts().command_names().collect();
         let recovery_cmds = tcl_source::segment::segment_commands_with_recovery_and_config(
             new_text,
             &known,

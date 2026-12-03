@@ -70,7 +70,7 @@ pub(super) struct DeclarationFlowInventory {
 impl DeclarationFlowInventory {
     fn source_read_catalogue(
         &self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         purpose: DeclarationFlowPurpose,
     ) -> Option<&super::source_read_scope::SourceReadCatalogue> {
         let seed = self.source_seed.as_ref()?;
@@ -276,7 +276,7 @@ impl super::SourceCommandBindings {
     pub(crate) fn conditional_representation_observations(
         &self,
         module: &crate::ir::Module,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Vec<super::SourceConversionObservation> {
         let Some(input) = module.source_metadata_input.as_ref() else {
             return Vec::new();
@@ -439,7 +439,7 @@ impl SourceInvocationBinding {
         input: &crate::analyser::ResolvedAnalysisInput,
         procedure: &crate::ir::Procedure,
         image: &tcl_lexer::SourceImage,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<OriginalDeclaredProcedureReadOccurrences> {
         input.has_logical_source_name_context().then_some(())?;
         self.original_invocation_metadata_for_input(tokens, input, registry)?;
@@ -464,14 +464,14 @@ impl SourceInvocationBinding {
 
     pub(crate) fn declaration_flow_report(
         &self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<Arc<DeclarationFlowReport>> {
         self.declaration_flow_report_for(registry, DeclarationFlowPurpose::Reads, None)
     }
 
     fn declaration_flow_report_for(
         &self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         purpose: DeclarationFlowPurpose,
         representation_realm: Option<&crate::realm::CommandBindingRealm>,
     ) -> Option<Arc<DeclarationFlowReport>> {
@@ -560,7 +560,7 @@ impl SourceInvocationBinding {
         &self,
         tokens: &CommandTokens,
         input: &crate::analyser::ResolvedAnalysisInput,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         representation_realm: Option<&crate::realm::CommandBindingRealm>,
     ) -> Option<Arc<DeclarationFlowReport>> {
         if tokens.synthetic.is_some()
@@ -615,7 +615,7 @@ impl super::SourceCommandBindings {
         &self,
         procedure: &crate::ir::Procedure,
         image: &tcl_lexer::SourceImage,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         input: &crate::analyser::ResolvedAnalysisInput,
     ) -> Option<Arc<DeclarationFlowReport>> {
         if !self.matches_original_source_image(image, input.lexer_config()) {
@@ -685,7 +685,7 @@ impl super::SourceCommandBindings {
         &self,
         procedure: &crate::ir::Procedure,
         image: &tcl_lexer::SourceImage,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<Arc<DeclarationFlowReport>> {
         self.declaration_layouts.iter().find_map(|(site, observations)| {
             if !matches!(site.source.kind(), tcl_names::origin::SourceOriginKind::Authored(source) if source == image)
@@ -954,7 +954,7 @@ enum DeclarationReadPointScope<'a> {
 
 struct Builder<'a> {
     inventory: &'a DeclarationFlowInventory,
-    registry: &'a tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'a>,
     config: tcl_lexer::LexerConfig,
     dialect: tcl_native_model::InvocationDialect,
     entry: &'a DeclarationFlowFrame,

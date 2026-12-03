@@ -38,7 +38,7 @@ fn original_operand_inventory_keeps_one_written_definition_place() {
     let bindings = SourceCommandBindings::analyse_with_options(
         source,
         config,
-        registry,
+        registry.facts(),
         tcl_compiler::command_binding::SourceAnalysisOptions {
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
             native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
@@ -61,10 +61,13 @@ fn original_operand_inventory_keeps_one_written_definition_place() {
     };
     let first = tokens(0);
     let left = first.source_binding.as_ref().unwrap();
-    let normal =
-        tcl_compiler::registry_invocation::normal_transfer_invocation(registry, None, &first)
-            .unwrap();
-    let definitions = normal.written_definition_places(&left.variable_context, registry);
+    let normal = tcl_compiler::registry_invocation::normal_transfer_invocation(
+        registry.facts(),
+        None,
+        &first,
+    )
+    .unwrap();
+    let definitions = normal.written_definition_places(&left.variable_context, registry.facts());
     assert_eq!(definitions.len(), 1);
     assert_eq!(definitions[0].0, 0);
     assert!(tcl_compiler::var_resolve::canonical_binding_value_key(&definitions[0].1).is_some());

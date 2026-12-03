@@ -24,7 +24,7 @@ use tcl_core_types::NameBytes;
 use tcl_names::place;
 use tcl_names::place::{CellGeneration, CellIdentity, CellOwner, Place, PlaceKind};
 use tcl_names::variable::{VariableCellKey, VariableCellKeyQuery, VariableNamespaceQuery};
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 /// Stable name for a root's contents and lifetime state.
 #[must_use]
@@ -95,7 +95,7 @@ pub(crate) fn binding_key_in_namespace<
 pub fn canonical_variable_name(
     reference: &str,
     ctx: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<String> {
     canonical_variable_key(reference, ctx, registry).map(|key| key.compatibility_name())
 }
@@ -105,7 +105,7 @@ pub fn canonical_variable_name(
 pub fn canonical_literal_variable_name(
     reference: &str,
     ctx: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<String> {
     canonical_binding_value_name(&resolve_literal_place(reference, ctx, false, registry))
 }
@@ -115,7 +115,7 @@ pub fn canonical_literal_variable_name(
 pub fn canonical_literal_variable_key(
     reference: &str,
     ctx: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<VariableCellKey> {
     canonical_binding_value_key(&resolve_literal_place(reference, ctx, false, registry))
 }
@@ -247,7 +247,7 @@ pub fn root_namespace_variable_simple_name(place: &Place) -> Option<&str> {
 pub fn canonical_namespace_variable(
     reference: &str,
     ctx: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<String> {
     canonical_namespace_variable_key(reference, ctx, registry).map(|key| key.compatibility_name())
 }
@@ -257,7 +257,7 @@ pub fn canonical_namespace_variable(
 pub fn canonical_namespace_variable_place(
     reference: &str,
     ctx: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<Place> {
     let place = resolve_place(reference, ctx, false, registry);
     (place.is_global() && !place.dynamic && canonical_place_key(&place).is_some()).then_some(place)
@@ -268,7 +268,7 @@ pub fn canonical_namespace_variable_place(
 pub fn canonical_namespace_variable_key(
     reference: &str,
     ctx: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<VariableCellKey> {
     canonical_place_key(&canonical_namespace_variable_place(
         reference, ctx, registry,
@@ -280,7 +280,7 @@ pub fn canonical_namespace_variable_key(
 pub fn canonical_variable_key(
     reference: &str,
     ctx: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<VariableCellKey> {
     canonical_binding_value_key(&resolve_place_value(
         reference, ctx, false, registry, true, false,

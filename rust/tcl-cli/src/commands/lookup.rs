@@ -66,7 +66,7 @@ pub fn run_command_info(
     let context = tcl_cli_support::environment::context_for_dialect(dialect.name);
     let target = OutputTarget::from_arg(output);
 
-    let Some(spec) = context.resolve_spec(&registry, query) else {
+    let Some(spec) = context.resolve_spec(registry.facts(), query) else {
         if json {
             let payload = NotFoundPayload {
                 found: false,

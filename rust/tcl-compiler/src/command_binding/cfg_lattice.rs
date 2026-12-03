@@ -34,9 +34,9 @@ use crate::naming::normalise_qualified_name as nqn;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use tcl_names::command::BindingKind;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
-pub(super) fn unavailable_cfg_entry(registry: &CommandRegistry) -> ModuleCommandBindings {
+pub(super) fn unavailable_cfg_entry(registry: FactView<'_>) -> ModuleCommandBindings {
     let mut unknown = ModuleCommandBindings::initial(registry);
     let baseline = Arc::make_mut(&mut unknown.baseline);
     baseline.source_read_config = crate::var_resolve::SourceReadConfiguration::Unavailable;
@@ -48,10 +48,7 @@ pub(super) fn unavailable_cfg_entry(registry: &CommandRegistry) -> ModuleCommand
     unknown
 }
 
-pub(super) fn cfg_entry_state(
-    cfg: &CfgFunction,
-    registry: &CommandRegistry,
-) -> ModuleCommandBindings {
+pub(super) fn cfg_entry_state(cfg: &CfgFunction, registry: FactView<'_>) -> ModuleCommandBindings {
     let mut retained: Option<Arc<BindingBaseline>> = None;
     let registry_key = registry.snapshot().semantic_key();
     for statement in cfg.blocks.values().flat_map(|block| &block.statements) {
@@ -110,7 +107,7 @@ pub(super) fn cfg_entry_state(
 fn transfer_cfg_statement(
     stmt: &Statement,
     state: &mut ModuleCommandBindings,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     point: Option<&CfgPointContext>,
     metadata: BindingInvocationMetadata<'_>,
 ) {
@@ -240,7 +237,7 @@ impl CommandBinding<'_> {
 
 fn cfg_seed_with_initial(
     cfg: &CfgFunction,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     initial: &[(String, Binding)],
 ) -> ModuleCommandBindings {
     let mut seed = cfg_entry_state(cfg, registry);
@@ -279,7 +276,7 @@ fn cfg_seed_with_initial(
 #[must_use]
 pub fn analyse_command_binding<'a>(
     cfg: &'a CfgFunction,
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     initial: &[(String, Binding)],
 ) -> CommandBinding<'a> {
     let mut preds: HashMap<BlockId, Vec<BlockId>> =

@@ -158,8 +158,11 @@ impl SourceInterpreterVisibilitySnapshot {
         let mut slots = BTreeMap::new();
         let mut hidden = BTreeMap::new();
         let mut unavailable = BTreeMap::new();
-        for command in context.commands().command_names() {
-            let Some(spec) = context.context().resolve_spec(context.commands(), command) else {
+        for command in context.commands().facts().command_names() {
+            let Some(spec) = context
+                .context()
+                .resolve_spec(context.commands().facts(), command)
+            else {
                 continue;
             };
             let slot = policy

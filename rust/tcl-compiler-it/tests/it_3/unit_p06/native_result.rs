@@ -30,7 +30,7 @@ fn analyse(source: &str) -> SourceCommandBindings {
     SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::default(),
-        &tcl_registry::CommandRegistry::build_default(),
+        tcl_registry::CommandRegistry::build_default().facts(),
         SourceAnalysisOptions {
             invocation_dialect: Some(tcl_native_model::InvocationDialect::for_version(
                 tcl_dialect::TclVersion::V8_6,
@@ -96,7 +96,7 @@ fn original_root_entry_retains_selected_frame_and_withdraws_after_unknown_observ
         SourceCommandBindings::analyse_with_options(
             source,
             tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-            &registry,
+            registry.facts(),
             SourceAnalysisOptions {
                 native_entry: Some(&entry),
                 invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
@@ -130,7 +130,7 @@ fn original_set_read_completion_requires_a_current_defined_quiet_receiver() {
             SourceCommandBindings::analyse_with_options(
                 source,
                 tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-                &registry,
+                registry.facts(),
                 SourceAnalysisOptions {
                     native_entry: Some(&entry),
                     invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(

@@ -113,7 +113,8 @@ fn trio_at(source: &str, (line, character): (u32, u32)) -> Trio {
     let registry = reg();
     Trio {
         definition: definition(source, line, character, &analysis),
-        hover: hover(source, line, character, &analysis, Some(&registry)).map(|h| h.value.clone()),
+        hover: hover(source, line, character, &analysis, Some(registry.facts()))
+            .map(|h| h.value.clone()),
         references: references(
             source,
             tcl_registry::model::ingress::resolve_environment(D).analyser_profile(),

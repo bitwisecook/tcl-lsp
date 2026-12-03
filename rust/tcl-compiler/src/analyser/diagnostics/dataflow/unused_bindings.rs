@@ -44,7 +44,7 @@ struct OriginalDispatchPeer {
 fn original_dispatch_site(
     module: &crate::ir::Module,
     site: &super::super::super::state::VarCommandSite,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> bool {
     let mut retained = false;
     for (script, _) in module.executable_script_roots() {
@@ -181,7 +181,7 @@ impl Analyser {
                 &chain.definition,
                 cell_name,
                 &cell_facts.externally_read,
-                registry,
+                registry.facts(),
             ) {
                 continue;
             }
@@ -199,7 +199,7 @@ impl Analyser {
                     fu,
                     &chain.definition,
                     var,
-                    &self.profile_registry(),
+                    self.profile_registry().facts(),
                     &declaration_layout,
                 )
             {
@@ -225,10 +225,10 @@ impl Analyser {
                 fu,
                 &chain.definition,
                 cell_name,
-                registry,
+                registry.facts(),
             )
             .is_some_and(|simple| {
-                registry.is_externally_read(
+                registry.facts().is_externally_read(
                     &simple,
                     Some(self.analysis_context().context().authoring_query()),
                 )

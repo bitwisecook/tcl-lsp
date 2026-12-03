@@ -27,7 +27,7 @@ fn ns_import_recorded_with_context_namespace() {
     crate::install_surfaces();
     // ``namespace import ::tcltest::*`` at top-level
     // records (``::``, ``::tcltest::*``).
-    let m = lower_to_ir("namespace import ::tcltest::*", &reg());
+    let m = lower_to_ir("namespace import ::tcltest::*", reg().facts());
     assert_eq!(
         m.namespace_imports,
         vec![("::".to_string(), "::tcltest::*".to_string())]
@@ -37,7 +37,7 @@ fn ns_import_recorded_with_context_namespace() {
 #[test]
 fn ns_import_retains_relative_dependency_pattern() {
     crate::install_surfaces();
-    let m = lower_to_ir("namespace import foo::*", &reg());
+    let m = lower_to_ir("namespace import foo::*", reg().facts());
     assert_eq!(
         m.namespace_imports,
         vec![("::".to_owned(), "foo::*".to_owned())]
@@ -47,7 +47,10 @@ fn ns_import_retains_relative_dependency_pattern() {
 #[test]
 fn ns_import_dependencies_preserve_selected_literal_patterns_and_order() {
     crate::install_surfaces();
-    let m = lower_to_ir("namespace import foo::* ::* ::::* ::foo::* foo::*", &reg());
+    let m = lower_to_ir(
+        "namespace import foo::* ::* ::::* ::foo::* foo::*",
+        reg().facts(),
+    );
     assert_eq!(
         m.namespace_imports,
         ["foo::*", "::*", "::::*", "::foo::*", "foo::*"]
@@ -57,7 +60,7 @@ fn ns_import_dependencies_preserve_selected_literal_patterns_and_order() {
     );
     let shadowed = lower_to_ir(
         "proc namespace args {}; namespace import foo::* ::foo::*",
-        &reg(),
+        reg().facts(),
     );
     assert_eq!(
         shadowed.namespace_imports,
@@ -70,7 +73,7 @@ fn ns_import_handles_force_flag() {
     crate::install_surfaces();
     // ``-force`` is the documented option; the next word is
     // the pattern.
-    let m = lower_to_ir("namespace import -force ::tcltest::*", &reg());
+    let m = lower_to_ir("namespace import -force ::tcltest::*", reg().facts());
     assert_eq!(
         m.namespace_imports,
         vec![("::".to_string(), "::tcltest::*".to_string())]
@@ -80,7 +83,10 @@ fn ns_import_handles_force_flag() {
 #[test]
 fn ns_export_recorded() {
     crate::install_surfaces();
-    let m = lower_to_ir("namespace eval ::tcltest { namespace export test }", &reg());
+    let m = lower_to_ir(
+        "namespace eval ::tcltest { namespace export test }",
+        reg().facts(),
+    );
     // The export was inside a ``namespace eval`` body so the
     // context namespace is ``::tcltest``.
     assert!(
@@ -119,7 +125,7 @@ fn namespace_directive_metadata_keeps_actual_availability_and_source_config() {
         let input =
             tcl_compiler::analyser::ResolvedAnalysisInput::new(profile, profile, context, config);
         let mut lowerer =
-            Lowerer::with_config(current.commands(), config).with_dialect(Some(profile));
+            Lowerer::with_config(current.commands().facts(), config).with_dialect(Some(profile));
         lowerer.set_source_analysis_options(entry.options());
         lowerer.with_resolved_analysis_input(input)
     };
@@ -146,14 +152,14 @@ fn namespace_directive_metadata_uses_frozen_handler_operands() {
         "set pattern {-c}; namespace export OLD; namespace export -clear $pattern -- x",
         "rename namespace ns; set pattern {-c}; ns export OLD; ns export -clear $pattern -- x",
     ] {
-        let module = lower_to_ir(source, &reg());
+        let module = lower_to_ir(source, reg().facts());
         assert_eq!(
             module.namespace_exports,
             ["OLD", "-c", "--", "x"].map(|pattern| ("::".to_owned(), pattern.to_owned())),
             "{source}",
         );
     }
-    let replaced = lower_to_ir("proc namespace args {}; namespace export x", &reg());
+    let replaced = lower_to_ir("proc namespace args {}; namespace export x", reg().facts());
     assert_eq!(
         replaced.namespace_exports,
         [] as [(std::string::String, std::string::String); 0]
@@ -166,7 +172,7 @@ fn ns_import_in_dead_branch_suppressed() {
     // ``if {0} { namespace import ::evil::* }`` — the
     // import is inside a syntactically-dead branch so it must
     // NOT be recorded.
-    let m = lower_to_ir("if {0} { namespace import ::evil::* }", &reg());
+    let m = lower_to_ir("if {0} { namespace import ::evil::* }", reg().facts());
     assert_eq!(
         m.namespace_imports.len(),
         0,
@@ -182,7 +188,7 @@ fn ns_import_in_static_true_else_suppressed() {
     // — the else branch is dead.
     let m = lower_to_ir(
         "if {1} { namespace import ::good::* } else { namespace import ::evil::* }",
-        &reg(),
+        reg().facts(),
     );
     // Only ``::good::*`` recorded.
     assert_eq!(m.namespace_imports.len(), 1);

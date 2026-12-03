@@ -109,7 +109,7 @@ impl SourceUnresolvedMathFunctionSubject {
         invocation: &SignatureCommandInvocation,
         image: &SourceImage,
         config: LexerConfig,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         presence: SourceCommandSlotPresence,
     ) -> Option<Self> {
         // naming.diagnostic.original-math-function-subject
@@ -484,7 +484,7 @@ impl SourcePrivateTclNamespaceSubject {
             && site.offset == self.offset
             && self.selected.as_ref().is_none_or(|words| {
                 words.matches_source(self.head.image(), input.lexer_config())
-                    && words.matches_registry(input.borrowed_context_registry().commands())
+                    && words.matches_registry(input.borrowed_context_registry().commands().facts())
             })
     }
 }

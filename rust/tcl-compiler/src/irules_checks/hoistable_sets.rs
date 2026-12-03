@@ -24,8 +24,8 @@ use crate::ir::Statement;
 use std::collections::HashMap;
 use tcl_core_types::DiagCode;
 use tcl_dialect::model::SurfaceQuery;
-use tcl_registry::CommandRegistry;
 use tcl_registry::events::EventRegistry;
+use tcl_registry::facts::FactView;
 
 // IRULE4004 — `set var value` in per-request event hoistable to once-per-connection
 //
@@ -155,7 +155,7 @@ pub(super) fn event_mutation_counts(
 
 fn hoistable_literal_assignment(
     statement: &Statement,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<(String, String)> {
     if let Some(tokens) = statement.tokens() {
         let normal =

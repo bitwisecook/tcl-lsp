@@ -48,7 +48,7 @@ fn the_flattened_form_yields_o107() {
             "{dialect}: I231 on the dead arm's pattern: {diagnostics:#?}"
         );
         let registry = static_context_for(dialect).commands();
-        let raw = optimise_raw(source, registry, Some(dialect));
+        let raw = optimise_raw(source, registry.facts(), Some(dialect));
         for code in [DiagCode::O107, DiagCode::O112] {
             assert!(
                 raw.iter().any(|o| o.code == code),
@@ -122,7 +122,7 @@ fn program_four_yields_o112_and_i231_for_every_form() {
                 .analyse(&source, dialect)
                 .diagnostics;
             let registry = static_context_for(dialect).commands();
-            let raw = optimise_raw(&source, registry, Some(dialect));
+            let raw = optimise_raw(&source, registry.facts(), Some(dialect));
             if !has_the_form {
                 assert!(
                     !raw.iter().any(|o| o.code == DiagCode::O112)
@@ -160,8 +160,11 @@ fn program_four_yields_o112_and_i231_for_every_form() {
                     "{dialect}: no block is dropped\n{source}"
                 );
                 let profile = resolve_environment(dialect).analyser_profile();
-                let checks =
-                    tcl_compiler::compiler_checks::run_all_checks(&unit, registry, Some(profile));
+                let checks = tcl_compiler::compiler_checks::run_all_checks(
+                    &unit,
+                    registry.facts(),
+                    Some(profile),
+                );
                 assert!(
                     checks.iter().all(|check| check.code != DiagCode::O100),
                     "{dialect}: a selection fact hints at no branch\n{source}\n{checks:#?}"
@@ -184,7 +187,7 @@ fn a_selection_fact_folds_no_condition_beside_it() {
     let source = "proc p {x} {\n    set s abc\n    switch -glob -- $s {a* {puts A} b* {puts B}}\n    if {$x} {puts X}\n}\np 1\np 0\n";
     for dialect in DIALECTS {
         let registry = static_context_for(dialect).commands();
-        let raw = optimise_raw(source, registry, Some(dialect));
+        let raw = optimise_raw(source, registry.facts(), Some(dialect));
         assert!(
             !raw.iter().any(|o| o.code == DiagCode::O101),
             "{dialect}: no condition folds\n{raw:#?}"

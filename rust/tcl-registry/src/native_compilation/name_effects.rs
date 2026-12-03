@@ -50,12 +50,45 @@ pub enum NativeOriginalCompilerNameEffects {
     Unknown,
 }
 
-impl NativeCompilationSpec {
+/// Original compiler name effects over a call's native words.
+pub trait NativeCompilerNameEffectSelection {
     /// Name effects with an explicit unresolved command-literal lookup. Source
     /// consumers may close that lookup only in their independently retained
     /// resolver/table world; a closed native table alone supplies no resolver.
     #[must_use]
-    pub fn original_argument_name_effects(
+    fn original_argument_name_effects(
+        self,
+        words: &crate::native_compiler_words::NativeCompilerWords<'_>,
+        operand_from: usize,
+        dialect: Option<InvocationDialect>,
+    ) -> NativeOriginalCompilerNameEffects;
+    /// Project preparation effects without changing the selected execution mode
+    /// or issuing an inline instruction. Generic word compilation and nested
+    /// body visits retain their independent source and lookup obligations.
+    #[must_use]
+    fn original_argument_name_effects_in_context(
+        self,
+        words: &crate::native_compiler_words::NativeCompilerWords<'_>,
+        operand_from: usize,
+        dialect: Option<InvocationDialect>,
+        context: NativeCompilationContext,
+    ) -> NativeOriginalCompilerNameEffects;
+    /// Whether the selected compiler can preserve tracked command and
+    /// namespace bindings before this original vector's argv evaluation.
+    /// This is independent of opcode admission, variable storage, literal
+    /// caches and handler completion. Unrepresented nested compilation or
+    /// implementation paths return `false`.
+    #[must_use]
+    fn preserves_names_before_original_arguments(
+        self,
+        words: &crate::native_compiler_words::NativeCompilerWords<'_>,
+        operand_from: usize,
+        dialect: Option<InvocationDialect>,
+    ) -> bool;
+}
+
+impl NativeCompilerNameEffectSelection for NativeCompilationSpec {
+    fn original_argument_name_effects(
         self,
         words: &crate::native_compiler_words::NativeCompilerWords<'_>,
         operand_from: usize,
@@ -114,190 +147,7 @@ impl NativeCompilationSpec {
             _ => Unknown,
         }
     }
-
-    fn original_string_map_name_effects(
-        words: &crate::native_compiler_words::NativeCompilerWords<'_>,
-        operand_from: usize,
-        scope: crate::native_scalar_compilation::NativeScalarScope,
-        dialect: InvocationDialect,
-    ) -> NativeOriginalCompilerNameEffects {
-        use crate::native_compiler_word_projection::NativeCompilerWordOperand::Original;
-        use crate::native_control_compilation::NativeControlPreparationStep::Word;
-        use NativeOriginalCompilerNameEffects::{
-            FixedLookup, FixedLookupThenVisits, Unknown, Visits,
-        };
-        let Some(version) = dialect.tcl_version else {
-            return Unknown;
-        };
-        if words.shapes()[0].compiler_head(Some(dialect)) != Some(true) {
-            return Unknown;
-        }
-        let from = operand_from
-            + usize::from(
-                scope == crate::native_scalar_compilation::NativeScalarScope::PublicMember,
-            );
-        let lookup = &crate::native_string_map_compilation::STRING_MAP_IMPLEMENTATION;
-        match crate::native_string_map_compilation::select_original(
-            words,
-            operand_from,
-            scope,
-            version,
-        ) {
-            NativeCompilationSelection::NamedInvocation {
-                protocol: NativeNamedInvocationProtocol::Direct,
-                ..
-            } => FixedLookupThenVisits {
-                lookup,
-                visits: (from..words.original_words().len())
-                    .map(|index| Word(Original(index)))
-                    .collect(),
-            },
-            // INVOKE_REPLACE prepares the words before its command literal.
-            NativeCompilationSelection::NamedInvocation { .. }
-                if (0..words.original_words().len())
-                    .all(|index| words.literal(index).is_some()) =>
-            {
-                FixedLookup(lookup)
-            }
-            NativeCompilationSelection::Inline { .. } => Visits(vec![Word(Original(from + 1))]),
-            NativeCompilationSelection::Generic => {
-                Visits(Self::original_generic_word_visits(words))
-            }
-            _ => Unknown,
-        }
-    }
-
-    fn original_list_replace_name_effects(
-        words: &crate::native_compiler_words::NativeCompilerWords<'_>,
-        operand_from: usize,
-        dialect: InvocationDialect,
-    ) -> NativeOriginalCompilerNameEffects {
-        use crate::native_control_compilation::NativeControlPreparationStep::Word;
-        use NativeOriginalCompilerNameEffects::{Unknown, Visits};
-        let Some(version) = dialect.tcl_version else {
-            return Unknown;
-        };
-        if words.shapes()[0].compiler_head(Some(dialect)) != Some(true) {
-            return Unknown;
-        }
-        if let Some(recipe) = crate::native_list_replace_compilation::compile_native_list_replace(
-            words,
-            operand_from,
-            version,
-        ) {
-            return Visits(recipe.compiled_words().into_iter().map(Word).collect());
-        }
-        if crate::native_list_replace_compilation::select_original(words, operand_from, version)
-            == NativeCompilationSelection::Generic
-        {
-            Visits(Self::original_generic_word_visits(words))
-        } else {
-            Unknown
-        }
-    }
-
-    fn original_string_replace_name_effects(
-        words: &crate::native_compiler_words::NativeCompilerWords<'_>,
-        operand_from: usize,
-        scope: crate::native_scalar_compilation::NativeScalarScope,
-        dialect: InvocationDialect,
-    ) -> NativeOriginalCompilerNameEffects {
-        use crate::native_control_compilation::NativeControlPreparationStep::Word;
-        use NativeOriginalCompilerNameEffects::{FixedLookup, Unknown, Visits};
-        let Some(version) = dialect.tcl_version else {
-            return Unknown;
-        };
-        if words.shapes()[0].compiler_head(Some(dialect)) != Some(true) {
-            return Unknown;
-        }
-        if let Some(recipe) =
-            crate::native_string_replace_compilation::compile_native_string_replace(
-                words,
-                operand_from,
-                scope,
-                version,
-            )
-        {
-            return Visits(recipe.compiled_words().into_iter().map(Word).collect());
-        }
-        match crate::native_string_replace_compilation::select_original(
-            words,
-            operand_from,
-            scope,
-            version,
-        ) {
-            NativeCompilationSelection::Generic => {
-                Visits(Self::original_generic_word_visits(words))
-            }
-            // INVOKE_REPLACE prepares the words before its command literal.
-            NativeCompilationSelection::NamedInvocation { .. }
-                if (0..words.original_words().len())
-                    .all(|index| words.literal(index).is_some()) =>
-            {
-                FixedLookup(
-                    &crate::native_string_replace_compilation::STRING_REPLACE_IMPLEMENTATION,
-                )
-            }
-            _ => Unknown,
-        }
-    }
-
-    fn original_string_insert_name_effects(
-        words: &crate::native_compiler_words::NativeCompilerWords<'_>,
-        operand_from: usize,
-        scope: crate::native_scalar_compilation::NativeScalarScope,
-        dialect: InvocationDialect,
-    ) -> NativeOriginalCompilerNameEffects {
-        use crate::native_control_compilation::NativeControlPreparationStep::Word;
-        use NativeOriginalCompilerNameEffects::{FixedLookup, Unknown, Visits};
-        let Some(version) = dialect.tcl_version else {
-            return Unknown;
-        };
-        if words.shapes()[0].compiler_head(Some(dialect)) != Some(true) {
-            return Unknown;
-        }
-        if let Some(recipe) = crate::native_string_insert_compilation::compile_native_string_insert(
-            words,
-            operand_from,
-            scope,
-            version,
-        ) {
-            return Visits(recipe.compiled_words().into_iter().map(Word).collect());
-        }
-        match crate::native_string_insert_compilation::select_original(
-            words,
-            operand_from,
-            scope,
-            version,
-        ) {
-            NativeCompilationSelection::Generic => {
-                Visits(Self::original_generic_word_visits(words))
-            }
-            NativeCompilationSelection::NamedInvocation { .. }
-                if (0..words.original_words().len())
-                    .all(|index| words.literal(index).is_some()) =>
-            {
-                FixedLookup(&crate::native_string_insert_compilation::STRING_INSERT_IMPLEMENTATION)
-            }
-            _ => Unknown,
-        }
-    }
-
-    fn original_generic_word_visits(
-        words: &crate::native_compiler_words::NativeCompilerWords<'_>,
-    ) -> Vec<crate::native_control_compilation::NativeControlPreparationStep> {
-        use crate::native_compiler_word_projection::NativeCompilerWordOperand;
-        use crate::native_control_compilation::NativeControlPreparationStep as Visit;
-        (0..words.original_words().len())
-            .map(|index| Visit::Word(NativeCompilerWordOperand::Original(index)))
-            .collect()
-    }
-
-    /// Project preparation effects without changing the selected execution mode
-    /// or issuing an inline instruction. Generic word compilation and nested
-    /// body visits retain their independent source and lookup obligations.
-    #[must_use]
-    pub fn original_argument_name_effects_in_context(
+    fn original_argument_name_effects_in_context(
         self,
         words: &crate::native_compiler_words::NativeCompilerWords<'_>,
         operand_from: usize,
@@ -353,7 +203,270 @@ impl NativeCompilationSpec {
         }
         self.selected_original_argument_name_effects(words, operand_from, dialect, version, context)
     }
+    fn preserves_names_before_original_arguments(
+        self,
+        words: &crate::native_compiler_words::NativeCompilerWords<'_>,
+        operand_from: usize,
+        dialect: Option<InvocationDialect>,
+    ) -> bool {
+        let Some(dialect) = dialect else {
+            return false;
+        };
+        let Some(version) = dialect.tcl_version else {
+            return false;
+        };
+        if dialect.family() != Some(Family::Tcl)
+            || words.source_protocol()
+                != tcl_syntax::native_string::NativeStringProtocol::C(version)
+            || operand_from == 0
+            || operand_from > words.original_words().len()
+            || !self.operation_matches_grammar()
+        {
+            return false;
+        }
+        if self.grammar == NativeCompilationGrammar::NoHook {
+            return true;
+        }
+        if words.shapes()[0].compiler_head(Some(dialect)) != Some(true)
+            || !(0..words.original_words().len()).all(|index| words.literal(index).is_some())
+        {
+            return false;
+        }
+        self.preserves_names_for_literal_vector(words, operand_from)
+    }
+}
 
+pub(crate) trait NameEffectSelection {
+    fn original_string_map_name_effects(
+        words: &crate::native_compiler_words::NativeCompilerWords<'_>,
+        operand_from: usize,
+        scope: crate::native_scalar_compilation::NativeScalarScope,
+        dialect: InvocationDialect,
+    ) -> NativeOriginalCompilerNameEffects;
+    fn original_list_replace_name_effects(
+        words: &crate::native_compiler_words::NativeCompilerWords<'_>,
+        operand_from: usize,
+        dialect: InvocationDialect,
+    ) -> NativeOriginalCompilerNameEffects;
+    fn original_string_replace_name_effects(
+        words: &crate::native_compiler_words::NativeCompilerWords<'_>,
+        operand_from: usize,
+        scope: crate::native_scalar_compilation::NativeScalarScope,
+        dialect: InvocationDialect,
+    ) -> NativeOriginalCompilerNameEffects;
+    fn original_string_insert_name_effects(
+        words: &crate::native_compiler_words::NativeCompilerWords<'_>,
+        operand_from: usize,
+        scope: crate::native_scalar_compilation::NativeScalarScope,
+        dialect: InvocationDialect,
+    ) -> NativeOriginalCompilerNameEffects;
+    fn original_generic_word_visits(
+        words: &crate::native_compiler_words::NativeCompilerWords<'_>,
+    ) -> Vec<crate::native_control_compilation::NativeControlPreparationStep>;
+    fn original_string_range_name_effects(
+        self,
+        words: &crate::native_compiler_words::NativeCompilerWords<'_>,
+        operand_from: usize,
+        scope: crate::native_scalar_compilation::NativeScalarScope,
+        dialect: InvocationDialect,
+        context: NativeCompilationContext,
+    ) -> NativeOriginalCompilerNameEffects;
+    fn selected_original_argument_name_effects(
+        self,
+        words: &crate::native_compiler_words::NativeCompilerWords<'_>,
+        operand_from: usize,
+        dialect: InvocationDialect,
+        version: TclVersion,
+        context: NativeCompilationContext,
+    ) -> NativeOriginalCompilerNameEffects;
+    fn selected_control_name_effects(
+        self,
+        words: &crate::native_compiler_words::NativeCompilerWords<'_>,
+        operand_from: usize,
+        dialect: InvocationDialect,
+        context: NativeCompilationContext,
+    ) -> NativeOriginalCompilerNameEffects;
+    fn preserves_names_for_literal_vector(
+        self,
+        words: &crate::native_compiler_words::NativeCompilerWords<'_>,
+        operand_from: usize,
+    ) -> bool;
+}
+
+impl NameEffectSelection for NativeCompilationSpec {
+    fn original_string_map_name_effects(
+        words: &crate::native_compiler_words::NativeCompilerWords<'_>,
+        operand_from: usize,
+        scope: crate::native_scalar_compilation::NativeScalarScope,
+        dialect: InvocationDialect,
+    ) -> NativeOriginalCompilerNameEffects {
+        use crate::native_compiler_word_projection::NativeCompilerWordOperand::Original;
+        use crate::native_control_compilation::NativeControlPreparationStep::Word;
+        use NativeOriginalCompilerNameEffects::{
+            FixedLookup, FixedLookupThenVisits, Unknown, Visits,
+        };
+        let Some(version) = dialect.tcl_version else {
+            return Unknown;
+        };
+        if words.shapes()[0].compiler_head(Some(dialect)) != Some(true) {
+            return Unknown;
+        }
+        let from = operand_from
+            + usize::from(
+                scope == crate::native_scalar_compilation::NativeScalarScope::PublicMember,
+            );
+        let lookup = &crate::native_string_map_compilation::STRING_MAP_IMPLEMENTATION;
+        match crate::native_string_map_compilation::select_original(
+            words,
+            operand_from,
+            scope,
+            version,
+        ) {
+            NativeCompilationSelection::NamedInvocation {
+                protocol: NativeNamedInvocationProtocol::Direct,
+                ..
+            } => FixedLookupThenVisits {
+                lookup,
+                visits: (from..words.original_words().len())
+                    .map(|index| Word(Original(index)))
+                    .collect(),
+            },
+            // INVOKE_REPLACE prepares the words before its command literal.
+            NativeCompilationSelection::NamedInvocation { .. }
+                if (0..words.original_words().len())
+                    .all(|index| words.literal(index).is_some()) =>
+            {
+                FixedLookup(lookup)
+            }
+            NativeCompilationSelection::Inline { .. } => Visits(vec![Word(Original(from + 1))]),
+            NativeCompilationSelection::Generic => {
+                Visits(Self::original_generic_word_visits(words))
+            }
+            _ => Unknown,
+        }
+    }
+    fn original_list_replace_name_effects(
+        words: &crate::native_compiler_words::NativeCompilerWords<'_>,
+        operand_from: usize,
+        dialect: InvocationDialect,
+    ) -> NativeOriginalCompilerNameEffects {
+        use crate::native_control_compilation::NativeControlPreparationStep::Word;
+        use NativeOriginalCompilerNameEffects::{Unknown, Visits};
+        let Some(version) = dialect.tcl_version else {
+            return Unknown;
+        };
+        if words.shapes()[0].compiler_head(Some(dialect)) != Some(true) {
+            return Unknown;
+        }
+        if let Some(recipe) = crate::native_list_replace_compilation::compile_native_list_replace(
+            words,
+            operand_from,
+            version,
+        ) {
+            return Visits(recipe.compiled_words().into_iter().map(Word).collect());
+        }
+        if crate::native_list_replace_compilation::select_original(words, operand_from, version)
+            == NativeCompilationSelection::Generic
+        {
+            Visits(Self::original_generic_word_visits(words))
+        } else {
+            Unknown
+        }
+    }
+    fn original_string_replace_name_effects(
+        words: &crate::native_compiler_words::NativeCompilerWords<'_>,
+        operand_from: usize,
+        scope: crate::native_scalar_compilation::NativeScalarScope,
+        dialect: InvocationDialect,
+    ) -> NativeOriginalCompilerNameEffects {
+        use crate::native_control_compilation::NativeControlPreparationStep::Word;
+        use NativeOriginalCompilerNameEffects::{FixedLookup, Unknown, Visits};
+        let Some(version) = dialect.tcl_version else {
+            return Unknown;
+        };
+        if words.shapes()[0].compiler_head(Some(dialect)) != Some(true) {
+            return Unknown;
+        }
+        if let Some(recipe) =
+            crate::native_string_replace_compilation::compile_native_string_replace(
+                words,
+                operand_from,
+                scope,
+                version,
+            )
+        {
+            return Visits(recipe.compiled_words().into_iter().map(Word).collect());
+        }
+        match crate::native_string_replace_compilation::select_original(
+            words,
+            operand_from,
+            scope,
+            version,
+        ) {
+            NativeCompilationSelection::Generic => {
+                Visits(Self::original_generic_word_visits(words))
+            }
+            // INVOKE_REPLACE prepares the words before its command literal.
+            NativeCompilationSelection::NamedInvocation { .. }
+                if (0..words.original_words().len())
+                    .all(|index| words.literal(index).is_some()) =>
+            {
+                FixedLookup(
+                    &crate::native_string_replace_compilation::STRING_REPLACE_IMPLEMENTATION,
+                )
+            }
+            _ => Unknown,
+        }
+    }
+    fn original_string_insert_name_effects(
+        words: &crate::native_compiler_words::NativeCompilerWords<'_>,
+        operand_from: usize,
+        scope: crate::native_scalar_compilation::NativeScalarScope,
+        dialect: InvocationDialect,
+    ) -> NativeOriginalCompilerNameEffects {
+        use crate::native_control_compilation::NativeControlPreparationStep::Word;
+        use NativeOriginalCompilerNameEffects::{FixedLookup, Unknown, Visits};
+        let Some(version) = dialect.tcl_version else {
+            return Unknown;
+        };
+        if words.shapes()[0].compiler_head(Some(dialect)) != Some(true) {
+            return Unknown;
+        }
+        if let Some(recipe) = crate::native_string_insert_compilation::compile_native_string_insert(
+            words,
+            operand_from,
+            scope,
+            version,
+        ) {
+            return Visits(recipe.compiled_words().into_iter().map(Word).collect());
+        }
+        match crate::native_string_insert_compilation::select_original(
+            words,
+            operand_from,
+            scope,
+            version,
+        ) {
+            NativeCompilationSelection::Generic => {
+                Visits(Self::original_generic_word_visits(words))
+            }
+            NativeCompilationSelection::NamedInvocation { .. }
+                if (0..words.original_words().len())
+                    .all(|index| words.literal(index).is_some()) =>
+            {
+                FixedLookup(&crate::native_string_insert_compilation::STRING_INSERT_IMPLEMENTATION)
+            }
+            _ => Unknown,
+        }
+    }
+    fn original_generic_word_visits(
+        words: &crate::native_compiler_words::NativeCompilerWords<'_>,
+    ) -> Vec<crate::native_control_compilation::NativeControlPreparationStep> {
+        use crate::native_compiler_word_projection::NativeCompilerWordOperand;
+        use crate::native_control_compilation::NativeControlPreparationStep as Visit;
+        (0..words.original_words().len())
+            .map(|index| Visit::Word(NativeCompilerWordOperand::Original(index)))
+            .collect()
+    }
     fn original_string_range_name_effects(
         self,
         words: &crate::native_compiler_words::NativeCompilerWords<'_>,
@@ -401,7 +514,6 @@ impl NativeCompilationSpec {
             Visits(visits)
         })
     }
-
     fn selected_original_argument_name_effects(
         self,
         words: &crate::native_compiler_words::NativeCompilerWords<'_>,
@@ -489,7 +601,6 @@ impl NativeCompilationSpec {
         }
         self.selected_control_name_effects(words, operand_from, dialect, context)
     }
-
     fn selected_control_name_effects(
         self,
         words: &crate::native_compiler_words::NativeCompilerWords<'_>,
@@ -527,44 +638,6 @@ impl NativeCompilationSpec {
             visits.extend(Self::original_generic_word_visits(words));
         }
         Visits(visits)
-    }
-
-    /// Whether the selected compiler can preserve tracked command and
-    /// namespace bindings before this original vector's argv evaluation.
-    /// This is independent of opcode admission, variable storage, literal
-    /// caches and handler completion. Unrepresented nested compilation or
-    /// implementation paths return `false`.
-    #[must_use]
-    pub fn preserves_names_before_original_arguments(
-        self,
-        words: &crate::native_compiler_words::NativeCompilerWords<'_>,
-        operand_from: usize,
-        dialect: Option<InvocationDialect>,
-    ) -> bool {
-        let Some(dialect) = dialect else {
-            return false;
-        };
-        let Some(version) = dialect.tcl_version else {
-            return false;
-        };
-        if dialect.family() != Some(Family::Tcl)
-            || words.source_protocol()
-                != tcl_syntax::native_string::NativeStringProtocol::C(version)
-            || operand_from == 0
-            || operand_from > words.original_words().len()
-            || !self.operation_matches_grammar()
-        {
-            return false;
-        }
-        if self.grammar == NativeCompilationGrammar::NoHook {
-            return true;
-        }
-        if words.shapes()[0].compiler_head(Some(dialect)) != Some(true)
-            || !(0..words.original_words().len()).all(|index| words.literal(index).is_some())
-        {
-            return false;
-        }
-        self.preserves_names_for_literal_vector(words, operand_from)
     }
 
     // One arm per grammar: the table is exhaustive by design.

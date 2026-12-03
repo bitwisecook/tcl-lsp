@@ -167,11 +167,12 @@ pub fn evaluate_auto_path_entry_with_constants<C: PathConstantLookup + ?Sized>(
 /// ([`tcl_dialect::DialectProfile::plain_tcl`]).
 fn commands_of(
     dialect: Option<&'static tcl_dialect::DialectProfile>,
-) -> &'static tcl_registry::CommandRegistry {
-    tcl_registry::model::static_context_for_profile(
+) -> tcl_registry::facts::FactView<'static> {
+    (tcl_registry::model::static_context_for_profile(
         dialect.unwrap_or_else(tcl_dialect::DialectProfile::plain_tcl),
     )
-    .commands()
+    .commands())
+    .facts()
 }
 
 /// Fold one already-substituted path *value* (a `~` expansion plus lexical
@@ -433,7 +434,7 @@ fn raw_value(seg: &tcl_source::segment::SegmentedCommand, word_index: usize) -> 
 /// single-braced-word form: `namespace eval ns a b` concatenates its trailing
 /// words into a script, which this tier does not model.
 fn namespace_body_index(
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     head: &str,
     args: &[&str],
 ) -> Option<usize> {
@@ -464,7 +465,7 @@ fn namespace_body_index(
 /// an `array set`).  Everything else falls through to
 /// the selected mutation inventory, which is the safe direction.
 fn assigned_name_value_indices(
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     head: &str,
     args: &[&str],
 ) -> Vec<(usize, Option<usize>)> {
@@ -558,7 +559,7 @@ fn path_word(
     word: &tcl_lexer::NativeWord,
     info_script: Option<&str>,
     resolve_var: &dyn Fn(&str) -> Option<String>,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<String> {
     use tcl_lexer::ExecutablePart;
     use tcl_registry::value_transfer::{EvalRoute, NativeEvalId};

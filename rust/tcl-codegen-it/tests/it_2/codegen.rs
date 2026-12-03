@@ -98,9 +98,9 @@ fn sp() -> Span {
 /// Lower `source` → IR → CFG (codegen flavour, defer top-level) → `ModuleAsm`.
 fn asm_for(source: &str) -> tcl_codegen::codegen::ModuleAsm {
     let reg = registry();
-    let ir = lower_to_ir(source, &reg);
+    let ir = lower_to_ir(source, reg.facts());
     let cfg = build_cfg_codegen(&ir, true);
-    codegen_module(&cfg, &ir, &reg).expect("original source namespace")
+    codegen_module(&cfg, &ir, reg.facts()).expect("original source namespace")
 }
 
 /// The release these fixtures compile under.
@@ -156,7 +156,7 @@ fn has_cond_jump(ops: &[Op]) -> bool {
 
 /// IR-only lowering helper.
 fn ir_for(source: &str) -> IrModule {
-    lower_to_ir(source, &registry())
+    lower_to_ir(source, registry().facts())
 }
 
 /// Build a top-level `CfgFunction` whose single entry block holds `statements`
@@ -204,7 +204,7 @@ fn emit_binop(op: BinOp) -> Vec<Op> {
         expr_base: None,
         fallback_value: "[expr {$a + $b}]".into(),
     }]);
-    opcodes(&codegen_function(&cfg, &[], false, &registry()))
+    opcodes(&codegen_function(&cfg, &[], false, registry().facts()))
 }
 
 /// Emit `r = (<unaryop> a)` through a hand-built CFG.
@@ -227,7 +227,7 @@ fn emit_unaryop(op: UnaryOp) -> Vec<Op> {
         expr_base: None,
         fallback_value: "[expr {-$a}]".into(),
     }]);
-    opcodes(&codegen_function(&cfg, &[], false, &registry()))
+    opcodes(&codegen_function(&cfg, &[], false, registry().facts()))
 }
 
 // Dict commands

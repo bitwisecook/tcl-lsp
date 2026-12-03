@@ -20,19 +20,19 @@
 
 use crate::ir::{CommandTokens, Module, Script};
 use crate::registry_invocation::{InvocationMetadataContext, ResolvedStatementInvocation};
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 /// Source geometry only: no entered frame, current cell or completed write.
 pub(crate) struct OriginalLogicalVariableOperands<'a> {
     module: &'a Module,
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     realm: &'a crate::realm::CommandBindingRealm,
 }
 
 impl<'a> OriginalLogicalVariableOperands<'a> {
     pub(crate) const fn borrowing(
         module: &'a Module,
-        registry: &'a CommandRegistry,
+        registry: FactView<'a>,
         realm: &'a crate::realm::CommandBindingRealm,
     ) -> Self {
         Self {

@@ -95,7 +95,7 @@ fn registry() -> &'static CommandRegistry {
 
 /// `source → CompilationUnit` (lower → CFG → SSA → def-use → SCCP).
 fn build_cu(source: &str) -> CompilationUnit {
-    CompilationUnit::build_for(source, registry(), false)
+    CompilationUnit::build_for(source, registry().facts(), false)
 }
 
 /// The top-level `FunctionUnit` (`::top`).
@@ -154,7 +154,7 @@ fn build_graph(cu: &CompilationUnit) -> DataFlowGraph {
 
 /// Build the data-flow graph for `source`, with memory-SSA populated.
 fn graph_for(source: &str) -> DataFlowGraph {
-    let cu = build_cu(source).with_retained_memory_ssa(registry());
+    let cu = build_cu(source).with_retained_memory_ssa(registry().facts());
     build_graph(&cu)
 }
 
@@ -541,7 +541,7 @@ fn dataflow_prebuilt_cu() {
     // the same ≥2 defs. The API *only* consumes pre-built per-function inputs,
     // so this is the same path as `build_graph` but spelled out: reuse one
     // `CompilationUnit`.
-    let cu = build_cu("set x 1\nset y $x").with_retained_memory_ssa(registry());
+    let cu = build_cu("set x 1\nset y $x").with_retained_memory_ssa(registry().facts());
     let g = build_graph(&cu);
     assert!(g.total_defs() >= 2);
 }
@@ -592,7 +592,7 @@ fn dataflow_empty_source() {
 fn dead_store_vars(source: &str, qname: &str) -> Vec<String> {
     let cu = build_cu(source);
     let fu = proc_fu(&cu, qname);
-    liveness_dead_stores(fu, registry())
+    liveness_dead_stores(fu, registry().facts())
         .into_iter()
         .map(|d| d.variable)
         .collect()
@@ -735,7 +735,7 @@ fn dce_top_level_unused_is_dead() {
     // The top-level analogue of an unused store: `set unused 42` at module level
     // is flagged dead by the liveness pass.
     let cu = build_cu("set unused 42");
-    let dead: Vec<String> = liveness_dead_stores(top_fu(&cu), registry())
+    let dead: Vec<String> = liveness_dead_stores(top_fu(&cu), registry().facts())
         .into_iter()
         .map(|d| d.variable)
         .collect();

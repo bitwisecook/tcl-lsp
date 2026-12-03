@@ -50,7 +50,7 @@ fn monolithic_namespace_compiler_owns_original_member_coordinates() {
         let analysis = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
             std::str::from_utf8(source).unwrap(),
             LexerConfig::from_grammar(profile.grammar),
-            registry,
+            registry.facts(),
             tcl_codegen::compile_service::BytecodeCompileService::native_entry_options(
                 &entry,
                 Some(profile),

@@ -229,7 +229,7 @@ impl Analyser {
         let generation = self.analysis_context();
         let registry = super::super::bounds_checks::BoundsMetadataContext::Retained(&generation);
         let grammar = self.grammar();
-        let surface = self.command_surface(generation.commands());
+        let surface = self.command_surface(generation.commands().facts());
         let candidate = if surface.declares(cmd_name) {
             super::super::bounds_checks::loop_termination_candidate(
                 cmd_name,
@@ -442,15 +442,15 @@ impl Analyser {
             let input = self.result.resolved_input.as_ref()?;
             let registry = self.registry.as_deref()?;
             let metadata =
-                binding.original_invocation_metadata_for_input(&tokens, input, registry)?;
+                binding.original_invocation_metadata_for_input(&tokens, input, registry.facts())?;
             let normal =
                 crate::registry_invocation::normal_transfer_invocation_with_metadata_context(
-                    registry,
+                    registry.facts(),
                     Some(metadata),
                     &tokens,
                 )?;
             let (argument, name) =
-                normal.missing_value_read_argument(&binding.variable_context, registry)?;
+                normal.missing_value_read_argument(&binding.variable_context, registry.facts())?;
             Some((arguments.get(argument)?.span, name))
         };
         if let Some((span, name)) = missing_read()
@@ -500,17 +500,18 @@ impl Analyser {
             let input = self.result.resolved_input.as_ref()?;
             let registry = self.registry.as_deref()?;
             let metadata =
-                binding.original_invocation_metadata_for_input(&tokens, input, registry)?;
+                binding.original_invocation_metadata_for_input(&tokens, input, registry.facts())?;
             let transfer =
                 crate::registry_invocation::normal_transfer_invocation_with_metadata_context(
-                    registry,
+                    registry.facts(),
                     Some(metadata),
                     &tokens,
                 )?;
-            let argument =
-                transfer.constant_store_argument(&binding.variable_context, registry, || {
-                    binding.only_stock_object_types()
-                })?;
+            let argument = transfer.constant_store_argument(
+                &binding.variable_context,
+                registry.facts(),
+                || binding.only_stock_object_types(),
+            )?;
             let word = tokens.words().get(argument + 1)?;
             Some(word.source().span)
         };

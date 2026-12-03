@@ -173,7 +173,7 @@ rust/tcl-registry/src/dialects.rs	analysis-memo	MAP:OnceLock	-	2
 rust/tcl-registry/src/dialects.rs	analysis-memo	PACK_EXTENSION_DIALECTS:RwLock	-	1
 rust/tcl-registry/src/extension_host.rs	analysis-memo	evaluate:thread_local	-	1
 rust/tcl-registry/src/f5/evidence.rs	analysis-memo	EMBEDDED_RUNTIME_EVIDENCE:LazyLock	-	1
-rust/tcl-registry/src/intrinsic.rs	analysis-memo	HASH:OnceLock	-	1
+rust/tcl-native-model/src/intrinsic.rs	analysis-memo	HASH:OnceLock	-	1
 rust/tcl-native-model/src/invocation_dialect.rs	analysis-memo	of_static_profile:thread_local	-	1
 rust/tcl-registry/src/lib.rs	analysis-memo	ENABLED:OnceLock	-	1
 rust/tcl-registry/src/model/assembly.rs	analysis-memo	CACHE:Mutex	-	1
@@ -232,3 +232,4 @@ rust/tcl-registry/src/value_transfer/reference_body.rs	analysis-memo	DERIVED:Onc
 rust/tcl-registry/src/value_transfer/reference_body.rs	analysis-memo	MEMO:Box	-	5
 rust/tcl-registry/src/value_transfer/reference_body.rs	analysis-memo	MEMO:Mutex	-	1
 rust/tcl-registry/src/value_transfer/reference_body.rs	analysis-memo	MEMO:OnceLock	-	1
+rust/tcl-registry/src/native_jim_info.rs	analysis-memo	TABLE:OnceLock	-	1

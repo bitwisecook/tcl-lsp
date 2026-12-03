@@ -34,7 +34,7 @@ fn optimise(source: &str, dialect: &str) -> (String, Vec<tcl_compiler::optimiser
     );
     let (text, applied, _) = optimise_source_multipass_admitting_standalone_with_analysis_input(
         source,
-        &registry,
+        registry.facts(),
         Some(&input),
         8,
         |_, candidates| candidates,
@@ -1399,7 +1399,7 @@ fn item_153_audit_rewrites_preserve_file_execution() {
             let original = std::fs::read_to_string(audit.join(area).join(fixture)).unwrap();
             let (rewritten, edits) = tcl_compiler::optimiser::manager::optimise_source_multipass(
                 &original,
-                registry,
+                registry.facts(),
                 Some(profile),
                 8,
             );

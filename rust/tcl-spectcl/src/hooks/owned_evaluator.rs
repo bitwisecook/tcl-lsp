@@ -116,7 +116,7 @@ pub fn fold_owned_application_source(
     std::thread::Builder::new()
         .stack_size(stack)
         .name("owned-application-evaluator".into())
-        .spawn(move || owned_worker(&packs, &source))
+        .spawn(move || owned_worker(&packs, &source, pack_hooks::install_host))
         .map_err(|_| ClosedSourceRefusal::Execution)?
         .join()
         .map_err(|_| ClosedSourceRefusal::Execution)?
@@ -125,14 +125,15 @@ pub fn fold_owned_application_source(
 fn owned_worker(
     packs: &PackSet,
     source: &str,
+    install: InstallHost,
 ) -> Result<OwnedApplicationFolds, ClosedSourceRefusal> {
     let profile = tcl_registry::model::ingress::resolve_known_environment(OWNED_PROFILE)
         .and_then(|environment| environment.catalogue_profile())
         .ok_or(ClosedSourceRefusal::NativeContext)?;
     let installed = crate::install::bounded_owned_hook_registry(profile, packs)
         .ok_or(ClosedSourceRefusal::Budget)?;
-    let owner = OwnedApplicationEvaluator::new(installed, HostConfig::default())?;
-    let selected = select_application_folds(source, owner.registry(), profile)?;
+    let owner = OwnedApplicationEvaluator::new(installed, HostConfig::default(), install)?;
+    let selected = select_application_folds(source, owner.registry().facts(), profile)?;
     let mut folds = Vec::new();
     for fold in &selected {
         if let Some((value, _)) = owner.answer(fold.request())?
@@ -383,6 +384,10 @@ impl PackHookHost for CountedEvaluator {
     }
 }
 
+/// Installs the worker's receiver as its thread's hook host. The worker
+/// thread's root closure supplies it, so only that entry point installs.
+pub(super) type InstallHost = fn(Rc<dyn PackHookHost>);
+
 /// Owns the private registry, plan, host and receiver of one worker thread.
 /// Construct it only inside that worker; no caller engine, host, callback
 /// or evaluator is accepted.
@@ -402,6 +407,7 @@ impl OwnedApplicationEvaluator {
     pub(super) fn new(
         installed: Arc<OwnedHookRegistry>,
         config: HostConfig,
+        install: InstallHost,
     ) -> Result<Self, ClosedSourceRefusal> {
         let plan = Arc::clone(installed.plan());
         let registry = Arc::clone(installed.registry());
@@ -427,7 +433,7 @@ impl OwnedApplicationEvaluator {
         // lazily installed thread host can answer while hooks compile.
         let receiver: Rc<dyn PackHookHost> = evaluator.clone();
         *gate.receiver.borrow_mut() = Some(Rc::downgrade(&receiver));
-        pack_hooks::install_host(Rc::clone(&receiver));
+        install(Rc::clone(&receiver));
         if !pack_hooks::current_host_is(&receiver) {
             return Err(ClosedSourceRefusal::NativeContext);
         }
@@ -681,7 +687,7 @@ mod tests {
             if self.reenter {
                 assert!(!pack_hooks::slot_available(slot));
                 assert!(matches!(
-                    pack_hooks::dispatch(slot, call),
+                    tcl_registry::facts::HookDispatch::thread().answer(slot, call),
                     HookAnswer::Abstain
                 ));
             }

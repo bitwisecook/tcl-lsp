@@ -23,8 +23,9 @@ use super::selected_frame_bodies::record_upframe_body_at_depth;
 use super::{FrameCommandContext, UpvarBindings, UpvarInfo};
 use crate::command_binding::ResolvedBindingInvocation;
 use crate::ir::{CommandTokens, Script};
+use tcl_registry::InvocationArguments;
+use tcl_registry::facts::FactView;
 use tcl_registry::frame_effect::{FrameArgLayout, FrameEffectSpec, FrameLevel};
-use tcl_registry::{CommandRegistry, InvocationArguments};
 
 fn original_scalar_argument<'a>(
     tokens: &'a CommandTokens,
@@ -62,7 +63,7 @@ fn is_literal_name(name: &str) -> bool {
 fn resolve_frame_args<'a>(
     spec: FrameEffectSpec,
     args: &'a [String],
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     dialect: Option<tcl_native_model::InvocationDialect>,
     tokens: Option<&CommandTokens>,
 ) -> (FrameLevel, &'a [String]) {
@@ -100,7 +101,7 @@ pub(super) fn record_frame_effect(
     spec: FrameEffectSpec,
     args: &[String],
     params: &[String],
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: FrameCommandContext<'_>,
     namespace: &tcl_names::namespace::SourceNamespaceKey,
     info: &mut UpvarInfo,
@@ -161,7 +162,7 @@ pub(super) fn record_resolved_alias_pairs(
     invocation: &ResolvedBindingInvocation,
     spec: FrameEffectSpec,
     parameters: &[String],
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: Option<tcl_native_model::InvocationDialect>,
     info: &mut UpvarInfo,
 ) {
@@ -230,7 +231,7 @@ fn record_upvar_call(
     args: &[String],
     params: &[String],
     info: &mut UpvarInfo,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: FrameCommandContext<'_>,
 ) {
     let (level, rest) = resolve_frame_args(spec, args, registry, context.dialect, context.tokens);
@@ -328,7 +329,7 @@ fn record_upvar_call(
 fn record_uplevel_call(
     spec: FrameEffectSpec,
     args: &[String],
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: FrameCommandContext<'_>,
     namespace: &tcl_names::namespace::SourceNamespaceKey,
     info: &mut UpvarInfo,
@@ -363,7 +364,7 @@ fn record_uplevel_call(
 pub(super) fn record_upframe_body(
     body: &Script,
     source_body_is_braced: bool,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     bindings: Option<UpvarBindings<'_>>,
     namespace: &tcl_names::namespace::SourceNamespaceKey,
     info: &mut UpvarInfo,
@@ -405,7 +406,7 @@ pub(super) fn upframe_body_is_braced(tokens: Option<&CommandTokens>) -> bool {
 /// fact the concat rules read — not by matching the name `list`.
 fn record_constructed_body(
     word: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     bindings: Option<UpvarBindings<'_>>,
     namespace: &tcl_names::namespace::SourceNamespaceKey,
     info: &mut UpvarInfo,
@@ -444,7 +445,9 @@ fn record_constructed_body(
         &arg_refs,
     ) {
         let projection =
-            CommandRegistry::variable_write_projection_for_selected_source(&invocation);
+            tcl_registry::facts::FactView::variable_write_projection_for_selected_source(
+                &invocation,
+            );
         info.uplevel_literal_writes.extend(projection.literal_names);
         info.caller_frame_opaque_writes |= projection.opaque_variable_frame;
         return true;

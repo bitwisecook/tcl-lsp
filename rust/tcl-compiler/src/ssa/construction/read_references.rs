@@ -31,7 +31,7 @@ use crate::var_resolve::{ContentsOrigin, ResolveContext};
 use crate::variable_bindings::PointResolveContexts;
 use std::collections::{HashMap, HashSet};
 use tcl_names::variable::VariableCellKey;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 use tcl_source::words::SourceSite;
 use tcl_source::words::WordExpr;
 use tcl_source::words::WordPart;
@@ -40,7 +40,7 @@ use tcl_source::words::WordPart;
 /// the retained read or suppress an independently scanned protective dependency.
 fn source_read_name_with_config(
     access: &crate::command_binding::SourceVariableAccess,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<String> {
     let config = access.variable_context.read_lexer_config(registry)?;
     Some(
@@ -53,7 +53,7 @@ pub(super) fn captured_read_names(
     points: &PointResolveContexts,
     block: BlockId,
     index: usize,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> HashSet<String> {
     points
         .source_reads_at(block, index)
@@ -67,7 +67,7 @@ pub(super) fn invocation_read_bindings(
     block: BlockId,
     index: usize,
     context: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Vec<VariableCellKey> {
     // Implementation contract: naming.variable.invocation-caller-ssa-frame
     // docs/design/analysis/name-resolution-proofs/variable-invocation-caller-ssa-frame.md
@@ -120,7 +120,7 @@ pub(super) fn source_read_bindings(
     points: &PointResolveContexts,
     block: BlockId,
     index: usize,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Vec<(String, VariableCellKey)> {
     // A captured read the walk made inside a callee it followed is of the
     // callee's own frame: like an invocation's execution reads, a cell of
@@ -147,7 +147,7 @@ pub(super) fn retained_read_references(
     points: &PointResolveContexts,
     blocks: &HashMap<BlockId, SsaBlock>,
     interner: &VarInterner,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     clobbers: &ValueClobbers,
 ) -> HashMap<(BlockId, usize, SourceSite, String), SsaReadReference> {
     let origins = represented_contents_origins(blocks, clobbers);
@@ -206,7 +206,7 @@ pub(super) fn original_script_source_points(
     points: &PointResolveContexts,
     blocks: &HashMap<BlockId, SsaBlock>,
     interner: &VarInterner,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> HashMap<(BlockId, usize), OriginalScriptSourcePoint> {
     let mut rows = HashMap::new();
     for (&(block, index), tokens) in points.source_token_inventory() {
@@ -275,7 +275,7 @@ pub(super) fn retained_source_read_references(
     points: &PointResolveContexts,
     blocks: &HashMap<BlockId, SsaBlock>,
     symbols: &HashMap<(BlockId, usize), HashMap<String, Symbol>>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
     interner: &VarInterner,
 ) -> HashMap<(BlockId, usize, SourceSite, String), SsaReadReference> {
@@ -369,7 +369,7 @@ pub(super) fn retained_source_read_references(
 fn retain_cached_input_references(
     points: &PointResolveContexts,
     references: &mut HashMap<(BlockId, usize, SourceSite, String), SsaReadReference>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) {
     type ReachedReadAt = (BlockId, usize, SsaReadReference);
     let mut by_source: HashMap<(&SourceSite, &str), Vec<ReachedReadAt>> = HashMap::new();
@@ -431,7 +431,7 @@ fn retain_cached_input_references(
 fn same_captured_read(
     original: &crate::command_binding::SourceVariableAccess,
     captured: &crate::command_binding::SourceVariableAccess,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> bool {
     let actual = source_read_place(original, registry);
     let retained = source_read_place(captured, registry);
@@ -543,7 +543,7 @@ pub(super) fn additional_read_bindings(
     index: usize,
     statement: &Statement,
     context: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Vec<(VariableCellKey, UseClass)> {
     scope_read_bindings(statement, context, registry)
         .into_iter()
@@ -558,7 +558,7 @@ pub(super) fn additional_read_bindings(
 fn scope_read_bindings(
     statement: &Statement,
     context: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Vec<(VariableCellKey, UseClass)> {
     crate::dictionary_bindings::scope_marker_effects(statement, context, registry)
         .into_iter()

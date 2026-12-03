@@ -65,8 +65,9 @@
 //!
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use tcl_registry::facts::FactView;
 
-use tcl_registry::{CommandRegistry, Traits};
+use tcl_registry::Traits;
 
 use crate::cfg::{CfgModule, Function as CfgFunction};
 use crate::ir::Module as IrModule;
@@ -519,7 +520,7 @@ impl CallSiteEvidence {
 /// Complete retained callback source ingress, separate from call arguments.
 #[derive(Clone, Copy)]
 pub(crate) struct CallSiteSourceContext<'a> {
-    pub registry: &'a CommandRegistry,
+    pub registry: FactView<'a>,
     pub module: &'a IrModule,
     pub declared: Option<&'a tcl_registry::model::DeclaredSurface>,
     pub input: Option<&'a crate::analyser::ResolvedAnalysisInput>,
@@ -532,7 +533,7 @@ struct CallSiteScanCtx<'a, S> {
     /// whole project's, so a cross-file call resolves to the file that
     /// actually defines the callee.
     known: &'a HashSet<String, S>,
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     module: &'a IrModule,
     source_input: Option<&'a crate::analyser::ResolvedAnalysisInput>,
     identities: &'a crate::realm::CommandBindingRealm,

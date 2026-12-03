@@ -42,9 +42,12 @@ fn compiler_findings(
         tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     let registry = registry.commands();
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
-        source, registry, false, profile,
+        source,
+        registry.facts(),
+        false,
+        profile,
     );
-    tcl_compiler::compiler_checks::run_all_checks(&unit, registry, Some(profile))
+    tcl_compiler::compiler_checks::run_all_checks(&unit, registry.facts(), Some(profile))
         .into_iter()
         .filter(|d| codes.contains(&d.code))
         .collect()

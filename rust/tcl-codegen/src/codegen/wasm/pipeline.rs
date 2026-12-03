@@ -23,8 +23,9 @@
 //! lowering inside that emitter; it never selects another implementation.
 
 use std::ops::{Deref, DerefMut};
+use tcl_registry::facts::FactView;
 
-use tcl_registry::{CommandRegistry, SemanticOperationId};
+use tcl_registry::SemanticOperationId;
 
 use tcl_compiler::backend_registry::{
     BackendDeclineReason, BackendPlanKind, BackendRegistry, BackendSelection, BackendSelector,
@@ -547,7 +548,7 @@ impl<'a>
 #[must_use]
 pub fn compile_wasm(
     unit: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     options: WasmCompileOptions,
 ) -> WasmCompilation {
     let region_plan = unit

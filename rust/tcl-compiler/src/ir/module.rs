@@ -413,7 +413,7 @@ impl Module {
     pub(crate) fn original_source_formal_topology(
         &self,
         body_id: ProcedureId,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<crate::signature_scan::formal_parameters::SourceProcedureFormalTopology> {
         self.retained_source_bindings
             .as_ref()?
@@ -581,7 +581,7 @@ impl Module {
     pub fn original_procedure_report_label(
         &self,
         body: ProcedureId,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<&str> {
         self.procedure_ids.owns(body).then_some(())?;
         let retained = self.retained_source_bindings.as_ref()?;
@@ -765,8 +765,8 @@ impl Module {
     /// Exact ingress registry, including workspace and custom command metadata.
     /// Compatibility modules fall back to their resolved catalogue profile.
     #[must_use]
-    pub fn resolved_registry(&self) -> &tcl_registry::CommandRegistry {
-        self.registry_snapshot.as_ref().map_or_else(
+    pub fn resolved_registry(&self) -> tcl_registry::facts::FactView<'_> {
+        (self.registry_snapshot.as_ref().map_or_else(
             || {
                 self.resolved_profile().map_or_else(
                     || tcl_registry::model::ingress::static_context_for("tcl").commands(),
@@ -776,7 +776,8 @@ impl Module {
                 )
             },
             tcl_registry::RegistrySnapshot::registry,
-        )
+        ))
+        .facts()
     }
 
     /// Actual source variable/word grammar, independent of assistance metadata.

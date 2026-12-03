@@ -36,8 +36,8 @@ use std::collections::HashSet;
 use tcl_core_types::DiagCode;
 use tcl_dialect::model::SurfaceQuery;
 use tcl_lexer::Span;
-use tcl_registry::CommandRegistry;
 use tcl_registry::events::EventRegistry;
+use tcl_registry::facts::FactView;
 
 /// Source-order flow advice under the same complete leaf-handler census.
 /// Descriptor fallthrough is only a source premise: actual lookup, effects,
@@ -45,7 +45,7 @@ use tcl_registry::events::EventRegistry;
 #[must_use]
 pub fn find_conditional_irule_source_flow_advice<'unit>(
     cu: &'unit CompilationUnit,
-    registry: &'unit CommandRegistry,
+    registry: FactView<'unit>,
     dialect: Option<SurfaceQuery<'_>>,
 ) -> Option<ConditionalIruleSourceFlowAdvice<'unit>> {
     find_conditional_collection_source_pairing_advice(cu, registry, dialect)?
@@ -124,7 +124,7 @@ fn unguarded_drop_findings(finals: Vec<DropFlowState>) -> Vec<IrulesCheckWarning
 /// One handler's findings and the lookup obligations its statements carry.
 fn conditional_handler_flow(
     unit: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     source: &IrulesSourceQuery<'_>,
     events: &EventRegistry,
     id: crate::ir::ProcedureId,

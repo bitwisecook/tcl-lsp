@@ -51,9 +51,9 @@
 //! reach the frame it was called from — is declined as well.
 
 use std::collections::HashSet;
+use tcl_registry::facts::FactView;
 
 use tcl_lexer::LexerConfig;
-use tcl_registry::CommandRegistry;
 
 use tcl_compiler::expr_ast::{ExprNode, render_expr};
 use tcl_compiler::ir::CommandTokens;
@@ -96,7 +96,7 @@ enum Exit {
 /// Complete source metadata, distinct from runtime frame or splice admission.
 #[derive(Clone, Copy)]
 pub(super) struct SourceContext<'a> {
-    pub(super) registry: &'a CommandRegistry,
+    pub(super) registry: FactView<'a>,
     pub(super) metadata: tcl_compiler::registry_invocation::InvocationMetadataContext<'a>,
     pub(super) config: LexerConfig,
     variable_lookup: tcl_dialect::VariableLookupPolicy,
@@ -108,7 +108,7 @@ pub(super) struct SourceContext<'a> {
 }
 
 impl<'a> SourceContext<'a> {
-    pub(super) fn for_module(module: &'a Module, registry: &'a CommandRegistry) -> Option<Self> {
+    pub(super) fn for_module(module: &'a Module, registry: FactView<'a>) -> Option<Self> {
         if !module
             .retained_source_bindings
             .as_ref()?

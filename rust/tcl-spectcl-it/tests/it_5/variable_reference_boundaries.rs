@@ -164,7 +164,7 @@ fn a_live_hook_folds_the_value_its_substitution_computes() {
         let registry = tcl_spectcl::install::registry_for_dialect_with_packs("tcl8.6", &packs);
         let folded: Vec<String> = tcl_compiler::optimiser::optimise_raw(
             "proc ::f {} {\n    set y [edge::test abcde]\n}\n",
-            &registry,
+            registry.facts(),
             None,
         )
         .into_iter()
@@ -220,7 +220,7 @@ fn a_live_fold_keeps_declared_effects_and_unclosed_arguments() {
         let replacements = |registry: &tcl_registry::CommandRegistry, call: &str| {
             tcl_compiler::optimiser::optimise_raw(
                 &format!("proc ::f {{x}} {{\n    set y [{call}]\n}}\n"),
-                registry,
+                registry.facts(),
                 None,
             )
             .into_iter()

@@ -34,7 +34,7 @@ fn folds(source: &str) -> Vec<FoldingRange> {
     folding_ranges(
         source,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
-        registry,
+        registry.facts(),
     )
 }
 
@@ -266,7 +266,7 @@ fn tcl9_leading_bom_does_not_suppress_the_first_body_fold() {
     let with_bom: Vec<FoldingRange> = folding_ranges(
         src,
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
-        registry,
+        registry.facts(),
     )
     .into_iter()
     .filter(|r| r.kind == FoldKind::Region)
@@ -274,7 +274,7 @@ fn tcl9_leading_bom_does_not_suppress_the_first_body_fold() {
     let plain: Vec<FoldingRange> = folding_ranges(
         &src["\u{FEFF}".len()..],
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
-        registry,
+        registry.facts(),
     )
     .into_iter()
     .filter(|r| r.kind == FoldKind::Region)
@@ -297,7 +297,7 @@ fn a_bom_inside_a_nested_body_is_data() {
     let regions: Vec<FoldingRange> = folding_ranges(
         src,
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
-        registry,
+        registry.facts(),
     )
     .into_iter()
     .filter(|r| r.kind == FoldKind::Region)
@@ -333,7 +333,7 @@ fn a_retained_opaque_script_still_folds() {
     let ranges = folding_ranges(
         src,
         tcl_registry::model::ingress::resolve_environment("sslictcl").analyser_profile(),
-        registry,
+        registry.facts(),
     );
     // The predicate's braced word opens on line 4 and closes on line 7.
     assert!(

@@ -179,7 +179,11 @@ impl ModuleLoweringInputs {
             context: context.clone(),
             input: input.cloned(),
             source_settings: source_settings.cloned(),
-            evaluator_generation: u64::from(tcl_registry::pack_hooks::evaluator_generation().0),
+            evaluator_generation: u64::from(
+                tcl_registry::facts::HookDispatch::thread()
+                    .evaluator_generation()
+                    .0,
+            ),
             overlay_epoch: tcl_registry::overlay_epoch(),
         })
     }
@@ -231,7 +235,7 @@ impl LoweredModule {
             RetainedLoweringInput {
                 source: &inputs.source,
                 options: UnitBuildOptions {
-                    registry,
+                    registry: registry.facts(),
                     defer_top_level: inputs.defer_top_level,
                     config: inputs.config,
                     dialect: inputs.dialect,

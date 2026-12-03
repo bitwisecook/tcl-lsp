@@ -33,7 +33,7 @@ fn uses_of_assign_const() {
         value: "1".into(),
         value_span: None,
     };
-    let uses = uses_of(&stmt, &mut scanner, &reg);
+    let uses = uses_of(&stmt, &mut scanner, reg.facts());
     assert_eq!(uses.len(), 0, "constant assignment reads nothing");
 }
 
@@ -55,7 +55,7 @@ fn uses_of_assign_value_with_var() {
         value_needs_backsubst: false,
         tokens: None,
     };
-    let uses = uses_of(&stmt, &mut scanner, &reg);
+    let uses = uses_of(&stmt, &mut scanner, reg.facts());
     assert!(uses.contains(&"x".to_string()), "should read $x");
     assert!(
         !uses.contains(&"y".to_string()),
@@ -76,7 +76,7 @@ fn uses_of_incr() {
         amount_braced: false,
         safe_on_uninit: false,
     };
-    let uses = uses_of(&stmt, &mut scanner, &reg);
+    let uses = uses_of(&stmt, &mut scanner, reg.facts());
     // incr reads and writes — reads_own_def
     assert!(uses.contains(&"i".to_string()), "incr reads the variable");
 }
@@ -96,7 +96,7 @@ fn uses_of_return_with_value() {
         command_binding: None,
         braced: false,
     };
-    let uses = uses_of(&stmt, &mut scanner, &reg);
+    let uses = uses_of(&stmt, &mut scanner, reg.facts());
     assert!(uses.contains(&"result".to_string()));
 }
 
@@ -125,7 +125,7 @@ fn uses_of_expr_eval() {
         },
         expr_base: None,
     };
-    let uses = uses_of(&stmt, &mut scanner, &reg);
+    let uses = uses_of(&stmt, &mut scanner, reg.facts());
     assert!(uses.contains(&"a".to_string()));
     assert!(uses.contains(&"b".to_string()));
 }
@@ -162,7 +162,7 @@ fn call_with_words(command: &str, args: &[&str]) -> Statement {
 
 fn classify(stmt: &Statement, reg: &CommandRegistry, name: &str) -> Option<UseClass> {
     let mut scanner = VarReferenceScanner::new(VarScanOptions::default());
-    uses_of_classified(stmt, &mut scanner, reg)
+    uses_of_classified(stmt, &mut scanner, reg.facts())
         .into_iter()
         .find(|(n, _)| n == name)
         .map(|(_, class)| class)
@@ -259,7 +259,7 @@ fn source_ownership_classification_uses_the_retained_lexical_config() {
         let statement = call_with_words("wrapper", &[body]);
         for (config, expected) in [(tcl, tcl_class), (jim, jim_class)] {
             let mut scanner = VarReferenceScanner::with_config(VarScanOptions::default(), config);
-            let class = uses_of_classified(&statement, &mut scanner, &registry)
+            let class = uses_of_classified(&statement, &mut scanner, registry.facts())
                 .into_iter()
                 .find(|(name, _)| name == "x")
                 .map(|(_, class)| class);
@@ -283,7 +283,7 @@ fn nested_source_expression_roles_use_the_retained_lexical_config() {
         // Jim's actual head is `expr` followed by a vertical-tab byte.
         // Registry source roles cannot replace that head with `expr`.
         let mut scanner = VarReferenceScanner::with_config(VarScanOptions::default(), config);
-        let names = uses_of_classified(&statement, &mut scanner, &registry);
+        let names = uses_of_classified(&statement, &mut scanner, registry.facts());
         assert_eq!(
             names
                 .iter()

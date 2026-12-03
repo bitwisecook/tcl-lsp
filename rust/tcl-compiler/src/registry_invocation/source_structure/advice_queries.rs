@@ -829,7 +829,7 @@ fn produced_prefix_words(
         operands_preserve_source_lookup: false,
         image,
         config,
-        registry: context.commands().snapshot().semantic_key(),
+        registry: context.commands().facts().snapshot().semantic_key(),
         context: Some(context.context().clone()),
         definition_parent: None,
     })

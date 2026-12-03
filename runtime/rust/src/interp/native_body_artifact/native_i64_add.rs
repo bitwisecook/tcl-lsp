@@ -153,11 +153,11 @@ impl NativeBodyArtifact {
             expression.native_i64_add_operands(&self.image),
             "expression-operands"
         )?;
-        if tcl_registry::native_expression_program::expression_program_emission_for_policy(
+        if tcl_native_model::native_expression_program::expression_program_emission_for_policy(
             operands.program,
             self.stamp.expression_policy.as_ref(),
             tcl_native_model::InvocationDialect::for_version(self.stamp.physical),
-        ) != tcl_registry::native_expression_program::ExpressionProgramEmission::Native
+        ) != tcl_native_model::native_expression_program::ExpressionProgramEmission::Native
         {
             crate::interp::native_i64_body::observe("expression-policy", None);
             return None;
@@ -191,20 +191,20 @@ pub(super) struct EnteredI64AddPlan {
     artifact: Weak<NativeBodyArtifact>,
     procedure: Weak<ProcDef>,
     frame: Weak<()>,
-    expression_program: *const tcl_registry::native_expression_program::NativeExpressionProgram,
+    expression_program: *const tcl_native_model::native_expression_program::NativeExpressionProgram,
 }
 
 impl EnteredI64AddPlan {
     pub(super) fn matches(
         &self,
         artifact: &NativeBodyArtifact,
-        program: &tcl_registry::native_expression_program::NativeExpressionProgram,
+        program: &tcl_native_model::native_expression_program::NativeExpressionProgram,
         node: &tcl_syntax::expr::NativeExprNode,
     ) -> bool {
         let Some(retained) = self.artifact.upgrade() else {
             return false;
         };
-        let tcl_registry::native_expression_program::NativeExpressionTree::Parsed(root) =
+        let tcl_native_model::native_expression_program::NativeExpressionTree::Parsed(root) =
             &program.tree
         else {
             return false;

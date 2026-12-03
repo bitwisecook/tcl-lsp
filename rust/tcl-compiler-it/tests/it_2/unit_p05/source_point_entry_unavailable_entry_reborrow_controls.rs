@@ -37,7 +37,7 @@ fn source_entry_reborrow_refuses_unavailable_ordinary_and_unknown_history() {
         .analyse(source, "tcl8.6");
     for (analysis, unknown_history) in [(ordinary, false), (unknown, true)] {
         let entry = analysis
-            .original_source_analysis_entry(source, registry, None)
+            .original_source_analysis_entry(source, registry.facts(), None)
             .unwrap();
         assert_eq!(entry.options().unknown_entry, unknown_history);
         assert!(entry.options().source_point_entry.is_none());
@@ -48,14 +48,14 @@ fn source_entry_reborrow_refuses_unavailable_ordinary_and_unknown_history() {
         });
         assert!(
             unavailable
-                .original_source_analysis_entry(source, registry, None)
+                .original_source_analysis_entry(source, registry.facts(), None)
                 .is_none()
         );
         let mut wrong_config = analysis.clone();
         wrong_config.body_lexer_config = None;
         assert!(
             wrong_config
-                .original_source_analysis_entry(source, registry, None)
+                .original_source_analysis_entry(source, registry.facts(), None)
                 .is_none()
         );
     }

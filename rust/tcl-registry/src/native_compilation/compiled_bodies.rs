@@ -33,7 +33,8 @@ use tcl_native_model::native_compilation::{
     NativeCompiledExpressionErrorContext, NativeCompiledExpressionOperand,
 };
 
-impl NativeCompilationSpec {
+/// Compiled-body and step selection over a call's words, which reads the core's invocation facts.
+pub trait NativeCompiledBodySelection {
     /// Select compile-time body traversal separately from runtime body flow.
     /// Native if/while pruning uses the shared literal boolean conversion;
     /// expression folding must not hide a body which the native compiler visits.
@@ -45,7 +46,58 @@ impl NativeCompilationSpec {
     /// uncertainty; it never licenses successful compilation. This projection
     /// covers script traversal, not expression compiler success.
     #[must_use]
-    pub fn compiled_bodies(
+    fn compiled_bodies(
+        self,
+        selection: NativeCompilationSelection,
+        words: InvocationWords<'_>,
+        shapes: &[NativeCompilationWordShape],
+        facts: &crate::InvocationFacts,
+        dialect: Option<InvocationDialect>,
+    ) -> NativeCompiledBodies;
+    /// Order literal script and expression compiler visits. These visits are
+    /// distinct from runtime reachability and preserve native failure priority.
+    #[must_use]
+    fn compilation_steps(
+        self,
+        selection: NativeCompilationSelection,
+        words: InvocationWords<'_>,
+        shapes: &[NativeCompilationWordShape],
+        facts: &crate::InvocationFacts,
+        dialect: Option<InvocationDialect>,
+    ) -> NativeCompilationSteps;
+    /// Resolve an inline-capable body's actual compiler entry. A native
+    /// fallback evaluates a separate object even in the caller's variable frame.
+    #[must_use]
+    fn body_context_for_operand(
+        self,
+        dialect: Option<InvocationDialect>,
+        enclosing: NativeCompilationContext,
+        selection: NativeCompilationSelection,
+        shape: NativeCompilationWordShape,
+    ) -> NativeCompilationContext;
+    /// Project a selected script operand's compiler context, including native
+    /// protected Try ranges. Handler execution and source mapping remain separate.
+    #[must_use]
+    fn body_context_for_invocation_operand(
+        self,
+        enclosing: NativeCompilationContext,
+        selection: NativeCompilationSelection,
+        shape: NativeCompilationWordShape,
+        arguments: crate::InvocationArguments<'_>,
+        operand: usize,
+    ) -> NativeCompilationContext;
+    /// Enter this native implementation's script without conflating compiler
+    /// capabilities with the caller's variable frame.
+    #[must_use]
+    fn body_context(
+        self,
+        dialect: Option<InvocationDialect>,
+        _enclosing: NativeCompilationContext,
+    ) -> NativeCompilationContext;
+}
+
+impl NativeCompiledBodySelection for NativeCompilationSpec {
+    fn compiled_bodies(
         self,
         selection: NativeCompilationSelection,
         words: InvocationWords<'_>,
@@ -121,11 +173,7 @@ impl NativeCompilationSpec {
                 .collect(),
         )
     }
-
-    /// Order literal script and expression compiler visits. These visits are
-    /// distinct from runtime reachability and preserve native failure priority.
-    #[must_use]
-    pub fn compilation_steps(
+    fn compilation_steps(
         self,
         selection: NativeCompilationSelection,
         words: InvocationWords<'_>,
@@ -184,91 +232,7 @@ impl NativeCompilationSpec {
         }
         NativeCompilationSteps::Known(steps)
     }
-
-    fn body_error_context(
-        self,
-        argument: usize,
-        facts: &crate::InvocationFacts,
-    ) -> NativeCompiledBodyErrorContext {
-        use NativeCompiledBodyErrorContext as ErrorContext;
-        match self.grammar {
-            NativeCompilationGrammar::Conditional => {
-                let else_body = match crate::script_body_flow::script_body_flow(facts) {
-                    crate::script_body_flow::ScriptBodyFlow::Conditional(clauses) => clauses
-                        .iter()
-                        .any(|(condition, body)| condition.is_none() && *body == argument),
-                    _ => false,
-                };
-                if else_body {
-                    ErrorContext::IfElse
-                } else {
-                    ErrorContext::IfThen
-                }
-            }
-            NativeCompilationGrammar::ForLoop => match argument {
-                0 => ErrorContext::ForInitial,
-                2 => ErrorContext::ForNext,
-                _ => ErrorContext::ForBody,
-            },
-            NativeCompilationGrammar::Foreach => ErrorContext::ForeachBody,
-            NativeCompilationGrammar::WhileLoop => ErrorContext::WhileBody,
-            _ => ErrorContext::None,
-        }
-    }
-
-    fn compiled_body_indices(
-        self,
-        flow: crate::script_body_flow::ScriptBodyFlow,
-        words: InvocationWords<'_>,
-        shapes: &[NativeCompilationWordShape],
-        facts: &crate::InvocationFacts,
-        dialect: InvocationDialect,
-    ) -> Vec<usize> {
-        match (self.grammar, flow) {
-            (NativeCompilationGrammar::Foreach, _) => vec![shapes.len().saturating_sub(1)],
-            (NativeCompilationGrammar::Catch, _) => vec![0],
-            (_, crate::script_body_flow::ScriptBodyFlow::Conditional(branches)) => {
-                compiled_conditional_bodies(&branches, words, dialect)
-            }
-            (
-                _,
-                crate::script_body_flow::ScriptBodyFlow::Loop {
-                    initial,
-                    repeated,
-                    conditions,
-                    ..
-                },
-            ) => {
-                if self.operation
-                    == SemanticOperationId::StructuredLowering(crate::hooks::LoweringHookId::While)
-                    && conditions
-                        .first()
-                        .and_then(|index| words.arguments().literal_at(*index))
-                        .and_then(|text| {
-                            tcl_syntax::boolean::truthiness_with(text, dialect.numbers)
-                        })
-                        == Some(false)
-                {
-                    Vec::new()
-                } else {
-                    initial.into_iter().chain(repeated).collect()
-                }
-            }
-            _ => facts
-                .arg_roles
-                .iter()
-                .filter_map(|(index, role)| {
-                    (*role == crate::ArgRole::Body)
-                        .then_some(facts.argument_offset + usize::from(*index))
-                })
-                .collect(),
-        }
-    }
-
-    /// Resolve an inline-capable body's actual compiler entry. A native
-    /// fallback evaluates a separate object even in the caller's variable frame.
-    #[must_use]
-    pub fn body_context_for_operand(
+    fn body_context_for_operand(
         self,
         dialect: Option<InvocationDialect>,
         enclosing: NativeCompilationContext,
@@ -296,11 +260,7 @@ impl NativeCompilationSpec {
         }
         self.body_context(dialect, enclosing)
     }
-
-    /// Project a selected script operand's compiler context, including native
-    /// protected Try ranges. Handler execution and source mapping remain separate.
-    #[must_use]
-    pub fn body_context_for_invocation_operand(
+    fn body_context_for_invocation_operand(
         self,
         enclosing: NativeCompilationContext,
         selection: NativeCompilationSelection,
@@ -327,11 +287,7 @@ impl NativeCompilationSpec {
             entered
         }
     }
-
-    /// Enter this native implementation's script without conflating compiler
-    /// capabilities with the caller's variable frame.
-    #[must_use]
-    pub fn body_context(
+    fn body_context(
         self,
         dialect: Option<InvocationDialect>,
         _enclosing: NativeCompilationContext,
@@ -386,6 +342,103 @@ impl NativeCompilationSpec {
                 },
                 None => NativeCompilationContext::default(),
             },
+        }
+    }
+}
+
+pub(crate) trait CompiledBodySelection {
+    fn body_error_context(
+        self,
+        argument: usize,
+        facts: &crate::InvocationFacts,
+    ) -> NativeCompiledBodyErrorContext;
+    fn compiled_body_indices(
+        self,
+        flow: crate::script_body_flow::ScriptBodyFlow,
+        words: InvocationWords<'_>,
+        shapes: &[NativeCompilationWordShape],
+        facts: &crate::InvocationFacts,
+        dialect: InvocationDialect,
+    ) -> Vec<usize>;
+}
+
+impl CompiledBodySelection for NativeCompilationSpec {
+    fn body_error_context(
+        self,
+        argument: usize,
+        facts: &crate::InvocationFacts,
+    ) -> NativeCompiledBodyErrorContext {
+        use NativeCompiledBodyErrorContext as ErrorContext;
+        match self.grammar {
+            NativeCompilationGrammar::Conditional => {
+                let else_body = match crate::script_body_flow::script_body_flow(facts) {
+                    crate::script_body_flow::ScriptBodyFlow::Conditional(clauses) => clauses
+                        .iter()
+                        .any(|(condition, body)| condition.is_none() && *body == argument),
+                    _ => false,
+                };
+                if else_body {
+                    ErrorContext::IfElse
+                } else {
+                    ErrorContext::IfThen
+                }
+            }
+            NativeCompilationGrammar::ForLoop => match argument {
+                0 => ErrorContext::ForInitial,
+                2 => ErrorContext::ForNext,
+                _ => ErrorContext::ForBody,
+            },
+            NativeCompilationGrammar::Foreach => ErrorContext::ForeachBody,
+            NativeCompilationGrammar::WhileLoop => ErrorContext::WhileBody,
+            _ => ErrorContext::None,
+        }
+    }
+    fn compiled_body_indices(
+        self,
+        flow: crate::script_body_flow::ScriptBodyFlow,
+        words: InvocationWords<'_>,
+        shapes: &[NativeCompilationWordShape],
+        facts: &crate::InvocationFacts,
+        dialect: InvocationDialect,
+    ) -> Vec<usize> {
+        match (self.grammar, flow) {
+            (NativeCompilationGrammar::Foreach, _) => vec![shapes.len().saturating_sub(1)],
+            (NativeCompilationGrammar::Catch, _) => vec![0],
+            (_, crate::script_body_flow::ScriptBodyFlow::Conditional(branches)) => {
+                compiled_conditional_bodies(&branches, words, dialect)
+            }
+            (
+                _,
+                crate::script_body_flow::ScriptBodyFlow::Loop {
+                    initial,
+                    repeated,
+                    conditions,
+                    ..
+                },
+            ) => {
+                if self.operation
+                    == SemanticOperationId::StructuredLowering(crate::hooks::LoweringHookId::While)
+                    && conditions
+                        .first()
+                        .and_then(|index| words.arguments().literal_at(*index))
+                        .and_then(|text| {
+                            tcl_syntax::boolean::truthiness_with(text, dialect.numbers)
+                        })
+                        == Some(false)
+                {
+                    Vec::new()
+                } else {
+                    initial.into_iter().chain(repeated).collect()
+                }
+            }
+            _ => facts
+                .arg_roles
+                .iter()
+                .filter_map(|(index, role)| {
+                    (*role == crate::ArgRole::Body)
+                        .then_some(facts.argument_offset + usize::from(*index))
+                })
+                .collect(),
         }
     }
 }

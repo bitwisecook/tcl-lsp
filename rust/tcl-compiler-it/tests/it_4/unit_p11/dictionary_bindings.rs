@@ -43,7 +43,7 @@ fn enter(
         panic!("known scope grammar");
     };
     let DictionaryScopeEntry::Entered(activation) =
-        enter_dictionary_scope(state, &plan, arguments, registry, 10)
+        enter_dictionary_scope(state, &plan, arguments, registry.facts(), 10)
     else {
         panic!("defined scope input");
     };
@@ -55,34 +55,34 @@ fn update_entry_and_live_writeback_share_physical_binding_owner() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl9.0").commands();
     let mut state = ResolveContext::for_function("::p");
-    state.define_literal("d", "key ORIGINAL", registry);
-    state.define_literal("missing", "OLD", registry);
+    state.define_literal("d", "key ORIGINAL", registry.facts());
+    state.define_literal("missing", "OLD", registry.facts());
     let activation = enter(
         &mut state,
         DictionaryScopeSpec::Update,
         &["d", "key", "v", "absent", "missing", "body"],
         registry,
     );
-    assert_eq!(state.literal_value("v", registry), Some("ORIGINAL"));
+    assert_eq!(state.literal_value("v", registry.facts()), Some("ORIGINAL"));
     let missing = resolve_literal_access(
         "missing",
         &state,
         false,
-        registry,
+        registry.facts(),
         tcl_registry::TraceOperation::Read,
     );
     assert_eq!(
         state.contents_presence(&missing),
         ContentsPresence::Undefined
     );
-    state.define_literal("d", "extra KEPT key CHANGED", registry);
-    state.define_literal("other", "NEW", registry);
-    tcl_compiler::variable_bindings::destroy_literal_binding(&mut state, "v", 15, registry);
+    state.define_literal("d", "extra KEPT key CHANGED", registry.facts());
+    state.define_literal("other", "NEW", registry.facts());
+    tcl_compiler::variable_bindings::destroy_literal_binding(&mut state, "v", 15, registry.facts());
     let other = resolve_literal_access(
         "other",
         &state,
         false,
-        registry,
+        registry.facts(),
         tcl_registry::TraceOperation::Write,
     );
     state.alias_bindings.insert("v", other);
@@ -91,13 +91,13 @@ fn update_entry_and_live_writeback_share_physical_binding_owner() {
             &mut state,
             &activation,
             InvocationCompletionRoute::Tcl(CompletionCode::Ok),
-            registry,
+            registry.facts(),
             20
         ),
         DictionaryScopeFinish::Written(_)
     ));
     assert_eq!(
-        state.literal_value("d", registry),
+        state.literal_value("d", registry.facts()),
         Some("extra KEPT key NEW")
     );
 }
@@ -106,33 +106,33 @@ fn with_keeps_original_keys_and_skips_removed_dictionary() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl9.0").commands();
     let mut state = ResolveContext::for_function("::p");
-    state.define_literal("d", "x OLD", registry);
+    state.define_literal("d", "x OLD", registry.facts());
     let activation = enter(
         &mut state,
         DictionaryScopeSpec::With,
         &["d", "body"],
         registry,
     );
-    state.define_literal("x", "NEW", registry);
-    state.define_literal("unmapped", "UNRELATED", registry);
+    state.define_literal("x", "NEW", registry.facts());
+    state.define_literal("unmapped", "UNRELATED", registry.facts());
     assert!(matches!(
         finish_dictionary_scope(
             &mut state,
             &activation,
             InvocationCompletionRoute::Tcl(CompletionCode::Error),
-            registry,
+            registry.facts(),
             20
         ),
         DictionaryScopeFinish::Written(_)
     ));
-    assert_eq!(state.literal_value("d", registry), Some("x NEW"));
-    tcl_compiler::variable_bindings::destroy_literal_binding(&mut state, "d", 30, registry);
+    assert_eq!(state.literal_value("d", registry.facts()), Some("x NEW"));
+    tcl_compiler::variable_bindings::destroy_literal_binding(&mut state, "d", 30, registry.facts());
     assert_eq!(
         finish_dictionary_scope(
             &mut state,
             &activation,
             InvocationCompletionRoute::Tcl(CompletionCode::Ok),
-            registry,
+            registry.facts(),
             40
         ),
         DictionaryScopeFinish::Skipped
@@ -143,47 +143,50 @@ fn jim_retains_missing_update_keys_and_skips_abrupt_with_writeback() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("jim").commands();
     let mut state = ResolveContext::for_function("::p");
-    state.define_literal("d", "", registry);
-    state.define_literal("v", "OLD", registry);
+    state.define_literal("d", "", registry.facts());
+    state.define_literal("v", "OLD", registry.facts());
     let activation = enter(
         &mut state,
         DictionaryScopeSpec::Update,
         &["d", "absent", "v", "body"],
         registry,
     );
-    assert_eq!(state.literal_value("v", registry), Some("OLD"));
+    assert_eq!(state.literal_value("v", registry.facts()), Some("OLD"));
     assert!(matches!(
         finish_dictionary_scope(
             &mut state,
             &activation,
             InvocationCompletionRoute::Tcl(CompletionCode::Error),
-            registry,
+            registry.facts(),
             20,
         ),
         DictionaryScopeFinish::Written(_)
     ));
-    assert_eq!(state.literal_value("d", registry), Some("absent OLD"));
-    state.define_literal("d", "x OLD", registry);
+    assert_eq!(
+        state.literal_value("d", registry.facts()),
+        Some("absent OLD")
+    );
+    state.define_literal("d", "x OLD", registry.facts());
     let activation = enter(
         &mut state,
         DictionaryScopeSpec::With,
         &["d", "body"],
         registry,
     );
-    state.define_literal("x", "NEW", registry);
+    state.define_literal("x", "NEW", registry.facts());
     let route = InvocationCompletionRoute::Tcl(CompletionCode::Error);
     assert_eq!(
-        finish_dictionary_scope(&mut state, &activation, route, registry, 30,),
+        finish_dictionary_scope(&mut state, &activation, route, registry.facts(), 30,),
         DictionaryScopeFinish::Skipped
     );
-    assert_eq!(state.literal_value("d", registry), Some("x OLD"));
+    assert_eq!(state.literal_value("d", registry.facts()), Some("x OLD"));
 }
 #[test]
 fn scope_keysets_join_and_relocate_without_losing_physical_dependencies() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl9.0").commands();
     let mut state = ResolveContext::for_function("::p");
-    state.define_literal("d", "x OLD", registry);
+    state.define_literal("d", "x OLD", registry.facts());
     let activation = enter(
         &mut state,
         DictionaryScopeSpec::With,
@@ -225,8 +228,8 @@ fn entry_array_conflict_preserves_only_preceding_mapping_stores() {
     state.invocation_dialect = Some(tcl_native_model::InvocationDialect::of_profile(
         registry.profile().unwrap(),
     ));
-    state.define_literal("d", "first NEW second OTHER", registry);
-    state.define_literal("blocked(k)", "OLD", registry);
+    state.define_literal("d", "first NEW second OTHER", registry.facts());
+    state.define_literal("blocked(k)", "OLD", registry.facts());
     let words = ["d", "first", "ok", "second", "blocked", "body"];
     let arguments = InvocationArguments::literals(&words).with_profile(registry.profile());
     let DictionaryScopeSelection::Selected(plan) = DictionaryScopeSpec::Update.select(arguments, 0)
@@ -234,12 +237,15 @@ fn entry_array_conflict_preserves_only_preceding_mapping_stores() {
         panic!("native update grammar");
     };
     assert!(matches!(
-        enter_dictionary_scope(&mut state, &plan, arguments, registry, 10),
+        enter_dictionary_scope(&mut state, &plan, arguments, registry.facts(), 10),
         DictionaryScopeEntry::Invalid
     ));
-    assert_eq!(state.literal_value("ok", registry), Some("NEW"));
-    assert_eq!(state.literal_value("blocked(k)", registry), Some("OLD"));
-    assert_eq!(state.literal_value("blocked", registry), None);
+    assert_eq!(state.literal_value("ok", registry.facts()), Some("NEW"));
+    assert_eq!(
+        state.literal_value("blocked(k)", registry.facts()),
+        Some("OLD")
+    );
+    assert_eq!(state.literal_value("blocked", registry.facts()), None);
 }
 #[test]
 fn source_may_names_do_not_activate_a_known_missing_dictionary() {
@@ -260,7 +266,7 @@ fn source_may_names_do_not_activate_a_known_missing_dictionary() {
         let before = state.clone();
         assert_eq!(state, before);
         assert!(matches!(
-            enter_dictionary_scope(&mut state, phase.plan(), arguments, registry, 10),
+            enter_dictionary_scope(&mut state, phase.plan(), arguments, registry.facts(), 10),
             DictionaryScopeEntry::Invalid
         ));
         assert_eq!(state, before);

@@ -28,7 +28,7 @@ fn analyse(source: &str) -> (SourceCommandBindings, Arc<CommandRegistry>) {
     let bindings = SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::for_profile(registry.profile()),
-        &registry,
+        registry.facts(),
         SourceAnalysisOptions {
             native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
             invocation_dialect: Some(tcl_native_model::InvocationDialect::for_version(
@@ -59,7 +59,7 @@ fn word_variable_sites_equal_the_native_read_inventory_on_every_c_release() {
         let bindings = SourceCommandBindings::analyse_with_options(
             source,
             config,
-            registry,
+            registry.facts(),
             SourceAnalysisOptions {
                 invocation_dialect: Some(tcl_native_model::InvocationDialect::for_version(release)),
                 ..SourceAnalysisOptions::default()
@@ -175,7 +175,7 @@ fn reads_in_one_word_keep_their_actual_alias_selection() {
             tcl_compiler::var_resolve::resolve_substitution_access(
                 &access.original_spelling,
                 &access.variable_context,
-                &registry,
+                registry.facts(),
                 tcl_registry::TraceOperation::Read,
             )
         })
@@ -223,7 +223,7 @@ fn array_read_context_follows_index_effects_and_records_nested_reads() {
         assert_eq!(
             access
                 .variable_context
-                .substitution_literal_value("$k", &registry),
+                .substitution_literal_value("$k", registry.facts()),
             Some(wanted)
         );
         let start = usize::try_from(access.source.span.start()).unwrap();
@@ -253,7 +253,7 @@ fn read_snapshot_precedes_its_own_observer_effect() {
     let place = tcl_compiler::var_resolve::resolve_substitution_access(
         &access.original_spelling,
         &access.variable_context,
-        &registry,
+        registry.facts(),
         tcl_registry::TraceOperation::Read,
     );
     assert!(place.observed);

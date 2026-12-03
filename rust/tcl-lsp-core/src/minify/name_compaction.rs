@@ -261,7 +261,7 @@ pub(super) fn compact_names(
         input,
         dialect: input.unit_profile(),
         config: input.lexer_config(),
-        registry: context.commands(),
+        registry: context.commands().facts(),
         context: &context,
         identities,
     };
@@ -284,7 +284,7 @@ pub(super) fn compact_names(
             context
                 .context()
                 .resolve_spec_in_realm(
-                    context.commands(),
+                    context.commands().facts(),
                     name,
                     tcl_dialect::model::InvocationRealm::RuleLoader,
                 )

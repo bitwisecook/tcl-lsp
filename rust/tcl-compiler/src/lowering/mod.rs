@@ -23,9 +23,9 @@
 //! name and converted to a typed IR statement.
 
 use std::collections::{HashMap, HashSet};
+use tcl_registry::facts::FactView;
 
 use tcl_lexer::TokenType;
-use tcl_registry::CommandRegistry;
 use tcl_registry::events::IrulesExecutionContext;
 
 use crate::alias::CommandAliasMap;
@@ -189,7 +189,7 @@ impl OriginalBodyLoweringTemplate {
     pub fn lower(
         text: &str,
         namespace: &str,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         config: tcl_lexer::LexerConfig,
         dialect: Option<&'static tcl_dialect::DialectProfile>,
     ) -> Self {
@@ -212,7 +212,7 @@ impl OriginalBodyLoweringTemplate {
         &self,
         text: &str,
         namespace: &str,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         config: tcl_lexer::LexerConfig,
         dialect: Option<&'static tcl_dialect::DialectProfile>,
     ) -> bool {
@@ -282,13 +282,13 @@ enum SourceEntryOrigin {
 /// Standalone authoring driver. It supplies no runtime or Native entry.
 #[derive(Clone, Copy)]
 pub(crate) struct StandaloneSourceInput<'a> {
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     input: &'a crate::analyser::ResolvedAnalysisInput,
 }
 
 impl<'a> StandaloneSourceInput<'a> {
     pub(crate) fn retain(
-        registry: &'a CommandRegistry,
+        registry: FactView<'a>,
         input: &'a crate::analyser::ResolvedAnalysisInput,
         config: tcl_lexer::LexerConfig,
         profile: Option<&tcl_dialect::DialectProfile>,
@@ -416,7 +416,7 @@ pub struct Lowerer<'r> {
     /// Whether we're inside a `namespace eval` body.
     in_namespace_eval: bool,
     /// Command registry for arg-role queries.
-    registry: &'r CommandRegistry,
+    registry: FactView<'r>,
     /// The document's own command declarations (`# tcl-lsp: stub` blocks and
     /// `<dialect>.tcl.stubs` sidecars), unioned with the catalogue's answer
     /// through [`Self::command_surface`]. `None` for a document that
@@ -809,7 +809,7 @@ impl Lowerer<'_> {
 /// profile; a profile-less registry abstains from resolution. Use
 /// [`lower_to_ir_with_dialect`] to honour a document's dialect.
 #[must_use]
-pub fn lower_to_ir(source: &str, registry: &CommandRegistry) -> Module {
+pub fn lower_to_ir(source: &str, registry: FactView<'_>) -> Module {
     // dialect-drift-ok: the test-only entry point — every production caller
     // goes through `lower_to_ir_with_config` / `_with_dialect` with the
     // document's own config. The command world fails closed on a lexer
@@ -840,7 +840,7 @@ mod body_cache_eligible_tests;
 #[must_use]
 pub fn lower_to_ir_with_config(
     source: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
 ) -> Module {
     lower_with(Lowerer::with_config(registry, config), source)
@@ -859,7 +859,7 @@ pub fn lower_to_ir_with_config(
 #[must_use]
 pub fn lower_to_ir_with_dialect(
     source: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Module {
@@ -887,7 +887,7 @@ pub fn lower_to_ir_with(lowerer: Lowerer<'_>, source: &str) -> Module {
 /// [`Lowerer::for_bytecode`]). Analysis callers keep the structured IR via
 /// [`lower_to_ir`].
 #[must_use]
-pub fn lower_to_ir_for_bytecode(source: &str, registry: &CommandRegistry) -> Module {
+pub fn lower_to_ir_for_bytecode(source: &str, registry: FactView<'_>) -> Module {
     let profile = registry.profile();
     lower_to_ir_for_bytecode_with_dialect(
         source,
@@ -905,7 +905,7 @@ pub fn lower_to_ir_for_bytecode(source: &str, registry: &CommandRegistry) -> Mod
 #[must_use]
 pub fn lower_to_ir_for_bytecode_with_dialect(
     source: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Module {
@@ -942,7 +942,7 @@ fn sources_files_directly(dialect: Option<&'static tcl_dialect::DialectProfile>)
 /// execution trace targets it; see
 /// [`tcl_runtime_api::CompileService::compile_traced`].
 #[must_use]
-pub fn lower_to_ir_traced(source: &str, registry: &CommandRegistry) -> Module {
+pub fn lower_to_ir_traced(source: &str, registry: FactView<'_>) -> Module {
     let profile = registry.profile();
     lower_to_ir_traced_with_dialect(
         source,
@@ -958,7 +958,7 @@ pub fn lower_to_ir_traced(source: &str, registry: &CommandRegistry) -> Module {
 #[must_use]
 pub fn lower_to_ir_traced_with_config(
     source: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
 ) -> Module {
     lower_to_ir_traced_with_dialect(source, registry, config, None)
@@ -971,7 +971,7 @@ pub fn lower_to_ir_traced_with_config(
 #[must_use]
 pub fn lower_to_ir_traced_with_dialect(
     source: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Module {

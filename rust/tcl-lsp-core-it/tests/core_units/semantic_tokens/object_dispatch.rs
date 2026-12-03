@@ -62,11 +62,11 @@ fn object_method_options_resolve_via_registry() {
     super::super::install_surfaces();
     let registry = release_reg("tcl9.0");
     let src = "package require ticklecharts\nset chart [ticklecharts::chart new]\n$chart Xaxis -name {v(anode), V} -type value -min 0.4 -splitLine {show True}\n";
-    let cu = CompilationUnit::build_for(src, &registry, false);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
     let toks = decode_semantic(&full_with_cu(
         src,
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
-        &registry,
+        registry.facts(),
         Some(&cu),
     ));
     let ks: Vec<u32> = toks.iter().map(|&(_, _, _, k, _)| k).collect();
@@ -99,11 +99,11 @@ fn direct_constructor_dispatch_resolves_method() {
     super::super::install_surfaces();
     let registry = reg();
     let src = "[ticklecharts::chart new] Yaxis -name Y -max 10\n";
-    let cu = CompilationUnit::build_for(src, &registry, false);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
     let toks = decode_semantic(&full_with_cu(
         src,
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
-        &registry,
+        registry.facts(),
         Some(&cu),
     ));
     let ks: Vec<u32> = toks.iter().map(|&(_, _, _, k, _)| k).collect();
@@ -134,7 +134,7 @@ fn collection_dispatch_resolves_user_configurable_method() {
                  method add {pin} { ::dict append Pins $pin [::Pin new] }\n\
                  method cfg {pin node} { [::dict get $Pins $pin] configure -node $node }\n\
                }\n";
-    let cu = CompilationUnit::build_for(src, &registry, false);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
     let analysis = Analyser::new().analyse(src, "tcl9.0");
     // The dispatch line carries `dict` (a `defaultLibrary` Function); the
     // resolved *method* is a plain Function (no `defaultLibrary`), which is
@@ -148,7 +148,7 @@ fn collection_dispatch_resolves_user_configurable_method() {
     let plain = decode_semantic(&full_with_cu(
         src,
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
-        &registry,
+        registry.facts(),
         Some(&cu),
     ));
     assert!(
@@ -159,7 +159,7 @@ fn collection_dispatch_resolves_user_configurable_method() {
     let toks = decode_semantic(&full_with_cu_and_analysis(
         src,
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
-        &registry,
+        registry.facts(),
         Some(&cu),
         Some(&analysis),
     ));
@@ -187,12 +187,12 @@ fn dict_for_loop_var_dispatch_resolves() {
                  method add {p} { ::dict append Pins $p [::Pin new] }\n\
                  method dump {} { ::dict for {k pin} $Pins { ::puts [$pin configure -node] } }\n\
                }\n";
-    let cu = CompilationUnit::build_for(src, &registry, false);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
     let analysis = Analyser::new().analyse(src, "tcl9.0");
     let toks = decode_semantic(&full_with_cu_and_analysis(
         src,
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
-        &registry,
+        registry.facts(),
         Some(&cu),
         Some(&analysis),
     ));
@@ -286,12 +286,12 @@ fn receiver_dispatch_colours_the_method_word() {
             true,
         ),
     ] {
-        let cu = CompilationUnit::build_for(src, &registry, false);
+        let cu = CompilationUnit::build_for(src, registry.facts(), false);
         let analysis = Analyser::new().analyse(src, "tcl9.0");
         let toks = decode_semantic(&full_with_cu_and_analysis(
             src,
             tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
-            &registry,
+            registry.facts(),
             Some(&cu),
             Some(&analysis),
         ));
@@ -317,12 +317,12 @@ fn widget_method_tokens_follow_the_resolved_tk_lifecycle() {
     for (dialect, expected) in [("tcl9.0", false), ("tcl9.1", true)] {
         let profile = tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile();
         let registry = tcl_registry::model::ingress::static_context_for(dialect).commands();
-        let cu = CompilationUnit::build_for(src, registry, false);
+        let cu = CompilationUnit::build_for(src, registry.facts(), false);
         let analysis = Analyser::new().analyse(src, dialect);
         let tokens = decode_semantic(&full_with_cu_and_analysis(
             src,
             profile,
-            registry,
+            registry.facts(),
             Some(&cu),
             Some(&analysis),
         ));
@@ -356,12 +356,12 @@ fn my_call_inside_apply_lambda_body_does_not_resolve() {
                \x20   method helper {} {}\n\
                \x20   method run {} { apply {{} {my helper}} }\n\
                }\n";
-    let cu = CompilationUnit::build_for(src, &registry, false);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
     let analysis = Analyser::new().analyse(src, "tcl9.0");
     let toks = decode_semantic(&full_with_cu_and_analysis(
         src,
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
-        &registry,
+        registry.facts(),
         Some(&cu),
         Some(&analysis),
     ));
@@ -387,12 +387,12 @@ fn snit_typemethod_call_does_not_type_handle() {
                \x20   typemethod spawn {} {} }\n\
                set x [Engine spawn]\n\
                $x run\n";
-    let cu = CompilationUnit::build_for(src, &registry, false);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
     let analysis = Analyser::new().analyse(src, "tcl9.0");
     let toks = decode_semantic(&full_with_cu_and_analysis(
         src,
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
-        &registry,
+        registry.facts(),
         Some(&cu),
         Some(&analysis),
     ));
@@ -417,12 +417,12 @@ fn my_configure_property_options_resolve() {
                \x20   property node\n\
                \x20   constructor {} { my configure -node 0 }\n\
                }\n";
-    let cu = CompilationUnit::build_for(src, &registry, false);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
     let analysis = Analyser::new().analyse(src, "tcl9.0");
     let toks = decode_semantic(&full_with_cu_and_analysis(
         src,
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
-        &registry,
+        registry.facts(),
         Some(&cu),
         Some(&analysis),
     ));
@@ -668,12 +668,12 @@ fn tcloo_dispatch_pattern_fixture() {
     let registry = release_reg("tcl9.0");
     let mut failures = Vec::new();
     for &(name, src, method, line, expect) in cases {
-        let cu = CompilationUnit::build_for(src, &registry, false);
+        let cu = CompilationUnit::build_for(src, registry.facts(), false);
         let analysis = Analyser::new().analyse(src, "tcl9.0");
         let toks = decode_semantic(&full_with_cu_and_analysis(
             src,
             tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
-            &registry,
+            registry.facts(),
             Some(&cu),
             Some(&analysis),
         ));
@@ -773,12 +773,12 @@ fn dict_map_in_return_dispatch_resolves() {
                  method add {p} { ::dict append Pins $p [::Pin new] }\n\
                  method nodes {} { ::return [::dict map {k pin} $Pins {$pin configure -node}] }\n\
                }\n";
-    let cu = CompilationUnit::build_for(src, &registry, false);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
     let analysis = Analyser::new().analyse(src, "tcl9.0");
     let toks = decode_semantic(&full_with_cu_and_analysis(
         src,
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
-        &registry,
+        registry.facts(),
         Some(&cu),
         Some(&analysis),
     ));
@@ -798,12 +798,12 @@ fn malformed_braced_object_handle_does_not_resolve_a_method() {
     let src = "oo::configurable create Pin { property node }\n\
                set p [Pin new]\n\
                ${p configure -node 5\n";
-    let cu = CompilationUnit::build_for(src, &registry, false);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
     let analysis = Analyser::new().analyse(src, "tcl9.0");
     let toks = decode_semantic(&full_with_cu_and_analysis(
         src,
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
-        &registry,
+        registry.facts(),
         Some(&cu),
         Some(&analysis),
     ));

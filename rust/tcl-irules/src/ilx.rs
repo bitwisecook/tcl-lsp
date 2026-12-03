@@ -28,7 +28,7 @@ use tcl_compiler::registry_invocation::{
     source_remote_first_operand_associations,
 };
 use tcl_lexer::{ExecutablePart, Span};
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 use tcl_registry::remote_method::{MethodWord, RemoteDispatch, RemoteFamily};
 
 /// The separately retained literal plugin and extension source labels.
@@ -83,7 +83,7 @@ pub struct IlxMethodCall {
 
 /// Literal method source cards from the supplied immutable command store.
 #[must_use]
-pub fn ilx_method_calls(source: &str, registry: &CommandRegistry) -> Vec<IlxMethodCall> {
+pub fn ilx_method_calls(source: &str, registry: FactView<'_>) -> Vec<IlxMethodCall> {
     if registry.remote_method_commands().is_empty() {
         return Vec::new();
     }

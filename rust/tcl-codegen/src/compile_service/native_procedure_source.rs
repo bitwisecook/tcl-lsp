@@ -39,7 +39,7 @@ impl NativeCompiledProcedure {
     /// Refuses unavailable declaration ownership, metadata or source geometry.
     pub fn lower(
         request: &OriginalProcedureCompileRequest,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         profile: &'static tcl_dialect::DialectProfile,
         entry: &NativeCompilationEntry,
         dispatch: ProcedureDispatch,
@@ -135,7 +135,7 @@ impl NativeCompiledProcedure {
     pub fn original_compiled_body<'a>(
         &self,
         module: &'a Module,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         entry: &NativeCompilationEntry,
     ) -> Option<(ProcedureId, &'a Procedure)> {
         if !self.request.matches_entry(entry)

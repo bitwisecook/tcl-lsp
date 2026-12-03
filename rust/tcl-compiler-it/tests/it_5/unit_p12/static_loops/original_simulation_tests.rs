@@ -24,7 +24,7 @@ fn selected_analysis_policy() -> FoldPolicy {
     let registry = supplied.commands();
     let profile = registry.profile().unwrap();
     FoldPolicy::for_retained_entry(
-        registry,
+        registry.facts(),
         Some(tcl_native_model::InvocationDialect::of_profile(profile)),
         &tcl_lexer::LexerConfig::from_grammar(profile.grammar),
     )

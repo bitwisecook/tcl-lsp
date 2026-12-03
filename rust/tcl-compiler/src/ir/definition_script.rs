@@ -22,7 +22,8 @@ use super::{CommandTokens, Module, ProcedureId};
 use crate::analyser::ResolvedAnalysisInput;
 use crate::command_binding::SourceAnalysisEntry;
 use tcl_lexer::{LexerConfig, NativeWord, SourceImage, Span};
-use tcl_registry::{CommandRegistry, RegistrySemanticKey};
+use tcl_registry::RegistrySemanticKey;
+use tcl_registry::facts::FactView;
 
 pub(crate) struct DefinitionScriptLayout {
     pub body: usize,
@@ -79,7 +80,7 @@ impl OriginalDefinitionScriptSource {
         id: ProcedureId,
         tokens: &CommandTokens,
         layout: &DefinitionScriptLayout,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<Self> {
         let DefinitionScriptLayout {
             body,
@@ -102,6 +103,7 @@ impl OriginalDefinitionScriptSource {
             || input
                 .borrowed_context_registry()
                 .commands()
+                .facts()
                 .snapshot()
                 .semantic_key()
                 != registry.snapshot().semantic_key()
@@ -172,7 +174,7 @@ impl OriginalDefinitionScriptSource {
         })
     }
 
-    fn matches(&self, module: &Module, id: ProcedureId, registry: &CommandRegistry) -> bool {
+    fn matches(&self, module: &Module, id: ProcedureId, registry: FactView<'_>) -> bool {
         self.id == id
             && module.procedure_ids.owns(id)
             && self.image == module.source
@@ -234,7 +236,7 @@ impl Module {
         &mut self,
         tokens: &CommandTokens,
         layout: &DefinitionScriptLayout,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> ProcedureId {
         let id = self.procedure_ids.allocate();
         if let Some(source) =
@@ -249,7 +251,7 @@ impl Module {
     pub(crate) fn original_class_definition_body_source(
         &self,
         class: &crate::analyser::ClassDef,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<OriginalDefinitionScriptSource> {
         let mut selected = self.original_definition_scripts.keys().filter_map(|id| {
             let source = self.original_definition_script_source(*id, registry)?;
@@ -273,7 +275,7 @@ impl Module {
     pub fn original_definition_script_source(
         &self,
         id: ProcedureId,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<&OriginalDefinitionScriptSource> {
         let source = self.original_definition_scripts.get(&id)?;
         source.matches(self, id, registry).then_some(())?;

@@ -19,13 +19,14 @@
 //! Retain original CFG lookup holders independently of reporting procedure names.
 
 use super::{
-    Binding, BindingInvocationMetadata, BlockId, CfgFunction, CommandRegistry, HashMap, MayBinding,
+    Binding, BindingInvocationMetadata, BlockId, CfgFunction, HashMap, MayBinding,
     ModuleCommandBindings, nqn, source_binding, source_binding_from_original_input,
 };
 use crate::ir::{CommandBindingSites, CommandTokens, ExecutionNamespace, Statement};
 use crate::signature_scan::scope::SignatureSourceNameInput;
 use tcl_names::command::BindingKind;
 use tcl_names::namespace::SourceNamespaceKey;
+use tcl_registry::facts::FactView;
 
 /// Whole original invocation grammar and its separately retained lookup holder.
 /// This supplies no variable activation, procedure publication or Native frame.
@@ -46,7 +47,7 @@ pub(super) struct CfgLookupContexts {
 impl CfgLookupContexts {
     pub(super) fn new(
         cfg: &CfgFunction,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         seed: &ModuleCommandBindings,
     ) -> Self {
         let standalone = standalone_namespace(cfg).map(|namespace| CfgPointContext {
@@ -110,7 +111,7 @@ impl CfgLookupContexts {
 
     pub(super) fn metadata<'a>(
         cfg: &'a CfgFunction,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> BindingInvocationMetadata<'a> {
         if matches!(
             &cfg.metadata_context,
@@ -196,7 +197,7 @@ impl CfgLookupContexts {
 
 fn original_point(
     cfg: &CfgFunction,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     seed: &ModuleCommandBindings,
     tokens: &CommandTokens,
 ) -> Option<CfgPointContext> {

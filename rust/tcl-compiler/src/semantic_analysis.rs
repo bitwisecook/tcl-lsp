@@ -32,8 +32,9 @@ mod source_metadata;
 
 pub use source_metadata::{ConditionalSourceInvocationMetadata, ConditionalSourceMetadata};
 
+use tcl_registry::facts::FactView;
 use tcl_registry::model::semantic::SemanticContext;
-use tcl_registry::{CommandRegistry, EffectFootprint, RegistrySemanticKey};
+use tcl_registry::{EffectFootprint, RegistrySemanticKey};
 
 use crate::completion::CompletionObligations;
 use crate::dispatch_proof::DispatchEntryAssumption;
@@ -239,7 +240,7 @@ impl SemanticAnalysisBundle {
     /// semantic context and dispatch entry contract.
     #[must_use]
     pub fn build(
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         context: Option<SemanticContext>,
         script: &Script,
         entry_assumption: DispatchEntryAssumption,
@@ -260,7 +261,7 @@ impl SemanticAnalysisBundle {
     /// supplies no entered Native command, frame or compiler admission.
     #[must_use]
     pub fn build_with_metadata_context(
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         context: Option<InvocationMetadataContext<'_>>,
         script: &Script,
         entry_assumption: DispatchEntryAssumption,
@@ -314,7 +315,7 @@ impl SemanticAnalysisBundle {
     /// invocation fails GVN's closed-world eligibility predicate.
     #[must_use]
     pub fn build_for_interactive_analysis(
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         context: Option<SemanticContext>,
         script: &Script,
         entry_assumption: DispatchEntryAssumption,
@@ -334,7 +335,7 @@ impl SemanticAnalysisBundle {
     /// profile-context fallback. Retained source grammar stays independent.
     #[must_use]
     pub fn build_for_interactive_analysis_with_metadata_context(
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         context: Option<InvocationMetadataContext<'_>>,
         script: &Script,
         entry_assumption: DispatchEntryAssumption,
@@ -408,7 +409,7 @@ impl SemanticAnalysisBundle {
     /// frame or execution facts; missing or foreign input stays unavailable.
     #[must_use]
     pub fn unavailable_with_metadata_context(
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         context: Option<InvocationMetadataContext<'_>>,
     ) -> Self {
         let context = context.filter(|context| context.matches_registry(registry));
@@ -445,7 +446,7 @@ impl SemanticAnalysisBundle {
     /// Whether this store has the same complete semantic identity as the
     /// registry that selected this bundle's invocation facts.
     #[must_use]
-    pub fn matches_registry(&self, registry: &CommandRegistry) -> bool {
+    pub fn matches_registry(&self, registry: FactView<'_>) -> bool {
         self.registry_key
             .as_ref()
             .is_some_and(|key| *key == registry.snapshot().semantic_key())

@@ -22,7 +22,8 @@ use super::{CommandWord, ExecutionNamespace, VariableWriteEffects};
 use crate::command_binding::ModuleCommandBindings;
 use crate::registry_invocation::InvocationMetadataContext;
 use tcl_lexer::{LexerConfig, SourceMap};
-use tcl_registry::{ArgRole, BodyKind, CommandRegistry, ScriptTiming, Traits};
+use tcl_registry::facts::FactView;
+use tcl_registry::{ArgRole, BodyKind, ScriptTiming, Traits};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum ReadPurpose {
@@ -31,7 +32,7 @@ enum ReadPurpose {
 }
 
 struct FootprintContext<'a> {
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     metadata: InvocationMetadataContext<'a>,
     namespace: &'a ExecutionNamespace,
     config: LexerConfig,
@@ -66,7 +67,7 @@ impl VariableWriteEffects {
 /// Materialized text is value syntax, never an original child invocation.
 pub(crate) fn script_value_possible_writes_with_metadata_context(
     text: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     bindings: &ModuleCommandBindings,
     namespace: &ExecutionNamespace,
     metadata: Option<InvocationMetadataContext<'_>>,
@@ -97,7 +98,7 @@ pub(crate) fn script_value_possible_writes_with_metadata_context(
 /// because that same body contains `$name`. No child command receipt is issued.
 pub(crate) fn script_value_name_ownership_with_metadata_context(
     text: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     bindings: &ModuleCommandBindings,
     namespace: &ExecutionNamespace,
     metadata: InvocationMetadataContext<'_>,
@@ -128,7 +129,7 @@ pub(crate) fn script_value_name_ownership_with_metadata_context(
 /// values, using the same closed source lookup as materialized script advice.
 pub(crate) fn command_possible_footprint_with_metadata_context(
     words: &[CommandWord],
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     bindings: &ModuleCommandBindings,
     namespace: &ExecutionNamespace,
     metadata: InvocationMetadataContext<'_>,
@@ -152,7 +153,7 @@ pub(crate) fn command_possible_footprint_with_metadata_context(
 /// Read/write metadata and re-evaluated values remain conditional source facts.
 pub(crate) fn command_possible_reads_with_metadata_context(
     words: &[CommandWord],
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     bindings: &ModuleCommandBindings,
     namespace: &ExecutionNamespace,
     metadata: InvocationMetadataContext<'_>,
@@ -199,7 +200,7 @@ pub(crate) fn command_possible_reads_with_metadata_context(
 /// Conditional expression branches contribute possible names only.
 pub(crate) fn expression_possible_writes_with_metadata_context(
     expression: &crate::expr_ast::ExprNode,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     bindings: &ModuleCommandBindings,
     namespace: &ExecutionNamespace,
     metadata: Option<InvocationMetadataContext<'_>>,

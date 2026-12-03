@@ -86,10 +86,11 @@ impl CommandRegistry {
         words: InvocationWords<'_>,
         realm: tcl_dialect::model::InvocationRealm,
     ) -> VariableReadProjection {
-        if words
-            .head_literal()
-            .is_none_or(|name| context.resolve_spec_in_realm(self, name, realm).is_none())
-        {
+        if words.head_literal().is_none_or(|name| {
+            context
+                .resolve_spec_in_realm(self.facts(), name, realm)
+                .is_none()
+        }) {
             return VariableReadProjection {
                 opaque_variable_frame: true,
                 ..VariableReadProjection::default()
@@ -197,10 +198,11 @@ impl CommandRegistry {
         words: InvocationWords<'_>,
         realm: tcl_dialect::model::InvocationRealm,
     ) -> VariableWriteProjection {
-        if words
-            .head_literal()
-            .is_none_or(|name| context.resolve_spec_in_realm(self, name, realm).is_none())
-        {
+        if words.head_literal().is_none_or(|name| {
+            context
+                .resolve_spec_in_realm(self.facts(), name, realm)
+                .is_none()
+        }) {
             return VariableWriteProjection {
                 opaque_variable_frame: true,
                 ..VariableWriteProjection::default()

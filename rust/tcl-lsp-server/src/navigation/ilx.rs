@@ -90,7 +90,7 @@ impl Backend {
             path,
             text: &doc.text,
         };
-        let ctx = core_ilx::IlxContext::new(&registry, self.store.as_ref())
+        let ctx = core_ilx::IlxContext::new(registry.facts(), self.store.as_ref())
             .with_analysis(&analysis)
             .with_open_documents(&open)
             .with_plugins(&plugins);
@@ -197,7 +197,7 @@ impl Backend {
         // under its own analysis rather than reported as having no sites.
         let (registration, call, siblings) = {
             let ctx = core_ilx::IlxContext {
-                registry: &registry,
+                registry: registry.facts(),
                 analysis: analysis.as_deref(),
                 files: core_ilx::IlxFiles::new(store).with_open_documents(&open),
                 plugins: &plugins,
@@ -221,7 +221,7 @@ impl Backend {
         };
         self.supply_sibling_rule_inputs(&mut open, siblings).await;
         let ctx = core_ilx::IlxContext {
-            registry: &registry,
+            registry: registry.facts(),
             analysis: analysis.as_deref(),
             files: core_ilx::IlxFiles::new(store).with_open_documents(&open),
             plugins: &plugins,
@@ -318,7 +318,7 @@ impl Backend {
         let siblings = core_ilx::sibling_rule_files_from_registration(
             &path,
             core_ilx::IlxContext {
-                registry: &registry,
+                registry: registry.facts(),
                 analysis: None,
                 files: core_ilx::IlxFiles::new(self.store.as_ref()).with_open_documents(&open),
                 plugins: &plugins,
@@ -326,7 +326,7 @@ impl Backend {
         );
         self.supply_sibling_rule_inputs(&mut open, siblings).await;
         let ctx = core_ilx::IlxContext {
-            registry: &registry,
+            registry: registry.facts(),
             analysis: None,
             files: core_ilx::IlxFiles::new(self.store.as_ref()).with_open_documents(&open),
             plugins: &plugins,

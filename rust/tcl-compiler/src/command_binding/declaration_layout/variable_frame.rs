@@ -33,7 +33,7 @@ impl SourceOriginalVariableFrame {
     // Conditional authored procedure layout only; no entered frame or cell.
     pub(crate) fn from_authored_scalar_source(
         tokens: &crate::ir::CommandTokens,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<Self> {
         let binding = tokens.source_binding.as_ref()?;
         let scope = binding.original_authored_scalar_body_scope(tokens, registry)?;

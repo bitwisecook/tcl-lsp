@@ -18,19 +18,84 @@
 
 //! The command implementation a compiler hook depends on: hook presence, the lookup it performs and its prerequisites.
 
-use super::introspection_grammars::{
-    INFO_COROUTINE_IMPLEMENTATION, INFO_EXISTS_IMPLEMENTATION, INFO_LEVEL_IMPLEMENTATION,
-    NAMESPACE_CODE_IMPLEMENTATION, NAMESPACE_CURRENT_IMPLEMENTATION,
-    NAMESPACE_ORIGIN_IMPLEMENTATION, NAMESPACE_WHICH_IMPLEMENTATION,
-};
-use super::string_grammars::{STRING_EQUAL_IMPLEMENTATION, STRING_LENGTH_IMPLEMENTATION};
 use super::{
     NativeBodyCompilation, NativeCompilationGrammar, NativeCompilationSpec,
     NativeCompilerImplementationLookup,
 };
+use crate::InvocationDialect;
+use crate::native_scalar_compilation::{STRING_EQUAL_IMPLEMENTATION, STRING_LENGTH_IMPLEMENTATION};
 use tcl_dialect::TclVersion;
 use tcl_dialect::model::Family;
-use tcl_native_model::InvocationDialect;
+
+/// The original private `info exists` worker the compiler names.
+pub const INFO_EXISTS_IMPLEMENTATION: NativeCompilerImplementationLookup =
+    NativeCompilerImplementationLookup {
+        ensemble: "::info",
+        member: "exists",
+        slot: "::tcl::info::exists",
+        command: "info",
+        prepended: &["exists"],
+    };
+
+/// The original private `info coroutine` worker the compiler names.
+pub const INFO_COROUTINE_IMPLEMENTATION: NativeCompilerImplementationLookup =
+    NativeCompilerImplementationLookup {
+        ensemble: "::info",
+        member: "coroutine",
+        slot: "::tcl::info::coroutine",
+        command: "info",
+        prepended: &["coroutine"],
+    };
+
+/// The original private `info level` worker the compiler names.
+pub const INFO_LEVEL_IMPLEMENTATION: NativeCompilerImplementationLookup =
+    NativeCompilerImplementationLookup {
+        ensemble: "::info",
+        member: "level",
+        slot: "::tcl::info::level",
+        command: "info",
+        prepended: &["level"],
+    };
+
+/// The original private `namespace which` worker the compiler names.
+pub const NAMESPACE_WHICH_IMPLEMENTATION: NativeCompilerImplementationLookup =
+    NativeCompilerImplementationLookup {
+        ensemble: "::namespace",
+        member: "which",
+        slot: "::tcl::namespace::which",
+        command: "namespace",
+        prepended: &["which"],
+    };
+
+/// The original private `namespace current` worker the compiler names.
+pub const NAMESPACE_CURRENT_IMPLEMENTATION: NativeCompilerImplementationLookup =
+    NativeCompilerImplementationLookup {
+        ensemble: "::namespace",
+        member: "current",
+        slot: "::tcl::namespace::current",
+        command: "namespace",
+        prepended: &["current"],
+    };
+
+/// The original private `namespace origin` worker the compiler names.
+pub const NAMESPACE_ORIGIN_IMPLEMENTATION: NativeCompilerImplementationLookup =
+    NativeCompilerImplementationLookup {
+        ensemble: "::namespace",
+        member: "origin",
+        slot: "::tcl::namespace::origin",
+        command: "namespace",
+        prepended: &["origin"],
+    };
+
+/// The original private `namespace code` worker the compiler names.
+pub const NAMESPACE_CODE_IMPLEMENTATION: NativeCompilerImplementationLookup =
+    NativeCompilerImplementationLookup {
+        ensemble: "::namespace",
+        member: "code",
+        slot: "::tcl::namespace::code",
+        command: "namespace",
+        prepended: &["code"],
+    };
 
 impl NativeCompilationSpec {
     /// Original implementation prerequisites for this compiler purpose.

@@ -208,7 +208,7 @@ impl SourceCommandBindings {
             self.original_compiler_syntax_visits_for_owner(
                 &original,
                 input,
-                registry,
+                registry.facts(),
                 owner,
                 Some(offset),
             ),

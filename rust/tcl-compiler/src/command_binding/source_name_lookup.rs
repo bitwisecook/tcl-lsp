@@ -112,7 +112,7 @@ impl OriginalCommandLookup {
     #[must_use]
     pub fn matching_source_advice_publications<'a, T: Clone + Eq>(
         &self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         declarations: impl IntoIterator<
             Item = (
                 &'a crate::signature_scan::scope::SignatureSourceCommand,
@@ -219,7 +219,7 @@ impl OriginalCommandLookup {
     #[must_use]
     pub fn matching_external_source_advice_publications<'a, T: Clone + Eq>(
         &self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         declarations: impl IntoIterator<
             Item = (&'a crate::signature_scan::scope::SignatureSourceCommand, T),
         >,
@@ -237,7 +237,7 @@ impl OriginalCommandLookup {
     #[must_use]
     pub fn matching_external_source_advice_slots<'a, T: Clone + Eq>(
         &self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         declarations: impl IntoIterator<
             Item = (
                 &'a ByteCommandSlot,

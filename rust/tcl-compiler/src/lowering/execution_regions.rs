@@ -36,7 +36,7 @@ use tcl_syntax::word_rules::WordValueRules;
 /// loader installs the declared surface under the exact written package key.
 #[must_use]
 pub fn declared_surface_package_loader(
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     package: &str,
     policy: tcl_syntax::naming::NamePolicyProtocol,
 ) -> Option<crate::command_binding::TrustedPackageLoader> {
@@ -903,7 +903,7 @@ impl Lowerer<'_> {
 
 fn possible_body_conditions(
     dialect: Option<tcl_native_model::InvocationDialect>,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     selected: &crate::registry_invocation::PossibleBodyInvocation,
 ) -> Vec<crate::execution_region::PossibleBodyCondition> {
     selected

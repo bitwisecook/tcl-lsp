@@ -19,6 +19,7 @@
 //! The `string equal`, `string length`, `regexp` and `regsub` compilers.
 
 use super::*;
+use tcl_registry::NativeOperandSelection;
 
 #[test]
 fn string_equal_retains_raw_member_and_versioned_private_fallback() {

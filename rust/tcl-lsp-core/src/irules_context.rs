@@ -63,7 +63,7 @@ fn event_is_top_level(
 fn lexical_event_handlers(
     source: &str,
     config: tcl_lexer::LexerConfig,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     generation: &tcl_registry::model::ContextRegistry,
     realm: &tcl_compiler::realm::CommandBindingRealm,
     events: &tcl_registry::events::EventRegistry,

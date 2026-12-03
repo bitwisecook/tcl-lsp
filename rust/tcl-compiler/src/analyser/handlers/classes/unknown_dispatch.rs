@@ -53,7 +53,7 @@ struct UnknownPathProof {
 ///
 /// Registry data via [`tcl_registry::CommandRegistry::is_self_receiver_call`];
 /// the bracket peeling is this function's whole contribution.
-fn bracketed_self_receiver(registry: &tcl_registry::CommandRegistry, head: &str) -> bool {
+fn bracketed_self_receiver(registry: tcl_registry::facts::FactView<'_>, head: &str) -> bool {
     let Some(inner) = head
         .strip_prefix('[')
         .and_then(|h| h.strip_suffix(']'))
@@ -392,7 +392,7 @@ impl Analyser {
             .source_bindings_ref()
             .stamp_original_tokens(&mut tokens);
         let original = crate::registry_invocation::original_expression_operand_advice_for_word(
-            context.commands(),
+            context.commands().facts(),
             &tokens,
             written,
         )?;
@@ -409,8 +409,9 @@ impl Analyser {
         {
             return None;
         }
-        let mut policy = crate::tcl_expr_eval::FoldPolicy::from_registry(context.commands())
-            .with_invocation_dialect(original.dialect);
+        let mut policy =
+            crate::tcl_expr_eval::FoldPolicy::from_registry(context.commands().facts())
+                .with_invocation_dialect(original.dialect);
         policy.word_rules =
             tcl_syntax::word_rules::WordValueRules::from_config(&self.file_lexer_config());
         crate::tcl_expr_eval::evaluate_expr_with_constants(
@@ -539,9 +540,10 @@ impl Analyser {
         // typed by the self-receiver hook and the definition grammar.
         let head = seg.name();
         let receiver_is_self = registry
+            .facts()
             .method_dispatch_keyword(head)
             .is_some_and(|kind| kind == tcl_registry::registry::MethodDispatchKind::SelfDispatch)
-            || bracketed_self_receiver(registry, head);
+            || bracketed_self_receiver(registry.facts(), head);
         if receiver_is_self
             && let Some(manufacturer) = args.first().and_then(|kw| meta.grammar.manufacturer(kw))
         {
@@ -582,13 +584,14 @@ impl Analyser {
             };
         }
         let completion = self.segment_invocation_completion(seg);
-        if registry.method_dispatch_keyword(seg.name())
+        if registry.facts().method_dispatch_keyword(seg.name())
             == Some(tcl_registry::registry::MethodDispatchKind::NextChain)
         {
             if completion != tcl_registry::registry::InvocationCompletion::FallsThrough {
                 return UnknownBodyEvidence::ReturnsSomethingElse;
             }
             let anchor_arg = registry
+                .facts()
                 .arg_indices_for_role(seg.name(), &args, tcl_registry::ArgRole::Name)
                 .into_iter()
                 .next();

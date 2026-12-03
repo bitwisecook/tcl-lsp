@@ -42,7 +42,7 @@ fn original_initial_table_selects_the_registered_handler() {
         let bindings = SourceCommandBindings::analyse_with_options(
             "proc p {} {}",
             config,
-            registry,
+            registry.facts(),
             tcl_compiler::command_binding::SourceAnalysisOptions {
                 invocation_dialect: Some(dialect),
                 ..Default::default()
