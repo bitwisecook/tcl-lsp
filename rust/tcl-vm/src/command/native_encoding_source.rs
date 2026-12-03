@@ -51,11 +51,18 @@ fn lookup(
             let host = vm.host_rc();
             let catalogue = host.encoding_catalogue();
             names.current_for_value(vm, original)?;
-            let result = catalogue
-                .ok_or(ValueError::CommandProtocolUnavailable(
-                    "original encoding catalogue",
-                ))?
-                .lookup(name);
+            // Stock system encoding names are ASCII. Without a provider, a
+            // non-ASCII name cannot name a stock codec; a provider remains
+            // authoritative for any additional names it supplies.
+            let Some(catalogue) = catalogue else {
+                if matches!(purpose, NativeEncodingNamePurpose::System(_)) && !name.is_ascii() {
+                    return Ok(None);
+                }
+                return Err(
+                    ValueError::CommandProtocolUnavailable("original encoding catalogue").into(),
+                );
+            };
+            let result = catalogue.lookup(name);
             names.current_for_value(vm, original)?;
             result.map_err(|_| {
                 ValueError::CommandProtocolUnavailable("original encoding catalogue lookup").into()

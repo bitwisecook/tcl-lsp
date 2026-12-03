@@ -234,65 +234,11 @@ tclsh_group!(
     "lists_strings",
     LISTS_STRINGS_DIVERGENCES
 );
-tclsh_group!(io_scripts_match_tclsh, "io", IO_DIVERGENCES);
+tclsh_group!(io_scripts_match_tclsh, "io", &[]);
 tclsh_group!(control_scripts_match_tclsh, "control", CONTROL_DIVERGENCES);
 
 /// Known divergences of the `control` group.
 const CONTROL_DIVERGENCES: &[Divergence] = &[];
-
-/// Known divergences of the `io` group.
-const IO_DIVERGENCES: &[Divergence] = &[
-    Divergence {
-        case: "encoding_system_names",
-        shell: "tclsh-8.4.20",
-        plan_item: 524,
-    },
-    Divergence {
-        case: "encoding_system_names",
-        shell: "tclsh-8.5.19",
-        plan_item: 524,
-    },
-    Divergence {
-        case: "encoding_system_names",
-        shell: "tclsh-8.6.18",
-        plan_item: 524,
-    },
-    Divergence {
-        case: "encoding_system_names",
-        shell: "tclsh-9.0.4",
-        plan_item: 524,
-    },
-    Divergence {
-        case: "encoding_system_names",
-        shell: "tclsh-9.1.0",
-        plan_item: 524,
-    },
-    Divergence {
-        case: "source_reads_and_closes_the_file",
-        shell: "tclsh-8.4.20",
-        plan_item: 524,
-    },
-    Divergence {
-        case: "source_reads_and_closes_the_file",
-        shell: "tclsh-8.5.19",
-        plan_item: 524,
-    },
-    Divergence {
-        case: "source_reads_and_closes_the_file",
-        shell: "tclsh-8.6.18",
-        plan_item: 524,
-    },
-    Divergence {
-        case: "source_reads_and_closes_the_file",
-        shell: "tclsh-9.0.4",
-        plan_item: 524,
-    },
-    Divergence {
-        case: "source_reads_and_closes_the_file",
-        shell: "tclsh-9.1.0",
-        plan_item: 524,
-    },
-];
 
 /// Known divergences of the `jim` group.
 const JIM_DIVERGENCES: &[Divergence] = &[
