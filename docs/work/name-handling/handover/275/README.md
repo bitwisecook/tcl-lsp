@@ -52,3 +52,18 @@ Not started. What it needs, from the survey:
 - The member records in `class_members.rs`: `PropertyDef`, `MemberSide`, `MemberRetractionRecord`, `RenamedMember`, `DefinitionAbort{,Kind}` look plain and can move; `MethodDef` holds `SourceFormalCount` (so `MethodDef<R>`) and its `impl` (`class_members.rs:86-180`) names `class_hierarchy`, `item_tree` and `ir::MethodKind`, which must become compiler functions or a trait; `ObjectMemberState` names `LogicalSourceObjectMemberState` and stays.
 - `MetaclassProvenance`, `SourceNameAmbiguity`, `ClassCommandFallback`, `OriginalCountedBodyMethod`, `OriginalCountedClass` (`class_def.rs:39-155`) need checking for binding edges.
 - Then the alias `analyser::ClassDef = tcl_model::class_def::ClassDef<BindingReceipts>`, the retired paths, the module-layers rows (`analyser::types` split) and the item's close-out (done-when: no back-edge row into the moved types).
+
+## Item 499
+
+No test moved or was rewritten in P1 or P2: `tcl-model` has no new tests, and the moved types had none inline. 294 test files across 13 crates changed only by the mechanical path rewrite (`tcl_compiler::analyser::ResolvedAnalysisInput` and the other moved names to `tcl_model::`), 188 of them in `tcl-compiler-it` and 76 in `tcl-lsp-core-it`. Their item-499 review (private-state assertions rewritten or deleted with a record) was not done here: it is larger than this step and belongs to item 499's own passes over those crates. The list is `git diff --name-only a5a21037d0 4d83e67971` filtered to test paths.
+
+## Checks at the stopping point (`4d83e67971`)
+
+- Workspace clippy `--all-targets -D warnings`: clean.
+- `make xtask-gates`: 48 of 50 (`registry-axes`, item 558; `file-sizes`, `tcl-cmd-core/src/clock.rs`; both at base).
+- Failure sets by test name (`RUST_MIN_STACK=67108864`, `TCL_LIBRARY` unset, jimsh oracle set), equal to the comparison runs: `tcl-compiler-it` 1,577 (= item 280's HEAD), `tcl-codegen-it` 108 (= 280), `tcl-vm-it` 59 (= 280), `tcl-lsp-core-it` 1,365 (= `4cf36ac016`). Nothing fails only here.
+
+## Next
+
+1. P3: `ClassDef<R>` as above.
+2. P4: close-out (done-when: no back-edge row into the moved types, old paths retired), then items 276 and 277.
