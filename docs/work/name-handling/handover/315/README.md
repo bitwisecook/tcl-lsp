@@ -1,0 +1,35 @@
+# 315 · LSP integration test custody
+
+## Survey
+
+At `e3bdc0ba`, integration coverage is in
+`tcl-lsp-core-it`, `tcl-spectcl-it` and the database and server test
+hosts. `tcl-spectcl-it/tests/it_3/pack_formatting.rs` crosses the
+formatter and pack-loader boundaries. The cold and warm notice geometry
+check fits the loader. The notice-to-action check also crosses LSP and
+SpecTcl. The Jim roster test can take its owning pack when available.
+The old core integration crate owns `tests/conformance` and its
+`libtest-mimic` runner. The conformance corpus uses real Tcl and Jim,
+the VM, and the Rust runtime.
+
+## Work packages
+
+1. Establish the layer-11 test-only `tcl-lsp-it` host. Move
+   pack-formatting, notice-to-action and any roster coverage whose
+   required pack is higher than the feature. Keep loader-only checks
+   in the loader.
+2. Classify old core integration files by feature dependencies. Keep
+   a test in the lowest suitable host that already has access to those
+   APIs. Move the cross-feature remainder to `tcl-lsp-it`. Preserve
+   suite and test identity in the failure comparison.
+3. Move `tests/conformance` with its corpus and row names. Rewrite the
+   xtask runner, test sharding, ownership and test custody paths,
+   relative data lookups and lockfiles.
+4. Check that no package depends on `tcl-lsp-it` and that dev edges
+   respect the layer ledger. Compare the old and moved suites by failing
+   name with all Tcl and Jim oracles and the per-revision engine and
+   runtime. Retain tests for public behavior across the extraction.
+
+## State on 3 December 2026
+
+Survey recorded before the test moves. Item 289 provides the owner APIs.
