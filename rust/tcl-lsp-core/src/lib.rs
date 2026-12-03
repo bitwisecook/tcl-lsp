@@ -39,19 +39,7 @@ const _: fn() = || {
     assert_send_sync::<tcl_compiler::analyser::AnalysisResult>();
 };
 
-/// Cap on [`tcl_compiler::analyser::Scope`]-tree walking depth shared by
-/// every LSP feature provider that recurses over `scope.children`
-/// (document symbols, go-to-definition, the symbol graph, inlay hints,
-/// the inline-variable refactor). Mirrors the compiler analyser's own
-/// `MAX_BODY_DEPTH`: since a `Scope` node is created only for a
-/// `namespace`/`proc`/`method` body, and the analyser already caps body
-/// nesting at that same value, the tree these walkers see can never
-/// exceed it in practice — this cap is defence-in-depth against a scope
-/// tree built or received some other way, and keeps every consumer from
-/// needing its own copy of the same constant. See
-/// `docs/design/compiler/recursive-descent-depth-limits.md`.
-pub(crate) const MAX_SCOPE_WALK_DEPTH: tcl_core_types::RecursionLimit =
-    tcl_core_types::RecursionLimit(256);
+pub(crate) use tcl_ide_model::MAX_SCOPE_WALK_DEPTH;
 
 pub mod call_hierarchy;
 mod caller_frame;
@@ -59,7 +47,7 @@ pub mod code_actions;
 pub mod code_lens;
 pub mod completion;
 pub mod declaration;
-pub mod declaration_outline;
+pub use tcl_ide_names::declaration_outline;
 pub mod definition;
 pub mod diagnostic_report;
 pub(crate) use tcl_ide_model::dispatch_regions;
@@ -79,7 +67,7 @@ pub mod inlay_hints;
 pub mod irules_context;
 pub mod irules_object_refs;
 pub mod linked_editing_range;
-pub mod math_function_symbol;
+pub use tcl_ide_names::math_function_symbol;
 pub mod method_symbol;
 pub mod minify;
 pub mod namespace_import;
@@ -94,14 +82,14 @@ pub mod original_declaration;
 pub mod original_indexed_location;
 pub(crate) use tcl_ide_model::original_invocation;
 pub mod original_member_rename;
-pub mod original_name_edit;
+pub use tcl_ide_names::original_name_edit;
 mod original_oo;
 pub mod package_resolver;
-pub mod procedure_symbol;
+pub use tcl_ide_names::procedure_symbol;
 mod receiver_identity;
 pub mod refactor;
 pub mod references;
-mod registered_instance;
+pub(crate) use tcl_ide_names::registered_instance;
 pub mod rename;
 pub mod rename_safety;
 pub mod selection_range;
@@ -120,7 +108,7 @@ pub mod tk_preview;
 pub mod type_definition;
 pub mod type_hierarchy;
 pub mod variable_symbol;
-pub mod vendor_declaration;
+pub use tcl_ide_names::vendor_declaration;
 pub mod workspace_index;
 pub mod workspace_symbols;
 

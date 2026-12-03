@@ -39,6 +39,17 @@ use tcl_compiler::analyser::AnalysisResult;
 use tcl_lexer::{NativeWord, Span, WordKind};
 use tcl_registry::ArgRole;
 
+/// Original comment/data source classification shared by every variable
+/// cursor and lexical caller-reference gate. Unknown ownership stays unknown.
+#[must_use]
+pub fn offset_is_inert(source: &str, analysis: &AnalysisResult, cursor_off: u32) -> Option<bool> {
+    if offset_in_physical_comment_in_analysis(source, analysis, cursor_off)? {
+        Some(true)
+    } else {
+        offset_in_data_brace_in_analysis(source, analysis, cursor_off)
+    }
+}
+
 /// Current-physical-line compatibility scan for a `#` comment.
 /// It does not retain quoting that starts on an earlier line. Analysis
 /// consumers use `offset_in_physical_comment_in_analysis` and the independent

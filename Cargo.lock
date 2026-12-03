@@ -4843,6 +4843,7 @@ dependencies = [
  "tcl-ide-diagnostics",
  "tcl-ide-diagnostics-fixtures",
  "tcl-ide-format",
+ "tcl-ide-names",
  "tcl-ide-sslictcl",
  "tcl-ide-workspace",
  "tcl-lexer",
@@ -5386,6 +5387,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "tcl-ide-names"
+version = "0.1.0"
+dependencies = [
+ "tcl-compiler",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-ide-model",
+ "tcl-lexer",
+ "tcl-names",
+ "tcl-native-model",
+ "tcl-registry",
+ "tcl-source",
+ "tcl-syntax",
+]
+
+[[package]]
 name = "tcl-ide-sslictcl"
 version = "0.1.0"
 dependencies = [
@@ -5406,7 +5423,9 @@ dependencies = [
  "tcl-compiler",
  "tcl-dialect",
  "tcl-ide-model",
+ "tcl-ide-names",
  "tcl-lexer",
+ "tcl-model",
  "tcl-registry",
 ]
 
@@ -7190,6 +7209,7 @@ dependencies = [
  "tcl-ide-diagnostics",
  "tcl-ide-format",
  "tcl-ide-model",
+ "tcl-ide-names",
  "tcl-ide-symbols",
  "tcl-irules",
  "tcl-lexer",
@@ -7272,6 +7292,7 @@ dependencies = [
  "tcl-ide-f5",
  "tcl-ide-format",
  "tcl-ide-model",
+ "tcl-ide-names",
  "tcl-ide-sslictcl",
  "tcl-ide-workspace",
  "tcl-irules",
@@ -7319,6 +7340,7 @@ dependencies = [
  "tcl-ide-f5",
  "tcl-ide-format",
  "tcl-ide-model",
+ "tcl-ide-names",
  "tcl-ide-sslictcl",
  "tcl-ide-workspace",
  "tcl-lexer",
@@ -7378,6 +7400,7 @@ dependencies = [
  "tcl-ide-diagnostics",
  "tcl-ide-diagnostics-fixtures",
  "tcl-ide-format",
+ "tcl-ide-names",
  "tcl-ide-sslictcl",
  "tcl-ide-workspace",
  "tcl-irules",
@@ -7666,8 +7689,8 @@ dependencies = [
  "tcl-core-types",
  "tcl-dialect",
  "tcl-ide-format",
+ "tcl-ide-names",
  "tcl-lexer",
- "tcl-lsp-core",
  "tcl-model",
  "tcl-native-model",
  "tcl-registry",

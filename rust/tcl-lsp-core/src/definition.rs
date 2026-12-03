@@ -108,7 +108,7 @@ use object_dispatch::{instance_method_definition, lookup_class_member};
 pub(crate) use variables::{
     ParamListPosition, SourceScopeBodySpans, global_vars_needing_qualification,
     linked_var_reference_spans, lookup_var_in_scope_chain, lookup_var_read_at,
-    offset_is_in_parameter_list, offset_is_inert, parameter_list_position_at, scope_body_spans_at,
+    offset_is_in_parameter_list, parameter_list_position_at, scope_body_spans_at,
     source_frame_extent, substituting_var_at_position, var_def_at_declaration_offset,
     visible_variable_names,
 };

@@ -450,7 +450,7 @@ impl Backend {
         Ok(documents
             .iter()
             .all(|(_, consumer_source, consumer_analysis)| {
-                tcl_lsp_core::math_function_symbol::procedure_references_in(
+                tcl_ide_names::math_function_symbol::procedure_references_in(
                     consumer_source,
                     consumer_analysis,
                     declaration_source,

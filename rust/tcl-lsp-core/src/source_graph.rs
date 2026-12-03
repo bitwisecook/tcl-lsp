@@ -351,12 +351,12 @@ impl SourceOrderContext {
         let structure =
             crate::source_structure::SourceStructure::capture(source, Some(analysis), config)?;
         let command_spans = structure
-            .commands
+            .commands()
             .iter()
             .map(|command| command.span)
             .collect();
         let literal_head_commands = structure
-            .commands
+            .commands()
             .iter()
             .filter(|command| {
                 !command.is_partial
@@ -392,7 +392,7 @@ impl SourceOrderContext {
                 .is_some_and(|sequence| sequence.contains(at));
             if body.is_none()
                 && structure
-                    .caller_context_unavailable_bodies
+                    .caller_context_unavailable_bodies()
                     .iter()
                     .any(|span| {
                         span.start() <= at

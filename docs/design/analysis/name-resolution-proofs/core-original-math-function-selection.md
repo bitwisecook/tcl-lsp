@@ -28,8 +28,8 @@ This Rust consumer contract has no native execution receipt.
 
 ## Consumer bindings
 
-- [rust/tcl-lsp-core/src/math_function_symbol.rs](../../../../rust/tcl-lsp-core/src/math_function_symbol.rs), `occurrences`: Reborrow the complete current original expression-function inventory.
-- [rust/tcl-lsp-core/src/math_function_symbol.rs](../../../../rust/tcl-lsp-core/src/math_function_symbol.rs), `select_at_offset`: Select the exact original identifier and retain unknown targets as terminal.
+- [rust/tcl-ide-names/src/math_function_symbol.rs](../../../../rust/tcl-ide-names/src/math_function_symbol.rs), `occurrences`: Reborrow the complete current original expression-function inventory.
+- [rust/tcl-ide-names/src/math_function_symbol.rs](../../../../rust/tcl-ide-names/src/math_function_symbol.rs), `select_at_offset`: Select the exact original identifier and retain unknown targets as terminal.
 - [rust/tcl-compiler/src/command_binding/original_math_function.rs](../../../../rust/tcl-compiler/src/command_binding/original_math_function.rs), `OriginalMathFunctionOccurrence`: Retain actual expression syntax, per-version dispatch and independently selected reference.
 - [rust/tcl-compiler/src/command_binding/original_math_function.rs](../../../../rust/tcl-compiler/src/command_binding/original_math_function.rs), `selected_registry_spec`: Validate the retained Registry semantic key before selecting documentation metadata.
 - [rust/tcl-lsp-core/src/original_call_hierarchy.rs](../../../../rust/tcl-lsp-core/src/original_call_hierarchy.rs), `prepare`: Select the independently retained math-function procedure allocation for readonly hierarchy preparation.
@@ -45,7 +45,7 @@ This Rust consumer contract has no native execution receipt.
 
 ## Evidence
 
-- [rust/tcl-lsp-core/src/math_function_symbol.rs](../../../../rust/tcl-lsp-core/src/math_function_symbol.rs)
+- [rust/tcl-ide-names/src/math_function_symbol.rs](../../../../rust/tcl-ide-names/src/math_function_symbol.rs)
 - [rust/tcl-compiler/src/command_binding/original_math_function.rs](../../../../rust/tcl-compiler/src/command_binding/original_math_function.rs)
 - [rust/tcl-registry/src/model/context.rs](../../../../rust/tcl-registry/src/model/context.rs)
 - [rust/tcl-lsp-core/src/semantic_tokens.rs](../../../../rust/tcl-lsp-core/src/semantic_tokens.rs)

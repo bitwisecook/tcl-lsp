@@ -35,8 +35,8 @@ const COUNTED_NAME_FACADES: &[&str] = &[
     "rust/tcl-lsp-core/src/variable_symbol/rename.rs",
     "rust/tcl-lsp-core/src/original_command_rename.rs",
     "rust/tcl-lsp-core/src/original_member_rename.rs",
-    "rust/tcl-lsp-core/src/math_function_symbol.rs",
-    "rust/tcl-lsp-core/src/procedure_symbol.rs",
+    "rust/tcl-ide-names/src/math_function_symbol.rs",
+    "rust/tcl-ide-names/src/procedure_symbol.rs",
     "rust/tcl-lsp-core/src/completion/original_workspace.rs",
     "rust/tcl-lsp-core/src/inlay_hints.rs",
 ];

@@ -145,7 +145,7 @@ impl Backend {
                 )
                 .await?;
             let text = doc.text.clone();
-            if tcl_lsp_core::declaration_outline::is_declaration_document_from_analysis(
+            if tcl_ide_names::declaration_outline::is_declaration_document_from_analysis(
                 &text, &analysis,
             ) {
                 crate::rt::spawn_blocking(move || {

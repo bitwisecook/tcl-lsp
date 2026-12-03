@@ -755,7 +755,7 @@ fn original_caller_read_spans(
         return Vec::new();
     };
     let calls = structure
-        .commands
+        .commands()
         .iter()
         .filter(|command| {
             command.argv.first().is_some_and(|head| {

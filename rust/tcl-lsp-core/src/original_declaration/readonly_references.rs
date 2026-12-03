@@ -351,7 +351,7 @@ pub fn readonly_reference_report(
         report.extend(class_relation_reference_spans(identity, source, analysis));
     }
     if identity.role() != OriginalDeclarationRole::Method(MemberSide::Instance)
-        || identity.object_owner.is_some()
+        || identity.is_object_method()
     {
         return Some(report);
     }

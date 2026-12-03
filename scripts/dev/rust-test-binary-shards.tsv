@@ -279,6 +279,7 @@
 2	tcl-ide-f5::config_diagnostics	test	tcl-ide-f5	config_diagnostics
 2	tcl-ide-model	lib	tcl-ide-model	tcl_ide_model
 2	tcl-ide-model::positions	test	tcl-ide-model	positions
+2	tcl-ide-names	lib	tcl-ide-names	tcl_ide_names
 2	tcl-ide-sslictcl	lib	tcl-ide-sslictcl	tcl_ide_sslictcl
 2	tcl-ide-sslictcl::diagnostics	test	tcl-ide-sslictcl	diagnostics
 2	tcl-ide-workspace	lib	tcl-ide-workspace	tcl_ide_workspace

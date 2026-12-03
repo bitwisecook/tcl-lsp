@@ -114,7 +114,7 @@ impl DefinitionCursorRegion {
 
 /// A completion-only opaque operand under an authentic selected definition
 /// parent. Source/input currency is retained independently of script traversal.
-pub(crate) struct OpaqueScriptAuthoringContext {
+pub struct OpaqueScriptAuthoringContext {
     pub(super) region: tcl_compiler::registry_invocation::OpaqueScriptAuthoringRegion,
     pub(super) image: SourceImage,
     pub(super) input: ResolvedAnalysisInput,

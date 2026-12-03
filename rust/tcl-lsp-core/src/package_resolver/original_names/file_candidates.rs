@@ -156,7 +156,7 @@ impl<'a> FileCandidateScanner<'a> {
     ) -> Vec<tcl_lexer::Span> {
         self
             .structure
-            .commands
+            .commands()
             .iter()
             .find(|command| command.span.start() == head.span().start())
             .and_then(|command| source_registry_words(self.source, self.analysis, command))

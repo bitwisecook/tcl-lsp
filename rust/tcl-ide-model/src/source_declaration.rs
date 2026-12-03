@@ -371,6 +371,11 @@ impl OriginalDeclarationIdentity {
     pub const fn site(&self) -> Option<&CommandAllocationSite> {
         self.site.as_ref()
     }
+    /// Whether the identity belongs to a specific object rather than a class.
+    #[must_use]
+    pub const fn is_object_method(&self) -> bool {
+        self.object_owner.is_some()
+    }
     /// Actual current class row belonging to a class or member identity.
     #[must_use]
     pub fn class_metadata<'a>(

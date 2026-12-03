@@ -18,10 +18,10 @@
 
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_dialect::DialectProfile;
-use tcl_lexer::LexerConfig;
-use tcl_lsp_core::declaration_outline::{
+use tcl_ide_names::declaration_outline::{
     BlockDeclaration, declarations, declarations_from_analysis,
 };
+use tcl_lexer::LexerConfig;
 use tcl_lsp_core::{profile_for_dialect, registry_for_dialect_profile};
 use tcl_model::input::ResolvedAnalysisInput;
 

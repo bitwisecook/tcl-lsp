@@ -26,9 +26,13 @@ use tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata;
 use tcl_compiler::signature_scan::scope::SignatureSourceCommand;
 #[cfg(test)]
 use tcl_ide_model::wire_session::EditorWireSession;
-use tcl_lexer::{SourceImage, Span};
+use tcl_lexer::SourceImage;
 
 pub use tcl_ide_model::source_declaration::{OriginalDeclarationIdentity, OriginalDeclarationRole};
+pub use tcl_ide_names::declarations::{
+    literal_name_matches_publication, literal_name_matches_slot,
+    math_function_targets_declaration_in,
+};
 
 mod member_census;
 mod readonly_references;
@@ -221,7 +225,7 @@ pub fn select(
     };
     let mut names = rows
         .iter()
-        .filter(|row| row.span.start() <= offset && offset < row.span.end());
+        .filter(|row| row.span().start() <= offset && offset < row.span().end());
     if let Some(first) = names.next() {
         return ControlFlow::Break(names.next().is_none().then(|| first.clone()));
     }
@@ -230,7 +234,7 @@ pub fn select(
     // lexical word lookup always allowed.
     let mut ends = rows
         .iter()
-        .filter(|row| !row.span.is_empty() && row.span.end() == offset);
+        .filter(|row| !row.span().is_empty() && row.span().end() == offset);
     if let Some(first) = ends.next() {
         return ControlFlow::Break(ends.next().is_none().then(|| first.clone()));
     }
@@ -366,97 +370,12 @@ pub fn invocation_targets_declaration_in<T>(
     )
 }
 
-/// Match a checked original expression-function reference to an independently
-/// current declaration. Function identifiers retain their own expression
-/// producer and lookup purpose; they never become synthetic command words.
-/// Owning URI uniqueness remains the caller's independent obligation.
-#[must_use]
-pub fn math_function_targets_declaration_in<T>(
-    source: &str,
-    analysis: &AnalysisResult,
-    declaration_source: &str,
-    declaration_analysis: &AnalysisResult,
-    occurrence: &tcl_compiler::command_binding::OriginalMathFunctionOccurrence,
-    declaration: &SourceDeclarationMetadata<T>,
-    follow_links: bool,
-) -> bool {
-    let Some((image, config)) = OriginalDeclarationIdentity::current_source(source, analysis)
-    else {
-        return false;
-    };
-    let Some(registry) = analysis.resolved_registry() else {
-        return false;
-    };
-    let Some((declaring_image, declaring_config)) =
-        OriginalDeclarationIdentity::current_source(declaration_source, declaration_analysis)
-    else {
-        return false;
-    };
-    if !occurrence.matches_source(&image, config, registry)
-        || declaration.name_input().source_image() != &declaring_image
-        || declaration.name_input().lexer_config() != declaring_config
-    {
-        return false;
-    }
-    let Some(reference) = occurrence.command_reference() else {
-        return false;
-    };
-    if reference.original_name_policy() != Some(declaration.name().policy()) {
-        return false;
-    }
-    reference_matches_declaration(reference, declaration, follow_links)
-}
-
 pub(crate) fn reference_matches_declaration<T>(
     reference: &tcl_compiler::command_binding::SourceCommandReference,
     declaration: &SourceDeclarationMetadata<T>,
     follow_links: bool,
 ) -> bool {
     tcl_compiler::source_graph::reference_matches_declaration(reference, declaration, follow_links)
-}
-
-/// Match an API's literal Unicode command value at global lookup scope. This
-/// performs the selected document ingress only; script escapes are not run and
-/// no original source operand or runtime publication is constructed.
-#[must_use]
-pub fn literal_name_matches_publication(
-    name: &str,
-    publication: &tcl_compiler::signature_scan::scope::SignatureSourceCommand,
-) -> Option<bool> {
-    literal_name_matches_slot(name, publication.slot(), publication.policy())
-}
-
-/// Match an explicitly authored API name against native publication geometry.
-/// The Document ingress and C namespace or Jim flat-key recipe are retained by
-/// `policy`. This selects no source word, current command, or implementation.
-#[must_use]
-pub fn literal_name_matches_slot(
-    name: &str,
-    slot: &tcl_core_types::ByteCommandSlot,
-    policy: tcl_syntax::naming::NamePolicyProtocol,
-) -> Option<bool> {
-    let bytes = tcl_syntax::backslash::native_source_literal_bytes(
-        name.as_bytes(),
-        tcl_lexer::SourceChannel::Document,
-        policy.string_protocol(),
-    )
-    .ok()?;
-    Some(match policy.recipe() {
-        recipe @ tcl_syntax::naming::NativeNameProtocol::C(_) => {
-            recipe
-                .command_lookup_slot(tcl_syntax::naming::NativeNameContext::root(), &bytes)
-                .ok()?
-                == *slot
-        }
-        recipe @ tcl_syntax::naming::NativeNameProtocol::Jim084 => {
-            slot.namespace.is_root()
-                && recipe
-                    .jim_command_lookup_keys(tcl_syntax::naming::NativeNameContext::root(), &bytes)
-                    .ok()?
-                    .first()
-                    == Some(&slot.simple)
-        }
-    })
 }
 
 /// Every readonly original declaration in this current document. UI maps are

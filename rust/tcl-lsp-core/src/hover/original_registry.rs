@@ -43,7 +43,7 @@ pub(super) fn conditional_hover(
         analysis.body_lexer_config?,
     )?;
     let command = structure
-        .commands
+        .commands()
         .iter()
         .filter(|command| contains(command.span, cursor))
         .min_by_key(|command| command.span.end() - command.span.start())?;
@@ -90,7 +90,7 @@ fn documentation_command(
         analysis.body_lexer_config?,
     )?;
     structure
-        .commands
+        .into_commands()
         .into_iter()
         .filter(|command| contains(command.span, cursor))
         .min_by_key(|command| command.span.end() - command.span.start())
@@ -112,7 +112,7 @@ pub(super) fn hover(source: &str, analysis: &AnalysisResult, cursor: u32) -> Opt
     let structure =
         crate::source_structure::SourceStructure::capture(source, Some(analysis), config)?;
     let command = structure
-        .commands
+        .commands()
         .iter()
         .filter(|command| contains(command.span, cursor))
         .min_by_key(|command| command.span.end() - command.span.start())?;

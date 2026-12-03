@@ -134,7 +134,7 @@ fn original_symbol_entries(source: &str, analysis: &AnalysisResult) -> Vec<Symbo
         }
     }
     let index = LineIndex::new(source);
-    let Some(procedures) = tcl_lsp_core::procedure_symbol::declarations(source, analysis) else {
+    let Some(procedures) = tcl_ide_names::procedure_symbol::declarations(source, analysis) else {
         return Vec::new();
     };
     let cards = tcl_lsp_core::document_symbols::document_symbols_from_analysis(source, analysis);

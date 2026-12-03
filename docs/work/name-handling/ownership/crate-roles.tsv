@@ -325,6 +325,7 @@ tcl-ide-diagnostics	generic
 tcl-ide-f5	generic
 tcl-ide-format	generic
 tcl-ide-model	generic
+tcl-ide-names	generic
 tcl-ide-sslictcl	generic
 tcl-ide-symbols	generic
 tcl-ide-workspace	generic

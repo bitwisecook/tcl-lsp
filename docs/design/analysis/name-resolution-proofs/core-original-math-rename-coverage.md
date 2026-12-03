@@ -28,7 +28,7 @@ This Rust consumer contract has no native execution receipt.
 
 ## Consumer bindings
 
-- [rust/tcl-lsp-core/src/math_function_symbol.rs](../../../../rust/tcl-lsp-core/src/math_function_symbol.rs), `procedure_references_in`: Retain readonly function references under independent complete current consumer and declaration owners.
+- [rust/tcl-ide-names/src/math_function_symbol.rs](../../../../rust/tcl-ide-names/src/math_function_symbol.rs), `procedure_references_in`: Retain readonly function references under independent complete current consumer and declaration owners.
 - [rust/tcl-lsp-core/src/rename.rs](../../../../rust/tcl-lsp-core/src/rename.rs), `readonly_math_rename_refusal`: Refuse partial script-word rename plans when expression identifier edit ownership is absent.
 - [rust/tcl-lsp-core/src/original_declaration.rs](../../../../rust/tcl-lsp-core/src/original_declaration.rs), `math_function_targets_declaration_in`: Match the genuine current function reference to the independently retained declaration allocation.
 - [rust/tcl-lsp-server/src/lib.rs](../../../../rust/tcl-lsp-server/src/lib.rs), `Backend::original_procedure_expression_coverage_is_editable`: Inspect the complete current participating document inventory and canonical procedure allocation before the server issues any workspace rename edits; readonly expression references or unavailable correspondence refuse the whole edit set.
@@ -37,6 +37,6 @@ This Rust consumer contract has no native execution receipt.
 
 ## Evidence
 
-- [rust/tcl-lsp-core/src/math_function_symbol.rs](../../../../rust/tcl-lsp-core/src/math_function_symbol.rs)
+- [rust/tcl-ide-names/src/math_function_symbol.rs](../../../../rust/tcl-ide-names/src/math_function_symbol.rs)
 - [rust/tcl-lsp-core/src/rename.rs](../../../../rust/tcl-lsp-core/src/rename.rs)
 - [rust/tcl-lsp-core/src/original_declaration.rs](../../../../rust/tcl-lsp-core/src/original_declaration.rs)

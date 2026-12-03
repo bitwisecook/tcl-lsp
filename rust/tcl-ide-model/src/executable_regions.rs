@@ -58,7 +58,7 @@ pub enum ExecutableContext {
 /// lexer nesting depth required to interpret its prefix with the same grammar
 /// as [`visit_executable_commands`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct ExecutableRegion {
+pub struct ExecutableRegion {
     pub start: usize,
     pub end: usize,
     pub depth: u32,

@@ -109,8 +109,7 @@ pub fn for_literal_name<'a>(
     }
     let mut matching = Vec::new();
     for row in analysis.original_procedure_declarations() {
-        let selected =
-            crate::original_declaration::literal_name_matches_publication(name, row.name())?;
+        let selected = crate::declarations::literal_name_matches_publication(name, row.name())?;
         if selected {
             matching.push(row.metadata());
         }

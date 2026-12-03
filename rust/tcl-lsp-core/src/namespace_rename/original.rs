@@ -932,7 +932,7 @@ fn original_coverage(
         return None;
     }
     let mut bodies = structure
-        .bodies
+        .bodies()
         .iter()
         .map(|span| (span.start() as usize, span.end() as usize))
         .collect::<Vec<_>>();

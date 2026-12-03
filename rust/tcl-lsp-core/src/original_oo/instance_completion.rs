@@ -162,7 +162,7 @@ pub(crate) fn instance_completion_source<'a>(
     let structure =
         crate::source_structure::SourceStructure::capture(source, Some(analysis), config)?;
     let command = structure
-        .commands
+        .commands()
         .iter()
         .filter(|command| {
             command

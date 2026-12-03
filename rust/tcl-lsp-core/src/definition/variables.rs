@@ -302,22 +302,7 @@ pub(crate) fn lookup_var_read_at<'a>(
         return None;
     }
     let var_def = lookup_var_in_scope_chain(analysis, source, cursor_off, name)?;
-    (!offset_is_inert(source, analysis, cursor_off)?).then_some(var_def)
-}
-
-/// Original comment/data source classification shared by every variable
-/// cursor and lexical caller-reference gate. Unknown ownership stays unknown.
-#[must_use]
-pub(crate) fn offset_is_inert(
-    source: &str,
-    analysis: &AnalysisResult,
-    cursor_off: u32,
-) -> Option<bool> {
-    if crate::inert_text::offset_in_physical_comment_in_analysis(source, analysis, cursor_off)? {
-        Some(true)
-    } else {
-        crate::inert_text::offset_in_data_brace_in_analysis(source, analysis, cursor_off)
-    }
+    (!crate::inert_text::offset_is_inert(source, analysis, cursor_off)?).then_some(var_def)
 }
 
 /// Shared lexical variable-cursor entry. The actual analysis, selected
@@ -337,7 +322,7 @@ pub(crate) fn substituting_var_at_position(
     }
     let reference =
         crate::source_structure::original_variable_reference_at(source, analysis, cursor_off)?;
-    Some(reference.root.to_owned())
+    Some(reference.root().to_owned())
 }
 
 /// Whether `off` sits inside a **literal** parameter-list word of a proc or
@@ -594,7 +579,7 @@ pub(crate) fn scope_body_spans_at(
         let body = scope.body_span?;
         source.get(body.as_range())?;
         if !structure
-            .scripts
+            .scripts()
             .iter()
             .any(|(span, nesting)| *nesting > 0 && *span == body)
         {
@@ -627,7 +612,7 @@ pub(crate) fn scope_body_spans_at(
         selected = child;
     }
     if let Some(body) = structure
-        .caller_context_unavailable_bodies
+        .caller_context_unavailable_bodies()
         .iter()
         .filter(|body| body.start() <= offset && offset < body.end())
         .min_by_key(|body| body.len())

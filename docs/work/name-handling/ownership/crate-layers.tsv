@@ -296,6 +296,7 @@ tcl-ide-diagnostics-fixtures	8	2	test
 tcl-ide-f5	8	1	adapter
 tcl-ide-format	7	4	generic
 tcl-ide-model	7	1	generic
+tcl-ide-names	7	2	generic
 tcl-ide-sslictcl	8	1	adapter
 tcl-ide-symbols	7	4	generic
 tcl-ide-workspace	7	3	generic

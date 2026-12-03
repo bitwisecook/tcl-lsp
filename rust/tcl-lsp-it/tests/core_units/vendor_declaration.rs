@@ -19,7 +19,9 @@
 use std::ops::ControlFlow;
 
 use tcl_compiler::analyser::Analyser;
-use tcl_lsp_core::vendor_declaration::{declarations, select_at_offset, source_label, source_word};
+use tcl_ide_names::vendor_declaration::{
+    declarations, select_at_offset, source_label, source_word,
+};
 
 #[test]
 fn original_vendor_cards_preserve_owned_unknown_units_without_reporting_maps() {

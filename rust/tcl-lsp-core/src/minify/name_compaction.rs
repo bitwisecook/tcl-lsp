@@ -528,8 +528,8 @@ pub(super) fn variable_reference_name_spans(
     let mut names = Vec::new();
     for &span in references {
         if let Some(original) = geometry.reference_at(span.start()) {
-            if original.root != name
-                || (original.token_span != span && original.whole_span != span)
+            if original.root() != name
+                || (original.token_span() != span && original.whole_span() != span)
                 || source.get(original.name_span.as_range()) != Some(name)
             {
                 return None;

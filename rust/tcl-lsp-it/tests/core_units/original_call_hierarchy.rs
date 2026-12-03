@@ -95,7 +95,8 @@ fn original_math_navigation_and_reference_edges_share_expression_allocations() {
         );
         assert_eq!(prepared.len(), 1, "{dialect}");
         let identity = prepared[0].identity.as_ref().unwrap();
-        let occurrence = tcl_lsp_core::math_function_symbol::at(source, &analysis, offset).unwrap();
+        let occurrence =
+            tcl_ide_names::math_function_symbol::at(source, &analysis, offset).unwrap();
         assert_eq!(
             references(identity, &documents, None),
             vec![(documents[0].uri.to_owned(), occurrence.span())],
@@ -140,7 +141,7 @@ fn original_math_navigation_and_reference_edges_share_expression_allocations() {
             references(identity, &duplicates, None),
             [] as [(std::string::String, tcl_lexer::Span); 0]
         );
-        assert!(tcl_lsp_core::math_function_symbol::at("expr {abs(2)}", &analysis, 6).is_none());
+        assert!(tcl_ide_names::math_function_symbol::at("expr {abs(2)}", &analysis, 6).is_none());
     }
 }
 

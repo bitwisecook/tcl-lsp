@@ -30,49 +30,7 @@ use tcl_compiler::signature_scan::variable_symbol::{
 };
 use tcl_lexer::Span;
 
-/// A storage map for immutable typed variable-symbol equality. Source caches
-/// stay in values; their hash is only a bucket selector and never an identity.
-pub(crate) struct VariableSymbolMap<V> {
-    buckets: std::collections::HashMap<u64, Vec<(SignatureSourceVariableSymbol, V)>>,
-}
-
-impl<V> Default for VariableSymbolMap<V> {
-    fn default() -> Self {
-        Self {
-            buckets: std::collections::HashMap::new(),
-        }
-    }
-}
-
-impl<V> VariableSymbolMap<V> {
-    fn bucket(&self, symbol: &SignatureSourceVariableSymbol) -> u64 {
-        use std::hash::BuildHasher;
-        self.buckets.hasher().hash_one(symbol)
-    }
-
-    /// Borrow only after comparing the complete typed symbol inside its bucket.
-    pub(crate) fn get(&self, symbol: &SignatureSourceVariableSymbol) -> Option<&V> {
-        self.buckets
-            .get(&self.bucket(symbol))?
-            .iter()
-            .find(|(candidate, _)| candidate == symbol)
-            .map(|(_, value)| value)
-    }
-
-    /// Replace only an equal typed symbol; a hash collision stays a separate row.
-    pub(crate) fn insert(&mut self, symbol: SignatureSourceVariableSymbol, value: V) -> Option<V> {
-        let hash = self.bucket(&symbol);
-        let bucket = self.buckets.entry(hash).or_default();
-        if let Some((_, previous)) = bucket
-            .iter_mut()
-            .find(|(candidate, _)| candidate == &symbol)
-        {
-            return Some(std::mem::replace(previous, value));
-        }
-        bucket.push((symbol, value));
-        None
-    }
-}
+pub(crate) use tcl_ide_names::variable_symbols::VariableSymbolMap;
 
 mod rename;
 pub use rename::{
@@ -391,7 +349,7 @@ fn logical_navigation_disposition<'a>(
         if let Some(reference) =
             crate::source_structure::original_variable_reference_at(source, analysis, offset)
         {
-            return Some(if advice.variable_definition(reference.root).is_some() {
+            return Some(if advice.variable_definition(reference.root()).is_some() {
                 ControlFlow::Continue(())
             } else {
                 ControlFlow::Break(
@@ -436,8 +394,11 @@ fn logical_root_source_reference<'a>(
     ) {
         return None;
     }
-    if !reference.name_span.as_range().contains(&(cursor as usize))
-        || advice.variable_definition(reference.root).is_some()
+    if !reference
+        .name_span()
+        .as_range()
+        .contains(&(cursor as usize))
+        || advice.variable_definition(reference.root()).is_some()
         || !declaration_spans(analysis, occurrence.symbol()).is_empty()
     {
         return None;
@@ -446,10 +407,10 @@ fn logical_root_source_reference<'a>(
     else {
         return None;
     };
-    if root.name_span()? != reference.name_span || root.part_span() != reference.whole_span {
+    if root.name_span()? != reference.name_span() || root.part_span() != reference.whole_span() {
         return None;
     }
-    let coordinate = advice.namespace_variable_coordinate(reference.root)?;
+    let coordinate = advice.namespace_variable_coordinate(reference.root())?;
     let (holder, name) = tcl_syntax::naming::key_holder_and_tail(&coordinate);
     if holder != "::" {
         return None;
@@ -488,9 +449,12 @@ fn native_root_source_reference<'a>(
     };
     let reference =
         crate::source_structure::original_variable_reference_at(source, analysis, cursor)?;
-    if root.name_span()? != reference.name_span
-        || root.part_span() != reference.whole_span
-        || !reference.name_span.as_range().contains(&(cursor as usize))
+    if root.name_span()? != reference.name_span()
+        || root.part_span() != reference.whole_span()
+        || !reference
+            .name_span()
+            .as_range()
+            .contains(&(cursor as usize))
         || !declaration_spans(analysis, occurrence.symbol()).is_empty()
     {
         return None;
@@ -508,7 +472,7 @@ fn native_root_source_reference<'a>(
     )?;
     let span = structure.command_at(cursor)?;
     let command = structure
-        .commands
+        .commands()
         .iter()
         .find(|command| command.span == span)?;
     let image = tcl_lexer::SourceImage::document(source);

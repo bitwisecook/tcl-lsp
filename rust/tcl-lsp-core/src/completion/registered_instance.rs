@@ -37,7 +37,7 @@ pub(super) fn registered_instance_method_items(
     let structure =
         crate::source_structure::SourceStructure::capture(source, Some(analysis), config)?;
     let command = structure
-        .commands
+        .commands()
         .iter()
         .filter(|command| {
             command

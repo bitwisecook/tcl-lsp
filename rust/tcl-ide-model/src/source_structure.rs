@@ -31,13 +31,16 @@ mod syntax_coverage;
 mod syntax_structure;
 
 use command_bodies::declared_bodies;
+pub(crate) use cursor_syntax::original_variable_word_end;
 pub use cursor_syntax::{
-    OriginalVariableReferences, SourceVariableReference, original_complete_cursor_word,
-    original_cursor_word_value, original_method_site_at, original_variable_cursor_prefix,
-    original_variable_reference_at, original_variable_word_end, original_word_cursor_prefix,
+    OriginalSourceCursorWord, OriginalVariableReferences, SourceVariableReference,
+    original_complete_cursor_word, original_cursor_word_value, original_method_site_at,
+    original_variable_cursor_prefix, original_variable_reference_at, original_word_cursor_prefix,
     template_variable_reference_at,
 };
-pub use definition_grammar::{DefinitionGrammarUnavailable, SourceDefinitionGrammar};
+pub use definition_grammar::{
+    DefinitionGrammarUnavailable, OpaqueScriptAuthoringContext, SourceDefinitionGrammar,
+};
 pub use syntax_coverage::SourcePackagePresenceCensus;
 pub use syntax_coverage::{SourceSyntaxCoverage, SourceSyntaxCoverageApplicability};
 pub use syntax_structure::{SourceSyntaxDefinitionMember, SourceSyntaxMemberUnavailable};

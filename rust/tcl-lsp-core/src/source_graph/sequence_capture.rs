@@ -203,7 +203,7 @@ impl SequenceCapture<'_> {
         if !flow.scheduling.enters_once()
             || self
                 .structure
-                .caller_context_unavailable_bodies
+                .caller_context_unavailable_bodies()
                 .iter()
                 .any(|body| body.start() <= at && at < body.end())
         {
@@ -577,7 +577,7 @@ impl DocumentSequence {
         end: u32,
     ) -> Vec<SequenceRegion> {
         let mut spans = structure
-            .scripts
+            .scripts()
             .iter()
             .map(|(span, _)| *span)
             .collect::<Vec<_>>();

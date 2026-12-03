@@ -17,8 +17,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_compiler::analyser::Analyser;
+use tcl_ide_names::procedure_symbol::{declarations, for_literal_name};
 use tcl_lexer::SourceImage;
-use tcl_lsp_core::procedure_symbol::{declarations, for_literal_name};
 
 #[test]
 fn logical_procedure_catalogue_keeps_every_original_header_and_source_coordinate() {

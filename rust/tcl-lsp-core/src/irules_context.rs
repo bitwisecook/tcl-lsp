@@ -53,7 +53,7 @@ fn event_is_top_level(
     span: tcl_lexer::Span,
 ) -> bool {
     structure
-        .scripts
+        .scripts()
         .iter()
         .filter(|(region, _)| region.start() <= span.start() && span.end() <= region.end())
         .min_by_key(|(region, _)| region.end() - region.start())

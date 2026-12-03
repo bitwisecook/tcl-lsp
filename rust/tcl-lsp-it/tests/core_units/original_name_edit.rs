@@ -17,8 +17,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_compiler::signature_scan::scope::SignatureSourceNameInput;
+use tcl_ide_names::original_name_edit::original_name_input_edits;
 use tcl_lexer::{SourceImage, Span};
-use tcl_lsp_core::original_name_edit::original_name_input_edits;
 use tcl_registry::native_compiler_words::NativeCompilerWords;
 
 #[test]

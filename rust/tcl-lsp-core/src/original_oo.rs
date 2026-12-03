@@ -623,9 +623,7 @@ pub(crate) fn method_word(method: &OriginalSourceMethodMetadata) -> Option<Strin
     )
 }
 
-pub(crate) fn method_label(method: &OriginalSourceMethodMetadata) -> String {
-    tcl_syntax::native_string::resident_name_label(method.original_name_input().bytes())
-}
+pub(crate) use tcl_ide_names::declarations::method_label;
 
 pub(crate) fn own_method_labels(class: &ClassDef, side: MemberSide) -> Option<Vec<String>> {
     let mut labels = class

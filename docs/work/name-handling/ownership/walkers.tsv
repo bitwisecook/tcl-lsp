@@ -296,6 +296,14 @@ rust/tcl-ide-model/src/source_walk.rs	source-reader	segment_document:segment_com
 rust/tcl-ide-model/src/source_walk.rs	source-reader	segment_nested:segment_commands_with_offset_and_config	-	1
 rust/tcl-ide-model/src/source_walk.rs	source-reader	walk_same_frame:segment_commands_with_offset_and_config	-	1
 rust/tcl-ide-model/src/source_walk.rs	source-walk	walk_same_frame:walk_same_frame	-	1
+rust/tcl-ide-names/src/declaration_outline.rs	source-reader	collect:segment_commands_with_offset_and_config	-	1
+rust/tcl-ide-names/src/declaration_outline.rs	source-reader	collect_configured:segment_commands_with_offset_and_config	-	1
+rust/tcl-ide-names/src/declaration_outline.rs	source-reader	configured_command:segment_commands_with_offset_and_config	-	1
+rust/tcl-ide-names/src/original_name_edit.rs	source-reader	logical_word_edit:native_script_words_in	-	1
+rust/tcl-ide-names/src/original_name_edit.rs	source-reader	original_name_input_edits:native_script_words_in	-	1
+rust/tcl-ide-names/src/original_name_edit.rs	source-reader	render_container_literal:native_script_words_in	-	1
+rust/tcl-ide-names/src/vendor_declaration.rs	source-reader	source_word:native_script_words_in	-	1
+rust/tcl-ide-symbols/src/document_symbols.rs	source-reader	collect:segment_commands_with_recovery_and_config	-	1
 rust/tcl-irules/src/source_context.rs	source-reader	original_hosted_source_variable_references:native_script_words_in	-	1
 rust/tcl-irules/src/source_context.rs	source-reader	source_event_roots:segment_commands_with_offset_and_config	-	1
 rust/tcl-irules/src/source_context.rs	source-reader	source_vectors_from_analysis:segment_commands_with_offset_and_config	-	1
@@ -312,9 +320,6 @@ rust/tcl-lsp-core/src/completion.rs	source-reader	command_context_on_line:native
 rust/tcl-lsp-core/src/completion.rs	source-reader	original_word_completion_edits:native_script_words_in	-	1
 rust/tcl-lsp-core/src/declaration.rs	source-reader	original_declaration_body_content:visit_analysis_executable_commands	-	1
 rust/tcl-lsp-core/src/declaration.rs	source-reader	original_lambda_body_at:native_script_words_in	-	1
-rust/tcl-lsp-core/src/declaration_outline.rs	source-reader	collect:segment_commands_with_offset_and_config	-	1
-rust/tcl-lsp-core/src/declaration_outline.rs	source-reader	collect_configured:segment_commands_with_offset_and_config	-	1
-rust/tcl-lsp-core/src/declaration_outline.rs	source-reader	configured_command:segment_commands_with_offset_and_config	-	1
 rust/tcl-lsp-core/src/definition/call_resolution.rs	name-resolution	resolve_called_proc:resolve_called_proc	-	1
 rust/tcl-lsp-core/src/definition/call_resolution.rs	name-resolution	resolve_proc_target_at:resolve_proc_target_at	-	1
 rust/tcl-lsp-core/src/definition/object_dispatch.rs	source-reader	declared_self_dispatch_at:visit_analysis_executable_commands	-	1
@@ -322,7 +327,6 @@ rust/tcl-lsp-core/src/definition/object_dispatch.rs	source-reader	object_dispatc
 rust/tcl-lsp-core/src/definition/object_dispatch.rs	source-reader	original_object_configuration_anchor:visit_analysis_executable_commands	-	1
 rust/tcl-lsp-core/src/document_links.rs	source-reader	lexical_document_links_in_context:segment_commands_with_offset_and_config	-	2
 rust/tcl-lsp-core/src/document_links.rs	source-reader	link_anchor_with_config:segment_commands_with_offset_and_config	-	1
-rust/tcl-lsp-core/src/document_symbols.rs	source-reader	collect:segment_commands_with_recovery_and_config	-	1
 rust/tcl-lsp-core/src/hover.rs	source-reader	may_have_foreign_factory_hover:segment_commands_with_offset_and_config	-	1
 rust/tcl-lsp-core/src/hover/original_registry.rs	source-reader	scoped_hover:native_script_words_in	-	1
 rust/tcl-lsp-core/src/inlay_hints.rs	source-walk	walk_scope_type_hints:walk_scope_type_hints	-	1
@@ -336,9 +340,6 @@ rust/tcl-lsp-core/src/minify/original.rs	source-reader	validate_emitted_script_g
 rust/tcl-lsp-core/src/namespace_rename/original.rs	source-reader	literal_may_name_namespace:native_script_words_in	-	1
 rust/tcl-lsp-core/src/namespace_rename/original.rs	source-reader	original_coverage:native_script_words_in	-	2
 rust/tcl-lsp-core/src/original_member_rename.rs	source-reader	consumer_selector_at:visit_analysis_executable_commands	-	1
-rust/tcl-lsp-core/src/original_name_edit.rs	source-reader	logical_word_edit:native_script_words_in	-	1
-rust/tcl-lsp-core/src/original_name_edit.rs	source-reader	original_name_input_edits:native_script_words_in	-	1
-rust/tcl-lsp-core/src/original_name_edit.rs	source-reader	render_container_literal:native_script_words_in	-	1
 rust/tcl-lsp-core/src/original_oo.rs	source-reader	class_completion_context:native_script_words_in	-	1
 rust/tcl-lsp-core/src/original_oo.rs	source-reader	method_selector_replacement:native_script_words_in	-	1
 rust/tcl-lsp-core/src/original_oo.rs	source-reader	positioned_class_at:visit_analysis_executable_commands	-	1
@@ -403,7 +404,6 @@ rust/tcl-lsp-core/src/semantic_tokens/script_walk.rs	source-reader	collect_scrip
 rust/tcl-lsp-core/src/signature_help.rs	source-reader	command_context_with_args:segment_commands_with_offset_and_config	-	1
 rust/tcl-lsp-core/src/tk_preview.rs	source-reader	analyse_tk_ui_with_analysis:visit_analysis_executable_commands	-	1
 rust/tcl-lsp-core/src/tk_preview.rs	source-reader	source_requires_tk:visit_analysis_executable_commands	-	1
-rust/tcl-lsp-core/src/vendor_declaration.rs	source-reader	source_word:native_script_words_in	-	1
 rust/tcl-lsp-core/src/workspace_index/command_settlement.rs	name-resolution	resolve_command_target:resolve_command_target	-	1
 rust/tcl-lsp-core/src/workspace_index/namespace_imports.rs	name-resolution	resolve_wildcard_import_for_binding:resolve_wildcard_import_for_binding	-	1
 rust/tcl-lsp-server/src/commands/bigip_objects.rs	source-walk	walk_linked_objects:walk_linked_objects	-	1

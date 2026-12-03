@@ -36,7 +36,7 @@ tcl-native-model = { path = "../tcl-native-model" }
 tcl-spectcl = { path = "../tcl-spectcl", features = ["programmed-packs"] }
 tcl-compiler = { path = "../tcl-compiler" }
 tcl-ide-format = { path = "../tcl-ide-format" }
-tcl-lsp-core = { path = "../tcl-lsp-core" }
+tcl-ide-names = { path = "../tcl-ide-names" }
 tcl-lexer = { path = "../tcl-lexer" }
 tcl-syntax = { path = "../tcl-syntax" }
 serde_json = { version = "1", features = ["preserve_order"] }

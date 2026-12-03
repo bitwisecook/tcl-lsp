@@ -68,7 +68,7 @@ pub(super) fn event_order_list(source: &str, analysis: &AnalysisResult) -> Vec<V
     let events = EventRegistry::build();
     let mut seen = HashSet::new();
     let cards = event_source_cards(source, analysis);
-    let Some(declarations) = tcl_lsp_core::vendor_declaration::declarations(source, analysis)
+    let Some(declarations) = tcl_ide_names::vendor_declaration::declarations(source, analysis)
     else {
         return Vec::new();
     };

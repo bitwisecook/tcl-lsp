@@ -1074,7 +1074,7 @@ pub fn find_var_at_position_with_config(
     let index = tcl_lexer::LineIndex::new(source);
     let cursor = crate::definition::byte_offset_at(&index, source, line, character);
     crate::source_structure::template_variable_reference_at(source, config, cursor)
-        .map(|reference| reference.root.to_owned())
+        .map(|reference| reference.root().to_owned())
 }
 
 #[cfg(test)]

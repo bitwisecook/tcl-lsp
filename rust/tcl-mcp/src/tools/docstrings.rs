@@ -51,7 +51,7 @@ pub(super) fn generate_docstring(args: &Value) -> Value {
     let decoration = arg_bool(args, "decoration");
     let analysis = analyse(source, &dialect);
     let Some(declarations) =
-        tcl_lsp_core::procedure_symbol::for_literal_name(source, &analysis, proc_name)
+        tcl_ide_names::procedure_symbol::for_literal_name(source, &analysis, proc_name)
     else {
         return refused("The current original procedure inventory is unavailable");
     };
@@ -88,7 +88,7 @@ pub(super) fn read_proc_docs(args: &Value) -> Value {
     let source = &analysis_source(args);
     let dialect = resolve_dialect(args, source);
     let analysis = analyse(source, &dialect);
-    let Some(procs) = tcl_lsp_core::procedure_symbol::declarations(source, &analysis) else {
+    let Some(procs) = tcl_ide_names::procedure_symbol::declarations(source, &analysis) else {
         return refused("The current original procedure inventory is unavailable");
     };
     let entries: Vec<Value> = procs
@@ -154,7 +154,7 @@ pub(super) fn update_docstrings(args: &Value) -> Value {
     let analysis = analyse(source, &dialect);
     let line_index = LineIndex::new(source);
     let tag = tcl_ide_format::formatting::resolve_tag_style(style);
-    let Some(procs) = tcl_lsp_core::procedure_symbol::declarations(source, &analysis) else {
+    let Some(procs) = tcl_ide_names::procedure_symbol::declarations(source, &analysis) else {
         return refused("The current original procedure inventory is unavailable");
     };
     let total_procs = procs.len();

@@ -347,6 +347,7 @@ members = [
     "rust/tcl-ide-f5",
     "rust/tcl-ide-format",
     "rust/tcl-ide-model",
+    "rust/tcl-ide-names",
     "rust/tcl-ide-sslictcl",
     "rust/tcl-ide-symbols",
     "rust/tcl-ide-workspace",

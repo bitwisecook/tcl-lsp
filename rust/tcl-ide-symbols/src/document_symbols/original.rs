@@ -96,7 +96,7 @@ pub(super) fn source_outline(
         &mut nodes,
     );
     extend_class_outline(analysis, (source, &image, config, &index), &mut nodes);
-    let mut variables = crate::variable_symbol::VariableSymbolMap::default();
+    let mut variables = tcl_ide_names::variable_symbols::VariableSymbolMap::default();
     let mut declarations: Vec<_> = analysis
         .original_variable_symbols
         .iter()
@@ -159,11 +159,12 @@ fn extend_vendor_outline(
     nodes: &mut Vec<Node>,
 ) {
     let (source, image, config, index) = position;
-    if let Some(declarations) = crate::vendor_declaration::declarations(source, analysis) {
+    if let Some(declarations) = tcl_ide_names::vendor_declaration::declarations(source, analysis) {
         for declaration in declarations {
-            let Some(name) =
-                crate::vendor_declaration::source_label(declaration.input(), declaration.purpose())
-            else {
+            let Some(name) = tcl_ide_names::vendor_declaration::source_label(
+                declaration.input(),
+                declaration.purpose(),
+            ) else {
                 continue;
             };
             let selection = span_to_range(source, index, declaration.span());
@@ -271,7 +272,7 @@ fn extend_namespace_outline(
         else {
             continue;
         };
-        if !crate::original_name_edit::original_input_matches_source(
+        if !tcl_ide_names::original_name_edit::original_input_matches_source(
             source,
             analysis,
             input,
@@ -430,7 +431,7 @@ fn extend_class_source_members(
             if member.native_class_delegate() && !seen.insert(identity) {
                 continue;
             }
-            let name = crate::original_oo::method_label(&member);
+            let name = tcl_ide_names::declarations::method_label(&member);
             let method = member.metadata();
             let name_span = member
                 .original_name_input()
@@ -486,7 +487,7 @@ fn extend_namespace_variable_outline(
     declarations: Vec<
         &tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableOccurrence,
     >,
-    variables: &mut crate::variable_symbol::VariableSymbolMap<()>,
+    variables: &mut tcl_ide_names::variable_symbols::VariableSymbolMap<()>,
     nodes: &mut Vec<Node>,
 ) {
     let (source, _, config, index) = position;
@@ -495,7 +496,7 @@ fn extend_namespace_variable_outline(
             continue;
         }
         let input = occurrence.original_name_input();
-        if !crate::original_name_edit::original_input_matches_source(
+        if !tcl_ide_names::original_name_edit::original_input_matches_source(
             source,
             analysis,
             input,
@@ -543,7 +544,7 @@ fn extend_write_outline<'a>(
             continue;
         }
         let input = advice.original_name_input();
-        if !crate::original_name_edit::original_input_matches_source(
+        if !tcl_ide_names::original_name_edit::original_input_matches_source(
             source,
             analysis,
             input,

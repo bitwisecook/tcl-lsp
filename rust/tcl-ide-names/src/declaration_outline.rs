@@ -37,7 +37,7 @@
 //! outline with no change to this file.
 //!
 //! Which *vocabulary* a position admits is a different question with its own
-//! owner: [`crate::oo_body::definition_grammar_at`], which completion and the
+//! owner: [`tcl_ide_model::oo_body::definition_grammar_at`], which completion and the
 //! token walk read, and which answers for every definition body rather than
 //! only a declaration document's.
 //!
@@ -106,7 +106,8 @@ impl BlockDeclaration {
 /// [`CommandRegistry::document_grammar`]: tcl_registry::CommandRegistry::document_grammar
 #[must_use]
 pub fn is_declaration_document(dialect: &DialectProfile) -> bool {
-    crate::registry_for_dialect_profile(dialect)
+    tcl_registry::model::static_context_for_profile(dialect)
+        .commands()
         .document_grammar()
         .is_some()
 }
@@ -120,7 +121,7 @@ pub fn declarations(source: &str, dialect: &'static DialectProfile) -> Vec<Block
     if source.is_empty() || !is_declaration_document(dialect) {
         return Vec::new();
     }
-    let registry = crate::registry_for_dialect_profile(dialect);
+    let registry = tcl_registry::model::static_context_for_profile(dialect).commands();
     let Some(grammar) = registry.document_grammar() else {
         return Vec::new();
     };
@@ -144,7 +145,7 @@ pub fn declarations(source: &str, dialect: &'static DialectProfile) -> Vec<Block
 /// Whether this exact current analysis selected a declaration-document grammar.
 #[must_use]
 pub fn is_declaration_document_from_analysis(source: &str, analysis: &AnalysisResult) -> bool {
-    crate::original_context::CurrentSourceContext::capture(source, analysis)
+    tcl_ide_model::original_context::CurrentSourceContext::capture(source, analysis)
         .is_some_and(|current| current.registry().document_grammar().is_some())
 }
 
@@ -160,7 +161,8 @@ pub fn declarations_from_analysis(
     if source.is_empty() {
         return Vec::new();
     }
-    let Some(current) = crate::original_context::CurrentSourceContext::capture(source, analysis)
+    let Some(current) =
+        tcl_ide_model::original_context::CurrentSourceContext::capture(source, analysis)
     else {
         return Vec::new();
     };

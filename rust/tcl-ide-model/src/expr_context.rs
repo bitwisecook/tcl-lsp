@@ -60,7 +60,7 @@ pub fn mathfunc_call_at(
 
 /// Conditional metadata from the original Logical expression owner. Every
 /// declaration remains a distinct source allocation; no runtime winner is chosen.
-pub(crate) struct MathFuncTarget<'a> {
+pub struct MathFuncTarget<'a> {
     pub occurrence: tcl_compiler::command_binding::OriginalLogicalMathFunctionOccurrence,
     pub declarations:
         Option<Vec<&'a tcl_compiler::analyser::types::LogicalSourceProcedureDeclaration>>,
@@ -283,7 +283,7 @@ pub fn expr_arg_context_at(
 /// This is readonly source geometry, without expression evaluation or rewrite
 /// equivalence. Hosted candidates retain their conditional applicability.
 #[derive(Debug, Clone)]
-pub(crate) struct SourceExpressionOperand {
+pub struct SourceExpressionOperand {
     word: tcl_lexer::NativeWord,
 }
 

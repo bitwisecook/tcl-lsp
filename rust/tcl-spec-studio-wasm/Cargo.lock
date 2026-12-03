@@ -1119,24 +1119,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "tcl-ide-diagnostics"
-version = "0.1.0"
-dependencies = [
- "serde",
- "serde_json",
- "tcl-compiler",
- "tcl-core-types",
- "tcl-dialect",
- "tcl-ide-model",
- "tcl-lexer",
- "tcl-model",
- "tcl-registry",
- "tcl-source",
- "tcl-source-store",
- "tcl-syntax",
-]
-
-[[package]]
 name = "tcl-ide-format"
 version = "0.1.0"
 dependencies = [
@@ -1175,32 +1157,19 @@ dependencies = [
 ]
 
 [[package]]
-name = "tcl-ide-symbols"
+name = "tcl-ide-names"
 version = "0.1.0"
 dependencies = [
- "rustc-hash",
- "tcl-compiler",
- "tcl-dialect",
- "tcl-ide-model",
- "tcl-lexer",
- "tcl-registry",
-]
-
-[[package]]
-name = "tcl-irules"
-version = "0.1.0"
-dependencies = [
- "serde",
- "serde_json",
  "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
+ "tcl-ide-model",
  "tcl-lexer",
- "tcl-model",
+ "tcl-names",
+ "tcl-native-model",
  "tcl-registry",
  "tcl-source",
  "tcl-syntax",
- "tcl-values",
 ]
 
 [[package]]
@@ -2886,36 +2855,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "tcl-lsp-core"
-version = "0.1.0"
-dependencies = [
- "fluent-uri",
- "regex",
- "rustc-hash",
- "serde",
- "serde_json",
- "tcl-cmd-core",
- "tcl-compiler",
- "tcl-core-types",
- "tcl-dialect",
- "tcl-ide-diagnostics",
- "tcl-ide-format",
- "tcl-ide-model",
- "tcl-ide-symbols",
- "tcl-irules",
- "tcl-lexer",
- "tcl-model",
- "tcl-names",
- "tcl-native-model",
- "tcl-regex",
- "tcl-registry",
- "tcl-source",
- "tcl-source-store",
- "tcl-syntax",
- "tcl-values",
-]
-
-[[package]]
 name = "tcl-model"
 version = "0.1.0"
 dependencies = [
@@ -3068,8 +3007,8 @@ dependencies = [
  "tcl-compiler",
  "tcl-dialect",
  "tcl-ide-format",
+ "tcl-ide-names",
  "tcl-lexer",
- "tcl-lsp-core",
  "tcl-model",
  "tcl-native-model",
  "tcl-registry",

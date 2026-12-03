@@ -132,7 +132,7 @@ pub fn procedure_references_in(
         retained
             .into_iter()
             .filter(|occurrence| {
-                crate::original_declaration::math_function_targets_declaration_in(
+                crate::declarations::math_function_targets_declaration_in(
                     source,
                     analysis,
                     declaration_source,

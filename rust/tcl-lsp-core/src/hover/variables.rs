@@ -230,7 +230,7 @@ pub(super) fn selected_root_special_variable_source_hover(
     };
     let reference =
         crate::source_structure::original_variable_reference_at(source, analysis, cursor)?;
-    if root.name_span()? != reference.name_span || root.part_span() != reference.whole_span {
+    if root.name_span()? != reference.name_span() || root.part_span() != reference.whole_span() {
         return None;
     }
     let name = match occurrence.symbol().slot() {
@@ -450,7 +450,7 @@ fn infer_var_type_and_taint(
     let selected = if let Some(reference) =
         crate::source_structure::original_variable_reference_at(source, analysis, cursor)
     {
-        tcl_compiler::ssa::original_source_read_at_unit(&unit, reference.whole_span, registry)
+        tcl_compiler::ssa::original_source_read_at_unit(&unit, reference.whole_span(), registry)
             .and_then(|read| Some((read.function(), (read.symbol(), read.version()?))))
     } else {
         let declaration = analysis

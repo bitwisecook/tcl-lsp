@@ -70,7 +70,7 @@ pub(super) fn complete_member_source_census(
     methods: &[tcl_compiler::analyser::class_hierarchy::original_metadata::OriginalSourceSelfMethodReference],
     properties: &[tcl_compiler::analyser::class_hierarchy::original_metadata::OriginalSourceSelfPropertyReference],
 ) -> bool {
-    identity.input.as_ref().is_some_and(|input| {
+    identity.input().is_some_and(|input| {
         complete_member_name_census(
             input.bytes(),
             input.policy().string_protocol(),

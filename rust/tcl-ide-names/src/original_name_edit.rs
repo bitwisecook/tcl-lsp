@@ -26,7 +26,7 @@ use tcl_syntax::naming::NamePolicyProtocol;
 /// Check a naming input against the complete consumer source and grammar,
 /// retaining its authentic whole word or child ordinal lineage. This readonly
 /// correspondence issues no lookup, source execution or edit capability.
-pub(crate) fn original_input_matches_source(
+pub fn original_input_matches_source(
     source: &str,
     analysis: &tcl_compiler::analyser::AnalysisResult,
     input: &tcl_compiler::signature_scan::scope::SignatureSourceNameInput,
@@ -93,12 +93,12 @@ pub(crate) fn original_input_matches_source(
 /// Literal Unicode source command component from the actual complete word.
 /// Decoded and original content must be byte-identical, so escapes or computed
 /// fields cannot acquire a Document extent. Geometry grants no editing purpose.
-pub(crate) fn original_plain_source_command_tail(
+pub fn original_plain_source_command_tail(
     source: &str,
     analysis: &tcl_compiler::analyser::AnalysisResult,
     word: &NativeWord,
 ) -> Option<Span> {
-    let current = crate::original_context::CurrentSourceContext::capture(source, analysis)?;
+    let current = tcl_ide_model::original_context::CurrentSourceContext::capture(source, analysis)?;
     let image = SourceImage::document(source);
     if word.image() != &image || word.config() != current.config() || word.group().expand {
         return None;
@@ -570,7 +570,7 @@ pub fn original_name_input_edit(
     source: &str,
     input: &SignatureSourceNameInput,
     desired: &str,
-) -> Option<crate::rename::TextEdit> {
+) -> Option<tcl_ide_model::positions::TextEdit> {
     let image = SourceImage::document(source);
     let units = tcl_syntax::backslash::native_source_literal_bytes(
         desired.as_bytes(),
@@ -582,8 +582,8 @@ pub fn original_name_input_edit(
     let [edit] = edits.as_slice() else {
         return None;
     };
-    Some(crate::rename::TextEdit {
-        range: crate::definition::span_to_range(
+    Some(tcl_ide_model::positions::TextEdit {
+        range: tcl_ide_model::positions::span_to_range(
             source,
             &tcl_lexer::LineIndex::new(source),
             edit.span,

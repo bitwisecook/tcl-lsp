@@ -32,6 +32,24 @@ pub struct SourceVariableReference<'a> {
     pub(crate) token_span: Span,
 }
 
+impl<'a> SourceVariableReference<'a> {
+    pub const fn root(&self) -> &'a str {
+        self.root
+    }
+
+    pub const fn name_span(&self) -> Span {
+        self.name_span
+    }
+
+    pub const fn whole_span(&self) -> Span {
+        self.whole_span
+    }
+
+    pub const fn token_span(&self) -> Span {
+        self.token_span
+    }
+}
+
 fn reference_from_arena<'a>(
     source: &'a str,
     arena: &tcl_lexer::ExecutablePartArena,
@@ -187,7 +205,7 @@ pub fn original_word_cursor_prefix(
 
 /// A complete word selected by the existing configured cursor and whole-vector
 /// producers in the actual innermost source script. This is syntax only.
-pub(crate) struct OriginalSourceCursorWord {
+pub struct OriginalSourceCursorWord {
     pub(super) cursor: tcl_lexer::word_parts::WordCursorPrefix,
     pub(super) word: NativeWord,
 }
@@ -333,7 +351,7 @@ impl<'a> OriginalVariableReferences<'a> {
     }
 
     pub fn reference_at(&self, cursor: u32) -> Option<SourceVariableReference<'a>> {
-        if crate::positions::offset_is_inert(self.source, self.analysis, cursor)? {
+        if crate::inert_text::offset_is_inert(self.source, self.analysis, cursor)? {
             return None;
         }
         variable_in_structure(self.source, &self.structure, self.config, cursor, true)
@@ -443,7 +461,7 @@ pub fn original_variable_reference_at<'a>(
     cursor: u32,
 ) -> Option<SourceVariableReference<'a>> {
     let config = analysis.body_lexer_config?;
-    if crate::positions::offset_is_inert(source, analysis, cursor)? {
+    if crate::inert_text::offset_is_inert(source, analysis, cursor)? {
         return None;
     }
     let structure = SourceStructure::capture(source, Some(analysis), config)?;

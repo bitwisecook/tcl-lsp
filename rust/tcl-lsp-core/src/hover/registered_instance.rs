@@ -33,7 +33,7 @@ pub(super) fn method_hover(
     let structure =
         crate::source_structure::SourceStructure::capture(source, Some(analysis), config)?;
     let command = structure
-        .commands
+        .commands()
         .iter()
         .filter(|command| {
             command

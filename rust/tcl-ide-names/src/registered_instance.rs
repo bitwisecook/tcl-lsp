@@ -27,7 +27,7 @@ use tcl_registry::facts::FactView;
 use tcl_registry::{CommandSpec, SubCommand};
 
 /// The proved registered-instance call whose head starts at `head`.
-pub(crate) fn words_at(
+pub fn words_at(
     source: &str,
     analysis: &AnalysisResult,
     head: u32,
@@ -41,14 +41,14 @@ pub(crate) fn words_at(
 /// package-owned factory (Tk's widgets) exists only once its package is
 /// loaded: tclsh 8.6.18 without `package require Tk` answers
 /// `invalid command name "ttk::treeview"`.
-pub(crate) fn methods(
+pub fn methods(
     analysis: &AnalysisResult,
     words: &OriginalSourceRegisteredInstanceWords,
     profile: &'static tcl_dialect::DialectProfile,
 ) -> Option<(&'static CommandSpec, Vec<&'static SubCommand>)> {
     let context = analysis.resolved_input.as_ref()?.context_registry();
     let spec = words.instance().descriptor(&context)?;
-    let floor = crate::document_floor::DocumentFloor::new(analysis, profile);
+    let floor = tcl_ide_model::document_floor::DocumentFloor::new(analysis, profile);
     let available = floor.context()?;
     if spec
         .owning_package()
@@ -75,7 +75,7 @@ pub(crate) fn methods(
 
 /// The method the call's first argument selects: its exact name, else the
 /// one available method it abbreviates.
-pub(crate) fn selected_method(
+pub fn selected_method(
     analysis: &AnalysisResult,
     words: &OriginalSourceRegisteredInstanceWords,
     profile: &'static tcl_dialect::DialectProfile,

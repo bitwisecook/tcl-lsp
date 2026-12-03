@@ -974,8 +974,9 @@ fn completion_is_top_level(
             })
             .and_then(|structure| {
                 structure
-                    .scripts
-                    .into_iter()
+                    .scripts()
+                    .iter()
+                    .copied()
                     .filter(|(span, _)| span.start() <= cursor && cursor <= span.end())
                     .min_by_key(|(span, _)| span.end() - span.start())
             })

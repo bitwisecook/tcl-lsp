@@ -19,7 +19,7 @@
 use std::ops::ControlFlow;
 
 use tcl_compiler::analyser::Analyser;
-use tcl_lsp_core::math_function_symbol::{occurrences, procedure_references_in, select_at_offset};
+use tcl_ide_names::math_function_symbol::{occurrences, procedure_references_in, select_at_offset};
 use tcl_registry::mathfunc::NativeMathFunctionDispatch;
 
 #[test]

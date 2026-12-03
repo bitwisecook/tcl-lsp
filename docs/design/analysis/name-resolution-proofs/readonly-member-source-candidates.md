@@ -37,6 +37,6 @@ This is a current Rust implementation contract. No native provider observation o
 
 ## Evidence
 
-- [rust/tcl-lsp-core/src/document_symbols/original.rs](../../../../rust/tcl-lsp-core/src/document_symbols/original.rs)
+- [rust/tcl-ide-symbols/src/document_symbols/original.rs](../../../../rust/tcl-ide-symbols/src/document_symbols/original.rs)
 - [rust/tcl-lsp-core/src/original_oo.rs](../../../../rust/tcl-lsp-core/src/original_oo.rs)
 - [rust/tcl-lsp-core/src/semantic_tokens/original.rs](../../../../rust/tcl-lsp-core/src/semantic_tokens/original.rs)
