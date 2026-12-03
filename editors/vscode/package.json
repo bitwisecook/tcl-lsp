@@ -10344,7 +10344,6 @@
     "test:coverage": "mkdir -p ../../tmp/coverage/.v8-coverage-vscode ../../tmp/coverage/vscode && NODE_V8_COVERAGE=../../tmp/coverage/.v8-coverage-vscode node ./out/test/runTest.js && node scripts/coverage-report.cjs"
   },
   "devDependencies": {
-    "@types/glob": "^9.0.0",
     "@types/mocha": "^10.0.10",
     "@types/node": "~20.17.0",
     "@types/vscode": "~1.95.0",
@@ -10356,10 +10355,10 @@
     "glob": "^15.0.0",
     "mocha": "^12.0.3",
     "ovsx": "^1.4.0",
-    "prettier": "^3.10.1",
+    "prettier": "^3.10.2",
     "typescript": "~7.0.2",
     "vscode-oniguruma": "^2.0.1",
-    "vscode-textmate": "^9.3.2"
+    "vscode-textmate": "^9.4.0"
   },
   "dependencies": {
     "@vscode/wasm-wasi": "^1.0.2",
