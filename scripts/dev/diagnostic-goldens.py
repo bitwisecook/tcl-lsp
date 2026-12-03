@@ -12,10 +12,12 @@ JSON line per (surface, verb, dialect, file):
 - CLI: `tcl diag --json`, `tcl lint --json` and `tcl validate --json`, one
   process per verb and dialect over the whole corpus;
 - MCP: the `analyze`, `validate`, `review` and `code_actions` tools (the last
-  over each file's whole range), one `tcl-mcp` process per dialect;
+  over each file's whole range), one `tcl-mcp` process per file and
+  dialect;
 - LSP: `textDocument/publishDiagnostics` after the deep pass, then
   `textDocument/codeAction` over the whole document with those diagnostics,
-  one `tcl-lsp-server` per corpus root, driven in the foreground through
+  one `tcl-lsp-server` per corpus row (each corpus root's immediate
+  subdirectory), driven in the foreground through
   `.claude/skills/lsp-client/lsp_client.py`.
 
 Every file runs under its declared dialect (auto-detection, `auto` below);
@@ -290,18 +292,21 @@ def _whole_range(source: str) -> dict[str, int]:
 def capture_mcp(
     mcp: str, files: list[Path], dialects: list[str], root: str, timeout: float
 ) -> list[str]:
-    """One server per dialect; a call that times out is recorded as such and
-    the server restarted, so one hung input does not stop the capture."""
+    """A fresh server per file and dialect. A server numbers its source-advice
+    tokens and interned names across the calls it has answered, so a server
+    that outlives one file makes the next file's output depend on what ran
+    before it, and on where a timed-out call restarted it. A call that times
+    out is recorded as such and the file's server replaced."""
     lines: list[str] = []
     for dialect in dialects:
-        server = McpProcess(mcp, root, timeout)
-        try:
-            for path in dialect_files(files, dialect, root):
-                source = path.read_text(encoding="utf-8", errors="surrogateescape")
-                rel = str(path.relative_to(root))
-                args: dict[str, Any] = {"source": source}
-                if dialect != AUTO:
-                    args["dialect"] = dialect
+        for path in dialect_files(files, dialect, root):
+            source = path.read_text(encoding="utf-8", errors="surrogateescape")
+            rel = str(path.relative_to(root))
+            args: dict[str, Any] = {"source": source}
+            if dialect != AUTO:
+                args["dialect"] = dialect
+            server = McpProcess(mcp, root, timeout)
+            try:
                 for tool in MCP_TOOLS:
                     call = dict(args)
                     if tool == "code_actions":
@@ -315,8 +320,8 @@ def capture_mcp(
                         server.close()
                         server = McpProcess(mcp, root, timeout)
                     lines.append(record("mcp", tool, dialect, rel, result))
-        finally:
-            server.close()
+            finally:
+                server.close()
         print(f"mcp {dialect}: done", file=sys.stderr)
     return lines
 
@@ -341,80 +346,112 @@ def _wait_deep(client, uri: str, timeout: float) -> None:
     raise TimeoutError(f"no deep diagnostics for {uri}")
 
 
+def lsp_workspaces(files: list[Path], root: str) -> list[tuple[Path, list[Path]]]:
+    """Each corpus row (a corpus root's immediate subdirectory) with its files.
+
+    A server rooted at a whole corpus root scans every row before the first
+    file opens, and on `oo-dispatch-probe` that scan outgrows the machine's
+    memory, so each row is a workspace of its own."""
+    rows: dict[Path, list[Path]] = {}
+    for corpus in CORPUS_ROOTS:
+        corpus_dir = Path(root) / corpus
+        for path in files:
+            if corpus_dir in path.parents:
+                row = corpus_dir / path.relative_to(corpus_dir).parts[0]
+                rows.setdefault(row if row != path else corpus_dir, []).append(path)
+    return sorted(rows.items())
+
+
+def _lsp_file(lsp_client, client, path: Path, root: str, timeout: float) -> list[str]:
+    # An editor decodes a file that is not UTF-8 before it opens it; the
+    # replacement character stands in for each undecodable byte.
+    content = path.read_bytes().decode("utf-8", errors="replace")
+    uri = lsp_client.document_uri(str(path))
+    client.send_notification(
+        "textDocument/didOpen",
+        {
+            "textDocument": {
+                "uri": uri,
+                "languageId": "tcl",
+                "version": 1,
+                "text": content,
+            }
+        },
+    )
+    rel = str(path.relative_to(root))
+    try:
+        _wait_deep(client, uri, timeout)
+    except TimeoutError:
+        print(f"lsp {rel}: no deep diagnostics", file=sys.stderr)
+        client.send_notification(
+            "textDocument/didClose", {"textDocument": {"uri": uri}}
+        )
+        return [record("lsp", "publishDiagnostics", AUTO, rel, {"failed": "timeout"})]
+    published = client.wait_for_diagnostics(uri, timeout=timeout) or {}
+    diagnostics = published.get("diagnostics", [])
+    lines_of = content.split("\n")
+    actions = client.send_request(
+        "textDocument/codeAction",
+        {
+            "textDocument": {"uri": uri},
+            "range": {
+                "start": {"line": 0, "character": 0},
+                "end": {"line": len(lines_of) - 1, "character": len(lines_of[-1])},
+            },
+            "context": {"diagnostics": diagnostics},
+        },
+        timeout=timeout,
+    )
+    client.send_notification("textDocument/didClose", {"textDocument": {"uri": uri}})
+    return [
+        record("lsp", "publishDiagnostics", AUTO, rel, normalise(diagnostics, root)),
+        record("lsp", "codeAction", AUTO, rel, normalise(actions or [], root)),
+    ]
+
+
 def capture_lsp(
     server_bin: str, files: list[Path], root: str, timeout: float, scan_timeout: float
 ) -> list[str]:
+    """One server per corpus row. A file whose deep pass does not finish in
+    `timeout` is recorded as such; if the server dies, the file is recorded
+    as failed and the row's remaining files go to a fresh server."""
     lsp_client = _load_lsp_client()
     lines: list[str] = []
-    for corpus in CORPUS_ROOTS:
-        corpus_dir = Path(root) / corpus
-        members = [path for path in files if corpus_dir in path.parents]
-        client = lsp_client.LspClient(str(corpus_dir), [server_bin])
-        client.start()
-        try:
-            lsp_client.initialize(client)
-            client.wait_for_workspace_scan(timeout=scan_timeout)
-            for path in members:
-                client.clear_timing()
-                with client._lock:
-                    client._notifications.clear()
-                uri, content = lsp_client.open_document(client, str(path))
-                rel = str(path.relative_to(root))
-                try:
-                    _wait_deep(client, uri, timeout)
-                except TimeoutError:
-                    print(f"lsp {rel}: no deep diagnostics", file=sys.stderr)
-                    lines.append(
-                        record(
-                            "lsp",
-                            "publishDiagnostics",
-                            AUTO,
-                            rel,
-                            {"failed": "timeout"},
+    for workspace, members in lsp_workspaces(files, root):
+        pending = list(members)
+        while pending:
+            client = lsp_client.LspClient(str(workspace), [server_bin])
+            client.start()
+            try:
+                lsp_client.initialize(client)
+                client.wait_for_workspace_scan(timeout=scan_timeout)
+                while pending:
+                    path = pending[0]
+                    client.clear_timing()
+                    with client._lock:
+                        client._notifications.clear()
+                    try:
+                        lines += _lsp_file(lsp_client, client, path, root, timeout)
+                    except (OSError, RuntimeError, TimeoutError) as failure:
+                        rel = str(path.relative_to(root))
+                        name = type(failure).__name__
+                        print(f"lsp {rel}: {name}", file=sys.stderr)
+                        lines.append(
+                            record(
+                                "lsp", "publishDiagnostics", AUTO, rel, {"failed": name}
+                            )
                         )
-                    )
-                    client.send_notification(
-                        "textDocument/didClose", {"textDocument": {"uri": uri}}
-                    )
-                    continue
-                published = client.wait_for_diagnostics(uri, timeout=timeout) or {}
-                diagnostics = published.get("diagnostics", [])
-                lines_of = content.split("\n")
-                actions = client.send_request(
-                    "textDocument/codeAction",
-                    {
-                        "textDocument": {"uri": uri},
-                        "range": {
-                            "start": {"line": 0, "character": 0},
-                            "end": {
-                                "line": len(lines_of) - 1,
-                                "character": len(lines_of[-1]),
-                            },
-                        },
-                        "context": {"diagnostics": diagnostics},
-                    },
-                    timeout=timeout,
-                )
-                client.send_notification(
-                    "textDocument/didClose", {"textDocument": {"uri": uri}}
-                )
-                lines.append(
-                    record(
-                        "lsp",
-                        "publishDiagnostics",
-                        AUTO,
-                        rel,
-                        normalise(diagnostics, root),
-                    )
-                )
-                lines.append(
-                    record(
-                        "lsp", "codeAction", AUTO, rel, normalise(actions or [], root)
-                    )
-                )
-        finally:
-            client.shutdown()
-        print(f"lsp {corpus}: {len(members)} files", file=sys.stderr)
+                        pending.pop(0)
+                        break
+                    pending.pop(0)
+            finally:
+                try:
+                    client.shutdown()
+                except OSError:
+                    pass
+        print(
+            f"lsp {workspace.relative_to(root)}: {len(members)} files", file=sys.stderr
+        )
     return lines
 
 
