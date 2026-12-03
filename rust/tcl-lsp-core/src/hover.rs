@@ -45,6 +45,7 @@
 //! computation, no I/O, no async.
 
 use tcl_compiler::analyser::AnalysisResult;
+pub use tcl_ide_model::hover::{Hover, HoverKind};
 use tcl_ide_names::source_documentation::{class_hover_text, format_docstring, proc_hover_text};
 #[cfg(test)]
 use tcl_model::scope::VarDef;
@@ -102,39 +103,6 @@ pub(crate) use source_documentation::{
 #[cfg(test)]
 use variables::var_hover_text;
 use variables::{PositionHover, navigation_variable_hover, variable_position_hover};
-
-/// LSP markup-content kind for a hover body.
-///
-/// We only emit Markdown today; the variant exists so the lift in
-/// `tcl-lsp-server` is exhaustive when we add `PlainText` support
-/// later.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum HoverKind {
-    /// GitHub-flavoured Markdown, suitable for VS Code rendering.
-    Markdown,
-}
-
-/// A single hover result — markdown-formatted body.
-///
-/// The subset this provider emits today carries no `range` and no
-/// `PlainText`.  The lift in `tcl-lsp-server` materialises this
-/// onto `ls_types::Hover`.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Hover {
-    /// Markdown body of the hover.
-    pub value: String,
-    /// Markup kind. Always `Markdown` for the minimal port.
-    pub kind: HoverKind,
-}
-
-impl Hover {
-    fn markdown(value: String) -> Self {
-        Self {
-            value,
-            kind: HoverKind::Markdown,
-        }
-    }
-}
 
 /// Word-delimiter set used by `find_word_span_at_position`.
 const WORD_DELIMS: &[char] = &[' ', '\t', '\n', ';', '{', '}', '[', ']', '"', '$'];

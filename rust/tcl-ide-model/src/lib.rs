@@ -23,6 +23,7 @@ pub mod document_floor;
 pub mod executable_regions;
 pub mod expr_context;
 pub mod format_template;
+pub mod hover;
 pub mod inert_text;
 pub mod oo_body;
 pub mod original_context;
