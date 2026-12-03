@@ -19,20 +19,22 @@
 //! Source correspondence and selected-handler advice are separate from the
 //! evaluation, control-flow and inserted-store permissions of a rewrite.
 
-use super::{FrameWalk, Refactoring};
+use super::Refactoring;
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_model::source_walk::FrameWalk;
 use tcl_registry::hooks::LoweringHookId;
 use tcl_source::segment::SegmentedCommand;
 
 #[derive(Clone, Copy)]
-pub(super) enum RewriteObligation {
+pub enum RewriteObligation {
     ExpressionEvaluation,
     ControlFlowEvaluation,
     FreshStoreAndInsertion,
 }
 
 impl RewriteObligation {
-    pub(super) fn refusal(self, title: &str) -> Refactoring {
+    #[must_use]
+    pub fn refusal(self, title: &str) -> Refactoring {
         let reason = match self {
             Self::ExpressionEvaluation => {
                 "missing-expression-evaluation-equivalence: Bracing requires independently equivalent word and expression evaluation"
@@ -47,7 +49,7 @@ impl RewriteObligation {
         Refactoring {
             title: title.to_owned(),
             edits: Vec::new(),
-            kind: crate::code_actions::ActionKind::RefactorRewrite,
+            kind: crate::ActionKind::RefactorRewrite,
             data_group: None,
             disabled: Some(reason.to_owned()),
         }
@@ -56,19 +58,21 @@ impl RewriteObligation {
 
 /// An actual same-frame child whose selected source operation is a mapping arm.
 /// Its original words retain source geometry, not evaluation or edit permission.
-pub(super) struct SourceMappingArm {
+pub struct SourceMappingArm {
     body: tcl_lexer::Span,
     words: tcl_compiler::registry_invocation::source_structure::OriginalRegistryWords,
     hook: LoweringHookId,
 }
 
 impl SourceMappingArm {
-    pub(super) fn body_text(&self) -> Option<&str> {
+    #[must_use]
+    pub fn body_text(&self) -> Option<&str> {
         let word = self.words.original_argument_word(0)?;
         std::str::from_utf8(word.image().bytes().get(self.body.as_range())?).ok()
     }
 
-    pub(super) fn assignment(&self) -> Option<(Option<String>, String)> {
+    #[must_use]
+    pub fn assignment(&self) -> Option<(Option<String>, String)> {
         let (target, value) = match self.hook {
             LoweringHookId::Set => (
                 Some(
@@ -95,7 +99,8 @@ impl SourceMappingArm {
 
 /// Every body must be represented and select its operation at its own source
 /// horizon. Captured operands cannot borrow the current call's written spans.
-pub(super) fn mapping_arms(
+#[must_use]
+pub fn mapping_arms(
     walk: &FrameWalk<'_>,
     source: &str,
     command: &SegmentedCommand,
@@ -132,7 +137,8 @@ pub(super) fn mapping_arms(
     Some(arms)
 }
 
-pub(super) fn select(
+#[must_use]
+pub fn select(
     source: &str,
     cursor: u32,
     analysis: &AnalysisResult,
@@ -159,7 +165,7 @@ pub(super) fn select(
 /// cannot visit and so might.
 fn trace_possible(source: &str, analysis: &AnalysisResult, walk: &FrameWalk<'_>) -> bool {
     let mut traced = false;
-    let coverage = crate::executable_regions::visit_checked_analysis_executable_commands(
+    let coverage = tcl_ide_model::executable_regions::visit_checked_analysis_executable_commands(
         source,
         analysis,
         &mut |command, _, _| {
@@ -169,7 +175,7 @@ fn trace_possible(source: &str, analysis: &AnalysisResult, walk: &FrameWalk<'_>)
             false
         },
     );
-    traced || coverage != crate::executable_regions::PotentialSourceVisit::Complete
+    traced || coverage != tcl_ide_model::executable_regions::PotentialSourceVisit::Complete
 }
 
 fn original_command_at(
@@ -181,7 +187,7 @@ fn original_command_at(
     hook: LoweringHookId,
     depth: u32,
 ) -> Option<SegmentedCommand> {
-    if super::MAX_COMMAND_SEARCH_DEPTH.exceeded(depth) {
+    if MAX_COMMAND_SEARCH_DEPTH.exceeded(depth) {
         return None;
     }
     for command in if depth == 0 {
@@ -231,7 +237,8 @@ fn original_command_at(
 /// Newly authored output words have no original invocation to project. This
 /// query retains the current descriptor at the proposal
 /// horizon, independently of output execution or insertion permissions.
-pub(super) fn selected_proposed_spec(
+#[must_use]
+pub fn selected_proposed_spec(
     analysis: &AnalysisResult,
     registry: tcl_registry::facts::FactView<'_>,
     at: u32,
@@ -250,13 +257,10 @@ pub(super) fn selected_proposed_spec(
 }
 
 /// Preserve authored command words while adding layout around a moved script.
-pub(super) fn reindent_script(
-    body: &str,
-    indent: &str,
-    config: tcl_lexer::LexerConfig,
-) -> Option<String> {
+#[must_use]
+pub fn reindent_script(body: &str, indent: &str, config: tcl_lexer::LexerConfig) -> Option<String> {
     let original = script_word_spellings(body, config)?;
-    let indented = super::reindent_body(body, indent);
+    let indented = reindent_body(body, indent);
     if script_word_spellings(&indented, config).is_some_and(|words| words == original) {
         Some(indented)
     } else {
@@ -264,7 +268,8 @@ pub(super) fn reindent_script(
     }
 }
 
-pub(super) fn script_word_spellings(
+#[must_use]
+pub fn script_word_spellings(
     script: &str,
     config: tcl_lexer::LexerConfig,
 ) -> Option<Vec<Vec<&str>>> {
@@ -281,7 +286,8 @@ pub(super) fn script_word_spellings(
 }
 
 /// Complete words of a proposed script under the selected lexer grammar.
-pub(super) fn generated_script_words(
+#[must_use]
+pub fn generated_script_words(
     script: &str,
     config: tcl_lexer::LexerConfig,
 ) -> Option<Vec<tcl_lexer::NativeScriptCommandWords>> {
@@ -292,4 +298,40 @@ pub(super) fn generated_script_words(
     )
     .ok()?;
     words.fatal_tail.is_none().then_some(words.commands)
+}
+
+/// Defensive recursion bound for the nested-command search, set to match the
+/// compiler analyser's `MAX_BODY_DEPTH` so deeply (but validly) nested code
+/// still resolves the command under the cursor. Real source never nests
+/// anywhere near this.
+pub const MAX_COMMAND_SEARCH_DEPTH: tcl_core_types::RecursionLimit =
+    tcl_core_types::RecursionLimit(256);
+
+/// Re-indent an already-decoded script value to `target_indent`.
+/// Literal command-name braces belong to the value and remain present.
+/// Empty script values become `"{target_indent}# empty"`; indentation and
+/// interior blank-line handling are independent of source-word decoding.
+#[must_use]
+pub fn reindent_body(body: &str, target_indent: &str) -> String {
+    let text = body.trim();
+    let lines: Vec<&str> = text.split('\n').collect();
+    let min_indent = lines
+        .iter()
+        .filter(|l| !l.trim().is_empty())
+        .map(|l| l.len() - l.trim_start().len())
+        .min();
+    let Some(min_indent) = min_indent else {
+        return format!("{target_indent}# empty");
+    };
+    let mut result: Vec<String> = Vec::new();
+    for ln in &lines {
+        if ln.trim().is_empty() {
+            if !result.is_empty() {
+                result.push(String::new());
+            }
+        } else {
+            result.push(format!("{target_indent}{}", &ln[min_indent..]));
+        }
+    }
+    result.join("\n")
 }

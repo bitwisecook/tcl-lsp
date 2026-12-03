@@ -2078,11 +2078,15 @@ name = "tcl-ide-edit"
 version = "0.1.0"
 dependencies = [
  "tcl-compiler",
+ "tcl-core-types",
  "tcl-ide-diagnostics",
  "tcl-ide-model",
+ "tcl-ide-names",
  "tcl-ide-workspace",
  "tcl-lexer",
+ "tcl-registry",
  "tcl-source",
+ "tcl-syntax",
 ]
 
 [[package]]

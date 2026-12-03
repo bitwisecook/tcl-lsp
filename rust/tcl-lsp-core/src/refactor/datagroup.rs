@@ -43,16 +43,7 @@ pub use source_subject::{
     original_exact_switch_source_at_analysis, scalar_variable_source_syntax,
 };
 
-/// A generated data-group artefact (separate from the iRule edits).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct DataGroupDefinition {
-    /// Data-group name.
-    pub name: String,
-    /// Value type: `"string"`, `"ip"`, or `"integer"`.
-    pub value_type: String,
-    /// `(key, value)` records (value empty for a pure membership group).
-    pub records: Vec<(String, String)>,
-}
+pub use tcl_ide_edit::refactor::DataGroupDefinition;
 
 /// Render a [`DataGroupDefinition`] as a BIG-IP tmsh definition.
 #[must_use]

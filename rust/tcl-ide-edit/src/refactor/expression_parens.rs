@@ -24,7 +24,8 @@
 use tcl_compiler::analyser::AnalysisResult;
 
 use super::{RefactorEdit, Refactoring};
-use crate::code_actions::ActionKind;
+use crate::ActionKind;
+use tcl_ide_model::expr_context::source_expression_operand_at;
 
 fn rewrite(
     source: &str,
@@ -33,7 +34,7 @@ fn rewrite(
     title: &str,
     render: impl Fn(&tcl_syntax::expr::OriginalSourceExpression) -> Option<String>,
 ) -> Option<Refactoring> {
-    let operand = crate::expr_context::source_expression_operand_at(source, analysis, cursor)?;
+    let operand = source_expression_operand_at(source, analysis, cursor)?;
     let content = operand.content_span()?;
     let expression = operand.original_expression(source, analysis)?;
     let text = expression.source();

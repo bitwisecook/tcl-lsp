@@ -50,20 +50,19 @@
 //! and converts to UTF-16 [`tcl_ide_model::positions::LspRange`] only when building the final
 //! edits, via the document's [`LineIndex`].
 
+#[cfg(test)]
 mod brace_expr;
 mod datagroup;
 pub mod equality_source;
-mod expression_parens;
 mod extract_proc;
 mod extract_variable;
 mod if_to_switch;
 mod inline_proc;
 mod inline_variable;
 mod source_command;
-mod source_rewrite;
+use tcl_ide_edit::refactor::source_rewrite::{self, MAX_COMMAND_SEARCH_DEPTH};
 mod switch_to_dict;
 
-pub use brace_expr::brace_expr;
 pub use datagroup::{
     DataGroupDefinition, OriginalExactCaseSource, OriginalExactSwitchSource,
     OriginalScalarVariableSubject, ScalarVariableSourceSyntax, data_group_tcl,
@@ -71,7 +70,6 @@ pub use datagroup::{
     extract_to_datagroup_with_analysis, original_exact_case_source_at_analysis,
     original_exact_switch_source_at_analysis, scalar_variable_source_syntax,
 };
-pub use expression_parens::{parenthesise_expression, remove_redundant_parens};
 pub use extract_proc::{extract_proc, extract_proc_rename_command_for_analysis};
 pub use extract_variable::extract_variable;
 pub use if_to_switch::if_to_switch;
@@ -79,6 +77,8 @@ pub use inline_proc::{inline_proc, inline_proc_in_program};
 pub use inline_variable::inline_variable;
 pub use source_command::find_original_command_at;
 pub use switch_to_dict::switch_to_dict;
+pub use tcl_ide_edit::refactor::brace_expr;
+pub use tcl_ide_edit::refactor::{parenthesise_expression, remove_redundant_parens};
 
 use crate::original_invocation::schema_argument_roles;
 use crate::source_walk::{FrameWalk, VariableReference};
@@ -92,76 +92,7 @@ use tcl_source::segment::segment_commands_with_offset_and_config;
 
 pub use tcl_ide_names::refactor_edit::RefactorEdit;
 
-/// The outcome of a refactoring transform — a titled set of edits plus
-/// the LSP code-action kind.
-///
-/// Explicit Logical source-authoring recipes are conditional authored source
-/// proposals. Their enabled edits retain current source intent, original
-/// correspondence and purpose-specific guards, not an unconditional runtime
-/// equivalence, completed store/value, observer or reached-frame certificate.
-/// These unresolved obligations remain with the source-authoring purpose; the
-/// separate Native and execution-preserving rewrite admission APIs are unchanged.
-///
-/// `data_group` carries the rendered tmsh definition for the
-/// extract-to-datagroup transform and is `None` for every other
-/// transform.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Refactoring {
-    /// Title shown in the editor.
-    pub title: String,
-    /// Edits, in byte-offset space.  Empty when [`Self::disabled`] is set —
-    /// a refused refactoring has nothing to apply.
-    pub edits: Vec<RefactorEdit>,
-    /// LSP code-action kind dotted string (`refactor.extract`, …).
-    pub kind: crate::code_actions::ActionKind,
-    /// Generated data-group definition, when this is an
-    /// extract-to-datagroup result.
-    pub data_group: Option<DataGroupDefinition>,
-    /// Why this refactoring cannot be applied here, when it cannot.
-    ///
-    /// An execution-preserving transform that finds its subject but *cannot
-    /// preserve behaviour* says so rather than vanishing: the reason is surfaced
-    /// as the code action's LSP `disabled.reason`, so the editor greys the entry
-    /// out and explains itself. Explicit Logical source-authoring recipes instead
-    /// retain conditional source intent and its unresolved runtime obligations,
-    /// as described on [`Refactoring`]; they do not turn that intent into an
-    /// execution-equivalence certificate. A failed source recipe emits no edits.
-    /// Silently offering nothing leaves a user unable to tell "this refactoring
-    /// does not apply here" from "this refactoring is broken".
-    pub disabled: Option<String>,
-}
-
-impl Refactoring {
-    /// Apply this batch to the source it was authored against.
-    ///
-    /// # Errors
-    /// Returns an error for an invalid or overlapping source range.
-    pub fn try_apply(&self, source: &str) -> Result<String, tcl_lexer::SourceEditError> {
-        let edits: Vec<_> = self
-            .edits
-            .iter()
-            .map(|edit| tcl_lexer::SourceEdit {
-                span: edit.start as usize..edit.end as usize,
-                text: edit.new_text.clone(),
-            })
-            .collect();
-        tcl_lexer::apply_edits(source, &edits)
-    }
-
-    /// Check the actual replacement span after applying a single-edit proposal.
-    fn check_replacement(
-        &self,
-        source: &str,
-        check: impl FnOnce(&str) -> Option<()>,
-    ) -> Option<()> {
-        let [edit] = self.edits.as_slice() else {
-            return None;
-        };
-        let after = self.try_apply(source).ok()?;
-        let start = edit.start as usize;
-        check(after.get(start..start.checked_add(edit.new_text.len())?)?)
-    }
-}
+pub use tcl_ide_edit::refactor::Refactoring;
 
 /// Exclusive end byte offset for `tok`, including its closing delimiter.
 ///
@@ -397,13 +328,6 @@ fn walk_commands_inner(
     }
 }
 
-/// Defensive recursion bound for the nested-command search, set to match the
-/// compiler analyser's `MAX_BODY_DEPTH` so deeply (but validly) nested code
-/// still resolves the command under the cursor. Real source never nests
-/// anywhere near this.
-pub(super) const MAX_COMMAND_SEARCH_DEPTH: tcl_core_types::RecursionLimit =
-    tcl_core_types::RecursionLimit(256);
-
 /// Unchanged source and selection state of a standalone lexical cursor walk.
 struct FindCtx<'a> {
     full: &'a str,
@@ -618,34 +542,7 @@ pub fn line_indent(line: &str) -> &str {
     &line[..line.len() - line.trim_start().len()]
 }
 
-/// Re-indent an already-decoded script value to `target_indent`.
-/// Literal command-name braces belong to the value and remain present.
-/// Empty script values become `"{target_indent}# empty"`; indentation and
-/// interior blank-line handling are independent of source-word decoding.
-#[must_use]
-pub fn reindent_body(body: &str, target_indent: &str) -> String {
-    let text = body.trim();
-    let lines: Vec<&str> = text.split('\n').collect();
-    let min_indent = lines
-        .iter()
-        .filter(|l| !l.trim().is_empty())
-        .map(|l| l.len() - l.trim_start().len())
-        .min();
-    let Some(min_indent) = min_indent else {
-        return format!("{target_indent}# empty");
-    };
-    let mut result: Vec<String> = Vec::new();
-    for ln in &lines {
-        if ln.trim().is_empty() {
-            if !result.is_empty() {
-                result.push(String::new());
-            }
-        } else {
-            result.push(format!("{target_indent}{}", &ln[min_indent..]));
-        }
-    }
-    result.join("\n")
-}
+pub use tcl_ide_edit::refactor::reindent_body;
 
 #[cfg(test)]
 mod tests {
