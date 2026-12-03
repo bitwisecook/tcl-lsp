@@ -18,6 +18,7 @@
 
 use super::*;
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_ide_f5::irules_tokens::IRULES_TOKENS;
 use tcl_lsp_core::semantic_tokens::{
     SemanticTokens, full_with_cu_and_analysis, legend_token_modifiers,
 };
@@ -60,7 +61,7 @@ fn colour_at(
     modifier: u32,
 ) -> bool {
     let profile = analysis.resolved_profile().unwrap();
-    let tokens = decode_semantic(&full_with_cu_and_analysis(
+    let tokens = decode_semantic(&IRULES_TOKENS.full_with_cu_and_analysis(
         source,
         profile,
         analysis.resolved_registry().unwrap(),

@@ -48,8 +48,7 @@ pub fn document_symbols(
     tcl_lsp_core::document_symbols::document_symbols_from_analysis(file.text(db), &analysis)
 }
 
-/// Semantic tokens — wraps `semantic_tokens::full_with_cu`; reads the durable
-/// registry.
+/// Semantic tokens using the host highlighter and durable registry.
 ///
 /// This query demands the document's [`CompilationUnit`] so a `regexp` /
 /// `regsub` pattern supplied through a provably-constant string variable
@@ -84,7 +83,7 @@ pub fn semantic_tokens(db: &dyn TclDb, file: SourceFile, config: AnalyserConfig)
         .analysis_context_unavailable
         .is_none()
         .then_some(&*analysis);
-    tcl_lsp_core::semantic_tokens::full_with_cu_and_analysis(
+    db.token_highlighter().full_with_cu_and_analysis(
         file.text(db),
         tcl_lsp_core::profile_for_dialect(file.dialect(db)),
         registry.facts(),
@@ -322,7 +321,7 @@ pub fn semantic_tokens_project(
         // document-level query does, rather than blanking.
         return semantic_tokens(db, file, config);
     }
-    tcl_lsp_core::semantic_tokens::full_with_cu_and_facts(
+    db.token_highlighter().full_with_cu_and_facts(
         file.text(db),
         tcl_lsp_core::profile_for_dialect(file.dialect(db)),
         registry.facts(),

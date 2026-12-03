@@ -18,7 +18,8 @@
 
 use super::*;
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_lsp_core::semantic_tokens::{SemanticTokens, full_with_cu_and_analysis};
+use tcl_ide_f5::irules_tokens::IRULES_TOKENS;
+use tcl_lsp_core::semantic_tokens::SemanticTokens;
 fn token_kind(name: &str) -> u32 {
     u32::try_from(
         legend_token_types()
@@ -157,15 +158,15 @@ fn object_overlay_under_the_document_analysis_loses_nothing() {
     for (name, source) in fixtures() {
         let (analysis, unit, profile) = irules_document(source);
         let registry = analysis.resolved_registry().expect("registry");
-        let standalone = objects(&full(source, profile, registry));
-        let with_unit = objects(&full_with_cu_and_analysis(
+        let standalone = objects(&IRULES_TOKENS.full(source, profile, registry));
+        let with_unit = objects(&IRULES_TOKENS.full_with_cu_and_analysis(
             source,
             profile,
             registry,
             Some(&unit),
             Some(&analysis),
         ));
-        let without_unit = objects(&full_with_cu_and_analysis(
+        let without_unit = objects(&IRULES_TOKENS.full_with_cu_and_analysis(
             source,
             profile,
             registry,
@@ -200,7 +201,7 @@ fn event_declarations_read_the_documents_own_registry() {
     let (analysis, unit, profile) = irules_document(source);
     let registry = analysis.resolved_registry().expect("registry");
     assert_eq!(
-        events(&full_with_cu_and_analysis(
+        events(&IRULES_TOKENS.full_with_cu_and_analysis(
             source,
             profile,
             registry,
@@ -217,7 +218,7 @@ fn event_declarations_read_the_documents_own_registry() {
         [] as [&str; 0]
     );
     assert!(
-        events(&full(source, tcl, plain.facts())).is_empty(),
+        events(&IRULES_TOKENS.full(source, tcl, plain.facts())).is_empty(),
         "plain Tcl"
     );
 }

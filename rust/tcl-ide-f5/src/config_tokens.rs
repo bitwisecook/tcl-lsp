@@ -18,6 +18,7 @@
 
 //! Tokens for BIG-IP configuration and APL documents.
 
+use crate::irules_tokens::IRULES_TOKENS;
 use tcl_ide_model::positions::LspRange;
 use tcl_lsp_core::semantic_tokens::SemanticTokens;
 use tcl_lsp_core::semantic_tokens::projection::{SemanticTokenProjection, TokenKind};
@@ -80,7 +81,7 @@ pub fn bigip_conf_range(source: &str, range: LspRange, registry: FactView<'_>) -
 fn bigip_conf_entries<'a>(source: &'a str, registry: FactView<'_>) -> SemanticTokenProjection<'a> {
     use tcl_bigip::conf_tokens::BigipTokenKind as B;
 
-    let mut entries = SemanticTokenProjection::new(source);
+    let mut entries = SemanticTokenProjection::with_highlighter(source, IRULES_TOKENS);
 
     // The Tcl regions are the bodies the shared rule parser recognises, ended
     // by the iRules brace grammar — not the config lexer's colour brackets,
@@ -156,7 +157,7 @@ fn bigip_conf_entries<'a>(source: &'a str, registry: FactView<'_>) -> SemanticTo
 fn apl_entries<'a>(source: &'a str, registry: FactView<'_>) -> SemanticTokenProjection<'a> {
     use tcl_bigip::apl::AplTokenKind as A;
 
-    let mut entries = SemanticTokenProjection::new(source);
+    let mut entries = SemanticTokenProjection::with_highlighter(source, IRULES_TOKENS);
 
     for (bstart, bend) in tcl_bigip::apl::embedded_tcl_regions(source) {
         let _ = entries.push_script(

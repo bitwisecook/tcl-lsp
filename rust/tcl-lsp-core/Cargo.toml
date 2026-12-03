@@ -49,7 +49,6 @@ tcl-regex = { path = "../tcl-regex", features = ["cmd-core"] }
 tcl-registry = { path = "../tcl-registry" }
 tcl-native-model = { path = "../tcl-native-model" }
 tcl-compiler = { path = "../tcl-compiler" }
-tcl-irules = { path = "../tcl-irules" }
 regex = "1"
 rustc-hash = { workspace = true }
 serde = { workspace = true }

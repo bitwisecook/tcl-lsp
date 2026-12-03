@@ -18,6 +18,7 @@
 
 use super::*;
 use tcl_dialect::model::{Family, SurfaceLayer};
+use tcl_ide_f5::irules_tokens::IRULES_TOKENS;
 
 fn token_kind(name: &str) -> u32 {
     u32::try_from(
@@ -36,7 +37,8 @@ fn kinds(
     dialect: &'static tcl_dialect::DialectProfile,
     registry: &CommandRegistry,
 ) -> Vec<u32> {
-    full(src, dialect, registry.facts())
+    IRULES_TOKENS
+        .full(src, dialect, registry.facts())
         .data
         .chunks(5)
         .map(|row| row[3])
@@ -99,4 +101,45 @@ fn bigip_object_ref_not_emitted_in_plain_tcl() {
     // The object overlay is iRules-only.
     let ks = kinds("when HTTP_REQUEST {\n  pool web_pool\n}\n", tcl(), &reg());
     assert!(!ks.contains(&(token_kind("object"))), "{ks:?}");
+}
+
+#[test]
+fn is_event_name_matches_event_shape() {
+    super::super::install_surfaces();
+    let mut registry = CommandRegistry::build_default();
+    registry.load_surface(SurfaceLayer::Core(Family::F5Irules, ""));
+    let dialect = tcl_dialect::DialectProfile::irules();
+    for (name, expected) in [
+        ("HTTP_REQUEST", true),
+        ("CLIENT_ACCEPTED", true),
+        ("lowercase", false),
+        ("X", false),
+    ] {
+        let source = format!("when {name} {{}}\n");
+        let event = token_kind("event");
+        assert_eq!(
+            kinds(&source, dialect, &registry).contains(&event),
+            expected,
+            "{name}"
+        );
+        assert_eq!(
+            IRULES_TOKENS
+                .coarse_range(
+                    &source,
+                    dialect,
+                    tcl_lsp_core::definition::LspRange {
+                        start_line: 0,
+                        start_character: 5,
+                        end_line: 1,
+                        end_character: 0,
+                    },
+                    registry.facts(),
+                )
+                .data
+                .chunks_exact(5)
+                .any(|row| row[3] == event),
+            expected,
+            "{name} in first-paint range"
+        );
+    }
 }

@@ -18,7 +18,8 @@
 
 use super::*;
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
-use tcl_lsp_core::semantic_tokens::{full_with_cu_and_analysis, legend_token_modifiers};
+use tcl_ide_f5::irules_tokens::IRULES_TOKENS;
+use tcl_lsp_core::semantic_tokens::legend_token_modifiers;
 
 fn colour_at(
     source: &str,
@@ -42,7 +43,7 @@ fn colour_at(
             .unwrap(),
     )
     .unwrap();
-    let tokens = full_with_cu_and_analysis(
+    let tokens = IRULES_TOKENS.full_with_cu_and_analysis(
         source,
         analysis.resolved_profile().unwrap(),
         analysis.resolved_registry().unwrap(),

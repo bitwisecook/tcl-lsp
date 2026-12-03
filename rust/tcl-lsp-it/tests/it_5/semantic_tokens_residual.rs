@@ -52,6 +52,7 @@
 use std::collections::HashSet;
 use tcl_dialect::model::{Family, SurfaceLayer};
 
+use tcl_ide_f5::irules_tokens::IRULES_TOKENS;
 use tcl_lsp_core::definition::LspRange;
 use tcl_lsp_core::semantic_tokens::{full, legend_token_types, range};
 use tcl_registry::model::ingress::static_context_for;
@@ -81,7 +82,7 @@ struct Tok {
 /// Decode the packed LSP delta stream into absolute tokens, using an explicit
 /// registry (so the iRules cases can pass their dialect-loaded registry).
 fn decode_with(source: &str, dialect: &str, registry: &CommandRegistry) -> Vec<Tok> {
-    let st = full(
+    let st = IRULES_TOKENS.full(
         source,
         tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile(),
         registry.facts(),
@@ -1473,14 +1474,9 @@ fn tokens_do_not_depend_on_the_analysis_tier() {
         let structure = Analyser::new().structure_only().analyse(&source, dialect);
         let full = Analyser::new().analyse(&source, dialect);
         let tokens = |analysis| {
-            tcl_lsp_core::semantic_tokens::full_with_cu_and_analysis(
-                &source,
-                profile,
-                registry.facts(),
-                None,
-                Some(analysis),
-            )
-            .data
+            IRULES_TOKENS
+                .full_with_cu_and_analysis(&source, profile, registry.facts(), None, Some(analysis))
+                .data
         };
         assert_eq!(tokens(&structure), tokens(&full), "{name}");
         compared += 1;
