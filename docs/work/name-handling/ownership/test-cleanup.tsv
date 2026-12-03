@@ -1367,7 +1367,6 @@ tcl-lsp-core	rust/tcl-lsp-core/src/inlay_hints/retained_hint_context_tests.rs	14
 tcl-lsp-core	rust/tcl-lsp-core/src/inlay_hints/tests.rs	25	0	0	46
 tcl-lsp-core	rust/tcl-lsp-core/src/irules_context.rs	1	0	0	1
 tcl-lsp-core	rust/tcl-lsp-core/src/irules_context.rs::tests	1	0	0	1
-tcl-lsp-core	rust/tcl-lsp-core/src/irules_object_refs.rs::tests	4	0	0	13
 tcl-lsp-core	rust/tcl-lsp-core/src/lib.rs::dialect_ingress_tests	1	0	0	2
 tcl-lsp-core	rust/tcl-lsp-core/src/linked_editing_range.rs::original_linked_tests	2	0	2	6
 tcl-lsp-core	rust/tcl-lsp-core/src/linked_editing_range.rs::retained_source_spelling_tests	4	3	7	7
@@ -1552,7 +1551,6 @@ tcl-lsp-core	rust/tcl-lsp-core/src/semantic_tokens/tests/command_identity.rs	1	0
 tcl-lsp-core	rust/tcl-lsp-core/src/semantic_tokens/tests/command_roles.rs	9	0	0	31
 tcl-lsp-core	rust/tcl-lsp-core/src/semantic_tokens/tests/command_tokens.rs	4	1	0	4
 tcl-lsp-core	rust/tcl-lsp-core/src/semantic_tokens/tests/format_subtokens.rs	15	0	0	33
-tcl-lsp-core	rust/tcl-lsp-core/src/semantic_tokens/tests/irules_document.rs	4	0	0	4
 tcl-lsp-core	rust/tcl-lsp-core/src/semantic_tokens/tests/object_dispatch.rs	3	0	0	8
 tcl-lsp-core	rust/tcl-lsp-core/src/semantic_tokens/tests/regex_subtokens.rs	9	0	0	23
 tcl-lsp-core	rust/tcl-lsp-core/src/semantic_tokens/tests/script_walk.rs	2	0	0	2

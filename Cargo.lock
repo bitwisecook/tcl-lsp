@@ -5356,6 +5356,7 @@ dependencies = [
  "tcl-bigip",
  "tcl-compiler",
  "tcl-core-types",
+ "tcl-dialect",
  "tcl-ide-diagnostics",
  "tcl-ide-edit",
  "tcl-ide-model",
@@ -5365,6 +5366,7 @@ dependencies = [
  "tcl-lsp-core",
  "tcl-model",
  "tcl-registry",
+ "tcl-source",
  "tcl-source-store",
 ]
 
@@ -7278,7 +7280,6 @@ dependencies = [
  "tcl-ide-symbols",
  "tcl-ide-tokens",
  "tcl-ide-views",
- "tcl-irules",
  "tcl-lexer",
  "tcl-model",
  "tcl-names",
@@ -7325,6 +7326,7 @@ dependencies = [
  "tcl-compiler",
  "tcl-dialect",
  "tcl-ide-diagnostics",
+ "tcl-ide-f5",
  "tcl-lexer",
  "tcl-lsp-core",
  "tcl-lsp-db",

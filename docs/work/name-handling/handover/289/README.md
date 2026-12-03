@@ -61,8 +61,11 @@ projection APIs. The core's normal manifest no longer names `tcl-bigip`.
 The ssl::tcl adapter supplies declaration findings and overlap rules to
 the hosts that register it. Diagnostic payloads and subjects are in
 `tcl-ide-diagnostics`. The shared source walk is separated from
-refactoring. The remaining iRules token edge, feature crates and
-integration verification are pending.
+refactoring. The F5 adapter also supplies iRules declaration and object token
+classifications. The core normal manifest has no direct BIG-IP, iRules
+or ssl::tcl domain edge. The server installs the same contributor in
+its full, range and coarse paths and its Salsa document and project
+queries.
 
 The local follow-up also moves source selection and dispatch structures,
 formatting, document symbols and folding, name-edit geometry, graph
@@ -73,5 +76,6 @@ and the retained analysis helpers belong to the editor model.
 
 Cargo metadata resolved the new boundaries. Rustfmt and path checks
 cover the moved files; the Rust compilation and suite comparisons are
-pending. The core still owns standalone analysis, the unresolved
-iRules token routing and several feature groups.
+pending. The core still owns standalone analysis and several feature groups.
+The token legend, delta, action payload, SpecTcl notice action, source
+ordering, retained document links and snippets have separate owners.

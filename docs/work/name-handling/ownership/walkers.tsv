@@ -273,6 +273,7 @@ rust/tcl-diagram/src/data.rs	source-walk	walk_try:walk_try	-	1
 rust/tcl-explorer/src/serialise/annotations.rs	source-walk	walk_barriers:walk_barriers	-	1
 rust/tcl-explorer/src/serialise/front_end.rs	source-reader	serialise_segments:segment_commands_with_offset_and_config	-	1
 rust/tcl-ide-edit/src/spec_pack_fixes.rs	source-reader	walk:segment_commands_with_offset_and_config	-	1
+rust/tcl-ide-f5/src/irules_tokens.rs	source-reader	irules_top_level_declaration_heads:segment_commands_with_offset_and_config	-	1
 rust/tcl-ide-format/src/formatting/analysis_layout.rs	source-reader	projected_commands:native_script_words_in	-	2
 rust/tcl-ide-format/src/formatting/engine/argument_roles.rs	source-reader	identify_body_args:segment_commands_with_offset_and_config	-	1
 rust/tcl-ide-format/src/formatting/engine/word_source.rs	source-reader	original_static_spelling_value:native_script_words_in	-	1
@@ -396,7 +397,6 @@ rust/tcl-lsp-core/src/references/self_dispatch_scan.rs	source-reader	scan_my_met
 rust/tcl-lsp-core/src/rename_safety.rs	source-walk	walk_body:walk_body	-	1
 rust/tcl-lsp-core/src/rename_safety.rs	source-walk	walk_document:walk_document	-	1
 rust/tcl-lsp-core/src/rename_safety.rs	source-walk	walk_self_dispatch:walk_self_dispatch	-	1
-rust/tcl-lsp-core/src/semantic_tokens/irules_document.rs	source-reader	irules_top_level_declaration_heads:segment_commands_with_offset_and_config	-	1
 rust/tcl-lsp-core/src/semantic_tokens/object_dispatch.rs	source-reader	original_self_accessor:segment_commands_with_offset_and_config	-	1
 rust/tcl-lsp-core/src/semantic_tokens/object_handles.rs	source-reader	augment_loop_var_handles:visit_analysis_executable_commands	-	1
 rust/tcl-lsp-core/src/semantic_tokens/object_handles.rs	source-reader	augment_snit_handles:visit_analysis_executable_commands	-	1
