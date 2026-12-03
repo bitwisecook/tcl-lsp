@@ -71,6 +71,8 @@ bitflags! {
         const NAMESPACE = 1 << 1;
         /// `upvar N>=1` — aliases a *caller* frame.
         const UPVAR = 1 << 2;
+        /// A same-frame alias can write this target without naming it.
+        const SAME_FRAME_TARGET = 1 << 3;
     }
 }
 
@@ -224,6 +226,17 @@ fn alias_gen(
             if let Some(local) = alias.local.literal() {
                 mark_name(state, local, alias_flag(&alias.target, &normal));
             }
+            if let VariableAliasTarget::CallerSelectedFrame {
+                frame: frame @ CallerFrameSelection::Explicit(_),
+                variable,
+            } = &alias.target
+                && normal
+                    .variable_alias_frame_level(frame)
+                    .is_some_and(tcl_registry::frame_effect::FrameLevel::is_current_frame)
+                && let Some(target) = variable.literal()
+            {
+                mark_name(state, target, EscapeFlag::SAME_FRAME_TARGET);
+            }
         }
     }
     // A retained receiver candidate contributes alias hazards only. It does
@@ -338,8 +351,30 @@ impl VarObservability<'_> {
     /// at any point in the body.  The flow-insensitive view.
     #[must_use]
     pub fn escaping_var_names(&self) -> std::collections::HashSet<String> {
+        self.escaping_var_names_with_owned(None)
+    }
+
+    /// A transfer run may own a caller-linked name, but writes through a
+    /// same-frame alias still bypass that name's SSA definitions.
+    pub(crate) fn escaping_var_names_with_owned(
+        &self,
+        owned: Option<&std::collections::HashSet<String>>,
+    ) -> std::collections::HashSet<String> {
         let mut names = std::collections::HashSet::new();
-        self.for_each_point(&mut |state| names.extend(state.escaping().cloned()));
+        self.for_each_point(&mut |state| {
+            names.extend(
+                state
+                    .escaping()
+                    .filter(|name| {
+                        owned.is_none_or(|owned| !owned.contains(*name))
+                            || state
+                                .aliases
+                                .get(*name)
+                                .is_some_and(|flags| flags.contains(EscapeFlag::SAME_FRAME_TARGET))
+                    })
+                    .cloned(),
+            );
+        });
         names
     }
 

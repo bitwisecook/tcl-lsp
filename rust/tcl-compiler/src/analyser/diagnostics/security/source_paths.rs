@@ -77,6 +77,47 @@ fn path_arguments(
     positions
 }
 
+/// The literal value assigned to `$name` that reaches the read at `offset`,
+/// and where that value starts in the source.
+fn reaching_path_assignment<'a>(
+    cu: &'a crate::compilation_unit::CompilationUnit,
+    source: &str,
+    word: &str,
+    offset: u32,
+) -> Option<(&'a str, u32)> {
+    let name = word.strip_prefix('$').filter(|name| {
+        !name.is_empty() && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+    })?;
+    if cu.ir_module.has_dynamic_variable_trace || cu.ir_module.traced_variables.contains(name) {
+        return None;
+    }
+    let function = cu.function_unit_at(offset);
+    let symbol = function.ssa.var_symbol(name)?;
+    let statements = || {
+        function
+            .ssa
+            .blocks
+            .values()
+            .flat_map(|block| &block.statements)
+    };
+    let usage = statements()
+        .filter(|statement| {
+            function
+                .abs_span(statement.statement.span())
+                .as_range()
+                .contains(&(offset as usize))
+        })
+        .min_by_key(|statement| statement.statement.span().len())?;
+    let version = usage.uses.get(&symbol)?;
+    let definition = statements().find(|statement| statement.defs.get(&symbol) == Some(version))?;
+    let crate::ir::Statement::AssignValue { value, span, .. } = &definition.statement else {
+        return None;
+    };
+    let span = function.abs_span(*span);
+    let start = u32::try_from(source.get(span.as_range())?.find(value.as_str())?).ok()?;
+    Some((value, span.start() + start))
+}
+
 fn pipeline_prefix(word: &tcl_lexer::NativeWord) -> bool {
     let arena = word.executable_parts();
     arena
@@ -219,5 +260,126 @@ impl Analyser {
                 .diagnostics
                 .extend(path_diagnostic(projected, argument, kind));
         }
+    }
+
+    /// A normalised path, alone or joined with literal file name components,
+    /// cannot start with the `|` that selects a pipeline open.
+    pub(in crate::analyser) fn refine_w103_paths(
+        &mut self,
+        cu: &crate::compilation_unit::CompilationUnit,
+        registry: tcl_registry::facts::FactView<'_>,
+    ) {
+        // Tcl 8.4 tilde expansion can carry the home directory's leading
+        // character into the normalised result.
+        if self.profile.runtime_base == Some(tcl_dialect::TclVersion::V8_4) {
+            return;
+        }
+        let safe: Vec<_> = self
+            .result
+            .diagnostics
+            .iter()
+            .filter(|finding| {
+                finding.code == DiagCode::W103
+                    && finding.severity == Severity::Warning
+                    && self.normalised_channel_path(finding, cu, registry)
+            })
+            .map(|finding| finding.span)
+            .collect();
+        self.result
+            .diagnostics
+            .retain(|finding| finding.code != DiagCode::W103 || !safe.contains(&finding.span));
+    }
+
+    fn normalised_channel_path(
+        &self,
+        finding: &Diagnostic,
+        cu: &crate::compilation_unit::CompilationUnit,
+        registry: tcl_registry::facts::FactView<'_>,
+    ) -> bool {
+        let Some(DiagnosticSubject::RegistrySource(subject)) = finding.subject() else {
+            return false;
+        };
+        let Some(word) = subject
+            .argument()
+            .and_then(|argument| subject.words().original_argument_word(argument))
+        else {
+            return false;
+        };
+        let transform = |call: &OriginalDiagnosticInvocation, colour| {
+            let count = call.words().arguments().len();
+            let texts: Option<Vec<&str>> = (0..count)
+                .map(|argument| {
+                    call.literal(argument).or_else(|| {
+                        call.word(argument)
+                            .and_then(|word| self.source.get(word.span().as_range()))
+                    })
+                })
+                .collect();
+            texts.is_some_and(|texts| {
+                tcl_registry::taint::taint_transform_for_call(registry, call.command(), &texts)
+                    .is_some_and(|actual| actual.contains(colour))
+            })
+        };
+        let normalised = |word: &tcl_lexer::NativeWord| {
+            self.original_substitution_call(word)
+                .is_some_and(|call| transform(&call, tcl_registry::TaintColour::PATH_NORMALISED))
+        };
+        if normalised(word) {
+            return true;
+        }
+        let base = match self.original_substitution_call(word) {
+            Some(call) if transform(&call, tcl_registry::TaintColour::PATH_JOINED) => {
+                let count = call.words().arguments().len();
+                // An empty normalised base may leave a later component first.
+                if count < 2
+                    || (2..count).any(|argument| {
+                        !call.literal(argument).is_some_and(|component| {
+                            component.bytes().all(|b| {
+                                b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.')
+                            })
+                        })
+                    })
+                {
+                    return false;
+                }
+                let Some(base) = call.word(1) else {
+                    return false;
+                };
+                if normalised(base) {
+                    return true;
+                }
+                base.span()
+            }
+            _ => word.span(),
+        };
+        let Some(text) = self.source.get(base.as_range()) else {
+            return false;
+        };
+        reaching_path_assignment(cu, &self.source, text, base.start())
+            .is_some_and(|(value, start)| self.normalised_text(value, start, registry))
+    }
+
+    /// Whether a recorded assignment value is a normalising command substitution.
+    fn normalised_text(
+        &self,
+        word: &str,
+        offset: u32,
+        registry: tcl_registry::facts::FactView<'_>,
+    ) -> bool {
+        let Some((head, args)) =
+            crate::value_shapes::parse_command_substitution_with_config(word, self.lexer_config())
+        else {
+            return false;
+        };
+        let Some(head_offset) = word
+            .find(&head)
+            .and_then(|at| offset.checked_add(u32::try_from(at).ok()?))
+        else {
+            return false;
+        };
+        let resolved = self.head_identities.resolve(&head, head_offset).spec_name();
+        let refs: Vec<_> = args.iter().map(String::as_str).collect();
+        tcl_registry::taint::taint_transform_for_call(registry, resolved, &refs)
+            .is_some_and(|actual| actual.contains(tcl_registry::TaintColour::PATH_NORMALISED))
     }
 }

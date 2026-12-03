@@ -290,7 +290,7 @@ pub(super) fn solve(inputs: &SolveInputs<'_>, round: &Round, hazards: &RunHazard
     // What every branch edge's condition proves, in every domain, read
     // under the document's grammar.
     let config = solve_lexer_config(trace);
-    let facts = branch_facts(cfg, (trace.registry, config, policy), &driver);
+    let facts = branch_facts(cfg, &preds, (trace, config, policy), &driver);
     // The existence rung runs beside the values, over the same executable
     // blocks and edges, when the caller asks for it.
     let mut existence = trace.existence.map(|entry| {
@@ -473,10 +473,7 @@ fn escaping_names(
         trace.registry,
         executable,
     )
-    .escaping_var_names();
-    if let Some(owned) = owned {
-        escaping.retain(|name| !owned.contains(name));
-    }
+    .escaping_var_names_with_owned(owned);
     escaping.extend(extra_escaping.iter().cloned());
     trace.extend_module_escaping(&mut escaping);
     escaping

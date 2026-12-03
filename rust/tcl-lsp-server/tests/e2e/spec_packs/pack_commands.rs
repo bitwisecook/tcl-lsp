@@ -458,7 +458,7 @@ speclib definer 1.0 {
 fn a_workspace_proc_implementing_a_pack_command_keeps_the_pack_spec() {
     let root = workspace("pack-implementation");
     write(&root.join(".tcl-lsp/definer.tclspec"), KEYWORD_DEFINER_PACK);
-    let library = "proc MyDef {name params body} {}\n";
+    let library = "namespace eval ::impl {namespace export MyDef; proc MyDef {name args body} {}}\nnamespace eval :: {namespace import ::impl::MyDef}\n";
     write(&root.join("lib.tcl"), library);
     let source = "MyDef foo {a} { puts $a }\n";
     let doc = root.join("use.tcl");

@@ -251,6 +251,64 @@ fn analysis_value_clobber_keeps_executable_store_live() {
 }
 
 #[test]
+fn qualified_foreach_keeps_body_writes_visible() {
+    crate::install_surfaces();
+    for (source, stale_read) in [
+        (
+            "set i 0\nforeach ::x {1 2} { incr i $::x }\nputs $i\n",
+            "puts 0",
+        ),
+        ("set x 42\nforeach ::x {1 2} {}\nputs $x\n", "puts 42"),
+        ("foreach {x ::x} {1 2} {}\nputs $x\n", "puts 1"),
+    ] {
+        let opts = tcl_compiler::optimiser::optimise(source, registry().facts());
+        let rewritten = tcl_compiler::optimiser::apply_optimisations(source, &opts);
+        assert!(!rewritten.contains(stale_read), "{rewritten}");
+        if source.starts_with("set i") {
+            assert!(rewritten.contains("set i 0"), "{rewritten}");
+        }
+    }
+}
+
+#[test]
+fn a_procedure_call_observes_read_only_globals() {
+    crate::install_surfaces();
+    for body in [
+        "global g; return $g",
+        "return $::g",
+        "return [set ::g]",
+        "upvar #0 g v; return $v",
+        "return [info exists ::g]",
+    ] {
+        let source = format!(
+            "proc p {{}} {{{body}}}\nset g 6\nset r [p]; puts \"<$r>\"\nset g 123\nset r [p]; puts \"<$r>\"\nunset g\n"
+        );
+        let opts = tcl_compiler::optimiser::optimise(&source, registry().facts());
+        assert!(
+            opts.iter().all(|opt| opt.code != DiagCode::O109
+                || !source[opt.span.start() as usize..opt.span.end() as usize].contains("set g 6")),
+            "{source}: {opts:?}"
+        );
+    }
+}
+
+#[test]
+fn a_deferred_callback_can_read_an_earlier_store() {
+    crate::install_surfaces();
+    for source in [
+        "set x 5\nafter 0 {incr x}\nvwait x\nputs $x\n",
+        "set x 5\nafter 0 {puts $x}\nupdate\nset x 6\nputs $x\n",
+    ] {
+        let opts = tcl_compiler::optimiser::optimise(source, registry().facts());
+        assert!(
+            opts.iter()
+                .all(|opt| opt.code != DiagCode::O109 || opt.span.start() != 0),
+            "{source}: {opts:?}"
+        );
+    }
+}
+
+#[test]
 fn dead_store_fires_o109_when_overwritten_before_read() {
     crate::install_surfaces();
     // First set is dead — second version is the only live

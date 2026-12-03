@@ -85,3 +85,16 @@ fn a_call_running_a_body_word_may_return() {
         assert_eq!(summary.returns_constant, constant, "{source}");
     }
 }
+
+/// A qualified loop binder writes outer state before its body can return.
+#[test]
+fn a_qualified_loop_preserves_its_return_and_global_write() {
+    crate::install_surfaces();
+    for head in ["foreach", "lmap"] {
+        let source = format!("proc ::p {{}} {{{head} ::x {{1}} {{return 1}}; return 2}}");
+        let analysis = build(&source);
+        let summary = fixture_proc(&analysis, "::p").expect("::p summary");
+        assert!(!summary.returns_constant, "{source}");
+        assert!(summary.writes_global && !summary.pure, "{source}");
+    }
+}

@@ -71,6 +71,62 @@ fn an_array_set_writes_the_elements_it_names() {
 /// both of its targets, and a no-match preserves its target — tclsh 8.5
 /// to 9.1 print `aa`, `1 2` and `before`.
 #[test]
+fn adjacent_command_substitutions_do_not_fold_as_one_call() {
+    crate::install_surfaces();
+    let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
+    for (word, expected) in [
+        ("[string length ab][string length cde]", "23"),
+        (r#""[string length ab][string length cde]""#, "23"),
+        (r#""[string length ab]x[string length c]""#, "2x1"),
+    ] {
+        let source = format!("proc p {{}} {{ set x {word}; return $x }}");
+        let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
+            &source,
+            registry.facts(),
+            false,
+            "tcl8.6",
+        );
+        let function = fixture_id_if_present(&unit.procedures, "::p")
+            .and_then(|id| unit.procedures.get(&id))
+            .expect("the procedure");
+        let symbol = function.ssa.var_symbol("x").expect("the variable");
+        let value = function.sccp.values.get(&(symbol, 1));
+        assert!(
+            matches!(value, Some(LatticeValue::Overdefined))
+                || matches!(value, Some(LatticeValue::Const(ConstValue::String(text)))
+                    if text.as_str() == expected),
+            "{word}: {value:?}"
+        );
+    }
+}
+
+#[test]
+fn adjacent_command_substitutions_do_not_fold_as_one_loop_list() {
+    crate::install_surfaces();
+    let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
+    let source = "proc p {} { foreach v [list a][list b] {puts $v} }";
+    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
+        source,
+        registry.facts(),
+        false,
+        "tcl8.6",
+    );
+    let function = fixture_id_if_present(&unit.procedures, "::p")
+        .and_then(|id| unit.procedures.get(&id))
+        .expect("the procedure");
+    let symbol = function.ssa.var_symbol("v").expect("the variable");
+    for ((name, _), value) in &function.sccp.values {
+        if *name == symbol {
+            assert!(
+                !matches!(value, LatticeValue::Const(ConstValue::String(text))
+                    if text.as_str() != "ab"),
+                "{value:?}"
+            );
+        }
+    }
+}
+
+#[test]
 fn a_proven_subject_resolves_the_targets_roles() {
     crate::install_surfaces();
     let source = "proc p {} {\n    set s aab\n    regexp {(a+)b} $s -> g\n    \

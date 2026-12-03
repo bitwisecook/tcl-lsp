@@ -150,6 +150,7 @@ fn emit_cfg_ssa_diagnostics_w220_suppressed_for_substitution_hidden_reads() {
     for src in [
         // read in an `if` condition substitution
         "proc f {} { set x 1\nif {[string length $x]} { puts hi } }",
+        "proc q {} { set s abc; if {[expr {[string length $s] * 2}] == 6} {return yes}; return no }",
         // read in an expr value substitution
         "proc f {} { set x 1\nset y [expr {[string length $x]}]\nreturn $y }",
         // read-modify-write buried in a substitution keeps the feed alive
@@ -196,6 +197,30 @@ fn emit_cfg_ssa_diagnostics_w220_dead_store_overwritten() {
     assert!(w220s.iter().any(|d| d.message.contains("'x'")));
     assert_eq!(w220s[0].severity, Severity::Hint);
 }
+#[test]
+fn w220_counts_computed_array_index_reads() {
+    crate::install_surfaces();
+    let src = "array set a {x 1}\nset k x\nputs $a($k)";
+    assert!(!has_code(src, "tcl8.6", "W220"));
+    assert!(!has_code(src, "tcl8.6", "W211"));
+}
+
+#[test]
+fn w220_counts_caller_frame_reads_through_upvar() {
+    crate::install_surfaces();
+    let src = "proc p {} {upvar 1 go go; while {$go} {set go 0}}\nset go 1\np";
+    assert!(!has_code(src, "tcl8.6", "W220"));
+}
+
+#[test]
+fn w220_keeps_local_read_after_same_named_namespace_write() {
+    crate::install_surfaces();
+    let src = "namespace eval ns {variable n 0; proc inc {} {variable n; incr n}}\n\
+               proc q {} {set n 1; ns::inc; return $n}\n\
+               puts [q]";
+    assert!(!has_code(src, "tcl8.6", "W220"));
+}
+
 #[test]
 fn w220_array_element_overwrite_not_dead() {
     crate::install_surfaces();

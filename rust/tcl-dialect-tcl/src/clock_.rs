@@ -643,8 +643,8 @@ pub fn parse_format_args_spec() -> CommandSpec {
             synopsis: &[
                 "::tcl::clock::ParseFormatArgs seconds ?-format string? ?-gmt boolean? ?-locale locale? ?-timezone zone?",
             ],
-            snippet: "Internal Tcl 8.6 clock worker. Validates the time argument and clock format options, then returns the selected format, locale and timezone settings to the Tcl clock library.",
-            source: "Tcl 8.6 generic/tclClock.c: ClockParseformatargsObjCmd",
+            snippet: "Internal Tcl 8.5 and 8.6 clock worker. Validates the time argument and clock format options, then returns the selected format, locale and timezone settings to the Tcl clock library.",
+            source: "Tcl 8.5/8.6 generic/tclClock.c: ClockParseformatargsObjCmd",
             examples: "info commands ::tcl::clock::ParseFormatArgs",
             return_value: "A list of parsed format, locale and timezone settings.",
         }),
@@ -654,7 +654,7 @@ pub fn parse_format_args_spec() -> CommandSpec {
             body: tcl_registry::native_compilation::NativeBodyCompilation::Inherit,
         }),
         runtime_backing: RuntimeBacking::shipped("tcl::clock::ParseFormatArgs"),
-        surface: Some(SpecSurface::TCL86),
+        surface: Some(SpecSurface::TCL85_86),
         arity: Arity::at_least(1),
         options: PARSE_FORMAT_ARGS_OPTIONS,
         option_prefix_words: 1,
@@ -669,8 +669,8 @@ pub fn get_date_fields_spec() -> CommandSpec {
         hover: Some(HoverSnippet {
             summary: "Compute the date fields used by Tcl's clock formatter.",
             synopsis: &["::tcl::clock::GetDateFields seconds tzdata changeover"],
-            snippet: "Internal Tcl 8.6 clock worker. Converts Posix seconds using timezone transition data and a Gregorian calendar changeover Julian day. Returns a dictionary containing the time and calendar fields needed by clock format.",
-            source: "Tcl 8.6 generic/tclClock.c: ClockGetdatefieldsObjCmd",
+            snippet: "Internal Tcl 8.5 and 8.6 clock worker. Converts Posix seconds using timezone transition data and a Gregorian calendar changeover Julian day. Returns a dictionary containing the time and calendar fields needed by clock format.",
+            source: "Tcl 8.5/8.6 generic/tclClock.c: ClockGetdatefieldsObjCmd",
             examples: "info commands ::tcl::clock::GetDateFields",
             return_value: "A dictionary of date and timezone fields.",
         }),
@@ -680,7 +680,7 @@ pub fn get_date_fields_spec() -> CommandSpec {
             body: tcl_registry::native_compilation::NativeBodyCompilation::Inherit,
         }),
         runtime_backing: RuntimeBacking::shipped("tcl::clock::GetDateFields"),
-        surface: Some(SpecSurface::TCL86),
+        surface: Some(SpecSurface::TCL85_86),
         arity: Arity::exact(3),
         return_type: Some(TclType::Dict),
         ..CommandSpec::DEFAULT
@@ -693,8 +693,8 @@ pub fn getenv_spec() -> CommandSpec {
         hover: Some(HoverSnippet {
             summary: "Read a process environment value for Tcl's clock library.",
             synopsis: &["::tcl::clock::getenv name"],
-            snippet: "Internal Tcl 8.6 clock worker. Reads the named process environment variable and returns its value, or an empty string if it is unset.",
-            source: "Tcl 8.6 generic/tclClock.c: ClockGetenvObjCmd",
+            snippet: "Internal Tcl 8.5 and 8.6 clock worker. Reads the named process environment variable and returns its value, or an empty string if it is unset.",
+            source: "Tcl 8.5/8.6 generic/tclClock.c: ClockGetenvObjCmd",
             examples: "info commands ::tcl::clock::getenv",
             return_value: "The process environment value, or an empty string.",
         }),
@@ -704,23 +704,140 @@ pub fn getenv_spec() -> CommandSpec {
             body: tcl_registry::native_compilation::NativeBodyCompilation::Inherit,
         }),
         runtime_backing: RuntimeBacking::shipped("tcl::clock::getenv"),
-        surface: Some(SpecSurface::TCL86),
+        surface: Some(SpecSurface::TCL85_86),
         arity: Arity::exact(1),
         return_type: Some(TclType::String),
         ..CommandSpec::DEFAULT
     }
 }
 
+fn library_worker_spec(
+    name: &'static str,
+    hover: HoverSnippet,
+    arity: Arity,
+    return_type: TclType,
+) -> CommandSpec {
+    CommandSpec {
+        name,
+        hover: Some(hover),
+        native_compilation: Some(tcl_registry::native_compilation::NativeCompilationSpec {
+            grammar: tcl_registry::native_compilation::NativeCompilationGrammar::NoHook,
+            operation: tcl_registry::SemanticOperationId::Invoke,
+            body: tcl_registry::native_compilation::NativeBodyCompilation::Inherit,
+        }),
+        runtime_backing: RuntimeBacking::shipped(name),
+        surface: Some(SpecSurface::TCL85_86),
+        arity,
+        return_type: Some(return_type),
+        ..CommandSpec::DEFAULT
+    }
+}
+
+pub fn convert_local_to_utc_spec() -> CommandSpec {
+    library_worker_spec(
+        "tcl::clock::ConvertLocalToUTC",
+        HoverSnippet {
+            summary: "Convert local seconds to UTC for Tcl's clock library.",
+            synopsis: &["::tcl::clock::ConvertLocalToUTC dict tzdata changeover"],
+            snippet: "Internal Tcl 8.5 and 8.6 clock worker. Reads the dictionary's localSeconds, converts it through the time zone transition table (or the C library's mktime when the table is empty), and returns the dictionary with seconds set.",
+            source: "Tcl 8.5/8.6 generic/tclClock.c: ClockConvertlocaltoutcObjCmd",
+            examples: "info commands ::tcl::clock::*",
+            return_value: "The dictionary with its seconds entry set.",
+        },
+        Arity::exact(3),
+        TclType::Dict,
+    )
+}
+
+pub fn julian_day_from_era_year_month_day_spec() -> CommandSpec {
+    library_worker_spec(
+        "tcl::clock::GetJulianDayFromEraYearMonthDay",
+        HoverSnippet {
+            summary: "Compute a Julian day from era, year, month and day for Tcl's clock library.",
+            synopsis: &["::tcl::clock::GetJulianDayFromEraYearMonthDay dict changeover"],
+            snippet: "Internal Tcl 8.5 and 8.6 clock worker. Reads the dictionary's era, year, month and dayOfMonth, and returns the dictionary with julianDay set under the given Gregorian changeover.",
+            source: "Tcl 8.5/8.6 generic/tclClock.c: ClockGetjuliandayfromerayearmonthdayObjCmd",
+            examples: "info commands ::tcl::clock::*",
+            return_value: "The dictionary with its julianDay entry set.",
+        },
+        Arity::exact(2),
+        TclType::Dict,
+    )
+}
+
+pub fn julian_day_from_era_year_week_day_spec() -> CommandSpec {
+    library_worker_spec(
+        "tcl::clock::GetJulianDayFromEraYearWeekDay",
+        HoverSnippet {
+            summary: "Compute a Julian day from an ISO 8601 week date for Tcl's clock library.",
+            synopsis: &["::tcl::clock::GetJulianDayFromEraYearWeekDay dict changeover"],
+            snippet: "Internal Tcl 8.5 and 8.6 clock worker. Reads the dictionary's era, iso8601Year, iso8601Week and dayOfWeek, and returns the dictionary with julianDay set under the given Gregorian changeover.",
+            source: "Tcl 8.5/8.6 generic/tclClock.c: ClockGetjuliandayfromerayearweekdayObjCmd",
+            examples: "info commands ::tcl::clock::*",
+            return_value: "The dictionary with its julianDay entry set.",
+        },
+        Arity::exact(2),
+        TclType::Dict,
+    )
+}
+
+pub fn oldscan_spec() -> CommandSpec {
+    library_worker_spec(
+        "tcl::clock::Oldscan",
+        HoverSnippet {
+            summary: "Parse a free-form date for Tcl's clock library.",
+            synopsis: &["::tcl::clock::Oldscan stringToParse baseYear baseMonth baseDay"],
+            snippet: "Internal Tcl 8.5 and 8.6 clock worker. Parses a free-form date and time with the pre-8.5 yacc grammar, behind clock scan without -format.",
+            source: "Tcl 8.5/8.6 generic/tclClock.c: TclClockOldscanObjCmd",
+            examples: "info commands ::tcl::clock::*",
+            return_value: "A list of the parsed date, time and relative fields.",
+        },
+        Arity::exact(4),
+        TclType::List,
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::TclVersion;
+
+    fn c8_library(version: TclVersion) -> bool {
+        matches!(version, TclVersion::V8_5 | TclVersion::V8_6)
+    }
+
     #[test]
-    fn private_date_worker_is_c86_only_shipped_dict_and_null_hook() {
+    fn every_registered_library_worker_has_a_registry_spec_on_its_releases() {
         crate::install_test_surface();
         let registry = tcl_registry::CommandRegistry::build_default();
         for version in TclVersion::ALL {
             let dialect = tcl_native_model::InvocationDialect::for_version(version);
-            let selected = version == TclVersion::V8_6;
+            let workers = dialect.clock_library_workers();
+            assert_eq!(workers.len(), if c8_library(version) { 7 } else { 0 });
+            for worker in workers {
+                let name = worker.trim_start_matches("::");
+                assert!(
+                    registry
+                        .get_for_surface(name, dialect.authoring_query())
+                        .is_some(),
+                    "{name} on {version:?}"
+                );
+                assert_eq!(
+                    registry
+                        .native_compilation_for_registration(name, dialect)
+                        .map(|recipe| recipe.compiler_hook_presence(dialect)),
+                    Some(Some(false)),
+                    "{name} on {version:?}"
+                );
+            }
+        }
+    }
+    #[test]
+    fn private_date_worker_is_c8_library_only_shipped_dict_and_null_hook() {
+        crate::install_test_surface();
+        let registry = tcl_registry::CommandRegistry::build_default();
+        for version in TclVersion::ALL {
+            let dialect = tcl_native_model::InvocationDialect::for_version(version);
+            let selected = c8_library(version);
             assert_eq!(
                 dialect.clock_get_date_fields_registration().is_some(),
                 selected
@@ -747,7 +864,7 @@ mod tests {
     }
 
     #[test]
-    fn private_environment_worker_has_only_the_measured_c86_surface_and_null_hook() {
+    fn private_environment_worker_has_only_the_measured_c8_library_surface_and_null_hook() {
         crate::install_test_surface();
         let registry = tcl_registry::CommandRegistry::build_default();
         for version in TclVersion::ALL {
@@ -756,9 +873,9 @@ mod tests {
                 registry.native_compilation_for_registration("tcl::clock::getenv", dialect);
             assert_eq!(
                 dialect.clock_getenv_registration().is_some(),
-                version == TclVersion::V8_6
+                c8_library(version)
             );
-            assert_eq!(compiler.is_some(), version == TclVersion::V8_6);
+            assert_eq!(compiler.is_some(), c8_library(version));
             if let Some(compiler) = compiler {
                 assert_eq!(compiler.compiler_hook_presence(dialect), Some(false));
             }
@@ -770,7 +887,7 @@ mod tests {
         );
     }
     #[test]
-    fn private_format_worker_has_only_the_measured_c86_surface_and_null_hook() {
+    fn private_format_worker_has_only_the_measured_c8_library_surface_and_null_hook() {
         crate::install_test_surface();
         let registry = tcl_registry::CommandRegistry::build_default();
         for version in TclVersion::ALL {
@@ -778,8 +895,8 @@ mod tests {
             let registration = dialect.clock_parse_format_args_registration();
             let compiler = registry
                 .native_compilation_for_registration("tcl::clock::ParseFormatArgs", dialect);
-            assert_eq!(registration.is_some(), version == TclVersion::V8_6);
-            assert_eq!(compiler.is_some(), version == TclVersion::V8_6);
+            assert_eq!(registration.is_some(), c8_library(version));
+            assert_eq!(compiler.is_some(), c8_library(version));
             if let Some(compiler) = compiler {
                 assert_eq!(compiler.compiler_hook_presence(dialect), Some(false));
             }

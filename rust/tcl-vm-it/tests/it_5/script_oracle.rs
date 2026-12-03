@@ -277,23 +277,7 @@ const COMMAND_DIVERGENCES: &[Divergence] = &[
 ];
 
 /// Known divergences of the `control` group.
-const CONTROL_DIVERGENCES: &[Divergence] = &[
-    Divergence {
-        case: "subst_reports_an_unclosed_index",
-        shell: "tclsh-8.6.18",
-        plan_item: 520,
-    },
-    Divergence {
-        case: "subst_reports_an_unclosed_index",
-        shell: "tclsh-9.0.4",
-        plan_item: 520,
-    },
-    Divergence {
-        case: "subst_reports_an_unclosed_index",
-        shell: "tclsh-9.1.0",
-        plan_item: 520,
-    },
-];
+const CONTROL_DIVERGENCES: &[Divergence] = &[];
 
 /// Known divergences of the `expr` group.
 const EXPR_DIVERGENCES: &[Divergence] = &[
@@ -313,89 +297,9 @@ const EXPR_DIVERGENCES: &[Divergence] = &[
         plan_item: 521,
     },
     Divergence {
-        case: "math_classification_and_boolean_workers",
-        shell: "tclsh-8.5.19",
-        plan_item: 520,
-    },
-    Divergence {
-        case: "math_classification_and_boolean_workers",
-        shell: "tclsh-8.6.18",
-        plan_item: 520,
-    },
-    Divergence {
-        case: "math_classification_and_boolean_workers",
-        shell: "tclsh-9.0.4",
-        plan_item: 520,
-    },
-    Divergence {
-        case: "math_classification_and_boolean_workers",
-        shell: "tclsh-9.1.0",
-        plan_item: 520,
-    },
-    Divergence {
-        case: "math_dispatch_keeps_integer_results",
-        shell: "tclsh-8.5.19",
-        plan_item: 520,
-    },
-    Divergence {
-        case: "math_dispatch_keeps_integer_results",
-        shell: "tclsh-8.6.18",
-        plan_item: 520,
-    },
-    Divergence {
-        case: "math_dispatch_keeps_integer_results",
-        shell: "tclsh-9.0.4",
-        plan_item: 520,
-    },
-    Divergence {
-        case: "math_dispatch_keeps_integer_results",
-        shell: "tclsh-9.1.0",
-        plan_item: 520,
-    },
-    Divergence {
         case: "tcl84_expr_sees_a_replaced_mathfunc_command",
         shell: "tclsh-8.4.20",
         plan_item: 521,
-    },
-    Divergence {
-        case: "tcl84_expr_sees_a_replaced_mathfunc_command",
-        shell: "tclsh-8.5.19",
-        plan_item: 520,
-    },
-    Divergence {
-        case: "tcl84_expr_sees_a_replaced_mathfunc_command",
-        shell: "tclsh-8.6.18",
-        plan_item: 520,
-    },
-    Divergence {
-        case: "tcl84_expr_sees_a_replaced_mathfunc_command",
-        shell: "tclsh-9.0.4",
-        plan_item: 520,
-    },
-    Divergence {
-        case: "tcl84_expr_sees_a_replaced_mathfunc_command",
-        shell: "tclsh-9.1.0",
-        plan_item: 520,
-    },
-    Divergence {
-        case: "tcl84_expr_uses_the_release_math_table",
-        shell: "tclsh-8.5.19",
-        plan_item: 520,
-    },
-    Divergence {
-        case: "tcl84_expr_uses_the_release_math_table",
-        shell: "tclsh-8.6.18",
-        plan_item: 520,
-    },
-    Divergence {
-        case: "tcl84_expr_uses_the_release_math_table",
-        shell: "tclsh-9.0.4",
-        plan_item: 520,
-    },
-    Divergence {
-        case: "tcl84_expr_uses_the_release_math_table",
-        shell: "tclsh-9.1.0",
-        plan_item: 520,
     },
 ];
 

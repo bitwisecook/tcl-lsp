@@ -441,10 +441,11 @@ impl LatticeDriver<'_> {
                 // `foreach v [list a b c]` — fold the command substitution
                 // to a constant list string, then split into elements.
                 let arg = list.trim();
-                if arg.starts_with('[')
-                    && arg.ends_with(']')
-                    && let Some((LatticeValue::Const(ConstValue::String(s)), _)) =
-                        self.fold_cmd_subst_routes(arg, None, uses, values, ssa)
+                if tcl_lexer::word_parts::is_whole_command_substitution(
+                    arg.as_bytes(),
+                    self.lexer_config,
+                ) && let Some((LatticeValue::Const(ConstValue::String(s)), _)) =
+                    self.fold_cmd_subst_routes(arg, None, uses, values, ssa)
                 {
                     return Some(split_list_values(s.as_str(), rules));
                 }

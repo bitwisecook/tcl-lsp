@@ -1015,6 +1015,62 @@ fn existence_query_cells(
         .collect()
 }
 
+/// Variables an existence query inside a fused expression statement names
+/// (`set flag [expr {![info exists X]}]`): no value read either.
+fn expression_existence_cells(
+    stmt: &crate::ir::Statement,
+    parent: Option<&crate::ir::CommandTokens>,
+    registry: tcl_registry::facts::FactView<'_>,
+    config: tcl_lexer::LexerConfig,
+    metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
+) -> Vec<tcl_names::variable::VariableCellKey> {
+    use crate::expr_ast::ExprNode;
+    let (crate::ir::Statement::AssignExpr {
+        expr,
+        expr_base: Some(base),
+        ..
+    }
+    | crate::ir::Statement::ExprEval {
+        expr,
+        expr_base: Some(base),
+        ..
+    }) = stmt
+    else {
+        return Vec::new();
+    };
+    let Some(parent) = parent else {
+        return Vec::new();
+    };
+    let mut cells = Vec::new();
+    let mut pending = vec![expr];
+    while let Some(node) = pending.pop() {
+        match node {
+            ExprNode::Command { .. } => {
+                if let Some((query, context)) =
+                    crate::existence_query::in_expr_for_diagnostics_at_with_metadata_context(
+                        node, *base, parent, registry, config, metadata,
+                    )
+                {
+                    let place = crate::var_resolve::resolve_literal_place(
+                        &query.var, &context, false, registry,
+                    );
+                    cells.extend(crate::var_resolve::canonical_place_key(&place));
+                }
+            }
+            ExprNode::Binary { left, right, .. } => pending.extend([&**left, &**right]),
+            ExprNode::Unary { operand, .. } => pending.push(operand),
+            ExprNode::Ternary {
+                condition,
+                true_branch,
+                false_branch,
+            } => pending.extend([&**condition, &**true_branch, &**false_branch]),
+            ExprNode::Call { args, .. } => pending.extend(args.iter()),
+            _ => {}
+        }
+    }
+    cells
+}
+
 /// Whether a `[…]` substitution of `stmt` unbinds `var`: a nested command
 /// the registry declares `DESTROYS_VARIABLE` names it. Destroying is no read,
 /// so the host statement has no read-before-set of that name.
@@ -1067,7 +1123,7 @@ fn is_existence_query_word(
     let index = usize::try_from(use_site.statement_index).unwrap_or(usize::MAX);
     if use_site.kind == crate::def_use::UseKind::VariableName
         && let Some(stmt) = stmt_opt
-        && existence_query_cells(
+        && (existence_query_cells(
             stmt,
             registry,
             fu.source_lexer_config(),
@@ -1075,6 +1131,14 @@ fn is_existence_query_word(
         )
         .iter()
         .any(|query| query == cell)
+            || expression_existence_cells(
+                stmt,
+                crate::ssa::SsaSourceView::at_statement(ssa, use_id, index).source_tokens(),
+                registry,
+                fu.source_lexer_config(),
+                fu.invocation_metadata_context(registry),
+            )
+            .contains(cell))
     {
         return true;
     }

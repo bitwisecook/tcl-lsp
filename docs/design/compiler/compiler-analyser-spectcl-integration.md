@@ -1142,6 +1142,15 @@ Numbered `INT-a` onwards, to be placed after the plan's renumbering.
   when `tcl-compiler` reads `CommandRegistry` only through `FactView`
   adapters and `install_host`/`install_extension_host` have callers only in
   entry points (`rg`).
+  State, 3 December 2026: built. `tcl_registry::facts` holds `FactView`,
+  `SpecRef` and `HookDispatch`. `FactView` is still an adapter over one
+  `&CommandRegistry`; the generation and `FacetSelection` replace that field
+  later. The compiler's direct registry reads fell from 253 to 0, and
+  `pack_hooks::dispatch` is crate-private behind `HookDispatch::answer`.
+  `install_host` is called only from test harnesses and from the owned
+  evaluator's thread root closures. The lookup key is still the command
+  name: `CommandKey` waits for item 406
+  ([handover](../../work/name-handling/handover/480/README.md)).
 - **INT-b. Every fact an image, every image in the catalogue** (plan item 481) (with 264 and
   307). Done when item 259's `spec` edit (a comment appended to the Tcl
   core's `.tclspec`) and a release-facts row edit each rebuild nothing under

@@ -3,7 +3,7 @@
 # The native `tcl8.6` command surface (2220 commands) as SpecTcl, for
 # like-for-like comparison with the compiled-in specs. Not loaded by any
 # product; see docs/design/registry/spectcl-compiled-surface-plan.md.
-# Fields the renderer cannot carry: 1798.
+# Fields the renderer cannot carry: 1802.
 
 # Rendered from the tcl-lsp command registry by the spec studio's SpecTcl
 #   renderer (rust/tcl-spec-studio/src/render_spectcl.rs).
@@ -40803,8 +40803,29 @@ command tcl::chan::zero {
     }
 }
 
+command tcl::clock::ConvertLocalToUTC {
+    available {tcl 8.5-9.0}
+    arity 3
+
+    return_type Dict
+    # TODO(spectcl): `native_compilation` is set on the source spec. The DSL
+    #   spells it `native_compilation -native CONTRACT`, but a draft records
+    #   only that the field is set, never the expression that set it.
+
+    runtime_backing shipped-builtin tcl::clock::ConvertLocalToUTC
+
+    hover {
+        summary {Convert local seconds to UTC for Tcl's clock library.}
+        synopsis {::tcl::clock::ConvertLocalToUTC dict tzdata changeover}
+        description {Internal Tcl 8.5 and 8.6 clock worker. Reads the dictionary's localSeconds, converts it through the time zone transition table (or the C library's mktime when the table is empty), and returns the dictionary with seconds set.}
+        source {Tcl 8.5/8.6 generic/tclClock.c: ClockConvertlocaltoutcObjCmd}
+        example {info commands ::tcl::clock::*}
+        returns {The dictionary with its seconds entry set.}
+    }
+}
+
 command tcl::clock::GetDateFields {
-    available {tcl 8.6}
+    available {tcl 8.5-9.0}
     arity 3
 
     return_type Dict
@@ -40817,15 +40838,78 @@ command tcl::clock::GetDateFields {
     hover {
         summary {Compute the date fields used by Tcl's clock formatter.}
         synopsis {::tcl::clock::GetDateFields seconds tzdata changeover}
-        description {Internal Tcl 8.6 clock worker. Converts Posix seconds using timezone transition data and a Gregorian calendar changeover Julian day. Returns a dictionary containing the time and calendar fields needed by clock format.}
-        source {Tcl 8.6 generic/tclClock.c: ClockGetdatefieldsObjCmd}
+        description {Internal Tcl 8.5 and 8.6 clock worker. Converts Posix seconds using timezone transition data and a Gregorian calendar changeover Julian day. Returns a dictionary containing the time and calendar fields needed by clock format.}
+        source {Tcl 8.5/8.6 generic/tclClock.c: ClockGetdatefieldsObjCmd}
         example {info commands ::tcl::clock::GetDateFields}
         returns {A dictionary of date and timezone fields.}
     }
 }
 
+command tcl::clock::GetJulianDayFromEraYearMonthDay {
+    available {tcl 8.5-9.0}
+    arity 2
+
+    return_type Dict
+    # TODO(spectcl): `native_compilation` is set on the source spec. The DSL
+    #   spells it `native_compilation -native CONTRACT`, but a draft records
+    #   only that the field is set, never the expression that set it.
+
+    runtime_backing shipped-builtin tcl::clock::GetJulianDayFromEraYearMonthDay
+
+    hover {
+        summary {Compute a Julian day from era, year, month and day for Tcl's clock library.}
+        synopsis {::tcl::clock::GetJulianDayFromEraYearMonthDay dict changeover}
+        description {Internal Tcl 8.5 and 8.6 clock worker. Reads the dictionary's era, year, month and dayOfMonth, and returns the dictionary with julianDay set under the given Gregorian changeover.}
+        source {Tcl 8.5/8.6 generic/tclClock.c: ClockGetjuliandayfromerayearmonthdayObjCmd}
+        example {info commands ::tcl::clock::*}
+        returns {The dictionary with its julianDay entry set.}
+    }
+}
+
+command tcl::clock::GetJulianDayFromEraYearWeekDay {
+    available {tcl 8.5-9.0}
+    arity 2
+
+    return_type Dict
+    # TODO(spectcl): `native_compilation` is set on the source spec. The DSL
+    #   spells it `native_compilation -native CONTRACT`, but a draft records
+    #   only that the field is set, never the expression that set it.
+
+    runtime_backing shipped-builtin tcl::clock::GetJulianDayFromEraYearWeekDay
+
+    hover {
+        summary {Compute a Julian day from an ISO 8601 week date for Tcl's clock library.}
+        synopsis {::tcl::clock::GetJulianDayFromEraYearWeekDay dict changeover}
+        description {Internal Tcl 8.5 and 8.6 clock worker. Reads the dictionary's era, iso8601Year, iso8601Week and dayOfWeek, and returns the dictionary with julianDay set under the given Gregorian changeover.}
+        source {Tcl 8.5/8.6 generic/tclClock.c: ClockGetjuliandayfromerayearweekdayObjCmd}
+        example {info commands ::tcl::clock::*}
+        returns {The dictionary with its julianDay entry set.}
+    }
+}
+
+command tcl::clock::Oldscan {
+    available {tcl 8.5-9.0}
+    arity 4
+
+    return_type List
+    # TODO(spectcl): `native_compilation` is set on the source spec. The DSL
+    #   spells it `native_compilation -native CONTRACT`, but a draft records
+    #   only that the field is set, never the expression that set it.
+
+    runtime_backing shipped-builtin tcl::clock::Oldscan
+
+    hover {
+        summary {Parse a free-form date for Tcl's clock library.}
+        synopsis {::tcl::clock::Oldscan stringToParse baseYear baseMonth baseDay}
+        description {Internal Tcl 8.5 and 8.6 clock worker. Parses a free-form date and time with the pre-8.5 yacc grammar, behind clock scan without -format.}
+        source {Tcl 8.5/8.6 generic/tclClock.c: TclClockOldscanObjCmd}
+        example {info commands ::tcl::clock::*}
+        returns {A list of the parsed date, time and relative fields.}
+    }
+}
+
 command tcl::clock::ParseFormatArgs {
-    available {tcl 8.6}
+    available {tcl 8.5-9.0}
     arity 1..
 
     return_type List
@@ -40847,15 +40931,15 @@ command tcl::clock::ParseFormatArgs {
     hover {
         summary {Parse options for Tcl's clock formatter.}
         synopsis {::tcl::clock::ParseFormatArgs seconds ?-format string? ?-gmt boolean? ?-locale locale? ?-timezone zone?}
-        description {Internal Tcl 8.6 clock worker. Validates the time argument and clock format options, then returns the selected format, locale and timezone settings to the Tcl clock library.}
-        source {Tcl 8.6 generic/tclClock.c: ClockParseformatargsObjCmd}
+        description {Internal Tcl 8.5 and 8.6 clock worker. Validates the time argument and clock format options, then returns the selected format, locale and timezone settings to the Tcl clock library.}
+        source {Tcl 8.5/8.6 generic/tclClock.c: ClockParseformatargsObjCmd}
         example {info commands ::tcl::clock::ParseFormatArgs}
         returns {A list of parsed format, locale and timezone settings.}
     }
 }
 
 command tcl::clock::getenv {
-    available {tcl 8.6}
+    available {tcl 8.5-9.0}
     arity 1
 
     return_type String
@@ -40868,8 +40952,8 @@ command tcl::clock::getenv {
     hover {
         summary {Read a process environment value for Tcl's clock library.}
         synopsis {::tcl::clock::getenv name}
-        description {Internal Tcl 8.6 clock worker. Reads the named process environment variable and returns its value, or an empty string if it is unset.}
-        source {Tcl 8.6 generic/tclClock.c: ClockGetenvObjCmd}
+        description {Internal Tcl 8.5 and 8.6 clock worker. Reads the named process environment variable and returns its value, or an empty string if it is unset.}
+        source {Tcl 8.5/8.6 generic/tclClock.c: ClockGetenvObjCmd}
         example {info commands ::tcl::clock::getenv}
         returns {The process environment value, or an empty string.}
     }

@@ -56,6 +56,7 @@ const OBSERVATIONS: &[&str] = &[
     "clock-add-unit-prefix",
     "clock-format-ez",
     "clock-scan-format",
+    "clock-bad-switch",
     "binary-format-m",
 ];
 
@@ -326,6 +327,11 @@ fn render_kernel_grammars(rows: &Observations, text: &mut String) -> Result<()> 
         ("%Ez", true) => "Tcl85",
         _ => bail!("unmodelled clock format grammar"),
     };
+    let option_noun = if boolean(rows, "clock-bad-switch")? {
+        "Switch"
+    } else {
+        "Option"
+    };
     let formats = if boolean(rows, "binary-format-m")? {
         "Tcl85"
     } else {
@@ -334,7 +340,7 @@ fn render_kernel_grammars(rows: &Observations, text: &mut String) -> Result<()> 
     writeln!(
         text,
         "scan: crate::ScanGrammar {{ int_width: crate::ScanIntWidth::{int_width} }}, \
-         clock: crate::ClockGrammar {{ units: crate::ClockUnits::{units}, format: crate::ClockFormatGrammar::{format} }}, \
+         clock: crate::ClockGrammar {{ units: crate::ClockUnits::{units}, format: crate::ClockFormatGrammar::{format}, option_noun: crate::ClockOptionNoun::{option_noun} }}, \
          binary: crate::BinaryGrammar {{ formats: crate::BinaryFormats::{formats} }},"
     )?;
     Ok(())

@@ -1,6 +1,6 @@
 # Item 480: `FactView` and `HookDispatch` in the registry core
 
-**[in progress]** (paused 3 December 2026 at the owner's request; see [Where it stopped](#where-it-stopped)) Started 2 December 2026 from base `aa7cb37fa3` (`origin/work`). The design is [integration § 1](../../../../design/compiler/compiler-analyser-spectcl-integration.md#the-interface) and step INT-a in its [§ 10](../../../../design/compiler/compiler-analyser-spectcl-integration.md#10-proposed-plan-steps).
+**[completed]** 3 December 2026. Started 2 December 2026 from base `aa7cb37fa3` (`origin/work`). The design is [integration § 1](../../../../design/compiler/compiler-analyser-spectcl-integration.md#the-interface) and step INT-a in its [§ 10](../../../../design/compiler/compiler-analyser-spectcl-integration.md#10-proposed-plan-steps).
 
 Done when (plan item 480):
 
@@ -87,7 +87,7 @@ The existing `value_transfer::FactView` (an operand fact) keeps its name; the co
 | P3 | The compiler takes `FactView` everywhere; `CommandRegistry` stays only where a registry is built or adapted | done (`ddf8c48375`): every borrowed `&CommandRegistry` in `tcl-compiler` is a `FactView<'_>`; the core's free functions the compiler calls take a view too |
 | P4 | Callers of the compiler (`tcl-codegen`, `tcl-lsp-core`, the `-it` crates and the rest) adapt with `registry.facts()` | done (`ddf8c48375`, clippy follow-up `80af1dcff7`) |
 | P5 | Host installation: the owned evaluator's receiver is installed by its thread's root closure; the two name matches are renamed | done (`7fd8daf87d`): the root closures pass `pack_hooks::install_host` into `OwnedApplicationEvaluator::new`; `install_host_bootstrap_array` is `bootstrap_host_array`. `runtime/rust`'s local `fn install_host` is outside `rust/`, which the `rg` names, and is left alone |
-| P6 | Close-out: clippy, `make xtask-gates`, `-it` failure sets against base, plan and design state | in progress: clippy and gates done (below); the `-it` comparison and plan/design state are left |
+| P6 | Close-out: clippy, `make xtask-gates`, `-it` failure sets against base, plan and design state | done: clippy, gates and the `-it` comparison below; plan, design and item 499 records updated |
 
 ## Risks
 
@@ -104,21 +104,18 @@ The existing `value_transfer::FactView` (an operand fact) keeps its name; the co
 - **Install callers.** `rg 'install_host|install_extension_host' rust` now finds the definitions, their re-export and doc links, the doc example in `tcl-spec-hooks/src/lib.rs`, two thread root closures in `tcl-spectcl/src/hooks/owned_evaluator.rs` and `owned_application.rs`, and test harnesses only (`#[cfg(test)]` modules and `-it` crates). Base had one library call, in `OwnedApplicationEvaluator::new`.
 - **Surface crates and the catalogue.** No `tcl-lib-*` or `tcl-dialect-*` file is edited. `tcl-catalogue` has one edit: two `.facts()` adapters in `tests/shipped_set.rs`, mechanical.
 - **Item 259's rebuild sets.** The design asks for them under INT-b (item 481), not INT-a; this item claims no change to them and did not measure them.
-- **Item 499 obligation.** About 700 test files were edited mechanically (the `.facts()` adapter, a type substitution, an import). Their tests were not audited against the owner's test rules in this item; that audit is owed under item 499 for these files. No test was deleted.
+- **Item 499.** 792 test files were edited mechanically: the `.facts()` adapter, a type substitution, an import. No test was added or deleted, and no visibility was widened. No literal left a removed line without reappearing on an added one, so no expectation changed. A sample of 30 read against the owner's test rules is recorded under plan item 499: 14 test a public boundary, contract or oracle; 16 are item 264a's moved `unit_pNN` tests, which still drive pass functions and are owed that item's rewrite.
 
-## Close-out results so far
+## Close-out results
 
 - **Workspace clippy** (`cargo clippy --keep-going --workspace --all-targets -- -D warnings -A clippy::assert_is_empty`) and `runtime/rust`: clean for every file this item touched (fixed in `80af1dcff7`). One failure remains, `tcl-lsp-server-it/tests/workspace_diagnostics_source_public.rs:100` (`items_after_statements`), which this item did not touch and which is present at base.
-- **`make xtask-gates`:** 41 of 50, the same count as before. Failing: kcs-index-links, owner-resolution, catalogue-callers, memo-type, grammar-bypass, value-transfers, registry-axes, semantics-matrix, evaluation-contexts. All of them come from item 264's file moves and other work, with one exception: owner-resolution also reported that `dispatch` had no public declaration, because P2 made `pack_hooks::dispatch` crate-private. `f7bde29451` fixed that by naming `HookDispatch::answer` in `facts.rs` in the contract row. The gate's remaining entries are 264's.
-- **`-it` failure sets against base `aa7cb37fa3`:** not done yet. `tcl-compiler-it` ran to completion at HEAD `f7bde29451` with 1,577 failing tests. The list is kept outside the repository at the session's `scratchpad/i480/it/head-tcl-compiler-it.fail`; recreate it if the scratchpad is gone. Most failing binaries (`it_2` 434, `it_3` 311, and so on) need a base run before anything is attributed to this item. The `tcl-codegen-it` run was interrupted by the pause, and `tcl-vm-it` has not run.
+- **`make xtask-gates`:** 41 of 50, the same count as before. Failing: kcs-index-links, owner-resolution, catalogue-callers, memo-type, grammar-bypass, value-transfers, registry-axes, semantics-matrix, evaluation-contexts. All of them come from item 264's file moves and other work, with one exception: owner-resolution also reported that `dispatch` had no public declaration, because P2 made `pack_hooks::dispatch` crate-private. `f7bde29451` fixed that by naming `HookDispatch::answer` in `facts.rs` in the contract row.
+- **`-it` failure sets by test name.** Base is `aa7cb37fa3`; HEAD is `cb76039e2e`, which includes the `rust` merge `6ba80d1a33`. Both were run with `RUST_MIN_STACK=67108864`, `TCL_LIBRARY` unset, 4 test threads and no aborted binary.
 
-## Where it stopped
+  | Crate | Base | HEAD | Only at HEAD | Only at base |
+  |---|---|---|---|---|
+  | `tcl-compiler-it` | 1,577 | 1,576 | 0 | 1 |
+  | `tcl-codegen-it` | 108 | 108 | 0 | 0 |
+  | `tcl-vm-it` | 56 | 56 | 0 | 0 |
 
-Paused 3 December 2026 at a clean point. Every commit is pushed, and P0 to P5 are done.
-
-Left for P6:
-
-1. **Base worktree.** One is checked out at `aa7cb37fa3` in the session's `scratchpad/i480/base`, with `tmp` symlinked and not built yet. Run there `RUST_MIN_STACK=67108864 cargo test -p tcl-compiler-it --no-fail-fast -- --test-threads=4` with `TCL_LIBRARY` unset, then the same for `tcl-codegen-it` and `tcl-vm-it`. Run `tcl-codegen-it` and `tcl-vm-it` at HEAD too.
-2. **Compare by test name.** Compare the failing sets by test name. File any failure new at HEAD as a `[designed]` plan item past 556, or fix it.
-3. **Plan and design.** Set plan item 480's state, linking this handover, and the integration design's INT-a state note.
-4. **Finish.** Mark 480 `[completed]` once step 2 shows no new failure. Then remove both worktrees.
+  The test failing only at base is `unit_p10::ssa::tests::construction::exact_jim_config_places_and_versions_phi_for_expr_sugar_return`. The `rust` merge rewrote its file (`it_3/unit_p10/ssa/tests/construction.rs`), which explains it. The tests the merge added (for example `it_5/release_diagnostic_reports.rs`) pass at HEAD. The large standing sets predate this item, so no plan item is filed.

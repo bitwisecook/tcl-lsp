@@ -1050,3 +1050,34 @@ Still open: the scan `conversions` axis (`%b` before 8.6, `ll` in 8.4, every
 8.6's `clock` usage and option wording; `clock monotonic` (9.1); and
 `runtime/rust`'s `binary` field set (it keeps the 8.5 grammar).
 
+
+## Library clock (3 December 2026)
+
+Tcl 8.5 and 8.6 implement `clock format`, `scan` and `add` in the library's
+`clock.tcl`. With a release's own library selected, `tclvm` now gives that
+release's tclsh answers:
+
+- **Private workers.** `tcl_native_model::NativeClock::clock_library_workers`
+  names the seven `::tcl::clock` workers C registers for 8.5 and 8.6
+  (`getenv`, `Oldscan`, `ConvertLocalToUTC`, `GetDateFields`, the two
+  `GetJulianDayFromEra…` workers, `ParseFormatArgs`). Their neutral bodies
+  are in `tcl-cmd-core/src/clock/library_workers.rs` and `clock.rs`, and
+  each has a registry spec on `SpecSurface::TCL85_86` (`tcl-dialect-tcl`).
+  `GetDateFields` with an empty zone table asks the host's `localtime`.
+- **Option noun.** `ClockGrammar::option_noun` (`Switch` through 8.5,
+  `Option` from 8.6) words `ParseFormatArgs`'s refusal and its
+  `CLOCK badSwitch` / `CLOCK badOption` code, measured by the
+  `clock-bad-switch` probe row.
+- **Plain dispatch.** A procedure body that falls back to plain dispatch
+  no longer keeps a preflight obligation for commands whose compiler
+  declined (`format $a {*}$args` aborted on 8.6 on, which broke
+  `msgcat::mc` and so 8.6's `clock format`).
+- **Conformance.** `tcl-vm-it/tests/it_4/clock_library_e2e.rs` compares a
+  probe of formats, scans, adds, worker calls and their errors with tclsh
+  8.5.19 and 8.6.18.
+
+Still open: free-form `clock scan` (C's `Oldscan`, refused), and the
+kernel's ISO-week `%G-W%V-%u` and free-form scans for 9.x and library-less
+runs; `%Y` below year 1000 is not zero-padded; 8.5's `julianDay` truncation
+for seconds before 1970 is not modelled; 8.5 `tclvm` lacks `::errorCode` at
+startup.

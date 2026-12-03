@@ -114,6 +114,26 @@ fn w121_flags_noncontiguous_subnet_mask() {
     assert!(!has_code("set m 255.255.254.0\n", "tcl8.6", "W121"));
 }
 
+#[test]
+fn nested_welded_brace_reports_e204() {
+    crate::install_surfaces();
+    assert!(has_code("puts [list {a b}c]\n", "tcl8.6", "E204"));
+}
+
+#[test]
+fn procedure_body_does_not_duplicate_subnet_warning() {
+    crate::install_surfaces();
+    let source = "proc p {} { set m 255.0.255.0; return $m }\n";
+    let diagnostics = Analyser::new().analyse(source, "tcl8.6").diagnostics;
+    assert_eq!(
+        diagnostics
+            .iter()
+            .filter(|diagnostic| diagnostic.code == DiagCode::W121)
+            .count(),
+        2
+    );
+}
+
 fn w108(src: &str, dialect: &str) -> Vec<(u32, usize)> {
     let mut a = tcl_compiler::analyser::Analyser::new();
     a.analyse(src, dialect)

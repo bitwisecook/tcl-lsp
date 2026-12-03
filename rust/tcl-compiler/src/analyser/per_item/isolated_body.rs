@@ -162,6 +162,7 @@ pub fn analyse_proc_body_isolated<S: std::hash::BuildHasher>(
         widget_sites: a.widget_dispatch_sites,
         proven_sites: a.proven_sites,
         ensemble_offsets: a.ensemble_record_offsets,
+        creates_named_interpreter: !a.possible_interp_creates.is_empty(),
         loop_candidates: a.loop_candidates,
         minted_synthetics: a.minted_synthetic_names,
     }

@@ -449,6 +449,21 @@ fn classify_thunking_phi(
     if let Some(pl) = per_loop.get(&phi.name) {
         all_body_types.extend(pl.iter().copied());
     }
+    // The unchanged arm of a conditional append carries the loop header's
+    // empty seed in its type union, even though no statement restores it.
+    if empty_vers.is_some_and(|empty| {
+        let mut incoming = phi
+            .incoming
+            .iter()
+            .filter(|(pred, _)| !this_loop.contains(ctx.cfg.block_name(**pred)))
+            .peekable();
+        incoming.peek().is_some() && incoming.all(|(_, version)| empty.contains(version))
+    }) && per_loop
+        .get(&phi.name)
+        .is_some_and(|types| types.len() == 1 && types.contains(&TclType::List))
+    {
+        return None;
+    }
     let oscillates =
         entry_types.intersection(&all_body_types).next().is_some() || all_body_types.len() >= 2;
     if !oscillates {
