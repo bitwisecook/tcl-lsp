@@ -228,11 +228,10 @@ fn check_foreign_route(consumer: &CrateModules, row: &Row) -> Result<(), String>
     Ok(())
 }
 
-fn cargo_manifest(root: &Path, crate_root: &Path) -> Result<toml::Value, String> {
-    std::fs::read_to_string(root.join(crate_root).join("Cargo.toml"))
-        .map_err(|error| error.to_string())?
-        .parse::<toml::Value>()
-        .map_err(|error| error.to_string())
+fn cargo_manifest(root: &Path, crate_root: &Path) -> Result<toml::Table, String> {
+    let manifest = std::fs::read_to_string(root.join(crate_root).join("Cargo.toml"))
+        .map_err(|error| error.to_string())?;
+    toml::from_str(&manifest).map_err(|error| error.to_string())
 }
 
 /// The repository-relative crate root of `crate_root`'s ordinary, unrenamed
