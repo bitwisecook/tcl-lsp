@@ -681,10 +681,10 @@ fn assert_symbol_ranges_well_nested(symbols: &[serde_json::Value], path: &str) {
 
 /// A workspace pack declaring a definer of its own: one `mymethod` member
 /// whose row says what it declares (`-effect`), and a `create` manufacturer.
-fn member_effect_pack(effect: &str) -> String {
+fn member_effect_pack(pack_name: &str, effect: &str) -> String {
     format!(
-        "speclib mydefs 1 {{\n\
-         \x20   command mydefs::klass {{\n\
+        "speclib {pack_name} 1 {{\n\
+         \x20   command {pack_name}::klass {{\n\
          \x20       arity 2\n\
          \x20       arg 1 -role Body\n\
          \x20       body_kind Structural\n\
@@ -697,10 +697,6 @@ fn member_effect_pack(effect: &str) -> String {
          }}\n"
     )
 }
-
-/// The document the pack's definer is used in: `greet` declared on line 1,
-/// called through an instance on line 4.
-const MEMBER_EFFECT_DOC: &str = "mydefs::klass Dog {\n    mymethod greet {name} { return \"hi $name\" }\n}\nDog create rex\nrex greet you\n";
 
 /// Start a server rooted at `root`, so it discovers the workspace packs there.
 async fn start_session_at(
@@ -811,6 +807,7 @@ async fn member_effect_providers(
     name: &str,
     effect: &str,
 ) -> (Vec<(String, u64)>, serde_json::Value, serde_json::Value) {
+    let pack_name = format!("member_effect_{name}");
     let root = std::env::temp_dir().join(format!(
         "tcl-lsp-member-effect-{name}-{}",
         std::process::id()
@@ -820,22 +817,25 @@ async fn member_effect_providers(
     std::fs::create_dir_all(root.join(".tcl-lsp")).unwrap();
     let root = std::fs::canonicalize(&root).unwrap();
     std::fs::write(
-        root.join(".tcl-lsp/mydefs.tclspec"),
-        member_effect_pack(effect),
+        root.join(format!(".tcl-lsp/{pack_name}.tclspec")),
+        member_effect_pack(&pack_name, effect),
     )
     .unwrap();
     let doc = root.join("app.tcl");
-    std::fs::write(&doc, MEMBER_EFFECT_DOC).unwrap();
+    let source = format!(
+        "{pack_name}::klass Dog {{\n    mymethod greet {{name}} {{ return \"hi $name\" }}\n}}\nDog create rex\nrex greet you\n"
+    );
+    std::fs::write(&doc, &source).unwrap();
     let uri = tcl_lsp_server::canonical_file_uri(&doc)
         .expect("document test path must have a canonical file URI")
         .to_string();
 
     let (mut reader, mut writer, server) = start_session_at(&root).await;
     assert!(
-        await_pack_loaded(&mut reader, &mut writer, "mydefs").await,
+        await_pack_loaded(&mut reader, &mut writer, &pack_name).await,
         "the workspace pack was never reported as loaded",
     );
-    did_open(&mut writer, &uri, MEMBER_EFFECT_DOC).await;
+    did_open(&mut writer, &uri, &source).await;
     assert!(
         await_analysed(&mut reader, &mut writer, &[uri.as_str()]).await,
         "server never published diagnostics for the opened document",
