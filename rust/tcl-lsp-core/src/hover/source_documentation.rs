@@ -18,13 +18,12 @@
 
 //! Cards from source documentation: schema and root declarations, original procedures and native formals.
 
-use super::classes::class_hover_text;
-use super::procedures::{format_docstring, proc_hover_text};
 use super::variables::{
     current_special_variable_source_hover, selected_root_special_variable_source_hover,
 };
 use super::{Hover, original_registry};
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_names::source_documentation::{class_hover_text, format_docstring, proc_hover_text};
 
 /// Bounded source documentation from the original schema or selected root
 /// special-variable reference. This performs no procedure or alias lookup.

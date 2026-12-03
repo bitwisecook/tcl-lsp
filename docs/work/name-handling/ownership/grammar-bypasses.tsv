@@ -229,6 +229,7 @@ rust/tcl-ide-format/src/minify/symbol_map.rs	scripts	parse:trim	-	3
 rust/tcl-ide-format/src/minify/symbol_map.rs	scripts	parse_structured:trim	-	1
 rust/tcl-ide-format/src/minify/unminify.rs	scripts	remap_line_references:trim	-	1
 rust/tcl-ide-model/src/positions.rs	encodings	utf16_col_to_char_col:chars	-	1
+rust/tcl-ide-names/src/source_documentation.rs	scripts	format_docstring:trim	-	5
 rust/tcl-ide-workspace/src/config_ini.rs	lists	parse_comma_list:split_whitespace	-	1
 rust/tcl-ide-workspace/src/config_ini.rs	scripts	insert_code_toggles:trim	-	1
 rust/tcl-ide-workspace/src/config_ini.rs	scripts	insert_diagnostic_severity:trim	-	1
@@ -311,7 +312,6 @@ rust/tcl-lsp-core/src/definition/method_receivers.rs	lists	instance_method_at_cu
 rust/tcl-lsp-core/src/definition/method_receivers.rs	scripts	instance_method_at_cursor:trim	-	2
 rust/tcl-lsp-core/src/hover/format_specifiers.rs	encodings	center:chars	-	1
 rust/tcl-lsp-core/src/hover/format_specifiers.rs	encodings	clock_format_hover_text:chars	-	1
-rust/tcl-lsp-core/src/hover/procedures.rs	scripts	format_docstring:trim	-	5
 rust/tcl-lsp-core/src/package_resolver.rs	scripts	parse_tcl_index:trim	-	1
 rust/tcl-lsp-core/src/package_resolver.rs	scripts	parse_tcl_index:trim_start	-	1
 rust/tcl-lsp-core/src/package_resolver/reachability.rs	scripts	constant_guard:trim	-	2

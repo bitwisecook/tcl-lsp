@@ -32,6 +32,7 @@ pub mod procedure_symbol;
 pub mod receiver_identity;
 pub mod refactor_edit;
 pub mod registered_instance;
+pub mod source_documentation;
 pub mod source_graph;
 pub mod variable_queries;
 pub mod variable_symbols;

@@ -45,6 +45,7 @@
 //! computation, no I/O, no async.
 
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_names::source_documentation::{class_hover_text, format_docstring, proc_hover_text};
 #[cfg(test)]
 use tcl_model::scope::VarDef;
 use tcl_registry::facts::FactView;
@@ -75,8 +76,7 @@ use class_members::{
 };
 pub use class_members::{cross_document_method_hover, declared_member_hover};
 use classes::{
-    class_hover_text, counted_initial_method_hover, original_property_source_hover,
-    positioned_class_hover,
+    counted_initial_method_hover, original_property_source_hover, positioned_class_hover,
 };
 pub use embedded_operands::{
     registry_pattern_format_hover, registry_pattern_format_hover_in_workspace,
@@ -92,8 +92,7 @@ use format_specifiers::{
 #[cfg(test)]
 use pattern_syntax::{regex_hover_text, regsub_hover_text, scan_regsub_backrefs};
 use procedures::{
-    alias_hover_at, ensemble_subcommand_hover, format_docstring, lenient_declared_procedure_hover,
-    proc_hover_at, proc_hover_text,
+    alias_hover_at, ensemble_subcommand_hover, lenient_declared_procedure_hover, proc_hover_at,
 };
 use source_documentation::conditional_native_formal_hover;
 pub use source_documentation::source_documentation_hover;

@@ -19,8 +19,8 @@
 //! Cards for class members: declarations, constructors, method dispatch and resolution-order notes.
 
 use super::Hover;
-use super::classes::class_hover_text;
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_names::source_documentation::class_hover_text;
 
 /// The card for a class member whose declaring class this document's analysis
 /// holds: the class's qualified name, the declared parameters and the MRO
