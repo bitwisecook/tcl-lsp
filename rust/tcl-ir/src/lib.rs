@@ -30,8 +30,6 @@
 //! [`SourceMap`](tcl_lexer::SourceMap). This mirrors the span-first
 //! design established in the lexer crate.
 
-#[cfg(any(test, feature = "test-support"))]
-use tcl_lexer::Span;
 /// A [`TryHandler`]'s selection vocabulary, the registry's clause-row fact.
 pub use tcl_registry::value_transfer::HandlerMatch;
 pub use tcl_runtime_api::CommandEvaluation;
@@ -111,32 +109,4 @@ fn with_structured_ir_stack<T: Send>(work: impl FnOnce() -> T + Send) -> T {
     let _restore = Restore(level);
     STRUCTURED_IR_LEVEL.with(|current| current.set(level + 1));
     work()
-}
-
-#[cfg(any(test, feature = "test-support"))]
-#[doc(hidden)]
-#[must_use]
-pub fn native_call_for_test<F: Facts>(bytes: &[u8]) -> Statement<F> {
-    let image = tcl_lexer::SourceImage::native(bytes);
-    // dialect-drift-ok: a test-support fixture constructor
-    let config = tcl_lexer::LexerConfig::default();
-    let tokens = tcl_lexer::Lexer::with_source_image(&image, config)
-        .tokenise_all()
-        .expect("complete original native words");
-    let groups = tcl_lexer::group_commands_bytes(&tokens, image.bytes(), config);
-    assert_eq!(groups.len(), 1, "one native invocation");
-    let words: Vec<_> = groups[0]
-        .words
-        .iter()
-        .map(|word| {
-            tcl_lexer::word_parts::NativeWord::from_group(image.clone(), config, &tokens, word)
-                .expect("original token word extent")
-        })
-        .collect();
-    let first = words.first().expect("command head");
-    let last = words.last().expect("final operand");
-    Statement::NativeCall {
-        span: Span::new(first.span().start(), last.span().end()),
-        words,
-    }
 }

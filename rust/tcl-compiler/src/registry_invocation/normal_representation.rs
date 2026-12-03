@@ -779,7 +779,7 @@ impl NormalRepresentationInvocation {
 /// Compiler uncertainty never becomes an opcode or body-execution proof here.
 ///
 /// ```no_run
-/// use tcl_compiler::{ir::CommandTokens, registry_invocation::normal_representation_invocation};
+/// use tcl_compiler::{command_binding::ir::CommandTokens, registry_invocation::normal_representation_invocation};
 /// use tcl_registry::CommandRegistry;
 /// fn successful_result(registry: FactView<'_>, tokens: &CommandTokens) {
 ///     if let Some(normal) = normal_representation_invocation(registry, None, tokens) {

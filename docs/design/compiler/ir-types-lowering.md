@@ -9,7 +9,7 @@ variant possible — `AssignConst` for constants, `AssignExpr` for expressions,
 `If` / `For` / `While` for control flow — falling back to `Call` for generic
 commands.  Every statement carries a `Span` for diagnostic mapping.
 
-Source: `rust/tcl-compiler/src/ir.rs`,
+Source: `rust/tcl-ir/src/lib.rs`,
 `rust/tcl-compiler/src/lowering/`
 
 ### IR node selection rules

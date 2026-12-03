@@ -15,12 +15,12 @@ produced at every stage, with field-level detail.
 | Term | Meaning |
 |------|---------|
 | **AST** | Abstract Syntax Tree — a tree representation of parsed source code structure. In this compiler, expression bodies (`expr {…}`) are parsed into `ExprNode` AST trees (`rust/tcl-expr/src/ast.rs`). |
-| **Basic block** | A straight-line sequence of IR statements with no branches except at the end.  Represented by `Block` (`rust/tcl-compiler/src/cfg.rs`), addressed by a `BlockId`. |
-| **CFG** | Control Flow Graph — a directed graph of basic blocks connected by jumps and branches.  Built by `build_cfg()` / `build_cfg_function()` (`rust/tcl-compiler/src/cfg_builder/mod.rs`) into the types in `rust/tcl-compiler/src/cfg.rs`. |
+| **Basic block** | A straight-line sequence of IR statements with no branches except at the end.  Represented by `Block` (`rust/tcl-ir/src/cfg.rs`), addressed by a `BlockId`. |
+| **CFG** | Control Flow Graph — a directed graph of basic blocks connected by jumps and branches.  Built by `build_cfg()` / `build_cfg_function()` (`rust/tcl-compiler/src/cfg_builder/mod.rs`) into the types in `rust/tcl-ir/src/cfg.rs`. |
 | **Dominator / idom** | Block A *dominates* block B if every path from the entry to B passes through A.  The *immediate dominator* (`idom`) is the closest dominator.  Stored in `SsaFunction::idom` (`rust/tcl-compiler/src/ssa.rs`). |
 | **Dominance frontier** | The set of blocks where a variable's dominance "ends" — these are where phi nodes must be inserted.  Stored in `SsaFunction::dominance_frontier` (`rust/tcl-compiler/src/ssa.rs`). |
 | **GVN** | Global Value Numbering — an optimisation that detects redundant computations by assigning a canonical identity to each expression.  See `rust/tcl-compiler/src/gvn.rs`. |
-| **IR** | Intermediate Representation — a structured, typed representation of Tcl commands between parsing and code generation.  Defined in `rust/tcl-compiler/src/ir.rs`; every statement kind is a variant of the one `Statement` enum (`rust/tcl-compiler/src/ir.rs`). |
+| **IR** | Intermediate Representation — a structured, typed representation of Tcl commands between parsing and code generation.  Defined in `rust/tcl-ir/src/lib.rs`; every statement kind is a variant of the one `Statement` enum (`rust/tcl-ir/src/lib.rs`). |
 | **Lattice** | A mathematical structure used in dataflow analysis where values flow from *bottom* (unknown) toward *top* (overdefined).  The SCCP value lattice is `LatticeValue` (`rust/tcl-values/src/lattice.rs`); the type lattice is `TypeLattice` (`rust/tcl-compiler/src/types.rs`). |
 | **Liveness** | A dataflow analysis that determines which SSA values are "live" (may still be read) at each program point. It is computed at the point of use rather than stored on `FunctionUnit`. |
 | **LVT** | Local Variable Table — maps variable names to integer slot indices for fast access inside procedures.  See `LocalVarTable` (`rust/tcl-bytecode/src/lib.rs`). |
@@ -167,13 +167,13 @@ pub struct SegmentedCommand {
   `word_fragments[i]` is the lossless companion to that pair, preserving the
   ordered substitution fragments of the word for consumers that need them.
 
-### Stage 3 — IR types (`rust/tcl-compiler/src/ir.rs`)
+### Stage 3 — IR types (`rust/tcl-ir/src/`)
 
 The IR statement forms are **variants of one `Statement` enum**, not separate
 types.  Every variant carries a `Span`:
 
 ```rust
-// rust/tcl-compiler/src/ir.rs
+// rust/tcl-ir/src/
 pub enum Statement {
     // set a 1 — constant assignment
     AssignConst { span: Span, name: String, name_braced: bool,
@@ -272,7 +272,7 @@ pub struct ForeachIterator {
 The containers around them:
 
 ```rust
-// rust/tcl-compiler/src/ir.rs
+// rust/tcl-ir/src/
 pub struct Script {
     pub statements: Vec<Statement>,
 }
@@ -349,14 +349,14 @@ pub enum ExprNode {
 // UnaryOp: Neg, Pos, BitNot, Not, WordNot
 ```
 
-### Stage 4 — CFG types (`rust/tcl-compiler/src/cfg.rs`)
+### Stage 4 — CFG types (`rust/tcl-ir/src/cfg.rs`)
 
 Blocks are addressed by an interned `BlockId`, not by name; resolve one back
 to its display name with `Function::block_name`.  The three ways control
 leaves a block are variants of one `Terminator` enum:
 
 ```rust
-// rust/tcl-compiler/src/cfg.rs
+// rust/tcl-ir/src/cfg.rs
 pub struct BlockId(pub u32);
 
 pub enum Terminator {
@@ -4158,8 +4158,8 @@ Source text  ──────────────────────�
 Each stage transforms the data into a richer representation:
 1. **Tokens** — flat character-level classification (`rust/tcl-lexer/src/tokens.rs`)
 2. **SegmentedCommand** — word-level grouping with command boundaries (`rust/tcl-source/src/segment.rs`)
-3. **IR nodes** — typed, structured command semantics (`rust/tcl-compiler/src/ir.rs`)
-4. **CFG blocks** — explicit control flow with terminators (`rust/tcl-compiler/src/cfg.rs`)
+3. **IR nodes** — typed, structured command semantics (`rust/tcl-ir/src/lib.rs`)
+4. **CFG blocks** — explicit control flow with terminators (`rust/tcl-ir/src/cfg.rs`)
 5. **SSA** — variable versioning with phi nodes at merge points (`rust/tcl-compiler/src/ssa.rs`)
 6. **FunctionUnit** — constant values, types, taints, and def-use chains per function; its `sccp: SccpResult` holds the SCCP lattice (`rust/tcl-compiler/src/compilation_unit.rs`, `rust/tcl-compiler/src/sccp.rs`).
 7. **Bytecode** — executable instruction stream with literal/variable tables (`rust/tcl-bytecode/src/format.rs`)
