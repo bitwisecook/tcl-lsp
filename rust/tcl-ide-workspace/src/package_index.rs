@@ -146,9 +146,13 @@ pub fn scan_advertisements(
     reachability::scan_selected_registrations(content, registry, config, &mut |selected| {
         let registration = selected.registration;
         let reached = selected.reached;
-        let Some((name, version, body)) =
-            registration.advertisement(reached.text, reached.words, registry, config)
-        else {
+        let Some((name, version, body)) = registration::Registration::advertisement(
+            &registration,
+            reached.text,
+            reached.words,
+            registry,
+            config,
+        ) else {
             return;
         };
         if let Some(body) = reached.words.get(body) {

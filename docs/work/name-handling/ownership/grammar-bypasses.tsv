@@ -317,8 +317,8 @@ rust/tcl-lsp-core/src/definition/method_receivers.rs	lists	instance_method_at_cu
 rust/tcl-lsp-core/src/definition/method_receivers.rs	scripts	instance_method_at_cursor:trim	-	2
 rust/tcl-lsp-core/src/hover/format_specifiers.rs	encodings	center:chars	-	1
 rust/tcl-lsp-core/src/hover/format_specifiers.rs	encodings	clock_format_hover_text:chars	-	1
-rust/tcl-lsp-core/src/package_resolver.rs	scripts	parse_tcl_index:trim	-	1
-rust/tcl-lsp-core/src/package_resolver.rs	scripts	parse_tcl_index:trim_start	-	1
+rust/tcl-ide-workspace/src/package_resolver.rs	scripts	parse_tcl_index:trim	-	1
+rust/tcl-ide-workspace/src/package_resolver.rs	scripts	parse_tcl_index:trim_start	-	1
 rust/tcl-lsp-core/src/refactor/datagroup.rs	scripts	is_integer:trim	-	1
 rust/tcl-lsp-core/src/refactor/datagroup.rs	scripts	is_ip_or_cidr:trim	-	1
 rust/tcl-lsp-core/src/refactor/datagroup.rs	scripts	render_if_extraction:trim	-	1

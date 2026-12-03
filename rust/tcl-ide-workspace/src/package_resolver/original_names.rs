@@ -1261,6 +1261,3 @@ fn append_legacy_index_registrations(
         entries.push(OriginalAutoIndexRegistration { input, file });
     }
 }
-
-#[cfg(test)]
-mod tests;

@@ -113,8 +113,8 @@ rust/tcl-lib-irules/src/policy.rs	analysis-memo	ROWS:LazyLock	-	1
 rust/tcl-lsp-core/src/definition/import_slot_events.rs	analysis-memo	DocumentOrderCell:OnceCell	-	1
 rust/tcl-lsp-core/src/original_command_rename.rs	analysis-memo	ENABLED:OnceLock	-	1
 rust/tcl-lsp-core/src/original_command_rename.rs	analysis-memo	renamed_slot:thread_local	-	1
-rust/tcl-lsp-core/src/package_resolver/original_names.rs	analysis-memo	with_index_survey_cache:thread_local	-	1
-rust/tcl-lsp-core/src/package_resolver/original_names/index_loader.rs	analysis-memo	IndexLoader:OnceCell	-	1
+rust/tcl-ide-workspace/src/package_resolver/original_names.rs	analysis-memo	with_index_survey_cache:thread_local	-	1
+rust/tcl-ide-workspace/src/package_resolver/original_names/index_loader.rs	analysis-memo	IndexLoader:OnceCell	-	1
 rust/tcl-lsp-core/src/workspace_index.rs	analysis-memo	Derived:OnceLock	-	1
 rust/tcl-lsp-server/src/current_diagnostics.rs	analysis-memo	DiagnosticPass:Mutex	-	1
 rust/tcl-lsp-server/src/current_diagnostics/proposal.rs	analysis-memo	ProposalAnalysisKeepalive:Mutex	-	2

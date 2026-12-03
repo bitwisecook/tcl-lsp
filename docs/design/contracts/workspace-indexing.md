@@ -494,7 +494,7 @@ change another file's answer retains the necessary whole-workspace cost.
 ## File-path anchors
 
 - `rust/tcl-lsp-core/src/workspace_index.rs`
-- `rust/tcl-lsp-core/src/package_resolver.rs`
+- `rust/tcl-ide-workspace/src/package_resolver.rs`
 - `rust/tcl-lsp-core/src/vfs.rs` (`SourceStore`, `NativeStore`, `MemoryStore`)
 - `rust/tcl-lsp-server/src/lib.rs` (`scan_workspace_folders`,
   `build_package_db_and_candidates`, `collect_tcl_files`,

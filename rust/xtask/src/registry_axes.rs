@@ -203,7 +203,7 @@ const RATCHET: &[(&str, usize)] = &[
     ),
     ("rust/tcl-ide-symbols/src/document_symbols.rs", 1),
     ("rust/tcl-lsp-core/src/hover.rs", 2),
-    ("rust/tcl-lsp-core/src/package_resolver.rs", 1),
+    ("rust/tcl-ide-workspace/src/package_resolver.rs", 1),
     ("rust/tcl-lsp-core/src/refactor/inline_proc.rs", 2),
     ("rust/tcl-lsp-core/src/refactor/switch_to_dict.rs", 1),
     ("rust/tcl-ide-views/src/tk_preview.rs", 1),

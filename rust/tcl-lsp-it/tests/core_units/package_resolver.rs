@@ -200,6 +200,34 @@ mod native_fixture {
     }
 }
 
+#[test]
+fn command_offset_index_retains_the_first_complete_matching_segment() {
+    crate::install_surfaces();
+    use std::path::Path;
+    use tcl_dialect::TclVersion;
+
+    let directory = Path::new("/library");
+    let index = concat!(
+        "set auto_index(a) [list source [file join $dir a.tcl]]\n",
+        "set auto_index(b) [list source [file join $dir b.tcl]]\n",
+    );
+    let exists = |path: &Path| {
+        ["a.tcl", "b.tcl"]
+            .into_iter()
+            .any(|file| path == directory.join(file))
+    };
+    for version in TclVersion::ALL {
+        for (command, file) in [("a", "a.tcl"), ("b", "b.tcl")] {
+            assert_eq!(
+                native_fixture::autoload(index, directory, &exists, command, version),
+                [directory.join(file)],
+                "{version:?}: {command}",
+            );
+        }
+        assert!(native_fixture::autoload(index, directory, &exists, "missing", version).is_empty());
+    }
+}
+
 mod native_package_resolution;
 
 mod native_file_candidates;
