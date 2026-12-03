@@ -17,6 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // p07-parent-use
 // p07-parent-use
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 use tcl_compiler::registry_invocation::source_structure::*;
 
 fn original_selector_analysis(source: &str) -> tcl_compiler::analyser::AnalysisResult {
@@ -181,13 +182,13 @@ fn original_source_schema_keeps_named_selector_and_handler_argument_shape() {
         panic!("one original wrapper");
     };
     let realm = analysis.retained_command_realm().unwrap();
-    let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+    let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(source),
         config,
         command,
     );
     realm.stamp_original_tokens(&mut tokens);
-    let binding = tokens.source_binding.as_ref().unwrap();
+    let binding = tokens.source_binding().unwrap();
     assert!(binding.named_invocation().is_some());
     let context = input.context_registry();
     let handler_advice = tcl_compiler::registry_invocation::registry_invocation_assistance(
@@ -997,7 +998,7 @@ fn selected_source_roles_retain_procedure_grammar_under_the_actual_context() {
             "{dialect}"
         );
         let parameters = words.operands()[1].as_ref().unwrap();
-        let tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+        let tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
             &tcl_lexer::SourceMap::new(source),
             config,
             &command,

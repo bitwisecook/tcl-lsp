@@ -15,9 +15,10 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use tcl_compiler::Statement;
+use tcl_compiler::command_binding::ir::CommandTokens;
+use tcl_compiler::command_binding::ir::Statement;
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::ir::CommandTokens;
 use tcl_compiler::place_bridge::*;
 use tcl_compiler::var_resolve::ResolveContext;
 use tcl_compiler::var_resolve::resolve_place;
@@ -154,7 +155,7 @@ fn element_observers_follow_original_renamed_and_aliased_array_reads() {
                         }
                         let child_tokens = child.tokens.as_ref().unwrap();
                         assert!(
-                            child_tokens.source_binding.as_ref().is_some_and(|binding| {
+                            child_tokens.source_binding().is_some_and(|binding| {
                                 binding.proved_target().is_some_and(|target| {
                                     target.registry_backed
                                         && target.command.trim_start_matches("::") == "array"

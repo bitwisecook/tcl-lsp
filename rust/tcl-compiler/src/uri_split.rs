@@ -46,13 +46,15 @@ use tcl_registry::facts::FactView;
 use tcl_lexer::Span;
 use tcl_registry::value_transfer::{EvalRoute, NativeEvalId};
 
-use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
+use crate::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
+use crate::command_binding::ir::Statement;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::expr_ast::{BinOp, ExprNode};
 use crate::expr_parser::parse_expr;
-use crate::ir::Statement;
 use crate::ssa::{Phi, SsaFunction, SsaStatement, Symbol, ValueKey, Version};
 use crate::taint::{TaintWarning, is_irules_dialect};
 use crate::value_shapes::whole_word_scalar_var_name;
+use crate::variable_bindings::FunctionSourceTokens;
 use tcl_source::limits::MAX_EXPR_NODE_DEPTH;
 use tcl_values::lattice::LatticeValue;
 
@@ -79,14 +81,15 @@ enum Decomposition {
 /// every analysis resolves it — `::split` and `split` alike — or `None` for
 /// any other command.
 fn decomposition(
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     command: &str,
     effective: &crate::registry_invocation::EffectiveCommandWords,
     ctx: TraceCtx<'_>,
 ) -> Option<Decomposition> {
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let realm = binding.invocation_realm().or_else(|| {
         ctx.cfg
+            .facts
             .metadata_context
             .is_standalone()
             .then_some(tcl_dialect::model::InvocationRealm::RuleLoader)
@@ -101,7 +104,7 @@ fn decomposition(
 }
 
 fn resolved_decomposition(
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     command: &str,
     effective: &crate::registry_invocation::EffectiveCommandWords,
     (dialect, realm): (
@@ -231,16 +234,20 @@ impl<'a> TraceCtx<'a> {
     fn metadata(self) -> Option<crate::registry_invocation::InvocationMetadataSelection<'a>> {
         if self
             .cfg
+            .facts
             .metadata_context
             .source_analysis_input()
             .is_some_and(|input| input.lexer_config().normalized() != self.config.normalized())
         {
             return None;
         }
-        self.cfg.metadata_context.metadata_context(self.registry)
+        self.cfg
+            .facts
+            .metadata_context
+            .metadata_context(self.registry)
     }
 
-    fn tokens(self) -> Option<&'a crate::ir::CommandTokens> {
+    fn tokens(self) -> Option<&'a crate::command_binding::ir::CommandTokens> {
         let (block, index) = self.point?;
         self.cfg.source_tokens_at(block, index)
     }
@@ -264,7 +271,7 @@ impl<'a> TraceCtx<'a> {
         text: &str,
         start: u32,
         end: u32,
-    ) -> Option<crate::ir::CommandTokens> {
+    ) -> Option<crate::command_binding::ir::CommandTokens> {
         let base = self.expression_base?;
         let span = Span::new(base.checked_add(start)?, base.checked_add(end)?);
         let word = tcl_source::words::WordExpr::CommandSubstitution {
@@ -320,7 +327,7 @@ impl<'a> TraceCtx<'a> {
 /// Closed registry alternatives supply unanimous advisory words, independently
 /// of compiler opcode permission. Document shadows and residual targets abstain.
 fn diagnostic_command(
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     ctx: TraceCtx<'_>,
 ) -> Option<(String, Vec<String>)> {
     diagnostic_words(tokens, ctx).map(|(command, arguments, _, _)| (command, arguments))
@@ -334,7 +341,7 @@ type DiagnosticWords = (
 );
 
 fn diagnostic_words(
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     ctx: TraceCtx<'_>,
 ) -> Option<DiagnosticWords> {
     source_diagnostic_words(tokens, ctx).or_else(|| hosted_diagnostic_words(tokens, ctx))
@@ -343,7 +350,7 @@ fn diagnostic_words(
 /// A handler statement has no source binding. Its guarded hosted row names
 /// the command for this advice, and the handler runs it in the interpreter.
 fn hosted_diagnostic_words(
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     ctx: TraceCtx<'_>,
 ) -> Option<DiagnosticWords> {
     ctx.metadata()?;
@@ -371,15 +378,14 @@ fn hosted_diagnostic_words(
 }
 
 fn source_diagnostic_words(
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     ctx: TraceCtx<'_>,
 ) -> Option<DiagnosticWords> {
     use crate::registry_invocation::InvocationWordOrigin;
     let metadata = ctx.metadata()?.context();
-    if !ctx.cfg.metadata_context.is_standalone()
+    if !ctx.cfg.facts.metadata_context.is_standalone()
         && tokens
-            .source_binding
-            .as_ref()?
+            .source_binding()?
             .original_lexer_config_for_tokens(tokens)?
             .normalized()
             != ctx.config.normalized()
@@ -920,7 +926,7 @@ fn input_arg_uri(
 }
 
 fn check_expr_command(
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     ssa_versions: &HashMap<Symbol, Version>,
     ctx: TraceCtx<'_>,
 ) -> Option<ExprHit> {
@@ -1017,7 +1023,9 @@ fn walk_expr(
             // unknown words and the whole expression falls back to
             // [`ExprNode::Raw`]. Re-parse here under the iRules dialect
             // so IRULE3103 can still inspect the structured form.
-            let reparsed = if let Some(input) = ctx.cfg.metadata_context.source_analysis_input() {
+            let reparsed = if let Some(input) =
+                ctx.cfg.facts.metadata_context.source_analysis_input()
+            {
                 if ctx.metadata().is_none() {
                     return;
                 }
@@ -1025,7 +1033,7 @@ fn walk_expr(
                     tcl_syntax::expr::parser::ExprParseContext::for_profile(input.unit_profile());
                 parser.lexer_grammar = ctx.config.grammar_over(parser.lexer_grammar);
                 tcl_syntax::expr::parser::parse_expr_with_syntax_context(text, &parser)
-            } else if ctx.cfg.metadata_context.is_standalone() {
+            } else if ctx.cfg.facts.metadata_context.is_standalone() {
                 parse_expr(text, Some("f5-irules"))
             } else {
                 return;
@@ -1181,7 +1189,7 @@ fn check_statement<S: std::hash::BuildHasher>(
 
 /// Branch-condition expression walk: `if { [HTTP::uri] starts_with … }`.
 fn check_branch_terminator(
-    block: &crate::cfg::Block,
+    block: &crate::command_binding::cfg::Block,
     ssa_block: &crate::ssa::SsaBlock,
     ctx: TraceCtx<'_>,
     warnings: &mut Vec<TaintWarning>,
@@ -1258,10 +1266,14 @@ where
         families: &families,
         def_sites: &def_sites,
         phi_index: &phi_index,
-        config: cfg.metadata_context.source_analysis_input().map_or_else(
-            || tcl_lexer::LexerConfig::for_profile(dialect),
-            tcl_model::input::ResolvedAnalysisInput::lexer_config,
-        ),
+        config: cfg
+            .facts
+            .metadata_context
+            .source_analysis_input()
+            .map_or_else(
+                || tcl_lexer::LexerConfig::for_profile(dialect),
+                tcl_model::input::ResolvedAnalysisInput::lexer_config,
+            ),
         constants: &constant,
     };
 

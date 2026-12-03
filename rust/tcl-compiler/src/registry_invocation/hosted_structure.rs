@@ -20,6 +20,7 @@
 
 use super::source_structure::OriginalRegistryWords;
 use super::{CommandTokens, InvocationMetadataContext, LogicalStructuredInvocation};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::facts::FactView;
 
 macro_rules! n17_source_trace {
@@ -219,8 +220,7 @@ pub(crate) fn original_native_source_structured_invocation(
         return None;
     }
     let words = tokens
-        .source_binding
-        .as_ref()
+        .source_binding()
         .or_else(|| {
             n17_source_trace!("decline=native-structure-binding");
             None
@@ -312,8 +312,7 @@ pub(crate) fn original_logical_source_structured_invocation(
         return None;
     }
     let words = tokens
-        .source_binding
-        .as_ref()?
+        .source_binding()?
         .original_logical_source_words(tokens, input, registry)?;
     let super::source_structure::OriginalRegistrySource::SourceTransitions(advice) = words.source()
     else {

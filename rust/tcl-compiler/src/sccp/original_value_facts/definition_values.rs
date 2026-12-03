@@ -28,7 +28,8 @@ use super::assignment_folds::{fold_assign_value, lattice_const_text, try_fold_cm
 use super::math_expressions::{env_from_uses, fold_math_expression};
 use super::{MathFoldContext, RetainedExpressionFoldInputs, SolverPurpose};
 use crate::codegen_helpers::split_list_values;
-use crate::ir::Statement;
+use crate::command_binding::ir::Statement;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::ssa::{SsaSourceView, SsaStatement, Symbol, ValueKey};
 use std::collections::HashMap;
 use tcl_values::expr::{Env, FoldPolicy};
@@ -201,8 +202,8 @@ fn fold_retained_assignment_expression<S: std::hash::BuildHasher>(
         Some(metadata),
         tokens,
     )?;
-    let (_, word) = invocation
-        .stored_value_operand(&tokens.source_binding.as_ref()?.variable_context, registry)?;
+    let (_, word) =
+        invocation.stored_value_operand(&tokens.source_binding()?.variable_context, registry)?;
     fold_retained_expression_word(
         word,
         tokens,
@@ -220,7 +221,7 @@ fn fold_retained_assignment_expression<S: std::hash::BuildHasher>(
 
 fn fold_retained_expression_word<S: std::hash::BuildHasher>(
     word: &tcl_source::words::WordExpr,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     statement: &SsaStatement,
     values: &HashMap<ValueKey, LatticeValue, S>,
     source: SsaSourceView<'_>,
@@ -284,7 +285,7 @@ pub(super) fn fold_original_substitution_value<
     S1: std::hash::BuildHasher,
     S2: std::hash::BuildHasher,
 >(
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     site: &tcl_source::words::SourceSite,
     uses: &HashMap<Symbol, crate::ssa::Version, S1>,
     values: &HashMap<ValueKey, LatticeValue, S2>,
@@ -416,7 +417,7 @@ fn fold_iteration_value<S: std::hash::BuildHasher>(
 /// Frozen argv values take precedence; original variable reads retain their
 /// exact temporal SSA dependency. This never licenses executing/eliding a call.
 fn fold_normal_store_value<S: std::hash::BuildHasher>(
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     statement: &SsaStatement,
     values: &HashMap<ValueKey, LatticeValue, S>,
     source: SsaSourceView<'_>,
@@ -430,7 +431,7 @@ fn fold_normal_store_value<S: std::hash::BuildHasher>(
         registry,
         inputs.source_metadata_input?,
     )?;
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let invocation = crate::registry_invocation::normal_transfer_invocation_with_metadata_context(
         registry,
         Some(metadata),
@@ -480,7 +481,7 @@ fn single_iteration_binding(
     command: &str,
     args: &[String],
     defs: &[String],
-    tokens: Option<&crate::ir::CommandTokens>,
+    tokens: Option<&crate::command_binding::ir::CommandTokens>,
 ) -> bool {
     defs.len() == 1
         && args.len() == 1
@@ -492,7 +493,7 @@ fn single_iteration_binding(
             |tokens| {
                 matches!(
                     tokens.synthetic,
-                    Some(crate::ir::SyntheticMarker::IterationBindings(_))
+                    Some(crate::command_binding::ir::SyntheticMarker::IterationBindings(_))
                 )
             },
         )

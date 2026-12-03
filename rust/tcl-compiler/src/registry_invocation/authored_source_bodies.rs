@@ -19,7 +19,9 @@
 //! Original standalone declaration bodies retain their independent source owner.
 
 use crate::command_binding::SourceAnalysisEntry;
-use crate::ir::{CommandTokens, Module, Procedure, ProcedureBodyKind, Script};
+use crate::command_binding::ir::{CommandTokens, Module, Procedure, ProcedureBodyKind, Script};
+use crate::command_binding::ir_facts::CommandTokensBinding;
+use crate::command_binding::ir_facts::ModuleBinding;
 use std::sync::Arc;
 use tcl_lexer::{LexerConfig, NativeWord, Span};
 use tcl_names::command::CommandAllocationSite;
@@ -55,15 +57,14 @@ pub(crate) fn original_authored_procedure_body(
     registry: FactView<'_>,
 ) -> Option<OriginalAuthoredProcedureBody> {
     if let Some(geometry) = tokens
-        .source_binding
-        .as_ref()?
+        .source_binding()?
         .original_authored_procedure_source_geometry(tokens, registry)
     {
         let body_word = geometry.body_word().clone();
         let body_span = super::source_scoped_body::original_written_script_body_span(&body_word)?;
         return Some(OriginalAuthoredProcedureBody {
             header: tokens.clone(),
-            site: tokens.source_binding.as_ref()?.invocation_site()?.clone(),
+            site: tokens.source_binding()?.invocation_site()?.clone(),
             body_word,
             body_span,
             config: geometry.config(),
@@ -105,7 +106,7 @@ pub(crate) fn original_authored_procedure_body(
     let parameters = tcl_syntax::formal_params::parse_formal_parameters(&parameters_text).ok()?;
     let body_word = grammar.original_body_word(positions.body)?.clone();
     let body_span = super::source_scoped_body::original_written_script_body_span(&body_word)?;
-    let site = tokens.source_binding.as_ref()?.invocation_site()?.clone();
+    let site = tokens.source_binding()?.invocation_site()?.clone();
     (site.source.source_image() == body_word.image()).then_some(())?;
     Some(OriginalAuthoredProcedureBody {
         header: tokens.clone(),
@@ -200,7 +201,7 @@ impl OriginalAuthoredProcedureBody {
         self.source_scope = scope;
         self.declaration_span = Some(declaration_span);
         self.lowered_body = Some(Arc::new(body.clone()));
-        self.module_entry = Some(module.source_entry.clone());
+        self.module_entry = Some(module.source_entry().clone());
         self.module_profile = module.dialect_profile;
         self
     }
@@ -239,10 +240,10 @@ impl OriginalAuthoredProcedureBody {
 
     pub(crate) fn matches_procedure(&self, module: &Module, procedure: &Procedure) -> bool {
         if module.source_metadata_input.is_some()
-            || module.source_entry.native_entry.is_some()
-            || module.source_entry.hosted_execution_context.is_some()
-            || module.source_entry.unknown_entry
-            || self.module_entry.as_ref() != Some(&module.source_entry)
+            || module.source_entry().native_entry.is_some()
+            || module.source_entry().hosted_execution_context.is_some()
+            || module.source_entry().unknown_entry
+            || self.module_entry.as_ref() != Some(&module.facts.source_entry)
             || self.module_profile != module.dialect_profile
             || !module
                 .registry_snapshot

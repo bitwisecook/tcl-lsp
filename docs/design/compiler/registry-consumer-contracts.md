@@ -1018,7 +1018,7 @@ folds through its `slot_op`, a `Callable` row lands in the table
 `Visibility` rows have an arm each, and a wrapper (`private`, `self`) has
 none because its shift is the row's resolved `receiver` and visibility.
 `MethodKind` is the IR's *shape* fact, constructed from `CallableRole` and
-`MemberReceiver` (`MethodKind::from_effect` in `rust/tcl-compiler/src/ir.rs`,
+`MemberReceiver` (`MethodKind::from_effect` in `rust/tcl-ir/src/definitions.rs`,
 which `rust/tcl-compiler/src/lowering/mod.rs` calls too), the same
 two-facts-one-operation relationship `LoweringHookId::Incr` has to
 `NativeLowering::CellReadModifyWrite`. The `tcl-lsp-core` providers read the
@@ -2001,7 +2001,7 @@ refuses survives:
   and which is reported at load for exactly that reason and turns the site
   plain on the first mismatch. The compiler brings a definition into a module
   by lowering it on its own, shifting its spans past the module's source and
-  appending its text there (`ReferenceBodies`, `rust/tcl-compiler/src/ir.rs`),
+  appending its text there (`ReferenceBodies`, `rust/tcl-ir/src/module.rs`),
   and inlines only where the caller has a local variable table — a procedure
   body — never at a script's global level. The splice is the call it replaces
   and nothing else: where a command around the call reads its value — a

@@ -26,6 +26,7 @@
 //! document is assisted under (redesign §11.2 D1).
 
 pub(crate) mod host_structure_observer;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 #[doc(hidden)]
 pub use host_structure_observer::{HostStructureTraceGuard, begin_host_structure_trace};
 
@@ -215,7 +216,7 @@ use tcl_registry::facts::FactView;
 use tcl_registry::model::semantic::SemanticContext;
 use tcl_registry::{InvocationFacts, InvocationWord, InvocationWords};
 
-use crate::ir::CommandTokens;
+use crate::command_binding::ir::CommandTokens;
 use tcl_source::words::WordExpr;
 use tcl_source::words::WordPart;
 use tcl_syntax::word_rules::WordValueRules;
@@ -437,7 +438,7 @@ pub(crate) fn with_source_argument_words<T>(
     if segments.next().is_some() || segment.argv.len() != arg_tokens.len() || segment.is_partial {
         return None;
     }
-    let tokens = crate::ir::CommandTokens::from_segmented(
+    let tokens = crate::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(source),
         config,
         &segment,
@@ -600,7 +601,7 @@ struct SourceCutDeclarationWordCorrespondence {
 pub fn resolved_statement_invocation(
     registry: FactView<'_>,
     context: Option<SemanticContext>,
-    statement: &crate::ir::Statement,
+    statement: &crate::command_binding::ir::Statement,
 ) -> Option<ResolvedStatementInvocation> {
     resolved_statement_invocation_with_metadata_context(
         registry,
@@ -612,7 +613,7 @@ pub fn resolved_statement_invocation(
 pub(crate) fn resolved_statement_invocation_with_metadata_context(
     registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,
-    statement: &crate::ir::Statement,
+    statement: &crate::command_binding::ir::Statement,
 ) -> Option<ResolvedStatementInvocation> {
     resolved_tokens_invocation_with_metadata_context(registry, context, statement.tokens()?)
 }
@@ -623,7 +624,7 @@ pub(crate) fn resolved_statement_invocation_with_metadata_context(
 #[must_use]
 pub fn resolved_statement_invocation_in_context(
     context: &tcl_registry::model::ContextRegistry,
-    statement: &crate::ir::Statement,
+    statement: &crate::command_binding::ir::Statement,
 ) -> Option<ResolvedStatementInvocation> {
     resolved_tokens_invocation_in_context(context, statement.tokens()?)
 }
@@ -677,8 +678,7 @@ pub fn resolved_tokens_invocation_with_metadata_context(
     let effective = effective_command_words(tokens)?;
     let arguments = effective.argument_presentations(tokens.argv_texts.get(1..)?)?;
     let dialect = tokens
-        .source_binding
-        .as_ref()
+        .source_binding()
         .and_then(|binding| binding.variable_context.invocation_dialect)
         .or_else(|| {
             context

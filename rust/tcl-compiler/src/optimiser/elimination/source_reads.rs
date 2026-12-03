@@ -18,9 +18,11 @@
 
 //! Possible hidden reads from the original evaluated source vectors.
 
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::compilation_unit::FunctionUnit;
 use crate::registry_invocation::InvocationMetadataContext;
 use crate::var_refs::{VarReferenceScanner, VarScanOptions};
+use crate::variable_bindings::FunctionSourceTokens;
 use std::collections::HashSet;
 use tcl_registry::facts::FactView;
 
@@ -85,14 +87,14 @@ pub(crate) fn original_hidden_reads_outside(
                     if statement.source_edit_span().is_some()
                         && statement
                             .tokens()
-                            .is_none_or(crate::ir::CommandTokens::evaluates_words)
+                            .is_none_or(crate::command_binding::ir::CommandTokens::evaluates_words)
                     {
                         out.opaque = true;
                     }
                 }
                 continue;
             };
-            let parent_reads = tokens.source_binding.as_ref().and_then(|binding| {
+            let parent_reads = tokens.source_binding().and_then(|binding| {
                 let site = binding.invocation_site()?;
                 let source = site.source.source_image().try_text().ok()?;
                 let footprint = binding.original_materialized_footprint(
@@ -109,7 +111,7 @@ pub(crate) fn original_hidden_reads_outside(
             } else {
                 out.opaque = true;
             }
-            for (_, binding) in tokens.nested_bindings.iter() {
+            for (_, binding) in tokens.nested_bindings() {
                 let Some((_, nested)) = binding.original_recorded_command() else {
                     out.opaque = true;
                     continue;
@@ -162,7 +164,7 @@ pub(crate) fn original_textual_reads(
             let Some(tokens) = function.cfg.source_tokens_at(*block_id, index) else {
                 continue;
             };
-            let Some(binding) = tokens.source_binding.as_ref() else {
+            let Some(binding) = tokens.source_binding() else {
                 out.opaque = true;
                 continue;
             };

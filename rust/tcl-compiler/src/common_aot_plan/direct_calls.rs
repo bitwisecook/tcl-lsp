@@ -23,8 +23,10 @@ use super::{
     AotMetadataSelection, CallCandidate, DirectCallSiteId, ProcedureIdentity, SsaValueIdentity,
     call_sites, function_units, nested_call_tokens,
 };
+use crate::command_binding::ir::{CommandTokens, Procedure, Statement};
+use crate::command_binding::ir_facts::CommandTokensBinding;
+use crate::command_binding::ir_facts::ModuleBinding;
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
-use crate::ir::{CommandTokens, Procedure, Statement};
 use crate::registry_invocation::InvocationMetadataContext;
 use crate::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
 use crate::types::{TypeKind, TypeLattice, type_join};
@@ -228,8 +230,9 @@ pub(super) struct DirectCollection {
     /// Callees named by at least one *declined* candidate — the set a consumer
     /// joining facts across selected sites must consult before treating those
     /// sites as the callee's complete caller set.
-    pub(super) declined_callees: BTreeSet<crate::ir::ProcedureId>,
-    pub(super) propagated: HashMap<(crate::ir::ProcedureId, usize), Option<TypeLattice>>,
+    pub(super) declined_callees: BTreeSet<crate::command_binding::ir::ProcedureId>,
+    pub(super) propagated:
+        HashMap<(crate::command_binding::ir::ProcedureId, usize), Option<TypeLattice>>,
 }
 
 pub(super) fn collect_direct_calls(
@@ -248,14 +251,16 @@ pub(super) fn collect_direct_calls(
     // the declined-callee sweep below). `TypeLattice::Unknown` is lattice
     // bottom, so joining it directly would incorrectly preserve another call's
     // fact.
-    let mut propagated: HashMap<(crate::ir::ProcedureId, usize), Option<TypeLattice>> =
-        HashMap::new();
+    let mut propagated: HashMap<
+        (crate::command_binding::ir::ProcedureId, usize),
+        Option<TypeLattice>,
+    > = HashMap::new();
     for (caller_name, function) in function_units(unit) {
         for site in call_sites(unit, caller_name, function, function.source_lexer_config()) {
             let binding = site
                 .tokens
                 .as_deref()
-                .and_then(|tokens| tokens.source_binding.as_ref());
+                .and_then(|tokens| tokens.source_binding());
             let terminal = binding
                 .and_then(crate::command_binding::SourceInvocationBinding::proved_execution_target);
             let target = binding.and_then(|binding| binding.direct_procedure_target(&site.command));
@@ -322,8 +327,8 @@ pub(super) fn collect_direct_calls(
 }
 
 pub(super) fn propagate_actual_types(
-    propagated: &mut HashMap<(crate::ir::ProcedureId, usize), Option<TypeLattice>>,
-    callee_id: crate::ir::ProcedureId,
+    propagated: &mut HashMap<(crate::command_binding::ir::ProcedureId, usize), Option<TypeLattice>>,
+    callee_id: crate::command_binding::ir::ProcedureId,
     decision: &DirectProcDecision,
 ) {
     let DirectProcDecision::Selected(evidence) = decision else {
@@ -353,7 +358,7 @@ struct DirectInputs<'a> {
     binding_target: Option<&'a str>,
     source_target: Option<&'a crate::command_binding::SourceCommandTarget>,
     callee_name: &'a str,
-    callee_id: crate::ir::ProcedureId,
+    callee_id: crate::command_binding::ir::ProcedureId,
     proc_def: &'a Procedure,
     pub(super) summary: Option<&'a ProcEscapeSummary>,
     pub(super) mutations: &'a crate::command_binding::ModuleCommandMutations,
@@ -491,7 +496,7 @@ fn selected_direct_formals(
         };
         formals
     } else if input.unit.ir_module.source.is_empty()
-        && input.unit.ir_module.source_entry.native_entry.is_none()
+        && input.unit.ir_module.source_entry().native_entry.is_none()
     {
         // Explicit synthetic/logical IR keeps its authored parameter grammar.
         direct_formal_bindings(&input.proc_def.params_raw, input.site.args.len(), grammar)?
@@ -772,7 +777,7 @@ pub(super) fn actual_fact(
     site: &CallCandidate<'_>,
     argument: usize,
     registry: tcl_registry::facts::FactView<'_>,
-    module: &crate::ir::Module,
+    module: &crate::command_binding::ir::Module,
 ) -> (TypeLattice, DirectActualValue) {
     if site.id.module_id != module.procedure_ids.module_id() || site.id.body_id != function.body_id
     {
@@ -792,8 +797,7 @@ pub(super) fn actual_fact(
                 let invocation = site
                     .tokens
                     .as_deref()?
-                    .source_binding
-                    .as_ref()?
+                    .source_binding()?
                     .invocation_site()?;
                 let (symbol, version) =
                     view.captured_argument_value_definition(word, invocation, registry)?;
@@ -851,10 +855,11 @@ pub(super) fn direct_call_tokens<'a>(
         .get(&id.block)?
         .statements
         .get(id.statement_index as usize)?;
-    let original = crate::ir::CommandBindingSites::unanimous_statement_source_tokens(
-        &function.cfg.command_binding_sites,
-        &statement.statement,
-    )?;
+    let original =
+        crate::command_binding::ir::CommandBindingSites::unanimous_statement_source_tokens(
+            &function.cfg.command_binding_sites,
+            &statement.statement,
+        )?;
     if let Some(outer) = id.nested_argument {
         Some(std::borrow::Cow::Owned(nested_call_tokens(
             Some(original),
@@ -885,7 +890,7 @@ pub(crate) fn direct_call_argument_read(
         id.statement_index as usize,
     );
     if id.nested_argument.is_some() {
-        let invocation = tokens.source_binding.as_ref()?.invocation_site()?;
+        let invocation = tokens.source_binding()?.invocation_site()?;
         let (symbol, version) = view.captured_argument_value_definition(
             word,
             invocation,
@@ -910,8 +915,7 @@ pub fn direct_call_argument_value(
 ) -> Option<String> {
     let tokens = direct_call_tokens(unit, id)?;
     tokens
-        .source_binding
-        .as_ref()?
+        .source_binding()?
         .evaluated_written_argument_value(argument)
         .map(str::to_owned)
 }

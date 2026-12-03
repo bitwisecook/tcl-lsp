@@ -108,10 +108,10 @@ struct ArgumentInputs<'a> {
     registry: FactView<'a>,
     declaration: &'a Arc<OriginalDeclaredProcedureArgumentSlots>,
     summary: Option<&'a ProcEscapeSummary>,
-    propagated: &'a HashMap<(crate::ir::ProcedureId, usize), Option<TypeLattice>>,
+    propagated: &'a HashMap<(crate::command_binding::ir::ProcedureId, usize), Option<TypeLattice>>,
     metadata_available: bool,
     enabled: bool,
-    body_id: crate::ir::ProcedureId,
+    body_id: crate::command_binding::ir::ProcedureId,
     ordinal: usize,
 }
 
@@ -120,7 +120,7 @@ pub(super) fn collect(
     registry: FactView<'_>,
     selection: AotMetadataSelection,
     escape: &HashMap<tcl_core_types::BodyFrameId, ProcEscapeSummary>,
-    propagated: &HashMap<(crate::ir::ProcedureId, usize), Option<TypeLattice>>,
+    propagated: &HashMap<(crate::command_binding::ir::ProcedureId, usize), Option<TypeLattice>>,
     config: SemanticOptimisationConfig,
 ) -> BTreeMap<DeclaredArgumentIdentity, DeclaredArgumentDecision> {
     let mut arguments = BTreeMap::new();
@@ -221,7 +221,7 @@ fn original_reads(input: &ArgumentInputs<'_>, name: &str) -> Option<Vec<SsaIncom
             let Some(tokens) = view.source_tokens() else {
                 continue;
             };
-            for access in &tokens.variable_accesses {
+            for access in &tokens.facts.variable_accesses {
                 let dialect = access.variable_context.invocation_dialect?;
                 if tcl_syntax::naming::var_reference_for_style(
                     &access.original_spelling,

@@ -18,10 +18,11 @@
 
 //! Literal argument data from its actual retained whole source word.
 
-use crate::ir::CommandTokens;
-use crate::ir::Module;
-use crate::ir::Script;
-use crate::ir::Statement;
+use crate::command_binding::ir::CommandTokens;
+use crate::command_binding::ir::Module;
+use crate::command_binding::ir::Script;
+use crate::command_binding::ir::Statement;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::facts::FactView;
 use tcl_source::words::WordExpr;
 
@@ -85,7 +86,7 @@ pub fn original_source_argument_for_module<'a>(
     tokens: &'a CommandTokens,
     argument: usize,
 ) -> Option<OriginalSourceArgument<'a>> {
-    let retained = module.retained_source_bindings.as_deref()?;
+    let retained = module.facts.retained_source_bindings.as_deref()?;
     retained.positioned_for_module(module, registry)?;
     retained
         .owns_original_analysis_attachment(tokens)
@@ -106,7 +107,7 @@ pub fn original_source_argument_for_script<'a>(
 ) -> Option<OriginalSourceArgument<'a>> {
     let tokens = script.retained_source_tokens_for_statement(statement)?;
     let executed = script.executed_source.as_deref()?;
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let site = binding.invocation_site()?;
     let (command, _) = binding.original_recorded_command()?;
     if site.source != executed.origin || command.span != statement.span() {
@@ -186,8 +187,7 @@ fn original_variable_reference_syntax(
 )> {
     let (config, _) = original_command_words(tokens)?;
     let policy = tokens
-        .source_binding
-        .as_ref()?
+        .source_binding()?
         .original_variable_reference_policy(tokens);
     Some((config, policy))
 }
@@ -206,7 +206,7 @@ pub fn original_lowered_expression_syntax(
 )> {
     let base = expression_base?;
     let (config, _) = original_command_words(tokens)?;
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let registry = binding.retained_registry_for_tokens(tokens)?;
     let matches = |tokens: &CommandTokens| {
         let operand = super::original_expression_operand_advice(registry, tokens)?;
@@ -247,12 +247,12 @@ pub fn original_command_words_for_module(
     module: &Module,
     tokens: &CommandTokens,
 ) -> Option<(tcl_lexer::LexerConfig, Vec<tcl_lexer::NativeWord>)> {
-    let retained = module.retained_source_bindings.as_deref()?;
+    let retained = module.facts.retained_source_bindings.as_deref()?;
     retained.positioned_for_module(module, registry)?;
     retained
         .owns_original_analysis_attachment(tokens)
         .then_some(())?;
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     if binding.has_original_source_layout_owner() {
         return original_command_words(tokens);
     }
@@ -294,7 +294,7 @@ fn original_command_words(
     if tokens.synthetic.is_some() || !tokens.original_words_match_argv_text() {
         return None;
     }
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let config = binding.original_lexer_config_for_tokens(tokens)?;
     let site = binding.invocation_site()?;
     let words = super::original_native_compiler_words(

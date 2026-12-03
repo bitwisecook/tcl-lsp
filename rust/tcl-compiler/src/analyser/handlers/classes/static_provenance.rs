@@ -21,6 +21,7 @@
 use super::super::super::state::Analyser;
 use super::super::super::types::ProcDef;
 use super::MAX_UNKNOWN_BODY_DEPTH;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::signature_scan::params::bind_proc_formals;
 use tcl_lexer::Span;
 use tcl_source::segment::SegmentedCommand;
@@ -551,7 +552,7 @@ impl Analyser {
         {
             return false;
         }
-        let mut tokens = crate::ir::CommandTokens::from_segmented(
+        let mut tokens = crate::command_binding::ir::CommandTokens::from_segmented(
             &Self::source_map(
                 &self.source,
                 &self.cached_line_index,
@@ -562,8 +563,7 @@ impl Analyser {
         );
         self.head_identities.stamp_original_tokens(&mut tokens);
         tokens
-            .source_binding
-            .as_ref()
+            .source_binding()
             .and_then(|binding| binding.proved_execution_target())
             .is_some_and(|target| {
                 target.registry_backed
@@ -722,7 +722,7 @@ impl Analyser {
         self.result
             .matches_original_source_image(&tcl_lexer::SourceImage::document(&self.source), config)
             .then_some(())?;
-        let mut tokens = crate::ir::CommandTokens::from_segmented(
+        let mut tokens = crate::command_binding::ir::CommandTokens::from_segmented(
             &Self::source_map(
                 &self.source,
                 &self.cached_line_index,
@@ -732,7 +732,7 @@ impl Analyser {
             segment,
         );
         self.head_identities.stamp_original_tokens(&mut tokens);
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         let target = binding.proved_execution_target()?;
         if target.registry_backed
             || target.kind != tcl_names::command::BindingKind::Proc

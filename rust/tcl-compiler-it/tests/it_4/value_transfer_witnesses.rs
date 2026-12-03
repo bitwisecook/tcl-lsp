@@ -33,10 +33,10 @@ use std::io::Write as _;
 use std::process::Command;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+use tcl_compiler::command_binding::ir::Statement;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::interprocedural::{ConstantReturn, ProcSummary};
 use tcl_compiler::intervals::{Interval, compute_intervals_with, numbers_for_dialect};
-use tcl_compiler::ir::Statement;
 use tcl_compiler::lowering::lower_to_ir_with_dialect;
 use tcl_compiler::optimiser::Optimisation;
 use tcl_compiler::optimiser::manager::{

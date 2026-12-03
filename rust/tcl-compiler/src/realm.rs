@@ -21,6 +21,7 @@
 //! interprets an import, alias, rename, namespace path, or shadow itself.
 
 use crate::command_binding::SourceOriginLexical;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use std::borrow::Cow;
 use std::collections::BTreeMap;
 use tcl_registry::facts::FactView;
@@ -143,7 +144,12 @@ pub struct CommandBindingRealm {
 /// `with_*` step never answers from its predecessor's interpretation.
 #[derive(Debug, Default)]
 struct StampedTokenMemo(
-    std::sync::Mutex<std::collections::HashMap<crate::ir::CommandTokens, crate::ir::CommandTokens>>,
+    std::sync::Mutex<
+        std::collections::HashMap<
+            crate::command_binding::ir::CommandTokens,
+            crate::command_binding::ir::CommandTokens,
+        >,
+    >,
 );
 
 impl Clone for StampedTokenMemo {
@@ -222,7 +228,7 @@ impl CommandBindingRealm {
     /// invocation-independent callee survey across this realm's queries.
     pub(crate) fn declaration_caller_alias_arguments(
         &self,
-        invocation: &crate::ir::CommandTokens,
+        invocation: &crate::command_binding::ir::CommandTokens,
         registry: FactView<'_>,
     ) -> Option<Vec<String>> {
         self.bindings.declaration_caller_alias_arguments_with(
@@ -509,7 +515,7 @@ impl CommandBindingRealm {
     /// Attach retained original-source receipts to unchanged command tokens.
     /// Each consumer must select its own purpose projection afterwards;
     /// attachment itself grants neither dispatch nor body-entry authority.
-    pub fn stamp_original_tokens(&self, tokens: &mut crate::ir::CommandTokens) {
+    pub fn stamp_original_tokens(&self, tokens: &mut crate::command_binding::ir::CommandTokens) {
         let retained = self
             .stamped
             .0
@@ -533,7 +539,10 @@ impl CommandBindingRealm {
         }
     }
 
-    fn stamp_original_tokens_uncached(&self, tokens: &mut crate::ir::CommandTokens) {
+    fn stamp_original_tokens_uncached(
+        &self,
+        tokens: &mut crate::command_binding::ir::CommandTokens,
+    ) {
         // Implementation contract: naming.source.original-invocation-projection-memo
         // docs/design/analysis/name-resolution-proofs/original-invocation-projection-memo.md
         self.bindings
@@ -543,19 +552,18 @@ impl CommandBindingRealm {
         if let Some(input) = self.source_input.as_ref()
             && input.has_logical_source_name_context()
             && tokens
-                .source_binding
-                .as_ref()
+                .source_binding()
                 .is_some_and(|binding| binding.lookup_state.is_none())
             && let Some(advice) =
                 self.original_source_transition_advice(input.borrowed_context_registry(), tokens)
-            && let Some(binding) = tokens.source_binding.as_mut()
+            && let Some(binding) = tokens.facts.source_binding.as_mut()
         {
             binding.retain_original_logical_source_advice(advice);
         }
         self.retain_original_registered_instance_source(tokens);
-        for (_, binding) in tokens.nested_bindings.iter() {
+        for (_, binding) in tokens.nested_bindings() {
             if let Some(mut child) = binding.original_recorded_command_tokens() {
-                child.source_binding = Some(binding.clone());
+                child.facts.source_binding = Some(binding.clone());
                 self.retain_original_registered_instance_source(&child);
             }
         }
@@ -569,7 +577,7 @@ impl CommandBindingRealm {
                 let Some(mut child) = binding.original_recorded_command_tokens() else {
                     continue;
                 };
-                child.source_binding = Some(binding.clone());
+                child.facts.source_binding = Some(binding.clone());
                 if let Some(advice) = self
                     .original_source_transition_advice(input.borrowed_context_registry(), &child)
                 {
@@ -579,14 +587,17 @@ impl CommandBindingRealm {
         }
     }
 
-    fn retain_original_registered_instance_source(&self, tokens: &crate::ir::CommandTokens) {
+    fn retain_original_registered_instance_source(
+        &self,
+        tokens: &crate::command_binding::ir::CommandTokens,
+    ) {
         let Some(input) = self.source_input.as_ref() else {
             return;
         };
         if !self.matches_resolved_analysis_input(input) {
             return;
         }
-        let Some(binding) = tokens.source_binding.as_ref() else {
+        let Some(binding) = tokens.source_binding() else {
             return;
         };
         let Some(config) = binding.original_lexer_config_for_tokens(tokens) else {
@@ -639,7 +650,7 @@ impl CommandBindingRealm {
     #[must_use]
     pub fn original_declaration_assistance(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         registry: FactView<'_>,
     ) -> Option<crate::registry_invocation::OriginalDeclarationAssistance> {
         let advice = self
@@ -647,8 +658,7 @@ impl CommandBindingRealm {
             .declaration_operand_layout_advice(tokens)
             .or_else(|| {
                 tokens
-                    .source_binding
-                    .as_ref()?
+                    .source_binding()?
                     .original_compilation_lookup_advice(tokens)
             })?;
         crate::registry_invocation::original_declaration_assistance(registry, tokens, &advice)
@@ -660,7 +670,7 @@ impl CommandBindingRealm {
     #[must_use]
     pub fn caller_frame_invocation_template_at(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         read_offset: u32,
         registry: FactView<'_>,
     ) -> Option<crate::command_binding::SourceCallerFrameInvocationTemplate> {
@@ -1225,12 +1235,12 @@ pub(crate) fn document_vendor_realm_with_resolved_input(
 /// compiler, frame, observer or provider currency.
 #[must_use]
 pub fn document_realm_bindings_for_module(
-    module: &crate::ir::Module,
+    module: &crate::command_binding::ir::Module,
     registry: FactView<'_>,
 ) -> Option<std::sync::Arc<CommandBindingRealm>> {
     // naming.source.retained-positioned-command-realm
     // docs/design/analysis/name-resolution-proofs/retained-positioned-command-realm.md
-    let retained = module.retained_source_bindings.as_deref()?;
+    let retained = module.facts.retained_source_bindings.as_deref()?;
     retained.document_realm_for_module(module, registry, |bindings| {
         let mut realm = realm_from_source_bindings(bindings.clone(), registry);
         realm.source_input.clone_from(&module.source_metadata_input);

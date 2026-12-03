@@ -22,7 +22,7 @@
 //! mutates the supplied `EscapeState`.
 
 use crate::cfg_builder::frame_effects::escape::{AliasEscape, CallerSource};
-use crate::ir::CommandTokens;
+use crate::command_binding::ir::CommandTokens;
 #[cfg(test)]
 use crate::var_escape::helpers::is_name_first_command;
 #[cfg(test)]

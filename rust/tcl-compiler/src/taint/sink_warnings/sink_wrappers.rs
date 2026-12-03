@@ -23,6 +23,7 @@ use super::super::{
     arg_var_names_with_config, is_sanitiser, parse_command_substitution_with_config, reg_colour,
     transform_colour,
 };
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::facts::FactView;
 
 pub(in super::super) fn standalone_list_wrapper_head(
@@ -122,7 +123,7 @@ pub(in super::super) fn list_wrapped_arg_command_is_literal(
     for (index, arg) in args.iter().enumerate() {
         let trimmed = arg.trim();
         if let Some(tokens) = call.tokens
-            && tokens.source_binding.is_some()
+            && tokens.facts.source_binding.is_some()
         {
             if !arg_var_names_with_config(arg, config).may_contain(name) {
                 continue;
@@ -302,8 +303,7 @@ fn retained_wrapper_tokens(
     }
     let config = if context.allows_nominal_metadata() {
         let dialect = tokens
-            .source_binding
-            .as_ref()?
+            .source_binding()?
             .variable_context
             .invocation_dialect?;
         tcl_lexer::LexerConfig::from_grammar(dialect.lexer_grammar)
@@ -465,7 +465,7 @@ pub(in super::super) fn var_consumed_by_sanitiser(call: &SinkCall<'_>, name: &st
                 return false;
             };
             if let Some(tokens) = call.tokens
-                && tokens.source_binding.is_some()
+                && tokens.facts.source_binding.is_some()
             {
                 let Some(invocations) = normal_wrapper_taint_invocations(
                     registry,
@@ -560,7 +560,7 @@ pub(in super::super) fn var_wrapper_colours(
             }
             wrapped = true;
             if let Some(tokens) = tokens
-                && tokens.source_binding.is_some()
+                && tokens.facts.source_binding.is_some()
             {
                 let colour = normal_wrapper_taint_invocations(
                     registry,

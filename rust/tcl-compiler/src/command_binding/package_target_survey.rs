@@ -54,7 +54,7 @@ fn package_index_source_tokens(
     input: &tcl_model::input::ResolvedAnalysisInput,
     image: &tcl_lexer::SourceImage,
     command: &tcl_lexer::NativeScriptCommandWords,
-) -> Option<crate::ir::CommandTokens> {
+) -> Option<crate::command_binding::ir::CommandTokens> {
     let source = image.try_text().ok()?;
     let segments = tcl_source::segment::segment_commands_with_offset_and_config(
         source.get(command.span.as_range())?,
@@ -64,7 +64,7 @@ fn package_index_source_tokens(
     let [segment] = segments.as_slice() else {
         return None;
     };
-    let tokens = crate::ir::CommandTokens::from_segmented(
+    let tokens = crate::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::from_image(image),
         input.lexer_config(),
         segment,

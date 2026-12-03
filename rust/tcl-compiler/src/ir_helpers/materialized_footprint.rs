@@ -261,7 +261,7 @@ pub(crate) fn footprint_command_words(
     if words.iter().any(|word| !word.has_source_geometry()) {
         return words;
     }
-    let tokens = crate::ir::CommandTokens::from_segmented(source, config, command);
+    let tokens = crate::command_binding::ir::CommandTokens::from_segmented(source, config, command);
     let rules = tcl_syntax::word_rules::WordValueRules::from_config(&config);
     words
         .into_iter()

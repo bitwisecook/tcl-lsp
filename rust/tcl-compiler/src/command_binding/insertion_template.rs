@@ -23,6 +23,7 @@
 //! point are retained independently of receiver absence and store completion.
 
 use super::{Arc, MayBinding, SourceInvocationBinding, SourceLookupSnapshot};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_core_types::ByteCommandSlot;
 use tcl_lexer::LexerConfig;
 use tcl_names::command::{BindingKind, CommandAllocationSite, CommandIdentity, SourceCommandKey};
@@ -100,10 +101,10 @@ impl SourceInvocationBinding {
     #[must_use]
     pub fn original_scalar_assignment_command(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         registry: FactView<'_>,
     ) -> Option<OriginalScalarAssignmentCommand> {
-        if tokens.source_binding.as_ref() != Some(self)
+        if tokens.source_binding() != Some(self)
             || self.runtime_reachability() != super::SourceRuntimeReachability::Reached
             || self.entered_execution_observer.observed()
         {

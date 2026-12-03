@@ -368,7 +368,7 @@ fn original_configuration_dispatch_operand(
 impl super::SourceInvocationBinding {
     fn original_configuration_operation(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         config: tcl_lexer::LexerConfig,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<(String, usize, tcl_registry::ObjectDispatchLayer)> {

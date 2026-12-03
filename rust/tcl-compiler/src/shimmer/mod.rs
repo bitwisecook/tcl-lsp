@@ -54,7 +54,7 @@ use tcl_registry::facts::FactView;
 use tcl_lexer::Span;
 use tcl_registry::{BytePayloadSpec, TclType};
 
-use crate::cfg::{BlockId, Function as CfgFunction};
+use crate::command_binding::cfg::{BlockId, Function as CfgFunction};
 use crate::signature_scan::variable_symbol::SignatureSourceVariableSlot;
 use crate::ssa::{SsaFunction, ValueKey};
 use crate::types::TypeLattice;
@@ -371,6 +371,7 @@ fn conditional_source_observations(
     registry: FactView<'_>,
 ) -> Vec<crate::command_binding::SourceConversionObservation> {
     cu.ir_module
+        .facts
         .retained_source_bindings
         .as_ref()
         .and_then(|bindings| bindings.positioned_for_module(&cu.ir_module, registry))

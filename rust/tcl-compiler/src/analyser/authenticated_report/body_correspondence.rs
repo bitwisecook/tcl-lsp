@@ -21,8 +21,10 @@
 use std::sync::Arc;
 use tcl_registry::facts::FactView;
 
+use crate::command_binding::ModuleDefinitionScripts;
+use crate::command_binding::ir::{MethodKind, Procedure, ProcedureBodyKind, ProcedureId};
+use crate::command_binding::ir_facts::ModuleBinding;
 use crate::compilation_unit::OriginalOptimiserPreparedUnit;
-use crate::ir::{MethodKind, Procedure, ProcedureBodyKind, ProcedureId};
 use tcl_core_types::ProcedureModuleId;
 use tcl_lexer::{NativeWord, Span};
 use tcl_names::command::CommandAllocationSite;
@@ -81,7 +83,7 @@ impl ReportBodyInventory {
         }
         let module = &prepared.unit().ir_module;
         let retained = super::trace_capture_option(
-            module.retained_source_bindings.as_ref(),
+            module.facts.retained_source_bindings.as_ref(),
             "bodies.retained",
         )?;
         let bindings = super::trace_capture_option(
@@ -101,24 +103,24 @@ impl ReportBodyInventory {
             eprintln!(
                 "REPORT_BODY_DOMAIN hosted={} vendor_input_matches={} native_entry={}",
                 input.has_hosted_source_name_context(),
-                module.source_entry.vendor_source_input.as_ref() == Some(input),
-                module.source_entry.native_entry.is_some()
+                module.source_entry().vendor_source_input.as_ref() == Some(input),
+                module.source_entry().native_entry.is_some()
             );
         }
         let hosted_entry = if input.has_hosted_source_name_context() {
-            if module.source_entry.vendor_source_input.as_ref() != Some(input)
-                || module.source_entry.native_entry.is_some()
+            if module.source_entry().vendor_source_input.as_ref() != Some(input)
+                || module.source_entry().native_entry.is_some()
             {
                 return None;
             }
-            Some(module.source_entry.clone())
+            Some(module.source_entry().clone())
         } else {
-            if module.source_entry.vendor_source_input.is_some() {
+            if module.source_entry().vendor_source_input.is_some() {
                 return None;
             }
             None
         };
-        for (id, card) in &module.original_hosted_declaration_body_units {
+        for (id, card) in &module.facts.original_hosted_declaration_body_units {
             let body = module.body_units.get(id)?;
             if hosted_entry.is_none() || !card.matches_procedure(module, body, registry) {
                 return None;
@@ -130,9 +132,9 @@ impl ReportBodyInventory {
                 "REPORT_BODY_INVENTORY named={} units={} hosted_cards={} events={} definitions={} hosted_input={}",
                 module.procedures.len(),
                 module.body_units.len(),
-                module.original_hosted_declaration_body_units.len(),
+                module.facts.original_hosted_declaration_body_units.len(),
                 module.irules_event_bodies.len(),
-                module.original_definition_scripts.len(),
+                module.facts.original_definition_scripts.len(),
                 input.has_hosted_source_name_context()
             );
         }
@@ -153,7 +155,7 @@ impl ReportBodyInventory {
             return None;
         }
         let module_id = module.procedure_ids.module_id();
-        let entry = module.source_entry.clone();
+        let entry = module.source_entry().clone();
         Some(Self {
             prepared,
             entry,
@@ -165,7 +167,7 @@ impl ReportBodyInventory {
     }
 
     fn collect_body_owners(
-        module: &crate::ir::Module,
+        module: &crate::command_binding::ir::Module,
         registry: FactView<'_>,
         bodies: &mut Vec<ReportBodyOwner>,
     ) -> Option<()> {
@@ -218,7 +220,7 @@ impl ReportBodyInventory {
                 },
             )?;
         }
-        for id in module.original_definition_scripts.keys() {
+        for id in module.facts.original_definition_scripts.keys() {
             let body = module.original_definition_script_source(*id, registry)?;
             Self::push(
                 bodies,
@@ -243,7 +245,7 @@ impl ReportBodyInventory {
     }
 
     fn validate_declaration_inventory(
-        module: &crate::ir::Module,
+        module: &crate::command_binding::ir::Module,
         bodies: &[ReportBodyOwner],
     ) -> Option<()> {
         for (purpose, ids) in [
@@ -258,6 +260,7 @@ impl ReportBodyInventory {
             (
                 ReportDeclarationPurpose::Native,
                 module
+                    .facts
                     .original_native_declaration_body_units
                     .keys()
                     .copied()
@@ -266,6 +269,7 @@ impl ReportBodyInventory {
             (
                 ReportDeclarationPurpose::Logical,
                 module
+                    .facts
                     .original_logical_declaration_body_units
                     .keys()
                     .copied()
@@ -274,6 +278,7 @@ impl ReportBodyInventory {
             (
                 ReportDeclarationPurpose::Authored,
                 module
+                    .facts
                     .original_authored_declaration_body_units
                     .keys()
                     .copied()
@@ -282,6 +287,7 @@ impl ReportBodyInventory {
             (
                 ReportDeclarationPurpose::Hosted,
                 module
+                    .facts
                     .original_hosted_declaration_body_units
                     .keys()
                     .copied()
@@ -300,7 +306,7 @@ impl ReportBodyInventory {
     }
 
     fn retain_event_words(
-        module: &crate::ir::Module,
+        module: &crate::command_binding::ir::Module,
         registry: FactView<'_>,
         bodies: &mut [ReportBodyOwner],
     ) -> Option<()> {
@@ -340,7 +346,7 @@ impl ReportBodyInventory {
     }
 
     fn report_declaration_purposes(
-        module: &crate::ir::Module,
+        module: &crate::command_binding::ir::Module,
         id: ProcedureId,
     ) -> [(ReportDeclarationPurpose, bool); 5] {
         [
@@ -351,24 +357,28 @@ impl ReportBodyInventory {
             (
                 ReportDeclarationPurpose::Native,
                 module
+                    .facts
                     .original_native_declaration_body_units
                     .contains_key(&id),
             ),
             (
                 ReportDeclarationPurpose::Logical,
                 module
+                    .facts
                     .original_logical_declaration_body_units
                     .contains_key(&id),
             ),
             (
                 ReportDeclarationPurpose::Authored,
                 module
+                    .facts
                     .original_authored_declaration_body_units
                     .contains_key(&id),
             ),
             (
                 ReportDeclarationPurpose::Hosted,
                 module
+                    .facts
                     .original_hosted_declaration_body_units
                     .contains_key(&id),
             ),
@@ -376,7 +386,7 @@ impl ReportBodyInventory {
     }
 
     fn procedure(
-        module: &crate::ir::Module,
+        module: &crate::command_binding::ir::Module,
         registry: FactView<'_>,
         id: ProcedureId,
         body: &Procedure,
@@ -398,15 +408,19 @@ impl ReportBodyInventory {
                 body.declaration_site.as_ref().map(|site| site.offset),
                 module.original_declaration_body_units.contains_key(&id),
                 module
+                    .facts
                     .original_native_declaration_body_units
                     .contains_key(&id),
                 module
+                    .facts
                     .original_logical_declaration_body_units
                     .contains_key(&id),
                 module
+                    .facts
                     .original_authored_declaration_body_units
                     .contains_key(&id),
                 module
+                    .facts
                     .original_hosted_declaration_body_units
                     .contains_key(&id)
             );
@@ -458,7 +472,7 @@ impl ReportBodyInventory {
     }
 
     fn has_original_report_body(
-        module: &crate::ir::Module,
+        module: &crate::command_binding::ir::Module,
         registry: FactView<'_>,
         id: ProcedureId,
         body: &Procedure,
@@ -469,6 +483,7 @@ impl ReportBodyInventory {
             .any(|(candidate, held)| *candidate == id && std::ptr::eq(held, body))
             || (purpose == ReportDeclarationPurpose::Allocated
                 && module
+                    .facts
                     .retained_source_bindings
                     .as_ref()
                     .is_some_and(|retained| {
@@ -478,7 +493,7 @@ impl ReportBodyInventory {
 
     fn push(
         bodies: &mut Vec<ReportBodyOwner>,
-        module: &crate::ir::Module,
+        module: &crate::command_binding::ir::Module,
         registry: FactView<'_>,
         id: ProcedureId,
         body: ReportBodyOwner,
@@ -518,7 +533,7 @@ impl ReportBodyInventory {
     // An installed body retains its evaluated value extent. Admit an empty
     // extent only through the same current source card used by the Lowerer.
     fn empty_installed_body(
-        module: &crate::ir::Module,
+        module: &crate::command_binding::ir::Module,
         registry: FactView<'_>,
         id: ProcedureId,
         body: &ReportBodyOwner,
@@ -531,6 +546,7 @@ impl ReportBodyInventory {
             && body.declaration.is_empty())
         .then_some(())?;
         let positioned = module
+            .facts
             .retained_source_bindings
             .as_ref()?
             .positioned_for_module(module, registry)?;
@@ -555,6 +571,7 @@ impl ReportBodyInventory {
             && (allocation
                 .matches_source_declaration_image(&module.source, allocation.site.offset)
                 || module
+                    .facts
                     .retained_source_bindings
                     .as_ref()
                     .is_some_and(|retained| {
@@ -586,7 +603,7 @@ impl ReportBodyInventory {
     // An empty allocated declaration keeps its original source and namespace
     // through the complete current declaration card.
     fn empty_allocated_declaration_body(
-        module: &crate::ir::Module,
+        module: &crate::command_binding::ir::Module,
         registry: FactView<'_>,
         id: ProcedureId,
         body: &ReportBodyOwner,
@@ -599,6 +616,7 @@ impl ReportBodyInventory {
             && body.declaration.is_empty())
         .then_some(())?;
         let positioned = module
+            .facts
             .retained_source_bindings
             .as_ref()?
             .positioned_for_module(module, registry)?;
@@ -623,6 +641,7 @@ impl ReportBodyInventory {
             && (allocation
                 .matches_source_declaration_image(&module.source, allocation.site.offset)
                 || module
+                    .facts
                     .retained_source_bindings
                     .as_ref()
                     .is_some_and(|retained| {
@@ -655,7 +674,7 @@ impl ReportBodyInventory {
     ) -> bool {
         self.prepared.origin().same_request_allocation(origin)
             && self.prepared.origin().is_current_analysis_context()
-            && self.entry == self.prepared.unit().ir_module.source_entry
+            && self.entry == self.prepared.unit().ir_module.facts.source_entry
     }
 }
 

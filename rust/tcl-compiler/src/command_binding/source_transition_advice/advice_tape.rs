@@ -199,7 +199,7 @@ impl OriginalSourceTransitionAdviceTape {
         if command.is_partial {
             return None;
         }
-        let tokens = crate::ir::CommandTokens::from_segmented(
+        let tokens = crate::command_binding::ir::CommandTokens::from_segmented(
             &tcl_lexer::SourceMap::from_image(image),
             config,
             command,

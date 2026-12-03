@@ -24,7 +24,7 @@ use super::{
     ArgWord, DefAnswer, ExistenceStep, Lattice, LatticeDriver, LatticeInputs, ScriptRun,
     binding_of, bound_to, literal_words, named_defs, place_named, record_binding, waiting,
 };
-use crate::ir::{CommandTokens, Statement};
+use crate::command_binding::ir::{CommandTokens, Statement};
 use crate::sccp::{DefValues, FoldTrust, RaisedDefs};
 use crate::ssa::{SsaFunction, ValueKey};
 use std::borrow::Cow;
@@ -418,7 +418,7 @@ impl<'a> LatticeDriver<'a> {
         &self,
         (module, callee): (
             &crate::interprocedural::ModuleProcedures<'a>,
-            &crate::ir::ProcedureId,
+            &crate::command_binding::ir::ProcedureId,
         ),
         (block, index): (&crate::ssa::SsaBlock, usize),
         (cooked, places): (&[ArgWord<'_>], &PlaceSteps),
@@ -490,7 +490,7 @@ impl<'a> LatticeDriver<'a> {
         &self,
         (module, callee): (
             &crate::interprocedural::ModuleProcedures<'a>,
-            &crate::ir::ProcedureId,
+            &crate::command_binding::ir::ProcedureId,
         ),
         arguments: &[Option<ExactValue>],
         seeds: &[(Option<ExactValue>, Existence)],

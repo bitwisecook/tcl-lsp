@@ -28,7 +28,7 @@ use super::{
     LogicalLambdaSourceOwner, LogicalTraitInvocation, ParameterRoleAdvice, RegistryInvocationShape,
     ResolvedStatementInvocation, source_structure,
 };
-use crate::ir::CommandTokens;
+use crate::command_binding::ir::CommandTokens;
 use tcl_registry::InvocationFacts;
 
 struct LogicalParameterSourceFacts {
@@ -309,7 +309,7 @@ pub(crate) fn unpositioned_body_assistance(
     let registry = surface.commands();
     let mut tokens =
         CommandTokens::from_segmented(&tcl_lexer::SourceMap::new(source), config, command);
-    tokens.source_binding = Some(bindings.invocation_unpositioned(command.name()));
+    tokens.facts.source_binding = Some(bindings.invocation_unpositioned(command.name()));
     bindings.attach_declared_body_assistance(&mut tokens, surface);
     let context = match metadata {
         Some(context) => Some(InvocationMetadataContext::from(context)),

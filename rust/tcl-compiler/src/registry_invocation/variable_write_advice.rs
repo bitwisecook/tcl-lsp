@@ -23,6 +23,7 @@ use super::{
     CommandTokens, RegistryInvocationResolution, RegistryInvocationShape,
     catalogue_invocation_assistance,
 };
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::facts::FactView;
 
 /// Actual hosted Registry roles remain readonly source advice. Expansion
@@ -167,7 +168,7 @@ fn write_arguments(
     tokens: &CommandTokens,
     shape: &RegistryInvocationShape,
 ) -> Option<Vec<DeclarationVariableReceiver>> {
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let RegistryInvocationResolution::Resolved(facts) =
         super::resolve_effective_tokens_with_metadata_context(
             registry,

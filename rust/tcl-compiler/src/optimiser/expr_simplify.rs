@@ -56,15 +56,16 @@
 //! `branch_folding::optimise_branch_proc_calls` only.
 
 use crate::command_binding::SourceOriginLexical;
+use crate::command_binding::ir::{Script, Statement};
 use crate::compilation_unit::CompilationUnit;
 use crate::expr_ast::ExprNode;
-use crate::ir::{Script, Statement};
 use tcl_core_types::DiagCode;
 use tcl_lexer::Span;
 use tcl_values::expr::{Env, format_tcl_value_with_policy};
 
 use super::helpers::expr_simplify::NumericCtx;
 use super::{Optimisation, PassContext};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 
 /// Run the expression-simplification pass across every function
 /// in `cu`.
@@ -96,7 +97,7 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
     }
 }
 
-type Procedures = crate::ir::ProcedureInventory;
+type Procedures = crate::command_binding::ir::ProcedureInventory;
 
 /// `depth` is the nesting level of `script` — see
 /// [`super::MAX_OPTIMISER_WALK_DEPTH`].
@@ -252,8 +253,7 @@ fn report_original_expression_candidates(
             && ctx.command_mutations.trusts("expr")
             && let Some(unwrapped) = ctx.fold_policy().preparation_context().and_then(|context| {
                 tokens
-                    .source_binding
-                    .as_ref()?
+                    .source_binding()?
                     .nested_expression_normalisation_source(
                         registry,
                         &tokens,
@@ -302,17 +302,16 @@ fn report_original_expression_candidates(
 /// Original child advice shares its actual Module owner and point horizons.
 /// Syntax metadata cannot grant expression execution or rewrite equivalence.
 fn original_expression_candidate_tokens(
-    tokens: &crate::ir::CommandTokens,
-    module: &crate::ir::Module,
+    tokens: &crate::command_binding::ir::CommandTokens,
+    module: &crate::command_binding::ir::Module,
     registry: tcl_registry::facts::FactView<'_>,
     config: tcl_lexer::LexerConfig,
-) -> Option<Vec<crate::ir::CommandTokens>> {
+) -> Option<Vec<crate::command_binding::ir::CommandTokens>> {
     if config.normalized() != module.lexer_config.normalized() {
         return None;
     }
     let metadata = tokens
-        .source_binding
-        .as_ref()?
+        .source_binding()?
         .original_invocation_metadata_for_module(tokens, module, registry)?;
     let calls = crate::word_subst::checked_original_lifted_calls_with_metadata_context(
         tokens, config, registry, metadata,
@@ -324,8 +323,7 @@ fn original_expression_candidate_tokens(
     originals.push(tokens.clone());
     for original in &originals {
         original
-            .source_binding
-            .as_ref()?
+            .source_binding()?
             .original_invocation_metadata_for_module(original, module, registry)?;
     }
     Some(originals)
@@ -355,7 +353,7 @@ impl OriginalExpressionStatementSource {
     pub(super) fn capture_with_tokens(
         ctx: &PassContext<'_>,
         statement: &Statement,
-        outer: &crate::ir::CommandTokens,
+        outer: &crate::command_binding::ir::CommandTokens,
         expression: &ExprNode,
     ) -> Option<Self> {
         let registry = ctx.registry?;
@@ -365,7 +363,7 @@ impl OriginalExpressionStatementSource {
             return None;
         }
         let span = super::helpers::spans::original_statement_rewrite_span(ctx, statement.span())?;
-        let binding = outer.source_binding.as_ref()?;
+        let binding = outer.source_binding()?;
         let site = binding.invocation_site()?;
         if site.offset != span.start() || site.source.source_image() != &module.source {
             return None;
@@ -382,7 +380,7 @@ impl OriginalExpressionStatementSource {
             else {
                 continue;
             };
-            let child_binding = tokens.source_binding.as_ref()?;
+            let child_binding = tokens.source_binding()?;
             let child_site = child_binding.invocation_site()?;
             let child = child_site.source.original_lexical_command(
                 tokens.words(),

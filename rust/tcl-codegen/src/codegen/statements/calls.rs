@@ -151,7 +151,7 @@ impl CodegenCtx<'_> {
         cmd: &str,
         args: &[String],
         expand_word: &[bool],
-        tokens: Option<&tcl_compiler::ir::CommandTokens>,
+        tokens: Option<&tcl_compiler::command_binding::ir::CommandTokens>,
     ) {
         if self.emit_native_original_preparation_invocation(tokens) {
             self.emit(Op::POP, vec![]);
@@ -201,7 +201,7 @@ impl CodegenCtx<'_> {
         &mut self,
         cmd: &str,
         args: &[String],
-        tokens: Option<&tcl_compiler::ir::CommandTokens>,
+        tokens: Option<&tcl_compiler::command_binding::ir::CommandTokens>,
         used_generic_invoke: &mut bool,
     ) {
         self.with_invocation_tokens(tokens, |ctx| {
@@ -213,7 +213,7 @@ impl CodegenCtx<'_> {
         &mut self,
         cmd: &str,
         args: &[String],
-        tokens: Option<&tcl_compiler::ir::CommandTokens>,
+        tokens: Option<&tcl_compiler::command_binding::ir::CommandTokens>,
         used_generic_invoke: &mut bool,
     ) {
         if self.emit_native_original_preparation_invocation(tokens) {

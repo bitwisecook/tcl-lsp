@@ -45,9 +45,11 @@ use tcl_registry::facts::FactView;
 use tcl_registry::Traits;
 use tcl_registry::events::{EventLifecycleRelation, EventRegistry, EventVariableFrame};
 
+use crate::command_binding::ir::Statement;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::compilation_unit::FunctionUnit;
-use crate::ir::Statement;
 use crate::registry_invocation::InvocationMetadataSelection;
+use crate::variable_bindings::FunctionSourceTokens;
 use tcl_names::variable::{VariableCellKey, VariableCellSet, VariableCellTable};
 
 /// A resolved cross-event cell; namespace cells and flow locals never alias.
@@ -118,7 +120,7 @@ pub struct ConnectionScope {
     /// Reporting union for every handler with this retained event metadata.
     pub summaries: HashMap<String, EventVarSummary>,
     /// Actual body summaries retained separately; priority order is not a union.
-    pub handlers: HashMap<crate::ir::ProcedureId, EventVarSummary>,
+    pub handlers: HashMap<crate::command_binding::ir::ProcedureId, EventVarSummary>,
     /// Reporting labels for variables defined here and read in another event.
     /// Consumers obtain protection labels through `handler_source_names`;
     /// this presentation set does not identify storage.
@@ -132,11 +134,12 @@ pub struct ConnectionScope {
     pub racy_static_defs: HashSet<String>,
     /// Exact worker namespace roots read across event boundaries.
     pub racy_static_cells: HashSet<EventCell>,
-    cross_event_def_keys: HashMap<crate::ir::ProcedureId, VariableCellSet>,
-    cross_event_import_keys: HashMap<crate::ir::ProcedureId, VariableCellSet>,
-    cross_event_cells: HashMap<crate::ir::ProcedureId, HashSet<EventCell>>,
+    cross_event_def_keys: HashMap<crate::command_binding::ir::ProcedureId, VariableCellSet>,
+    cross_event_import_keys: HashMap<crate::command_binding::ir::ProcedureId, VariableCellSet>,
+    cross_event_cells: HashMap<crate::command_binding::ir::ProcedureId, HashSet<EventCell>>,
     /// Per-handler connection cells whose readers can precede their writers.
-    pub scope_concerns: HashMap<crate::ir::ProcedureId, HashMap<EventCell, HashSet<String>>>,
+    pub scope_concerns:
+        HashMap<crate::command_binding::ir::ProcedureId, HashMap<EventCell, HashSet<String>>>,
 }
 
 impl ConnectionScope {
@@ -145,7 +148,7 @@ impl ConnectionScope {
     #[must_use]
     pub fn handler_source_names(
         &self,
-        handler: &crate::ir::ProcedureId,
+        handler: &crate::command_binding::ir::ProcedureId,
         imports_only: bool,
     ) -> HashSet<String> {
         let Some(summary) = self.handlers.get(handler) else {
@@ -181,7 +184,7 @@ impl ConnectionScope {
     #[must_use]
     pub fn observes_cross_event_place(
         &self,
-        handler: &crate::ir::ProcedureId,
+        handler: &crate::command_binding::ir::ProcedureId,
         place: &tcl_names::place::Place,
     ) -> bool {
         cell_from_place(place).is_some_and(|cell| {
@@ -239,25 +242,25 @@ pub fn build_connection_scope(unit: &crate::compilation_unit::CompilationUnit) -
 /// This source projection issues no executing event, frame or worker receipt.
 #[must_use]
 pub fn build_connection_scope_with_registry<S: std::hash::BuildHasher>(
-    when_procedures: &HashMap<crate::ir::ProcedureId, FunctionUnit, S>,
+    when_procedures: &HashMap<crate::command_binding::ir::ProcedureId, FunctionUnit, S>,
     commands: FactView<'_>,
-    module: &crate::ir::Module,
+    module: &crate::command_binding::ir::Module,
 ) -> ConnectionScope {
     build_connection_scope_in(when_procedures, commands, module)
 }
 
 pub(crate) fn build_connection_scope_for_module<S: std::hash::BuildHasher>(
-    when_procedures: &HashMap<crate::ir::ProcedureId, FunctionUnit, S>,
+    when_procedures: &HashMap<crate::command_binding::ir::ProcedureId, FunctionUnit, S>,
     commands: FactView<'_>,
-    module: &crate::ir::Module,
+    module: &crate::command_binding::ir::Module,
 ) -> ConnectionScope {
     build_connection_scope_with_registry(when_procedures, commands, module)
 }
 
 fn build_connection_scope_in<S: std::hash::BuildHasher>(
-    when_procedures: &HashMap<crate::ir::ProcedureId, FunctionUnit, S>,
+    when_procedures: &HashMap<crate::command_binding::ir::ProcedureId, FunctionUnit, S>,
     commands: FactView<'_>,
-    module: &crate::ir::Module,
+    module: &crate::command_binding::ir::Module,
 ) -> ConnectionScope {
     let events = EventRegistry::build();
     let mut summaries: HashMap<String, EventVarSummary> = HashMap::new();
@@ -313,11 +316,16 @@ fn build_connection_scope_in<S: std::hash::BuildHasher>(
     let cross_imports = HashSet::new();
     let racy_statics = HashSet::new();
     let racy_static_cells = HashSet::new();
-    let cross_event_def_keys: HashMap<crate::ir::ProcedureId, VariableCellSet> = HashMap::new();
-    let cross_event_import_keys: HashMap<crate::ir::ProcedureId, VariableCellSet> = HashMap::new();
-    let cross_event_cells: HashMap<crate::ir::ProcedureId, HashSet<EventCell>> = HashMap::new();
-    let scope_concerns: HashMap<crate::ir::ProcedureId, HashMap<EventCell, HashSet<String>>> =
+    let cross_event_def_keys: HashMap<crate::command_binding::ir::ProcedureId, VariableCellSet> =
         HashMap::new();
+    let cross_event_import_keys: HashMap<crate::command_binding::ir::ProcedureId, VariableCellSet> =
+        HashMap::new();
+    let cross_event_cells: HashMap<crate::command_binding::ir::ProcedureId, HashSet<EventCell>> =
+        HashMap::new();
+    let scope_concerns: HashMap<
+        crate::command_binding::ir::ProcedureId,
+        HashMap<EventCell, HashSet<String>>,
+    > = HashMap::new();
     let mut scope = ConnectionScope {
         summaries,
         handlers,
@@ -432,10 +440,11 @@ fn merge_cell_names(
 fn function_metadata<'a>(
     function: &'a FunctionUnit,
     commands: FactView<'_>,
-    module: Option<&crate::ir::Module>,
+    module: Option<&crate::command_binding::ir::Module>,
 ) -> Option<InvocationMetadataSelection<'a>> {
     if let Some(module) = module {
         module
+            .facts
             .retained_source_bindings
             .as_deref()?
             .matches_module(module, commands)
@@ -451,29 +460,32 @@ fn function_metadata<'a>(
     }
     function
         .cfg
+        .facts
         .metadata_context
         .is_standalone()
         .then_some(())?;
-    function.cfg.metadata_context.metadata_context(commands)
+    function
+        .cfg
+        .facts
+        .metadata_context
+        .metadata_context(commands)
 }
 
 fn point_metadata<'a>(
     function: &FunctionUnit,
-    tokens: &'a crate::ir::CommandTokens,
+    tokens: &'a crate::command_binding::ir::CommandTokens,
     commands: FactView<'_>,
-    module: Option<&crate::ir::Module>,
+    module: Option<&crate::command_binding::ir::Module>,
 ) -> Option<InvocationMetadataSelection<'a>> {
     if let Some(module) = module {
         function.invocation_metadata_context_for_module(commands, module)?;
         return tokens
-            .source_binding
-            .as_ref()?
+            .source_binding()?
             .original_invocation_metadata_for_module(tokens, module, commands)
             .map(InvocationMetadataSelection::Retained);
     }
     tokens
-        .source_binding
-        .as_ref()?
+        .source_binding()?
         .original_invocation_metadata_for_function(tokens, function, commands)
 }
 
@@ -482,10 +494,10 @@ fn point_metadata<'a>(
 /// preservation fact; independent physical cell proofs remain required.
 pub(crate) fn statement_destroys(
     function: &FunctionUnit,
-    block: crate::cfg::BlockId,
+    block: crate::command_binding::cfg::BlockId,
     index: usize,
     commands: FactView<'_>,
-    module: Option<&crate::ir::Module>,
+    module: Option<&crate::command_binding::ir::Module>,
 ) -> Option<bool> {
     function_metadata(function, commands, module)?;
     let statement = function.cfg.blocks.get(&block)?.statements.get(index)?;
@@ -523,7 +535,7 @@ pub(crate) fn statement_destroys(
     let Some(context) = context else {
         return Some(destroys);
     };
-    let realm = tokens.source_binding.as_ref()?.invocation_realm()?;
+    let realm = tokens.source_binding()?.invocation_realm()?;
     invocation.with_metadata_schema(commands, context, realm, |schema| {
         Some(
             destroys
@@ -540,10 +552,10 @@ pub(crate) fn statement_destroys(
 /// structural statements retain their independent typed boundary effects.
 fn statement_clobbers(
     function: &FunctionUnit,
-    block: crate::cfg::BlockId,
+    block: crate::command_binding::cfg::BlockId,
     index: usize,
     commands: FactView<'_>,
-    module: Option<&crate::ir::Module>,
+    module: Option<&crate::command_binding::ir::Module>,
 ) -> bool {
     let Some(mut context) = function_metadata(function, commands, module) else {
         return true;
@@ -609,7 +621,7 @@ pub(crate) fn cell_from_place(place: &tcl_names::place::Place) -> Option<EventCe
 /// never enter either presentation or source-walking protection sets.
 fn labels_at(
     fu: &FunctionUnit,
-    block: crate::cfg::BlockId,
+    block: crate::command_binding::cfg::BlockId,
     index: usize,
     key: &VariableCellKey,
     place: &tcl_names::place::Place,
@@ -644,7 +656,7 @@ fn extract_event_summary(
     event: &str,
     fu: &FunctionUnit,
     commands: FactView<'_>,
-    module: Option<&crate::ir::Module>,
+    module: Option<&crate::command_binding::ir::Module>,
 ) -> EventVarSummary {
     let entry = event_resolve_context(event);
     let fallback_contexts;
@@ -785,10 +797,10 @@ fn definite_exit_cells(
     fu: &FunctionUnit,
     commands: FactView<'_>,
     contexts: &crate::variable_bindings::PointResolveContexts,
-    module: Option<&crate::ir::Module>,
+    module: Option<&crate::command_binding::ir::Module>,
 ) -> HashSet<EventCell> {
     use std::collections::VecDeque;
-    let mut incoming: HashMap<crate::cfg::BlockId, HashSet<EventCell>> =
+    let mut incoming: HashMap<crate::command_binding::cfg::BlockId, HashSet<EventCell>> =
         HashMap::from([(fu.cfg.entry, HashSet::new())]);
     let mut outgoing = HashMap::new();
     let mut queue = VecDeque::from([fu.cfg.entry]);
@@ -874,9 +886,9 @@ fn definite_exit_cells(
 }
 
 fn propagate_definite_cells(
-    incoming: &mut HashMap<crate::cfg::BlockId, HashSet<EventCell>>,
-    queue: &mut std::collections::VecDeque<crate::cfg::BlockId>,
-    successor: crate::cfg::BlockId,
+    incoming: &mut HashMap<crate::command_binding::cfg::BlockId, HashSet<EventCell>>,
+    queue: &mut std::collections::VecDeque<crate::command_binding::cfg::BlockId>,
+    successor: crate::command_binding::cfg::BlockId,
     state: &HashSet<EventCell>,
 ) {
     if let Some(previous) = incoming.get_mut(&successor) {

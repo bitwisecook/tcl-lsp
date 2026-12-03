@@ -21,6 +21,7 @@
 use crate::body_identity::fixture_id;
 
 use super::body_cache_eligible;
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 
 #[test]
 fn isolated_body_profile_keeps_the_original_standalone_source_purpose() {
@@ -37,7 +38,7 @@ fn isolated_body_profile_keeps_the_original_standalone_source_purpose() {
     let tokens = body
         .retained_source_tokens_for_statement(statement)
         .expect("original source tokens");
-    let binding = tokens.source_binding.as_ref().expect("original binding");
+    let binding = tokens.source_binding().expect("original binding");
     let metadata = tcl_registry::model::semantic::SemanticContext::for_profile(profile).into();
     assert_eq!(
         binding.original_source_advice_purpose(tokens, metadata, registry.facts()),
@@ -49,7 +50,7 @@ fn isolated_body_profile_keeps_the_original_standalone_source_purpose() {
         .expect("original isolated body source");
     assert_eq!(retained.try_text().unwrap(), source);
     assert_eq!(retained.base(), 0);
-    assert!(body.native_compilation_admission.is_none());
+    assert!(body.facts.native_compilation_admission.is_none());
     assert!(
         tcl_compiler::registry_invocation::admitted_native_compiler_invocation(
             registry.facts(),
@@ -93,12 +94,13 @@ fn assert_scope_withdraws_cache(source: &str, expected_target: &str) {
             .expect("authored fixture body");
         assert_eq!(procedure.params, ["x"]);
         let mut retained_target = false;
-        tcl_compiler::ir::for_each_statement(&procedure.body, &mut |statement| {
+        tcl_compiler::command_binding::ir::for_each_statement(&procedure.body, &mut |statement| {
             if let Some(tokens) = statement.tokens() {
                 retained_target |= tokens
+                    .facts
                     .source_binding
                     .iter()
-                    .chain(tokens.nested_bindings.iter().map(|(_, binding)| binding))
+                    .chain(tokens.nested_bindings().iter().map(|(_, binding)| binding))
                     .filter_map(|binding| binding.proved_execution_target())
                     .any(|target| target.command == expected_target && target.registry_backed);
             }

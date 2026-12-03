@@ -20,8 +20,9 @@
 
 use super::VendorRegistryInvocationShape;
 use super::source_structure::{trace_remote_source_flag, trace_remote_source_option};
+use crate::command_binding::ir::CommandTokens;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::command_binding::{VendorCatalogueSourceCandidate, VendorCatalogueSourceObligation};
-use crate::ir::CommandTokens;
 use crate::signature_scan::vendor_name::VendorSourceNameInput;
 use tcl_lexer::{LexerConfig, NativeWord, SourceImage};
 use tcl_registry::model::ContextRegistry;
@@ -86,8 +87,7 @@ pub fn original_conditional_vendor_registry_metadata(
         "metadata.lookup_catalogue",
         tokens.argv.first().map(|word| word.start()),
         tokens
-            .source_binding
-            .as_ref()?
+            .source_binding()?
             .original_vendor_catalogue_source_candidate(
                 tokens,
                 head,
@@ -132,7 +132,7 @@ pub(crate) fn original_vendor_occurrence_registry_metadata(
     let binding = trace_remote_source_option(
         "metadata.binding",
         tokens.argv.first().map(|word| word.start()),
-        tokens.source_binding.as_ref(),
+        tokens.source_binding(),
     )?;
     let body = trace_remote_source_option(
         "metadata.body_origin",

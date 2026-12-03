@@ -20,6 +20,7 @@
 
 use super::super::{Symbol, supplied_ssa_metadata};
 use super::{OriginalSourceSsaDefinitionName, SsaSourceView};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_names::variable::VariableCellKey;
 use tcl_registry::facts::FactView;
 
@@ -119,7 +120,7 @@ impl OriginalFreshScalarAssignmentProposal {
 
 #[cfg(debug_assertions)]
 fn trace_original_definition_place(
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     context: &crate::var_resolve::ResolveContext,
     written: usize,
     place: &tcl_names::place::Place,
@@ -205,7 +206,7 @@ impl SsaSourceView<'_> {
         if tokens.synthetic.is_some() {
             return None;
         }
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         let metadata = supplied_ssa_metadata(
             registry,
             binding.original_lexer_config_for_tokens(tokens)?,
@@ -280,7 +281,7 @@ impl SsaSourceView<'_> {
         self,
         symbol: Symbol,
         unit: &crate::compilation_unit::CompilationUnit,
-        body: crate::ir::ProcedureId,
+        body: crate::command_binding::ir::ProcedureId,
         registry: FactView<'_>,
     ) -> Option<OriginalSourceSsaDefinitionName> {
         let function = unit.function_for_body(Some(body))?;
@@ -288,7 +289,10 @@ impl SsaSourceView<'_> {
             return None;
         }
         let module = &unit.ir_module;
-        let card = module.original_native_declaration_body_units.get(&body)?;
+        let card = module
+            .facts
+            .original_native_declaration_body_units
+            .get(&body)?;
         let procedure = module.body_units.get(&body)?;
         if !card.matches_procedure(module, procedure) {
             return None;
@@ -309,8 +313,8 @@ impl SsaSourceView<'_> {
         }
         let slot = self.ssa.cell_key(symbol)?.authored_spelling()?;
         let mut tokens = self.source_tokens()?.clone();
-        crate::lattice_rebase::rebase_command_tokens(&mut tokens, function.base_offset);
-        let binding = tokens.source_binding.as_ref()?;
+        tcl_ir::rebase::rebase_command_tokens(&mut tokens, function.base_offset);
+        let binding = tokens.source_binding()?;
         if !binding.original_native_source_owner_for_body(&tokens, module, body, registry) {
             return None;
         }
@@ -359,7 +363,7 @@ impl SsaSourceView<'_> {
         if tokens.synthetic.is_some() {
             return None;
         }
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         if binding.runtime_reachability()
             != crate::command_binding::SourceRuntimeReachability::Reached
         {
@@ -382,7 +386,7 @@ impl SsaSourceView<'_> {
     ) -> Option<OriginalFreshScalarAssignmentProposal> {
         let variable = self.fresh_scalar_variable_proposal(native_name, registry)?;
         let tokens = self.source_tokens()?;
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         let command = binding.original_scalar_assignment_command(tokens, registry)?;
         if command.site() != variable.site()
             || command.lexer_config() != variable.lexer_config()

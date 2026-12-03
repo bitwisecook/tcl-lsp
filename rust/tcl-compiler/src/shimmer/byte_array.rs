@@ -59,8 +59,8 @@ use tcl_core_types::DiagCode;
 use tcl_lexer::Span;
 use tcl_registry::{ByteArrayEffect, BytePayloadSpec, TclType};
 
-use crate::cfg::{BlockId, Function as CfgFunction};
-use crate::ir::Statement;
+use crate::command_binding::cfg::{BlockId, Function as CfgFunction};
+use crate::command_binding::ir::Statement;
 use crate::registry_invocation::NormalRepresentationInvocation;
 use crate::sccp::cfg_order;
 use crate::ssa::{SsaFunction, Symbol, ValueKey};
@@ -70,6 +70,7 @@ use tcl_source::words::WordPart;
 use std::collections::HashSet;
 
 use super::ShimmerWarning;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 
 /// Byte-array provenance of a tracked value.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -618,7 +619,7 @@ impl<'a> ByteCorruption<'a> {
             ssa.source_tokens()
                 .into_iter()
                 .flat_map(|tokens| {
-                    tokens.variable_accesses.iter().filter_map(|access| {
+                    tokens.facts.variable_accesses.iter().filter_map(|access| {
                         let read = ssa.read_reference(&access.source, &access.original_spelling)?;
                         self.prov.get(&(read.symbol, read.version?)).cloned()
                     })

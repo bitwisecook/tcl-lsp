@@ -546,7 +546,7 @@ fn callback_targets_from_command(
             continue;
         }
         if body_tok.kind == TokenType::Var && cmd.single_token_word.get(*written) == Some(&true) {
-            let original_words = tcl_compiler::ir::CommandTokens::from_segmented(
+            let original_words = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
                 &tcl_lexer::SourceMap::new(ctx.source),
                 ctx.config,
                 cmd,

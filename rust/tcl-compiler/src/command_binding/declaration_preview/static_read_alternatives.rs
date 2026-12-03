@@ -29,6 +29,7 @@ use super::read_declaration::OriginalProcedureReadDeclaration;
 use super::{
     OriginalProcedureReadFlowEntry, OriginalProcedureStaticReadAlternatives, ProcedureOperands,
 };
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::registry_invocation::{
     EffectiveInvocationWord, RegistryInvocationResolution, effective_invocation_word,
     effective_words_for_target,
@@ -121,7 +122,7 @@ impl OriginalProcedureStaticReadAlternatives {
 
     pub(crate) fn matches_original_procedure(
         &self,
-        procedure: &crate::ir::Procedure,
+        procedure: &crate::command_binding::ir::Procedure,
         image: &tcl_lexer::SourceImage,
         input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> bool {
@@ -193,7 +194,7 @@ impl OriginalProcedureStaticReadAlternatives {
                 .then_some(())
         );
         let tokens = static_read_guard!("source_tokens", view.source_tokens());
-        let binding = static_read_guard!("source_binding", tokens.source_binding.as_ref());
+        let binding = static_read_guard!("source_binding", tokens.source_binding());
         static_read_guard!(
             "analysis_owner",
             Arc::ptr_eq(
@@ -383,7 +384,7 @@ impl OriginalProcedureReadFlowEntry {
     }
     pub(in super::super) fn owns_original_procedure(
         &self,
-        procedure: &crate::ir::Procedure,
+        procedure: &crate::command_binding::ir::Procedure,
         image: &tcl_lexer::SourceImage,
     ) -> bool {
         self.header.declaration.offset == procedure.span.start()
@@ -404,20 +405,20 @@ impl SourceCommandBindings {
     /// static operand, source/formal/body recipe and caller-variable context.
     pub(crate) fn original_procedure_static_read_alternatives(
         self: &Arc<Self>,
-        procedure: &crate::ir::Procedure,
+        procedure: &crate::command_binding::ir::Procedure,
         image: &tcl_lexer::SourceImage,
         registry: tcl_registry::facts::FactView<'_>,
         input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Option<OriginalProcedureStaticReadAlternatives> {
-        if procedure.body_kind != crate::ir::ProcedureBodyKind::OriginalDeclaration
+        if procedure.body_kind != crate::command_binding::ir::ProcedureBodyKind::OriginalDeclaration
             || !self.matches_original_source_image(image, input.lexer_config())
         {
             return None;
         }
         let binding = self.invocation_at_source("", procedure.span.start());
         let (_, mut tokens) = binding.original_recorded_command()?;
-        tokens.source_binding = Some(binding);
-        let site = tokens.source_binding.as_ref()?.invocation_site()?;
+        tokens.facts.source_binding = Some(binding);
+        let site = tokens.source_binding()?.invocation_site()?;
         (procedure.declaration_site.as_ref() == Some(site)).then_some(())?;
         let owner = self.original_analysis_owner()?;
         owner.matches(self, input).then_some(())?;
@@ -487,7 +488,7 @@ impl SourceCommandBindings {
 
     pub(in super::super) fn original_procedure_read_flow_entry(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         registry: tcl_registry::facts::FactView<'_>,
         input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Option<OriginalProcedureReadFlowEntry> {
@@ -495,7 +496,7 @@ impl SourceCommandBindings {
         let metadata = crate::registry_invocation::InvocationMetadataContext::for_analysis_input(
             registry, input,
         )?;
-        let site = tokens.source_binding.as_ref()?.invocation_site()?;
+        let site = tokens.source_binding()?.invocation_site()?;
         let mut agreed = None;
         for row in original_declaration_layouts(self.declaration_layouts.get(site)?)? {
             if row.config != input.lexer_config()
@@ -545,7 +546,7 @@ struct OriginalProcedureReadFlowRequest<'a> {
 
 fn original_static_read_alternative_facet(
     site: &CommandAllocationSite,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     row: &DeclarationLayoutObservation,
     target: &super::super::SourceCommandTarget,
     advice: &super::super::OriginalCompilationLookupAdvice,
@@ -634,7 +635,7 @@ fn original_static_read_alternative_facet(
 
 fn procedure_read_flow_for_target(
     site: &CommandAllocationSite,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     row: &DeclarationLayoutObservation,
     target: &super::super::SourceCommandTarget,
     advice: &super::super::OriginalCompilationLookupAdvice,

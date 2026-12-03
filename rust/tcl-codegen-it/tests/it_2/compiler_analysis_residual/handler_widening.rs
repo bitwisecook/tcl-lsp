@@ -37,7 +37,7 @@ fn seeded_parameter_result(source: &str) -> tcl_compiler::sccp::SccpResult {
             source_metadata_input: fu.source_metadata_input(),
             traced_variables: &BTreeSet::new(),
             has_dynamic_variable_trace: false,
-            deferred_writes: &tcl_compiler::ir::NO_DEFERRED_WRITES,
+            deferred_writes: &tcl_compiler::command_binding::ir::NO_DEFERRED_WRITES,
             analysis_context: None,
             existence: None,
         },
@@ -140,7 +140,7 @@ fn registry_handler_widens_array_element_read_by_terminator() {
         }
         for (id, block) in &fu.cfg.blocks {
             if matches!(&block.terminator,
-                Some(tcl_compiler::cfg::Terminator::Return {value: Some(value), ..})
+                Some(tcl_compiler::command_binding::cfg::Terminator::Return {value: Some(value), ..})
                     if value == "$a(k)")
             {
                 let version = fu.ssa.blocks[id].exit_versions[&symbol];
@@ -417,8 +417,8 @@ fn global_script_and_unseen_call_both_widen_seeded_parameter() {
         let cu = CompilationUnit::build_for(&source, reg().facts(), false);
         let fu = cu.fixture_function("::p").unwrap();
         for marker in [
-            tcl_compiler::ir::SyntheticMarker::GlobalFrameScript,
-            tcl_compiler::ir::SyntheticMarker::UnseenCall,
+            tcl_compiler::command_binding::ir::SyntheticMarker::GlobalFrameScript,
+            tcl_compiler::command_binding::ir::SyntheticMarker::UnseenCall,
         ] {
             assert!(
                 fu.cfg
@@ -463,7 +463,7 @@ fn catch_header_handler_widens_seeded_parameter_on_both_dispatch_paths() {
                     .values()
                     .flat_map(|block| &block.statements)
                     .any(|stmt| stmt.synthetic_marker()
-                        == Some(tcl_compiler::ir::SyntheticMarker::UnseenCall))
+                        == Some(tcl_compiler::command_binding::ir::SyntheticMarker::UnseenCall))
             );
         }
     }

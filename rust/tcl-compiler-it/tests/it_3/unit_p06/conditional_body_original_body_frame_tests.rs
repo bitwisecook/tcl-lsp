@@ -19,6 +19,8 @@
 //! Moved from `tcl-compiler/src/command_binding/conditional_body.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
+
 #[test]
 fn declared_caller_navigation_keeps_definition_without_an_actual_dispatch() {
     crate::install_surfaces();
@@ -34,7 +36,7 @@ fn declared_caller_navigation_keeps_definition_without_an_actual_dispatch() {
     let segment =
         tcl_source::segment::segment_commands_with_offset_and_config("setter name", offset, config)
             .remove(0);
-    let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+    let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(source),
         config,
         &segment,
@@ -42,8 +44,7 @@ fn declared_caller_navigation_keeps_definition_without_an_actual_dispatch() {
     bindings.stamp_original_tokens(&mut tokens);
     assert!(
         tokens
-            .source_binding
-            .as_ref()
+            .source_binding()
             .unwrap()
             .proved_execution_target()
             .is_none()

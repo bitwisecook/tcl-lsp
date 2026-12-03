@@ -45,6 +45,7 @@ fn native_variable_unknown_or_stateful_children_do_not_supply_values() {
             CompilationUnit::build_for_dialect(text, current.commands().facts(), false, "tcl8.6");
         let body = *unit
             .ir_module
+            .facts
             .original_native_declaration_body_units
             .keys()
             .next()
@@ -70,6 +71,7 @@ fn native_normal_store_joins_one_actual_ssa_receiver() {
     let unit = CompilationUnit::build_for_dialect(text, registry.facts(), false, "tcl8.6");
     let (body, _) = unit
         .ir_module
+        .facts
         .original_native_declaration_body_units
         .iter()
         .next()

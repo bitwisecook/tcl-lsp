@@ -76,8 +76,8 @@ use tcl_codegen::inlining::{
 };
 use tcl_compiler::analyser::Analyser;
 use tcl_compiler::auto_path_eval::evaluate_auto_path_expr;
+use tcl_compiler::command_binding::ir::{Module, Statement};
 use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
-use tcl_compiler::ir::{Module, Statement};
 use tcl_compiler::place_bridge::{
     build_resolve_context, def_places_at, element_writes_observed_by_reads, read_places_at,
     terminator_read_places, terminator_read_places_at,

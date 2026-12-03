@@ -62,7 +62,7 @@
 
 use rustc_hash::FxHashSet;
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::ir::MethodKind;
+use tcl_compiler::command_binding::ir::MethodKind;
 use tcl_lexer::LineIndex;
 
 use crate::definition::LspRange;

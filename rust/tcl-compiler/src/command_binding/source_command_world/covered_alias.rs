@@ -34,8 +34,8 @@ pub(crate) struct OriginalCoveredAliasTransition {
 impl super::super::SourceInvocationBinding {
     fn original_covered_alias_metadata(
         &self,
-        tokens: &crate::ir::CommandTokens,
-        module: &crate::ir::Module,
+        tokens: &crate::command_binding::ir::CommandTokens,
+        module: &crate::command_binding::ir::Module,
         input: &tcl_model::input::ResolvedAnalysisInput,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<()> {
@@ -56,8 +56,8 @@ impl super::super::SourceInvocationBinding {
     /// interpretation, final world or name label cannot replace this owner.
     pub(crate) fn original_covered_alias_transition(
         &self,
-        tokens: &crate::ir::CommandTokens,
-        module: &crate::ir::Module,
+        tokens: &crate::command_binding::ir::CommandTokens,
+        module: &crate::command_binding::ir::Module,
         input: &tcl_model::input::ResolvedAnalysisInput,
         registry: tcl_registry::facts::FactView<'_>,
         transition: &CommandBindingTransition,
@@ -74,7 +74,7 @@ impl super::super::SourceInvocationBinding {
             return None;
         };
         self.original_covered_alias_metadata(tokens, module, input, registry)?;
-        let retained = module.retained_source_bindings.as_deref()?;
+        let retained = module.facts.retained_source_bindings.as_deref()?;
         retained.owns_original_tokens(tokens).then_some(())?;
         let positioned = retained.positioned_for_module(module, registry)?;
         let site = self.invocation_site()?;
@@ -163,7 +163,7 @@ fn original_covered_alias_target(
     before: &ModuleCommandBindings,
     publication: &OriginalCommandPublication,
     alias_input: &SignatureSourceNameInput,
-    module: &crate::ir::Module,
+    module: &crate::command_binding::ir::Module,
     retained: &super::super::RetainedSourceModuleBindings,
     site: &CommandAllocationSite,
 ) -> Option<(

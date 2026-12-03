@@ -22,8 +22,9 @@ use crate::codegen::wasm::backend::imports::add_codegen_import;
 use crate::codegen::wasm::backend::imports::add_general_imports;
 use crate::codegen::wasm::native_emit;
 use tcl_compiler::command_binding::analyse_command_binding;
+use tcl_compiler::command_binding::ir::Statement;
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 use tcl_compiler::compilation_unit::FunctionUnit;
-use tcl_compiler::ir::Statement;
 use tcl_compiler::registry_invocation::RegistryInvocationResolution;
 use tcl_compiler::registry_invocation::resolve_command_tokens_with_metadata_context;
 use tcl_lexer::Span;
@@ -161,7 +162,7 @@ fn original_assignment_diagnostics(
             ) {
                 continue;
             }
-            let tokens = tcl_compiler::ir::CommandBindingSites::unanimous_statement_source_tokens(
+            let tokens = tcl_compiler::command_binding::ir::CommandBindingSites::unanimous_statement_source_tokens(
                 &function.cfg.command_binding_sites,
                 statement,
             );
@@ -170,12 +171,12 @@ fn original_assignment_diagnostics(
                 tokens.is_some()
             ));
             if let Some(tokens) = tokens {
-                let target = tokens.source_binding.as_ref().and_then(|binding| {
+                let target = tokens.source_binding().and_then(|binding| {
                     binding
                         .proved_execution_target()
                         .map(|target| (&target.command, target.kind, target.registry_backed))
                 });
-                let handler = tokens.source_binding.as_ref().and_then(|binding| {
+                let handler = tokens.source_binding().and_then(|binding| {
                     binding
                         .proved_handler_target()
                         .map(|target| (&target.command, target.kind, target.registry_backed))
@@ -213,7 +214,9 @@ fn only_decline(facts: &FunctionFacts) -> WasmLeafInvokeDecline {
 }
 
 /// The `proc` statement inside `unit`, with the tokens the front end kept.
-fn proc_statement_tokens(unit: &FunctionUnit) -> Vec<(Span, &tcl_compiler::ir::CommandTokens)> {
+fn proc_statement_tokens(
+    unit: &FunctionUnit,
+) -> Vec<(Span, &tcl_compiler::command_binding::ir::CommandTokens)> {
     let mut found = Vec::new();
     for block in unit.cfg.reverse_postorder() {
         let Some(cfg_block) = unit.cfg.blocks.get(&block) else {

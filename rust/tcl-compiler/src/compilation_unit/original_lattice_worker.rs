@@ -37,11 +37,11 @@ pub struct OriginalFunctionLatticeInputs<'a> {
     /// Complete original parameter vector.
     pub params: &'a [String],
     /// Exact prepared caller-frame summaries.
-    pub upvar_procs: &'a HashMap<crate::ir::ProcedureId, UpvarInfo>,
+    pub upvar_procs: &'a HashMap<crate::command_binding::ir::ProcedureId, UpvarInfo>,
     /// Exact prepared procedure parameters.
-    pub proc_params: &'a HashMap<crate::ir::ProcedureId, Vec<String>>,
+    pub proc_params: &'a HashMap<crate::command_binding::ir::ProcedureId, Vec<String>>,
     /// Exact prepared outer-place summaries.
-    pub global_write_procs: &'a HashMap<crate::ir::ProcedureId, GlobalWriteInfo>,
+    pub global_write_procs: &'a HashMap<crate::command_binding::ir::ProcedureId, GlobalWriteInfo>,
     /// Actual original or certified neutral command bindings.
     pub command_bindings: &'a BodyLatticeCommandBindings,
     /// Exact original procedure-effect owners.
@@ -61,7 +61,7 @@ pub struct OriginalFunctionLatticeInputs<'a> {
     /// Original dynamic variable-trace obligation.
     pub has_dynamic_variable_trace: bool,
     /// Actual explicit original-declaration body role, if any.
-    pub original_declaration_body: Option<crate::ir::ProcedureId>,
+    pub original_declaration_body: Option<crate::command_binding::ir::ProcedureId>,
     /// Actual runtime-dispatch mode.
     pub plain_command_dispatch: bool,
     /// Exact metadata ingress, including unavailable supplied input.
@@ -69,7 +69,7 @@ pub struct OriginalFunctionLatticeInputs<'a> {
     /// Full retained analysis input, independent of dialect labels.
     pub source_metadata_input: Option<&'a tcl_model::input::ResolvedAnalysisInput>,
     /// Original event descriptor; ordinary procedures retain absence.
-    pub event_body: Option<&'a Arc<crate::ir::SourceIrulesEventBody>>,
+    pub event_body: Option<&'a Arc<crate::command_binding::ir::SourceIrulesEventBody>>,
     /// Actual complete command mutation obligations.
     pub command_trust: &'a crate::command_binding::CommandTrustSnapshot,
     /// Actual complete value-transfer context.
@@ -78,20 +78,20 @@ pub struct OriginalFunctionLatticeInputs<'a> {
 
 #[derive(Debug, Clone, PartialEq)]
 struct WorkerContext {
-    upvar_procs: HashMap<crate::ir::ProcedureId, UpvarInfo>,
-    proc_params: HashMap<crate::ir::ProcedureId, Vec<String>>,
-    global_write_procs: HashMap<crate::ir::ProcedureId, GlobalWriteInfo>,
+    upvar_procs: HashMap<crate::command_binding::ir::ProcedureId, UpvarInfo>,
+    proc_params: HashMap<crate::command_binding::ir::ProcedureId, Vec<String>>,
+    global_write_procs: HashMap<crate::command_binding::ir::ProcedureId, GlobalWriteInfo>,
     command_bindings: BodyLatticeCommandBindings,
     procedure_summary_owners: crate::cfg_builder::OriginalProcedureSummaryOwners,
 }
 #[derive(Debug)]
 pub(super) struct OriginalLatticeRequestScope {
-    module: Arc<crate::ir::Module>,
+    module: Arc<crate::command_binding::ir::Module>,
     context: Arc<WorkerContext>,
 }
 impl OriginalLatticeRequestScope {
     pub(super) fn capture(
-        module: &crate::ir::Module,
+        module: &crate::command_binding::ir::Module,
         context: &crate::cfg_builder::CfgContext,
     ) -> Self {
         Self {
@@ -119,11 +119,11 @@ struct WorkerInputs {
     known_classes: Vec<String>,
     traced_variables: Vec<String>,
     has_dynamic_variable_trace: bool,
-    original_declaration_body: Option<crate::ir::ProcedureId>,
+    original_declaration_body: Option<crate::command_binding::ir::ProcedureId>,
     plain_command_dispatch: bool,
     metadata_context: OwnedInvocationMetadataContext,
     source_metadata_input: Option<tcl_model::input::ResolvedAnalysisInput>,
-    event_body: Option<Arc<crate::ir::SourceIrulesEventBody>>,
+    event_body: Option<Arc<crate::command_binding::ir::SourceIrulesEventBody>>,
     command_trust: crate::command_binding::CommandTrustSnapshot,
     analysis_context: crate::value_transfer::AnalysisContextKey,
 }
@@ -147,7 +147,8 @@ impl WorkerInputs {
                 == request
                     .original_source_procedure()
                     .filter(|procedure| {
-                        procedure.body_kind == crate::ir::ProcedureBodyKind::OriginalDeclaration
+                        procedure.body_kind
+                            == crate::command_binding::ir::ProcedureBodyKind::OriginalDeclaration
                     })
                     .map(|_| request.body_id)
             && self.plain_command_dispatch == request.plain_command_dispatch
@@ -185,9 +186,9 @@ impl WorkerInputs {
 
 #[derive(Debug, Clone)]
 pub(crate) struct OriginalLatticeRequestSeal {
-    module: Arc<crate::ir::Module>,
-    body_id: crate::ir::ProcedureId,
-    body: crate::ir::Script,
+    module: Arc<crate::command_binding::ir::Module>,
+    body_id: crate::command_binding::ir::ProcedureId,
+    body: crate::command_binding::ir::Script,
     original_body_offset: u32,
     executable_body_offset: u32,
     body_source: Option<String>,
@@ -240,7 +241,8 @@ impl LatticeRequest<'_> {
             original_declaration_body: self
                 .original_source_procedure()
                 .filter(|procedure| {
-                    procedure.body_kind == crate::ir::ProcedureBodyKind::OriginalDeclaration
+                    procedure.body_kind
+                        == crate::command_binding::ir::ProcedureBodyKind::OriginalDeclaration
                 })
                 .map(|_| self.body_id),
             plain_command_dispatch: self.plain_command_dispatch,

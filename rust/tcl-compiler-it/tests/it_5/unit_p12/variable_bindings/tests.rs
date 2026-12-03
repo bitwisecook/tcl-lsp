@@ -109,7 +109,7 @@ fn native_loop_conditions_retain_source_reads_without_replay_boundaries() {
             .blocks
             .iter()
             .filter_map(|(&block, body)| {
-                let Some(tcl_compiler::cfg::Terminator::Branch {
+                let Some(tcl_compiler::command_binding::cfg::Terminator::Branch {
                     condition,
                     condition_base,
                     ..

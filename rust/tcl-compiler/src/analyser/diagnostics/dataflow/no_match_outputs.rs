@@ -31,7 +31,7 @@ impl Analyser {
     pub(in super::super) fn emit_provably_unset_w210(
         &mut self,
         fu: &crate::compilation_unit::FunctionUnit,
-        considered: &HashSet<crate::cfg::BlockId>,
+        considered: &HashSet<crate::command_binding::cfg::BlockId>,
         ctx: &ReadBeforeSetCtx<'_>,
         params: &HashSet<&str>,
     ) {
@@ -130,7 +130,7 @@ impl Analyser {
     fn collect_no_match_origins(
         &self,
         fu: &crate::compilation_unit::FunctionUnit,
-        considered: &HashSet<crate::cfg::BlockId>,
+        considered: &HashSet<crate::command_binding::cfg::BlockId>,
         context: &tcl_registry::model::ContextRegistry,
         logical: bool,
     ) -> std::collections::HashMap<crate::ssa::Symbol, Vec<NoMatchOutputOrigin>> {
@@ -163,7 +163,7 @@ impl Analyser {
                     &mut origins,
                 );
             }
-            if let Some(crate::cfg::Terminator::Branch {
+            if let Some(crate::command_binding::cfg::Terminator::Branch {
                 condition,
                 condition_base,
                 true_target,
@@ -316,7 +316,7 @@ fn regexp_literal_no_match(pat: &str, inp: &str, options: &[String]) -> bool {
 
 /// One unchanged output in the represented source-value projection.
 struct NoMatchOutputOrigin {
-    dominator: crate::cfg::BlockId,
+    dominator: crate::command_binding::cfg::BlockId,
     pub(super) index: usize,
     pub(super) version: crate::ssa::Version,
     branch_entry: bool,
@@ -326,7 +326,7 @@ impl NoMatchOutputOrigin {
     pub(super) fn reaches(
         &self,
         fu: &crate::compilation_unit::FunctionUnit,
-        block: crate::cfg::BlockId,
+        block: crate::command_binding::cfg::BlockId,
         index: usize,
     ) -> bool {
         if block == self.dominator {
@@ -339,9 +339,9 @@ impl NoMatchOutputOrigin {
 
 #[derive(Clone, Copy)]
 struct NoMatchCallSite {
-    producer: crate::cfg::BlockId,
+    producer: crate::command_binding::cfg::BlockId,
     pub(super) index: usize,
-    dominator: crate::cfg::BlockId,
+    dominator: crate::command_binding::cfg::BlockId,
     branch_entry: bool,
 }
 
@@ -419,6 +419,7 @@ fn original_missing_matcher_read_span(
     registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<tcl_lexer::Span> {
     view.source_tokens()?
+        .facts
         .variable_accesses
         .iter()
         .filter_map(|access| {

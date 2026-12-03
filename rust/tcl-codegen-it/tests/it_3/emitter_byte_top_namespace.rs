@@ -41,8 +41,8 @@ fn opaque_byte_target_retains_its_original_path_and_rejects_donated_geometry() {
         .unwrap()
     };
     let ir = build();
-    assert!(ir.retained_source_bindings.is_none());
-    assert!(ir.original_byte_source_namespace.is_some());
+    assert!(ir.facts.retained_source_bindings.is_none());
+    assert!(ir.facts.original_byte_source_namespace.is_some());
     let cfg =
         tcl_compiler::cfg_builder::build_cfg_codegen_with_registry(&ir, false, registry.facts());
     assert_eq!(
@@ -55,6 +55,6 @@ fn opaque_byte_target_retains_its_original_path_and_rejects_donated_geometry() {
     changed.native_namespace = Some(tcl_core_types::ByteNamespacePath::root());
     assert!(codegen_module(&cfg, &changed, registry.facts()).is_err());
     let mut foreign = build();
-    foreign.original_byte_source_namespace = ir.original_byte_source_namespace.clone();
+    foreign.facts.original_byte_source_namespace = ir.facts.original_byte_source_namespace.clone();
     assert!(codegen_module(&cfg, &foreign, registry.facts()).is_err());
 }

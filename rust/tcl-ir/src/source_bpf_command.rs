@@ -26,182 +26,10 @@ use tcl_lexer::{
     LexerConfig, NativeWord, SourceImage, SourceMap, SourceSegmentationPurpose, Span, TokenType,
 };
 use tcl_registry::bpf_op::BpfOpKind;
-use tcl_registry::{CommandSpec, RegistrySemanticKey, RegistrySnapshot};
+use tcl_registry::{CommandSpec, RegistrySemanticKey};
 
-use super::{CommandTokens, Module};
+use crate::{CommandTokens, Facts};
 use tcl_source::words::{WordExpr, WordPart};
-
-/// Actual retained Module source/context before closed-DSL phase construction.
-/// This authenticates the original input, independently of mutable IR fields,
-/// command inventory, transformation authority and Native execution.
-#[derive(Debug, Clone)]
-pub struct SourceBpfModuleContext {
-    source: SourceImage,
-    config: LexerConfig,
-    registry: RegistrySnapshot,
-    retained: Arc<crate::command_binding::RetainedSourceModuleBindings>,
-}
-
-impl SourceBpfModuleContext {
-    /// Check the actual retained Module owner, including source channel, whole
-    /// configuration, entry and namespace context. Script correspondence and
-    /// complete phase coverage remain separate obligations.
-    #[must_use]
-    pub fn matches_module(&self, module: &Module, registry: FactView<'_>) -> bool {
-        module
-            .retained_source_bindings
-            .as_ref()
-            .is_some_and(|retained| Arc::ptr_eq(retained, &self.retained))
-            && self.source == module.source
-            && self.config == module.native_lexer_config()
-            && self.registry.semantic_key() == registry.snapshot().semantic_key()
-            && self
-                .retained
-                .positioned_for_module(module, registry)
-                .is_some()
-    }
-}
-
-/// Proof that one exact, fully expanded closed BPF script performs no Tcl
-/// command dispatch. This does not prove original-script census, transformation
-/// correctness, target-program admission, or Native execution/effects.
-#[derive(Debug, Clone)]
-pub struct SourceBpfClosedEffects {
-    context: SourceBpfModuleContext,
-    script: super::Script,
-    phase_config: LexerConfig,
-}
-
-impl SourceBpfModuleContext {
-    /// Certify every node of the supplied final phase against actual BPF
-    /// selections. The phase owner still proves its original source census and
-    /// transformations; this witness only separates closed operations from Tcl.
-    #[must_use]
-    pub fn closed_effects_for(
-        &self,
-        module: &Module,
-        registry: FactView<'_>,
-        script: &super::Script,
-        phase_config: LexerConfig,
-    ) -> Option<SourceBpfClosedEffects> {
-        self.matches_module(module, registry).then_some(())?;
-        let mut bodies = vec![(script, 1)];
-        while let Some((body, depth)) = bodies.pop() {
-            // Refuse rather than certify a phase the unchanged builder truncates.
-            if tcl_source::limits::MAX_SOURCE_NEST_DEPTH.exceeded(depth) {
-                return None;
-            }
-            // Closed phases cannot borrow independent Native advice.
-            if body.executed_source.is_some()
-                || !body.implicit_math_invocations.is_empty()
-                || !body.expression_preparations.is_empty()
-                || body.command_binding_sites.iter().next().is_some()
-                || body.procedure_binding_requirements.iter().next().is_some()
-                || body.native_compilation_failure.is_some()
-                || body.native_compilation_admission.is_some()
-            {
-                return None;
-            }
-            for statement in &body.statements {
-                match statement {
-                    super::Statement::Call {
-                        args,
-                        tokens: Some(tokens),
-                        foreach_groups: None,
-                        ..
-                    } => {
-                        let selected = tokens.source_bpf_command.as_ref()?;
-                        selected.closed_operation(tokens, args, self, registry)?;
-                    }
-                    super::Statement::If {
-                        clauses, else_body, ..
-                    } => {
-                        for clause in clauses {
-                            pure_bpf_condition(&clause.condition).then_some(())?;
-                            bodies.push((&clause.body, depth + 1));
-                        }
-                        if let Some(body) = else_body {
-                            bodies.push((body, depth + 1));
-                        }
-                    }
-                    _ => return None,
-                }
-            }
-        }
-        Some(SourceBpfClosedEffects {
-            context: self.clone(),
-            script: script.clone(),
-            phase_config,
-        })
-    }
-}
-
-impl SourceBpfClosedEffects {
-    pub(crate) fn matches(
-        &self,
-        module: &Module,
-        registry: FactView<'_>,
-        script: &super::Script,
-        config: LexerConfig,
-    ) -> bool {
-        self.context.matches_module(module, registry)
-            && self.phase_config == config
-            && self.script == *script
-    }
-}
-
-// Operator/program support remains the BPF lowerer's independent obligation.
-// Literal operator trees contain no Tcl command execution. A plain identifier
-// variable is a DSL register read: every statement of the phase is separately
-// certified as a closed BPF operation, so nothing in it can install a trace,
-// and the program runs as eBPF, never under a Tcl interpreter. Indexed,
-// qualified or otherwise non-identifier names still refuse.
-fn pure_bpf_condition(condition: &crate::expr_ast::ExprNode) -> bool {
-    use crate::expr_ast::ExprNode;
-    let mut pending = vec![(condition, 1)];
-    while let Some((node, depth)) = pending.pop() {
-        if tcl_source::limits::MAX_EXPR_NODE_DEPTH.exceeded(depth) {
-            return false;
-        }
-        match node {
-            ExprNode::Literal { .. } => {}
-            ExprNode::Var { name, .. } if is_register_name(name) => {}
-            ExprNode::Binary { left, right, .. } => {
-                pending.push((left, depth + 1));
-                pending.push((right, depth + 1));
-            }
-            ExprNode::Unary { operand, .. } => pending.push((operand, depth + 1)),
-            _ => return false,
-        }
-    }
-    true
-}
-
-fn is_register_name(name: &str) -> bool {
-    !name.is_empty()
-        && name
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
-}
-
-impl Module {
-    /// Retain the genuine original input owner for closed-DSL source phases.
-    /// Missing or stale metadata cannot be reconstructed from Module labels.
-    #[must_use]
-    pub fn source_bpf_module_context(
-        &self,
-        registry: FactView<'_>,
-    ) -> Option<SourceBpfModuleContext> {
-        let retained = self.retained_source_bindings.as_ref()?;
-        retained.positioned_for_module(self, registry)?;
-        Some(SourceBpfModuleContext {
-            source: self.source.clone(),
-            config: self.native_lexer_config(),
-            registry: self.registry_snapshot.clone()?,
-            retained: Arc::clone(retained),
-        })
-    }
-}
 
 /// A selected closed-DSL source command or explicitly generated operation.
 /// An owning phase must separately authenticate its current source/configuration
@@ -243,7 +71,7 @@ struct BpfWordSnapshot {
 }
 
 impl BpfWordSnapshot {
-    fn new(tokens: &CommandTokens) -> Self {
+    fn new<F: Facts>(tokens: &CommandTokens<F>) -> Self {
         Self {
             argv: tokens.argv.clone(),
             argv_texts: tokens.argv_texts.clone(),
@@ -255,7 +83,7 @@ impl BpfWordSnapshot {
         }
     }
 
-    fn matches(&self, tokens: &CommandTokens) -> bool {
+    fn matches<F: Facts>(&self, tokens: &CommandTokens<F>) -> bool {
         self.argv == tokens.argv
             && self.argv_texts == tokens.argv_texts
             && self.word_exprs == tokens.word_exprs
@@ -263,19 +91,6 @@ impl BpfWordSnapshot {
             && self.single_token_word == tokens.single_token_word
             && self.all_tokens == tokens.all_tokens
             && self.expand_word == tokens.expand_word
-    }
-
-    fn tokens(&self) -> CommandTokens {
-        let mut tokens = CommandTokens::from_lossy_parts(
-            self.argv.clone(),
-            self.argv_texts.clone(),
-            self.argv_kinds.clone(),
-            self.single_token_word.clone(),
-            self.all_tokens.clone(),
-            self.expand_word.clone(),
-        );
-        tokens.word_exprs.clone_from(&self.word_exprs);
-        tokens
     }
 
     fn rebased(&self, delta: i64) -> Option<Self> {
@@ -292,13 +107,22 @@ impl BpfWordSnapshot {
         {
             return None;
         }
-        let mut tokens = self.tokens();
-        crate::lattice_rebase::rebase_command_tokens(&mut tokens, delta);
-        let after = Self::new(&tokens);
-        crate::lattice_rebase::rebase_command_tokens(&mut tokens, delta.checked_neg()?);
+        let mut after = self.clone();
+        after.shift(delta);
+        let mut back = after.clone();
+        back.shift(delta.checked_neg()?);
         // The compatibility rebaser clamps. A source receipt cannot survive
         // any clamped geometry, even if its readable words are unchanged.
-        (Self::new(&tokens) == *self).then_some(after)
+        (back == *self).then_some(after)
+    }
+
+    fn shift(&mut self, delta: i64) {
+        for span in self.argv.iter_mut().chain(&mut self.all_tokens) {
+            crate::rebase::rebase_span(span, delta);
+        }
+        for word in &mut self.word_exprs {
+            crate::rebase::rebase_source_word(word, delta);
+        }
     }
 }
 
@@ -363,9 +187,9 @@ impl SourceBpfCommand {
     /// has no selected catalogue descriptor under that registry. This grants
     /// no runtime absence. `None` means representation/context is unavailable.
     #[must_use]
-    pub fn descriptor(
+    pub fn descriptor<F: Facts>(
         &self,
-        tokens: &CommandTokens,
+        tokens: &CommandTokens<F>,
         args: &[String],
         registry: FactView<'_>,
     ) -> Option<Option<&'static CommandSpec>> {
@@ -376,9 +200,9 @@ impl SourceBpfCommand {
     /// Actual static source value or generated descriptor label for display
     /// and closed-DSL field selection, without reconstructing command identity.
     #[must_use]
-    pub fn head<'a>(
+    pub fn head<'a, F: Facts>(
         &'a self,
-        tokens: &CommandTokens,
+        tokens: &CommandTokens<F>,
         args: &[String],
         registry: FactView<'_>,
     ) -> Option<&'a str> {
@@ -389,9 +213,9 @@ impl SourceBpfCommand {
     /// Original lexical words retain their original image, channel and full
     /// configuration even when an actual affine IR rebase has moved the sites.
     #[must_use]
-    pub fn original_words<'a>(
+    pub fn original_words<'a, F: Facts>(
         &'a self,
-        tokens: &CommandTokens,
+        tokens: &CommandTokens<F>,
         args: &[String],
         registry: FactView<'_>,
     ) -> Option<&'a [NativeWord]> {
@@ -402,11 +226,16 @@ impl SourceBpfCommand {
         }
     }
 
-    fn closed_operation(
+    /// Certify one selected command as a closed BPF operation: a selected
+    /// operation row whose original words are static and lie in their region
+    /// of `source` under `config`. The facts the caller attached to the
+    /// tokens are the caller's to check.
+    pub fn closed_operation<F: Facts>(
         &self,
-        tokens: &CommandTokens,
+        tokens: &CommandTokens<F>,
         args: &[String],
-        context: &SourceBpfModuleContext,
+        source: &SourceImage,
+        config: LexerConfig,
         registry: FactView<'_>,
     ) -> Option<()> {
         let selected = self.descriptor(tokens, args, registry)??;
@@ -422,13 +251,6 @@ impl SourceBpfCommand {
             | BpfOpKind::Verdict(_) => {}
             BpfOpKind::Conditional | BpfOpKind::LoopMacro | BpfOpKind::Framework(_) => return None,
         }
-        if tokens.source_binding.is_some()
-            || !tokens.nested_bindings.is_empty()
-            || !tokens.variable_accesses.is_empty()
-            || tokens.evaluated_body.is_some()
-        {
-            return None;
-        }
         match &self.0.origin {
             BpfCommandOrigin::Original {
                 words,
@@ -437,8 +259,8 @@ impl SourceBpfCommand {
             } => words
                 .iter()
                 .all(|word| {
-                    word.image() == &context.source
-                        && word.config() == purpose.config(context.config)
+                    word.image() == source
+                        && word.config() == purpose.config(config)
                         && region.start() <= word.span().start()
                         && word.span().end() <= region.end()
                         && tcl_syntax::word_rules::original_static_word_unicode_value(word)
@@ -449,17 +271,23 @@ impl SourceBpfCommand {
         }
     }
 
-    fn is_current(&self, tokens: &CommandTokens, args: &[String], registry: FactView<'_>) -> bool {
+    fn is_current<F: Facts>(
+        &self,
+        tokens: &CommandTokens<F>,
+        args: &[String],
+        registry: FactView<'_>,
+    ) -> bool {
         self.0.registry == registry.snapshot().semantic_key()
             && self.matches_tokens(tokens)
             && self.0.current.argv_texts.get(1..) == Some(args)
     }
 
-    pub(crate) fn matches_tokens(&self, tokens: &CommandTokens) -> bool {
+    pub fn matches_tokens<F: Facts>(&self, tokens: &CommandTokens<F>) -> bool {
         tokens.synthetic.is_none() && self.0.current.matches(tokens)
     }
 
-    pub(crate) fn rebased(&self, delta: i64) -> Option<Self> {
+    #[must_use]
+    pub fn rebased(&self, delta: i64) -> Option<Self> {
         Some(Self(Arc::new(SourceBpfCommandData {
             registry: self.0.registry.clone(),
             selected: self.0.selected,
@@ -470,7 +298,7 @@ impl SourceBpfCommand {
     }
 }
 
-impl CommandTokens {
+impl<F: Facts> CommandTokens<F> {
     /// Project a complete actual command from the selected original region and
     /// grammar. This carries source syntax only, never execution or storage.
     #[must_use]
@@ -532,7 +360,7 @@ impl CommandTokens {
                 false,
                 None,
             );
-            crate::lattice_rebase::rebase_source_word(&mut parsed, -i64::from(region.start()));
+            crate::rebase::rebase_source_word(&mut parsed, -i64::from(region.start()));
             if parsed != *supplied {
                 return None;
             }

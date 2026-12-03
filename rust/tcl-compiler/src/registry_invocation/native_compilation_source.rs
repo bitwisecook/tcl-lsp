@@ -18,7 +18,7 @@
 
 //! Original parser-word geometry for native compiler descriptors.
 
-use crate::ir::CommandTokens;
+use crate::command_binding::ir::CommandTokens;
 use tcl_lexer::word_parts::NativeWord;
 use tcl_lexer::{LexerConfig, SourceImage, SourceMap, Span};
 use tcl_registry::NativeWordSelection;

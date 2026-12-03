@@ -18,17 +18,15 @@
 
 //! The top-level module: its procedures, deferred writes, reference bodies and the queries over them.
 
-use super::byte_source_namespace::OriginalByteSourceNamespace;
-use super::definition_script::OriginalDefinitionScriptSource;
-use super::definitions::{
+use crate::Facts;
+use crate::definitions::{
     ClassRelation, MethodDef, OoDefinitionEvidence, Procedure, SourceIrulesEventBody,
 };
-use super::method_identity::MethodInventory;
-use super::procedure_identity::{
-    CarriedInstalledLowerings, ProcedureBodyKind, ProcedureId, ProcedureIdIssuer,
-    ProcedureInventory,
+use crate::method_identity::MethodInventory;
+use crate::procedure_identity::{
+    CarriedInstalledLowerings, ProcedureId, ProcedureIdIssuer, ProcedureInventory,
 };
-use super::script::{ExecutionNamespace, Script};
+use crate::script::{ExecutionNamespace, Script};
 use tcl_lexer::Span;
 use tcl_runtime_api::CommandEvaluation;
 
@@ -117,7 +115,7 @@ pub static NO_DEFERRED_WRITES: DeferredWrites = DeferredWrites {
 /// This is the only mutable IR type — it accumulates procedures and
 /// methods during lowering.
 #[derive(Debug, Clone, PartialEq, Default)]
-pub struct Module {
+pub struct Module<F: Facts> {
     /// Exact source-word grammar used at ingress. A profile name cannot
     /// reconstruct custom or independently selected grammar axes.
     pub lexer_config: tcl_lexer::LexerConfig,
@@ -128,16 +126,9 @@ pub struct Module {
     /// Original compiler metadata ingress, including the complete availability
     /// generation and word grammar. This supplies no runtime entry or frame.
     pub source_metadata_input: Option<tcl_model::input::ResolvedAnalysisInput>,
-    /// Execution entry and selected provider provenance shared by source,
-    /// CFG, and invocation consumers. It is part of the module cache input.
-    pub source_entry: crate::command_binding::SourceAnalysisEntry,
-    /// Original source interpretation shared by lowering and command-effect queries.
-    /// Its owner checks source, grammar, entry, frame and registry before reuse.
-    pub retained_source_bindings:
-        Option<std::sync::Arc<crate::command_binding::RetainedSourceModuleBindings>>,
-    /// Possible future callers, separate from actual normal document entry.
-    /// This inventory only retracts caller assumptions; it grants no execution.
-    pub future_call_sites: Vec<crate::command_binding::SourceFutureCallSite>,
+    /// Binding's per-module records: the analysis entry, the retained source
+    /// bindings, future call sites and the original-body receipts.
+    pub facts: F::Module,
     /// Analysis-only body units recovered from actual native installations.
     /// Full allocation/source identity groups their retention limits; neither
     /// the tag nor the body unit installs a callable or licenses compilation.
@@ -147,46 +138,17 @@ pub struct Module {
     /// [`Self::body_units`], each still tagged in
     /// [`Self::installed_procedure_body_units`] under its own body ID.
     /// [`Self::body_lowerings`] reaches them; they are not analysis units.
-    pub carried_installed_lowerings: CarriedInstalledLowerings,
+    pub carried_installed_lowerings: CarriedInstalledLowerings<F>,
     /// Analysis-only units for original procedure declarations, independent
     /// of current installation or actual entry. Allocation, original source
     /// and namespace context retain their identity independently of the ID.
     pub original_declaration_body_units:
         std::collections::BTreeMap<ProcedureId, tcl_names::command::CommandAllocation>,
-    /// Native-name source headers and read-flow cards retain original bodies
-    /// without implementation allocation, publication or an entered frame.
-    pub original_native_declaration_body_units: std::collections::BTreeMap<
-        ProcedureId,
-        std::sync::Arc<crate::command_binding::OriginalNativeProcedureBody>,
-    >,
     /// Each named procedure whose commands the walk bound in a caller's
     /// activation, lowered again in its own declared frame: the body its
     /// transfer summary describes. Keyed by the procedure's own ID; never a
     /// body unit, so no other consumer sees a second copy.
-    pub declared_frame_bodies: std::collections::BTreeMap<ProcedureId, Procedure>,
-    /// Original Logical source cards retain analysis-only bodies without a
-    /// successful command allocation, namespace publication or entered frame.
-    pub original_logical_declaration_body_units: std::collections::BTreeMap<
-        ProcedureId,
-        std::sync::Arc<crate::command_binding::OriginalLogicalProcedureBody>,
-    >,
-    /// Standalone source declaration cards retain their actual original
-    /// grammar and body without publication, physical frame or Native entry.
-    pub original_authored_declaration_body_units: std::collections::BTreeMap<
-        ProcedureId,
-        std::sync::Arc<crate::registry_invocation::OriginalAuthoredProcedureBody>,
-    >,
-    /// Hosted source declarations retain their actual rule-loader owner,
-    /// independently of Native callable publication or Logical source scopes.
-    pub original_hosted_declaration_body_units: std::collections::BTreeMap<
-        ProcedureId,
-        std::sync::Arc<crate::command_binding::OriginalHostedProcedureBody>,
-    >,
-    /// Original body metadata for exact procedure implementations, including
-    /// retired incarnations. This does not select a callable or grant entry,
-    /// completion, compilation or an executable replacement.
-    pub procedure_implementation_bodies:
-        std::sync::Arc<[crate::command_binding::SourceInstalledProcedureBody]>,
+    pub declared_frame_bodies: std::collections::BTreeMap<ProcedureId, Procedure<F>>,
     /// The original source text this module was lowered from. Spans on the
     /// lowered statements index into it, so codegen can recover each command's
     /// surface text for `errorInfo` (`while executing "…"`). Empty when not
@@ -195,9 +157,6 @@ pub struct Module {
     /// Retained native namespace path for executable compilation. Symbolic
     /// analysis names never reconstruct an opaque native namespace.
     pub native_namespace: Option<tcl_core_types::ByteNamespacePath>,
-    /// Explicit byte target namespace retained by the original source driver.
-    /// This supplies artifact geometry, never a live namespace incarnation.
-    pub original_byte_source_namespace: Option<std::sync::Arc<OriginalByteSourceNamespace>>,
     /// Rooted constructed namespace in which [`Self::top_level`] resolves
     /// command names. This is `"::"` for an ordinary source module and the
     /// procedure's defining namespace for a runtime procedure-body compile.
@@ -229,23 +188,20 @@ pub struct Module {
     /// inlined where its result variable can have a slot).
     pub top_level_kind: TopLevelKind,
     /// Top-level script (code outside any procedure).
-    pub top_level: Script,
+    pub top_level: Script<F>,
     /// Named procedures.
-    pub procedures: ProcedureInventory,
+    pub procedures: ProcedureInventory<F>,
     /// Shared body-ID owner for declarations and analysis-only units.
     pub procedure_ids: ProcedureIdIssuer,
-    /// Issued definition-script source coordinates, independent of runtime frames.
-    pub original_definition_scripts:
-        std::collections::BTreeMap<ProcedureId, std::sync::Arc<OriginalDefinitionScriptSource>>,
     /// Sealed actual event-declaration bodies. Internal procedure labels do
     /// not create an event frame or select a hosted execution context.
     pub irules_event_bodies:
-        std::collections::HashMap<ProcedureId, std::sync::Arc<SourceIrulesEventBody>>,
+        std::collections::HashMap<ProcedureId, std::sync::Arc<SourceIrulesEventBody<F>>>,
     /// Every method definition under its independently issued body ID.
-    pub methods: MethodInventory,
+    pub methods: MethodInventory<F>,
     /// Analysis bodies of lambdas, namespace scripts and retained declarations.
     /// Their IDs identify bodies; these rows do not publish callable commands.
-    pub body_units: ProcedureInventory,
+    pub body_units: ProcedureInventory<F>,
     /// The subset of [`Self::body_units`] that are **lambda** frames — an
     /// `apply` literal's body, whose parameter list binds real locals exactly
     /// as a `proc`'s does.
@@ -276,7 +232,7 @@ pub struct Module {
     /// Original selected class-relation members, retaining both full source
     /// vectors. The method barrier joins current class allocations and their
     /// retained inheritance candidates; missing targets widen its MAY graph.
-    pub class_relations: Vec<ClassRelation>,
+    pub class_relations: Vec<ClassRelation<F>>,
     /// Literal selected import patterns as `(context_namespace, pattern)`
     /// dependency pairs in source order. These supply no resolved binding;
     /// the source command graph independently owns import resolution.
@@ -341,7 +297,7 @@ pub struct Module {
 /// The module's command table holds them as it holds a catalogue command
 /// (`ModuleCommandBindings`), so a call to one is a call to a command the
 /// module can name, and it brings the stated effect where a catalogue
-/// command's call brings the registry's ([`crate::dynamic_names`]). A
+/// command's call brings the registry's (`tcl_compiler::dynamic_names`). A
 /// declaration that states no frame effect leaves its command out, and a call
 /// to it stays a call to code the module cannot see; a name the catalogue
 /// holds keeps the catalogue's answer, which is what the flow graph reads.
@@ -407,133 +363,14 @@ pub struct ReferenceImport {
     pub facts: tcl_runtime_api::PackFactStamp,
 }
 
-impl Module {
-    /// Selected original procedure formal topology for one Module-owned body.
-    /// This is source argument structure only and grants no activation/frame.
-    pub(crate) fn original_source_formal_topology(
-        &self,
-        body_id: ProcedureId,
-        registry: tcl_registry::facts::FactView<'_>,
-    ) -> Option<crate::signature_scan::formal_parameters::SourceProcedureFormalTopology> {
-        self.retained_source_bindings
-            .as_ref()?
-            .original_procedure_formals_for_module(self, body_id, registry)
-    }
-
-    /// Original procedure syntax under this Module issuer, including retained
-    /// declaration bodies. Lambdas and installed-only units are separate purposes.
-    #[doc(hidden)]
-    pub fn original_source_procedure_bodies(
-        &self,
-    ) -> impl Iterator<Item = (&ProcedureId, &Procedure)> {
-        self.procedures
-            .iter()
-            .filter(|(id, _)| self.procedure_ids.owns(**id))
-            .chain(
-                self.original_declaration_body_units
-                    .iter()
-                    .filter_map(|(id, allocation)| {
-                        let procedure = self.body_units.get(id)?;
-                        (self.procedure_ids.owns(*id)
-                            && procedure.body_kind == ProcedureBodyKind::OriginalDeclaration
-                            && procedure.declaration_site.as_ref() == Some(&allocation.site)
-                            && allocation.matches_source_declaration_image(
-                                &self.source,
-                                allocation.site.offset,
-                            ))
-                        .then_some((id, procedure))
-                    }),
-            )
-            .chain(
-                self.original_native_declaration_body_units
-                    .iter()
-                    .filter_map(|(id, card)| {
-                        let procedure = self.body_units.get(id)?;
-                        (self.procedure_ids.owns(*id) && card.matches_procedure(self, procedure))
-                            .then_some((id, procedure))
-                    }),
-            )
-            .chain(
-                self.original_logical_declaration_body_units
-                    .iter()
-                    .filter_map(|(id, card)| {
-                        let procedure = self.body_units.get(id)?;
-                        (self.procedure_ids.owns(*id) && card.matches_procedure(self, procedure))
-                            .then_some((id, procedure))
-                    }),
-            )
-            .chain(
-                self.original_authored_declaration_body_units
-                    .iter()
-                    .filter_map(|(id, card)| {
-                        let procedure = self.body_units.get(id)?;
-                        (self.procedure_ids.owns(*id) && card.matches_procedure(self, procedure))
-                            .then_some((id, procedure))
-                    }),
-            )
-            .chain(
-                self.original_hosted_declaration_body_units
-                    .iter()
-                    .filter_map(|(id, card)| {
-                        let procedure = self.body_units.get(id)?;
-                        (self.procedure_ids.owns(*id)
-                            && card.matches_procedure(self, procedure, self.resolved_registry()))
-                        .then_some((id, procedure))
-                    }),
-            )
-    }
-
-    /// Bodies available for compiling a definition-time runtime entry. Original
-    /// Native cards retain source syntax only: the allocating invocation still
-    /// performs publication, and direct-call/frame authority is independent.
-    #[doc(hidden)]
-    pub fn native_source_procedure_bodies_for_compilation(
-        &self,
-    ) -> impl Iterator<Item = (&ProcedureId, &Procedure)> {
-        self.procedures
-            .iter()
-            .filter(|(id, _)| self.procedure_ids.owns(**id))
-            .chain(
-                self.original_native_declaration_body_units
-                    .iter()
-                    .filter_map(|(id, card)| {
-                        let procedure = self.body_units.get(id)?;
-                        (self.procedure_ids.owns(*id) && card.matches_procedure(self, procedure))
-                            .then_some((id, procedure))
-                    }),
-            )
-    }
-
-    /// Select only the exact allocating source instruction before validating
-    /// its retained Native body, so unrelated bodies need no deep comparison.
-    #[doc(hidden)]
-    pub fn native_source_procedure_bodies_for_compilation_at_declaration<'a>(
-        &'a self,
-        site: &'a tcl_names::command::CommandAllocationSite,
-        span: Span,
-    ) -> impl Iterator<Item = (&'a ProcedureId, &'a Procedure)> {
-        self.procedures
-            .at_declaration(site)
-            .filter(move |(id, procedure)| self.procedure_ids.owns(**id) && procedure.span == span)
-            .chain(
-                self.original_native_declaration_body_units
-                    .iter()
-                    .filter_map(move |(id, card)| {
-                        let procedure = self.body_units.get(id)?;
-                        (procedure.declaration_site.as_ref() == Some(site)
-                            && card.source_declaration_span() == Some(span)
-                            && self.procedure_ids.owns(*id)
-                            && card.matches_procedure(self, procedure))
-                        .then_some((id, procedure))
-                    }),
-            )
-    }
-
+impl<F: Facts> Module<F> {
     /// Procedure bodies the source binding owner recovered from an evaluated
     /// script (`namespace eval ::n [list proc writer {} {...}]`): an installed
     /// or original-declaration unit whose declaration is not in this Module's
     /// own source image. Each keeps its own issued ID.
-    pub fn recovered_procedure_bodies(&self) -> impl Iterator<Item = (&ProcedureId, &Procedure)> {
+    pub fn recovered_procedure_bodies(
+        &self,
+    ) -> impl Iterator<Item = (&ProcedureId, &Procedure<F>)> {
         self.installed_procedure_body_units
             .iter()
             .chain(self.original_declaration_body_units.iter())
@@ -547,101 +384,10 @@ impl Module {
             })
     }
 
-    /// Every body with an issued summary coordinate: the original source
-    /// procedures and the recovered procedure bodies.
-    pub fn summary_procedure_bodies(&self) -> impl Iterator<Item = (&ProcedureId, &Procedure)> {
-        self.original_source_procedure_bodies()
-            .chain(self.recovered_procedure_bodies())
-    }
-
-    /// The recovered body a procedure target's exact implementation
-    /// allocation selects. An allocation shared by more than one body declines.
-    pub(crate) fn recovered_procedure_for_target(
-        &self,
-        target: &crate::command_binding::SourceCommandTarget,
-    ) -> Option<(ProcedureId, &Procedure)> {
-        if target.registry_backed || target.kind != tcl_names::command::BindingKind::Proc {
-            return None;
-        }
-        let allocation = target.implementation_allocation.as_ref()?;
-        let mut matching = self.recovered_procedure_bodies().filter(|(id, _)| {
-            self.installed_procedure_body_units
-                .get(id)
-                .or_else(|| self.original_declaration_body_units.get(id))
-                == Some(allocation)
-        });
-        let (id, procedure) = matching.next()?;
-        matching.next().is_none().then_some((*id, procedure))
-    }
-
-    /// Report an original body's source label after its actual issued ID and
-    /// retained Module source owner agree. Equal labels retain separate IDs;
-    /// this projection selects no callable, binding, namespace or Native entry.
-    #[must_use]
-    pub fn original_procedure_report_label(
-        &self,
-        body: ProcedureId,
-        registry: tcl_registry::facts::FactView<'_>,
-    ) -> Option<&str> {
-        self.procedure_ids.owns(body).then_some(())?;
-        let retained = self.retained_source_bindings.as_ref()?;
-        retained.positioned_for_module(self, registry)?;
-        let mut matches = self
-            .original_source_procedure_bodies()
-            .filter(|(id, _)| **id == body);
-        let (_, procedure) = matches.next()?;
-        matches.next().is_none().then_some(())?;
-        retained
-            .matches_original_procedure_summary(body, procedure)
-            .then_some(())?;
-        if let Some(card) = self.original_authored_declaration_body_units.get(&body) {
-            return card.reporting_label(self, procedure);
-        }
-        Some(&procedure.qualified_name)
-    }
-
-    /// Conditional source allocation lookup; no callable publication or Native
-    /// entry follows from an original declaration retained only for analysis.
-    pub(crate) fn original_source_procedure_for_target(
-        &self,
-        target: &crate::command_binding::SourceCommandTarget,
-    ) -> Option<(ProcedureId, &Procedure)> {
-        if target.registry_backed || target.kind != tcl_names::command::BindingKind::Proc {
-            return None;
-        }
-        let allocation = target.implementation_allocation.as_ref()?;
-        let mut matching = self
-            .original_source_procedure_bodies()
-            .filter(|(_, procedure)| {
-                procedure.declaration_site.as_ref() == Some(&allocation.site)
-                    && allocation
-                        .matches_source_declaration_image(&self.source, allocation.site.offset)
-                    && target
-                        .matches_authored_implementation_image(&self.source, allocation.site.offset)
-            });
-        let (id, procedure) = matching.next()?;
-        self.procedure_ids.owns(*id).then_some(())?;
-        matching.next().is_none().then_some((*id, procedure))
-    }
-
-    pub(crate) fn source_procedure_for_target(
-        &self,
-        target: &crate::command_binding::SourceCommandTarget,
-    ) -> Option<(ProcedureId, &Procedure)> {
-        if target.registry_backed || target.kind != tcl_names::command::BindingKind::Proc {
-            return None;
-        }
-        let allocation = target.implementation_allocation.as_ref()?;
-        let (id, procedure) = self.source_procedure_for_allocation(allocation)?;
-        target
-            .matches_authored_implementation_image(&self.source, procedure.span.start())
-            .then_some((id, procedure))
-    }
-
-    pub(crate) fn source_procedure_for_allocation(
+    pub fn source_procedure_for_allocation(
         &self,
         allocation: &tcl_names::command::CommandAllocation,
-    ) -> Option<(ProcedureId, &Procedure)> {
+    ) -> Option<(ProcedureId, &Procedure<F>)> {
         let mut matching =
             self.procedures
                 .at_declaration(&allocation.site)
@@ -655,7 +401,7 @@ impl Module {
     }
 
     /// Issue a fresh body ID and retain this declaration without name-key overwrites.
-    pub fn retain_procedure(&mut self, procedure: Procedure) -> ProcedureId {
+    pub fn retain_procedure(&mut self, procedure: Procedure<F>) -> ProcedureId {
         let id = self.procedure_ids.allocate();
         self.procedures.insert(id, procedure);
         id
@@ -663,7 +409,7 @@ impl Module {
 
     /// Issue one method-body ID and retain every definition independently.
     /// Structured metadata groups protective may-body facts, never Native tokens.
-    pub fn retain_method(&mut self, method: MethodDef) -> ProcedureId {
+    pub fn retain_method(&mut self, method: MethodDef<F>) -> ProcedureId {
         let coordinate = method.coordinate();
         let primary = self
             .methods
@@ -682,7 +428,7 @@ impl Module {
     pub fn method_definition_bodies(
         &self,
         id: ProcedureId,
-    ) -> impl Iterator<Item = (ProcedureId, &MethodDef)> {
+    ) -> impl Iterator<Item = (ProcedureId, &MethodDef<F>)> {
         let primary = self
             .redefined_methods
             .iter()
@@ -702,7 +448,7 @@ impl Module {
     }
 
     /// Retain an independent executable body under the same Module issuer.
-    pub fn retain_body_unit(&mut self, procedure: Procedure) -> ProcedureId {
+    pub fn retain_body_unit(&mut self, procedure: Procedure<F>) -> ProcedureId {
         let id = self.procedure_ids.allocate();
         self.body_units.insert(id, procedure);
         id
@@ -710,7 +456,7 @@ impl Module {
 
     /// One body lowering: a body unit, or an Installed lowering a unit carries.
     #[must_use]
-    pub fn body_lowering(&self, id: &ProcedureId) -> Option<&Procedure> {
+    pub fn body_lowering(&self, id: &ProcedureId) -> Option<&Procedure<F>> {
         self.body_units
             .get(id)
             .or_else(|| self.carried_installed_lowerings.get(id))
@@ -719,7 +465,7 @@ impl Module {
     /// Every body lowering in issuance order: each body unit and each
     /// Installed lowering a unit carries. [`Self::body_units`] alone holds
     /// the analysis units.
-    pub fn body_lowerings(&self) -> impl Iterator<Item = (&ProcedureId, &Procedure)> {
+    pub fn body_lowerings(&self) -> impl Iterator<Item = (&ProcedureId, &Procedure<F>)> {
         // Both stores are ordered by ID; merge them without collecting.
         let mut units = self.body_units.iter().peekable();
         let mut carried = self.carried_installed_lowerings.lowerings().peekable();
@@ -757,7 +503,7 @@ impl Module {
     pub fn resolved_profile(&self) -> Option<&'static tcl_dialect::DialectProfile> {
         self.dialect_profile.or_else(|| {
             self.dialect.as_deref().map(|name| {
-                crate::environment_ingress::resolve_environment(name).analyser_profile()
+                tcl_registry::model::ingress::resolve_environment(name).analyser_profile()
             })
         })
     }
@@ -785,16 +531,14 @@ impl Module {
     /// lexical axes; syntax alone supplies no execution or storage proof.
     #[must_use]
     pub fn native_lexer_config(&self) -> tcl_lexer::LexerConfig {
-        self.source_entry
-            .options()
-            .native_lexer_config(self.lexer_config)
+        F::module_lexer_config(&self.facts, self.lexer_config)
     }
 
     /// Native numeral ingress retained by this module. Actual invocation axes
     /// precede the assistance profile and its legacy display-name adapter.
     #[must_use]
     pub fn number_syntax(&self) -> tcl_dialect::NumberSyntax {
-        self.source_entry.invocation_dialect.map_or_else(
+        F::module_invocation_dialect(&self.facts).map_or_else(
             || tcl_dialect::NumberSyntax::of_profile(self.resolved_profile()),
             |dialect| dialect.numbers,
         )
@@ -803,30 +547,9 @@ impl Module {
     /// Native word/list value rules, independent of catalogue display names.
     #[must_use]
     pub fn word_values(&self) -> tcl_syntax::word_rules::WordValueRules {
-        self.source_entry.invocation_dialect.map_or_else(
+        F::module_invocation_dialect(&self.facts).map_or_else(
             || tcl_syntax::word_rules::WordValueRules::from_config(&self.lexer_config),
             |dialect| dialect.word_values,
-        )
-    }
-
-    /// Native parameter activation grammar. Unknown execution axes abstain;
-    /// assistance list syntax cannot select a procedure's binding protocol.
-    #[must_use]
-    pub fn parameter_grammar(&self) -> Option<tcl_dialect::ParameterGrammar> {
-        if self.source_entry.native_entry.is_some() {
-            return self
-                .source_entry
-                .options()
-                .logical_invocation_dialect()?
-                .parameter_grammar();
-        }
-        self.source_entry.invocation_dialect.map_or_else(
-            || {
-                self.resolved_profile().and_then(|profile| {
-                    tcl_native_model::InvocationDialect::of_profile(profile).parameter_grammar()
-                })
-            },
-            tcl_native_model::InvocationDialect::parameter_grammar,
         )
     }
 
@@ -853,7 +576,7 @@ impl Module {
     /// that need every body in isolation should use
     /// [`Self::executable_script_roots`] instead.
     #[must_use]
-    pub(crate) fn independent_executable_script_roots(&self) -> Vec<(&Script, ExecutionNamespace)> {
+    pub fn independent_executable_script_roots(&self) -> Vec<(&Script<F>, ExecutionNamespace)> {
         let mut roots = vec![(
             &self.top_level,
             self.top_level_namespace_context.as_ref().map_or_else(
@@ -907,7 +630,7 @@ impl Module {
     /// their namespace; analysis-only declarations and installations stay in
     /// their separate body inventories.
     #[must_use]
-    pub fn executable_script_roots(&self) -> Vec<(&Script, ExecutionNamespace)> {
+    pub fn executable_script_roots(&self) -> Vec<(&Script<F>, ExecutionNamespace)> {
         let mut roots = self.independent_executable_script_roots();
 
         let mut body_units: Vec<_> = self.body_units.iter().collect();
@@ -918,18 +641,7 @@ impl Module {
                 .filter(|(qname, _)| {
                     !self.installed_procedure_body_units.contains_key(*qname)
                         && !self.original_declaration_body_units.contains_key(*qname)
-                        && !self
-                            .original_native_declaration_body_units
-                            .contains_key(*qname)
-                        && !self
-                            .original_logical_declaration_body_units
-                            .contains_key(*qname)
-                        && !self
-                            .original_hosted_declaration_body_units
-                            .contains_key(*qname)
-                        && !self
-                            .original_authored_declaration_body_units
-                            .contains_key(*qname)
+                        && !F::module_retains_original_body(&self.facts, **qname)
                 })
                 .map(|(_, unit)| {
                     (

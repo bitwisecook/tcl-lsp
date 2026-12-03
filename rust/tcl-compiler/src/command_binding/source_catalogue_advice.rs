@@ -19,7 +19,8 @@
 //! Conditional catalogue coordinates retain their own source and uncertainty.
 
 use super::{DeclaredCommandCandidate, SourceInvocationBinding};
-use crate::ir::CommandTokens;
+use crate::command_binding::ir::CommandTokens;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::signature_scan::original_name::SourceOriginalNameOccurrence;
 use crate::signature_scan::scope::SignatureSourceNameInput;
 use tcl_core_types::ByteCommandSlot;
@@ -262,9 +263,7 @@ impl SourceInvocationBinding {
         namespace: Option<&SignatureNamespaceScope>,
         registry: FactView<'_>,
     ) -> Option<OriginalCatalogueSourceCandidate> {
-        if tokens.source_binding.as_ref() != Some(self)
-            || self.invocation_site() != Some(head.site())
-        {
+        if tokens.source_binding() != Some(self) || self.invocation_site() != Some(head.site()) {
             return None;
         }
         let key = head.name_input();

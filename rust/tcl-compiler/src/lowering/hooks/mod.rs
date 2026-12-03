@@ -21,7 +21,7 @@
 //! Each submodule exposes one `try_lower_<name>` entry point per command
 //! it covers, taking a
 //! [`LoweringCommand`](crate::lowering_hooks::LoweringCommand) and
-//! producing a [`Statement`](crate::ir::Statement) — directly for a
+//! producing a [`Statement`](crate::command_binding::ir::Statement) — directly for a
 //! command that always lowers, or wrapped in `Option` for one that may
 //! decline. The shared dispatcher in
 //! [`crate::lowering_hooks::try_lower_hook`] routes command names to the

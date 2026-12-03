@@ -19,7 +19,8 @@
 //! Possible variable name operands: alias prefixes, expansions and method names.
 
 use super::*;
-use tcl_compiler::ir::CommandTokens;
+use tcl_compiler::command_binding::ir::CommandTokens;
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 
 #[test]
 fn possible_name_operands_preserve_alias_prefix_and_missing_binding_residual() {
@@ -35,15 +36,16 @@ fn possible_name_operands_preserve_alias_prefix_and_missing_binding_residual() {
     );
     let mut unknown_binding = tcl_compiler::command_binding::SourceInvocationBinding::default();
     unknown_binding.unknown = true;
-    tokens.source_binding = Some(unknown_binding);
+    tokens.facts.source_binding = Some(unknown_binding);
     let unknown = possible_variable_name_operands(registry.facts(), None, &tokens).unwrap();
     assert!(unknown.unknown_residual());
     assert!(unknown.operands().next().is_none());
-    tokens.source_binding = Some(tcl_compiler::command_binding::SourceInvocationBinding::default());
+    tokens.facts.source_binding =
+        Some(tcl_compiler::command_binding::SourceInvocationBinding::default());
     let closed = possible_variable_name_operands(registry.facts(), None, &tokens).unwrap();
     assert!(!closed.unknown_residual());
     assert!(closed.operands().next().is_none());
-    tokens.source_binding = None;
+    tokens.facts.source_binding = None;
     assert!(possible_variable_name_operands(registry.facts(), None, &tokens).is_none());
 }
 
@@ -103,7 +105,7 @@ fn evaluated_wrapper_retains_only_possible_output_names_and_lookup_phase() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
     let mut tokens = f5_source_tokens("catch {foo} ::err");
-    tokens.synthetic = Some(tcl_compiler::ir::SyntheticMarker::EvaluatedWrapper);
+    tokens.synthetic = Some(tcl_compiler::command_binding::ir::SyntheticMarker::EvaluatedWrapper);
     let possible = possible_variable_name_operands(registry.facts(), None, &tokens).unwrap();
     assert!(possible.unknown_residual());
     assert!(possible.phased_operands().any(|(role, word, phase, destroys)| {
@@ -115,11 +117,11 @@ fn evaluated_wrapper_retains_only_possible_output_names_and_lookup_phase() {
         }));
     assert!(normal_transfer_invocation(registry.facts(), None, &tokens).is_none());
     assert!(resolved_tokens_invocation(registry.facts(), None, &tokens).is_none());
-    tokens.synthetic = Some(tcl_compiler::ir::SyntheticMarker::EvaluatedArguments);
+    tokens.synthetic = Some(tcl_compiler::command_binding::ir::SyntheticMarker::EvaluatedArguments);
     assert!(possible_variable_name_operands(registry.facts(), None, &tokens).is_none());
 
     let mut replaced = f5_source_tokens("proc catch args {return CUSTOM}; catch BODY ::err");
-    replaced.synthetic = Some(tcl_compiler::ir::SyntheticMarker::EvaluatedWrapper);
+    replaced.synthetic = Some(tcl_compiler::command_binding::ir::SyntheticMarker::EvaluatedWrapper);
     assert!(
         possible_variable_name_operands(registry.facts(), None, &replaced)
             .unwrap()

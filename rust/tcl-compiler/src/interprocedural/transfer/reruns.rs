@@ -20,7 +20,7 @@
 
 use super::ModuleProcedures;
 use super::parameter_roles::{exit_fact, normal_exits};
-use crate::cfg::Function as CfgFunction;
+use crate::command_binding::cfg::Function as CfgFunction;
 use crate::sccp::{
     BuiltinFoldInputs, CallerPlaces, ExistenceEntry, FoldTrust, ModuleLevel, ModuleRun, SccpResult,
     SolveInputs, TraceInputs,
@@ -37,7 +37,7 @@ use tcl_registry::value_transfer::{ExactValue, Existence};
 /// per unit build, one per seedless stage and one per O103 fold — so every
 /// re-run it holds shares them.
 pub(super) type RerunKey = (
-    crate::ir::ProcedureId,
+    crate::command_binding::ir::ProcedureId,
     Vec<Option<Vec<u8>>>,
     Vec<(Option<Vec<u8>>, Existence)>,
     bool,
@@ -141,7 +141,7 @@ impl<'a> ModuleProcedures<'a> {
     /// count bounds.
     pub(crate) fn rerun(
         &self,
-        callee: &crate::ir::ProcedureId,
+        callee: &crate::command_binding::ir::ProcedureId,
         (params, places): RerunSeeds<'_>,
         stance: RerunStance<'_>,
     ) -> Option<Rc<Rerun>> {
@@ -177,7 +177,7 @@ impl<'a> ModuleProcedures<'a> {
     /// [`Self::rerun`]'s run, uncached.
     fn solve_rerun(
         &self,
-        callee: &crate::ir::ProcedureId,
+        callee: &crate::command_binding::ir::ProcedureId,
         (params, places): RerunSeeds<'_>,
         stance: RerunStance<'_>,
     ) -> Option<Rerun> {
@@ -190,7 +190,7 @@ impl<'a> ModuleProcedures<'a> {
         let caller_places = CallerPlaces { entries };
         let trace = self.trace;
         let source_metadata_input = self.source_metadata_input_for(callee);
-        if source_metadata_input.is_none() && !cfg.metadata_context.is_standalone() {
+        if source_metadata_input.is_none() && !cfg.facts.metadata_context.is_standalone() {
             return None;
         }
         let config = self.units.and_then(|units| units.get(callee)).map_or(
@@ -202,7 +202,8 @@ impl<'a> ModuleProcedures<'a> {
             dialect: source_metadata_input
                 .map(tcl_model::input::ResolvedAnalysisInput::unit_profile)
                 .or_else(|| {
-                    cfg.metadata_context
+                    cfg.facts
+                        .metadata_context
                         .is_standalone()
                         .then_some(stance.folds.dialect)
                         .flatten()
@@ -286,7 +287,7 @@ impl<'a> ModuleProcedures<'a> {
     /// guard stops.
     pub(super) fn flow_of(
         &self,
-        callee: &crate::ir::ProcedureId,
+        callee: &crate::command_binding::ir::ProcedureId,
     ) -> Option<(&'a CfgFunction, Rc<SsaFunction>)> {
         let declared = self.procedures.get(callee)?;
         let declared_frame = self.cfg.declared_frame_procedures.get(callee);
@@ -326,7 +327,7 @@ impl<'a> ModuleProcedures<'a> {
                         self.registry,
                         self.ir,
                     ),
-                    cfg.metadata_context.is_standalone(),
+                    cfg.facts.metadata_context.is_standalone(),
                     &linked,
                 ))
             })
@@ -342,7 +343,7 @@ fn exit_constant(
     cfg: &CfgFunction,
     ssa: &SsaFunction,
     result: &SccpResult,
-    exits: &[crate::cfg::BlockId],
+    exits: &[crate::command_binding::cfg::BlockId],
     local: &str,
 ) -> Option<ExactValue> {
     let symbol = ssa.var_symbol(local)?;
@@ -375,12 +376,12 @@ fn reaching_versions(
     cfg: &CfgFunction,
     ssa: &SsaFunction,
     result: &SccpResult,
-    block: crate::cfg::BlockId,
+    block: crate::command_binding::cfg::BlockId,
     symbol: crate::ssa::Symbol,
 ) -> BTreeSet<crate::ssa::Version> {
     let preds = cfg.predecessors();
     let mut versions = BTreeSet::new();
-    let mut seen: HashSet<crate::cfg::BlockId> = HashSet::new();
+    let mut seen: HashSet<crate::command_binding::cfg::BlockId> = HashSet::new();
     let mut work = vec![block];
     while let Some(at) = work.pop() {
         if !seen.insert(at) {
@@ -404,7 +405,7 @@ fn reaching_versions(
             versions.insert(version);
             continue;
         }
-        let incoming: Vec<crate::cfg::BlockId> = preds
+        let incoming: Vec<crate::command_binding::cfg::BlockId> = preds
             .get(&at)
             .into_iter()
             .flatten()

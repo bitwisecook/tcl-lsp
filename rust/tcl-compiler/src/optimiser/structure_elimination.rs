@@ -56,9 +56,9 @@
 use std::collections::HashMap;
 use tcl_core_types::DiagCode;
 
+use crate::command_binding::ir::{Script, Statement, SwitchArm};
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::expr_ast::ExprNode;
-use crate::ir::{Script, Statement, SwitchArm};
 use crate::sccp::BranchFactKind;
 use crate::ssa::SsaSourceView;
 use tcl_registry::value_transfer::ExactValue;

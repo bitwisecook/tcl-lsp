@@ -209,7 +209,7 @@ fn original_package_index_unknown_entry_value_cannot_close_registration_argv() {
     assert!(bindings.original_completed_command_world().is_none());
     let segment =
         tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config).remove(0);
-    let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+    let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
         &SourceImage::document(source).source_map(),
         config,
         &segment,

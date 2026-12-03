@@ -18,13 +18,15 @@
 
 //! Building a `FunctionUnit`: the `build*` constructors and the shared full pipeline behind them (SSA, SCCP, derived artefacts).
 
-#[cfg(any(test, debug_assertions))]
 use super::SourceFunctionPhaseTrace;
 use super::{
     FunctionBuildInputs, FunctionLatticeInputs, FunctionUnit, MethodBodyFacts, ModuleAnalysisFacts,
     ModuleTraceFacts, ParamSeeds, UnitDialect,
 };
-use crate::cfg::Function as CfgFunction;
+use crate::command_binding::cfg::Function as CfgFunction;
+#[cfg(any(test, debug_assertions))]
+use crate::command_binding::ir;
+use crate::command_binding::ir_facts::IrulesEventBodyBinding;
 use crate::def_use::{DefUseFacts, build_def_use_chains};
 use crate::rendered_properties::{RenderedValueProps, propagate_rendered_props_with_config};
 use crate::sccp::SccpResult;
@@ -96,7 +98,7 @@ fn build_full_ssa_artifacts(
         entry,
         Some(inputs.params),
         metadata,
-        cfg.metadata_context.is_standalone(),
+        cfg.facts.metadata_context.is_standalone(),
     );
     #[cfg(any(test, debug_assertions))]
     phase_trace.phase(1);
@@ -462,7 +464,7 @@ impl FunctionUnit {
     /// The original script supplies no entered activation or Native frame grant.
     #[must_use]
     pub fn build_for_original_declaration_lattice(
-        body_id: crate::ir::ProcedureId,
+        body_id: ir::ProcedureId,
         name: &str,
         cfg: CfgFunction,
         params: &[String],
@@ -614,7 +616,7 @@ impl FunctionUnit {
     /// names is read from.
     #[must_use]
     pub(super) fn build_procedure_in_module(
-        (id, is_event_body, name): (crate::ir::ProcedureId, bool, &str),
+        (id, is_event_body, name): (ir::ProcedureId, bool, &str),
         cfg: CfgFunction,
         (params, param_constants): (&[String], ParamSeeds<'_>),
         dialect: UnitDialect<'_>,
@@ -699,9 +701,9 @@ impl FunctionUnit {
     }
 
     /// Build a **`TclOO` method body**'s unit from its typed
-    /// [`crate::ir::MethodDef`], so the analyses see the method's own params
+    /// [`ir::MethodDef`], so the analyses see the method's own params
     /// *and* the class's instance variables (the cross-definition-block union
-    /// lowering computes — see [`crate::ir::MethodDef::instance_vars`]).
+    /// lowering computes — see [`ir::MethodDef::instance_vars`]).
     ///
     /// The instance-variable half feeds the existence fold (a class-level
     /// `variable x` binds `x` in every method frame with no binding command
@@ -713,7 +715,7 @@ impl FunctionUnit {
     pub fn build_for_method(
         name: impl Into<String>,
         cfg: CfgFunction,
-        method: (crate::ir::ProcedureId, &crate::ir::MethodDef),
+        method: (ir::ProcedureId, &ir::MethodDef),
         dialect: UnitDialect<'_>,
         known_classes: &HashSet<String>,
         trace_facts: ModuleTraceFacts<'_>,
@@ -740,14 +742,14 @@ impl FunctionUnit {
             .body
             .execution_namespace(method.execution_namespace.clone())
         {
-            crate::ir::ExecutionNamespace::Exact(namespace) => {
+            ir::ExecutionNamespace::Exact(namespace) => {
                 entry_context.namespace.clone_from(&namespace);
                 entry_context.known_namespaces.insert(namespace);
             }
-            crate::ir::ExecutionNamespace::SourceContext(key) => {
+            ir::ExecutionNamespace::SourceContext(key) => {
                 entry_context = entry_context.with_namespace_identity(key);
             }
-            crate::ir::ExecutionNamespace::RuntimeSelected => entry_context.namespace_known = false,
+            ir::ExecutionNamespace::RuntimeSelected => entry_context.namespace_known = false,
         }
 
         if let Some(original) = &facts.original_receiver_context {
@@ -855,8 +857,10 @@ impl FunctionUnit {
         );
         #[cfg(any(test, debug_assertions))]
         phase_trace.finish(&cfg);
-        cfg.retain_math_invocations(&derived.sccp.required_math_invocations);
-        cfg.retain_expression_preparations(&derived.sccp.required_expression_preparations);
+        cfg.facts
+            .retain_math_invocations(&derived.sccp.required_math_invocations);
+        cfg.facts
+            .retain_expression_preparations(&derived.sccp.required_expression_preparations);
         Self {
             original_lattice_worker: None,
             original_lattice_callback_admission: None,
@@ -1014,7 +1018,7 @@ pub(crate) fn function_source_entry(
         entry
     } else if let Some(entry) = entry_context {
         entry.clone()
-    } else if !cfg.metadata_context.is_standalone()
+    } else if !cfg.facts.metadata_context.is_standalone()
         || cfg.namespace_context.is_some()
         || cfg.executed_source.is_some()
         || !cfg.command_binding_sites.is_empty()
@@ -1026,7 +1030,7 @@ pub(crate) fn function_source_entry(
             })
         })
     {
-        conditional_function_source_entry(cfg, cfg.metadata_context.source_analysis_input())
+        conditional_function_source_entry(cfg, cfg.facts.metadata_context.source_analysis_input())
     } else {
         // Explicit source-absent Standalone model data keeps its own frame API.
         crate::var_resolve::ResolveContext::for_function(&cfg.name)

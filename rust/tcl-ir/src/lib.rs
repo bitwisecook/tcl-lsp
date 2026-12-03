@@ -16,37 +16,34 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Intermediate representation (IR) for Tcl analysis.
+//! The structured intermediate representation (IR) for Tcl analysis and its
+//! control-flow graph ([`cfg`](mod@cfg)).
 //!
-//! This is a structured IR front-end that keeps source [`Span`]s on all
-//! nodes. Later passes lower this to CFG + SSA.
+//! The IR keeps source `Span`s on all nodes; lowering builds it from
+//! segmented commands, and later passes build the CFG and SSA from it. Every
+//! type is generic over one [`Facts`] parameter: the IR owns the slots, and the
+//! binding owner fills them ([`facts`]).
 //!
-//! **Architectural note:** every IR node carries a [`Span`] (two `u32`
+//! **Architectural note:** every IR node carries a `Span` (two `u32`
 //! byte offsets) rather than inline `(line, character, offset)` pairs.
 //! Text and positions are resolved on demand via a
 //! [`SourceMap`](tcl_lexer::SourceMap). This mirrors the span-first
 //! design established in the lexer crate.
 
-#[cfg(any(test, feature = "test-support"))]
-use tcl_lexer::Span;
-#[cfg(test)]
-use tcl_lexer::{LexerConfig, SourceMap};
 /// A [`TryHandler`]'s selection vocabulary, the registry's clause-row fact.
 pub use tcl_registry::value_transfer::HandlerMatch;
 pub use tcl_runtime_api::CommandEvaluation;
 
-#[cfg(test)]
-use crate::expr_ast::ExprNode;
+pub mod cfg;
+pub mod facts;
+pub mod rebase;
 
-mod definition_script;
-pub(crate) use definition_script::DefinitionScriptLayout;
-pub use definition_script::OriginalDefinitionScriptSource;
-mod byte_source_namespace;
-pub use byte_source_namespace::OriginalByteSourceNamespace;
+pub use facts::{Facts, Rebase};
+
 mod method_identity;
 pub use method_identity::{MethodCoordinate, MethodInventory};
 mod source_bpf_command;
-pub use source_bpf_command::{SourceBpfClosedEffects, SourceBpfCommand, SourceBpfModuleContext};
+pub use source_bpf_command::SourceBpfCommand;
 mod procedure_identity;
 pub use procedure_identity::{
     CarriedInstalledLowerings, ProcedureBodyKind, ProcedureId, ProcedureIdIssuer,
@@ -84,7 +81,7 @@ pub use script::{
     CommandBindingSite, CommandBindingSites, ExecutionNamespace, ProcedureBindingRequirements,
     Script, StatementResultUse, for_each_script_mut, for_each_statement,
 };
-pub(crate) use statement::statements_have_opaque_native_accesses;
+pub use statement::statements_have_opaque_native_accesses;
 pub use statement::{ForeachIterator, IfClause, Statement, SwitchArm, SwitchMode, TryHandler};
 pub use synthetic_marker::{OriginalArgvInventoryDisposition, SyntheticMarker, WordEffectsHost};
 
@@ -113,34 +110,3 @@ fn with_structured_ir_stack<T: Send>(work: impl FnOnce() -> T + Send) -> T {
     STRUCTURED_IR_LEVEL.with(|current| current.set(level + 1));
     work()
 }
-
-#[cfg(any(test, feature = "test-support"))]
-#[doc(hidden)]
-#[must_use]
-pub fn native_call_for_test(bytes: &[u8]) -> Statement {
-    let image = tcl_lexer::SourceImage::native(bytes);
-    // dialect-drift-ok: a test-support fixture constructor
-    let config = tcl_lexer::LexerConfig::default();
-    let tokens = tcl_lexer::Lexer::with_source_image(&image, config)
-        .tokenise_all()
-        .expect("complete original native words");
-    let groups = tcl_lexer::group_commands_bytes(&tokens, image.bytes(), config);
-    assert_eq!(groups.len(), 1, "one native invocation");
-    let words: Vec<_> = groups[0]
-        .words
-        .iter()
-        .map(|word| {
-            tcl_lexer::word_parts::NativeWord::from_group(image.clone(), config, &tokens, word)
-                .expect("original token word extent")
-        })
-        .collect();
-    let first = words.first().expect("command head");
-    let last = words.last().expect("final operand");
-    Statement::NativeCall {
-        span: Span::new(first.span().start(), last.span().end()),
-        words,
-    }
-}
-
-#[cfg(test)]
-mod tests;

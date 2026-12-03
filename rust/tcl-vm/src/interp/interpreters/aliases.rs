@@ -735,6 +735,7 @@ impl Vm {
         argv: &[Value],
         lookup: tcl_registry::AliasTargetLookup,
         usage: &[crate::command::NativeArgumentUsageRewrite],
+        caller_context: Option<&crate::interp::namespace_context::NamespaceExecutionContext>,
     ) -> Completion<Value> {
         if !self.interp_alive(target_interp) {
             return err("could not find interpreter");
@@ -744,10 +745,12 @@ impl Vm {
         };
         let completion = if target_interp == self.cur {
             let context = match lookup {
-                tcl_registry::AliasTargetLookup::Global => ROOT_NS,
-                tcl_registry::AliasTargetLookup::CallerNamespace => self.current_ns_id(),
+                tcl_registry::AliasTargetLookup::Global => ROOT_NS.into(),
+                tcl_registry::AliasTargetLookup::CallerNamespace => caller_context
+                    .cloned()
+                    .unwrap_or_else(|| self.current_namespace_execution_context()),
             };
-            self.invoke_command_value_internal_at(
+            self.invoke_command_value_in_context(
                 context,
                 head,
                 tail,

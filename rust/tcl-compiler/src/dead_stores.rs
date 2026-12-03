@@ -44,9 +44,9 @@
 use tcl_registry::facts::FactView;
 
 use crate::analyser::state::Analyser;
+use crate::command_binding::ir::Statement;
 use crate::compilation_unit::FunctionUnit;
 use crate::def_use::DefKind;
-use crate::ir::Statement;
 use crate::ir_helpers::expr_has_command;
 use crate::place_bridge::{
     build_point_resolve_contexts, def_places, element_writes_observed_with_contexts,

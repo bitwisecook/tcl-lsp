@@ -651,8 +651,9 @@ fn method_declaration_retains_local_frame_without_receiver_namespace() {
             .into_iter()
             .next()
             .unwrap();
-    let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(&map, config, &segment);
-    tokens.source_binding = Some(global);
+    let mut tokens =
+        tcl_compiler::command_binding::ir::CommandTokens::from_segmented(&map, config, &segment);
+    tokens.facts.source_binding = Some(global);
     let registry = CommandRegistry::build_default();
     let footprint = tcl_compiler::registry_invocation::possible_variable_alias_transitions(
         registry.facts(),
@@ -704,7 +705,7 @@ fn original_overlapping_mixin_keeps_declared_body_without_a_dispatch_chain() {
             "next 1 2", offset, config,
         );
         let command = commands.pop().unwrap();
-        let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+        let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
             &tcl_lexer::SourceMap::new(source),
             config,
             &command,

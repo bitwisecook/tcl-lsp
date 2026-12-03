@@ -20,7 +20,8 @@
 
 use super::super::{Lowerer, MAX_LOWER_NEST_DEPTH, word_is_static_braced};
 use super::DefinerCall;
-use crate::ir::{CommandTokens, Script, Statement};
+use crate::command_binding::ir::{CommandTokens, Script, Statement};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::ArgRole;
 use tcl_registry::hooks::LoweringHookId;
 use tcl_source::segment::SegmentedCommand;
@@ -35,7 +36,7 @@ impl Lowerer<'_> {
         // naming.compiler.original-analysis-metadata-context
         // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
         let context = self.invocation_metadata_context()?;
-        if let Some(binding) = tokens.source_binding.as_ref()
+        if let Some(binding) = tokens.source_binding()
             && binding.has_original_logical_source_name_role_owner()
             && !binding.has_original_source_layout_owner()
         {
@@ -65,8 +66,7 @@ impl Lowerer<'_> {
             return None;
         }
         let realm = tokens
-            .source_binding
-            .as_ref()
+            .source_binding()
             .and_then(crate::command_binding::SourceInvocationBinding::invocation_realm)
             .unwrap_or(self.invocation_realm);
         invocation.with_metadata_schema(self.registry, context, realm, |selected| {
@@ -117,8 +117,7 @@ impl Lowerer<'_> {
             return true;
         };
         if tokens
-            .source_binding
-            .as_ref()
+            .source_binding()
             .is_some_and(invokes_only_retained_source_commands)
         {
             return false;
@@ -130,8 +129,7 @@ impl Lowerer<'_> {
             return true;
         }
         let realm = tokens
-            .source_binding
-            .as_ref()
+            .source_binding()
             .and_then(crate::command_binding::SourceInvocationBinding::invocation_realm)
             .unwrap_or(self.invocation_realm);
         advice.candidates.iter().any(|candidate| {

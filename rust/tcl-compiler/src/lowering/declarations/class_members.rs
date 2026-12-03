@@ -21,7 +21,8 @@
 use super::super::{Lowerer, join_namespace, seg_word_is_static_braced};
 use super::DefinerCall;
 use super::procedures::{parse_formal_param_names, qualify_proc_name};
-use crate::ir::{CommandTokens, MethodDef, MethodKind, Statement};
+use crate::command_binding::ModuleDefinitionScriptRetention;
+use crate::command_binding::ir::{CommandTokens, MethodDef, MethodKind, Statement};
 use std::collections::{HashMap, HashSet};
 use tcl_lexer::SourceSegmentationPurpose;
 use tcl_registry::definer::{
@@ -91,7 +92,7 @@ impl Lowerer<'_> {
         };
         self.walk_for_oo_methods(&top_level.statements, &top_namespace);
         self.module.top_level = top_level;
-        let procs: Vec<(crate::ir::ProcedureId, String)> = self
+        let procs: Vec<(crate::command_binding::ir::ProcedureId, String)> = self
             .module
             .procedures
             .iter()
@@ -249,13 +250,15 @@ impl Lowerer<'_> {
         if member.all_args_ref != Some(tcl_registry::definer::MemberRefKind::Class) {
             return false;
         }
-        self.module.class_relations.push(crate::ir::ClassRelation {
-            declaring_class: class_qname.to_owned(),
-            definer: std::sync::Arc::new(definer.clone()),
-            member: std::sync::Arc::new(self.cmd_tokens(seg)),
-            target_word: call.name_idx,
-            body_word: call.body_idx,
-        });
+        self.module
+            .class_relations
+            .push(crate::command_binding::ir::ClassRelation {
+                declaring_class: class_qname.to_owned(),
+                definer: std::sync::Arc::new(definer.clone()),
+                member: std::sync::Arc::new(self.cmd_tokens(seg)),
+                target_word: call.name_idx,
+                body_word: call.body_idx,
+            });
         true
     }
 
@@ -275,7 +278,7 @@ impl Lowerer<'_> {
         let call = DefinerCall {
             definition_scope: Some(self.module.retain_definition_script_source(
                 definer,
-                &crate::ir::DefinitionScriptLayout {
+                &crate::command_binding::ir::DefinitionScriptLayout {
                     body: call.body_idx,
                     name: call.name_idx,
                     per_object: call.per_object,
@@ -700,10 +703,10 @@ impl Lowerer<'_> {
         let body_off = body_tok.span.start() + u32::from(body_tok.content_offset);
         let execution_namespace = match call.grammar.member_current_namespace() {
             tcl_registry::definer::MemberCurrentNamespace::DefinedEntity => {
-                crate::ir::ExecutionNamespace::exact(class_qname)
+                crate::command_binding::ir::ExecutionNamespace::exact(class_qname)
             }
             tcl_registry::definer::MemberCurrentNamespace::RuntimeReceiver => {
-                crate::ir::ExecutionNamespace::RuntimeSelected
+                crate::command_binding::ir::ExecutionNamespace::RuntimeSelected
             }
         };
         // A runtime receiver namespace cannot be named during lowering. Keep
@@ -738,7 +741,9 @@ impl Lowerer<'_> {
                 // unretained one, under the MethodDef's runtime-selected context.
                 // It is not an original receiver frame, so it keeps no
                 // executed source.
-                None if execution_namespace == crate::ir::ExecutionNamespace::RuntimeSelected => {
+                None if execution_namespace
+                    == crate::command_binding::ir::ExecutionNamespace::RuntimeSelected =>
+                {
                     let mut script =
                         self.lower_body(seg.texts[b_idx].as_str(), body_off, lowering_namespace);
                     script.executed_source = None;
@@ -790,8 +795,10 @@ impl Lowerer<'_> {
             kind,
             span: Some(seg.span),
             instance_vars: method_ivars,
-            original_receiver_context,
-            original_parameters,
+            facts: crate::command_binding::ir_facts::MethodFacts {
+                original_receiver_context,
+                original_parameters,
+            },
         };
         self.module.retain_method(def);
     }
@@ -913,7 +920,7 @@ pub(in super::super) fn statement_words(
 /// The result is the **union of every name ever declared** across the
 /// block: slot removal operations (`variable -remove a`, `-set`, `-clear`)
 /// are deliberately not folded here — the union is the conservative
-/// direction for every consumer of [`crate::ir::MethodDef::instance_vars`]
+/// direction for every consumer of [`crate::command_binding::ir::MethodDef::instance_vars`]
 /// (existence-fold abstention, W-family known-bound, O126 impurity), where
 /// a stale extra name only widens abstention while a missed name produces a
 /// false claim.  A *sibling* definition block may declare more, which is

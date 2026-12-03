@@ -14,7 +14,7 @@ statements with no branches except at the end.
 
 Source: `rust/tcl-compiler/src/cfg_builder/mod.rs` (`build_cfg`),
 `rust/tcl-compiler/src/cfg_builder/cfg_lower.rs` (the per-construct
-`lower_*` methods), `rust/tcl-compiler/src/cfg.rs` (`Terminator`, `Block`,
+`lower_*` methods), `rust/tcl-ir/src/cfg.rs` (`Terminator`, `Block`,
 `Function`, `CfgModule`)
 
 ### Block identity

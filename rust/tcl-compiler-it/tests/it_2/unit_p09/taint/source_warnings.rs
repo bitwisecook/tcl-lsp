@@ -18,6 +18,7 @@
 
 mod tests {
     use self::src_scope::*;
+    use tcl_compiler::command_binding::ir_facts::ModuleBinding;
     mod src_scope {
         pub use std::collections::HashMap;
 
@@ -195,11 +196,18 @@ mod tests {
         assert!(
             standalone
                 .ir_module
-                .source_entry
+                .source_entry()
                 .metadata_context
                 .is_standalone()
         );
-        assert!(standalone.top_level.cfg.metadata_context.is_standalone());
+        assert!(
+            standalone
+                .top_level
+                .cfg
+                .facts
+                .metadata_context
+                .is_standalone()
+        );
         let warnings = |unit: &CompilationUnit| {
             tcl_compiler::taint::find_taint_warnings_for_cu(unit, registry.facts(), None)
                 .into_iter()
@@ -207,7 +215,7 @@ mod tests {
                 .collect::<Vec<_>>()
         };
         assert_eq!(warnings(&standalone).len(), 1);
-        standalone.ir_module.source_entry.metadata_context =
+        standalone.ir_module.facts.source_entry.metadata_context =
             tcl_compiler::registry_invocation::OwnedInvocationMetadataContext::Unavailable;
         assert_eq!(
             warnings(&standalone),
@@ -225,11 +233,18 @@ mod tests {
         assert!(
             !supplied
                 .ir_module
-                .source_entry
+                .source_entry()
                 .metadata_context
                 .is_standalone()
         );
-        assert!(!supplied.top_level.cfg.metadata_context.is_standalone());
+        assert!(
+            !supplied
+                .top_level
+                .cfg
+                .facts
+                .metadata_context
+                .is_standalone()
+        );
         assert_eq!(warnings(&supplied).len(), 1);
         supplied.ir_module.source_metadata_input = None;
         assert_eq!(

@@ -30,11 +30,12 @@ use std::collections::HashMap;
 
 use serde_json::{Map, Value, json};
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::expr_ast::{ExprNode, render_expr};
-use tcl_compiler::ir::{
+use tcl_compiler::command_binding::ir::{
     CommandTokens, HandlerMatch, Module, Procedure, Script, Statement, SwitchArm, TryHandler,
 };
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
+use tcl_compiler::compilation_unit::CompilationUnit;
+use tcl_compiler::expr_ast::{ExprNode, render_expr};
 use tcl_compiler::registry_invocation::effective_command_arguments;
 use tcl_registry::CommandRegistry;
 use tcl_registry::InvocationArguments;
@@ -149,8 +150,7 @@ fn command_completion(
             return DiagramCompletion::Normal;
         };
         let Some(realm) = tokens
-            .source_binding
-            .as_ref()
+            .source_binding()
             .and_then(tcl_compiler::command_binding::SourceInvocationBinding::invocation_realm)
         else {
             return DiagramCompletion::Normal;
@@ -446,7 +446,7 @@ fn registry_command(
     context: &DiagramContext<'_>,
 ) -> Option<String> {
     let tokens = tokens?;
-    if tokens.source_binding.as_ref()?.invocation_site()?.offset != at {
+    if tokens.source_binding()?.invocation_site()?.offset != at {
         return None;
     }
     let selected = tcl_compiler::source_graph::registry_words_for_original_call(
@@ -465,7 +465,7 @@ fn registry_command(
 }
 
 struct ProcedureTarget {
-    id: tcl_compiler::ir::ProcedureId,
+    id: tcl_compiler::command_binding::ir::ProcedureId,
     declaration: Option<usize>,
 }
 
@@ -476,7 +476,7 @@ fn procedure_target_at(
     context: &DiagramContext<'_>,
 ) -> Option<ProcedureTarget> {
     let tokens = tokens?;
-    if tokens.source_binding.as_ref()?.invocation_site()?.offset != at {
+    if tokens.source_binding()?.invocation_site()?.offset != at {
         return None;
     }
     let (id, _) = tcl_compiler::source_graph::procedure_body_for_original_call(
@@ -643,7 +643,7 @@ fn handler_completion_code(handler: &TryHandler, registry: &CommandRegistry) -> 
 
 /// Build the `if` flow-node dict from its clauses and optional `else` body.
 fn walk_if(
-    clauses: &[tcl_compiler::ir::IfClause],
+    clauses: &[tcl_compiler::command_binding::ir::IfClause],
     else_body: Option<&Script>,
     context: &DiagramContext<'_>,
     depth: usize,
@@ -933,7 +933,7 @@ fn document_from_one_input(
 
 /// Procedure cards from the selected original metadata and lowering geometry.
 fn source_procedure_nodes(
-    regular_procs: &[(&tcl_compiler::ir::ProcedureId, &Procedure)],
+    regular_procs: &[(&tcl_compiler::command_binding::ir::ProcedureId, &Procedure)],
     module: &Module,
     context: &DiagramContext<'_>,
 ) -> Vec<Value> {
@@ -1044,8 +1044,10 @@ pub fn diagram_data_for_analysis(
         availability,
     };
     let event_registry = EventRegistry::build();
-    let mut handlers_by_event: HashMap<String, Vec<(&tcl_compiler::ir::ProcedureId, &Procedure)>> =
-        HashMap::new();
+    let mut handlers_by_event: HashMap<
+        String,
+        Vec<(&tcl_compiler::command_binding::ir::ProcedureId, &Procedure)>,
+    > = HashMap::new();
     let mut unique_events = Vec::new();
     for (label, procedure) in &items {
         let Some(event) = tcl_compiler::source_graph::event_body_for_procedure(

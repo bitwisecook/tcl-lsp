@@ -26,7 +26,8 @@ use super::frame_commands::{
 use super::logical_frame_invocations::record_logical_frame_invocation;
 use super::selected_frame_bodies::record_resolved_frame_body;
 use super::{FrameCommandContext, LogicalFrameScan, UpvarBindings, UpvarInfo};
-use crate::ir::{CommandTokens, ExecutionNamespace, Script, Statement};
+use crate::command_binding::ir::{CommandTokens, ExecutionNamespace, Script, Statement};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use std::collections::BTreeSet;
 use tcl_registry::facts::FactView;
 use tcl_registry::frame_effect::{FrameArgLayout, FrameLevel};
@@ -89,8 +90,7 @@ fn record_original_child_frame_effects(
             continue;
         }
         let Some(site) = parent
-            .source_binding
-            .as_ref()
+            .source_binding()
             .and_then(|binding| binding.invocation_site())
         else {
             info.caller_frame_opaque_writes = true;
@@ -174,8 +174,7 @@ fn walk_stmt(
     {
         let selected = tokens.and_then(|tokens| {
             let metadata = tokens
-                .source_binding
-                .as_ref()?
+                .source_binding()?
                 .original_invocation_metadata_for_module(tokens, bindings.module, registry)?;
             crate::registry_invocation::original_logical_frame_invocation_with_metadata_context(
                 registry, metadata, tokens,
@@ -212,7 +211,7 @@ fn walk_stmt(
             }
         )
     {
-        let candidates = tokens.source_binding.as_ref().and_then(|binding| {
+        let candidates = tokens.source_binding().and_then(|binding| {
             let metadata = binding.original_invocation_metadata_for_module(
                 tokens,
                 bindings.module,
@@ -301,7 +300,7 @@ fn walk_stmt(
                         tokens,
                         dialect: stmt
                             .tokens()
-                            .and_then(|tokens| tokens.source_binding.as_ref())
+                            .and_then(|tokens| tokens.source_binding())
                             .and_then(|binding| binding.variable_context.invocation_dialect),
                     },
                     namespace,

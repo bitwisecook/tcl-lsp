@@ -54,9 +54,10 @@ use tcl_registry::facts::FactView;
 use bitflags::bitflags;
 use tcl_registry::{CallerFrameSelection, VariableAliasTarget};
 
-use crate::cfg::{BlockId, Function as CfgFunction};
+use crate::command_binding::cfg::{BlockId, Function as CfgFunction};
+use crate::command_binding::ir::Statement;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::command_binding::trace_registrations::TracedNames;
-use crate::ir::Statement;
 use crate::naming::normalise_var_name_braced;
 
 bitflags! {
@@ -155,7 +156,7 @@ fn for_each_gen_statement<'a>(
     // contribute possible hazards under the same retained availability.
     if matches!(stmt, Statement::Switch { .. }) {
         for script in crate::ir_helpers::nested_bodies(stmt) {
-            crate::ir::for_each_statement(script, &mut |inner| {
+            crate::command_binding::ir::for_each_statement(script, &mut |inner| {
                 for_each_gen_statement(inner, registry, Some(context), visit);
             });
         }
@@ -241,9 +242,7 @@ fn alias_gen(
     }
     // A retained receiver candidate contributes alias hazards only. It does
     // not prove an object namespace, native completion or a physical link.
-    if let Some(binding) = stmt
-        .tokens()
-        .and_then(|tokens| tokens.source_binding.as_ref())
+    if let Some(binding) = stmt.tokens().and_then(|tokens| tokens.source_binding())
         && let Some(candidates) = binding.receiver_self_builtin_candidates(registry)
         && let Some(operation) = candidates.operation()
     {
@@ -424,10 +423,10 @@ impl VarObservability<'_> {
 /// fallback inside this function.
 #[must_use]
 pub fn scan_module_global_names(
-    ir_module: &crate::ir::Module,
+    ir_module: &crate::command_binding::ir::Module,
     registry: FactView<'_>,
 ) -> std::collections::HashSet<String> {
-    use crate::ir::{Script, Statement, for_each_statement};
+    use crate::command_binding::ir::{Script, Statement, for_each_statement};
     let mut names = std::collections::HashSet::new();
     let Some(context) =
         crate::registry_invocation::retained_module_metadata_context(registry, ir_module)

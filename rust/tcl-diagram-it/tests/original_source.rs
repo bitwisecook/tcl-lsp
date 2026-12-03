@@ -97,7 +97,7 @@ fn original_diagrams_keep_opaque_declarations_and_body_allocations_after_labels_
         "{data}"
     );
     let mut without_bodies = unit.ir_module.clone();
-    without_bodies.procedure_implementation_bodies = Arc::from([]);
+    without_bodies.facts.procedure_implementation_bodies = Arc::from([]);
     without_bodies.original_declaration_body_units.clear();
     without_bodies.installed_procedure_body_units.clear();
     let data = diagram_data_for_analysis(source, &analysis, &without_bodies, &context);
@@ -210,15 +210,16 @@ fn hosted_diagram_procedures_require_the_current_body_card() {
     assert!(!procedures[0]["bodyId"].is_null());
     assert!(!procedures[0]["flow"].is_null());
     let mut missing = unit.ir_module.clone();
-    missing.original_hosted_declaration_body_units.clear();
+    missing.facts.original_hosted_declaration_body_units.clear();
     let data = diagram_data_for_analysis(source, &analysis, &missing, &availability);
     assert_eq!(data["procedures"].as_array().unwrap().len(), 1);
     assert!(data["procedures"][0]["bodyId"].is_null());
     assert!(data["procedures"][0]["flow"].is_null());
     let (_, other, _) = analysed("proc foreign {} {return OTHER}", "f5-irules");
     let mut foreign = unit.ir_module.clone();
-    foreign.original_hosted_declaration_body_units = other
+    foreign.facts.original_hosted_declaration_body_units = other
         .ir_module
+        .facts
         .original_hosted_declaration_body_units
         .clone();
     let data = diagram_data_for_analysis(source, &analysis, &foreign, &availability);

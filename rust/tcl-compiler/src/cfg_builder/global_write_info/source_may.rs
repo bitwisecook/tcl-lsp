@@ -18,7 +18,8 @@
 
 //! Original source MAY effects at the actual emitted call.
 
-use crate::ir::{CommandTokens, Module, ProcedureId, Statement};
+use crate::command_binding::ir::{CommandTokens, Module, ProcedureId, Statement};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::signature_scan::variable_symbol::SignatureSourceVariableOccurrence;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -49,7 +50,7 @@ impl OriginalSourceCallMayWrites {
         {
             return None;
         }
-        let binding = original.source_binding.as_ref()?;
+        let binding = original.source_binding()?;
         let metadata =
             binding.original_invocation_metadata_for_module(original, module, registry)?;
         (binding.original_invocation_source_purpose(original, metadata, registry)?
@@ -95,8 +96,7 @@ impl OriginalSourceCallMayWrites {
         (
             std::sync::Arc::as_ptr(&self.source) as usize,
             self.original
-                .source_binding
-                .as_ref()
+                .source_binding()
                 .and_then(|binding| binding.invocation_site())
                 .expect("retained original site")
                 .offset,
@@ -118,7 +118,7 @@ impl OriginalSourceCallMayWrites {
         let Some(tokens) = statement.tokens() else {
             return false;
         };
-        let Some(binding) = tokens.source_binding.as_ref() else {
+        let Some(binding) = tokens.source_binding() else {
             return false;
         };
         statement == &self.emitted
@@ -138,7 +138,7 @@ impl OriginalSourceCallMayWrites {
             && statement == &self.emitted
             && statement
                 .tokens()
-                .and_then(|tokens| tokens.source_binding.as_ref())
+                .and_then(|tokens| tokens.source_binding())
                 .and_then(|binding| binding.invocation_site())
                 .is_some_and(|site| std::sync::Arc::ptr_eq(&site.source, &self.source))
     }

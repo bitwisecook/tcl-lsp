@@ -38,13 +38,15 @@
 //! (`compiler_checks::run_all_checks`, the `dataflow` view) read in place of
 //! the bare per-function [`crate::compilation_unit::FunctionUnit::taints`].
 
+use crate::command_binding::ir;
 use std::collections::{HashMap, HashSet, VecDeque};
 use tcl_registry::facts::FactView;
 
 use tcl_registry::Arity;
 
+use crate::command_binding::ir::ProcedureId;
+use crate::command_binding::ir_facts::ModuleBinding;
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
-use crate::ir::ProcedureId;
 use crate::ssa::ValueKey;
 use crate::taint::{
     LocalInstanceClasses, TaintColour, TaintGraph, TaintLattice, TaintSourceContext,
@@ -521,8 +523,8 @@ struct ProcSummaryInputs<'a> {
     interproc: Option<&'a crate::interprocedural::InterproceduralAnalysis>,
     source: TaintSourceContext<'a>,
     source_formals: Option<crate::signature_scan::formal_parameters::SourceProcedureFormalTopology>,
-    known: &'a HashSet<crate::ir::ProcedureId>,
-    summaries: &'a HashMap<crate::ir::ProcedureId, ProcTaintSummary>,
+    known: &'a HashSet<ir::ProcedureId>,
+    summaries: &'a HashMap<ir::ProcedureId, ProcTaintSummary>,
 }
 
 /// Per-body solved taints and the separate actual top-level solve.
@@ -531,9 +533,9 @@ pub struct InterprocTaintResult {
     /// Taints for the top-level script.
     pub top_taints: HashMap<ValueKey, TaintLattice>,
     /// Per-procedure taints, keyed by qualified name.
-    pub proc_taints: HashMap<crate::ir::ProcedureId, HashMap<ValueKey, TaintLattice>>,
+    pub proc_taints: HashMap<ir::ProcedureId, HashMap<ValueKey, TaintLattice>>,
     /// Converged return summaries the taints were solved under.
-    pub summaries: HashMap<crate::ir::ProcedureId, ProcTaintSummary>,
+    pub summaries: HashMap<ir::ProcedureId, ProcTaintSummary>,
 }
 
 impl InterprocTaintResult {
@@ -564,9 +566,9 @@ impl InterprocTaintResult {
 /// Update a callee's accumulated entry taints with an incoming argument tuple.
 /// Returns `true` when any parameter's entry taint grew.
 fn update_entry(
-    summaries: &HashMap<crate::ir::ProcedureId, ProcTaintSummary>,
-    entry_taints: &mut HashMap<crate::ir::ProcedureId, HashMap<String, TaintLattice>>,
-    callee: &crate::ir::ProcedureId,
+    summaries: &HashMap<ir::ProcedureId, ProcTaintSummary>,
+    entry_taints: &mut HashMap<ir::ProcedureId, HashMap<String, TaintLattice>>,
+    callee: &ir::ProcedureId,
     args: &[TaintLattice],
 ) -> bool {
     let Some(summary) = summaries.get(callee) else {
@@ -745,8 +747,8 @@ pub fn solve_interprocedural_taints_with(
     solve_interprocedural_taints_with_context(cu, registry, dialect, interproc, infer_fn, None)
 }
 
-fn ordered_taint_procedure_ids(cu: &CompilationUnit) -> Vec<&crate::ir::ProcedureId> {
-    let mut proc_names: Vec<&crate::ir::ProcedureId> = cu
+fn ordered_taint_procedure_ids(cu: &CompilationUnit) -> Vec<&ir::ProcedureId> {
+    let mut proc_names: Vec<&ir::ProcedureId> = cu
         .ir_module
         .original_source_procedure_bodies()
         .filter_map(|(id, _)| cu.function_for_body(Some(*id)).map(|_| id))
@@ -782,7 +784,7 @@ fn solve_interprocedural_taints_with_context(
     // Procedures in deterministic (sorted) order, and the name set — both consumed
     // by the entry-taint worklist below.
     let proc_names = ordered_taint_procedure_ids(cu);
-    let known: HashSet<crate::ir::ProcedureId> = summaries.keys().copied().collect();
+    let known: HashSet<ir::ProcedureId> = summaries.keys().copied().collect();
 
     // Top-level taints under the converged summaries.
     let top_instance_classes = instance_classes_for_function(
@@ -807,17 +809,15 @@ fn solve_interprocedural_taints_with_context(
     // re-propagating each callee until a fixpoint. Every proc is seeded into
     // the queue (so each is propagated at least once, with its accumulated —
     // initially empty — entry taints).
-    let mut entry_taints: HashMap<crate::ir::ProcedureId, HashMap<String, TaintLattice>> =
-        HashMap::new();
-    let mut proc_taints: HashMap<crate::ir::ProcedureId, HashMap<ValueKey, TaintLattice>> =
-        HashMap::new();
+    let mut entry_taints: HashMap<ir::ProcedureId, HashMap<String, TaintLattice>> = HashMap::new();
+    let mut proc_taints: HashMap<ir::ProcedureId, HashMap<ValueKey, TaintLattice>> = HashMap::new();
     for qname in &proc_names {
         entry_taints.insert(**qname, HashMap::new());
         proc_taints.insert(**qname, HashMap::new());
     }
 
-    let mut queue: VecDeque<crate::ir::ProcedureId> = proc_names.iter().map(|q| **q).collect();
-    let mut queued: HashSet<crate::ir::ProcedureId> = queue.iter().copied().collect();
+    let mut queue: VecDeque<ir::ProcedureId> = proc_names.iter().map(|q| **q).collect();
+    let mut queued: HashSet<ir::ProcedureId> = queue.iter().copied().collect();
 
     // Initial flows from the top level.
     let initial_flows = resolve_call_flows(
@@ -839,8 +839,8 @@ fn solve_interprocedural_taints_with_context(
     // The entry-taint worklist re-propagates a procedure every time one of its
     // callers' argument taints move, so its CFG-derived indices are built once
     // per procedure and cached rather than once per dequeue.
-    let mut graphs: HashMap<crate::ir::ProcedureId, TaintGraph<'_>> = HashMap::new();
-    let mut instance_classes_by_proc: HashMap<crate::ir::ProcedureId, LocalInstanceClasses> =
+    let mut graphs: HashMap<ir::ProcedureId, TaintGraph<'_>> = HashMap::new();
+    let mut instance_classes_by_proc: HashMap<ir::ProcedureId, LocalInstanceClasses> =
         HashMap::new();
 
     while let Some(qname) = queue.pop_front() {

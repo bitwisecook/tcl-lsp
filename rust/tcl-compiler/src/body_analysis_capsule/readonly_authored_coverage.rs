@@ -25,9 +25,10 @@
 //! keeps its own body ID, function, prepared CFG and Source SSA summary.
 
 use super::{CompilationUnit, ProcedureId};
+use crate::command_binding::ir::{Module, Procedure, ProcedureBodyKind};
+use crate::command_binding::ir_facts::ModuleBinding;
 use crate::command_binding::{RetainedSourceModuleBindings, SourceInstalledProcedureBody};
 use crate::compilation_unit::FunctionUnit;
-use crate::ir::{Module, Procedure, ProcedureBodyKind};
 use std::collections::{BTreeMap, BTreeSet};
 use tcl_names::command::{CommandAllocation, CommandAllocationSite};
 use tcl_registry::facts::FactView;
@@ -77,7 +78,10 @@ impl ReadonlyAuthoredCoverage {
         let module = &unit.ir_module;
         (module.carried_installed_lowerings.is_empty()
             && !module.installed_procedure_body_units.is_empty()
-            && !module.original_authored_declaration_body_units.is_empty())
+            && !module
+                .facts
+                .original_authored_declaration_body_units
+                .is_empty())
         .then_some(())?;
         Self::relate(unit, registry, Inventory::Pairs)
     }
@@ -116,15 +120,19 @@ impl ReadonlyAuthoredCoverage {
         inventory: Inventory,
     ) -> Option<Self> {
         let module = &unit.ir_module;
-        let retained = module.retained_source_bindings.as_deref()?;
+        let retained = module.facts.retained_source_bindings.as_deref()?;
         let rows = retained
             .positioned_for_module(module, registry)?
             .installed_procedure_body_units();
         if unit.source.as_bytes() != module.source.bytes()
-            || module.original_authored_declaration_body_units.is_empty()
+            || module
+                .facts
+                .original_authored_declaration_body_units
+                .is_empty()
             || unit.body_units.len() != module.body_units.len()
             || unit.carried_installed_lowerings.len() != module.carried_installed_lowerings.len()
             || module
+                .facts
                 .original_authored_declaration_body_units
                 .keys()
                 .chain(module.installed_procedure_body_units.keys())
@@ -137,7 +145,7 @@ impl ReadonlyAuthoredCoverage {
             by_allocation.entry(&row.allocation).or_default().push(row);
         }
         let mut by_site: BTreeMap<_, Vec<_>> = BTreeMap::new();
-        for (&id, card) in &module.original_authored_declaration_body_units {
+        for (&id, card) in &module.facts.original_authored_declaration_body_units {
             by_site.entry(card.site()).or_default().push(id);
         }
         let inputs = RelationInputs {
@@ -211,19 +219,26 @@ fn classify_lowering(
         return None;
     }
     if module
+        .facts
         .original_native_declaration_body_units
         .contains_key(&id)
         || module
+            .facts
             .original_logical_declaration_body_units
             .contains_key(&id)
         || module
+            .facts
             .original_hosted_declaration_body_units
             .contains_key(&id)
         || module.original_declaration_body_units.contains_key(&id)
     {
         return Some(Lowering::Other);
     }
-    if let Some(card) = module.original_authored_declaration_body_units.get(&id) {
+    if let Some(card) = module
+        .facts
+        .original_authored_declaration_body_units
+        .get(&id)
+    {
         return (!module.installed_procedure_body_units.contains_key(&id)
             && module.body_units.contains_key(&id)
             && unit.original_procedure_cfg_in(id, &inputs.original) == Some(&function.cfg)
@@ -294,7 +309,10 @@ fn unique_authored_source(
         .get(&installed.allocation.site)?
         .iter()
         .filter_map(|&id| {
-            let card = module.original_authored_declaration_body_units.get(&id)?;
+            let card = module
+                .facts
+                .original_authored_declaration_body_units
+                .get(&id)?;
             let procedure = module.body_units.get(&id)?;
             (module.procedure_ids.owns(id)
                 && inputs

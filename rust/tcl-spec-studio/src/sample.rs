@@ -56,7 +56,7 @@ use std::sync::Arc;
 
 use serde_json::{Value, json};
 use tcl_compiler::analyser::state::Analyser;
-use tcl_compiler::ir::CommandTokens;
+use tcl_compiler::command_binding::ir::CommandTokens;
 use tcl_compiler::registry_invocation::{
     EffectiveInvocationWord, effective_invocation_word, invocation_word_with_source,
 };

@@ -171,7 +171,7 @@ pub fn analyse(
 
 pub type OriginalNativeModuleFixture = super::native_entry::RetainedNativeFixture<(
     Arc<tcl_registry::model::ContextRegistry>,
-    tcl_compiler::ir::Module,
+    tcl_compiler::command_binding::ir::Module,
 )>;
 
 /// Retain a genuine interpreter registration/frame entry and its exact source

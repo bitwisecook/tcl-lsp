@@ -20,7 +20,7 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::collections::HashMap; // p10-parent-use
-use tcl_compiler::Module;
+use tcl_compiler::command_binding::ir::Module;
 // p10-parent-use
 use tcl_compiler::lowering::lower_to_ir;
 use tcl_compiler::var_escape::api::*;
@@ -70,10 +70,11 @@ fn implicit_escape_driver_uses_the_retained_actual_registry() {
     detached.registry_snapshot = None;
     for statement in &mut detached.top_level.statements {
         if let Some(tokens) = statement.tokens_mut() {
-            tokens.source_binding = None;
+            tokens.facts.source_binding = None;
         }
     }
-    detached.top_level.command_binding_sites = tcl_compiler::ir::CommandBindingSites::default();
+    detached.top_level.command_binding_sites =
+        tcl_compiler::command_binding::ir::CommandBindingSites::default();
     assert!(
         analyse_var_escape(&detached, false)
             .values()

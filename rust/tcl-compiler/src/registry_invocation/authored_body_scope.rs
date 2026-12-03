@@ -19,7 +19,9 @@
 //! Original standalone body source owns conditional grammar independently of frames.
 
 use crate::command_binding::SourceAnalysisEntry;
-use crate::ir::{CommandTokens, Module};
+use crate::command_binding::ir::{CommandTokens, Module};
+use crate::command_binding::ir_facts::CommandTokensBinding;
+use crate::command_binding::ir_facts::ModuleBinding;
 use std::sync::Arc;
 use tcl_lexer::{NativeScriptCommandWords, NativeWord};
 use tcl_names::namespace::SourceNamespaceKey;
@@ -52,13 +54,13 @@ impl OriginalAuthoredSourceBodyScope {
         module: &Module,
     ) -> Option<Arc<Self>> {
         if module.source_metadata_input.is_some()
-            || module.source_entry.native_entry.is_some()
-            || module.source_entry.hosted_execution_context.is_some()
-            || module.source_entry.unknown_entry
+            || module.source_entry().native_entry.is_some()
+            || module.source_entry().hosted_execution_context.is_some()
+            || module.source_entry().unknown_entry
         {
             return None;
         }
-        let binding = header.source_binding.as_ref()?;
+        let binding = header.source_binding()?;
         if let Some(geometry) =
             binding.original_authored_procedure_source_geometry(header, module.resolved_registry())
         {
@@ -75,7 +77,7 @@ impl OriginalAuthoredSourceBodyScope {
                 namespace: namespace.clone(),
                 realm: geometry.realm(),
                 registry,
-                entry: module.source_entry.clone(),
+                entry: module.source_entry().clone(),
                 profile: module.dialect_profile,
                 dialect: binding.original_source_word_dialect_for_tokens(header),
                 commands: Self::commands(body)?,
@@ -101,7 +103,7 @@ impl OriginalAuthoredSourceBodyScope {
             body: body.clone(),
             namespace: namespace.clone(),
             registry,
-            entry: module.source_entry.clone(),
+            entry: module.source_entry().clone(),
             profile: module.dialect_profile,
             realm: binding.invocation_realm()?,
             dialect: binding.original_source_word_dialect_for_tokens(header),
@@ -118,13 +120,13 @@ impl OriginalAuthoredSourceBodyScope {
         module: &Module,
     ) -> Option<Arc<Self>> {
         if module.source_metadata_input.is_some()
-            || module.source_entry.native_entry.is_some()
-            || module.source_entry.hosted_execution_context.is_some()
-            || module.source_entry.unknown_entry
+            || module.source_entry().native_entry.is_some()
+            || module.source_entry().hosted_execution_context.is_some()
+            || module.source_entry().unknown_entry
         {
             return None;
         }
-        let binding = header.source_binding.as_ref()?;
+        let binding = header.source_binding()?;
         let registry = binding
             .retained_registry_snapshot_for_tokens(header)?
             .clone();
@@ -153,7 +155,7 @@ impl OriginalAuthoredSourceBodyScope {
             body: body.clone(),
             namespace: grammar.source_namespace().clone(),
             registry,
-            entry: module.source_entry.clone(),
+            entry: module.source_entry().clone(),
             profile: module.dialect_profile,
             realm: binding.invocation_realm()?,
             dialect: binding.original_source_word_dialect_for_tokens(header),
@@ -187,7 +189,7 @@ impl OriginalAuthoredSourceBodyScope {
     pub(crate) fn original_parent_site(
         &self,
     ) -> Option<&tcl_names::command::CommandAllocationSite> {
-        self.header.source_binding.as_ref()?.invocation_site()
+        self.header.source_binding()?.invocation_site()
     }
     pub(crate) fn original_body_word(&self) -> &NativeWord {
         &self.body
@@ -347,10 +349,7 @@ impl OriginalAuthoredSourceBodyScope {
     pub(crate) fn original_analysis_attachment(
         &self,
     ) -> Option<&Arc<crate::command_binding::OriginalSourceAnalysisOwner>> {
-        self.header
-            .source_binding
-            .as_ref()?
-            .original_analysis_attachment()
+        self.header.source_binding()?.original_analysis_attachment()
     }
 
     pub(crate) fn belongs_to_original_scope(&self, original: &Self) -> bool {
@@ -367,12 +366,12 @@ impl OriginalAuthoredSourceBodyScope {
     }
 
     pub(crate) fn matches_module(&self, module: &Module) -> bool {
-        self.entry == module.source_entry
+        self.entry == module.facts.source_entry
             && self.profile == module.dialect_profile
             && module.source_metadata_input.is_none()
-            && module.source_entry.native_entry.is_none()
-            && module.source_entry.hosted_execution_context.is_none()
-            && !module.source_entry.unknown_entry
+            && module.source_entry().native_entry.is_none()
+            && module.source_entry().hosted_execution_context.is_none()
+            && !module.source_entry().unknown_entry
             && self.body.image() == &module.source
             && self.body.config() == module.native_lexer_config()
             && module
@@ -386,7 +385,7 @@ impl OriginalAuthoredSourceBodyScope {
 /// variable/cell, caller activation or successful operation.
 #[derive(Debug, Clone)]
 pub(crate) struct OriginalAuthoredFormalAliasObservation {
-    body: crate::ir::ProcedureId,
+    body: crate::command_binding::ir::ProcedureId,
     card: Arc<super::OriginalAuthoredProcedureBody>,
     original: Arc<[NativeWord]>,
     transition: tcl_registry::VariableCellAliasTransition,
@@ -430,7 +429,7 @@ enum AuthoredParameterSourceWord {
 /// Every observation is conditional on body entry, lookup and observers; this
 /// carries no physical aliases, effects, completion or Native/Normal facts.
 pub(crate) struct OriginalAuthoredParameterSourceCommand {
-    body: crate::ir::ProcedureId,
+    body: crate::command_binding::ir::ProcedureId,
     card: Arc<super::OriginalAuthoredProcedureBody>,
     original: Arc<[NativeWord]>,
     words: Vec<AuthoredParameterSourceWord>,
@@ -441,7 +440,7 @@ pub(crate) struct OriginalAuthoredParameterSourceCommand {
     obligations: [super::original_procedure_call::OriginalAuthoredBodyCallObligation; 3],
 }
 impl OriginalAuthoredParameterSourceCommand {
-    pub(crate) fn body(&self) -> crate::ir::ProcedureId {
+    pub(crate) fn body(&self) -> crate::command_binding::ir::ProcedureId {
         self.body
     }
     pub(crate) fn roles(&self) -> &[(usize, tcl_registry::ArgRole)] {
@@ -648,12 +647,12 @@ pub(crate) fn original_authored_parameter_source_command_for_module(
     module: &Module,
     registry: FactView<'_>,
 ) -> Option<OriginalAuthoredParameterSourceCommand> {
-    let retained = module.retained_source_bindings.as_deref()?;
+    let retained = module.facts.retained_source_bindings.as_deref()?;
     let positioned = retained.positioned_for_module(module, registry)?;
     retained
         .owns_original_analysis_attachment(tokens)
         .then_some(())?;
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let scope = if binding.has_original_source_layout_owner() {
         super::original_authored_scalar_invocation(tokens, registry)?;
         binding.original_authored_scalar_body_scope(tokens, registry)?
@@ -677,6 +676,7 @@ pub(crate) fn original_authored_parameter_source_command_for_module(
         .map(parameter_source_word)
         .collect::<Option<Vec<_>>>()?;
     let mut owners = module
+        .facts
         .original_authored_declaration_body_units
         .iter()
         .filter(|(id, card)| {
@@ -691,7 +691,7 @@ pub(crate) fn original_authored_parameter_source_command_for_module(
                 return false;
             }
             let mut held = false;
-            crate::ir::for_each_statement(&procedure.body, &mut |statement| {
+            crate::command_binding::ir::for_each_statement(&procedure.body, &mut |statement| {
                 held |= statement
                     .tokens()
                     .is_some_and(|actual| std::ptr::eq(actual, tokens));
@@ -706,8 +706,7 @@ pub(crate) fn original_authored_parameter_source_command_for_module(
         positioned.original_authored_declaration_source_tokens(tokens, scope, registry)?
     };
     let advice = declared
-        .source_binding
-        .as_ref()?
+        .source_binding()?
         .original_authored_declaration_scalar_layout(&declared, registry)?;
     (advice.namespace() == scope.namespace()
         && advice.original_variable_context().frame_kind

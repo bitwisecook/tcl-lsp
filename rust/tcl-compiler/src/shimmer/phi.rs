@@ -35,7 +35,7 @@ use tcl_core_types::DiagCode;
 use tcl_registry::TclType;
 use tcl_registry::value_transfer::Existence;
 
-use crate::cfg::{BlockId, Function as CfgFunction};
+use crate::command_binding::cfg::{BlockId, Function as CfgFunction};
 use crate::sccp::{SccpResult, cfg_order};
 use crate::ssa::{Phi, SsaFunction, Symbol, ValueKey, Version};
 use crate::types::{TypeKind, TypeLattice, TypeShape};

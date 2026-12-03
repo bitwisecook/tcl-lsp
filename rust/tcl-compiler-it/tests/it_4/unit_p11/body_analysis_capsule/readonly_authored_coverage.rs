@@ -19,6 +19,7 @@
 //! Moved from `tcl-compiler/src/body_analysis_capsule/readonly_authored_coverage.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
+use tcl_compiler::command_binding::ir_facts::ModuleBinding;
 use tcl_compiler::compilation_unit::CompilationUnit;
 
 fn fixture() -> (
@@ -47,7 +48,10 @@ fn readonly_authored_coverage_preserves_both_actual_analysis_inventories() {
     crate::install_surfaces();
     let (_context, unit) = fixture();
     let module = &unit.ir_module;
-    assert_eq!(module.original_authored_declaration_body_units.len(), 2);
+    assert_eq!(
+        module.facts.original_authored_declaration_body_units.len(),
+        2
+    );
     assert_eq!(module.installed_procedure_body_units.len(), 2);
     // One analysis unit per evaluated `proc`, each carrying its Installed
     // lowering: four lowerings, two units.
@@ -69,7 +73,10 @@ fn readonly_authored_coverage_preserves_both_actual_analysis_inventories() {
         );
     }
     assert!(module.source_metadata_input.is_none());
-    assert!(module.source_entry.native_entry.is_none());
+    assert!(module.source_entry().native_entry.is_none());
     assert_eq!(module.installed_procedure_body_units.len(), 2);
-    assert_eq!(module.original_authored_declaration_body_units.len(), 2);
+    assert_eq!(
+        module.facts.original_authored_declaration_body_units.len(),
+        2
+    );
 }

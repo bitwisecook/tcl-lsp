@@ -81,6 +81,7 @@ mod live;
 mod live_rename;
 pub(crate) mod reference;
 use live::LiveEntry;
+use tcl_compiler::command_binding::ir_facts::ModuleBinding;
 use tcl_registry::facts::FactView;
 mod rename;
 
@@ -88,7 +89,7 @@ use std::collections::HashMap;
 
 use tcl_lexer::LexerConfig;
 
-use tcl_compiler::ir::{CommandTokens, Module, Procedure, Script, Statement};
+use tcl_compiler::command_binding::ir::{CommandTokens, Module, Procedure, Script, Statement};
 use tcl_compiler::var_escape::ProcEscapeSummary;
 use tcl_syntax::word_rules::WordValueRules;
 
@@ -123,10 +124,16 @@ impl InliningSummaries<'_> {
     fn splices_at(&self, span: tcl_lexer::Span) -> bool {
         self.live.is_none_or(|bodies| bodies.at_body_level(span))
     }
-    fn get(&self, id: &tcl_compiler::ir::ProcedureId) -> Option<&ProcEscapeSummary> {
+    fn get(
+        &self,
+        id: &tcl_compiler::command_binding::ir::ProcedureId,
+    ) -> Option<&ProcEscapeSummary> {
         self.escapes.get(&tcl_core_types::BodyFrameId::Body(*id))
     }
-    fn selected_body(&self, tokens: &CommandTokens) -> Option<tcl_compiler::ir::ProcedureId> {
+    fn selected_body(
+        &self,
+        tokens: &CommandTokens,
+    ) -> Option<tcl_compiler::command_binding::ir::ProcedureId> {
         if let Some(id) = self
             .reference_sites
             .and_then(|sites| sites.get(&reference::site_key(tokens)?))
@@ -385,12 +392,12 @@ fn count_one(stmt: &Statement) -> usize {
 fn count_static_calls(
     module: &Module,
     summaries: &InliningSummaries<'_>,
-) -> HashMap<tcl_compiler::ir::ProcedureId, usize> {
+) -> HashMap<tcl_compiler::command_binding::ir::ProcedureId, usize> {
     let mut counts: HashMap<_, _> = module.procedures.keys().map(|id| (*id, 0)).collect();
     for body in
         std::iter::once(&module.top_level).chain(module.procedures.values().map(|proc| &proc.body))
     {
-        tcl_compiler::ir::for_each_statement(body, &mut |statement| {
+        tcl_compiler::command_binding::ir::for_each_statement(body, &mut |statement| {
             if let Statement::Call {
                 tokens: Some(tokens),
                 ..
@@ -456,6 +463,7 @@ fn trace_native_inline_decline(stage: &str, proc: &Procedure, summary: Option<&P
         "NATIVE_INLINE_DECLINE proc={} stage={stage} admission={:?} legacy_failure={} summary={:?}",
         proc.qualified_name,
         proc.body
+            .facts
             .native_compilation_admission
             .as_ref()
             .map(|admission| (
@@ -463,7 +471,7 @@ fn trace_native_inline_decline(stage: &str, proc: &Procedure, summary: Option<&P
                 admission.failure.is_some(),
                 admission.source.is_some(),
             )),
-        proc.body.native_compilation_failure.is_some(),
+        proc.body.facts.native_compilation_failure.is_some(),
         summary.map(|summary| (
             summary.pure_leaf,
             summary.frame_needed,
@@ -481,7 +489,7 @@ fn build_inlinable_map(
     module: &Module,
     summaries: &InliningSummaries<'_>,
     registry: FactView<'_>,
-) -> HashMap<tcl_compiler::ir::ProcedureId, InlineSpec> {
+) -> HashMap<tcl_compiler::command_binding::ir::ProcedureId, InlineSpec> {
     // The transform binds ordinary positional cells, ordered defaults and a
     // final rest slot. Name-only Jim headers cannot issue that activation;
     // unknown axes preserve dispatch instead of borrowing C Tcl binding.
@@ -619,7 +627,7 @@ pub fn inline_module(module: Module, registry: FactView<'_>) -> Module {
 /// `TclBody`-backed, and to no procedure the module defines.
 ///
 /// The definition each such command's `runtime_backing` names is brought into
-/// the module ([`ReferenceBodies`](tcl_compiler::ir::ReferenceBodies)) and inlined under
+/// the module ([`ReferenceBodies`](tcl_compiler::command_binding::ir::ReferenceBodies)) and inlined under
 /// the policy a procedure the module defines is: a pure leaf of at most
 /// [`SMALL_BODY_THRESHOLD`] statements, never at a site the runtime could not
 /// replay. Each site records the procedure binding the runtime holds the live
@@ -711,7 +719,7 @@ enum Inlining<'a> {
 }
 
 impl Inlining<'_> {
-    fn admits(&self, id: &tcl_compiler::ir::ProcedureId) -> bool {
+    fn admits(&self, id: &tcl_compiler::command_binding::ir::ProcedureId) -> bool {
         match self {
             Self::Everything => true,
             Self::Only(imported) | Self::Live(imported, _) => imported.ids.contains(id),
@@ -728,7 +736,7 @@ impl Inlining<'_> {
         match self {
             Self::Everything => Some(true),
             Self::Only(_) | Self::Live(..) => (module.top_level_kind
-                == tcl_compiler::ir::TopLevelKind::ProcedureBody)
+                == tcl_compiler::command_binding::ir::TopLevelKind::ProcedureBody)
                 .then_some(false),
         }
     }

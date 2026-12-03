@@ -19,14 +19,16 @@
 //! How a body uses each parameter, read from the original source words: references, forwarding, aliases, conditions and returns.
 
 use super::{LocalFacts, ProcArgTrait, ProcScan, ScanCtx};
-use crate::ir::ProcedureId;
+use crate::command_binding::ir::ProcedureId;
+use crate::command_binding::ir_facts::CommandTokensBinding;
+use crate::command_binding::ir_facts::ModuleBinding;
 use std::collections::HashSet;
 use tcl_source::limits::MAX_EXPR_NODE_DEPTH;
 
 pub(super) fn original_parameter_observation_owner(scan: ProcScan<'_>) -> Option<ProcedureId> {
     let select = || {
         let module = scan.source_module;
-        let retained = module.retained_source_bindings.as_deref()?;
+        let retained = module.facts.retained_source_bindings.as_deref()?;
         retained.positioned_for_module(module, scan.registry)?;
         let mut owners = module
             .original_source_procedure_bodies()
@@ -39,11 +41,19 @@ pub(super) fn original_parameter_observation_owner(scan: ProcScan<'_>) -> Option
         {
             return None;
         }
-        let formals = if let Some(card) = module.original_authored_declaration_body_units.get(&id) {
+        let formals = if let Some(card) = module
+            .facts
+            .original_authored_declaration_body_units
+            .get(&id)
+        {
             card.matches_procedure(module, procedure)
-        } else if let Some(card) = module.original_native_declaration_body_units.get(&id) {
+        } else if let Some(card) = module.facts.original_native_declaration_body_units.get(&id) {
             card.matches_procedure(module, procedure)
-        } else if let Some(card) = module.original_logical_declaration_body_units.get(&id) {
+        } else if let Some(card) = module
+            .facts
+            .original_logical_declaration_body_units
+            .get(&id)
+        {
             card.matches_procedure(module, procedure)
         } else {
             let topology =
@@ -329,19 +339,22 @@ pub(super) fn original_parameter_expression_config(
         ctx.source_module,
         tokens,
     )?;
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     if binding.has_original_authored_source_body_name_role_owner()
         && !binding.has_original_source_layout_owner()
     {
         let id = ctx.parameter_body?;
         let module = ctx.source_module;
         let procedure = module.body_units.get(&id)?;
-        let card = module.original_authored_declaration_body_units.get(&id)?;
+        let card = module
+            .facts
+            .original_authored_declaration_body_units
+            .get(&id)?;
         (module.procedure_ids.owns(id) && card.matches_procedure(module, procedure))
             .then_some(())?;
         let mut matches = false;
-        crate::ir::for_each_statement(&procedure.body, &mut |statement| {
-            use crate::ir::Statement;
+        crate::command_binding::ir::for_each_statement(&procedure.body, &mut |statement| {
+            use crate::command_binding::ir::Statement;
             let original = |node: &crate::expr_ast::ExprNode, original_base: Option<u32>| {
                 std::ptr::eq(node, expression) && original_base == base
             };

@@ -25,6 +25,7 @@ use super::{
 };
 use crate::analyser::state::Analyser;
 use crate::analyser::types::Severity;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::compilation_unit::ExistencePoint;
 use tcl_core_types::DiagCode;
 use tcl_registry::value_transfer::{DomainFact, Existence, FactView};
@@ -33,7 +34,7 @@ impl Analyser {
     pub(super) fn static_read_alternatives<'a>(
         &self,
         fu: &'a crate::compilation_unit::FunctionUnit,
-        procedure: &crate::ir::Procedure,
+        procedure: &crate::command_binding::ir::Procedure,
         unit: Option<&crate::compilation_unit::CompilationUnit>,
     ) -> Option<StaticReadUseScope<'a>> {
         let registry = self.profile_registry();
@@ -61,7 +62,7 @@ impl Analyser {
     pub(super) fn declared_read_flow_for_procedure(
         &self,
         fu: &crate::compilation_unit::FunctionUnit,
-        procedure: &crate::ir::Procedure,
+        procedure: &crate::command_binding::ir::Procedure,
         original_image: &tcl_lexer::SourceImage,
     ) -> Option<std::sync::Arc<crate::command_binding::DeclarationFlowReport>> {
         rbs_read_option(
@@ -90,7 +91,7 @@ impl Analyser {
 
     pub(super) fn authored_read_advice_for_procedure(
         &self,
-        procedure: &crate::ir::Procedure,
+        procedure: &crate::command_binding::ir::Procedure,
     ) -> Option<crate::script_binds::AuthoredProcedureReadAdvice> {
         rbs_read_option(
             "read_recipe",
@@ -130,7 +131,7 @@ impl Analyser {
     pub(super) fn declaration_potential_read_spans(
         &self,
         fu: &crate::compilation_unit::FunctionUnit,
-        procedure: &crate::ir::Procedure,
+        procedure: &crate::command_binding::ir::Procedure,
         declaration: &crate::script_binds::AuthoredProcedureReadAdvice,
         report: &crate::command_binding::DeclarationFlowReport,
         ctx: &ReadBeforeSetCtx<'_>,
@@ -179,7 +180,7 @@ impl Analyser {
                     data.statements.iter().enumerate().any(|(index, _)| {
                         let view = crate::ssa::SsaSourceView::at_statement(&fu.ssa, block, index);
                         view.source_tokens().is_some_and(|tokens| {
-                            tokens.variable_accesses.iter().any(|access| {
+                            tokens.facts.variable_accesses.iter().any(|access| {
                                 let original = fu.abs_span(access.source.span);
                                 original.start() <= span.start()
                                     && span.end() <= original.end()
@@ -208,7 +209,7 @@ impl Analyser {
     pub(super) fn conditional_read_spans_for_purpose(
         &self,
         fu: &crate::compilation_unit::FunctionUnit,
-        procedure: &crate::ir::Procedure,
+        procedure: &crate::command_binding::ir::Procedure,
         declaration: &crate::script_binds::AuthoredProcedureReadAdvice,
         report: Option<&crate::command_binding::DeclarationFlowReport>,
         ctx: &ReadBeforeSetCtx<'_>,
@@ -238,7 +239,7 @@ impl Analyser {
     fn original_declared_source_potential_reads(
         &self,
         fu: &crate::compilation_unit::FunctionUnit,
-        procedure: &crate::ir::Procedure,
+        procedure: &crate::command_binding::ir::Procedure,
         declaration: &crate::script_binds::AuthoredProcedureReadAdvice,
         ctx: &ReadBeforeSetCtx<'_>,
         proofs: DeclaredReadProofs<'_>,
@@ -254,8 +255,7 @@ impl Analyser {
                     let tokens = crate::ssa::SsaSourceView::at_statement(&fu.ssa, block, index)
                         .source_tokens()?;
                     tokens
-                        .source_binding
-                        .as_ref()?
+                        .source_binding()?
                         .original_declared_procedure_read_occurrences(
                             tokens,
                             input,
@@ -291,7 +291,7 @@ impl Analyser {
                     data.statements.iter().enumerate().any(|(index, _)| {
                         let view = crate::ssa::SsaSourceView::at_statement(&fu.ssa, block, index);
                         view.source_tokens().is_some_and(|tokens| {
-                            tokens.variable_accesses.iter().any(|access| {
+                            tokens.facts.variable_accesses.iter().any(|access| {
                                 let original = fu.abs_span(access.source.span);
                                 original.start() <= span.start()
                                     && span.end() <= original.end()
@@ -365,7 +365,7 @@ impl Analyser {
     fn read_is_proven_bound(
         fu: &crate::compilation_unit::FunctionUnit,
         read_reference: Option<crate::ssa::SsaReadReference>,
-        block: crate::cfg::BlockId,
+        block: crate::command_binding::cfg::BlockId,
         index: usize,
     ) -> bool {
         let point = if index == usize::MAX {
@@ -407,7 +407,7 @@ impl Analyser {
                 let Some(tokens) = view.source_tokens() else {
                     continue;
                 };
-                for access in &tokens.variable_accesses {
+                for access in &tokens.facts.variable_accesses {
                     let Some(presence) = view
                         .read_contents_presence_alternatives_at(
                             &access.source,

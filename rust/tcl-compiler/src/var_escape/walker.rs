@@ -30,7 +30,8 @@
 //! * `walk` (recursive structural traversal) and
 //!   [`analyse_script`] (the public per-proc entry point).
 
-use crate::ir::{Script, Statement};
+use crate::command_binding::ir::{Script, Statement};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::var_escape::handlers::{
     handle_normal_variable_aliases, handle_source_introspection, handle_source_name_first,
     has_expand_word,
@@ -47,7 +48,7 @@ use crate::var_escape::state::EscapeState;
 use crate::var_escape::types::{EscapeTag, ProcEscapeSummary};
 
 fn apply_original_substitution_scan(
-    tokens: Option<&crate::ir::CommandTokens>,
+    tokens: Option<&crate::command_binding::ir::CommandTokens>,
     state: &mut EscapeState,
     registry: tcl_registry::facts::FactView<'_>,
 ) {
@@ -122,8 +123,7 @@ pub(crate) fn handle_call(
 
     if let Some(normal) = tokens.as_ref().and_then(|tokens| {
         let metadata = tokens
-            .source_binding
-            .as_ref()?
+            .source_binding()?
             .original_source_metadata_for_advice(tokens, registry)
             .ok()?;
         crate::registry_invocation::normal_transfer_invocation_with_metadata_context(
@@ -316,18 +316,22 @@ fn handle_barrier(
 
 /// Reconstitute a `Statement::Barrier`-style view of an eval-shape
 /// `Statement::Block` for the escape walk.
-fn synthesise_eval_args(block_tokens: Option<&crate::ir::CommandTokens>) -> Vec<String> {
+fn synthesise_eval_args(
+    block_tokens: Option<&crate::command_binding::ir::CommandTokens>,
+) -> Vec<String> {
     block_tokens.map_or_default(|t| t.argv_texts.iter().skip(1).cloned().collect())
 }
 
-fn synthesise_uplevel_args(tokens: Option<&crate::ir::CommandTokens>) -> Vec<String> {
+fn synthesise_uplevel_args(
+    tokens: Option<&crate::command_binding::ir::CommandTokens>,
+) -> Vec<String> {
     tokens.map_or_default(|t| t.argv_texts.iter().skip(1).cloned().collect())
 }
 
 /// True when an [`Statement::Block`] was produced by relaxing
 /// `eval` (vs `namespace eval`).
 fn is_eval_block(
-    tokens: Option<&crate::ir::CommandTokens>,
+    tokens: Option<&crate::command_binding::ir::CommandTokens>,
     registry: tcl_registry::facts::FactView<'_>,
 ) -> bool {
     tokens
@@ -381,7 +385,7 @@ pub(crate) fn escape_every_name_touched(
 /// Returns `true` when *stmt* matched.
 fn escape_assign_or_incr(
     stmt: &Statement,
-    tokens: Option<&crate::ir::CommandTokens>,
+    tokens: Option<&crate::command_binding::ir::CommandTokens>,
     state: &mut EscapeState,
     registry: tcl_registry::facts::FactView<'_>,
 ) -> bool {
@@ -534,7 +538,7 @@ fn walk_dynamic_name_escape(state: &mut EscapeState, name: &str) {
 
 fn walk_assign_or_incr(
     stmt: &Statement,
-    tokens: Option<&crate::ir::CommandTokens>,
+    tokens: Option<&crate::command_binding::ir::CommandTokens>,
     state: &mut EscapeState,
     registry: tcl_registry::facts::FactView<'_>,
 ) -> bool {

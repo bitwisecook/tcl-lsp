@@ -19,12 +19,12 @@
 use std::collections::BTreeSet; // p10-parent-use
 use std::collections::HashMap; // p10-parent-use
 use std::collections::HashSet; // p10-parent-use
-use tcl_compiler::Statement;
-use tcl_compiler::cfg; // p10-parent-use
-use tcl_compiler::cfg::Block;
-use tcl_compiler::cfg::BlockId; // p10-parent-use
-use tcl_compiler::cfg::Function;
-use tcl_compiler::cfg::Terminator;
+use tcl_compiler::command_binding::cfg; // p10-parent-use
+use tcl_compiler::command_binding::cfg::Block;
+use tcl_compiler::command_binding::cfg::BlockId; // p10-parent-use
+use tcl_compiler::command_binding::cfg::Function;
+use tcl_compiler::command_binding::cfg::Terminator;
+use tcl_compiler::command_binding::ir::Statement;
 use tcl_compiler::expr_ast::ExprNode;
 use tcl_compiler::ssa::*;
 use tcl_compiler::var_refs::VarReferenceScanner; // p10-parent-use

@@ -51,6 +51,8 @@ use super::{
 };
 use crate::codegen_helpers::command_text;
 use crate::command_binding::ModuleCommandMutations;
+use crate::command_binding::ir::Module;
+use crate::command_binding::ir_facts::ModuleBinding;
 use crate::dispatch_proof::{
     DispatchEntryAssumption, DispatchProofAnalysis, analyse_original_dispatch_stability,
 };
@@ -59,7 +61,6 @@ use crate::executable_ir::{
     ExecutableTerminator, ExecutableValueId,
 };
 use crate::intervals::Interval;
-use crate::ir::Module;
 use crate::registry_invocation::InvocationMetadataContext;
 use crate::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
 use crate::types::TypeShape;
@@ -202,14 +203,14 @@ fn native_boolean_dialect(
     let metadata = InvocationMetadataContext::for_module(input.registry, input.module)?;
     if input
         .module
-        .source_entry
+        .source_entry()
         .metadata_context
         .source_analysis_input()
         != metadata.source_analysis_input()
     {
         return None;
     }
-    let entry = input.module.source_entry.native_entry.as_deref()?;
+    let entry = input.module.source_entry().native_entry.as_deref()?;
     entry
         .execution_point
         .map(tcl_native_model::InvocationDialect::of_point)
@@ -265,7 +266,7 @@ impl<'a> Lowerer<'a> {
             &module.traced_variables,
             // A source trace ledger cannot enumerate observers already installed
             // in an independently entered native frame. Retain the runtime bit.
-            module.has_dynamic_variable_trace || module.source_entry.native_entry.is_some(),
+            module.has_dynamic_variable_trace || module.source_entry().native_entry.is_some(),
             input.config,
         );
         let demotion = if input.top_level {
@@ -277,7 +278,7 @@ impl<'a> Lowerer<'a> {
             CellDemotion::procedure(
                 input
                     .escape
-                    .filter(|_| input.module.source_entry.native_entry.is_none()),
+                    .filter(|_| input.module.source_entry().native_entry.is_none()),
                 input.config,
             )
         };

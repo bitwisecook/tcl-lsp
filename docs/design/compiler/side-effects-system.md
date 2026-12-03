@@ -449,7 +449,7 @@ SideEffect {
 - `rust/tcl-registry/src/side_effects.rs` — `SideEffectTarget`,
   `ConnectionSide`, and the registry-side `SideEffect`
 - `rust/tcl-registry/src/spec.rs` — `CommandSpec::side_effects`, `SubCommand::side_effects`
-- `rust/tcl-compiler/src/ir.rs` — `Module::traced_commands` and `Module::has_dynamic_trace`
+- `rust/tcl-ir/src/module.rs` — `Module::traced_commands` and `Module::has_dynamic_trace`
 - `rust/tcl-compiler/src/lowering/mod.rs` — `trace add`/`trace remove execution` capture
 - `rust/tcl-compiler/src/gvn.rs` — `is_pure_command`, and the trace gate
   `is_pure_command_with_traces`

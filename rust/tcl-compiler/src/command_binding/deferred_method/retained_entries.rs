@@ -180,7 +180,8 @@ fn retained_instance_variables(
             grammar, policy,
         )?;
     for segment in segments {
-        let words = crate::ir::CommandTokens::from_segmented(map, context.config, segment);
+        let words =
+            crate::command_binding::ir::CommandTokens::from_segmented(map, context.config, segment);
         let values = source_effective_words(words.words(), dialect, None);
         let member = grammar.member(values.first()?.as_registry_word().literal()?)?;
         if !member.all_args_var {
@@ -269,7 +270,8 @@ pub(super) fn apply_declared_visibility(
     context: SourceExecutionContext<'_>,
     entries: &mut SourceReceiverMethodEntries,
 ) {
-    let words = crate::ir::CommandTokens::from_segmented(map, context.config, segment);
+    let words =
+        crate::command_binding::ir::CommandTokens::from_segmented(map, context.config, segment);
     let values = source_effective_words(words.words(), dialect, None);
     let Some(effect) = values
         .first()
@@ -294,7 +296,7 @@ pub(super) fn apply_declared_visibility(
 
 pub(in super::super) fn original_member_input(
     origin: &tcl_names::origin::SourceOriginId,
-    words: &crate::ir::CommandTokens,
+    words: &crate::command_binding::ir::CommandTokens,
     offset: u32,
     ordinal: usize,
     policy: tcl_syntax::naming::NamePolicyProtocol,
@@ -325,7 +327,8 @@ pub(in super::super) fn retained_method_entry(
     context: SourceExecutionContext<'_>,
 ) -> Option<SourceReceiverMethodEntry> {
     let MethodParameterSource { parameters, policy } = source;
-    let words = crate::ir::CommandTokens::from_segmented(map, context.config, segment);
+    let words =
+        crate::command_binding::ir::CommandTokens::from_segmented(map, context.config, segment);
     let values = source_effective_words(words.words(), dialect, None);
     let head = values.first()?.as_registry_word().literal()?;
     let arguments = values
@@ -411,7 +414,8 @@ fn retained_lifecycle_entries(
 ) -> Option<RetainedLifecycleEntries> {
     let mut selected = RetainedLifecycleEntries::default();
     for segment in segments {
-        let words = crate::ir::CommandTokens::from_segmented(map, context.config, segment);
+        let words =
+            crate::command_binding::ir::CommandTokens::from_segmented(map, context.config, segment);
         let values = source_effective_words(words.words(), dialect, None);
         let head = values.first()?.as_registry_word().literal()?;
         let member = grammar.member(head)?;
@@ -500,7 +504,8 @@ fn closed_instance_methods(
         .map(|method| NameBytes::from(method.name.as_bytes()))
         .collect::<super::super::BTreeSet<_>>();
     for segment in segments {
-        let words = crate::ir::CommandTokens::from_segmented(map, context.config, segment);
+        let words =
+            crate::command_binding::ir::CommandTokens::from_segmented(map, context.config, segment);
         let values = source_effective_words(words.words(), dialect, None);
         let head = values.first()?.as_registry_word().literal()?;
         let member = grammar.member(head)?;
@@ -576,7 +581,7 @@ pub(super) fn deferred_method_body(
     context: SourceExecutionContext<'_>,
 ) -> Option<DeferredSourceBody> {
     let config = context.config;
-    let words = crate::ir::CommandTokens::from_segmented(map, config, segment);
+    let words = crate::command_binding::ir::CommandTokens::from_segmented(map, config, segment);
     let values = source_effective_words(words.words(), dialect, None);
     let head = values.first()?.as_registry_word().literal()?;
     let arguments = values

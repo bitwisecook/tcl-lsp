@@ -19,8 +19,8 @@
 //! The helpers `tcl-compiler/src/gvn/tests.rs` shared with its test modules.
 
 use std::collections::HashMap as Map;
-use tcl_compiler::cfg::{BlockId, Function};
-use tcl_compiler::ir::Statement;
+use tcl_compiler::command_binding::cfg::{BlockId, Function};
+use tcl_compiler::command_binding::ir::Statement;
 use tcl_compiler::ssa::{SsaBlock, SsaFunction, SsaStatement};
 use tcl_lexer::Span;
 use tcl_registry::CommandRegistry;

@@ -20,7 +20,7 @@
 
 use super::eager::EagerInvocations;
 use super::summary_fixpoints::summary_procedure_bodies;
-use crate::ir::ProcedureId;
+use crate::command_binding::ir::ProcedureId;
 use std::collections::{HashMap, HashSet};
 
 /// Conditional factory receiver candidates at each procedure's earliest
@@ -30,7 +30,7 @@ use std::collections::{HashMap, HashSet};
 /// reporting projection.
 #[must_use]
 pub(crate) fn global_instance_classes(
-    ir_module: &crate::ir::Module,
+    ir_module: &crate::command_binding::ir::Module,
     registry: tcl_registry::facts::FactView<'_>,
 ) -> HashMap<ProcedureId, crate::taint::InstanceClassState> {
     global_instance_classes_with(
@@ -44,7 +44,7 @@ pub(crate) fn global_instance_classes(
 /// Retain the producer's complete source world once for either interprocedural
 /// summaries or their smaller receiver-only projection.
 pub(crate) fn global_instance_class_source(
-    module: &crate::ir::Module,
+    module: &crate::command_binding::ir::Module,
     registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<(
     tcl_model::input::ResolvedAnalysisInput,
@@ -52,7 +52,7 @@ pub(crate) fn global_instance_class_source(
 )> {
     let source = crate::taint::TaintSourceContext::for_module(registry, module);
     let input = source.metadata_context()?.source_analysis_input()?.clone();
-    let owner = module.retained_source_bindings.as_ref()?;
+    let owner = module.facts.retained_source_bindings.as_ref()?;
     Some((input, std::sync::Arc::clone(owner)))
 }
 
@@ -64,10 +64,10 @@ pub(crate) fn global_instance_class_source(
 /// direct top-level setup ([`EagerInvocations::named`]).
 #[must_use]
 pub(crate) fn global_instance_classes_with(
-    ir_module: &crate::ir::Module,
+    ir_module: &crate::command_binding::ir::Module,
     registry: tcl_registry::facts::FactView<'_>,
     invocations: &EagerInvocations,
-    source_bodies: &HashMap<ProcedureId, &crate::ir::Procedure>,
+    source_bodies: &HashMap<ProcedureId, &crate::command_binding::ir::Procedure>,
 ) -> HashMap<ProcedureId, crate::taint::InstanceClassState> {
     let source = crate::taint::TaintSourceContext::for_module(registry, ir_module);
     // Each statement retains its own original words and lookup horizon.
@@ -81,9 +81,9 @@ pub(crate) fn global_instance_classes_with(
             if tokens.is_some()
                 || matches!(
                     statement,
-                    crate::ir::Statement::Call { .. }
-                        | crate::ir::Statement::Barrier { .. }
-                        | crate::ir::Statement::NativeCall { .. }
+                    crate::command_binding::ir::Statement::Call { .. }
+                        | crate::command_binding::ir::Statement::Barrier { .. }
+                        | crate::command_binding::ir::Statement::NativeCall { .. }
                 )
             {
                 sites.push((statement, tokens, direct));
@@ -148,7 +148,7 @@ pub(crate) fn global_instance_classes_with(
 /// procedure, closed transitively over calls to other procedures.
 #[must_use]
 pub(crate) fn tainted_global_writes(
-    ir_module: &crate::ir::Module,
+    ir_module: &crate::command_binding::ir::Module,
     registry: tcl_registry::facts::FactView<'_>,
     global_classes: &HashMap<ProcedureId, crate::taint::InstanceClassState>,
 ) -> HashMap<ProcedureId, HashSet<String>> {
@@ -164,8 +164,8 @@ pub(crate) fn tainted_global_writes(
 }
 
 pub(super) fn tainted_global_writes_from_cfg(
-    ir_module: &crate::ir::Module,
-    cfg_module: &crate::cfg::CfgModule,
+    ir_module: &crate::command_binding::ir::Module,
+    cfg_module: &crate::command_binding::cfg::CfgModule,
     registry: tcl_registry::facts::FactView<'_>,
     global_classes: &HashMap<ProcedureId, crate::taint::InstanceClassState>,
 ) -> HashMap<ProcedureId, HashSet<String>> {
@@ -185,8 +185,8 @@ fn retain_global_call_defs(defs: &mut HashSet<String>, call_defs: &[String]) {
 }
 
 fn direct_instance_option_writes(
-    ir_module: &crate::ir::Module,
-    cfg_module: &mut crate::cfg::CfgModule,
+    ir_module: &crate::command_binding::ir::Module,
+    cfg_module: &mut crate::command_binding::cfg::CfgModule,
     registry: tcl_registry::facts::FactView<'_>,
     global_classes: &HashMap<ProcedureId, crate::taint::InstanceClassState>,
 ) -> HashMap<ProcedureId, HashSet<String>> {
@@ -195,8 +195,8 @@ fn direct_instance_option_writes(
     // Only an ownerless Module is the standalone compatibility path. A module
     // that carries source input/bindings but cannot reborrow a selected source
     // invocation must conservatively retain its existing global defs.
-    let standalone =
-        ir_module.source_metadata_input.is_none() && ir_module.retained_source_bindings.is_none();
+    let standalone = ir_module.source_metadata_input.is_none()
+        && ir_module.facts.retained_source_bindings.is_none();
     cfg_module
         .procedures
         .iter_mut()
@@ -207,7 +207,7 @@ fn direct_instance_option_writes(
             defs.retain(|name| tcl_syntax::naming::is_absolute(name));
             for block in cfg.blocks.values() {
                 for statement in &block.statements {
-                    let crate::ir::Statement::Call {
+                    let crate::command_binding::ir::Statement::Call {
                         command,
                         canonical_command,
                         args,
@@ -290,7 +290,7 @@ fn direct_instance_option_writes(
 }
 
 fn close_tainted_global_writes(
-    ir_module: &crate::ir::Module,
+    ir_module: &crate::command_binding::ir::Module,
     registry: tcl_registry::facts::FactView<'_>,
     mut writes: HashMap<ProcedureId, HashSet<String>>,
 ) -> HashMap<ProcedureId, HashSet<String>> {
@@ -298,8 +298,8 @@ fn close_tainted_global_writes(
     let mut calls: HashMap<ProcedureId, HashSet<ProcedureId>> = HashMap::new();
     for (id, procedure) in ir_module.procedures.iter() {
         let proc_calls = calls.entry(*id).or_default();
-        crate::ir::for_each_statement(&procedure.body, &mut |statement| {
-            let crate::ir::Statement::Call {
+        crate::command_binding::ir::for_each_statement(&procedure.body, &mut |statement| {
+            let crate::command_binding::ir::Statement::Call {
                 command,
                 tokens: Some(tokens),
                 ..
@@ -343,8 +343,8 @@ fn close_tainted_global_writes(
 /// deliberately CFG annotation, not command-name logic: both the receiver
 /// class and the option write come from registry descriptors.
 pub(crate) fn enrich_instance_taint_cfg(
-    ir_module: &crate::ir::Module,
-    cfg_module: &mut crate::cfg::CfgModule,
+    ir_module: &crate::command_binding::ir::Module,
+    cfg_module: &mut crate::command_binding::cfg::CfgModule,
     registry: tcl_registry::facts::FactView<'_>,
 ) -> HashMap<ProcedureId, HashSet<String>> {
     let global_classes = global_instance_classes(ir_module, registry);
@@ -352,10 +352,10 @@ pub(crate) fn enrich_instance_taint_cfg(
         direct_instance_option_writes(ir_module, cfg_module, registry, &global_classes);
     let writes = close_tainted_global_writes(ir_module, registry, direct_writes);
 
-    let annotate_calls = |cfg: &mut crate::cfg::Function| {
+    let annotate_calls = |cfg: &mut crate::command_binding::cfg::Function| {
         for block in cfg.blocks.values_mut() {
             for statement in &mut block.statements {
-                let crate::ir::Statement::Call {
+                let crate::command_binding::ir::Statement::Call {
                     command,
                     tokens: Some(tokens),
                     defs,

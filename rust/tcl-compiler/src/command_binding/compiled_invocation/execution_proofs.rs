@@ -158,7 +158,7 @@ impl SourceInvocationBinding {
     #[must_use]
     pub fn original_named_compiler_admission(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Option<&super::super::SourceNamedInvocationProof> {
         if self.native_compilation_admission == Some(NativeCompilationSelection::Unknown)
             || !tokens.original_words_match_argv_text()
@@ -398,7 +398,7 @@ impl SourceInvocationBinding {
     /// normal completion nor an evaluated-argument or native-object receipt.
     pub(crate) fn original_compiler_names_preserved_for_tokens(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> bool {
         // Implementation contract: naming.compiler.original-name-effect-separation
         // docs/design/analysis/name-resolution-proofs/original-compiler-name-effect-separation.md

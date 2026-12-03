@@ -16,13 +16,15 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
+
 fn original_tokens(
     source: &str,
     body: &str,
     offset: usize,
 ) -> (
     tcl_compiler::command_binding::SourceCommandBindings,
-    tcl_compiler::ir::CommandTokens,
+    tcl_compiler::command_binding::ir::CommandTokens,
 ) {
     original_tokens_in("tcl8.6", source, body, offset)
 }
@@ -34,7 +36,7 @@ fn original_tokens_in(
     offset: usize,
 ) -> (
     tcl_compiler::command_binding::SourceCommandBindings,
-    tcl_compiler::ir::CommandTokens,
+    tcl_compiler::command_binding::ir::CommandTokens,
 ) {
     original_tokens_in_image(
         profile,
@@ -51,7 +53,7 @@ fn original_tokens_in_image(
     offset: usize,
 ) -> (
     tcl_compiler::command_binding::SourceCommandBindings,
-    tcl_compiler::ir::CommandTokens,
+    tcl_compiler::command_binding::ir::CommandTokens,
 ) {
     let dialect = tcl_native_model::InvocationDialect::of_point(
         tcl_dialect::model::DialectPoint::of_dialect_name(Some(profile)).unwrap(),
@@ -73,7 +75,7 @@ fn original_tokens_in_image_with_config(
     config: tcl_lexer::LexerConfig,
 ) -> (
     tcl_compiler::command_binding::SourceCommandBindings,
-    tcl_compiler::ir::CommandTokens,
+    tcl_compiler::command_binding::ir::CommandTokens,
 ) {
     let registry = tcl_registry::model::ingress::static_context_for(profile).commands();
     let dialect = tcl_native_model::InvocationDialect::of_point(
@@ -99,8 +101,11 @@ fn original_tokens_in_image_with_config(
         config,
     )
     .remove(0);
-    let mut tokens =
-        tcl_compiler::ir::CommandTokens::from_segmented(&image.source_map(), config, &segment);
+    let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
+        &image.source_map(),
+        config,
+        &segment,
+    );
     bindings.stamp_original_tokens(&mut tokens);
     (bindings, tokens)
 }
@@ -159,7 +164,7 @@ fn repeated_declarations_keep_original_compilers_separate_from_body_allocations(
     let body = "expr {$n + 1}";
     let source = "foreach generation {A B} {proc p {n} {expr {$n + 1}}}; p 1; p 2";
     let (_, tokens) = original_tokens(source, body, source.find(body).unwrap());
-    let binding = tokens.source_binding.as_ref().unwrap();
+    let binding = tokens.source_binding().unwrap();
     let original = binding
         .admitted_inline_invocation()
         .expect("unchanged original expression compiler registration");
@@ -188,7 +193,7 @@ fn replaced_declaration_handler_withdraws_original_layout_advice() {
     let body = "expr {$n + 1}";
     let source = "proc expr args {return CUSTOM}; proc p {n} {expr {$n + 1}}; p 1; p 2";
     let (_, tokens) = original_tokens(source, body, source.find(body).unwrap());
-    let binding = tokens.source_binding.as_ref().unwrap();
+    let binding = tokens.source_binding().unwrap();
     let replacement = binding
         .proved_execution_target()
         .expect("known replacement procedure");
@@ -209,15 +214,9 @@ fn declaration_read_occurrences_keep_missing_reads_without_physical_ssa() {
     // installed alias, entered variable frame or successful read.
     let source = "proc p {} {namespace upvar ::ns a alias; return $missing}";
     let (_, tokens) = original_tokens(source, "return $missing", source.find("return").unwrap());
-    assert!(
-        tokens
-            .source_binding
-            .as_ref()
-            .unwrap()
-            .execution_is_unknown()
-    );
+    assert!(tokens.source_binding().unwrap().execution_is_unknown());
     let mut changed = tokens.clone();
-    changed.variable_accesses[0].original_spelling = "$different".to_owned();
+    changed.facts.variable_accesses[0].original_spelling = "$different".to_owned();
     for source in [
         "proc p {missing} {return $missing}",
         "proc p {} {global missing; return $missing}",
@@ -271,7 +270,7 @@ fn declaration_layout_keeps_its_original_table_without_a_compiler_visit() {
     let source = "proc p {mode} {switch -- $mode {a {puts A} default {puts D}}}";
     let body = "switch -- $mode {a {puts A} default {puts D}}";
     let (_bindings, tokens) = original_tokens(source, body, source.find("switch").unwrap());
-    let binding = tokens.source_binding.as_ref().unwrap();
+    let binding = tokens.source_binding().unwrap();
     assert!(!binding.execution_is_unknown());
     assert_eq!(
         binding.runtime_reachability(),
@@ -284,7 +283,8 @@ fn declaration_layout_keeps_its_original_table_without_a_compiler_visit() {
         Some("::switch")
     );
     let mut changed = tokens.clone();
-    changed.synthetic = Some(tcl_compiler::ir::SyntheticMarker::IterationBindings(None));
+    changed.synthetic =
+        Some(tcl_compiler::command_binding::ir::SyntheticMarker::IterationBindings(None));
     let source = "proc switch args {}; proc p {mode} {switch -- $mode {a {puts A}}}";
     let (_bindings, _tokens) = original_tokens(
         source,

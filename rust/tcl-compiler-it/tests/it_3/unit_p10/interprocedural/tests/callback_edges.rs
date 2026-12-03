@@ -19,6 +19,7 @@
 //! Call-graph edges from callbacks: command prefixes, traces, registry-declared invokers and instance methods.
 
 use super::*;
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 
 #[test]
 fn command_prefix_head_reads_each_shape() {
@@ -93,7 +94,7 @@ fn instance_method_callback_is_a_direct_call() {
             .flat_map(|block| &block.statements)
             .filter_map(|statement| {
                 let tokens = statement.tokens()?;
-                let binding = tokens.source_binding.as_ref()?;
+                let binding = tokens.source_binding()?;
                 Some((
                     tokens.argv_texts.first(),
                     binding.evaluated_command_word(),
@@ -182,7 +183,7 @@ fn procedure_and_method_callback_advice_requires_the_module_source_producer() {
     let identities =
         tcl_compiler::realm::document_realm_bindings_for_module(&module, registry.facts())
             .expect("retained Module source owner");
-    let analysis = |module: &tcl_compiler::ir::Module| {
+    let analysis = |module: &tcl_compiler::command_binding::ir::Module| {
         build_interprocedural_analysis(
             module,
             registry.facts(),

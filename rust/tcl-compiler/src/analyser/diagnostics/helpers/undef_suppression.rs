@@ -26,7 +26,8 @@ use super::phi_undef::{
     CallStepMap, PhiUndefCtx, PhiUndefMemo, UndefIndexMaps, build_phi_undef_index, call_steps,
     phi_can_undef,
 };
-use crate::cfg::BlockId;
+use crate::command_binding::cfg::BlockId;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::collections::HashSet;
 use tcl_dialect::model::SurfaceQuery;
@@ -302,10 +303,10 @@ fn dictionary_suppression_literal(
     bn: BlockId,
     idx: usize,
     dvar: &str,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<String> {
-    use crate::ir::Statement;
+    use crate::command_binding::ir::Statement;
 
     // Resolve the dict's value to harvest its keys.  Prefer the SCCP
     // CONST of the SPECIFIC version read by this dict-with (so
@@ -353,7 +354,7 @@ fn dictionary_suppression_literal(
         });
     }
     if literal.is_none()
-        && let Some(binding) = tokens.source_binding.as_ref()
+        && let Some(binding) = tokens.source_binding()
         && let Some(site) = binding.invocation_site()
         && let Some(report) = binding.declaration_flow_report(registry)
     {
@@ -366,7 +367,7 @@ fn dictionary_suppression_literal(
     if let Some((symbol, _)) = read
         && crate::ssa::SsaSourceView::at_statement(&fu.ssa, bn, idx)
             .source_tokens()
-            .and_then(|tokens| tokens.source_binding.as_ref())
+            .and_then(|tokens| tokens.source_binding())
             .and_then(|binding| binding.invocation_variable_reads.as_ref())
             .is_some_and(|reads| {
                 reads.native_reads.iter().any(|access| {
@@ -657,7 +658,7 @@ fn foreach_header_provably_empty(
     header_id: BlockId,
     rules: tcl_syntax::word_rules::WordValueRules,
 ) -> bool {
-    use crate::ir::Statement;
+    use crate::command_binding::ir::Statement;
     let Some(block) = fu.cfg.blocks.get(&header_id) else {
         return false;
     };

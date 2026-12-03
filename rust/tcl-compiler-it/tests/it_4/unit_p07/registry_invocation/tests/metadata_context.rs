@@ -52,12 +52,7 @@ fn retained_script_metadata_keeps_actual_context_and_effective_ordinals() {
         let tokens = last_source_tokens(source);
         let invocation = resolved_tokens_invocation_in_context(generation, &tokens)
             .expect("authentic selected invocation");
-        let realm = tokens
-            .source_binding
-            .as_ref()
-            .unwrap()
-            .invocation_realm()
-            .unwrap();
+        let realm = tokens.source_binding().unwrap().invocation_realm().unwrap();
         assert_eq!(
             invocation.with_metadata_schema(
                 generation.commands().facts(),

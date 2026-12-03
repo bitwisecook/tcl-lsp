@@ -26,9 +26,9 @@
 use std::collections::{BTreeSet, HashMap, HashSet};
 use tcl_registry::facts::FactView;
 
-use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
+use crate::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
+use crate::command_binding::ir::Statement;
 use crate::expr_ast::ExprNode;
-use crate::ir::Statement;
 use crate::math_function_binding::ExpressionMathBindings;
 use crate::ssa::{SsaFunction, SsaSourceView, Symbol, ValueKey};
 use tcl_values::expr::FoldPolicy;
@@ -115,11 +115,11 @@ impl SccpResult {
     ) -> Option<ExpressionAnalysis> {
         let input = analysis_expression_input(cfg, ssa, point)?;
         let bindings = ExpressionMathBindings::for_origin(
-            &cfg.implicit_math_invocations,
+            &cfg.facts.implicit_math_invocations,
             input.origin,
             input.base,
         )
-        .with_preparations(&cfg.expression_preparations);
+        .with_preparations(&cfg.facts.expression_preparations);
         let bindings = match point {
             ExpressionEvaluationPoint::Branch { block } => {
                 materialised_branch_bindings(cfg, block, bindings)
@@ -362,7 +362,7 @@ struct OwnedValueFactInputs {
     extra_escaping: HashSet<String>,
     traced_variables: BTreeSet<String>,
     has_dynamic_variable_trace: bool,
-    deferred_writes: crate::ir::DeferredWrites,
+    deferred_writes: crate::command_binding::ir::DeferredWrites,
     mutations: Option<crate::command_binding::ModuleCommandMutations>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     defining_class: Option<String>,

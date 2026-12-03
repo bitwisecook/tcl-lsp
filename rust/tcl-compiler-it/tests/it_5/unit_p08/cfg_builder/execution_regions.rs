@@ -20,14 +20,15 @@
 
 #![allow(unused_imports)]
 pub(crate) use super::*;
-pub(crate) use tcl_compiler::cfg::Terminator;
+pub(crate) use tcl_compiler::command_binding::cfg::Terminator;
+pub(crate) use tcl_compiler::command_binding::ir::CommandTokens;
+pub(crate) use tcl_compiler::command_binding::ir::Script;
+pub(crate) use tcl_compiler::command_binding::ir::Statement;
+pub(crate) use tcl_compiler::command_binding::ir::SyntheticMarker;
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 pub(crate) use tcl_compiler::execution_region::{
     EvaluatedBodyRegion, RegionRepetition, RegionSelection, RegionTarget,
 };
-pub(crate) use tcl_compiler::ir::CommandTokens;
-pub(crate) use tcl_compiler::ir::Script;
-pub(crate) use tcl_compiler::ir::Statement;
-pub(crate) use tcl_compiler::ir::SyntheticMarker;
 pub(crate) use tcl_source::words::SourceSite;
 pub(crate) use tcl_source::words::WordExpr;
 
@@ -103,7 +104,7 @@ mod tests {
     fn analysis_function(
         registry: &CommandRegistry,
         script: &Script,
-    ) -> tcl_compiler::cfg::Function {
+    ) -> tcl_compiler::command_binding::cfg::Function {
         let mut module = tcl_compiler::lowering::lower_to_ir("", registry.facts());
         module.top_level = script.clone();
         tcl_compiler::cfg_builder::build_cfg_with_registry(&module, false, registry.facts())
@@ -115,7 +116,7 @@ mod tests {
     fn codegen_function(
         registry: &CommandRegistry,
         script: &Script,
-    ) -> tcl_compiler::cfg::Function {
+    ) -> tcl_compiler::command_binding::cfg::Function {
         tcl_compiler::cfg_builder::build_cfg_function_with_config(
             "::p",
             script,
@@ -170,6 +171,7 @@ mod tests {
             return entry.retain(procedure.body);
         }
         let original = module
+            .facts
             .procedure_implementation_bodies
             .iter()
             .find(|body| body.command == "::p")
@@ -207,7 +209,7 @@ mod tests {
         let mut script = trusted_lifecycle_body(&source, &registry, true);
         let region = script.statements[0]
             .tokens_mut()
-            .and_then(|tokens| tokens.evaluated_body.as_deref_mut())
+            .and_then(|tokens| tokens.facts.evaluated_body.as_deref_mut())
             .expect("stock provider must produce a shared source-point lifecycle");
         assert!(region.dependencies.iter().any(|dependency| matches!(
             dependency,
@@ -246,11 +248,17 @@ mod tests {
         let cfg = codegen_function(&registry, &script);
         assert_eq!(
             cfg.analysis_edges,
-            [] as [(tcl_compiler::cfg::BlockId, tcl_compiler::cfg::BlockId); 0]
+            [] as [(
+                tcl_compiler::command_binding::cfg::BlockId,
+                tcl_compiler::command_binding::cfg::BlockId
+            ); 0]
         );
         assert_eq!(
             cfg.exception_edges,
-            [] as [(tcl_compiler::cfg::BlockId, tcl_compiler::cfg::BlockId); 0]
+            [] as [(
+                tcl_compiler::command_binding::cfg::BlockId,
+                tcl_compiler::command_binding::cfg::BlockId
+            ); 0]
         );
         let statements: Vec<_> = cfg
             .blocks
@@ -390,7 +398,10 @@ mod tests {
         );
         assert_ne!(
             cfg.exception_edges,
-            [] as [(tcl_compiler::cfg::BlockId, tcl_compiler::cfg::BlockId); 0]
+            [] as [(
+                tcl_compiler::command_binding::cfg::BlockId,
+                tcl_compiler::command_binding::cfg::BlockId
+            ); 0]
         );
         let ssa = build_ssa(&cfg, registry.facts());
         for name in ["x", "result"] {
@@ -426,7 +437,10 @@ mod tests {
             })
             .map(|(id, _)| id)
             .collect();
-        assert_ne!(exiting, [] as [&tcl_compiler::cfg::BlockId; 0]);
+        assert_ne!(
+            exiting,
+            [] as [&tcl_compiler::command_binding::cfg::BlockId; 0]
+        );
         assert!(
             cfg.exception_edges
                 .iter()
@@ -521,7 +535,10 @@ mod tests {
             | Statement::Barrier {
                 tokens: Some(tokens),
                 ..
-            } => tokens.evaluated_body.as_mut().unwrap().repetition = RegionRepetition::MayRepeat,
+            } => {
+                tokens.facts.evaluated_body.as_mut().unwrap().repetition =
+                    RegionRepetition::MayRepeat;
+            }
             _ => unreachable!(),
         }
         let cfg = analysis_function(&registry, &script);

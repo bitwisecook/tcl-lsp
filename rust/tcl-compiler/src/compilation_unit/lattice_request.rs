@@ -19,6 +19,7 @@
 //! `LatticeRequest`: one procedure's baseline-lattice build request for the memo callback, and the encoding of its parameter seeds.
 
 use super::{FunctionUnit, original_lattice_worker};
+use crate::command_binding::ir_facts::ModuleBinding;
 use std::collections::HashMap;
 use std::sync::Arc;
 use tcl_registry::facts::FactView;
@@ -40,13 +41,13 @@ pub struct LatticeRequest<'a> {
     pub(crate) original_worker_request:
         Option<&'a original_lattice_worker::OriginalLatticeRequestSeal>,
     /// Genuine lowered Module that issued this source body coordinate.
-    pub module: &'a crate::ir::Module,
+    pub module: &'a crate::command_binding::ir::Module,
     /// Exact current body for memo-result joins; neutral cached facts need no ID key.
-    pub body_id: crate::ir::ProcedureId,
+    pub body_id: crate::command_binding::ir::ProcedureId,
     /// Qualified procedure name (e.g. `::foo::bar`).
     pub qname: &'a str,
     /// The procedure body, normalised to offset 0.
-    pub body: &'a crate::ir::Script,
+    pub body: &'a crate::command_binding::ir::Script,
     /// Actual authored document whose retained carriers own the body proofs.
     pub source: &'a str,
     /// Original body base before lexical spans were normalised to zero.
@@ -56,18 +57,23 @@ pub struct LatticeRequest<'a> {
     /// Exact procedure body source, absent for unrepresented synthesised bodies.
     pub body_source: Option<&'a str>,
     /// Sealed original event descriptor; absent for ordinary procedures.
-    pub irules_event_body: Option<&'a Arc<crate::ir::SourceIrulesEventBody>>,
+    pub irules_event_body: Option<&'a Arc<crate::command_binding::ir::SourceIrulesEventBody>>,
     /// Complete module mutation obligations used by the lattice fold owner.
     pub command_trust: &'a crate::command_binding::ModuleCommandMutations,
     /// The procedure's declared parameters.
     pub params: &'a [String],
     /// Body-keyed caller-frame summaries from [`crate::cfg_builder::prepare_cfg_context`].
-    pub upvar_procs: &'a HashMap<crate::ir::ProcedureId, crate::cfg_builder::upvar_info::UpvarInfo>,
+    pub upvar_procs: &'a HashMap<
+        crate::command_binding::ir::ProcedureId,
+        crate::cfg_builder::upvar_info::UpvarInfo,
+    >,
     /// Original parameter lists keyed by the same issued body IDs.
-    pub proc_params: &'a HashMap<crate::ir::ProcedureId, Vec<String>>,
+    pub proc_params: &'a HashMap<crate::command_binding::ir::ProcedureId, Vec<String>>,
     /// Outer-place MAY summaries keyed by the same issued body IDs.
-    pub global_write_procs:
-        &'a HashMap<crate::ir::ProcedureId, crate::cfg_builder::global_write_info::GlobalWriteInfo>,
+    pub global_write_procs: &'a HashMap<
+        crate::command_binding::ir::ProcedureId,
+        crate::cfg_builder::global_write_info::GlobalWriteInfo,
+    >,
     /// Closed module command state used to resolve effective direct-call
     /// targets and `interp alias` argument prefixes.
     pub command_bindings: &'a crate::command_binding::ModuleCommandBindings,
@@ -101,7 +107,7 @@ pub struct LatticeRequest<'a> {
     /// typing).  Sourced from [`crate::signature_scan`] so the standalone and
     /// incremental builds derive an identical set from the same source.
     pub known_classes: &'a [String],
-    /// Literal variable-trace target names from [`crate::ir::Module::
+    /// Literal variable-trace target names from [`crate::command_binding::ir::Module::
     /// traced_variables`] (sorted, mirroring `known_classes`) — a
     /// whole-module fact SCCP's trace-safety gate needs (see
     /// [`crate::sccp::sccp`]).  Folded into the memo key like
@@ -118,7 +124,7 @@ pub struct LatticeRequest<'a> {
     /// context*). Folded into the memo key like `traced_variables`: a
     /// `rename` anywhere in the module re-keys every procedure's lattice.
     pub analysis_context: &'a crate::value_transfer::AnalysisContextKey,
-    /// [`crate::ir::Module::has_dynamic_variable_trace`] — `true` when a
+    /// [`crate::command_binding::ir::Module::has_dynamic_variable_trace`] — `true` when a
     /// variable-trace install/remove call targets a non-literal name
     /// anywhere in the module, which SCCP must treat as "every variable is
     /// potentially traced". Whole-module, folded into the memo key
@@ -138,7 +144,7 @@ impl LatticeRequest<'_> {
         let Some(procedure) = self.original_source_procedure() else {
             return Metadata::Unavailable;
         };
-        let Some(retained) = self.module.retained_source_bindings.as_ref() else {
+        let Some(retained) = self.module.facts.retained_source_bindings.as_ref() else {
             return Metadata::Unavailable;
         };
         if self.lexer_config != self.module.lexer_config.nested().normalized()
@@ -157,7 +163,7 @@ impl LatticeRequest<'_> {
         {
             return Metadata::Unavailable;
         }
-        match &self.module.source_entry.metadata_context {
+        match &self.module.source_entry().metadata_context {
             Metadata::Standalone if self.source_metadata_input.is_none() => Metadata::Standalone,
             Metadata::Supplied(context) if self.source_metadata_input.is_none() => {
                 Metadata::Supplied(Arc::clone(context))
@@ -186,7 +192,7 @@ impl LatticeRequest<'_> {
     /// Genuine original declaration in this request's current source and issuer.
     /// Independent declaration cards retain their purpose; no allocation follows.
     #[must_use]
-    pub fn original_source_procedure(&self) -> Option<&crate::ir::Procedure> {
+    pub fn original_source_procedure(&self) -> Option<&crate::command_binding::ir::Procedure> {
         (self.module.source.try_text().ok()? == self.source).then_some(())?;
         let procedure = self
             .module
@@ -201,7 +207,7 @@ impl LatticeRequest<'_> {
             return None;
         }
         let mut body = procedure.body.clone();
-        crate::lattice_rebase::rebase_script(&mut body, -i64::from(procedure.span.start()));
+        tcl_ir::rebase::rebase_script(&mut body, -i64::from(procedure.span.start()));
         (&body == self.body).then_some(procedure)
     }
 }

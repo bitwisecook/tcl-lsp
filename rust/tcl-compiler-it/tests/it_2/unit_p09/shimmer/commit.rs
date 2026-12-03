@@ -20,7 +20,7 @@ mod tests {
     use self::src_scope::*;
     mod src_scope {
 
-        pub use tcl_compiler::ir::Statement;
+        pub use tcl_compiler::command_binding::ir::Statement;
 
         pub use tcl_compiler::shimmer::commit::*;
 

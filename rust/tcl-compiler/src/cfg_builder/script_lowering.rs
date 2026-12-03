@@ -20,8 +20,8 @@
 
 use super::split_points::{NextFailure, SplitPoint, is_literal_assignment};
 use super::{CfgBuilder, MAX_LOWER_DEPTH};
-use crate::cfg::Terminator;
-use crate::ir::{CommandBindingSite, Script, Statement};
+use crate::command_binding::cfg::Terminator;
+use crate::command_binding::ir::{CommandBindingSite, Script, Statement};
 use tcl_lexer::Span;
 
 impl CfgBuilder<'_> {
@@ -189,19 +189,19 @@ impl CfgBuilder<'_> {
     }
 
     pub(super) fn lower_script(&mut self, script: &Script, block_name: &str) -> Option<String> {
-        for proof in &script.expression_preparations {
+        for proof in &script.facts.expression_preparations {
             if !self.expression_preparations.contains(proof) {
                 self.expression_preparations.push(proof.clone());
             }
         }
-        for proof in &script.implicit_math_invocations {
+        for proof in &script.facts.implicit_math_invocations {
             if !self.implicit_math_invocations.contains(proof) {
                 self.implicit_math_invocations.push(proof.clone());
             }
         }
         let previous_source =
             std::mem::replace(&mut self.current_source, script.executed_source.clone());
-        if self.faithful_exceptions && script.native_compilation_failure.is_some() {
+        if self.faithful_exceptions && script.facts.native_compilation_failure.is_some() {
             // Compilation happens before this chunk's first source effect.
             // Analysis must not retain fictitious stores or calls preceding the
             // rejected syntax. Execution retains source instructions separately
@@ -360,13 +360,16 @@ impl CfgBuilder<'_> {
                     return Some(current.to_owned());
                 }
                 if let Some(context) = error_context {
-                    self.inline_body_error_sites
-                        .push(crate::cfg::InlineBodyErrorSite {
+                    self.inline_body_error_sites.push(
+                        crate::command_binding::cfg::InlineBodyErrorSite {
                             span: *span,
-                            context: crate::cfg::BodyErrorContext::Registry(*context),
+                            context: crate::command_binding::cfg::BodyErrorContext::Registry(
+                                *context,
+                            ),
                             region: *span,
-                            compiled: crate::cfg::CompiledAt::NEVER,
-                        });
+                            compiled: crate::command_binding::cfg::CompiledAt::NEVER,
+                        },
+                    );
                 }
                 let owns_inline_region = self
                     .command_boundary_sites
@@ -437,11 +440,12 @@ impl CfgBuilder<'_> {
         let nested_from = block_count(self);
         let tail = self.lower_script(body, entry);
         if let Some(site) = owner {
-            self.body_scripts.push(crate::cfg::BodyScript {
-                owner: site.clone(),
-                entry: self.bid(entry),
-                nested: nested_from..block_count(self),
-            });
+            self.body_scripts
+                .push(crate::command_binding::cfg::BodyScript {
+                    owner: site.clone(),
+                    entry: self.bid(entry),
+                    nested: nested_from..block_count(self),
+                });
         }
         tail
     }

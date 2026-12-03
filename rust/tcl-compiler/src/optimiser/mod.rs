@@ -104,8 +104,9 @@ use crate::compilation_unit::CompilationUnit;
 /// isolation.
 pub(crate) const MAX_OPTIMISER_WALK_DEPTH: tcl_core_types::RecursionLimit =
     tcl_core_types::RecursionLimit(256);
+use crate::command_binding::ir::Module as IrModule;
+use crate::command_binding::ir_facts::ModuleBinding;
 use crate::interprocedural::InterproceduralAnalysis;
-use crate::ir::Module as IrModule;
 use crate::ssa::ValueKey;
 
 // Optimisation diagnostic
@@ -398,7 +399,7 @@ impl<'a> PassContext<'a> {
             self.dialect,
         );
         self.ir_module
-            .and_then(|module| module.source_entry.invocation_dialect)
+            .and_then(|module| module.source_entry().invocation_dialect)
             .map_or(policy, |dialect| policy.with_invocation_dialect(dialect))
     }
 

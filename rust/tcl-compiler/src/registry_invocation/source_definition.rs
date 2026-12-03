@@ -16,7 +16,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use crate::ir::CommandTokens;
+use crate::command_binding::ir::CommandTokens;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::ArgRole;
 use tcl_registry::facts::FactView;
@@ -35,7 +36,7 @@ pub(crate) fn original_logical_source_definition_layout(
     input: &ResolvedAnalysisInput,
     tokens: &CommandTokens,
 ) -> Option<OriginalLogicalSourceDefinitionLayout> {
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     // A stronger layout keeps its own terminal selection route.
     if binding.has_original_source_layout_owner() {
         return None;

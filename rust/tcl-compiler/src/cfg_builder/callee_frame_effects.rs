@@ -19,7 +19,8 @@
 //! What a resolved callee does to the frame of its call: registry write roles, `upvar` summaries and outer-scope writes.
 
 use super::{CfgBuilder, ResolvedUpvarEffects, statement_has_literal_head, summary_candidates};
-use crate::ir::{CommandTokens, Statement};
+use crate::command_binding::ir::{CommandTokens, Statement};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use rustc_hash::FxHashSet;
 use std::collections::BTreeSet;
 
@@ -77,7 +78,7 @@ impl CfgBuilder<'_> {
         };
         if self.widen_oo_dispatch
             && let Some(tokens) = tokens
-            && let Some(binding) = tokens.source_binding.as_ref()
+            && let Some(binding) = tokens.source_binding()
             && let Some(head) = summary_candidates::original_head(tokens)
             && binding
                 .lookup_command_word(&head)
@@ -136,7 +137,7 @@ impl CfgBuilder<'_> {
     fn extend_upvar_effects(
         &self,
         combined: &mut ResolvedUpvarEffects,
-        id: crate::ir::ProcedureId,
+        id: crate::command_binding::ir::ProcedureId,
         arguments: tcl_registry::InvocationArguments<'_>,
     ) {
         let (Some(info), Some(params)) = (self.upvar_procs.get(&id), self.proc_params.get(&id))
@@ -276,7 +277,7 @@ impl CfgBuilder<'_> {
             let Some(head) = summary_candidates::original_head(child) else {
                 continue;
             };
-            if child.source_binding.as_ref().is_some_and(
+            if child.source_binding().is_some_and(
                 super::super::command_binding::SourceInvocationBinding::targets_only_source_procedures,
             ) {
                 summarised.insert(head);

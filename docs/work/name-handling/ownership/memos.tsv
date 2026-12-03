@@ -81,7 +81,7 @@ rust/tcl-compiler/src/deferred_writes/supplied.rs	analysis-memo	SourceScan:OnceC
 rust/tcl-compiler/src/environment_ingress.rs	analysis-memo	CELL:Box	-	1
 rust/tcl-compiler/src/environment_ingress.rs	analysis-memo	CELL:OnceLock	-	1
 rust/tcl-compiler/src/interprocedural.rs	analysis-memo	EMPTY_OBJECT_TYPES:LazyLock	-	1
-rust/tcl-compiler/src/ir.rs	analysis-memo	STRUCTURED_IR_SEGMENT_STACK:thread_local	-	1
+rust/tcl-ir/src/lib.rs	analysis-memo	STRUCTURED_IR_SEGMENT_STACK:thread_local	-	1
 rust/tcl-compiler/src/lowering/configuration.rs	analysis-memo	MEMO:OnceLock	-	1
 rust/tcl-compiler/src/object_types.rs	analysis-memo	EMPTY:OnceLock	-	1
 rust/tcl-names/src/origin.rs	analysis-memo	INTERNER:OnceLock	-	1

@@ -18,9 +18,10 @@
 
 //! Procedure, iRules event body, method and class-relation definitions.
 
-use super::command_tokens::CommandTokens;
-use super::procedure_identity::{ProcedureBodyKind, ProcedureId};
-use super::script::{ExecutionNamespace, Script};
+use crate::Facts;
+use crate::command_tokens::CommandTokens;
+use crate::procedure_identity::{ProcedureBodyKind, ProcedureId};
+use crate::script::{ExecutionNamespace, Script};
 use tcl_lexer::{LexerConfig, Span};
 use tcl_registry::definer::{CallableRole, MemberReceiver};
 
@@ -28,13 +29,13 @@ use tcl_registry::definer::{CallableRole, MemberReceiver};
 
 /// A procedure definition.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct Procedure {
+pub struct Procedure<F: Facts> {
     /// Short procedure name.
     pub name: String,
     /// Fully qualified name (e.g. `::ns::proc`).
     pub qualified_name: String,
     /// Original source publication geometry; no Native binding or body admission.
-    pub publication: Option<crate::signature_scan::scope::SignatureSourceCommand>,
+    pub publication: Option<F::Command>,
     /// Original allocating instruction; source bytes and display labels cannot replace it.
     pub declaration_site: Option<tcl_names::command::CommandAllocationSite>,
     /// Body frame purpose, independent of the reporting label.
@@ -44,7 +45,7 @@ pub struct Procedure {
     /// Source span of the definition.
     pub span: Span,
     /// Procedure body.
-    pub body: Script,
+    pub body: Script<F>,
     /// Raw parameter list text.
     pub params_raw: String,
     /// Source text of the body (`None` for synthetic procs like `when`).
@@ -66,21 +67,21 @@ pub struct Procedure {
 /// producer. This source contract supplies conditional frame policy only;
 /// it establishes no worker, epoch, entered event, Normal or current value.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct SourceIrulesEventBody {
+pub struct SourceIrulesEventBody<F: Facts> {
     event: String,
     event_word: Option<tcl_lexer::NativeWord>,
     pub(super) declaration: Span,
-    pub(super) body: std::sync::Arc<Script>,
+    pub(super) body: std::sync::Arc<Script<F>>,
     pub(super) image: tcl_lexer::SourceImage,
     pub(super) config: LexerConfig,
     pub(super) registry: tcl_registry::RegistrySemanticKey,
 }
 
-impl SourceIrulesEventBody {
-    pub(crate) fn from_lowering(
+impl<F: Facts> SourceIrulesEventBody<F> {
+    pub fn from_lowering(
         event: &str,
         declaration: Span,
-        body: &Script,
+        body: &Script<F>,
         image: tcl_lexer::SourceImage,
         config: LexerConfig,
         registry: tcl_registry::facts::FactView<'_>,
@@ -123,9 +124,9 @@ impl SourceIrulesEventBody {
             .flatten()
     }
 
-    pub(crate) fn owns_procedure(
+    pub fn owns_procedure(
         &self,
-        procedure: &Procedure,
+        procedure: &Procedure<F>,
         image: &tcl_lexer::SourceImage,
         config: LexerConfig,
         registry: tcl_registry::facts::FactView<'_>,
@@ -137,29 +138,33 @@ impl SourceIrulesEventBody {
     }
 
     /// Full original source/configuration correspondence, without event reachability.
+    /// The source span of the whole `when` declaration.
+    #[must_use]
+    pub const fn declaration(&self) -> Span {
+        self.declaration
+    }
+
+    /// The event body as it was lowered, at its absolute offsets.
+    #[must_use]
+    pub fn body(&self) -> &Script<F> {
+        &self.body
+    }
+
+    /// The lexical grammar the body was lowered under.
+    #[must_use]
+    pub const fn lexer_config(&self) -> LexerConfig {
+        self.config
+    }
+
+    /// The registry the body was lowered against.
+    #[must_use]
+    pub const fn registry_key(&self) -> &tcl_registry::RegistrySemanticKey {
+        &self.registry
+    }
+
     #[must_use]
     pub fn matches_source(&self, image: &tcl_lexer::SourceImage, config: LexerConfig) -> bool {
         &self.image == image && self.config == config
-    }
-
-    pub(crate) fn conditional_lattice_entry(
-        &self,
-        body: &Script,
-        config: LexerConfig,
-        registry: tcl_registry::facts::FactView<'_>,
-    ) -> Option<crate::var_resolve::ResolveContext> {
-        if config != self.config.nested().normalized()
-            || self.registry != registry.snapshot().semantic_key()
-        {
-            return None;
-        }
-        let mut expected = self.body.as_ref().clone();
-        crate::lattice_rebase::rebase_script(&mut expected, -i64::from(self.declaration.start()));
-        (expected == *body).then(|| self.conditional_entry())
-    }
-
-    pub(crate) fn conditional_entry(&self) -> crate::var_resolve::ResolveContext {
-        crate::connection_scope::event_resolve_context(&self.event)
     }
 }
 
@@ -168,7 +173,7 @@ impl SourceIrulesEventBody {
 /// Compiles like [`Procedure`] but carries class context for
 /// interprocedural analysis and devirtualisation.
 #[derive(Debug, Clone, PartialEq)]
-pub struct MethodDef {
+pub struct MethodDef<F: Facts> {
     /// Issued owner of the retained definition script; not a class allocation.
     pub definition_scope: Option<ProcedureId>,
     /// Enclosing class name.
@@ -178,7 +183,7 @@ pub struct MethodDef {
     /// Parameter names.
     pub params: Vec<String>,
     /// Method body.
-    pub body: Script,
+    pub body: Script<F>,
     /// Current namespace used to resolve command heads in the method body.
     /// `TclOO` selects the receiver's object namespace at runtime; other
     /// registry definer families can name their definition target exactly.
@@ -193,15 +198,8 @@ pub struct MethodDef {
     /// therefore impure for O126 purposes, even though the write looks
     /// like a plain local `set`. Used by interprocedural method-purity.
     pub instance_vars: std::collections::HashSet<String>,
-    /// Actual unanimous entered receiver state, independent of lexical class labels.
-    pub(crate) original_receiver_context: Option<
-        std::sync::Arc<
-            crate::command_binding::original_receiver_body_context::OriginalReceiverBodyContext,
-        >,
-    >,
-    /// Original counted `ParamList` producer; it grants no entered activation.
-    pub(crate) original_parameters:
-        Option<std::sync::Arc<crate::command_binding::formal_topology::OriginalFormalTopology>>,
+    /// Binding's entered receiver context and counted formal topology.
+    pub facts: F::Method,
 }
 
 /// The kind of a class method.
@@ -277,7 +275,7 @@ pub struct OoDefinitionEvidence {
     /// must fall back to whole-module widening.
     pub dynamic_class_relations: bool,
     /// At least one executable definition/member body could not be published
-    /// through [`Module::executable_script_roots`]. This includes dynamic or
+    /// through [`Module::executable_script_roots`](crate::Module::executable_script_roots). This includes dynamic or
     /// otherwise unsupported definer bodies, accessor/configuration scripts,
     /// and definitions nested in a method frame that the source-root post-pass
     /// does not revisit. Whole-module command-effect consumers must fail closed
@@ -289,10 +287,10 @@ pub struct OoDefinitionEvidence {
 /// One selected class-relation member and its original enclosing definer.
 /// Source vectors retain their producers; class labels supply reporting only.
 #[derive(Debug, Clone, PartialEq)]
-pub struct ClassRelation {
-    pub(crate) declaring_class: String,
-    pub(crate) definer: std::sync::Arc<CommandTokens>,
-    pub(crate) member: std::sync::Arc<CommandTokens>,
-    pub(crate) target_word: usize,
-    pub(crate) body_word: usize,
+pub struct ClassRelation<F: Facts> {
+    pub declaring_class: String,
+    pub definer: std::sync::Arc<CommandTokens<F>>,
+    pub member: std::sync::Arc<CommandTokens<F>>,
+    pub target_word: usize,
+    pub body_word: usize,
 }

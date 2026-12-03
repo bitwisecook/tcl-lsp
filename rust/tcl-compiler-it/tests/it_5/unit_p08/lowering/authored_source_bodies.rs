@@ -25,6 +25,7 @@ pub(crate) use super::{
 };
 
 mod tests {
+    use tcl_compiler::command_binding::ir_facts::ModuleBinding;
 
     #[test]
     fn original_authored_reporting_labels_preserve_distinct_unpublished_body_ids() {
@@ -35,7 +36,12 @@ mod tests {
             registry.facts(),
         );
         assert!(module.procedures.is_empty());
-        assert!(module.original_native_declaration_body_units.is_empty());
+        assert!(
+            module
+                .facts
+                .original_native_declaration_body_units
+                .is_empty()
+        );
         let bodies = module
             .original_source_procedure_bodies()
             .collect::<Vec<_>>();
@@ -51,10 +57,10 @@ mod tests {
             assert!(procedure.publication.is_none());
             assert_eq!(
                 procedure.body_kind,
-                tcl_compiler::ir::ProcedureBodyKind::OriginalDeclaration
+                tcl_compiler::command_binding::ir::ProcedureBodyKind::OriginalDeclaration
             );
             assert!(procedure.body.executed_source.is_none());
-            assert!(procedure.body.native_compilation_admission.is_none());
+            assert!(procedure.body.facts.native_compilation_admission.is_none());
         }
     }
 }

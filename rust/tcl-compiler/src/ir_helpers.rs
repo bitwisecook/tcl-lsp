@@ -35,11 +35,11 @@ pub(crate) use materialized_footprint::{
 #[cfg(test)]
 use tcl_lexer::{LexerConfig, SourceMap};
 
+pub(crate) use crate::command_binding::ir::ExecutionNamespace;
+#[cfg(test)]
+use crate::command_binding::ir::{CommandTokens, Statement};
 #[cfg(test)]
 use crate::expr_ast::ExprNode;
-pub(crate) use crate::ir::ExecutionNamespace;
-#[cfg(test)]
-use crate::ir::{CommandTokens, Statement};
 
 mod command_words;
 mod evaluated_substitutions;

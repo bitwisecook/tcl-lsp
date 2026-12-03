@@ -242,7 +242,10 @@ impl<'a> InvocationMetadataContext<'a> {
     /// Borrow a Module's retained input only for the actual source producer.
     /// Missing input, changed grammar/profile and foreign command stores refuse.
     #[must_use]
-    pub fn for_module(registry: FactView<'_>, module: &'a crate::ir::Module) -> Option<Self> {
+    pub fn for_module(
+        registry: FactView<'_>,
+        module: &'a crate::command_binding::ir::Module,
+    ) -> Option<Self> {
         Self::for_source_input(
             registry,
             module.source_metadata_input.as_ref()?,
@@ -317,7 +320,7 @@ impl<'a> From<&'a ContextRegistry> for InvocationMetadataContext<'a> {
 /// input remains owned by the Module even when this query refuses its use.
 pub(crate) fn retained_module_metadata_context(
     registry: FactView<'_>,
-    module: &crate::ir::Module,
+    module: &crate::command_binding::ir::Module,
 ) -> Option<std::sync::Arc<ContextRegistry>> {
     Some(
         InvocationMetadataContext::for_module(registry, module)?

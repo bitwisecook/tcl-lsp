@@ -21,9 +21,9 @@
 use super::{
     ProcSummaryInputs, ProcTaintSummary, TaintBasis, formal_names_match, source_formal_arity,
 };
-use crate::cfg::Terminator;
+use crate::command_binding::cfg::Terminator;
+use crate::command_binding::ir::ProcedureId;
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
-use crate::ir::ProcedureId;
 use crate::ssa::{SsaFunction, Symbol, ValueKey};
 use crate::taint::{
     LocalInstanceClasses, TaintCtx, TaintGraph, TaintLattice, TaintPropagationInputs,
@@ -297,7 +297,7 @@ pub(super) fn run_propagation(
     interproc: Option<&crate::interprocedural::InterproceduralAnalysis>,
     source: TaintSourceContext<'_>,
     param_taints: Option<&HashMap<String, TaintLattice>>,
-    summaries: &HashMap<crate::ir::ProcedureId, ProcTaintSummary>,
+    summaries: &HashMap<crate::command_binding::ir::ProcedureId, ProcTaintSummary>,
 ) -> HashMap<ValueKey, TaintLattice> {
     propagate_taints(
         graph,
@@ -319,8 +319,8 @@ pub(super) fn return_ctx<'a>(
     registry: FactView<'a>,
     interproc: Option<&'a crate::interprocedural::InterproceduralAnalysis>,
     source: TaintSourceContext<'a>,
-    known: &'a HashSet<crate::ir::ProcedureId>,
-    summaries: &'a HashMap<crate::ir::ProcedureId, ProcTaintSummary>,
+    known: &'a HashSet<crate::command_binding::ir::ProcedureId>,
+    summaries: &'a HashMap<crate::command_binding::ir::ProcedureId, ProcTaintSummary>,
     instance_classes: &'a LocalInstanceClasses,
 ) -> TaintCtx<'a> {
     TaintCtx {
@@ -348,10 +348,10 @@ pub(super) fn return_ctx<'a>(
 /// direct callees' summaries) instead of re-running the propagation here.
 pub type InferProcSummaryFn<'a> = dyn FnMut(
         &CompilationUnit,
-        crate::ir::ProcedureId,
+        crate::command_binding::ir::ProcedureId,
         Option<&crate::interprocedural::InterproceduralAnalysis>,
-        &HashSet<crate::ir::ProcedureId>,
-        &HashMap<crate::ir::ProcedureId, ProcTaintSummary>,
+        &HashSet<crate::command_binding::ir::ProcedureId>,
+        &HashMap<crate::command_binding::ir::ProcedureId, ProcTaintSummary>,
     ) -> ProcTaintSummary
     + 'a;
 

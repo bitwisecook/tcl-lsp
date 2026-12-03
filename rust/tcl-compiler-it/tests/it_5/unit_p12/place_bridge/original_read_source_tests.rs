@@ -20,9 +20,9 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::sync::Arc;
+use tcl_compiler::command_binding::ir::SyntheticMarker;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::compilation_unit::UnitBuildOptions;
-use tcl_compiler::ir::SyntheticMarker;
 use tcl_compiler::registry_invocation::OwnedInvocationMetadataContext;
 use tcl_model::input::ResolvedAnalysisInput;
 
@@ -104,7 +104,7 @@ fn original_cfg_argument_phase_without_metadata_clobbers_its_consumers() {
         })
         .expect("actual foreach argv boundary");
     let mut withdrawn = function.cfg.clone();
-    withdrawn.metadata_context = OwnedInvocationMetadataContext::Unavailable;
+    withdrawn.facts.metadata_context = OwnedInvocationMetadataContext::Unavailable;
     let points = tcl_compiler::variable_bindings::build_point_resolve_contexts(
         &withdrawn,
         &withdrawn.name,
@@ -164,7 +164,7 @@ fn original_return_argument_source_is_retained_at_the_return_point() {
         .blocks
         .iter()
         .find_map(|(&block, body)| match &body.terminator {
-            Some(tcl_compiler::cfg::Terminator::Return {
+            Some(tcl_compiler::command_binding::cfg::Terminator::Return {
                 tokens: Some(tokens),
                 value: Some(_),
                 ..

@@ -18,7 +18,7 @@
 
 //! Where a `catch` or `try` body splits into blocks, and how the statement after a split may fail.
 
-use crate::ir::Statement;
+use crate::command_binding::ir::Statement;
 
 /// How a protected region's scripts split their statements into blocks in an
 /// analysis build, so that every point at which the region can fail ends a

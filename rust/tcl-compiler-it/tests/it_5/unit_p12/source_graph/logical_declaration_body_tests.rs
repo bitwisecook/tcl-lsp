@@ -21,6 +21,7 @@
 
 use tcl_compiler::analyser::state::Analyser;
 use tcl_compiler::analyser::types::AnalysisResult;
+use tcl_compiler::command_binding::ir_facts::ModuleBinding;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::compilation_unit::UnitBuildOptions;
 use tcl_compiler::source_graph::*;
@@ -69,18 +70,19 @@ fn logical_declaration_body_joins_its_issued_readonly_card_without_execution() {
         .next()
         .expect("original source declaration");
     let module = &unit.ir_module;
-    assert!(module.source_entry.native_entry.is_none());
+    assert!(module.source_entry().native_entry.is_none());
     let (id, body) = procedure_body_for_declaration(SOURCE, &analysis, module, declaration)
         .expect("the genuine current Logical card owns its readonly body");
     assert!(
         module
+            .facts
             .original_logical_declaration_body_units
             .contains_key(&id)
     );
     assert!(std::ptr::eq(module.body_units.get(&id).unwrap(), body));
     assert!(body.publication.is_none());
     assert!(body.body.executed_source.is_none());
-    assert!(body.body.native_compilation_admission.is_none());
+    assert!(body.body.facts.native_compilation_admission.is_none());
     assert!(
         body.body
             .namespace_context
@@ -118,7 +120,10 @@ fn logical_declaration_body_refuses_foreign_or_changed_source_owners() {
                 ));
             }
             2 => {
-                changed.original_logical_declaration_body_units.remove(&id);
+                changed
+                    .facts
+                    .original_logical_declaration_body_units
+                    .remove(&id);
             }
             3 => {
                 changed
@@ -139,7 +144,7 @@ fn logical_declaration_body_refuses_foreign_or_changed_source_owners() {
             }
             5 => {
                 changed.body_units.get_mut(&id).unwrap().body_kind =
-                    tcl_compiler::ir::ProcedureBodyKind::Named;
+                    tcl_compiler::command_binding::ir::ProcedureBodyKind::Named;
             }
             6 => {
                 changed.body_units.get_mut(&id).unwrap().name = "foreign".into();

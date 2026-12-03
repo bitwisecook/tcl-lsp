@@ -25,7 +25,9 @@ use tcl_registry::facts::FactView;
 use super::{
     ModuleCommandBindings, SourceAnalysisEntry, SourceAnalysisOptions, SourceCommandBindings,
 };
-use crate::ir::{Module, Procedure, TopLevelKind};
+use crate::command_binding::ir::{Module, Procedure, TopLevelKind};
+use crate::command_binding::ir_facts::CommandTokensBinding;
+use crate::command_binding::ir_facts::ModuleBinding;
 use tcl_names::variable::VariableExecutionFrame;
 use tcl_registry::RegistrySemanticKey;
 
@@ -33,11 +35,10 @@ impl SourceCommandBindings {
     /// Match only this collector's genuine original analysis-owner attachment.
     pub(crate) fn owns_original_analysis_attachment(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> bool {
         tokens
-            .source_binding
-            .as_ref()
+            .source_binding()
             .and_then(|binding| binding.original_analysis_owner.as_ref())
             .zip(self.original_analysis_owner.as_ref())
             .is_some_and(|(actual, original)| Arc::ptr_eq(actual, original))
@@ -64,10 +65,16 @@ pub struct RetainedSourceModuleBindings {
     registry: RegistrySemanticKey,
     observed: ModuleCommandBindings,
     positioned: Arc<SourceCommandBindings>,
-    procedures: std::collections::BTreeMap<crate::ir::ProcedureId, OriginalProcedureSource>,
-    installed_procedures:
-        std::collections::BTreeMap<crate::ir::ProcedureId, OriginalProcedureSource>,
-    methods: std::collections::BTreeMap<crate::ir::ProcedureId, OriginalMethodSource>,
+    procedures: std::collections::BTreeMap<
+        crate::command_binding::ir::ProcedureId,
+        OriginalProcedureSource,
+    >,
+    installed_procedures: std::collections::BTreeMap<
+        crate::command_binding::ir::ProcedureId,
+        OriginalProcedureSource,
+    >,
+    methods:
+        std::collections::BTreeMap<crate::command_binding::ir::ProcedureId, OriginalMethodSource>,
     realms: ModuleRealmMemo,
 }
 
@@ -148,7 +155,7 @@ impl RetainedSourceModuleBindings {
             .chain(module.methods.values().map(|m| &m.body));
         bodies.into_iter().any(|body| {
             let mut found = false;
-            crate::ir::for_each_statement(body, &mut |statement| {
+            crate::command_binding::ir::for_each_statement(body, &mut |statement| {
                 if found {
                     return;
                 }
@@ -229,7 +236,7 @@ impl RetainedSourceModuleBindings {
 /// This source signature supplies no entered procedure or native frame.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct OriginalProcedureSource {
-    body_kind: crate::ir::ProcedureBodyKind,
+    body_kind: crate::command_binding::ir::ProcedureBodyKind,
     publication: Option<crate::signature_scan::scope::SignatureSourceCommand>,
     declaration_site: Option<tcl_names::command::CommandAllocationSite>,
     name: String,
@@ -263,7 +270,7 @@ impl OriginalProcedureSource {
                 .body
                 .statements
                 .iter()
-                .map(crate::ir::Statement::span)
+                .map(crate::command_binding::ir::Statement::span)
                 .collect(),
         }
     }
@@ -288,25 +295,25 @@ impl OriginalProcedureSource {
                 .body
                 .statements
                 .iter()
-                .map(crate::ir::Statement::span))
+                .map(crate::command_binding::ir::Statement::span))
     }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct OriginalMethodSource {
-    definition_scope: Option<crate::ir::ProcedureId>,
-    kind: crate::ir::MethodKind,
+    definition_scope: Option<crate::command_binding::ir::ProcedureId>,
+    kind: crate::command_binding::ir::MethodKind,
     declaration: Option<tcl_lexer::Span>,
     parameters: Vec<String>,
-    execution_namespace: crate::ir::ExecutionNamespace,
-    body: Arc<crate::ir::Script>,
+    execution_namespace: crate::command_binding::ir::ExecutionNamespace,
+    body: Arc<crate::command_binding::ir::Script>,
     receiver_context:
         Option<Arc<super::original_receiver_body_context::OriginalReceiverBodyContext>>,
     original_parameters: Option<Arc<super::formal_topology::OriginalFormalTopology>>,
 }
 
 impl OriginalMethodSource {
-    fn retain(method: &crate::ir::MethodDef) -> Self {
+    fn retain(method: &crate::command_binding::ir::MethodDef) -> Self {
         Self {
             definition_scope: method.definition_scope,
             kind: method.kind,
@@ -314,20 +321,20 @@ impl OriginalMethodSource {
             parameters: method.params.clone(),
             execution_namespace: method.execution_namespace.clone(),
             body: Arc::new(method.body.clone()),
-            receiver_context: method.original_receiver_context.clone(),
-            original_parameters: method.original_parameters.clone(),
+            receiver_context: method.facts.original_receiver_context.clone(),
+            original_parameters: method.facts.original_parameters.clone(),
         }
     }
 
-    fn matches(&self, method: &crate::ir::MethodDef) -> bool {
+    fn matches(&self, method: &crate::command_binding::ir::MethodDef) -> bool {
         self.definition_scope == method.definition_scope
             && self.kind == method.kind
             && self.declaration == method.span
             && self.parameters == method.params
             && self.execution_namespace == method.execution_namespace
             && self.body.as_ref() == &method.body
-            && self.receiver_context == method.original_receiver_context
-            && self.original_parameters == method.original_parameters
+            && self.receiver_context == method.facts.original_receiver_context
+            && self.original_parameters == method.facts.original_parameters
     }
 }
 
@@ -372,7 +379,7 @@ impl SuppliedSourceAnalysisIssuance {
     fn matches(&self, module: &Module, registry: FactView<'_>) -> bool {
         self.registry == registry.snapshot().semantic_key()
             && self.grammar == module.native_lexer_config()
-            && self.entry == module.source_entry
+            && self.entry == module.facts.source_entry
             && module.source_metadata_input.as_ref() == Some(&self.input)
             && self.entry.metadata_context.source_analysis_input() == Some(&self.input)
     }
@@ -389,7 +396,7 @@ pub(crate) struct FreshNativeSourceAnalysis<'a> {
 impl FreshNativeSourceAnalysis<'_> {
     pub(crate) fn matches_tokens(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
     ) -> bool {
         self.retained.owns_original_analysis_attachment(tokens)
@@ -466,13 +473,13 @@ impl RetainedSourceModuleBindings {
     ) -> Option<Arc<Self>> {
         if bindings.root_origin.as_ref()?.source_image() != &module.source
             || bindings.lexer_config != Some(module.native_lexer_config())
-            || bindings.compilation_scope != module.source_entry.compilation_scope
+            || bindings.compilation_scope != module.source_entry().compilation_scope
         {
             return None;
         }
         Some(Arc::new(Self {
             source: module.source.clone(),
-            entry: module.source_entry.clone(),
+            entry: module.source_entry().clone(),
             supplied_source: supplied_source
                 .filter(|issued| issued.matches(module, registry))
                 .cloned(),
@@ -514,7 +521,7 @@ impl RetainedSourceModuleBindings {
     #[must_use]
     pub fn matches_module(&self, module: &Module, registry: FactView<'_>) -> bool {
         self.source == module.source
-            && self.entry == module.source_entry
+            && self.entry == module.facts.source_entry
             && self.entry.metadata_context.source_analysis_input()
                 == module.source_metadata_input.as_ref()
             && self.grammar == module.native_lexer_config()
@@ -535,7 +542,7 @@ impl RetainedSourceModuleBindings {
         registry: FactView<'_>,
     ) -> Option<&tcl_names::namespace::SourceNamespaceKey> {
         (self.source == module.own_source()
-            && self.entry == module.source_entry
+            && self.entry == module.facts.source_entry
             && self.entry.metadata_context.source_analysis_input()
                 == module.source_metadata_input.as_ref()
             && self.grammar == module.native_lexer_config()
@@ -590,7 +597,7 @@ impl RetainedSourceModuleBindings {
         &self,
         module: &Module,
         registry: FactView<'_>,
-        id: crate::ir::ProcedureId,
+        id: crate::command_binding::ir::ProcedureId,
         body: &Procedure,
     ) -> bool {
         let Some(positioned) = self.positioned_for_module(module, registry) else {
@@ -609,9 +616,9 @@ impl RetainedSourceModuleBindings {
             return false;
         };
         if point.conditional_region().is_some()
-            || module.source_entry.source_point_entry.as_ref() != Some(point)
+            || module.source_entry().source_point_entry.as_ref() != Some(point)
             || point.input() != input
-            || module.source_entry.native_entry.is_some()
+            || module.source_entry().native_entry.is_some()
             || input.has_hosted_source_name_context()
             || !positioned
                 .original_analysis_owner()
@@ -619,7 +626,7 @@ impl RetainedSourceModuleBindings {
             || !matches!(root.kind(), tcl_names::origin::SourceOriginKind::InheritedPoint { parent, source }
                 if parent == &point.source_origin() && source == &module.source)
             || !module.procedure_ids.owns(id)
-            || body.body_kind != crate::ir::ProcedureBodyKind::OriginalDeclaration
+            || body.body_kind != crate::command_binding::ir::ProcedureBodyKind::OriginalDeclaration
             || !module
                 .body_units
                 .get(&id)
@@ -665,7 +672,7 @@ impl RetainedSourceModuleBindings {
         &'a self,
         module: &'a Module,
         registry: FactView<'_>,
-        id: crate::ir::ProcedureId,
+        id: crate::command_binding::ir::ProcedureId,
         body: &'a Procedure,
     ) -> Option<InheritedEmptyInstalledReportCustody<'a>> {
         let positioned = self.positioned_for_module(module, registry)?;
@@ -674,9 +681,9 @@ impl RetainedSourceModuleBindings {
         let root = positioned.source_origin()?;
         let allocation = module.installed_procedure_body_units.get(&id)?;
         if point.conditional_region().is_some()
-            || module.source_entry.source_point_entry.as_ref() != Some(point)
+            || module.source_entry().source_point_entry.as_ref() != Some(point)
             || point.input() != input
-            || module.source_entry.native_entry.is_some()
+            || module.source_entry().native_entry.is_some()
             || input.has_hosted_source_name_context()
             || !positioned
                 .original_analysis_owner()
@@ -684,7 +691,7 @@ impl RetainedSourceModuleBindings {
             || !matches!(root.kind(), tcl_names::origin::SourceOriginKind::InheritedPoint { parent, source }
                 if parent == &point.source_origin() && source == &module.source)
             || !module.procedure_ids.owns(id)
-            || body.body_kind != crate::ir::ProcedureBodyKind::Installed
+            || body.body_kind != crate::command_binding::ir::ProcedureBodyKind::Installed
             || !module
                 .body_units
                 .get(&id)
@@ -734,7 +741,7 @@ impl RetainedSourceModuleBindings {
     pub(crate) fn original_procedure_formals_for_module(
         &self,
         module: &Module,
-        body_id: crate::ir::ProcedureId,
+        body_id: crate::command_binding::ir::ProcedureId,
         registry: FactView<'_>,
     ) -> Option<crate::signature_scan::formal_parameters::SourceProcedureFormalTopology> {
         let positioned = self.positioned_for_module(module, registry)?;
@@ -745,8 +752,8 @@ impl RetainedSourceModuleBindings {
         if !retained.matches(procedure)
             || !matches!(
                 procedure.body_kind,
-                crate::ir::ProcedureBodyKind::Named
-                    | crate::ir::ProcedureBodyKind::OriginalDeclaration
+                crate::command_binding::ir::ProcedureBodyKind::Named
+                    | crate::command_binding::ir::ProcedureBodyKind::OriginalDeclaration
             )
         {
             return None;
@@ -775,7 +782,7 @@ impl RetainedSourceModuleBindings {
     #[must_use]
     pub fn matches_original_procedure_summary(
         &self,
-        id: crate::ir::ProcedureId,
+        id: crate::command_binding::ir::ProcedureId,
         procedure: &Procedure,
     ) -> bool {
         let Some(original) = self.procedures.get(&id) else {
@@ -788,7 +795,7 @@ impl RetainedSourceModuleBindings {
     /// as an original procedure or as an installed recovered body.
     pub(crate) fn matches_summary_body(
         &self,
-        id: crate::ir::ProcedureId,
+        id: crate::command_binding::ir::ProcedureId,
         procedure: &Procedure,
     ) -> bool {
         self.matches_original_procedure_summary(id, procedure)
@@ -798,10 +805,10 @@ impl RetainedSourceModuleBindings {
     /// Installed analysis source under its separately issued body ID.
     pub(crate) fn matches_installed_procedure_summary(
         &self,
-        id: crate::ir::ProcedureId,
+        id: crate::command_binding::ir::ProcedureId,
         procedure: &Procedure,
     ) -> bool {
-        procedure.body_kind == crate::ir::ProcedureBodyKind::Installed
+        procedure.body_kind == crate::command_binding::ir::ProcedureBodyKind::Installed
             && self
                 .installed_procedures
                 .get(&id)
@@ -811,8 +818,8 @@ impl RetainedSourceModuleBindings {
     /// Original issued method header and body coordinates, without a receiver entry.
     pub(crate) fn matches_original_method_summary(
         &self,
-        id: crate::ir::ProcedureId,
-        method: &crate::ir::MethodDef,
+        id: crate::command_binding::ir::ProcedureId,
+        method: &crate::command_binding::ir::MethodDef,
     ) -> bool {
         self.methods
             .get(&id)
@@ -824,7 +831,7 @@ impl RetainedSourceModuleBindings {
     pub(crate) fn original_logical_source_slot_for_body(
         &self,
         module: &Module,
-        body: crate::ir::ProcedureId,
+        body: crate::command_binding::ir::ProcedureId,
         registry: FactView<'_>,
     ) -> Option<tcl_names::command::SourceCommandKey> {
         if !module.procedure_ids.owns(body) {
@@ -841,7 +848,11 @@ impl RetainedSourceModuleBindings {
         let original_slot = |id, procedure: &Procedure| {
             let site = procedure.declaration_site.as_ref()?;
             Arc::ptr_eq(&site.source, positioned.root_origin.as_ref()?).then_some(())?;
-            if let Some(card) = module.original_logical_declaration_body_units.get(&id) {
+            if let Some(card) = module
+                .facts
+                .original_logical_declaration_body_units
+                .get(&id)
+            {
                 card.matches_procedure(module, procedure).then_some(())?;
                 Some(tcl_names::command::SourceCommandKey::authored(
                     tcl_syntax::naming::authored_source_command_spelling(
@@ -862,11 +873,10 @@ impl RetainedSourceModuleBindings {
 
     pub(crate) fn owns_original_analysis_attachment(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> bool {
         tokens
-            .source_binding
-            .as_ref()
+            .source_binding()
             .and_then(|binding| binding.original_analysis_owner.as_ref())
             .zip(self.positioned.original_analysis_owner.as_ref())
             .is_some_and(|(actual, original)| Arc::ptr_eq(actual, original))
@@ -875,7 +885,7 @@ impl RetainedSourceModuleBindings {
     #[cfg(debug_assertions)]
     pub(crate) fn trace_original_body_compiler_census(
         &self,
-        body: crate::ir::ProcedureId,
+        body: crate::command_binding::ir::ProcedureId,
         span: tcl_lexer::Span,
         input: &tcl_model::input::ResolvedAnalysisInput,
         registry: FactView<'_>,
@@ -888,7 +898,7 @@ impl RetainedSourceModuleBindings {
     /// Runtime and Native attachment remain unchanged and may be unavailable.
     pub(crate) fn original_compiler_syntax_alternatives<'a>(
         &'a self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         input: &tcl_model::input::ResolvedAnalysisInput,
         registry: FactView<'_>,
     ) -> Option<Vec<super::compiler_inventory::OriginalCompilerArgumentSyntax<'a>>> {
@@ -909,10 +919,13 @@ impl RetainedSourceModuleBindings {
     /// Authenticate the complete written source carrier under this Module's
     /// original interpretation. This supplies source ownership independently of
     /// compiler visitation, Native handler admission and read/store receipts.
-    pub(crate) fn owns_original_tokens(&self, tokens: &crate::ir::CommandTokens) -> bool {
+    pub(crate) fn owns_original_tokens(
+        &self,
+        tokens: &crate::command_binding::ir::CommandTokens,
+    ) -> bool {
         // naming.source.original-direct-token-owner
         // docs/design/analysis/name-resolution-proofs/original-direct-token-owner.md
-        let Some(binding) = tokens.source_binding.as_ref() else {
+        let Some(binding) = tokens.source_binding() else {
             return false;
         };
         if !self.owns_original_analysis_attachment(tokens)
@@ -942,8 +955,8 @@ impl RetainedSourceModuleBindings {
     pub(crate) fn owns_original_body_tokens(
         &self,
         module: &Module,
-        body: crate::ir::ProcedureId,
-        tokens: &crate::ir::CommandTokens,
+        body: crate::command_binding::ir::ProcedureId,
+        tokens: &crate::command_binding::ir::CommandTokens,
         registry: FactView<'_>,
     ) -> bool {
         let Some(input) = module.source_metadata_input.as_ref() else {
@@ -955,7 +968,7 @@ impl RetainedSourceModuleBindings {
         else {
             return false;
         };
-        let Some(binding) = tokens.source_binding.as_ref() else {
+        let Some(binding) = tokens.source_binding() else {
             return false;
         };
         if !self.matches_module(module, registry)
@@ -970,7 +983,11 @@ impl RetainedSourceModuleBindings {
             return false;
         }
         if binding.has_original_logical_source_advice() {
-            let Some(card) = module.original_logical_declaration_body_units.get(&body) else {
+            let Some(card) = module
+                .facts
+                .original_logical_declaration_body_units
+                .get(&body)
+            else {
                 return false;
             };
             if !card.matches_procedure(module, procedure) {

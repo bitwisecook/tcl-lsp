@@ -19,6 +19,7 @@
 //! Original Authored/Standalone MAY grammar, independent of Native execution.
 
 use super::{CommandTokens, InvocationFacts, ResolvedStatementInvocation};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::facts::FactView;
 
 /// Sealed source metadata from the exact retained store and complete original vector.
@@ -186,7 +187,7 @@ pub(crate) fn original_authored_source_structure(
     if tokens.synthetic.is_some() || !tokens.original_words_match_argv_text() {
         return None;
     }
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let metadata = binding
         .original_source_metadata_for_advice(tokens, registry)
         .ok()?;
@@ -248,7 +249,7 @@ impl AuthoredSourceVariableAccess {
 pub(crate) fn authored_script_scalar_context_has_no_known_counterevidence(
     tokens: &CommandTokens,
 ) -> bool {
-    let Some(binding) = tokens.source_binding.as_ref() else {
+    let Some(binding) = tokens.source_binding() else {
         return false;
     };
     let variables = &binding.variable_context;
@@ -269,7 +270,7 @@ pub(crate) fn authored_script_scalar_context_has_no_known_counterevidence(
 }
 
 pub(crate) fn authored_script_scalar_context_is_quiet(tokens: &CommandTokens) -> bool {
-    let Some(binding) = tokens.source_binding.as_ref() else {
+    let Some(binding) = tokens.source_binding() else {
         return false;
     };
     authored_script_scalar_context_has_no_known_counterevidence(tokens)
@@ -410,8 +411,7 @@ pub(crate) fn original_authored_script_scalar_variable(
     let (namespace, policy) = trace_authored_script_option(
         "scalar.root_scope",
         tokens
-            .source_binding
-            .as_ref()?
+            .source_binding()?
             .original_standalone_script_variable_scope(tokens, registry),
     )?;
     let source = trace_authored_script_option(
@@ -465,8 +465,7 @@ fn original_possible_sink_structure(
         return None;
     }
     let candidate = tokens
-        .source_binding
-        .as_ref()?
+        .source_binding()?
         .original_standalone_script_catalogue_candidate(tokens, registry)?;
     let config = candidate.original_head().name_input().lexer_config();
     let mut dialect = candidate.original_source_dialect()?;
@@ -546,8 +545,7 @@ impl AuthoredSourceTaintInvocation {
         let strong = trace_authored_script_option(
             "sink.root_scope",
             tokens
-                .source_binding
-                .as_ref()?
+                .source_binding()?
                 .original_standalone_script_variable_scope(tokens, registry),
         )
         .and_then(|_| {
@@ -619,13 +617,11 @@ impl AuthoredSourceTaintInvocation {
             return false;
         };
         let issued = tokens
-            .source_binding
-            .as_ref()
+            .source_binding()
             .and_then(|binding| binding.original_analysis_attachment())
             .zip(
                 self.tokens
-                    .source_binding
-                    .as_ref()
+                    .source_binding()
                     .and_then(|binding| binding.original_analysis_attachment()),
             )
             .is_some_and(|(actual, held)| std::sync::Arc::ptr_eq(actual, held));

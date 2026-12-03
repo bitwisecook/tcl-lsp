@@ -415,7 +415,7 @@ impl super::SourceInvocationBinding {
     /// Original root namespace row, independent of the source entry's current frame.
     pub(crate) fn original_native_root_namespace_context(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<SourceNamespaceKey> {
         let advice = self.original_conditional_operand_layout_advice(tokens, registry)?;

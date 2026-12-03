@@ -22,7 +22,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use tcl_registry::facts::FactView;
 
-use crate::cfg::{BlockId, Function};
+use crate::command_binding::cfg::{BlockId, Function};
 use crate::place_bridge::{read_places_at, terminator_read_places_at};
 use crate::state_ssa::{
     CfgStatePosition, StateClobber, StateDef, StateOp, StatePhi, StateSite, StateSsa,
@@ -145,7 +145,7 @@ fn collect_accesses(
 }
 
 fn collect_terminator_accesses(
-    terminator: &crate::cfg::Terminator,
+    terminator: &crate::command_binding::cfg::Terminator,
     block: BlockId,
     points: &PointResolveContexts,
     registry: FactView<'_>,
@@ -183,7 +183,7 @@ fn collect_terminator_accesses(
 }
 
 fn collect_statement_accesses(
-    statement: &crate::ir::Statement,
+    statement: &crate::command_binding::ir::Statement,
     point: (BlockId, usize),
     points: &PointResolveContexts,
     registry: FactView<'_>,

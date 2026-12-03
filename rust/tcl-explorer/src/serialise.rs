@@ -256,7 +256,7 @@ fn snapshot_body_key(
     snapshot
         .unit
         .body_id
-        .map(tcl_compiler::ir::ProcedureId::reporting_key)
+        .map(tcl_compiler::command_binding::ir::ProcedureId::reporting_key)
         .or_else(|| {
             std::ptr::eq(snapshot.unit, &raw const result.unit.top_level)
                 .then(|| root_body_key(result))

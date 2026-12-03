@@ -54,9 +54,9 @@ use tcl_registry::value_transfer::{
 };
 use tcl_registry::{InvocationWord, InvocationWordKind, InvocationWords, ResolvedInvocation};
 
+use crate::command_binding::ir::{CommandTokens, Statement};
 #[cfg(test)]
 use crate::expr_ast::ExprNode;
-use crate::ir::{CommandTokens, Statement};
 use crate::sccp::{BuiltinFoldInputs, FoldTrust, TraceInputs};
 use crate::ssa::{SsaFunction, SsaStatement, Symbol, ValueKey, Version};
 use tcl_values::expr::FoldPolicy;
@@ -233,10 +233,10 @@ type Lattice<'a, S1, S2> = (
 
 /// The `catch` of a flattened region, and where the state its script runs over
 /// is: the words the analysis build keeps beside the statement that ends the
-/// region ([`crate::cfg::CatchEnd`]).
+/// region ([`crate::command_binding::cfg::CatchEnd`]).
 pub(crate) struct CatchEndRecord {
     /// The block before the body.
-    pub(crate) entry: crate::cfg::BlockId,
+    pub(crate) entry: crate::command_binding::cfg::BlockId,
     /// The `catch` as a call, in the form it has when it is not flattened.
     pub(crate) call: Statement,
 }
@@ -285,14 +285,14 @@ pub(crate) struct LatticeDriver<'a> {
     preserved: RefCell<HashMap<ValueKey, Version>>,
     /// The statements whose last evaluation certainly raised where a handler
     /// is thrown to ([`crate::sccp::SccpResult::raised`]).
-    raised: RefCell<HashSet<(crate::cfg::BlockId, usize)>>,
+    raised: RefCell<HashSet<(crate::command_binding::cfg::BlockId, usize)>>,
     /// Whether the run reads how the procedure completes
     /// ([`crate::sccp::ModuleRun::reads_exits`]): a statement that certainly
     /// raises ends its path in every block.
     reads_exits: bool,
     /// The statements whose last evaluation certainly raised where no
     /// handler takes the throw ([`crate::sccp::RunCompletion::raises`]).
-    uncaught: RefCell<HashSet<(crate::cfg::BlockId, usize)>>,
+    uncaught: RefCell<HashSet<(crate::command_binding::cfg::BlockId, usize)>>,
     /// Whether the current sweep applied a call whose completion no re-run
     /// decided ([`crate::sccp::RunCompletion::undecided`]).
     undecided: Cell<bool>,
@@ -321,7 +321,7 @@ pub(crate) struct LatticeDriver<'a> {
     /// the host, not the script, binds it.
     existence_initial_global: bool,
     /// The function's flattened `catch` regions, by the name of the block that
-    /// ends each ([`crate::cfg::Function::catch_ends`]).
+    /// ends each ([`crate::command_binding::cfg::Function::catch_ends`]).
     catch_ends: RefCell<HashMap<String, CatchEndRecord>>,
     /// The existence rung where the scripts of the statement being evaluated
     /// start, when it is not the point the statement stands at: before the
@@ -722,7 +722,7 @@ impl<'a> LatticeDriver<'a> {
     /// context's seeds revision.
     pub(crate) fn in_module(
         mut self,
-        cfg: &'a crate::cfg::Function,
+        cfg: &'a crate::command_binding::cfg::Function,
         run: crate::sccp::ModuleRun<'a>,
     ) -> Self {
         self.function = &cfg.name;
@@ -733,13 +733,13 @@ impl<'a> LatticeDriver<'a> {
                         continue;
                     };
                     let proof = crate::math_function_binding::ExpressionMathBindings::for_origin(
-                        &cfg.implicit_math_invocations,
+                        &cfg.facts.implicit_math_invocations,
                         cfg.statement_sources
                             .get(&(*block_id, index))
                             .and_then(Option::as_deref),
                         *expr_base,
                     )
-                    .with_preparations(&cfg.expression_preparations)
+                    .with_preparations(&cfg.facts.expression_preparations)
                     .preparation_for_context(&context);
                     self.expression_preparations
                         .entry(statement.span())
@@ -852,7 +852,7 @@ impl<'a> LatticeDriver<'a> {
                 registry,
                 traced_variables: &EMPTY_NAMES,
                 has_dynamic_variable_trace: false,
-                deferred_writes: &crate::ir::NO_DEFERRED_WRITES,
+                deferred_writes: &crate::command_binding::ir::NO_DEFERRED_WRITES,
                 analysis_context: None,
                 existence: None,
             },
@@ -966,7 +966,7 @@ static EMPTY_NAMES: BTreeSet<String> = BTreeSet::new();
 pub(crate) struct ProvenReadFacts<'a> {
     values: &'a HashMap<ValueKey, LatticeValue>,
     folded_types: Option<&'a HashMap<ValueKey, FoldedType>>,
-    reached: &'a HashSet<crate::cfg::BlockId>,
+    reached: &'a HashSet<crate::command_binding::cfg::BlockId>,
     /// The registry whose const-folds prove a whole-word command
     /// substitution; `None` proves none.
     folds: Option<tcl_registry::facts::FactView<'a>>,
@@ -1072,7 +1072,7 @@ struct LatticeInputs<'a, S1, S2> {
     ssa: &'a SsaFunction,
     /// The operation the uses are read at, where the SSA binds a spelling
     /// per operation ([`SsaFunction::var_symbol_at`]).
-    point: Option<(crate::cfg::BlockId, usize)>,
+    point: Option<(crate::command_binding::cfg::BlockId, usize)>,
     /// How each operand's word substitutes, in operand order.
     sources: Vec<OperandSource>,
     /// The writes the enclosing evaluations have made before this

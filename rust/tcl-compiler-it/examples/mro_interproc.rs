@@ -47,8 +47,8 @@ use tcl_compiler::analyser::class_lattice::{
 };
 use tcl_compiler::analyser::state::Analyser;
 use tcl_compiler::analyser::types::{AnalysisResult, ClassDef};
+use tcl_compiler::command_binding::ir::Statement;
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::ir::Statement;
 use tcl_registry::CommandRegistry;
 
 /// Lossless-enough `usize`→`f64` for percentage reporting (counts fit u32).

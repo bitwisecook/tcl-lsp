@@ -23,7 +23,8 @@
 
 use super::super::PassContext;
 use crate::command_binding::SourceCommandDefinitionKind;
-use crate::ir::{CommandTokens, Procedure, Script, Statement};
+use crate::command_binding::ir::{CommandTokens, Procedure, Script, Statement};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use std::collections::{BTreeMap, BTreeSet};
 use tcl_lexer::{ExecutablePart, NativeWord, SourceImage, Span};
 use tcl_names::command::CommandAllocation;
@@ -79,11 +80,12 @@ pub(super) struct Inventory {
 impl Inventory {
     pub fn capture(
         ctx: &PassContext<'_>,
-        module: &crate::ir::Module,
+        module: &crate::command_binding::ir::Module,
         procedure: &Procedure,
     ) -> Option<Self> {
         let source = procedure.body.executed_source.as_deref()?;
         let mut originals = module
+            .facts
             .procedure_implementation_bodies
             .iter()
             .filter(|body| {
@@ -158,7 +160,7 @@ impl Inventory {
         if !self.visited.insert(offset) {
             return;
         }
-        let Some(binding) = tokens.source_binding.as_ref() else {
+        let Some(binding) = tokens.source_binding() else {
             self.complete = false;
             return;
         };
@@ -537,7 +539,7 @@ impl Inventory {
                 self.complete = false;
                 return;
             };
-            let Some(binding) = parent.source_binding.as_ref() else {
+            let Some(binding) = parent.source_binding() else {
                 self.complete = false;
                 return;
             };

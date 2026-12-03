@@ -22,9 +22,9 @@ use super::definition_taint::{colour_from_rendered, evaluate_taint_def_at};
 use super::registry_colours::reg_colour;
 use super::source_context::{TaintPropagationInputs, TaintSourceContext};
 use super::{TaintCtx, TaintLattice};
-use crate::cfg::{BlockId, Function as CfgFunction};
+use crate::command_binding::cfg::{BlockId, Function as CfgFunction};
+use crate::command_binding::ir::Statement;
 use crate::interprocedural::InterproceduralAnalysis;
-use crate::ir::Statement;
 use crate::rendered_properties::RenderedValueProps;
 use crate::sccp::{SccpResult, cfg_order};
 use crate::ssa::{SsaFunction, Symbol, ValueKey};
@@ -217,11 +217,12 @@ pub(crate) fn propagate_taints(
     // resolution in `interproc_call_taint` is O(1) rather than
     // O(procedures) per call site. The solve's summaries take
     // precedence (their key set).
-    let known_procs: Option<HashSet<crate::ir::ProcedureId>> = match (taint_summaries, interproc) {
-        (Some(s), _) => Some(s.keys().copied().collect()),
-        (None, Some(ia)) => Some(ia.procedures.keys().copied().collect()),
-        (None, None) => None,
-    };
+    let known_procs: Option<HashSet<crate::command_binding::ir::ProcedureId>> =
+        match (taint_summaries, interproc) {
+            (Some(s), _) => Some(s.keys().copied().collect()),
+            (None, Some(ia)) => Some(ia.procedures.keys().copied().collect()),
+            (None, None) => None,
+        };
     let ctx = TaintCtx {
         registry,
         ssa,

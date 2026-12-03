@@ -28,7 +28,7 @@ use std::collections::{HashMap, HashSet};
 pub use tcl_registry::Arity;
 use tcl_registry::value_transfer::{ExactValue, NumericValue};
 
-use crate::ir::ProcedureId;
+use crate::command_binding::ir::ProcedureId;
 use tcl_model::side_effects::EffectRegion;
 
 mod completion;
@@ -349,7 +349,7 @@ pub struct MethodSummary {
     pub class_name: String,
     /// Method kind: `"method"` / `"classmethod"` / `"constructor"` /
     /// `"destructor"`.
-    pub method_kind: crate::ir::MethodKind,
+    pub method_kind: crate::command_binding::ir::MethodKind,
     /// Instance variables the method reads.
     pub reads_instance_vars: HashSet<String>,
     /// Instance variables the method writes.
@@ -366,7 +366,7 @@ pub struct InterproceduralAnalysis {
     /// Procedure summaries keyed by their issued Module body IDs.
     pub procedures: HashMap<ProcedureId, ProcSummary>,
     /// Method summaries keyed by their issued Module body IDs.
-    pub methods: HashMap<crate::ir::ProcedureId, MethodSummary>,
+    pub methods: HashMap<crate::command_binding::ir::ProcedureId, MethodSummary>,
     /// Conditional object/widget class candidates from original top-level
     /// source setup, keyed by procedure. Eager calls see earlier source
     /// factories; callback-only procedure advice sees direct authored setup.
@@ -478,7 +478,7 @@ static EMPTY_OBJECT_TYPES: std::sync::LazyLock<HashMap<String, HashSet<String>>>
 ///   side-effects and the transitive closure's.
 #[must_use]
 pub fn build_interprocedural_analysis(
-    ir_module: &crate::ir::Module,
+    ir_module: &crate::command_binding::ir::Module,
     registry: tcl_registry::facts::FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     object_types: ObjectTypeMap<'_>,
@@ -531,7 +531,7 @@ pub(crate) fn build_interprocedural_analysis_for_unit(
 /// the procedures' analyses a seedless run needs where the caller has them.
 #[derive(Clone, Copy)]
 struct ModuleUnits<'a> {
-    cfg: &'a crate::cfg::CfgModule,
+    cfg: &'a crate::command_binding::cfg::CfgModule,
     seedless: Option<SeedlessUnits<'a>>,
 }
 
@@ -541,14 +541,15 @@ struct ModuleUnits<'a> {
 struct SeedlessUnits<'a> {
     /// The unit itself, whose procedures a seedless run's calls reach.
     unit: &'a crate::compilation_unit::CompilationUnit,
-    procedures: &'a HashMap<crate::ir::ProcedureId, crate::compilation_unit::FunctionUnit>,
+    procedures:
+        &'a HashMap<crate::command_binding::ir::ProcedureId, crate::compilation_unit::FunctionUnit>,
     mutations: &'a crate::command_binding::ModuleCommandMutations,
     /// The transfer summaries the unit's build computed.
     transfers: &'a TransferSummaries,
 }
 
 fn build_interprocedural_analysis_inner(
-    ir_module: &crate::ir::Module,
+    ir_module: &crate::command_binding::ir::Module,
     registry: tcl_registry::facts::FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     object_types: ObjectTypeMap<'_>,
@@ -692,7 +693,7 @@ struct ProcFixpoints<'a> {
 
 #[derive(Clone, Copy)]
 struct SummaryBodyInputs<'a> {
-    bodies: &'a HashMap<ProcedureId, &'a crate::ir::Procedure>,
+    bodies: &'a HashMap<ProcedureId, &'a crate::command_binding::ir::Procedure>,
     known: &'a HashSet<ProcedureId>,
     unit: Option<&'a crate::compilation_unit::CompilationUnit>,
 }
@@ -701,7 +702,7 @@ struct SummaryBodyInputs<'a> {
 /// signature.
 #[derive(Clone, Copy)]
 struct ProcScan<'a> {
-    proc: &'a crate::ir::Procedure,
+    proc: &'a crate::command_binding::ir::Procedure,
     unit: Option<&'a crate::compilation_unit::CompilationUnit>,
     known: &'a HashSet<ProcedureId>,
     registry: tcl_registry::facts::FactView<'a>,
@@ -712,8 +713,8 @@ struct ProcScan<'a> {
     /// with the catalogue through [`ScanCtx::surface`].
     declared: Option<&'a tcl_registry::model::DeclaredSurface>,
     source_input: Option<&'a tcl_model::input::ResolvedAnalysisInput>,
-    source_procedures: &'a crate::ir::ProcedureInventory,
-    source_module: &'a crate::ir::Module,
+    source_procedures: &'a crate::command_binding::ir::ProcedureInventory,
+    source_module: &'a crate::command_binding::ir::Module,
 }
 
 /// Per-procedure scratch facts consumed by the summary-building
@@ -851,9 +852,9 @@ struct ScanCtx<'a> {
     /// from exact source carriers; raw text must not regain declined semantics.
     positioned_substitutions: bool,
     source_input: Option<&'a tcl_model::input::ResolvedAnalysisInput>,
-    source_procedures: &'a crate::ir::ProcedureInventory,
-    source_module: &'a crate::ir::Module,
-    current_tokens: Option<&'a crate::ir::CommandTokens>,
+    source_procedures: &'a crate::command_binding::ir::ProcedureInventory,
+    source_module: &'a crate::command_binding::ir::Module,
+    current_tokens: Option<&'a crate::command_binding::ir::CommandTokens>,
     parameter_body: Option<ProcedureId>,
 }
 

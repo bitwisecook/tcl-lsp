@@ -22,7 +22,8 @@ use super::summary_candidates::OriginalProcedureSummaryOwners;
 use super::upvar_info::UpvarInfo;
 use super::{CfgCommandClasses, CfgContext, PreparedCfgContext, frame_effects};
 use crate::command_binding::ModuleCommandBindings;
-use crate::ir::Module;
+use crate::command_binding::ir::Module;
+use crate::command_binding::ir_facts::ModuleBinding;
 use crate::registry_invocation::OwnedInvocationMetadataContext as CfgMetadataContext;
 use std::collections::HashMap;
 use tcl_registry::facts::FactView;
@@ -31,7 +32,9 @@ use tcl_registry::facts::FactView;
 
 /// Caller-frame facts retained separately for every genuine source body.
 #[must_use]
-pub fn detect_upvar_procs(module: &Module) -> HashMap<crate::ir::ProcedureId, UpvarInfo> {
+pub fn detect_upvar_procs(
+    module: &Module,
+) -> HashMap<crate::command_binding::ir::ProcedureId, UpvarInfo> {
     detect_upvar_procs_with_registry(module, module.resolved_registry())
 }
 
@@ -40,14 +43,14 @@ pub fn detect_upvar_procs(module: &Module) -> HashMap<crate::ir::ProcedureId, Up
 pub fn detect_upvar_procs_with_registry(
     module: &Module,
     registry: FactView<'_>,
-) -> HashMap<crate::ir::ProcedureId, UpvarInfo> {
+) -> HashMap<crate::command_binding::ir::ProcedureId, UpvarInfo> {
     detect_upvar_bodies_with_registry(module, registry)
 }
 
 pub(crate) fn detect_upvar_bodies_with_registry(
     module: &Module,
     registry: FactView<'_>,
-) -> HashMap<crate::ir::ProcedureId, UpvarInfo> {
+) -> HashMap<crate::command_binding::ir::ProcedureId, UpvarInfo> {
     frame_effects::detect_caller_frame_bodies(module, registry)
 }
 
@@ -118,6 +121,7 @@ pub fn prepare_cfg_context_bundle(module: &Module, registry: FactView<'_>) -> Pr
         .filter(|(id, procedure)| {
             module.procedure_ids.owns(**id)
                 && module
+                    .facts
                     .retained_source_bindings
                     .as_ref()
                     .is_some_and(|owner| {
@@ -139,10 +143,11 @@ pub fn prepare_cfg_context_bundle(module: &Module, registry: FactView<'_>) -> Pr
         command_classes: CfgCommandClasses::from_metadata_input(
             registry,
             if module
+                .facts
                 .retained_source_bindings
                 .as_ref()
                 .is_some_and(|retained| retained.positioned_for_module(module, registry).is_some())
-                && match &module.source_entry.metadata_context {
+                && match &module.source_entry().metadata_context {
                     CfgMetadataContext::SuppliedSource(_) => {
                         crate::registry_invocation::InvocationMetadataContext::for_module(
                             registry, module,
@@ -153,7 +158,7 @@ pub fn prepare_cfg_context_bundle(module: &Module, registry: FactView<'_>) -> Pr
                 }
             {
                 crate::registry_invocation::InvocationMetadataInput::Retained(
-                    &module.source_entry.metadata_context,
+                    &module.source_entry().metadata_context,
                 )
             } else {
                 crate::registry_invocation::InvocationMetadataInput::SuppliedSource(None)

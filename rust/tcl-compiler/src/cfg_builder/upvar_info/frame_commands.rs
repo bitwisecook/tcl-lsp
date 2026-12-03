@@ -22,7 +22,8 @@ use super::super::frame_effects::FrameTarget;
 use super::selected_frame_bodies::record_upframe_body_at_depth;
 use super::{FrameCommandContext, UpvarBindings, UpvarInfo};
 use crate::command_binding::ResolvedBindingInvocation;
-use crate::ir::{CommandTokens, Script};
+use crate::command_binding::ir::{CommandTokens, Script};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::InvocationArguments;
 use tcl_registry::facts::FactView;
 use tcl_registry::frame_effect::{FrameArgLayout, FrameEffectSpec, FrameLevel};
@@ -33,8 +34,7 @@ fn original_scalar_argument<'a>(
     index: usize,
 ) -> Option<&'a str> {
     let config = tokens
-        .source_binding
-        .as_ref()?
+        .source_binding()?
         .original_lexer_config_for_tokens(tokens)?;
     let word = tokens.words().get(index.checked_add(1)?)?;
     if word.legacy_text() != *args.get(index)? {

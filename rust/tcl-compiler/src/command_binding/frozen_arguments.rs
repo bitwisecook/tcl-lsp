@@ -171,7 +171,7 @@ impl super::SourceInvocationBinding {
     /// no Native read, handler entry, quiet store or executable erasure.
     pub(crate) fn original_authored_written_argument_value(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         argument: usize,
         metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
         registry: tcl_registry::facts::FactView<'_>,

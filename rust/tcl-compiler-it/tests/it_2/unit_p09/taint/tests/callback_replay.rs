@@ -105,7 +105,7 @@ fn command_substitution_callbacks_stop_before_replay_when_original_owner_is_refu
         "the owned list-prefix callback remains replayable: {positive:?}"
     );
     let mut missing = unit.clone();
-    missing.ir_module.retained_source_bindings = None;
+    missing.ir_module.facts.retained_source_bindings = None;
     let mut changed = unit.clone();
     changed.ir_module.source =
         tcl_lexer::SourceImage::document("entry .entry -validatecommand {};");

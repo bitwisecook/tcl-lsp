@@ -33,9 +33,9 @@ use super::{
     ArrayElems, RenameFrame, RenameOutputs, RenamePhase, RenameWalk, SsaVariableIdentity,
     SsaVisibleIdentities, SsaVisibleVersions, StatementSourceMayMaps, VarInterner,
 };
-use crate::cfg;
-use crate::cfg::BlockId;
-use crate::ir::Statement;
+use crate::command_binding::cfg;
+use crate::command_binding::cfg::BlockId;
+use crate::command_binding::ir::Statement;
 use crate::var_refs::{VarReferenceScanner, VarScanOptions};
 use crate::var_resolve::{ResolveContext, canonical_variable_key};
 use crate::variable_bindings::PointResolveContexts;
@@ -77,7 +77,7 @@ impl<'a> RenameWalk<'a> {
             standalone_owner,
             version_counter: HashMap::new(),
             stacks: HashMap::new(),
-            source_may_calls: func.source_may_calls.clone(),
+            source_may_calls: func.facts.source_may_calls.clone(),
             scanner: VarReferenceScanner::with_config(
                 VarScanOptions {
                     include_var_read_roles: (standalone_owner && metadata.is_none())

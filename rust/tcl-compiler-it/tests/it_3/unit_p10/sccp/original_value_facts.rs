@@ -22,9 +22,9 @@ use std::collections::HashSet; // p10-parent-use
 use tcl_values::lattice::ConstValue; // p10-parent-use
 use tcl_values::lattice::LatticeValue; // p10-parent-use
 // p10-parent-use
-use tcl_compiler::cfg::BlockId; // p10-parent-use
-use tcl_compiler::cfg::Function as CfgFunction; // p10-parent-use
-use tcl_compiler::cfg::Terminator; // p10-parent-use
+use tcl_compiler::command_binding::cfg::BlockId; // p10-parent-use
+use tcl_compiler::command_binding::cfg::Function as CfgFunction; // p10-parent-use
+use tcl_compiler::command_binding::cfg::Terminator; // p10-parent-use
 use tcl_compiler::expr_ast::ExprNode; // p10-parent-use
 // p10-parent-use
 use tcl_compiler::sccp::BuiltinFoldInputs; // p10-parent-use
@@ -85,8 +85,8 @@ fn logical_callback_unit(
     );
     (context, unit)
 }
-use tcl_compiler::cfg::Block;
-use tcl_compiler::cfg::Function;
+use tcl_compiler::command_binding::cfg::Block;
+use tcl_compiler::command_binding::cfg::Function;
 
 fn registry() -> CommandRegistry {
     CommandRegistry::build_default()
@@ -106,7 +106,7 @@ fn sccp_no_traces(
         param_constants,
         policy,
         TraceInputs {
-            deferred_writes: &tcl_compiler::ir::NO_DEFERRED_WRITES,
+            deferred_writes: &tcl_compiler::command_binding::ir::NO_DEFERRED_WRITES,
             analysis_context: None,
             existence: None,
             source_metadata_input: None,
@@ -145,7 +145,7 @@ fn literal(text: &str) -> ExprNode {
         end: u32::try_from(text.len()).unwrap_or(0),
     }
 }
-use tcl_compiler::Statement;
+use tcl_compiler::command_binding::ir::Statement;
 use tcl_compiler::ssa::SsaBlock;
 use tcl_compiler::ssa::SsaStatement;
 use tcl_lexer::Span;
@@ -288,7 +288,7 @@ fn evaluate_pristine<S: std::hash::BuildHasher>(
             registry: registry.facts(),
             traced_variables: &BTreeSet::new(),
             has_dynamic_variable_trace: false,
-            deferred_writes: &tcl_compiler::ir::NO_DEFERRED_WRITES,
+            deferred_writes: &tcl_compiler::command_binding::ir::NO_DEFERRED_WRITES,
             analysis_context: None,
             existence: None,
         },
@@ -362,7 +362,7 @@ fn settle_statement<S: std::hash::BuildHasher>(
             registry: folds.registry,
             traced_variables: &BTreeSet::new(),
             has_dynamic_variable_trace: false,
-            deferred_writes: &tcl_compiler::ir::NO_DEFERRED_WRITES,
+            deferred_writes: &tcl_compiler::command_binding::ir::NO_DEFERRED_WRITES,
             analysis_context: None,
             existence: None,
         },

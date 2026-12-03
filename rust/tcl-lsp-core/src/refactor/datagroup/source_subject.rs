@@ -280,7 +280,7 @@ fn standalone_exact_case_source(
     registry: FactView<'_>,
     config: LexerConfig,
 ) -> Option<OriginalExactCaseSource> {
-    let tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+    let tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(source),
         config,
         command,

@@ -19,7 +19,7 @@
 //! `foreach` iteration values: literal lists, nested braces and lists resolved through the lattice.
 
 use super::*;
-use tcl_compiler::Statement;
+use tcl_compiler::command_binding::ir::Statement;
 use tcl_values::expr::FoldPolicy;
 
 // Foreach constset extraction.

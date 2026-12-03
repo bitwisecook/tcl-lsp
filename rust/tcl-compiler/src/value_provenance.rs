@@ -52,8 +52,9 @@ use std::collections::{HashMap, HashSet};
 
 use tcl_lexer::Span;
 
+use crate::command_binding::ir::Statement;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::compilation_unit::FunctionUnit;
-use crate::ir::Statement;
 use crate::lowering_hooks::word_content_base;
 use crate::ssa::{Symbol, Version};
 
@@ -131,7 +132,7 @@ fn use_version_at(
 /// invocations and earlier statements retain their invalidations.
 fn pre_invocation_operand_version(
     fu: &FunctionUnit,
-    block_id: crate::cfg::BlockId,
+    block_id: crate::command_binding::cfg::BlockId,
     index: usize,
     offset: u32,
     symbol: Symbol,
@@ -150,7 +151,7 @@ fn pre_invocation_operand_version(
     let Some(registry) = fu.semantic_value_projection.retained_registry() else {
         return version;
     };
-    let Some(metadata) = tokens.source_binding.as_ref().and_then(|binding| {
+    let Some(metadata) = tokens.source_binding().and_then(|binding| {
         binding.original_invocation_metadata_for_function(tokens, fu, registry)
     }) else {
         return version;
@@ -217,10 +218,10 @@ fn pure_copy_source(value: &str, config: tcl_lexer::LexerConfig) -> Option<&str>
 /// result owner supplies exact bytes and the first written operand's anchor.
 fn fold_literal_list_call(
     fu: &FunctionUnit,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     config: tcl_lexer::LexerConfig,
 ) -> Option<(String, Span)> {
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     if !matches!(
         binding.source_origin()?.kind(),
         tcl_names::origin::SourceOriginKind::Authored(_)
@@ -250,8 +251,7 @@ fn fold_literal_list_call(
         return None;
     }
     let metadata = nested
-        .source_binding
-        .as_ref()?
+        .source_binding()?
         .original_invocation_metadata_for_function(&nested, fu, registry)?
         .context();
     let normal =

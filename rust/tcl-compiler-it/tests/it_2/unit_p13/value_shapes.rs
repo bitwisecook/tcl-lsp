@@ -19,6 +19,7 @@
 //! Moved from `tcl-compiler/src/value_shapes.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 use tcl_compiler::value_shapes::*;
 
 #[test]
@@ -39,7 +40,7 @@ fn original_bracket_projection_keeps_body_bom_and_original_child_coordinates() {
     )
     .pop()
     .unwrap();
-    let mut parent = tcl_compiler::ir::CommandTokens::from_segmented(
+    let mut parent = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(source),
         input.lexer_config(),
         &command,
@@ -57,10 +58,9 @@ fn original_bracket_projection_keeps_body_bom_and_original_child_coordinates() {
         source.get(child[0].argv[0].as_range()),
         Some("\u{feff}unknown")
     );
-    assert_eq!(child[0].nested_bindings, parent.nested_bindings);
+    assert_eq!(child[0].facts.nested_bindings, parent.facts.nested_bindings);
     let site = child[0]
-        .source_binding
-        .as_ref()
+        .source_binding()
         .unwrap()
         .invocation_site()
         .unwrap();

@@ -44,7 +44,7 @@ fn analyse_irules(source: &str, registry: &CommandRegistry) -> InterproceduralAn
         source,
         unit.ir_module.lexer_config,
         registry.facts(),
-        &unit.ir_module.source_entry,
+        &unit.ir_module.facts.source_entry,
     );
     build_interprocedural_analysis(
         &unit.ir_module,

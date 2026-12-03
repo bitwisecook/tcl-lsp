@@ -33,8 +33,8 @@ use super::{
     BranchFold, ExpressionEvaluationPoint, MathDependencies, MathFoldContext, SolverPurpose,
     StatementInputs, StoreInputs, TerminatorInputs,
 };
-use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
-use crate::ir::Statement;
+use crate::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
+use crate::command_binding::ir::Statement;
 use crate::math_function_binding::ExpressionMathBindings;
 use crate::ssa::{SsaFunction, SsaSourceView, ValueKey};
 use std::collections::{HashMap, HashSet};
@@ -77,13 +77,13 @@ fn statement_math_context<'a>(
         dependencies,
         incoming_reads: None,
         bindings: ExpressionMathBindings::for_origin(
-            &cfg.implicit_math_invocations,
+            &cfg.facts.implicit_math_invocations,
             cfg.statement_sources
                 .get(&(block, index))
                 .and_then(Option::as_deref),
             base,
         )
-        .with_preparations(&cfg.expression_preparations),
+        .with_preparations(&cfg.facts.expression_preparations),
     })
 }
 
@@ -127,7 +127,7 @@ pub(super) fn sccp_process_statements(
     for (index, stmt_ssa) in ssa_block.statements.iter().enumerate() {
         // Statement defs become live after its inputs and barrier effect.
         let registry_barrier = stmt_ssa.statement.synthetic_marker()
-            == Some(crate::ir::SyntheticMarker::RegistryBarrier);
+            == Some(crate::command_binding::ir::SyntheticMarker::RegistryBarrier);
         if registry_barrier {
             changed |= widen_registry_clobbers(values, clobbers, index, folds);
             continue;

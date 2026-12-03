@@ -53,6 +53,7 @@
 //! optimisation. Literal escape decoding is delegated to `tcl-lexer` under
 //! the selected profile rather than reimplemented here.
 
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_dialect::TclVersion;
 use tcl_registry::facts::FactView;
 use tcl_registry::value_transfer::{
@@ -286,7 +287,7 @@ impl<'a> RetainedCalls<'a> {
 
     pub(crate) fn in_module(
         sites: &'a [crate::word_subst::LiftedCall],
-        module: &'a crate::ir::Module,
+        module: &'a crate::command_binding::ir::Module,
     ) -> Self {
         Self::new(sites).with_traces(&module.traced_commands, module.has_dynamic_trace)
     }
@@ -344,7 +345,7 @@ impl<'a> ConstSubstCtx<'a> {
             return None;
         }
         let tokens = call.tokens.as_ref()?;
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         let target = binding.proved_execution_target();
         target.filter(|target| target.registry_backed)?;
         let invocation =
@@ -426,7 +427,7 @@ impl<'a> ConstSubstCtx<'a> {
     /// command-substitution occurrence or a projected word range.
     pub(crate) fn retained_token_arguments_with_metadata_context(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         calls: RetainedCalls<'_>,
         context: crate::registry_invocation::InvocationMetadataContext<'_>,
     ) -> Option<Vec<String>> {
@@ -498,7 +499,7 @@ impl<'a> ConstSubstCtx<'a> {
 
     fn retained_token_arguments_at_depth(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         calls: RetainedCalls<'_>,
         depth: u32,
         context: crate::registry_invocation::InvocationMetadataContext<'_>,
@@ -506,7 +507,7 @@ impl<'a> ConstSubstCtx<'a> {
         if !context.matches_registry(self.registry) {
             return None;
         }
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         let target = binding.proved_execution_target()?;
         let dialect = binding.variable_context.invocation_dialect?;
         let effective = crate::registry_invocation::effective_words_for_target(tokens, target)?;

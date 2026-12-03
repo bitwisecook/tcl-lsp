@@ -180,7 +180,7 @@ impl ScanCtx<'_> {
                 .map(tcl_model::input::ResolvedAnalysisInput::unit_profile)
                 .or_else(|| registry.profile());
             let metadata = owner.metadata_context_for_source(registry, self.config, profile)?;
-            tokens.source_binding = Some(binding.clone());
+            tokens.facts.source_binding = Some(binding.clone());
             if bindings.original_arguments_rejected_before_handler(&tokens) {
                 return None;
             }
@@ -211,7 +211,7 @@ impl ScanCtx<'_> {
             );
         }
         let image = self.original_image.as_ref()?;
-        let tokens = crate::ir::CommandTokens::from_segmented(
+        let tokens = crate::command_binding::ir::CommandTokens::from_segmented(
             &tcl_lexer::SourceMap::from_image(image),
             self.config,
             command,
@@ -273,7 +273,7 @@ impl ScanCtx<'_> {
             if original.span != command.span || original.argv != command.argv {
                 return None;
             }
-            tokens.source_binding = Some(binding.clone());
+            tokens.facts.source_binding = Some(binding.clone());
             // Matching original inventory is authoritative, including refusal.
             // A replaced/deleted installer never borrows a header's callback role.
             let owner = bindings.source_metadata_owner();

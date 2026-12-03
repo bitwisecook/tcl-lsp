@@ -34,7 +34,8 @@ use super::positioned_invocations::{
 use super::return_summaries::{classify_return, script_always_returns, walk_collect_param_refs};
 use super::substitution_calls::{scan_expr_for_calls, scan_value_substitutions};
 use super::{LocalFacts, MAX_INTERPROCEDURAL_WALK_DEPTH, ProcScan, ReturnKind, ScanCtx};
-use crate::ir::ProcedureId;
+use crate::command_binding::ir::ProcedureId;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use std::collections::HashSet;
 use tcl_model::side_effects::EffectRegion;
 
@@ -44,6 +45,7 @@ pub(super) fn scan_proc(scan: ProcScan<'_>) -> LocalFacts {
     let declaration_source_unclosed = parameter_body
         .and_then(|id| {
             scan.source_module
+                .facts
                 .original_authored_declaration_body_units
                 .get(&id)
         })
@@ -126,7 +128,7 @@ pub(super) fn possible_body_id(word: &str, ctx: ScanCtx<'_>) -> Option<Procedure
 /// [`scan_statement`]'s own `Statement::Barrier` arm (unscanned code must
 /// not be silently under-counted as pure / effect-free).
 pub(super) fn scan_script(
-    script: &crate::ir::Script,
+    script: &crate::command_binding::ir::Script,
     ctx: ScanCtx<'_>,
     facts: &mut LocalFacts,
     depth: u32,
@@ -154,13 +156,13 @@ pub(super) fn scan_script(
 }
 
 fn scan_return_statement(
-    stmt: &crate::ir::Statement,
-    retained_tokens: Option<&crate::ir::CommandTokens>,
+    stmt: &crate::command_binding::ir::Statement,
+    retained_tokens: Option<&crate::command_binding::ir::CommandTokens>,
     ctx: ScanCtx<'_>,
     params: &HashSet<String>,
     facts: &mut LocalFacts,
 ) {
-    let crate::ir::Statement::Return {
+    let crate::command_binding::ir::Statement::Return {
         value,
         value_word,
         expr,
@@ -173,7 +175,7 @@ fn scan_return_statement(
     };
     note_original_return_parameter(value_word.as_ref(), ctx, facts);
     let config = retained_tokens.and_then(|tokens| {
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         binding.original_invocation_metadata_for_module(tokens, ctx.source_module, ctx.registry)?;
         let config = binding.original_lexer_config_for_tokens(tokens)?;
         if let Some(expression) = expr {
@@ -212,7 +214,7 @@ fn scan_return_statement(
 }
 
 fn scan_upframe_script(
-    body: &crate::ir::Script,
+    body: &crate::command_binding::ir::Script,
     ctx: ScanCtx<'_>,
     facts: &mut LocalFacts,
     depth: u32,
@@ -246,13 +248,13 @@ fn scan_upframe_script(
 /// (`UpFrame`/`Block`'s inner statements, or any control-flow body via
 /// [`scan_control_flow_statement`]) passes `depth + 1`.
 pub(super) fn scan_statement(
-    stmt: &crate::ir::Statement,
-    retained_tokens: Option<&crate::ir::CommandTokens>,
+    stmt: &crate::command_binding::ir::Statement,
+    retained_tokens: Option<&crate::command_binding::ir::CommandTokens>,
     ctx: ScanCtx<'_>,
     facts: &mut LocalFacts,
     depth: u32,
 ) {
-    use crate::ir::Statement;
+    use crate::command_binding::ir::Statement;
     if !stmt.is_executable_invocation() {
         return;
     }
@@ -370,12 +372,12 @@ pub(super) fn scan_statement(
 /// [`MAX_INTERPROCEDURAL_WALK_DEPTH`]; every nested body passed to
 /// [`scan_script`] descends one level (`depth + 1`).
 pub(super) fn scan_control_flow_statement(
-    stmt: &crate::ir::Statement,
+    stmt: &crate::command_binding::ir::Statement,
     ctx: ScanCtx<'_>,
     facts: &mut LocalFacts,
     depth: u32,
 ) {
-    use crate::ir::Statement;
+    use crate::command_binding::ir::Statement;
     match stmt {
         Statement::If {
             clauses, else_body, ..

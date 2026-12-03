@@ -948,9 +948,9 @@ tables.
 | `rust/tcl-compiler/src/analyser/diagnostics/` | Diagnostic emitters by family — `usage.rs`, `security.rs`, `validity.rs`, `dataflow.rs`, `version_gate.rs`, … |
 | `rust/tcl-compiler/src/analyser/diagnostics/fp/` | False-positive suppression rules |
 | `rust/tcl-compiler/src/irules_checks.rs` | iRules-specific checks (IRULE series) |
-| `rust/tcl-compiler/src/ir.rs` | IR node definitions (`Module`, `Script`) |
+| `rust/tcl-ir/src/` | IR node definitions (`Module`, `Script`) |
 | `rust/tcl-compiler/src/lowering/` | IR construction from the token stream |
-| `rust/tcl-compiler/src/cfg.rs`, `cfg_builder/` | Control-flow graph construction |
+| `rust/tcl-ir/src/cfg.rs`, `cfg_builder/` | Control-flow graph construction |
 | `rust/tcl-compiler/src/ssa.rs`, `memory_ssa.rs`, `state_ssa.rs` | SSA form construction |
 | `rust/tcl-compiler/src/sccp.rs`, `type_infer.rs`, `dead_stores.rs` | SCCP, type inference, dead-store detection |
 | `rust/tcl-values/src/lattice.rs` | The SCCP constant lattice (`LatticeValue`, `ConstValue`) |

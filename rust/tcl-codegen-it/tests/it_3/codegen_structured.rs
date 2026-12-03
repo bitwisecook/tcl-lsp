@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_codegen::codegen::emit::Emit;
-use tcl_compiler::ir::Statement;
+use tcl_compiler::command_binding::ir::Statement;
 
 use tcl_codegen::codegen::structured::*;
 use tcl_compiler::lowering::{Lowerer, lower_to_ir_with};
@@ -77,7 +77,7 @@ impl Emit for Recorder {
 
 fn original_module(
     src: &str,
-) -> crate::test_support::RetainedNativeFixture<tcl_compiler::ir::Module> {
+) -> crate::test_support::RetainedNativeFixture<tcl_compiler::command_binding::ir::Module> {
     let profile = tcl_dialect::DialectProfile::find("tcl9.0")
         .expect("selected native structured-walk fixture");
     let registry =

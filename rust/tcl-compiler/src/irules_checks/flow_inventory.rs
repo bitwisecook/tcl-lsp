@@ -22,7 +22,8 @@ use super::{
     CollectionSourceObligationKind, IrulesSourceQuery, OriginalIrulesFlowCommand,
     OriginalIrulesPacketActions,
 };
-use crate::ir::{Script, Statement};
+use crate::command_binding::ir::{Script, Statement};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use std::collections::HashSet;
 use tcl_lexer::Span;
 use tcl_registry::Traits;
@@ -55,7 +56,7 @@ pub(super) fn original_irules_flow_inventory(
     config: tcl_lexer::LexerConfig,
 ) -> Option<OriginalIruleFlowInventory> {
     let mut obligations = HashSet::new();
-    if let crate::ir::OriginalArgvInventoryDisposition::EffectOnly(marker) =
+    if let crate::command_binding::ir::OriginalArgvInventoryDisposition::EffectOnly(marker) =
         statement.original_argv_inventory_disposition()
     {
         obligations.insert(CollectionSourceObligationKind::EffectOnly(marker));
@@ -66,8 +67,7 @@ pub(super) fn original_irules_flow_inventory(
     }
     let parent = script.retained_source_tokens_for_statement(statement)?;
     parent
-        .source_binding
-        .as_ref()?
+        .source_binding()?
         .original_lexer_config_for_tokens(parent)?;
     let children = source.argument_calls(parent, config)?;
     let children = children
@@ -102,7 +102,7 @@ pub(super) fn original_irules_flow_inventory(
 
 pub(super) fn possible_irule_flow_command(
     registry: FactView<'_>,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     possible: &crate::registry_invocation::RegistryInvocationAssistance,
 ) -> Option<tcl_core_types::Knowledge<OriginalIrulesFlowCommand>> {
     use tcl_registry::events::IrulesSourceFlowAction;

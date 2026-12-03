@@ -21,6 +21,7 @@
 use super::super::construction::represented_contents_origins;
 use super::super::{SsaReadReference, Symbol, ValueKey, Version};
 use super::SsaSourceView;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::var_resolve::{ContentsOrigin, canonical_variable_key};
 use std::collections::{BTreeSet, HashMap, HashSet};
 use tcl_names::variable::VariableCellKey;
@@ -197,7 +198,7 @@ impl<'a> SsaSourceView<'a> {
         let Some(tokens) = self.source_tokens() else {
             return false;
         };
-        let Some(binding) = tokens.source_binding.as_ref() else {
+        let Some(binding) = tokens.source_binding() else {
             return false;
         };
         let Some(site) = binding.invocation_site() else {

@@ -21,6 +21,8 @@
 use super::source_procedure::OriginalSourceProcedureBody;
 use crate::command_binding::SourceCommandBindings;
 use crate::command_binding::formal_topology::OriginalFormalTopology;
+use crate::command_binding::ir;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::signature_scan::scope::SignatureSourceNameInput;
 use std::sync::Arc;
 use tcl_names::namespace::{SignatureNamespaceScope, SourceNamespaceKey};
@@ -464,10 +466,7 @@ impl OriginalNativeSourceDeclaration {
     }
 }
 impl OriginalNativeSourceBodyChildren {
-    pub(crate) fn stamp_tokens(
-        self: &Arc<Self>,
-        tokens: &mut crate::ir::CommandTokens,
-    ) -> Option<()> {
+    pub(crate) fn stamp_tokens(self: &Arc<Self>, tokens: &mut ir::CommandTokens) -> Option<()> {
         if tokens.synthetic.is_some() || !tokens.original_words_match_argv_text() {
             return None;
         }
@@ -484,12 +483,8 @@ impl OriginalNativeSourceBodyChildren {
         {
             return None;
         }
-        let attachment = tokens
-            .source_binding
-            .as_ref()?
-            .original_analysis_owner
-            .as_ref()?;
-        if !Arc::ptr_eq(attachment, &self.declaration.analysis_owner) {
+        let attachment = Arc::clone(tokens.source_binding()?.original_analysis_owner.as_ref()?);
+        if !Arc::ptr_eq(&attachment, &self.declaration.analysis_owner) {
             return None;
         }
         for (&child_offset, child) in &self.commands {
@@ -513,22 +508,22 @@ impl OriginalNativeSourceBodyChildren {
                 return None;
             }
             let position = tokens
-                .nested_bindings
+                .nested_bindings()
                 .iter()
                 .position(|(at, _)| *at == child_offset);
             let binding = if let Some(position) = position {
-                &mut Arc::make_mut(&mut tokens.nested_bindings)[position].1
+                &mut Arc::make_mut(&mut tokens.facts.nested_bindings)[position].1
             } else {
                 let mut binding = crate::command_binding::SourceInvocationBinding::unknown();
-                binding.original_analysis_owner = Some(Arc::clone(attachment));
-                let nested = Arc::make_mut(&mut tokens.nested_bindings);
+                binding.original_analysis_owner = Some(Arc::clone(&attachment));
+                let nested = Arc::make_mut(&mut tokens.facts.nested_bindings);
                 nested.push((child_offset, binding));
                 &mut nested.last_mut()?.1
             };
             if binding
                 .original_analysis_owner
                 .as_ref()
-                .is_none_or(|held| !Arc::ptr_eq(held, attachment))
+                .is_none_or(|held| !Arc::ptr_eq(held, &attachment))
             {
                 return None;
             }
@@ -561,6 +556,7 @@ impl OriginalNativeSourceBodyChildren {
             binding.original_native_source_command = Some(Arc::new(command));
         }
         tokens
+            .facts
             .source_binding
             .as_mut()?
             .original_native_source_command = Some(Arc::new(OriginalNativeSourceCommand {
@@ -573,7 +569,7 @@ impl OriginalNativeSourceBodyChildren {
 impl OriginalNativeSourceCommand {
     pub(crate) fn matches_tokens(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &ir::CommandTokens,
         input: &tcl_model::input::ResolvedAnalysisInput,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> bool {
@@ -603,15 +599,14 @@ impl OriginalNativeSourceCommand {
     }
     fn syntax_offset(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &ir::CommandTokens,
         input: &tcl_model::input::ResolvedAnalysisInput,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<u32> {
         if !Arc::ptr_eq(&self.owner.tape, &self.owner.declaration.tape)
             || !self.matches_tokens(tokens, input, registry)
             || tokens
-                .source_binding
-                .as_ref()?
+                .source_binding()?
                 .original_analysis_owner
                 .as_ref()
                 .is_none_or(|held| !Arc::ptr_eq(held, &self.owner.declaration.analysis_owner))
@@ -623,8 +618,8 @@ impl OriginalNativeSourceCommand {
     }
     pub(crate) fn matches_module(
         &self,
-        tokens: &crate::ir::CommandTokens,
-        module: &crate::ir::Module,
+        tokens: &ir::CommandTokens,
+        module: &ir::Module,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> bool {
         let Some(input) = module.source_metadata_input.as_ref() else {
@@ -632,6 +627,7 @@ impl OriginalNativeSourceCommand {
         };
         self.matches_tokens(tokens, input, registry)
             && module
+                .facts
                 .original_native_declaration_body_units
                 .iter()
                 .any(|(id, card)| {
@@ -645,9 +641,9 @@ impl OriginalNativeSourceCommand {
     }
     fn may_matches(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &ir::CommandTokens,
         word: &str,
-        module: &crate::ir::Module,
+        module: &ir::Module,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> bool {
         if !self.matches_module(tokens, module, registry) {
@@ -691,7 +687,7 @@ impl OriginalNativeSourceCommand {
                 | super::OriginalSourceTransitionAdviceLookup::Unrepresented => None,
             }
         };
-        let Some(binding) = tokens.source_binding.as_ref() else {
+        let Some(binding) = tokens.source_binding() else {
             return false;
         };
         if binding.lookup_state.is_some() {
@@ -718,7 +714,7 @@ impl OriginalNativeSourceCommand {
     }
     pub(crate) fn words(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &ir::CommandTokens,
         input: &tcl_model::input::ResolvedAnalysisInput,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<crate::registry_invocation::source_structure::OriginalRegistryWords> {
@@ -761,7 +757,7 @@ impl OriginalNativeSourceCommand {
         if advice.original_words() != self.original.as_ref()
             || advice.original_procedure_source_body()
                 != Some(self.owner.declaration.procedure.body.as_ref())
-            || tokens.source_binding.as_ref().is_none_or(|binding| {
+            || tokens.source_binding().is_none_or(|binding| {
                 binding.lookup_state.is_some()
                     && !crate::command_binding::source_targets_match_advice(
                         input.borrowed_context_registry(),
@@ -795,12 +791,12 @@ impl crate::command_binding::SourceInvocationBinding {
     /// Same original source declaration only; the caller retains current Module/body correspondence.
     pub(crate) fn original_native_source_owner_for_card(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &ir::CommandTokens,
         input: &tcl_model::input::ResolvedAnalysisInput,
         registry: tcl_registry::facts::FactView<'_>,
         card: &crate::command_binding::OriginalNativeProcedureBody,
     ) -> bool {
-        tokens.source_binding.as_ref() == Some(self)
+        tokens.source_binding() == Some(self)
             && (self
                 .original_native_source_command
                 .as_ref()
@@ -813,12 +809,12 @@ impl crate::command_binding::SourceInvocationBinding {
 
     pub(crate) fn original_native_source_owner_for_body(
         &self,
-        tokens: &crate::ir::CommandTokens,
-        module: &crate::ir::Module,
-        body: crate::ir::ProcedureId,
+        tokens: &ir::CommandTokens,
+        module: &ir::Module,
+        body: ir::ProcedureId,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> bool {
-        if tokens.source_binding.as_ref() != Some(self) {
+        if tokens.source_binding() != Some(self) {
             return false;
         }
         let Some(command) = self.original_native_source_command.as_ref() else {
@@ -826,6 +822,7 @@ impl crate::command_binding::SourceInvocationBinding {
         };
         command.matches_module(tokens, module, registry)
             && module
+                .facts
                 .original_native_declaration_body_units
                 .get(&body)
                 .is_some_and(|card| card.owns_source_declaration(&command.owner.declaration))
@@ -834,11 +831,11 @@ impl crate::command_binding::SourceInvocationBinding {
     /// Unknown handlers remain opaque; no invocation or executed effect is issued.
     pub(crate) fn original_native_source_syntax_offset(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &ir::CommandTokens,
         input: &tcl_model::input::ResolvedAnalysisInput,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<u32> {
-        if tokens.source_binding.as_ref() != Some(self) {
+        if tokens.source_binding() != Some(self) {
             return None;
         }
         let command = self.original_native_source_command.as_ref()?;
@@ -851,10 +848,10 @@ impl crate::command_binding::SourceInvocationBinding {
     /// Original held source grammar only; no external current Module is selected.
     pub(crate) fn original_native_source_input_for_name_roles(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &ir::CommandTokens,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<&tcl_model::input::ResolvedAnalysisInput> {
-        if tokens.source_binding.as_ref() != Some(self) {
+        if tokens.source_binding() != Some(self) {
             return None;
         }
         let command = self.original_native_source_command.as_ref()?;
@@ -863,11 +860,11 @@ impl crate::command_binding::SourceInvocationBinding {
     }
     pub(crate) fn original_native_source_words(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &ir::CommandTokens,
         input: &tcl_model::input::ResolvedAnalysisInput,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<crate::registry_invocation::source_structure::OriginalRegistryWords> {
-        if tokens.source_binding.as_ref() != Some(self) {
+        if tokens.source_binding() != Some(self) {
             return None;
         }
         self.original_native_source_command
@@ -879,12 +876,12 @@ impl crate::command_binding::SourceInvocationBinding {
     }
     pub(crate) fn original_native_source_may_owner(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &ir::CommandTokens,
         word: &str,
-        module: &crate::ir::Module,
+        module: &ir::Module,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> bool {
-        tokens.source_binding.as_ref() == Some(self)
+        tokens.source_binding() == Some(self)
             && self
                 .original_native_source_command
                 .as_ref()

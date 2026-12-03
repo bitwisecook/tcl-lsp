@@ -1,6 +1,9 @@
 {
+ "class_method_inventory_honours_inherited_visibility": "0 {-1 1 {destroy inherited}} {}",
  "object_eval_concatenates_its_arguments": "0 {2 VALUE} {}",
  "object_eval_returns_its_script_result": "0 {2 VALUE} {}",
+ "object_my_keeps_existing_namespaces_intact": "0 {1 NEW EXISTING EXISTING EXISTING} {}",
+ "object_my_retains_its_object_and_follows_rename": "0 {::O ::O {} ::O {} {}} {}",
  "original_abstract_bootstrap_surface": "0 {{} ::oo::class {}} {}",
  "original_abstract_class_refuses_instances": "1 {invalid command name \"oo::abstract\"} {TCL LOOKUP COMMAND oo::abstract}",
  "original_abstract_command_replacement_keeps_the_class": "1 {can't rename \"::oo::abstract\": command doesn't exist} {TCL LOOKUP COMMAND ::oo::abstract}",
@@ -8,6 +11,7 @@
  "original_bootstrap_objects_publish_their_namespaces": "0 {1 1 1 1 0} {}",
  "specialized_object_info_after_rename": "0 {::oo::object 1 0 1 {O does not refer to an object}} {}",
  "tcloo_info_ensembles": "0 {::oo::InfoClass ::oo::InfoObject 0 ::oo::object} {}",
+ "unknown_definition_reports_command_word": "1 {invalid command name \"unknown name\"} {TCL LOOKUP COMMAND {unknown name}}",
  "variable_info_private_option": "1 {invalid command name \"private\"} {TCL LOOKUP COMMAND private}",
  "variable_info_reports_declared_variables": "0 {PUBLIC OPUBLIC 1 {::missing does not refer to an object} 1 {::missing does not refer to an object} 1 {wrong # args: should be \"info class variables className\"}} {}",
  "variable_info_validates_the_option_before_the_target": "0 {1 {wrong # args: should be \"info class variables className\"} 1 {wrong # args: should be \"info object variables objName\"} 1 {wrong # args: should be \"info class variables className\"} 1 {wrong # args: should be \"info object variables objName\"} 1 {wrong # args: should be \"info class variables className\"} 1 {wrong # args: should be \"info object variables objName\"} 1 {wrong # args: should be \"info class variables className\"}} {}",

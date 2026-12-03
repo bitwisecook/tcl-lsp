@@ -35,7 +35,7 @@ use std::collections::HashMap;
 use std::ops::Deref;
 use std::sync::Arc;
 
-use crate::cfg::{Function as CfgFunction, Terminator};
+use crate::command_binding::cfg::{Function as CfgFunction, Terminator};
 use crate::ssa::{SsaFunction, Symbol, UseClass, Version};
 use tcl_names::variable::VariableCellKey;
 
@@ -535,7 +535,7 @@ fn add_terminator_uses(
     entry_name: &str,
     ssa: &SsaFunction,
     block: &crate::ssa::SsaBlock,
-    cfg_block: &crate::cfg::Block,
+    cfg_block: &crate::command_binding::cfg::Block,
     config: tcl_lexer::LexerConfig,
 ) {
     let Some(block_id) = ssa.block_id(&block.name) else {
@@ -545,7 +545,7 @@ fn add_terminator_uses(
     let view = crate::ssa::SsaSourceView::at_terminator(ssa, block_id);
     let mut covered = std::collections::HashSet::new();
     if let Some(tokens) = view.source_tokens() {
-        for access in &tokens.variable_accesses {
+        for access in &tokens.facts.variable_accesses {
             if let Some(dialect) = access.variable_context.invocation_dialect {
                 covered.insert(
                     tcl_syntax::naming::var_reference_for_style(
@@ -659,8 +659,8 @@ fn add_source_exit_uses(
 mod tests {
 
     use super::*;
-    use crate::Statement;
-    use crate::cfg::BlockId;
+    use crate::command_binding::cfg::BlockId;
+    use crate::command_binding::ir::Statement;
     use crate::ssa::{Phi, SsaBlock, SsaStatement};
     use std::collections::HashMap;
     use tcl_lexer::Span;

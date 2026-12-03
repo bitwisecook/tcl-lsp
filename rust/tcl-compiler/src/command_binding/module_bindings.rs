@@ -25,7 +25,8 @@ use super::{
     ModuleCommandBindings, RetainedEvaluatedBody, SourceCommandBindings, SourceExecutionContext,
     retained_source,
 };
-use crate::ir::{Module, Script, Statement};
+use crate::command_binding::ir::{Module, Script, Statement};
+use crate::command_binding::ir_facts::ModuleBinding;
 use crate::var_escape::helpers::invocation_facts;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::hash::Hash;
@@ -104,7 +105,7 @@ impl ModuleCommandBindings {
         registry: FactView<'_>,
         options: SourceAnalysisOptions<'_>,
     ) -> Option<Self> {
-        if let Some(retained) = &module.retained_source_bindings
+        if let Some(retained) = &module.facts.retained_source_bindings
             && let Some(observed) = retained.projection(module, registry, options)
         {
             return Some(observed);
@@ -133,10 +134,10 @@ impl ModuleCommandBindings {
                 registry,
                 options,
                 match module.top_level_kind {
-                    crate::ir::TopLevelKind::Script => {
+                    crate::command_binding::ir::TopLevelKind::Script => {
                         tcl_lexer::SourceSegmentationPurpose::WholeInput
                     }
-                    crate::ir::TopLevelKind::ProcedureBody => {
+                    crate::command_binding::ir::TopLevelKind::ProcedureBody => {
                         tcl_lexer::SourceSegmentationPurpose::NestedScript
                     }
                 },
@@ -171,8 +172,10 @@ impl ModuleCommandBindings {
             .independent_executable_script_roots()
             .into_iter()
             .any(|(script, namespace)| {
-                matches!(namespace, crate::ir::ExecutionNamespace::RuntimeSelected)
-                    && crate::ir_helpers::requires_runtime_command_namespace(script, registry)
+                matches!(
+                    namespace,
+                    crate::command_binding::ir::ExecutionNamespace::RuntimeSelected
+                ) && crate::ir_helpers::requires_runtime_command_namespace(script, registry)
             });
         let procedure_bodies = retained_procedure_names(module, &discarded);
         let mut state = Self {
@@ -561,7 +564,7 @@ pub(super) struct RetainedBindingRoot {
     /// it, but fixpoint snapshots need only duplicate a handle, not its full
     /// IR tree.
     pub(super) script: Arc<Script>,
-    pub(super) namespace: crate::ir::ExecutionNamespace,
+    pub(super) namespace: crate::command_binding::ir::ExecutionNamespace,
 }
 
 /// Monotone inventory of callable roots discovered while replaying exact,
@@ -573,11 +576,16 @@ pub(super) struct RetainedBindingRoots {
     source_roots: BTreeMap<DeferredImplementationId, DeferredSourceBody>,
     pub(super) roots: Vec<RetainedBindingRoot>,
     pub(super) seen: HashSet<RetainedBindingRoot>,
-    evaluated_bodies: HashMap<crate::ir::ExecutionNamespace, Vec<RetainedEvaluatedBody>>,
+    evaluated_bodies:
+        HashMap<crate::command_binding::ir::ExecutionNamespace, Vec<RetainedEvaluatedBody>>,
 }
 
 impl RetainedBindingRoots {
-    pub(super) fn insert(&mut self, script: &Script, namespace: crate::ir::ExecutionNamespace) {
+    pub(super) fn insert(
+        &mut self,
+        script: &Script,
+        namespace: crate::command_binding::ir::ExecutionNamespace,
+    ) {
         let root = RetainedBindingRoot {
             script: Arc::new(script.clone()),
             namespace,
@@ -607,7 +615,7 @@ impl RetainedBindingRoots {
                     allocation: None,
                 },
                 DeferredSourceBody {
-                    realm: module.source_entry.invocation_realm,
+                    realm: module.source_entry().invocation_realm,
                     identity,
                     implementation_generation: 0,
                     source: source.to_owned(),
@@ -657,9 +665,9 @@ impl RetainedBindingRoots {
             else {
                 continue;
             };
-            let namespace = unit
-                .body
-                .execution_namespace(crate::ir::ExecutionNamespace::RuntimeSelected);
+            let namespace = unit.body.execution_namespace(
+                crate::command_binding::ir::ExecutionNamespace::RuntimeSelected,
+            );
             self.evaluated_bodies
                 .entry(namespace)
                 .or_default()
@@ -681,9 +689,9 @@ impl RetainedBindingRoots {
     pub(super) fn evaluated_body(
         &self,
         source: &str,
-        namespace: &crate::ir::ExecutionNamespace,
+        namespace: &crate::command_binding::ir::ExecutionNamespace,
         invocation_span: tcl_lexer::Span,
-    ) -> Option<Arc<crate::ir::Script>> {
+    ) -> Option<Arc<crate::command_binding::ir::Script>> {
         self.evaluated_bodies
             .get(namespace)?
             .iter()

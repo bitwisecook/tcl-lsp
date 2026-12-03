@@ -19,6 +19,7 @@
 //! Original name-role metadata, with execution and source purposes kept separate.
 
 use super::{CommandTokens, InvocationFacts, ResolvedStatementInvocation};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::facts::FactView;
 
 pub(crate) struct OriginalVariableNameOperand(String);
@@ -309,7 +310,7 @@ pub(crate) fn original_source_metadata_name_roles(
     if tokens.synthetic.is_some() || !tokens.original_words_match_argv_text() {
         return None;
     }
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     binding.original_invocation_metadata_for_input(tokens, input, registry)?;
     if input.has_logical_source_name_context()
         || input.has_hosted_source_name_context()
@@ -328,7 +329,7 @@ fn unresolved_point_source_name_roles(
     tokens: &CommandTokens,
     input: &tcl_model::input::ResolvedAnalysisInput,
 ) -> Option<SourceNameRoleInventory> {
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     binding.original_invocation_metadata_for_input(tokens, input, registry)?;
     let site = binding.invocation_site()?;
     let words = super::original_native_compiler_words(
@@ -346,7 +347,7 @@ fn source_name_roles_from_point_words(
     input: &tcl_model::input::ResolvedAnalysisInput,
     words: &[tcl_lexer::NativeWord],
 ) -> Option<SourceNameRoleInventory> {
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let metadata = binding.original_invocation_metadata_for_input(tokens, input, registry)?;
     let retained_input = metadata.source_analysis_input()?;
     let config = binding.original_lexer_config_for_tokens(tokens)?;
@@ -483,7 +484,7 @@ pub(crate) fn original_source_name_roles(
     {
         return None;
     }
-    let Some(binding) = tokens.source_binding.as_ref() else {
+    let Some(binding) = tokens.source_binding() else {
         return probe_role("roles.binding", None);
     };
     if binding.has_original_authored_source_body_name_role_owner()

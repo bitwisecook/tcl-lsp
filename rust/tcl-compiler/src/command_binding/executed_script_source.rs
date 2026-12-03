@@ -142,7 +142,7 @@ mod tests {
                 .into_iter()
                 .next()
                 .unwrap();
-        let tokens = crate::ir::CommandTokens::from_segmented(
+        let tokens = crate::command_binding::ir::CommandTokens::from_segmented(
             &tcl_lexer::SourceMap::new(source),
             config,
             &command,

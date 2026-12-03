@@ -26,7 +26,8 @@ use super::{
     collect_surface_text_with_surface, lift, push_substitution,
 };
 use crate::command_binding::SourceOriginLexical;
-use crate::ir::CommandTokens;
+use crate::command_binding::ir::CommandTokens;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_lexer::Span;
 use tcl_source::words::Provenance;
 use tcl_source::words::SourceSite;
@@ -74,15 +75,14 @@ pub(crate) fn checked_original_argument_lifted_calls(
 ) -> Option<Vec<LiftedCall>> {
     let input = metadata.source_analysis_input()?;
     metadata.matches_registry(registry).then_some(())?;
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     binding.original_argument_metadata_for_input(tokens, input, registry)?;
     let config = binding.original_argument_lexer_config(tokens)?;
     let calls = checked_argument_lifted_calls(tokens, config)?;
     for call in &calls {
         let child = call.tokens.as_ref()?;
         child
-            .source_binding
-            .as_ref()?
+            .source_binding()?
             .original_argument_metadata_for_input(child, input, registry)?;
     }
     Some(calls)
@@ -150,7 +150,7 @@ pub(crate) fn checked_authored_source_substitution_words(
     registry: tcl_registry::facts::FactView<'_>,
     scope: &crate::registry_invocation::OriginalAuthoredSourceBodyScope,
 ) -> Option<Vec<OriginalAuthoredSourceSubstitutionWords>> {
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     (binding.original_authored_source_body_scope_for_name_roles(tokens, registry) == Some(scope))
         .then_some(())?;
     let original = scope.original_words(tokens, registry)?;
@@ -211,7 +211,7 @@ pub(crate) fn checked_authored_source_substitution_words(
         }
         for call in collected.calls {
             let child = call.tokens?;
-            if child.source_binding.is_some()
+            if child.facts.source_binding.is_some()
                 || child.synthetic.is_some()
                 || !child.original_words_match_argv_text()
             {
@@ -346,7 +346,7 @@ pub(super) fn original_call_context(
     {
         return None;
     }
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     match context {
         OriginalLiftedCallContext::Metadata(metadata) => {
             metadata.matches_registry(registry).then_some(())?;
@@ -475,10 +475,11 @@ fn selected_expression_roles(
     registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<OriginalExpressionRoles> {
     let roles = if logical_source {
-        let realm = tokens
-            .source_binding
-            .as_ref()?
-            .original_source_realm_for_input(tokens, metadata.source_analysis_input()?, registry)?;
+        let realm = tokens.source_binding()?.original_source_realm_for_input(
+            tokens,
+            metadata.source_analysis_input()?,
+            registry,
+        )?;
         let projection = invocation.with_metadata_schema(registry, metadata, realm, |schema| {
             schema.authored_logical_source_role_projection()
         })?;
@@ -543,7 +544,7 @@ fn collect_original_expression_calls(
     if !has_braced_commands {
         return Some(());
     }
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     if binding.has_original_native_source_command() {
         return collect_native_expression_calls(
             tokens, config, registry, context, collected, binding,
@@ -557,8 +558,7 @@ fn collect_original_expression_calls(
     };
     if let Some(input) = context.input()
         && let Some(words) = tokens
-            .source_binding
-            .as_ref()?
+            .source_binding()?
             .original_logical_source_words(tokens, input, registry)
     {
         let (roles, traits) = logical_expression_roles(&words, input)?;
@@ -576,8 +576,7 @@ fn collect_original_expression_calls(
         return None;
     };
     let logical_source = tokens
-        .source_binding
-        .as_ref()?
+        .source_binding()?
         .original_source_advice_purpose(tokens, metadata, registry)?
         == crate::command_binding::OriginalInvocationSourcePurpose::Logical;
     let invocation = if logical_source {
@@ -611,8 +610,7 @@ fn collect_original_expression_calls(
         (invocation.written_roles(), invocation.traits())
     } else {
         if tokens
-            .source_binding
-            .as_ref()?
+            .source_binding()?
             .execution_targets()
             .any(|target| target.registry_backed)
         {

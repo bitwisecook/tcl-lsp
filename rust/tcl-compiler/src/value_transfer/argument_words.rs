@@ -19,7 +19,7 @@
 //! An invocation's arguments as source words: operand sources, call and case-list words, and the resolver's view over them.
 
 use super::ArgWord;
-use crate::ir::CommandTokens;
+use crate::command_binding::ir::CommandTokens;
 use std::borrow::Cow;
 use tcl_lexer::{LexerConfig, Span, TokenType};
 use tcl_registry::hooks::LoweringHookId;
@@ -309,7 +309,7 @@ pub(super) fn switch_arguments<'t>(
 /// site there names the same one — the canonical command a
 /// `Statement::Switch`, which keeps no resolved name of its own, was lowered
 /// for.
-pub(super) fn binding_at(cfg: &crate::cfg::Function, span: Span) -> Option<&str> {
+pub(super) fn binding_at(cfg: &crate::command_binding::cfg::Function, span: Span) -> Option<&str> {
     let mut identities = cfg
         .command_binding_sites
         .iter()

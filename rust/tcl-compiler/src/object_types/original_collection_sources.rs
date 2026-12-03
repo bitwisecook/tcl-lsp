@@ -19,6 +19,7 @@
 //! Original source collection associations, independently of inferred labels.
 
 use crate::analyser::AnalysisResult;
+use crate::command_binding::ir_facts::ModuleBinding;
 use crate::compilation_unit::CompilationUnit;
 use crate::registry_invocation::source_structure::{self, OriginalRegistryWords};
 use crate::signature_scan::variable_symbol::{
@@ -195,6 +196,7 @@ impl OriginalObjectCollectionSources {
             || module.source_metadata_input.as_ref() != Some(input)
             || module.native_lexer_config() != input.lexer_config()
             || module
+                .facts
                 .retained_source_bindings
                 .as_ref()
                 .is_none_or(|held| !held.matches_module(module, registry))
@@ -679,7 +681,7 @@ fn collection_class_is_lexical(
     class: &crate::signature_scan::original_name::SourceDeclarationMetadata<
         crate::analyser::ClassDef,
     >,
-    method: &crate::ir::MethodDef,
+    method: &crate::command_binding::ir::MethodDef,
     side: MemberSide,
     method_span: tcl_lexer::Span,
     offset: u32,
@@ -687,7 +689,8 @@ fn collection_class_is_lexical(
     Some(
         if matches!(
             method.kind,
-            crate::ir::MethodKind::Constructor | crate::ir::MethodKind::Destructor
+            crate::command_binding::ir::MethodKind::Constructor
+                | crate::command_binding::ir::MethodKind::Destructor
         ) {
             class
                 .metadata()
@@ -786,7 +789,7 @@ fn collection_place(
     let Some(method) = unit.ir_module.methods.get(&id) else {
         return Some(CollectionSourcePlace::Variable(occurrence.symbol().clone()));
     };
-    let side = if method.kind == crate::ir::MethodKind::ClassMethod {
+    let side = if method.kind == crate::command_binding::ir::MethodKind::ClassMethod {
         MemberSide::ClassObject
     } else {
         MemberSide::Instance

@@ -28,7 +28,7 @@ use super::{
         OriginalSourcePropertyMetadata, OriginalSourceSpecialMemberMetadata,
     },
 };
-use crate::ir::CommandTokens;
+use crate::command_binding::ir::CommandTokens;
 use crate::signature_scan::original_name::{
     OriginalSourceNamePurpose, SourceOriginalNameOccurrence,
 };
@@ -953,7 +953,7 @@ impl Producer<'_> {
         if command.span.start() != head.original_word().group().span.start() {
             return None;
         }
-        original_tokens.source_binding = Some(binding.clone());
+        original_tokens.facts.source_binding = Some(binding.clone());
         *checkpoint = "head-occurrence";
         let occurrence =
             SourceOriginalNameOccurrence::new(binding.invocation_site()?, head.clone())?;

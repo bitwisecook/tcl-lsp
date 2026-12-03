@@ -21,9 +21,9 @@ use std::collections::HashSet; // p10-parent-use
 use tcl_values::lattice::ConstValue; // p10-parent-use
 use tcl_values::lattice::LatticeValue; // p10-parent-use
 // p10-parent-use
-use tcl_compiler::cfg::BlockId; // p10-parent-use
-use tcl_compiler::cfg::Function as CfgFunction; // p10-parent-use
-use tcl_compiler::cfg::Terminator; // p10-parent-use
+use tcl_compiler::command_binding::cfg::BlockId; // p10-parent-use
+use tcl_compiler::command_binding::cfg::Function as CfgFunction; // p10-parent-use
+use tcl_compiler::command_binding::cfg::Terminator; // p10-parent-use
 use tcl_compiler::expr_ast::ExprNode; // p10-parent-use
 use tcl_compiler::interprocedural::test_body_identity::fixture_id_if_present;
 use tcl_compiler::sccp::*;
@@ -50,8 +50,8 @@ mod foreach_lists;
 mod refinements;
 mod solver;
 mod statements;
-use tcl_compiler::cfg::Block;
-use tcl_compiler::cfg::Function;
+use tcl_compiler::command_binding::cfg::Block;
+use tcl_compiler::command_binding::cfg::Function;
 
 /// The Tcl 8.6 registry: a fixture here is release-invariant unless it
 /// names another release.
@@ -79,7 +79,7 @@ fn sccp_no_traces(
             registry: registry().facts(),
             traced_variables: &BTreeSet::new(),
             has_dynamic_variable_trace: false,
-            deferred_writes: &tcl_compiler::ir::NO_DEFERRED_WRITES,
+            deferred_writes: &tcl_compiler::command_binding::ir::NO_DEFERRED_WRITES,
             analysis_context: None,
             existence: None,
         },
@@ -139,7 +139,7 @@ fn puts_reads(f: &tcl_compiler::compilation_unit::FunctionUnit, name: &str) -> V
     reads.sort_by_key(|&(start, _)| start);
     reads.into_iter().map(|(_, fact)| fact).collect()
 }
-use tcl_compiler::Statement;
+use tcl_compiler::command_binding::ir::Statement;
 use tcl_compiler::ssa::SsaStatement;
 use tcl_lexer::Span;
 use tcl_values::expr::FoldPolicy;
@@ -368,7 +368,7 @@ fn evaluate_pristine<S: std::hash::BuildHasher>(
             registry: registry.facts(),
             traced_variables: &BTreeSet::new(),
             has_dynamic_variable_trace: false,
-            deferred_writes: &tcl_compiler::ir::NO_DEFERRED_WRITES,
+            deferred_writes: &tcl_compiler::command_binding::ir::NO_DEFERRED_WRITES,
             analysis_context: None,
             existence: None,
         },
@@ -412,7 +412,7 @@ fn sccp_pristine(cfg: &CfgFunction, ssa: &SsaFunction, policy: FoldPolicy) -> Sc
             registry: registry.facts(),
             traced_variables: &BTreeSet::new(),
             has_dynamic_variable_trace: false,
-            deferred_writes: &tcl_compiler::ir::NO_DEFERRED_WRITES,
+            deferred_writes: &tcl_compiler::command_binding::ir::NO_DEFERRED_WRITES,
             analysis_context: None,
             existence: None,
         },
@@ -476,7 +476,7 @@ fn settle_statement<S: std::hash::BuildHasher>(
             registry: folds.registry,
             traced_variables: &BTreeSet::new(),
             has_dynamic_variable_trace: false,
-            deferred_writes: &tcl_compiler::ir::NO_DEFERRED_WRITES,
+            deferred_writes: &tcl_compiler::command_binding::ir::NO_DEFERRED_WRITES,
             analysis_context: None,
             existence: None,
         },

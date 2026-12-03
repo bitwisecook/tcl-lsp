@@ -254,7 +254,7 @@ impl SourceInvocationBinding {
     /// missing allocations and replacement targets never acquire callee advice.
     pub(crate) fn declared_procedure_result_candidates(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Vec<super::SourceCommandTarget> {
         let current = self.declared_procedure_candidates();
         if !current.is_empty() {
@@ -415,7 +415,7 @@ impl SourceInvocationBinding {
     #[must_use]
     pub fn original_command_reference(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Option<SourceCommandReference> {
         self.original_head_name_input(tokens)?;
         self.original_evaluated_command_reference()

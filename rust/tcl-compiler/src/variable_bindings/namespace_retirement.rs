@@ -18,7 +18,7 @@
 
 //! Namespace deletion: the places it destroys and the retirement of cells, observers and links in the original namespace tree.
 
-use crate::ir::Statement;
+use crate::command_binding::ir::Statement;
 use crate::var_resolve::{ResolveContext, cell_key};
 use tcl_names::place;
 use tcl_names::place::{CellGeneration, Place};

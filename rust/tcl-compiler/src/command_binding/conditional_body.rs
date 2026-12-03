@@ -19,6 +19,7 @@
 //! Conditional declaration entry, independently of actual script execution.
 
 use super::{Arc, SourceCommandBindings};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_names::command::CommandAllocation;
 use tcl_names::origin::ExecutedScriptSource;
 
@@ -180,7 +181,7 @@ impl SourceCallerFrameInvocationTemplate {
 // The effective-word owner supplies all prefix, selector and expansion
 // mappings. A template argument additionally requires an original literal.
 fn literal_parameter_arguments(
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     binding: &super::SourceInvocationBinding,
     effective: &crate::registry_invocation::EffectiveCommandWords,
     selectors: usize,
@@ -203,7 +204,7 @@ fn literal_parameter_arguments(
 }
 
 fn original_literal_parameter_arguments(
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     effective: &crate::registry_invocation::EffectiveCommandWords,
     selectors: usize,
     parameters: &[tcl_syntax::formal_params::FormalParameter],
@@ -398,7 +399,7 @@ impl SourceCommandBindings {
     /// it never supplies runtime entry or a physical caller-cell write.
     pub(crate) fn caller_frame_invocation_template_at(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         read_offset: u32,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<SourceCallerFrameInvocationTemplate> {
@@ -408,7 +409,7 @@ impl SourceCommandBindings {
 
     fn declared_caller_frame_invocation_template_at(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         read_offset: u32,
     ) -> Option<SourceCallerFrameInvocationTemplate> {
         let offset = tokens.words().first()?.source().span.start();
@@ -477,7 +478,7 @@ impl SourceCommandBindings {
 
     fn actual_caller_frame_invocation_template_at(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         read_offset: u32,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<SourceCallerFrameInvocationTemplate> {
@@ -505,7 +506,7 @@ impl SourceCommandBindings {
             return None;
         }
         let mut stamped = tokens.clone();
-        stamped.source_binding = Some(binding.clone());
+        stamped.facts.source_binding = Some(binding.clone());
         let (procedure, method, effective, selectors, parameters) = if let Some((_, entry, _)) =
             binding.receiver_self_method_entry(registry)
         {
@@ -824,14 +825,14 @@ impl SourceCommandBindings {
     /// worlds. Supplied metadata cannot restore a replaced or opaque slot.
     pub(crate) fn attach_declared_body_assistance(
         &self,
-        tokens: &mut crate::ir::CommandTokens,
+        tokens: &mut crate::command_binding::ir::CommandTokens,
         surface: &tcl_registry::model::DocumentCommandSurface<'_>,
     ) {
         let declarations = surface
             .declared_names()
             .map(|name| (super::nqn(name), name.to_owned()))
             .collect::<super::BTreeMap<_, _>>();
-        let Some(binding) = tokens.source_binding.as_ref() else {
+        let Some(binding) = tokens.source_binding() else {
             return;
         };
         let Some(input) = binding.original_head_name_input(tokens) else {
@@ -880,7 +881,7 @@ impl SourceCommandBindings {
             }
             candidate
         };
-        if let Some(binding) = tokens.source_binding.as_mut() {
+        if let Some(binding) = tokens.facts.source_binding.as_mut() {
             binding.declared_command = candidate;
         }
     }
