@@ -20,6 +20,7 @@
 
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::registry_invocation::source_structure::source_registry_words_at;
+use tcl_ide_model::source_command::configured_command_words;
 use tcl_lexer::{ExecutablePart, LexerConfig, NativeWord, SourceImage};
 use tcl_registry::facts::FactView;
 use tcl_registry::spec::{CaseInvocation, CaseMatchMode};
@@ -280,17 +281,7 @@ fn standalone_exact_case_source(
     registry: FactView<'_>,
     config: LexerConfig,
 ) -> Option<OriginalExactCaseSource> {
-    let tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
-        &tcl_lexer::SourceMap::new(source),
-        config,
-        command,
-    );
-    let words = tcl_compiler::registry_invocation::original_native_compiler_words(
-        &SourceImage::document(source),
-        tokens.words(),
-        command.argv.first()?.span.start(),
-        config,
-    )?;
+    let words = configured_command_words(source, command, config)?;
     let values = words
         .iter()
         .map(tcl_syntax::word_rules::original_static_word_unicode_value)
@@ -322,7 +313,7 @@ fn standalone_exact_case_source(
 }
 
 /// Scalar extraction advice from explicit supplied Registry and source grammar.
-pub(super) fn standalone_exact_switch_source(
+pub fn standalone_exact_switch_source(
     source: &str,
     command: &SegmentedCommand,
     registry: FactView<'_>,
@@ -386,18 +377,22 @@ mod tests {
             ("tcl8.6", "${literal$name}", "literal$name"),
         ] {
             let config = LexerConfig::for_dialect(dialect);
-            let plan = tcl_lexer::native_script_words_in(
-                SourceImage::document(source),
-                tcl_lexer::Span::new(0, u32::try_from(source.len()).unwrap()),
-                config,
-            )
-            .unwrap();
-            assert!(plan.fatal_tail.is_none());
-            assert_eq!(plan.commands.len(), 1);
-            let original = scalar_subject(&plan.commands[0].words[0]).expect("one original scalar");
-            assert_eq!(original.name(), expected);
-            assert_eq!(original.reference(), source);
-            assert_eq!(original.word.config(), config);
+            let registry = tcl_registry::model::ingress::registry_for_dialect(dialect);
+            let script = format!("switch -- {source} {{value {{puts ok}}}}");
+            let commands =
+                tcl_source::segment::segment_commands_with_offset_and_config(&script, 0, config);
+            let [command] = commands.as_slice() else {
+                panic!("expected one complete switch command");
+            };
+            let original =
+                standalone_exact_switch_source(&script, command, registry.facts(), config)
+                    .expect("one original scalar");
+            assert_eq!(original.subject().name(), expected);
+            assert_eq!(original.subject().reference(), source);
+            assert_eq!(
+                original.pairs(),
+                &[("value".to_owned(), "puts ok".to_owned())]
+            );
         }
     }
 }

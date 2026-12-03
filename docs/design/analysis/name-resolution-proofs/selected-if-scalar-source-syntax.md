@@ -28,13 +28,13 @@ This original-source implementation contract supplies no native process, reached
 
 ## Consumer bindings
 
-- [rust/tcl-lsp-core/src/refactor/datagroup/source_subject.rs](../../../../rust/tcl-lsp-core/src/refactor/datagroup/source_subject.rs), `ScalarVariableSourceSyntax`: Retain selected fragment name and unchanged spelling without original document/input or operand authority.
-- [rust/tcl-lsp-core/src/refactor/datagroup/source_subject.rs](../../../../rust/tcl-lsp-core/src/refactor/datagroup/source_subject.rs), `scalar_variable_source_syntax`: Require one complete scalar substitution in an explicitly supplied fragment under its actual lexer configuration.
-- [rust/tcl-lsp-core/src/refactor/datagroup/source_subject.rs](../../../../rust/tcl-lsp-core/src/refactor/datagroup/source_subject.rs), `scalar_syntax`: Share the whole-reference/root/closed-element predicate between fragment syntax and genuine original subject projection.
+- [rust/tcl-ide-edit/src/refactor/source_subject.rs](../../../../rust/tcl-ide-edit/src/refactor/source_subject.rs), `ScalarVariableSourceSyntax`: Retain selected fragment name and unchanged spelling without original document/input or operand authority.
+- [rust/tcl-ide-edit/src/refactor/source_subject.rs](../../../../rust/tcl-ide-edit/src/refactor/source_subject.rs), `scalar_variable_source_syntax`: Require one complete scalar substitution in an explicitly supplied fragment under its actual lexer configuration.
+- [rust/tcl-ide-edit/src/refactor/source_subject.rs](../../../../rust/tcl-ide-edit/src/refactor/source_subject.rs), `scalar_syntax`: Share the whole-reference/root/closed-element predicate between fragment syntax and genuine original subject projection.
 - [rust/tcl-lsp-core/src/refactor/datagroup.rs](../../../../rust/tcl-lsp-core/src/refactor/datagroup.rs), `parse_eq`: Apply the shared selected scalar classifier within the bounded Core equality shape and keep original reference spelling for proposals.
-- [rust/tcl-lsp-core/src/refactor/equality_source.rs](../../../../rust/tcl-lsp-core/src/refactor/equality_source.rs), `scalar_string_equality`: Retain the selected scalar fragment and original reference syntax through the shared configured expression equality classifier; read and edit authority remain independent.
+- [rust/tcl-ide-edit/src/refactor/equality_source.rs](../../../../rust/tcl-ide-edit/src/refactor/equality_source.rs), `scalar_string_equality`: Retain the selected scalar fragment and original reference syntax through the shared configured expression equality classifier; read and edit authority remain independent.
 - [rust/tcl-mcp/src/datagroup.rs](../../../../rust/tcl-mcp/src/datagroup.rs), `parse_eq`: Use bounded equality/whitespace shape only; variable classification delegates to shared actual-grammar scalar syntax.
-- [rust/tcl-lsp-core/src/refactor/datagroup/source_subject.rs](../../../../rust/tcl-lsp-core/src/refactor/datagroup/source_subject.rs), `refactor::datagroup::source_subject::tests::scalar_fragment_syntax_preserves_selected_reference_boundaries` (linked): Selected fragment grammar preserves scalar root and complete spelling across C brace boundaries, Jim Unicode and quotes/tails; arrays, inert data, malformed or compound substitutions refuse.
+- [rust/tcl-ide-edit/src/refactor/source_subject.rs](../../../../rust/tcl-ide-edit/src/refactor/source_subject.rs), `refactor::datagroup::source_subject::tests::scalar_fragment_syntax_preserves_selected_reference_boundaries` (linked): Selected fragment grammar preserves scalar root and complete spelling across C brace boundaries, Jim Unicode and quotes/tails; arrays, inert data, malformed or compound substitutions refuse.
 - Coverage gap for `selected_if_scalar_source_keeps_reference_spelling_in_proposals`. Former check: Core bounded IF equality advice reproduces the unchanged complete scalar reference rather than a reporting root, and checks proposed source completeness separately. [Implementation](../../../../rust/tcl-lsp-core/src/refactor/datagroup.rs)
 - [rust/tcl-lsp-core/src/refactor/datagroup.rs](../../../../rust/tcl-lsp-core/src/refactor/datagroup.rs), `refactor::datagroup::tests::selected_if_scalar_conditions_keep_eq_and_or_shape_under_actual_config` (linked): Actual lexical configuration governs scalar selection inside finite equality/OR shapes; mixed/negated branches and arrays cannot borrow a homogeneous scalar advice result.
 - Coverage gap for `selected_if_switch_scalar_syntax_preserves_reference_and_edit_permission`. Former check: IF-to-switch source advice retains original scalar spelling and lexical proposal completeness, while the independent Native rewrite obligation still refuses control-flow edits. [Implementation](../../../../rust/tcl-lsp-core/src/refactor/if_to_switch.rs)
@@ -43,6 +43,6 @@ This original-source implementation contract supplies no native process, reached
 
 ## Evidence
 
-- [rust/tcl-lsp-core/src/refactor/datagroup/source_subject.rs](../../../../rust/tcl-lsp-core/src/refactor/datagroup/source_subject.rs)
+- [rust/tcl-ide-edit/src/refactor/source_subject.rs](../../../../rust/tcl-ide-edit/src/refactor/source_subject.rs)
 - [rust/tcl-lsp-core/src/refactor/if_to_switch.rs](../../../../rust/tcl-lsp-core/src/refactor/if_to_switch.rs)
 - [rust/tcl-mcp/src/datagroup.rs](../../../../rust/tcl-mcp/src/datagroup.rs)

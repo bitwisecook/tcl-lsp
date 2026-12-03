@@ -374,7 +374,7 @@ rust/tcl-lsp-core/src/package_resolver/original_names/index_loader.rs	source-rea
 rust/tcl-lsp-core/src/package_resolver/original_names/index_loader.rs	source-reader	filename_with_plan:native_script_words_in	-	1
 rust/tcl-lsp-core/src/refactor/datagroup.rs	name-resolution	resolve_dg_name:resolve_dg_name	-	1
 rust/tcl-lsp-core/src/refactor/datagroup.rs	source-reader	parse_set_or_return:segment_commands_with_offset_and_config	-	1
-rust/tcl-lsp-core/src/refactor/datagroup/source_subject.rs	source-reader	scalar_variable_source_syntax:native_script_words_in	-	1
+rust/tcl-ide-edit/src/refactor/source_subject.rs	source-reader	scalar_variable_source_syntax:native_script_words_in	-	1
 rust/tcl-lsp-core/src/refactor/extract_proc.rs	source-reader	collect_observed_variables:segment_commands_with_offset_and_config	-	1
 rust/tcl-lsp-core/src/refactor/extract_proc.rs	source-reader	extract_proc:segment_commands_with_offset_and_config	-	1
 rust/tcl-lsp-core/src/refactor/extract_variable.rs	source-reader	capture:native_script_words_in	-	1

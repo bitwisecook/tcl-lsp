@@ -19,8 +19,10 @@
 //! Refactoring proposals and source-edited expression regrouping.
 
 mod brace_expr;
+pub mod equality_source;
 mod expression_parens;
 pub mod source_rewrite;
+pub mod source_subject;
 
 pub use brace_expr::brace_expr;
 pub use expression_parens::{parenthesise_expression, remove_redundant_parens};

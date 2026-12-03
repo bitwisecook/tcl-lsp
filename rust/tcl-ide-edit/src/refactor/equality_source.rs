@@ -23,7 +23,7 @@
 
 use tcl_lexer::LexerConfig;
 
-use super::datagroup::{ScalarVariableSourceSyntax, scalar_variable_source_syntax};
+use super::source_subject::{ScalarVariableSourceSyntax, scalar_variable_source_syntax};
 
 /// A selected scalar/string equality; numeric comparison has a separate value policy.
 #[derive(Debug, Clone, PartialEq, Eq)]

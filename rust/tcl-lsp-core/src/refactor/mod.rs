@@ -53,7 +53,7 @@
 #[cfg(test)]
 mod brace_expr;
 mod datagroup;
-pub mod equality_source;
+pub use tcl_ide_edit::refactor::equality_source;
 mod extract_proc;
 mod extract_variable;
 mod if_to_switch;

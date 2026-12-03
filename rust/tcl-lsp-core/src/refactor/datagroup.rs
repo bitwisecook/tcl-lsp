@@ -37,8 +37,7 @@ use tcl_ide_edit::refactor::source_rewrite::{
     generated_script_words, reindent_script, selected_proposed_spec,
 };
 
-mod source_subject;
-pub use source_subject::{
+pub use tcl_ide_edit::refactor::source_subject::{
     OriginalExactCaseSource, OriginalExactSwitchSource, OriginalScalarVariableSubject,
     ScalarVariableSourceSyntax, original_exact_case_source_at_analysis,
     original_exact_switch_source_at_analysis, scalar_variable_source_syntax,
@@ -653,7 +652,9 @@ pub fn extract_to_datagroup_from_switch(
         return None;
     }
     let cmd = find_command_at(source, cursor, Some("switch"), registry, config)?;
-    let original = source_subject::standalone_exact_switch_source(source, &cmd, registry, config)?;
+    let original = tcl_ide_edit::refactor::source_subject::standalone_exact_switch_source(
+        source, &cmd, registry, config,
+    )?;
     let case_list = registry.get("switch").and_then(|spec| spec.case_list)?;
     render_switch_extraction(
         DataGroupRenderSource {
