@@ -16,13 +16,17 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use crate::analyser::Analyser;
+//! Moved from `tcl-compiler/src/analyser/scope/original_positioned_reference_tests.rs` (item 499): these tests read the
+//! command registry, so they run here with the shipped surfaces installed.
+
+use tcl_compiler::analyser::Analyser;
 
 #[test]
 // Implementation contract: naming.variable.trace-source-receiver-purpose
 // docs/design/analysis/name-resolution-proofs/trace-source-receiver-purpose.md
 fn original_trace_references_use_selected_subject_and_preserve_source_currency() {
-    use crate::signature_scan::variable_symbol::OriginalVariableSymbolReceiver;
+    crate::install_surfaces();
+    use tcl_compiler::signature_scan::variable_symbol::OriginalVariableSymbolReceiver;
     use tcl_registry::resolved_invocation::VariableReceiverOperandForm::TraceSubject;
     let source = "set ::v\\uD800 1\ntrace info variable ::v\\uD800(k)\n";
     for profile in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
@@ -65,13 +69,13 @@ fn original_trace_references_use_selected_subject_and_preserve_source_currency()
         );
     }
 }
-
 #[test]
 // Implementation contract: naming.variable.trace-source-receiver-purpose
 // docs/design/analysis/name-resolution-proofs/trace-source-receiver-purpose.md
 fn original_trace_reference_aliases_and_unknown_scope_remain_independent() {
+    crate::install_surfaces();
     // #2427: a bare undefined command no longer widens the command table; an autoload index entry in view keeps this device unbounded.
-    use crate::signature_scan::variable_symbol::{
+    use tcl_compiler::signature_scan::variable_symbol::{
         OriginalVariableSymbolReceiver, SignatureSourceVariableSlot,
     };
     use tcl_registry::resolved_invocation::VariableReceiverOperandForm::TraceSubject;

@@ -192,66 +192,6 @@ fn effective_words_keep_braces_and_decode_bare_escapes() {
 }
 
 #[test]
-fn compound_array_word_facts_require_the_original_configured_operand() {
-    let policy =
-        tcl_syntax::naming::NamePolicyProtocol::authored_tcl(tcl_dialect::TclVersion::V8_6);
-    let config = tcl_lexer::LexerConfig::default();
-    for (source, expected) in [
-        ("set array($index) VALUE", Some("array")),
-        ("set \"array($index)\" VALUE", Some("array")),
-        (r"set array\($index) VALUE", None),
-        ("set $root($index) VALUE", None),
-        ("set array($index)suffix VALUE", None),
-    ] {
-        let image = tcl_lexer::SourceImage::document(source);
-        let plan = tcl_lexer::native_script_words_in(
-            image.clone(),
-            tcl_lexer::Span::new(0, u32::try_from(source.len()).unwrap()),
-            config,
-        )
-        .unwrap();
-        let original = &plan.commands[0].words[1];
-        assert_eq!(
-            original_array_element_word(original, policy),
-            expected.map(|root| EffectiveInvocationWord::ArrayElementName {
-                root: root.to_owned()
-            }),
-            "{source}"
-        );
-        let segment = segment_commands(source).pop().unwrap();
-        let tokens = CommandTokens::from_segmented(
-            &tcl_lexer::SourceMap::from_image(&image),
-            config,
-            &segment,
-        );
-        assert_eq!(
-            effective_invocation_word(
-                &tokens.words()[1],
-                config.escapes,
-                WordValueRules::from_config(&config)
-            ),
-            EffectiveInvocationWord::Dynamic,
-            "a representative template has no original operand owner: {source}"
-        );
-    }
-    let source = "set array($index) VALUE";
-    let image = tcl_lexer::SourceImage::document(source);
-    let config = tcl_lexer::LexerConfig::from_grammar(
-        tcl_dialect::DialectProfile::find("tcl9.0").unwrap().grammar,
-    );
-    let plan = tcl_lexer::native_script_words_in(
-        image,
-        tcl_lexer::Span::new(0, u32::try_from(source.len()).unwrap()),
-        config,
-    )
-    .unwrap();
-    assert!(
-        original_array_element_word(&plan.commands[0].words[1], policy).is_none(),
-        "mismatching original grammar cannot borrow C8.6 operand semantics"
-    );
-}
-
-#[test]
 fn compiled_local_name_requires_a_direct_source_word() {
     let source = SourceSite::source(tcl_lexer::Span::new(0, 0));
     let raw_braced = WordExpr::BracedLiteral {

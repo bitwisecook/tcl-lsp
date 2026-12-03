@@ -161,9 +161,6 @@ fn walk_scopes_helper(scope: &Scope, path: &[usize], out: &mut Vec<Vec<usize>>, 
 #[cfg(test)]
 mod tests;
 
-#[cfg(test)]
-mod original_positioned_reference_tests;
-
 /// Source-scope relation to this analysis unit's original interpreter subject.
 /// This is a readonly diagnostic boundary, not physical interpreter identity.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

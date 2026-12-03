@@ -1086,6 +1086,3 @@ mod tests;
 
 #[cfg(test)]
 mod reported_namespace_tests;
-
-#[cfg(test)]
-mod scope_alias_metadata_tests;

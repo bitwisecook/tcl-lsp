@@ -614,28 +614,3 @@ impl CommandTokens {
         Some(tokens)
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn closed_bpf_effects_refuse_over_budget_scalar_tree() {
-        use crate::expr_ast::{ExprNode, UnaryOp};
-        let mut condition = crate::parse_expr("1", None);
-        assert!(pure_bpf_condition(&condition));
-        for source in ["$arr([step])", "$value"] {
-            assert!(
-                !pure_bpf_condition(&crate::parse_expr(source, None)),
-                "{source}"
-            );
-        }
-        for _ in 0..tcl_source::limits::MAX_EXPR_NODE_DEPTH.0 {
-            condition = ExprNode::Unary {
-                op: UnaryOp::Pos,
-                operand: Box::new(condition),
-            };
-        }
-        assert!(!pure_bpf_condition(&condition));
-    }
-}

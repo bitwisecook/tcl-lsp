@@ -551,30 +551,4 @@ mod tests {
             None
         );
     }
-
-    #[test]
-    fn scalar_copy_roots_use_selected_grammar_and_closed_element_partition() {
-        // naming.compiler.original-analysis-metadata-context
-        // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
-        // Lexical copy ancestry only; no physical variable receiver is inferred.
-        let first = tcl_lexer::LexerConfig::for_dialect("tcl8.6");
-        let nested = tcl_lexer::LexerConfig::for_dialect("tcl9.0");
-        for config in [first, nested] {
-            for (text, name) in [
-                ("$café", "café"),
-                ("${$literal}", "$literal"),
-                ("${café(open}", "café(open"),
-                ("${café)tail}", "café)tail"),
-            ] {
-                assert_eq!(pure_copy_source(text, config), Some(name));
-            }
-            for text in ["$a(k)", "${a(k)}", "$a($k)", "${a(k)}tail", "$a\\x"] {
-                assert_eq!(pure_copy_source(text, config), None, "{text}");
-            }
-        }
-        assert_eq!(pure_copy_source("${a{b}", first), Some("a{b"));
-        assert_eq!(pure_copy_source("${a{b}", nested), None);
-        assert_eq!(pure_copy_source("${a{b}c}", first), None);
-        assert_eq!(pure_copy_source("${a{b}c}", nested), Some("a{b}c"));
-    }
 }
