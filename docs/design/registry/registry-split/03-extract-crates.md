@@ -311,3 +311,19 @@ re-export can return.
   `tests/` holds the install contract (decisions, rule 3).
 - Entry points' in-crate tests install what their binary installs through a
   `#[cfg(test)]` helper, as the `-it` crates do.
+
+## State, 3 December 2026: built
+
+Every surface has left `tcl-registry`: `rust/tcl-registry/src` has no
+`commands/` directory, the Tcl and Jim rows are in `tcl-dialect-tcl` and
+`tcl-dialect-jim`, and each library is one `tcl-lib-*` crate (237 crates in
+all, one package each; the 234 without hooks build no tests). `tcl-catalogue`
+installs them. An edit to one iRules spec file recompiles `tcl-lib-irules`,
+`tcl-catalogue`, the entry points, `xtask`, `xtask-backing` and the `-it`
+crates, and no generic crate. `registry-axes` reports the same two findings
+as before the move (plan item 558), and the xtask gates that name registry
+paths read the surface crates (`memo-type` and `grammar-bypass` scan them as
+registry). The closed-evidence mechanism stays in the core
+(`tcl-registry/src/closed_evidence.rs`). The verification record is in the
+[264 handover](../../../work/name-handling/handover/264/README.md#end-of-stage-3-december-2026);
+the wall-clock and binary-size rows of *Measured* stay with item 259.
