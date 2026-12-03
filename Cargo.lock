@@ -5453,9 +5453,11 @@ name = "tcl-ide-nav"
 version = "0.1.0"
 dependencies = [
  "tcl-compiler",
+ "tcl-core-types",
  "tcl-ide-model",
  "tcl-ide-names",
  "tcl-lexer",
+ "tcl-model",
  "tcl-native-model",
  "tcl-registry",
  "tcl-source",

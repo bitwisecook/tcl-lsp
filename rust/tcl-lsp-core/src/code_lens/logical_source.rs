@@ -25,7 +25,7 @@ use tcl_lexer::LineIndex;
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Declaration {
     Callable(Box<crate::call_hierarchy::LogicalCallIdentity>),
-    Class(Box<crate::type_hierarchy::LogicalHierarchyClass>),
+    Class(Box<tcl_ide_nav::type_hierarchy::LogicalHierarchyClass>),
 }
 
 /// Authentic Logical declaration selection for a readonly source lens.
@@ -126,7 +126,7 @@ pub fn logical_source_lenses(
         .collect::<Vec<_>>();
     let lines = LineIndex::new_lsp(document.source);
     for class in document.analysis.all_classes.values() {
-        let Some(identity) = crate::type_hierarchy::LogicalHierarchyClass::capture(
+        let Some(identity) = tcl_ide_nav::type_hierarchy::LogicalHierarchyClass::capture(
             uri,
             document.source,
             document.analysis,
@@ -243,7 +243,7 @@ pub fn logical_lens_reference_advice(
             let document = documents
                 .iter()
                 .find(|document| document.uri == class.uri())?;
-            let target = crate::type_hierarchy::LogicalHierarchyClass::class(
+            let target = tcl_ide_nav::type_hierarchy::LogicalHierarchyClass::class(
                 class,
                 document.source,
                 document.analysis,

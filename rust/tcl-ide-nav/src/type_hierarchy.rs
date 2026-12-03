@@ -27,13 +27,13 @@
 
 use std::collections::HashSet;
 
-use crate::original_declaration::OriginalDeclarationIdentity;
 use std::ops::ControlFlow;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::analyser::types::ClassDef;
+use tcl_ide_model::source_declaration::OriginalDeclarationIdentity;
 use tcl_lexer::LineIndex;
 
-use crate::definition::LspRange;
+use tcl_ide_model::positions::LspRange;
 
 /// One hierarchy item — class identification plus its name
 /// and definition span for editor display.
@@ -78,19 +78,19 @@ pub fn prepare_for_document(
         return prepare_logical_advice_for_document(uri, source, line, character, analysis)
             .map_or_else(Vec::new, LogicalHierarchyAdvice::into_items);
     }
-    let Some(position) =
-        crate::original_context::CurrentSourcePosition::capture(source, analysis, line, character)
-    else {
+    let Some(position) = tcl_ide_model::original_context::CurrentSourcePosition::capture(
+        source, analysis, line, character,
+    ) else {
         return Vec::new();
     };
     if let Some(record) =
-        crate::original_oo::positioned_class_at(source, analysis, position.offset())
+        tcl_ide_names::original_oo::positioned_class_at(source, analysis, position.offset())
     {
         return original_item_for(uri, source, analysis, record)
             .into_iter()
             .collect();
     }
-    match crate::original_oo::class_at_cursor(analysis, source, position.offset()) {
+    match tcl_ide_names::original_oo::class_at_cursor(analysis, source, position.offset()) {
         ControlFlow::Break(selected) => selected
             .and_then(|record| original_item_for(uri, source, analysis, record))
             .into_iter()
@@ -108,8 +108,9 @@ pub fn prepare_logical_advice_for_document(
     character: u32,
     analysis: &AnalysisResult,
 ) -> Option<LogicalHierarchyAdvice> {
-    let position =
-        crate::original_context::CurrentSourcePosition::capture(source, analysis, line, character)?;
+    let position = tcl_ide_model::original_context::CurrentSourcePosition::capture(
+        source, analysis, line, character,
+    )?;
     analysis
         .allows_retained_logical_declaration_advice()
         .then_some(())?;
@@ -233,7 +234,7 @@ pub(crate) fn logical_class_at(
     analysis: &AnalysisResult,
     cursor: u32,
 ) -> Option<LogicalHierarchyClass> {
-    let current = crate::original_context::CurrentSourceContext::capture(source, analysis)?;
+    let current = tcl_ide_model::original_context::CurrentSourceContext::capture(source, analysis)?;
     let image = tcl_lexer::SourceImage::document(source);
     let mut selected = Vec::new();
     let mut relation_operand = false;
@@ -307,7 +308,7 @@ fn logical_class_for_literal_name<'a>(
     source: &str,
     analysis: &'a AnalysisResult,
 ) -> Option<&'a ClassDef> {
-    crate::original_context::CurrentSourceContext::capture(source, analysis)?;
+    tcl_ide_model::original_context::CurrentSourceContext::capture(source, analysis)?;
     let query = tcl_syntax::naming::authored_source_command_slot(
         &tcl_core_types::ByteNamespacePath::root(),
         name.as_bytes(),
@@ -361,7 +362,7 @@ fn item_for(class_def: &ClassDef, source: &str, line_index: &LineIndex) -> TypeH
 /// One current source owner in a readonly hierarchy inventory. Workspace
 /// membership supplies source advice, independently of script loading order.
 pub type OriginalHierarchyDocument<'a> =
-    crate::original_declaration::OriginalDeclarationDocument<'a>;
+    tcl_ide_names::declarations::OriginalDeclarationDocument<'a>;
 
 fn original_item_for(
     uri: &str,
@@ -388,13 +389,13 @@ fn original_for_literal_name(
     analysis: &AnalysisResult,
 ) -> Option<OriginalDeclarationIdentity> {
     let mut classes = analysis.original_class_declarations().filter(|record| {
-        crate::original_declaration::literal_name_matches_publication(name, record.name())
+        tcl_ide_names::declarations::literal_name_matches_publication(name, record.name())
             == Some(true)
     });
     let record = classes.next()?;
     if classes.next().is_some()
         || analysis.original_procedure_declarations().any(|record| {
-            crate::original_declaration::literal_name_matches_publication(name, record.name())
+            tcl_ide_names::declarations::literal_name_matches_publication(name, record.name())
                 == Some(true)
         })
     {
@@ -415,11 +416,11 @@ pub fn related_from_inventory(
 ) -> Vec<TypeHierarchyItem> {
     use tcl_compiler::analyser::class_hierarchy::original_metadata::original_direct_metadata_relations_for_records;
     use tcl_compiler::analyser::types::OriginalSourceClassRelationKind;
-    if identity.role() != crate::original_declaration::OriginalDeclarationRole::Class {
+    if identity.role() != tcl_ide_model::source_declaration::OriginalDeclarationRole::Class {
         return Vec::new();
     }
     let Some(inventory) =
-        crate::original_declaration::OriginalClassInventory::from_documents(documents)
+        tcl_ide_names::declarations::OriginalClassInventory::from_documents(documents)
     else {
         return Vec::new();
     };
@@ -491,13 +492,15 @@ struct LogicalHierarchyOperandSelection {
     operand: tcl_compiler::command_binding::LogicalSourceClassRelationCandidates,
 }
 impl LogicalHierarchyClass {
-    pub(crate) fn capture(
+    /// Capture the class declaration for a current document owner.
+    #[must_use]
+    pub fn capture(
         uri: &str,
         source: &str,
         analysis: &AnalysisResult,
         class: &ClassDef,
     ) -> Option<Self> {
-        crate::original_context::CurrentSourceContext::capture(source, analysis)?;
+        tcl_ide_model::original_context::CurrentSourceContext::capture(source, analysis)?;
         let declaration = analysis.logical_source_class_declaration(class)?;
         declaration.original_name_word()?;
         declaration.source_candidate_coordinate()?;
@@ -529,12 +532,10 @@ impl LogicalHierarchyClass {
                 .as_ref()
                 .is_some_and(|selection| selection.operand.has_earlier_unknown_mutations())
     }
-    pub(crate) fn class<'a>(
-        &self,
-        source: &str,
-        analysis: &'a AnalysisResult,
-    ) -> Option<&'a ClassDef> {
-        crate::original_context::CurrentSourceContext::capture(source, analysis)?;
+    /// Recover the same unique class from its current source and analysis.
+    #[must_use]
+    pub fn class<'a>(&self, source: &str, analysis: &'a AnalysisResult) -> Option<&'a ClassDef> {
+        tcl_ide_model::original_context::CurrentSourceContext::capture(source, analysis)?;
         if self.image != tcl_lexer::SourceImage::document(source)
             || analysis.resolved_input.as_ref() != Some(&self.input)
         {
@@ -607,7 +608,7 @@ impl<'a> LogicalHierarchyInventory<'a> {
         };
         let mut uris = HashSet::new();
         for &document in documents {
-            crate::original_context::CurrentSourceContext::capture(
+            tcl_ide_model::original_context::CurrentSourceContext::capture(
                 document.source,
                 document.analysis,
             )?;

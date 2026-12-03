@@ -42,7 +42,7 @@ use std::collections::BTreeSet;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_lexer::{LineIndex, Span};
 
-use crate::definition::{LspRange, byte_offset_at, span_to_range};
+use tcl_ide_model::positions::{LspRange, byte_offset_at, span_to_range};
 
 /// Compute "go-to-implementation" locations for the symbol at the
 /// cursor.  Returns an empty vector when the cursor is not on a class
@@ -54,8 +54,10 @@ pub fn implementation(
     character: u32,
     analysis: &AnalysisResult,
 ) -> Vec<LspRange> {
-    if crate::original_context::CurrentSourcePosition::capture(source, analysis, line, character)
-        .is_none()
+    if tcl_ide_model::original_context::CurrentSourcePosition::capture(
+        source, analysis, line, character,
+    )
+    .is_none()
     {
         return Vec::new();
     }
@@ -88,7 +90,8 @@ impl LogicalImplementationAdvice {
     #[must_use]
     pub fn is_current(&self, uri: &str, source: &str, analysis: &AnalysisResult) -> bool {
         if uri != self.uri
-            || crate::original_context::CurrentSourceContext::capture(source, analysis).is_none()
+            || tcl_ide_model::original_context::CurrentSourceContext::capture(source, analysis)
+                .is_none()
             || self.image != tcl_lexer::SourceImage::document(source)
             || analysis.resolved_input.as_ref() != Some(&self.input)
         {
@@ -127,8 +130,9 @@ pub fn logical_implementation_advice(
     character: u32,
     analysis: &AnalysisResult,
 ) -> Option<LogicalImplementationAdvice> {
-    let position =
-        crate::original_context::CurrentSourcePosition::capture(source, analysis, line, character)?;
+    let position = tcl_ide_model::original_context::CurrentSourcePosition::capture(
+        source, analysis, line, character,
+    )?;
     analysis
         .allows_retained_logical_declaration_advice()
         .then_some(())?;
@@ -234,10 +238,10 @@ fn original_implementation(
     {
         return Vec::new();
     }
-    match crate::original_oo::class_at_cursor(analysis, source, cursor) {
+    match tcl_ide_names::original_oo::class_at_cursor(analysis, source, cursor) {
         ControlFlow::Break(Some(class)) => {
             let Some(identity) =
-                crate::original_declaration::OriginalDeclarationIdentity::for_class(
+                tcl_ide_model::source_declaration::OriginalDeclarationIdentity::for_class(
                     "", source, analysis, class,
                 )
             else {
@@ -260,13 +264,13 @@ fn original_implementation(
         ControlFlow::Continue(()) => {}
     }
     let ControlFlow::Break(Some(method)) =
-        crate::method_symbol::local_candidate(source, analysis, line, character)
+        tcl_ide_names::method_symbol::local_candidate(source, analysis, line, character)
     else {
         return Vec::new();
     };
     method_implementations_in_inventory(
         &method,
-        &[crate::original_declaration::OriginalDeclarationDocument {
+        &[tcl_ide_names::declarations::OriginalDeclarationDocument {
             uri: "",
             source,
             analysis,
@@ -281,7 +285,7 @@ fn original_implementation(
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OriginalImplementationTarget {
     /// Full current declaration identity; its label is not a lookup operand.
-    pub identity: crate::original_declaration::OriginalDeclarationIdentity,
+    pub identity: tcl_ide_model::source_declaration::OriginalDeclarationIdentity,
     /// Canonical method's source range in that identity's document.
     pub range: LspRange,
 }
@@ -292,12 +296,12 @@ pub struct OriginalImplementationTarget {
 /// Source relationships do not establish a live native MRO or dispatch entry.
 #[must_use]
 pub fn method_implementations_in_inventory(
-    method: &crate::method_symbol::OriginalMethodCandidate,
-    documents: &[crate::original_declaration::OriginalDeclarationDocument<'_>],
+    method: &tcl_ide_names::method_symbol::OriginalMethodCandidate,
+    documents: &[tcl_ide_names::declarations::OriginalDeclarationDocument<'_>],
 ) -> Vec<OriginalImplementationTarget> {
-    use crate::original_declaration::OriginalDeclarationIdentity;
+    use tcl_ide_model::source_declaration::OriginalDeclarationIdentity;
     let Some(inventory) =
-        crate::original_declaration::OriginalClassInventory::from_documents(documents)
+        tcl_ide_names::declarations::OriginalClassInventory::from_documents(documents)
     else {
         return Vec::new();
     };
