@@ -34,6 +34,7 @@ const PROTECTED: &[&str] = &[
     "tcl-bigip-schema",
     "tcl-source",
     "tcl-names",
+    "tcl-values",
 ];
 
 #[derive(Deserialize)]
@@ -88,13 +89,26 @@ fn violations(packages: &[Package], policy: &BTreeMap<&str, &BTreeSet<String>>) 
                 "tcl-runtime-api",
                 "tcl-syntax",
             ]),
+            "tcl-values" => Some(&[
+                "tcl-dialect",
+                "tcl-expr",
+                "tcl-lexer",
+                "tcl-names",
+                "tcl-native-model",
+                "tcl-registry",
+                "tcl-runtime-api",
+                "tcl-source",
+                "tcl-syntax",
+            ]),
             _ => None,
         };
         for dependency in &package.dependencies {
             if allowed.is_some_and(|owners| {
                 !(owners.contains(&dependency.name.as_str())
-                    || (matches!(package.name.as_str(), "tcl-source" | "tcl-native-model")
-                        && dependency.kind.as_deref() == Some("dev")
+                    || (matches!(
+                        package.name.as_str(),
+                        "tcl-source" | "tcl-native-model" | "tcl-values"
+                    ) && dependency.kind.as_deref() == Some("dev")
                         && dependency.name == "tcl-test-support"))
                     && packages
                         .iter()

@@ -25,7 +25,9 @@
 //! modules now in `tcl-source`, and the source-key descriptors now in
 //! `tcl-names` (`tcl_compiler::place`, and the namespace, command, origin,
 //! variable-cell and signature-name keys under `command_binding`,
-//! `var_resolve`, `raw_binding` and `signature_scan`).
+//! `var_resolve`, `raw_binding` and `signature_scan`), and the value kernel
+//! now in `tcl-values` (`tcl_expr_eval`, the lattice types of `analyses`,
+//! the root expression re-exports and the variable-reference cells).
 //!
 //! It also holds the `one-loader` retirements: the CST pack-loader front
 //! end (`load_pack`, `load_pack_cached`, `expand_includes`,
@@ -279,6 +281,67 @@ const RETIRED: &[RetiredPattern] = &[
     },
     RetiredPattern {
         needle: "tcl_compiler::signature_scan::original_name::SignatureSourceNameKey",
+        outside_registry_only: false,
+    },
+    // The value kernel is owned by tcl-values.
+    RetiredPattern {
+        needle: "tcl_compiler::tcl_expr_eval",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "crate::tcl_expr_eval",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyses::LatticeValue",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyses::ConstValue",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyses::LatticeKind",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyses::LatticeText",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyses::MAX_CONSTSET_SIZE",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::TclValue",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::EnvValue",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::Env",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::eval_tcl_expr",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::format_tcl_value",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::native_lowering::cells::CellPlace",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::native_lowering::cells::variable_word_place",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::native_lowering::cells::VariableWordDecline",
         outside_registry_only: false,
     },
     // Literal algorithms are owned by tcl-cmd-core; registry adapters project policy.
@@ -989,6 +1052,26 @@ mod tests {
             "use tcl_names::command::CommandAllocationSite;",
             "use tcl_compiler::place_bridge::PlaceBridge;",
             "use tcl_compiler::command_binding::SourceObjectInstanceProof;",
+        ] {
+            assert!(super::scan(line, false).is_empty(), "{line}");
+        }
+    }
+
+    #[test]
+    fn the_value_kernel_cannot_return_to_the_compiler() {
+        for line in [
+            "use tcl_compiler::tcl_expr_eval::{Env, FoldPolicy};",
+            "let v = crate::tcl_expr_eval::eval_tcl_expr(&node, &env);",
+            "use tcl_compiler::analyses::LatticeValue;",
+            "use tcl_compiler::TclValue;",
+            "use tcl_compiler::native_lowering::cells::CellPlace;",
+        ] {
+            assert_eq!(super::scan(line, false).len(), 1, "{line}");
+        }
+        for line in [
+            "use tcl_values::expr::{Env, FoldPolicy};",
+            "use tcl_compiler::analyses::DeadStore;",
+            "use tcl_compiler::native_lowering::cells::ShadowState;",
         ] {
             assert!(super::scan(line, false).is_empty(), "{line}");
         }

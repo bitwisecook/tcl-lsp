@@ -98,7 +98,7 @@ a different block keying, and the shimmer one deliberately disagrees.
 Branches," *ACM TOPLAS* 13(2):181–210, 1991 (doi:10.1145/103135.103136).
 
 **Where.** `rust/tcl-compiler/src/sccp.rs` (`sccp`, `join`, `SccpResult`),
-`rust/tcl-compiler/src/analyses.rs` (`LatticeValue`, `ConstValue`).
+`rust/tcl-values/src/lattice.rs` (`LatticeValue`, `ConstValue`).
 
 **Adaptation.** The optimistic constant lattice and executable-edge worklist are
 as published, extended with a `ConstSet` (small finite value-set) kind for Tcl's

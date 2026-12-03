@@ -220,8 +220,8 @@ rust/tcl-compiler/src/taint/sink_warnings/statement_warnings.rs	scripts	parse_ta
 rust/tcl-compiler/src/taint/word_taint.rs	scripts	standalone_interpolation_taint:trim_start	-	1
 rust/tcl-compiler/src/taint/word_taint.rs	scripts	word_taint_at:trim	-	1
 rust/tcl-compiler/src/taint/word_taint.rs	scripts	word_taint_step:trim	-	1
-rust/tcl-compiler/src/tcl_expr_eval.rs	scripts	parse_integer_operand_with_policy:trim	-	1
-rust/tcl-compiler/src/tcl_expr_eval/condition_facts.rs	elements	variable_name:contains	-	1
+rust/tcl-values/src/expr.rs	scripts	parse_integer_operand_with_policy:trim	-	1
+rust/tcl-compiler/src/condition_facts.rs	elements	variable_name:contains	-	1
 rust/tcl-source/src/text.rs	encodings	edit_distance:chars	Sizes strsim work rows by Rust scalar count.	2
 rust/tcl-source/src/text.rs	encodings	scaled_max_distance:chars	-	1
 rust/tcl-source/src/text.rs	encodings	scaled_max_distance_strict:chars	-	1

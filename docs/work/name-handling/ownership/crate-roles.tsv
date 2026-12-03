@@ -324,6 +324,7 @@ tcl-lsp-core	generic
 tcl-lsp-db	generic
 tcl-lsp-zed	generic
 tcl-names	generic
+tcl-values	generic
 tcl-pkg	generic
 tcl-pkg-model	generic
 tcl-sandbox	generic

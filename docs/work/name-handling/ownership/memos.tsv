@@ -98,7 +98,7 @@ rust/tcl-compiler/src/sccp/original_value_facts.rs	analysis-memo	SemanticValuePr
 rust/tcl-compiler/src/sccp/solver/frame_clobbers.rs	analysis-memo	MEMO:Mutex	-	1
 rust/tcl-compiler/src/sccp/solver/frame_clobbers.rs	analysis-memo	MEMO:OnceLock	-	1
 rust/tcl-compiler/src/taint.rs	analysis-memo	local_instance_classes_with_source:thread_local	-	1
-rust/tcl-compiler/src/tcl_expr_eval/services.rs	analysis-memo	NO_ENV:LazyLock	-	1
+rust/tcl-values/src/expr/services.rs	analysis-memo	NO_ENV:LazyLock	-	1
 rust/tcl-compiler/src/var_escape/helpers.rs	analysis-memo	SET:OnceLock	-	2
 rust/tcl-compiler/src/word_subst/nested_words.rs	analysis-memo	RECENT_WORDS:thread_local	-	1
 rust/tcl-expr/src/expr/parser.rs	analysis-memo	CACHE:OnceLock	-	1

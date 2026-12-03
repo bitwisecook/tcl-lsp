@@ -75,7 +75,12 @@ fn original_boolean_value_advice_cannot_attest_a_retained_native_truth_stage() {
         EnvValue::Number(TclValue::Int(4_294_967_296)),
     )]);
     let no_calls = |_: &str, _: u32| None;
-    for source in ["$original && 1", "1 && $original", "$original || 0"] {
+    for source in [
+        "$original && 1",
+        "1 && $original",
+        "$original || 0",
+        "$original ? 1 : 0",
+    ] {
         let tree = parse_expr(source, None);
         let advice =
             analyse_tcl_expr_with_resolved_math_bindings(&tree, &env, policy, &no_calls).unwrap();
@@ -93,15 +98,20 @@ fn original_boolean_value_advice_cannot_attest_a_retained_native_truth_stage() {
             "{source}"
         );
     }
-    assert_eq!(
-        eval_tcl_expr_with_resolved_math_bindings(
-            &parse_expr("1 && 1", None),
-            &env,
-            policy,
-            &no_calls
-        ),
-        Some(TclValue::Int(1))
-    );
+    // A plain value's truth folds, for a logical operator and a
+    // conditional jump alike.
+    for (source, value) in [("1 && 1", 1), ("1 ? 7 : 0", 7)] {
+        assert_eq!(
+            eval_tcl_expr_with_resolved_math_bindings(
+                &parse_expr(source, None),
+                &env,
+                policy,
+                &no_calls
+            ),
+            Some(TclValue::Int(value)),
+            "{source}"
+        );
+    }
 }
 
 // evaluate_expr_with_constants

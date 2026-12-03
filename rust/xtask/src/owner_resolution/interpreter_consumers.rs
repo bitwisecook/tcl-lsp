@@ -26,7 +26,7 @@ pub(super) fn validate_f5_string_predicate_consumers(root: &Path) -> Result<Vec<
     let mut problems = Vec::new();
     for (path, owners) in [
         (
-            "rust/tcl-compiler/src/tcl_expr_eval.rs",
+            "rust/tcl-values/src/expr.rs",
             &[
                 "f5_predicates:Option<",
                 "provider.predicate(op)",
