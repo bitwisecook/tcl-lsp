@@ -472,6 +472,7 @@
 5	tcl-spectcl-it::it_5	test	tcl-spectcl-it	it_5
 5	tcl-syntax::jim_name_resolution_conformance	test	tcl-syntax	jim_name_resolution_conformance
 5	tcl-syntax::variable_resolution_conformance	test	tcl-syntax	variable_resolution_conformance
+5	tcl-model	lib	tcl-model	tcl_model
 5	tcl-value-syntax	lib	tcl-value-syntax	tcl_value_syntax
 5	tcl-values	lib	tcl-values	tcl_values
 5	tcl-version	lib	tcl-version	tcl_version

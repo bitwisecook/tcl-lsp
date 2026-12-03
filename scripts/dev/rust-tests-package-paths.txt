@@ -296,6 +296,7 @@ rust/tcl-lsp-db-it
 rust/tcl-lsp-server
 rust/tcl-lsp-server-it
 rust/tcl-mcp
+rust/tcl-model
 rust/tcl-names
 rust/tcl-native-model
 rust/tcl-numeric

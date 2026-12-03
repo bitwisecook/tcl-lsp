@@ -260,6 +260,7 @@ rust/tcl-lib-spectcl
 rust/tcl-lib-sslictcl
 rust/tcl-lib-thread
 rust/tcl-lib-ticklecharts
+rust/tcl-model
 rust/tcl-names
 rust/tcl-native-model
 rust/tcl-numeric
