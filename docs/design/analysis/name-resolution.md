@@ -994,7 +994,7 @@ Two known asymmetries worth naming because they look like bugs and are not:
 | Current readonly declaration/URI identity | `rust/tcl-lsp-core/src/original_declaration.rs`, `original_indexed_location.rs` |
 | Original receiver/member selection | `rust/tcl-lsp-core/src/receiver_identity.rs`, `method_symbol.rs`, `original_member_rename.rs` |
 | Workspace oracle, links, method dispatch chain | `rust/tcl-ide-workspace/src/workspace_index.rs` |
-| Import/export lifecycle decisions | `rust/tcl-lsp-core/src/namespace_import.rs` |
+| Import/export lifecycle decisions | `rust/tcl-ide-names/src/namespace_import.rs` |
 | Source/`package require` run order | `rust/tcl-lsp-core/src/source_graph.rs` |
 | Autoload tier, source re-homing, seed identities | `rust/tcl-lsp-server/src/lib.rs` |
 | Dialect knobs (`namespace_var_global_fallback`, version gates) | `rust/tcl-registry/src/dialects.rs`, `commands/tcl/` |

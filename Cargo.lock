@@ -5539,6 +5539,7 @@ dependencies = [
 name = "tcl-ide-workspace"
 version = "0.1.0"
 dependencies = [
+ "rustc-hash",
  "serde_json",
  "tcl-cmd-core",
  "tcl-compiler",

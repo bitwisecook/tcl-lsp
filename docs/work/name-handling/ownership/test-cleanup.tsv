@@ -1373,7 +1373,7 @@ tcl-lsp-core	rust/tcl-lsp-core/src/method_symbol/tests.rs	11	3	0	20
 tcl-lsp-core	rust/tcl-lsp-core/src/minify/authored_compact_candidate_tests.rs	1	0	0	1
 tcl-lsp-core	rust/tcl-lsp-core/src/minify/original_alias_phase_tests.rs	1	5	0	0
 tcl-lsp-core	rust/tcl-lsp-core/src/minify/tests.rs	3	6	0	0
-tcl-lsp-core	rust/tcl-lsp-core/src/namespace_import.rs::original_export_tests	1	0	0	2
+tcl-lsp-core	rust/tcl-ide-names/src/namespace_import.rs::original_export_tests	1	0	0	2
 tcl-lsp-core	rust/tcl-lsp-core/src/namespace_rename.rs::potential_source_coverage_tests	1	0	0	2
 tcl-lsp-core	rust/tcl-lsp-core/src/namespace_rename.rs::tests	21	4	6	42
 tcl-lsp-core	rust/tcl-lsp-core/src/namespace_rename/original.rs::namespace_tail_purpose_tests	1	0	2	0
