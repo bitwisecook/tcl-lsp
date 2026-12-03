@@ -1171,6 +1171,68 @@ impl SignatureSourceVariableOccurrence {
     /// A differently named alias cannot be manufactured as this occurrence.
     #[must_use]
     pub fn renamed_input(&self, new_native_tail: &[u8]) -> Option<Vec<u8>> {
+        self.renamed_input_selecting(new_native_tail, false)
+    }
+
+    /// Whether the observed owner selected this cell through C8's TIP 278
+    /// global fallback: an unqualified name written in a non-global namespace
+    /// frame whose retained cell lives in another namespace. The hop depends
+    /// on which cells exist at that point, so no spelling alone proves it.
+    #[must_use]
+    pub fn selected_by_global_fallback(&self) -> bool {
+        let (
+            SignatureSourceVariableSlot::C { namespace, .. },
+            Some(SignatureNamespaceScope::C(home)),
+            NativeNameProtocol::C(version),
+        ) = (
+            self.symbol.slot(),
+            self.namespace.as_ref(),
+            self.input.policy().recipe(),
+        )
+        else {
+            return false;
+        };
+        if !version.namespace_var_global_fallback() || home == namespace || self.formal.is_some() {
+            return false;
+        }
+        let Some(context) = self
+            .namespace
+            .as_ref()
+            .and_then(SignatureNamespaceScope::context)
+        else {
+            return false;
+        };
+        let protocol = self.input.policy().recipe();
+        let Some(tcl_syntax::naming::NativeVariableInputForm::Combined(written)) =
+            self.receiver.written_input_form(&self.input)
+        else {
+            return false;
+        };
+        let selected = protocol.combined_variable_input(written);
+        matches!(
+            protocol.variable_root_geometry(context, selected.root().selected()),
+            NativeVariableRootGeometry::Local(_)
+        )
+    }
+
+    /// Candidate replacement input for a cell selected by the TIP 278 global
+    /// fallback ([`Self::selected_by_global_fallback`]). The new spelling
+    /// keeps the written unqualified form; whether it still reaches the
+    /// renamed cell is not proved here. A caller must accept it only after
+    /// analysing the renamed source and finding every occurrence bound to
+    /// the same variable identity, and must refuse otherwise.
+    #[must_use]
+    pub fn global_fallback_rename_candidate(&self, new_native_tail: &[u8]) -> Option<Vec<u8>> {
+        self.selected_by_global_fallback()
+            .then(|| self.renamed_input_selecting(new_native_tail, true))
+            .flatten()
+    }
+
+    fn renamed_input_selecting(
+        &self,
+        new_native_tail: &[u8],
+        global_fallback_candidate: bool,
+    ) -> Option<Vec<u8>> {
         use tcl_syntax::naming::NativeVariableInputForm;
         if matches!(
             self.input,
@@ -1239,8 +1301,9 @@ impl SignatureSourceVariableOccurrence {
                         simple: new_simple,
                     } if &new_namespace == namespace && &new_simple == simple => Some(proposed),
                     NativeVariableRootGeometry::Local(new_simple)
-                        if self.namespace
-                            == Some(SignatureNamespaceScope::C(namespace.clone()))
+                        if (global_fallback_candidate
+                            || self.namespace
+                                == Some(SignatureNamespaceScope::C(namespace.clone())))
                             && &new_simple == simple =>
                     {
                         Some(proposed)
@@ -1575,23 +1638,48 @@ mod tests {
             );
             assert_eq!(site.renamed_input(b"next"), Some(b"::N::next(k)".to_vec()));
         }
-        let input = original_word("tcl8.6", b"local");
-        let site = SignatureSourceVariableOccurrence::from_original_namespace_cell(
-            Span::new(0, 5),
-            input,
-            SignatureNamespaceScope::C(ByteNamespacePath::from_segments([b"N".as_slice()])),
-            &SignatureNamespaceScope::C(ByteNamespacePath::root()),
-            b"local".as_slice().into(),
-            OriginalVariableSymbolReceiver::Operand(
-                tcl_registry::resolved_invocation::VariableReceiverOperandForm::Combined,
-            ),
-            true,
-        )
-        .unwrap();
-        assert!(
-            site.rename_span().is_none(),
-            "a global fallback cannot supply a current-namespace tail edit"
-        );
+    }
+
+    // Item 191: a cell reached through the TIP 278 global fallback offers its
+    // tail edit only as a candidate. Its spelling cannot prove the hop, so
+    // `renamed_input` and `rename_span` stay closed; the rename owner accepts
+    // the candidate only after re-analysing the renamed source.
+    #[test]
+    fn global_fallback_cell_offers_only_a_reanalysis_candidate() {
+        let fallback_cell = |profile: &str, selected: ByteNamespacePath| {
+            SignatureSourceVariableOccurrence::from_original_namespace_cell(
+                Span::new(0, 5),
+                original_word(profile, b"local"),
+                SignatureNamespaceScope::C(ByteNamespacePath::from_segments([b"N".as_slice()])),
+                &SignatureNamespaceScope::C(selected),
+                b"local".as_slice().into(),
+                OriginalVariableSymbolReceiver::Operand(
+                    tcl_registry::resolved_invocation::VariableReceiverOperandForm::Combined,
+                ),
+                true,
+            )
+            .unwrap()
+        };
+        for profile in ["tcl8.4", "tcl8.5", "tcl8.6"] {
+            let site = fallback_cell(profile, ByteNamespacePath::root());
+            assert!(site.selected_by_global_fallback(), "{profile}");
+            assert_eq!(site.renamed_input(b"next"), None, "{profile}");
+            assert!(site.rename_span().is_none(), "{profile}");
+            assert_eq!(
+                site.global_fallback_rename_candidate(b"next"),
+                Some(b"next".to_vec()),
+                "{profile}"
+            );
+            // A cell in the frame's own namespace took no hop.
+            let own = fallback_cell(profile, ByteNamespacePath::from_segments([b"N".as_slice()]));
+            assert!(!own.selected_by_global_fallback(), "{profile}");
+            assert_eq!(own.global_fallback_rename_candidate(b"next"), None);
+        }
+        for profile in ["tcl9.0", "tcl9.1"] {
+            let site = fallback_cell(profile, ByteNamespacePath::root());
+            assert!(!site.selected_by_global_fallback(), "{profile}");
+            assert_eq!(site.global_fallback_rename_candidate(b"next"), None);
+        }
     }
 
     #[test]
