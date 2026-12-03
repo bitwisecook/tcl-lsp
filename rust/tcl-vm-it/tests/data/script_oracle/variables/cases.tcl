@@ -70,7 +70,10 @@ p
 proc fail {args} {error "actual callback Guest error"}
 set x BEFORE
 trace add variable x read fail
-list [catch {set x} m] $m
+set code [catch {set x} m]
+set result [list $code $m $::errorCode]
+trace remove variable x read fail
+lappend result [set x]
 
 ## native_observer_write_trace_error_info
 proc fail {args} {error "actual callback Guest error"}

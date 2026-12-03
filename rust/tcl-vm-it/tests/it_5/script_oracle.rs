@@ -222,11 +222,7 @@ jimsh_group!(jim_scripts_match_jimsh, "jim", JIM_DIVERGENCES);
 tclsh_group!(binary_scripts_match_tclsh, "binary", &[]);
 tclsh_group!(command_scripts_match_tclsh, "command", &[]);
 tclsh_group!(expr_scripts_match_tclsh, "expr", &[]);
-tclsh_group!(
-    variable_scripts_match_tclsh,
-    "variables",
-    VARIABLES_DIVERGENCES
-);
+tclsh_group!(variable_scripts_match_tclsh, "variables", &[]);
 tclsh_group!(interp_scripts_match_tclsh, "interp", &[]);
 tclsh_group!(oo_scripts_match_tclsh, "oo", &[]);
 tclsh_group!(
@@ -277,10 +273,3 @@ const LISTS_STRINGS_DIVERGENCES: &[Divergence] = &[
         plan_item: 520,
     },
 ];
-
-/// Known divergences of the `variables` group.
-const VARIABLES_DIVERGENCES: &[Divergence] = &[Divergence {
-    case: "native_observer_read_trace_error_message",
-    shell: "tclsh-8.4.20",
-    plan_item: 526,
-}];
