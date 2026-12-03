@@ -49,7 +49,7 @@ forest (`loops::build_loop_forest`), which is rebuilt per call.
 ## Related files
 
 - `rust/tcl-values/src/lattice.rs` / `rust/tcl-compiler/src/analyses.rs` / `rust/tcl-compiler/src/sccp.rs`
-- `rust/tcl-compiler/src/cfg.rs` / `rust/tcl-compiler/src/cfg_builder/`
+- `rust/tcl-ir/src/cfg.rs` / `rust/tcl-compiler/src/cfg_builder/`
 - `rust/tcl-compiler/src/ssa.rs`
 - `rust/tcl-compiler/src/def_use.rs`
 - `rust/tcl-compiler/src/memory_ssa.rs`

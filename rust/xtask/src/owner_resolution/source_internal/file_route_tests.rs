@@ -393,3 +393,126 @@ fn foreign_static_routes_resolve_through_public_paths_only() {
     assert!(coverage.is_empty());
     assert_ne!(problems.len(), 0);
 }
+
+/// A crate that aliases another crate's generic IR type at its own receipts
+/// (`type Tokens = ir::Tokens<Receipts>;`) reaches its binding records through
+/// the facts slot, through a pure field-projection accessor, and through an
+/// extension trait declared beside its implementation.
+#[test]
+fn binding_aliases_route_through_facts_slots_accessors_and_extension_traits() {
+    let fixture = root();
+    std::fs::create_dir_all(fixture.0.join("rust/ir/src")).unwrap();
+    for (file, contents) in [
+        ("rust/ir/Cargo.toml", "[package]\nname = \"ir\"\n"),
+        (
+            "rust/ir/src/lib.rs",
+            "pub trait Facts { type Invocation; } pub struct Tokens<F: Facts> { pub facts: F::Invocation, pub words: u32 }",
+        ),
+        (
+            "rust/a/Cargo.toml",
+            "[package]\nname = \"a\"\n\n[dependencies]\nir = { path = \"../ir\" }\n",
+        ),
+        ("rust/a/src/lib.rs", "mod shared;"),
+        ("rust/a/src/shared.rs", "mod owner; mod caller;"),
+        (
+            "rust/a/src/shared/owner.rs",
+            "pub(super) struct Receipts; pub(super) struct Binding; pub(super) struct Record { pub(super) binding: Option<Binding> }
+             impl Binding { pub(super) fn selected(&self) {} }
+             impl ir::Facts for Receipts { type Invocation = Record; }
+             pub(super) type Tokens = ir::Tokens<Receipts>;
+             pub(super) trait TokensBinding { fn binding(&self) -> Option<&Binding>; fn chosen(&self); }
+             impl TokensBinding for Tokens {
+                 fn binding(&self) -> Option<&Binding> { self.facts.binding.as_ref() }
+                 fn chosen(&self) {}
+             }",
+        ),
+        (
+            "rust/a/src/shared/caller.rs",
+            "use super::owner::{Tokens, TokensBinding};
+             fn direct(tokens: &Tokens) { if let Some(binding) = tokens.facts.binding.as_ref() { binding.selected(); } }
+             fn accessed(tokens: &Tokens) -> Option<()> { tokens.binding()?.selected(); Some(()) }
+             fn extended(tokens: &Tokens) { tokens.chosen(); }",
+        ),
+    ] {
+        std::fs::write(fixture.0.join(file), contents).unwrap();
+    }
+    let row = |entry: &str, visibility: &str, consumer: &str, route: &str| {
+        format!(
+            "| source | `rust/a/src/shared/owner.rs` | `a` | `crate::shared::owner` | `{entry}` | {visibility} | `rust/a/src/shared/caller.rs` | `crate::shared::caller` | `{consumer}` | `{route}` |"
+        )
+    };
+    let rows = [
+        row(
+            "Binding::selected",
+            "pub(super)",
+            "direct",
+            "parameter-field:tokens:binding",
+        ),
+        row(
+            "Binding::selected",
+            "pub(super)",
+            "accessed",
+            "parameter-field:tokens:binding",
+        ),
+        row(
+            "Tokens::chosen",
+            "pub(super)",
+            "extended",
+            "parameter:tokens",
+        ),
+    ];
+    let text = format!("{START}\n{}\n{END}", rows.join("\n"));
+    let (coverage, problems) = validate(&fixture.0, &text);
+    assert!(problems.is_empty(), "{problems:?}");
+    assert_eq!(coverage.len(), 2);
+
+    // The facts slot adds no hop, so it is not a route of its own.
+    let slot_hop = row(
+        "Binding::selected",
+        "pub(super)",
+        "direct",
+        "parameter-field:tokens:facts.binding",
+    );
+    let (_, problems) = validate(&fixture.0, &format!("{START}\n{slot_hop}\n{END}"));
+    assert_eq!(problems.len(), 1);
+
+    // Without the dependency, the alias names nothing this crate can follow.
+    std::fs::write(
+        fixture.0.join("rust/a/Cargo.toml"),
+        "[package]\nname = \"a\"\n",
+    )
+    .unwrap();
+    let (coverage, problems) = validate(&fixture.0, &text);
+    assert_eq!(coverage.len(), 1, "only the extension-trait row survives");
+    assert_eq!(problems.len(), 2, "{problems:?}");
+
+    computing_accessors_carry_no_route(&fixture, row);
+}
+
+fn computing_accessors_carry_no_route(
+    fixture: &Fixture,
+    row: impl Fn(&str, &str, &str, &str) -> String,
+) {
+    std::fs::write(
+        fixture.0.join("rust/a/Cargo.toml"),
+        "[package]\nname = \"a\"\n\n[dependencies]\nir = { path = \"../ir\" }\n",
+    )
+    .unwrap();
+    let owner = std::fs::read_to_string(fixture.0.join("rust/a/src/shared/owner.rs")).unwrap();
+    std::fs::write(
+        fixture.0.join("rust/a/src/shared/owner.rs"),
+        owner.replace(
+            "{ self.facts.binding.as_ref() }",
+            "{ self.facts.binding.as_ref().filter(|_| self.words > 0) }",
+        ),
+    )
+    .unwrap();
+    let accessed = row(
+        "Binding::selected",
+        "pub(super)",
+        "accessed",
+        "parameter-field:tokens:binding",
+    );
+    let (_, problems) = validate(&fixture.0, &format!("{START}\n{accessed}\n{END}"));
+    assert_eq!(problems.len(), 1);
+}

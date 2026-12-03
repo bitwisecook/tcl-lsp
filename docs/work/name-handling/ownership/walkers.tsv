@@ -133,8 +133,7 @@ rust/tcl-compiler/src/interprocedural/return_summaries.rs	source-walk	walk_colle
 rust/tcl-compiler/src/interprocedural/substitution_calls.rs	source-reader	scan_source_for_calls:segment_commands_with_offset_and_config	-	1
 rust/tcl-compiler/src/interval_bounds.rs	source-walk	walk_eager:walk_eager	-	1
 rust/tcl-compiler/src/interval_bounds.rs	source-walk	walk_eager_at:walk_eager_at	-	1
-rust/tcl-compiler/src/ir/definition_script.rs	source-reader	capture:native_script_words_in_with_purpose	-	1
-rust/tcl-compiler/src/ir/source_bpf_command.rs	source-reader	original_configured_command_words:native_script_words_in_with_purpose	-	1
+rust/tcl-ir/src/source_bpf_command.rs	source-reader	original_configured_command_words:native_script_words_in_with_purpose	-	1
 rust/tcl-compiler/src/ir_helpers/command_words.rs	source-reader	tokenise_command_words:segment_commands_with_offset_and_config	-	1
 rust/tcl-compiler/src/ir_helpers/evaluated_substitutions.rs	source-walk	walk_clause_scripts:walk_clause_scripts	-	1
 rust/tcl-compiler/src/ir_helpers/evaluated_substitutions.rs	source-walk	walk_in_frame_words:walk_in_frame_words	-	1

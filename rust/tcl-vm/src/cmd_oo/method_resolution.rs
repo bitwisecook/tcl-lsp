@@ -192,7 +192,7 @@ impl OoState {
 
     /// Whether `step` holds a non-private record or an export override for
     /// `name`; C's `unexport` and `export` create such a record.
-    fn step_declares_visibility(&self, step: &Step, name: &str) -> bool {
+    pub(super) fn step_declares_visibility(&self, step: &Step, name: &str) -> bool {
         let (methods, exported, unexported) = if step.is_object {
             let Some(object) = self.objects.get(&step.provider) else {
                 return false;
