@@ -420,7 +420,7 @@ fn check_signed_data_group_items(
 ) {
     let line_index = LineIndex::new(&rule.source);
     for finding in context.signed_data_group_diagnostics() {
-        let Some(comparison) = &finding.signed_data_group_comparison else {
+        let Some(comparison) = &finding.evidence.signed_data_group_comparison else {
             continue;
         };
         let known_key = group_keys.unsigned_key_in(

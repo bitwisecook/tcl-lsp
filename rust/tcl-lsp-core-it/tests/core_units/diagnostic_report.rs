@@ -23,10 +23,11 @@ use tcl_core_types::{DiagCode, Severity};
 use tcl_dialect::DialectProfile;
 use tcl_lexer::{LexerConfig, Span};
 use tcl_lsp_core::diagnostic_policy::{
-    Directives, Finding, OptimiserPolicy, Outcome, Policy, PolicyBuilder, PolicyLayer, Producer,
-    Reason, Report, apply,
+    Directives, Finding, OptimiserPolicy, Outcome, Policy, PolicyBuilder, PolicyLayer, Reason,
+    Report, apply,
 };
 use tcl_lsp_core::diagnostic_report::*;
+use tcl_model::diagnostic::Producer;
 use tcl_registry::CommandRegistry;
 fn test_optimiser_input(
     registry: &Arc<CommandRegistry>,
@@ -492,13 +493,15 @@ fn standalone_findings_keep_actual_file_boundary_for_directives_and_unit() {
         policy.optimiser = OptimiserPolicy::all_on();
         let report = apply(
             vec![Finding {
-                code: DiagCode::O101,
-                span,
-                severity: Severity::Info,
-                message: "boundary directive policy control".to_owned(),
-                fixes: Vec::new(),
+                diagnostic: tcl_model::diagnostic::Diagnostic {
+                    code: DiagCode::O101,
+                    span,
+                    severity: Severity::Info,
+                    message: "boundary directive policy control".to_owned(),
+                    fixes: Vec::new(),
+                    producer: Producer::Optimiser,
+                },
                 data: None,
-                producer: Producer::Optimiser,
             }],
             &policy,
         );

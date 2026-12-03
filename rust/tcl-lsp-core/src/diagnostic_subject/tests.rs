@@ -57,7 +57,7 @@ fn absent_malformed_future_or_wrong_code_payload_never_recreates_subject() {
     // Proof naming.diagnostic.typed-subject-reporting:
     // docs/design/analysis/name-resolution-proofs/diagnostic-typed-subject-reporting.md
     let mut diagnostic = package(b"Tk");
-    diagnostic.subject = None;
+    diagnostic.evidence.subject = None;
     assert!(diagnostic_subject_data(&diagnostic).is_none());
     assert!(DiagnosticSubjectData::from_value(&Value::Null, "W120").is_none());
     let mut payload = diagnostic_subject_data(&package(b"Tk")).unwrap();

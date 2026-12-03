@@ -71,7 +71,7 @@ fn original_package_hint_uses_written_units_and_issuer_after_reporting_clear() {
         range: at(0),
     }];
     for diagnostic in &mut analysis.diagnostics {
-        diagnostic.subject = None;
+        diagnostic.evidence.subject = None;
     }
     assert_eq!(
         package_require_actions(source, at(0), registry.facts(), Some(&analysis), &context),

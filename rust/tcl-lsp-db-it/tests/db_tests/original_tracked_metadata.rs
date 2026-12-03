@@ -99,7 +99,7 @@ fn tracked_source_units_share_checked_input_and_memoized_procedure_grammar() {
         .iter()
         .find(|row| row.code == DiagCode::O100)
         .expect("the memoized source branch supplies conditional advice");
-    assert!(branch.source_context.is_some());
+    assert!(branch.evidence.source_context.is_some());
 
     file.set_text(&mut db)
         .to(format!("# shifted declaration\n{source}"));

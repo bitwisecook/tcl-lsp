@@ -29,12 +29,13 @@ use tcl_lsp_core::diagnostic_policy::truth_table::{
 };
 use tcl_lsp_core::diagnostic_policy::{
     CodeDecision, Directives, DocumentGates, Finding, OptimiserPolicy, Outcome, Overlap,
-    OverlapOwner, OverlapScope, Policy, PolicyBuilder, PolicyLayer, Producer, Reason, Report,
+    OverlapOwner, OverlapScope, Policy, PolicyBuilder, PolicyLayer, Reason, Report,
     WHOLE_FILE_CODES, apply, dialect_overlaps,
 };
 use tcl_lsp_core::source_style::{
     DEFAULT_LINE_ENDING, DEFAULT_LINE_LENGTH, StyleDiagnostic, style_diagnostics,
 };
+use tcl_model::diagnostic::Producer;
 
 fn optimiser_off() -> Policy {
     let mut policy = Policy::default();
@@ -60,13 +61,15 @@ fn analyser(code: DiagCode, start: u32, end: u32) -> Finding {
 
 fn finding(code: DiagCode, span: Span, producer: Producer) -> Finding {
     Finding {
-        code,
-        span,
-        severity: Severity::Warning,
-        message: format!("{code}"),
-        fixes: Vec::new(),
+        diagnostic: tcl_model::diagnostic::Diagnostic {
+            code,
+            span,
+            severity: Severity::Warning,
+            message: format!("{code}"),
+            fixes: Vec::new(),
+            producer,
+        },
         data: None,
-        producer,
     }
 }
 

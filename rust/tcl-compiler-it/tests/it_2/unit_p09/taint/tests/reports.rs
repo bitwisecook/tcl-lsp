@@ -352,7 +352,13 @@ fn hosted_taint_diagnostics_use_current_source_metadata_without_native_handler_c
         "HTTP::respond"
     );
     assert_eq!(
-        diagnostic.source_context.as_ref().unwrap().image().bytes(),
+        diagnostic
+            .evidence
+            .source_context
+            .as_ref()
+            .unwrap()
+            .image()
+            .bytes(),
         source.as_bytes()
     );
     for negative in [

@@ -56,7 +56,7 @@ fn diagnostics(source: &str, dialect: &str) -> Vec<(DiagCode, String)> {
         .analyse(source, dialect)
         .diagnostics
         .into_iter()
-        .map(|diagnostic| (diagnostic.code, diagnostic.message))
+        .map(|diagnostic| (diagnostic.code, diagnostic.diagnostic.message))
         .collect();
     let registry = static_context_for(dialect).commands();
     let unit = CompilationUnit::build_for_dialect(source, registry.facts(), false, dialect);
@@ -67,7 +67,7 @@ fn diagnostics(source: &str, dialect: &str) -> Vec<(DiagCode, String)> {
             Some(resolve_environment(dialect).analyser_profile()),
         )
         .into_iter()
-        .map(|diagnostic| (diagnostic.code, diagnostic.message)),
+        .map(|diagnostic| (diagnostic.code, diagnostic.diagnostic.message)),
     );
     result
 }

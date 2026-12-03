@@ -91,7 +91,7 @@ async fn deep_workspace_diagnostics(
     let data_group_root = inputs.data_group_root.filter(|_| {
         analyser_diags
             .iter()
-            .any(|diagnostic| diagnostic.signed_data_group_comparison.is_some())
+            .any(|diagnostic| diagnostic.evidence.signed_data_group_comparison.is_some())
     });
     let (inheritance, settled_calls, workspace_sources) =
         if needs_inheritance || needs_settling || data_group_root.is_some() {

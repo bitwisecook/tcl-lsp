@@ -127,6 +127,8 @@ regex_source	tcl-diagnostics	11
 script_arg	tcl-diagnostics	11
 source_command_observation	tcl-diagnostics	11
 analyser::types::AnalysisResult	tcl-diagnostics	11
+analyser::types::diagnostic	tcl-diagnostics	11
+issued	tcl-diagnostics	11
 source_graph::current_analysis	tcl-diagnostics	11
 table_value_provenance	tcl-diagnostics	11
 analyser::irules_event_checks	tcl-irules	12

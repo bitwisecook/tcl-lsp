@@ -600,7 +600,12 @@ fn callback_codes_for_project(
 ) -> Vec<(String, String)> {
     project_callback_diagnostics_for_analysis(db, project, source, analysis, |_| false)
         .into_iter()
-        .map(|diagnostic| (diagnostic.code.as_str().to_owned(), diagnostic.message))
+        .map(|diagnostic| {
+            (
+                diagnostic.code.as_str().to_owned(),
+                diagnostic.diagnostic.message,
+            )
+        })
         .collect()
 }
 

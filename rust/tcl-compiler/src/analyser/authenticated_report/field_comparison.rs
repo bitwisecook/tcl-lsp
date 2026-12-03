@@ -117,8 +117,8 @@ fn trace_held_subject_option(
     {
         eprintln!(
             "REPORT_CAPTURE stage=compare.diagnostic_subject_detail ordinal={ordinal} left={} right={} code_left={} code_right={} available=false",
-            held_subject_kind(left.subject.as_ref()),
-            held_subject_kind(right.subject.as_ref()),
+            held_subject_kind(left.subject()),
+            held_subject_kind(right.subject()),
             left.code,
             right.code,
         );
@@ -381,16 +381,23 @@ fn diagnostic_fields_equal(
     let mut diagnostics_equal = true;
     for (ordinal, (a, b)) in a.diagnostics.iter().zip(&b.diagnostics).enumerate() {
         // A new Diagnostic facet must also be given an explicit policy.
-        let crate::analyser::Diagnostic {
-            subject: _,
-            signed_data_group_comparison: _,
-            code: _,
-            span: _,
-            message: _,
-            severity: _,
-            fixes: _,
+        let crate::issued::Issued {
+            diagnostic:
+                tcl_model::diagnostic::Diagnostic {
+                    code: _,
+                    span: _,
+                    severity: _,
+                    message: _,
+                    fixes: _,
+                    producer: _,
+                },
+            evidence:
+                crate::analyser::types::AnalyserEvidence {
+                    subject: _,
+                    signed_data_group_comparison: _,
+                },
         } = a;
-        let subject_equal = match (&a.subject, &b.subject) {
+        let subject_equal = match (&a.evidence.subject, &b.evidence.subject) {
             (None, None) => true,
             (Some(left), Some(right)) => match super::trace_capture_option(
                 trace_held_subject_option(subjects(left, right, output), ordinal, a, b),
@@ -407,7 +414,8 @@ fn diagnostic_fields_equal(
             }
         };
         diagnostics_equal &= subject_equal
-            && a.signed_data_group_comparison == b.signed_data_group_comparison
+            && a.evidence.signed_data_group_comparison == b.evidence.signed_data_group_comparison
+            && a.producer == b.producer
             && a.code == b.code
             && a.span == b.span
             && a.message == b.message

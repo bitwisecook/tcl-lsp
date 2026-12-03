@@ -25,7 +25,7 @@ fn codes(source: &str, code: DiagCode) -> Vec<String> {
         .diagnostics
         .into_iter()
         .filter(|diagnostic| diagnostic.code == code)
-        .map(|diagnostic| diagnostic.message)
+        .map(|diagnostic| diagnostic.diagnostic.message)
         .collect()
 }
 

@@ -24,7 +24,8 @@
 
 use tcl_core_types::{DiagCode, Severity};
 use tcl_lexer::{LineIndex, Span};
-use tcl_lsp_core::diagnostic_policy::{Finding, Producer};
+use tcl_lsp_core::diagnostic_policy::Finding;
+use tcl_model::diagnostic::{Diagnostic, Producer};
 
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::compilation_unit::CompilationUnit;
@@ -85,17 +86,13 @@ impl From<XcDiagnostic> for Finding {
     /// `Hint` and `Info` are the shared ladder's `Hint` and `Info`; a
     /// translatability note carries no fix and no payload.
     fn from(d: XcDiagnostic) -> Self {
+        let severity = match d.severity {
+            XcSeverity::Hint => Severity::Hint,
+            XcSeverity::Info => Severity::Info,
+        };
         Self {
-            code: d.code,
-            span: d.span,
-            severity: match d.severity {
-                XcSeverity::Hint => Severity::Hint,
-                XcSeverity::Info => Severity::Info,
-            },
-            message: d.message,
-            fixes: Vec::new(),
+            diagnostic: Diagnostic::new(Producer::Xc, d.code, d.span, d.message, severity),
             data: None,
-            producer: Producer::Xc,
         }
     }
 }

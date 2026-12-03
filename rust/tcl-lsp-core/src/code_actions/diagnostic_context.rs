@@ -51,7 +51,7 @@ impl ContextDiagnosticData {
     /// Retain the actual compiler diagnostic without parsing its message.
     #[must_use]
     pub fn from_compiler_diagnostic(diagnostic: &Diagnostic) -> Option<Self> {
-        let context = diagnostic.source_context.as_ref()?;
+        let context = diagnostic.evidence.source_context.as_ref()?;
         if context.context_action_tier() == tcl_compiler::compiler_checks::ContextActionTier::None {
             return None;
         }
@@ -98,6 +98,7 @@ impl ContextDiagnosticData {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         let size = diagnostic
+            .evidence
             .source_context
             .as_ref()
             .map_or(0, |context| context.image().len());
@@ -114,7 +115,7 @@ impl ContextDiagnosticData {
                 retained.bytes = retained.bytes.saturating_sub(
                     old.diagnostic
                         .as_ref()
-                        .and_then(|diagnostic| diagnostic.source_context.as_ref())
+                        .and_then(|diagnostic| diagnostic.evidence.source_context.as_ref())
                         .map_or(0, |context| context.image().len()),
                 );
             }
@@ -165,7 +166,7 @@ impl ContextDiagnosticData {
         use tcl_compiler::compiler_checks::ContextActionTier;
         self.diagnostic
             .as_ref()
-            .and_then(|diagnostic| diagnostic.source_context.as_ref())
+            .and_then(|diagnostic| diagnostic.evidence.source_context.as_ref())
             .map_or(ContextActionTier::Ordinary, |context| {
                 context.context_action_tier()
             })
@@ -181,7 +182,7 @@ impl ContextDiagnosticData {
         let Some(diagnostic_subject) = self.diagnostic.as_ref() else {
             return false;
         };
-        let Some(context) = diagnostic_subject.source_context.as_ref() else {
+        let Some(context) = diagnostic_subject.evidence.source_context.as_ref() else {
             return false;
         };
         let Some(config) = analysis.body_lexer_config else {
@@ -325,7 +326,7 @@ pub(super) fn selected_sink<'a>(
     diagnostic: &Diagnostic,
 ) -> Option<&'a SourceCommand> {
     let sink = diagnostic.taint_subject()?.source_sink()?;
-    let input = match diagnostic.source_context.as_ref() {
+    let input = match diagnostic.evidence.source_context.as_ref() {
         Some(context) => context.analysis_input(),
         None => analysis.resolved_input.as_ref()?,
     };

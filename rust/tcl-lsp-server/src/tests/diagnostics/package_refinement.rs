@@ -23,25 +23,24 @@ use super::*;
 fn w120_diag(pkg: &str) -> tcl_compiler::analyser::Diagnostic {
     use tcl_compiler::analyser::types::Severity;
     use tcl_model::diagnostic::CodeFix;
-    tcl_compiler::analyser::Diagnostic {
-        signed_data_group_comparison: None,
-        subject: Some(tcl_compiler::analyser::DiagnosticSubject::RequiredPackage(
-            tcl_registry::native_package::NativePackageNameKey::from_native_units(
-                pkg.as_bytes(),
-                tcl_syntax::naming::NamePolicyProtocol::authored_tcl(tcl_dialect::TclVersion::V8_6),
-            ),
-        )),
-        code: DiagCode::W120,
-        span: tcl_lexer::Span::new(0, 1),
-        message: format!("\"cmd\" requires `package require {pkg}`"),
-        severity: Severity::Warning,
-        fixes: vec![CodeFix {
-            span: tcl_lexer::Span::new(0, 0),
-            new_text: format!("package require {pkg}\n"),
-            description: format!("Add 'package require {pkg}'"),
-            safety: tcl_model::diagnostic::FixSafety::BehaviourHardening,
-        }],
-    }
+    tcl_compiler::analyser::Diagnostic::new(
+        DiagCode::W120,
+        tcl_lexer::Span::new(0, 1),
+        format!("\"cmd\" requires `package require {pkg}`"),
+        Severity::Warning,
+    )
+    .with_fixes(vec![CodeFix {
+        span: tcl_lexer::Span::new(0, 0),
+        new_text: format!("package require {pkg}\n"),
+        description: format!("Add 'package require {pkg}'"),
+        safety: tcl_model::diagnostic::FixSafety::BehaviourHardening,
+    }])
+    .with_subject(tcl_compiler::analyser::DiagnosticSubject::RequiredPackage(
+        tcl_registry::native_package::NativePackageNameKey::from_native_units(
+            pkg.as_bytes(),
+            tcl_syntax::naming::NamePolicyProtocol::authored_tcl(tcl_dialect::TclVersion::V8_6),
+        ),
+    ))
 }
 
 fn has_w120(diags: &[tcl_compiler::analyser::Diagnostic]) -> bool {

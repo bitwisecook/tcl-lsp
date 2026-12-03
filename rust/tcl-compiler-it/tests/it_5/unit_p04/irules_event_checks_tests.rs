@@ -885,7 +885,7 @@ fn irule1001(source: &str) -> Vec<(Severity, String)> {
         .diagnostics
         .into_iter()
         .filter(|d| d.code == DiagCode::Irule1001)
-        .map(|d| (d.severity, d.message))
+        .map(|d| (d.severity, d.diagnostic.message))
         .collect()
 }
 

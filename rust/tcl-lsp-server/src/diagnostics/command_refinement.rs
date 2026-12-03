@@ -427,15 +427,12 @@ pub(in super::super) fn cross_file_arity_diagnostics(
         if is_disabled(code.as_str()) {
             continue;
         }
-        out.push(tcl_compiler::analyser::Diagnostic {
-            subject: None,
-            signed_data_group_comparison: None,
+        out.push(tcl_compiler::analyser::Diagnostic::new(
             code,
-            span: inv.range,
+            inv.range,
             message,
-            severity: Severity::Error,
-            fixes: Vec::new(),
-        });
+            Severity::Error,
+        ));
     }
     out
 }

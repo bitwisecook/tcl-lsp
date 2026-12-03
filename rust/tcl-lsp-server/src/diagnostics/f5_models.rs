@@ -204,7 +204,7 @@ pub(in super::super) fn refine_signed_data_group_diagnostics<'a>(
     }
     let groups = tcl_bigip::model::DataGroupKeys::from_configs(&configs);
     for diagnostic in diagnostics {
-        let Some(comparison) = &diagnostic.signed_data_group_comparison else {
+        let Some(comparison) = &diagnostic.evidence.signed_data_group_comparison else {
             continue;
         };
         let Some(key) = groups.unsigned_key_in(

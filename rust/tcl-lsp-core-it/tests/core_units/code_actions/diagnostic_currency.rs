@@ -301,7 +301,7 @@ incr x
     );
     let mut absent = checks.clone();
     for row in &mut absent {
-        row.source_context = None;
+        row.evidence.source_context = None;
     }
     assert_eq!(
         check_diagnostic_actions(&guard, all(), &absent, &disabled, &suppressed),
@@ -368,7 +368,11 @@ fn original_check_currency_refuses_same_store_changed_availability_and_missing_i
         registry.facts(),
         &mut missing,
     );
-    assert!(missing.iter().all(|row| row.source_context.is_none()));
+    assert!(
+        missing
+            .iter()
+            .all(|row| row.evidence.source_context.is_none())
+    );
     assert_eq!(
         check_diagnostic_actions(&guard, all(), &missing, &disabled, &suppressed),
         [] as [tcl_lsp_core::code_actions::CodeAction; 0]

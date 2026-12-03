@@ -34,7 +34,7 @@ fn logical_callback_source_receipts_replace_reporting_count_and_tail_joins() {
         project_callback_diagnostics_for_analysis(db, project, caller_source, analysis, |_| false)
             .into_iter()
             .filter(|diagnostic| diagnostic.code == DiagCode::E003)
-            .map(|diagnostic| (diagnostic.span, diagnostic.message))
+            .map(|diagnostic| (diagnostic.span, diagnostic.diagnostic.message))
             .collect::<Vec<_>>()
     };
     let original = diagnose(&db, &analysis);

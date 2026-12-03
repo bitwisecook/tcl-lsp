@@ -662,6 +662,15 @@ const RETIRED: &[RetiredPattern] = &[
         needle: "tcl_compiler::analyser::types::FixSafety",
         outside_registry_only: false,
     },
+    // The one reported diagnostic and its producer are `tcl_model::diagnostic`'s.
+    RetiredPattern {
+        needle: "tcl_lsp_core::diagnostic_policy::Producer",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_lsp_core::diagnostic_policy::Fix",
+        outside_registry_only: false,
+    },
     // Literal algorithms are owned by tcl-cmd-core; registry adapters project policy.
     RetiredPattern {
         needle: "crate::const_fold",
@@ -1416,6 +1425,8 @@ mod tests {
             "use tcl_compiler::side_effects::SideEffectTarget;",
             "use tcl_compiler::analyses::DeadStore;",
             "use tcl_compiler::irules_checks::CodeFix;",
+            "use tcl_lsp_core::diagnostic_policy::Producer;",
+            "use tcl_lsp_core::diagnostic_policy::Fix;",
         ] {
             assert_eq!(super::scan(line, false).len(), 1, "{line}");
         }
@@ -1427,6 +1438,8 @@ mod tests {
             "use tcl_model::class_members::MemberSide;",
             "use tcl_compiler::side_effects::classify_side_effects;",
             "use tcl_compiler::analyser::DefinedSymbol;",
+            "use tcl_lsp_core::diagnostic_policy::FixSafety;",
+            "use tcl_model::diagnostic::Producer;",
             "use crate::completion::CompletionItem;",
         ] {
             assert!(super::scan(line, false).is_empty(), "{line}");

@@ -16,11 +16,14 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! `Diagnostic`: one finding with its span, severity, fixes and owned subject.
+//! The analyser's [`Diagnostic`]: the reported record with the semantic
+//! subject the emitter authenticated.
 
 use tcl_core_types::{DiagCode, Severity};
 use tcl_lexer::Span;
-use tcl_model::diagnostic::CodeFix;
+use tcl_model::diagnostic::{CodeFix, Producer};
+
+use crate::issued::Issued;
 
 /// Source data-group equality with an item holding a signed scan result.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -31,61 +34,49 @@ pub struct SignedDataGroupComparison {
     pub unsigned_keys: std::ops::RangeInclusive<u64>,
 }
 
-/// Diagnostic emitted by the analyser.
-///
-/// Carries a stable ``code`` (e.g. ``"W210"``), the source
-/// [`Span`] the diagnostic anchors to, a one-line ``message``, a
-/// [`Severity`], and optional [`CodeFix`] suggestions.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Diagnostic {
+/// What the analyser keeps beside a diagnostic.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct AnalyserEvidence {
     /// Optional typed subject from the emitting semantic owner.
     pub subject: Option<super::super::DiagnosticSubject>,
     /// Evidence a configuration owner can use to resolve a signed group comparison.
     pub signed_data_group_comparison: Option<Box<SignedDataGroupComparison>>,
-    /// Stable W-/IRULE-coded identifier.
-    pub code: DiagCode,
-    /// Source span the diagnostic anchors to.
-    pub span: Span,
-    /// One-line user-facing message.
-    pub message: String,
-    /// Severity classifier.
-    pub severity: Severity,
-    /// Suggested fixes (zero or more).  Empty when no
-    /// emitter-supplied fix is available.
-    pub fixes: Vec<CodeFix>,
 }
+
+/// Diagnostic emitted by the analyser: a [`tcl_model::diagnostic::Diagnostic`]
+/// from [`Producer::Analyser`] with its [`AnalyserEvidence`].
+pub type Diagnostic = Issued<AnalyserEvidence>;
 
 impl Diagnostic {
     /// Construct a diagnostic without a suggested fix.
     ///
     /// Emitters that can offer a source edit add it with
-    /// [`Self::with_fix`] or [`Self::with_fixes`]. Keeping the empty list
-    /// here makes the common, fix-less case explicit without repeating the
-    /// representation detail at every emission site.
+    /// [`Self::with_fix`] or [`Self::with_fixes`].
     #[must_use]
     pub fn new(code: DiagCode, span: Span, message: impl Into<String>, severity: Severity) -> Self {
         Self {
-            code,
-            span,
-            message: message.into(),
-            severity,
-            fixes: Vec::new(),
-            subject: None,
-            signed_data_group_comparison: None,
+            diagnostic: tcl_model::diagnostic::Diagnostic::new(
+                Producer::Analyser,
+                code,
+                span,
+                message,
+                severity,
+            ),
+            evidence: AnalyserEvidence::default(),
         }
     }
 
     /// Retain the genuine semantic subject independently of reporting text.
     #[must_use]
     pub fn with_subject(mut self, subject: super::super::DiagnosticSubject) -> Self {
-        self.subject = Some(subject);
+        self.evidence.subject = Some(subject);
         self
     }
 
     /// Borrow the retained semantic subject, if the emitter could authenticate it.
     #[must_use]
     pub fn subject(&self) -> Option<&super::super::DiagnosticSubject> {
-        self.subject.as_ref()
+        self.evidence.subject.as_ref()
     }
 
     /// Selected package database key, without parsing the diagnostic message.
@@ -180,7 +171,7 @@ impl Diagnostic {
     pub fn command_availability(
         &self,
     ) -> Option<&crate::registry_invocation::OriginalSourceCommandAvailability> {
-        match self.subject.as_ref()? {
+        match self.subject()? {
             super::super::DiagnosticSubject::CommandAvailability(subject) => Some(subject),
             _ => None,
         }

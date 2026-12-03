@@ -716,7 +716,7 @@ fn signed_data_group_diagnostics(analysis: &AnalysisResult) -> Vec<Diagnostic> {
     analysis
         .diagnostics
         .iter()
-        .filter(|finding| finding.signed_data_group_comparison.is_some())
+        .filter(|finding| finding.evidence.signed_data_group_comparison.is_some())
         .cloned()
         .collect()
 }

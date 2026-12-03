@@ -693,7 +693,7 @@ fn w210_reads_after_lassign_and_dict_with_are_set_2501_2502() {
             .diagnostics
             .into_iter()
             .filter(|d| d.code == DiagCode::W210)
-            .map(|d| d.message)
+            .map(|d| d.diagnostic.message)
             .collect::<Vec<_>>()
     };
     for source in [

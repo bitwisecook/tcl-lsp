@@ -199,7 +199,7 @@ fn a_loop_test_decided_false_names_the_loop() {
             .diagnostics
             .into_iter()
             .filter(|d| d.code == DiagCode::I230)
-            .map(|d| d.message)
+            .map(|d| d.diagnostic.message)
             .collect()
     };
     assert_eq!(

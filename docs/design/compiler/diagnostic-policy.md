@@ -23,8 +23,10 @@ can read. [diagnostics-integration.md](diagnostics-integration.md) and
 aggregation and the two tiers inside the server; this page is the layer
 below both of them.
 
-> **The types.** The vocabulary is `tcl_lsp_core::diagnostic_policy`:
-> `Finding`, `Producer`, `Fix`, `FindingData`, `Severity`, `Outcome`,
+> **The types.** A finding reports the one `tcl_model::diagnostic::Diagnostic`
+> (with its `Producer`, `Category` and `CodeFix`). The policy vocabulary is
+> `tcl_lsp_core::diagnostic_policy`:
+> `Finding`, `IssuerEvidence`, `FindingData`, `Severity`, `Outcome`,
 > `Shown`, `Reason`, `PolicyLayer`, `CodeDecision`, `Overlap`,
 > `OverlapOwner`, `OverlapScope`, `OptimiserPolicy`, `DocumentGates`,
 > `Directives`, `Policy`, `PolicyBuilder`, `Report`, `NotRun`,
@@ -189,8 +191,8 @@ Four stages, in order.
 ### The finding
 
 ```rust
-/// One producer's finding, before any policy.
-pub struct Finding {
+// tcl_model::diagnostic
+pub struct Diagnostic {
     /// The code, as the one catalogue spells it.
     pub code: DiagCode,
     /// Byte offsets in the *analysis form* of the text (lone `\r`
@@ -201,9 +203,7 @@ pub struct Finding {
     pub severity: Severity,
     pub message: String,
     /// Edits whose range is independent of `span`.
-    pub fixes: Vec<Fix>,
-    /// The extra payload an adapter may need.
-    pub data: Option<FindingData>,
+    pub fixes: Vec<CodeFix>,
     /// Which producer emitted it — for the report's explanation and for
     /// the overlap table, never for ranking.
     pub producer: Producer,
@@ -211,7 +211,8 @@ pub struct Finding {
 
 pub enum Producer {
     Analyser,
-    CompilerCheck,
+    /// Renders as `compiler-check` whatever the family.
+    CompilerCheck(Category), // Sccp | Gvn | Shimmer | Taint | Irules
     Optimiser,
     SourceStyle,
     SourceDecode,
@@ -220,7 +221,7 @@ pub enum Producer {
     BigipModel,
 }
 
-pub struct Fix {
+pub struct CodeFix {
     /// Zero-width for an insertion.
     pub span: Span,
     pub new_text: String,
@@ -228,7 +229,19 @@ pub struct Fix {
     pub safety: FixSafety,
 }
 
+// tcl_lsp_core::diagnostic_policy
+/// One producer's finding, before any policy. It reads as its diagnostic.
+pub struct Finding {
+    pub diagnostic: Diagnostic,
+    /// The extra payload an adapter may need.
+    pub data: Option<FindingData>,
+}
+
 pub enum FindingData {
+    /// The original analyser issuer (`Issued<AnalyserEvidence>`).
+    Analyser(Box<analyser::Diagnostic>),
+    /// The original compiler-check issuer (`Issued<CheckEvidence>`).
+    CompilerCheck(Box<compiler_checks::Diagnostic>),
     /// An optimiser rewrite. `group` is the all-or-nothing edit group;
     /// `hint_only` marks a finding whose span covers the consuming
     /// statement, so its replacement must never be advertised as
@@ -265,8 +278,8 @@ type, which is why `Producer` and the type are separate axes.
 
 | Producer type | Where | Conversion |
 |---|---|---|
-| `tcl_compiler::analyser::Diagnostic` | `rust/tcl-compiler/src/analyser/types.rs` | `From` — `code`, `span`, `severity`, `message`, `fixes` are already one to one |
-| `tcl_compiler::compiler_checks::Diagnostic` | `rust/tcl-compiler/src/compiler_checks.rs` | `From` — `category` is dropped, `replacement` becomes a same-span `Fix` |
+| `tcl_compiler::analyser::Diagnostic` | `rust/tcl-compiler/src/analyser/types/diagnostic.rs` | one generic `From<Issued<E>>` for both compiler-side issuers: the finding reports the issuer's `Diagnostic` and keeps the issuer in `FindingData` |
+| `tcl_compiler::compiler_checks::Diagnostic` | `rust/tcl-compiler/src/compiler_checks.rs` | the same `From`; the check's same-span replacement is already its last fix, titled with the message and classified `RequiresReview` |
 | `tcl_compiler::optimiser::Optimisation` | `rust/tcl-compiler/src/optimiser/mod.rs` | `From` — `severity` is `Hint`, `replacement` / `group` / `hint_only` become `FindingData::Rewrite` |
 | `tcl_lsp_core::source_style::StyleDiagnostic` | `rust/tcl-lsp-core/src/source_style.rs` | conversion, not `From`: its `LspRange` needs the document's line index to become a `Span` |
 | `tcl_lsp_core::source_decode` findings | `rust/tcl-lsp-core/src/source_decode.rs` | the same conversion — `encoding_integrity_diagnostics` returns `StyleDiagnostic` with `producer: SourceDecode` |

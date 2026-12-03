@@ -536,7 +536,7 @@ fn sweep_document(doc: &SweepDocument, wanted: &[DiagCode], out: &mut Vec<Firing
     )
     .with_interprocedural(registry.facts(), dialect_opt);
     for d in run_all_checks(&checks_cu, registry.facts(), dialect_opt) {
-        push(d.code, d.span, d.message);
+        push(d.diagnostic.code, d.diagnostic.span, d.diagnostic.message);
     }
     for o in optimise_unit(&checks_cu, registry.facts(), dialect_opt) {
         push(o.code, o.span, o.message);

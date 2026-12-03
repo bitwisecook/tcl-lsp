@@ -1314,7 +1314,7 @@ fn data_group_comparison(
         ),
         Severity::Hint,
     );
-    finding.signed_data_group_comparison = Some(Box::new(SignedDataGroupComparison {
+    finding.evidence.signed_data_group_comparison = Some(Box::new(SignedDataGroupComparison {
         group: group.to_owned(),
         unsigned_keys: (1u64 << (origin.bits - 1))..=mask,
     }));

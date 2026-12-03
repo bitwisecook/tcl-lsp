@@ -268,7 +268,7 @@ fn irules_report_the_unsigned_suffix() {
 fn located(dialect: &str, source: &str) -> Vec<(String, String)> {
     w156(dialect, source)
         .into_iter()
-        .map(|d| (source[d.span.as_range()].to_owned(), d.message))
+        .map(|d| (source[d.span.as_range()].to_owned(), d.diagnostic.message))
         .collect()
 }
 

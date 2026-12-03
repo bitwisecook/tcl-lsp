@@ -19,7 +19,8 @@ JSON line per (surface, verb, dialect, file):
   `.claude/skills/lsp-client/lsp_client.py`.
 
 Every file runs under its declared dialect (auto-detection, `auto` below);
-`--dialects` adds forced profiles for the CLI and MCP captures. The
+`--dialects` adds forced profiles for the CLI and MCP captures, each over the
+whole corpus or the rows `DIALECT_ROWS` names for it. The
 normalisation sorts object keys, sorts every list of objects that carry a
 `code` by (start, end, code) with the whole entry as the final tie-break, and
 writes paths relative to the repository root. Messages, severities, fix
@@ -39,6 +40,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import select
 import subprocess
 import sys
 import time
@@ -54,6 +56,10 @@ CLI_VERBS = ("diag", "lint", "validate")
 MCP_TOOLS = ("analyze", "validate", "review", "code_actions")
 AUTO = "auto"
 DEFAULT_EXTRA_DIALECTS = ("f5-irules", "jim", "tcl8.4")
+# A forced profile runs over the whole corpus unless it names its rows here.
+# The CLI stops at the first panic, and five corpus files panic it under
+# `jim` (plan item 560), so `jim` runs over the Jim rows.
+DIALECT_ROWS = {"jim": "docs/work/name-handling/handover/oo-dispatch-probe/jim"}
 CAPTURE_FILES = ("cli.jsonl", "mcp.jsonl", "lsp.jsonl")
 DEEP_MARKER = "[timing] deep diagnostics"
 
@@ -138,6 +144,15 @@ def _split_by_file(payload: Any, root: str) -> dict[str, Any]:
     return split
 
 
+def dialect_files(files: list[Path], dialect: str, root: str) -> list[Path]:
+    """The corpus files a dialect's capture runs over."""
+    rows = DIALECT_ROWS.get(dialect)
+    if rows is None:
+        return files
+    directory = Path(root) / rows
+    return [path for path in files if directory in path.parents]
+
+
 def capture_cli(
     tcl: str, files: list[Path], dialects: list[str], root: str
 ) -> list[str]:
@@ -147,7 +162,7 @@ def capture_cli(
             argv = [tcl, verb, "--json"]
             if dialect != AUTO:
                 argv += ["--dialect", dialect]
-            argv += [str(path) for path in files]
+            argv += [str(path) for path in dialect_files(files, dialect, root)]
             done = subprocess.run(
                 argv, cwd=root, capture_output=True, text=True, check=False
             )
@@ -162,18 +177,23 @@ def capture_cli(
     return lines
 
 
+class McpTimeout(Exception):
+    """A tool call that did not answer within the per-call limit."""
+
+
 class McpProcess:
     """One `tcl-mcp` over newline-delimited JSON-RPC on stdio."""
 
-    def __init__(self, binary: str, root: str) -> None:
+    def __init__(self, binary: str, root: str, timeout: float) -> None:
+        self.timeout = timeout
         self.process = subprocess.Popen(
             [binary],
             cwd=root,
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
-            text=True,
         )
+        self.buffer = b""
         self.next_id = 0
         self.request(
             "initialize",
@@ -185,30 +205,48 @@ class McpProcess:
         )
         self.notify("notifications/initialized")
 
+    def _write(self, message: dict) -> None:
+        assert self.process.stdin is not None
+        self.process.stdin.write(json.dumps(message).encode() + b"\n")
+        self.process.stdin.flush()
+
     def notify(self, method: str, params: dict | None = None) -> None:
         message: dict[str, Any] = {"jsonrpc": "2.0", "method": method}
         if params is not None:
             message["params"] = params
-        assert self.process.stdin is not None
-        self.process.stdin.write(json.dumps(message) + "\n")
-        self.process.stdin.flush()
+        self._write(message)
+
+    def _line(self, deadline: float) -> bytes:
+        assert self.process.stdout is not None
+        fd = self.process.stdout.fileno()
+        while b"\n" not in self.buffer:
+            left = deadline - time.monotonic()
+            if left <= 0 or not select.select([fd], [], [], left)[0]:
+                raise McpTimeout
+            chunk = os.read(fd, 1 << 20)
+            if not chunk:
+                raise RuntimeError("tcl-mcp closed")
+            self.buffer += chunk
+        line, self.buffer = self.buffer.split(b"\n", 1)
+        return line
 
     def request(self, method: str, params: dict) -> Any:
         self.next_id += 1
         ident = self.next_id
-        assert self.process.stdin is not None and self.process.stdout is not None
-        self.process.stdin.write(
-            json.dumps(
-                {"jsonrpc": "2.0", "id": ident, "method": method, "params": params}
-            )
-            + "\n"
-        )
-        self.process.stdin.flush()
+        self._write({"jsonrpc": "2.0", "id": ident, "method": method, "params": params})
+        deadline = time.monotonic() + self.timeout
         while True:
-            line = self.process.stdout.readline()
-            if not line:
-                raise RuntimeError(f"tcl-mcp closed during {method}")
-            message = json.loads(line)
+            message = json.loads(self._line(deadline))
+            if "method" in message and "id" in message:
+                # A server request this client does not serve.
+                self._write(
+                    {
+                        "jsonrpc": "2.0",
+                        "id": message["id"],
+                        "error": {"code": -32601, "message": "not supported"},
+                    }
+                )
+                continue
             if message.get("id") == ident:
                 return message.get("result", {"error": message.get("error")})
 
@@ -228,7 +266,10 @@ class McpProcess:
 
     def close(self) -> None:
         assert self.process.stdin is not None
-        self.process.stdin.close()
+        try:
+            self.process.stdin.close()
+        except OSError:
+            pass
         try:
             self.process.wait(timeout=10)
         except subprocess.TimeoutExpired:
@@ -247,13 +288,15 @@ def _whole_range(source: str) -> dict[str, int]:
 
 
 def capture_mcp(
-    mcp: str, files: list[Path], dialects: list[str], root: str
+    mcp: str, files: list[Path], dialects: list[str], root: str, timeout: float
 ) -> list[str]:
+    """One server per dialect; a call that times out is recorded as such and
+    the server restarted, so one hung input does not stop the capture."""
     lines: list[str] = []
     for dialect in dialects:
-        server = McpProcess(mcp, root)
+        server = McpProcess(mcp, root, timeout)
         try:
-            for path in files:
+            for path in dialect_files(files, dialect, root):
                 source = path.read_text(encoding="utf-8", errors="surrogateescape")
                 rel = str(path.relative_to(root))
                 args: dict[str, Any] = {"source": source}
@@ -263,11 +306,18 @@ def capture_mcp(
                     call = dict(args)
                     if tool == "code_actions":
                         call.update(_whole_range(source))
-                    result = normalise(server.tool(tool, call), root)
+                    try:
+                        result = normalise(server.tool(tool, call), root)
+                    except (McpTimeout, RuntimeError) as failure:
+                        result = {"failed": type(failure).__name__}
+                        print(f"mcp {tool} {dialect} {rel}: {result}", file=sys.stderr)
+                        server.process.kill()
+                        server.close()
+                        server = McpProcess(mcp, root, timeout)
                     lines.append(record("mcp", tool, dialect, rel, result))
         finally:
             server.close()
-        print(f"mcp {dialect}: {len(files)} files", file=sys.stderr)
+        print(f"mcp {dialect}: done", file=sys.stderr)
     return lines
 
 
@@ -309,7 +359,24 @@ def capture_lsp(
                 with client._lock:
                     client._notifications.clear()
                 uri, content = lsp_client.open_document(client, str(path))
-                _wait_deep(client, uri, timeout)
+                rel = str(path.relative_to(root))
+                try:
+                    _wait_deep(client, uri, timeout)
+                except TimeoutError:
+                    print(f"lsp {rel}: no deep diagnostics", file=sys.stderr)
+                    lines.append(
+                        record(
+                            "lsp",
+                            "publishDiagnostics",
+                            AUTO,
+                            rel,
+                            {"failed": "timeout"},
+                        )
+                    )
+                    client.send_notification(
+                        "textDocument/didClose", {"textDocument": {"uri": uri}}
+                    )
+                    continue
                 published = client.wait_for_diagnostics(uri, timeout=timeout) or {}
                 diagnostics = published.get("diagnostics", [])
                 lines_of = content.split("\n")
@@ -331,7 +398,6 @@ def capture_lsp(
                 client.send_notification(
                     "textDocument/didClose", {"textDocument": {"uri": uri}}
                 )
-                rel = str(path.relative_to(root))
                 lines.append(
                     record(
                         "lsp",
@@ -373,7 +439,7 @@ def cmd_capture(args: argparse.Namespace) -> int:
     if "mcp" in surfaces:
         write_capture(
             out / "mcp.jsonl",
-            capture_mcp(str(target / "tcl-mcp"), files, dialects, root),
+            capture_mcp(str(target / "tcl-mcp"), files, dialects, root, args.timeout),
         )
     if "lsp" in surfaces:
         write_capture(
@@ -465,7 +531,7 @@ def main(argv: list[str] | None = None) -> int:
         "--limit", type=int, default=0, help="first N corpus files only"
     )
     capture.add_argument(
-        "--timeout", type=float, default=120.0, help="LSP wait per file"
+        "--timeout", type=float, default=120.0, help="MCP and LSP wait per call"
     )
     capture.add_argument(
         "--scan-timeout", type=float, default=1800.0, help="LSP workspace scan wait"

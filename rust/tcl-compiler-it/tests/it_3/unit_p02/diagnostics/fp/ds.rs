@@ -457,7 +457,7 @@ fn computed_head_liveness_diagnostics(source: &str) -> Vec<(String, tcl_lexer::S
             (
                 diagnostic.code.to_string(),
                 diagnostic.span,
-                diagnostic.message,
+                diagnostic.diagnostic.message,
             )
         })
         .collect::<Vec<_>>();
@@ -476,7 +476,7 @@ fn computed_head_liveness_diagnostics(source: &str) -> Vec<(String, tcl_lexer::S
                 (
                     diagnostic.code.to_string(),
                     diagnostic.span,
-                    diagnostic.message,
+                    diagnostic.diagnostic.message,
                 )
             }),
     );

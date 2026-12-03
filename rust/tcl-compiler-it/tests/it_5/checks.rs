@@ -182,7 +182,7 @@ fn taint_of_code(src: &str, dialect: &str, code: &str) -> Vec<(String, Severity)
     run_all_checks(&cu, registry.facts(), dialect_opt)
         .into_iter()
         .filter(|d| !d.code.is_optimisation() && d.code.to_string() == code)
-        .map(|d| (d.message, d.severity))
+        .map(|d| (d.diagnostic.message, d.diagnostic.severity))
         .collect()
 }
 

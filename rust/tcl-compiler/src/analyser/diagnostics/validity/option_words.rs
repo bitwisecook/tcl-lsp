@@ -230,7 +230,7 @@ impl Analyser {
                 argument,
             );
             if let Some(diagnostic) = self.result.diagnostics.get_mut(before) {
-                diagnostic.subject = Some(subject);
+                diagnostic.evidence.subject = Some(subject);
             }
         }
     }

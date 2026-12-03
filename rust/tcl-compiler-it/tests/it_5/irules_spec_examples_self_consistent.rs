@@ -50,7 +50,7 @@ fn invalidity_diagnostics_for(source: &str, command: &str) -> Vec<String> {
         // did not declare a profile. It is deliberately not a contradiction:
         // a short documentation example normally omits virtual-server setup.
         .filter(|diagnostic| diagnostic.severity == Severity::Warning)
-        .map(|diagnostic| diagnostic.message)
+        .map(|diagnostic| diagnostic.diagnostic.message)
         .filter(|message| message.starts_with(&command_prefix))
         .collect()
 }
