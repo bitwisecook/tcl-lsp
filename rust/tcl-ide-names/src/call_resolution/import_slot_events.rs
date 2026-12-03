@@ -19,11 +19,11 @@
 //! The ordered import, forget and definition events on one namespace slot, and the alias live at a call.
 
 use super::CallResolution;
-use super::call_resolution::same_namespace;
+use super::called_procedure::same_namespace;
 use super::namespace_imports::{ImportQuery, export_verdict, export_verdict_for_slot_in};
 use crate::namespace_import::ExportVerdict;
+use crate::source_graph::{RunOrder, RunPoint};
 use tcl_compiler::analyser::{AnalysisResult, indirection};
-use tcl_ide_names::source_graph::{RunOrder, RunPoint};
 
 /// One ordered event on an importing namespace's `word` slot, as the
 /// same-document tier sees it.
@@ -53,7 +53,7 @@ enum SlotEvent<'a> {
 }
 
 impl SlotEvent<'_> {
-    pub(super) fn at(self) -> u32 {
+    fn at(self) -> u32 {
         match self {
             SlotEvent::Import { at, .. }
             | SlotEvent::Forget { at, .. }
@@ -245,7 +245,7 @@ pub(super) fn live_import_at(
 }
 
 /// An offset in the document being analysed, as a
-/// [`tcl_ide_names::source_graph::RunPoint`] — with the enclosing definition body the
+/// [`crate::source_graph::RunPoint`] — with the enclosing definition body the
 /// load-order rule needs, which is the only thing
 /// [`indirection::in_effect`] reads out of the analysis.
 pub(super) fn in_document_point<'a>(
@@ -533,13 +533,10 @@ fn document_order<'o>(
 /// Straight-line positions of this document are ordered by its own sequence;
 /// deferred bodies, conditional branches and possible early exits stay
 /// Conditional.
-pub(super) fn in_document_source_order(
-    analysis: &AnalysisResult,
-    ctx: CallResolution<'_>,
-) -> RunOrder {
+fn in_document_source_order(analysis: &AnalysisResult, ctx: CallResolution<'_>) -> RunOrder {
     RunOrder::for_source_navigation(
         &[],
-        tcl_ide_names::source_graph::SourceOrderContext::capture(analysis)
+        crate::source_graph::SourceOrderContext::capture(analysis)
             .map(|owner| (ctx.uri().to_owned(), owner))
             .into_iter(),
     )
@@ -561,9 +558,7 @@ pub(super) fn exported_original_slot_at_import_in(
         .any(|span| {
             order
                 .navigation_precedence(in_document_point(analysis, ctx, span.start()), site)
-                .and_then(
-                    tcl_ide_names::source_graph::SourceNavigationOrder::modeled_source_exclusion,
-                )
+                .and_then(crate::source_graph::SourceNavigationOrder::modeled_source_exclusion)
                 .unwrap_or(true)
         })
     {

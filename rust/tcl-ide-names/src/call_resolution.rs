@@ -16,9 +16,28 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Shared call-resolution inputs for document and workspace queries.
+//! Shared call resolution for document and workspace queries.
 
 use crate::namespace_import::NamespaceExportOracle;
+
+mod called_procedure;
+mod command_heads;
+mod import_slot_events;
+mod namespace_imports;
+
+pub use called_procedure::{
+    resolve_called_proc, resolve_class_target_at, resolve_proc_target_at, resolved_command_name,
+};
+pub use command_heads::{
+    OriginalAutoloadHead, command_head_and_namespace_at, command_indirection,
+    ensemble_called_procedure, ensemble_subcommand_target, indirection_pending_at,
+    invocation_head_at, offset_is_command_head, original_autoload_head_at, proc_declaration_at,
+    resolved_indirect_head_proc, resolved_indirect_head_target,
+};
+pub use namespace_imports::{
+    forced_import_shadows, forced_import_shadows_call, import_chain_target,
+    program_forced_import_abstains,
+};
 
 /// Common URI for points in a document-only query. Sharing the key lets
 /// [`crate::source_graph::RunOrder`] apply the single-document order.
@@ -94,4 +113,66 @@ impl<'a> CallResolution<'a> {
             None => IN_DOCUMENT_URI,
         }
     }
+}
+
+/// Namespace an unqualified command invoked at `byte_offset` resolves
+/// against (without the leading `::`), or `""` at global scope.  Used to
+/// attribute an unqualified call to the proc in its own namespace when the
+/// analyser's resolution falls back to the global guess.
+///
+/// Thin wrapper over [`tcl_compiler::analyser::command_resolution_namespace_at`]
+/// — the single canonical implementation of Tcl's command-resolution
+/// namespace rule, shared with the analyser's own `resolved_qualified_name`
+/// computation (`Analyser::command_resolution_namespace`) so the two can
+/// never disagree.  Correctly accumulates through every enclosing
+/// `namespace eval` (however deeply nested — a non-accumulating "just the
+/// innermost segment" reading misidentifies a 2+-level nested namespace, e.g.
+/// `::a::b` read back as just `b`) and resets to a
+/// proc's/method's own defining namespace inside its body, even when that
+/// proc was declared with a fully-qualified name with no enclosing
+/// `namespace eval` at all.
+///
+/// `overrides` is checked *first*: a runtime-context
+/// namespace pin (`apply {{params} body ns}` runs `body` in `ns`, not its
+/// lexical home) that the ordinary span-containment walk above can never
+/// see, since `handle_apply_command` roots that `Scope` subtree under
+/// fresh, `body_span`-less namespace wrapper nodes. On multiple containing
+/// entries (nested `apply` calls), the smallest span wins — innermost,
+/// mirroring the lexical walk's own innermost-scope preference. Pass `&[]`
+/// to opt out (e.g. variable lookups, which the override deliberately does
+/// not cover — see `lookup_var_in_scope_chain`).
+#[must_use]
+pub fn innermost_namespace_at(
+    scope: &tcl_compiler::analyser::Scope,
+    byte_offset: u32,
+    overrides: &[(tcl_lexer::Span, String)],
+) -> String {
+    let pinned = overrides
+        .iter()
+        .filter(|(span, _)| span.start() <= byte_offset && byte_offset < span.end())
+        .min_by_key(|(span, _)| span.end() - span.start());
+    if let Some((_, ns)) = pinned {
+        return tcl_syntax::naming::unroot_rooted_key(ns)
+            .unwrap_or(ns)
+            .to_owned();
+    }
+    let namespace = tcl_compiler::analyser::command_resolution_namespace_at(scope, byte_offset);
+    tcl_syntax::naming::unroot_rooted_key(&namespace)
+        .unwrap_or(&namespace)
+        .to_owned()
+}
+
+/// The `::`-prefixed namespace context at `byte_offset` (`"::"` at global
+/// scope), in the shape [`tcl_syntax::naming::bareword_resolution_candidates`]
+/// expects.  Built on [`innermost_namespace_at`] so call attribution here
+/// agrees with the reference / rename gates
+/// (`references::invocation_references_proc`).
+#[must_use]
+pub fn namespace_context_at(
+    scope: &tcl_compiler::analyser::Scope,
+    byte_offset: u32,
+    overrides: &[(tcl_lexer::Span, String)],
+) -> String {
+    let ns = innermost_namespace_at(scope, byte_offset, overrides);
+    tcl_syntax::naming::root_unrooted_key(&ns)
 }
