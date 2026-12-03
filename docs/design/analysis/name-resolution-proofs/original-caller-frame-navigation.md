@@ -28,8 +28,8 @@ No interpreter observation establishes this Rust source-selection invariant.
 
 ## Consumer bindings
 
-- [rust/tcl-lsp-core/src/caller_frame.rs](../../../../rust/tcl-lsp-core/src/caller_frame.rs), `caller_frame_bindings`: Retain actual source input/configuration/namespace when selecting typed caller-frame source templates.
-- [rust/tcl-lsp-core/src/caller_frame.rs](../../../../rust/tcl-lsp-core/src/caller_frame.rs), `original_caller_read_spans`: Consume already selected caller bindings and preserve genuine same-frame variable-root extents.
+- [rust/tcl-ide-names/src/caller_frame.rs](../../../../rust/tcl-ide-names/src/caller_frame.rs), `caller_frame_bindings`: Retain actual source input/configuration/namespace when selecting typed caller-frame source templates.
+- [rust/tcl-ide-names/src/caller_frame.rs](../../../../rust/tcl-ide-names/src/caller_frame.rs), `original_caller_read_spans`: Consume already selected caller bindings and preserve genuine same-frame variable-root extents.
 - [rust/tcl-lsp-core/src/variable_symbol.rs](../../../../rust/tcl-lsp-core/src/variable_symbol.rs), `NavigationVariable`: Keep declaration-backed symbols and sealed caller-frame source candidates separate from original-only rename selection.
 - [rust/tcl-compiler/src/command_binding/conditional_body.rs](../../../../rust/tcl-compiler/src/command_binding/conditional_body.rs), `SourceCallerFrameInvocationTemplate`: Retain the original Registry frame layout and complete original body correspondence without successful binding or frame entry.
 - [rust/tcl-lsp-it/tests/core_units/caller_frame.rs](../../../../rust/tcl-lsp-it/tests/core_units/caller_frame.rs#L630), `original_caller_templates_keep_full_input_bom_namespace_and_source_currency` (linked): In all five C Tcl fixtures, public definition and hover preserve the caller binding and ::N::setdef label after reporting maps are cleared. A current clone agrees, while changed source or BOM handling and an equivalent foreign context withdraw definition results.

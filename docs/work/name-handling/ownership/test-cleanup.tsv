@@ -1258,9 +1258,9 @@ tcl-lsp-core	rust/tcl-lsp-core/src/call_hierarchy/logical_source.rs::tests	6	4	0
 tcl-lsp-core	rust/tcl-lsp-core/src/call_hierarchy/method_original_lookup_operand_effect_tests.rs	1	1	0	5
 tcl-lsp-core	rust/tcl-lsp-core/src/call_hierarchy/original_source_context_tests.rs	3	1	0	6
 tcl-lsp-core	rust/tcl-lsp-core/src/call_hierarchy/tests.rs	21	0	0	36
-tcl-lsp-core	rust/tcl-lsp-core/src/caller_frame/caller_frame_navigation_tests.rs	9	0	0	20
-tcl-lsp-core	rust/tcl-lsp-core/src/caller_frame/original_binding_region_purpose_tests.rs	1	1	0	0
-tcl-lsp-core	rust/tcl-lsp-core/src/caller_frame/tests.rs	2	4	1	6
+tcl-lsp-core	rust/tcl-ide-names/src/caller_frame/caller_frame_navigation_tests.rs	9	0	0	20
+tcl-lsp-core	rust/tcl-ide-names/src/caller_frame/original_binding_region_purpose_tests.rs	1	1	0	0
+tcl-lsp-core	rust/tcl-ide-names/src/caller_frame/tests.rs	2	4	1	6
 tcl-lsp-core	rust/tcl-lsp-core/src/code_actions/diagnostic_context.rs::tests	11	2	1	20
 tcl-lsp-core	rust/tcl-lsp-core/src/code_actions/diagnostic_currency.rs::tests	5	3	0	6
 tcl-lsp-core	rust/tcl-lsp-core/src/code_actions/issued_optimiser_rewrite_currency_tests.rs	3	2	0	8

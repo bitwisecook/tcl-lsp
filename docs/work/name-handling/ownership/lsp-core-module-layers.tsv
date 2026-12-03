@@ -2,7 +2,6 @@
 # The longest matching module or item path supplies the rank.
 # mode: reporting
 # module	crate	rank
-caller_frame	tcl-ide-names	2
 original_declaration	tcl-ide-names	2
 original_source_views	tcl-ide-names	2
 oo_body	tcl-lsp-core	7
