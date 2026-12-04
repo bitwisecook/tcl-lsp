@@ -3,7 +3,9 @@ name: Record LSP crate-split verification
 on:
   push:
     branches: [work]
-    paths: [.github/workflows/manual-lsp-crate-split.yml]
+    paths:
+      - .github/workflows/manual-lsp-crate-split.yml
+      - rust/tcl-lsp-it/tests/core_units/minify/original.rs
 
 permissions:
   contents: read
@@ -267,6 +269,13 @@ jobs:
           set -euo pipefail
           source scripts/dev/agent-build-env.sh
           make xtask-gates 2>&1 | tee "$OUT/xtask-gates.log"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          path: ${{ runner.temp }}/transport-proof
+          name: transport-gates
+          if-no-files-found: error
+          retention-days: 30
       - name: Check workspace Clippy
         if: always()
         env:
