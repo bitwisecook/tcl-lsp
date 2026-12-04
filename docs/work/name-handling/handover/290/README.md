@@ -821,6 +821,14 @@ at two files and returned `file:///ws/tmp/mypkg/impl.tcl` for the autoload
 request. The run passed the supplied and shipped pack checks and reached
 the opaque `puts` naming failure in item 587.
 
+The hosted `31ff956e` browser release reproduced all those results on the
+matching binary. It ran the supplied SpecTcl hook before and after an
+edit and primed all eight shipped packs without notices. It confirmed
+autoload through the configured path and then reached item 587. The
+VS Code web run passed activation, document tokens and restart. Its
+two diagnostic and two cross-file checks reproduce items 592 and 588.
+[Browser and editor archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47376582989/artifacts/15871331681)
+
 On 4 December 2026, exact revision `45e10c0a` passed workspace Clippy
 with `--all-targets -- -D warnings` and all 50 `make xtask-gates` checks.
 The generated rank policy matches the committed file byte for byte.
