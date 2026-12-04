@@ -181,6 +181,11 @@ registry data throughout: the *slot* is an `ArgRole::Body` or
 `BUILDS_COMMAND_PREFIX` (`list`), and the *wrapper* carries
 `WRAPS_COMMAND_PREFIX` (`namespace code`). No consumer names a command.
 
+The method lens counts through `readonly_reference_report`, a second owner
+that sees only `my M`, so a lens and Find References disagree on these
+prefixes (#2589). Plan item 607 makes one command-prefix value, resolved once,
+that both read.
+
 Three conditions bound it, and each abstains rather than guessing:
 
 - **A sole substitution.** A compound outer word changes the prefix after the

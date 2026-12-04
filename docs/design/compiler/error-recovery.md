@@ -232,6 +232,11 @@ asserting six contracts:
 5. Edits toggle recovery.
 6. Well-formed code is clean.
 
+Planned (plan item 609): a whole-body pass declares whether it judges a body
+that a ghost closed, and abstains by default; no finding falls back to an
+anchor at the document start. v2.2.6 reported W214 at 1:1 on an unterminated
+procedure (#2579).
+
 Language-internal soundness is pinned by a differential oracle against a real
 re-lex and by the recovery fuzz campaign.
 

@@ -10,7 +10,9 @@ diagnostics or break a downstream assumption.
 ## Contracts
 
 1. **One primary owner per fact family.** Each fact family has exactly one
-   producing module.
+   producing module. This holds for declarations too: two `oo::define` walks
+   both declaring a method gave one lens per walk (#2573), and consumer-side
+   duplicate removal hid it. Plan item 608 gives declarations one producer.
 2. **Consumers do not silently redefine producer semantics.** A consumer may
    derive helper facts, but it must not change the shape of a producer's
    contract without updating this doc and the tests.
