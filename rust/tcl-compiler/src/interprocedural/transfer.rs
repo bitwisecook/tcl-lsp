@@ -436,7 +436,7 @@ impl ProcedureSummaries for ModuleProcedures<'_> {
     ) -> Option<NativeValueRefusal> {
         ModuleProcedures::original_native_value_refusal(self, tokens, writes_land)
     }
-    fn visit_original_operation(
+    fn apply_original_operation(
         &self,
         tokens: &CommandTokens,
         visit: &mut tcl_analysis::procedure_summaries::OperationVisitor<'_>,
@@ -445,7 +445,7 @@ impl ProcedureSummaries for ModuleProcedures<'_> {
             visit(operation, schema)
         })
     }
-    fn visit_original_native_store(
+    fn apply_original_native_store(
         &self,
         body: Option<tcl_binding::command_binding::ir::ProcedureId>,
         tokens: &CommandTokens,
@@ -462,7 +462,7 @@ impl ProcedureSummaries for ModuleProcedures<'_> {
             |operation, schema| visit(operation, schema),
         )
     }
-    fn visit_original_native_value(
+    fn apply_original_native_value(
         &self,
         tokens: &CommandTokens,
         writes_land: bool,

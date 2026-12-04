@@ -417,7 +417,7 @@ the command name:
 | `Fixed(TclType)` | a fixed intrep, independent of the return value | `gets` → `String` (the line), `regsub` → `String` (the substituted result), `lpop` → `List` (the shortened list) |
 | `Destructured` | element-/parse-dependent pieces, typed *overdefined* (unknown) | `lassign`, `scan`, `regexp`, `binary scan` |
 
-The consumer is `tcl_compiler::type_infer::evaluate_type_def`, which resolves
+The consumer is `tcl_analysis::type_infer::evaluate_type_def`, which resolves
 the call (`ResolvedCall::var_write_typing`, so a subcommand like `binary scan`
 overrides its parent) and maps the variant to the def's lattice type.  The
 `return_type` path is unchanged: a captured result (`set left [lassign …]`)

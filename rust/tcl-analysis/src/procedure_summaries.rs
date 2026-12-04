@@ -132,13 +132,13 @@ pub trait ProcedureSummaries {
     /// Visit the selected original operation of `tokens` under the module's
     /// complete point metadata; `None` where there is none or `visit`
     /// answers none.
-    fn visit_original_operation(
+    fn apply_original_operation(
         &self,
         tokens: &CommandTokens,
         visit: &mut OperationVisitor<'_>,
     ) -> Option<()>;
     /// Visit the native store operation of `tokens` in the body `body`.
-    fn visit_original_native_store(
+    fn apply_original_native_store(
         &self,
         body: Option<ProcedureId>,
         tokens: &CommandTokens,
@@ -147,7 +147,7 @@ pub trait ProcedureSummaries {
         visit: &mut OperationVisitor<'_>,
     ) -> Option<()>;
     /// Visit the native value operation of `tokens`.
-    fn visit_original_native_value(
+    fn apply_original_native_value(
         &self,
         tokens: &CommandTokens,
         writes_land: bool,
@@ -156,7 +156,7 @@ pub trait ProcedureSummaries {
 }
 
 /// Run `apply` once through `visit`, keeping its answer.
-fn visit_once<T>(
+fn apply_once<T>(
     apply: impl FnOnce(&ResolvedStatementInvocation, &ResolvedInvocation<'_, '_>) -> Option<T>,
     visit: impl FnOnce(&mut OperationVisitor<'_>) -> Option<()>,
 ) -> Option<T> {
@@ -178,7 +178,7 @@ impl dyn ProcedureSummaries + '_ {
         tokens: &CommandTokens,
         apply: impl FnOnce(&ResolvedStatementInvocation, &ResolvedInvocation<'_, '_>) -> Option<T>,
     ) -> Option<T> {
-        visit_once(apply, |visit| self.visit_original_operation(tokens, visit))
+        apply_once(apply, |visit| self.apply_original_operation(tokens, visit))
     }
 
     /// [`Self::with_original_operation`] for the native store of `tokens`.
@@ -190,8 +190,8 @@ impl dyn ProcedureSummaries + '_ {
         ssa: &tcl_lowering::ssa::SsaFunction,
         apply: impl FnOnce(&ResolvedStatementInvocation, &ResolvedInvocation<'_, '_>) -> Option<T>,
     ) -> Option<T> {
-        visit_once(apply, |visit| {
-            self.visit_original_native_store(body, tokens, defs, ssa, visit)
+        apply_once(apply, |visit| {
+            self.apply_original_native_store(body, tokens, defs, ssa, visit)
         })
     }
 
@@ -202,8 +202,8 @@ impl dyn ProcedureSummaries + '_ {
         writes_land: bool,
         apply: impl FnOnce(&ResolvedStatementInvocation, &ResolvedInvocation<'_, '_>) -> Option<T>,
     ) -> Option<T> {
-        visit_once(apply, |visit| {
-            self.visit_original_native_value(tokens, writes_land, visit)
+        apply_once(apply, |visit| {
+            self.apply_original_native_value(tokens, writes_land, visit)
         })
     }
 }

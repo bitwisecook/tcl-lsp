@@ -282,7 +282,7 @@ pub fn run(check: bool) -> Result<ExitCode> {
 }
 
 fn constant_owner_verdicts(root: &Path) -> Result<Vec<String>> {
-    const COMPILER: &str = "rust/tcl-compiler/src";
+    const SCANNED: &[&str] = &["rust/tcl-compiler/src", "rust/tcl-analysis/src"];
     let mut problems = Vec::new();
     for (file, name, variant, payload) in [
         (
@@ -364,7 +364,9 @@ fn constant_owner_verdicts(root: &Path) -> Result<Vec<String>> {
     }
 
     let mut files = Vec::new();
-    collect_rs_files(&root.join(COMPILER), &mut files);
+    for dir in SCANNED {
+        collect_rs_files(&root.join(dir), &mut files);
+    }
     let mut parsers = Vec::new();
     for file in files {
         let source =

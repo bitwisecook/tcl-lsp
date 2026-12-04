@@ -184,7 +184,7 @@ be **single-token** (so concatenations like `{*}$x$y` or
     refinement uses the original `Str` token type to disambiguate
     the resulting text from a variable substitution),
   - literal `[list ...]` command substitutions via
-    `extract_foreach_elements` (`rust/tcl-compiler/src/sccp.rs`).
+    `extract_foreach_elements` (`rust/tcl-analysis/src/sccp.rs`).
   IR-layer refinement does *not* yet resolve `$var` substitutions
   back to their constant values — pure-var expansions in built-in
   calls fall back to the `0..∞` range below.

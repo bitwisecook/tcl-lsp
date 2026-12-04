@@ -65,6 +65,7 @@ const SEARCH_ROOTS: &[&str] = &[
     // The XC translatability family (`XC###`) is produced by the iRule -> F5
     // Distributed Cloud translator, not by the analyser.
     "rust/f5-xc/src",
+    "rust/tcl-analysis/src",
     "rust/tcl-bigip/src",
     "rust/tcl-codegen/src",
     "rust/tcl-compiler/src",

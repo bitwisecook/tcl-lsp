@@ -43,6 +43,7 @@ const LEGACY_PROTECTED: &[&str] = &[
     "tcl-ir",
     "tcl-binding",
     "tcl-lowering",
+    "tcl-analysis",
 ];
 
 #[derive(Deserialize)]
@@ -197,6 +198,24 @@ fn foundation_owners(package: &str) -> Option<&'static [&'static str]> {
             "tcl-expr",
             "tcl-ir",
             "tcl-lexer",
+            "tcl-model",
+            "tcl-names",
+            "tcl-native-model",
+            "tcl-registry",
+            "tcl-runtime-api",
+            "tcl-source",
+            "tcl-syntax",
+            "tcl-values",
+        ]),
+        "tcl-analysis" => Some(&[
+            "tcl-binding",
+            "tcl-cmd-core",
+            "tcl-core-types",
+            "tcl-dialect",
+            "tcl-expr",
+            "tcl-ir",
+            "tcl-lexer",
+            "tcl-lowering",
             "tcl-model",
             "tcl-names",
             "tcl-native-model",

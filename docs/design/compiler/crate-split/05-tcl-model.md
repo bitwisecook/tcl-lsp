@@ -180,7 +180,7 @@ classDiagram
   (`registry_invocation/handler_invocation.rs`) then name `tcl-model`.
 - **`SideEffectTarget` does not move: 276 deletes it.** It mirrors the
   registry core's enum (`tcl-registry/src/side_effects.rs:24-27`: "Variant
-  names match the consumer's `tcl_compiler::side_effects::SideEffectTarget`"),
+  names match the consumer's `tcl_analysis::side_effects::SideEffectTarget`"),
   which has every compiler variant plus `Process` and `ChannelIo`; the
   compiler copy imports it as `RegistryTarget` and maps it one-to-one in
   `lift_registry_target` (`tcl-compiler/src/side_effects.rs:1149`). The

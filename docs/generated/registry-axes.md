@@ -22,8 +22,8 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | clause_grammar | the clause plan names the trap handler | `rust/tcl-lowering/src/lowering/structured.rs` | 1 | site | try's trap clause |
 | command | the definition-body query identifies a procedure definition | `rust/tcl-codegen/src/codegen/wasm/native_add/retained_publication.rs` | 1 | site | the WASM publisher admits only a procedure definition |
 | command | the substitution option table offers the hardening edit | `rust/tcl-ide-edit/src/code_actions/context_diagnostics.rs` | 1 | site | the hardening edit rewrites subst's own option word |
-| command | the tokenless SCCP caller is retired | `rust/tcl-compiler/src/sccp/original_value_facts/assignment_folds.rs` | 3 | site | tokenless legacy fold; the tokened path asks the registry |
-| command | the tokenless SCCP caller is retired | `rust/tcl-compiler/src/sccp/original_value_facts/definition_values.rs` | 1 | site | tokenless legacy fold; the tokened path asks the registry |
+| command | the tokenless SCCP caller is retired | `rust/tcl-analysis/src/sccp/original_value_facts/assignment_folds.rs` | 3 | site | tokenless legacy fold; the tokened path asks the registry |
+| command | the tokenless SCCP caller is retired | `rust/tcl-analysis/src/sccp/original_value_facts/definition_values.rs` | 1 | site | tokenless legacy fold; the tokened path asks the registry |
 | definition_body | member metadata carries a typed kind | `rust/tcl-ide-edit/src/original_member_rename.rs` | 1 | site | a native classmethod row's recorded kind |
 | definition_body | member metadata carries a typed kind | `rust/tcl-ide-names/src/method_symbol.rs` | 1 | site | an Itcl class-body proc member's recorded kind |
 | definition_body | member metadata carries a typed visibility | `rust/tcl-binding/src/command_binding/class_metadata.rs` | 2 | site | TclOO member visibility as the declaration records it |
@@ -75,12 +75,13 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 
 ## The ratchet
 
-The files the gate holds clean, with every site waived or gone: `rust/tcl-cli/src/commands/pkg_discover.rs`, `rust/tcl-codegen/src/codegen/emitter/ordering.rs`, `rust/tcl-compiler/src/auto_path_eval.rs`, `rust/tcl-compiler/src/analyser/commands.rs`, `rust/tcl-compiler/src/analyser/param_traits.rs`, `rust/tcl-compiler/src/analyser/recovery.rs`, `rust/tcl-lowering/src/cfg_builder/cfg_lower.rs`, `rust/tcl-compiler/src/executable_ir.rs`, `rust/tcl-compiler/src/interval_bounds.rs`, `rust/tcl-binding/src/signature_scan/walker.rs`, `rust/tcl-compiler/src/var_escape/slot_resolution.rs`, `rust/tcl-diagram/src/data.rs`, `rust/tcl-ide-nav/src/definition.rs`, `rust/tcl-ide-format/src/formatting/config.rs`, `rust/tcl-ide-format/src/formatting/docstring.rs`, `rust/tcl-ide-format/src/formatting/engine.rs`, `rust/tcl-ide-format/src/formatting/keywords.rs`, `rust/tcl-ide-format/src/minify.rs`, `rust/tcl-ide-edit/src/refactor/datagroup.rs`, `rust/tcl-ide-edit/src/refactor/if_to_switch.rs`, `rust/tcl-ide-tokens/src/semantic_tokens.rs`, `rust/tcl-ide-workspace/src/workspace_index.rs`, `rust/tcl-mcp/src/datagroup.rs`.
+The files the gate holds clean, with every site waived or gone: `rust/tcl-cli/src/commands/pkg_discover.rs`, `rust/tcl-codegen/src/codegen/emitter/ordering.rs`, `rust/tcl-compiler/src/auto_path_eval.rs`, `rust/tcl-compiler/src/analyser/commands.rs`, `rust/tcl-compiler/src/analyser/param_traits.rs`, `rust/tcl-compiler/src/analyser/recovery.rs`, `rust/tcl-lowering/src/cfg_builder/cfg_lower.rs`, `rust/tcl-analysis/src/executable_ir.rs`, `rust/tcl-analysis/src/interval_bounds.rs`, `rust/tcl-binding/src/signature_scan/walker.rs`, `rust/tcl-compiler/src/var_escape/slot_resolution.rs`, `rust/tcl-diagram/src/data.rs`, `rust/tcl-ide-nav/src/definition.rs`, `rust/tcl-ide-format/src/formatting/config.rs`, `rust/tcl-ide-format/src/formatting/docstring.rs`, `rust/tcl-ide-format/src/formatting/engine.rs`, `rust/tcl-ide-format/src/formatting/keywords.rs`, `rust/tcl-ide-format/src/minify.rs`, `rust/tcl-ide-edit/src/refactor/datagroup.rs`, `rust/tcl-ide-edit/src/refactor/if_to_switch.rs`, `rust/tcl-ide-tokens/src/semantic_tokens.rs`, `rust/tcl-ide-workspace/src/workspace_index.rs`, `rust/tcl-mcp/src/datagroup.rs`.
 
 Every other scanned file with an unwaived site, and its count, which is the pin in `rust/xtask/src/registry_axes.rs`. The count may only fall: the change that removes or waives a file's sites lowers its pin.
 
 | File | Unwaived sites |
 |---|---|
+| `rust/tcl-analysis/src/scan_predicate.rs` | 2 |
 | `rust/tcl-bigip/src/apl/iapp_diagnostics.rs` | 1 |
 | `rust/tcl-bigip/src/apl/parser.rs` | 1 |
 | `rust/tcl-bigip/src/apl/tokens.rs` | 5 |
@@ -137,7 +138,6 @@ Every other scanned file with an unwaived site, and its count, which is the pin 
 | `rust/tcl-compiler/src/object_types.rs` | 2 |
 | `rust/tcl-compiler/src/optimiser/profiles.rs` | 1 |
 | `rust/tcl-compiler/src/optimiser/propagation.rs` | 2 |
-| `rust/tcl-compiler/src/scan_predicate.rs` | 2 |
 | `rust/tcl-compiler/src/shimmer/thunking.rs` | 1 |
 | `rust/tcl-compiler/src/taint.rs` | 9 |
 | `rust/tcl-compiler/src/unit_scope.rs` | 1 |

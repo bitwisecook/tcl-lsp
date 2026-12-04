@@ -97,7 +97,7 @@ a different block keying, and the shimmer one deliberately disagrees.
 **Reference.** M. N. Wegman, F. K. Zadeck, "Constant Propagation with Conditional
 Branches," *ACM TOPLAS* 13(2):181–210, 1991 (doi:10.1145/103135.103136).
 
-**Where.** `rust/tcl-compiler/src/sccp.rs` (`sccp`, `join`, `SccpResult`),
+**Where.** `rust/tcl-analysis/src/sccp.rs` (`sccp`, `join`, `SccpResult`),
 `rust/tcl-values/src/lattice.rs` (`LatticeValue`, `ConstValue`).
 
 **Adaptation.** The optimistic constant lattice and executable-edge worklist are
@@ -149,7 +149,7 @@ Model for Static Analysis of Programs by Construction or Approximation of
 Fixpoints," *POPL* 1977, pp. 238–252 (introduces the widening/narrowing
 framework that guarantees termination over infinite-height domains).
 
-**Where.** `rust/tcl-compiler/src/intervals.rs` (`Interval`, `widen`, `compute_intervals`,
+**Where.** `rust/tcl-analysis/src/intervals.rs` (`Interval`, `widen`, `compute_intervals`,
 `refine_interval`).
 
 **Adaptation.** A small integer-interval domain runs **after** SCCP (it reads,
@@ -230,7 +230,7 @@ worklist solvers).
 
 **Where.** `rust/tcl-lowering/src/slot_allocation.rs` (`live_out_by_name`) and
 `rust/tcl-compiler/src/dead_stores.rs` (liveness),
-`rust/tcl-compiler/src/type_infer.rs` (`propagate_types`),
+`rust/tcl-analysis/src/type_infer.rs` (`propagate_types`),
 `rust/tcl-compiler/src/rendered_properties.rs` (`propagate_rendered_props`),
 `rust/tcl-compiler/src/taint.rs`.  `analyses.rs` holds only the shared lattice
 types.

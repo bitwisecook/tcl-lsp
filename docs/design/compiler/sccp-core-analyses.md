@@ -12,7 +12,7 @@ separate passes and reach consumers through the per-function `FunctionUnit`
 or a pass-local return value such as `liveness_dead_stores()`'s
 `Vec<DeadStore>`.
 
-Source: `rust/tcl-compiler/src/sccp.rs` (`sccp`, `SccpResult`),
+Source: `rust/tcl-analysis/src/sccp.rs` (`sccp`, `SccpResult`),
 `rust/tcl-values/src/lattice.rs` (the lattice types),
 `rust/tcl-compiler/src/compilation_unit.rs` (`FunctionUnit`),
 `rust/tcl-compiler/src/types.rs`
