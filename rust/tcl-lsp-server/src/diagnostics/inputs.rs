@@ -202,7 +202,7 @@ impl Backend {
             db_config: Arc::clone(&self.session.database.db_config),
             folder_db_configs: Arc::clone(&self.session.database.folder_db_configs),
             pull_diag_cache: Arc::clone(&self.pull_diag_cache),
-            closed_diag_gen: Arc::clone(&self.closed_diag_gen),
+            closed_diagnostic_badges: Arc::clone(&self.closed_diagnostic_badges),
             toggles: DiagToggles {
                 diagnostics_enabled,
                 excluded,

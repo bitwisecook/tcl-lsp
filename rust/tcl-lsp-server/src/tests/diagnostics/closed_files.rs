@@ -18,97 +18,18 @@
 
 //! Closed-file badges.
 
+use tcl_lsp_diagnostics::closed_badges::ClosedDiagnosticGeneration;
+
 use super::*;
 
-/// The closed-file badge cache is bounded.  A closed file keeps its
-/// diagnostics, so without a cap browsing a large tree would retain a
-/// `Vec<Diagnostic>` per file ever opened for the process's life.  Past
-/// [`CLOSED_DIAG_BADGE_CAP`] the least-recently-published
-/// closed entry is evicted from both `pull_diag_cache` and `closed_diag_gen`.
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn closed_diag_badge_cache_is_capped() {
-    let backend = test_backend();
-    let uri_at = |i: usize| Uri::from_str(&format!("file:///browse/f{i}.tcl")).unwrap();
-    let total = CLOSED_DIAG_BADGE_CAP + 64;
-    for i in 0..total {
-        let uri = uri_at(i);
-        backend.pull_diag_cache.lock().await.insert(
-            uri.clone(),
-            PullDiagEntry {
-                currency: None,
-                result_id: next_pull_diag_result_id(),
-                revision: 0,
-                diagnostics: Vec::new(),
-            },
-        );
-        backend.closed_diag_gen.lock().await.insert(uri.clone(), 1);
-        backend.record_closed_diag_badge(&uri).await;
-    }
+const BADGE_CAP: usize = 512;
 
-    let cache = backend.pull_diag_cache.lock().await;
-    assert_eq!(
-        cache.len(),
-        CLOSED_DIAG_BADGE_CAP,
-        "the closed-file badge cache must stop at the cap",
-    );
-    let gens = backend.closed_diag_gen.lock().await;
-    assert_eq!(
-        gens.len(),
-        CLOSED_DIAG_BADGE_CAP,
-        "the closed-run generations share the cache entry's lifetime",
-    );
-    // The oldest badge is gone; the newest is kept (least-recently-published
-    // eviction, not arbitrary).
-    assert!(!cache.contains_key(&uri_at(0)), "oldest badge evicted");
-    assert!(!gens.contains_key(&uri_at(0)), "oldest generation evicted");
-    assert!(cache.contains_key(&uri_at(total - 1)), "newest badge kept");
-}
-
-/// An **open** document is exempt from the closed-badge cap — its
-/// cache entry is owned by the open pipeline and must survive an eviction
-/// sweep that happens to reach its URI.
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn closed_diag_badge_cap_spares_reopened_documents() {
-    let backend = test_backend();
-    let reopened = Uri::from_str("file:///browse/reopened.tcl").unwrap();
-    backend.pull_diag_cache.lock().await.insert(
-        reopened.clone(),
-        PullDiagEntry {
-            currency: None,
-            result_id: next_pull_diag_result_id(),
-            revision: 0,
-            diagnostics: Vec::new(),
-        },
-    );
-    // Queued while closed, then reopened before the cap pushed it out.
-    backend.record_closed_diag_badge(&reopened).await;
-    backend.session.documents.lock("test").await.insert(
-        reopened.clone(),
-        DocumentState::new("set x 1\n".to_owned(), "tcl8.6".to_owned()),
-    );
-    for i in 0..CLOSED_DIAG_BADGE_CAP {
-        let uri = Uri::from_str(&format!("file:///browse/g{i}.tcl")).unwrap();
-        backend.record_closed_diag_badge(&uri).await;
-    }
-
-    assert!(
-        backend.pull_diag_cache.lock().await.contains_key(&reopened),
-        "an open document's cache entry must survive the closed-badge sweep",
-    );
-}
-
-/// A closed run whose generation has been superseded by a newer
-/// close / watched-change refresh must not publish — so an older run
-/// finishing late cannot overwrite the current set with stale diagnostics.
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn superseded_closed_run_does_not_publish() {
-    let backend = test_backend();
-    let uri = Uri::from_str("file:///gen.tcl").unwrap();
-    // The URI is closed (absent from `documents`); the latest generation is 5.
-    backend.closed_diag_gen.lock().await.insert(uri.clone(), 5);
-
-    let diag = vec![tower_lsp_server::ls_types::Diagnostic::default()];
-    let ctx = |generation: u64| DeliveryCtx {
+fn closed_delivery<'a>(
+    backend: &'a Backend,
+    uri: &'a Uri,
+    generation: ClosedDiagnosticGeneration,
+) -> DeliveryCtx<'a> {
+    DeliveryCtx {
         sidecar_revision: backend
             .session
             .fresh_analysis_cache
@@ -126,28 +47,119 @@ async fn superseded_closed_run_does_not_publish() {
         store: &backend.session.store,
         diag_slots: &backend.diag_slots,
         pull_diag_cache: &backend.pull_diag_cache,
-        closed_diag_gen: &backend.closed_diag_gen,
+        closed_diagnostic_badges: &backend.closed_diagnostic_badges,
         source: "",
         pack_seq: 0,
         pack_set: None,
         registry: None,
         spec_packs: None,
-        uri: &uri,
+        uri,
         currency: DiagCurrency::ClosedFromDisk(generation),
         version: None,
         client_supports_pull: false,
-    };
+    }
+}
 
-    // A stale run (generation 3 < 5) is dropped.
-    ctx(3).deliver_if_current(diag.clone()).await;
+async fn badged_uris(backend: &Backend, changed: &[Uri]) -> Vec<Uri> {
+    let cache = backend.pull_diag_cache.lock().await;
+    Backend::watched_closed_badge_uris(&cache, &[], changed, &HashSet::new()).1
+}
+
+/// Browse beyond the cap and retain precisely the most recent badge reports
+/// and their closed-run generations.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn closed_diag_badge_cache_is_capped() {
+    let backend = test_backend();
+    let uris = (0..BADGE_CAP + 64)
+        .map(|i| Uri::from_str(&format!("file:///browse/f{i}.tcl")).unwrap())
+        .collect::<Vec<_>>();
+    let mut generations = Vec::new();
+    for uri in &uris {
+        let generation = backend.closed_diagnostic_badges.next_generation(uri).await;
+        let delivered = closed_delivery(&backend, uri, generation)
+            .delivered_non_tcl_report(Vec::new())
+            .await;
+        assert!(delivered.is_some());
+        generations.push(generation);
+        backend.record_closed_diag_badge(uri).await;
+    }
+
+    let retained = &uris[64..];
+    assert_eq!(
+        badged_uris(&backend, &uris).await.as_slice(),
+        retained,
+        "only the most recent badge records should be kept",
+    );
+    for (i, (uri, generation)) in uris.iter().zip(generations).enumerate() {
+        assert_eq!(
+            backend
+                .closed_diagnostic_badges
+                .is_current(uri, generation)
+                .await,
+            i >= 64,
+            "closed-run generations share the lifetime of the badge record for {uri:?}",
+        );
+    }
+}
+
+/// A formerly closed badge record survives the eviction sweep if the
+/// document has reopened in the meantime.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn closed_diag_badge_cap_spares_reopened_documents() {
+    let backend = test_backend();
+    let reopened = Uri::from_str("file:///browse/reopened.tcl").unwrap();
+    let generation = backend
+        .closed_diagnostic_badges
+        .next_generation(&reopened)
+        .await;
+    let delivered = closed_delivery(&backend, &reopened, generation)
+        .delivered_non_tcl_report(Vec::new())
+        .await;
+    assert!(delivered.is_some());
+    backend.record_closed_diag_badge(&reopened).await;
+    backend.session.documents.lock("test").await.insert(
+        reopened.clone(),
+        DocumentState::new("set x 1\n".to_owned(), "tcl8.6".to_owned()),
+    );
+    for i in 0..BADGE_CAP {
+        let uri = Uri::from_str(&format!("file:///browse/g{i}.tcl")).unwrap();
+        backend.record_closed_diag_badge(&uri).await;
+    }
+
+    let expected = std::slice::from_ref(&reopened);
+    assert_eq!(
+        badged_uris(&backend, expected).await.as_slice(),
+        expected,
+        "an open document's cache entry must survive the closed-badge sweep",
+    );
+}
+
+/// A closed run superseded by a newer refresh cannot deliver stale diagnostics.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn superseded_closed_run_does_not_publish() {
+    let backend = test_backend();
+    let uri = Uri::from_str("file:///gen.tcl").unwrap();
+    let stale = backend.closed_diagnostic_badges.next_generation(&uri).await;
+    let current = backend.closed_diagnostic_badges.next_generation(&uri).await;
+    let expected = std::slice::from_ref(&uri);
+    let diag = vec![tower_lsp_server::ls_types::Diagnostic::default()];
+
+    let delivered = closed_delivery(&backend, &uri, stale)
+        .delivered_non_tcl_report(diag.clone())
+        .await;
+    assert!(delivered.is_none());
     assert!(
-        backend.pull_diag_cache.lock().await.get(&uri).is_none(),
+        badged_uris(&backend, expected).await.is_empty(),
         "a superseded closed run must not publish",
     );
-    // The current run (generation 5) publishes.
-    ctx(5).deliver_if_current(diag).await;
-    assert!(
-        backend.pull_diag_cache.lock().await.get(&uri).is_some(),
+
+    let delivered = closed_delivery(&backend, &uri, current)
+        .delivered_non_tcl_report(diag)
+        .await;
+    assert!(delivered.is_some());
+    assert_eq!(
+        badged_uris(&backend, expected).await.as_slice(),
+        expected,
         "the latest closed run publishes",
     );
 }
