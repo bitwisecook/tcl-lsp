@@ -8,7 +8,6 @@ bigip-report-wasm	11	1	entry
 bpf-tcl	5	3	tool
 bpf-tcl-codegen	5	2	generic
 bpf-tcl-codegen-it	11	1	test
-tcl-compile	5	2	generic
 bpf-tcl-ir	5	1	generic
 bpf-tcl-ir-it	11	1	test
 f5-cli	11	1	entry
@@ -342,7 +341,7 @@ tcl-sandbox	0	1	vocabulary
 tcl-source	1	4	vocabulary
 tcl-source-store	2	6	generic
 tcl-session	7	1	generic
-tcl-spec-hooks	5	3	generic
+tcl-spec-hooks	5	4	generic
 tcl-spec-hooks-it	11	1	test
 tcl-spec-studio	9	1	tool
 tcl-spec-studio-it	11	1	test

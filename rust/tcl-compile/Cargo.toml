@@ -49,7 +49,6 @@ tcl-runtime-api = { path = "../tcl-runtime-api" }
 rustc-hash = { workspace = true }
 
 [dev-dependencies]
-tcl-test-support = { path = "../tcl-test-support" }
 tcl-vm = { path = "../tcl-vm" }
 
 [lints]

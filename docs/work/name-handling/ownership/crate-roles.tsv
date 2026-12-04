@@ -305,7 +305,6 @@ tcl-spec-studio-it	test
 tcl-spectcl-it	test
 tcl-vm-it	test
 bpf-tcl-codegen	generic
-tcl-compile	generic
 bpf-tcl-ir	generic
 f5-xc	generic
 tcl-bigip	generic

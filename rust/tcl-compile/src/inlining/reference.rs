@@ -34,7 +34,6 @@ use std::collections::{BTreeSet, HashMap};
 use tcl_registry::facts::FactView;
 
 use tcl_lexer::{LexerConfig, Span};
-use tcl_runtime_api::BackingKind;
 
 use tcl_binding::command_binding::ir::{
     CommandTokens, Module, Procedure, ReferenceImport, Statement,
