@@ -1628,6 +1628,20 @@ fn collect_live_names(
     out
 }
 
+/// Aliases are defined in the global frame. A nested namespace or call
+/// frame needs an explicitly qualified reference to that same variable.
+fn alias_namespace(scope: &Scope, offset: usize) -> &'static str {
+    if scope.children.iter().any(|nested| {
+        nested
+            .body_span
+            .is_some_and(|body| (body.start() as usize..body.end() as usize).contains(&offset))
+    }) {
+        "::"
+    } else {
+        ""
+    }
+}
+
 /// Shared cost-benefit + apply for command / argument aliasing:
 /// each name used ≥ 2 times becomes `$alias` with a `set alias name`
 /// preamble when that saves bytes.  `used` accumulates claimed alias
@@ -1637,6 +1651,7 @@ fn alias_by_uses(
     order: &[String],
     uses: &HashMap<String, Vec<usize>>,
     claimed: &mut HashSet<String>,
+    scope: &Scope,
 ) -> (String, BTreeMap<String, String>) {
     if order.is_empty() {
         return (source.to_owned(), BTreeMap::new());
@@ -1664,7 +1679,11 @@ fn alias_by_uses(
         }
         let original_cost = count * name.len();
         let preamble_cost = 4 + alias.len() + 1 + name.len() + 1;
-        let aliased_cost = preamble_cost + count * (alias.len() + 1);
+        let aliased_cost = preamble_cost
+            + uses[name]
+                .iter()
+                .map(|&off| alias_namespace(scope, off).len() + alias.len() + 1)
+                .sum::<usize>();
         if aliased_cost >= original_cost {
             continue;
         }
@@ -1680,7 +1699,8 @@ fn alias_by_uses(
     for (name, alias) in &aliases {
         let _ = writeln!(preamble, "set {alias} {name}");
         for &off in &uses[name] {
-            edits.push((off, name.len(), format!("${alias}")));
+            let namespace = alias_namespace(scope, off);
+            edits.push((off, name.len(), format!("${namespace}{alias}")));
         }
         map.insert(name.clone(), alias.clone());
     }
@@ -1711,7 +1731,7 @@ fn alias_repeated_commands(
             })
             .push(inv.range.start() as usize);
     }
-    alias_by_uses(source, &order, &uses, claimed)
+    alias_by_uses(source, &order, &uses, claimed, &analysis.global_scope)
 }
 
 /// Emit unique-prefix keyword abbreviations, after the aliasing passes.
@@ -2086,7 +2106,8 @@ fn alias_repeated_arguments(
                 .push(abs_off);
         }
     }
-    alias_by_uses(source, &order, &uses, claimed)
+    let analysis = Analyser::new().analyse(source, dialect.name).clone();
+    alias_by_uses(source, &order, &uses, claimed, &analysis.global_scope)
 }
 
 /// Build a suffix array for `text` (naive sort of byte suffixes).
@@ -2205,6 +2226,8 @@ fn alias_string_literals(
     if occ.is_empty() {
         return (source.to_owned(), BTreeMap::new());
     }
+    let analysis = Analyser::new().analyse(source, dialect.name).clone();
+    let scope = &analysis.global_scope;
 
     // Step 6: score, then greedily select non-overlapping aliases.
     let mut scored: Vec<(usize, Vec<u8>, Vec<usize>)> = Vec::new();
@@ -2246,6 +2269,7 @@ fn alias_string_literals(
         let mut aliased_cost = preamble_cost;
         for &off in &free {
             let end = off + sub.len();
+            aliased_cost += alias_namespace(scope, off).len();
             if extends_dollar_ref(src_bytes.get(end).copied()) {
                 aliased_cost += alias.len() + 3;
             } else {
@@ -2276,10 +2300,11 @@ fn alias_string_literals(
         let _ = writeln!(preamble, "set {alias} {{{sub_str}}}");
         for &off in offsets {
             let end = off + sub.len();
+            let namespace = alias_namespace(scope, off);
             let replacement = if extends_dollar_ref(src_bytes.get(end).copied()) {
-                format!("${{{alias}}}")
+                format!("${{{namespace}{alias}}}")
             } else {
-                format!("${alias}")
+                format!("${namespace}{alias}")
             };
             edits.push((off, sub.len(), replacement));
         }
@@ -4233,15 +4258,14 @@ mod tests {
 
     #[test]
     fn aggressive_aliases_avoid_compacted_local_collisions() {
-        // `request`->`a` (proc-local); the command alias must skip `a`
-        // and use `b`, else `$a` in command position would resolve to
-        // the local param.  (`handler` itself stays — proc names are
-        // public identities in the non-isolated tier.)
+        // #2627: C Tcl 8.6.18 and 9.0.4 report `can't read "b": no such
+        // variable` for a bare alias in this proc. `$::b` reads the preamble
+        // value and dispatches all four calls with the compacted argument.
         assert_eq!(
             agg(
-                "proc handler {request} {\n    mylongcmd $request\n    mylongcmd $request\n    mylongcmd $request\n}\n"
+                "proc handler {request} {\n    mylongcmd $request\n    mylongcmd $request\n    mylongcmd $request\n    mylongcmd $request\n}\n"
             ),
-            "set b mylongcmd;proc handler {a} {$b $a;$b $a;$b $a}",
+            "set b mylongcmd;proc handler {a} {$::b $a;$::b $a;$::b $a;$::b $a}",
         );
     }
 

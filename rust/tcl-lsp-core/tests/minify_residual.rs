@@ -408,6 +408,25 @@ fn aggressive_does_not_fold_undefined_or_namespaced_var() {
 // the control-flow-keyword skip.
 
 #[test]
+fn aggressive_alias_in_a_proc_uses_the_global_value() {
+    let source =
+        "proc p {} {set longname 4; q longname}; proc q {var} {upvar 1 $var a; puts $a}; p";
+    let result = agg(source, false);
+    if let Some(alias) = result.symbol_map.argument_aliases.get("longname") {
+        assert!(
+            result.source.contains(&format!("$::{alias}")),
+            "{}",
+            result.source
+        );
+        assert!(
+            !result.source.contains(&format!("${alias}")),
+            "{}",
+            result.source
+        );
+    }
+}
+
+#[test]
 fn aggressive_aliases_argument_inside_braced_body() {
     // `--persistentflag` appears 3x, two of them inside a braced proc body. The
     // argument-aliasing descends into the `{…}` token (the `TokenType::Str`
