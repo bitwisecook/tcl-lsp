@@ -81,6 +81,13 @@ on:
       # its dist carries that server's worker + wasm.
       - "rust/tcl-lsp-server-wasm/**"
       - "rust/tcl-lsp-server/**"
+      - "rust/tcl-lsp-commands/**"
+      - "rust/tcl-lsp-diagnostics/**"
+      - "rust/tcl-lsp-documents/**"
+      - "rust/tcl-lsp-navigation/**"
+      - "rust/tcl-lsp-session/**"
+      - "rust/tcl-lsp-workspace/**"
+      - "rust/tcl-session/**"
       - "rust/tcl-cli/gui/**"
       - "rust/web-shared/**"
       - "scripts/stamp-pages-tool.mjs"

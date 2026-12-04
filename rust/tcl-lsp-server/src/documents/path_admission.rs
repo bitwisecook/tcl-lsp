@@ -18,7 +18,9 @@
 
 //! Server lookup of the admission paired with a live or published source.
 
-use super::{DocumentPathAdmission, DocumentSourceResult, DocumentSourceUnavailable};
+use tcl_lsp_documents::path_admission::DocumentPathAdmission;
+
+use super::{DocumentSourceResult, DocumentSourceUnavailable};
 use crate::{Arc, Backend, Uri};
 
 impl Backend {

@@ -19,14 +19,13 @@
 //! Analyses run outside the query database: the seed, the driver and their currency checks.
 
 use super::super::configuration::ResourceAnalyserInputs;
-use super::super::documents::{
-    DocumentPathAdmission, DocumentSourceResult, DocumentSourceUnavailable,
-};
+use super::super::documents::{DocumentSourceResult, DocumentSourceUnavailable};
 use super::super::{Backend, analysis_cooperation, fresh_analysis_cache, vfs};
 use super::FreshAnalysisSeed;
 use std::collections::HashSet;
 use std::sync::Arc;
 use tcl_compiler::analyser::Analyser;
+use tcl_lsp_documents::path_admission::DocumentPathAdmission;
 use tower_lsp_server::ls_types::Uri;
 
 pub(in super::super) struct FreshAnalysisDriver {
