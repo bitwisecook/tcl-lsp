@@ -211,12 +211,7 @@ impl Backend {
         if self.edit_order.served() >= target {
             return;
         }
-        let holder = self
-            .edit_order
-            .holder
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .clone();
+        let holder = self.edit_order.holder();
         // Naming the holder is the difference between "the barrier stopped" and
         // a diagnosis. No holder at all is itself informative: nobody is in the
         // turn, so the sequence is stuck on a ticket whose handler never

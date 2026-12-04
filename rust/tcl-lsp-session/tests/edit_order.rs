@@ -18,7 +18,9 @@
 
 //! Edit tickets, turns and the barrier requests wait behind.
 
-use super::*;
+use ls_types::Uri;
+use tcl_lsp_session::edit_order::EditOrder;
+use tcl_lsp_session::rt;
 
 /// Register a document in the store and the workspace index.
 /// A request that reads a document must not observe a buffer that is missing
@@ -33,7 +35,7 @@ use super::*;
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_dropped_waiter_does_not_wedge_the_edit_order() {
     let order = EditOrder::default();
-    let uri = Uri::from_str("file:///w/ordering.tcl").unwrap();
+    let uri = "file:///w/ordering.tcl".parse::<Uri>().unwrap();
 
     // Ticket 0 is held by an edit that is getting on with its work.
     let first = order.take_ticket("didChange", &uri);
@@ -42,31 +44,29 @@ async fn a_dropped_waiter_does_not_wedge_the_edit_order() {
     // Ticket 1's handler is dropped while parked — it never reaches the
     // grant, so it never owns an `EditTurn`.
     let abandoned = order.take_ticket("didChange", &uri);
-    let abandoned_n = abandoned.ticket;
     {
         let mut waiting = Box::pin(order.wait_turn(abandoned));
         // Poll it so it really is registered and parked, then drop it.
         assert!(
-            crate::rt::timeout(std::time::Duration::from_millis(50), &mut waiting)
+            rt::timeout(std::time::Duration::from_millis(50), &mut waiting)
                 .await
                 .is_err(),
-            "ticket {abandoned_n} must not be granted while an earlier ticket holds the turn",
+            "the queued ticket must not be granted while an earlier ticket holds the turn",
         );
     }
 
     // Ticket 2 is a later edit, waiting its turn behind the abandoned one.
     let third = order.take_ticket("didChange", &uri);
-    let third_n = third.ticket;
     let next = order.wait_turn(third);
 
     drop(first_turn);
 
     assert!(
-        crate::rt::timeout(std::time::Duration::from_secs(5), next)
+        rt::timeout(std::time::Duration::from_secs(5), next)
             .await
             .is_ok(),
         "a waiter dropped before its turn was granted stopped the edit order for ever: \
-             ticket {third_n} never ran behind abandoned ticket {abandoned_n}. Every later edit \
+             the later ticket never ran behind the abandoned ticket. Every later edit \
              and every request handler waiting on `edits_settled` would now be blocked \
              permanently (#1657)",
     );
@@ -74,7 +74,7 @@ async fn a_dropped_waiter_does_not_wedge_the_edit_order() {
     // And the sequence is genuinely caught up, not merely unblocked: a
     // request barrier taken now must see every drawn ticket accounted for.
     assert!(
-        crate::rt::timeout(
+        rt::timeout(
             std::time::Duration::from_secs(5),
             order.settled_to(order.settle_target()),
         )

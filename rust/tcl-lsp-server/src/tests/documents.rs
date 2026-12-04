@@ -23,7 +23,6 @@ use super::*;
 #[path = "documents/content_changes.rs"]
 mod content_changes;
 #[path = "documents/edit_order.rs"]
-mod edit_order;
 #[path = "documents/path_admission.rs"]
 mod path_admission;
 #[path = "documents/per_uri_caches.rs"]
