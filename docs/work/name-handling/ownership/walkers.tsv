@@ -307,7 +307,7 @@ rust/tcl-ide-model/src/source_walk.rs	source-walk	walk_same_frame:walk_same_fram
 rust/tcl-ide-names/src/declaration_outline.rs	source-reader	collect:segment_commands_with_offset_and_config	-	1
 rust/tcl-ide-names/src/declaration_outline.rs	source-reader	collect_configured:segment_commands_with_offset_and_config	-	1
 rust/tcl-ide-names/src/declaration_outline.rs	source-reader	configured_command:segment_commands_with_offset_and_config	-	1
-rust/tcl-ide-names/src/object_dispatch.rs	source-reader	declared_self_dispatch_at:visit_analysis_executable_commands	-	1
+rust/tcl-ide-names/src/object_dispatch.rs	source-reader	find_self_dispatch_selector:visit_analysis_executable_commands	-	1
 rust/tcl-ide-names/src/object_dispatch.rs	source-reader	object_dispatch_mask:visit_analysis_executable_commands	-	1
 rust/tcl-ide-names/src/object_dispatch.rs	source-reader	original_object_configuration_anchor:visit_analysis_executable_commands	-	1
 rust/tcl-ide-names/src/original_name_edit.rs	source-reader	logical_word_edit:native_script_words_in	-	1

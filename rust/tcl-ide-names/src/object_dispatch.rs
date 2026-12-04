@@ -368,14 +368,28 @@ pub fn at_self_dispatch_selector(source: &str, analysis: &AnalysisResult, offset
     let Some(current) = CurrentSourceContext::capture(source, analysis) else {
         return false;
     };
-    let mut found = false;
+    find_self_dispatch_selector(source, analysis, &current, offset, true, |_, internal| {
+        internal.then_some(())
+    })
+    .is_some()
+}
+
+fn find_self_dispatch_selector<T>(
+    source: &str,
+    analysis: &AnalysisResult,
+    current: &CurrentSourceContext<'_>,
+    offset: u32,
+    allow_empty: bool,
+    mut select: impl FnMut(&tcl_source::segment::SegmentedCommand, bool) -> Option<T>,
+) -> Option<T> {
+    let mut found = None;
     tcl_ide_model::executable_regions::visit_analysis_executable_commands(
         source,
         analysis,
         &mut |command, _, _| {
             let at_selector = match command.argv.get(1) {
                 Some(word) => word.span.start() <= offset && offset <= word.span.end(),
-                None => command.argv.first().is_some_and(|head| {
+                None if allow_empty => command.argv.first().is_some_and(|head| {
                     crate::original_oo::instance_completion::completion_gap(
                         source,
                         head.span.end(),
@@ -383,9 +397,14 @@ pub fn at_self_dispatch_selector(source: &str, analysis: &AnalysisResult, offset
                         current.config(),
                     )
                 }),
+                None => false,
             };
-            found = at_selector && original_internal_dispatch(source, analysis, command, &current);
-            found
+            if !at_selector {
+                return false;
+            }
+            let internal = original_internal_dispatch(source, analysis, command, current);
+            found = select(command, internal);
+            found.is_some()
         },
     );
     found
@@ -422,27 +441,20 @@ pub fn declared_self_dispatch_at<'a>(
 )> {
     let current = CurrentSourceContext::capture(source, analysis)?;
     let receiver = declared_class_at(analysis, offset)?;
-    let mut selector = None;
-    tcl_ide_model::executable_regions::visit_analysis_executable_commands(
+    let method = find_self_dispatch_selector(
         source,
         analysis,
-        &mut |command, _, _| {
-            if !command
-                .argv
-                .get(1)
-                .is_some_and(|word| word.span.start() <= offset && offset <= word.span.end())
-            {
-                return false;
+        &current,
+        offset,
+        false,
+        |command, internal| {
+            if internal || command_head_is_self_receiver(source, analysis, command, &current) {
+                command.texts.get(1).cloned()
+            } else {
+                None
             }
-            if original_internal_dispatch(source, analysis, command, &current)
-                || command_head_is_self_receiver(source, analysis, command, &current)
-            {
-                selector = command.texts.get(1).cloned();
-            }
-            selector.is_some()
         },
-    );
-    let method = selector?;
+    )?;
     let provider = analysis
         .class_hierarchy()
         .method_target(&receiver.qualified_name, &method)?;

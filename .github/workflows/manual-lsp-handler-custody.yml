@@ -6,6 +6,7 @@ on:
     paths:
       - .github/workflows/manual-lsp-handler-custody.yml
       - rust/tcl-lsp-session/src/source_publication.rs
+      - docs/work/name-handling/ownership/walkers.tsv
 
 permissions:
   contents: read
