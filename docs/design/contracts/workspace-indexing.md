@@ -352,19 +352,20 @@ accumulates (it does not replace): the source-rehoming pass indexes one
 analysis per source-site namespace, and those views are several runtime
 identities of one physical file.
 
-Three writers reach the index, and each installs only the analysis of a
-revision the buffer actually holds.
-
 `publish_diagnostics_result` holds the `documents` lock across its
-`replace_document`, behind `is_current`.  The closed-file transaction
-(`sync_disk_index`) is the same shape for files no buffer owns.
+`replace_document`, behind `is_current`. For disk publication, the server
+classifies candidates under `documents` and releases that lock before calling
+`tcl_lsp_documents::disk_publication::apply_disk_publication`. The disk and
+live publication gates still serialize commits. One current path lease spans
+the source map and project updates, the index changes, and retirement of the
+affected source-site seeds.
 
 The two live *seed* publishers — `publish_open_index_if_current` on `didOpen`
-and `publish_live_index_if_current` on `didChange` — cannot: holding
-`documents` while an index reader drains deadlocks the open path.  They take
-the index lock alone, keep the revision `replace_document_with_revision`
-returns, re-check currency under `documents`, and on a miss undo themselves
-with `remove_document_if_revision`.  The compare-and-remove is what makes an
+and `publish_live_index_if_current` on `didChange` — release the
+`documents` lock before the index write. Holding it while an index reader drains
+deadlocks the open path. They take the index lock alone, keep the revision
+`replace_document_with_revision` returns, re-check currency under `documents`,
+and on a miss undo themselves with `remove_document_if_revision`.  The compare-and-remove is what makes an
 obsolete seed retract *its own* records and never a newer writer's
 replacement of the same URI.  A seed fills the slot until the diagnostics
 worker refines it.

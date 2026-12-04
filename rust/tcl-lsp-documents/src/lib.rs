@@ -22,6 +22,7 @@
 // Shared provider analyses retain the same compiler source leases as the server.
 #![recursion_limit = "256"]
 
+pub mod disk_publication;
 pub mod document_state;
 pub mod file_rename_publication_custody;
 pub mod fresh_analysis;

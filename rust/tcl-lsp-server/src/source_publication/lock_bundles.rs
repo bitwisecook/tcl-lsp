@@ -22,7 +22,7 @@ use super::super::Backend;
 use super::super::tracked_locks::SnapshotDrainGuard;
 use super::dependency_waits::LivePublicationWait;
 use super::{
-    ClosePublicationLocks, LiveSourceLocks, OpenPublicationLocks, PublicationLocks,
+    ClosePublicationLocks, DiskPublicationLocks, LiveSourceLocks, OpenPublicationLocks,
     ReopenPublicationLocks,
 };
 
@@ -35,7 +35,7 @@ impl Backend {
     /// map.
     pub(super) fn try_publication_locks(
         &self,
-    ) -> Result<PublicationLocks<'_>, LivePublicationWait> {
+    ) -> Result<DiskPublicationLocks<'_>, LivePublicationWait> {
         let db = self
             .session
             .database
@@ -90,7 +90,7 @@ impl Backend {
             .folder_db_configs
             .try_lock()
             .map_err(|_| LivePublicationWait::FolderConfigs)?;
-        Ok(PublicationLocks {
+        Ok(DiskPublicationLocks {
             db,
             files,
             tombstones,
