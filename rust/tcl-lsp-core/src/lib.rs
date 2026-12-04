@@ -72,12 +72,21 @@ pub mod namespace_rename;
 pub use tcl_ide_names::namespace_symbol;
 pub mod oo_body;
 pub use tcl_ide_nav::original_call_hierarchy;
-pub mod original_command_rename;
+pub use tcl_ide_edit::original_command_rename;
 pub(crate) use tcl_ide_model::original_context;
 pub mod original_declaration;
 pub(crate) use tcl_ide_model::original_invocation;
 pub use tcl_ide_names::original_indexed_location;
-pub mod original_member_rename;
+/// Compatibility entry points for original member rename.
+pub mod original_member_rename {
+    pub use tcl_ide_edit::original_member_rename::{
+        OriginalMemberRenameRefusal, original_member_prepare_span, original_member_prepare_span_in,
+        original_member_rename_edits,
+    };
+    pub(crate) use tcl_ide_edit::original_member_rename::{
+        original_member_family_spans, original_member_occurrence_census,
+    };
+}
 pub use tcl_ide_names::original_name_edit;
 pub(crate) use tcl_ide_names::original_oo;
 pub mod package_resolver;

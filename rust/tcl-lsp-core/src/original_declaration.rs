@@ -33,7 +33,6 @@ pub use tcl_ide_names::declarations::{
 };
 
 mod readonly_references;
-pub(crate) use tcl_compiler::source_graph::reference_matches_declaration;
 mod registry;
 
 pub use readonly_references::{
@@ -42,10 +41,6 @@ pub use readonly_references::{
 pub use registry::{
     LogicalCallHostPublication, OriginalDeclarationHandle, OriginalDeclarationRegistry,
     OriginalSourceViewPublication,
-};
-pub(crate) use tcl_ide_names::member_census::{
-    CommandRenameMember, class_relation_member, class_visibility_member, command_rename_member,
-    complete_member_name_census, word_member_mentions,
 };
 
 #[cfg(test)]

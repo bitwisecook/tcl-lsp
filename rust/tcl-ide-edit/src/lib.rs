@@ -24,11 +24,25 @@ mod spec_pack_fixes;
 pub use action::{ActionCommand, ActionKind, CodeAction, retarget_newlines};
 pub use spec_pack_fixes::spec_pack_quick_fixes;
 pub mod file_ops;
+pub mod original_command_rename;
+pub mod original_member_rename;
 pub mod refactor;
 pub mod variable_rename;
 
 /// Reason a proposed rename was refused, with an optional editor range.
 pub type RenameRefusal = tcl_core_types::Refusal<tcl_ide_model::positions::LspRange>;
+
+/// A rename edit in one document. The caller resolves its byte span
+/// against that document's source.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WorkspaceTextEdit {
+    /// Document the edit applies to.
+    pub uri: String,
+    /// Byte span in `uri`'s source to replace.
+    pub span: tcl_lexer::Span,
+    /// Replacement text.
+    pub new_text: String,
+}
 
 /// `true` when `name` matches the safe-symbol shape
 /// `^[A-Za-z_][A-Za-z0-9_]*$`.

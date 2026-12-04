@@ -23,21 +23,27 @@ mod source_coverage;
 use std::collections::HashSet;
 
 use tcl_compiler::analyser::{ClassDef, ProcDef};
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 use tcl_compiler::command_binding::{OriginalCommandLookup, SourceCommandReference};
 use tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata;
 use tcl_compiler::signature_scan::scope::{SignatureSourceCommand, SignatureSourceNameInput};
+use tcl_compiler::source_graph::reference_matches_declaration;
 use tcl_core_types::{ByteCommandSlot, NameBytes};
+use tcl_ide_model::dispatch_regions;
+use tcl_ide_model::source_declaration::{OriginalDeclarationIdentity, OriginalDeclarationRole};
+use tcl_ide_model::source_structure::SourceSyntaxStructure;
+use tcl_ide_model::source_walk::FrameWalk;
+use tcl_ide_names::declarations::{OriginalDeclarationDocument, select_at_offset};
+use tcl_ide_names::member_census::{self, CommandRenameMember};
+use tcl_ide_names::original_source_views::OriginalSourceViewDocument;
+use tcl_ide_names::{math_function_symbol, original_name_edit};
 use tcl_lexer::{SourceImage, Span};
 use tcl_syntax::naming::NamePolicyProtocol;
 
-use crate::original_declaration::{
-    OriginalDeclarationDocument, OriginalDeclarationIdentity, OriginalDeclarationRole,
-};
-use crate::rename::WorkspaceTextEdit;
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
+use crate::WorkspaceTextEdit;
 
 fn structure_for_rename_coverage(
-    walk: &crate::source_walk::FrameWalk<'_>,
+    walk: &FrameWalk<'_>,
     source: &str,
     command: &tcl_source::segment::SegmentedCommand,
 ) -> Option<tcl_compiler::registry_invocation::ResolvedStatementInvocation> {
@@ -180,12 +186,8 @@ impl Declaration<'_> {
 
     fn reference_matches(&self, reference: &SourceCommandReference, links: bool) -> bool {
         match self {
-            Self::Procedure(row) => {
-                crate::original_declaration::reference_matches_declaration(reference, row, links)
-            }
-            Self::Class(row) => {
-                crate::original_declaration::reference_matches_declaration(reference, row, links)
-            }
+            Self::Procedure(row) => reference_matches_declaration(reference, row, links),
+            Self::Class(row) => reference_matches_declaration(reference, row, links),
         }
     }
 }
@@ -521,7 +523,7 @@ fn trace_coverage_document(document: &OriginalDeclarationDocument<'_>) {
     }
 }
 
-pub(crate) fn structure_coverage_trace_enabled() -> bool {
+fn structure_coverage_trace_enabled() -> bool {
     matches!(option_env!("TCL_LSP_TRACE_COARSE_SOURCE"), Some("1"))
         && MISSING_RENAME_WORLD.with(|trace| {
             trace
@@ -531,7 +533,7 @@ pub(crate) fn structure_coverage_trace_enabled() -> bool {
         })
 }
 
-pub(crate) fn trace_structure_coverage(offset: u32, metadata: bool, rows: &[(&'static str, bool)]) {
+fn trace_structure_coverage(offset: u32, metadata: bool, rows: &[(&'static str, bool)]) {
     if !structure_coverage_trace_enabled() {
         return;
     }
@@ -589,7 +591,7 @@ fn coverage_region(
 }
 
 fn quiet_store_coverage(
-    walk: &crate::source_walk::FrameWalk<'_>,
+    walk: &FrameWalk<'_>,
     document: OriginalDeclarationDocument<'_>,
     command: &tcl_source::segment::SegmentedCommand,
     offset: u32,
@@ -608,7 +610,7 @@ fn quiet_store_coverage(
 }
 
 fn authored_result_completion_coverage(
-    walk: &crate::source_walk::FrameWalk<'_>,
+    walk: &FrameWalk<'_>,
     document: OriginalDeclarationDocument<'_>,
     command: &tcl_source::segment::SegmentedCommand,
     offset: u32,
@@ -633,7 +635,7 @@ fn authored_result_completion_coverage(
 }
 
 fn queue_source_coverage(
-    walk: &crate::source_walk::FrameWalk<'_>,
+    walk: &FrameWalk<'_>,
     document: OriginalDeclarationDocument<'_>,
     command: &tcl_source::segment::SegmentedCommand,
     receiver: Option<ReceiverNames<'_>>,
@@ -655,7 +657,7 @@ fn queue_source_coverage(
 }
 
 fn queue_declaration(
-    walk: &crate::source_walk::FrameWalk<'_>,
+    walk: &FrameWalk<'_>,
     document: OriginalDeclarationDocument<'_>,
     command: &tcl_source::segment::SegmentedCommand,
     receiver: Option<ReceiverNames<'_>>,
@@ -783,16 +785,15 @@ fn document_requests(
     context: &source_coverage::RequestContext<'_, '_>,
 ) -> Result<Vec<(SignatureSourceNameInput, NameBytes)>, OriginalCommandRenameRefusal> {
     trace_coverage_document(&document);
-    let walk = crate::source_walk::FrameWalk::new(document.source, document.analysis)
+    let walk = FrameWalk::new(document.source, document.analysis)
         .ok_or(OriginalCommandRenameRefusal::IncompleteCoverage)?;
-    let syntax =
-        crate::source_structure::SourceSyntaxStructure::capture(document.source, document.analysis)
-            .ok_or(OriginalCommandRenameRefusal::IncompleteCoverage)?;
+    let syntax = SourceSyntaxStructure::capture(document.source, document.analysis)
+        .ok_or(OriginalCommandRenameRefusal::IncompleteCoverage)?;
     let mut requests = Vec::new();
     let mut pending = vec![(0_usize, document.source.len(), 0_u32)];
     let mut visited = HashSet::new();
     while let Some((start, end, depth)) = pending.pop() {
-        if crate::dispatch_regions::MAX_DISPATCH_SCAN_DEPTH.exceeded(depth)
+        if dispatch_regions::MAX_DISPATCH_SCAN_DEPTH.exceeded(depth)
             || start > end
             || end > document.source.len()
         {
@@ -925,7 +926,7 @@ pub fn original_command_rename_edits_with_source_views<'a>(
     identity: &OriginalDeclarationIdentity,
     new_tail: &str,
     conditional: &[OriginalConditionalCommandWorld<'a>],
-    views: &[crate::original_source_views::OriginalSourceViewDocument<'a>],
+    views: &[OriginalSourceViewDocument<'a>],
 ) -> Result<Vec<WorkspaceTextEdit>, OriginalCommandRenameRefusal> {
     let coverage =
         source_coverage::SourceCoverage::capture(documents, identity, conditional, views)?;
@@ -963,7 +964,7 @@ pub fn original_command_rename_edits_with_selected_source_view<'a>(
     cursor_uri: &str,
     cursor: u32,
     conditional: &[OriginalConditionalCommandWorld<'a>],
-    views: &[crate::original_source_views::OriginalSourceViewDocument<'a>],
+    views: &[OriginalSourceViewDocument<'a>],
 ) -> Result<Vec<WorkspaceTextEdit>, OriginalCommandRenameRefusal> {
     let Some(selected) = source_coverage::OriginalInheritedDeclarationSelection::capture(
         documents,
@@ -1026,7 +1027,7 @@ pub fn original_command_prepare_span_in_with_selected_source_view<'a>(
     cursor_uri: &str,
     cursor: u32,
     conditional: &[OriginalConditionalCommandWorld<'a>],
-    views: &[crate::original_source_views::OriginalSourceViewDocument<'a>],
+    views: &[OriginalSourceViewDocument<'a>],
 ) -> Result<tcl_lexer::Span, OriginalCommandRenameRefusal> {
     let Some(selected) = source_coverage::OriginalInheritedDeclarationSelection::capture(
         documents,
@@ -1188,7 +1189,7 @@ fn rename_document_edits<'a>(
         requests.push((original.clone(), NameBytes::from(replacement.to_vec())));
     }
     let image = SourceImage::document(document.source);
-    let source_edits = crate::original_name_edit::original_name_input_edits(&image, &requests)
+    let source_edits = original_name_edit::original_name_input_edits(&image, &requests)
         .ok_or(OriginalCommandRenameRefusal::UneditableInput)?;
     Ok(source_edits
         .into_iter()
@@ -1363,12 +1364,7 @@ pub fn select_in_documents(
     if document.analysis.allows_lexical_declaration_advice() {
         return ControlFlow::Continue(());
     }
-    match crate::original_declaration::select_at_offset(
-        cursor_uri,
-        document.source,
-        document.analysis,
-        cursor,
-    ) {
+    match select_at_offset(cursor_uri, document.source, document.analysis, cursor) {
         ControlFlow::Break(Some(identity)) => {
             return ControlFlow::Break(
                 matches!(
@@ -1404,7 +1400,7 @@ pub fn select_in_documents(
     let mut matching = Vec::new();
     for owner in documents {
         for row in owner.analysis.original_procedure_declarations() {
-            if crate::original_declaration::reference_matches_declaration(reference, row, true)
+            if reference_matches_declaration(reference, row, true)
                 && let Some(identity) = OriginalDeclarationIdentity::for_procedure(
                     owner.uri,
                     owner.source,
@@ -1416,7 +1412,7 @@ pub fn select_in_documents(
             }
         }
         for row in owner.analysis.original_class_declarations() {
-            if crate::original_declaration::reference_matches_declaration(reference, row, true)
+            if reference_matches_declaration(reference, row, true)
                 && let Some(identity) = OriginalDeclarationIdentity::for_class(
                     owner.uri,
                     owner.source,
@@ -1517,18 +1513,10 @@ pub fn original_command_prepare_span_in_with_conditional_worlds(
                 let matches = match identity.role() {
                     OriginalDeclarationRole::Procedure => identity
                         .procedure_metadata(owner.analysis)
-                        .is_some_and(|row| {
-                            crate::original_declaration::reference_matches_declaration(
-                                reference, row, false,
-                            )
-                        }),
-                    OriginalDeclarationRole::Class => {
-                        identity.class_metadata(owner.analysis).is_some_and(|row| {
-                            crate::original_declaration::reference_matches_declaration(
-                                reference, row, false,
-                            )
-                        })
-                    }
+                        .is_some_and(|row| reference_matches_declaration(reference, row, false)),
+                    OriginalDeclarationRole::Class => identity
+                        .class_metadata(owner.analysis)
+                        .is_some_and(|row| reference_matches_declaration(reference, row, false)),
                     _ => false,
                 };
                 matches.then(|| input.clone())
@@ -1551,7 +1539,7 @@ pub fn original_command_prepare_span_in_with_conditional_worlds(
         .ok_or(OriginalCommandRenameRefusal::InvalidTail)?;
     let tail = &input.bytes()[native.clone()];
     original_command_rename_units_with_conditional_worlds(documents, identity, tail, conditional)?;
-    crate::original_name_edit::original_static_name_value_span(&input, native)
+    original_name_edit::original_static_name_value_span(&input, native)
         .ok_or(OriginalCommandRenameRefusal::UneditableInput)
 }
 
@@ -1586,16 +1574,15 @@ fn ensemble_dispatch_reference<'a>(
 /// old or new command, refuses.
 fn member_coverage(
     document: OriginalDeclarationDocument<'_>,
-    syntax: &crate::source_structure::SourceSyntaxStructure,
+    syntax: &SourceSyntaxStructure,
     command: &tcl_source::segment::SegmentedCommand,
     words: &[tcl_lexer::NativeWord],
     context: &source_coverage::RequestContext<'_, '_>,
     (depth, pending): (u32, &mut Vec<(usize, usize, u32)>),
 ) -> Result<bool, OriginalCommandRenameRefusal> {
-    use crate::original_declaration::CommandRenameMember;
     let command_offset = command.argv.first().map_or(0, |word| word.span.start());
     let simple = context.declaration.name().slot().simple.as_bytes();
-    let member = crate::original_declaration::command_rename_member(
+    let member = member_census::command_rename_member(
         syntax,
         command,
         &[simple, context.tail],
@@ -1777,12 +1764,11 @@ fn reject_incomplete_source_command(
         || !(document
             .analysis
             .original_procedure_declarations()
-            .any(|row| {
-                crate::original_declaration::reference_matches_declaration(reference, row, false)
-            })
-            || document.analysis.original_class_declarations().any(|row| {
-                crate::original_declaration::reference_matches_declaration(reference, row, false)
-            }))
+            .any(|row| reference_matches_declaration(reference, row, false))
+            || document
+                .analysis
+                .original_class_declarations()
+                .any(|row| reference_matches_declaration(reference, row, false)))
     {
         coverage_trace(command_offset, "direct-procedure-owner");
         return Err(OriginalCommandRenameRefusal::IncompleteCoverage);
@@ -1869,7 +1855,7 @@ fn reject_readonly_math_references(
     declaration: &Declaration<'_>,
 ) -> Result<(), OriginalCommandRenameRefusal> {
     if let Declaration::Procedure(row) = declaration {
-        match crate::math_function_symbol::procedure_references_in(
+        match math_function_symbol::procedure_references_in(
             document.source,
             document.analysis,
             owner.source,
