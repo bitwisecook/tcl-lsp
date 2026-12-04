@@ -103,6 +103,32 @@ fn vm_for(release: TclVersion) -> tcl_vm::Vm {
     vm
 }
 
+#[test]
+fn c9_julian_workers_match_native_results() {
+    crate::install_surfaces();
+    for version in [TclVersion::V9_0, TclVersion::V9_1] {
+        let mut vm = vm_for(version);
+        for (command, expected) in [
+            (
+                "::tcl::clock::GetJulianDayFromEraYearMonthDay {era CE year 2024 month 1 dayOfMonth 1} 2299161",
+                "era CE year 2024 month 1 dayOfMonth 1 julianDay 2460311",
+            ),
+            (
+                "::tcl::clock::GetJulianDayFromEraYearWeekDay {era CE iso8601Year 2020 iso8601Week 5 dayOfWeek 3} 2299161",
+                "era CE iso8601Year 2020 iso8601Week 5 dayOfWeek 3 julianDay 2458878",
+            ),
+        ] {
+            let result = vm.try_eval_source(command).expect("command compiles");
+            assert!(result.code.is_ok(), "{version:?}: {command}");
+            assert_eq!(
+                result.result.to_str().as_ref(),
+                expected,
+                "{version:?}: {command}"
+            );
+        }
+    }
+}
+
 fn tclvm_probe(release: TclVersion, library: &Path) -> String {
     let mut vm = vm_for(release);
     vm.set_var(

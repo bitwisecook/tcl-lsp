@@ -241,9 +241,11 @@ unsafe extern "C" fn clock_getenv(
 
 /// Register `clock`.
 pub fn install(interp: &mut Interp) {
-    let workers = interp.native_invocation_dialect().clock_library_workers();
+    let dialect = interp.native_invocation_dialect();
+    let workers = dialect.clock_library_workers();
+    let native_julian = dialect.clock_native_julian_workers();
     for (name, handler) in CLOCK_LIBRARY_WORKERS {
-        if workers.contains(name) {
+        if workers.contains(name) || native_julian.contains(name) {
             interp.register_stock_builtin(name.as_bytes(), *handler);
         }
     }
@@ -508,6 +510,31 @@ mod bootstrap_tests {
                 Code::Error
             );
             assert!(interp.result_bytes().starts_with(b"wrong # args:"));
+        }
+    }
+
+    #[test]
+    fn c9_julian_workers_match_native_results() {
+        for dialect in ["tcl9.0", "tcl9.1"] {
+            let mut interp = Interp::with_native_core(
+                crate::interp::default_host(),
+                crate::environment::profile_for_dialect(dialect),
+                tcl_registry::special_vars::NativeBootstrapInputs::default(),
+            )
+            .unwrap();
+            for (command, expected) in [
+                (
+                    "::tcl::clock::GetJulianDayFromEraYearMonthDay {era CE year 2024 month 1 dayOfMonth 1} 2299161",
+                    "era CE year 2024 month 1 dayOfMonth 1 julianDay 2460311",
+                ),
+                (
+                    "::tcl::clock::GetJulianDayFromEraYearWeekDay {era CE iso8601Year 2020 iso8601Week 5 dayOfWeek 3} 2299161",
+                    "era CE iso8601Year 2020 iso8601Week 5 dayOfWeek 3 julianDay 2458878",
+                ),
+            ] {
+                assert_eq!(interp.eval_str(command.as_bytes()), Code::Ok, "{dialect}: {command}");
+                assert_eq!(interp.result_bytes(), expected.as_bytes(), "{dialect}: {command}");
+            }
         }
     }
 

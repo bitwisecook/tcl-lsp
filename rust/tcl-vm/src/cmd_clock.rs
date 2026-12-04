@@ -64,11 +64,11 @@ fn register_clock(vm: &mut Vm) {
 
 /// The private workers the release's script `clock.tcl` calls.
 fn register_library_workers(vm: &mut Vm) {
-    let selected = vm
-        .actual_native_invocation_dialect()
-        .clock_library_workers();
+    let dialect = vm.actual_native_invocation_dialect();
+    let selected = dialect.clock_library_workers();
+    let native_julian = dialect.clock_native_julian_workers();
     for &(name, handler) in LIBRARY_WORKERS {
-        if selected.contains(&name) {
+        if selected.contains(&name) || native_julian.contains(&name) {
             vm.register_stock_builtin(name, handler);
         }
     }
