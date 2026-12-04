@@ -225,6 +225,13 @@ pub enum DispatchReceiver {
     /// — and, uniquely among the three, the dispatch bypasses export
     /// filtering, so it can reach unexported members.
     SelfDispatch,
+    /// `Cls method` — a bareword head that may name a **class object**.
+    /// Recorded for every literal bareword head with a first word, because
+    /// the class may be defined after the call; the diagnosis pass keeps
+    /// only a head the command table resolves to a user class at that
+    /// call's own position (`SignatureCommandInvocation::resolved_user_definition`).
+    /// Kept in [`Analyser::class_command_sites`], never `var_command_sites`.
+    ClassCommand,
 }
 
 impl DispatchReceiver {
@@ -237,11 +244,38 @@ impl DispatchReceiver {
     pub(crate) fn method_reach(self) -> tcl_registry::definer::MethodReach {
         match self {
             Self::SelfDispatch => tcl_registry::definer::MethodReach::SelfDispatch,
-            Self::Variable | Self::InstanceCommand => {
+            Self::Variable | Self::InstanceCommand | Self::ClassCommand => {
                 tcl_registry::definer::MethodReach::ObjectCommand
             }
         }
     }
+
+    /// What the receiver this head names is known to be.  A `my` head may
+    /// sit in a class-side method, whose receiver is the class object.
+    pub(crate) fn receiver_kind(self) -> ReceiverKind {
+        match self {
+            Self::Variable | Self::InstanceCommand => ReceiverKind::Instance,
+            Self::ClassCommand => ReceiverKind::ClassObject,
+            Self::SelfDispatch => ReceiverKind::Either,
+        }
+    }
+}
+
+/// What a W308 receiver is known to be, which decides whether the class
+/// system's class-object built-ins (`TclOO`'s `new` / `create`) are on it.
+///
+/// tclsh 8.6.18 / 9.0.4: `info object methods $o -all` on an instance is
+/// `destroy`; on a class object it is `create destroy new`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ReceiverKind {
+    /// An instance of the receiver class (`set o [C new]; $o m`,
+    /// `C create o; o m`, `[C new] m`).
+    Instance,
+    /// The class object itself (`C m`).
+    ClassObject,
+    /// Either, as far as this site can tell (`my m` / `[self] m` inside a
+    /// method body, which may be a class-side method).
+    Either,
 }
 
 /// One entry in [`Analyser::var_command_sites`] —
@@ -785,6 +819,13 @@ pub struct Analyser {
     /// as [`Self::var_command_sites`] but for ``[cmd] args``
     /// shapes.
     pub cmd_command_sites: Vec<CmdCommandSite>,
+    /// `Cls method` candidate sites — every literal bareword head with a
+    /// first word ([`DispatchReceiver::ClassCommand`]).  Settled post-walk
+    /// against the resolved command table: only a head that resolves to a
+    /// user class at its own call position draws a class-object W308.
+    /// Kept apart from [`Self::var_command_sites`], whose consumers count
+    /// dispatches on *values*.
+    pub class_command_sites: Vec<VarCommandSite>,
     /// Namespaces where ``namespace ensemble create`` was seen —
     /// their tail names become valid commands.
     pub ensemble_namespaces: HashSet<String>,
@@ -1645,6 +1686,7 @@ impl Analyser {
             seed_scope_path: Vec::new(),
             widget_dispatch_sites: Vec::new(),
             cmd_command_sites: Vec::new(),
+            class_command_sites: Vec::new(),
             ensemble_namespaces: HashSet::new(),
             ensemble_command_maps: HashMap::new(),
             ensemble_record_offsets: HashMap::new(),

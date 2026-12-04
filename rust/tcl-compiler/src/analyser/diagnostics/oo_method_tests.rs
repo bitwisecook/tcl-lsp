@@ -1,0 +1,507 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! `TclOO` method-dispatch diagnostics: W308 through inheritance and on class
+//! objects (#2603), method visibility (#2604) and self-dispatch arity
+//! (#2605).
+//!
+//! Every true positive below fails in tclsh 8.6.18 and 9.0.4 with the error
+//! quoted beside it, and every negative runs cleanly on both (or names why
+//! the analyser cannot know the method set). Each case runs through the
+//! whole-file and the per-item analysis and the two must agree.
+
+use crate::analyser::Analyser;
+
+const DIALECTS: [&str; 2] = ["tcl8.6", "tcl9.0"];
+
+/// `(code, 1-based line, 1-based column, message)` for every diagnostic of
+/// one of `codes`, checked identical between the whole-file and per-item
+/// paths.
+fn diags(src: &str, dialect: &str, codes: &[&str]) -> Vec<(String, usize, usize, String)> {
+    let collect = |result: crate::analyser::AnalysisResult| {
+        let mut out: Vec<(String, usize, usize, String)> = result
+            .diagnostics
+            .iter()
+            .filter(|d| codes.contains(&d.code.as_str()))
+            .map(|d| {
+                let off = d.span.start() as usize;
+                let before = &src[..off];
+                let line = before.matches('\n').count() + 1;
+                let col = off - before.rfind('\n').map_or(0, |i| i + 1) + 1;
+                (d.code.as_str().to_owned(), line, col, d.message.clone())
+            })
+            .collect();
+        out.sort();
+        out
+    };
+    let whole = collect(Analyser::new().analyse(src, dialect));
+    let per_item = collect(Analyser::new().analyse_per_item(src, dialect));
+    assert_eq!(whole, per_item, "whole-file and per-item disagree on {src}");
+    whole
+}
+
+fn w308(src: &str, dialect: &str) -> Vec<(usize, usize, String)> {
+    diags(src, dialect, &["W308"])
+        .into_iter()
+        .map(|(_, line, col, msg)| (line, col, msg))
+        .collect()
+}
+
+/// Assert W308 fires exactly at `(line1, col1)` on every dialect, with a
+/// message containing `needle`.
+fn assert_w308_at(src: &str, line: usize, col: usize, needle: &str) {
+    for dialect in DIALECTS {
+        let got = w308(src, dialect);
+        assert!(
+            got.len() == 1 && got[0].0 == line && got[0].1 == col && got[0].2.contains(needle),
+            "{dialect}: expected one W308 at {line}:{col} containing {needle:?}, got {got:?}\n{src}"
+        );
+    }
+}
+
+fn assert_no_w308(src: &str) {
+    for dialect in DIALECTS {
+        let got = w308(src, dialect);
+        assert!(
+            got.is_empty(),
+            "{dialect}: expected no W308, got {got:?}\n{src}"
+        );
+    }
+}
+
+// ---- #2603: inherited method sets -----------------------------------------
+
+#[test]
+fn w308_2603_superclass_receiver_variable() {
+    // tclsh: unknown method "zz": must be a or destroy
+    assert_w308_at(
+        "oo::class create A { method a {} {} }\n\
+         oo::class create B { superclass A }\n\
+         set o [B new]\n\
+         $o zz\n",
+        4,
+        4,
+        "Unknown method 'zz' on class '::B'",
+    );
+}
+
+#[test]
+fn w308_2603_superclass_named_instance() {
+    assert_w308_at(
+        "oo::class create A { method a {} {} }\n\
+         oo::class create B { superclass A }\n\
+         B create o\n\
+         o zz\n",
+        4,
+        3,
+        "'zz'",
+    );
+}
+
+#[test]
+fn w308_2603_superclass_inline_constructor() {
+    assert_w308_at(
+        "oo::class create A { method a {} {} }\n\
+         oo::class create B { superclass A }\n\
+         [B new] zz\n",
+        3,
+        9,
+        "'zz'",
+    );
+}
+
+#[test]
+fn w308_2603_mixin_receiver() {
+    // tclsh: unknown method "zz": must be destroy or mm
+    assert_w308_at(
+        "oo::class create M { method mm {} {} }\n\
+         oo::class create C { mixin M }\n\
+         set o [C new]\n\
+         $o zz\n",
+        4,
+        4,
+        "'zz'",
+    );
+}
+
+#[test]
+fn w308_2603_my_in_a_subclass() {
+    // tclsh: unknown method "zz": must be <cloned>, a, destroy, eval, go, ...
+    assert_w308_at(
+        "oo::class create A { method a {} {} }\n\
+         oo::class create B { superclass A; method go {} { my zz } }\n\
+         [B new] go\n",
+        2,
+        54,
+        "'zz'",
+    );
+}
+
+#[test]
+fn w308_2603_namespaced_superclass() {
+    assert_w308_at(
+        "namespace eval lib { oo::class create A { method a {} {} } }\n\
+         oo::class create B { superclass lib::A }\n\
+         set o [B new]\n\
+         $o zz\n",
+        4,
+        4,
+        "'zz'",
+    );
+}
+
+#[test]
+fn w308_2603_suggestion_draws_on_the_inherited_methods() {
+    assert_w308_at(
+        "oo::class create A { method greet {} {} }\n\
+         oo::class create B { superclass A }\n\
+         set o [B new]\n\
+         $o gret\n",
+        4,
+        4,
+        "did you mean 'greet'?",
+    );
+}
+
+#[test]
+fn w308_2603_inherited_method_is_found() {
+    assert_no_w308(
+        "oo::class create A { method a {} {} }\n\
+         oo::class create B { superclass A }\n\
+         set o [B new]\n\
+         $o a\n\
+         $o destroy\n",
+    );
+}
+
+#[test]
+fn w308_2603_external_superclass_abstains() {
+    // `Ext` is defined nowhere this document can see.
+    assert_no_w308(
+        "oo::class create B { superclass Ext }\n\
+         set o [B new]\n\
+         $o zz\n",
+    );
+}
+
+#[test]
+fn w308_2603_external_grandparent_abstains() {
+    assert_no_w308(
+        "oo::class create A { superclass Ext; method a {} {} }\n\
+         oo::class create B { superclass A }\n\
+         set o [B new]\n\
+         $o zz\n",
+    );
+}
+
+#[test]
+fn w308_2603_external_mixin_on_an_ancestor_abstains() {
+    assert_no_w308(
+        "oo::class create A { mixin ExtM; method a {} {} }\n\
+         oo::class create B { superclass A }\n\
+         set o [B new]\n\
+         $o zz\n",
+    );
+}
+
+#[test]
+fn w308_2603_inherited_unknown_handler_abstains() {
+    // tclsh: `$o zz` returns "unk zz".
+    assert_no_w308(
+        "oo::class create A { method unknown {m args} { return \"unk $m\" } }\n\
+         oo::class create B { superclass A }\n\
+         set o [B new]\n\
+         $o zz\n",
+    );
+}
+
+#[test]
+fn w308_2603_filter_on_an_ancestor_abstains() {
+    // tclsh: the filter answers without calling `next`, so `$o zz` returns
+    // "filtered" — the call never reaches method resolution's error.
+    assert_no_w308(
+        "oo::class create A { method a {} {}; method f {args} { return filtered }; filter f }\n\
+         oo::class create B { superclass A }\n\
+         set o [B new]\n\
+         $o zz\n",
+    );
+}
+
+#[test]
+fn w308_2603_filter_on_the_receiver_class_abstains() {
+    assert_no_w308(
+        "oo::class create A { method a {} {}; method f {args} { return filtered }; filter f }\n\
+         set o [A new]\n\
+         $o zz\n\
+         [A new] zz\n",
+    );
+}
+
+#[test]
+fn w308_2603_objdefine_on_the_instance_abstains() {
+    assert_no_w308(
+        "oo::class create A { method a {} {} }\n\
+         oo::class create B { superclass A }\n\
+         set o [B new]\n\
+         oo::objdefine $o method zz {} { return objdef }\n\
+         $o zz\n",
+    );
+}
+
+#[test]
+fn w308_2603_objdefine_mixin_on_the_instance_abstains() {
+    assert_no_w308(
+        "oo::class create M { method zz {} {} }\n\
+         oo::class create B {}\n\
+         B create o\n\
+         oo::objdefine o mixin M\n\
+         o zz\n",
+    );
+}
+
+#[test]
+fn w308_2603_dynamic_mixin_abstains() {
+    assert_no_w308(
+        "oo::class create M { method zz {} {} }\n\
+         oo::class create B { method b {} {} }\n\
+         set x M\n\
+         oo::define B mixin $x\n\
+         set o [B new]\n\
+         $o zz\n",
+    );
+}
+
+#[test]
+fn w308_2603_forwarded_method_is_found() {
+    // tclsh: `$o zz x` returns "x".
+    assert_no_w308(
+        "oo::class create A { method a {} {} }\n\
+         oo::class create B { superclass A; forward zz string cat }\n\
+         set o [B new]\n\
+         $o zz x\n",
+    );
+}
+
+#[test]
+fn w308_2603_metaclass_instance_keeps_the_class_methods() {
+    // A class whose superclass is `oo::class` makes classes: its instances
+    // answer `new` and `create`.
+    assert_no_w308(
+        "oo::class create Meta { superclass oo::class }\n\
+         set k [Meta new]\n\
+         $k new\n",
+    );
+}
+
+#[test]
+fn w308_2603_new_on_an_instance() {
+    // tclsh: unknown method "new": must be destroy
+    assert_w308_at(
+        "oo::class create C {}\n\
+         set o [C new]\n\
+         $o new\n",
+        3,
+        4,
+        "'new'",
+    );
+}
+
+#[test]
+fn w308_2603_create_on_an_inline_instance() {
+    assert_w308_at(
+        "oo::class create C { method m {} {} }\n\
+         [C new] create x\n",
+        2,
+        9,
+        "'create'",
+    );
+}
+
+// ---- #2603: class-object dispatch -----------------------------------------
+
+#[test]
+fn w308_2603_class_object_method_typo() {
+    // tclsh: unknown method "mak": must be create, destroy, make or new
+    assert_w308_at(
+        "oo::class create C { self method make {} {} }\n\
+         C mak\n",
+        2,
+        3,
+        "did you mean 'make'?",
+    );
+}
+
+#[test]
+fn w308_2603_class_object_builtin_typo() {
+    // tclsh: unknown method "frobnicate": must be create, destroy or new
+    assert_w308_at(
+        "oo::class create C {}\n\
+         C frobnicate\n",
+        2,
+        3,
+        "'frobnicate'",
+    );
+}
+
+#[test]
+fn w308_2603_class_object_instance_method_is_not_a_class_method() {
+    // tclsh: unknown method "m": must be create, destroy or new
+    assert_w308_at(
+        "oo::class create C { method m {} {} }\n\
+         C m\n",
+        2,
+        3,
+        "'m'",
+    );
+}
+
+#[test]
+fn w308_2603_class_object_known_methods_are_silent() {
+    assert_no_w308(
+        "oo::class create C { self method make {} {} }\n\
+         C make\n\
+         C new\n\
+         C create x\n\
+         C destroy\n",
+    );
+}
+
+#[test]
+fn w308_2603_class_object_objdefine_abstains() {
+    assert_no_w308(
+        "oo::class create C {}\n\
+         oo::objdefine C method od {} {}\n\
+         C od\n",
+    );
+}
+
+#[test]
+fn w308_2603_class_object_self_mixin_abstains() {
+    assert_no_w308(
+        "oo::class create M { method mm {} {} }\n\
+         oo::class create C { self mixin M }\n\
+         C mm\n",
+    );
+}
+
+#[test]
+fn w308_2603_class_object_self_unknown_abstains() {
+    assert_no_w308(
+        "oo::class create C { self method unknown {args} {} }\n\
+         C anything\n",
+    );
+}
+
+#[test]
+fn w308_2603_class_object_self_filter_abstains() {
+    assert_no_w308(
+        "oo::class create C { self { method f {args} { return f }; filter f } }\n\
+         C anything\n",
+    );
+}
+
+#[test]
+fn w308_2603_user_metaclass_methods_reach_the_class_object() {
+    // tclsh: `K extra` runs (Meta's instance method).
+    assert_no_w308(
+        "oo::class create Meta { superclass oo::class; method extra {} {} }\n\
+         Meta create K {}\n\
+         K extra\n",
+    );
+}
+
+#[test]
+fn w308_2603_user_metaclass_typo_is_reported() {
+    // tclsh: unknown method "extr": must be create, destroy, extra or new
+    assert_w308_at(
+        "oo::class create Meta { superclass oo::class; method extra {} {} }\n\
+         Meta create K {}\n\
+         K extr\n",
+        3,
+        3,
+        "did you mean 'extra'?",
+    );
+}
+
+#[test]
+fn w308_2603_class_object_shadowed_by_a_proc_abstains() {
+    assert_no_w308(
+        "oo::class create C {}\n\
+         rename C {}\n\
+         proc C {args} {}\n\
+         C anything\n",
+    );
+}
+
+#[test]
+fn w308_2603_class_object_before_its_creation_abstains() {
+    assert_no_w308(
+        "proc C {args} {}\n\
+         C anything\n\
+         rename C {}\n\
+         oo::class create C {}\n",
+    );
+}
+
+#[test]
+fn w308_2603_inherited_self_method_is_not_on_the_subclass_object() {
+    // tclsh: unknown method "make": must be create, destroy or new — a
+    // plain `self method` is not inherited by a subclass's object.
+    assert_w308_at(
+        "oo::class create A { self method make {} {} }\n\
+         oo::class create B { superclass A }\n\
+         B make\n",
+        3,
+        3,
+        "'make'",
+    );
+}
+
+#[test]
+fn w308_2603_an_instance_command_rebound_as_a_class_abstains() {
+    // `E` starts as an instance of `Cc`, is destroyed, and is re-created as
+    // a class; `E create e1` then calls the class. tclsh 8.6 / 9.0: ok.
+    assert_no_w308(
+        "oo::class create Cc\n\
+         Cc create E\n\
+         E destroy\n\
+         oo::class create E {}\n\
+         E create e1\n",
+    );
+}
+
+#[test]
+fn w308_2603_a_call_before_a_class_is_recreated_abstains() {
+    // The document keeps the last definition of `C`; the call on line 3 ran
+    // against the first one, where `a` exists. tclsh: the script stops only
+    // at line 7, `unknown method "a": must be b or destroy`.
+    let src = "oo::class create P {}\n\
+               oo::class create C { superclass P; method a {} {} }\n\
+               [C new] a\n\
+               C destroy\n\
+               oo::class create C { superclass P; method b {} {} }\n\
+               [C new] b\n\
+               [C new] a\n";
+    for dialect in DIALECTS {
+        let got = w308(src, dialect);
+        assert!(
+            got.len() == 1 && got[0].0 == 7,
+            "{dialect}: only line 7 may fire, got {got:?}"
+        );
+    }
+}

@@ -1057,6 +1057,7 @@ impl Analyser {
         self.pending_next_arity.extend(frag.pending_next_arity);
         self.var_command_sites.extend(frag.var_sites);
         self.cmd_command_sites.extend(frag.cmd_sites);
+        self.class_command_sites.extend(frag.class_sites);
         // Held for finalisation after `replay_deferred_instances` — the shell
         // is always in the deferred pass here (a graft
         // only runs from within it), so `pending_bareword_dispatch_sites` is
@@ -1246,6 +1247,7 @@ pub struct BodyFragment {
     pending_next_arity: Vec<super::types::PendingNextArity>,
     var_sites: Vec<super::state::VarCommandSite>,
     cmd_sites: Vec<super::state::CmdCommandSite>,
+    class_sites: Vec<super::state::VarCommandSite>,
     /// Qualified (`::`/`static::`) reads that missed the isolated body's empty
     /// enclosing global scope; replayed on the shell's real globals at graft.
     global_reads: Vec<(String, tcl_lexer::Span)>,
@@ -1520,6 +1522,7 @@ pub fn analyse_proc_body_isolated<S: std::hash::BuildHasher>(
         pending_next_arity: a.pending_next_arity,
         var_sites: a.var_command_sites,
         cmd_sites: a.cmd_command_sites,
+        class_sites: a.class_command_sites,
         global_reads: a.capture_global_reads.unwrap_or_default(),
         global_defs: a.capture_global_defs.unwrap_or_default(),
         disabled_commands: a.pending_disabled_commands,
@@ -2079,6 +2082,9 @@ fn rebase_fragment_pending(frag: &mut BodyFragment, d: u32) {
         s.rebase(d);
     }
     for s in &mut frag.cmd_sites {
+        s.rebase(d);
+    }
+    for s in &mut frag.class_sites {
         s.rebase(d);
     }
     for s in &mut frag.widget_sites {

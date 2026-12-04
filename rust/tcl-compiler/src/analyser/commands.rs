@@ -4497,6 +4497,20 @@ impl Analyser {
                 .push(site(super::state::DispatchReceiver::SelfDispatch));
             return;
         }
+        // A literal head with a method word may name a class object
+        // (`Cls method`). The class may be created after this call, so the
+        // head is only settled post-walk, against the resolved command table;
+        // a registry command is never a user class.
+        if !args.is_empty()
+            && !crate::naming::is_dynamic_word(cmd_name)
+            && self
+                .registry
+                .as_deref()
+                .is_none_or(|registry| registry.get(cmd_name).is_none())
+        {
+            self.class_command_sites
+                .push(site(super::state::DispatchReceiver::ClassCommand));
+        }
         self.record_bareword_instance_dispatch_site(cmd_name, site);
     }
 

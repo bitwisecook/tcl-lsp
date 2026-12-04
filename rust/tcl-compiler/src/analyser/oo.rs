@@ -3276,7 +3276,8 @@ fn apply_visibility_member(
 /// `record_member_command_references`, so no per-name span is kept here.
 /// A class object's own ancestry is not the class's (`self mixin M` mixes
 /// into the class object, which no instance inherits), so a class-side
-/// superclass or mixin row records nothing.
+/// superclass or mixin row lands in the class object's own list
+/// ([`ClassDef::class_object_relations`]), never the class's.
 ///
 /// The two filter slots are separate slots that intercept different
 /// dispatches (see [`ClassDef::filters`] and [`ClassDef::class_filters`] for
@@ -3307,7 +3308,9 @@ fn apply_relation_member(
         (RelationSlot::Superclass, MemberSide::Instance) => &mut class_def.superclasses,
         (RelationSlot::Mixin, MemberSide::Instance) => &mut class_def.mixins,
         (RelationSlot::Filter, side) => side.filter_list(class_def),
-        (RelationSlot::Superclass | RelationSlot::Mixin, MemberSide::ClassObject) => return,
+        (RelationSlot::Superclass | RelationSlot::Mixin, MemberSide::ClassObject) => {
+            &mut class_def.class_object_relations
+        }
     };
     apply_slot_member(Some(member), args, list);
 }

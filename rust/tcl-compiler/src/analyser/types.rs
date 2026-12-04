@@ -1503,6 +1503,13 @@ pub struct ClassDef {
     /// definition ::C $m] } }` yields `info class methods ::C3` → `options`,
     /// and `[C3 new] options` really runs.
     pub member_set_incomplete: bool,
+    /// The classes a class-side relation (`self mixin M`, in the class body
+    /// or an `oo::define`) mixed into the **class object** itself, as
+    /// written. They contribute methods to `Cls method` dispatch that no
+    /// recorded table holds, so the class-object W308 abstains while any is
+    /// present (#2603). tclsh 8.6.18 / 9.0.4: `oo::class create C { self
+    /// mixin M }` makes `C mm` run `M`'s `mm`.
+    pub class_object_relations: Vec<String>,
     /// Present when this class is itself a **class factory** — a user-defined
     /// `TclOO` metaclass whose superclass chain reaches `oo::class`.
     ///
@@ -1673,6 +1680,7 @@ impl ClassDef {
             inheritance_unknown: _,
             class_command_fallback: _,
             member_set_incomplete: _,
+            class_object_relations,
             factory: _,
         } = other;
 
@@ -1737,6 +1745,11 @@ impl ClassDef {
         }
         if self.doc.is_empty() {
             self.doc.clone_from(doc);
+        }
+        for name in class_object_relations {
+            if !self.class_object_relations.contains(name) {
+                self.class_object_relations.push(name.clone());
+            }
         }
     }
 
@@ -1867,6 +1880,7 @@ impl Default for ClassDef {
             inheritance_unknown: false,
             class_command_fallback: ClassCommandFallback::None,
             member_set_incomplete: false,
+            class_object_relations: Vec::new(),
             factory: None,
         }
     }

@@ -35,15 +35,19 @@
 use std::collections::{HashMap, HashSet};
 use tcl_core_types::DiagCode;
 
+mod class_object;
+
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::analyser::state::Analyser;
+use crate::analyser::state::ReceiverKind;
 use crate::analyser::types::Severity;
 
 /// Dispatch reach and source anchors consumed together when W308 is built.
 #[derive(Clone, Copy)]
 struct W308DiagnosticSite {
     reach: tcl_registry::definer::MethodReach,
+    receiver: ReceiverKind,
     method_span: Option<tcl_lexer::Span>,
     cmd_span: tcl_lexer::Span,
 }
@@ -52,6 +56,7 @@ impl From<&super::state::VarCommandSite> for W308DiagnosticSite {
     fn from(site: &super::state::VarCommandSite) -> Self {
         Self {
             reach: site.receiver.method_reach(),
+            receiver: site.receiver.receiver_kind(),
             method_span: site.method_span,
             cmd_span: site.cmd_span,
         }
@@ -387,6 +392,13 @@ impl Analyser {
             return self.e001_for_bare_object_dispatch(site, class_names);
         };
         let hierarchy = hierarchy?;
+        if class_names
+            .iter()
+            .any(|cls| self.class_record_postdates(cls, site.cmd_span.start()))
+            || self.instance_command_rebound_as_class(site, class_names, hierarchy)
+        {
+            return None;
+        }
         let mut found = false;
         let mut has_local_class = false;
         for cls in class_names {
@@ -426,6 +438,8 @@ impl Analyser {
                         cd,
                         method_name,
                         site.receiver.method_reach(),
+                        site.receiver.receiver_kind(),
+                        Some(hierarchy),
                     )
                     || unknown.is_some_and(|name| cd.methods.contains_key(name))
                 {
@@ -453,10 +467,8 @@ impl Analyser {
         // index cannot see.
         if !found && has_local_class {
             found = class_names.iter().any(|cls| {
-                self.result
-                    .all_classes
-                    .get(cls)
-                    .is_some_and(|cd| self.method_set_unknowable(cd))
+                self.result.all_classes.contains_key(cls)
+                    && self.method_set_unknowable(cls, Some(hierarchy))
             });
         }
         // A method the class system generates from the class's declared
@@ -518,10 +530,20 @@ impl Analyser {
         hierarchy: Option<&super::class_hierarchy::ClassHierarchy>,
         site: W308DiagnosticSite,
     ) -> super::types::Diagnostic {
+        let candidates = self.w308_instance_candidates(class_names, hierarchy, site);
+        Self::w308_with_candidates(method, cls_display, &candidates, site)
+    }
+
+    /// The methods an instance-side W308 suggests from: MRO methods of every
+    /// candidate class, locally-declared methods (for classes the hierarchy
+    /// may not index), and the class system's built-ins this site reaches.
+    fn w308_instance_candidates(
+        &self,
+        class_names: &[&str],
+        hierarchy: Option<&super::class_hierarchy::ClassHierarchy>,
+        site: W308DiagnosticSite,
+    ) -> std::collections::BTreeSet<String> {
         let reach = site.reach;
-        // Candidate methods for the suggestion: MRO methods of every
-        // candidate class, locally-declared methods (for classes the
-        // hierarchy may not index), and the implicit object builtins.
         let mut candidates: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
         for cls in class_names {
             if let Some(h) = hierarchy {
@@ -537,19 +559,42 @@ impl Analyser {
                             .iter()
                             .filter(|builtin| {
                                 grammar.builtin_object_method(builtin.name, reach).is_some()
+                                    && self.builtin_on_receiver(
+                                        builtin,
+                                        cls,
+                                        site.receiver,
+                                        hierarchy,
+                                    )
                             })
                             .map(|builtin| builtin.name.to_string()),
                     );
                 }
             }
         }
+        candidates
+    }
+
+    /// Render a W308 for `method` with a "did you mean…?" drawn from
+    /// `candidates`, anchored on the method word (else the command head),
+    /// with a replace fix on the same word.
+    fn w308_with_candidates(
+        method: &str,
+        cls_display: &str,
+        candidates: &std::collections::BTreeSet<String>,
+        site: W308DiagnosticSite,
+    ) -> super::types::Diagnostic {
         let suggestions = crate::text::suggest_similar(
             method,
             candidates.iter().map(String::as_str),
             1,
             crate::text::scaled_max_distance(method),
         );
-        let mut message = format!("Unknown method '{method}' on class '{cls_display}'");
+        let receiver = if site.receiver == ReceiverKind::ClassObject {
+            "class object"
+        } else {
+            "class"
+        };
+        let mut message = format!("Unknown method '{method}' on {receiver} '{cls_display}'");
         let mut fixes: Vec<super::types::CodeFix> = Vec::new();
         let span = site.method_span.unwrap_or(site.cmd_span);
         if let Some(best) = suggestions.first() {
@@ -873,6 +918,43 @@ impl Analyser {
     fn site_in_child_interp(&self, off: u32) -> bool {
         crate::analyser::scope::command_resolution_namespace_at(&self.result.global_scope, off)
             .contains("@interp@")
+    }
+
+    /// Whether a bareword instance command (`Cc create E`) also names a class
+    /// that none of its classes could have made: the command was rebound
+    /// (`E destroy; oo::class create E`), so the instance's class says
+    /// nothing about the call. An instance of a metaclass *is* that class.
+    fn instance_command_rebound_as_class(
+        &self,
+        site: &crate::analyser::state::VarCommandSite,
+        class_names: &HashSet<String>,
+        hierarchy: &super::class_hierarchy::ClassHierarchy,
+    ) -> bool {
+        if site.receiver != crate::analyser::state::DispatchReceiver::InstanceCommand {
+            return false;
+        }
+        let bare = site.var_name.trim_start_matches("::");
+        let is_class = self.result.all_classes.contains_key(site.var_name.as_str())
+            || self.result.all_classes.contains_key(&format!("::{bare}"));
+        is_class
+            && !class_names
+                .iter()
+                .any(|cls| self.instances_are_classes(cls, Some(hierarchy)))
+    }
+
+    /// Whether `class_q`'s recorded definition was created *after* a
+    /// load-time call at `call_off`.  A document that creates a class twice
+    /// under one name (a test suite re-creating `C` per case) keeps only the
+    /// last definition, whose method tables say nothing about a call that ran
+    /// against an earlier one, so W308 abstains there.  A call inside a proc
+    /// or method body runs later and is not affected.
+    fn class_record_postdates(&self, class_q: &str, call_off: u32) -> bool {
+        !self.result.offset_is_inside_any_definition_body(call_off)
+            && self
+                .result
+                .all_classes
+                .get(class_q)
+                .is_some_and(|cd| cd.name_span.start() > call_off)
     }
 
     /// Whether `qualified` names a class that is still live at `call_off`
@@ -1280,7 +1362,10 @@ impl Analyser {
     ) {
         use std::collections::HashMap;
 
-        if self.var_command_sites.is_empty() && self.cmd_command_sites.is_empty() {
+        if self.var_command_sites.is_empty()
+            && self.cmd_command_sites.is_empty()
+            && self.class_command_sites.is_empty()
+        {
             return;
         }
         // Proc-name literals held as dispatch-table values
@@ -1427,6 +1512,8 @@ impl Analyser {
 
         // ``[cmd] method`` sites — W307/W308 on command-substitution heads.
         self.emit_cmd_command_diagnostics(registry, hierarchy.as_ref());
+        // ``Cls method`` sites — W308 on a class object.
+        self.emit_class_command_diagnostics(hierarchy.as_ref());
     }
 
     /// The diagnostic one recorded dispatch site draws, if any — the body of
@@ -1621,6 +1708,9 @@ impl Analyser {
                         (site.method_name.as_ref(), ret_type.class_name().as_ref())
                 {
                     let cls_qn = self.canonicalise_class_name(class_name);
+                    if self.class_record_postdates(&cls_qn, site.cmd_span.start()) {
+                        continue;
+                    }
                     let cd = self.result.all_classes.get(&cls_qn).cloned();
                     // `[Dog new] m` dispatches through the produced object's
                     // own command, so only its exported surface is reachable.
@@ -1629,7 +1719,10 @@ impl Analyser {
                         method,
                         cd.as_ref(),
                         hierarchy,
-                        tcl_registry::definer::MethodReach::ObjectCommand,
+                        (
+                            tcl_registry::definer::MethodReach::ObjectCommand,
+                            ReceiverKind::Instance,
+                        ),
                     );
                     if !method_ok && Self::method_word_is_literal(method) {
                         let diag = self.w308_diagnostic(
@@ -1639,6 +1732,7 @@ impl Analyser {
                             hierarchy,
                             W308DiagnosticSite {
                                 reach: tcl_registry::definer::MethodReach::ObjectCommand,
+                                receiver: ReceiverKind::Instance,
                                 method_span: site.method_span,
                                 cmd_span: site.cmd_span,
                             },
@@ -1737,15 +1831,9 @@ impl Analyser {
     /// `::`-qualified depending on how the disturbing command was written.
     fn self_dispatch_keyword_disturbed(&self, head: &str) -> bool {
         let bare = head.trim_start_matches("::");
-        let qualified = format!("::{bare}");
-        [bare, qualified.as_str()].iter().any(|name| {
-            self.command_aliases.contains_key(*name)
-                || self.renamed_commands.contains_key(*name)
-                || self.renamed_commands.values().any(|old| old == *name)
-                || self.deleted_commands.contains_key(*name)
-                || self.result.all_procs.contains_key(*name)
-                || self.result.all_classes.contains_key(*name)
-        })
+        self.command_name_disturbed(head)
+            || self.result.all_classes.contains_key(bare)
+            || self.result.all_classes.contains_key(&format!("::{bare}"))
     }
 
     /// The shared body of the two "the receiver is the object whose method
@@ -1810,7 +1898,13 @@ impl Analyser {
         }
         let class_def = self.enclosing_class_at_offset(cmd_span.start())?;
         let cls_qn = class_def.qualified_name.as_str();
-        if self.validate_method_on_class(cls_qn, method, Some(class_def), hierarchy, reach) {
+        if self.validate_method_on_class(
+            cls_qn,
+            method,
+            Some(class_def),
+            hierarchy,
+            (reach, ReceiverKind::Either),
+        ) {
             return None;
         }
         // Template-method pattern: a base-class body calling
@@ -1838,6 +1932,7 @@ impl Analyser {
             hierarchy,
             W308DiagnosticSite {
                 reach,
+                receiver: ReceiverKind::Either,
                 method_span,
                 cmd_span,
             },
@@ -2171,7 +2266,7 @@ impl Analyser {
         method: &str,
         cd: Option<&super::types::ClassDef>,
         hierarchy: Option<&super::class_hierarchy::ClassHierarchy>,
-        reach: tcl_registry::definer::MethodReach,
+        (reach, receiver): (tcl_registry::definer::MethodReach, ReceiverKind),
     ) -> bool {
         if hierarchy.is_some_and(|h| h.method_target(class_name, method).is_some()) {
             return true;
@@ -2183,7 +2278,7 @@ impl Analyser {
         if cd.methods.contains_key(method) || cd.class_methods.contains_key(method) {
             return true;
         }
-        if self.builtin_object_method_reachable(cd, method, reach) {
+        if self.builtin_object_method_reachable(cd, method, reach, receiver, hierarchy) {
             return true;
         }
         // A method the class system generates from declared properties —
@@ -2213,7 +2308,7 @@ impl Analyser {
         }
         // Unknowable method set (external base, opaque inheritance, or
         // reflectively-installed members) ⇒ skip W308.
-        self.method_set_unknowable(cd)
+        self.method_set_unknowable(class_name, hierarchy)
     }
 
     /// Whether `method` is one `cd`'s **class system** gives every object,
@@ -2227,16 +2322,19 @@ impl Analyser {
     /// its own, and a class system the registry gains later is covered
     /// without touching this function.
     ///
+    /// # Receiver kind
+    ///
+    /// `new` / `create` are declared
+    /// [`BuiltinMethodReceiver::ClassObject`](tcl_registry::definer::BuiltinMethodReceiver::ClassObject)
+    /// and are absent from an instance (tclsh 8.6.18 / 9.0.4: `[C new] new`
+    /// → `unknown method "new": must be destroy`), so a receiver known to be
+    /// an [`ReceiverKind::Instance`] does not reach them — unless its class
+    /// makes classes (an ancestor is a `TclOO` metaclass such as
+    /// `oo::class`), when the instance *is* a class.  A receiver that may be
+    /// either ([`ReceiverKind::Either`]) reaches both sets.
+    ///
     /// # Deliberate abstentions
     ///
-    /// * **Receiver kind is not filtered.** `new` / `create` are declared
-    ///   [`BuiltinMethodReceiver::ClassObject`](tcl_registry::definer::BuiltinMethodReceiver::ClassObject)
-    ///   and really are absent from an instance (tclsh 9.0.4: `[C new] new`
-    ///   → `unknown method "new"`), but a receiver here may equally be a
-    ///   *class* command held in a variable (`set cls C; $cls new`), which
-    ///   the analyser cannot always tell apart from one of its instances.
-    ///   Accepting both is the abstention; narrowing it needs receiver-kind
-    ///   facts this pass does not have.
     /// * **`oo::configurable`'s `configure` is not in the shared `TclOO`
     ///   grammar**, because it is contributed by a specific metaclass rather
     ///   than by `oo::object` — every `TclOO` metaclass shares the one
@@ -2254,25 +2352,80 @@ impl Analyser {
         cd: &super::types::ClassDef,
         method: &str,
         reach: tcl_registry::definer::MethodReach,
+        receiver: ReceiverKind,
+        hierarchy: Option<&super::class_hierarchy::ClassHierarchy>,
     ) -> bool {
         self.class_definer_grammar(&cd.qualified_name)
-            .is_some_and(|grammar| grammar.builtin_object_method(method, reach).is_some())
+            .and_then(|grammar| grammar.builtin_object_method(method, reach))
+            .is_some_and(|builtin| {
+                self.builtin_on_receiver(builtin, &cd.qualified_name, receiver, hierarchy)
+            })
     }
 
-    /// True when `cd`'s callable method set cannot be enumerated from what
-    /// the analyser recorded, so W308 must abstain rather than call a method
-    /// missing.  Three independent reasons, all "the tables are a lower
-    /// bound", never "this method does not exist":
+    /// Whether `builtin` is carried by a receiver of this kind whose class is
+    /// `class_q` — see [`Self::builtin_object_method_reachable`]'s
+    /// "Receiver kind".
+    fn builtin_on_receiver(
+        &self,
+        builtin: &tcl_registry::definer::BuiltinObjectMethod,
+        class_q: &str,
+        receiver: ReceiverKind,
+        hierarchy: Option<&super::class_hierarchy::ClassHierarchy>,
+    ) -> bool {
+        builtin.receiver == tcl_registry::definer::BuiltinMethodReceiver::AnyObject
+            || receiver != ReceiverKind::Instance
+            || self.instances_are_classes(class_q, hierarchy)
+    }
+
+    /// Whether an instance of `class_q` is itself a class: some ancestor on
+    /// its MRO is a `TclOO` metaclass the registry knows (`oo::class`), as in
+    /// `oo::class create Meta { superclass oo::class }`.  With no
+    /// linearisation, the direct superclasses are asked.
+    fn instances_are_classes(
+        &self,
+        class_q: &str,
+        hierarchy: Option<&super::class_hierarchy::ClassHierarchy>,
+    ) -> bool {
+        let registry = self.registry.as_deref();
+        let is_meta = |name: &str| {
+            !self.result.all_classes.contains_key(name)
+                && super::validity::is_tcloo_metaclass(registry, name)
+        };
+        hierarchy
+            .and_then(|h| h.mro_map.get(class_q))
+            .is_some_and(|mro| mro.iter().any(|a| is_meta(a)))
+            || self
+                .result
+                .all_classes
+                .get(class_q)
+                .is_some_and(|cd| cd.superclasses.iter().any(|s| is_meta(s)))
+    }
+
+    /// True when the callable method set of an instance of `class_q` cannot
+    /// be enumerated from what the analyser recorded, so W308 must abstain
+    /// rather than call a method missing.  Every class on the receiver's
+    /// linearised MRO is asked, because each contributes to that set.  The
+    /// reasons are all "the tables are a lower bound", never "this method
+    /// does not exist":
     ///
-    /// * a superclass **or mixin** outside the local class index (the
-    ///   `TclOO` bases in [`OO_BASE`] excepted) — `TclOO` mixins contribute
-    ///   to the MRO exactly as superclasses do, so an unresolvable name in
-    ///   either list hides an unknown set of inherited methods;
+    /// * an ancestor (superclass **or mixin**, at any depth) outside the
+    ///   local class index, the `TclOO` roots in [`OO_BASE`] excepted;
     /// * [`ClassDef::inheritance_unknown`] — manufactured by a user
     ///   metaclass whose `create` override could not be read, so the
     ///   spliced superclass list itself is unknown;
     /// * [`ClassDef::member_set_incomplete`] — the class's own body installs
-    ///   members reflectively.
+    ///   members reflectively;
+    /// * an instance-side `filter` — a filter runs before method resolution
+    ///   and need not call `next`, so an unknown method name can still
+    ///   answer (tclsh 8.6.18 / 9.0.4: `filter f` with `f` returning a value
+    ///   makes `$o zz` return it);
+    /// * no linearisation at all (a superclass cycle).
+    ///
+    /// The MRO is the hierarchy's, built over owner-resolved superclass and
+    /// mixin names, so a bare `superclass A` written in `::B` is `::A`
+    /// here.  Comparing the *written* names against the qualified class keys
+    /// is what once made every class with a superclass look unknowable
+    /// (#2603).
     ///
     /// Shared by [`Self::w308_for_object_var`] and
     /// [`Self::validate_method_on_class`] so the two escape hatches cannot
@@ -2280,24 +2433,21 @@ impl Analyser {
     ///
     /// [`ClassDef::inheritance_unknown`]: super::types::ClassDef::inheritance_unknown
     /// [`ClassDef::member_set_incomplete`]: super::types::ClassDef::member_set_incomplete
-    fn method_set_unknowable(&self, cd: &super::types::ClassDef) -> bool {
-        // A class manufactured by a user-defined metaclass whose `create`
-        // override could not be read has an unknown superclass list, which is
-        // the same situation as a superclass outside the index: a method it
-        // inherits is not a method it is missing.
-        //
-        // A class whose own body installs members through reflection
-        // (`constructor {*}[info class constructor ::Base]`, `foreach m {…}
-        // { method $m … }`) is the same judgement one level in: the recorded
-        // member tables are a lower bound, so a method that is absent from
-        // them is not thereby missing from the class.
-        cd.inheritance_unknown
-            || cd.member_set_incomplete
-            || cd
-                .superclasses
-                .iter()
-                .chain(&cd.mixins)
-                .any(|s| !self.result.all_classes.contains_key(s) && !OO_BASE.contains(&s.as_str()))
+    fn method_set_unknowable(
+        &self,
+        class_q: &str,
+        hierarchy: Option<&super::class_hierarchy::ClassHierarchy>,
+    ) -> bool {
+        let Some(mro) = hierarchy.and_then(|h| h.mro_map.get(class_q)) else {
+            return true;
+        };
+        mro.iter()
+            .any(|ancestor| match self.result.all_classes.get(ancestor) {
+                Some(cd) => {
+                    cd.inheritance_unknown || cd.member_set_incomplete || !cd.filters.is_empty()
+                }
+                None => !is_oo_base(ancestor),
+            })
     }
 
     /// Suppress W123 diagnostics whose command-name contains a
@@ -3010,6 +3160,11 @@ fn return_values_of(cfg: &crate::cfg::Function) -> Vec<String> {
 /// ``ClassDef`` index but are recognised as legitimate
 /// superclasses / mixins for W308 / W308-related gates.
 const OO_BASE: [&str; 2] = ["oo::object", "oo::class"];
+
+/// Whether `name`, as written or `::`-qualified, is one of [`OO_BASE`].
+fn is_oo_base(name: &str) -> bool {
+    OO_BASE.contains(&name.trim_start_matches("::"))
+}
 
 /// Extract the first single-quoted word from a diagnostic
 /// message string, or `None` if the message has no quoted run.

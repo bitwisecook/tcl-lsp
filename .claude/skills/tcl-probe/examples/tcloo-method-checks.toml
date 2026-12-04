@@ -1,0 +1,128 @@
+# TclOO method existence, visibility and arity (#2603, #2604, #2605), each
+# checked against real tclsh. Positions in `codes` are 1-based LINE:COL,
+# exactly as `tcl diag` prints them.
+# Run: python3 .claude/skills/tcl-probe/tcl_probe.py cases .claude/skills/tcl-probe/examples/tcloo-method-checks.toml
+
+[[case]]
+name = "w308-inherited-superclass"
+description = "#2603: a class with a known superclass still has a known method set."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = 'unknown method "zz": must be a or destroy'
+
+[case.files]
+"main.tcl" = '''
+oo::class create A { method a {} {} }
+oo::class create B { superclass A }
+set o [B new]
+$o zz
+'''
+
+[[case.diag]]
+codes = ["W308@4:4"]
+only = true
+
+[[case]]
+name = "w308-inherited-mixin"
+description = "#2603: a known mixin contributes to, and closes, the method set."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = 'unknown method "zz": must be destroy or mm'
+
+[case.files]
+"main.tcl" = '''
+oo::class create M { method mm {} {} }
+oo::class create C { mixin M }
+set o [C new]
+$o zz
+'''
+
+[[case.diag]]
+codes = ["W308@4:4"]
+only = true
+
+[[case]]
+name = "w308-my-in-subclass"
+description = "#2603: `my zz` in a subclass method."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = 'unknown method "zz"'
+
+[case.files]
+"main.tcl" = '''
+oo::class create A { method a {} {} }
+oo::class create B { superclass A; method go {} { my zz } }
+[B new] go
+'''
+
+[[case.diag]]
+codes = ["W308@2:54"]
+only = true
+
+[[case]]
+name = "w308-class-object"
+description = "#2603: a class object answers its class-side methods and create/destroy/new only."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = 'unknown method "mak": must be create, destroy, make or new'
+
+[case.files]
+"main.tcl" = '''
+oo::class create C { self method make {} {} }
+C mak
+'''
+
+[[case.diag]]
+codes = ["W308@2:3"]
+only = true
+
+[[case]]
+name = "w308-new-on-instance"
+description = "#2603: `new` is a class-object method, not an instance one."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = 'unknown method "new": must be destroy'
+
+[case.files]
+"main.tcl" = '''
+oo::class create C {}
+set o [C new]
+$o new
+'''
+
+[[case.diag]]
+codes = ["W308@3:4"]
+only = true
+
+[[case]]
+name = "w308-guards-stay-silent"
+description = "#2603 guards: unknown handler, filter, objdefine, forward, metaclass instance, class-object objdefine, self mixin, and an instance command re-created as a class."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+oo::class create A { method unknown {m args} { return "unk $m" } }
+oo::class create B { superclass A }
+[B new] zz
+oo::class create F { method f {args} { return filtered }; filter f }
+oo::class create G { superclass F }
+[G new] zz
+set o [B new]
+oo::objdefine $o method yy {} {}
+$o yy
+oo::class create W { forward fw string cat }
+[W new] fw x
+oo::class create Meta { superclass oo::class }
+set k [Meta new]
+$k new
+oo::class create K {}
+oo::objdefine K method od {} {}
+K od
+oo::class create Mx { method mm {} {} }
+oo::class create S { self mixin Mx }
+S mm
+oo::class create Cc
+Cc create E
+E destroy
+oo::class create E {}
+E create e1
+'''
+
+[[case.diag]]
+absent = ["W308"]
