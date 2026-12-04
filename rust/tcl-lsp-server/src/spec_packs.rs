@@ -21,7 +21,8 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-pub(super) use tcl_lsp_session::pack_state::PublishedPackSet;
+pub(super) type PublishedPackSet =
+    tcl_lsp_session::pack_state::PublishedPackSet<tcl_spectcl::PackSet>;
 use tcl_registry::CommandRegistry;
 
 use crate::{Backend, studio_source};

@@ -25,7 +25,6 @@ tcl-session = { path = "../tcl-session" }
 tcl-lexer = { path = "../tcl-lexer" }
 tcl-model = { path = "../tcl-model" }
 tcl-registry = { path = "../tcl-registry" }
-tcl-spectcl = { path = "../tcl-spectcl", default-features = false }
 tcl-source-store = { path = "../tcl-source-store" }
 tcl-compiler = { path = "../tcl-compiler" }
 tokio = { version = "1", default-features = false, features = ["sync"] }
