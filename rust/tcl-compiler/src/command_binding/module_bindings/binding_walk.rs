@@ -115,7 +115,7 @@ pub(super) fn collect_binding_states(
         namespace: &crate::ir_helpers::ExecutionNamespace,
         depth: u32,
     ) {
-        if crate::optimiser::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
+        if tcl_source::limits::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
             current.mark_opaque_binding_mutation();
             observe_binding_state(observed, current);
             return;

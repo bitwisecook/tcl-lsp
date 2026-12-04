@@ -1467,8 +1467,8 @@ fn source_argument_words<'a>(
                 .and_then(|braced| braced.get(index))
                 .copied()
                 .unwrap_or(false);
-            if crate::value_transfer::SourceWord::of(Some(word), braced)
-                == crate::value_transfer::SourceWord::Substituted
+            if crate::command_binding::source_word_plans::SourceWord::of(Some(word), braced)
+                == crate::command_binding::source_word_plans::SourceWord::Substituted
             {
                 tcl_registry::InvocationWord::Dynamic
             } else {
@@ -1862,7 +1862,7 @@ fn scan_template(
     barrier: &mut DynamicNameBarrier,
     (depth, config): (u32, LexerConfig),
 ) {
-    use crate::value_transfer::SourceWord;
+    use crate::command_binding::source_word_plans::SourceWord;
     let source = |index: usize| {
         let braced = arg_braced
             .and_then(|b| b.get(index))
@@ -1870,7 +1870,12 @@ fn scan_template(
             .unwrap_or(false);
         SourceWord::of(args.get(index).copied(), braced)
     };
-    match crate::value_transfer::literal_template_plan(commands.registry, command, args, source) {
+    match crate::command_binding::source_word_plans::literal_template_plan(
+        commands.registry,
+        command,
+        args,
+        source,
+    ) {
         Some(plan) => {
             if plan.dynamic && (plan.kinds.variables || plan.kinds.commands) {
                 barrier.reads = true;

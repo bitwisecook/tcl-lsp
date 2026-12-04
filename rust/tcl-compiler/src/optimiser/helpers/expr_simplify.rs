@@ -48,6 +48,7 @@
 //! substitution changed the text *and* none of the AST
 //! rewriters did.
 
+use crate::ssa::DiagnosticVersion;
 use std::collections::HashSet;
 
 use crate::command_binding::ir_facts::CommandTokensBinding;
@@ -487,51 +488,7 @@ fn make_int_literal(value: i64) -> ExprNode {
     }
 }
 
-/// Return `true` when `node` contains any command-substitution
-/// subtree.
-#[must_use]
-pub fn expr_has_command_subst(node: &ExprNode) -> bool {
-    // Public entry: the top of an expression tree is nesting depth 0; the
-    // recursion cap lives in [`expr_has_command_subst_at`].
-    expr_has_command_subst_at(node, 0)
-}
-
-fn expr_has_command_subst_at(node: &ExprNode, depth: u32) -> bool {
-    // Native-stack safety net: past the cap, assume "yes, has a
-    // command substitution" — the conservative direction, since callers use
-    // this to *suppress* an optimisation when a command sub is present, so a
-    // false `true` only forgoes a rewrite, never enables an unsound one.
-    if MAX_EXPR_NODE_DEPTH.exceeded(depth) {
-        return true;
-    }
-    match node {
-        ExprNode::Command { .. } => true,
-        ExprNode::Binary { left, right, .. } => {
-            expr_has_command_subst_at(left, depth + 1)
-                || expr_has_command_subst_at(right, depth + 1)
-        }
-        ExprNode::Unary { operand, .. } => expr_has_command_subst_at(operand, depth + 1),
-        ExprNode::Ternary {
-            condition,
-            true_branch,
-            false_branch,
-        } => {
-            expr_has_command_subst_at(condition, depth + 1)
-                || expr_has_command_subst_at(true_branch, depth + 1)
-                || expr_has_command_subst_at(false_branch, depth + 1)
-        }
-        ExprNode::Call { args, .. } => args.iter().any(|a| expr_has_command_subst_at(a, depth + 1)),
-        // A `"…"` operand substitutes, so a `[cmd]` in it runs: O110 rewrote
-        // `expr {"[incr x]" && 0}` to `0`, losing the `incr` (#2227, found in
-        // review).
-        ExprNode::String { text, .. } => crate::word_subst::quoted_operand_body(text).is_some(),
-        ExprNode::Literal { .. }
-        | ExprNode::Var { .. }
-        | ExprNode::Raw { .. }
-        // A word, not an expression: it holds no command substitution.
-        | ExprNode::CompiledWord { .. } => false,
-    }
-}
+pub use crate::word_subst::expr_has_command_subst;
 
 #[cfg(test)]
 mod tests;

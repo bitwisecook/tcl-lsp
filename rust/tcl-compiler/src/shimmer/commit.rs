@@ -58,227 +58,38 @@ use crate::types::{TypeKind, TypeLattice};
 use tcl_source::limits::MAX_EXPR_NODE_DEPTH;
 use tcl_values::lattice::LatticeValue;
 
+use super::hints::inert_effective_args;
 use super::hints::is_pure_value;
-use super::hints::{inert_effective_args, is_numeric_compatible};
 use crate::value_transfer::FoldedType;
 use tcl_registry::value_transfer::RepresentationEvidence;
 
-/// Upper bound on the tracked may-set — a value committed to more than this
-/// many distinct intreps across paths widens to "unknown" (never fires).
-const MAX_MAY_TYPES: usize = 3;
+pub use tcl_model::commit_state::{CommitState, MAX_MAY_TYPES};
 
-/// The commitment state of one SSA value at one program point.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub struct CommitState {
-    /// Intreps the value may have committed on **some** path here (bounded by
-    /// [`MAX_MAY_TYPES`]; empty ⇒ still pure on every path).
-    may: Vec<TclType>,
-    /// True when **every** executable path here has committed some intrep.
-    all_committed: bool,
-    /// True when the may-set overflowed — the state is unknown and must never
-    /// drive a warning.
-    overflowed: bool,
-    /// Earliest site that committed an intrep, for "first converted here"
-    /// related info.
-    first_span: Option<Span>,
+/// Reconcile a replayed commitment with the captured physical read, with
+/// the closed container alternatives from native numeric evidence.
+trait CapturedRepresentation {
+    fn at_captured_representation(
+        self,
+        representation: Option<tcl_syntax::value::ValueRepresentation>,
+        alternatives: Option<crate::native_numeric::ClosedContainerRepresentations>,
+        already_numeric: bool,
+    ) -> Self;
 }
 
-impl CommitState {
-    /// Reconcile replayed commitment with the actual captured physical read.
-    /// A current native representation supersedes a version's earlier use;
-    /// equal bytes and an unchanged SSA version do not preserve its intrep.
-    /// Closed container possibilities remain cost-only May facts. Missing
-    /// physical evidence cannot recover a stale container commitment.
+impl CapturedRepresentation for CommitState {
     fn at_captured_representation(
-        mut self,
+        self,
         representation: Option<tcl_syntax::value::ValueRepresentation>,
         alternatives: Option<crate::native_numeric::ClosedContainerRepresentations>,
         already_numeric: bool,
     ) -> Self {
-        use tcl_syntax::value::ValueRepresentation;
-        let current = match representation {
-            Some(ValueRepresentation::List) => Some(TclType::List),
-            Some(ValueRepresentation::Dict) => Some(TclType::Dict),
-            Some(ValueRepresentation::String) => return Self::pure(),
-            None | Some(ValueRepresentation::Unknown) => None,
-        };
-        if let Some(current) = current {
-            let first_span = (self.single_committed() == Some(current))
-                .then_some(self.first_span)
-                .flatten();
-            return Self::committed(current, first_span);
-        }
-        if let Some(alternatives) = alternatives {
-            return Self {
-                may: [
-                    (ValueRepresentation::List, TclType::List),
-                    (ValueRepresentation::Dict, TclType::Dict),
-                ]
-                .into_iter()
-                .filter_map(|(representation, ty)| {
-                    alternatives.contains(representation).then_some(ty)
-                })
-                .collect(),
-                all_committed: false,
-                overflowed: false,
-                first_span: None,
-            };
-        }
-        if self
-            .may
-            .iter()
-            .any(|ty| matches!(ty, TclType::List | TclType::Dict))
-        {
-            self.all_committed = false;
-            self.may
-                .retain(|ty| !matches!(ty, TclType::List | TclType::Dict));
-            self.first_span = None;
-        }
-        if !already_numeric
-            && self.may.iter().any(|ty| {
-                matches!(
-                    ty,
-                    TclType::Int | TclType::Double | TclType::Numeric | TclType::Boolean
-                )
-            })
-        {
-            self.all_committed = false;
-            self.may.retain(|ty| {
-                !matches!(
-                    ty,
-                    TclType::Int | TclType::Double | TclType::Numeric | TclType::Boolean
-                )
-            });
-            self.first_span = None;
-        }
-        self
-    }
-
-    /// The pure (uncommitted-on-every-path) state.
-    #[must_use]
-    pub fn pure() -> Self {
-        Self::default()
-    }
-
-    /// A state committed to `t` on every path.
-    #[must_use]
-    pub fn committed(t: TclType, span: Option<Span>) -> Self {
-        Self {
-            may: vec![t],
-            all_committed: true,
-            overflowed: false,
-            first_span: span,
-        }
-    }
-
-    /// Record a read of this value at a position requiring intrep `t`: the
-    /// runtime converts (or the command errors and execution stops), so the
-    /// post-state is committed to exactly `t` on the paths through here.
-    ///
-    /// **Unless the value already satisfies the read.** A numeric-family
-    /// intrep is read in place by the whole `Tcl_Get*FromObj` family, so a
-    /// compatible read installs nothing and the cached representation
-    /// survives it — verified on tclsh 8.6.16: after
-    /// `set d [expr {1.0 + 1.5}]`, `expr {$d && 1}` leaves `d` holding the
-    /// very same `tclDoubleType` intrep, and a later `incr d` therefore still
-    /// raises `expected integer but got "2.5"`. Overwriting the state with
-    /// the *expectation* rather than keeping the *representation* lost that:
-    /// the pair was recorded as Boolean, which `must_pay(Int)` then found
-    /// integer-compatible, and the genuine `Double` → `Int` mismatch went
-    /// unreported.
-    pub fn commit(&mut self, t: TclType, span: Span) {
-        if self.first_span.is_none() {
-            self.first_span = Some(span);
-        }
-        if self.satisfies(t) {
-            return;
-        }
-        self.may.clear();
-        self.may.push(t);
-        self.all_committed = true;
-        self.overflowed = false;
-    }
-
-    /// Whether every intrep this value may hold already answers a read
-    /// requiring `t` without converting — the condition under which
-    /// [`Self::commit`] leaves the state alone. The inverse of
-    /// [`Self::must_pay`] over the *whole* may-set rather than its negation:
-    /// `must_pay` asks "does every path pay?", this asks "does no path pay?",
-    /// and a mixed state answers neither.
-    fn satisfies(&self, t: TclType) -> bool {
-        self.all_committed
-            && !self.overflowed
-            && !self.may.is_empty()
-            && self
-                .may
-                .iter()
-                .all(|&c| c == t || is_numeric_compatible(c, t))
-    }
-
-    /// Whether **every** executable path to this point pays a conversion for a
-    /// read requiring `expected` — committed on all paths, and no possible
-    /// committed intrep satisfies the requirement (numeric-family intreps are
-    /// interchangeable, mirroring the detectors' compatibility rule).
-    #[must_use]
-    pub fn must_pay(&self, expected: TclType) -> bool {
-        self.all_committed
-            && !self.overflowed
-            && !self.may.is_empty()
-            && !self
-                .may
-                .iter()
-                .any(|&t| t == expected || is_numeric_compatible(t, expected))
-    }
-
-    /// The single committed intrep when exactly one is possible — the precise
-    /// `from_type` for a fired warning.
-    #[must_use]
-    pub fn single_committed(&self) -> Option<TclType> {
-        (self.all_committed && !self.overflowed && self.may.len() == 1).then(|| self.may[0])
-    }
-
-    /// The single intrep the value *may* have committed, even when some path
-    /// is still pure — the steady-state rep of a loop-carried value whose
-    /// entry re-joins the pure preheader each iteration (`llength $l` /
-    /// `dict size $l` alternating: at the `llength`, `may = {Dict}` from the
-    /// back edge though the first iteration arrives pure).
-    #[must_use]
-    pub fn single_may(&self) -> Option<TclType> {
-        (!self.overflowed && self.may.len() == 1).then(|| self.may[0])
-    }
-
-    /// The committed intreps possibly held here, for the path-dependent
-    /// wording of a merge-of-different-commitments warning.
-    #[must_use]
-    pub fn may_types(&self) -> &[TclType] {
-        if self.overflowed { &[] } else { &self.may }
-    }
-
-    /// The site that first committed an intrep, when known.
-    #[must_use]
-    pub fn first_span(&self) -> Option<Span> {
-        self.first_span
-    }
-
-    /// Join with another predecessor's exit state (control-flow merge): the
-    /// may-sets union (bounded), and the value is all-paths-committed only when
-    /// both sides are.
-    pub(crate) fn join(&mut self, other: &Self) {
-        self.all_committed &= other.all_committed;
-        self.overflowed |= other.overflowed;
-        for &t in &other.may {
-            if !self.may.contains(&t) {
-                if self.may.len() >= MAX_MAY_TYPES {
-                    self.overflowed = true;
-                    break;
-                }
-                self.may.push(t);
-            }
-        }
-        self.first_span = match (self.first_span, other.first_span) {
-            (Some(a), Some(b)) => Some(if b.start() < a.start() { b } else { a }),
-            (a, b) => a.or(b),
-        };
+        CommitState::at_captured_representation_with(
+            self,
+            representation,
+            alternatives
+                .map(|alternatives| move |representation| alternatives.contains(representation)),
+            already_numeric,
+        )
     }
 }
 
@@ -708,10 +519,7 @@ fn join_entry<E: std::hash::BuildHasher>(
                 // Normal operand conversion promises do not describe an error
                 // partway through a command's reads. An exceptional edge can
                 // retain any prior/partially converted representation.
-                CommitState {
-                    overflowed: true,
-                    ..CommitState::default()
-                }
+                CommitState::unknown()
             } else {
                 block_exit
                     .get(p)

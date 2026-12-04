@@ -44,6 +44,7 @@ use crate::expr_ast::ExprNode;
 mod command_words;
 mod evaluated_substitutions;
 mod nested_bodies;
+mod substitution_inventory;
 mod substitution_surfaces;
 mod variable_effects;
 
@@ -64,6 +65,10 @@ pub(crate) use evaluated_substitutions::{
 };
 pub(crate) use nested_bodies::{
     nested_bodies, nested_execution_bodies, requires_runtime_command_namespace,
+};
+pub(crate) use substitution_inventory::{
+    invocation_facts, invocation_facts_from_tokens, original_substitution_invocations,
+    statement_needs_original_substitution_inventory,
 };
 use substitution_surfaces::collect_expr_command_surface_refs;
 pub use substitution_surfaces::expr_has_command;

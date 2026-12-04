@@ -55,8 +55,8 @@ use tcl_lexer::Span;
 use crate::command_binding::ir::Statement;
 use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::compilation_unit::FunctionUnit;
-use crate::lowering_hooks::word_content_base;
 use crate::ssa::{Symbol, Version};
+use crate::word_subst::word_content_base;
 
 /// One constant definition contributing to a variable's value at a use
 /// point.

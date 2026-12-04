@@ -21,6 +21,7 @@
 use super::{W307Ctx, W307FunctionRange};
 use crate::analyser::state::Analyser;
 use crate::command_binding::ir_facts::CommandTokensBinding;
+use crate::ssa::DiagnosticVersion;
 use rustc_hash::FxHashMap;
 use std::collections::{HashMap, HashSet};
 use tcl_core_types::BodyFrameId;

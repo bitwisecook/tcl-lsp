@@ -79,26 +79,20 @@ impl DeclarationReadOccurrenceAdvice {
         &self.spelling
     }
 
-    /// Existing symbolic value at this diagnostic boundary, conditional on
-    /// the original declaration-local name retaining that value. No SSA
-    /// definition, use, physical address or executable dependency is added.
-    pub(crate) fn diagnostic_version(
+    /// Whether the statement at a diagnostic boundary, given its source
+    /// tokens, still issues this original read occurrence. No SSA definition,
+    /// use, physical address or executable dependency is added.
+    pub(crate) fn issued_at(
         &self,
-        ssa: &crate::ssa::SsaFunction,
-        block: crate::command_binding::cfg::BlockId,
-        index: usize,
+        tokens: &crate::command_binding::ir::CommandTokens,
         registry: tcl_registry::facts::FactView<'_>,
-    ) -> Option<(crate::ssa::Symbol, crate::ssa::Version)> {
-        let tokens = crate::ssa::SsaSourceView::at_statement(ssa, block, index).source_tokens()?;
-        let binding = tokens.source_binding()?;
-        if binding.invocation_site()? != &self.invocation
-            || !binding
-                .declaration_read_occurrences(registry, tokens)?
-                .contains(self)
-        {
-            return None;
-        }
-        symbolic_version(ssa, block, index, &self.name)
+    ) -> bool {
+        tokens.source_binding().is_some_and(|binding| {
+            binding.invocation_site() == Some(&self.invocation)
+                && binding
+                    .declaration_read_occurrences(registry, tokens)
+                    .is_some_and(|occurrences| occurrences.contains(self))
+        })
     }
 }
 
@@ -107,46 +101,20 @@ impl DeclarationVariableOperandAdvice {
         &self.name
     }
 
-    pub(crate) fn diagnostic_version(
+    /// Whether the statement at a diagnostic boundary, given its source
+    /// tokens, still issues this original operand advice.
+    pub(crate) fn issued_at(
         &self,
-        ssa: &crate::ssa::SsaFunction,
-        block: crate::command_binding::cfg::BlockId,
-        index: usize,
+        tokens: &crate::command_binding::ir::CommandTokens,
         registry: tcl_registry::facts::FactView<'_>,
-    ) -> Option<(crate::ssa::Symbol, crate::ssa::Version)> {
-        let tokens = crate::ssa::SsaSourceView::at_statement(ssa, block, index).source_tokens()?;
-        let binding = tokens.source_binding()?;
-        if binding.invocation_site()? != &self.invocation
-            || binding
-                .declaration_variable_operand_advice(registry, tokens, &self.word)?
-                .name
-                != self.name
-        {
-            return None;
-        }
-        symbolic_version(ssa, block, index, &self.name)
+    ) -> bool {
+        tokens.source_binding().is_some_and(|binding| {
+            binding.invocation_site() == Some(&self.invocation)
+                && binding
+                    .declaration_variable_operand_advice(registry, tokens, &self.word)
+                    .is_some_and(|current| current.name == self.name)
+        })
     }
-}
-
-pub(in super::super) fn symbolic_version(
-    ssa: &crate::ssa::SsaFunction,
-    block: crate::command_binding::cfg::BlockId,
-    index: usize,
-    name: &str,
-) -> Option<(crate::ssa::Symbol, crate::ssa::Version)> {
-    let symbol = ssa.cell_symbol(name)?;
-    let block = ssa.blocks.get(&block)?;
-    let version = if index == usize::MAX {
-        block.exit_versions.get(&symbol).copied()?
-    } else {
-        block.statements.get(index)?;
-        block.statements[..index]
-            .iter()
-            .rev()
-            .find_map(|statement| statement.defs.get(&symbol).copied())
-            .or_else(|| block.entry_versions.get(&symbol).copied())?
-    };
-    Some((symbol, version))
 }
 
 impl SourceCommandBindings {

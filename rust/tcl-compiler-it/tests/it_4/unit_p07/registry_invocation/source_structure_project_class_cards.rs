@@ -29,6 +29,7 @@ use tcl_compiler::analyser::types::AnalysisResult; // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 use tcl_compiler::analyser::state::Analyser;
+use tcl_compiler::object_types::original_project_receiver_class_in_unit;
 use tcl_compiler::registry_invocation::source_structure::*;
 
 fn receiver(

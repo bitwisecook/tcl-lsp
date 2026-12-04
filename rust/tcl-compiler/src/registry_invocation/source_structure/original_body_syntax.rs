@@ -35,7 +35,7 @@ pub struct OriginalBodySyntaxInventory {
     image: SourceImage,
     input: ResolvedAnalysisInput,
     realm: Arc<crate::realm::CommandBindingRealm>,
-    request: crate::compilation_unit::OriginalOptimiserSourceOrigin,
+    request: crate::command_binding::OriginalSourceRequestIdentity,
     retained: Arc<crate::command_binding::RetainedSourceModuleBindings>,
     commands: Vec<CommandTokens>,
     source_commands: Vec<CommandTokens>,
@@ -127,9 +127,8 @@ impl OriginalBodySyntaxInventory {
             "capture.request",
             None,
             None,
-            analysis.original_optimiser_request_owner(source, registry),
-        )?
-        .clone();
+            analysis.original_optimiser_request_identity(source, registry),
+        )?;
         let module = trace_body_syntax_option(
             "capture.unit",
             None,
@@ -330,8 +329,8 @@ impl OriginalBodySyntaxInventory {
             return false;
         };
         analysis
-            .original_optimiser_request_owner(source, registry)
-            .is_some_and(|current| self.request.same_request_allocation(current))
+            .original_optimiser_request_identity(source, registry)
+            .is_some_and(|current| self.request.same_request_allocation(&current))
             && source.as_bytes() == self.image.bytes()
             && analysis.resolved_input() == Some(&self.input)
             && analysis.matches_original_source_image(&self.image, self.input.lexer_config())

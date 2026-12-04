@@ -545,7 +545,7 @@ fn emit_retained_invocation_warnings<S: std::hash::BuildHasher, H: std::hash::Bu
                 crate::registry_invocation::original_source_taint_read_operands(
                     context.registry,
                     context.source.metadata?,
-                    source,
+                    source.source_tokens(),
                     tokens,
                 )
             })

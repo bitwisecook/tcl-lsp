@@ -76,7 +76,7 @@ pub fn try_lower_expr(cmd: &LoweringCommand<'_>) -> Option<Statement> {
     // a verbatim source slice (see `word_content_base`) so consumers can map
     // expression-AST leaf offsets to source operand spans.
     let expr_base = cmd.tokens.as_ref().and_then(|t| {
-        crate::lowering_hooks::word_content_base(
+        crate::word_subst::word_content_base(
             *t.argv.get(1)?,
             t.single_token_word.get(1).copied().unwrap_or(false),
             &cmd.args[0],
@@ -236,7 +236,7 @@ fn lower_return_value(
                         cmd.lexer_config,
                     ));
                     expr_base = cmd.tokens.as_ref().and_then(|tokens| {
-                        let base = crate::lowering_hooks::word_content_base(
+                        let base = crate::word_subst::word_content_base(
                             *tokens.argv.get(1)?,
                             tokens.single_token_word.get(1).copied().unwrap_or(false),
                             inner,

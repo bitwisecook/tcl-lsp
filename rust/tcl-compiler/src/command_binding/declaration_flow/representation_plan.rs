@@ -389,7 +389,7 @@ impl Builder<'_> {
         let texts = Self::representation_argument_texts(tokens);
         let (relation, prior_target, target, coercion, list_append, list_index) = words
             .with_source_schema(&context, |schema| {
-                let view = crate::value_transfer::view_of(
+                let view = crate::command_binding::source_word_plans::view_of(
                     schema,
                     &texts,
                     &argument_words,
@@ -399,7 +399,9 @@ impl Builder<'_> {
                     script_encoding: input.script_encoding(),
                     ..AnalysisContext::detached(Some(input.unit_profile()))
                 };
-                let structure = crate::value_transfer::StructureInputs::new(view, &analysis);
+                let structure = crate::command_binding::source_word_plans::StructureInputs::new(
+                    view, &analysis,
+                );
                 let relation =
                     schema.semantics.value.semantics().and_then(|semantics| {
                         semantics.conditional_source_representation(&structure)

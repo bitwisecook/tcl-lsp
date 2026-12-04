@@ -314,6 +314,7 @@ pub(crate) use read_declaration::OriginalProcedureReadDeclaration;
 pub(super) use source_operand_layout::{
     OriginalDeclarationSourceOperandLayout, OriginalDeclarationSourceOperation,
 };
+pub(crate) use static_read_alternatives::DirectSourceReadPoint;
 use static_read_alternatives::trace_static_read_refusal;
 
 /// A sealed declaration in the independently retained Logical source model.

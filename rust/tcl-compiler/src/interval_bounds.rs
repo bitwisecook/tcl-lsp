@@ -34,6 +34,7 @@
 //! finding is reported **only** when the *whole* interval lies outside the valid
 //! range — never on "might be out of range".
 
+use crate::ssa::DiagnosticVersion;
 use std::collections::HashMap;
 use tcl_core_types::DiagCode;
 use tcl_dialect::{NumberSyntax, StringCharacterModel};

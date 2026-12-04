@@ -25,7 +25,9 @@ use super::{
     VarStorage,
 };
 use crate::ssa::{SsaIncomingSlotRead, SsaSourceView};
-use crate::var_escape::original_slots::OriginalDeclaredProcedureArgumentSlots;
+use crate::var_escape::original_slots::{
+    DeclaredArgumentIncomingRead, OriginalDeclaredProcedureArgumentSlots,
+};
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 use tcl_registry::facts::FactView;

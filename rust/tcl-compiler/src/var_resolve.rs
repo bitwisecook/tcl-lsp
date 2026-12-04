@@ -979,5 +979,33 @@ impl ResolveContext {
     }
 }
 
+/// Canonical entry frame for an iRules handler. Host namespaces provide
+/// namespace availability only; they do not imply values or prior writers.
+#[must_use]
+pub fn event_resolve_context(event: &str) -> ResolveContext {
+    let mut entry = ResolveContext::for_namespace("::");
+    entry.hosted_execution_context = Some(tcl_registry::f5::BigIpExecutionContext::TmmIRule);
+    let frame = tcl_registry::events::EventRegistry::build().variable_frame(event);
+    entry.frame_kind = if frame == tcl_registry::events::EventVariableFrame::InitialisationNamespace
+    {
+        VariableFrameKind::Global
+    } else {
+        VariableFrameKind::Local
+    };
+    entry.dynamic_bindings = frame == tcl_registry::events::EventVariableFrame::Unknown;
+    // A connection event can receive values from earlier handlers or the host.
+    // Their unknown contents do not make the local physical bindings dynamic.
+    // Explicit stores and unsets still publish precise presence afterwards.
+    if frame != tcl_registry::events::EventVariableFrame::InitialisationNamespace {
+        entry.contents_world = ContentsWorld::Unknown;
+    }
+    entry.known_namespaces.extend(
+        tcl_registry::f5::runtime_namespaces(tcl_registry::f5::BigIpExecutionContext::TmmIRule)
+            .iter()
+            .map(|namespace| (*namespace).to_owned()),
+    );
+    entry
+}
+
 #[cfg(test)]
 mod tests;

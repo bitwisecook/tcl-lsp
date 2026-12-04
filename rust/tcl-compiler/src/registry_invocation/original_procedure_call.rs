@@ -146,7 +146,7 @@ pub fn original_authored_procedure_calls_for_module<'a>(
             return Some(shape);
         }
         let arguments =
-            crate::var_escape::original_slots::OriginalDeclaredProcedureArgumentSlots::from_module(
+            crate::command_binding::argument_slots::OriginalDeclaredProcedureArgumentSlots::from_module(
                 module, procedure,
             )?;
         Some(tcl_syntax::formal_params::formal_argument_count_shape(

@@ -190,9 +190,17 @@ impl StaticReadUseScope<'_> {
         span: tcl_lexer::Span,
     ) -> bool {
         std::ptr::eq(view.function(), self.ssa)
-            && self
-                .source
-                .may_select_direct_source_read(view, symbol, name, span)
+            && self.source.may_select_direct_source_read(
+                crate::command_binding::DirectSourceReadPoint {
+                    cell_key: view.function().cell_key(symbol),
+                    source_symbol_matches: view
+                        .source_names()
+                        .map(|names| names.get(name) == Some(&symbol)),
+                    tokens: view.source_tokens(),
+                },
+                name,
+                span,
+            )
     }
 }
 

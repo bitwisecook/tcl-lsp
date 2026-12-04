@@ -67,8 +67,10 @@ use tcl_source::words::WordExpr;
 use tcl_source::words::WordPart;
 
 mod checked_inventory;
+mod command_substitution;
 mod dependency_regions;
 mod nested_words;
+mod single_expr;
 mod source_expressions;
 
 pub use checked_inventory::checked_lifted_calls;
@@ -78,8 +80,15 @@ pub(crate) use checked_inventory::{
     checked_original_lifted_calls_with_logical_source_input,
     checked_original_lifted_calls_with_metadata_context,
 };
+pub use command_substitution::{
+    expr_has_command_subst, parse_command_substitution_with_config,
+    parse_command_substitution_with_spans_and_config,
+};
 pub(crate) use dependency_regions::original_source_dependency_regions;
 pub use nested_words::{NestedWordsDecline, nested_command_words, whole_word_command_tokens};
+pub(crate) use single_expr::{
+    extract_single_expr_arg_with_binding, extract_single_expr_arg_with_config, word_content_base,
+};
 pub use source_expressions::{LiftedSourceExpression, lifted_source_expressions};
 pub(crate) use source_expressions::{
     lifted_representation_expressions_with_metadata_context,
@@ -303,7 +312,7 @@ fn entered_expression_evaluation(
     if head.provenance != Provenance::Source || head.span.start() != site.offset {
         return None;
     }
-    let base = crate::lowering_hooks::word_content_base(
+    let base = crate::word_subst::word_content_base(
         *tokens.argv.get(1)?,
         tokens.single_token_word.get(1).copied()?,
         text,
@@ -825,7 +834,7 @@ fn push_substitution(
         return;
     }
     let Some((command, args_with_spans)) =
-        crate::value_shapes::parse_command_substitution_with_spans_and_config(spelling, config)
+        parse_command_substitution_with_spans_and_config(spelling, config)
     else {
         out.incomplete = true;
         return;

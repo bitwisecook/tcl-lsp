@@ -48,6 +48,17 @@ pub(super) fn trace_static_read_refusal<T>(stage: &str, value: Option<T>) -> Opt
     value
 }
 
+/// What a positioned SSA query sees at one direct source read: the read
+/// symbol's cell key, whether the point's source names map the read's name
+/// to that symbol (`None` when the point has no source names), and the
+/// point's source tokens.
+#[derive(Clone, Copy)]
+pub(crate) struct DirectSourceReadPoint<'a> {
+    pub(crate) cell_key: Option<&'a tcl_names::variable::VariableCellKey>,
+    pub(crate) source_symbol_matches: Option<bool>,
+    pub(crate) tokens: Option<&'a crate::command_binding::ir::CommandTokens>,
+}
+
 impl OriginalProcedureStaticReadAlternatives {
     #[cfg(debug_assertions)]
     pub(crate) fn trace_static_read_cell(
@@ -162,18 +173,16 @@ impl OriginalProcedureStaticReadAlternatives {
     /// an authored compatibility key into a native address or an existing value.
     pub(crate) fn may_select_direct_source_read(
         &self,
-        view: crate::ssa::SsaSourceView<'_>,
-        symbol: crate::ssa::Symbol,
+        point: DirectSourceReadPoint<'_>,
         name: &str,
         span: tcl_lexer::Span,
     ) -> bool {
-        self.direct_source_read(view, symbol, name, span).is_some()
+        self.direct_source_read(point, name, span).is_some()
     }
 
     fn direct_source_read(
         &self,
-        view: crate::ssa::SsaSourceView<'_>,
-        symbol: crate::ssa::Symbol,
+        point: DirectSourceReadPoint<'_>,
         name: &str,
         span: tcl_lexer::Span,
     ) -> Option<()> {
@@ -181,7 +190,7 @@ impl OriginalProcedureStaticReadAlternatives {
             "source_read_scope",
             self.may_select_static(name, span).then_some(())
         );
-        let key = static_read_guard!("cell_key", view.function().cell_key(symbol));
+        let key = static_read_guard!("cell_key", point.cell_key);
         static_read_guard!(
             "cell_owner",
             (matches!(key, tcl_names::variable::VariableCellKey::Authored(_))
@@ -190,10 +199,9 @@ impl OriginalProcedureStaticReadAlternatives {
         );
         static_read_guard!(
             "source_symbol",
-            (static_read_guard!("source_names", view.source_names()).get(name) == Some(&symbol))
-                .then_some(())
+            static_read_guard!("source_names", point.source_symbol_matches).then_some(())
         );
-        let tokens = static_read_guard!("source_tokens", view.source_tokens());
+        let tokens = static_read_guard!("source_tokens", point.tokens);
         let binding = static_read_guard!("source_binding", tokens.source_binding());
         static_read_guard!(
             "analysis_owner",

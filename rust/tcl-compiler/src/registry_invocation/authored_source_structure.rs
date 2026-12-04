@@ -598,22 +598,26 @@ impl AuthoredSourceTaintInvocation {
             && authored_script_scalar_context_is_quiet(&self.tokens)
     }
 
-    /// Independent readonly literal advice. Raw source SSA taint stays unknown.
+    /// Independent readonly literal advice at a point whose source tokens are
+    /// `point`; `coverage` is the point's literal read coverage. Raw source
+    /// SSA taint stays unknown.
     pub(crate) fn literal_read_coverage(
         &self,
-        point: crate::ssa::SsaSourceView<'_>,
-        key: Option<crate::ssa::ValueKey>,
+        point: Option<&CommandTokens>,
+        coverage: impl FnOnce() -> Option<bool>,
     ) -> Option<bool> {
         self.matches_point(point).then_some(())?;
         if self.conditional.is_some() {
             return Some(false);
         }
-        let complete = point.original_script_literal_read_coverage(key)?;
+        let complete = coverage()?;
         Some(complete && self.has_closed_scalar_read_context())
     }
 
-    pub(crate) fn matches_point(&self, point: crate::ssa::SsaSourceView<'_>) -> bool {
-        let Some(tokens) = point.source_tokens() else {
+    /// Whether the point whose source tokens are `point` is this invocation,
+    /// issued by the same analysis.
+    pub(crate) fn matches_point(&self, point: Option<&CommandTokens>) -> bool {
+        let Some(tokens) = point else {
             return false;
         };
         let issued = tokens

@@ -261,3 +261,15 @@ impl FunctionUnit {
         })
     }
 }
+
+impl crate::command_binding::OriginalFunctionMetadataOwner for FunctionUnit {
+    fn source_metadata_input(&self) -> Option<&tcl_model::input::ResolvedAnalysisInput> {
+        Self::source_metadata_input(self)
+    }
+    fn has_invocation_metadata_context(&self, registry: tcl_registry::facts::FactView<'_>) -> bool {
+        self.invocation_metadata_context(registry).is_some()
+    }
+    fn source_lexer_config(&self) -> tcl_lexer::LexerConfig {
+        Self::source_lexer_config(self)
+    }
+}

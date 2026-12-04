@@ -36,6 +36,8 @@ use tcl_values::expr::{FoldPolicy, TclValue, format_tcl_value_with_policy};
 use tcl_values::lattice::{ConstValue, LatticeValue};
 use tcl_values::references::variable_name;
 
+pub(super) use crate::command_binding::source_word_plans::word_parts;
+
 /// The lattice's answer for one SSA value as a fact view.
 fn lattice_to_fact(value: &LatticeValue, identity: Option<ValueIdentity>) -> FactView {
     match value {
@@ -717,51 +719,4 @@ impl<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher> LatticeInputs<'_, S
         }
         FactView::Exact(ExactValue::from_literal_bytes(bytes), None)
     }
-}
-
-/// A substituted word's structure: its literal runs (decoded), variable
-/// reads and script regions, each with its span in the word.
-pub(super) fn word_parts(text: &str, config: LexerConfig) -> Result<Vec<WordPart>, DeclineReason> {
-    use tcl_lexer::word_parts::{SubstFlags, WordPart as Part, decompose_spanned};
-    let span = |start: usize, end: usize| {
-        Span::new(
-            u32::try_from(start).unwrap_or(u32::MAX),
-            u32::try_from(end).unwrap_or(u32::MAX),
-        )
-    };
-    decompose_spanned(text.as_bytes(), SubstFlags::default(), config)
-        .into_iter()
-        .map(|spanned| {
-            let at = span(spanned.start, spanned.end);
-            match spanned.part {
-                Part::Text(run) => Ok(WordPart::Literal {
-                    span: at,
-                    text: String::from_utf8(run.into_owned())
-                        .map_err(|_| DeclineReason::NotText)?,
-                }),
-                Part::Variable(reference) => {
-                    let base = std::str::from_utf8(reference.name)
-                        .map_err(|_| DeclineReason::NotText)?
-                        .to_owned();
-                    let element = match variable_name(&reference)? {
-                        name if name == base => None,
-                        name => Some(name[base.len() + 1..name.len() - 1].to_owned()),
-                    };
-                    Ok(WordPart::VariableRead {
-                        span: at,
-                        name: base,
-                        element,
-                    })
-                }
-                Part::Command(script) => Ok(WordPart::Script {
-                    span: at,
-                    script: std::str::from_utf8(script)
-                        .map_err(|_| DeclineReason::NotText)?
-                        .to_owned(),
-                }),
-                Part::Expression(_) => Err(DeclineReason::Unsupported),
-                Part::ParseError(_) => Err(DeclineReason::WrongRepresentation),
-            }
-        })
-        .collect()
 }

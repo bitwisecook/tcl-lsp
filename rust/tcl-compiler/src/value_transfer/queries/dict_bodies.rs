@@ -95,11 +95,11 @@ fn dict_body_plan_with_metadata_context(
             .map(|index| invocation.argument_literal(index).unwrap_or_default())
             .collect();
         let borrowed: Vec<_> = texts.iter().map(String::as_str).collect();
-        let mut inputs = StructureInputs::new(
+        let inputs = StructureInputs::new(
             view_of(resolved, &borrowed, &words, InvocationLayout::Source),
             &context,
-        );
-        inputs.prior = prior;
+        )
+        .with_prior(prior);
         let PlanAnswer::Body {
             binders,
             reconcile: tcl_registry::value_transfer::Reconcile::WriteBackKeys(dict),

@@ -35,8 +35,8 @@ use tcl_registry::value_transfer::{
 };
 
 use crate::registry_invocation::source_structure::OriginalRegistryWords;
-use crate::shimmer::commit::CommitState;
 use crate::signature_scan::variable_symbol::SignatureSourceVariableSymbol;
+use tcl_model::commit_state::CommitState;
 
 /// One evaluated operand snapshot, independent of later writes to its source.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

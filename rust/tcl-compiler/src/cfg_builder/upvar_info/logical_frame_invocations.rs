@@ -23,6 +23,7 @@ use super::body_walk::walk_script;
 use super::frame_commands::widen_beyond_caller;
 use super::selected_frame_bodies::record_upframe_body_at_depth;
 use super::{LogicalFrameScan, UpvarBindings, UpvarInfo};
+use crate::cfg_builder::LogicalFrameSourceBody;
 use crate::command_binding::ResolvedFrameBodySelection;
 use crate::command_binding::ir::{Script, Statement};
 use crate::command_binding::ir_facts::CommandTokensBinding;

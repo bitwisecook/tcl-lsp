@@ -81,8 +81,9 @@ mod run_records;
 mod scripts;
 mod statements;
 
+pub(crate) use crate::command_binding::source_word_plans::place_named;
 use argument_words::{OperandSource, typed_node_commands};
-pub(crate) use argument_words::{literal_token_value, recorded_word_value, view_of};
+pub(crate) use argument_words::{literal_token_value, recorded_word_value};
 pub use context_key::{AnalysisContextKey, ConnectionScoped};
 pub(crate) use enumeration_state::StateStep;
 use expressions::Expression;
@@ -101,9 +102,8 @@ pub(crate) use lattice_inputs::{
 };
 pub(crate) use procedure_calls::summary_steps;
 pub(crate) use queries::{
-    DictBinder, StructureInputs, WordForm, cell_update_range_model,
-    dict_body_operand_with_metadata_context, dict_body_with_metadata_context, literal_keyed_update,
-    literal_selection, proven_return_word_value_with_facts,
+    DictBinder, WordForm, cell_update_range_model, dict_body_operand_with_metadata_context,
+    dict_body_with_metadata_context, literal_selection, proven_return_word_value_with_facts,
     proven_substituted_word_value_with_facts, proven_word_value_with_facts,
     resolved_body_absorbs_completion, resolved_cell_update, resolved_iteration_plan,
     resolved_literal_semantics, selected_iteration_plan, source_template_plan,
@@ -1110,20 +1110,6 @@ fn element_place(base: &PlaceRef, key: &str) -> Result<PlaceRef, DeclineReason> 
             key: key.to_owned(),
         },
     })
-}
-
-/// A place for a normalised name.
-pub(crate) fn place_named(name: &str) -> PlaceRef {
-    let kind = crate::naming::split_element_ref(name).map_or(PlaceKind::Scalar, |(base, key)| {
-        PlaceKind::Element {
-            base: base.to_owned(),
-            key: key.to_owned(),
-        }
-    });
-    PlaceRef {
-        name: name.to_owned(),
-        kind,
-    }
 }
 
 /// Split a command-substitution body into `(head_word, rest)`. `rest` is

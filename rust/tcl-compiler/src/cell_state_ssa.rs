@@ -229,7 +229,7 @@ fn collect_statement_accesses(
         || selected
             .iter()
             .any(|(location, writes, _)| *writes && location.observed)
-        || (crate::memory_ssa::is_clobber_with_metadata_context(
+        || (crate::place_bridge::is_clobber_with_metadata_context(
             statement,
             registry,
             points

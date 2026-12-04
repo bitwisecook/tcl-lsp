@@ -49,8 +49,11 @@ pub(super) fn retain_keyed_update_store(
         return;
     };
     let mut captured = None;
-    let Some(updated) =
-        crate::value_transfer::literal_keyed_update(context.registry, head, &args, |name| {
+    let Some(updated) = crate::command_binding::source_word_plans::literal_keyed_update(
+        context.registry,
+        head,
+        &args,
+        |name| {
             let receiver = crate::var_resolve::resolve_literal_access(
                 name,
                 &before.source_variables,
@@ -79,8 +82,8 @@ pub(super) fn retain_keyed_update_store(
                 .to_owned();
             captured = Some((name.to_owned(), writer));
             Some(initial)
-        })
-    else {
+        },
+    ) else {
         return;
     };
     let Some((name, writer)) = captured else {

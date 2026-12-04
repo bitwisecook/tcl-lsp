@@ -203,18 +203,44 @@ pub trait BodyReport: std::fmt::Debug + Send + Sync {
         words: Option<&OriginalRegistryWords>,
     );
 
-    /// The optimiser request the report's unit was built for.
-    fn original_optimiser_request_owner(
+    /// The identity of the optimiser request the report's unit was built for.
+    fn original_optimiser_request_identity(
         &self,
         source: &str,
         registry: FactView<'_>,
-    ) -> Option<&crate::compilation_unit::OriginalOptimiserSourceOrigin>;
+    ) -> Option<OriginalSourceRequestIdentity>;
     /// The IR module of the report's own unit, rebuilt from that request.
     fn original_optimiser_source_module(
         &self,
         source: &str,
         registry: FactView<'_>,
     ) -> Option<Module>;
+}
+
+/// The identity of one retained source-build request, compared by the
+/// allocation its issuer retains and never by value. Binding holds it only to
+/// ask whether a later report was built for the same request; the request's
+/// contents stay with the unit build that issued it.
+#[derive(Clone)]
+pub struct OriginalSourceRequestIdentity(Arc<dyn std::any::Any + Send + Sync>);
+
+impl OriginalSourceRequestIdentity {
+    /// The identity of the request `issuer` retains.
+    pub(crate) fn of_allocation(issuer: Arc<dyn std::any::Any + Send + Sync>) -> Self {
+        Self(issuer)
+    }
+
+    /// Whether `other` names the same retained request allocation.
+    pub(crate) fn same_request_allocation(&self, other: &Self) -> bool {
+        std::ptr::addr_eq(Arc::as_ptr(&self.0), Arc::as_ptr(&other.0))
+    }
+}
+
+impl std::fmt::Debug for OriginalSourceRequestIdentity {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("OriginalSourceRequestIdentity")
+            .finish_non_exhaustive()
+    }
 }
 
 /// A sealed pair of current reports whose complete diagnostic outputs
