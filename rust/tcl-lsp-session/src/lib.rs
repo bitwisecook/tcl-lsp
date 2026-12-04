@@ -46,6 +46,7 @@ pub mod rt;
 pub mod serve_error;
 pub mod setting_parsers;
 pub mod source_inputs;
+pub mod source_publication;
 pub mod token_refresh;
 pub mod token_state;
 pub mod tracked_locks;

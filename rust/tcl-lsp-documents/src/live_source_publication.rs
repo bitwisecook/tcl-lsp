@@ -18,14 +18,9 @@
 
 //! Commit live source inputs and their project membership.
 
-use std::collections::{HashMap, HashSet};
-
-use ls_types::Uri;
-use tcl_lsp_session::project_configuration::sync_db_project_membership_with_configurations;
-use tcl_lsp_session::source_inputs::{PublishedSourcePaths, set_admitted_db_sources_locked};
-use tcl_lsp_session::tracked_locks::TrackedMutexGuard;
+use tcl_lsp_session::source_inputs::PublishedSourcePaths;
+use tcl_lsp_session::source_publication::SourcePublicationLocks;
 use tcl_source_store::SourceStore;
-use tokio::sync::MutexGuard;
 
 use crate::path_admission::{
     DocumentPathAdmission, DocumentPathUnavailable, project_source_admission,
@@ -47,37 +42,15 @@ pub struct LiveSourceContents<'a> {
 /// not read or mutate that map, so retaining its guard would only widen the
 /// foreground contention surface.
 pub struct LiveSourceLocks<'a> {
-    db: TrackedMutexGuard<'a, tcl_lsp_db::TclDatabase>,
-    files: TrackedMutexGuard<'a, HashMap<Uri, tcl_lsp_db::SourceFile>>,
-    tombstones: MutexGuard<'a, HashMap<Uri, tcl_lsp_db::SourceFile>>,
-    project_members: MutexGuard<'a, HashSet<Uri>>,
-    project: MutexGuard<'a, Option<tcl_lsp_db::Project>>,
-    global_config: MutexGuard<'a, tcl_lsp_db::AnalyserConfig>,
-    folder_configs: MutexGuard<'a, Vec<(Uri, tcl_lsp_db::AnalyserConfig)>>,
+    source: SourcePublicationLocks<'a>,
 }
 
 impl<'a> LiveSourceLocks<'a> {
     /// Bundle the guards after the host acquires the live write set and checks
     /// for outstanding database snapshots.
     #[must_use]
-    pub fn new(
-        db: TrackedMutexGuard<'a, tcl_lsp_db::TclDatabase>,
-        files: TrackedMutexGuard<'a, HashMap<Uri, tcl_lsp_db::SourceFile>>,
-        tombstones: MutexGuard<'a, HashMap<Uri, tcl_lsp_db::SourceFile>>,
-        project_members: MutexGuard<'a, HashSet<Uri>>,
-        project: MutexGuard<'a, Option<tcl_lsp_db::Project>>,
-        global_config: MutexGuard<'a, tcl_lsp_db::AnalyserConfig>,
-        folder_configs: MutexGuard<'a, Vec<(Uri, tcl_lsp_db::AnalyserConfig)>>,
-    ) -> Self {
-        Self {
-            db,
-            files,
-            tombstones,
-            project_members,
-            project,
-            global_config,
-            folder_configs,
-        }
+    pub fn new(source: SourcePublicationLocks<'a>) -> Self {
+        Self { source }
     }
 }
 
@@ -105,37 +78,15 @@ pub fn set_live_db_source_locked(
         project_member,
     } = source;
     admission.check_current(store)?;
-    let uri = admission.uri();
-    let LiveSourceLocks {
-        mut db,
-        mut files,
-        mut tombstones,
-        mut project_members,
-        mut project,
-        global_config,
-        folder_configs,
-    } = locks;
+    let LiveSourceLocks { source: mut locks } = locks;
     DocumentPathAdmission::with_current(&[admission], store, || {
-        let source_membership_changed = set_admitted_db_sources_locked(
-            &mut db,
-            &mut files,
-            &mut tombstones,
-            std::iter::once((admission, text, dialect)),
+        locks.publish_live(
+            admission,
+            text,
+            dialect,
+            project_member,
             published_paths,
             project_source_admission,
-        );
-        let (removals, additions) = if project_member {
-            (None, Some(uri))
-        } else {
-            (Some(uri), None)
-        };
-        sync_db_project_membership_with_configurations(
-            &mut db,
-            &files,
-            &mut project_members,
-            &mut project,
-            (*global_config, &folder_configs),
-            (removals, additions, source_membership_changed),
         );
         publish_derived();
     })
