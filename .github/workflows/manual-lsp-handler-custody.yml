@@ -1,0 +1,84 @@
+name: Verify LSP handler custody follow-on
+
+on:
+  push:
+    branches: [work]
+    paths: [.github/workflows/manual-lsp-handler-custody.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  gates:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 65
+    env:
+      TCL_LSP_AGENT_INCREMENTAL: "0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+        with:
+          components: clippy, rustfmt
+          cache: false
+      - name: Prepare the pinned Tcl source
+        run: |
+          set -euo pipefail
+          bash .claude/skills/fetch-tcl-source/fetch_tcl_source.sh 9.0
+          test -f tmp/tcl9.0.4/libtommath/tommath.h
+          printf 'TCL_TOMMATH_DIR=%s\n' "$PWD/tmp/tcl9.0.4/libtommath" >> "$GITHUB_ENV"
+      - name: Regenerate the rank gate and run workspace drift gates
+        run: |
+          set -euo pipefail
+          source scripts/dev/agent-build-env.sh
+          mkdir -p "$RUNNER_TEMP/handler-gates"
+          cargo xtask crate-layer --write 2>&1 | tee "$RUNNER_TEMP/handler-gates/crate-layer.log"
+          cp deny.toml "$RUNNER_TEMP/handler-gates/deny.toml"
+          git diff --exit-code -- deny.toml
+          make xtask-gates 2>&1 | tee "$RUNNER_TEMP/handler-gates/xtask-gates.log"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: handler-gates
+          path: ${{ runner.temp }}/handler-gates
+          if-no-files-found: error
+      - name: Workspace Clippy
+        if: always()
+        run: |
+          set -euo pipefail
+          source scripts/dev/agent-build-env.sh
+          cargo clippy --locked --workspace --all-targets -- -D warnings
+  protocol:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 65
+    env:
+      TCL_LSP_AGENT_INCREMENTAL: "0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+        with:
+          cache: false
+      - name: Prepare the pinned Tcl source
+        run: |
+          set -euo pipefail
+          bash .claude/skills/fetch-tcl-source/fetch_tcl_source.sh 9.0
+          test -f tmp/tcl9.0.4/libtommath/tommath.h
+          printf 'TCL_TOMMATH_DIR=%s\n' "$PWD/tmp/tcl9.0.4/libtommath" >> "$GITHUB_ENV"
+      - name: Run the moved handlers through the production protocol
+        run: |
+          set -euo pipefail
+          source scripts/dev/agent-build-env.sh
+          mkdir -p "$RUNNER_TEMP/handler-test"
+          cargo test --locked --no-fail-fast -p tcl-lsp-server-it \
+            --test document_transform_public --test diagnostic_delivery_public \
+            --test diagnostics_public --test semantic_tokens_public \
+            2>&1 | tee "$RUNNER_TEMP/handler-test/protocol.log"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: handler-protocol
+          path: ${{ runner.temp }}/handler-test
+          if-no-files-found: error
