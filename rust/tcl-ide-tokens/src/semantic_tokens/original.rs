@@ -1124,6 +1124,7 @@ fn insert_source_schema_overrides(
     insert_source_case_overrides(command, words, schema, overrides);
     insert_logical_definition_overrides(ctx, command, words, roles, schema, overrides);
     for ordinal in ctx
+        .walk
         .token_contributors
         .iter()
         .flat_map(|contributor| contributor.object_operands(ctx.dialect, schema))
@@ -1207,6 +1208,7 @@ fn insert_logical_definition_overrides(
         return;
     }
     let top_level_declaration = ctx
+        .walk
         .declaration_heads
         .contains(&command.argv[0].span.start());
     let selected = schema.authored_source_descriptors();
@@ -1236,6 +1238,7 @@ fn insert_logical_definition_overrides(
         && let Some(token) = words.token(command, 0)
         && let Some(name) = words.literal_text(command, 0)
         && ctx
+            .walk
             .token_contributors
             .iter()
             .any(|contributor| contributor.is_event_name(&name))
