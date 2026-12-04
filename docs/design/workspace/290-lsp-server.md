@@ -403,13 +403,13 @@ the workspace crate for candidate discovery, bounded scans and SpecTcl pack
 discovery, loading and overlay installation, diagnostics
 for report assembly, rendering and outbound coalescing, navigation for
 snapshot and conditional factory hover, and commands for registry queries,
-BIG-IP, XC, Explorer and diagram computation. Source and version checks still surround those calls. The
-F5 adapter owns model validation, object references and document links.
+BIG-IP, XC, Explorer and diagram computation. Source and version checks
+still surround those calls. The F5 adapter owns model validation, object references and document links.
 The server still admits Studio sources, checks reload currency and publishes
 pack changes. The session owns the published pack data through a
 `tcl-spectcl` dependency with default features disabled. The transport owns
-live document publication transactions,
-configuration application and other handlers. The transport still names
+live document publication transactions, configuration application and
+other handlers. The transport still names
 `tcl-lsp-db` across those transactions. Its direct Salsa dependency and
 Salsa source references have moved into the session.
 
