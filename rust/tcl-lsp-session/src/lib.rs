@@ -27,5 +27,6 @@ pub mod document_path;
 pub mod path_glob;
 pub mod positions;
 pub mod rt;
+pub mod serve_error;
 pub mod tracked_locks;
 pub mod vfs;

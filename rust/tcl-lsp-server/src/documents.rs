@@ -18,6 +18,8 @@
 
 //! Open documents: their state, the map that holds them, the order edits apply in and the reads requests take.
 
+use tcl_lsp_session::serve_error::{ServeError, ServeErrorCode};
+
 use crate::{Arc, DocumentState, Uri, core_rename_safety, jsonrpc, uri_norm, vfs};
 
 mod content_changes;
@@ -138,7 +140,7 @@ impl std::fmt::Display for DocumentSourceUnavailable {
 
 impl std::error::Error for DocumentSourceUnavailable {}
 
-impl From<DocumentSourceUnavailable> for jsonrpc::Error {
+impl From<DocumentSourceUnavailable> for ServeError {
     fn from(error: DocumentSourceUnavailable) -> Self {
         Self {
             code: if matches!(
@@ -146,13 +148,19 @@ impl From<DocumentSourceUnavailable> for jsonrpc::Error {
                 DocumentSourceUnavailable::Worker { .. }
                     | DocumentSourceUnavailable::ScanWorker { .. }
             ) {
-                jsonrpc::ErrorCode::InternalError
+                ServeErrorCode::InternalError
             } else {
-                jsonrpc::ErrorCode::InvalidParams
+                ServeErrorCode::InvalidParams
             },
             message: error.to_string().into(),
             data: None,
         }
+    }
+}
+
+impl From<DocumentSourceUnavailable> for jsonrpc::Error {
+    fn from(error: DocumentSourceUnavailable) -> Self {
+        crate::service::error::encode(error.into())
     }
 }
 
