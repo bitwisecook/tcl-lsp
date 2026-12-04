@@ -308,6 +308,7 @@ rust/tcl-lsp-db
 rust/tcl-lsp-db-it
 rust/tcl-lsp-server
 rust/tcl-lsp-server-it
+rust/tcl-lsp-session
 rust/tcl-mcp
 rust/tcl-names
 rust/tcl-native-model
@@ -320,6 +321,7 @@ rust/tcl-registry
 rust/tcl-registry-it
 rust/tcl-runtime-api
 rust/tcl-sandbox
+rust/tcl-session
 rust/tcl-source
 rust/tcl-source-store
 rust/tcl-spec-hooks

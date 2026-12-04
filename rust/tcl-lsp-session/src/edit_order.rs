@@ -181,12 +181,7 @@ impl EditOrder {
         self.advanced.notify_waiters();
     }
 
-    /// The ticket number a barrier taken *now* would have to reach.
-    ///
-    /// Split out so a caller can snapshot the target, wait on it with a
-    /// timeout, and then resume waiting on the **same** target — re-calling
-    /// [`Self::settled`] would re-read this and start waiting for edits that
-    /// arrived in the meantime, which is a different (and stricter) question.
+    /// Snapshot the live holder for a contention report.
     #[must_use]
     pub fn holder(&self) -> Option<TurnHolder> {
         self.holder
@@ -195,6 +190,12 @@ impl EditOrder {
             .clone()
     }
 
+    /// The ticket number a barrier taken *now* would have to reach.
+    ///
+    /// Split out so a caller can snapshot the target, wait on it with a
+    /// timeout, and then resume waiting on the **same** target — re-calling
+    /// [`Self::settle_target`] would re-read this and start waiting for edits that
+    /// arrived in the meantime, which is a different (and stricter) question.
     #[must_use]
     pub fn settle_target(&self) -> u64 {
         self.next_ticket.load(std::sync::atomic::Ordering::Acquire)

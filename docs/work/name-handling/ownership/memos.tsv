@@ -132,7 +132,7 @@ rust/tcl-lsp-server/src/diagnostics/scheduling.rs	analysis-memo	reschedule_peers
 rust/tcl-lsp-server/src/diagnostics/scheduling.rs	analysis-memo	spawn_diagnostics_worker:Mutex	-	1
 rust/tcl-lsp-server/src/diagnostics/scheduling.rs	analysis-memo	stable_diagnostics_generation:Mutex	-	1
 rust/tcl-lsp-server/src/dialects.rs	analysis-memo	session_dialect_from:Mutex	-	1
-rust/tcl-lsp-server/src/documents/edit_order.rs	analysis-memo	EditOrder:Mutex	-	1
+rust/tcl-lsp-session/src/edit_order.rs	analysis-memo	EditOrder:Mutex	-	1
 rust/tcl-lsp-server/src/documents/per_uri_caches.rs	analysis-memo	PerUriCaches:Mutex	-	2
 rust/tcl-lsp-server/src/documents/store.rs	analysis-memo	DocumentStore:Mutex	-	1
 rust/tcl-lsp-server/src/environment_notice.rs	analysis-memo	EnvironmentNotice:Mutex	-	1

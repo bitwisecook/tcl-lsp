@@ -393,7 +393,7 @@ max_files = 6000
 
 | Concern | Where |
 |---|---|
-| INI parsing, layer sections, deep merge | `rust/tcl-ide-workspace/src/config_ini.rs` — `settings_from_ini`, `Layer`, `merge_settings` |
+| INI parsing, layer sections, deep merge | `rust/tcl-session/src/config_ini.rs` — `settings_from_ini`, `Layer`, `merge_settings` |
 | Config-path resolution | `rust/tcl-ide-workspace/src/tcl_install.rs` — `user_config_path`, `project_config_path`, `config_path_for`, `library_paths_from_ini` |
 | Notice state directory | `rust/tcl-ide-workspace/src/tcl_install.rs` — `user_notices_dir`, `notices_dir_for` |
 | Dismissal markers, notice text, presentation | `rust/tcl-lsp-server/src/environment_notice.rs` |
