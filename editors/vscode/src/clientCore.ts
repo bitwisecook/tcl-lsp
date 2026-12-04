@@ -45,6 +45,27 @@ import { TCL_LANGUAGE_IDS } from "./languageIds";
 export { DEFAULT_DIALECT } from "./chat/dialectCatalog";
 
 /**
+ * Whether any settings layer sets `tclLsp.dialect` for `scopeUri`.
+ *
+ * The setting's default is the built-in dialect, so VS Code answers with it
+ * whether or not anyone chose it. Sent anyway, it would outrank a dialect in
+ * the user's `config.ini` and read as the user's own choice (in an issue
+ * report, for one), so the configuration sync leaves it out unless it is set.
+ */
+export function dialectConfigured(scopeUri: string | undefined): boolean {
+  const scope = scopeUri ? Uri.parse(scopeUri) : undefined;
+  const set = workspace.getConfiguration("tclLsp", scope).inspect<string>("dialect");
+  return [
+    set?.globalValue,
+    set?.workspaceValue,
+    set?.workspaceFolderValue,
+    set?.globalLanguageValue,
+    set?.workspaceLanguageValue,
+    set?.workspaceFolderLanguageValue,
+  ].some((value) => value !== undefined);
+}
+
+/**
  * The editor's Workspace Trust state, as the server reads it.
  *
  * Sent as `initializationOptions.workspaceTrust` at every start, and pushed as
@@ -400,8 +421,9 @@ export function buildClientOptions(
         // Pull path: server requests configuration via workspace/configuration
         // for each workspace folder (plus an unscoped fallback request).
         // The default LanguageClient implementation honours scopeUri and
-        // returns the folder's effective settings; we just resolve null
-        // feature toggles to booleans for each item.
+        // returns the folder's effective settings; we resolve null feature
+        // toggles to booleans and drop the defaults the server must not take
+        // for a choice.
         configuration: async (params, token, next) => {
           const result = await next(params, token);
           if (Array.isArray(result)) {
@@ -409,6 +431,9 @@ export function buildClientOptions(
               const section = params.items[i].section;
               if (section === "tclLsp" && result[i] && typeof result[i] === "object") {
                 const settings = result[i] as Record<string, unknown>;
+                if (!dialectConfigured(params.items[i].scopeUri)) {
+                  delete settings.dialect;
+                }
                 const features = settings.features;
                 if (features && typeof features === "object") {
                   const feat = features as Record<string, unknown>;

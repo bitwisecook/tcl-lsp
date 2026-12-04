@@ -32,12 +32,14 @@
 /// The INI parse and the three-layer merge, shared with every surface
 /// through `tcl-lsp-core`.
 pub use tcl_lsp_core::config_ini;
+mod dialect_choice;
 mod environment_notice;
 /// The exit watchdog that backstops `Server::serve` returning promptly once
 /// the session is over. Native only: it wraps `tokio::io::Stdin` and hard
 /// exits the process, neither of which apply to a browser worker.
 #[cfg(not(target_family = "wasm"))]
 pub mod exit_watchdog;
+pub mod issue_report;
 pub mod path_glob;
 pub mod rt;
 pub mod service;
@@ -165,6 +167,8 @@ use tower_lsp_server::ls_types::{
     },
 };
 use tower_lsp_server::{Client, LanguageServer};
+
+use crate::dialect_choice::{DialectChoice, DialectTier};
 
 fn sha256_hex(bytes: &[u8]) -> String {
     use std::fmt::Write as _;
@@ -7536,6 +7540,11 @@ pub struct Backend {
     /// `tcl-lsp.getEffectiveConfig` so a caller tracing a surprising dialect can
     /// tell "nobody configured one" from "someone configured exactly this".
     default_dialect_explicit: Mutex<bool>,
+    /// Whether [`Backend::default_dialect`] came from a configured
+    /// `tclLsp.dialect` rather than `tcl-lsp.setDialect`, so a pull in which
+    /// no layer names a dialect any more returns the session to the built-in
+    /// default instead of keeping a setting the user removed.
+    default_dialect_configured: Mutex<bool>,
     /// The configured `tclLsp.dialect` last warned about as naming no
     /// environment, so a value that persists across configuration pulls is
     /// reported once rather than on every pull.
@@ -9342,6 +9351,7 @@ impl Backend {
             diag_slots: Arc::new(Mutex::new(HashMap::new())),
             default_dialect: Mutex::new(DEFAULT_SESSION_DIALECT.to_owned()),
             default_dialect_explicit: Mutex::new(false),
+            default_dialect_configured: Mutex::new(false),
             warned_session_dialect: Mutex::new(None),
             session_dialect_override: Mutex::new(None),
             document_dialect_overrides: Mutex::new(HashMap::new()),
@@ -11837,11 +11847,40 @@ impl Backend {
         folder_dialects: &[(Uri, String)],
         default_dialect: &str,
     ) -> String {
+        Self::dialect_choice_for_open_sync(
+            uri,
+            language_id,
+            text,
+            document_override,
+            folder_dialects,
+            default_dialect,
+        )
+        .dialect
+    }
+
+    /// [`Self::dialect_for_open_sync`] with the record of how it decided: the
+    /// tier that chose the dialect, its evidence, and every tier it checked
+    /// first. The resolution itself lives here, so the record cannot drift
+    /// from the answer.
+    fn dialect_choice_for_open_sync(
+        uri: &Uri,
+        language_id: &str,
+        text: &str,
+        document_override: Option<&str>,
+        folder_dialects: &[(Uri, String)],
+        default_dialect: &str,
+    ) -> DialectChoice {
+        let mut choice = DialectChoice::default();
         // A host that named this URI outright has already decided; nothing
         // inferred from the id, the basename or the text may overrule it.
         if let Some(dialect) = document_override {
-            return dialect.to_owned();
+            return choice.chose(
+                dialect,
+                DialectTier::Document,
+                "tcl-lsp.setDocumentDialectOverride",
+            );
         }
+        choice.passed(DialectTier::Document);
         // An explicit BIG-IP language id (`tcl-bigip`, advertised by the VS
         // Code extension, or the canonical `f5-bigip`) selects the BIG-IP
         // config dialect even when the basename is not a canonical
@@ -11849,7 +11888,11 @@ impl Backend {
         // language mode on a differently-named config file. Mirrors the
         // BIG-IP routing the `is_bigip_conf_name` basename branch below feeds.
         if matches!(language_id, "tcl-bigip" | "f5-bigip") {
-            return "f5-bigip".to_owned();
+            return choice.chose(
+                "f5-bigip",
+                DialectTier::LanguageId,
+                &format!("languageId `{language_id}`"),
+            );
         }
         let lang_dialect = Self::dialect_from_language_id(language_id);
         // A canonical BIG-IP basename (``bigip.conf``, ``bigip_base.conf``,
@@ -11862,7 +11905,11 @@ impl Backend {
         // suppression).
         let explicit_non_tcl = lang_dialect.is_some_and(LanguageDialect::is_explicit_non_tcl);
         if !explicit_non_tcl && core_bigip::is_bigip_conf_name(uri.as_str()) {
-            return "f5-bigip".to_owned();
+            return choice.chose(
+                "f5-bigip",
+                DialectTier::Filename,
+                "a BIG-IP configuration file name",
+            );
         }
         // In-source dialect hints — a `# tcl-dialect:` directive, a
         // `#!…tclshX.Y` shebang, or a `package require Tcl X.Y` line — are
@@ -11882,18 +11929,20 @@ impl Backend {
         // `.tcl` (or opened by an editor with no iRules language mode) from
         // its `when EVENT {` handlers; the extension tier never fires for a
         // plain `.tcl` name, so the folder override and session default below
-        // still decide an ordinary Tcl buffer. An empty `default`
-        // is the "nothing detected" sentinel: it keeps that deferral intact.
+        // still decide an ordinary Tcl buffer.
         if language_id == "tcl" {
             // The directive / shebang / version-guard tiers are line-oriented,
             // so an old-Mac buffer must be normalised first or the whole file
-            // reads as line 0 and a `# tcl-lsp: dialect=…` header on line 2
+            // reads as line 0 and a `# tcl-dialect: …` header on line 2
             // never registers.  A no-op for LF / CRLF text.
             let text = tcl_lexer::normalise_lone_cr(text);
-            let detected = tcl_registry::dialects::detect_dialect(&text, Some(uri.as_str()), "");
-            if !detected.is_empty() {
-                return detected.to_owned();
+            if let Some((detected, tier)) =
+                tcl_registry::dialects::detect_dialect_with_tier(&text, Some(uri.as_str()))
+            {
+                choice.passed_detection_before(tier);
+                return choice.chose(detected, DialectTier::Detected(tier), tier.describe());
             }
+            choice.passed_detection();
         }
         // A *versioned* or non-Tcl language id (`tcl84`/`tcl8.4`,
         // `tcl90`/`tcl9.0`,
@@ -11910,12 +11959,18 @@ impl Backend {
         if language_id != "tcl"
             && let Some(d) = lang_dialect
         {
-            return d.name().to_owned();
+            return choice.chose(
+                d.name(),
+                DialectTier::LanguageId,
+                &format!("languageId `{language_id}`"),
+            );
         }
+        choice.passed(DialectTier::LanguageId);
         if let Some(d) = folder_dialect_for(uri, folder_dialects) {
-            return d;
+            return choice.chose(&d, DialectTier::Folder, "the workspace folder's dialect");
         }
-        default_dialect.to_owned()
+        choice.passed(DialectTier::Folder);
+        choice.chose(default_dialect, DialectTier::Session, "the session dialect")
     }
 
     /// Whether `dialect` denotes an F5 BIG-IP config document — the
@@ -13224,6 +13279,7 @@ impl Backend {
             diagnostic_publisher: _,
             default_dialect: _,
             default_dialect_explicit: _,
+            default_dialect_configured: _,
             warned_session_dialect: _,
             session_dialect_override: _,
             config_reload: _,
@@ -18741,6 +18797,7 @@ impl Backend {
         }
         *self.default_dialect.lock().await = dialect.to_owned();
         *self.default_dialect_explicit.lock().await = true;
+        *self.default_dialect_configured.lock().await = false;
         self.reresolve_open_document_dialects().await;
         Ok(Some(
             serde_json::json!({ "success": true, "dialect": dialect }),
@@ -19563,7 +19620,10 @@ impl Backend {
         }
         match cfg.get("dialect").and_then(serde_json::Value::as_str) {
             Some(dialect) => self.apply_configured_session_dialect(dialect).await,
-            None => None,
+            None => {
+                self.forget_configured_session_dialect().await;
+                None
+            }
         }
     }
 
@@ -19581,11 +19641,13 @@ impl Backend {
         if is_known_dialect_name(dialect) {
             *self.default_dialect.lock().await = dialect.to_owned();
             *self.default_dialect_explicit.lock().await = true;
+            *self.default_dialect_configured.lock().await = true;
             *warned = None;
             return None;
         }
         DEFAULT_SESSION_DIALECT.clone_into(&mut *self.default_dialect.lock().await);
         *self.default_dialect_explicit.lock().await = false;
+        *self.default_dialect_configured.lock().await = false;
         if dialect.trim().is_empty() {
             *warned = None;
             return None;
@@ -19599,6 +19661,20 @@ impl Backend {
              {DEFAULT_SESSION_DIALECT}. Valid dialects: {}",
             selectable_dialect_names()
         ))
+    }
+
+    /// A full configuration in which no layer names a dialect: a session
+    /// dialect that came from configuration was removed, so the built-in
+    /// default returns. One set by `tcl-lsp.setDialect` stays.
+    async fn forget_configured_session_dialect(&self) {
+        let mut configured = self.default_dialect_configured.lock().await;
+        if !*configured {
+            return;
+        }
+        *configured = false;
+        DEFAULT_SESSION_DIALECT.clone_into(&mut *self.default_dialect.lock().await);
+        *self.default_dialect_explicit.lock().await = false;
+        *self.warned_session_dialect.lock().await = None;
     }
 
     /// Send the warning [`Self::apply_configured_session_dialect`] returned, if
@@ -21002,9 +21078,21 @@ impl Backend {
                 )
                 .await;
         }
-        let analysis = self
-            .analysis_for(uri, analysis_text.clone(), dialect.clone())
-            .await;
+        // The URI's cached analysis is its open buffer's: a text the buffer
+        // does not hold (an issue report's minimised reproducer) is analysed
+        // afresh.
+        let buffer_differs = {
+            let docs = self.documents.lock("full_diagnostics_for").await;
+            docs.get(uri)
+                .is_some_and(|doc| doc.text.as_ref() != analysis_text.as_ref())
+        };
+        let analysis = if buffer_differs {
+            self.fresh_analysis_for(uri, analysis_text.clone(), dialect.clone())
+                .await
+        } else {
+            self.analysis_for(uri, analysis_text.clone(), dialect.clone())
+                .await
+        };
         let registry = self.registry_for_dialect(&dialect).await;
 
         let compiler_diags = self
@@ -26520,6 +26608,7 @@ impl LanguageServer for Backend {
             "tcl-lsp.minimizeDiagnostic" => {
                 self.minimize_diagnostic_command(&params.arguments).await
             }
+            issue_report::COMMAND => self.generate_issue_report_command(&params.arguments).await,
             "tcl-lsp.renamePartition" => self.rename_partition_command(&params.arguments).await,
             "tcl-lsp.getEffectiveConfig" => {
                 self.get_effective_config_command(&params.arguments).await
@@ -30385,6 +30474,7 @@ fn build_server_capabilities(
                 "tcl-lsp.extractLinkedObjects".to_owned(),
                 "tcl-lsp.bigipCleanup".to_owned(),
                 "tcl-lsp.minimizeDiagnostic".to_owned(),
+                issue_report::COMMAND.to_owned(),
                 "tcl-lsp.renamePartition".to_owned(),
                 "tcl-lsp.getEffectiveConfig".to_owned(),
                 "tcl-lsp.fixAllSafeIssues".to_owned(),
@@ -36069,6 +36159,29 @@ mod tests {
         );
     }
 
+    /// A configuration in which no layer names a dialect any more returns the
+    /// session to the built-in default; a dialect `tcl-lsp.setDialect` chose
+    /// is not configuration and stays.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_removed_dialect_setting_returns_the_session_to_the_default() {
+        let backend = test_backend();
+        backend
+            .apply_global_config(&serde_json::json!({ "dialect": "tcl9.0" }))
+            .await;
+        assert_eq!(backend.session_dialect().await, "tcl9.0");
+        backend.apply_global_config(&serde_json::json!({})).await;
+        assert_eq!(backend.session_dialect().await, DEFAULT_SESSION_DIALECT);
+        assert!(!*backend.default_dialect_explicit.lock().await);
+
+        backend
+            .set_dialect_command(&[serde_json::json!("tcl8.5")])
+            .await
+            .expect("setDialect answers");
+        backend.apply_global_config(&serde_json::json!({})).await;
+        assert_eq!(backend.session_dialect().await, "tcl8.5");
+        assert!(*backend.default_dialect_explicit.lock().await);
+    }
+
     /// `getEffectiveConfig` labels come from the resolved environment, so `tk`,
     /// `jim` and the lenient `tcl` carry them too; only a name that names no
     /// environment reports `null`.
@@ -36308,6 +36421,7 @@ mod tests {
             diag_slots: Arc::new(Mutex::new(HashMap::new())),
             default_dialect: Mutex::new("tcl8.6".to_owned()),
             default_dialect_explicit: Mutex::new(false),
+            default_dialect_configured: Mutex::new(false),
             warned_session_dialect: Mutex::new(None),
             session_dialect_override: Mutex::new(None),
             document_dialect_overrides: Mutex::new(HashMap::new()),

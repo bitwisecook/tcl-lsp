@@ -40,6 +40,9 @@ clap_complete = "4"
 anyhow = "1"
 tcl-cli-support = { path = "../tcl-cli-support" }
 tcl-lsp-core = { path = "../tcl-lsp-core" }
+# `tcl report` hosts the language server in-process and asks it for the
+# issue report, so the CLI and the editors hand over the same bundle.
+tcl-lsp-server = { path = "../tcl-lsp-server" }
 tcl-compiler = { path = "../tcl-compiler" }
 tcl-explorer = { path = "../tcl-explorer" }
 tcl-lexer = { path = "../tcl-lexer" }
