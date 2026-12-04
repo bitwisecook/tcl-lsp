@@ -16,14 +16,14 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Which paths are Tcl sources: extensions, globs and the directory walk.
+//! Source extensions, registration globs and workspace path membership.
 
-use std::path::{Path, PathBuf};
-
+#[cfg(test)]
+pub(in super::super) use tcl_lsp_workspace::collect_tcl_files;
 use tcl_registry::dialects::TCL_SOURCE_EXTENSIONS;
-pub(in super::super) use tcl_registry::dialects::{is_skipped_scan_dir, is_tcl_source};
-
-use crate::vfs;
+#[cfg(test)]
+pub(in super::super) use tcl_registry::dialects::is_skipped_scan_dir;
+pub(in super::super) use tcl_registry::dialects::is_tcl_source;
 
 /// Default upper bound on the number of files the on-disk workspace scan
 /// will analyse, so a pathologically large tree can't stall
@@ -71,44 +71,6 @@ pub(in super::super) fn tcl_source_glob() -> String {
 /// rather than a second hand-maintained copy.
 pub(in super::super) fn tcl_source_watch_glob() -> String {
     tcl_registry::dialects::tcl_source_glob_any_case()
-}
-
-/// Iteratively walk `root`, appending the paths of Tcl source
-/// files to `out` until `out` reaches `cap` entries.  Skips the
-/// directories [`is_skipped_scan_dir`] rejects. Unreadable directories are
-/// omitted from the collected paths and make the returned completeness false,
-/// so absence-sensitive consumers cannot treat a partial walk as exhaustive.
-/// Iterative (explicit stack) to avoid unbounded recursion on deep trees.
-pub(in super::super) fn collect_tcl_files(
-    store: &dyn vfs::SourceStore,
-    root: &Path,
-    cap: usize,
-    out: &mut Vec<PathBuf>,
-) -> bool {
-    let mut complete = true;
-    let mut stack: Vec<PathBuf> = vec![root.to_path_buf()];
-    while let Some(dir) = stack.pop() {
-        if out.len() >= cap {
-            return false;
-        }
-        let Ok(entries) = store.read_dir(&dir) else {
-            complete = false;
-            continue;
-        };
-        for entry in entries {
-            if entry.is_dir {
-                if !is_skipped_scan_dir(&entry.path) {
-                    stack.push(entry.path);
-                }
-            } else if entry.is_file && is_tcl_source(&entry.path) {
-                if out.len() >= cap {
-                    return false;
-                }
-                out.push(entry.path);
-            }
-        }
-    }
-    complete
 }
 
 /// `true` when `uri` sits under the workspace folder `folder`.
