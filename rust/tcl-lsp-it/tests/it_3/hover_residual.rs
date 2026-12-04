@@ -50,7 +50,8 @@
 //! asserted directly.
 
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
-use tcl_ide_assist::hover::{HoverKind, find_var_at_position, find_word_span_at_position, hover};
+use tcl_ide_assist::hover::{HoverKind, find_var_at_position, hover};
+use tcl_ide_model::positions::find_word_span_at_position;
 use tcl_registry::CommandRegistry;
 
 // harness — mirrors hover_completion.rs

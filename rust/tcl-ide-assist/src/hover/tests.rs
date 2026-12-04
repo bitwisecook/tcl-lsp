@@ -18,7 +18,8 @@
 
 mod procedures;
 
-use super::{find_var_at_position, find_var_at_position_with_config, find_word_span_at_position};
+use super::{find_var_at_position, find_var_at_position_with_config};
+use tcl_ide_model::positions::find_word_span_at_position;
 
 #[test]
 fn standalone_reference_cursor_uses_explicit_selected_grammar_and_utf16_geometry() {

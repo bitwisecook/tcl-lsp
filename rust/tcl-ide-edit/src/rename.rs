@@ -28,8 +28,8 @@
 //! plans; an empty result and an explicit safety refusal remain distinct.
 
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_ide_assist::hover::find_word_span_at_position;
 use tcl_ide_model::original_context::{CurrentSourceContext, CurrentSourcePosition};
+use tcl_ide_model::positions::find_word_span_at_position;
 use tcl_ide_model::positions::{LspRange, byte_offset_at, span_to_range};
 use tcl_ide_model::source_declaration::OriginalDeclarationRole;
 use tcl_ide_model::source_structure;

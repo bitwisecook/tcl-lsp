@@ -20,6 +20,77 @@
 
 use tcl_lexer::{LineIndex, Utf16Col};
 
+/// Word-delimiter set used by `find_word_span_at_position`.
+const WORD_DELIMS: &[char] = &[' ', '\t', '\n', ';', '{', '}', '[', ']', '"', '$'];
+
+/// Standalone lexical bounds, also reporting whether the word is the **residual
+/// tail of a computed name** — the literal fragment that follows a `${var}` /
+/// `[cmd]` substitution inside the same word (`${ns}::setdef` → `::setdef`).
+///
+/// The scan cannot see the substitution (it stops at its closer, which is a
+/// delimiter), so without this flag `::setdef` is indistinguishable from a
+/// genuinely absolute `::setdef` and resolution looks for a global proc of
+/// that literal name — finding nothing, and reporting no definition for a
+/// call that statically resolves fine (`${ns}::setdef` with `ns ==
+/// "::ticklecharts"`). The flag separates standalone absolute spellings from
+/// computed tails; it supplies no lookup identity.
+fn word_char_bounds_kinded(chars: &[char], col: usize) -> Option<(usize, usize, bool)> {
+    let mut start = col.min(chars.len());
+    while start > 0 && !WORD_DELIMS.contains(&chars[start - 1]) {
+        start -= 1;
+    }
+    let mut end = col.min(chars.len());
+    while end < chars.len() && !WORD_DELIMS.contains(&chars[end]) {
+        end += 1;
+    }
+    if start == end {
+        return None;
+    }
+    // A `}` / `]` immediately left of the word closes a `${…}` / `[…]`
+    // substitution that is part of this same word: whatever follows is a
+    // *fragment*, not a standalone name.
+    let after_substitution = start > 0 && matches!(chars[start - 1], '}' | ']');
+    let residual = after_substitution && chars[start..end].starts_with(&[':', ':']);
+    Some((start, end, residual))
+}
+
+/// Find the word and its `[start, end)` columns at the given
+/// position, using Tcl's word delimiters.
+///
+/// Returns `None` when
+/// `line` / `character` is out of bounds or the cursor sits on a
+/// delimiter run.
+///
+/// A residual literal tail after a `${var}` / `[cmd]` substitution, such as
+/// `setdef` in `${ns}::setdef`, excludes the preceding `::` from its reported
+/// name and span. Rename can then preserve the computed namespace prefix.
+/// This lexical tail alone supplies no command identity.
+#[must_use]
+pub fn find_word_span_at_position(
+    source: &str,
+    line: u32,
+    character: u32,
+) -> Option<(String, u32, u32)> {
+    let line_text = source.split('\n').nth(line as usize)?;
+    let chars: Vec<char> = line_text.chars().collect();
+    let col = utf16_col_to_char_col(line_text, character);
+    if col >= chars.len() {
+        return None;
+    }
+    let (mut start, end, residual) = word_char_bounds_kinded(&chars, col)?;
+    if residual && col >= start + 2 {
+        start += 2;
+        if start >= end {
+            return None;
+        }
+    }
+    let word: String = chars[start..end].iter().collect();
+    let prefix: String = chars[..start].iter().collect();
+    let start_u32 = utf16_len(&prefix);
+    let end_u32 = start_u32.saturating_add(utf16_len(&word));
+    Some((word, start_u32, end_u32))
+}
+
 /// LSP `Range` analogue — line/character pairs in UTF-16 code
 /// units per the LSP spec.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

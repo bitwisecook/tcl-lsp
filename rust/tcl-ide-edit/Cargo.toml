@@ -18,7 +18,6 @@ rustc-hash = { workspace = true }
 tcl-compiler = { path = "../tcl-compiler" }
 tcl-core-types = { path = "../tcl-core-types" }
 tcl-dialect = { path = "../tcl-dialect" }
-tcl-ide-assist = { path = "../tcl-ide-assist" }
 tcl-ide-diagnostics = { path = "../tcl-ide-diagnostics" }
 tcl-ide-format = { path = "../tcl-ide-format" }
 tcl-ide-model = { path = "../tcl-ide-model" }

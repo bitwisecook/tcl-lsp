@@ -692,7 +692,7 @@ proc callit {} {
     // The shared word-bounding rule reports the name, with the span narrowed
     // past the `::` so a rename cannot eat the namespace separator.
     let (word, start, end) =
-        tcl_ide_assist::hover::find_word_span_at_position(src, line, col).expect("a word");
+        tcl_ide_model::positions::find_word_span_at_position(src, line, col).expect("a word");
     assert_eq!(word, "setopt", "residual `::` stripped");
     assert_eq!(end - start, 6, "span covers exactly the name");
     let locs = tcl_ide_nav::definition::definition(src, line, col, &analysis);
@@ -794,7 +794,7 @@ fn tn_single_colons_never_split_a_word() {
     let analysis = analyse(src);
     let (line, col) = pos_of(src, "p:q 1");
     let (word, _, _) =
-        tcl_ide_assist::hover::find_word_span_at_position(src, line, col).expect("a word");
+        tcl_ide_model::positions::find_word_span_at_position(src, line, col).expect("a word");
     assert_eq!(word, "p:q", "a lone colon is a name character");
     let locs = tcl_ide_nav::definition::definition(src, line, col, &analysis);
     assert_eq!(locs.len(), 1, "the colon-named proc resolves: {locs:?}");
@@ -803,7 +803,7 @@ fn tn_single_colons_never_split_a_word() {
     let arr = "set arr(k:1) hello\nputs $arr(k:1)\n";
     let (line, col) = pos_of(arr, "k:1) hello");
     let (word, _, _) =
-        tcl_ide_assist::hover::find_word_span_at_position(arr, line, col).expect("a word");
+        tcl_ide_model::positions::find_word_span_at_position(arr, line, col).expect("a word");
     assert_eq!(word, "arr(k:1)", "the whole element word, unsplit");
 }
 
