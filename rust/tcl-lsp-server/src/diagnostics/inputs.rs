@@ -27,9 +27,9 @@ use tower_lsp_server::ls_types::Uri;
 use super::{DiagCurrency, DiagInputs, DiagJob, DiagToggles, XcToggles};
 use crate::configuration::{FolderConfig, longest_folder_match};
 use crate::documents::DocumentPublication;
-use crate::uri_norm::DocumentPath as _;
 use crate::workspace::uri_under_folder;
 use crate::{Backend, path_glob};
+use tcl_lsp_session::document_path::DocumentPath as _;
 
 impl DiagInputs {
     /// Capture the document's current, self-consistent diagnostics input (live

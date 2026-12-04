@@ -48,8 +48,8 @@ use super::{
 use crate::documents::{
     DocumentPathAdmission, DocumentSourceResult, DocumentSourceUnavailable, constructed_file_uri,
 };
-use crate::uri_norm::DocumentPath as _;
 use crate::{Backend, vfs};
+use tcl_lsp_session::document_path::DocumentPath as _;
 
 /// Ceiling on how many workspace files [`Backend::scan_workspace_folders`] and
 /// the [`Backend::did_change_watched_files`] batch reindex analyse concurrently

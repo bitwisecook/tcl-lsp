@@ -26,10 +26,10 @@ use tower_lsp_server::ls_types::{CallHierarchyItem, Position, SymbolKind, Uri};
 
 use crate::diagnostics::is_apl_source;
 use crate::documents::DocumentSourceResult;
-use crate::protocol::lift_lsp_range;
-use crate::uri_norm::DocumentPath as _;
 use crate::workspace::is_tcl_source;
 use crate::{Backend, DocumentState};
+use tcl_lsp_session::document_path::DocumentPath as _;
+use tcl_lsp_session::positions::lift_lsp_range;
 
 impl Backend {
     pub(in super::super) async fn retain_original_declaration_data(

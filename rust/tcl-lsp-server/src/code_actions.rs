@@ -20,7 +20,7 @@
 
 use super::diagnostics::{published_findings, published_report};
 use super::documents::DocumentSourceResult;
-use super::protocol::{lift_lsp_range, range_within_lines};
+use super::protocol::range_within_lines;
 use super::semantic_tokens::core_semantic_range;
 use super::{Backend, DocumentState, readonly_reference_reports};
 use std::collections::HashSet;
@@ -33,6 +33,7 @@ use tcl_ide_format::formatting as core_formatting;
 use tcl_ide_model::positions::LspRange as CoreLspRange;
 use tcl_ide_workspace::workspace_index as core_workspace_index;
 use tcl_lsp_diagnostics::policy_layers::PolicyLayers;
+use tcl_lsp_session::positions::lift_lsp_range;
 use tcl_registry::CommandRegistry;
 use tower_lsp_server::jsonrpc;
 use tower_lsp_server::ls_types::{

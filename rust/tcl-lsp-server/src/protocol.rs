@@ -65,7 +65,3 @@ pub(super) fn range_within_lines(source: &str, range: Range) -> Range {
         position_within_line(source, range.end),
     )
 }
-
-pub(super) use tcl_lsp_session::positions::{
-    lift_lsp_range, line_col_to_byte_offset, line_col_to_byte_offset_indexed,
-};

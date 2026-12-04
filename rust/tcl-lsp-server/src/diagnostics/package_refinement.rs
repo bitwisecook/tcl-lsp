@@ -34,10 +34,10 @@ use tower_lsp_server::ls_types::Uri;
 use super::{OriginalSourceInheritance, SourceInheritance};
 use crate::Backend;
 use crate::configuration::FolderConfig;
-use crate::uri_norm::DocumentPath as _;
 #[cfg(test)]
 use crate::vfs;
 use crate::workspace::uri_under_folder;
+use tcl_lsp_session::document_path::DocumentPath as _;
 
 impl Backend {
     /// The project entry points and folder root that govern the W120

@@ -33,8 +33,8 @@ use tcl_lsp_session::workspace_state::PackageResolver;
 use tcl_registry::CommandRegistry;
 
 use super::{RecoveryWidenCtx, SalsaAnalysisCtx};
-use crate::client_sink::ClientSink;
 use crate::tracked_locks::cancellable_catch;
+use tcl_lsp_session::client_sink::ClientSink;
 
 /// Base analysis: the cancellable salsa `file_analysis_incremental` query, off
 /// the LSP event loop — the whole-file per-item walk that dominates the deep

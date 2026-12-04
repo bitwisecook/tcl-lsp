@@ -27,8 +27,8 @@ use tower_lsp_server::ls_types::{
 };
 
 use crate::Backend;
-use crate::client_sink::bounded_client_request;
 use crate::documents::canonical_file_uri;
+use tcl_lsp_session::client_sink::bounded_client_request;
 
 impl Backend {
     /// Bring the registrations and the index into line with the extensions

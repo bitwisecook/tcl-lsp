@@ -28,7 +28,6 @@ use super::{
     next_semantic_tokens_id, rearm_semantic_tokens_test_seam, semantic_tokens_test_seam_enabled,
 };
 use crate::LspSemanticTokens;
-use crate::client_sink::ClientSink;
 use crate::semantic_tokens::IRULES_TOKENS;
 use ls_types::{
     MessageType, SemanticTokensDeltaParams, SemanticTokensEdit, SemanticTokensFullDeltaResult,
@@ -42,6 +41,7 @@ use tcl_ide_tokens::semantic_tokens::TokenAnalysis;
 use tcl_lsp_navigation::semantic_tokens::{
     full_delta_response, full_response, lift_semantic_token_data, token_delta_edit,
 };
+use tcl_lsp_session::client_sink::ClientSink;
 use tower_lsp_server::jsonrpc;
 
 pub(in super::super) fn configured_coarse_semantic_tokens(

@@ -21,9 +21,9 @@
 use super::super::Backend;
 use super::SemanticTokensRefreshCtx;
 use super::full::{EnrichedDelivery, FullSettleOutcome, log_full_convergence_settled};
-use crate::client_sink::{ClientSink, Refresh, bounded_client_request};
 use ls_types::{MessageType, Uri};
 use std::sync::Arc;
+use tcl_lsp_session::client_sink::{ClientSink, Refresh, bounded_client_request};
 
 /// Debounce window for coalescing `workspace/semanticTokens/refresh` pushes
 /// (see [`SemanticTokensRefreshCtx::request_refresh_coalesced`]). Comparable

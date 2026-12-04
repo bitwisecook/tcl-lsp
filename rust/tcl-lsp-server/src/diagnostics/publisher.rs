@@ -28,10 +28,10 @@ use tcl_lsp_diagnostics::workspace_diagnostic_sources::WorkspaceDiagnosticSource
 use tcl_registry::CommandRegistry;
 use tokio::sync::Mutex;
 
-use crate::client_sink::ClientSink;
 use crate::current_diagnostics::DiagnosticCompletionEntry;
 use crate::documents::DocumentPathAdmission;
 use crate::{WorkspaceDiagnosticSources, vfs};
+use tcl_lsp_session::client_sink::ClientSink;
 
 pub(crate) use tcl_lsp_diagnostics::publisher::DiagnosticPublishOutcome;
 

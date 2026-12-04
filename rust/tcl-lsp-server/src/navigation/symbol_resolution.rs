@@ -25,7 +25,7 @@ use tower_lsp_server::ls_types::{Position, Uri};
 
 use crate::diagnostics::{settle_call_against_workspace, workspace_reporting_context};
 use crate::documents::{DocumentSourceResult, DocumentSourceUnavailable};
-use crate::protocol::line_col_to_byte_offset;
+use tcl_lsp_session::positions::line_col_to_byte_offset;
 
 use crate::Backend;
 

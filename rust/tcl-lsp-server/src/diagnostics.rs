@@ -37,11 +37,11 @@ use super::current_diagnostics::{DiagnosticCacheReceipt, DiagnosticPass};
 use super::source_publication::PublishedSourcePaths;
 use super::spec_packs::PublishedPackSet;
 use super::tracked_locks::{TrackedMutex, TrackedRwLock};
-use crate::client_sink::ClientSink;
 use crate::configuration::FolderConfig;
 use crate::documents::DocumentStore;
 use crate::{rewrite_wire, vfs};
 use tcl_lsp_diagnostics::policy_layers::PolicyLayers;
+use tcl_lsp_session::client_sink::ClientSink;
 
 mod analysis_passes;
 mod closed_files;

@@ -27,7 +27,7 @@ use tower_lsp_server::ls_types::{Location, Position, Uri};
 
 use crate::DocumentState;
 use crate::documents::DocumentSourceResult;
-use crate::protocol::lift_lsp_range;
+use tcl_lsp_session::positions::lift_lsp_range;
 
 use super::{LogicalNamespaceLocationsPurpose, LogicalVariableLocationsPurpose, dedup_locations};
 use crate::Backend;

@@ -33,9 +33,10 @@ use super::LogicalIndexedDefinitionTargets;
 use super::symbol_resolution::{WorkspaceSymbolPurpose, WorkspaceSymbolSelection};
 use crate::core_hover;
 use crate::documents::DocumentSourceResult;
-use crate::protocol::{lift_hover, line_col_to_byte_offset_indexed};
-use crate::uri_norm::DocumentPath as _;
+use crate::protocol::lift_hover;
 use crate::{Backend, DocumentState};
+use tcl_lsp_session::document_path::DocumentPath as _;
+use tcl_lsp_session::positions::line_col_to_byte_offset_indexed;
 
 impl Backend {
     /// Rejoin every declaring source before presenting conditional factory syntax.

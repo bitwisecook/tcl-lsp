@@ -35,9 +35,9 @@
 
 use tcl_lsp_diagnostics::DiagnosticUnavailable;
 use tcl_lsp_diagnostics::workspace_diagnostic_sources as diagnostic_sources;
-use tcl_lsp_session::client_sink;
 use tcl_lsp_session::db_state::DbState;
 use tcl_lsp_session::environment_notice;
+use tcl_lsp_session::positions::{lift_lsp_range, line_col_to_byte_offset};
 use tcl_lsp_session::token_state::TokenState;
 use tcl_session::config_ini;
 mod current_diagnostics;
@@ -84,7 +84,6 @@ use std::task::Poll;
 #[cfg(test)]
 use tcl_compiler::compiler_checks::DiagCode;
 
-use crate::client_sink::ClientSink;
 use tcl_compiler::analyser::{AnalysisResult, NonAsciiMode};
 use tcl_ide_assist::completion as core_completion;
 use tcl_ide_assist::hover as core_hover;
@@ -119,6 +118,7 @@ use tcl_ide_symbols::folding::FoldKind;
 use tcl_ide_symbols::selection_range as core_selection_range;
 use tcl_ide_workspace::tcl_install as core_tcl_install;
 use tcl_ide_workspace::workspace_index as core_workspace_index;
+use tcl_lsp_session::client_sink::ClientSink;
 use tcl_lsp_session::workspace_state::PackageResolver;
 use tcl_registry::CommandRegistry;
 use tokio::sync::{Mutex, RwLock};
@@ -258,8 +258,8 @@ use protocol::{
     build_server_capabilities, client_lacks_utf16_support, client_supports_message_action_items,
     client_supports_pull_diagnostics, client_supports_relative_watch_patterns,
     client_supports_show_document, lift_completion_item, lift_document_symbol, lift_folding_range,
-    lift_hover, lift_lsp_range, lift_signature_help, line_col_to_byte_offset,
-    materialise_selection_range, negotiate_position_encoding, position_within_line,
+    lift_hover, lift_signature_help, materialise_selection_range, negotiate_position_encoding,
+    position_within_line,
 };
 #[cfg(test)]
 use protocol::{lift_symbol_kind, semantic_tokens_capability};
