@@ -322,3 +322,9 @@ The exact SpecTcl compatibility run reproduced the two existing
 `pack_source_e2e` failures recorded in the
 [change history](../../work/name-handling/current-state.md). The loader
 and golden pack targets passed.
+
+The browser release build stopped in the compiler's feature-selected
+imports before Node could run the supplied-byte pack test. Item 570
+records the compiler follow-up. The independent real-Tcl pack target
+passed. The shipped corpus target has the separate receipt failure
+described in item 571.
