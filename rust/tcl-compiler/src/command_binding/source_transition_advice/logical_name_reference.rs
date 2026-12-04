@@ -22,7 +22,7 @@ use super::{
     AdviceGraph, AdviceNamingPolicy, OriginalSourceCommandTransition,
     OriginalSourceTransitionAdviceTape,
 };
-use crate::analyser::AnalysisResult;
+use crate::command_binding::BodyReport;
 use std::sync::Arc;
 use tcl_lexer::{NativeWord, SourceImage};
 use tcl_model::input::ResolvedAnalysisInput;
@@ -77,9 +77,9 @@ impl OriginalLogicalNameReference {
     #[must_use]
     pub fn declaration<'a>(
         &self,
-        analysis: &'a AnalysisResult,
+        analysis: &'a dyn BodyReport,
     ) -> Option<&'a crate::analyser::types::LogicalSourceProcedureDeclaration> {
-        let input = analysis.resolved_input.as_ref()?;
+        let input = analysis.resolved_input()?;
         let head = self.consumer.first()?;
         self.matches_source(head.image(), input).then_some(())?;
         let current = analysis
@@ -104,9 +104,9 @@ impl OriginalLogicalNameReference {
     #[must_use]
     pub fn class_declaration<'a>(
         &self,
-        analysis: &'a AnalysisResult,
+        analysis: &'a dyn BodyReport,
     ) -> Option<&'a crate::analyser::ClassDef> {
-        let input = analysis.resolved_input.as_ref()?;
+        let input = analysis.resolved_input()?;
         self.matches_source(self.consumer.first()?.image(), input)
             .then_some(())?;
         analysis

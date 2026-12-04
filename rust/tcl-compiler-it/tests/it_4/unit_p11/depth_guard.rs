@@ -134,9 +134,7 @@ fn nested_constant_if(levels: usize) -> String {
 /// Body levels the package-index source survey enters, counted through
 /// its retained-body lineage, on a thread of the shared walk budget.
 fn package_survey_entered_levels(levels: usize) -> usize {
-    use tcl_compiler::registry_invocation::source_structure::{
-        OriginalPackageIndexRetainedBody, OriginalPackageIndexSourceSurvey,
-    };
+    use tcl_compiler::registry_invocation::source_structure::OriginalPackageIndexRetainedBody;
     let source = nested_constant_if(levels);
     std::thread::Builder::new()
         .stack_size(
@@ -147,7 +145,11 @@ fn package_survey_entered_levels(levels: usize) -> usize {
             let registry = tcl_registry::CommandRegistry::build_default();
             let config =
                 tcl_lexer::LexerConfig::for_profile(Some(tcl_dialect::DialectProfile::plain_tcl()));
-            let root = OriginalPackageIndexSourceSurvey::capture(&source, registry.facts(), config);
+            let root = tcl_compiler::analyser::registry_context::capture_package_index_survey(
+                &source,
+                registry.facts(),
+                config,
+            );
             let whole =
                 tcl_lexer::Span::new(0, u32::try_from(source.len()).expect("source fits u32"));
             let mut body: Option<OriginalPackageIndexRetainedBody> = None;

@@ -23,8 +23,8 @@ use super::{
     OriginalSourceCommandTransition, OriginalSourceTransitionAdviceTape, SourceAdviceWord,
     original_words,
 };
-use crate::analyser::AnalysisResult;
 use crate::analyser::types::LogicalSourceProcedureDeclaration;
+use crate::command_binding::BodyReport;
 use std::sync::Arc;
 use tcl_lexer::{NativeWord, SourceImage};
 use tcl_model::input::ResolvedAnalysisInput;
@@ -111,8 +111,8 @@ impl OriginalLogicalProcedureCall {
                 }
             }
     }
-    fn matches_analysis(&self, analysis: &AnalysisResult) -> bool {
-        let Some(input) = analysis.resolved_input.as_ref() else {
+    fn matches_analysis(&self, analysis: &dyn BodyReport) -> bool {
+        let Some(input) = analysis.resolved_input() else {
             return false;
         };
         let Some(head) = self.original.first() else {
@@ -139,7 +139,7 @@ impl OriginalLogicalProcedureCall {
     #[must_use]
     pub fn declaration<'a>(
         &self,
-        analysis: &'a AnalysisResult,
+        analysis: &'a dyn BodyReport,
     ) -> Option<&'a LogicalSourceProcedureDeclaration> {
         self.matches_analysis(analysis).then_some(())?;
         let mut declarations = analysis

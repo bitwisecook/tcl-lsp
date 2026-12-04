@@ -422,7 +422,7 @@ pub fn analyse_tk_ui_with_analysis(source: &str, retained: &AnalysisResult) -> T
     let Some(input) = retained.resolved_input.as_ref() else {
         return unavailable_tk_context();
     };
-    if tcl_compiler::source_graph::current_analysis(source, retained).is_none() {
+    if tcl_compiler::command_binding::body_report::current_analysis(source, retained).is_none() {
         return unavailable_tk_context();
     }
     let context = input.context_registry();

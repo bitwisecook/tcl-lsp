@@ -304,7 +304,7 @@ impl OriginalNativeProcedureBodyCommand {
 
     pub(super) fn deferred_autoload_advice(
         &self,
-        analysis: &crate::analyser::AnalysisResult,
+        analysis: &dyn crate::command_binding::BodyReport,
     ) -> Option<super::OriginalNativeDeferredAutoloadAdvice> {
         self.caller_declaration(analysis)?;
         let at = self.original.first()?.span().start();
@@ -330,13 +330,13 @@ impl OriginalNativeProcedureBodyCommand {
     #[must_use]
     pub fn caller_declaration<'a>(
         &self,
-        analysis: &'a crate::analyser::AnalysisResult,
+        analysis: &'a dyn crate::command_binding::BodyReport,
     ) -> Option<
         &'a crate::signature_scan::original_name::SourceDeclarationMetadata<
             crate::analyser::ProcDef,
         >,
     > {
-        (analysis.resolved_input.as_ref() == Some(&self.owner.input)).then_some(())?;
+        (analysis.resolved_input() == Some(&self.owner.input)).then_some(())?;
         let realm = analysis.retained_command_realm()?;
         let current = realm.source_bindings_ref().original_analysis_owner()?;
         Arc::ptr_eq(current, &self.owner.declaration.analysis_owner).then_some(())?;

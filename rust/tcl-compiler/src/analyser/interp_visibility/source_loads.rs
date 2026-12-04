@@ -113,7 +113,9 @@ impl Analyser {
                     is_literal,
                     site_namespace: self.command_resolution_namespace(scope_path),
                     original_project_source_load: None,
-                    original_interpreter_source_load: Some(Arc::new(original)),
+                    original_interpreter_source_load: Some(
+                        crate::signature_scan::types::ProducerAdvice::new(Arc::new(original)),
+                    ),
                 });
         }
     }
@@ -194,5 +196,23 @@ impl OriginalInterpreterSourceLoad {
                 .invocation
                 .iter()
                 .all(|word| word.image() == image && word.config() == input.lexer_config())
+    }
+}
+
+/// The analyser's own reading of the child source-load advice it attached to
+/// a binding `source` record.
+pub trait SourceTargetInterpreterLoad {
+    /// The attached child source-load advice, when there is one.
+    fn interpreter_source_load(&self) -> Option<&OriginalInterpreterSourceLoad>;
+    /// The same advice, shared.
+    fn interpreter_source_load_arc(&self) -> Option<Arc<OriginalInterpreterSourceLoad>>;
+}
+
+impl SourceTargetInterpreterLoad for crate::signature_scan::types::SignatureSource {
+    fn interpreter_source_load(&self) -> Option<&OriginalInterpreterSourceLoad> {
+        self.original_interpreter_source_load.as_ref()?.get()
+    }
+    fn interpreter_source_load_arc(&self) -> Option<Arc<OriginalInterpreterSourceLoad>> {
+        self.original_interpreter_source_load.as_ref()?.get_arc()
     }
 }

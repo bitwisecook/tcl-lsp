@@ -24,7 +24,7 @@ use super::{
     OriginalOperandSource, OriginalRegistrySource, OriginalRegistryWords, first_tail_command,
     original_query_document_image, retained_document_image, trace_jim_source_option,
 };
-use crate::analyser::AnalysisResult;
+use crate::command_binding::BodyReport;
 
 /// Original whole words under a positively retained Logical source input.
 /// Missing Native or hosted producers cannot enter this compatibility domain.
@@ -32,18 +32,18 @@ use crate::analyser::AnalysisResult;
 #[must_use]
 pub fn original_logical_source_words_at(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     offset: u32,
 ) -> Option<Vec<tcl_lexer::NativeWord>> {
     // naming.core.original-package-source-action-context
     // docs/design/analysis/name-resolution-proofs/core-original-package-source-action-context.md
-    let config = analysis.body_lexer_config?;
+    let config = analysis.body_lexer_config()?;
     let image = original_query_document_image(source, analysis, config);
     analysis
         .matches_original_source_image(&image, config)
         .then_some(())?;
     let realm = analysis.retained_command_realm()?;
-    let input = analysis.resolved_input.as_ref()?;
+    let input = analysis.resolved_input()?;
     (realm
         .source_bindings_ref()
         .original_logical_source_name_advice_input()
@@ -70,7 +70,7 @@ pub fn original_logical_source_words_at(
 #[must_use]
 pub fn source_registered_instance_words_at(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     offset: u32,
 ) -> Option<crate::command_binding::OriginalSourceRegisteredInstanceWords> {
     let (input, realm, native) = registered_original_words_at(source, analysis, offset)?;
@@ -82,7 +82,7 @@ pub fn source_registered_instance_words_at(
 #[must_use]
 pub fn source_registered_handle_binding_at(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     offset: u32,
 ) -> Option<crate::command_binding::OriginalSourceRegisteredHandleBinding> {
     let (input, realm, native) = registered_original_words_at(source, analysis, offset)?;
@@ -93,11 +93,11 @@ pub fn source_registered_handle_binding_at(
 #[must_use]
 pub fn source_command_publication_at(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     offset: u32,
 ) -> Option<super::super::OriginalSourceCommandPublication> {
     let words = source_registry_words_at(source, analysis, offset)?;
-    let context = analysis.resolved_input.as_ref()?.context_registry();
+    let context = analysis.resolved_input()?.context_registry();
     let site = || {
         analysis.retained_command_realm().and_then(|realm| {
             realm
@@ -116,11 +116,11 @@ pub fn source_command_publication_at(
 #[must_use]
 pub fn source_handle_construction_at(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     offset: u32,
 ) -> Option<super::super::OriginalSourceHandleConstruction> {
     let words = source_registry_words_at(source, analysis, offset)?;
-    let context = analysis.resolved_input.as_ref()?.context_registry();
+    let context = analysis.resolved_input()?.context_registry();
     super::super::source_publication::OriginalSourceHandleConstruction::capture(words, &context)
 }
 
@@ -129,7 +129,7 @@ pub fn source_handle_construction_at(
 #[must_use]
 pub fn source_logical_name_references(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
 ) -> Option<Vec<crate::command_binding::OriginalLogicalNameReference>> {
     let (input, realm) = logical_source_candidate_context(source, analysis)?;
     realm.original_logical_name_reference_inventory(input)
@@ -140,9 +140,9 @@ pub fn source_logical_name_references(
 #[must_use]
 pub fn source_native_procedure_body_commands(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
 ) -> Option<Vec<crate::command_binding::OriginalNativeProcedureBodyCommand>> {
-    let input = analysis.resolved_input.as_ref()?;
+    let input = analysis.resolved_input()?;
     let image = original_query_document_image(source, analysis, input.lexer_config());
     analysis
         .matches_original_source_image(&image, input.lexer_config())
@@ -157,9 +157,9 @@ pub fn source_native_procedure_body_commands(
 #[must_use]
 pub fn source_original_procedure_calls(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
 ) -> Option<Vec<crate::command_binding::OriginalSourceProcedureCall>> {
-    let input = analysis.resolved_input.as_ref()?;
+    let input = analysis.resolved_input()?;
     let image = original_query_document_image(source, analysis, input.lexer_config());
     analysis
         .matches_original_source_image(&image, input.lexer_config())
@@ -174,10 +174,10 @@ pub fn source_original_procedure_calls(
 #[must_use]
 pub fn source_original_procedure_call_at(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     offset: u32,
 ) -> Option<crate::command_binding::OriginalSourceProcedureCall> {
-    let input = analysis.resolved_input.as_ref()?;
+    let input = analysis.resolved_input()?;
     let image = original_query_document_image(source, analysis, input.lexer_config());
     analysis
         .matches_original_source_image(&image, input.lexer_config())
@@ -188,10 +188,10 @@ pub fn source_original_procedure_call_at(
 
 pub(crate) fn source_reached_procedure_call_at(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     offset: u32,
 ) -> Option<crate::command_binding::formal_topology::ReachedProcedureCall> {
-    let input = analysis.resolved_input.as_ref()?;
+    let input = analysis.resolved_input()?;
     let image = original_query_document_image(source, analysis, input.lexer_config());
     analysis
         .matches_original_source_image(&image, input.lexer_config())
@@ -207,7 +207,7 @@ pub(crate) fn source_reached_procedure_call_at(
 #[must_use]
 pub fn source_logical_procedure_call_at(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     offset: u32,
 ) -> Option<crate::command_binding::OriginalLogicalProcedureCall> {
     let (input, realm) = logical_source_candidate_context(source, analysis)?;
@@ -220,7 +220,7 @@ pub fn source_logical_procedure_call_at(
 #[must_use]
 pub fn source_logical_procedure_calls(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
 ) -> Option<Vec<crate::command_binding::OriginalLogicalProcedureCall>> {
     let (input, realm) = logical_source_candidate_context(source, analysis)?;
     realm.original_logical_procedure_calls(input)
@@ -234,7 +234,7 @@ pub fn source_logical_procedure_calls(
 #[must_use]
 pub fn source_logical_ensemble_transition_receipts(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
 ) -> Option<Vec<crate::command_binding::OriginalSourceCommandTransition>> {
     let (input, realm) = logical_source_candidate_context(source, analysis)?;
     realm.original_logical_ensemble_transition_receipts(input)
@@ -245,7 +245,7 @@ pub fn source_logical_ensemble_transition_receipts(
 #[must_use]
 pub fn source_logical_procedure_call_for_cursor(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     offset: u32,
 ) -> Option<crate::command_binding::OriginalLogicalProcedureCall> {
     let mut calls = source_logical_procedure_calls(source, analysis)?
@@ -265,7 +265,7 @@ pub fn source_logical_procedure_call_for_cursor(
 #[must_use]
 pub fn source_logical_command_candidates_at(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     offset: u32,
 ) -> Option<crate::command_binding::OriginalLogicalCommandCandidates> {
     let (input, realm) = logical_source_candidate_context(source, analysis)?;
@@ -278,7 +278,7 @@ pub fn source_logical_command_candidates_at(
 #[must_use]
 pub fn source_logical_command_candidates(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
 ) -> Option<Vec<crate::command_binding::OriginalLogicalCommandCandidates>> {
     let (input, realm) = logical_source_candidate_context(source, analysis)?;
     realm.original_logical_navigation_inventory(input)
@@ -290,7 +290,7 @@ pub fn source_logical_command_candidates(
 #[must_use]
 pub fn source_logical_absolute_command_candidate_at(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     offset: u32,
 ) -> Option<crate::command_binding::OriginalLogicalAbsoluteCommandCandidate> {
     let (input, realm) = logical_source_candidate_context(source, analysis)?;
@@ -303,7 +303,7 @@ pub fn source_logical_absolute_command_candidate_at(
 #[must_use]
 pub fn source_logical_callback_candidates_at(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     offset: u32,
 ) -> Option<Vec<crate::command_binding::OriginalLogicalCallbackCandidates>> {
     let (input, realm) = logical_source_candidate_context(source, analysis)?;
@@ -314,14 +314,14 @@ pub fn source_logical_callback_candidates_at(
 // bounds. A source suffix cannot reconstruct that context at a nested closer.
 fn logical_source_candidate_context<'a>(
     source: &str,
-    analysis: &'a AnalysisResult,
+    analysis: &'a dyn BodyReport,
 ) -> Option<(
     &'a tcl_model::input::ResolvedAnalysisInput,
     &'a crate::realm::CommandBindingRealm,
 )> {
     analysis.allows_lexical_declaration_advice().then_some(())?;
-    let config = analysis.body_lexer_config?;
-    let input = analysis.resolved_input.as_ref()?;
+    let config = analysis.body_lexer_config()?;
+    let input = analysis.resolved_input()?;
     if config != input.lexer_config() {
         return None;
     }
@@ -341,10 +341,10 @@ fn logical_source_candidate_context<'a>(
 #[must_use]
 pub fn source_logical_callback_candidates(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
 ) -> Option<Vec<crate::command_binding::OriginalLogicalCallbackCandidates>> {
     analysis.allows_lexical_declaration_advice().then_some(())?;
-    let input = analysis.resolved_input.as_ref()?;
+    let input = analysis.resolved_input()?;
     analysis
         .matches_original_source_image(
             &tcl_lexer::SourceImage::document(source),
@@ -361,11 +361,11 @@ pub fn source_logical_callback_candidates(
 #[must_use]
 pub fn source_handle_class_advice_at(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     offset: u32,
 ) -> Option<super::super::OriginalSourceHandleClassAdvice> {
     let words = source_registry_words_at(source, analysis, offset)?;
-    let context = analysis.resolved_input.as_ref()?.context_registry();
+    let context = analysis.resolved_input()?.context_registry();
     super::super::source_publication::OriginalSourceHandleClassAdvice::capture(
         source, analysis, words, &context,
     )
@@ -376,7 +376,7 @@ pub fn source_handle_class_advice_at(
 #[must_use]
 pub fn source_registered_factory_at(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     offset: u32,
 ) -> Option<crate::command_binding::OriginalSourceRegisteredInstance> {
     let (input, realm, native) = registered_original_words_at(source, analysis, offset)?;
@@ -388,7 +388,7 @@ pub fn source_registered_factory_at(
 #[must_use]
 pub fn source_constructor_call_at(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     offset: u32,
 ) -> Option<crate::command_binding::OriginalSourceConstructorCall> {
     let (input, realm, native) = trace_jim_source_option(
@@ -407,7 +407,7 @@ pub fn source_constructor_call_at(
 #[must_use]
 pub fn source_class_proc_call_at(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     offset: u32,
 ) -> Option<crate::command_binding::OriginalSourceClassProcCall> {
     let (input, realm, native) = registered_original_words_at(source, analysis, offset)?;
@@ -419,7 +419,7 @@ pub fn source_class_proc_call_at(
 #[must_use]
 pub fn source_class_instance_words_at(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     offset: u32,
 ) -> Option<crate::command_binding::OriginalSourceClassInstanceWords> {
     let (input, realm, native) = registered_original_words_at(source, analysis, offset)?;
@@ -437,9 +437,9 @@ pub fn source_class_instance_words_at(
 #[must_use]
 pub fn source_procedure_publications(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
 ) -> Option<crate::command_binding::OriginalSourceProcedurePublications> {
-    let input = analysis.resolved_input.as_ref()?;
+    let input = analysis.resolved_input()?;
     let realm = analysis.retained_command_realm()?;
     let image = retained_document_image(source, realm, input.lexer_config())?;
     analysis
@@ -454,9 +454,9 @@ pub fn source_procedure_publications(
 #[must_use]
 pub fn source_class_publications(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
 ) -> Option<crate::command_binding::OriginalSourceClassPublications> {
-    let input = analysis.resolved_input.as_ref()?;
+    let input = analysis.resolved_input()?;
     let realm = analysis.retained_command_realm()?;
     let image = retained_document_image(source, realm, input.lexer_config())?;
     analysis
@@ -471,7 +471,7 @@ pub fn source_class_publications(
 #[must_use]
 pub fn source_callback_procedure_target_at(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     registration_offset: u32,
     prefix: &crate::command_binding::OriginalCallbackPrefix,
 ) -> Option<crate::command_binding::OriginalSourceCallbackProcedureLookup> {
@@ -487,7 +487,7 @@ pub fn source_callback_procedure_target_at(
 #[must_use]
 pub fn source_callback_prefix_at(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     registration_offset: u32,
     prefix: &crate::command_binding::OriginalCallbackPrefix,
 ) -> Option<crate::command_binding::OriginalCallbackPrefix> {
@@ -502,7 +502,7 @@ pub fn source_callback_prefix_at(
 #[must_use]
 pub fn source_class_reference_at(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     offset: u32,
     name: &crate::signature_scan::scope::SignatureSourceNameInput,
 ) -> Option<crate::command_binding::OriginalSourceClassReference> {
@@ -516,7 +516,7 @@ pub fn source_class_reference_at(
 #[must_use]
 pub fn source_configured_class_at(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     offset: u32,
 ) -> Option<crate::command_binding::OriginalSourceConfiguredClassReference> {
     let (input, realm, native) = registered_original_words_at(source, analysis, offset)?;
@@ -531,11 +531,11 @@ pub fn source_configured_class_at(
 // docs/design/analysis/name-resolution-proofs/source-original-configured-class-transition-roles.md
 pub fn source_configured_class_words_at(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     offset: u32,
 ) -> Option<OriginalRegistryWords> {
-    let config = analysis.body_lexer_config?;
-    let input = analysis.resolved_input.as_ref()?;
+    let config = analysis.body_lexer_config()?;
+    let input = analysis.resolved_input()?;
     let context = input.context_registry();
     let reference = source_configured_class_at(source, analysis, offset)?;
     let image = retained_document_image(source, analysis.retained_command_realm()?, config)?;
@@ -553,7 +553,7 @@ pub fn source_configured_class_words_at(
 #[must_use]
 pub fn source_authored_jim_class_at(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     offset: u32,
 ) -> Option<std::sync::Arc<crate::command_binding::OriginalAuthoredJimClass>> {
     let (input, realm, native) = trace_jim_source_option(
@@ -570,7 +570,7 @@ pub fn source_authored_jim_class_at(
 #[must_use]
 pub fn source_class_declaration_at(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     offset: u32,
 ) -> Option<crate::command_binding::OriginalSourceClassDeclaration> {
     let (input, realm, native) = registered_original_words_at(source, analysis, offset)?;
@@ -586,24 +586,24 @@ pub fn source_class_declaration_at(
 
 pub(super) fn registered_original_words_at<'a>(
     source: &str,
-    analysis: &'a AnalysisResult,
+    analysis: &'a dyn BodyReport,
     offset: u32,
 ) -> Option<(
     &'a tcl_model::input::ResolvedAnalysisInput,
     &'a crate::realm::CommandBindingRealm,
     Vec<tcl_lexer::NativeWord>,
 )> {
-    if let Some(region) = analysis.original_source_region.as_ref()
+    if let Some(region) = analysis.retained_source_region()
         && !region.owns_original_command_at(analysis, offset)
     {
         return None;
     }
-    let config = analysis.body_lexer_config?;
+    let config = analysis.body_lexer_config()?;
     let image = original_query_document_image(source, analysis, config);
     analysis
         .matches_original_source_image(&image, config)
         .then_some(())?;
-    let input = analysis.resolved_input.as_ref()?;
+    let input = analysis.resolved_input()?;
     let realm = analysis.retained_command_realm()?;
     realm.matches_resolved_analysis_input(input).then_some(())?;
     let binding = realm.invocation_at_source("", offset);
@@ -641,18 +641,18 @@ pub(super) fn registered_original_words_at<'a>(
 #[must_use]
 pub fn source_authored_command_prefix(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     producer: &tcl_source::segment::SegmentedCommand,
 ) -> Option<crate::command_binding::OriginalSourceAuthoredCommandPrefix> {
     // naming.source.original-authored-command-prefix-data
     // docs/design/analysis/name-resolution-proofs/source-original-authored-command-prefix-data.md
-    let input = analysis.resolved_input.as_ref()?;
+    let input = analysis.resolved_input()?;
     let config = input.lexer_config();
     let image = tcl_lexer::SourceImage::document(source);
     analysis
         .matches_original_source_image(&image, config)
         .then_some(())?;
-    (analysis.body_lexer_config == Some(config)).then_some(())?;
+    (analysis.body_lexer_config() == Some(config)).then_some(())?;
     let realm = analysis.retained_command_realm()?;
     realm.matches_resolved_analysis_input(input).then_some(())?;
     let tokens = crate::command_binding::ir::CommandTokens::from_segmented(
@@ -676,12 +676,12 @@ pub fn source_authored_command_prefix(
 #[must_use]
 pub fn source_produced_command_prefix_words(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     producer: &tcl_source::segment::SegmentedCommand,
 ) -> Option<OriginalRegistryWords> {
     // naming.source.original-produced-command-prefix
     // docs/design/analysis/name-resolution-proofs/original-produced-command-prefix.md
-    let input = analysis.resolved_input.as_ref()?;
+    let input = analysis.resolved_input()?;
     analysis
         .matches_original_source_image(
             &tcl_lexer::SourceImage::document(source),
@@ -839,7 +839,7 @@ fn produced_prefix_words(
 #[must_use]
 pub fn source_authored_jim_call_at(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     offset: u32,
 ) -> Option<crate::command_binding::OriginalAuthoredJimClassCall> {
     let (input, realm, native) = trace_jim_source_option(
@@ -856,7 +856,7 @@ pub fn source_authored_jim_call_at(
 #[must_use]
 pub(crate) fn source_authored_jim_procedure_members_at(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     offset: u32,
 ) -> Option<Vec<crate::command_binding::OriginalAuthoredJimProcedureMember>> {
     let (input, realm, native) = registered_original_words_at(source, analysis, offset)?;

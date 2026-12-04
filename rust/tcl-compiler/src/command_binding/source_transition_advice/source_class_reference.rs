@@ -69,13 +69,13 @@ impl OriginalSourceClassReference {
     #[must_use]
     pub fn source_procedure<'a>(
         &self,
-        analysis: &'a crate::analyser::AnalysisResult,
+        analysis: &'a dyn crate::command_binding::BodyReport,
     ) -> Option<
         &'a crate::signature_scan::original_name::SourceDeclarationMetadata<
             crate::analyser::ProcDef,
         >,
     > {
-        let input = analysis.resolved_input.as_ref()?;
+        let input = analysis.resolved_input()?;
         let original = self.procedure_name_input()?.original_word()?;
         self.matches_source_context(
             original.image(),

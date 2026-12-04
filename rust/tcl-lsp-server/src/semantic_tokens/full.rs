@@ -48,7 +48,7 @@ pub(in super::super) fn configured_coarse_semantic_tokens(
         .as_ref()
         .ok_or_else(coarse_semantic_source_changed)?;
 
-    if tcl_compiler::source_graph::current_analysis(text, analysis).is_none() {
+    if tcl_compiler::command_binding::body_report::current_analysis(text, analysis).is_none() {
         return Err(coarse_semantic_source_changed());
     }
     Ok(core_semantic_tokens::full_with_cu_and_analysis(

@@ -219,9 +219,9 @@ impl Backend {
                         return false;
                     };
                     let Some((load, frontier)) = owned.region.reissued_source_frontier(
-                        &debt.owner.draft.producer.seed.analysis,
+                        debt.owner.draft.producer.seed.analysis.as_ref(),
                         load,
-                        &saved.draft.producer.seed.analysis,
+                        saved.draft.producer.seed.analysis.as_ref(),
                     ) else {
                         return false;
                     };
@@ -368,7 +368,7 @@ impl Backend {
         ) = edge.original_source_frontier.as_deref() else {
             return Ok(OriginalSourceViewAttempt::Unavailable);
         };
-        if !cut.matches_parent_analysis(&parent.draft.producer.seed.analysis)
+        if !cut.matches_parent_analysis(parent.draft.producer.seed.analysis.as_ref())
             || edge.original_project_source_load.as_deref() != Some(cut.source_load())
         {
             return Ok(OriginalSourceViewAttempt::Unavailable);
@@ -480,7 +480,7 @@ impl Backend {
             }
             match edge.original_source_frontier.as_deref() {
                 Some(SourceFrontier::CurrentCut(cut))
-                    if cut.matches_parent_analysis(analysis)
+                    if cut.matches_parent_analysis(analysis.as_ref())
                         && edge.original_project_source_load.as_deref()
                             == Some(cut.source_load()) =>
                 {
@@ -489,7 +489,7 @@ impl Backend {
                     }
                 }
                 Some(SourceFrontier::ConditionalAssociation(association))
-                    if association.matches_parent_analysis(analysis)
+                    if association.matches_parent_analysis(analysis.as_ref())
                         && edge.original_project_source_load.as_deref()
                             == Some(association.source_load()) =>
                 {

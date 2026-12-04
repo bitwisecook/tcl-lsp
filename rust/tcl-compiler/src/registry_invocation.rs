@@ -109,6 +109,7 @@ pub use conditional_vendor_metadata::{
 mod conditional_metadata;
 pub use conditional_metadata::{
     OriginalConditionalRegistryMetadata, original_conditional_registry_metadata,
+    original_conditional_registry_metadata_in_source,
 };
 /// Original Logical formal binding identity and bounded alpha source coverage.
 pub mod logical_formals;
@@ -131,7 +132,7 @@ pub use source_scoped_body::{
     OriginalLogicalScopedEnvironment, OriginalSourceDefinitionMemberDisposition,
     OriginalSourceDefinitionMemberReference, OriginalSourceDefinitionMemberRegion,
     OriginalSourceDefinitionMemberScriptBody, OriginalSourceScopedBody, OriginalSourceScriptBody,
-    OriginalSourceScriptPurpose,
+    OriginalSourceScriptPurpose, original_scoped_body_in_source,
 };
 pub(crate) use source_scoped_body::{
     OriginalSourceScriptBodyOrigin, declared_source_script_bodies_for,
@@ -555,7 +556,7 @@ fn trace_jim_structure_fields(
 /// source survey remains conditional; physical leases belong to the host.
 pub struct OriginalConditionalSourceLoadCoverage<'a> {
     selected: ResolvedStatementInvocation,
-    analysis: &'a crate::analyser::AnalysisResult,
+    analysis: &'a dyn crate::command_binding::BodyReport,
     outcome: &'a crate::command_binding::OriginalSourceConditionalOutcome,
     load: source_structure::OriginalProjectSourceLoad,
 }
@@ -565,7 +566,7 @@ pub struct OriginalConditionalSourceLoadCoverage<'a> {
 /// Every executable argument component remains an independent source survey.
 pub struct OriginalAuthoredResultCompletionSourceCoverage<'a> {
     selected: ResolvedStatementInvocation,
-    analysis: &'a crate::analyser::AnalysisResult,
+    analysis: &'a dyn crate::command_binding::BodyReport,
     regions: Vec<tcl_lexer::Span>,
 }
 
@@ -579,7 +580,7 @@ pub use source_cut_body_layout::{
 /// The original child or suffix owns its Registry source schema; this grants
 /// no inherited invocation purpose, body entry, Native frame or Normal result.
 pub struct OriginalSourceCutProcedureDeclaration<'a> {
-    analysis: &'a crate::analyser::AnalysisResult,
+    analysis: &'a dyn crate::command_binding::BodyReport,
     selected: ResolvedStatementInvocation,
     body: OriginalSourceScriptBody,
     head_correspondence: SourceCutStoredHead,

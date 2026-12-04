@@ -196,20 +196,25 @@ fn package_query_release_arity(
 }
 
 impl OriginalPackageIndexSourceSurvey {
-    /// Capture an explicit fixed survey, preserving the actual whole grammar
-    /// and supplied Registry generation. A detached body is not a fresh root.
-    #[must_use]
-    pub fn capture(source: &str, registry: FactView<'_>, config: tcl_lexer::LexerConfig) -> Self {
+    /// The editing input of a fixed survey under the supplied Registry
+    /// generation and whole grammar.
+    pub(crate) fn survey_input(
+        registry: FactView<'_>,
+        config: tcl_lexer::LexerConfig,
+    ) -> tcl_model::input::ResolvedAnalysisInput {
         let profile = tcl_dialect::DialectProfile::plain_tcl();
         let generation = crate::environment_ingress::context_for_profile(profile);
         let context = std::sync::Arc::new(
             generation.with_command_store(registry.snapshot().shared_registry()),
         );
-        let input = tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context, config);
+        tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context, config)
+    }
+
+    /// A fixed survey over its captured root source context. A detached body
+    /// is not a fresh root.
+    pub(crate) fn from_source(source: OriginalSourceRegistryContext) -> Self {
         Self {
-            source: std::sync::Arc::new(
-                OriginalSourceRegistryContext::capture_package_index_survey(source, input),
-            ),
+            source: std::sync::Arc::new(source),
             ancestors: Vec::new(),
         }
     }
@@ -437,6 +442,7 @@ impl OriginalPackageIndexSourceSurvey {
             input: self.source.input.clone(),
             realm,
             purpose: super::OriginalRegistryCapturePurpose::PackageSurvey,
+            declares_directives: false,
         }))
     }
 

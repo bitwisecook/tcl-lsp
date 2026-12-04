@@ -777,7 +777,7 @@ fn original_standalone_source_context_keeps_conditional_bodies_and_alias_order()
         let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
         let input =
             tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context.clone(), config);
-        let syntax = OriginalSourceRegistryContext::capture(source, input);
+        let syntax = tcl_compiler::analyser::registry_context::capture(source, input);
         let commands =
             tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config);
         assert!(syntax.words(&commands[1]).is_none());
@@ -815,7 +815,7 @@ fn original_standalone_selected_alias_roles_keep_source_purpose() {
         let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
         let input =
             tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context.clone(), config);
-        let syntax = OriginalSourceRegistryContext::capture(source, input);
+        let syntax = tcl_compiler::analyser::registry_context::capture(source, input);
         let commands =
             tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config);
         for (ordinal, body) in [(3, "puts first"), (4, "puts second")] {
@@ -839,8 +839,10 @@ fn original_standalone_selected_alias_roles_keep_source_purpose() {
             "interp alias {} pick {} switch; interp alias {} pick {}; pick subject {default {puts stale}}",
             "interp alias {} pick {} switch; proc pick args {return other}; pick subject {default {puts stale}}",
         ] {
-            let syntax =
-                OriginalSourceRegistryContext::capture(changed, syntax.editing_input().clone());
+            let syntax = tcl_compiler::analyser::registry_context::capture(
+                changed,
+                syntax.editing_input().clone(),
+            );
             let commands =
                 tcl_source::segment::segment_commands_with_offset_and_config(changed, 0, config);
             assert!(syntax.words(commands.last().unwrap()).is_none());
@@ -859,7 +861,7 @@ fn original_standalone_source_context_keeps_nested_unknown_selector_source_only(
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
     let input =
         tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context.clone(), config);
-    let syntax = OriginalSourceRegistryContext::capture(source, input);
+    let syntax = tcl_compiler::analyser::registry_context::capture(source, input);
     let start = source.find("switch").unwrap();
     let end = source.rfind(']').unwrap();
     let command = tcl_source::segment::segment_commands_with_offset_and_config(

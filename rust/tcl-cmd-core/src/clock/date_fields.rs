@@ -141,7 +141,10 @@ fn c86_month_day(fields: &mut C86Date) -> C86CalendarResult<()> {
     Ok(())
 }
 
-pub(super) fn c86_month_day_to_jday(fields: &mut C86Date, changeover: i32) -> C86CalendarResult<()> {
+pub(super) fn c86_month_day_to_jday(
+    fields: &mut C86Date,
+    changeover: i32,
+) -> C86CalendarResult<()> {
     const PRIOR: [[i32; 13]; 2] = [
         [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334, 365],
         [0, 31, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335, 366],

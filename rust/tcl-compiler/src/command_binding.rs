@@ -60,25 +60,24 @@ use tcl_registry::{
 #[cfg(test)]
 use tcl_registry::{NamespaceTransition, TransitionSubject};
 
+pub mod body_report;
 mod byte_source_namespace;
 pub mod cfg;
-#[cfg(test)]
-mod cfg_tests;
 mod definition_script;
 pub mod ir;
 pub mod ir_facts;
 #[cfg(test)]
 mod ir_tests;
-#[cfg(test)]
-mod procedure_identity_tests;
 mod source_bpf;
 pub use allocation_relocation::CommandTokensAllocationSites;
+pub use body_report::BodyReport;
 pub use byte_source_namespace::ModuleByteSourceNamespace;
 pub(crate) use definition_script::ModuleDefinitionScriptRetention;
 pub use definition_script::ModuleDefinitionScripts;
 pub use origin_inventory::ModuleInvocationSource;
 pub use source_bpf::SourceBpfModuleBinding;
 mod called_static_layouts;
+pub mod class_metadata;
 mod closed_class_configuration;
 mod declared_frame_view;
 mod default_manufacture_advice;
@@ -205,7 +204,7 @@ pub use source_transition_advice::{
     OriginalSourceProcedurePublications, OriginalSourceProducedCommandPrefix,
     OriginalSourceRegisteredHandleBinding, OriginalSourceRegisteredInstance,
     OriginalSourceRegisteredInstanceWords, SourceAdviceNameInput,
-    SourceCommandTransitionObligation,
+    SourceCommandTransitionObligation, logical_math_function_at,
 };
 pub use source_transition_advice::{
     LogicalSourceClassRelationCandidates, LogicalSourceClassRelationTarget,
@@ -265,7 +264,9 @@ mod original_body_namespace;
 pub(crate) use conditional_body::SourceConditionalBodyEntry;
 pub use conditional_body::{SourceCallerFrameInvocationTemplate, SourceDeclaredReceiverBodyEntry};
 pub(crate) use original_body_namespace::original_logical_frame_body_namespace_for_module;
-pub use source_declared_method_template::OriginalDeclaredSelfMethodTemplate;
+pub use source_declared_method_template::{
+    OriginalDeclaredSelfMethodTemplate, original_declared_self_method_template,
+};
 mod source_file;
 mod substitution_template;
 pub use executed_expression_source::ExecutedExpressionSource;

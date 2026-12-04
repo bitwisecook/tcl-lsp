@@ -495,19 +495,20 @@ pub fn optimise_under_policy_from_analysis(
     max_iterations: usize,
     policy: &Policy,
 ) -> OptimisedSource {
-    let Some(input) =
-        tcl_compiler::source_graph::current_analysis(source, analysis).and_then(|(_, config)| {
-            analysis.resolved_input.as_ref().filter(|input| {
-                tcl_compiler::registry_invocation::InvocationMetadataContext::for_source_input(
-                    registry,
-                    input,
-                    config,
-                    analysis.resolved_profile(),
-                )
-                .is_some()
-            })
+    let Some(input) = tcl_compiler::command_binding::body_report::current_analysis(
+        source, analysis,
+    )
+    .and_then(|(_, config)| {
+        analysis.resolved_input.as_ref().filter(|input| {
+            tcl_compiler::registry_invocation::InvocationMetadataContext::for_source_input(
+                registry,
+                input,
+                config,
+                analysis.resolved_profile(),
+            )
+            .is_some()
         })
-    else {
+    }) else {
         return OptimisedSource {
             text: source.to_owned(),
             applied: Vec::new(),

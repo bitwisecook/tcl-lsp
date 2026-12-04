@@ -18,7 +18,7 @@
 
 //! Original excluded command syntax retains its independently selected domain.
 
-use crate::analyser::AnalysisResult;
+use crate::command_binding::BodyReport;
 use crate::command_binding::ir;
 use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::command_binding::{OriginalCatalogueSourceObligation, OriginalCommandLookup};
@@ -73,7 +73,7 @@ impl OriginalSourceCommandAvailability {
     pub(crate) fn authenticated_report_eq(
         &self,
         other: &Self,
-        output: &crate::analyser::authenticated_report::ReportOutputCorrespondence<'_>,
+        output: &dyn crate::command_binding::body_report::ReportOutputPair,
     ) -> Option<bool> {
         let Self {
             descriptor: _,
@@ -167,7 +167,7 @@ impl OriginalSourceCommandAvailability {
     /// Registry advice. This does not establish that a declaration executes.
     pub(crate) fn has_source_declaration_shadow(
         &self,
-        analysis: &AnalysisResult,
+        analysis: &dyn BodyReport,
         enforce_order: bool,
     ) -> bool {
         let Some(lookup) = self.native_lookup() else {
@@ -191,10 +191,10 @@ impl OriginalSourceCommandAvailability {
 
     /// Current analysis and original Realm retain the same immutable issuer.
     #[must_use]
-    pub fn matches_analysis(&self, analysis: &AnalysisResult) -> bool {
+    pub fn matches_analysis(&self, analysis: &dyn BodyReport) -> bool {
         // naming.diagnostic.original-command-source-unavailability
         // docs/design/analysis/name-resolution-proofs/diagnostic-original-command-source-unavailability.md
-        analysis.resolved_input.as_ref().is_some_and(|input| {
+        analysis.resolved_input().is_some_and(|input| {
             self.matches_source_input(self.original_head().image(), input)
                 && analysis.matches_original_source_image(
                     self.original_head().image(),
@@ -256,14 +256,14 @@ impl SourceAvailabilityTrace<'_> {
 #[must_use]
 pub fn original_source_command_availability(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     tokens: &ir::CommandTokens,
 ) -> Option<OriginalSourceCommandAvailability> {
     let trace = SourceAvailabilityTrace(tokens);
 
     // naming.diagnostic.original-command-source-unavailability
     // docs/design/analysis/name-resolution-proofs/diagnostic-original-command-source-unavailability.md
-    let input = trace.required(analysis.resolved_input.as_ref(), "source.resolved-input")?;
+    let input = trace.required(analysis.resolved_input(), "source.resolved-input")?;
     let image = SourceImage::document(source);
     let config = input.lexer_config();
     trace.required(
@@ -385,7 +385,7 @@ fn source_availability_realm(
 }
 
 fn hosted_unavailability(
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     binding: &crate::command_binding::SourceInvocationBinding,
     tokens: &ir::CommandTokens,
     original: &[NativeWord],
@@ -475,7 +475,7 @@ fn hosted_unavailability(
 fn retained_report_tokens_eq(
     left: &ir::CommandTokens,
     right: &ir::CommandTokens,
-    output: &crate::analyser::authenticated_report::ReportOutputCorrespondence<'_>,
+    output: &dyn crate::command_binding::body_report::ReportOutputPair,
 ) -> Option<()> {
     macro_rules! same_fields {
         ($($field:ident),+ $(,)?) => {

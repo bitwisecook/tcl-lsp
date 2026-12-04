@@ -290,7 +290,11 @@ fn supplied_project_callbacks_refuse_unavailable_generation_with_original_receip
     let selection = analysis
         .command_invocations
         .iter()
-        .find_map(|invocation| invocation.original_callback_signature_lookup.as_ref())
+        .find_map(|invocation| {
+            tcl_compiler::analyser::InvocationCallbackSignature::callback_signature_lookup(
+                invocation,
+            )
+        })
         .expect("the genuine original callback has a source registration and target horizon");
     let original_join = |result: &AnalysisResult| {
         tcl_compiler::analyser::SourceCallbackSignatureLookup::from_original_lookup(
@@ -299,7 +303,7 @@ fn supplied_project_callbacks_refuse_unavailable_generation_with_original_receip
             Arc::from(selection.original().clone()),
         )
     };
-    assert_eq!(original_join(&analysis).as_ref(), Some(selection.as_ref()));
+    assert_eq!(original_join(&analysis).as_ref(), Some(selection));
     let input = analysis.resolved_input.as_ref().unwrap();
     let image = tcl_lexer::SourceImage::document(source);
     assert!(analysis.matches_original_source_image(&image, input.lexer_config()));

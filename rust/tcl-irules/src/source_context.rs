@@ -324,7 +324,8 @@ pub fn original_hosted_source_variable_references(
     let analysis = Analyser::new()
         .with_resolved_input(input)
         .analyse(source, profile.name);
-    let (image, retained_config) = tcl_compiler::source_graph::current_analysis(source, &analysis)?;
+    let (image, retained_config) =
+        tcl_compiler::command_binding::body_report::current_analysis(source, &analysis)?;
     if retained_config != config || analysis.analysis_context_unavailable.is_some() {
         return None;
     }
@@ -733,7 +734,8 @@ impl OriginalIrulesSourceContext {
     ) -> Option<Self> {
         // Implementation contract: naming.consumer.original-irules-source-context
         // docs/design/analysis/name-resolution-proofs/original-irules-source-context.md
-        let (image, config) = tcl_compiler::source_graph::current_analysis(source, analysis)?;
+        let (image, config) =
+            tcl_compiler::command_binding::body_report::current_analysis(source, analysis)?;
         let retained = analysis.resolved_input.as_ref()?;
         if !retained.unit_profile().is_irules()
             || (!analysis.has_original_vendor_source_names()
@@ -802,7 +804,8 @@ impl OriginalIrulesSourceContext {
     pub fn from_source_analysis(source: &str, analysis: &AnalysisResult) -> Option<Self> {
         // Implementation contract: naming.consumer.original-irules-source-context
         // docs/design/analysis/name-resolution-proofs/original-irules-source-context.md
-        let (image, config) = tcl_compiler::source_graph::current_analysis(source, analysis)?;
+        let (image, config) =
+            tcl_compiler::command_binding::body_report::current_analysis(source, analysis)?;
         let retained = analysis.resolved_input.as_ref()?;
         let context = retained.context_registry();
         let registry = analysis.resolved_registry()?;
@@ -891,7 +894,7 @@ impl OriginalIrulesSourceContext {
         analysis: &AnalysisResult,
         context: &ContextRegistry,
     ) -> bool {
-        tcl_compiler::source_graph::current_analysis(source, analysis)
+        tcl_compiler::command_binding::body_report::current_analysis(source, analysis)
             .is_some_and(|(image, config)| self.image == image && self.config == config)
             && self.context == *context.context()
             && self.registry == context.commands().snapshot().semantic_key()

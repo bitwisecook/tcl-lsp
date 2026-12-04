@@ -179,8 +179,7 @@ fn mixed_lambda_roles_cannot_donate_immediate_caller_source_context() {
             config,
         );
         let source = "mixed-script {puts current} {{} {puts lambda}}";
-        let syntax =
-            tcl_compiler::registry_invocation::source_structure::OriginalSourceRegistryContext::capture(source, input);
+        let syntax = tcl_compiler::analyser::registry_context::capture(source, input);
         let command =
             tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config)
                 .remove(0);
@@ -802,8 +801,7 @@ fn original_lambda_bodies_retain_actual_list_container_and_unchanged_source() {
             Arc::clone(&context),
             config,
         );
-        let syntax =
-            tcl_compiler::registry_invocation::source_structure::OriginalSourceRegistryContext::capture(source, input);
+        let syntax = tcl_compiler::analyser::registry_context::capture(source, input);
         let command =
             tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config)
                 .remove(0);

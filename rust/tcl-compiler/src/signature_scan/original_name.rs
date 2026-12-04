@@ -786,13 +786,13 @@ impl LogicalSourceNamespaceOccurrence {
     /// independent namespace context and actual source allocation instruction.
     #[must_use]
     pub fn capture(
-        analysis: &crate::analyser::AnalysisResult,
+        analysis: &dyn crate::command_binding::BodyReport,
         row: &crate::analyser::types::NamespaceRef,
     ) -> Option<Self> {
-        let input = analysis.resolved_input.as_ref()?;
+        let input = analysis.resolved_input()?;
         input.has_logical_source_name_context().then_some(())?;
         analysis
-            .namespace_refs
+            .namespace_refs()
             .iter()
             .any(|current| std::ptr::eq(current, row))
             .then_some(())?;
@@ -874,9 +874,9 @@ impl LogicalSourceNamespaceOccurrence {
     /// Revalidate the actual complete input and retained role/context producer.
     /// Equal reports cannot stand in for the original operand or Ensure facet.
     #[must_use]
-    pub fn is_current(&self, analysis: &crate::analyser::AnalysisResult) -> bool {
+    pub fn is_current(&self, analysis: &dyn crate::command_binding::BodyReport) -> bool {
         analysis
-            .namespace_refs
+            .namespace_refs()
             .iter()
             .filter(|row| same_namespace_source_row(row, &self.row))
             .any(|row| {

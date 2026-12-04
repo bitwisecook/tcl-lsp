@@ -122,6 +122,30 @@ impl Analyser {
         })
     }
 
+    /// The document's declared-command contracts: its own stub declarations,
+    /// the workspace's declared commands and source modules, and `entry`'s.
+    pub(super) fn declared_command_contracts(
+        &self,
+        source: &str,
+        input: &tcl_model::input::ResolvedAnalysisInput,
+        entry: Option<&crate::command_binding::SourceAnalysisEntry>,
+    ) -> Arc<crate::command_binding::SourceDeclaredCommandContracts> {
+        let document = super::super::utils::document_declared_surface(
+            source,
+            self.file_path.as_deref(),
+            input.analyser_profile().name,
+        );
+        crate::command_binding::SourceDeclaredCommandContracts::for_document(
+            &document,
+            input,
+            entry,
+            self.workspace_declared_commands.as_deref(),
+            self.workspace_source_modules
+                .as_deref()
+                .map_or(&[][..], Vec::as_slice),
+        )
+    }
+
     /// The fixed package-index survey's readonly realm, with its scoped
     /// conditional source control. Any input the survey realm declines keeps
     /// the ordinary readonly source realm.
@@ -178,16 +202,7 @@ impl Analyser {
             return None;
         }
         let input = self.resolved_analysis_input();
-        let declarations = crate::command_binding::SourceDeclaredCommandContracts::for_document(
-            source,
-            self.file_path.as_deref(),
-            &input,
-            None,
-            self.workspace_declared_commands.as_deref(),
-            self.workspace_source_modules
-                .as_deref()
-                .map_or(&[][..], Vec::as_slice),
-        );
+        let declarations = self.declared_command_contracts(source, &input, None);
         crate::realm::document_package_index_survey_realm_with_resolved_input(
             source,
             &input,
@@ -247,7 +262,9 @@ impl Analyser {
             entry
                 .source_point_entry
                 .as_ref()
-                .filter(|point| !point.accepts_analyser_source_settings(self))
+                .filter(|point| {
+                    !point.accepts_source_settings(&super::super::source_settings::capture(self))
+                })
                 .map(|_| crate::command_binding::SourceAnalysisEntry {
                     metadata_context:
                         crate::registry_invocation::OwnedInvocationMetadataContext::Unavailable,
@@ -257,16 +274,7 @@ impl Analyser {
         let entry = unavailable_entry
             .as_ref()
             .or(self.source_analysis_entry.as_deref());
-        let declarations = crate::command_binding::SourceDeclaredCommandContracts::for_document(
-            source,
-            self.file_path.as_deref(),
-            &input,
-            entry,
-            self.workspace_declared_commands.as_deref(),
-            self.workspace_source_modules
-                .as_deref()
-                .map_or(&[][..], Vec::as_slice),
-        );
+        let declarations = self.declared_command_contracts(source, &input, entry);
         crate::realm::document_realm_with_declared_contracts(source, &input, entry, &declarations)
             .with_analyser_source_settings(Arc::new(super::super::source_settings::capture(self)))
     }

@@ -44,7 +44,7 @@ use tcl_source::words::WordExpr;
 /// issue this receipt. It grants no Native, physical frame or Normal capability.
 pub struct OriginalQuietScalarStoreSourceCoverage<'a> {
     pub(super) selected: ResolvedStatementInvocation,
-    pub(super) analysis: &'a crate::analyser::AnalysisResult,
+    pub(super) analysis: &'a dyn crate::command_binding::BodyReport,
 }
 
 impl OriginalQuietScalarStoreSourceCoverage<'_> {
@@ -56,8 +56,8 @@ impl OriginalQuietScalarStoreSourceCoverage<'_> {
 
     /// A receipt cannot discharge obligations for another analysis owner.
     #[must_use]
-    pub fn is_for_analysis(&self, analysis: &crate::analyser::AnalysisResult) -> bool {
-        std::ptr::eq(self.analysis, analysis)
+    pub fn is_for_analysis(&self, analysis: &dyn crate::command_binding::BodyReport) -> bool {
+        std::ptr::addr_eq(self.analysis, analysis)
     }
 }
 
@@ -67,10 +67,10 @@ impl OriginalQuietScalarStoreSourceCoverage<'_> {
 #[must_use]
 pub fn original_authored_quiet_store_for_source_coverage<'a>(
     source: &str,
-    analysis: &'a crate::analyser::AnalysisResult,
+    analysis: &'a dyn crate::command_binding::BodyReport,
     tokens: &CommandTokens,
 ) -> Option<OriginalQuietScalarStoreSourceCoverage<'a>> {
-    let input = analysis.resolved_input.as_ref()?;
+    let input = analysis.resolved_input()?;
     let config = input.lexer_config();
     let image = tcl_lexer::SourceImage::document(source);
     if !analysis.matches_original_source_image(&image, config) {
@@ -122,8 +122,8 @@ impl OriginalConditionalSourceLoadCoverage<'_> {
     }
     /// Never attach this proof to another current analysis allocation.
     #[must_use]
-    pub fn is_for_analysis(&self, analysis: &crate::analyser::AnalysisResult) -> bool {
-        std::ptr::eq(self.analysis, analysis) && self.outcome.matches_prefix_analysis(analysis)
+    pub fn is_for_analysis(&self, analysis: &dyn crate::command_binding::BodyReport) -> bool {
+        std::ptr::addr_eq(self.analysis, analysis) && self.outcome.matches_prefix_analysis(analysis)
     }
     /// Exact original path ordinal of the registered load transition.
     #[must_use]
@@ -137,11 +137,11 @@ impl OriginalConditionalSourceLoadCoverage<'_> {
 #[must_use]
 pub fn original_conditional_source_load_for_coverage<'a>(
     source: &str,
-    analysis: &'a crate::analyser::AnalysisResult,
+    analysis: &'a dyn crate::command_binding::BodyReport,
     tokens: &CommandTokens,
     survey: &crate::command_binding::OriginalSingleSourceCutSurvey<'a>,
 ) -> Option<OriginalConditionalSourceLoadCoverage<'a>> {
-    let input = analysis.resolved_input.as_ref()?;
+    let input = analysis.resolved_input()?;
     let image = tcl_lexer::SourceImage::document(source);
     let config = input.lexer_config();
     let realm = analysis.retained_command_realm()?;
@@ -197,8 +197,8 @@ impl OriginalAuthoredResultCompletionSourceCoverage<'_> {
 
     /// Check whether this coverage borrows the same analysis allocation.
     #[must_use]
-    pub fn is_for_analysis(&self, analysis: &crate::analyser::AnalysisResult) -> bool {
-        std::ptr::eq(self.analysis, analysis)
+    pub fn is_for_analysis(&self, analysis: &dyn crate::command_binding::BodyReport) -> bool {
+        std::ptr::addr_eq(self.analysis, analysis)
     }
 
     /// All original executable command arguments, never Result text as script.
@@ -331,10 +331,10 @@ fn authored_result_completion_effects_are_supported(
 #[must_use]
 pub fn original_authored_result_completion_for_source_coverage<'a>(
     source: &str,
-    analysis: &'a crate::analyser::AnalysisResult,
+    analysis: &'a dyn crate::command_binding::BodyReport,
     tokens: &CommandTokens,
 ) -> Option<OriginalAuthoredResultCompletionSourceCoverage<'a>> {
-    let input = analysis.resolved_input.as_ref()?;
+    let input = analysis.resolved_input()?;
     let config = input.lexer_config();
     let image = tcl_lexer::SourceImage::document(source);
     if !analysis.matches_original_source_image(&image, config) {
@@ -416,8 +416,8 @@ pub fn original_authored_result_completion_for_source_coverage<'a>(
 impl<'a> OriginalSourceCutProcedureDeclaration<'a> {
     /// Same original selected owner, never an equal-text replacement analysis.
     #[must_use]
-    pub fn is_for_analysis(&self, analysis: &crate::analyser::AnalysisResult) -> bool {
-        std::ptr::eq(self.analysis, analysis)
+    pub fn is_for_analysis(&self, analysis: &dyn crate::command_binding::BodyReport) -> bool {
+        std::ptr::addr_eq(self.analysis, analysis)
             && self
                 .head_correspondence
                 .matches_selected_source(self.body.source_words())
@@ -449,7 +449,7 @@ impl<'a> OriginalSourceCutProcedureDeclaration<'a> {
 #[must_use]
 pub fn original_source_cut_procedure_declaration_for_coverage<'a>(
     source: &str,
-    analysis: &'a crate::analyser::AnalysisResult,
+    analysis: &'a dyn crate::command_binding::BodyReport,
     command: &tcl_source::segment::SegmentedCommand,
     survey: &crate::command_binding::OriginalSingleSourceCutSurvey<'_>,
 ) -> Option<OriginalSourceCutProcedureDeclaration<'a>> {
@@ -463,7 +463,7 @@ pub fn original_source_cut_procedure_declaration_for_coverage<'a>(
         "registry-words",
         source_structure::source_registry_words(source, analysis, command),
     )?;
-    let input = source_cut_stage("resolved-input", analysis.resolved_input.as_ref())?;
+    let input = source_cut_stage("resolved-input", analysis.resolved_input())?;
     let context = input.borrowed_context_registry();
     let realm = source_cut_stage("retained-realm", analysis.retained_command_realm())?;
     let image = source_cut_stage("source-image", realm.original_source_image())?;

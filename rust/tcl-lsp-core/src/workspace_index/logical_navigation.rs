@@ -800,9 +800,12 @@ impl WorkspaceIndex {
     ) -> Option<Vec<LogicalWorkspaceCommandCandidate>> {
         let image = occurrence.original_word().image();
         let source = image.try_text().ok()?;
-        if caller_analysis
-            .logical_math_function_at(source, occurrence.span().start())
-            .as_ref()
+        if tcl_compiler::command_binding::logical_math_function_at(
+            caller_analysis,
+            source,
+            occurrence.span().start(),
+        )
+        .as_ref()
             != Some(occurrence)
         {
             return None;

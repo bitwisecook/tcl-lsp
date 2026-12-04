@@ -6509,7 +6509,7 @@ the analyser independently selected the absence of a native naming policy.
 
 ### Source class and method candidate inventories
 
-`class_hierarchy::original_metadata::original_instance_metadata_order` joins
+`command_binding::class_metadata::original_instance_metadata_order` joins
 retained class relation operands to exact declaration publications before the
 shared generic MRO walk. Its nodes are immutable declaration records. Missing
 source providers, ambiguous publications and superclass cycles withdraw the
@@ -7681,7 +7681,7 @@ evaluated math-function target nor operator equivalence. See the
 
 ## Structural source graphs and diagrams
 
-Compiler `source_graph::current_analysis` checks the complete document image and
+Compiler `command_binding::body_report::current_analysis` checks the complete document image and
 retained lexer configuration. `invocation_targets_declaration_in` and
 `reference_matches_declaration` compare genuine original call inputs, lookup
 policy and allocation sites against independently current declaration records.
@@ -7897,7 +7897,7 @@ lexical ownership alone supplies no handler, Normal world, publication or edit.
 See the
 [original source-input contract](../analysis/name-resolution-proofs/vendor-original-source-context-input.md).
 
-`OriginalSourceRegistryContext::capture` owns a fresh standalone readonly
+`analyser::registry_context::capture` owns a fresh standalone readonly
 source image, complete editing input and the same sealed Analyser Realm. Its
 `words` query shares conditional catalogue, future-body and authored-transition
 factories, including source-order alias and deletion barriers. These candidates
@@ -8625,7 +8625,7 @@ namespace. This context grants no
 entered receiver, runtime next provider, Normal completion or editable coverage.
 See the [lexical-member source contract](../analysis/name-resolution-proofs/tcloo-original-lexical-member-context.md).
 
-`AnalysisResult::original_declared_self_method_template` supplies a separate
+`command_binding::original_declared_self_method_template` supplies a separate
 readonly declared-self relationship for an unentered constructor. It joins the
 authentic lexical class/member/body, current full input, common original
 Registry vector, source MRO and byte formal topology. Caller-variable navigation

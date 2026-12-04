@@ -25,7 +25,8 @@ use super::{
     OriginalSourceCommandTransitionAdvice, OriginalSourceTransitionAdviceTape,
     source_class::merge_receipt,
 };
-use crate::analyser::{AnalysisResult, ClassDef};
+use crate::analyser::ClassDef;
+use crate::command_binding::BodyReport;
 use std::sync::Arc;
 use tcl_core_types::ByteCommandSlot;
 use tcl_lexer::{LexerConfig, NativeWord, SourceImage, Token};
@@ -195,7 +196,7 @@ impl OriginalAuthoredJimClass {
     /// Conditional inherited metadata from the source providers retained at this parent.
     /// Original metadata correspondence does not prove execution or a class object.
     #[must_use]
-    pub fn inherited_variables(&self, analysis: &AnalysisResult) -> Vec<String> {
+    pub fn inherited_variables(&self, analysis: &dyn BodyReport) -> Vec<String> {
         let mut variables = Vec::new();
         for base in self.bases.iter().flatten() {
             let Some(class) = base
@@ -214,8 +215,8 @@ impl OriginalAuthoredJimClass {
         variables
     }
 
-    pub(crate) fn metadata<'a>(&self, analysis: &'a AnalysisResult) -> Option<&'a ClassDef> {
-        let input = analysis.resolved_input.as_ref()?;
+    pub(crate) fn metadata<'a>(&self, analysis: &'a dyn BodyReport) -> Option<&'a ClassDef> {
+        let input = analysis.resolved_input()?;
         let image = self.factory.original_words().first()?.image();
         if !self.matches_source_context(image, input.lexer_config(), &input.context_registry())
             || !analysis.matches_original_source_image(image, input.lexer_config())
@@ -255,7 +256,7 @@ impl OriginalAuthoredJimClass {
             .tokens()
             .first()?
             .span;
-        let mut matches = analysis.all_classes.values().filter(|class| {
+        let mut matches = analysis.all_classes().values().filter(|class| {
             class.metaclass_provenance == tcl_model::class_def::MetaclassProvenance::Observed
                 && class.name_span == name_span
                 && class.body_span == body_span
@@ -600,7 +601,7 @@ impl OriginalAuthoredJimClassCall {
             .all(|word| word.image() == image && word.config() == config)
             && self.class.matches_source_context(image, config, context)
     }
-    pub(crate) fn metadata<'a>(&self, analysis: &'a AnalysisResult) -> Option<&'a ClassDef> {
+    pub(crate) fn metadata<'a>(&self, analysis: &'a dyn BodyReport) -> Option<&'a ClassDef> {
         self.class.metadata(analysis)
     }
 }

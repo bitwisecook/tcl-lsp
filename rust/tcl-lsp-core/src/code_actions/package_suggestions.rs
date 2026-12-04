@@ -75,11 +75,10 @@ pub fn package_require_source(
     let word = tcl_syntax::word_rules::lexical_unicode_source_word(package, current.config())?;
     let command = format!("package require {word}\n");
     // This fresh proposed-source owner grants authoring metadata, not a Native entry.
-    let owner =
-        tcl_compiler::registry_invocation::source_structure::OriginalSourceRegistryContext::capture(
-            &command,
-            analysis.resolved_input.as_ref()?.clone(),
-        );
+    let owner = tcl_compiler::analyser::registry_context::capture(
+        &command,
+        analysis.resolved_input.as_ref()?.clone(),
+    );
     let commands =
         tcl_source::segment::segment_commands_with_offset_and_config(&command, 0, current.config());
     let [segment] = commands.as_slice() else {

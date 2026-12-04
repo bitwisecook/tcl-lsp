@@ -23,7 +23,8 @@ use super::{
     OriginalSourceCommandTransitionAdvice, OriginalSourceTransitionAdviceTape,
     SourceAdviceNameInput, SourceCommandTransitionObligation,
 };
-use crate::analyser::{AnalysisResult, ProcDef};
+use crate::analyser::ProcDef;
+use crate::command_binding::BodyReport;
 use crate::signature_scan::original_name::SourceDeclarationMetadata;
 use crate::signature_scan::scope::SignatureSourceCommand;
 use std::sync::Arc;
@@ -86,7 +87,7 @@ impl OriginalSourceProcedurePublication {
     #[must_use]
     pub fn source_procedure<'a>(
         &self,
-        analysis: &'a AnalysisResult,
+        analysis: &'a dyn BodyReport,
     ) -> Option<&'a SourceDeclarationMetadata<ProcDef>> {
         self.procedure.source_procedure(analysis)
     }

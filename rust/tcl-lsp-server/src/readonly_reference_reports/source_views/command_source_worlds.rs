@@ -51,7 +51,7 @@ impl OriginalCommandSourceWorldCapture {
                 || !prefix.matches_producer()
                 || !original_readonly_analysis_matches_input(&document.1, &document.2, &prefix.producer.input)
                 || tcl_lsp_core::workspace_index::WorkspaceDiagnosticSourceContext::for_analysis(analysis) != Some(context)
-                || !completion.outcome.matches_prefix_analysis(analysis)
+                || !completion.outcome.matches_prefix_analysis(analysis.as_ref())
             {
                 return None;
             }
@@ -246,7 +246,7 @@ impl Backend {
                                     && view.draft.same_live_producer(&dependency.draft)
                             })
                         }) && completion.outcome.matches_prefix_analysis(
-                            &completion.prefix.draft.producer.seed.analysis,
+                            completion.prefix.draft.producer.seed.analysis.as_ref(),
                         ))
                         .then_some(())
                     },

@@ -379,3 +379,21 @@ fn signature_issue(
         SourceCallbackArgumentCounts::AtLeast(_) => None,
     }
 }
+
+/// The analyser's own reading of the callback signature lookup it attached to
+/// a binding invocation record.
+pub trait InvocationCallbackSignature {
+    /// The attached callback signature lookup, when there is one.
+    fn callback_signature_lookup(&self) -> Option<&SourceCallbackSignatureLookup>;
+    /// The same lookup, shared.
+    fn callback_signature_lookup_arc(&self) -> Option<Arc<SourceCallbackSignatureLookup>>;
+}
+
+impl InvocationCallbackSignature for crate::signature_scan::types::SignatureCommandInvocation {
+    fn callback_signature_lookup(&self) -> Option<&SourceCallbackSignatureLookup> {
+        self.original_callback_signature_lookup.as_ref()?.get()
+    }
+    fn callback_signature_lookup_arc(&self) -> Option<Arc<SourceCallbackSignatureLookup>> {
+        self.original_callback_signature_lookup.as_ref()?.get_arc()
+    }
+}

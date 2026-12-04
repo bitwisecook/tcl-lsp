@@ -85,7 +85,9 @@ pub(super) fn scan_survey(
     config: LexerConfig,
     visit: &mut dyn FnMut(Reached<'_>),
 ) -> Option<super::OriginalSourceSurveyDisposition> {
-    let survey = OriginalPackageIndexSourceSurvey::capture(source, registry, config);
+    let survey = tcl_compiler::analyser::registry_context::capture_package_index_survey(
+        source, registry, config,
+    );
     let context = survey.editing_input().context_registry();
     let end = u32::try_from(source.len()).ok()?;
     let mut walker = Walker {

@@ -320,11 +320,11 @@ impl AuthoredProcedureReadAdvice {
 pub(crate) fn authored_procedure_read_advice(
     image: &tcl_lexer::SourceImage,
     procedure: &crate::command_binding::ir::Procedure,
-    analysis: &crate::analyser::AnalysisResult,
+    analysis: &dyn crate::command_binding::BodyReport,
     context: &tcl_registry::model::ContextRegistry,
 ) -> Option<AuthoredProcedureReadAdvice> {
-    let config = rbs_read_option("recipe.config", analysis.body_lexer_config)?;
-    let input = rbs_read_option("recipe.input", analysis.resolved_input.as_ref())?;
+    let config = rbs_read_option("recipe.config", analysis.body_lexer_config())?;
+    let input = rbs_read_option("recipe.input", analysis.resolved_input())?;
     let realm = rbs_read_option("recipe.realm", analysis.retained_command_realm())?;
     if !realm.matches_resolved_analysis_input(input)
         || !realm.matches_original_source_image(image, config)

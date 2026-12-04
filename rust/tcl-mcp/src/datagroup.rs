@@ -94,7 +94,9 @@ fn suggest(source: &str) -> Vec<Value> {
 
 /// Heuristic report candidates and independent current extraction eligibility.
 fn suggest_for_analysis(source: &str, analysis: &AnalysisResult) -> Vec<Value> {
-    let Some((_, config)) = tcl_compiler::source_graph::current_analysis(source, analysis) else {
+    let Some((_, config)) =
+        tcl_compiler::command_binding::body_report::current_analysis(source, analysis)
+    else {
         return Vec::new();
     };
     let Some(input) = analysis.resolved_input.as_ref() else {

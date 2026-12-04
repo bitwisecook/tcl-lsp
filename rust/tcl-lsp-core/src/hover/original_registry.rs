@@ -473,7 +473,9 @@ fn scoped_hover(
 ) -> Option<String> {
     let config = analysis.body_lexer_config?;
     let image = SourceImage::document(source);
-    let body = analysis.original_scoped_body_in_source(&image, config, cursor)?;
+    let body = tcl_compiler::registry_invocation::original_scoped_body_in_source(
+        analysis, &image, config, cursor,
+    )?;
     let plan = tcl_lexer::native_script_words_in(image, body.content_span(), config).ok()?;
     let words = &plan
         .commands

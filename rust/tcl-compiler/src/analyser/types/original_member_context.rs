@@ -85,9 +85,12 @@ impl OriginalLexicalMemberContext {
         class: &ClassDef,
         method: &OriginalSourceMethodMetadata,
     ) -> Option<Self> {
-        let methods = crate::analyser::class_hierarchy::original_metadata::original_definition_members_for_class(
-            analysis, class, method.side(),
-        )?;
+        let methods =
+            crate::command_binding::class_metadata::original_definition_members_for_class(
+                analysis,
+                class,
+                method.side(),
+            )?;
         methods.contains(method).then_some(())?;
         let input = analysis.resolved_input.as_ref()?.clone();
         let body = method.body_word()?;
@@ -241,9 +244,9 @@ impl OriginalLexicalMemberContext {
     #[must_use]
     pub fn source_class<'a>(
         &self,
-        analysis: &'a AnalysisResult,
+        analysis: &'a dyn crate::command_binding::BodyReport,
     ) -> Option<&'a SourceDeclarationMetadata<ClassDef>> {
-        if analysis.resolved_input.as_ref() != Some(&self.input) {
+        if analysis.resolved_input() != Some(&self.input) {
             return None;
         }
         let mut records = analysis
@@ -334,13 +337,13 @@ impl OriginalLexicalNextCall {
                 "ORIGINAL_LEXICAL_NEXT offset={} vector={} retained_schema={}",
                 head.span.start(),
                 invocation.is_some(),
-                analysis
-                    .original_conditional_registry_metadata_in_source(
-                        &SourceImage::document(source),
-                        context.input.lexer_config(),
-                        head.span.start(),
-                    )
-                    .is_some(),
+                crate::registry_invocation::original_conditional_registry_metadata_in_source(
+                    analysis,
+                    &SourceImage::document(source),
+                    context.input.lexer_config(),
+                    head.span.start(),
+                )
+                .is_some(),
             );
         }
         let invocation = invocation?;
@@ -464,10 +467,9 @@ impl OriginalLexicalNextCall {
             return None;
         }
         let class = self.context.source_class(analysis)?;
-        let order =
-            crate::analyser::class_hierarchy::original_metadata::original_instance_metadata_order(
-                analysis, class,
-            )?;
+        let order = crate::command_binding::class_metadata::original_instance_metadata_order(
+            analysis, class,
+        )?;
         let start = self.provider_start(analysis, &order, class)?;
         for provider in order.iter().skip(start) {
             if let ProviderArity::Signature(arity) = self.provider_arity(provider.metadata())? {

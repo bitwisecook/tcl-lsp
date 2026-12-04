@@ -22,8 +22,8 @@ use super::{
     AdviceCell, AdviceGraph, AdviceInvocationContext, AdviceNamingPolicy,
     OriginalSourceCommandTransitionAdvice, OriginalSourceTransitionAdviceTape,
 };
-use crate::analyser::AnalysisResult;
 use crate::analyser::types::LogicalSourceProcedureDeclaration;
+use crate::command_binding::BodyReport;
 use std::sync::Arc;
 use tcl_core_types::{ByteCommandSlot, ByteNamespacePath};
 use tcl_lexer::{NativeWord, SourceImage, Span};
@@ -157,8 +157,8 @@ impl OriginalLogicalMathFunctionOccurrence {
                     && self.span.end() <= span.end()
             })
     }
-    fn matches_analysis(&self, analysis: &AnalysisResult) -> bool {
-        let Some(input) = analysis.resolved_input.as_ref() else {
+    fn matches_analysis(&self, analysis: &dyn BodyReport) -> bool {
+        let Some(input) = analysis.resolved_input() else {
             return false;
         };
         analysis.allows_lexical_declaration_advice()
@@ -176,10 +176,10 @@ impl OriginalLogicalMathFunctionOccurrence {
     #[must_use]
     pub fn source_declarations<'a>(
         &self,
-        analysis: &'a AnalysisResult,
+        analysis: &'a dyn BodyReport,
     ) -> Option<Vec<&'a LogicalSourceProcedureDeclaration>> {
         self.matches_analysis(analysis).then_some(())?;
-        let input = analysis.resolved_input.as_ref()?;
+        let input = analysis.resolved_input()?;
         let declarations = analysis.checked_logical_source_procedure_declarations(
             self.original.image(),
             input.lexer_config(),
@@ -203,10 +203,10 @@ impl OriginalLogicalMathFunctionOccurrence {
     #[must_use]
     pub fn builtin_metadata<'a>(
         &self,
-        analysis: &'a AnalysisResult,
+        analysis: &'a dyn BodyReport,
     ) -> Option<&'a tcl_registry::CommandSpec> {
         self.matches_analysis(analysis).then_some(())?;
-        let input = analysis.resolved_input.as_ref()?;
+        let input = analysis.resolved_input()?;
         analysis
             .resolved_registry()?
             .math_function_spec(self.function(), input.unit_profile())
@@ -429,26 +429,24 @@ impl OriginalSourceTransitionAdviceTape {
             .then(|| candidate.clone())
     }
 }
-impl AnalysisResult {
-    /// Checked original Logical math identifier at this exact whole-source offset.
-    /// This is conditional readonly source navigation. Native function tables and
-    /// reached dispatch keep their separate terminal owner and selection purpose.
-    #[must_use]
-    pub fn logical_math_function_at(
-        &self,
-        source: &str,
-        offset: u32,
-    ) -> Option<OriginalLogicalMathFunctionOccurrence> {
-        let input = self.resolved_input.as_ref()?;
-        let image = SourceImage::document(source);
-        (self.allows_lexical_declaration_advice()
-            && self.body_lexer_config == Some(input.lexer_config())
-            && self.matches_original_source_image(&image, input.lexer_config()))
-        .then_some(())?;
-        crate::realm::CommandBindingRealm::original_logical_math_function_at(
-            self.retained_command_realm()?,
-            input,
-            offset,
-        )
-    }
+/// Checked original Logical math identifier at this exact whole-source offset.
+/// This is conditional readonly source navigation. Native function tables and
+/// reached dispatch keep their separate terminal owner and selection purpose.
+#[must_use]
+pub fn logical_math_function_at(
+    analysis: &dyn BodyReport,
+    source: &str,
+    offset: u32,
+) -> Option<OriginalLogicalMathFunctionOccurrence> {
+    let input = analysis.resolved_input()?;
+    let image = SourceImage::document(source);
+    (analysis.allows_lexical_declaration_advice()
+        && analysis.body_lexer_config() == Some(input.lexer_config())
+        && analysis.matches_original_source_image(&image, input.lexer_config()))
+    .then_some(())?;
+    crate::realm::CommandBindingRealm::original_logical_math_function_at(
+        analysis.retained_command_realm()?,
+        input,
+        offset,
+    )
 }

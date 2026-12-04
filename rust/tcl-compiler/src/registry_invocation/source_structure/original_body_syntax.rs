@@ -19,7 +19,7 @@
 //! Original body compiler syntax, independently closed in its source worlds.
 
 use super::{OriginalExpressionSyntaxGapCompaction, OriginalRegistrySource, OriginalRegistryWords};
-use crate::analyser::AnalysisResult;
+use crate::command_binding::BodyReport;
 use crate::command_binding::ir::{CommandTokens, Script};
 use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::command_binding::ir_facts::ModuleBinding;
@@ -111,13 +111,9 @@ impl OriginalBodySyntaxInventory {
     /// No fragment analysis, body preview or reconstructed execution entry is
     /// substituted when its current source/compiler request is unavailable.
     #[must_use]
-    pub fn capture(source: &str, analysis: &AnalysisResult) -> Option<Self> {
-        let input = trace_body_syntax_option(
-            "capture.input",
-            None,
-            None,
-            analysis.resolved_input.as_ref(),
-        )?;
+    pub fn capture(source: &str, analysis: &dyn BodyReport) -> Option<Self> {
+        let input =
+            trace_body_syntax_option("capture.input", None, None, analysis.resolved_input())?;
         let image = SourceImage::document(source);
         let realm = Arc::clone(trace_body_syntax_option(
             "capture.realm",
@@ -134,13 +130,13 @@ impl OriginalBodySyntaxInventory {
             analysis.original_optimiser_request_owner(source, registry),
         )?
         .clone();
-        let unit = trace_body_syntax_option(
+        let module = trace_body_syntax_option(
             "capture.unit",
             None,
             None,
-            analysis.original_optimiser_source_unit(source, registry, None),
+            analysis.original_optimiser_source_module(source, registry),
         )?;
-        let module = &unit.ir_module;
+        let module = &module;
         let retained = trace_body_syntax_option(
             "capture.retained",
             None,
@@ -329,7 +325,7 @@ impl OriginalBodySyntaxInventory {
         }
     }
 
-    pub(crate) fn matches_analysis(&self, source: &str, analysis: &AnalysisResult) -> bool {
+    pub(crate) fn matches_analysis(&self, source: &str, analysis: &dyn BodyReport) -> bool {
         let Some(registry) = analysis.resolved_registry() else {
             return false;
         };
@@ -337,7 +333,7 @@ impl OriginalBodySyntaxInventory {
             .original_optimiser_request_owner(source, registry)
             .is_some_and(|current| self.request.same_request_allocation(current))
             && source.as_bytes() == self.image.bytes()
-            && analysis.resolved_input.as_ref() == Some(&self.input)
+            && analysis.resolved_input() == Some(&self.input)
             && analysis.matches_original_source_image(&self.image, self.input.lexer_config())
             && analysis
                 .retained_command_realm_arc()
@@ -347,7 +343,7 @@ impl OriginalBodySyntaxInventory {
     fn tokens(
         &self,
         source: &str,
-        analysis: &AnalysisResult,
+        analysis: &dyn BodyReport,
         segment: &tcl_source::segment::SegmentedCommand,
     ) -> Option<&CommandTokens> {
         let offset = segment.argv.first().map(|word| word.span.start());
@@ -382,7 +378,7 @@ impl OriginalBodySyntaxInventory {
     fn source_tokens(
         &self,
         source: &str,
-        analysis: &AnalysisResult,
+        analysis: &dyn BodyReport,
         segment: &tcl_source::segment::SegmentedCommand,
     ) -> Option<&CommandTokens> {
         self.matches_analysis(source, analysis).then_some(())?;
@@ -416,7 +412,7 @@ impl OriginalBodySyntaxInventory {
     pub fn words(
         &self,
         source: &str,
-        analysis: &AnalysisResult,
+        analysis: &dyn BodyReport,
         segment: &tcl_source::segment::SegmentedCommand,
     ) -> Option<OriginalRegistryWords> {
         let tokens = self.tokens(source, analysis, segment)?;
@@ -454,7 +450,7 @@ impl OriginalBodySyntaxInventory {
     pub fn script_bodies(
         &self,
         source: &str,
-        analysis: &AnalysisResult,
+        analysis: &dyn BodyReport,
         segment: &tcl_source::segment::SegmentedCommand,
     ) -> Option<Vec<crate::registry_invocation::OriginalSourceScriptBody>> {
         self.source_syntax_words(source, analysis, segment)?
@@ -468,7 +464,7 @@ impl OriginalBodySyntaxInventory {
     pub fn expression_script_bodies(
         &self,
         source: &str,
-        analysis: &AnalysisResult,
+        analysis: &dyn BodyReport,
         segment: &tcl_source::segment::SegmentedCommand,
     ) -> Option<Vec<crate::registry_invocation::OriginalSourceScriptBody>> {
         self.source_syntax_words(source, analysis, segment)?
@@ -481,7 +477,7 @@ impl OriginalBodySyntaxInventory {
     pub fn expression_operands(
         &self,
         source: &str,
-        analysis: &AnalysisResult,
+        analysis: &dyn BodyReport,
         segment: &tcl_source::segment::SegmentedCommand,
     ) -> Option<Vec<(usize, tcl_lexer::NativeWord)>> {
         let words = self.source_syntax_words(source, analysis, segment)?;
@@ -498,7 +494,7 @@ impl OriginalBodySyntaxInventory {
     fn source_syntax_words(
         &self,
         source: &str,
-        analysis: &AnalysisResult,
+        analysis: &dyn BodyReport,
         segment: &tcl_source::segment::SegmentedCommand,
     ) -> Option<OriginalRegistryWords> {
         let offset = segment.argv.first().map(|word| word.span.start());
@@ -583,7 +579,7 @@ impl OriginalBodySyntaxInventory {
     pub fn expression_gaps(
         &self,
         source: &str,
-        analysis: &AnalysisResult,
+        analysis: &dyn BodyReport,
         segment: &tcl_source::segment::SegmentedCommand,
         argument: usize,
         candidate: &str,
@@ -617,7 +613,7 @@ impl OriginalBodySyntaxInventory {
     pub fn source_expression_gaps(
         &self,
         source: &str,
-        analysis: &AnalysisResult,
+        analysis: &dyn BodyReport,
         segment: &tcl_source::segment::SegmentedCommand,
         argument: usize,
         candidate: &str,
