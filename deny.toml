@@ -320,8 +320,8 @@ deny = [
     { name = "tcl-ide-views", wrappers = ["tcl-cli-support", "tcl-lsp-commands", "tcl-lsp-it"] },
     { name = "tcl-ide-workspace", wrappers = [
         "tcl-cli", "tcl-ide-assist", "tcl-ide-diagnostics-fixtures", "tcl-ide-edit", "tcl-ide-nav",
-        "tcl-lsp-db", "tcl-lsp-diagnostics", "tcl-lsp-it", "tcl-lsp-server", "tcl-lsp-server-it",
-        "tcl-lsp-session", "tcl-lsp-workspace", "tcl-mcp"
+        "tcl-lsp-db", "tcl-lsp-diagnostics", "tcl-lsp-documents", "tcl-lsp-it", "tcl-lsp-server",
+        "tcl-lsp-server-it", "tcl-lsp-session", "tcl-lsp-workspace", "tcl-mcp"
     ] },
     { name = "tcl-ir", wrappers = [
         "bpf-tcl-ir", "tcl-binding", "tcl-codegen", "tcl-compiler", "tcl-compiler-it",
