@@ -60,7 +60,7 @@ what it reads.
 Three modules are the exemplars:
 `rust/tcl-binding/src/existence_query.rs` recognises `[info exists X]`
 through `SemanticOperationId::Intrinsic(IntrinsicId::InfoExists)` and names
-no command; `rust/tcl-compiler/src/const_subst.rs` folds any `[cmd …]`
+no command; `rust/tcl-lowering/src/const_subst.rs` folds any `[cmd …]`
 through `CommandSpec::const_fold` and states "No command name is matched
 here"; `rust/tcl-compiler/src/world_state_ssa.rs` renames mutable
 interpreter state from registry `StateTransition` facts alone.
@@ -626,9 +626,9 @@ axes*), which waives the sites by axis.
 | `rust/tcl-codegen/src/codegen/cmd_subst.rs` | 3 | the `native_lowering` axis — instruction selection for `set` and the `array` intrinsics |
 | `rust/tcl-codegen/src/codegen/emitter/bytecoded.rs` | 4 | the `native_lowering` axis — instruction selection for the `dict` and `array` ensembles |
 | `rust/tcl-compiler/src/inline_uplevel.rs` | 1 | the `native_lowering` axis — the inliner's synthesised `break` / `continue`, the expected waiver |
-| `rust/tcl-compiler/src/lowering/structured.rs` | 2 | the `native_lowering` axis — `dict for` / `dict map` lowering by subcommand |
+| `rust/tcl-lowering/src/lowering/structured.rs` | 2 | the `native_lowering` axis — `dict for` / `dict map` lowering by subcommand |
 | `rust/tcl-compiler/src/shimmer/thunking.rs` | 1 | the `native_lowering` axis — a thunked `break` |
-| `rust/tcl-compiler/src/ssa.rs` | 1 | the `arg_roles` axis — `trace add variable` positions by name |
+| `rust/tcl-lowering/src/ssa.rs` | 1 | the `arg_roles` axis — `trace add variable` positions by name |
 | `rust/tcl-compiler/src/taint.rs` | 2 | the `side_effects` and `traits` axes — the `file` path-sink narrowing, the `string match` / `first` / `equal` guard parse, and the `interp` / `proc` rebinding order |
 | `rust/tcl-compiler/src/var_escape/handlers.rs` | 1 | the `arg_roles` and `traits` axes — `namespace upvar`'s positions and `info exists` by name; the walker still calls the file, so it is reviewed, not deleted |
 | `rust/tcl-binding/src/var_scoping.rs` | 1 | the `arg_roles` axis — `namespace upvar` positions by name |
@@ -687,8 +687,8 @@ contract's budget section.
 - `rust/tcl-compiler/src/irules_checks.rs` — the iRules flow checks, each reading applied reachability
 - `rust/tcl-cmd-core/src/switch.rs`, `case.rs` — the selection cores `switch` and `case` declare
 - `rust/tcl-binding/src/existence_query.rs`, `const_subst.rs`, `world_state_ssa.rs` — the clean exemplars
-- `rust/tcl-compiler/src/subst_nocommands.rs`, `specialise_factories.rs`, `dynamic_names.rs`, `lowering/mod.rs`, `rust/tcl-lsp-core/src/refactor/` (`extract_proc.rs`, `mod.rs`) — the template-word consumers
-- `rust/tcl-compiler/src/cfg_builder/mod.rs` (`emit_opaque_catch`, `lower_try_dispatch`, `Statement::word_effects`) and `cfg_builder/cfg_lower.rs` (`push_try_handler_exception_edges`) — the default and the faithful-exceptions body builds
+- `rust/tcl-lowering/src/subst_nocommands.rs`, `specialise_factories.rs`, `dynamic_names.rs`, `lowering/mod.rs`, `rust/tcl-lsp-core/src/refactor/` (`extract_proc.rs`, `mod.rs`) — the template-word consumers
+- `rust/tcl-lowering/src/cfg_builder/mod.rs` (`emit_opaque_catch`, `lower_try_dispatch`, `Statement::word_effects`) and `cfg_builder/cfg_lower.rs` (`push_try_handler_exception_edges`) — the default and the faithful-exceptions body builds
 - `rust/tcl-lsp-core/src/` (`document_links.rs`, `package_resolver.rs`, hover, inlay hints, semantic tokens), `rust/tcl-diagram/src/attach.rs`, `rust/tcl-irules/src/walker.rs` — the tooling-tier dataflow sites
 - `rust/xtask/src/callback_inventory.rs`, `number_drift.rs`, `owner_resolution.rs` — the neighbouring gates
 - `rust/xtask/src/value_transfers.rs`, `docs/generated/value-transfers.md` — the gate and the inventory it writes

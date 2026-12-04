@@ -172,9 +172,9 @@ The stages are:
 ```
 Source -> Lexer (rust/tcl-lexer/src/lexer.rs)
       -> CST (rust/tcl-syntax/)
-      -> IR Lowering (rust/tcl-compiler/src/lowering/)
+      -> IR Lowering (rust/tcl-lowering/src/lowering/)
       -> CFG Construction (rust/tcl-compiler/src/cfg.rs)
-      -> SSA Construction (rust/tcl-compiler/src/ssa.rs)
+      -> SSA Construction (rust/tcl-lowering/src/ssa.rs)
       -> Core Analyses: SCCP, liveness, dead stores
          (rust/tcl-compiler/src/analyses.rs, dead_stores.rs, …)
       -> Diagnostics / codegen (rust/tcl-codegen/src/codegen/)

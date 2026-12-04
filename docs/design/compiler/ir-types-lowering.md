@@ -10,7 +10,7 @@ variant possible — `AssignConst` for constants, `AssignExpr` for expressions,
 commands.  Every statement carries a `Span` for diagnostic mapping.
 
 Source: `rust/tcl-ir/src/lib.rs`,
-`rust/tcl-compiler/src/lowering/`
+`rust/tcl-lowering/src/lowering/`
 
 ### IR node selection rules
 

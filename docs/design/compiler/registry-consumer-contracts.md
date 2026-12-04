@@ -789,7 +789,7 @@ and `ClauseSelection::FirstMatch` mean the same thing in both, and
 selected by a condition or a handler pattern, never by a match mode.
 
 **Consumers.** The compiler reads the plan. `lower_if` and `lower_try` in
-`rust/tcl-compiler/src/lowering/structured.rs` build `Statement::If`'s
+`rust/tcl-lowering/src/lowering/structured.rs` build `Statement::If`'s
 `clauses` / `else_body` and `Statement::Try`'s `handlers` / `finally_body`
 through `ResolvedInvocation::clause_walk`, whose walk compares the words'
 *values* (so the fall-through marker is exact) and, where a computed word
@@ -1019,7 +1019,7 @@ folds through its `slot_op`, a `Callable` row lands in the table
 none because its shift is the row's resolved `receiver` and visibility.
 `MethodKind` is the IR's *shape* fact, constructed from `CallableRole` and
 `MemberReceiver` (`MethodKind::from_effect` in `rust/tcl-ir/src/definitions.rs`,
-which `rust/tcl-compiler/src/lowering/mod.rs` calls too), the same
+which `rust/tcl-lowering/src/lowering/mod.rs` calls too), the same
 two-facts-one-operation relationship `LoweringHookId::Incr` has to
 `NativeLowering::CellReadModifyWrite`. The `tcl-lsp-core` providers read the
 recorded member rather than `constructor` / `destructor` literals.
@@ -1722,7 +1722,7 @@ a unit with no claims is the rung-0 case, and no variant stands for it.
 1 to 3, and `FunctionAsm::site_claims`
 carries a function's claims beside its `command_bindings` and
 `procedure_bindings`. Codegen records `PackFacts` where a spec an installed
-pack supplied answered a constant fold (`rust/tcl-compiler/src/const_subst.rs`),
+pack supplied answered a constant fold (`rust/tcl-lowering/src/const_subst.rs`),
 `BuiltinAlias` where a binding's identity came through `alias_of`
 (`ResolvedCall::stamp_identity` answered the target), and `ReferenceBody` for
 each procedure binding of a function that names a definition the inliner copied
@@ -2456,7 +2456,7 @@ flowchart LR
 - `rust/tcl-registry/src/model/declaration.rs`, `registration.rs`, `capability.rs` — `DeclaredCommand`, `DocumentCommandSurface`, the one `untrusted(…)` predicate, and `CodegenCapability` with its `for_tier` matrix
 - `rust/tcl-registry/src/traits.rs` — `CREATES_SCOPE_ALIAS`, `CREATES_DYNAMIC_BARRIER`, `HAS_LOOP_BODY`, `UNSAFE`, `SAFE_INTERP_HIDDEN`, `CLAUSE_KEYWORDS_WITHOUT_COMMAND_SPEC`, `CLAUSE_NOISE_KEYWORDS`
 - `rust/tcl-compiler/src/analyser/handlers.rs`, `oo.rs`, `commands.rs`, `dispatch.rs`, `param_traits.rs`, `utils.rs`, `types.rs` — the hook dispatch and its generic tail (`apply_state_transitions`, `handle_var_binding_command`, `dispatch_body_arguments`), `member_landing` and `apply_oo_subcommand_in`, `parse_stub_flags`, and `StubCommandDef::to_declared_command`
-- `rust/tcl-compiler/src/lowering/structured.rs`, `lowering/mod.rs`, `ir.rs`, `executable_ir.rs`, `cfg_builder/cfg_lower.rs`, `signature_scan/walker.rs` — `lower_if`, `lower_try`, `MethodKind::from_effect`, `TryHandler`, `IfClause`, and the clause-plan readers
+- `rust/tcl-lowering/src/lowering/structured.rs`, `lowering/mod.rs`, `ir.rs`, `executable_ir.rs`, `cfg_builder/cfg_lower.rs`, `signature_scan/walker.rs` — `lower_if`, `lower_try`, `MethodKind::from_effect`, `TryHandler`, `IfClause`, and the clause-plan readers
 - `rust/tcl-binding/src/dynamic_names.rs`, `analyser/diagnostics/security.rs` — the substitution barrier and W102
 - `rust/tcl-codegen/src/codegen/emitter/bytecoded.rs`, `codegen/cmd_subst.rs`, `codegen/statements.rs`, `codegen/values.rs` — the typed hook dispatch and the residual by-name sites
 - `rust/tcl-binding/src/realm.rs`, `command_binding.rs` — alias knowledge and binding validity

@@ -7,7 +7,7 @@ that shows up in the caller's own text, so a single-function analysis would
 fold, forward, or delete values a callee really rewrites.
 
 Two per-procedure summaries model this. One owner,
-`rust/tcl-compiler/src/cfg_builder/frame_effects.rs`, builds both in one pass
+`rust/tcl-lowering/src/cfg_builder/frame_effects.rs`, builds both in one pass
 (`detect_frame_effect_bodies`): one command-binding analysis, one set of call
 edges, and one frame type (`FrameContext`, `FrameTarget`) that both body
 projections select frames with. The caller-frame summary is closed first,

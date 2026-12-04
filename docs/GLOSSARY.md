@@ -217,7 +217,7 @@ statements. Every command known to the registry maps to one or more
 are expressions, bodies, variable names, or literal arguments. The
 lowering dispatch is what lets the analyser treat `if`, `while`,
 `proc`, and user-defined commands uniformly downstream. Implemented
-in `tcl_compiler::lowering`.
+in `tcl_lowering::lowering`.
 
 ```mermaid
 flowchart LR
@@ -530,7 +530,7 @@ KCS tag: `cfg`.
 ### CFG
 
 Control Flow Graph — a directed graph of basic blocks connected by jumps
-and branches.  Built by `build_cfg()` in `tcl_compiler::cfg_builder`
+and branches.  Built by `build_cfg()` in `tcl_lowering::cfg_builder`
 (producing a `CfgModule`).
 
 ```mermaid
@@ -577,7 +577,7 @@ KCS tag: `cfg`.
 Static Single Assignment — a form where every variable is defined exactly
 once.  Multiple definitions of the same source variable get unique
 *version numbers* (e.g. `x₁`, `x₂`).  Built by `build_ssa()` in
-`tcl_compiler::ssa` (producing a `SsaFunction`).
+`tcl_lowering::ssa` (producing a `SsaFunction`).
 
 ```mermaid
 flowchart TD
@@ -604,7 +604,7 @@ function. `Symbol` is that function's interned variable-name identifier;
 `Version` identifies a contents transition. The variable's display spelling
 is recovered separately with `SsaFunction::var_name`; an optional source
 location/name projection is separate from this key. Type alias `SsaValueKey`
-in `tcl_compiler::def_use` aliases `tcl_compiler::ssa::ValueKey`.
+in `tcl_lowering::def_use` aliases `tcl_lowering::ssa::ValueKey`.
 
 See also: [SSA construction](design/compiler/ssa-construction.md).
 KCS tag: `ssa`.
@@ -613,7 +613,7 @@ KCS tag: `ssa`.
 
 An SSA construct placed at control flow merge points.  `φ(x₁, x₃)` means
 "use `x₁` if control arrived from predecessor 1, or `x₃` if from
-predecessor 2."  Represented by `Phi` in `tcl_compiler::ssa`.
+predecessor 2."  Represented by `Phi` in `tcl_lowering::ssa`.
 
 ```mermaid
 flowchart TD
@@ -645,7 +645,7 @@ KCS tag: `ssa`.
 
 Block A *dominates* block B if every path from the entry to B passes
 through A.  The *immediate dominator* (`idom`) is the closest dominator.
-Stored in `SsaFunction.idom` (`tcl_compiler::ssa`).
+Stored in `SsaFunction.idom` (`tcl_lowering::ssa`).
 
 ```mermaid
 flowchart TD
@@ -667,7 +667,7 @@ KCS tag: `ssa`.
 
 The set of blocks where a variable's dominance "ends" — these are where
 phi nodes must be inserted.  Stored in
-`SsaFunction.dominance_frontier` (`tcl_compiler::ssa`).
+`SsaFunction.dominance_frontier` (`tcl_lowering::ssa`).
 
 ```mermaid
 flowchart TD
@@ -745,7 +745,7 @@ KCS tag: `sccp`.
 A dataflow analysis that determines which SSA values are "live" (may
 still be read) at each program point.  Liveness is computed where a
 consumer needs it rather than stashed on a per-function aggregate:
-`live_out_by_name()` (`rust/tcl-compiler/src/slot_allocation.rs`) for slot
+`live_out_by_name()` (`rust/tcl-lowering/src/slot_allocation.rs`) for slot
 interference, and `liveness_dead_stores()`
 (`rust/tcl-compiler/src/dead_stores.rs`) for the `DeadStore` list, both
 reading the `FunctionUnit` that `CompilationUnit::build_for()` builds.
@@ -981,7 +981,7 @@ See also: [Value evaluation § The evaluator generation](design/compiler/value-e
 Per-SSA-value map of where each value is defined and where it is read.
 The compiler builds one entry per SSA version and uses it to drive
 liveness, dead-store elimination, inlining, and the data-flow graph.
-Implemented in `tcl_compiler::def_use`.
+Implemented in `tcl_lowering::def_use`.
 
 ```mermaid
 flowchart LR
@@ -1015,7 +1015,7 @@ An extension of SSA that versions memory operations (array writes,
 upvar aliases, namespace globals) the same way scalar SSA versions
 values. Each memory write creates a new memory version; each memory
 read points at the version it sees. Alias sets record which writes may
-affect which reads. Implemented in `tcl_compiler::memory_ssa`.
+affect which reads. Implemented in `tcl_lowering::memory_ssa`.
 
 ```mermaid
 flowchart LR
@@ -1063,7 +1063,7 @@ forwarding a value or dropping a store. Membership is registry-driven
 (`Traits::ESTABLISHES_VARIABLE_TRACE`), never a hardcoded command
 list. The flow-sensitive counterpart, which marks only the accesses
 that follow the installing call, is the alias / observability lattice
-in `tcl_compiler::var_observability`.
+in `tcl_lowering::var_observability`.
 
 See also: [Constant folding and type inference](design/compiler/constant-folding-type-inference.md)
 and [variable-trace dispatch](design/contracts/variable-trace-dispatch-and-introspection.md).

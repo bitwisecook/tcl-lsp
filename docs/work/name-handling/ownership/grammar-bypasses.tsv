@@ -129,8 +129,8 @@ rust/tcl-compiler/src/analyser/utils/stub_directives.rs	scripts	strip_tcl_lsp_pr
 rust/tcl-compiler/src/auto_path_eval.rs	elements	is_plain_scalar_name:contains	-	1
 rust/tcl-compiler/src/auto_path_eval/path_constants.rs	elements	collect_assignments:contains	-	1
 rust/tcl-binding/src/command_binding/declaration_flow/evaluation.rs	elements	transfer_declared_state:contains	-	1
-rust/tcl-compiler/src/const_subst.rs	scripts	head_may_fold:trim_start	-	1
-rust/tcl-compiler/src/deferred_writes.rs	scripts	substitution_word:trim	-	1
+rust/tcl-lowering/src/const_subst.rs	scripts	head_may_fold:trim_start	-	1
+rust/tcl-lowering/src/deferred_writes.rs	scripts	substitution_word:trim	-	1
 rust/tcl-compiler/src/dispatch_proof.rs	scripts	interpreter_may_be_current:trim	-	1
 rust/tcl-compiler/src/dispatch_proof.rs	scripts	scope_may_be_current:trim	-	1
 rust/tcl-compiler/src/dispatch_proof/block_transfer.rs	scripts	definitely_current:trim	-	1
@@ -141,11 +141,11 @@ rust/tcl-compiler/src/interval_bounds.rs	scripts	const_bool:trim	-	1
 rust/tcl-compiler/src/interval_bounds.rs	scripts	length_for_list:trim	-	1
 rust/tcl-compiler/src/intervals.rs	scripts	const_int_from_value:trim	-	1
 rust/tcl-compiler/src/intervals.rs	scripts	literal_int:trim	-	1
-rust/tcl-compiler/src/lowering/execution_regions.rs	lists	selected_body_provider:split_whitespace	-	1
-rust/tcl-compiler/src/lowering/execution_regions.rs	lists	stock_body_provider_loader:split_whitespace	-	2
-rust/tcl-compiler/src/lowering/mod.rs	scripts	static_bool:trim	-	1
-rust/tcl-compiler/src/lowering/script_bodies/const_map.rs	elements	assigned_local_body_literal:contains	-	1
-rust/tcl-compiler/src/lowering_hooks.rs	scripts	parse_decimal_int:trim	-	1
+rust/tcl-lowering/src/lowering/execution_regions.rs	lists	selected_body_provider:split_whitespace	-	1
+rust/tcl-lowering/src/lowering/execution_regions.rs	lists	stock_body_provider_loader:split_whitespace	-	2
+rust/tcl-lowering/src/lowering/mod.rs	scripts	static_bool:trim	-	1
+rust/tcl-lowering/src/lowering/script_bodies/const_map.rs	elements	assigned_local_body_literal:contains	-	1
+rust/tcl-lowering/src/lowering_hooks.rs	scripts	parse_decimal_int:trim	-	1
 rust/tcl-binding/src/math_function_binding/closed_expression.rs	elements	runs_only_its_arithmetic:contains	-	2
 rust/tcl-compiler/src/object_types/constructor_harvest.rs	scripts	harvest_unit:trim	-	1
 rust/tcl-compiler/src/object_types/constructor_harvest.rs	scripts	may_be_constructor_word:trim	-	1
@@ -254,7 +254,7 @@ rust/tcl-compiler/src/shimmer/byte_array.rs	scripts	track_payload_sink:trim	-	1
 rust/tcl-binding/src/signature_scan/params.rs	scripts	parse_param_list_lenient:trim	-	2
 rust/tcl-binding/src/signature_scan/params.rs	scripts	spec_to_param:trim	-	1
 rust/tcl-binding/src/signature_scan/params.rs	scripts	split_first_whitespace:trim_start	-	1
-rust/tcl-compiler/src/ssa/uses.rs	scripts	set_value_reads:trim	-	1
+rust/tcl-lowering/src/ssa/uses.rs	scripts	set_value_reads:trim	-	1
 rust/tcl-compiler/src/static_loops.rs	scripts	simple_var_ref:trim	-	1
 rust/tcl-compiler/src/static_loops/original_simulation.rs	scripts	resolve_switch_subject:trim	-	1
 rust/tcl-compiler/src/static_loops/original_simulation.rs	scripts	strip_word_delimiters:trim	-	1

@@ -349,7 +349,7 @@ flowchart TD
 | [Variable spelling constructors](https://github.com/bitwisecook/tcl-lsp/blob/work/rust/tcl-syntax/src/naming/variable_spelling.rs) | Source construction with explicit configuration |
 | [Command bindings](https://github.com/bitwisecook/tcl-lsp/blob/work/rust/tcl-binding/src/command_binding.rs) | Point-specific targets and retained context |
 | [Retained dialect inputs](https://github.com/bitwisecook/tcl-lsp/blob/work/rust/tcl-model/src/input.rs) | Full source configuration and actual availability context |
-| [SSA source reads](https://github.com/bitwisecook/tcl-lsp/blob/work/rust/tcl-compiler/src/ssa.rs) | Symbols, versions and exact source-read joins |
+| [SSA source reads](https://github.com/bitwisecook/tcl-lsp/blob/work/rust/tcl-lowering/src/ssa.rs) | Symbols, versions and exact source-read joins |
 | [SCCP constant domain](https://github.com/bitwisecook/tcl-lsp/blob/work/rust/tcl-values/src/lattice.rs) | Unknown, constants, bounded alternatives and widening |
 | [Type shapes](https://github.com/bitwisecook/tcl-lsp/blob/work/rust/tcl-compiler/src/types.rs) | Value types and represented element information |
 | [Abstract storage places](https://github.com/bitwisecook/tcl-lsp/blob/work/rust/tcl-registry/src/value_transfer/inputs.rs) | Scalar, array element and whole-array planning targets |

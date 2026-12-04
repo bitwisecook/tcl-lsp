@@ -4,7 +4,7 @@ What lowering guarantees about the IR it produces — ranges, token snapshots,
 degradation for dynamic constructs, and name qualification — so that CFG
 construction, SSA, the passes, and codegen all read a command the same way.
 
-`lower_to_ir()` (`rust/tcl-compiler/src/lowering/mod.rs`) translates segmented
+`lower_to_ir()` (`rust/tcl-lowering/src/lowering/mod.rs`) translates segmented
 Tcl commands to a typed IR — a `Module` of `Statement` trees. This is the
 first stable semantic layer many passes rely on. Its variants
 (`lower_to_ir_with_dialect`, `lower_to_ir_with_config`,
@@ -61,10 +61,10 @@ literal gates, which barrier it rather than lowering it (issue #1375).
   - emitted IR node shape,
   - fallback shape for ambiguous/dynamic inputs,
   - range source and limitations.
-- Add unit tests alongside `rust/tcl-compiler/src/lowering/` and downstream pass tests for the same script shape.
+- Add unit tests alongside `rust/tcl-lowering/src/lowering/` and downstream pass tests for the same script shape.
 
 ## Related files
 
-- `rust/tcl-compiler/src/lowering/`
+- `rust/tcl-lowering/src/lowering/`
 - `rust/tcl-ir/src/lib.rs`
 - `rust/tcl-binding/src/ir_helpers.rs`

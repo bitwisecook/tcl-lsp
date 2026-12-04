@@ -1684,7 +1684,7 @@ Whether a *consumer* is blind to a rename/alias therefore depends on
 whether it resolves the call's canonical name itself before handing the
 head to the registry — and the compiler's IR-lowering pipeline already
 does this for statically-visible bindings. `Lowerer::lower_command`
-(`rust/tcl-compiler/src/lowering/mod.rs`) detects `interp alias {} name {}
+(`rust/tcl-lowering/src/lowering/mod.rs`) detects `interp alias {} name {}
 target ?args?` and static `rename oldName newName` as it walks a
 compilation unit (via `tcl_registry::CommandTableEffect` +
 [`alias.rs`](../../../rust/tcl-model/src/alias.rs)'s

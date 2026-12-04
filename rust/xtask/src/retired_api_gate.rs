@@ -251,6 +251,33 @@ const RETIRED: &[RetiredPattern] = &[
     anywhere("tcl_compiler::alias"),
     anywhere("tcl_compiler::environment_ingress"),
     anywhere("tcl_compiler::analysis_control"),
+    // Item 254: lowering, CFG building and the SSA family are the
+    // `tcl-lowering` crate and name `tcl_lowering::<module>`; the unit-reading
+    // source-view half is `tcl_compiler::ssa_source_view`, the word decoders
+    // `tcl_lowering::word_values` and `InstanceClassState` lives in `tcl_model`.
+    anywhere("tcl_compiler::cell_state_ssa"),
+    anywhere("tcl_compiler::cfg_builder"),
+    anywhere("tcl_compiler::cfg_layout"),
+    anywhere("tcl_compiler::const_subst"),
+    anywhere("tcl_compiler::def_use"),
+    anywhere("tcl_compiler::deferred_writes"),
+    anywhere("tcl_compiler::effect_ssa"),
+    anywhere("tcl_compiler::loops"),
+    anywhere("tcl_compiler::lowering"),
+    anywhere("tcl_compiler::lowering_hooks"),
+    anywhere("tcl_compiler::memory_ssa"),
+    anywhere("tcl_compiler::native_byte_compilation"),
+    anywhere("tcl_compiler::slot_allocation"),
+    anywhere("tcl_compiler::specialise_factories"),
+    anywhere("tcl_compiler::ssa"),
+    anywhere("tcl_compiler::state_ssa"),
+    anywhere("tcl_compiler::subst_nocommands"),
+    anywhere("tcl_compiler::var_observability"),
+    anywhere("compilation_unit::function_source_entry"),
+    anywhere("compilation_unit::conditional_function_source_entry"),
+    anywhere("value_transfer::literal_token_value"),
+    anywhere("value_transfer::recorded_word_value"),
+    anywhere("taint::InstanceClassState"),
     // Item 583: item 279's old-path re-exports are gone; callers name the
     // owners' paths.
     anywhere("value_transfer::SourceWord"),
@@ -658,7 +685,7 @@ const OWNED: &[OwnedPattern] = &[
             "rust/tcl-model/src/input/source_settings.rs",
             "rust/tcl-compiler/src/compilation_unit.rs",
             "rust/tcl-compiler/src/interprocedural.rs",
-            "rust/tcl-compiler/src/lowering/",
+            "rust/tcl-lowering/src/lowering/",
             "rust/tcl-compiler/src/optimiser/branch_folding.rs",
             "rust/tcl-compiler/src/unit_scope.rs",
             "rust/tcl-lsp-db/src/",
@@ -921,6 +948,30 @@ mod tests {
             "let hit = tcl_binding::place_bridge::is_clobber(place, other);",
             "use tcl_compiler::analyser::AnalysisResult;",
             "use tcl_compiler::realm_report::Report;",
+        ] {
+            assert!(super::scan(line, false).is_empty(), "{line}");
+        }
+    }
+
+    #[test]
+    fn lowering_paths_cannot_return_to_the_compiler() {
+        for line in [
+            "use tcl_compiler::lowering::lower_to_ir;",
+            "use tcl_compiler::ssa::{SsaFunction, Symbol};",
+            "use tcl_compiler::cfg_builder::build_cfg_function;",
+            "use tcl_compiler::memory_ssa::MemorySsaFunction;",
+            "let entry = crate::compilation_unit::function_source_entry(cfg, None);",
+            "use crate::taint::InstanceClassState;",
+        ] {
+            assert!(!super::scan(line, false).is_empty(), "{line}");
+        }
+        for line in [
+            "use tcl_lowering::lowering::lower_to_ir;",
+            "use tcl_lowering::ssa::{SsaFunction, Symbol};",
+            "use tcl_compiler::ssa_source_view::UnitSourceView;",
+            "use tcl_compiler::world_state_ssa::WorldStateSsa;",
+            "let entry = tcl_lowering::ssa::function_source_entry(cfg, None);",
+            "use tcl_model::class_factories::InstanceClassState;",
         ] {
             assert!(super::scan(line, false).is_empty(), "{line}");
         }

@@ -21,7 +21,7 @@ file-order tie-break.
 
 `pub base_priority: u32` — the declared priority from
 `when EVENT priority N { body }`, defaulting to 500. Set during lowering
-(`rust/tcl-compiler/src/lowering/`). Does **not** carry an offset — a single
+(`rust/tcl-lowering/src/lowering/`). Does **not** carry an offset — a single
 `Procedure` does not know about sibling handlers.
 
 ### Event-order entries (`rust/tcl-explorer/src/serialise.rs`)
@@ -86,7 +86,7 @@ Two paths read the `when` header; both parse it through
 ## File-path anchors
 
 - `rust/tcl-ir/src/definitions.rs` — `Procedure::base_priority`
-- `rust/tcl-compiler/src/lowering/` — priority extraction during lowering
+- `rust/tcl-lowering/src/lowering/` — priority extraction during lowering
 - `rust/tcl-diagram/src/data.rs` — diagram consumer
 - `rust/tcl-explorer/src/serialise.rs` — `serialise_event_order`, and its
   unit tests covering priority and offset

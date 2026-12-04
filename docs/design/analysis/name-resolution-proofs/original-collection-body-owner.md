@@ -65,7 +65,7 @@ The inspected Rust original child-source, descriptive class-roster and inherited
 ## Consumer bindings
 
 - [rust/tcl-compiler/src/compilation_unit.rs](../../../../rust/tcl-compiler/src/compilation_unit.rs), `CompilationUnit::conditional_original_body_unit`: Require actual CU/Module source, complete input/config/store, retained positioned source owner and genuine original FunctionUnit membership. Original parent vector and ordinal select retained child source/namespace; missing, foreign or changed ownership refuses. No report name, body-text fallback or enclosing event entry is accepted.
-- [rust/tcl-compiler/src/lowering/mod.rs](../../../../rust/tcl-compiler/src/lowering/mod.rs), `Lowerer::original_body_for_module`: Select the authentic original child through complete Module ownership and original command vector/argument geometry, retaining executed-source carrier and independently issued namespace. Source lowering supplies no reached execution or Native compiler admission.
+- [rust/tcl-lowering/src/lowering/mod.rs](../../../../rust/tcl-lowering/src/lowering/mod.rs), `Lowerer::original_body_for_module`: Select the authentic original child through complete Module ownership and original command vector/argument geometry, retaining executed-source carrier and independently issued namespace. Source lowering supplies no reached execution or Native compiler admission.
 - [rust/tcl-compiler/src/compilation_unit.rs](../../../../rust/tcl-compiler/src/compilation_unit.rs), `FunctionUnit::build_conditional_original_body`: Build conditional source CFG/lattice using the inherited-frame initial state, actual nested input/config and module mutation/trace/deferred-write facts. Parameter constants, object state, enclosing event descriptor and entered-frame assumptions are absent.
 - [rust/tcl-compiler/src/compilation_unit.rs](../../../../rust/tcl-compiler/src/compilation_unit.rs), `conditional_function_source_entry`: Issue an explicit Unknown-frame fallback and genuine retained namespace for the child. Its synthetic report name selects no procedure activation, physical frame or execution identity.
 - [rust/tcl-compiler/src/compilation_unit.rs](../../../../rust/tcl-compiler/src/compilation_unit.rs), `RetainedSourceClassFacts`: Retain opaque immutable descriptive class spellings from the genuine configured signature producer. Every projection joins whole source/channel/config/input/entry/store and retained semantic Module owner before pointer sharing; descriptive Eq grants no Native allocation/lifetime.
@@ -95,7 +95,7 @@ The inspected Rust original child-source, descriptive class-roster and inherited
 - [docs/design/contracts/original-secondary-body-analysis.md](../../contracts/original-secondary-body-analysis.md)
 - [rust/tcl-compiler/src](../../../../rust/tcl-compiler/src)
 - [rust/tcl-compiler/src/interprocedural/transfer.rs](../../../../rust/tcl-compiler/src/interprocedural/transfer.rs)
-- [rust/tcl-compiler/src/lowering/mod.rs](../../../../rust/tcl-compiler/src/lowering/mod.rs)
+- [rust/tcl-lowering/src/lowering/mod.rs](../../../../rust/tcl-lowering/src/lowering/mod.rs)
 - [rust/tcl-compiler/src/optimiser/branch_folding.rs](../../../../rust/tcl-compiler/src/optimiser/branch_folding.rs)
 - [rust/tcl-binding/src/signature_scan/mod.rs](../../../../rust/tcl-binding/src/signature_scan/mod.rs)
 - [rust/tcl-binding/src/signature_scan/walker.rs](../../../../rust/tcl-binding/src/signature_scan/walker.rs)

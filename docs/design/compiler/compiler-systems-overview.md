@@ -8,8 +8,8 @@ implementation is the Rust workspace under `rust/`.
 | Concern | Rust owner |
 |---|---|
 | Lexing, syntax, and segmentation | `tcl-lexer`, `tcl-syntax`, `tcl-compiler/src/parsing/` |
-| Lowering and registry dispatch | `tcl-compiler/src/lowering/`, `lowering_hooks.rs`, `tcl-registry` |
-| CFG construction and layout | `tcl-compiler/src/cfg_builder/`, `cfg.rs`, `cfg_layout.rs` |
+| Lowering and registry dispatch | `tcl-lowering/src/lowering/`, `lowering_hooks.rs`, `tcl-registry` |
+| CFG construction and layout | `tcl-lowering/src/cfg_builder/`, `cfg.rs`, `cfg_layout.rs` |
 | Scalar SSA, def-use, and memory SSA | `ssa.rs`, `def_use.rs`, `memory_ssa.rs`, `place.rs` |
 | Executable semantic and world-state facts | `executable_ir.rs`, `semantic_analysis.rs`, `effect_ssa.rs`, `registry_invocation.rs` |
 | Interprocedural and cross-event facts | `interprocedural.rs`, `unit_scope.rs`, `connection_scope.rs` |

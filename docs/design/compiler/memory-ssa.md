@@ -145,7 +145,7 @@ to a direct `compute_aliases` call.
 
 ## Module Location
 
-- **Source**: `rust/tcl-compiler/src/memory_ssa.rs`, which resolves each
+- **Source**: `rust/tcl-lowering/src/memory_ssa.rs`, which resolves each
   statement's registry facts through
   `rust/tcl-binding/src/registry_invocation.rs`.
 - **Integration**: `FunctionUnit::with_memory_ssa` /

@@ -21,7 +21,7 @@ result stays *sound* under Tcl's runtime dynamism.
 "Efficiently Computing Static Single Assignment Form and the Control Dependence
 Graph," *ACM TOPLAS* 13(4):451–490, 1991 (doi:10.1145/115372.115320).
 
-**Where.** `rust/tcl-compiler/src/ssa.rs` (`build_ssa`, `compute_phi_vars`,
+**Where.** `rust/tcl-lowering/src/ssa.rs` (`build_ssa`, `compute_phi_vars`,
 the `RenameWalk` dominator-tree rename).
 
 **Adaptation.** Phi placement uses the iterated dominance frontier exactly as in
@@ -38,9 +38,9 @@ sets are not blind to `[expr {$x}]`-style hidden references.
 Algorithm," Rice University TR, 2001 (the iterative O(N²)-in-practice
 dominator/df formulation).
 
-**Where.** `rust/tcl-compiler/src/ssa.rs` (`compute_idom_fast`,
+**Where.** `rust/tcl-lowering/src/ssa.rs` (`compute_idom_fast`,
 `compute_dominance_frontier`, `build_dom_tree`),
-`rust/tcl-compiler/src/loops.rs` (`dominates`).
+`rust/tcl-lowering/src/loops.rs` (`dominates`).
 
 **Adaptation.** Used as published over the per-function CFG.  The CFG itself is
 Tcl-shaped: control structures (`if`/`while`/`for`/`foreach`/`switch`/`catch`/
@@ -69,7 +69,7 @@ loop-invariant scan is the one consumer that needs it.
 nodes reaching *tail* without leaving through *header*) — as in the dragon book
 and the dominance literature above.
 
-**Where.** `rust/tcl-compiler/src/loops.rs` (`build_loop_forest`, `NaturalLoop`,
+**Where.** `rust/tcl-lowering/src/loops.rs` (`build_loop_forest`, `NaturalLoop`,
 `LoopForest`).
 
 **Adaptation.** Built from the SSA `idom` map over the SCCP-executable
@@ -125,7 +125,7 @@ any other proven condition, and the decided branch is an ordinary
 Improvements to the Construction and Destruction of Static Single Assignment
 Form," *Software: Practice and Experience* 28(8):859–881, 1998.
 
-**Where.** `rust/tcl-compiler/src/ssa.rs` (`nonlocal_names_and_defsites`,
+**Where.** `rust/tcl-lowering/src/ssa.rs` (`nonlocal_names_and_defsites`,
 `compute_phi_vars`).
 
 **Adaptation.** The non-local (upward-exposed-use) set is computed over the Tcl
@@ -209,7 +209,7 @@ Colouring," *SIGPLAN Symp. on Compiler Construction*, 1982 (interference-graph
 colouring); M. Poletto, V. Sarkar, "Linear Scan Register Allocation," *ACM
 TOPLAS* 21(5):895–913, 1999 (single-pass live-range allocation).
 
-**Where.** `rust/tcl-compiler/src/slot_allocation.rs` (`build_interference`,
+**Where.** `rust/tcl-lowering/src/slot_allocation.rs` (`build_interference`,
 `coalesce_slots`).
 
 **Adaptation.** Coalesces *variable-name* slots (not machine registers): two
@@ -228,7 +228,7 @@ exercises it.
 Optimization," *POPL* 1973 (the monotone-framework fixpoint that underlies the
 worklist solvers).
 
-**Where.** `rust/tcl-compiler/src/slot_allocation.rs` (`live_out_by_name`) and
+**Where.** `rust/tcl-lowering/src/slot_allocation.rs` (`live_out_by_name`) and
 `rust/tcl-compiler/src/dead_stores.rs` (liveness),
 `rust/tcl-compiler/src/type_infer.rs` (`propagate_types`),
 `rust/tcl-compiler/src/rendered_properties.rs` (`propagate_rendered_props`),
