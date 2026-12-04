@@ -271,3 +271,32 @@ the Tcl and Jim oracle result. The separate compiler-check database
 opt-in reached 525 of 895 corpus files with no mismatches before a
 bounded slice timeout. Item 596 records that timeout and the range left
 for comparison.
+
+## Completed native comparison on 4 December 2026
+
+The three native suites completed at `ebb828fc8` using Tclsh 8.4.20,
+8.5.19, 8.6.18, 9.0.4 and 9.1.0, Jim, and this revision's Tcl VM and
+Rust runtime. Each `added/cleared` count compares failing test names.
+
+| Suite | Passed | Failed | Inherited opt-ins | vs. `2e1941cd` | vs. `1a63110b` | vs. `bcb0736c` |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `tcl-lsp-core-it` (now `tcl-lsp-it`) | 4222 | 1017 | 0 | 20/1 | 0/0 | 0/0 |
+| `tcl-lsp-db-it` | 164 | 47 | 3 | 0/0 | 0/0 | 0/0 |
+| `tcl-lsp-server-it` | 238 | 40 | 0 | 3/3 | 4/1 | 3/2 |
+
+The server names added against `1a63110b` are
+`diagnostic_pipeline_public::global_exclude_glob_filters_only_matching_documents_and_can_be_cleared`
+(591), `documents_public::renaming_a_source_pair_drops_old_paths_from_public_symbols`
+(593), `preview_tickets_e2e::document_features::a_pack_declared_configuration_member_declares_no_method`
+(561) and
+`spec_packs_public::syncing_a_workspace_pack_makes_an_open_document_analyzable`
+(595). The three original-base additions are tracked in 568, 591 and
+595. The rest of the original-base additions in the core suite are
+recorded in 566 and 574–581, with the same names as the previous stage.
+
+The isolated reruns at the same revision passed the diagnostic exclusion
+and pack-backed constant-fold tests. The source-pair test again received
+an empty initial workspace symbol result before sending the rename.
+The comparison table retains the full-run outcomes. The inherited
+compiler-check corpus opt-in also timed out in a five-file retry starting
+at offset 525, as recorded in item 596.
