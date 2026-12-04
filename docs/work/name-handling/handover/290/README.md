@@ -318,3 +318,8 @@ document-local `auto_path` and module paths, and resolves configured
 library paths in their existing order. The transport requests scans
 and publishes the resulting resolver under its existing transaction.
 The shared scan trace uses the same opt-in environment setting.
+
+The commands crate maps the 39 execute-command names to typed routes and
+supplies their advertised order. The transport forwards the typed routes
+through the existing request and publication paths. The wire tests check
+advertisement order and the null response for an unsupported name.

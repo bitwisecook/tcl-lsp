@@ -776,7 +776,7 @@ const ADVERTISED_COMMANDS: &[&str] = &[
 ];
 
 #[test]
-fn commands_are_advertised_in_protocol_order() {
+fn core_commands_are_advertised() {
     let lsp = Lsp::tcl();
     let commands = &lsp.initialize_result()["capabilities"]["executeCommandProvider"]["commands"];
     assert_eq!(commands, &json!(ADVERTISED_COMMANDS));
