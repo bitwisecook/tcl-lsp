@@ -23,6 +23,7 @@ on:
       - rust/tcl-lsp-session/src/analyser_inputs.rs
       - rust/tcl-lsp-server/src/analysis/analysers.rs
       - rust/tcl-lsp-server-wasm/test/e2e.mjs
+      - rust/tcl-analysis/src/lib.rs
   workflow_dispatch:
 
 permissions:

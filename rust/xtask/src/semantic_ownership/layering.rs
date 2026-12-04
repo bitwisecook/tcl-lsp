@@ -112,6 +112,25 @@ struct Dependency {
     features: Vec<String>,
 }
 
+const ANALYSIS_FOUNDATION_OWNERS: &[&str] = &[
+    "tcl-binding",
+    "tcl-cmd-core",
+    "tcl-core-types",
+    "tcl-dialect",
+    "tcl-expr",
+    "tcl-ir",
+    "tcl-lexer",
+    "tcl-lowering",
+    "tcl-model",
+    "tcl-names",
+    "tcl-native-model",
+    "tcl-registry",
+    "tcl-runtime-api",
+    "tcl-source",
+    "tcl-syntax",
+    "tcl-values",
+];
+
 /// The workspace crates a foundation crate may depend on, or `None` for a
 /// crate with no foundation owner list.
 fn foundation_owners(package: &str) -> Option<&'static [&'static str]> {
@@ -207,24 +226,7 @@ fn foundation_owners(package: &str) -> Option<&'static [&'static str]> {
             "tcl-syntax",
             "tcl-values",
         ]),
-        "tcl-analysis" => Some(&[
-            "tcl-binding",
-            "tcl-cmd-core",
-            "tcl-core-types",
-            "tcl-dialect",
-            "tcl-expr",
-            "tcl-ir",
-            "tcl-lexer",
-            "tcl-lowering",
-            "tcl-model",
-            "tcl-names",
-            "tcl-native-model",
-            "tcl-registry",
-            "tcl-runtime-api",
-            "tcl-source",
-            "tcl-syntax",
-            "tcl-values",
-        ]),
+        "tcl-analysis" => Some(ANALYSIS_FOUNDATION_OWNERS),
         _ => None,
     }
 }

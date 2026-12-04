@@ -38,6 +38,8 @@ on:
       - rust/tcl-lsp-workspace/src/pack_publication.rs
       - rust/tcl-lsp-workspace/src/studio_source.rs
       - rust/xtask/src/semantic_ownership/source.rs
+      - rust/xtask/src/semantic_ownership/layering.rs
+      - rust/xtask/src/registry_axes.rs
       - rust/xtask/src/util.rs
 
 permissions:
