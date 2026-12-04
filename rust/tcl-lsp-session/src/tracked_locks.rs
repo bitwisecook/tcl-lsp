@@ -74,7 +74,7 @@ impl SnapshotCancellation for tcl_lsp_db::TclDatabase {
     }
 }
 
-impl SnapshotCancellation for HashMap<Uri, tcl_lsp_db::SourceFile> {}
+impl<S: std::hash::BuildHasher> SnapshotCancellation for HashMap<Uri, tcl_lsp_db::SourceFile, S> {}
 
 type CensusEntry = (
     &'static str,

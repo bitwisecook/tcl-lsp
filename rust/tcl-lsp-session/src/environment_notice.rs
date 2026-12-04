@@ -298,10 +298,10 @@ impl EnvironmentNotice {
             .await;
         match reply {
             Ok(Some(chosen)) if chosen.title == LEARN_MORE => {
-                self.learn_more(client.as_ref()).await
+                self.learn_more(client.as_ref()).await;
             }
             Ok(Some(chosen)) if chosen.title == DONT_SHOW_AGAIN => {
-                self.dismiss(client.as_ref(), id).await
+                self.dismiss(client.as_ref(), id).await;
             }
             _ => {}
         }
