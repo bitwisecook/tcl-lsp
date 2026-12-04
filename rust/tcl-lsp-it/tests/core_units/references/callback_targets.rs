@@ -966,3 +966,17 @@ fn callback_cursor_classifier_rejects_ordinary_method_dispatches() {
     assert!(callback_target(src, dialect, &analysis, "tick", my_cursor,).is_none());
     assert!(callback_target(src, dialect, &analysis, "tick", self_cursor,).is_none());
 }
+
+#[test]
+fn object_receiver_callback_prefixes_count_as_method_references_2598() {
+    super::super::install_surfaces();
+    let src = "oo::class create T {\n    method tick {args} { return 1 }\n}\nset o [T new]\nafter 10 [list $o tick]\ntrace add variable ::v write [list $o tick]\nproc f {} { set o [T new]; after 10 [list $o tick] }\n$o tick\n";
+    let analysis = analyse(src);
+    let dialect = tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile();
+    let mut positions = references(src, dialect, 1, 12, &analysis, true)
+        .iter()
+        .map(|range| (range.start_line, range.start_character))
+        .collect::<Vec<_>>();
+    positions.sort_unstable();
+    assert_eq!(positions, [(1, 11), (4, 18), (5, 38), (6, 45), (7, 3)]);
+}

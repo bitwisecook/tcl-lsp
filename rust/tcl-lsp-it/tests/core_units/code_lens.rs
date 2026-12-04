@@ -1787,3 +1787,22 @@ fn a_substituted_class_name_has_no_class_lens_2584() {
     );
     assert!(lenses.iter().all(|l| l.range.start_line != 1), "{lenses:?}");
 }
+
+#[test]
+fn object_own_method_lens_counts_its_receiver_call_2597() {
+    super::install_surfaces();
+    let src = "oo::class create C {}\nC create one\noo::objdefine one method ping {} { return pong }\none ping\nC create two\ntwo ping\n";
+    let analysis = analyse(src);
+    let lenses = code_lenses(
+        src,
+        Some(&analysis),
+        None,
+        "",
+        Some(original_member_occurrence_census),
+    );
+    let ping = lenses
+        .iter()
+        .find(|lens| lens.range.start_line == 2)
+        .expect("ping lens");
+    assert_eq!(ping.command_title, "1 reference", "{lenses:?}");
+}

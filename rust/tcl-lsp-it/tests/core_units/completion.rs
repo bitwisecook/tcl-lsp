@@ -1411,3 +1411,58 @@ mod source_catalogue_word_tests {
     }
 }
 mod tests;
+
+mod self_dispatch_completion_tests {
+    use super::*;
+
+    fn labels_after(source: &str, written: &str) -> Vec<String> {
+        let analysis = analyse(source);
+        let offset = source.find(written).unwrap() + written.len();
+        let position = tcl_lexer::LineIndex::new(source)
+            .position_at_utf16(u32::try_from(offset).unwrap(), source);
+        let mut labels =
+            public_completions_at(source, position.line, position.character.get(), &analysis)
+                .into_iter()
+                .map(|item| item.label)
+                .collect::<Vec<_>>();
+        labels.sort();
+        labels
+    }
+
+    #[test]
+    fn my_offers_the_enclosing_class_methods_2602() {
+        crate::install_surfaces();
+        let source = concat!(
+            "oo::class create Mix {\n    method mixed {} {}\n}\n",
+            "oo::class create Shape {\n",
+            "    method area {} { return 0 }\n",
+            "    method Internal {} {}\n",
+            "    method go {} { my  }\n",
+            "}\n",
+            "oo::class create Sq {\n",
+            "    superclass Shape\n",
+            "    mixin Mix\n",
+            "    method side {} {\n        my \n    }\n",
+            "}\n",
+            "proc outside {} {\n    my \n}\n",
+        );
+        let shape = labels_after(source, "go {} { my ");
+        for method in ["Internal", "area", "go"] {
+            assert!(shape.contains(&method.to_owned()), "{method}: {shape:?}");
+        }
+        assert!(!shape.contains(&"side".to_owned()), "{shape:?}");
+        assert!(!shape.contains(&"puts".to_owned()), "{shape:?}");
+        let square = labels_after(source, "side {} {\n        my ");
+        for method in ["Internal", "area", "go", "mixed", "side"] {
+            assert!(square.contains(&method.to_owned()), "{method}: {square:?}");
+        }
+        assert!(!square.contains(&"puts".to_owned()), "{square:?}");
+        let outside = labels_after(source, "outside {} {\n    my ");
+        for method in ["Internal", "area", "go", "side"] {
+            assert!(
+                !outside.contains(&method.to_owned()),
+                "{method}: {outside:?}"
+            );
+        }
+    }
+}

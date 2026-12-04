@@ -27,6 +27,7 @@ use tcl_compiler::analyser::AnalysisResult;
 use tcl_ide_model::document_floor::DocumentFloor;
 use tcl_ide_names::method_receivers::MethodBucket;
 use tcl_ide_names::original_oo;
+use tcl_registry::definer::MethodReach;
 use tcl_registry::facts::FactView;
 
 /// Class-command declaration candidates. This does not select an executed
@@ -87,6 +88,7 @@ pub(super) fn original_instance_method_candidate_items_at(
             root,
             "",
             tcl_model::class_members::MemberSide::Instance,
+            MethodReach::ObjectCommand,
             OriginalMethodEditContext {
                 position: edit_context,
                 receiver: receiver.as_ref(),
@@ -112,6 +114,7 @@ pub(super) fn original_method_candidate_items_at(
             root,
             "",
             side,
+            MethodReach::ObjectCommand,
             OriginalMethodEditContext {
                 position: edit_context,
                 receiver: None,
@@ -119,6 +122,80 @@ pub(super) fn original_method_candidate_items_at(
             &[],
         ),
     )
+}
+
+/// Self-dispatch (`my`) candidates: every method of the class whose member
+/// body holds the cursor, unexported ones included. Outside a member body
+/// there is no receiver, so nothing is offered.
+pub(super) fn self_dispatch_method_items(
+    analysis: &AnalysisResult,
+    source: &str,
+    cursor: u32,
+    line: u32,
+    partial: &str,
+) -> Vec<CompletionItem> {
+    use tcl_compiler::analyser::class_hierarchy::SourceMemberKind;
+    use tcl_model::class_members::MemberSide;
+    let Some(input) = analysis.resolved_input.as_ref() else {
+        return Vec::new();
+    };
+    let Some((class, member, _)) =
+        tcl_compiler::analyser::class_hierarchy::original_source_member_at(
+            analysis,
+            &tcl_lexer::SourceImage::document(source),
+            input.lexer_config(),
+            cursor,
+        )
+    else {
+        return Vec::new();
+    };
+    let side = match member {
+        SourceMemberKind::Method { side, .. } | SourceMemberKind::NativeMethod { side, .. } => side,
+        SourceMemberKind::Special(_) => MemberSide::Instance,
+    };
+    let Some(root) = single_class_declaration(analysis, &class) else {
+        return Vec::new();
+    };
+    rank_original_method_candidates(
+        partial,
+        original_method_candidate_items_with_own_at(
+            analysis,
+            root,
+            "",
+            side,
+            MethodReach::SelfDispatch,
+            OriginalMethodEditContext {
+                position: Some((source, cursor, line)),
+                receiver: None,
+            },
+            &[],
+        ),
+    )
+}
+
+/// The one creating declaration of `qualified_name`; `oo::define` extension
+/// stubs stand aside when the creation site is in this document.
+fn single_class_declaration<'a>(
+    analysis: &'a AnalysisResult,
+    qualified_name: &str,
+) -> Option<
+    &'a tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
+        tcl_binding::declarations::ClassDef,
+    >,
+> {
+    let named = analysis
+        .original_class_declarations()
+        .filter(|record| record.metadata().qualified_name == qualified_name)
+        .collect::<Vec<_>>();
+    let created = named
+        .iter()
+        .copied()
+        .filter(|record| !record.metadata().via_define)
+        .collect::<Vec<_>>();
+    match (named.as_slice(), created.as_slice()) {
+        ([only], _) | (_, [only]) => Some(only),
+        _ => None,
+    }
 }
 
 /// Rank only the authenticated source method universe. Matching insertion
@@ -156,6 +233,7 @@ fn original_method_candidate_items_with_own_at(
     >,
     partial: &str,
     side: tcl_model::class_members::MemberSide,
+    reach: MethodReach,
     edit_context: OriginalMethodEditContext<'_, '_>,
     own: &[original_oo::OwnObjectMethodCandidate<'_>],
 ) -> Vec<CompletionItem> {
@@ -194,7 +272,7 @@ fn original_method_candidate_items_with_own_at(
             .into_iter()
             .flatten()
         {
-            if !method.exported()
+            if (reach == MethodReach::ObjectCommand && !method.exported())
                 || (side == MemberSide::ClassObject
                     && provider.declaration_site() != root.declaration_site()
                     && match method.name_purpose() {
@@ -248,7 +326,7 @@ fn original_method_candidate_items_with_own_at(
         );
     }
     if side == MemberSide::Instance {
-        extend_builtin_instance_method_items(analysis, &providers, partial, &mut items);
+        extend_builtin_instance_method_items(analysis, &providers, partial, reach, &mut items);
     }
     items.sort_by(|left, right| left.label.cmp(&right.label));
     items
@@ -264,9 +342,10 @@ fn extend_builtin_instance_method_items(
         tcl_binding::declarations::ClassDef,
     >],
     partial: &str,
+    reach: MethodReach,
     items: &mut Vec<CompletionItem>,
 ) {
-    use tcl_registry::definer::{BuiltinMethodReceiver, MethodReach};
+    use tcl_registry::definer::BuiltinMethodReceiver;
     let Some(root) = providers.first() else {
         return;
     };
@@ -289,11 +368,11 @@ fn extend_builtin_instance_method_items(
                 }
             })
             .unwrap_or(true);
-        if !exported
+        if (reach == MethodReach::ObjectCommand && !exported)
             || !builtin.name.starts_with(partial)
             || items.iter().any(|item| item.label == builtin.name)
             || grammar
-                .builtin_object_method(builtin.name, MethodReach::ObjectCommand)
+                .builtin_object_method(builtin.name, reach)
                 .is_none_or(|method| method.receiver != BuiltinMethodReceiver::AnyObject)
         {
             continue;

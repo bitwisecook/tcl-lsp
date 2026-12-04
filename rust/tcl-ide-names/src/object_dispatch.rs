@@ -360,6 +360,37 @@ fn original_internal_dispatch(
     }) == Some(true)
 }
 
+/// Whether `offset` is in the selector slot of a written self-dispatch
+/// (`my |`, `my na|`), read from the head's registry trait. Syntax only: it
+/// names no receiver.
+#[must_use]
+pub fn at_self_dispatch_selector(source: &str, analysis: &AnalysisResult, offset: u32) -> bool {
+    let Some(current) = CurrentSourceContext::capture(source, analysis) else {
+        return false;
+    };
+    let mut found = false;
+    tcl_ide_model::executable_regions::visit_analysis_executable_commands(
+        source,
+        analysis,
+        &mut |command, _, _| {
+            let at_selector = match command.argv.get(1) {
+                Some(word) => word.span.start() <= offset && offset <= word.span.end(),
+                None => command.argv.first().is_some_and(|head| {
+                    crate::original_oo::instance_completion::completion_gap(
+                        source,
+                        head.span.end(),
+                        offset,
+                        current.config(),
+                    )
+                }),
+            };
+            found = at_selector && original_internal_dispatch(source, analysis, command, &current);
+            found
+        },
+    );
+    found
+}
+
 /// The analysed class whose body holds `offset`, when its declared member set
 /// is complete. A definition vocabulary that may rewrite or add members (Clay)
 /// records an incomplete set, which answers no dispatch.
