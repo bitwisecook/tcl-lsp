@@ -541,6 +541,14 @@ their resolved dependency units differed, including `serde`,
 `serde_json` and `tcl-compiler`. The shared fixture crate appears in
 the integration build through dev dependencies.
 
+The combined CLI, MCP and server selection at `1a63110b` produced one
+featureless diagnostics compiler artifact under `cargo test --no-run`.
+The subsequent `cargo build --profile test` with the same package and
+target selection reported that exact artifact as fresh. The CLI, MCP
+and server fixture results match the pre-split revision by all seven
+test names.
+[Build and test receipts](https://github.com/bitwisecook/tcl-lsp/actions/runs/47301248726)
+
 The [item 316 handover](../name-handling/handover/316/README.md) records
 the fixture consumers and wire checks.
 
