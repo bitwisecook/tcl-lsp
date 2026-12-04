@@ -19,9 +19,9 @@
 //! Derived lexical projections of one immutable original source instance.
 
 #[cfg(test)]
-use crate::command_binding::SourceOriginLexical;
+use super::source_origin::SourceOriginProjection;
 #[cfg(test)]
-use crate::command_binding::SourceOriginProjection;
+use crate::command_binding::SourceOriginLexical;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, OnceLock};
 
