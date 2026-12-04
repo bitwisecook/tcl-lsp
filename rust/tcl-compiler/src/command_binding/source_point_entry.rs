@@ -19,7 +19,7 @@
 //! Source-only child ingress from one authentic current-interpreter load point.
 
 use super::{OriginalSourceAnalysisOwner, SourceCommandBindings, SourceLookupSnapshot};
-use crate::analyser::AnalysisResult;
+use crate::command_binding::BodyReport;
 use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
 use std::sync::{Arc, Mutex, OnceLock, Weak};
@@ -161,8 +161,8 @@ impl OriginalSourcePointEntry {
     /// Rejoin the actual retained analysis, not another byte-equal analysis.
     /// Host publication retirement remains an independent currentness check.
     #[must_use]
-    pub fn matches_parent_analysis(&self, parent: &AnalysisResult) -> bool {
-        let Some(input) = parent.resolved_input.as_ref() else {
+    pub fn matches_parent_analysis(&self, parent: &dyn BodyReport) -> bool {
+        let Some(input) = parent.resolved_input() else {
             return false;
         };
         let Some(realm) = parent.retained_command_realm() else {
@@ -202,8 +202,8 @@ impl OriginalSourcePointEntry {
     /// Rejoin the same child source-only entry and complete current analysis.
     /// Physical child/parent publication currency remains the host's obligation.
     #[must_use]
-    pub fn matches_child_analysis(&self, child: &AnalysisResult) -> bool {
-        let Some(input) = child.resolved_input.as_ref() else {
+    pub fn matches_child_analysis(&self, child: &dyn BodyReport) -> bool {
+        let Some(input) = child.resolved_input() else {
             return false;
         };
         let Some(realm) = child.retained_command_realm() else {
@@ -519,7 +519,7 @@ impl OriginalSourcePointEntry {
         false
     }
 
-    pub(super) fn matches_ancestor_analysis(&self, parent: &AnalysisResult) -> bool {
+    pub(super) fn matches_ancestor_analysis(&self, parent: &dyn BodyReport) -> bool {
         let mut entry = Some(self);
         while let Some(point) = entry {
             if point.matches_parent_analysis(parent) {
@@ -606,31 +606,21 @@ impl OriginalSourcePointEntry {
         self.payload.snapshot.state.baseline.dialect
     }
 
-    /// Restore the actual parent's naming settings onto a fresh child driver.
-    /// Physical child path/publication and diagnostic policy remain independent.
-    pub fn configure_analyser(
-        &self,
-        parent: &AnalysisResult,
-        analyser: &mut crate::analyser::Analyser,
-    ) -> bool {
-        if !self.matches_parent_analysis(parent) {
-            return false;
-        }
-        crate::analyser::source_settings::apply(&self.payload.settings, analyser);
-        true
-    }
-
-    pub(super) fn analyser_source_settings(
+    /// The actual parent's naming settings, restored onto a fresh child driver
+    /// by the driver's owner. Physical child path/publication and diagnostic
+    /// policy remain independent.
+    pub(crate) fn analyser_source_settings(
         &self,
     ) -> Arc<tcl_model::input::OriginalAnalyserSourceSettings> {
         Arc::clone(&self.payload.settings)
     }
 
-    pub(crate) fn accepts_analyser_source_settings(
+    /// Whether `settings` are exactly the parent's captured settings.
+    pub(crate) fn accepts_source_settings(
         &self,
-        analyser: &crate::analyser::Analyser,
+        settings: &tcl_model::input::OriginalAnalyserSourceSettings,
     ) -> bool {
-        self.payload.settings.as_ref() == &crate::analyser::source_settings::capture(analyser)
+        self.payload.settings.as_ref() == settings
     }
 
     pub(crate) fn input(&self) -> &ResolvedAnalysisInput {

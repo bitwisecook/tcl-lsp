@@ -1087,9 +1087,10 @@ oo::class create Widget {
         let read = offset_of(source, "$name\"") + 1;
         let command = find_original_command_at(source, call, analysis)
             .expect("original constructor dispatch");
-        let template = analysis
-            .original_declared_self_method_template(source, &command, read)
-            .expect("the constructor's original mixin method");
+        let template = tcl_compiler::command_binding::original_declared_self_method_template(
+            analysis, source, &command, read,
+        )
+        .expect("the constructor's original mixin method");
         let body = template.callee_body().source();
         let formals: Vec<_> = template
             .formals()

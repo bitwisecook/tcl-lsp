@@ -33,7 +33,7 @@ use super::{
     original_query_document_image, retained_document_image, trace_original_source_role_option,
     trace_original_source_role_words,
 };
-use crate::analyser::AnalysisResult;
+use crate::command_binding::BodyReport;
 use crate::command_binding::ir_facts::CommandTokensBinding;
 #[cfg(test)]
 use crate::registry_invocation::source_structure::trace_original_child_guard;
@@ -43,7 +43,7 @@ use crate::registry_invocation::source_structure::trace_original_child_guard;
 /// and grants no runtime dispatch, entered frame, compiler or edit permission.
 pub fn source_registry_words(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     segment: &tcl_source::segment::SegmentedCommand,
 ) -> Option<OriginalRegistryWords> {
     source_registry_words_with_definition_parent(source, analysis, segment, None)
@@ -54,7 +54,7 @@ pub fn source_registry_words(
 #[must_use]
 pub fn source_registry_words_in_definition_body(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     segment: &tcl_source::segment::SegmentedCommand,
     parent: &super::super::source_scoped_body::OriginalSourceScriptBody,
 ) -> Option<OriginalRegistryWords> {
@@ -67,13 +67,13 @@ pub fn source_registry_words_in_definition_body(
 #[must_use]
 pub fn source_registry_words_in_definition_body_at(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     offset: u32,
     parent: &super::super::source_scoped_body::OriginalSourceScriptBody,
 ) -> Option<OriginalRegistryWords> {
     use super::super::source_scoped_body::OriginalSourceDefinitionMemberDisposition as Disposition;
-    let config = analysis.body_lexer_config?;
-    let input = analysis.resolved_input.as_ref()?;
+    let config = analysis.body_lexer_config()?;
+    let input = analysis.resolved_input()?;
     (config == input.lexer_config()).then_some(())?;
     let realm = analysis.retained_command_realm()?;
     realm.matches_resolved_analysis_input(input).then_some(())?;
@@ -91,8 +91,7 @@ pub fn source_registry_words_in_definition_body_at(
     {
         segment
     } else if let Some(segment) = analysis
-        .resolved_input
-        .as_ref()
+        .resolved_input()
         .and_then(|input| realm.original_source_catalogue_segment_at(input, offset))
     {
         segment
@@ -179,15 +178,15 @@ fn original_definition_child_head(
 // docs/design/analysis/name-resolution-proofs/source-original-generic-definition-child-registry-roles.md
 fn generic_definition_child_source_words(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     segment: &tcl_source::segment::SegmentedCommand,
     parent: &super::super::source_scoped_body::OriginalSourceScriptBody,
 ) -> Option<OriginalRegistryWords> {
-    let input = analysis.resolved_input.as_ref()?;
+    let input = analysis.resolved_input()?;
     let config = input.lexer_config();
     let image = retained_document_image(source, analysis.retained_command_realm()?, config)?;
     let context = input.context_registry();
-    if analysis.body_lexer_config != Some(config)
+    if analysis.body_lexer_config() != Some(config)
         || !analysis.matches_original_source_image(&image, config)
         || !parent.matches_source(&image, config)
         || !parent.matches_context(&context)
@@ -288,7 +287,7 @@ fn generic_definition_child_source_words(
 
 #[cfg(test)]
 fn trace_source_registry_input(
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     segment: &tcl_source::segment::SegmentedCommand,
 ) {
     if tcl_dialect::trace_env::var_os("TCL_LSP_TRACE_ORIGINAL_CHILD_GUARDS").is_some() {
@@ -296,14 +295,14 @@ fn trace_source_registry_input(
         trace_original_child_guard(
             "source.config",
             offset,
-            analysis.body_lexer_config.is_some(),
+            analysis.body_lexer_config().is_some(),
         );
         trace_original_child_guard(
             "source.realm",
             offset,
             analysis.retained_command_realm().is_some(),
         );
-        trace_original_child_guard("source.input", offset, analysis.resolved_input.is_some());
+        trace_original_child_guard("source.input", offset, analysis.resolved_input().is_some());
         trace_original_child_guard(
             "source.registry",
             offset,
@@ -345,7 +344,7 @@ fn trace_source_registry_barrier(
 
 fn source_vendor_registry_words(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     segment: &tcl_source::segment::SegmentedCommand,
     image: &tcl_lexer::SourceImage,
     config: tcl_lexer::LexerConfig,
@@ -356,7 +355,7 @@ fn source_vendor_registry_words(
         Some(offset),
         selected_vendor_registry_words_at(source, analysis, offset),
     )?;
-    let context = analysis.resolved_input.as_ref()?.context_registry();
+    let context = analysis.resolved_input()?.context_registry();
     let mut tokens = crate::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::from_image(image),
         config,
@@ -376,7 +375,7 @@ fn source_vendor_registry_words(
 
 fn source_native_registry_words(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     segment: &tcl_source::segment::SegmentedCommand,
     geometry: (&tcl_lexer::SourceImage, tcl_lexer::LexerConfig, u32),
     realm: &crate::realm::CommandBindingRealm,
@@ -384,10 +383,11 @@ fn source_native_registry_words(
     tokens: &crate::command_binding::ir::CommandTokens,
 ) -> Option<OriginalRegistryWords> {
     let (image, config, offset) = geometry;
-    let metadata = analysis
-        .original_conditional_registry_metadata_in_source(image, config, offset)
-        .cloned();
-    let context = analysis.resolved_input.as_ref()?.context_registry();
+    let metadata = crate::registry_invocation::original_conditional_registry_metadata_in_source(
+        analysis, image, config, offset,
+    )
+    .cloned();
+    let context = analysis.resolved_input()?.context_registry();
     trace_original_source_role_words(
         "registry.native",
         Some(offset),
@@ -428,13 +428,13 @@ fn source_native_registry_words(
 
 fn source_registry_words_with_definition_parent(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     segment: &tcl_source::segment::SegmentedCommand,
     parent: Option<&super::super::source_scoped_body::OriginalSourceScriptBody>,
 ) -> Option<OriginalRegistryWords> {
     #[cfg(test)]
     trace_source_registry_input(analysis, segment);
-    let config = analysis.body_lexer_config?;
+    let config = analysis.body_lexer_config()?;
     let realm = analysis.retained_command_realm()?;
     let image = trace_remote_source_option(
         "source.image",
@@ -464,7 +464,7 @@ fn source_registry_words_with_definition_parent(
     // parentless answer is a function of the segment and the stamped inputs.
     if parent.is_none() {
         if let Some(memoised) = analysis.memoised_source_words(segment) {
-            return memoised.0;
+            return memoised;
         }
         let words = source_registry_words_from_image(
             source, analysis, segment, None, &image, config, realm,
@@ -477,7 +477,7 @@ fn source_registry_words_with_definition_parent(
 
 fn source_registry_words_from_image(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     segment: &tcl_source::segment::SegmentedCommand,
     parent: Option<&super::super::source_scoped_body::OriginalSourceScriptBody>,
     image: &tcl_lexer::SourceImage,
@@ -485,7 +485,7 @@ fn source_registry_words_from_image(
     realm: &crate::realm::CommandBindingRealm,
 ) -> Option<OriginalRegistryWords> {
     let registry = analysis.resolved_registry()?;
-    let input = analysis.resolved_input.as_ref()?;
+    let input = analysis.resolved_input()?;
     let mut tokens = crate::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::from_image(image),
         config,
@@ -556,12 +556,12 @@ pub(super) fn source_definition_body_grammar(
 
 fn original_definition_member_registry_words(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     segment: &tcl_source::segment::SegmentedCommand,
     parent: &super::super::source_scoped_body::OriginalSourceScriptBody,
 ) -> Option<OriginalRegistryWords> {
-    let config = analysis.body_lexer_config?;
-    let input = analysis.resolved_input.as_ref()?;
+    let config = analysis.body_lexer_config()?;
+    let input = analysis.resolved_input()?;
     if config != input.lexer_config() || segment.is_partial {
         return None;
     }
@@ -616,15 +616,17 @@ fn original_definition_member_registry_words(
 
 fn original_scoped_registry_words(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     segment: &tcl_source::segment::SegmentedCommand,
 ) -> Option<OriginalRegistryWords> {
-    let config = analysis.body_lexer_config?;
+    let config = analysis.body_lexer_config()?;
     let realm = analysis.retained_command_realm()?;
     let image = retained_document_image(source, realm, config)?;
     let offset = segment.argv.first()?.span.start();
-    let body = analysis.original_scoped_body_in_source(&image, config, offset)?;
-    let context = analysis.resolved_input.as_ref()?.context_registry();
+    let body = crate::registry_invocation::original_scoped_body_in_source(
+        analysis, &image, config, offset,
+    )?;
+    let context = analysis.resolved_input()?.context_registry();
     let mut tokens = crate::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::from_image(&image),
         config,
@@ -743,12 +745,12 @@ fn original_source_schema_words(
 #[must_use]
 pub fn source_registry_words_at(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     offset: u32,
 ) -> Option<OriginalRegistryWords> {
     // naming.diagnostic.original-package-source-advice
     // docs/design/analysis/name-resolution-proofs/diagnostic-original-package-source-advice.md
-    if let Some(region) = analysis.original_source_region.as_ref()
+    if let Some(region) = analysis.retained_source_region()
         && !trace_remote_source_flag(
             "at.region_owns",
             Some(offset),
@@ -757,7 +759,8 @@ pub fn source_registry_words_at(
     {
         return None;
     }
-    let config = trace_remote_source_option("at.config", Some(offset), analysis.body_lexer_config)?;
+    let config =
+        trace_remote_source_option("at.config", Some(offset), analysis.body_lexer_config())?;
     let image = original_query_document_image(source, analysis, config);
     trace_remote_source_flag(
         "at.image_config",
@@ -771,8 +774,7 @@ pub fn source_registry_words_at(
     let segment = if let Some((segment, _)) = binding.original_recorded_command() {
         segment
     } else if let Some(segment) = analysis
-        .resolved_input
-        .as_ref()
+        .resolved_input()
         .and_then(|input| realm.original_source_catalogue_segment_at(input, offset))
     {
         segment

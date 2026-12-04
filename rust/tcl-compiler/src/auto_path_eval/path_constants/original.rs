@@ -30,10 +30,38 @@ struct PathSourceContext<'a> {
     context: &'a ContextRegistry,
 }
 
+/// Raw path assignments before a source cut's actual handler head. This omits
+/// the current `SourceLoad` barrier, never a preceding opaque/write barrier.
+/// Physical filename and genuine imported global homes remain host-owned;
+/// no runtime value, local-cell import or child-return continuity is granted.
+pub trait SourceCutPathAdvice {
+    /// The assignments before the handler, read from the cut's parent report.
+    fn path_advice_before_handler(
+        &self,
+        parent: &AnalysisResult,
+    ) -> Option<PathConstantAssignments>;
+}
+
+impl SourceCutPathAdvice
+    for crate::registry_invocation::source_structure::OriginalProjectSourceCurrentCut
+{
+    fn path_advice_before_handler(
+        &self,
+        parent: &AnalysisResult,
+    ) -> Option<PathConstantAssignments> {
+        let head = self.handler_head_word(parent)?;
+        path_constant_prefix_for_source_analysis(
+            head.image().try_text().ok()?,
+            parent,
+            head.span().start(),
+        )
+    }
+}
+
 /// Exact conditional path prefix selected by a checked source cut. This is
 /// raw source advice; physical filenames and conditional import homes remain
 /// separate caller obligations, never runtime variable values.
-pub(crate) fn path_constant_prefix_for_source_analysis(
+fn path_constant_prefix_for_source_analysis(
     source: &str,
     analysis: &AnalysisResult,
     head: u32,
@@ -41,7 +69,7 @@ pub(crate) fn path_constant_prefix_for_source_analysis(
     if let Some(region) = analysis.original_source_region() {
         return Some(region.path_inventory(analysis)?.before(head));
     }
-    crate::source_graph::current_analysis(source, analysis)?;
+    crate::command_binding::body_report::current_analysis(source, analysis)?;
     let input = analysis.resolved_input.as_ref()?;
     let realm = analysis.retained_command_realm_arc()?;
     let image = SourceImage::document(source);

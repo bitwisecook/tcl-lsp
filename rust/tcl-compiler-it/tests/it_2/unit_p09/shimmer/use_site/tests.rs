@@ -513,11 +513,10 @@ fn an_unknown_abstract_input_does_not_close_the_result_store() {
     crate::install_surfaces();
     // Entered by an embedding host that registers its own native commands:
     // its object types may carry conversion hooks that run anything.
-    let result =
-        tcl_compiler::command_binding::SourceAnalysisEntry::analyse_in_extensible_host_for_test(
-            "proc f {lst} {set x [llength $lst]; lindex $x 0}",
-            "tcl9.1",
-        );
+    let result = tcl_compiler::analyser::Analyser::analyse_in_extensible_host_for_test(
+        "proc f {lst} {set x [llength $lst]; lindex $x 0}",
+        "tcl9.1",
+    );
     let shimmers: Vec<_> = result
         .diagnostics
         .iter()

@@ -373,9 +373,9 @@ impl OrphanCommandDependencies {
         }
         // Keep the entire actual source input live; missing source ownership
         // cannot become a complete dependency result merely because it has rows.
-        tcl_compiler::source_graph::current_analysis(
+        tcl_compiler::command_binding::body_report::current_analysis(
             &tcl_lexer::normalise_lone_cr(&document.text),
-            &self.analysis,
+            self.analysis.as_ref(),
         )
         .is_none()
     }

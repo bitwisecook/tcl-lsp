@@ -335,7 +335,8 @@ fn collect_type_hints(
     line_index: &LineIndex,
     out: &mut Vec<InlayHint>,
 ) {
-    let Some((image, config)) = tcl_compiler::source_graph::current_analysis(source, analysis)
+    let Some((image, config)) =
+        tcl_compiler::command_binding::body_report::current_analysis(source, analysis)
     else {
         return;
     };

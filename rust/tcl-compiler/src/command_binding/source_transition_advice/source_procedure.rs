@@ -53,7 +53,7 @@ impl OriginalSourceProcedureCall {
     pub(crate) fn authenticated_report_eq(
         &self,
         other: &Self,
-        output: &crate::analyser::authenticated_report::ReportOutputCorrespondence<'_>,
+        output: &dyn crate::command_binding::body_report::ReportOutputPair,
     ) -> Option<bool> {
         let (left, right) = output.analyses();
         let Self {
@@ -105,7 +105,7 @@ impl OriginalSourceProcedureCall {
     #[must_use]
     pub fn declaration<'a>(
         &self,
-        analysis: &'a crate::analyser::AnalysisResult,
+        analysis: &'a dyn crate::command_binding::BodyReport,
     ) -> Option<
         &'a crate::signature_scan::original_name::SourceDeclarationMetadata<
             crate::analyser::ProcDef,
@@ -119,15 +119,15 @@ impl OriginalSourceProcedureCall {
     #[must_use]
     pub fn declaration_in_parent<'a>(
         &self,
-        child: &crate::analyser::AnalysisResult,
-        parent: &'a crate::analyser::AnalysisResult,
+        child: &dyn crate::command_binding::BodyReport,
+        parent: &'a dyn crate::command_binding::BodyReport,
     ) -> Option<
         &'a crate::signature_scan::original_name::SourceDeclarationMetadata<
             crate::analyser::ProcDef,
         >,
     > {
         self.matches_analysis(child).then_some(())?;
-        let input = child.resolved_input.as_ref()?;
+        let input = child.resolved_input()?;
         let realm = child.retained_command_realm()?;
         let bindings = realm.source_bindings_ref();
         let point = bindings.original_inherited_source_entry()?;
@@ -147,8 +147,8 @@ impl OriginalSourceProcedureCall {
     #[must_use]
     pub fn declaration_in_region_dependency<'a>(
         &self,
-        caller: &crate::analyser::AnalysisResult,
-        declaring: &'a crate::analyser::AnalysisResult,
+        caller: &dyn crate::command_binding::BodyReport,
+        declaring: &'a dyn crate::command_binding::BodyReport,
     ) -> Option<
         &'a crate::signature_scan::original_name::SourceDeclarationMetadata<
             crate::analyser::ProcDef,
@@ -168,7 +168,7 @@ impl OriginalSourceProcedureCall {
         self.procedure.source_procedure(declaring)
     }
 
-    fn matches_analysis(&self, analysis: &crate::analyser::AnalysisResult) -> bool {
+    fn matches_analysis(&self, analysis: &dyn crate::command_binding::BodyReport) -> bool {
         let (Some(input), Some(owner), Some(realm)) = (
             &self.input,
             &self.analysis_owner,
@@ -176,7 +176,7 @@ impl OriginalSourceProcedureCall {
         ) else {
             return false;
         };
-        analysis.resolved_input.as_ref() == Some(input)
+        analysis.resolved_input() == Some(input)
             && realm
                 .source_bindings_ref()
                 .original_analysis_owner()
@@ -186,7 +186,7 @@ impl OriginalSourceProcedureCall {
     pub(in crate::command_binding) fn matches_region_call(
         &self,
         region: &crate::command_binding::OriginalSourceConditionalRegion,
-        analysis: &crate::analyser::AnalysisResult,
+        analysis: &dyn crate::command_binding::BodyReport,
     ) -> bool {
         self.matches_analysis(analysis)
             && region
@@ -243,7 +243,7 @@ impl OriginalSourceProcedureCall {
     #[must_use]
     pub fn caller_declaration<'a>(
         &self,
-        analysis: &'a crate::analyser::AnalysisResult,
+        analysis: &'a dyn crate::command_binding::BodyReport,
     ) -> Option<
         &'a crate::signature_scan::original_name::SourceDeclarationMetadata<
             crate::analyser::ProcDef,
@@ -331,13 +331,13 @@ pub(super) struct OriginalSourceProcedureBody {
 impl OriginalSourceProcedureBody {
     pub(super) fn source_procedure<'a>(
         &self,
-        analysis: &'a crate::analyser::AnalysisResult,
+        analysis: &'a dyn crate::command_binding::BodyReport,
     ) -> Option<
         &'a crate::signature_scan::original_name::SourceDeclarationMetadata<
             crate::analyser::ProcDef,
         >,
     > {
-        let input = analysis.resolved_input.as_ref()?;
+        let input = analysis.resolved_input()?;
         let original = self.name.original_word()?;
         self.declaration
             .matches_source(original.image(), input.lexer_config())

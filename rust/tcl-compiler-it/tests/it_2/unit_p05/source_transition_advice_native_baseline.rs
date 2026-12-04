@@ -66,7 +66,7 @@ fn native_baseline_source_roles_keep_unknown_actual_lookup_independent() {
     let before = tokens.source_binding().unwrap().clone();
     assert!(before.execution_is_unknown());
     assert!(before.proved_execution_target().is_none());
-    let words = source_registry_words(source, &analysis, &segment).unwrap();
+    let words = source_registry_words(source, &*analysis, &segment).unwrap();
     assert_eq!(
         words.written_argument_roles(),
         [(1, tcl_registry::ArgRole::CommandName)]
@@ -91,7 +91,7 @@ fn native_baseline_source_roles_keep_unknown_actual_lookup_independent() {
         [] as [(usize, tcl_registry::ArgRole); 0]
     );
     assert_eq!(tokens.source_binding(), Some(&before));
-    assert!(source_registry_words(&format!("#{source}"), &analysis, &segment).is_none());
+    assert!(source_registry_words(&format!("#{source}"), &*analysis, &segment).is_none());
 }
 
 #[test]
@@ -112,7 +112,7 @@ fn native_baseline_source_roles_refuse_original_shadows_and_deletions() {
                 .pop()
                 .unwrap();
         assert!(
-            source_registry_words(source, &analysis, &segment).is_none(),
+            source_registry_words(source, &*analysis, &segment).is_none(),
             "{source}"
         );
     }

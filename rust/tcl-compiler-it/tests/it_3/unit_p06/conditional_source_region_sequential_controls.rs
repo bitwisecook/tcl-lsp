@@ -92,7 +92,7 @@ fn twelve_literal_source_hops_return_only_through_the_original_live_chain() {
             format!("source hop{}.tcl", index + 1)
         };
         let mut analyser = tcl_compiler::analyser::Analyser::new();
-        assert!(point.configure_analyser(&analysis, &mut analyser));
+        assert!(analyser.configure_for_source_point(&point, &analysis));
         let child = analyser
             .analyse_with_source_point_entry(&next, "tcl8.6", &point)
             .unwrap();

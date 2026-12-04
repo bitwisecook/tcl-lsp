@@ -171,15 +171,18 @@ fn apply_original_callback_arity_with_mode<'a>(
     };
     let (db, project, mode) = source;
     for invocation in invocations {
-        let Some(selection) = invocation.original_callback_signature_lookup.as_ref() else {
+        let Some(selection) =
+            tcl_compiler::analyser::InvocationCallbackSignature::callback_signature_lookup_arc(
+                invocation,
+            )
+        else {
             // A prefix's scope geometry alone does not own source occupancy.
             continue;
         };
-        let Some(headers) = callback_source_target_signatures(db, project, selection, mode) else {
+        let Some(headers) = callback_source_target_signatures(db, project, &selection, mode) else {
             continue;
         };
-        let Some(subject) =
-            SourceCallbackAritySubject::from_source_lookup(Arc::clone(selection), &headers)
+        let Some(subject) = SourceCallbackAritySubject::from_source_lookup(selection, &headers)
         else {
             continue;
         };
@@ -474,7 +477,11 @@ fn retained_callback_invocations(
     analysis: &AnalysisResult,
 ) -> impl Iterator<Item = &tcl_compiler::signature_scan::types::SignatureCommandInvocation> {
     analysis.command_invocations.iter().filter(|invocation| {
-        let Some(selection) = invocation.original_callback_signature_lookup.as_ref() else {
+        let Some(selection) =
+            tcl_compiler::analyser::InvocationCallbackSignature::callback_signature_lookup(
+                *invocation,
+            )
+        else {
             return false;
         };
         tcl_compiler::analyser::SourceCallbackSignatureLookup::from_original_lookup(
@@ -483,7 +490,7 @@ fn retained_callback_invocations(
             Arc::new(selection.original().clone()),
         )
         .as_ref()
-            == Some(selection.as_ref())
+            == Some(selection)
     })
 }
 

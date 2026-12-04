@@ -207,7 +207,7 @@ impl Analyser {
     pub(in super::super) fn class_factory_of(&self, class: &ClassDef) -> Option<ClassFactory> {
         let meta = self.user_metaclass_of_class(class)?;
         let members =
-            super::super::super::class_hierarchy::original_metadata::original_definition_members_for_class(
+            crate::command_binding::class_metadata::original_definition_members_for_class(
                 &self.result,
                 class,
                 MemberSide::ClassObject,
@@ -562,7 +562,7 @@ impl Analyser {
     ) -> Option<UserMetaclass> {
         let context = self.analysis_context();
         let provider =
-            super::super::super::class_hierarchy::original_metadata::original_registry_metaclass_provider(
+            crate::command_binding::class_metadata::original_registry_metaclass_provider(
                 &self.result,
                 seed,
                 &context,

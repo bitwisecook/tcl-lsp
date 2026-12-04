@@ -20,7 +20,7 @@
 
 use super::source_registry_words::{trace_remote_source_flag, trace_remote_source_option};
 use super::{OriginalOperandSource, OriginalRegistrySource, OriginalRegistryWords};
-use crate::analyser::AnalysisResult;
+use crate::command_binding::BodyReport;
 
 /// Same sealed hosted source argv for pre-dispatch lexical inventory and
 /// current Analysis consumers. Metadata, complete original words, context and
@@ -134,17 +134,17 @@ pub(super) fn conditional_roles(
 /// C/Jim name recipe or actual handler/table grant.
 pub fn selected_vendor_registry_words_at(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     cursor: u32,
 ) -> Option<(
     crate::registry_invocation::OriginalConditionalVendorRegistryMetadata,
     tcl_source::segment::SegmentedCommand,
 )> {
-    let config = analysis.body_lexer_config?;
+    let config = analysis.body_lexer_config()?;
     analysis
         .matches_original_source_image(&tcl_lexer::SourceImage::document(source), config)
         .then_some(())?;
-    let context = analysis.resolved_input.as_ref()?.context_registry();
+    let context = analysis.resolved_input()?.context_registry();
     let realm = analysis.retained_command_realm()?;
     let mut selected = None;
     let mut selected_width = u32::MAX;

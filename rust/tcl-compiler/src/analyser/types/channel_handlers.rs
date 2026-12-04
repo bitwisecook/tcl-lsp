@@ -46,12 +46,11 @@ impl AnalysisResult {
             let Some(protocol) = prefix.channel_protocol() else {
                 continue;
             };
-            let selected = row
-                .original_callback_signature_lookup
-                .as_deref()
-                .and_then(|lookup| lookup.original().target())
-                .and_then(|target| target.source_procedure(self))
-                .map(|procedure| procedure.metadata().qualified_name.as_str());
+            let selected =
+                crate::analyser::InvocationCallbackSignature::callback_signature_lookup(row)
+                    .and_then(|lookup| lookup.original().target())
+                    .and_then(|target| target.source_procedure(self))
+                    .map(|procedure| procedure.metadata().qualified_name.as_str());
             // An unresolved head is matched as the global command it names
             // when looked up from the global namespace. This only withholds
             // a hint, so a handler the host finds elsewhere costs nothing.

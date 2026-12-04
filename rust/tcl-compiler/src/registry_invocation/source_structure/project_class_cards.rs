@@ -18,7 +18,8 @@
 
 //! Conditional project class display from original factories and source slots.
 
-use crate::analyser::{AnalysisResult, ClassDef};
+use crate::analyser::ClassDef;
+use crate::command_binding::BodyReport;
 use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::command_binding::{
     OriginalSourceClassDeclaration, OriginalSourceClassInstance, SourceAdviceNameInput,
@@ -107,7 +108,7 @@ struct ClassCard {
     factory: OriginalSourceClassDeclaration,
     metadata: ClassDef,
     constructor_body: Option<crate::command_binding::OriginalSourceConstructorBodyCoverage>,
-    members: crate::analyser::class_hierarchy::original_metadata::OriginalInstanceClassMetadata,
+    members: crate::command_binding::class_metadata::OriginalInstanceClassMetadata,
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct DisplayRow {
@@ -165,8 +166,8 @@ impl OriginalProjectClassCards {
 
     /// Capture current original class and instance source publications for readonly display.
     #[must_use]
-    pub fn capture(analysis: &AnalysisResult) -> Option<Self> {
-        let input = analysis.resolved_input.as_ref()?;
+    pub fn capture(analysis: &dyn BodyReport) -> Option<Self> {
+        let input = analysis.resolved_input()?;
         let realm = analysis.retained_command_realm()?;
         let image = realm.original_source_image()?;
         analysis
@@ -218,7 +219,7 @@ pub struct OriginalProjectReceiverClass {
     declaring_input: ResolvedAnalysisInput,
     policy: Option<NamePolicyProtocol>,
     owners: Vec<ClassCard>,
-    hierarchy: crate::analyser::ClassHierarchy,
+    classes: std::collections::HashMap<String, ClassDef>,
     method: NativeWord,
     collection: Option<crate::object_types::OriginalObjectCollectionSourceCandidates>,
     constructor_body: Option<crate::command_binding::OriginalSourceConstructorBodyAttempt>,
@@ -247,10 +248,11 @@ impl OriginalProjectReceiverClass {
     pub fn metadata(&self) -> &ClassDef {
         &self.class.metadata
     }
-    /// The retained hierarchy used for source member-display selection.
+    /// The unambiguous selected owner classes, keyed by qualified name, from
+    /// which a caller builds the hierarchy for source member display.
     #[must_use]
-    pub fn hierarchy(&self) -> &crate::analyser::ClassHierarchy {
-        &self.hierarchy
+    pub const fn classes(&self) -> &std::collections::HashMap<String, ClassDef> {
+        &self.classes
     }
     /// The original declaring grammar retained by the selected factory.
     #[must_use]
@@ -280,7 +282,7 @@ impl OriginalProjectReceiverClass {
             .iter()
             .map(|owner| owner.members.clone())
             .collect::<Vec<_>>();
-        match crate::analyser::class_hierarchy::original_metadata::original_instance_method_display(
+        match crate::command_binding::class_metadata::original_instance_method_display(
             &owners, 0, &name,
         ) {
             Some(Some(_member)) => return true,
@@ -298,12 +300,14 @@ impl OriginalProjectReceiverClass {
 
 fn capture_class(
     factory: &OriginalSourceClassDeclaration,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
 ) -> Option<ClassCard> {
     if !factory.factory().uncertain_operations().is_empty() {
         return None;
     }
-    let members = crate::analyser::class_hierarchy::original_metadata::OriginalInstanceClassMetadata::capture(analysis, factory)?;
+    let members = crate::command_binding::class_metadata::OriginalInstanceClassMetadata::capture(
+        analysis, factory,
+    )?;
     Some(ClassCard {
         factory: factory.clone(),
         metadata: members.metadata().clone(),
@@ -374,14 +378,13 @@ fn finish(
     }
     classes.retain(|name, _| !ambiguous.contains(name));
     (classes.get(&class.metadata.qualified_name) == Some(&class.metadata)).then_some(())?;
-    let hierarchy = crate::analyser::build_class_hierarchy(classes);
     Some(OriginalProjectReceiverClass {
         class,
         input: input.clone(),
         declaring_input: declaring_input.clone(),
         policy,
         owners,
-        hierarchy,
+        classes,
         method: method.clone(),
         collection: None,
         constructor_body: None,
@@ -396,7 +399,7 @@ fn finish(
 #[must_use]
 pub fn original_project_receiver_class(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     segment: &tcl_source::segment::SegmentedCommand,
     providers: &[OriginalProjectClassCards],
 ) -> Option<OriginalProjectReceiverClass> {
@@ -408,7 +411,7 @@ pub fn original_project_receiver_class(
 #[must_use]
 pub fn original_project_receiver_class_in_unit(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     segment: &tcl_source::segment::SegmentedCommand,
     providers: &[OriginalProjectClassCards],
     unit: Option<&crate::compilation_unit::CompilationUnit>,
@@ -461,7 +464,7 @@ fn project_receiver_invocation_is_static(
 #[must_use]
 pub fn original_project_receiver_class_with_sources(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     segment: &tcl_source::segment::SegmentedCommand,
     providers: &[OriginalProjectClassCards],
     sources: Option<&crate::object_types::OriginalObjectCollectionSources>,
@@ -564,12 +567,12 @@ pub fn original_project_receiver_class_with_sources(
 
 fn constructor_receiver_class(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     lookup_words: &[NativeWord],
     providers: &[OriginalProjectClassCards],
     method: &NativeWord,
 ) -> Option<OriginalProjectReceiverClass> {
-    let input = analysis.resolved_input.as_ref()?;
+    let input = analysis.resolved_input()?;
     if lookup_words
         .iter()
         .any(|word| tcl_syntax::word_rules::original_static_word_unicode_value(word).is_none())
@@ -649,7 +652,7 @@ fn constructor_receiver_class(
 
 fn selected_row<'a>(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     offset: u32,
     words: &[NativeWord],
     providers: &'a [OriginalProjectClassCards],

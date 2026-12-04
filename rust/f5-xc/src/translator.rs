@@ -343,7 +343,7 @@ pub fn translate_irule_for_document(
     if analysis.analysis_context_unavailable.is_some() || unit.source != source {
         return None;
     }
-    tcl_compiler::source_graph::current_analysis(source, analysis)?;
+    tcl_compiler::command_binding::body_report::current_analysis(source, analysis)?;
     let input = analysis.resolved_input.as_ref()?;
     if !input.unit_profile().is_irules() {
         return None;

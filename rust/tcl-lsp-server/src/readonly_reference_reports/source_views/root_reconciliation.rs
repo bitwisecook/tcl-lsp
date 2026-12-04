@@ -452,7 +452,7 @@ impl Backend {
                         else {
                             return false;
                         };
-                        cut.matches_parent_analysis(&owner.draft.producer.seed.analysis)
+                        cut.matches_parent_analysis(owner.draft.producer.seed.analysis.as_ref())
                             && association.edge.original_project_source_load.as_deref()
                                 == Some(cut.source_load())
                             && views.iter().any(|child| {
@@ -466,7 +466,7 @@ impl Backend {
                                                 .same_live_producer(&owner.draft)
                                             && inherited.point.as_ref() == cut.point()
                                             && cut.point().matches_child_analysis(
-                                                &child.draft.producer.seed.analysis,
+                                                child.draft.producer.seed.analysis.as_ref(),
                                             )
                                     })
                             })

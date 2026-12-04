@@ -69,10 +69,10 @@ pub(crate) fn vendor_variable_write_advice(
 /// Complete source/context/schema and operand correspondence remain mandatory.
 pub(crate) fn logical_source_variable_write_advice(
     source: &str,
-    analysis: &crate::analyser::AnalysisResult,
+    analysis: &dyn crate::command_binding::BodyReport,
     tokens: &CommandTokens,
 ) -> Option<Vec<DeclarationVariableReceiver>> {
-    let input = analysis.resolved_input.as_ref()?;
+    let input = analysis.resolved_input()?;
     if !analysis.allows_lexical_declaration_advice() || !input.has_logical_source_name_context() {
         return None;
     }

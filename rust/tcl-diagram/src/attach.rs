@@ -369,7 +369,8 @@ pub fn proc_call_refs_for_analysis(
 ) -> Vec<String> {
     // Implementation contract: naming.consumer.original-rule-reference-candidates
     // docs/design/analysis/name-resolution-proofs/original-rule-reference-candidates.md
-    let Some((image, config)) = tcl_compiler::source_graph::current_analysis(source, analysis)
+    let Some((image, config)) =
+        tcl_compiler::command_binding::body_report::current_analysis(source, analysis)
     else {
         return Vec::new();
     };

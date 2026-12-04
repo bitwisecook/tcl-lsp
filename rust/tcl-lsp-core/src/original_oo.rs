@@ -164,7 +164,8 @@ pub(crate) fn relation_word_at<'a>(
     cursor: u32,
 ) -> Option<&'a tcl_compiler::analyser::types::OriginalSourceClassRelation> {
     use tcl_compiler::analyser::types::OriginalSourceClassRelationKind as Kind;
-    let (image, config) = tcl_compiler::source_graph::current_analysis(source, analysis)?;
+    let (image, config) =
+        tcl_compiler::command_binding::body_report::current_analysis(source, analysis)?;
     analysis
         .original_class_declarations()
         .flat_map(|record| record.metadata().original_relations.effects())

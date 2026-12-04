@@ -22,7 +22,7 @@ use super::OriginalSourceScriptBody;
 use super::source_structure::{
     OriginalRegistrySource, OriginalRegistryWords, original_logical_registry_words_for_command,
 };
-use crate::analyser::AnalysisResult;
+use crate::command_binding::BodyReport;
 use crate::realm::CommandBindingRealm;
 use std::sync::Arc;
 use tcl_lexer::{ExecutablePart, NativeScriptCommandWords, NativeWord, SourceImage, Span};
@@ -145,11 +145,11 @@ impl OriginalLogicalProcedureBindings {
 #[must_use]
 pub fn original_logical_procedure_bindings(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
 ) -> Option<Vec<OriginalLogicalProcedureBindings>> {
     // naming.minifier.logical-formal-binding-alpha
     // docs/design/analysis/name-resolution-proofs/logical-formal-binding-alpha.md
-    let input = analysis.resolved_input.as_ref()?;
+    let input = analysis.resolved_input()?;
     let image = SourceImage::document(source);
     if !input.has_logical_source_name_context()
         || !analysis.matches_original_source_image(&image, input.lexer_config())

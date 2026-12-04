@@ -152,7 +152,7 @@ pub fn may_have_foreign_factory_hover(
     let Some(input) = analysis.resolved_input.as_ref() else {
         return false;
     };
-    if tcl_compiler::source_graph::current_analysis(source, analysis).is_none() {
+    if tcl_compiler::command_binding::body_report::current_analysis(source, analysis).is_none() {
         return false;
     }
     let index = tcl_lexer::LineIndex::new(source);
@@ -757,8 +757,7 @@ fn hover_impl(
     // remaining path: inside an expression a `NAME(` word is a function-call
     // production, not a command lookup, so nothing else may claim it.  See
     // `math_function_hover`.
-    if analysis
-        .logical_math_function_at(source, cursor_offset)
+    if tcl_compiler::command_binding::logical_math_function_at(analysis, source, cursor_offset)
         .is_some()
         || (analysis.allows_lexical_declaration_advice()
             && crate::expr_context::mathfunc_call_at(analysis, cursor_offset).is_some())

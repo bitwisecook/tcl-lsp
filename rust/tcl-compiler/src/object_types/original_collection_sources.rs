@@ -18,7 +18,7 @@
 
 //! Original source collection associations, independently of inferred labels.
 
-use crate::analyser::AnalysisResult;
+use crate::command_binding::BodyReport;
 use crate::command_binding::ir_facts::ModuleBinding;
 use crate::compilation_unit::CompilationUnit;
 use crate::registry_invocation::source_structure::{self, OriginalRegistryWords};
@@ -181,10 +181,10 @@ impl OriginalObjectCollectionSources {
     #[must_use]
     pub fn capture(
         source: &str,
-        analysis: &AnalysisResult,
+        analysis: &dyn BodyReport,
         unit: &CompilationUnit,
     ) -> Option<Self> {
-        let input = analysis.resolved_input.as_ref()?;
+        let input = analysis.resolved_input()?;
         let registry = analysis.resolved_registry()?;
         let realm = analysis.retained_command_realm()?;
         let image = SourceImage::document(source);
@@ -286,7 +286,7 @@ impl OriginalObjectCollectionSources {
     fn retain_collection_writes(
         &mut self,
         words: &OriginalRegistryWords,
-        analysis: &AnalysisResult,
+        analysis: &dyn BodyReport,
         context: &tcl_registry::model::ContextRegistry,
     ) {
         if let Some((target, values, effect)) = words
@@ -344,7 +344,7 @@ impl OriginalObjectCollectionSources {
         }
     }
 
-    fn retain_collection_handle(&mut self, source: &str, analysis: &AnalysisResult, offset: u32) {
+    fn retain_collection_handle(&mut self, source: &str, analysis: &dyn BodyReport, offset: u32) {
         if let Some(setter) =
             source_structure::source_handle_construction_at(source, analysis, offset)
             && let Some(variable) = operand_occurrence(analysis, setter.original_variable_word())
@@ -366,7 +366,7 @@ impl OriginalObjectCollectionSources {
     fn retain_collection_loops(
         &mut self,
         words: &OriginalRegistryWords,
-        analysis: &AnalysisResult,
+        analysis: &dyn BodyReport,
         input: &tcl_model::input::ResolvedAnalysisInput,
         context: &tcl_registry::model::ContextRegistry,
     ) {
@@ -430,11 +430,11 @@ impl OriginalObjectCollectionSources {
 
     fn retain_collection_places(
         &mut self,
-        analysis: &AnalysisResult,
+        analysis: &dyn BodyReport,
         unit: &CompilationUnit,
         owners: &super::OwnerIndex,
     ) {
-        for occurrence in &analysis.original_variable_symbols {
+        for occurrence in analysis.original_variable_symbols() {
             if self
                 .places
                 .iter()
@@ -464,9 +464,9 @@ impl OriginalObjectCollectionSources {
             .map(|(_, place)| place.clone())
     }
 
-    fn current(&self, source: &str, analysis: &AnalysisResult) -> bool {
+    fn current(&self, source: &str, analysis: &dyn BodyReport) -> bool {
         self.image.bytes() == source.as_bytes()
-            && analysis.resolved_input.as_ref() == Some(&self.input)
+            && analysis.resolved_input() == Some(&self.input)
             && analysis.matches_original_source_image(&self.image, self.input.lexer_config())
             && self.realm.matches_resolved_analysis_input(&self.input)
             && analysis.retained_command_realm().is_some_and(|realm| {
@@ -477,7 +477,7 @@ impl OriginalObjectCollectionSources {
     fn read_at(
         &self,
         source: &str,
-        analysis: &AnalysisResult,
+        analysis: &dyn BodyReport,
         offset: u32,
     ) -> Option<CollectionRead> {
         let extraction = source_structure::source_registry_words_at(source, analysis, offset)?;
@@ -530,7 +530,7 @@ impl OriginalObjectCollectionSources {
     pub fn for_receiver(
         &self,
         source: &str,
-        analysis: &AnalysisResult,
+        analysis: &dyn BodyReport,
         receiver: &NativeWord,
         offset: u32,
     ) -> Option<OriginalObjectCollectionSourceCandidates> {
@@ -626,7 +626,7 @@ fn collection_lookup_is_available(words: &OriginalRegistryWords) -> bool {
 }
 
 fn scalar_occurrence(
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     word: &NativeWord,
 ) -> Option<SignatureSourceVariableOccurrence> {
     if word.group().expand {
@@ -642,13 +642,13 @@ fn scalar_occurrence(
     analysis
         .original_variable_symbol_in_source(
             word.image(),
-            analysis.resolved_input.as_ref()?.lexer_config(),
+            analysis.resolved_input()?.lexer_config(),
             name.start(),
         )
         .cloned()
 }
 fn operand_occurrence(
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     word: &NativeWord,
 ) -> Option<SignatureSourceVariableOccurrence> {
     if word.group().expand {
@@ -658,7 +658,7 @@ fn operand_occurrence(
     analysis
         .original_variable_symbol_in_source(
             word.image(),
-            analysis.resolved_input.as_ref()?.lexer_config(),
+            analysis.resolved_input()?.lexer_config(),
             word.tokens().first()?.span.start(),
         )
         .cloned()
@@ -667,7 +667,7 @@ fn operand_occurrence(
 #[must_use]
 pub fn original_object_collection_sources_at(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     unit: &CompilationUnit,
     offset: u32,
 ) -> Option<OriginalObjectCollectionSourceCandidates> {
@@ -676,7 +676,7 @@ pub fn original_object_collection_sources_at(
     Some(sources.project_read(&read, OriginalCollectionReceiverPath::ElementRead))
 }
 fn collection_class_is_lexical(
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     input: &tcl_model::input::ResolvedAnalysisInput,
     class: &crate::signature_scan::original_name::SourceDeclarationMetadata<
         crate::analyser::ClassDef,
@@ -758,7 +758,7 @@ fn collection_declaration_matches(
 }
 
 fn collection_place(
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     unit: &CompilationUnit,
     owners: &super::OwnerIndex,
     occurrence: &SignatureSourceVariableOccurrence,
@@ -767,12 +767,16 @@ fn collection_place(
     use crate::signature_scan::variable_symbol::{
         OriginalVariableSymbolReceiver, SignatureSourceVariableSlot,
     };
-    let input = analysis.resolved_input.as_ref()?;
+    let input = analysis.resolved_input()?;
     // An actual formal declaration remains a stronger local owner.
-    if analysis.original_variable_symbols.iter().any(|candidate| {
-        candidate.receiver() == OriginalVariableSymbolReceiver::FormalDeclaration
-            && candidate.symbol() == occurrence.symbol()
-    }) {
+    if analysis
+        .original_variable_symbols()
+        .iter()
+        .any(|candidate| {
+            candidate.receiver() == OriginalVariableSymbolReceiver::FormalDeclaration
+                && candidate.symbol() == occurrence.symbol()
+        })
+    {
         return Some(CollectionSourcePlace::Variable(occurrence.symbol().clone()));
     }
     let SignatureSourceVariableSlot::Local { simple, .. } = occurrence.symbol().slot() else {

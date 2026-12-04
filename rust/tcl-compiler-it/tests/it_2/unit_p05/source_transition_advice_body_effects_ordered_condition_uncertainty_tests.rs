@@ -17,7 +17,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_compiler::registry_invocation::source_structure::OriginalRegistrySource;
-use tcl_compiler::registry_invocation::source_structure::OriginalSourceRegistryContext;
 
 /// Whether the clause body's `set y 1` inherits an unknown earlier mutation.
 fn body_inherits_unknown_mutation(source: &str) -> bool {
@@ -30,7 +29,7 @@ fn body_inherits_unknown_mutation(source: &str) -> bool {
         context,
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
     );
-    let syntax = OriginalSourceRegistryContext::capture(source, input.clone());
+    let syntax = tcl_compiler::analyser::registry_context::capture(source, input.clone());
     let body = "set y 1";
     let start = source.find(body).unwrap();
     let children = tcl_source::segment::segment_commands_with_offset_and_config(

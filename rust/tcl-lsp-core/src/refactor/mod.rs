@@ -1228,11 +1228,9 @@ fn standalone_source_registry_context(
         std::sync::Arc::new(context),
         config,
     );
-    Some(
-        tcl_compiler::registry_invocation::source_structure::OriginalSourceRegistryContext::capture(
-            source, input,
-        ),
-    )
+    Some(tcl_compiler::analyser::registry_context::capture(
+        source, input,
+    ))
 }
 
 /// Standalone lexical helper; a profileless Registry supplies conditional roles.

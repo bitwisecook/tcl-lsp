@@ -425,7 +425,9 @@ pub fn capture_source_target_path_expression(
 ) -> Option<OriginalSourcePathExpression> {
     // naming.navigation.retained-path-source-inventory
     // docs/design/analysis/name-resolution-proofs/retained-path-source-inventory.md
-    if let Some(original) = &target.original_interpreter_source_load {
+    if let Some(original) =
+        crate::analyser::SourceTargetInterpreterLoad::interpreter_source_load(target)
+    {
         original.matches_analysis(analysis).then_some(())?;
         return capture_source_path_expression(
             original.path_word().image().try_text().ok()?,

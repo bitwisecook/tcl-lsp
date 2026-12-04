@@ -33,7 +33,7 @@ pub(crate) fn unentered_callback_reference_spans(
     analysis: &AnalysisResult,
     target: &crate::method_symbol::OriginalMethodCandidate,
 ) -> Vec<tcl_lexer::Span> {
-    use tcl_compiler::analyser::class_hierarchy::original_metadata::original_instance_metadata_order_for_inventory;
+    use tcl_compiler::command_binding::class_metadata::original_instance_metadata_order_for_inventory;
     use tcl_model::class_members::MemberSide;
     use tcl_registry::definer::DefinitionMemberNamePurpose;
 

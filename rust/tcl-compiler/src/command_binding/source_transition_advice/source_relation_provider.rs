@@ -67,8 +67,8 @@ impl OriginalSourceClassRelationProvider {
     /// Current whole analysis input and retained source allocation agree.
     /// This does not establish a class object or entered definition worker.
     #[must_use]
-    pub fn matches_analysis(&self, analysis: &crate::analyser::AnalysisResult) -> bool {
-        let Some(input) = analysis.resolved_input.as_ref() else {
+    pub fn matches_analysis(&self, analysis: &dyn crate::command_binding::BodyReport) -> bool {
+        let Some(input) = analysis.resolved_input() else {
             return false;
         };
         let Some(seed) = analysis.retained_command_realm().and_then(|realm| {
@@ -436,7 +436,7 @@ impl LogicalSourceClassRelationProvider {
     }
     pub(crate) fn matches_receiver(
         &self,
-        analysis: &crate::analyser::AnalysisResult,
+        analysis: &dyn crate::command_binding::BodyReport,
         class: &crate::analyser::ClassDef,
     ) -> bool {
         let Some(realm) = analysis.retained_command_realm() else {
@@ -457,7 +457,7 @@ impl LogicalSourceClassRelationProvider {
         current.namespace == self.namespace
             && current.slot == self.slot
             && current.provider == self.provider
-            && analysis.resolved_input.as_ref() == Some(&self.input)
+            && analysis.resolved_input() == Some(&self.input)
             && self.input.has_logical_source_name_context()
             && self.parent.logical_source_input() == Some(&self.input)
             && self
@@ -476,7 +476,7 @@ impl LogicalSourceClassRelationProvider {
     }
     pub(crate) fn source_target<'a>(
         &self,
-        analysis: &'a crate::analyser::AnalysisResult,
+        analysis: &'a dyn crate::command_binding::BodyReport,
     ) -> Option<LogicalSourceClassRelationTarget<'a>> {
         match &self.provider {
             ClassProvider::Source(class) => class
@@ -672,7 +672,7 @@ impl LogicalSourceClassRelationCandidates {
     #[must_use]
     pub fn target<'a>(
         &'a self,
-        analysis: &'a crate::analyser::AnalysisResult,
+        analysis: &'a dyn crate::command_binding::BodyReport,
         receiver: &crate::analyser::ClassDef,
     ) -> Option<LogicalSourceClassRelationTarget<'a>> {
         analysis.logical_source_class_declaration(receiver)?;
@@ -688,7 +688,7 @@ impl LogicalSourceClassRelationCandidates {
                 registry,
             )?;
         if current != *self
-            || analysis.resolved_input.as_ref() != Some(&self.request.input)
+            || analysis.resolved_input() != Some(&self.request.input)
             || !analysis.matches_original_source_image(
                 self.request.operand.image(),
                 self.request.input.lexer_config(),

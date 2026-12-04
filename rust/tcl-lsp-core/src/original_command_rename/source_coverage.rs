@@ -28,7 +28,7 @@ use super::{
 };
 use super::{coverage_trace, require_coverage, trace_coverage_document};
 use crate::original_source_views::OriginalSourceViewDocument;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_compiler::command_binding::BodyReport;
 use tcl_compiler::command_binding::OriginalSingleSourceCutSurvey;
 use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 use tcl_source::segment::SegmentedCommand;
@@ -45,19 +45,22 @@ struct SourceCut<'a> {
 
 fn unique_view<'a, 'v>(
     views: &'v [OriginalSourceViewDocument<'a>],
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
 ) -> Result<&'v OriginalSourceViewDocument<'a>, OriginalCommandRenameRefusal> {
     let mut selected = views
         .iter()
-        .filter(|view| std::ptr::eq(view.document.analysis, analysis));
+        .filter(|view| std::ptr::addr_eq(view.document.analysis, analysis));
     let first = selected
         .next()
         .ok_or(OriginalCommandRenameRefusal::IncompleteCoverage)?;
     if selected.next().is_some() {
         return Err(OriginalCommandRenameRefusal::AmbiguousOwner);
     }
-    crate::original_context::CurrentSourceContext::capture(first.document.source, analysis)
-        .ok_or(OriginalCommandRenameRefusal::StaleSource)?;
+    crate::original_context::CurrentSourceContext::capture(
+        first.document.source,
+        first.document.analysis,
+    )
+    .ok_or(OriginalCommandRenameRefusal::StaleSource)?;
     Ok(first)
 }
 
@@ -91,7 +94,7 @@ fn capture_cut_relationship<'a>(
     let prefix_view = unique_view(views, prefix.analysis)?;
     let candidates = views
         .iter()
-        .map(|view| view.document.analysis)
+        .map(|view| view.document.analysis as &dyn BodyReport)
         .collect::<Vec<_>>();
     let survey = world
         .outcome

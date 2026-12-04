@@ -66,8 +66,10 @@ pub fn file_original_procedure_facts(
 ) -> Option<Arc<FileOriginalProcedureFacts>> {
     let input = walked_document_input(db, file, config).ok()?;
     let analysis = file_analysis(db, file, config);
-    let (image, source_config) =
-        tcl_compiler::source_graph::current_analysis(file.text(db), &analysis)?;
+    let (image, source_config) = tcl_compiler::command_binding::body_report::current_analysis(
+        file.text(db),
+        analysis.as_ref(),
+    )?;
     if analysis.resolved_input.as_ref() != Some(input.as_ref())
         || source_config != input.lexer_config()
     {

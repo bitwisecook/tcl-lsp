@@ -150,7 +150,9 @@ impl Backend {
     ) -> Arc<AnalysisResult> {
         // Typed unavailable status and missing/stale source ownership are
         // terminal before either a cache hit or a secondary source walk.
-        if tcl_compiler::source_graph::current_analysis(source, &base).is_none() {
+        if tcl_compiler::command_binding::body_report::current_analysis(source, base.as_ref())
+            .is_none()
+        {
             return base;
         }
         let Some(input) = base.resolved_input.clone() else {
@@ -203,8 +205,11 @@ impl Backend {
                         &analyser,
                     )
                     && entry.resource_inputs.as_ref() == Some(&resource)
-                    && tcl_compiler::source_graph::current_analysis(source, &entry.analysis)
-                        .is_some()
+                    && tcl_compiler::command_binding::body_report::current_analysis(
+                        source,
+                        entry.analysis.as_ref(),
+                    )
+                    .is_some()
             })
         {
             return Arc::clone(&hit.analysis);
@@ -219,7 +224,9 @@ impl Backend {
         if Arc::ptr_eq(&analysis, &base) {
             return base;
         }
-        if tcl_compiler::source_graph::current_analysis(source, &analysis).is_none() {
+        if tcl_compiler::command_binding::body_report::current_analysis(source, analysis.as_ref())
+            .is_none()
+        {
             return analysis;
         }
         self.workspace_class_analyses.lock().await.insert(

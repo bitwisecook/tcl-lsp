@@ -18,10 +18,10 @@
 
 //! Conditional source selectors joined to original member declarations.
 
-use super::original_instance_metadata_order_for_inventory;
 use crate::analyser::types::{OriginalSourceMethodMetadata, OriginalSourcePropertyMetadata};
 use crate::analyser::{AnalysisResult, ClassDef};
 use crate::command_binding::OriginalSourceCommandTransitionAdvice;
+use crate::command_binding::class_metadata::original_instance_metadata_order_for_inventory;
 use crate::registry_invocation::OriginalSourceDefinitionMemberScriptBody;
 use crate::signature_scan::original_name::SourceDeclarationMetadata;
 use crate::signature_scan::scope::SignatureSourceNameInput;

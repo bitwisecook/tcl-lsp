@@ -20,7 +20,7 @@
 
 use super::OriginalSourceScriptBody;
 use super::source_structure::source_registry_words_at;
-use crate::analyser::AnalysisResult;
+use crate::command_binding::BodyReport;
 use std::collections::BTreeSet;
 use tcl_lexer::{ExecutablePart, NativeWord, SourceImage, Span};
 
@@ -43,10 +43,10 @@ impl SourceRegion {
 /// bodies. This inventory proves no completed read, formal value or Native cell.
 pub(crate) fn original_body_reference_candidates(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     body: &OriginalSourceScriptBody,
 ) -> Option<BTreeSet<String>> {
-    let input = analysis.resolved_input.as_ref()?;
+    let input = analysis.resolved_input()?;
     let image = SourceImage::document(source);
     let config = input.lexer_config();
     let context = input.context_registry();
