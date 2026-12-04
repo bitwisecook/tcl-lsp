@@ -409,8 +409,8 @@ checked path admission, canonical file URIs, store-backed publication guards
 and bounded transform receipts. The workspace crate owns candidate discovery,
 bounded scans, package indexing and search paths, source-graph path resolution,
 watched-file event classification, and SpecTcl pack discovery, loading and
-overlay installation. The diagnostics crate assembles and
-renders reports, formats optimiser rewrite groups, schedules worker
+overlay installation. The diagnostics crate folds diagnostic policy layers,
+assembles and renders reports, formats optimiser rewrite groups, schedules worker
 admission and debounce, and coalesces outbound messages. The navigation crate
 answers snapshot and conditional factory hover and formats full, range and
 delta semantic tokens. The commands crate owns typed execute-command routing,

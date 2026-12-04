@@ -416,3 +416,8 @@ The LSP session parses editor payloads and reads the shared INI grammar
 through the host's source store. The server applies the resulting settings
 under the existing publication and reload guards. The non-ASCII coverage
 uses the session's public settings reader.
+
+The diagnostics owner folds the three policy layers and derives the
+production skip, disabled codes and effective configuration report from
+the same policy builder. The host chooses the appropriate folder or session
+layers before building each report.

@@ -23,7 +23,9 @@ use tower_lsp_server::ls_types::{ConfigurationItem, Uri};
 
 use super::folder_settings::parse_folder_config;
 use super::folder_settings::signature_help_disabled_commands;
-use super::{FolderConfig, PolicyLayers};
+use tcl_lsp_diagnostics::policy_layers::PolicyLayers;
+
+use super::FolderConfig;
 use crate::Backend;
 use crate::client_sink::{Refresh, bounded_client_request};
 use crate::documents::{DocumentSourceResult, DocumentSourceUnavailable};

@@ -30,7 +30,6 @@ use tcl_lsp_session::workspace_state::PackageResolver;
 use tcl_registry::CommandRegistry;
 use tokio::sync::{Mutex, RwLock};
 
-use super::configuration::PolicyLayers;
 use super::current_diagnostics::{DiagnosticCacheReceipt, DiagnosticPass};
 use super::recovery_source::RecoveryNameCache;
 use super::source_publication::PublishedSourcePaths;
@@ -40,6 +39,7 @@ use super::workspace_diagnostic_sources::WorkspaceDiagnosticSources;
 use crate::client_sink::ClientSink;
 use crate::documents::DocumentStore;
 use crate::{provider_source, rewrite_wire, vfs};
+use tcl_lsp_diagnostics::policy_layers::PolicyLayers;
 
 mod analysis_passes;
 mod closed_files;

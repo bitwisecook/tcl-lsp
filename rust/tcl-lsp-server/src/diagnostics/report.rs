@@ -23,8 +23,8 @@ use std::sync::Arc;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_ide_diagnostics::{diagnostic_policy as core_policy, diagnostic_report as core_report};
 
-use crate::configuration::PolicyLayers;
 use crate::rewrite_wire;
+use tcl_lsp_diagnostics::policy_layers::PolicyLayers;
 
 use super::command_refinement::{
     cross_file_arity_diagnostics, refine_workspace_index_w123, refine_workspace_w123,

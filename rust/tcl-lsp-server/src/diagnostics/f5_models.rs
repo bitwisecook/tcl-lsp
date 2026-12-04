@@ -30,12 +30,12 @@ use tower_lsp_server::ls_types::Uri;
 use super::delivery::DeliveryCtx;
 use super::report::lifted_report;
 use super::{F5ModelDocument, LiftInputs};
-use crate::configuration::PolicyLayers;
 use crate::current_diagnostics::DiagnosticUnavailable;
 use crate::dialects::IAPPS_DIALECT;
 use crate::documents::DocumentStore;
 use crate::uri_norm::DocumentPath;
 use crate::{Backend, vfs};
+use tcl_lsp_diagnostics::policy_layers::PolicyLayers;
 
 /// F5 dialect dispatch: BIG-IP config and iApp APL presentation documents are
 /// not Tcl source — they have model-level validators (`BIGIP6001`-`6011`,

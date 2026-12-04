@@ -18,7 +18,6 @@
 
 //! Code actions: the report the lightbulb reads and the lift of its actions.
 
-use super::configuration::PolicyLayers;
 use super::diagnostics::{published_findings, published_report};
 use super::documents::DocumentSourceResult;
 use super::protocol::{lift_lsp_range, range_within_lines};
@@ -33,6 +32,7 @@ use tcl_ide_edit::code_actions as core_code_actions;
 use tcl_ide_format::formatting as core_formatting;
 use tcl_ide_model::positions::LspRange as CoreLspRange;
 use tcl_ide_workspace::workspace_index as core_workspace_index;
+use tcl_lsp_diagnostics::policy_layers::PolicyLayers;
 use tcl_registry::CommandRegistry;
 use tower_lsp_server::jsonrpc;
 use tower_lsp_server::ls_types::{

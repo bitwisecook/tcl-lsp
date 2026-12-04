@@ -19,9 +19,9 @@
 //! The configured analyser, the dialect registry and the analyser configuration input.
 
 use super::super::Backend;
-use super::super::configuration::PolicyLayers;
 use std::sync::Arc;
 use tcl_compiler::analyser::NonAsciiMode;
+use tcl_lsp_diagnostics::policy_layers::PolicyLayers;
 use tcl_lsp_session::analyser_inputs::{
     AnalyserConfigValues, AnalyserPolicyValues, ResourceAnalyserInputs,
 };

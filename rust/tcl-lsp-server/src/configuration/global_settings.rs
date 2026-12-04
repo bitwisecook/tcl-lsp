@@ -24,9 +24,9 @@ use crate::Backend;
 use crate::dialects::{DEFAULT_SESSION_DIALECT, is_known_dialect_name, selectable_dialect_names};
 use crate::documents::DocumentSourceResult;
 
-#[cfg(test)]
-use super::PolicyLayers;
 use super::folder_settings::signature_help_disabled_commands;
+#[cfg(test)]
+use tcl_lsp_diagnostics::policy_layers::PolicyLayers;
 use tcl_lsp_session::setting_parsers::{
     BigipVersionSetting, parse_bigip_version, parse_declared_targets, parse_package_provides,
     settings_environment_kind_enabled, settings_non_ascii_mode,

@@ -202,7 +202,7 @@ use commands::{
 #[cfg(test)]
 use configuration::resolve_ilx_specs;
 use configuration::{
-    FeatureToggles, FolderConfig, PolicyLayers, ResourceAnalyserInputs, apply_formatting_object,
+    FeatureToggles, FolderConfig, ResourceAnalyserInputs, apply_formatting_object,
     formatter_config_from, longest_folder_match,
 };
 #[cfg(test)]
@@ -288,6 +288,7 @@ use source_publication::{LivePublicationRetry, LivePublicationWait, LiveSourceCo
 #[cfg(test)]
 use spec_packs::whole_line_range;
 use spec_packs::{PackConfigurationPublication, ReloadTrigger};
+use tcl_lsp_diagnostics::policy_layers::PolicyLayers;
 use tcl_lsp_session::setting_parsers::default_optimiser_profile;
 #[cfg(test)]
 use tcl_lsp_session::setting_parsers::{

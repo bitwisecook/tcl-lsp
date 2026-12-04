@@ -21,6 +21,7 @@
 #![forbid(unsafe_code)]
 
 pub mod admission;
+pub mod policy_layers;
 pub mod publisher;
 mod rewrite_payload;
 pub mod scheduling;
