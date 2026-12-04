@@ -720,10 +720,7 @@ fn extension_traits_route_for_imported_types_of_path_dependencies() {
     std::fs::create_dir_all(fixture.0.join("rust/b/src")).unwrap();
     for (file, contents) in [
         ("rust/b/Cargo.toml", "[package]\nname = \"b\"\n"),
-        (
-            "rust/b/src/lib.rs",
-            "pub mod frames; mod hidden;",
-        ),
+        ("rust/b/src/lib.rs", "pub mod frames; mod hidden;"),
         ("rust/b/src/frames.rs", "pub struct Frame;"),
         ("rust/b/src/hidden.rs", "pub struct Secret;"),
         (
