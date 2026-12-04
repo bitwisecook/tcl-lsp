@@ -16,169 +16,22 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Single-document providers: folding, symbols, completion, links, inlay hints and formatting.
+//! Completion, links, inlay hints and formatting requests.
 
 use crate::{
     Arc, Backend, CompletionItem, CompletionParams, CompletionResponse, CoreLspRange,
     DocumentFormattingParams, DocumentLink, DocumentLinkParams, DocumentRangeFormattingParams,
-    DocumentSymbolParams, DocumentSymbolResponse, FoldingRange, FoldingRangeParams, InlayHint,
-    InlayHintKind, InlayHintLabel, InlayHintParams, Position, Range, TextEdit, Uri,
+    InlayHint, InlayHintKind, InlayHintLabel, InlayHintParams, Position, Range, TextEdit, Uri,
     core_completion, core_document_links, core_formatting, core_inlay_hints, formatter_config_from,
     jsonrpc, lift_lsp_range,
 };
 use std::str::FromStr;
 use tcl_ide_names::call_resolution::{CallResolution, ProgramExports};
-use tcl_lsp_navigation::document_features::{
-    DocumentSymbolInput, FoldingInput, compute_document_symbols, compute_folding_ranges,
-    document_symbol_response, folding_response,
-};
 use tcl_lsp_navigation::responses::lift_completion_item;
 use tcl_lsp_session::document_path::DocumentPath as _;
 use tcl_lsp_session::positions::position_within_line;
 
 impl Backend {
-    pub(crate) async fn serve_folding_range(
-        &self,
-        params: FoldingRangeParams,
-    ) -> jsonrpc::Result<Option<Vec<FoldingRange>>> {
-        if !self
-            .feature_enabled("folding", &params.text_document.uri)
-            .await
-        {
-            return Ok(None);
-        }
-        let Some(doc) = self.read_local_document(&params.text_document.uri).await? else {
-            return Ok(None);
-        };
-        let bigip = Self::is_bigip_dialect(&doc.dialect);
-        let ranges = if bigip {
-            let text = doc.text.clone();
-            // Pure-CPU tokenise/segment work; run on a worker so a parser
-            // panic is contained as a JSON-RPC error rather than unwinding
-            // the event loop (defence in depth).
-            crate::rt::spawn_blocking(move || compute_folding_ranges(FoldingInput::BigIp(&text)))
-                .await
-                .map_err(|err| jsonrpc::Error {
-                    code: jsonrpc::ErrorCode::InternalError,
-                    message: format!("folding worker panicked: {err}").into(),
-                    data: None,
-                })?
-        } else if let Some(ranges) = self
-            .session
-            .database
-            .db_folding_ranges(&params.text_document.uri)
-            .await
-        {
-            // Served from the salsa query graph (memoised); avoids a fresh
-            // segmenter/registry walk on every request.
-            ranges
-        } else {
-            // Cold / cancelled fallback: compute directly so the request
-            // never returns empty due to a concurrent edit (behaviour
-            // preserved).
-            let analysis = self
-                .analysis_for(
-                    &params.text_document.uri,
-                    doc.text.clone(),
-                    doc.dialect.clone(),
-                )
-                .await?;
-            crate::rt::spawn_blocking(move || {
-                compute_folding_ranges(FoldingInput::Tcl {
-                    source: &doc.text,
-                    analysis: &analysis,
-                })
-            })
-            .await
-            .map_err(|err| jsonrpc::Error {
-                code: jsonrpc::ErrorCode::InternalError,
-                message: format!("folding worker panicked: {err}").into(),
-                data: None,
-            })?
-        };
-        Ok(folding_response(ranges))
-    }
-
-    pub(crate) async fn serve_document_symbol(
-        &self,
-        params: DocumentSymbolParams,
-    ) -> jsonrpc::Result<Option<DocumentSymbolResponse>> {
-        if !self
-            .feature_enabled("documentSymbols", &params.text_document.uri)
-            .await
-        {
-            return Ok(None);
-        }
-        let Some(doc) = self.read_local_document(&params.text_document.uri).await? else {
-            return Ok(None);
-        };
-        let symbols = if Self::is_bigip_dialect(&doc.dialect) {
-            let text = doc.text.clone();
-            crate::rt::spawn_blocking(move || {
-                compute_document_symbols(DocumentSymbolInput::BigIp(&text))
-            })
-            .await
-            .map_err(|err| jsonrpc::Error {
-                code: jsonrpc::ErrorCode::InternalError,
-                message: format!("document_symbol worker panicked: {err}").into(),
-                data: None,
-            })?
-        } else {
-            // Resolve the declaration-vs-script route from the same current
-            // document analysis that owns its workspace registry and lexer
-            // configuration. A profile label alone can miss an installed
-            // declaration grammar overlay.
-            let analysis = self
-                .analysis_for(
-                    &params.text_document.uri,
-                    doc.text.clone(),
-                    doc.dialect.clone(),
-                )
-                .await?;
-            let text = doc.text.clone();
-            if tcl_ide_names::declaration_outline::is_declaration_document_from_analysis(
-                &text, &analysis,
-            ) {
-                crate::rt::spawn_blocking(move || {
-                    compute_document_symbols(DocumentSymbolInput::Declaration {
-                        source: &text,
-                        analysis: &analysis,
-                    })
-                })
-                .await
-                .map_err(|err| jsonrpc::Error {
-                    code: jsonrpc::ErrorCode::InternalError,
-                    message: format!("document_symbol worker panicked: {err}").into(),
-                    data: None,
-                })?
-            } else if let Some(symbols) = self
-                .session
-                .database
-                .db_document_symbols(&params.text_document.uri)
-                .await
-            {
-                // Served from the salsa query graph (memoised; reuses the
-                // tracked file_analysis instead of re-running projection).
-                symbols
-            } else {
-                // The direct analysis is current and complete for this request.
-                crate::rt::spawn_blocking(move || {
-                    compute_document_symbols(DocumentSymbolInput::Tcl {
-                        source: &text,
-                        analysis: &analysis,
-                    })
-                })
-                .await
-                .map_err(|err| jsonrpc::Error {
-                    code: jsonrpc::ErrorCode::InternalError,
-                    message: format!("document_symbol worker panicked: {err}").into(),
-                    data: None,
-                })?
-            }
-        };
-        Ok(Some(document_symbol_response(symbols)))
-    }
-
     pub(crate) async fn serve_completion(
         &self,
         params: CompletionParams,
