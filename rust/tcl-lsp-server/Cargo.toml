@@ -154,5 +154,10 @@ temp-env = "0.3"
 tcl-ide-diagnostics-fixtures = { path = "../tcl-ide-diagnostics-fixtures" }
 tokio = { version = "1", features = ["io-util", "macros", "rt-multi-thread", "time", "sync", "test-util"] }
 
+[target.'cfg(target_family = "wasm")'.dev-dependencies]
+# The browser and WASI entry points install surfaces for their own tests.
+# Tests that instantiate the transport directly need the same fixture on Wasm.
+tcl-catalogue = { path = "../tcl-catalogue" }
+
 [lints]
 workspace = true
