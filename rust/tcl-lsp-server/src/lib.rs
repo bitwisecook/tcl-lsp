@@ -86,7 +86,7 @@ use std::task::Poll;
 use tcl_compiler::compiler_checks::DiagCode;
 
 use crate::client_sink::ClientSink;
-use tcl_compiler::analyser::{Analyser, AnalysisResult, NonAsciiMode};
+use tcl_compiler::analyser::{AnalysisResult, NonAsciiMode};
 use tcl_ide_assist::completion as core_completion;
 use tcl_ide_assist::hover as core_hover;
 use tcl_ide_assist::inlay_hints as core_inlay_hints;

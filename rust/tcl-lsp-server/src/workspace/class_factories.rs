@@ -31,7 +31,6 @@ use tcl_lsp_session::workspace_evidence::replace_workspace_class_factories;
 use tcl_compiler::analyser::AnalysisResult;
 use tower_lsp_server::ls_types::Uri;
 
-use crate::Backend;
 use crate::configuration::longest_folder_match;
 use crate::diagnostics::reschedule_peers;
 
