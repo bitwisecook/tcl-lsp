@@ -663,8 +663,8 @@ dependency counts below, excluding each root package.
 | `tcl-lsp-server` | 463 | 238 | 231 |
 
 On 4 December 2026 the owner approved revising the native dependency
-limit from 202 while retaining the shipped catalogue. The new maximum is
-the measured 463 at `45e10c0a` on `x86_64-unknown-linux-gnu`, deduplicating
+limit from 202 while retaining the shipped catalogue. The initial revised
+maximum was the measured 463 at `45e10c0a` on `x86_64-unknown-linux-gnu`, deduplicating
 normal dependencies from locked Cargo and excluding the root package.
 The browser and WASI counts remain recorded separately. The conditional
 catalogue migration remains item 307.
@@ -829,3 +829,19 @@ number of source paths with inherent `Backend` methods drops from 120 to
 115. Additional handler transactions remain in the server. Locked Cargo
 still reports 463 native, 238 browser and 231 WASI normal transport
 dependencies after the logical hierarchy and W120 moves.
+
+After merging item 255, `2b32f8bf` adds `tcl-analysis` to each of the seven
+LSP owners. The native transport dependency limit is the measured 464
+with the shipped catalogue. The merged graph has 239 browser and 232 WASI
+transport dependencies. Locked Cargo, using each host's manifest, reports:
+
+| Owner | Native | Browser | WASI |
+|---|---:|---:|---:|
+| `tcl-session` | 46 | 75 | 61 |
+| `tcl-lsp-session` | 114 | 139 | 125 |
+| `tcl-lsp-documents` | 115 | 140 | 126 |
+| `tcl-lsp-workspace` | 120 | 154 | 139 |
+| `tcl-lsp-diagnostics` | 180 | 207 | 192 |
+| `tcl-lsp-navigation` | 179 | 197 | 183 |
+| `tcl-lsp-commands` | 159 | 182 | 168 |
+| `tcl-lsp-server` | 464 | 239 | 232 |
