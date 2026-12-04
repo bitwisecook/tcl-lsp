@@ -6,6 +6,7 @@ on:
     paths:
       - .github/workflows/manual-lsp-handler-custody.yml
       - rust/tcl-lsp-diagnostics/src/pack_notices.rs
+      - rust/tcl-lsp-documents/src/fresh_analysis.rs
       - rust/tcl-lsp-documents/src/reads.rs
       - rust/tcl-lsp-navigation/src/document_features.rs
       - rust/tcl-lsp-navigation/src/document_ranges.rs
@@ -91,7 +92,8 @@ jobs:
             --test workspace_paths_public --test diagnostics_package_public \
             --test workspace_watched_public --test workspace_project_public \
             --test commands_public --test workspace_diagnostics_source_public \
-            --test provider_studio_public \
+            --test provider_studio_public --test fresh_analysis_public \
+            --test document_metadata_paths_public \
             2>&1 | tee "$RUNNER_TEMP/handler-test/protocol.log"
       - name: Check execute-command advertisement and unsupported names
         if: always()
@@ -144,6 +146,13 @@ jobs:
             2>&1 | tee "$RUNNER_TEMP/handler-test/document-structure.log"
           cargo test --locked -p tcl-lsp-server --lib transport_liveness \
             2>&1 | tee "$RUNNER_TEMP/handler-test/request-admission.log"
+      - name: Check formatting edits through the protocol
+        if: always()
+        run: |
+          set -euo pipefail
+          source scripts/dev/agent-build-env.sh
+          cargo test --locked -p tcl-lsp-server --test e2e formatting \
+            2>&1 | tee "$RUNNER_TEMP/handler-test/formatting.log"
       - name: Check pack extension advertisements through the client
         if: always()
         run: |

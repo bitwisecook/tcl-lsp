@@ -573,3 +573,8 @@ Diagnostics serves document and workspace pulls and owns the bounded
 retry policy for direct reports. The host still captures and jointly
 revalidates report provenance under its publication locks. It passes
 each admitted report to Diagnostics before rendering the wire response.
+
+Navigation serves whole-document and range formatting with the admitted
+source and its original terminators. The server supplies the resolved
+formatting settings after analysis. Request indentation wins over the
+settings. Format-on-save still runs through the document handler.

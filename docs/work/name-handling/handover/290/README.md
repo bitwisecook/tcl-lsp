@@ -1194,3 +1194,12 @@ The gate run also found `file-sizes` newly failing on the concurrent
 compiler change `00bc1c3be`. The optimiser module grew from 1,883 to 2,080
 lines. Item 643 tracks the split separately because compiler source edits
 belong to that session.
+
+## Whole-document and range formatting on 4 December 2026
+
+Navigation serves both requests. It receives the admitted snapshot as
+original text and normalised analysis input, resolves the formatter
+settings after analysis through the host, and preserves null for an
+empty edit set. A protocol regression test checks original lone-CR
+terminators and the full and selected edit ranges. Format-on-save
+retains its separate document handler and existing opt-in.
