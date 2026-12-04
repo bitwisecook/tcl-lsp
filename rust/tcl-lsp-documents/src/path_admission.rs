@@ -20,6 +20,7 @@
 
 use std::borrow::Cow;
 use std::fmt;
+use std::hash::BuildHasher;
 use std::path::{Path, PathBuf};
 use std::str::FromStr;
 use std::sync::Arc;
@@ -52,7 +53,7 @@ impl From<DocumentPathUnavailable> for DocumentPathLookupError {
 /// Returns an error if the live file has no matching receipt or its path is refused.
 pub(crate) async fn published_document_path_admission(
     database: &DbState,
-    published_paths: &PublishedSourcePaths<DocumentPathAdmission>,
+    published_paths: &PublishedSourcePaths<DocumentPathAdmission, impl BuildHasher>,
     store: &dyn vfs::SourceStore,
     uri: &Uri,
 ) -> Result<Option<Arc<DocumentPathAdmission>>, DocumentPathLookupError> {
@@ -73,7 +74,7 @@ pub(crate) async fn published_document_path_admission(
 pub async fn document_path_admission<D: Send + Sync>(
     documents: &DocumentStore<DocumentState<D>>,
     database: &DbState,
-    published_paths: &PublishedSourcePaths<DocumentPathAdmission>,
+    published_paths: &PublishedSourcePaths<DocumentPathAdmission, impl BuildHasher>,
     store: &dyn vfs::SourceStore,
     uri: &Uri,
 ) -> Result<Arc<DocumentPathAdmission>, DocumentPathLookupError> {

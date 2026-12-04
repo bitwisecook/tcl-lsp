@@ -19,7 +19,7 @@
 //! Mutations and retained class information for tracked source inputs.
 
 use std::collections::HashMap;
-use std::hash::BuildHasher;
+use std::hash::{BuildHasher, RandomState};
 use std::sync::{Arc, Mutex};
 
 use ls_types::Uri;
@@ -42,7 +42,7 @@ pub struct PublishedSourcePath<A> {
 }
 
 /// The admission map paired with the database's live-file map.
-pub type PublishedSourcePaths<A> = Mutex<HashMap<Uri, PublishedSourcePath<A>>>;
+pub type PublishedSourcePaths<A, S = RandomState> = Mutex<HashMap<Uri, PublishedSourcePath<A>, S>>;
 
 /// A live file has no matching retained path receipt.
 #[derive(Debug)]
@@ -56,7 +56,7 @@ impl DbState {
     pub async fn published_source_path<A: Send + Sync>(
         &self,
         uri: &Uri,
-        published_paths: &PublishedSourcePaths<A>,
+        published_paths: &PublishedSourcePaths<A, impl BuildHasher>,
     ) -> Result<Option<Arc<A>>, PublishedSourcePathUnavailable> {
         // Writers keep both maps in step under db_files. Pair them without
         // waiting for the database or retaining either guard for path validation.

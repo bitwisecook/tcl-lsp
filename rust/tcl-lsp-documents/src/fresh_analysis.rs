@@ -18,6 +18,7 @@
 
 //! Fresh analysis of admitted documents and their original source regions.
 
+use std::hash::BuildHasher;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -76,7 +77,7 @@ pub async fn analysis_for<D: Send + Sync, P>(
         P,
         FreshAnalysisCache<DocumentPathAdmission, FreshAnalysisSeed>,
     >,
-    published_paths: &PublishedSourcePaths<DocumentPathAdmission>,
+    published_paths: &PublishedSourcePaths<DocumentPathAdmission, impl BuildHasher>,
     inputs_epoch: &AtomicU64,
     cooperation: Option<&Arc<AnalysisCooperation>>,
     uri: &Uri,
@@ -157,7 +158,7 @@ pub async fn fresh_analysis_seed<D: Send + Sync, P>(
         P,
         FreshAnalysisCache<DocumentPathAdmission, FreshAnalysisSeed>,
     >,
-    published_paths: &PublishedSourcePaths<DocumentPathAdmission>,
+    published_paths: &PublishedSourcePaths<DocumentPathAdmission, impl BuildHasher>,
     inputs_epoch: &AtomicU64,
     cooperation: Option<&Arc<AnalysisCooperation>>,
     uri: &Uri,
