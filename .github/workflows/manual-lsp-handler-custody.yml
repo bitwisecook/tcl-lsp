@@ -11,6 +11,7 @@ on:
       - rust/tcl-lsp-session/src/fresh_analysis_cache.rs
       - rust/tcl-lsp-session/src/setting_parsers.rs
       - rust/tcl-lsp-session/src/source_inputs.rs
+      - rust/tcl-lsp-session/src/workspace_state.rs
       - rust/xtask/src/semantic_ownership/source.rs
       - rust/xtask/src/util.rs
 

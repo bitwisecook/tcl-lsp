@@ -397,6 +397,8 @@ registry epochs, published packs and watcher records, environment notices,
 settings requests and coalescing, source input updates and retirement,
 tracked factory hover inputs, semantic-token convergence state, and the
 bounded fresh and structure-only analysis cache with sidecar currency.
+Workspace state retains discovered Tcl installations, configured library
+paths and the scan budget.
 It also owns the dialect defaults, explicit settings and overrides, and
 captures their fallback and folder inputs for open and closed documents.
 It mutates the live source, published path and tombstone maps together

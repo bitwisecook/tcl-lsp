@@ -190,7 +190,6 @@ async fn apply_global_config_populates_the_editor_layer() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn apply_global_config_applies_every_knob() {
     let backend = test_backend();
-    let scan_budget = &backend.session.workspace.workspace_scan_max_files;
     let cfg = serde_json::json!({
         "features": { "hover": false },
         "xcDiagnostics": { "enabled": true },
@@ -222,7 +221,7 @@ async fn apply_global_config_applies_every_knob() {
         "optimiser.O100=false should record a force-disable override",
     );
     assert_eq!(*backend.line_length.lock().await, 120);
-    assert_eq!(*scan_budget.lock().await, 6000);
+    assert_eq!(reported_workspace_scan_budget(&backend).await, 6000);
     assert_eq!(
         *backend.session.dialects.default_dialect.lock().await,
         "tcl9.0"
@@ -258,22 +257,12 @@ async fn apply_global_config_applies_every_knob() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn workspace_scan_budget_defaults_to_the_built_in_cap() {
     let backend = test_backend();
-    let scan_budget = &backend.session.workspace.workspace_scan_max_files;
-    assert_eq!(*scan_budget.lock().await, 2000,);
+    assert_eq!(reported_workspace_scan_budget(&backend).await, 2000);
     // An empty config file layer — what an absent `config.ini` parses to —
     // carries no key, so the merged config leaves the default alone.
     let empty = config_ini::settings_from_ini("", config_ini::Layer::Global);
     backend.apply_global_config(&empty).await.unwrap();
-    assert_eq!(*scan_budget.lock().await, 2000);
-    let reported = backend
-        .get_effective_config_command(&[serde_json::json!("file:///scan.tcl")])
-        .await
-        .expect("effective config")
-        .expect("config payload");
-    assert_eq!(
-        reported["workspace_scan_max_files"],
-        serde_json::json!(2000)
-    );
+    assert_eq!(reported_workspace_scan_budget(&backend).await, 2000);
 }
 
 /// The layered path a real session takes: the project `.tcl-lsp.ini` wins
@@ -282,7 +271,6 @@ async fn workspace_scan_budget_defaults_to_the_built_in_cap() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn workspace_scan_budget_takes_the_project_ini_over_the_editor() {
     let backend = test_backend();
-    let scan_budget = &backend.session.workspace.workspace_scan_max_files;
     let global = config_ini::settings_from_ini(
         "[workspaceScan]\nmax_files = 100\n",
         config_ini::Layer::Global,
@@ -294,16 +282,7 @@ async fn workspace_scan_budget_takes_the_project_ini_over_the_editor() {
     );
     let merged = config_ini::merge_settings_stack(&global, &editor, &project).1;
     backend.apply_global_config(&merged).await.unwrap();
-    assert_eq!(*scan_budget.lock().await, 9000);
-    let reported = backend
-        .get_effective_config_command(&[serde_json::json!("file:///scan.tcl")])
-        .await
-        .expect("effective config")
-        .expect("config payload");
-    assert_eq!(
-        reported["workspace_scan_max_files"],
-        serde_json::json!(9000)
-    );
+    assert_eq!(reported_workspace_scan_budget(&backend).await, 9000);
 }
 
 /// A zero or negative budget would mean "index nothing", which nobody
@@ -312,7 +291,6 @@ async fn workspace_scan_budget_takes_the_project_ini_over_the_editor() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn workspace_scan_budget_ignores_a_zero_or_junk_value() {
     let backend = test_backend();
-    let scan_budget = &backend.session.workspace.workspace_scan_max_files;
     for cfg in [
         serde_json::json!({ "workspaceScan": { "maxFiles": 0 } }),
         serde_json::json!({ "workspaceScan": { "maxFiles": -5 } }),
@@ -321,11 +299,28 @@ async fn workspace_scan_budget_ignores_a_zero_or_junk_value() {
     ] {
         backend.apply_global_config(&cfg).await.unwrap();
         assert_eq!(
-            *scan_budget.lock().await,
+            reported_workspace_scan_budget(&backend).await,
             2000,
             "{cfg} must leave the default budget in place",
         );
     }
+}
+
+async fn reported_workspace_scan_budget(backend: &Backend) -> u64 {
+    let reported = tower_lsp_server::LanguageServer::execute_command(
+        backend,
+        tower_lsp_server::ls_types::ExecuteCommandParams {
+            command: "tcl-lsp.getEffectiveConfig".to_owned(),
+            arguments: Vec::new(),
+            work_done_progress_params: Default::default(),
+        },
+    )
+    .await
+    .expect("effective config command")
+    .expect("config payload");
+    reported["workspace_scan_max_files"]
+        .as_u64()
+        .expect("workspace scan budget")
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

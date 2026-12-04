@@ -421,3 +421,8 @@ The diagnostics owner folds the three policy layers and derives the
 production skip, disabled codes and effective configuration report from
 the same policy builder. The host chooses the appropriate folder or session
 layers before building each report.
+
+Workspace discovery state in the session retains the cached Tcl
+installations, configured library paths and whole-session scan budget.
+The `getEffectiveConfig` command checks the default 2,000-file budget,
+layered overrides and invalid settings through the LSP contract.
