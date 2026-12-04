@@ -36,7 +36,7 @@ pub(super) use capabilities::{
 #[cfg(test)]
 pub(super) use lifts::lift_symbol_kind;
 pub(super) use lifts::{
-    lift_bigip_range, lift_completion_item, lift_document_symbol, lift_folding_range, lift_hover,
+    lift_completion_item, lift_document_symbol, lift_folding_range, lift_hover,
     lift_signature_help, materialise_selection_range,
 };
 

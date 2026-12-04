@@ -111,24 +111,6 @@ pub(in super::super) fn materialise_selection_range(
     wrapped.into_iter().next().flatten()
 }
 
-/// Lift a [`tcl_bigip::Range`] (UTF-16 columns, **inclusive** end — the last
-/// covered code unit) to an LSP [`Range`] (exclusive end). BIG-IP object
-/// stanzas and reference spans are single-line tokens, so the exclusive end
-/// column is `end.character + 1` (the same convention
-/// [`lift_config_diagnostic`] uses for validator ranges).
-pub(in super::super) fn lift_bigip_range(r: tcl_bigip::Range) -> Range {
-    Range {
-        start: Position {
-            line: r.start.line,
-            character: r.start.character,
-        },
-        end: Position {
-            line: r.end.line,
-            character: r.end.character + 1,
-        },
-    }
-}
-
 fn lift_parameter_information(p: CoreParameterInformation) -> ParameterInformation {
     ParameterInformation {
         label: ParameterLabel::Simple(p.label),

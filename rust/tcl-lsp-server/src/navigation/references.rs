@@ -27,7 +27,7 @@ use tower_lsp_server::ls_types::{Location, Position, Uri};
 
 use crate::DocumentState;
 use crate::documents::DocumentSourceResult;
-use crate::protocol::{lift_bigip_range, lift_lsp_range};
+use crate::protocol::lift_lsp_range;
 
 use super::{LogicalNamespaceLocationsPurpose, LogicalVariableLocationsPurpose, dedup_locations};
 use crate::Backend;
@@ -333,7 +333,7 @@ impl Backend {
         if Self::is_bigip_dialect(&doc.dialect) {
             let text = doc.text.clone();
             let bigip_ranges = crate::rt::spawn_blocking(move || {
-                tcl_bigip::refs::references_at(&text, pos.line, pos.character, include_decl)
+                tcl_ide_f5::bigip::references_at(&text, pos.line, pos.character, include_decl)
             })
             .await
             .map_err(|err| jsonrpc::Error {
@@ -348,7 +348,7 @@ impl Backend {
                 .into_iter()
                 .map(|r| Location {
                     uri: uri.clone(),
-                    range: lift_bigip_range(r),
+                    range: lift_lsp_range(r),
                 })
                 .collect();
             return Ok(Some(locations));

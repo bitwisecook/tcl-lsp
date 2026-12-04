@@ -25,8 +25,8 @@ use crate::{
     DocumentSymbol, DocumentSymbolParams, DocumentSymbolResponse, FoldingRange, FoldingRangeParams,
     InlayHint, InlayHintKind, InlayHintLabel, InlayHintParams, Position, Range, TextEdit, Uri,
     core_bigip, core_completion, core_document_links, core_formatting, core_inlay_hints,
-    core_symbols, formatter_config_from, jsonrpc, lift_bigip_range, lift_completion_item,
-    lift_document_symbol, lift_folding_range, lift_lsp_range, position_within_line,
+    core_symbols, formatter_config_from, jsonrpc, lift_completion_item, lift_document_symbol,
+    lift_folding_range, lift_lsp_range, position_within_line,
 };
 use std::str::FromStr;
 use tcl_ide_names::call_resolution::{CallResolution, ProgramExports};
@@ -270,7 +270,7 @@ impl Backend {
         if Self::is_bigip_dialect(&doc.dialect) {
             let text = doc.text.clone();
             let bigip_links =
-                crate::rt::spawn_blocking(move || tcl_bigip::links::document_links(&text))
+                crate::rt::spawn_blocking(move || tcl_ide_f5::bigip::document_links(&text))
                     .await
                     .map_err(|err| jsonrpc::Error {
                         code: jsonrpc::ErrorCode::InternalError,
@@ -284,7 +284,7 @@ impl Backend {
             let lifted = bigip_links
                 .into_iter()
                 .map(|l| DocumentLink {
-                    range: lift_bigip_range(l.range),
+                    range: crate::protocol::lift_lsp_range(l.range),
                     // Resolved → a `uri#L<1-based-line>` fragment the editor
                     // navigates to; unresolved → no target (hover-only).
                     target: l

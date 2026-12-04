@@ -245,7 +245,7 @@ pub(super) async fn refine_and_lift_diagnostics(
     let compiler_diags = Arc::clone(compiler_diags);
     let workspace_sources = Arc::clone(refinement.workspace_sources);
     crate::rt::spawn_blocking(move || {
-        super::f5_models::refine_signed_data_group_diagnostics(
+        tcl_ide_f5::diagnostics::refine_signed_data_group_diagnostics(
             &mut analyser_diags,
             workspace_sources.configuration_texts(),
         );
