@@ -321,7 +321,11 @@ fn try_eliminate_if(
             return;
         };
         if truth {
-            let replacement = extract_body_text(ctx.source, clause.body_span, stmt_span);
+            let Some(replacement) =
+                selected_if_body_text(ctx.source, &clause.body, clause.body_span, stmt_span)
+            else {
+                return;
+            };
             ctx.report(Optimisation::new(
                 DiagCode::O112,
                 "Eliminate constant if (condition is always true)",
@@ -333,8 +337,9 @@ fn try_eliminate_if(
     }
     // Every clause folded to false.
     if let (Some(body), Some(span)) = (else_body, else_span) {
-        let _ = body;
-        let replacement = extract_body_text(ctx.source, span, stmt_span);
+        let Some(replacement) = selected_if_body_text(ctx.source, body, span, stmt_span) else {
+            return;
+        };
         ctx.report(Optimisation::new(
             DiagCode::O112,
             "Eliminate constant if (all conditions false); keep else",
@@ -349,6 +354,22 @@ fn try_eliminate_if(
             "",
         ));
     }
+}
+
+fn selected_if_body_text(
+    source: &str,
+    body: &Script,
+    body_span: tcl_lexer::Span,
+    stmt_span: tcl_lexer::Span,
+) -> Option<String> {
+    // An empty quoted script returns an empty result. Splicing no commands
+    // into the enclosing script would leave its previous result in place.
+    if body.statements.is_empty()
+        && source.as_bytes().get(body_span.start() as usize) == Some(&b'"')
+    {
+        return None;
+    }
+    Some(extract_body_text(source, body_span, stmt_span))
 }
 
 /// What the solver decided about a `switch`, in the statement's own arm

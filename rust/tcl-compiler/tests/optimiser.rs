@@ -3725,3 +3725,53 @@ fn a_constant_in_the_empty_name_variable_inlines_cleanly() {
         assert!(out.contains(want), "{want}: {out}");
     }
 }
+
+fn assert_c_tcl_round_trip(source: &str, rewritten: &str) {
+    use tcl_dialect::TclVersion::{V8_6, V9_0};
+    use tcl_test_support::{run_script, witness_tclsh};
+
+    for release in [V8_6, V9_0] {
+        let Some(tclsh) = witness_tclsh(release) else {
+            continue;
+        };
+        let eval = |script: &str| {
+            let word = tcl_syntax::list::list_element(script);
+            let driver = format!("puts stderr [list [catch {word} result] $result]\n");
+            run_script(&tclsh.path, driver.as_bytes()).unwrap()
+        };
+        assert_eq!(
+            eval(source),
+            eval(rewritten),
+            "{}: {source:?} was rewritten as {rewritten:?}",
+            tclsh.patchlevel,
+        );
+    }
+}
+
+#[test]
+fn issue_2618_inline_literal_quoted_if_body() {
+    for source in [
+        r#"if {1} then "puts YES" else "puts NO""#,
+        r#"if {0} then "puts NO" else "puts YES""#,
+    ] {
+        let rewritten = optimised(source, TCL);
+        assert_c_tcl_round_trip(source, &rewritten);
+        assert_eq!(rewritten.trim(), "puts YES");
+    }
+
+    for source in [
+        r#"set ::test 5; if {1} then """#,
+        r##"set ::test 5; if {0} then "puts NO" else "# empty body""##,
+    ] {
+        assert_c_tcl_round_trip(source, &optimised(source, TCL));
+        assert!(!opt_fires(source, TCL, "O112"), "{source}");
+    }
+
+    for source in [
+        r#"if {$condition} then "puts YES" else "puts NO""#,
+        r#"if {1} then "puts $value" else "puts NO""#,
+        r#"if {1} then "puts \"hello world\"" else "puts NO""#,
+    ] {
+        assert!(!opt_fires(source, TCL, "O112"), "{source}");
+    }
+}
