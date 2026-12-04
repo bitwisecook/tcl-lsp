@@ -519,7 +519,9 @@ flowchart LR
    250 inverts binding → analyser: binding only reads reports, so the
    body-report trait is a read view that binding defines and
    `tcl-diagnostics` implements, and binding's body-analysis cache is keyed
-   through it. 279 applies the inversion.
+   through it. 279 applied the inversion: binding names no lowering, SSA,
+   analysis or unit module, takes SCCP's values through `ProvedOperands`,
+   and the unit build drives the loop.
 8. **`tcl-binding`** (253, then 282). 253 is a pure move; folding
    `signature_scan` into the one binding walk stays item 84's work. 282
    records that `tcl-invocation` is not extracted.

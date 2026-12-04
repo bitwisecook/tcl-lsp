@@ -35,6 +35,7 @@ rust/tcl-compiler/src/command_binding/declaration_preview.rs	analysis-memo	Origi
 rust/tcl-compiler/src/command_binding/deferred_body_index.rs	analysis-memo	DeferredBodyIndexCache:Mutex	-	1
 rust/tcl-compiler/src/command_binding/deferred_namespace_index.rs	analysis-memo	DeferredNamespaceIndexCache:Mutex	-	1
 rust/tcl-compiler/src/command_binding/deferred_namespace_index.rs	analysis-memo	TableIndexEntry:OnceLock	-	1
+rust/tcl-compiler/src/command_binding/fixpoint.rs	analysis-memo	fingerprint:thread_local	-	1
 rust/tcl-compiler/src/command_binding/incomplete_body_metadata.rs	analysis-memo	Memo:thread_local	-	1
 rust/tcl-compiler/src/command_binding/jim_stock_class/source_advice.rs	analysis-memo	JimStockContinuationMemo:Mutex	-	1
 rust/tcl-compiler/src/command_binding/layout_projection_memo.rs	analysis-memo	LayoutProjectionMemo:Mutex	-	1

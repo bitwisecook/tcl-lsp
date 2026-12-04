@@ -18,13 +18,14 @@
 
 //! The unit build's binding fixpoint. Binding runs below lowering and value
 //! analysis, so the unit drives the loop: build the unit, read the contents
-//! SCCP proved for the document's original whole-word variable reads, and
-//! build again with them supplied to binding, until nothing new is proved or
-//! the round limit is reached.
+//! SCCP proved for the original whole-word variable reads binding left open,
+//! and build again with them supplied to binding, until no open read gains a
+//! value or the round limit is reached.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::hash::{DefaultHasher, Hash, Hasher};
-use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
 
 use tcl_lexer::{SourceImage, Span};
 use tcl_names::origin::{SourceOriginId, SourceOriginKind};
@@ -41,25 +42,47 @@ pub const BINDING_FIXPOINT_ROUNDS: usize = 4;
 /// Proved contents keyed by the read's document span (start, end).
 type ProvedReads = BTreeMap<(u32, u32), String>;
 
-/// The SCCP answers of the previous round, for reads in the authored
-/// document only.
+/// Distinguishes one fixpoint build's supplies from another's, so binding's
+/// memo never answers a round with an interpretation whose open reads this
+/// build has not seen.
+static FIXPOINT_BUILDS: AtomicU64 = AtomicU64::new(0);
+
+/// One round's supply: the SCCP answers of the previous round, for reads in
+/// the authored document only, and the reads binding reports open.
 struct DocumentProvedOperands {
+    build: u64,
     image: SourceImage,
     reads: ProvedReads,
+    open: Mutex<BTreeSet<(u32, u32)>>,
+}
+
+impl DocumentProvedOperands {
+    fn in_document(&self, origin: &SourceOriginId) -> bool {
+        matches!(origin.kind(), SourceOriginKind::Authored(image) if *image == self.image)
+    }
 }
 
 impl ProvedOperands for DocumentProvedOperands {
     fn operand(&self, origin: &SourceOriginId, word: Span) -> Option<ProvedValue> {
-        matches!(origin.kind(), SourceOriginKind::Authored(image) if *image == self.image)
-            .then_some(())?;
+        self.in_document(origin).then_some(())?;
         let text = self.reads.get(&(word.start(), word.end()))?;
         Some(ProvedValue {
             value: ExactValue::text(text.clone()),
         })
     }
 
+    fn open_read(&self, origin: &SourceOriginId, word: Span) {
+        if self.in_document(origin) {
+            self.open
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .insert((word.start(), word.end()));
+        }
+    }
+
     fn fingerprint(&self) -> u64 {
         let mut hasher = DefaultHasher::new();
+        self.build.hash(&mut hasher);
         self.image.hash(&mut hasher);
         self.reads.hash(&mut hasher);
         hasher.finish()
@@ -87,15 +110,13 @@ impl BindingFixpoint {
         self.unit
     }
 
-    /// How many rounds ran, the first included. SCCP's answers cover every
-    /// original read, including those binding already answered, so a body
-    /// in which SCCP proves anything takes at least one confirming round.
+    /// How many rounds ran, the first included.
     #[must_use]
     pub const fn rounds(&self) -> usize {
         self.rounds
     }
 
-    /// Whether the last round proved nothing new.
+    /// Whether the last round proved nothing new for an open read.
     #[must_use]
     pub const fn converged(&self) -> bool {
         self.converged
@@ -112,29 +133,38 @@ impl BindingFixpoint {
 
 impl CompilationUnit {
     /// Build `source` as [`Self::build_with_analysis_input`] does, then
-    /// rebuild with the contents SCCP proved for the document's original
-    /// whole-word variable reads supplied to binding, until a round proves
-    /// nothing new or [`BINDING_FIXPOINT_ROUNDS`] rounds have run. The first
-    /// round supplies nothing, so it is the ordinary build.
+    /// rebuild with the contents SCCP proved for the original whole-word
+    /// variable reads binding left open, until no open read gains a value or
+    /// [`BINDING_FIXPOINT_ROUNDS`] rounds have run. The first round supplies
+    /// nothing, so its unit is the ordinary build's.
     #[must_use]
     pub fn build_to_binding_fixpoint(
         source: &str,
         options: UnitBuildOptions<'_>,
         input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> BindingFixpoint {
+        let build = FIXPOINT_BUILDS.fetch_add(1, Ordering::Relaxed);
         let image = SourceImage::document(source);
         let mut reads = ProvedReads::new();
         let mut rounds = 0;
         loop {
             rounds += 1;
             let supplied = Arc::new(DocumentProvedOperands {
+                build,
                 image: image.clone(),
                 reads: reads.clone(),
+                open: Mutex::default(),
             });
-            let unit = with_proved_operands(supplied, || {
+            let unit = with_proved_operands(supplied.clone(), || {
                 Self::build_with_analysis_input(source, options, None, input)
             });
-            let next = sccp_proved_reads(&unit, options.registry);
+            let open = std::mem::take(
+                &mut *supplied
+                    .open
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner),
+            );
+            let next = sccp_proved_reads(&unit, options.registry, open);
             let converged = next == reads;
             if converged || rounds == BINDING_FIXPOINT_ROUNDS {
                 return BindingFixpoint {
@@ -149,10 +179,13 @@ impl CompilationUnit {
     }
 }
 
-/// The string contents SCCP proved for each original document read.
-fn sccp_proved_reads(unit: &CompilationUnit, registry: FactView<'_>) -> ProvedReads {
-    crate::ssa::original_source_read_spans(unit)
-        .into_iter()
+/// The string contents SCCP proved for each open original document read.
+fn sccp_proved_reads(
+    unit: &CompilationUnit,
+    registry: FactView<'_>,
+    open: BTreeSet<(u32, u32)>,
+) -> ProvedReads {
+    open.into_iter()
         .filter_map(|(start, end)| {
             let span = Span::new(start, end);
             let read = crate::ssa::original_source_read_at_unit(unit, span, registry)?;
