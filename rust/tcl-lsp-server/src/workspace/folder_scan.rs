@@ -626,7 +626,7 @@ impl Backend {
             workspace_index: Arc::clone(&self.session.workspace.workspace_index),
             documents: Arc::clone(&self.session.documents),
             rehoming_gate: Arc::clone(&self.session.workspace.rehoming_gate),
-            live_publication_gate: Arc::clone(&self.live_publication_gate),
+            live_publication_gate: self.session.live_publication.shared_gate(),
             class_factory_generation: Arc::clone(&self.session.workspace.class_factory_generation),
         }
     }

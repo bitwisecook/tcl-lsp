@@ -252,7 +252,7 @@ pub(super) struct DiagInputs {
     /// [`tcl_lsp_session::workspace_state::WorkspaceState::rehoming_gate`].
     pub(super) rehoming_gate: Arc<tokio::sync::Mutex<()>>,
     /// Serialises the coverage/project snapshot with live source membership
-    /// publication. See [`crate::BackendState::live_publication_gate`].
+    /// publication. See [`tcl_lsp_session::live_publication::LivePublication`].
     pub(super) live_publication_gate: Arc<Mutex<()>>,
     /// Package database for the W120 workspace-refinement post-filter.
     pub(super) package_resolver: Arc<RwLock<PackageResolver>>,

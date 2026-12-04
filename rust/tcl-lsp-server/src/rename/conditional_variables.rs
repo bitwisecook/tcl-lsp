@@ -291,11 +291,8 @@ impl Backend {
                 return None;
             }
             original_admission.check_uri(uri).ok()?;
-            let generations = self
-                .live_publication_uri_generations
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            if generations.get(uri).copied().unwrap_or_default() != uri_generation {
+            let generations = self.session.live_publication.uri_generations();
+            if generations.generation(uri) != uri_generation {
                 return None;
             }
             return DocumentPathAdmission::with_current(

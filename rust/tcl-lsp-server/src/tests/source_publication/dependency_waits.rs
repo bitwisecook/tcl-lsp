@@ -49,7 +49,7 @@ async fn live_publication_releases_gate_while_waiting_fairly_1854() {
 
     let publication = crate::rt::timeout(
         std::time::Duration::from_secs(5),
-        backend.live_publication_gate.lock(),
+        backend.session.live_publication.lock(),
     )
     .await
     .expect("the contended live publisher must release its global gate");
@@ -83,9 +83,7 @@ async fn unrelated_invalidation_refreshes_fair_queue_generation_1854() {
         DocumentState::with_version(text.to_owned(), "tcl8.6".to_owned(), 1)
             .with_publication_pending(),
     );
-    let generation = backend
-        .live_publication_generation
-        .load(std::sync::atomic::Ordering::Acquire);
+    let generation = backend.session.live_publication.epoch();
     let mut retry =
         LivePublicationRetry::new(generation, backend.live_publication_uri_generation(&uri));
 
@@ -108,7 +106,7 @@ async fn unrelated_invalidation_refreshes_fair_queue_generation_1854() {
         let backend = Arc::clone(&backend);
         let uri = uri.clone();
         async move {
-            let publication = backend.live_publication_gate.lock().await;
+            let publication = backend.session.live_publication.lock().await;
             assert!(
                 backend
                     .pause_open_publication(

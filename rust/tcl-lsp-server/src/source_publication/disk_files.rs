@@ -130,7 +130,7 @@ impl Backend {
         // while this waits either changes the removal classification below or
         // republishes after this transaction releases the gate.
         let mut rehoming_guard = rehoming_guard;
-        let mut live_publication = self.live_publication_gate.lock().await;
+        let mut live_publication = self.session.live_publication.lock().await;
         // Claim writer intent before the first optimistic bundle attempt.
         // Otherwise sustained readers queued on Tokio's fair `db` mutex can
         // prevent `try_lock` from ever reaching the census check below.

@@ -27,7 +27,7 @@ tcl-model = { path = "../tcl-model" }
 tcl-registry = { path = "../tcl-registry" }
 tcl-source-store = { path = "../tcl-source-store" }
 tcl-compiler = { path = "../tcl-compiler" }
-tokio = { version = "1", default-features = false, features = ["sync"] }
+tokio = { version = "1", default-features = false, features = ["sync", "macros"] }
 
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
 tokio = { version = "1", default-features = false, features = ["rt", "time"] }

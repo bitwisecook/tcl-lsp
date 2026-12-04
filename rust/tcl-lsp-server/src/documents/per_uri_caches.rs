@@ -218,11 +218,6 @@ impl Backend {
             warm_task: _,
             watched_file_change_gate: _,
             disk_publication_gate: _,
-            live_publication_advanced: _,
-            live_publication_invalidated: _,
-            live_publication_generation: _,
-            live_publication_uri_generations: _,
-            live_publication_gate: _,
         } = state;
     }
 
@@ -282,6 +277,7 @@ impl Backend {
             documents: _,
             client: _,
             edit_order: _,
+            live_publication: _,
             environment_notice: _,
             store: _,
             packs: _,
