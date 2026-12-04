@@ -2096,7 +2096,6 @@ dependencies = [
  "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
- "tcl-ide-assist",
  "tcl-ide-diagnostics",
  "tcl-ide-format",
  "tcl-ide-model",
