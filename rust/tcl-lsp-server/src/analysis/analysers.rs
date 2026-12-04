@@ -20,8 +20,6 @@
 
 use super::super::Backend;
 use std::sync::Arc;
-use tcl_compiler::analyser::NonAsciiMode;
-use tcl_lsp_diagnostics::policy_layers::PolicyLayers;
 use tcl_lsp_session::analyser_inputs::{
     AnalyserConfigValues, AnalyserPolicyValues, ResourceAnalyserInputs,
 };
@@ -116,22 +114,4 @@ impl Backend {
                 .commands(),
         )
     }
-}
-
-/// The analyser-config query input a fresh backend starts from: the
-/// production skip of the default policy layers and every other knob unset.
-pub(in super::super) fn default_analyser_config(
-    db: &tcl_lsp_db::TclDatabase,
-) -> tcl_lsp_db::AnalyserConfig {
-    tcl_lsp_db::AnalyserConfig::new(
-        db,
-        PolicyLayers::default().sorted_production_skip(),
-        NonAsciiMode::Default,
-        Vec::new(),
-        None,
-        None,
-        0,
-        Vec::new(),
-        Vec::new(),
-    )
 }

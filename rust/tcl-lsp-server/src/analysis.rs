@@ -29,7 +29,6 @@ mod analysers;
 mod fresh;
 mod queries;
 
-pub(super) use analysers::default_analyser_config;
 pub(super) use fresh::FreshAnalysisDriver;
 
 #[derive(Clone)]

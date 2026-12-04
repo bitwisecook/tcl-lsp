@@ -187,7 +187,7 @@ mod source_publication;
 mod spec_packs;
 mod workspace;
 
-use analysis::{FreshAnalysisDriver, FreshAnalysisSeed, default_analyser_config};
+use analysis::{FreshAnalysisDriver, FreshAnalysisSeed};
 type SessionAnalysisCache = tcl_lsp_session::fresh_analysis_cache::FreshAnalysisCache<
     DocumentPathAdmission,
     FreshAnalysisSeed,
@@ -623,17 +623,17 @@ impl std::fmt::Debug for Backend {
 }
 
 struct BackendInitialState {
-    db: tcl_lsp_db::TclDatabase,
-    db_config: tcl_lsp_db::AnalyserConfig,
+    database: DbState,
     diagnostic_publisher: Arc<DiagnosticPublisher>,
     environment_notice: Arc<environment_notice::EnvironmentNotice>,
 }
 
 impl BackendInitialState {
     fn new(client: &Arc<dyn ClientSink>, store: &dyn vfs::SourceStore) -> Self {
-        let db =
-            tcl_lsp_db::TclDatabase::with_token_highlighter(crate::semantic_tokens::IRULES_TOKENS);
-        let db_config = default_analyser_config(&db);
+        let database = DbState::with_token_highlighter(
+            crate::semantic_tokens::IRULES_TOKENS,
+            PolicyLayers::default().sorted_production_skip(),
+        );
         let diagnostic_publisher = Arc::new(DiagnosticPublisher::new(Arc::clone(client)));
         // What the user asked not to be told again is read once, here.
         let environment_notice = Arc::new(environment_notice::EnvironmentNotice::load(
@@ -641,8 +641,7 @@ impl BackendInitialState {
             core_tcl_install::user_notices_dir(),
         ));
         Self {
-            db,
-            db_config,
+            database,
             diagnostic_publisher,
             environment_notice,
         }
@@ -703,7 +702,7 @@ impl Backend {
             session: Session::new(
                 client,
                 store,
-                DbState::new(initial.db, initial.db_config),
+                initial.database,
                 new_workspace_index(),
                 initial.environment_notice,
             ),
