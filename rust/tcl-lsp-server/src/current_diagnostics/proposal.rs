@@ -18,17 +18,20 @@
 
 //! Diagnostics for proposed full source, analysed in an isolated project projection and revalidated against the live capture.
 
+use tcl_lsp_session::db_state::DatabaseRevision;
+
 use super::super::{
-    AnalyserPathInputs, Arc, Backend, CLASS_FACTORY_SYNC_ROUNDS, CommandRegistry, ControlFlow,
-    DiagInputs, Digest, DocumentPathAdmission, DocumentPublication, EvidenceHandles, HashMap,
-    HashSet, LiftInputs, Mutex, Path, ProducedDiagnosticReport, PublishedSourcePath,
-    RecoveryNameCache, RecoveryWidenCtx, SalsaAnalysisCtx, Sha256, TrackedMutex, TrackedRwLock,
-    Uri, WorkspaceDiagnosticSources, capture_cross_file_evidence_snapshot, compute_base_analysis,
+    AnalyserPathInputs, Arc, Backend, CommandRegistry, ControlFlow, DiagInputs, Digest,
+    DocumentPathAdmission, DocumentPublication, EvidenceHandles, HashMap, HashSet, LiftInputs,
+    Mutex, Path, ProducedDiagnosticReport, PublishedSourcePath, RecoveryNameCache,
+    RecoveryWidenCtx, SalsaAnalysisCtx, Sha256, TrackedMutex, TrackedRwLock, Uri,
+    WorkspaceDiagnosticSources, capture_cross_file_evidence_snapshot, compute_base_analysis,
     compute_deep_diagnostic_report, core_workspace_index, is_apl_source, jsonrpc,
-    longest_folder_match, proposal_diagnostics, provider_source, rewrite_wire, sha256_digest_hex,
+    longest_folder_match, provider_source, rewrite_wire, sha256_digest_hex,
 };
 use super::{DiagnosticSuppression, DiagnosticUnavailable};
 use serde::{Deserialize, Serialize};
+use tcl_lsp_session::{factory_sources::CLASS_FACTORY_SYNC_ROUNDS, proposal_diagnostics};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -78,7 +81,7 @@ struct ProposalCurrentness<'a> {
     pub(super) dialect: &'a str,
     pub(super) admission: &'a Arc<DocumentPathAdmission>,
     pub(super) inputs_epoch: u64,
-    pub(super) database_revision: salsa::Revision,
+    pub(super) database_revision: DatabaseRevision,
     project: tcl_lsp_db::Project,
     members: &'a HashSet<Uri>,
     pub(super) rehomed_source_seeds: &'a HashMap<String, Vec<String>>,
@@ -160,7 +163,7 @@ struct ProposalCurrentnessData {
     pub(super) dialect: String,
     pub(super) admission: Arc<DocumentPathAdmission>,
     pub(super) inputs_epoch: u64,
-    pub(super) database_revision: salsa::Revision,
+    pub(super) database_revision: DatabaseRevision,
     project: tcl_lsp_db::Project,
     members: HashSet<Uri>,
     pub(super) rehomed_source_seeds: HashMap<String, Vec<String>>,
@@ -1026,7 +1029,7 @@ impl Backend {
                 .path_admission
                 .as_ref()
                 .is_some_and(|current| Arc::ptr_eq(current, currentness.admission))
-            || tcl_lsp_db::database_revision(&db) != currentness.database_revision
+            || !currentness.database_revision.is_current(&db)
             || files.get(&currentness.expected.uri) != Some(&currentness.selected_original_file)
             || *members != *currentness.members
             || *project != Some(currentness.project)

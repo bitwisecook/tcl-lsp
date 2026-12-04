@@ -99,6 +99,7 @@ pub struct AnalyserConfigValues {
 }
 
 /// Policy, registry and resource inputs for standalone analysis.
+#[derive(Clone)]
 pub struct StandaloneAnalyserInputs<Commands> {
     /// Diagnostics disabled at analysis time.
     pub disabled: HashSet<String>,
@@ -123,6 +124,18 @@ impl<Commands> StandaloneAnalyserInputs<Commands> {
 }
 
 impl StandaloneAnalyserInputs<HashSet<String>> {
+    /// Capture the resolved standalone settings for a tracked source.
+    #[must_use]
+    pub fn from_db_config(config: tcl_lsp_db::AnalyserConfig, db: &dyn salsa::Database) -> Self {
+        Self {
+            disabled: config.disabled_diagnostics(db).iter().cloned().collect(),
+            mode: config.non_ascii_mode(db),
+            extra_commands: config.extra_commands(db).iter().cloned().collect(),
+            pack_key: config.spec_pack_key(db),
+            resource: ResourceAnalyserInputs::from_db_config(config, db),
+        }
+    }
+
     /// Build the analyser for an owned command set.
     #[must_use]
     pub fn into_analyser(self) -> Analyser {
@@ -144,16 +157,5 @@ pub fn configured_analyser_from_db_config(
     config: tcl_lsp_db::AnalyserConfig,
     db: &dyn salsa::Database,
 ) -> Analyser {
-    StandaloneAnalyserInputs {
-        disabled: config.disabled_diagnostics(db).iter().cloned().collect(),
-        mode: config.non_ascii_mode(db),
-        extra_commands: config
-            .extra_commands(db)
-            .iter()
-            .cloned()
-            .collect::<HashSet<_>>(),
-        pack_key: config.spec_pack_key(db),
-        resource: ResourceAnalyserInputs::from_db_config(config, db),
-    }
-    .into_analyser()
+    StandaloneAnalyserInputs::from_db_config(config, db).into_analyser()
 }

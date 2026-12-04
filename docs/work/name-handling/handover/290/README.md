@@ -76,9 +76,11 @@ existing registry lookup and pack reload together.
   resolver, database state and tracked reads, global and per-folder analyser inputs and
   project membership, sidecar and registry epoch updates, published packs
   and watcher records,
+  detached proposal input projection, workspace evidence publication,
   token convergence, environment notices, runtime and path and coordinate
-  helpers. The server still owns live source publication and several raw
-  database call sites.
+  helpers. The server still joins live source publication with the editor
+  and workspace index. The transport has no direct Salsa dependency or
+  source reference after the tracked input and evidence moves.
 - The session's editor configuration request keeps the existing timeout and
   warning. Its reload coalescer releases the leader after a failed pull and
   processes any queued notification. The worker also keeps applying queued
@@ -117,6 +119,11 @@ under the same command. The locked root Rust and LSP end-to-end path
 checks passed, and the binary shard manifest matches Cargo metadata.
 The compiler release issue in item 570 still affects browser and
 release benchmark verification.
+
+The follow-on moves remove the transport's direct Salsa dependency and its
+remaining exception rows. The root, WASM and WASI lockfiles were updated
+with Cargo. Host lockfile resolution and the Rust and LSP path and
+partition checks passed. The full checks for this revision are pending.
 
 ## Native verification on 4 December 2026
 

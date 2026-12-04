@@ -74,3 +74,9 @@ pub fn published_class_factories(
         .filter_map(|file| file.workspace_class_factories(db).clone())
         .max_by_key(|index| index.len())
 }
+
+/// Check whether a captured provider still has its tracked text and dialect.
+#[must_use]
+pub fn matches_source_input(db: &TclDatabase, file: SourceFile, text: &str, dialect: &str) -> bool {
+    file.text(db).as_str() == text && file.dialect(db) == dialect
+}

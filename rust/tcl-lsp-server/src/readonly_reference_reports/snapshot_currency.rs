@@ -219,7 +219,7 @@ impl WorkspaceSymbolSourceAnalysis {
                     && document.uri_generation_matches(state)
                     // A fresh syntax worker retains no Salsa query result.
                     && (matches!(document.purpose, FreshSourceAnalysisPurpose::SemanticStructure)
-                        || tcl_lsp_db::database_revision(state.db) == document.database_revision)
+                        || document.database_revision.is_current(state.db))
                     && document.matches_input_state(state, inputs_epoch, factory_generation)
             }
         }
@@ -347,7 +347,7 @@ impl ReadonlySourceDocument {
         self.publication.matches_open_documents(open)
             && uri_generations.get(&self.uri).copied().unwrap_or_default()
                 == self.publication.uri_generation
-            && tcl_lsp_db::database_revision(db) == self.database_revision
+            && self.database_revision.is_current(db)
             && files.get(&self.uri) == Some(&self.file)
             && published.get(&self.uri).is_some_and(|retained| {
                 retained.file == self.file && retained.admission.as_ref() == self.admission.as_ref()

@@ -47,13 +47,4 @@ salsa	tcl-lsp-db-it	rust/tcl-lsp-db-it/tests/it_2/dialect_seam.rs	source	1	286
 salsa	tcl-lsp-db-it	rust/tcl-lsp-db-it/tests/it_2/value_transfer_parity.rs	source	3	286
 salsa	tcl-lsp-db-it	rust/tcl-lsp-db-it/tests/it_5/early_cutoff.rs	source	13	286
 salsa	tcl-lsp-db-it	rust/tcl-lsp-db-it/tests/it_5/memory_growth.rs	source	4	286
-salsa	tcl-lsp-server	rust/tcl-lsp-server/src/current_diagnostics.rs	source	1	290
-salsa	tcl-lsp-server	rust/tcl-lsp-server/src/current_diagnostics/proposal.rs	source	2	290
-salsa	tcl-lsp-server	rust/tcl-lsp-server/src/proposal_diagnostics.rs	source	1	290
-salsa	tcl-lsp-server	rust/tcl-lsp-server/src/provider_source.rs	source	3	290
-salsa	tcl-lsp-server	rust/tcl-lsp-server/src/readonly_reference_reports.rs	source	3	290
-salsa	tcl-lsp-server	rust/tcl-lsp-server/src/readonly_reference_reports/logical_calls.rs	source	1	290
-salsa	tcl-lsp-server	rust/tcl-lsp-server/src/tests/workspace/scan_batches.rs	source	1	290
-salsa	tcl-lsp-server	rust/tcl-lsp-server/src/workspace/class_factories.rs	source	4	290
-salsa	tcl-lsp-server	rust/tcl-lsp-server/src/workspace/project_inputs.rs	source	7	290
 sibling	tcl-compiler	tcl-vm	dev	-	291

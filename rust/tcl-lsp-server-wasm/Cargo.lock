@@ -4104,7 +4104,6 @@ version = "0.1.0"
 dependencies = [
  "futures-util",
  "ls-types",
- "salsa",
  "serde",
  "serde_json",
  "sha2",

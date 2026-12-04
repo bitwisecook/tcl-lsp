@@ -45,7 +45,6 @@ use workspace_diagnostic_sources::WorkspaceDiagnosticSources;
 mod document_transform;
 mod fresh_analysis_cache;
 mod package_source;
-mod proposal_diagnostics;
 mod rewrite_wire;
 mod studio_source;
 use current_diagnostics::{DiagnosticPass, DiagnosticUnavailable};
@@ -306,10 +305,9 @@ use tracked_locks::{TrackedMutex, TrackedRwLock};
 #[cfg(test)]
 use workspace::tcl_source_glob;
 use workspace::{
-    CLASS_FACTORY_SYNC_ROUNDS, CrossFileEvidenceSnapshot, EvidenceHandles,
-    LibraryPublicationSource, RehomingDocumentSnapshot, WORKSPACE_SCAN_FILE_CAP,
-    WatchedFileChanges, capture_cross_file_evidence_snapshot, new_workspace_index,
-    partition_watched_file_changes,
+    CrossFileEvidenceSnapshot, EvidenceHandles, LibraryPublicationSource, RehomingDocumentSnapshot,
+    WORKSPACE_SCAN_FILE_CAP, WatchedFileChanges, capture_cross_file_evidence_snapshot,
+    new_workspace_index, partition_watched_file_changes,
 };
 #[cfg(test)]
 use workspace::{

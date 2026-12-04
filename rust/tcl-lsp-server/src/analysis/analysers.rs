@@ -37,7 +37,7 @@ impl Backend {
     /// workspace fact, never a per-folder one (see
     /// [`Self::apply_folder_configs`]), and a pack reload lands after the
     /// configuration pull that created those handles.
-    pub(in super::super) async fn sync_db_config(&self) {
+    pub(in super::super) async fn sync_db_config(&self, pack_key: u64) {
         let mut disabled: Vec<String> = self
             .disabled_diagnostics
             .lock()
@@ -49,7 +49,6 @@ impl Backend {
         let mode = *self.non_ascii_mode.lock().await;
         let extra_commands = self.extra_commands.lock().await.clone();
         let generic_variable_patterns = self.generic_variable_patterns.lock().await.clone();
-        let pack_key = self.spec_packs().await.key;
         let bigip_version = self.bigip_version.lock().await.clone();
         let declared_targets = self.declared_targets.lock().await.clone();
         let package_provides = self.package_provides.lock().await.clone();

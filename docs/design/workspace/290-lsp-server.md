@@ -409,8 +409,9 @@ The server still admits Studio sources, checks reload currency and publishes
 pack changes. The session owns the published pack data through a
 `tcl-spectcl` dependency with default features disabled. The transport owns
 live document publication transactions,
-configuration application and other handlers. The transport
-still has direct database and Salsa dependencies.
+configuration application and other handlers. The transport still names
+`tcl-lsp-db` across those transactions. Its direct Salsa dependency and
+Salsa source references have moved into the session.
 
 The native normal dependency cone contains 461 dependencies at this stage
 and contained 454 immediately before item 290. The design's earlier

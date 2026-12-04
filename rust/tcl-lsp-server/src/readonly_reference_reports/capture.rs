@@ -18,6 +18,8 @@
 
 //! Capturing what a readonly answer reads: a source document, a reference document with its analysis, a workspace-symbol analysis and a fresh-source analysis.
 
+use tcl_lsp_session::db_state::DatabaseRevision;
+
 use super::super::{Backend, DocumentSourceResult};
 use super::snapshot_currency::original_readonly_analysis_matches_input;
 use super::{
@@ -102,7 +104,7 @@ impl Backend {
                 input,
                 file.external_call_sites(&*db).clone(),
                 retained.admission.clone(),
-                tcl_lsp_db::database_revision(&db),
+                DatabaseRevision::capture(&db),
             )
         };
         Ok(Some(ReadonlySourceDocument {
@@ -323,7 +325,7 @@ impl Backend {
             let db = self.session.database.db.lock().await;
             (
                 config.diagnostic_report_configuration(&*db),
-                tcl_lsp_db::database_revision(&db),
+                DatabaseRevision::capture(&db),
             )
         };
         let was_open = self

@@ -37,12 +37,14 @@ pub mod pack_state;
 pub mod path_glob;
 pub mod positions;
 pub mod project_configuration;
+pub mod proposal_diagnostics;
 pub mod rt;
 pub mod serve_error;
 pub mod source_inputs;
 pub mod token_state;
 pub mod tracked_locks;
 pub mod vfs;
+pub mod workspace_evidence;
 pub mod workspace_state;
 
 use std::sync::Arc;

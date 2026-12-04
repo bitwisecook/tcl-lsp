@@ -25,9 +25,16 @@ use ls_types::Uri;
 use salsa::plumbing::AsId as _;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::registry_invocation::source_structure::OriginalProjectFactoryHeaders;
-use tcl_lsp_db::{AnalyserConfig, Project, SourceFile, TclDatabase};
+use tcl_lsp_db::{AnalyserConfig, Project, SourceFile};
 
-use crate::db_state::DbState;
+use crate::db_state::{DatabaseRevision, DbState};
+
+/// Bound the workspace and proposal class-factory convergence loops.
+///
+/// Each round can discover a metaclass used by another source. The limit
+/// leaves space for real metaclass chains while bounding oscillation in
+/// incomplete or inconsistent source.
+pub const CLASS_FACTORY_SYNC_ROUNDS: usize = 16;
 
 /// Tracked inputs for a caller and its complete project source census.
 pub struct FactoryHoverSources {
@@ -44,18 +51,6 @@ impl FactoryHoverSources {
     }
 }
 
-/// Currency receipt for analysis of the tracked factory sources.
-#[derive(Clone, Copy)]
-pub struct FactorySourceRevision(salsa::Revision);
-
-impl FactorySourceRevision {
-    /// Check the database revision while publishing the admitted sources.
-    #[must_use]
-    pub fn is_current(self, db: &TclDatabase) -> bool {
-        self.0 == tcl_lsp_db::database_revision(db)
-    }
-}
-
 /// Source and analysis inputs for conditional class and method advice.
 pub struct FactoryHoverAnalysis {
     /// Text of the caller that passed project membership and currency checks.
@@ -67,7 +62,7 @@ pub struct FactoryHoverAnalysis {
     /// Original factory headers from each project member.
     pub headers: Arc<Vec<(u64, OriginalProjectFactoryHeaders)>>,
     /// Database currency receipt for the final publication transaction.
-    pub revision: FactorySourceRevision,
+    pub revision: DatabaseRevision,
 }
 
 impl DbState {
@@ -165,7 +160,7 @@ impl DbState {
             {
                 return None;
             }
-            let revision = FactorySourceRevision(tcl_lsp_db::database_revision(&db));
+            let revision = DatabaseRevision::capture(&db);
             let snapshot = self
                 .db
                 .snapshot_from(&db, "conditional_foreign_factory_source_hover")?;

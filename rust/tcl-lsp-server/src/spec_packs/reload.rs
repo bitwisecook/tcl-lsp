@@ -186,7 +186,7 @@ impl Backend {
             // The analyser reads the key off the salsa config, so publish it
             // before anything re-analyses, with the overlay epoch that says
             // the generations behind it are installed.
-            self.sync_db_config().await;
+            self.sync_db_config(self.spec_packs().await.key).await;
             self.session.database.sync_overlay_epoch().await;
             installed
         })
