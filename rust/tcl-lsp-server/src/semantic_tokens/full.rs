@@ -280,6 +280,14 @@ impl Backend {
             }
         }
 
+        self.coarse_semantic_tokens_core_data(uri, doc).await
+    }
+
+    async fn coarse_semantic_tokens_core_data(
+        &self,
+        uri: &Uri,
+        doc: &DocumentState,
+    ) -> jsonrpc::Result<SemanticTokenCoreData> {
         let mut snapshot = doc.clone();
         for attempt in 0..2 {
             let source = self

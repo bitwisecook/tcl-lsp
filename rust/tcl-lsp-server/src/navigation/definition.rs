@@ -67,6 +67,47 @@ impl Backend {
             .is_some()
     }
 
+    /// Cross-file TclOO method definition: a `$obj method` / `my method`
+    /// call (or a method-name cursor in a class body) whose defining class
+    /// lives in another file — e.g. an inherited method declared in the
+    /// base class's own document.  A method call's head is `$obj`, not the
+    /// method token, so this is not gated on `on_command_head`.  Resolved
+    /// oracle-aware so a pure-consumer receiver (class defined elsewhere)
+    /// still identifies the method, and access-context-aware so an
+    /// external call resolves the exported dispatch entry only.
+    async fn appliance_method_definition(
+        &self,
+        uri: &Uri,
+        doc: &DocumentState,
+        analysis: &AnalysisResult,
+        pos: Position,
+    ) -> jsonrpc::Result<Vec<Location>> {
+        use tcl_dialect::model::bigip_execution_context::BigIpExecutionContext;
+
+        let is_appliance = analysis.resolved_input.as_ref().is_some_and(|input| {
+            BigIpExecutionContext::for_environment(
+                &input.borrowed_context_registry().context().environment.id,
+            )
+            .is_some_and(BigIpExecutionContext::is_appliance_hosted)
+        });
+        if is_appliance
+            && let Some((class, method, is_classmethod, access)) = self
+                .resolve_method_target(
+                    uri,
+                    &doc.text,
+                    tcl_catalogue::profile_for_dialect(&doc.dialect),
+                    analysis,
+                    pos,
+                )
+                .await?
+        {
+            return self
+                .cross_file_method_definition(uri, &class, &method, access, is_classmethod)
+                .await;
+        }
+        Ok(Vec::new())
+    }
+
     pub(in super::super) async fn definition_workspace_fallback(
         &self,
         uri: &Uri,
@@ -106,35 +147,12 @@ impl Backend {
         {
             return Ok(locations);
         }
-        // Cross-file TclOO method definition: a `$obj method` / `my method`
-        // call (or a method-name cursor in a class body) whose defining class
-        // lives in another file — e.g. an inherited method declared in the
-        // base class's own document.  A method call's head is `$obj`, not the
-        // method token, so this is not gated on `on_command_head`.  Resolved
-        // oracle-aware so a pure-consumer receiver (class defined elsewhere)
-        // still identifies the method, and access-context-aware so an
-        // external call resolves the exported dispatch entry only.
-        if analysis
-            .resolved_input
-            .as_ref()
-            .is_some_and(|input| tcl_dialect::model::bigip_execution_context::BigIpExecutionContext::for_environment(&input.borrowed_context_registry().context().environment.id).is_some_and(tcl_dialect::model::bigip_execution_context::BigIpExecutionContext::is_appliance_hosted))
-            && let Some((class_q, method, is_classmethod, access)) = self
-                .resolve_method_target(
-                    uri,
-                    &doc.text,
-                    tcl_catalogue::profile_for_dialect(&doc.dialect),
-                    analysis,
-                    pos,
-                )
-                .await?
-            {
-                let method_defs = self
-                    .cross_file_method_definition(uri, &class_q, &method, access, is_classmethod)
-                    .await?;
-                if !method_defs.is_empty() {
-                    return Ok(method_defs);
-                }
-            }
+        let method_defs = self
+            .appliance_method_definition(uri, doc, analysis, pos)
+            .await?;
+        if !method_defs.is_empty() {
+            return Ok(method_defs);
+        }
         // Cross-file namespace variable: `$::NS::var` whose declaring
         // `namespace eval NS { variable var }` is in another document.
         // Not gated on `on_command_head` — a `$var`

@@ -165,6 +165,10 @@ pub fn standalone_findings(
         input.lexer_config(),
         Some(input.unit_profile()),
     );
+    #[expect(
+        clippy::arc_with_non_send_sync,
+        reason = "the analyser override shares this exact unit within a single standalone call"
+    )]
     let unit = Arc::new(
         CompilationUnit::build_with_analysis_input_and_source_settings(
             doc.source,
