@@ -708,6 +708,12 @@ path receipt is returned as an error before the batch can change the
 index. The watched-file, file-rename and closed-provider protocol cases
 exercise the resulting publication.
 
+The documents crate also commits live source inputs and project
+membership. The host still acquires the live write set in the same
+order, and its derived-state callback runs after the database write
+under the original path lease. That callback publishes the live
+document's readiness and keeps edited orphan buffers out of the project.
+
 The latest server path count excludes files and directories named for
 tests. It drops from 67,886 lines at `1a63110b` to 53,344 lines at
 `242d670f`. The number of source paths with inherent `Backend` methods
