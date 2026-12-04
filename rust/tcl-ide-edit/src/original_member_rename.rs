@@ -26,16 +26,19 @@ use std::collections::HashSet;
 
 use tcl_compiler::analyser::types::{OriginalSourceMemberEffectKind, OriginalSourceMethodMetadata};
 use tcl_compiler::command_binding::OriginalClassInstanceMethodRoster;
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 use tcl_compiler::signature_scan::scope::SignatureSourceNameInput;
 use tcl_core_types::NameBytes;
+use tcl_ide_model::source_declaration::{OriginalDeclarationIdentity, OriginalDeclarationRole};
+use tcl_ide_model::source_structure::SourceSyntaxStructure;
+use tcl_ide_model::source_walk::FrameWalk;
+use tcl_ide_model::{dispatch_regions, executable_regions, original_invocation};
+use tcl_ide_names::declarations::OriginalDeclarationDocument;
+use tcl_ide_names::{member_census, original_name_edit, receiver_identity};
 use tcl_lexer::{SourceImage, Span};
 use tcl_model::class_members::MemberSide;
 
-use crate::original_declaration::{
-    OriginalDeclarationDocument, OriginalDeclarationIdentity, OriginalDeclarationRole,
-};
-use crate::rename::WorkspaceTextEdit;
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
+use crate::WorkspaceTextEdit;
 
 /// A separately missing source-family, table, lookup or editable obligation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -477,10 +480,10 @@ struct MemberRenameScan<'a, 'b> {
     document: OriginalDeclarationDocument<'a>,
     family: &'b MemberFamily<'b>,
     definitions: &'b [Option<tcl_compiler::command_binding::SourceCommandDefinition>],
-    syntax: &'b crate::source_structure::SourceSyntaxStructure,
+    syntax: &'b SourceSyntaxStructure,
     method: &'b OriginalSourceMethodMetadata,
     wanted: &'b [u8],
-    walk: &'b crate::source_walk::FrameWalk<'a>,
+    walk: &'b FrameWalk<'a>,
     classmethod: bool,
     census: bool,
 }
@@ -488,7 +491,7 @@ struct MemberRenameScan<'a, 'b> {
 impl MemberRenameScan<'_, '_> {
     fn record_selected_request(
         &self,
-        selected: &crate::receiver_identity::RetainedReceiverMethod<'_>,
+        selected: &receiver_identity::RetainedReceiverMethod<'_>,
         words: &[tcl_lexer::NativeWord],
         requests: &mut Vec<(SignatureSourceNameInput, NameBytes)>,
     ) -> Result<(), OriginalMemberRenameRefusal> {
@@ -520,7 +523,7 @@ impl MemberRenameScan<'_, '_> {
         }
         let input = selected.original_selector_input();
         if input.original_word_key().is_none()
-            || !crate::original_name_edit::original_input_matches_source(
+            || !original_name_edit::original_input_matches_source(
                 document.source,
                 document.analysis,
                 input,
@@ -643,7 +646,7 @@ impl MemberRenameScan<'_, '_> {
             return Err(OriginalMemberRenameRefusal::IncompleteFamily);
         }
         if input.original_word_key().is_none()
-            || !crate::original_name_edit::original_input_matches_source(
+            || !original_name_edit::original_input_matches_source(
                 document.source,
                 document.analysis,
                 &input,
@@ -684,25 +687,22 @@ impl MemberRenameScan<'_, '_> {
         else {
             return Ok(false);
         };
-        let next = crate::original_invocation::source_registry_words(
-            document.source,
-            document.analysis,
-            command,
-        )
-        .and_then(|selected| {
-            selected.with_source_schema(&context, |schema| {
-                schema
-                    .semantics
-                    .traits
-                    .contains(tcl_registry::Traits::TCLOO_NEXT_CHAIN)
-                    && schema
-                        .authored_source_descriptors()
-                        .command
-                        .implementation_namespace
-                        .is_none()
-            })
-        })
-        .unwrap_or(false);
+        let next =
+            original_invocation::source_registry_words(document.source, document.analysis, command)
+                .and_then(|selected| {
+                    selected.with_source_schema(&context, |schema| {
+                        schema
+                            .semantics
+                            .traits
+                            .contains(tcl_registry::Traits::TCLOO_NEXT_CHAIN)
+                            && schema
+                                .authored_source_descriptors()
+                                .command
+                                .implementation_namespace
+                                .is_none()
+                    })
+                })
+                .unwrap_or(false);
         if !next {
             return Ok(false);
         }
@@ -777,7 +777,7 @@ impl MemberRenameScan<'_, '_> {
             .source_binding()
             .ok_or(OriginalMemberRenameRefusal::IncompleteCoverage)?;
         if let Some(selected) =
-            crate::receiver_identity::method_at_command(document.analysis, document.source, command)
+            receiver_identity::method_at_command(document.analysis, document.source, command)
         {
             self.record_selected_request(&selected, &words, requests)?;
             return Ok(());
@@ -847,7 +847,7 @@ impl MemberRenameScan<'_, '_> {
         let old = method.original_name_input();
         for word in words.iter().skip(1) {
             for name in [old.bytes(), wanted] {
-                let mentions = crate::original_declaration::word_member_mentions(
+                let mentions = member_census::word_member_mentions(
                     document.source,
                     word,
                     name,
@@ -874,7 +874,7 @@ fn requests(
     wanted: &[u8],
     (classmethod, census): (bool, bool),
 ) -> Result<Vec<(SignatureSourceNameInput, NameBytes)>, OriginalMemberRenameRefusal> {
-    let walk = crate::source_walk::FrameWalk::new(document.source, document.analysis)
+    let walk = FrameWalk::new(document.source, document.analysis)
         .ok_or(OriginalMemberRenameRefusal::IncompleteCoverage)?;
     let definitions = family
         .records
@@ -898,9 +898,8 @@ fn requests(
             })
             .collect()
     };
-    let syntax =
-        crate::source_structure::SourceSyntaxStructure::capture(document.source, document.analysis)
-            .ok_or(OriginalMemberRenameRefusal::IncompleteCoverage)?;
+    let syntax = SourceSyntaxStructure::capture(document.source, document.analysis)
+        .ok_or(OriginalMemberRenameRefusal::IncompleteCoverage)?;
     let mut pending: Vec<PendingRegion> = vec![(0, document.source.len(), 0, None)];
     let mut visited = HashSet::new();
     let scan = MemberRenameScan {
@@ -916,7 +915,7 @@ fn requests(
     };
     while let Some(region) = pending.pop() {
         let (start, end, depth, owner) = region;
-        if crate::dispatch_regions::MAX_DISPATCH_SCAN_DEPTH.exceeded(depth)
+        if dispatch_regions::MAX_DISPATCH_SCAN_DEPTH.exceeded(depth)
             || start > end
             || end > document.source.len()
         {
@@ -959,7 +958,7 @@ fn census_requests(
     let properties = original_source_self_property_references(document.source, document.analysis)?;
     let old = method.original_name_input();
     let covered = |name| {
-        crate::original_declaration::complete_member_name_census(
+        member_census::complete_member_name_census(
             name,
             old.policy().string_protocol(),
             document.source,
@@ -1032,7 +1031,8 @@ fn census_requests(
 
 /// Original declaration name extents of the instance family a member rename
 /// edits together, for consumers that join the family's reference sets.
-pub(crate) fn original_member_family_spans(
+#[must_use]
+pub fn original_member_family_spans(
     document: OriginalDeclarationDocument<'_>,
     identity: &OriginalDeclarationIdentity,
 ) -> Vec<Span> {
@@ -1065,7 +1065,8 @@ pub(crate) fn original_member_family_spans(
 /// The complete single-document selector occurrences of an instance member
 /// whose family is the member alone, proved by the walk that plans its
 /// rename. A member with overrides or an unproved walk has no census here.
-pub(crate) fn original_member_occurrence_census(
+#[must_use]
+pub fn original_member_occurrence_census(
     document: OriginalDeclarationDocument<'_>,
     identity: &OriginalDeclarationIdentity,
 ) -> Option<Vec<Span>> {
@@ -1092,10 +1093,7 @@ pub(crate) fn original_member_occurrence_census(
         .iter()
         .filter(|(input, _)| input != declaration)
         .map(|(input, _)| {
-            crate::original_name_edit::original_static_name_value_span(
-                input,
-                0..input.bytes().len(),
-            )
+            original_name_edit::original_static_name_value_span(input, 0..input.bytes().len())
         })
         .collect::<Option<Vec<_>>>()?;
     spans.sort_by_key(|span| (span.start(), span.end()));
@@ -1111,14 +1109,9 @@ fn mentions_member(
     wanted: &[u8],
 ) -> Result<bool, OriginalMemberRenameRefusal> {
     for name in [old.bytes(), wanted] {
-        if !crate::original_declaration::word_member_mentions(
-            source,
-            word,
-            name,
-            old.policy().string_protocol(),
-        )
-        .ok_or(OriginalMemberRenameRefusal::IncompleteCoverage)?
-        .is_empty()
+        if !member_census::word_member_mentions(source, word, name, old.policy().string_protocol())
+            .ok_or(OriginalMemberRenameRefusal::IncompleteCoverage)?
+            .is_empty()
         {
             return Ok(true);
         }
@@ -1254,25 +1247,21 @@ fn consumer_requests(
     let mut touched = false;
     let mut refusal = None;
     let proved = std::cell::RefCell::new(HashSet::new());
-    let visit = crate::executable_regions::visit_checked_analysis_executable_commands_proving(
+    let visit = executable_regions::visit_checked_analysis_executable_commands_proving(
         document.source,
         document.analysis,
         &mut |command, _, _| {
-            let class_dispatch = crate::receiver_identity::class_at_command_head(
+            let class_dispatch = receiver_identity::class_at_command_head(
                 document.analysis,
                 document.source,
                 command,
             )
             .is_some()
-                || crate::receiver_identity::class_command_at(
-                    document.analysis,
-                    document.source,
-                    command,
-                );
+                || receiver_identity::class_command_at(document.analysis, document.source, command);
             if class_dispatch {
                 proved.borrow_mut().insert(command.span);
             }
-            let Some(foreign) = crate::receiver_identity::foreign_method_at_command(
+            let Some(foreign) = receiver_identity::foreign_method_at_command(
                 document.analysis,
                 document.source,
                 command,
@@ -1288,12 +1277,8 @@ fn consumer_requests(
                     refusal = Some(OriginalMemberRenameRefusal::IncompleteCoverage);
                     return true;
                 }
-                if crate::receiver_identity::method_at_command(
-                    document.analysis,
-                    document.source,
-                    command,
-                )
-                .is_none()
+                if receiver_identity::method_at_command(document.analysis, document.source, command)
+                    .is_none()
                     && command
                         .texts
                         .first()
@@ -1318,7 +1303,7 @@ fn consumer_requests(
                 return false;
             }
             if foreign.selector_input().original_word_key().is_none()
-                || !crate::original_name_edit::original_input_matches_source(
+                || !original_name_edit::original_input_matches_source(
                     document.source,
                     document.analysis,
                     foreign.selector_input(),
@@ -1337,7 +1322,7 @@ fn consumer_requests(
     if let Some(refusal) = refusal {
         return Err(refusal);
     }
-    if touched && visit != crate::executable_regions::PotentialSourceVisit::Complete {
+    if touched && visit != executable_regions::PotentialSourceVisit::Complete {
         return Err(OriginalMemberRenameRefusal::IncompleteCoverage);
     }
     Ok(requests)
@@ -1347,7 +1332,7 @@ fn document_edits(
     document: OriginalDeclarationDocument<'_>,
     requests: &[(SignatureSourceNameInput, NameBytes)],
 ) -> Result<Vec<WorkspaceTextEdit>, OriginalMemberRenameRefusal> {
-    let edits = crate::original_name_edit::original_name_input_edits(
+    let edits = original_name_edit::original_name_input_edits(
         &SourceImage::document(document.source),
         requests,
     )
@@ -1726,12 +1711,12 @@ fn changes_default_visibility(
 /// A relation or visibility member whose words this rename handles elsewhere.
 fn inert_definition_member(
     document: OriginalDeclarationDocument<'_>,
-    syntax: &crate::source_structure::SourceSyntaxStructure,
+    syntax: &SourceSyntaxStructure,
     command: &tcl_source::segment::SegmentedCommand,
     words: &[tcl_lexer::NativeWord],
 ) -> bool {
-    crate::original_declaration::class_relation_member(syntax, command)
-        || crate::original_declaration::class_visibility_member(syntax, command)
+    member_census::class_relation_member(syntax, command)
+        || member_census::class_visibility_member(syntax, command)
             && recorded_visibility_words(document, words.get(1..).unwrap_or_default())
 }
 
@@ -1825,14 +1810,14 @@ pub fn original_member_prepare_span_in(
             .clone()
     } else {
         let selected =
-            crate::receiver_identity::method_at_cursor(document.analysis, document.source, cursor)
+            receiver_identity::method_at_cursor(document.analysis, document.source, cursor)
                 .ok_or(OriginalMemberRenameRefusal::IncompleteCoverage)?;
         if !same_member(selected.metadata(), method, classmethod) {
             return Err(OriginalMemberRenameRefusal::IncompleteFamily);
         }
         selected.original_selector_input().clone()
     };
-    crate::original_name_edit::original_static_name_value_span(&input, 0..input.bytes().len())
+    original_name_edit::original_static_name_value_span(&input, 0..input.bytes().len())
         .ok_or(OriginalMemberRenameRefusal::UneditableInput)
 }
 
@@ -1843,14 +1828,14 @@ fn consumer_selector_at(
     classmethod: bool,
 ) -> Result<SignatureSourceNameInput, OriginalMemberRenameRefusal> {
     let mut selected = None;
-    crate::executable_regions::visit_analysis_executable_commands(
+    executable_regions::visit_analysis_executable_commands(
         document.source,
         document.analysis,
         &mut |command, _, _| {
             if !(command.span.start() <= cursor && cursor <= command.span.end()) {
                 return false;
             }
-            if let Some(foreign) = crate::receiver_identity::foreign_method_at_command(
+            if let Some(foreign) = receiver_identity::foreign_method_at_command(
                 document.analysis,
                 document.source,
                 command,

@@ -27,10 +27,14 @@ use super::{
     reject_selected_command_link_coverage,
 };
 use super::{coverage_trace, require_coverage, trace_coverage_document};
-use crate::original_source_views::OriginalSourceViewDocument;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::command_binding::OriginalSingleSourceCutSurvey;
 use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
+use tcl_compiler::source_graph::reference_matches_declaration;
+use tcl_ide_model::dispatch_regions;
+use tcl_ide_model::original_context::CurrentSourceContext;
+use tcl_ide_model::source_walk::FrameWalk;
+use tcl_ide_names::original_source_views::OriginalSourceViewDocument;
 use tcl_source::segment::SegmentedCommand;
 
 pub(super) struct SourceCoverage<'a> {
@@ -56,7 +60,7 @@ fn unique_view<'a, 'v>(
     if selected.next().is_some() {
         return Err(OriginalCommandRenameRefusal::AmbiguousOwner);
     }
-    crate::original_context::CurrentSourceContext::capture(first.document.source, analysis)
+    CurrentSourceContext::capture(first.document.source, analysis)
         .ok_or(OriginalCommandRenameRefusal::StaleSource)?;
     Ok(first)
 }
@@ -250,11 +254,8 @@ impl<'a> OriginalInheritedDeclarationSelection<'a> {
         {
             return Err(OriginalCommandRenameRefusal::StaleSource);
         }
-        crate::original_context::CurrentSourceContext::capture(
-            inherited.source,
-            inherited.analysis,
-        )
-        .ok_or(OriginalCommandRenameRefusal::StaleSource)?;
+        CurrentSourceContext::capture(inherited.source, inherited.analysis)
+            .ok_or(OriginalCommandRenameRefusal::StaleSource)?;
         let std::ops::ControlFlow::Break(Some(identity)) =
             super::select_in_documents(&[inherited], cursor_uri, cursor)
         else {
@@ -389,7 +390,7 @@ impl<'a> Task<'a> {
     }
     fn nested(
         document: OriginalDeclarationDocument<'a>,
-        walk: &crate::source_walk::FrameWalk<'a>,
+        walk: &FrameWalk<'a>,
         (start, end, depth): (usize, usize, u32),
         purpose: Purpose,
     ) -> Result<Self, OriginalCommandRenameRefusal> {
@@ -407,7 +408,7 @@ impl<'a> Task<'a> {
     }
     fn tokens(
         &self,
-        walk: &crate::source_walk::FrameWalk<'a>,
+        walk: &FrameWalk<'a>,
         command: &SegmentedCommand,
     ) -> Result<tcl_compiler::command_binding::ir::CommandTokens, OriginalCommandRenameRefusal>
     {
@@ -469,7 +470,7 @@ impl<'a> SourceCut<'a> {
                 Task::issued(self.prefix, self.survey.prefix_commands(), Purpose::Prefix),
             ]
         } else {
-            let walk = crate::source_walk::FrameWalk::new(self.child.source, self.child.analysis)
+            let walk = FrameWalk::new(self.child.source, self.child.analysis)
                 .ok_or(OriginalCommandRenameRefusal::IncompleteCoverage)?;
             vec![Task::issued(
                 self.child,
@@ -483,7 +484,7 @@ impl<'a> SourceCut<'a> {
         };
         let mut visited = HashSet::new();
         while let Some(task) = output.pending.pop() {
-            if crate::dispatch_regions::MAX_DISPATCH_SCAN_DEPTH.exceeded(task.depth) {
+            if dispatch_regions::MAX_DISPATCH_SCAN_DEPTH.exceeded(task.depth) {
                 return Err(OriginalCommandRenameRefusal::IncompleteCoverage);
             }
             if !visited.insert(task.key()) {
@@ -493,7 +494,7 @@ impl<'a> SourceCut<'a> {
             reject_readonly_math_references(task.document, &context.owner, context.declaration)
                 .inspect_err(|_| coverage_trace(0, "cut.math"))?;
             let walk = require_coverage(
-                crate::source_walk::FrameWalk::new(task.document.source, task.document.analysis),
+                FrameWalk::new(task.document.source, task.document.analysis),
                 0,
                 "cut.frame",
             )?;
@@ -547,7 +548,7 @@ impl<'a> SourceCut<'a> {
     fn command_requests(
         &self,
         task: &Task<'a>,
-        walk: &crate::source_walk::FrameWalk<'a>,
+        walk: &FrameWalk<'a>,
         command: &SegmentedCommand,
         context: &RequestContext<'_, 'a>,
         output: &mut Output<'a>,
@@ -648,7 +649,7 @@ struct CommandSubject<'a> {
 fn queue_cut_declaration<'a>(
     survey: &OriginalSingleSourceCutSurvey<'_>,
     task: &Task<'a>,
-    walk: &crate::source_walk::FrameWalk<'a>,
+    walk: &FrameWalk<'a>,
     command: &SegmentedCommand,
     output: &mut Output<'a>,
 ) -> Result<bool, OriginalCommandRenameRefusal> {
@@ -707,13 +708,7 @@ impl SourceCut<'_> {
                 owner
                     .analysis
                     .original_procedure_declarations()
-                    .any(|declaration| {
-                        crate::original_declaration::reference_matches_declaration(
-                            reference,
-                            declaration,
-                            false,
-                        )
-                    })
+                    .any(|declaration| reference_matches_declaration(reference, declaration, false))
             })
         {
             coverage_trace(offset, "cut.direct-procedure-owner");
@@ -728,7 +723,7 @@ impl SourceCut<'_> {
 fn collect_command_regions<'a>(
     cut: &SourceCut<'_>,
     task: &Task<'a>,
-    walk: &crate::source_walk::FrameWalk<'a>,
+    walk: &FrameWalk<'a>,
     command: &SegmentedCommand,
     subject: &CommandSubject<'_>,
     output: &mut Output<'a>,
@@ -801,7 +796,7 @@ impl<'a> Output<'a> {
     fn nested(
         &mut self,
         parent: &Task<'a>,
-        walk: &crate::source_walk::FrameWalk<'a>,
+        walk: &FrameWalk<'a>,
         regions: Vec<(usize, usize, u32)>,
         purpose: Purpose,
     ) -> Result<(), OriginalCommandRenameRefusal> {

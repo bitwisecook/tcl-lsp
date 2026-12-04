@@ -971,20 +971,7 @@ fn rename_namespace_at(
     crate::namespace_rename::namespace_rename_edits(source, dialect, analysis, &cell, new_name).ok()
 }
 
-/// A rename edit targeting a specific document, expressed as a
-/// byte span (the caller resolves it to an LSP range against
-/// that document's source).  Used for cross-document rename,
-/// where the core provider can't see sibling documents'
-/// sources.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct WorkspaceTextEdit {
-    /// Document the edit applies to.
-    pub uri: String,
-    /// Byte span in `uri`'s source to replace.
-    pub span: tcl_lexer::Span,
-    /// Replacement text.
-    pub new_text: String,
-}
+pub use tcl_ide_edit::WorkspaceTextEdit;
 
 /// Return the namespace prefix of a qualified name — everything
 /// before the final `::`.  `"::myns::greet"` → `"::myns"`;
