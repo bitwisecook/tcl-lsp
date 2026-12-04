@@ -162,7 +162,6 @@ LSP_OPS = (
     "completion",
     "hover",
     "code-lens",
-    "code-action",
     "symbols",
     "diagnostics",
 )
@@ -2398,7 +2397,7 @@ def build_parser() -> argparse.ArgumentParser:
     lsp = sub.add_parser(
         "lsp", parents=[common, lsp_common], help="one LSP request, normalised"
     )
-    lsp.add_argument("op", choices=LSP_OPS)
+    lsp.add_argument("op", choices=(*LSP_OPS, "code-action"))
     lsp.add_argument("file")
     lsp.add_argument("pos", nargs="*", metavar="LINE0 COL0", help="0-based position")
     lsp.add_argument("--at", help="locate the position by this text (0-based result)")
