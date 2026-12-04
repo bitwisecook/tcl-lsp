@@ -197,3 +197,8 @@ Workspace Clippy with `--all-targets -- -D warnings` passed at
 `make xtask-gates` checks passed. The comparison against `1a63110b`
 reports zero new gate failures. The latest native integration comparison
 and the WASI host check remain open.
+
+The browser and WASI workflow now selects changes in the shared session,
+LSP session and all five handler crates. The workflow case matches both
+source and manifest changes for every new owner. Native archive path and
+partition checks and the WASI build-profile check pass.
