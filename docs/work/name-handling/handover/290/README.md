@@ -366,3 +366,23 @@ The workspace crate installs the index's source resolver, resolves source
 and entry-point paths through the documents crate's URI projection, and
 partitions watched-file batches. The transport registers watchers, admits
 changed paths and publishes the resulting source transactions.
+
+At `99d5c1c0`, workspace Clippy passed with `--all-targets -- -D warnings`.
+`cargo xtask crate-layer --write` checked 358 crates, 319 generated bans and
+48 exceptions and left `deny.toml` byte-identical. All 50 `make xtask-gates`
+checks passed with zero added failures against `2e1941cd` and `1a63110b`.
+The workspace handler's normal dependency count is now 117. The other
+counts in the table are unchanged.
+
+The focused protocol run at `3a6a9811a` passed 29 handler cases and failed
+the workspace-symbol case in item 597. The repeated selection at
+`b36f0736e` passed all 30 handler cases. Command advertisement, unsupported
+command responses and both diagnostics scheduling tests passed at both
+revisions. [Earlier run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47311774998) · [Repeat](https://github.com/bitwisecook/tcl-lsp/actions/runs/47311943621)
+
+The completed Core targets at `2a7f57ca4` and `3a6a9811a` each report
+1,554 passes and the same 628 failing names as `ebb828fc8` in those targets.
+Item 598 records the `core_units` abort that left both comparisons
+incomplete. Two database cases needed the pinned Tcllib corpus in the
+hosted setup. Provisioning now includes that corpus in all three native
+suite jobs. The exact `99d5c1c0` suite comparison is running.
