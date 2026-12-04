@@ -18,12 +18,12 @@
 
 //! Variable renames whose edits are conditional on the client's confirmation.
 
-use super::file_rename::FileRenameInputSnapshot;
 use super::{
     Arc, Backend, ControlFlow, DocumentPathAdmission, DocumentState, FreshAnalysisSeed,
     InitializeParams, Position, PrepareRenameResponse, Range, TextEdit, Uri, WorkspaceEdit,
     WorkspaceRenameCaller, WorkspaceSourcePlanToken, core_rename, jsonrpc, lift_lsp_range,
 };
+use tcl_lsp_session::file_rename_publication::FileRenameInputSnapshot;
 
 impl Backend {
     pub(in super::super) async fn conditional_variable_prepare_tier(
@@ -41,7 +41,11 @@ impl Backend {
             return Ok(ControlFlow::Continue(()));
         }
         let source_plan = self.capture_workspace_source_plan().await;
-        let Some(inputs) = self.file_rename_input_snapshot().await else {
+        let Some(inputs) = self
+            .session
+            .file_rename_input_snapshot(&self.diag_inputs_epoch)
+            .await
+        else {
             return Ok(ControlFlow::Break(None));
         };
         let seed = self
@@ -113,7 +117,11 @@ impl Backend {
             let Some(version) = doc.version else {
                 return Ok(ControlFlow::Break(None));
             };
-            let Some(inputs) = self.file_rename_input_snapshot().await else {
+            let Some(inputs) = self
+                .session
+                .file_rename_input_snapshot(&self.diag_inputs_epoch)
+                .await
+            else {
                 return Ok(ControlFlow::Break(None));
             };
             let seed = self
@@ -253,11 +261,17 @@ impl Backend {
         }
         let site = "conditional_variable_source_currency";
         loop {
-            let guards = match self.try_file_rename_publication_guards(inputs, site) {
+            let guards = match self.session.try_file_rename_publication_guards(
+                inputs,
+                &self.diag_inputs_epoch,
+                site,
+            ) {
                 Ok(Some(guards)) => guards,
                 Ok(None) => return None,
                 Err(wait) => {
-                    self.wait_for_file_rename_publication(wait, site).await;
+                    self.session
+                        .wait_for_file_rename_publication(wait, site)
+                        .await;
                     continue;
                 }
             };

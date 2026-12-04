@@ -34,6 +34,7 @@ pub mod document_store;
 pub mod edit_order;
 pub mod environment_notice;
 pub mod factory_sources;
+pub mod file_rename_publication;
 pub mod fresh_analysis_cache;
 pub mod pack_state;
 pub mod path_glob;

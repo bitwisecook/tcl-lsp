@@ -351,7 +351,11 @@ impl Backend {
         &self,
         params: RenameFilesParams,
     ) -> jsonrpc::Result<Option<WorkspaceEdit>> {
-        let Some(inputs) = self.file_rename_input_snapshot().await else {
+        let Some(inputs) = self
+            .session
+            .file_rename_input_snapshot(&self.diag_inputs_epoch)
+            .await
+        else {
             return Ok(None);
         };
         // Workspace-wide file operation: gate on the process-global
