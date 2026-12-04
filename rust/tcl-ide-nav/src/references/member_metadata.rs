@@ -21,6 +21,7 @@
 use std::collections::{BTreeSet, VecDeque};
 use tcl_compiler::analyser::{AnalysisResult, ClassDef};
 use tcl_compiler::registry_invocation::{OriginalSourceScriptBody, source_structure};
+use tcl_ide_model::dispatch_regions::MAX_DISPATCH_SCAN_DEPTH;
 use tcl_lexer::{LexerConfig, SourceImage, Span};
 use tcl_registry::model::ContextRegistry;
 
@@ -32,7 +33,11 @@ struct MemberReferenceScan<'a> {
     context: std::sync::Arc<ContextRegistry>,
 }
 
-pub(super) fn spans(
+/// Readonly original definition metadata operands naming this source class's
+/// method. Genuine class-factory/configuration correspondence and retained
+/// vocabulary locate hazards; native worker/allocation receipts authorise edits.
+#[must_use]
+pub fn member_reference_spans(
     source: &str,
     analysis: &AnalysisResult,
     dialect: &'static tcl_dialect::DialectProfile,
@@ -42,7 +47,10 @@ pub(super) fn spans(
     inventory(source, analysis, dialect, class, method).map_or_default(|(spans, _)| spans)
 }
 
-pub(super) fn checked_spans(
+/// Complete readonly source hazard inventory. `None` retains unavailable
+/// class/body/selector coverage; it cannot license a rename through emptiness.
+#[must_use]
+pub fn member_reference_inventory(
     source: &str,
     analysis: &AnalysisResult,
     dialect: &'static tcl_dialect::DialectProfile,
@@ -110,7 +118,7 @@ impl MemberReferenceScan<'_> {
     }
 
     fn collect(&self, config: LexerConfig) -> (Vec<Span>, bool) {
-        let Some(structure) = crate::source_structure::SourceStructure::capture(
+        let Some(structure) = tcl_ide_model::source_structure::SourceStructure::capture(
             self.source,
             Some(self.analysis),
             config,
@@ -166,7 +174,7 @@ impl MemberReferenceScan<'_> {
         let mut visited = BTreeSet::new();
         let mut spans = BTreeSet::new();
         while let Some((parent, region, depth)) = pending.pop_front() {
-            if super::MAX_DISPATCH_SCAN_DEPTH.exceeded(depth) {
+            if MAX_DISPATCH_SCAN_DEPTH.exceeded(depth) {
                 complete = false;
                 continue;
             }

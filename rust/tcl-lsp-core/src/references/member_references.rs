@@ -18,7 +18,6 @@
 
 //! Class-member declarations and their reference spans: member bodies, member selection and inherited call sites.
 
-use super::member_metadata;
 use super::next_dispatch::method_next_dispatch_spans;
 use super::self_dispatch_scan::scan_my_method_sites;
 use tcl_compiler::analyser::AnalysisResult;
@@ -314,29 +313,4 @@ pub(super) fn find_class_member_references(
         None,
     );
     Some((member_span, call_spans))
-}
-
-/// Readonly original definition metadata operands naming this source class's
-/// method. Genuine class-factory/configuration correspondence and retained
-/// vocabulary locate hazards; native worker/allocation receipts authorise edits.
-pub(crate) fn member_reference_spans(
-    source: &str,
-    analysis: &AnalysisResult,
-    dialect: &'static tcl_dialect::DialectProfile,
-    class_def: &tcl_compiler::analyser::types::ClassDef,
-    method: &str,
-) -> Vec<tcl_lexer::Span> {
-    member_metadata::spans(source, analysis, dialect, class_def, method)
-}
-
-/// Complete readonly source hazard inventory. `None` retains unavailable
-/// class/body/selector coverage; it cannot license a rename through emptiness.
-pub(crate) fn member_reference_inventory(
-    source: &str,
-    analysis: &AnalysisResult,
-    dialect: &'static tcl_dialect::DialectProfile,
-    class_def: &tcl_compiler::analyser::types::ClassDef,
-    method: &str,
-) -> Option<Vec<tcl_lexer::Span>> {
-    member_metadata::checked_spans(source, analysis, dialect, class_def, method)
 }
