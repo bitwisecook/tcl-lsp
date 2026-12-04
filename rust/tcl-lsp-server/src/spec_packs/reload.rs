@@ -26,11 +26,11 @@ use tower_lsp_server::ls_types::MessageType;
 
 use super::{
     LoadedPackConfiguration, PackConfigurationPublication, PackFilesRead, PackReloadSourceViews,
-    PublishedPackSet, ReloadTrigger, SpecPacksReloaded,
+    PublishedPackSet, ReloadTrigger,
 };
+use crate::client_sink::{Refresh, bounded_client_request};
 use crate::diagnostics::sync_evaluator_epoch;
 use crate::documents::DocumentSourceResult;
-use crate::protocol::{FoldingRangeRefreshRequest, bounded_client_request};
 use crate::semantic_tokens::SemanticTokensRefreshReason;
 use crate::tracked_locks::TrackedMutex;
 use crate::uri_norm::DocumentPath as _;
@@ -398,7 +398,7 @@ impl Backend {
             self.client
                 .log_message(
                     MessageType::WARNING,
-                    "SpecTcl pack load failed; keeping the previously loaded packs",
+                    "SpecTcl pack load failed; keeping the previously loaded packs".to_owned(),
                 )
                 .await;
             return Ok(false);
@@ -637,10 +637,8 @@ impl Backend {
             // earlier per-stream refresh ask still describes what is on screen.
             self.semantic_tokens_refresh_asked.lock().await.clear();
             self.request_semantic_tokens_retry(SemanticTokensRefreshReason::PackReload);
-            let _ =
-                bounded_client_request(self.client.send_request::<FoldingRangeRefreshRequest>(()))
-                    .await;
-            let _ = bounded_client_request(self.client.code_lens_refresh()).await;
+            let _ = bounded_client_request(self.client.refresh(Refresh::FoldingRanges)).await;
+            let _ = bounded_client_request(self.client.refresh(Refresh::CodeLens)).await;
         }
 
         // Tell the client the reload is finished. A client that reacts to the
@@ -654,10 +652,7 @@ impl Backend {
         // changed" is exactly what a racing client needs to hear to stop
         // waiting.
         self.client
-            .send_notification::<SpecPacksReloaded>(serde_json::json!({
-                "changed": changed,
-                "pack_file_extensions": self.pack_file_extension_report().await,
-            }))
+            .spec_packs_reloaded(changed, self.pack_file_extension_report().await)
             .await;
 
         Ok(())

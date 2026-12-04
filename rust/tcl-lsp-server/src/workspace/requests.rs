@@ -276,7 +276,7 @@ impl Backend {
             .is_enabled("workspaceSymbols")
         {
             diagnostic.record("endpoint.disabled", &[]);
-            diagnostic.emit(&self.client, "none").await;
+            diagnostic.emit(self.client.as_ref(), "none").await;
             return Ok(None);
         }
         // Answered from the workspace index, not from the open-document map.
@@ -325,7 +325,7 @@ impl Backend {
         .map_err(Into::into);
         diagnostic
             .emit(
-                &self.client,
+                self.client.as_ref(),
                 match &result {
                     Ok(Some(_)) => "some",
                     Ok(None) => "none",

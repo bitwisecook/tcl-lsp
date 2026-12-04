@@ -22,12 +22,12 @@ use std::collections::HashSet;
 use std::ops::ControlFlow;
 use std::sync::Arc;
 
+use ls_types::{MessageType, Uri};
 use tcl_compiler::analyser::{Analyser, AnalysisResult, NonAsciiMode};
 use tcl_registry::CommandRegistry;
-use tower_lsp_server::Client;
-use tower_lsp_server::ls_types::{MessageType, Uri};
 
 use super::SalsaAnalysisCtx;
+use crate::client_sink::ClientSink;
 use crate::configuration::ResourceAnalyserInputs;
 use crate::recovery_source::{RecoveryWidenCtx, compute_recovery_analysis};
 use crate::tracked_locks::{TrackedMutex, cancellable_catch};
@@ -111,7 +111,7 @@ pub(in super::super) fn original_document_is_complete(
 /// for a *lift*-worker panic; the analysis worker says the same thing rather
 /// than failing quietly.
 pub(in super::super) async fn report_analysis_worker_panic(
-    client: &Client,
+    client: &dyn ClientSink,
     uri: &Uri,
     stage: &str,
     err: &crate::rt::JoinError,
@@ -158,7 +158,7 @@ pub(in super::super) async fn sync_evaluator_epoch(db: &TrackedMutex<tcl_lsp_db:
 /// latest state), `Break(true)` on a deterministic worker panic (settle rather
 /// than livelock the debounce loop).
 pub(in super::super) async fn compute_base_analysis(
-    client: &Client,
+    client: &dyn ClientSink,
     ctx: &SalsaAnalysisCtx<'_>,
     disabled: &HashSet<String>,
     extra_commands: &HashSet<String>,
@@ -178,7 +178,7 @@ pub(in super::super) async fn compute_base_analysis(
 }
 
 pub(in super::super) async fn compute_base_analysis_with_read_cancellations(
-    client: &Client,
+    client: &dyn ClientSink,
     ctx: &SalsaAnalysisCtx<'_>,
     disabled: &HashSet<String>,
     extra_commands: &HashSet<String>,

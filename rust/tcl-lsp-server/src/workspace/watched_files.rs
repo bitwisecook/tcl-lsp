@@ -27,11 +27,11 @@ use tower_lsp_server::ls_types::{
 };
 
 use super::source_files::{is_tcl_source, tcl_source_watch_glob};
+use crate::client_sink::bounded_client_request;
 use crate::diagnostics::PullDiagEntry;
 use crate::documents::{
     DocumentPathAdmission, DocumentPublication, DocumentSourceResult, DocumentSourceUnavailable,
 };
-use crate::protocol::bounded_client_request;
 use crate::source_publication::{AdmittedDiskBatch, DiskRemovalPolicy};
 use crate::spec_packs::ReloadTrigger;
 use crate::uri_norm::DocumentPath as _;

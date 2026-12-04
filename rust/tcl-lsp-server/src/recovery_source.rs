@@ -19,11 +19,12 @@
 //! Conditional parser recognition for incomplete documents.
 
 use super::{
-    AnalysisResult, Arc, Backend, Client, CommandRegistry, ControlFlow, HashSet, Mutex,
-    NonAsciiMode, PackageResolver, Path, PathBuf, PreparedCompletenessInput,
-    ResourceAnalyserInputs, RwLock, SalsaAnalysisCtx, TrackedRwLock, core_workspace_index,
-    defined_original_commands_from_analysis, provider_source, report_analysis_worker_panic,
+    AnalysisResult, Arc, Backend, CommandRegistry, ControlFlow, HashSet, Mutex, NonAsciiMode,
+    PackageResolver, Path, PathBuf, PreparedCompletenessInput, ResourceAnalyserInputs, RwLock,
+    SalsaAnalysisCtx, TrackedRwLock, core_workspace_index, defined_original_commands_from_analysis,
+    provider_source, report_analysis_worker_panic,
 };
+use crate::client_sink::ClientSink;
 use crate::uri_norm::DocumentPath as _;
 use provider_source::{ProviderCaptureInputs, ProviderSourceUnavailable};
 use tcl_ide_workspace::package_resolver::{
@@ -87,7 +88,7 @@ pub(super) struct RecoveryNameCache {
 }
 
 pub(super) async fn compute_recovery_analysis(
-    client: &Client,
+    client: &dyn ClientSink,
     ctx: &SalsaAnalysisCtx<'_>,
     disabled: &HashSet<String>,
     extra: &HashSet<String>,

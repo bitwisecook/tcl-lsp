@@ -47,10 +47,10 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
+use ls_types::{MessageActionItem, MessageType, ShowDocumentParams, Uri};
 use tcl_dialect::model::{EnvironmentDefinition, EnvironmentKind, Provenance};
-use tower_lsp_server::Client;
-use tower_lsp_server::ls_types::{MessageActionItem, MessageType, ShowDocumentParams, Uri};
 
+use crate::client_sink::{ClientSink, bounded_client_request};
 use crate::vfs::SourceStore;
 
 /// The KCS note *Learn more* opens.
@@ -275,7 +275,7 @@ impl EnvironmentNotice {
     /// client, and nothing it holds is a document or analyser lock.
     pub(crate) async fn offer(
         self: Arc<Self>,
-        client: Client,
+        client: Arc<dyn ClientSink>,
         definition: Arc<EnvironmentDefinition>,
     ) {
         self.wait_for_config().await;
@@ -299,19 +299,23 @@ impl EnvironmentNotice {
             .show_message_request(MessageType::INFO, text, Some(actions))
             .await;
         match reply {
-            Ok(Some(chosen)) if chosen.title == LEARN_MORE => self.learn_more(&client).await,
-            Ok(Some(chosen)) if chosen.title == DONT_SHOW_AGAIN => self.dismiss(&client, id).await,
+            Ok(Some(chosen)) if chosen.title == LEARN_MORE => {
+                self.learn_more(client.as_ref()).await
+            }
+            Ok(Some(chosen)) if chosen.title == DONT_SHOW_AGAIN => {
+                self.dismiss(client.as_ref(), id).await
+            }
             _ => {}
         }
     }
 
     /// Open the KCS note: an external `window/showDocument` when the client can
     /// show one, otherwise (or when it declines) the URL on the log channel.
-    async fn learn_more(&self, client: &Client) {
+    async fn learn_more(&self, client: &dyn ClientSink) {
         if self.show_document.load(Ordering::Relaxed)
             && let Ok(uri) = LEARN_MORE_URL.parse::<Uri>()
         {
-            let shown = crate::bounded_client_request(client.show_document(ShowDocumentParams {
+            let shown = bounded_client_request(client.show_document(ShowDocumentParams {
                 uri,
                 external: Some(true),
                 take_focus: None,
@@ -333,7 +337,7 @@ impl EnvironmentNotice {
     /// Record the dismissal in memory at once and on disk off the async
     /// thread; a failed write leaves one warning and the dismissal in force
     /// for the rest of the session.
-    async fn dismiss(self: &Arc<Self>, client: &Client, id: &str) {
+    async fn dismiss(self: &Arc<Self>, client: &dyn ClientSink, id: &str) {
         {
             let mut seen = self.seen.lock().unwrap_or_else(PoisonError::into_inner);
             if !seen.dismissed.iter().any(|known| known == id) {

@@ -22,11 +22,11 @@ use std::collections::{HashMap, VecDeque};
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use ls_types::{Diagnostic, MessageType, Uri};
 use tcl_registry::CommandRegistry;
 use tokio::sync::Mutex;
-use tower_lsp_server::Client;
-use tower_lsp_server::ls_types::{MessageType, Uri};
 
+use crate::client_sink::ClientSink;
 use crate::current_diagnostics::DiagnosticCompletionEntry;
 use crate::documents::DocumentPathAdmission;
 use crate::workspace_diagnostic_sources::WorkspaceDiagnosticSources;
@@ -41,7 +41,7 @@ use super::scheduling::deliver_diagnostics;
 /// global document map.
 pub(in super::super) struct PendingDiagnosticPublish {
     pub(in super::super) uri: Uri,
-    pub(in super::super) diagnostics: Vec<tower_lsp_server::ls_types::Diagnostic>,
+    pub(in super::super) diagnostics: Vec<Diagnostic>,
     pub(in super::super) version: Option<i32>,
     pub(in super::super) client_supports_pull: bool,
     announce: bool,
@@ -80,14 +80,14 @@ pub(in super::super) enum PackNoticeSourceOwner {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(in super::super) struct PackNoticeEntry {
-    pub(in super::super) diagnostic: tower_lsp_server::ls_types::Diagnostic,
+    pub(in super::super) diagnostic: Diagnostic,
     pub(in super::super) source: Arc<str>,
     pub(in super::super) owner: PackNoticeSourceOwner,
 }
 
 pub(in super::super) struct PreparedPackNotice {
     pub(in super::super) uri: Uri,
-    pub(in super::super) diagnostic: tower_lsp_server::ls_types::Diagnostic,
+    pub(in super::super) diagnostic: Diagnostic,
     pub(in super::super) source: Arc<str>,
     pub(in super::super) owner: PackNoticeSourceOwner,
     // Retain the original per-notice path array through the caller's map insert.
@@ -125,7 +125,7 @@ fn buffer_pack_notices(
     notices: &PackNoticePublication,
     uri: &Uri,
     buffer: &str,
-) -> Vec<tower_lsp_server::ls_types::Diagnostic> {
+) -> Vec<Diagnostic> {
     let Some(file) = notices.files.iter().find(|file| {
         file.tier != tcl_spectcl::Tier::StudioOverride
             && crate::canonical_file_uri(&file.path).as_ref() == Some(uri)
@@ -141,7 +141,7 @@ fn buffer_pack_notices(
 
 pub(in super::super) struct DiagnosticPublisher {
     pub(in super::super) completion: Mutex<HashMap<Uri, DiagnosticCompletionEntry>>,
-    pub(in super::super) client: Client,
+    pub(in super::super) client: Arc<dyn ClientSink>,
     pub(in super::super) state: std::sync::Mutex<DiagnosticMailboxState>,
     /// Current pack notices with their loader source and actual publication
     /// owners, rather than wire diagnostics keyed by URI alone.
@@ -151,7 +151,7 @@ pub(in super::super) struct DiagnosticPublisher {
 }
 
 impl DiagnosticPublisher {
-    pub(in super::super) fn new(client: Client) -> Self {
+    pub(in super::super) fn new(client: Arc<dyn ClientSink>) -> Self {
         Self {
             completion: Mutex::new(HashMap::new()),
             client,
@@ -167,8 +167,8 @@ impl DiagnosticPublisher {
     pub(in super::super) fn with_pack_notices(
         &self,
         context: PackNoticeContext<'_>,
-        diagnostics: Vec<tower_lsp_server::ls_types::Diagnostic>,
-    ) -> Vec<tower_lsp_server::ls_types::Diagnostic> {
+        diagnostics: Vec<Diagnostic>,
+    ) -> Vec<Diagnostic> {
         self.with_pack_notices_during(context, diagnostics, |diagnostics| diagnostics)
     }
 
@@ -177,8 +177,8 @@ impl DiagnosticPublisher {
     pub(in super::super) fn with_pack_notices_during<R>(
         &self,
         context: PackNoticeContext<'_>,
-        diagnostics: Vec<tower_lsp_server::ls_types::Diagnostic>,
-        publish: impl FnOnce(Vec<tower_lsp_server::ls_types::Diagnostic>) -> R,
+        diagnostics: Vec<Diagnostic>,
+        publish: impl FnOnce(Vec<Diagnostic>) -> R,
     ) -> R {
         self.with_pack_notices_and_sources_during(context, diagnostics, None, publish)
             .expect("empty required source set always admits base publication")
@@ -187,9 +187,9 @@ impl DiagnosticPublisher {
     pub(super) fn with_pack_notices_and_sources_during<R>(
         &self,
         context: PackNoticeContext<'_>,
-        diagnostics: Vec<tower_lsp_server::ls_types::Diagnostic>,
+        diagnostics: Vec<Diagnostic>,
         required: Option<&WorkspaceDiagnosticSources>,
-        publish: impl FnOnce(Vec<tower_lsp_server::ls_types::Diagnostic>) -> R,
+        publish: impl FnOnce(Vec<Diagnostic>) -> R,
     ) -> Option<R> {
         let PackNoticeContext {
             uri,
@@ -355,7 +355,7 @@ impl DiagnosticPublisher {
     pub(in super::super) fn enqueue(
         self: &Arc<Self>,
         uri: Uri,
-        diagnostics: Vec<tower_lsp_server::ls_types::Diagnostic>,
+        diagnostics: Vec<Diagnostic>,
         version: Option<i32>,
         client_supports_pull: bool,
         announce: bool,
@@ -369,7 +369,7 @@ impl DiagnosticPublisher {
     pub(in super::super) fn enqueue_assembled(
         self: &Arc<Self>,
         uri: Uri,
-        diagnostics: Vec<tower_lsp_server::ls_types::Diagnostic>,
+        diagnostics: Vec<Diagnostic>,
         version: Option<i32>,
         client_supports_pull: bool,
         announce: bool,
@@ -452,7 +452,7 @@ impl DiagnosticPublisher {
                     .await;
             }
             deliver_diagnostics(
-                &self.client,
+                self.client.as_ref(),
                 &publish.uri,
                 publish.diagnostics,
                 publish.version,

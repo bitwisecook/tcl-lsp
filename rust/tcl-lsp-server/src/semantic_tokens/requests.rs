@@ -98,7 +98,7 @@ impl Backend {
             // and an observer waiting on the marker must not be left waiting for
             // a decision that will never be made.
             log_range_convergence_settled(
-                &self.client,
+                self.client.as_ref(),
                 params.text_document.uri.as_str(),
                 false,
                 RangeSettleOutcome::NoAnalysis,
@@ -186,7 +186,7 @@ impl Backend {
                 // *this* request's decision would wait for a line that never
                 // comes.
                 log_range_convergence_settled(
-                    &self.client,
+                    self.client.as_ref(),
                     uri.as_str(),
                     false,
                     RangeSettleOutcome::Coalesced,
@@ -201,7 +201,8 @@ impl Backend {
             // recorded in `outcome`.
             let (refreshed, outcome) =
                 self.inline_range_settlement(served_enriched, had_analysis_handles);
-            log_range_convergence_settled(&self.client, uri.as_str(), refreshed, outcome).await;
+            log_range_convergence_settled(self.client.as_ref(), uri.as_str(), refreshed, outcome)
+                .await;
         }
 
         Ok(Some(SemanticTokensRangeResult::Tokens(LspSemanticTokens {

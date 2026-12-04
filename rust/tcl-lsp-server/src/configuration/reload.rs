@@ -26,8 +26,8 @@ use super::folder_settings::signature_help_disabled_commands;
 use super::setting_parsers::{collapse_inlay_alias, normalize_config_payload, read_ini_layer};
 use super::{FolderConfig, PolicyLayers};
 use crate::Backend;
+use crate::client_sink::{CLIENT_REQUEST_TIMEOUT, Refresh, bounded_client_request};
 use crate::documents::DocumentSourceResult;
-use crate::protocol::{CLIENT_REQUEST_TIMEOUT, FoldingRangeRefreshRequest, bounded_client_request};
 use crate::spec_packs::ReloadTrigger;
 use crate::uri_norm::DocumentPath as _;
 
@@ -389,11 +389,9 @@ impl Backend {
         // `features.folding` off) would otherwise leave stale folding ranges /
         // code lenses on screen.  Ask the client to refresh them.  Best-effort:
         // a client without refresh support rejects the request, which is
-        // harmless.  `foldingRange/refresh` (LSP 3.18) is not in ls-types, so it
-        // is sent through a locally-defined request type.
-        let _ = bounded_client_request(self.client.send_request::<FoldingRangeRefreshRequest>(()))
-            .await;
-        let _ = bounded_client_request(self.client.code_lens_refresh()).await;
+        // harmless.
+        let _ = bounded_client_request(self.client.refresh(Refresh::FoldingRanges)).await;
+        let _ = bounded_client_request(self.client.refresh(Refresh::CodeLens)).await;
 
         Ok(())
     }
