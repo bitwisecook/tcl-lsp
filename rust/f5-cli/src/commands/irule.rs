@@ -1178,7 +1178,7 @@ fn run_format(
                 &entry.source,
                 &config,
                 registry.facts(),
-                tcl_cli_support::environment::analyse_for_formatting,
+                tcl_cli_support::environment::analyse_with_input,
             );
             edits
                 .into_iter()

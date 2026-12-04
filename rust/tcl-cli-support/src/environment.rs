@@ -98,10 +98,9 @@ pub fn context_for_dialect(name: &str) -> &'static ResolvedContext {
     tcl_registry::model::static_document_context_for(name)
 }
 
-/// Analyse a fresh document for CLI formatting with the input and source
-/// supplied by the formatter after its source budget check.
+/// Analyse source with the exact grammar and registry supplied by the caller.
 #[must_use]
-pub fn analyse_for_formatting(source: &str, input: &ResolvedAnalysisInput) -> AnalysisResult {
+pub fn analyse_with_input(source: &str, input: &ResolvedAnalysisInput) -> AnalysisResult {
     Analyser::new()
         .with_resolved_input(input.clone())
         .analyse(source, input.analyser_profile().name)

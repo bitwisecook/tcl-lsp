@@ -208,7 +208,11 @@ fn collect_rename_edits(
             continue;
         };
         let Ok(plan) = tcl_ide_edit::variable_rename::original_variable_rename_edits(
-            source, analysis, symbol, &short,
+            source,
+            analysis,
+            symbol,
+            &short,
+            &tcl_cli_support::environment::analyse_with_input,
         ) else {
             continue;
         };

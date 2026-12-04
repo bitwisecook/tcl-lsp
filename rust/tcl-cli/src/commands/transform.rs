@@ -103,7 +103,7 @@ pub fn run_format(
                 &document.source,
                 &config,
                 registry.facts(),
-                tcl_cli_support::environment::analyse_for_formatting,
+                tcl_cli_support::environment::analyse_with_input,
             ))
         })
         .collect::<anyhow::Result<Vec<_>>>()?
