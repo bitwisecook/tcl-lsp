@@ -37,6 +37,7 @@ tcl-compiler = { path = "../tcl-compiler" }
 tcl-dialect = { path = "../tcl-dialect" }
 tcl-diagram = { path = "../tcl-diagram" }
 tcl-explorer = { path = "../tcl-explorer" }
+tcl-ide-diagnostics = { path = "../tcl-ide-diagnostics" }
 tcl-ide-views = { path = "../tcl-ide-views" }
 tcl-lexer = { path = "../tcl-lexer" }
 tcl-model = { path = "../tcl-model" }

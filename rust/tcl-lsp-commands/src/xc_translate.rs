@@ -21,6 +21,7 @@
 use f5_xc::{DEFAULT_LB_NAME, DEFAULT_NAMESPACE, OutputFormat, XCTranslationResult};
 use serde_json::Value;
 use tcl_compiler::{analyser::AnalysisResult, compilation_unit::CompilationUnit};
+use tcl_ide_diagnostics::diagnostic_policy::Finding;
 use tcl_registry::facts::FactView;
 
 /// Translate standalone source with the selected iRules command facts.
@@ -44,6 +45,20 @@ pub fn translate_document(
 ) -> Option<Value> {
     let result = f5_xc::translate_irule_for_document(source, unit, analysis)?;
     Some(render(&result, output_format))
+}
+
+/// Produce XC translatability findings for the document's retained analysis.
+#[must_use]
+pub fn document_findings(
+    source: &str,
+    unit: &CompilationUnit,
+    analysis: &AnalysisResult,
+) -> Vec<Finding> {
+    f5_xc::get_xc_diagnostics_for_document(source, unit, analysis)
+        .unwrap_or_default()
+        .into_iter()
+        .map(Finding::from)
+        .collect()
 }
 
 fn render(result: &XCTranslationResult, output_format: Option<&str>) -> Value {

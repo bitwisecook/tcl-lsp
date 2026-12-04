@@ -7367,6 +7367,7 @@ dependencies = [
  "tcl-diagram",
  "tcl-dialect",
  "tcl-explorer",
+ "tcl-ide-diagnostics",
  "tcl-ide-views",
  "tcl-lexer",
  "tcl-model",
@@ -7429,7 +7430,6 @@ dependencies = [
 name = "tcl-lsp-diagnostics"
 version = "0.1.0"
 dependencies = [
- "f5-xc",
  "ls-types",
  "serde_json",
  "tcl-compiler",

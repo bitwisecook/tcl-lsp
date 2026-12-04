@@ -177,12 +177,18 @@ pub(in super::super) fn published_findings(
     xc_document: Option<&AnalysisResult>,
     analysis_text: &str,
 ) -> Vec<core_policy::Finding> {
+    let domain_findings = xc_document
+        .and_then(|analysis| {
+            tcl_lsp_session::db_state::retained_source_unit(analysis_text, analysis).map(|unit| {
+                tcl_lsp_commands::xc_translate::document_findings(analysis_text, &unit, analysis)
+            })
+        })
+        .unwrap_or_default();
     tcl_lsp_diagnostics::published_findings(
         analyser_diags,
         &compiler_diags.checks,
         &compiler_diags.optimisations,
-        xc_document,
-        analysis_text,
+        domain_findings,
     )
 }
 

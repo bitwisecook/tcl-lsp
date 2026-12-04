@@ -141,50 +141,19 @@ fn compiler_findings(
         .collect()
 }
 
-/// The opt-in `f5-xc` XC100–XC301 translatability findings for an
-/// `f5-irules` document — a conversion; the policy step decides what shows.
-///
-/// The translation walks the document's own analysis, its retained registry
-/// and a unit built from that analysis, never a reparse under the standalone
-/// iRules defaults; an analysis that cannot describe `source` states no XC
-/// findings.
-fn xc_findings(source: &str, analysis: &AnalysisResult) -> Vec<core_policy::Finding> {
-    let Some(unit) = tcl_lsp_session::db_state::retained_source_unit(source, analysis) else {
-        return Vec::new();
-    };
-    f5_xc::get_xc_diagnostics_for_document(source, &unit, analysis)
-        .unwrap_or_default()
-        .into_iter()
-        .map(core_policy::Finding::from)
-        .collect()
-}
-
-/// The findings a document publishes: the analyser's own set, the O111
-/// hints over its W100s, the compiler checks' and the optimiser's, and —
-/// for an `f5-irules` document with `xcDiagnostics` on (`xc_document` is its
-/// analysis) — the XC translatability findings over `analysis_text`, the
-/// document's analysis form (a lone `\r` rewritten), which every producer
-/// reads.
-///
-/// The deep push's, the pull provider's and the code-action handler's
-/// assembly of `produced`, in one place, so the two deliveries cannot
-/// disagree and a lightbulb decides every fix against the exact set the
-/// document publishes (`docs/design/compiler/diagnostic-policy.md`
-/// § Adapters, code actions).
+/// Assemble analyser findings, brace hints, compiler findings and
+/// optional findings supplied by the caller's selected domain producer.
 #[must_use]
 pub fn published_findings(
     analyser_diags: &[tcl_compiler::analyser::Diagnostic],
     compiler_checks: &[tcl_compiler::compiler_checks::Diagnostic],
     optimisations: &[tcl_compiler::optimiser::Optimisation],
-    xc_document: Option<&AnalysisResult>,
-    analysis_text: &str,
+    domain_findings: Vec<core_policy::Finding>,
 ) -> Vec<core_policy::Finding> {
     let mut produced = analyser_findings(analyser_diags);
-    let hints = tcl_ide_diagnostics::diagnostic_report::brace_expr_hints(&produced);
+    let hints = core_report::brace_expr_hints(&produced);
     produced.extend(hints);
     produced.extend(compiler_findings(compiler_checks, optimisations));
-    if let Some(analysis) = xc_document {
-        produced.extend(xc_findings(analysis_text, analysis));
-    }
+    produced.extend(domain_findings);
     produced
 }

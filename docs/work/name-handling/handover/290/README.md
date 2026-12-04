@@ -93,7 +93,7 @@ dependency package identities are deduplicated.
 | `tcl-lsp-session` | 110 |
 | `tcl-lsp-documents` | 52 |
 | `tcl-lsp-workspace` | 111 |
-| `tcl-lsp-diagnostics` | 168 |
+| `tcl-lsp-diagnostics` | 167 |
 | `tcl-lsp-navigation` | 112 |
 | `tcl-lsp-commands` | 152 |
 | `tcl-lsp-server` | 461 |
