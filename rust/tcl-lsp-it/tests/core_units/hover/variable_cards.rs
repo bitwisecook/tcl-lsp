@@ -18,36 +18,48 @@
 
 //! Variable cards: reads and declarations, inferred type and taint, special variables.
 
-use super::*;
+use tcl_lsp_core::hover::hover;
 
 #[test]
 fn var_hover_text_appends_intrep_and_taint() {
-    let var_def = VarDef {
-        name: "x".to_owned(),
-        definition_span: tcl_lexer::Span::new(0, 1),
-        references: Vec::new(),
-        warn_if_unused: false,
-        array_indices: std::collections::BTreeSet::new(),
-        link_target: None,
-        link_target_span: None,
-    };
-    let text = var_hover_text(&var_def, Some("int"), Some("tainted (from I/O)"), None);
-    assert!(text.contains("**Inferred intrep**: int"), "{text}");
-    assert!(text.contains("**Taint**: tainted (from I/O)"), "{text}");
+    super::super::install_surfaces();
+    for (source, expected) in [
+        ("set x 1; puts $x", "**Inferred intrep**: int"),
+        (
+            "set x [gets stdin]; puts $x",
+            "**Taint**: tainted (from I/O)",
+        ),
+    ] {
+        let analysis = super::analyse(source);
+        let (line, character) = super::position_of(source, "$x");
+        let text = hover(
+            source,
+            line,
+            character,
+            &analysis,
+            analysis.resolved_registry(),
+        )
+        .expect("variable hover")
+        .value;
+        assert!(text.contains(expected), "{source}: {text}");
+    }
 }
 
 #[test]
 fn var_hover_text_appends_proven_format_info() {
-    let var_def = VarDef {
-        name: "fmt".to_owned(),
-        definition_span: tcl_lexer::Span::new(0, 1),
-        references: Vec::new(),
-        warn_if_unused: false,
-        array_indices: std::collections::BTreeSet::new(),
-        link_target: None,
-        link_target_span: None,
-    };
-    let text = var_hover_text(&var_def, None, None, Some("**Format string**"));
+    super::super::install_surfaces();
+    let source = "set fmt \"%-20s %d\"\nformat $fmt a 1\n";
+    let analysis = super::analyse(source);
+    let (line, character) = super::position_of(source, "$fmt");
+    let text = hover(
+        source,
+        line,
+        character,
+        &analysis,
+        analysis.resolved_registry(),
+    )
+    .expect("variable format hover")
+    .value;
     assert!(text.contains("**Variable** `fmt`"), "{text}");
     assert!(text.contains("**Format string**"), "{text}");
 }

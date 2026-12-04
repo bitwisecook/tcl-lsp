@@ -20,18 +20,25 @@
 
 use super::Hover;
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_model::positions::byte_offset_at;
+use tcl_ide_names::call_resolution::{
+    CallResolution, ensemble_called_procedure, invocation_head_at, namespace_context_at,
+    offset_is_command_head, proc_declaration_at, resolve_called_proc, resolved_indirect_head_proc,
+};
+use tcl_ide_names::command_invocation::invocation_reference_at;
+use tcl_ide_names::method_receivers::original_instance_method_at_cursor;
 use tcl_ide_names::source_documentation::proc_hover_text;
 
 /// `<ensemble> <subcommand>` hover — a static `namespace ensemble create
 /// -map`/`-subcommands` mapping, the hover twin of
 /// `definition()`'s identical check. Extracted from
-/// [`hover_with_profile`] to stay within the line budget.
+/// [`super::hover_with_profile`] to stay within the line budget.
 pub(super) fn ensemble_subcommand_hover(
     source: &str,
     line: u32,
     character: u32,
     analysis: &AnalysisResult,
-    ctx: crate::definition::CallResolution<'_>,
+    ctx: CallResolution<'_>,
 ) -> Option<Hover> {
     // Logical source inventories do not select static ensemble map entries.
     // The report-map target is unavailable as a substitute for that binding.
@@ -39,19 +46,13 @@ pub(super) fn ensemble_subcommand_hover(
         return None;
     }
     let (head, sub, is_dollar) =
-        crate::definition::original_instance_method_at_cursor(source, analysis, line, character)?;
+        original_instance_method_at_cursor(source, analysis, line, character)?;
     if is_dollar {
         return None;
     }
     let line_index = tcl_lexer::LineIndex::new(source);
-    let cursor_offset = crate::definition::byte_offset_at(&line_index, source, line, character);
-    let proc_def = crate::definition::ensemble_called_procedure(
-        analysis,
-        source,
-        (&head, &sub),
-        cursor_offset,
-        ctx,
-    )?;
+    let cursor_offset = byte_offset_at(&line_index, source, line, character);
+    let proc_def = ensemble_called_procedure(analysis, source, (&head, &sub), cursor_offset, ctx)?;
     let text = format!(
         "**Ensemble subcommand** of `{head}`\n\n{}",
         proc_hover_text(proc_def)
@@ -63,12 +64,12 @@ pub(super) fn ensemble_subcommand_hover(
 /// command resolution (`Tcl_FindCommand`, `tclNamesp.c`) — the cursor's
 /// namespace first (consulting `analysis.namespace_overrides` ahead of the
 /// ordinary lexical walk), then the global namespace.
-/// Extracted from [`hover_with_profile`] to keep it within the line budget.
+/// Extracted from [`super::hover_with_profile`] to keep it within the line budget.
 /// Gated on the cursor's word actually occupying the enclosing command's
 /// head position: hover shares `definition()`'s text-scan fallback, so
 /// without the gate an ordinary *argument* that happens to share a proc's
 /// name renders that proc's documentation. See
-/// [`crate::definition::offset_is_command_head`].
+/// [`offset_is_command_head`].
 ///
 /// An already-resolved **indirect** head (a constant `${ns}::cmd` / `$cmd`)
 /// is answered from the analyser's own resolution, since the
@@ -78,7 +79,7 @@ pub(super) fn proc_hover_at(
     source: &str,
     cursor_offset: u32,
     word: &str,
-    ctx: crate::definition::CallResolution<'_>,
+    ctx: CallResolution<'_>,
 ) -> Option<Hover> {
     if analysis.allows_retained_logical_declaration_advice() {
         let config = analysis.body_lexer_config?;
@@ -115,10 +116,10 @@ pub(super) fn proc_hover_at(
     // `proc`, so the head gate below would refuse it; it is answered here,
     // mirroring how `definition()` consults `proc_declaration_sites` before
     // its own call resolution.
-    if let Some(proc_def) = crate::definition::proc_declaration_at(analysis, cursor_offset) {
+    if let Some(proc_def) = proc_declaration_at(analysis, cursor_offset) {
         return Some(Hover::markdown(proc_hover_text(proc_def)));
     }
-    if let Some(invocation) = crate::definition::invocation_reference_at(analysis, cursor_offset)
+    if let Some(invocation) = invocation_reference_at(analysis, cursor_offset)
         && !invocation.lookup.is_execution_site()
     {
         let reference = invocation.resolved_command_reference.as_ref()?;
@@ -128,26 +129,18 @@ pub(super) fn proc_hover_at(
         let proc_def = analysis.proc_for_definition(definition, source)?;
         return Some(Hover::markdown(proc_hover_text(proc_def)));
     }
-    if let Some(proc_def) = crate::definition::resolved_indirect_head_proc(analysis, cursor_offset)
-    {
+    if let Some(proc_def) = resolved_indirect_head_proc(analysis, cursor_offset) {
         return Some(Hover::markdown(proc_hover_text(proc_def)));
     }
-    if !crate::definition::offset_is_command_head(analysis, cursor_offset) {
+    if !offset_is_command_head(analysis, cursor_offset) {
         return None;
     }
-    let namespace = crate::definition::namespace_context_at(
+    let namespace = namespace_context_at(
         &analysis.global_scope,
         cursor_offset,
         &analysis.namespace_overrides,
     );
-    let proc_def = crate::definition::resolve_called_proc(
-        analysis,
-        source,
-        &namespace,
-        word,
-        cursor_offset,
-        ctx,
-    )?;
+    let proc_def = resolve_called_proc(analysis, source, &namespace, word, cursor_offset, ctx)?;
     Some(Hover::markdown(proc_hover_text(proc_def)))
 }
 
@@ -159,13 +152,13 @@ pub(super) fn lenient_declared_procedure_hover(
     analysis: &AnalysisResult,
     cursor_offset: u32,
     word: &str,
-    ctx: crate::definition::CallResolution<'_>,
+    ctx: CallResolution<'_>,
 ) -> Option<Hover> {
     if tcl_syntax::naming::is_qualified(word.as_bytes())
         || ctx
             .registry
             .is_some_and(|registry| registry.get(word).is_some())
-        || !crate::definition::offset_is_command_head(analysis, cursor_offset)
+        || !offset_is_command_head(analysis, cursor_offset)
     {
         return None;
     }
@@ -199,7 +192,7 @@ pub(super) fn alias_hover_at(
     use std::ops::ControlFlow::{Break, Continue};
     use tcl_compiler::command_binding::SourceCommandReferenceBinding;
     use tcl_names::command::BindingKind;
-    let Some(invocation) = crate::definition::invocation_head_at(analysis, cursor) else {
+    let Some(invocation) = invocation_head_at(analysis, cursor) else {
         return Continue(());
     };
     let allow_legacy_alias_labels = analysis.allows_lexical_declaration_advice()

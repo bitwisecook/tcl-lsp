@@ -20,6 +20,9 @@
 
 use super::Hover;
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_model::source_declaration::{OriginalDeclarationIdentity, OriginalDeclarationRole};
+use tcl_ide_names::declarations::select_at_offset;
+use tcl_ide_names::original_oo;
 use tcl_ide_names::source_documentation::class_hover_text;
 
 pub(super) fn positioned_class_hover(
@@ -27,7 +30,7 @@ pub(super) fn positioned_class_hover(
     analysis: &AnalysisResult,
     cursor: u32,
 ) -> Option<Hover> {
-    crate::original_oo::positioned_class_at(source, analysis, cursor)
+    original_oo::positioned_class_at(source, analysis, cursor)
         .map(|class| Hover::markdown(class_hover_text(analysis, class.metadata())))
         .or_else(|| relation_class_hover(source, analysis, cursor))
         .or_else(|| counted_class_source_hover(source, analysis, cursor))
@@ -37,7 +40,7 @@ pub(super) fn positioned_class_hover(
 /// selects among the document's class declarations (current namespace, then
 /// global). Display only.
 fn relation_class_hover(source: &str, analysis: &AnalysisResult, cursor: u32) -> Option<Hover> {
-    let relation = crate::original_oo::relation_word_at(source, analysis, cursor)?;
+    let relation = original_oo::relation_word_at(source, analysis, cursor)?;
     let selected = relation.lookup().first_matching_publications(
         analysis
             .original_class_declarations()
@@ -58,15 +61,11 @@ pub(super) fn original_property_source_hover(
     cursor: u32,
 ) -> std::ops::ControlFlow<Option<Hover>> {
     use std::ops::ControlFlow;
-    let ControlFlow::Break(Some(identity)) =
-        crate::original_declaration::select_at_offset("", source, analysis, cursor)
-    else {
+    let ControlFlow::Break(Some(identity)) = select_at_offset("", source, analysis, cursor) else {
         return ControlFlow::Continue(());
     };
-    if !(matches!(
-        identity.role(),
-        crate::original_declaration::OriginalDeclarationRole::Property(_)
-    ) && identity.span().start() <= cursor
+    if !(matches!(identity.role(), OriginalDeclarationRole::Property(_))
+        && identity.span().start() <= cursor
         && cursor < identity.span().end())
     {
         return ControlFlow::Continue(());
@@ -80,10 +79,8 @@ pub(super) fn original_property_source_hover(
         .declarations()
         .filter(|property| {
             property.matches_original_declaration_source(source, analysis, class)
-                && crate::original_declaration::OriginalDeclarationIdentity::for_property(
-                    "", source, analysis, class, property,
-                )
-                .as_ref()
+                && OriginalDeclarationIdentity::for_property("", source, analysis, class, property)
+                    .as_ref()
                     == Some(&identity)
         });
     let Some(property) = properties.next() else {
@@ -178,7 +175,7 @@ fn counted_class_source_hover(
     });
     let invocation = rows.next()?;
     rows.next().is_none().then_some(())?;
-    let record = crate::original_oo::counted_class_for_invocation(source, analysis, invocation)?;
+    let record = original_oo::counted_class_for_invocation(source, analysis, invocation)?;
     let key = record.name_input();
     let name = record.name();
     let label = tcl_syntax::naming::native_command_source_word(

@@ -16,14 +16,9 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-mod builtin_commands;
-mod embedded_operands;
-mod format_specifiers;
-mod pattern_syntax;
 mod procedures;
-mod variables;
 
-use super::*;
+use super::{find_var_at_position, find_var_at_position_with_config, find_word_span_at_position};
 
 #[test]
 fn standalone_reference_cursor_uses_explicit_selected_grammar_and_utf16_geometry() {
@@ -151,51 +146,4 @@ fn find_var_at_position_recognises_braced_form() {
     // still resolvable as long as the cursor sits inside the
     // braces inclusive of the close brace.
     assert_eq!(find_var_at_position(src, 0, 11), Some("var".to_owned()));
-}
-
-// IP address hover
-
-#[test]
-fn ip_hover_classifies_private_ipv4() {
-    let t = ip_address_hover_text("10.0.0.1").expect("hover");
-    assert!(t.contains("IPv4 address"), "{t}");
-    assert!(t.contains("Private (RFC 1918)"), "{t}");
-}
-
-#[test]
-fn ip_hover_classifies_loopback() {
-    let t = ip_address_hover_text("127.0.0.1").expect("hover");
-    assert!(t.contains("Loopback"), "{t}");
-}
-
-#[test]
-fn ip_hover_classifies_public_ipv4() {
-    let t = ip_address_hover_text("8.8.8.8").expect("hover");
-    assert!(t.contains("Public"), "{t}");
-}
-
-#[test]
-fn ip_hover_renders_cidr_prefix() {
-    let t = ip_address_hover_text("10.0.0.0/8").expect("hover");
-    assert!(t.contains("CIDR network: `10.0.0.0/8`"), "{t}");
-}
-
-#[test]
-fn ip_hover_classifies_ipv6_loopback() {
-    let t = ip_address_hover_text("::1").expect("hover");
-    assert!(t.contains("IPv6 address"), "{t}");
-    assert!(t.contains("Loopback"), "{t}");
-}
-
-#[test]
-fn ip_hover_detects_ipv4_mapped_ipv6() {
-    let t = ip_address_hover_text("::ffff:192.0.2.1").expect("hover");
-    assert!(t.contains("IPv4-mapped"), "{t}");
-}
-
-#[test]
-fn ip_hover_rejects_non_ip_strings() {
-    assert!(ip_address_hover_text("hello").is_none());
-    assert!(ip_address_hover_text("256.256.256.256").is_none());
-    assert!(ip_address_hover_text("not.an.ip.address").is_none());
 }

@@ -20,6 +20,7 @@
 
 use super::Hover;
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_model::expr_context;
 
 /// The precedence tree of the braced expression operand under the cursor,
 /// when the cursor is on one of its operators or grouping parentheses.
@@ -28,8 +29,7 @@ pub(super) fn expression_precedence_hover(
     analysis: &AnalysisResult,
     cursor_offset: u32,
 ) -> Option<Hover> {
-    let operand =
-        crate::expr_context::source_expression_operand_at(source, analysis, cursor_offset)?;
+    let operand = expr_context::source_expression_operand_at(source, analysis, cursor_offset)?;
     let content = operand.content_span()?;
     let local = cursor_offset.checked_sub(content.start())?;
     let expression = operand.original_expression(source, analysis)?;

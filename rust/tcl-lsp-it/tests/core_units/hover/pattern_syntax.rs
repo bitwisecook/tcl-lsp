@@ -16,23 +16,21 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Component tables for `regsub` substitutions, glob patterns and regular expressions.
+//! Component tables for `regsub` substitutions and regular expressions.
 
-use super::*;
+use super::format_specifiers::embedded_hover;
 
-fn c_regex_hover(text: &str) -> String {
-    let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
-    let components = tcl_ide_model::pattern_components::components(
-        text,
-        profile,
-        Some(tcl_cmd_core::regex::RegexFlags::default()),
-    )
-    .unwrap();
-    regex_hover_text(text, &components)
+fn c_regex_hover(pattern: &str) -> String {
+    embedded_hover(&format!("regexp {{{pattern}}} foo"), pattern, "tcl8.6")
+        .expect("regular expression hover")
+}
+
+fn regsub_card(spec: &str) -> Option<String> {
+    embedded_hover(&format!("regsub foo bar {{{spec}}} out"), spec, "tcl8.6")
 }
 
 #[test]
-fn regex_and_glob_hover_escape_table_pipes() {
+fn regex_hover_escapes_table_pipes() {
     // A `|` inside a code-span table cell must be `\|` or it splits the GFM
     // row (issue 187).
     let rx = c_regex_hover("foo|bar");
@@ -64,24 +62,33 @@ fn regex_and_glob_hover_escape_table_pipes() {
 
 #[test]
 fn scan_regsub_backrefs_finds_each_backref() {
-    let r = scan_regsub_backrefs(r"é & \1 \& \\1 \0");
-    assert_eq!(r, [("&", 0), (r"\1", 1), (r"\0", 0)]);
+    let spec = r"é & \1 \& \\1 \0";
+    let text = regsub_card(spec).expect("replacement hover");
+    let refs: Vec<_> = text
+        .lines()
+        .filter(|line| line.starts_with("| `"))
+        .collect();
+    assert_eq!(
+        refs,
+        [
+            "| `&` | Entire matched string |",
+            r"| `\1` | First capture group |",
+            r"| `\0` | Entire matched string |",
+        ]
+    );
 }
 
 #[test]
 fn regsub_hover_renders_backref_table() {
-    let text = regsub_hover_text("prefix \\1 suffix");
+    let text = regsub_card(r"prefix \1 suffix").expect("replacement hover");
     assert!(text.contains("**Substitution spec**"), "{text}");
     assert!(text.contains("First capture group"), "{text}");
 }
 
 #[test]
 fn regsub_hover_handles_no_backrefs() {
-    let text = regsub_hover_text("plain text");
-    assert!(text.contains("No backreferences found"), "{text}");
+    assert!(regsub_card("plain text").is_none());
 }
-
-// glob pattern hover
 
 // regex pattern hover
 

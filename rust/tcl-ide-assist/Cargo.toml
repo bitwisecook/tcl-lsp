@@ -26,6 +26,7 @@ tcl-lexer = { path = "../tcl-lexer" }
 tcl-model = { path = "../tcl-model" }
 tcl-names = { path = "../tcl-names" }
 tcl-native-model = { path = "../tcl-native-model" }
+tcl-regex = { path = "../tcl-regex" }
 tcl-registry = { path = "../tcl-registry" }
 tcl-source = { path = "../tcl-source" }
 tcl-syntax = { path = "../tcl-syntax" }

@@ -25,6 +25,8 @@ use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::registry_invocation::source_structure::{
     OriginalRegistrySource, OriginalRegistryWords,
 };
+use tcl_ide_model::source_structure;
+use tcl_ide_names::declarations::select_at_offset;
 use tcl_lexer::{NativeWord, SourceImage, Span};
 use tcl_registry::model::ResolvedContext;
 use tcl_registry::{CommandSpec, ResolvedInvocation, SubCommand};
@@ -37,7 +39,7 @@ pub(super) fn conditional_hover(
     analysis: &AnalysisResult,
     cursor: u32,
 ) -> Option<Hover> {
-    let structure = crate::source_structure::SourceStructure::capture(
+    let structure = source_structure::SourceStructure::capture(
         source,
         Some(analysis),
         analysis.body_lexer_config?,
@@ -84,7 +86,7 @@ fn documentation_command(
     analysis: &AnalysisResult,
     cursor: u32,
 ) -> Option<tcl_source::segment::SegmentedCommand> {
-    let structure = crate::source_structure::SourceStructure::capture(
+    let structure = source_structure::SourceStructure::capture(
         source,
         Some(analysis),
         analysis.body_lexer_config?,
@@ -109,8 +111,7 @@ pub(super) fn hover(source: &str, analysis: &AnalysisResult, cursor: u32) -> Opt
         return Some(Hover::markdown(text));
     }
     let config = analysis.body_lexer_config?;
-    let structure =
-        crate::source_structure::SourceStructure::capture(source, Some(analysis), config)?;
+    let structure = source_structure::SourceStructure::capture(source, Some(analysis), config)?;
     let command = structure
         .commands()
         .iter()
@@ -180,7 +181,7 @@ fn selected_definition_scoped_hover(
     cursor: u32,
 ) -> Option<String> {
     let selection =
-        crate::source_structure::SourceStructure::definition_grammar_at(source, analysis, cursor);
+        source_structure::SourceStructure::definition_grammar_at(source, analysis, cursor);
     let (environment, selected) = selection.selected_scoped_head(source, analysis, cursor)?;
     let mut out = format!("**`{}`** — {} command\n", selected.name, environment.name);
     if let Some(hover) = &selected.hover {
@@ -201,7 +202,7 @@ fn selected_definition_scoped_hover(
 /// name covers `cursor`.
 fn declaration_hover(source: &str, analysis: &AnalysisResult, cursor: u32) -> Option<String> {
     let ControlFlow::Break(Some(identity)) =
-        crate::original_declaration::select_at_offset("hover://document", source, analysis, cursor)
+        select_at_offset("hover://document", source, analysis, cursor)
     else {
         return None;
     };
@@ -223,7 +224,7 @@ fn member_keyword_hover(source: &str, analysis: &AnalysisResult, cursor: u32) ->
     if !analysis.matches_original_source_image(&image, config) {
         return None;
     }
-    let word = crate::source_structure::original_complete_cursor_word(source, analysis, cursor)
+    let word = source_structure::original_complete_cursor_word(source, analysis, cursor)
         .and_then(|word| word.static_unicode_value())?;
     // registry-axis-ok: definition_body — TclOO lifecycle member keywords; until the definition-body grammar exposes lifecycle members
     if word != "constructor" && word != "destructor" {

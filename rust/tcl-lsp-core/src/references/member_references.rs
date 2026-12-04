@@ -22,6 +22,7 @@ use super::member_metadata;
 use super::next_dispatch::method_next_dispatch_spans;
 use super::self_dispatch_scan::scan_my_method_sites;
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_names::member_selection::{MemberSel, resolve_member_span};
 
 /// Every method / classmethod / constructor / destructor body span of `cd`
 /// — the regions re-segmented for intra-class `my <member>` call sites.
@@ -73,55 +74,6 @@ pub(crate) fn collect_member_bodies_scoped(
         bodies.push(d.body_span);
     }
     bodies
-}
-
-/// Which of a class's independent member tables a name resolves to —
-/// methods, classmethods, and properties never share one table, so a name
-/// collision between them (rare, but real) needs an explicit tag alongside
-/// its span; see [`resolve_member_span`].
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(crate) enum MemberSel {
-    Method,
-    ClassMethod,
-    Property,
-}
-
-/// Resolve which member of `class_def` named `word` a cursor at
-/// `cursor_offset` refers to.
-///
-/// Methods, classmethods, and properties are independent tables, so a name
-/// shared by more than one (rare, but real — `TclOO` never merges them)
-/// disambiguates by which declaration's own span the cursor sits on;
-/// otherwise falls back to the methods → classmethods → properties priority
-/// order (the cursor sits on a call site, not any declaration, or there is
-/// no collision at all).  `None` when `word` matches nothing in `class_def`.
-pub(crate) fn resolve_member_span(
-    class_def: &tcl_compiler::analyser::types::ClassDef,
-    word: &str,
-    cursor_offset: u32,
-) -> Option<(MemberSel, tcl_lexer::Span)> {
-    let candidates: Vec<(MemberSel, tcl_lexer::Span)> = [
-        class_def
-            .methods
-            .get(word)
-            .map(|m| (MemberSel::Method, m.name_span)),
-        class_def
-            .class_methods
-            .get(word)
-            .map(|m| (MemberSel::ClassMethod, m.name_span)),
-        class_def
-            .properties
-            .get(word)
-            .map(|p| (MemberSel::Property, p.name_span)),
-    ]
-    .into_iter()
-    .flatten()
-    .collect();
-    candidates
-        .iter()
-        .find(|(_, span)| span.start() <= cursor_offset && cursor_offset <= span.end())
-        .or_else(|| candidates.first())
-        .copied()
 }
 
 /// Resolve the current declaration's receipt-backed method call sites.

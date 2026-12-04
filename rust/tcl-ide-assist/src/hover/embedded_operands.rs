@@ -26,7 +26,14 @@ use super::format_specifiers::{
 use super::pattern_syntax::{
     glob_hover_text, regex_hover_text, regsub_hover_text, scan_regsub_backrefs,
 };
-use crate::original_invocation::schema_format_arguments;
+use tcl_ide_model::original_invocation::{
+    OriginalRegistryWords, known_word_contents, registry_commands_in_source,
+    schema_format_arguments, source_compilation_unit,
+};
+use tcl_ide_model::positions::byte_offset_at;
+use tcl_ide_model::profile_for_analysis;
+use tcl_ide_workspace::workspace_index::WorkspaceIndex;
+
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_lexer::TokenType;
@@ -48,7 +55,7 @@ pub fn registry_pattern_format_hover(
     // naming.core.original-pattern-retained-context
     // docs/design/analysis/name-resolution-proofs/original-pattern-retained-context.md
     let line_index = tcl_lexer::LineIndex::new(source);
-    let cursor = crate::definition::byte_offset_at(&line_index, source, line, character);
+    let cursor = byte_offset_at(&line_index, source, line, character);
     original_pattern_format_hover(source, analysis, registry, cursor)
 }
 
@@ -63,10 +70,10 @@ pub fn registry_pattern_format_hover_in_workspace(
     character: u32,
     analysis: &AnalysisResult,
     registry: FactView<'_>,
-    index: &crate::workspace_index::WorkspaceIndex,
+    index: &WorkspaceIndex,
 ) -> Option<Hover> {
     let line_index = tcl_lexer::LineIndex::new(source);
-    let cursor = crate::definition::byte_offset_at(&line_index, source, line, character);
+    let cursor = byte_offset_at(&line_index, source, line, character);
     let mut hover = original_pattern_format_hover_with_workspace(
         source,
         analysis,
@@ -91,8 +98,8 @@ pub(super) fn original_pattern_format_hover(
 }
 
 fn original_pattern_workspace_allowed(
-    words: &crate::original_invocation::OriginalRegistryWords,
-    index: &crate::workspace_index::WorkspaceIndex,
+    words: &OriginalRegistryWords,
+    index: &WorkspaceIndex,
 ) -> Option<()> {
     use tcl_compiler::registry_invocation::source_structure::OriginalRegistrySource;
     let OriginalRegistrySource::Conditional(metadata) = &words.source else {
@@ -133,13 +140,13 @@ fn original_pattern_format_hover_with_workspace(
     analysis: &AnalysisResult,
     registry: FactView<'_>,
     cursor: u32,
-    workspace: Option<&crate::workspace_index::WorkspaceIndex>,
+    workspace: Option<&WorkspaceIndex>,
 ) -> Option<Hover> {
     let context = analysis.resolved_input.as_ref()?.context_registry();
     if registry.snapshot().semantic_key() != context.commands().snapshot().semantic_key() {
         return None;
     }
-    let commands = crate::original_invocation::registry_commands_in_source(source, analysis)?;
+    let commands = registry_commands_in_source(source, analysis)?;
     let (_, words) = commands
         .into_iter()
         .filter(|(command, _)| command.span.start() <= cursor && cursor <= command.span.end())
@@ -197,7 +204,7 @@ fn original_pattern_format_hover_with_workspace(
         };
         let text = match format.kind {
             tcl_registry::patterns::FormatType::Sprintf if text.contains('%') => {
-                let profile = crate::profile_for_analysis(analysis);
+                let profile = profile_for_analysis(analysis);
                 if format.scan {
                     scan_format_hover_text(&text, profile)
                 } else {
@@ -211,7 +218,7 @@ fn original_pattern_format_hover_with_workspace(
                 &words,
                 format.index,
                 &text,
-                crate::profile_for_analysis(analysis),
+                profile_for_analysis(analysis),
             )?,
             tcl_registry::patterns::FormatType::Regsub
                 if !scan_regsub_backrefs(&text).is_empty() =>
@@ -226,7 +233,7 @@ fn original_pattern_format_hover_with_workspace(
 }
 
 fn original_pattern_hover_text(
-    words: &crate::original_invocation::OriginalRegistryWords,
+    words: &OriginalRegistryWords,
     analysis: &AnalysisResult,
     text: &str,
     kind: tcl_registry::patterns::PatternType,
@@ -254,7 +261,7 @@ fn original_pattern_hover_text(
 }
 
 fn original_binary_format_hover_text(
-    words: &crate::original_invocation::OriginalRegistryWords,
+    words: &OriginalRegistryWords,
     index: usize,
     text: &str,
     profile: &tcl_dialect::DialectProfile,
@@ -288,7 +295,7 @@ fn proven_embedded_operand(
     source: &str,
     analysis: &AnalysisResult,
     registry: FactView<'_>,
-    words: &crate::original_invocation::OriginalRegistryWords,
+    words: &OriginalRegistryWords,
     argument: usize,
     cursor: u32,
     unit: &mut Option<CompilationUnit>,
@@ -297,13 +304,13 @@ fn proven_embedded_operand(
     let span = word.span();
     (span.start() <= cursor && cursor <= span.end()).then_some(())?;
     if unit.is_none() {
-        *unit = crate::original_invocation::source_compilation_unit(source, analysis, registry);
+        *unit = source_compilation_unit(source, analysis, registry);
     }
-    crate::original_invocation::known_word_contents(unit.as_ref()?, registry, span)
+    known_word_contents(unit.as_ref()?, registry, span)
 }
 
 fn original_embedded_operand(
-    words: &crate::original_invocation::OriginalRegistryWords,
+    words: &OriginalRegistryWords,
     argument: usize,
     cursor: u32,
 ) -> Option<&str> {

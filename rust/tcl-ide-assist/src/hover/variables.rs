@@ -25,6 +25,18 @@ use tcl_compiler::compilation_unit::FunctionUnit;
 use tcl_compiler::taint::{TaintColour, TaintLattice};
 use tcl_compiler::types::{TclType, TypeKind};
 use tcl_dialect::model::{SpecSurface, SurfaceQuery, surface_admits};
+use tcl_ide_model::original_context::CurrentSourceContext;
+use tcl_ide_model::original_invocation::source_compilation_unit;
+use tcl_ide_model::positions::byte_offset_at;
+use tcl_ide_model::source_structure;
+use tcl_ide_names::call_resolution::CallResolution;
+use tcl_ide_names::caller_frame::{
+    caller_frame_bindings, caller_frame_hover_text, primary_binding, substituted_var_read_at,
+};
+use tcl_ide_names::variable_queries::{
+    lookup_var_read_at, substituting_var_at_position, var_def_at_declaration_offset,
+};
+use tcl_ide_names::variable_symbol::{NavigationVariable, declaration_spans};
 use tcl_model::scope::VarDef;
 use tcl_registry::facts::FactView;
 
@@ -33,13 +45,13 @@ use tcl_registry::facts::FactView;
 /// interpreter-provided special variable's documentation), then a
 /// bareword *declaration* / same-cell write site (a `set x`/`variable x`
 /// target, a proc/method parameter, a `catch` result-var) via
-/// [`crate::definition::var_def_at_declaration_offset`] — see that
+/// [`var_def_at_declaration_offset`] — see that
 /// function's own doc for why it can't reuse the ordinary scope-chain walk.
-/// Extracted from [`hover_with_profile`] to keep it within the line budget.
+/// Extracted from [`super::hover_with_profile`] to keep it within the line budget.
 ///
 /// `profile` carries the document's dialect through to the type/taint
 /// inference below: the intrep lattice is read off a freshly-built
-/// [`CompilationUnit`], and building that with the default (plain-Tcl) lexer
+/// [`tcl_compiler::compilation_unit::CompilationUnit`], and building that with the default (plain-Tcl) lexer
 /// config mis-tokenises a dialect-specific construct — an iRules word
 /// operator, `{*}` under 8.4 — which skews or drops the inferred type.
 pub(super) fn variable_hover(
@@ -47,11 +59,11 @@ pub(super) fn variable_hover(
     (line, character): (u32, u32),
     line_index: &tcl_lexer::LineIndex,
     analysis: &AnalysisResult,
-    ctx: crate::definition::CallResolution<'_>,
+    ctx: CallResolution<'_>,
     profile: &'static tcl_dialect::DialectProfile,
     annotate: bool,
 ) -> Option<Hover> {
-    let current = crate::original_context::CurrentSourceContext::capture(source, analysis)?;
+    let current = CurrentSourceContext::capture(source, analysis)?;
     let context = current.context();
     let registry = Some(current.registry());
     let annotations = registry.filter(|_| annotate);
@@ -59,24 +71,18 @@ pub(super) fn variable_hover(
     // `$var` resolution sits at a position where `find_word_span_at_position`
     // would also match the unqualified name, but a `$`-led ref should
     // surface the `VarDef` not the (typically absent) proc of the same name.
-    let var_byte_offset = crate::definition::byte_offset_at(line_index, source, line, character);
+    let var_byte_offset = byte_offset_at(line_index, source, line, character);
     // Resolved through the shared gate, not the raw character scan: a cursor
     // inside a brace-quoted variable-name word (`set {$n} 1`) is not a `$n`
     // reference, and must fall through to the declaration-span search below
     // so it hovers the *literal* cell.
-    if let Some(var_name) = crate::definition::substituting_var_at_position(
-        source,
-        analysis,
-        line,
-        character,
-        var_byte_offset,
-    ) {
+    if let Some(var_name) =
+        substituting_var_at_position(source, analysis, line, character, var_byte_offset)
+    {
         // Use the byte-offset scope-chain lookup (the local line-based helper
         // mis-resolves namespace/proc-scoped vars), gated on the occurrence
         // actually being one Tcl substitutes — see `lookup_var_read_at`.
-        if let Some(var_def) =
-            crate::definition::lookup_var_read_at(analysis, source, var_byte_offset, &var_name)
-        {
+        if let Some(var_def) = lookup_var_read_at(analysis, source, var_byte_offset, &var_name) {
             // Inferred-intrep / taint annotations need the compiler
             // pipeline (`CompilationUnit`), which requires a
             // registry; without one we surface just the reference
@@ -108,27 +114,20 @@ pub(super) fn variable_hover(
         // Still no definition — but a variable this frame never assigns may
         // be one a callee creates here through `upvar`.  The call site names
         // it, so hover can say so.
-        let bindings = crate::caller_frame::caller_frame_bindings(
-            analysis,
-            source,
-            profile,
-            ctx,
-            var_byte_offset,
-            &var_name,
-        );
-        if let Some(binding) = crate::caller_frame::primary_binding(&bindings) {
+        let bindings =
+            caller_frame_bindings(analysis, source, profile, ctx, var_byte_offset, &var_name);
+        if let Some(binding) = primary_binding(&bindings) {
             return Some(Hover::markdown(caller_frame_hover_text(&var_name, binding)));
         }
         return None;
     }
 
-    let decl_byte_offset = crate::definition::byte_offset_at(line_index, source, line, character);
+    let decl_byte_offset = byte_offset_at(line_index, source, line, character);
     // A *computed* parameter list (`proc p [makeargs] …`) registers no
     // `VarDef` for the whole word, so this lookup finds nothing there and the
     // caller falls through to the command hover — which is what such a word
     // really is.  No guard of its own is needed here.
-    let var_def =
-        crate::definition::var_def_at_declaration_offset(&analysis.global_scope, decl_byte_offset)?;
+    let var_def = var_def_at_declaration_offset(&analysis.global_scope, decl_byte_offset)?;
     let (type_info, taint_info) =
         var_type_annotations(source, analysis, decl_byte_offset, annotations);
     Some(Hover::markdown(var_hover_text(
@@ -155,7 +154,7 @@ pub(super) fn variable_position_hover(
     (line, character): (u32, u32),
     line_index: &tcl_lexer::LineIndex,
     analysis: &AnalysisResult,
-    ctx: crate::definition::CallResolution<'_>,
+    ctx: CallResolution<'_>,
     profile: &'static tcl_dialect::DialectProfile,
     annotate: bool,
 ) -> PositionHover {
@@ -173,16 +172,8 @@ pub(super) fn variable_position_hover(
     ) {
         return PositionHover::Answer(hover);
     }
-    let cursor_offset = crate::definition::byte_offset_at(line_index, source, line, character);
-    if crate::caller_frame::substituted_var_read_at(
-        source,
-        analysis,
-        line,
-        character,
-        cursor_offset,
-    )
-    .is_some()
-    {
+    let cursor_offset = byte_offset_at(line_index, source, line, character);
+    if substituted_var_read_at(source, analysis, line, character, cursor_offset).is_some() {
         return PositionHover::Abstain;
     }
     PositionHover::FallThrough
@@ -221,15 +212,14 @@ pub(super) fn selected_root_special_variable_source_hover(
 ) -> Option<Hover> {
     use tcl_compiler::signature_scan::scope::SignatureSourceNameInput;
     use tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableSlot;
-    if !crate::variable_symbol::declaration_spans(analysis, occurrence.symbol()).is_empty() {
+    if !declaration_spans(analysis, occurrence.symbol()).is_empty() {
         return None;
     }
     let SignatureSourceNameInput::OriginalVariableRoot(root) = occurrence.original_name_input()
     else {
         return None;
     };
-    let reference =
-        crate::source_structure::original_variable_reference_at(source, analysis, cursor)?;
+    let reference = source_structure::original_variable_reference_at(source, analysis, cursor)?;
     if root.name_span()? != reference.name_span() || root.part_span() != reference.whole_span() {
         return None;
     }
@@ -242,7 +232,7 @@ pub(super) fn selected_root_special_variable_source_hover(
             return None;
         }
     };
-    let current = crate::original_context::CurrentSourceContext::capture(source, analysis)?;
+    let current = CurrentSourceContext::capture(source, analysis)?;
     let context = current.context();
     let dialect = Some(context.context().authoring_query());
     let spec = current.registry().special_var_in_dialect(name, dialect)?;
@@ -252,12 +242,11 @@ pub(super) fn selected_root_special_variable_source_hover(
 pub(super) fn navigation_variable_hover(
     source: &str,
     analysis: &AnalysisResult,
-    selection: &crate::variable_symbol::NavigationVariable<'_>,
+    selection: &NavigationVariable<'_>,
     cursor_offset: u32,
-    ctx: crate::definition::CallResolution<'_>,
+    ctx: CallResolution<'_>,
     annotate: bool,
 ) -> Option<Hover> {
-    use crate::variable_symbol::NavigationVariable;
     match selection {
         NavigationVariable::NativeRootSourceReference(reference) => {
             return selected_root_special_variable_source_hover(
@@ -276,8 +265,7 @@ pub(super) fn navigation_variable_hover(
             );
         }
         NavigationVariable::Original(occurrence)
-            if crate::variable_symbol::declaration_spans(analysis, occurrence.symbol())
-                .is_empty() =>
+            if declaration_spans(analysis, occurrence.symbol()).is_empty() =>
         {
             return current_special_variable_source_hover(
                 source,
@@ -308,8 +296,7 @@ fn var_type_annotations(
     cursor: u32,
     registry: Option<FactView<'_>>,
 ) -> (Option<String>, Option<String>) {
-    let Some(current) = crate::original_context::CurrentSourceContext::capture(source, analysis)
-    else {
+    let Some(current) = CurrentSourceContext::capture(source, analysis) else {
         return (None, None);
     };
     // The annotations come from the compiler pipeline, which a caller opts
@@ -323,28 +310,13 @@ fn var_type_annotations(
     infer_var_type_and_taint(source, current.registry(), cursor, analysis)
 }
 
-/// Hover markdown for a **caller-frame** variable — one this frame never
-/// assigns because a callee creates it here through `upvar`.
-///
-/// The card names the callee and the parameter that carried the name, because
-/// that pair is the whole explanation of where the value comes from; without
-/// it the read looks like a bug.  tclsh 9.0.4 / 8.6.14 both run
-/// `proc setdef {d} {upvar 1 $d dst; set dst SET}` /
-/// `proc build {} {setdef options; return $options}` to `SET`.
-fn caller_frame_hover_text(
-    name: &str,
-    binding: &crate::caller_frame::CallerFrameBinding,
-) -> String {
-    crate::caller_frame::caller_frame_hover_text(name, binding)
-}
-
 /// `format_info` is the same embedded-language table
 /// [`registry_pattern_format_hover`] renders for a literal argument; the hover
 /// appends it here too, at *this* read's own occurrence, when the lattice
 /// proves the variable is used as a registry pattern or format-string
 /// argument right where the cursor sits (`set fmt "%-20s %d"; format $fmt a
 /// 1` hovering `$fmt`). `None` leaves the card exactly as before.
-pub(super) fn var_hover_text(
+fn var_hover_text(
     var_def: &VarDef,
     type_info: Option<&str>,
     taint_info: Option<&str>,
@@ -442,13 +414,11 @@ fn infer_var_type_and_taint(
     cursor: u32,
     analysis: &AnalysisResult,
 ) -> (Option<String>, Option<String>) {
-    let Some(unit) =
-        crate::original_invocation::source_compilation_unit(source, analysis, registry)
-    else {
+    let Some(unit) = source_compilation_unit(source, analysis, registry) else {
         return (None, None);
     };
     let selected = if let Some(reference) =
-        crate::source_structure::original_variable_reference_at(source, analysis, cursor)
+        source_structure::original_variable_reference_at(source, analysis, cursor)
     {
         tcl_compiler::ssa::original_source_read_at_unit(&unit, reference.whole_span(), registry)
             .and_then(|read| Some((read.function(), (read.symbol(), read.version()?))))
@@ -458,7 +428,7 @@ fn infer_var_type_and_taint(
             .filter(|occurrence| occurrence.is_declaration())
             .map(tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableOccurrence::span)
             .or_else(|| {
-                crate::definition::var_def_at_declaration_offset(&analysis.global_scope, cursor)
+                var_def_at_declaration_offset(&analysis.global_scope, cursor)
                     .map(|definition| definition.definition_span)
             });
         declaration

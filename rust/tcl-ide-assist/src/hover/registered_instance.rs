@@ -22,6 +22,8 @@
 
 use super::Hover;
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_model::source_structure;
+use tcl_ide_names::registered_instance::{selected_method, words_at};
 
 pub(super) fn method_hover(
     source: &str,
@@ -30,8 +32,7 @@ pub(super) fn method_hover(
     profile: &'static tcl_dialect::DialectProfile,
 ) -> Option<Hover> {
     let config = analysis.body_lexer_config?;
-    let structure =
-        crate::source_structure::SourceStructure::capture(source, Some(analysis), config)?;
+    let structure = source_structure::SourceStructure::capture(source, Some(analysis), config)?;
     let command = structure
         .commands()
         .iter()
@@ -43,12 +44,12 @@ pub(super) fn method_hover(
         })
         .max_by_key(|command| command.argv[0].span.start())?;
     let head = command.argv.first()?;
-    let words = crate::registered_instance::words_at(source, analysis, head.span.start())?;
+    let words = words_at(source, analysis, head.span.start())?;
     let selector = words.argument_word(0)?;
     if !(selector.word_span().start() <= cursor && cursor <= selector.word_span().end()) {
         return None;
     }
-    let (spec, method) = crate::registered_instance::selected_method(analysis, &words, profile)?;
+    let (spec, method) = selected_method(analysis, &words, profile)?;
     let mut text = format!("**{} {}**", spec.name, method.name);
     if !method.detail.is_empty() {
         text.push_str("\n\n");

@@ -27,6 +27,7 @@ pub mod itcl_class_procs;
 pub mod logical_call_target;
 pub mod math_function_symbol;
 pub mod member_census;
+pub mod member_selection;
 pub mod method_receivers;
 pub mod method_symbol;
 pub mod namespace_import;
