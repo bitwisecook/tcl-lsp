@@ -979,6 +979,18 @@ dependencies. The transport retains direct access to the database
 handles. The focused verification covers document publication, proposal
 currency and package lookups, and repeats the full native comparisons.
 
+At `413634392`, local and hosted regeneration produced the committed
+dependency policy byte for byte with 360 crates, 321 bans and 48
+exceptions. The hosted `make xtask-gates` run passed 48 of 50 checks.
+Both failures came from the concurrent TclOO change `67fefb3b5`. The
+walker ledger dropped the stale `resolve_super_name` row. Item 639
+tracks the remaining `owner-resolution` failure in the compiler.
+Workspace Clippy found an orphaned doc comment and four missing
+`#[must_use]` attributes in the concurrent value-transfer move.
+`edec13866` fixes those five warnings and the workspace rerun is
+pending.
+[Gate archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47407228786/artifacts/15880821404)
+
 ## Local release measurements on 4 December 2026
 
 The same Linux runner built the release profile at `01330b1e` and at

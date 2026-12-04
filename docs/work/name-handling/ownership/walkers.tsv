@@ -14,7 +14,6 @@ rust/tcl-compiler/src/analyser/bounds_checks.rs	source-reader	infer_list_length_
 rust/tcl-compiler/src/analyser/bounds_checks.rs	source-reader	sole_command:segment_commands_with_offset_and_config	-	1
 rust/tcl-compiler/src/analyser/class_hierarchy.rs	name-resolution	resolve_class_name:resolve_class_name	-	1
 rust/tcl-compiler/src/analyser/class_hierarchy.rs	name-resolution	resolve_retained_logical_class_name:resolve_retained_logical_class_name	-	1
-rust/tcl-compiler/src/analyser/class_hierarchy.rs	name-resolution	resolve_super_name:resolve_super_name	-	1
 rust/tcl-compiler/src/analyser/class_hierarchy.rs	name-resolution	resolve_written_class_name:resolve_written_class_name	-	1
 rust/tcl-compiler/src/analyser/class_hierarchy.rs	name-resolution	resolve_written_class_name_in_context:resolve_written_class_name_in_context	-	1
 rust/tcl-compiler/src/analyser/class_hierarchy.rs	name-resolution	resolve_written_class_name_in_scope:resolve_written_class_name_in_scope	-	1
