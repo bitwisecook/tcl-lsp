@@ -588,7 +588,7 @@ deny = [
         "tcl-lsp-db-it", "tcl-lsp-it", "tcl-lsp-server", "tcl-lsp-session"
     ] },
     { name = "tcl-lsp-diagnostics", wrappers = ["tcl-lsp-server"] },
-    { name = "tcl-lsp-documents", wrappers = ["tcl-lsp-server"] },
+    { name = "tcl-lsp-documents", wrappers = ["tcl-lsp-server", "tcl-lsp-workspace"] },
     { name = "tcl-lsp-navigation", wrappers = ["tcl-lsp-server"] },
     { name = "tcl-lsp-server", wrappers = [
         "tcl-lsp-server-it", "tcl-lsp-server-wasi", "tcl-lsp-server-wasm"
