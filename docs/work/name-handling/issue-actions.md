@@ -61,6 +61,32 @@ backporting to `rust`. The method-reference reports are plan item 599.
   finds two: `work` misses `[self object] M` and `namespace code {my M}`. The
   class lens on `work` also misses `Browser create ::br2`. Plan item 599.
 
+Reports #2594–#2643 (4 December 2026) were triaged against v2.2.6 and `work`
+with tclsh 8.4–9.1. No jimsh was available, so Jim rows rest on the Jim
+source. Triage reports and repros are kept outside the repository; the plan
+items carry the witnesses.
+
+- **Fixed now on `work`:** #2624 (minifier quote around `]`). Fix-now work
+  continues for #2601, #2602, #2603 (unqualified ancestors), #2605 (`my m`
+  arity), #2620 (may-raise element store), #2639 (part), #2640 and #2642.
+- **Already right on `work`, regression tests due:** #2597 (most forms),
+  #2598 (`after`, `trace`, in-procedure `[list $o m]`), #2614–#2616, #2618,
+  #2619, #2622, #2625, #2626, #2628, #2630–#2635, #2637. #2621 and #2623 are
+  right at the root but the pass no longer reaches the witness.
+- **Hidden, not fixed:** #2627, #2629 and #2632 (the minifier tiers are
+  refused) and #2636, #2638 and #2641 (Convert to Dict Lookup refuses every
+  input). Items 625, 202 and 624.
+- **Design:** TclOO references #2594–#2596, #2599, #2600, #2610, #2611
+  (items 599, 606, 607, 8, 150, 67); TclOO diagnostics #2604, #2606–#2609,
+  #2613 (items 3, 7, 83, 204, 622, 623); #2612 (item 600); #2643 (item
+  189). #2617 is deferred engine work (item 627).
+- **Regressions on `work` against v2.2.6:** procedure references from
+  callbacks, with an exact-looking "0 references" lens (#2610); W307 and W123
+  on `my`, `self` and `callback` in method bodies (item 3); an
+  `info class methods` call hiding later class references (#2600); O126
+  deleting a procedure's result (`proc p {} {set x 1}`, also on v2.2.6;
+  item 626). Item 610 seeds its parity run with these.
+
 - **#2290** The current Tclmeasure source and the historical source matching
   the report's line numbers produce neither reported W210 on `work` across
   the five Tcl profiles. The reduced fixture still produces both false
