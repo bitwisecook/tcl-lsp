@@ -1671,6 +1671,14 @@ fn switch_conversion_rejects_numeric_equality_2637() {
     assert_refactor_absent(source, cursor(1, 0), "tcl9.0", "Convert to switch");
 }
 
+#[test]
+fn dict_lookup_rejects_eager_evaluation_of_unselected_arms_2638() {
+    let source = "set x a\nswitch -exact -- $x {a {set y 1} b {set y [error unselected]} default {set y 3}}\nputs $y\n";
+    assert_refactor_absent(source, cursor(1, 0), "tcl8.6", "Convert to dict lookup");
+    let variable = source.replace("[error unselected]", "$missing");
+    assert_refactor_absent(&variable, cursor(1, 0), "tcl9.0", "Convert to dict lookup");
+}
+
 fn assert_refactor_absent(source: &str, range: LspRange, dialect: &str, title: &str) {
     let analysis = analyse_dialect(source, dialect);
     let actions = code_actions(

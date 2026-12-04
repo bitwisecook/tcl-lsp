@@ -34,9 +34,9 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | irreducible | never | `rust/tcl-lsp-core/src/refactor/datagroup.rs:208` | site | expr operator text, not a command name |
 | irreducible | never | `rust/tcl-lsp-core/src/refactor/datagroup.rs:307` | site | `set` and `return` are recognised as Tcl's own primitive syntax for this one-command-body shape, not as a pack-authorable command; no registry query narrower than "is the word literally `set`/`return`" answers this, and neither is ever a pack's to redeclare |
 | irreducible | never | `rust/tcl-lsp-core/src/refactor/datagroup.rs:312` | site | same primitive-syntax reason |
-| irreducible | never | `rust/tcl-lsp-core/src/refactor/if_to_switch.rs:62` | site | `op` is the parsed expr comparison operator's own text (`eq`/`ne`/`==`/`!=`), never a command name; it coincides with the bare `::tcl::mathop::ne` registration only by spelling |
+| irreducible | never | `rust/tcl-lsp-core/src/refactor/if_to_switch.rs:62` | site | `op` is the parsed expr comparison operator's own text (`eq`/`ne`), never a command name; it coincides with the bare `::tcl::mathop::ne` registration only by spelling |
 | irreducible | never | `rust/tcl-lsp-core/src/refactor/if_to_switch.rs:72` | site | same expr-operator text, not a command name |
-| irreducible | never | `rust/tcl-lsp-core/src/refactor/if_to_switch.rs:88` | site | `eq` / `ne` are expr comparison-operator spellings (`tcl_syntax::expr::operators`'s own vocabulary), read here as parsed condition text; they coincide with `::tcl::mathop::eq` / `ne`'s bare registration only by spelling |
+| irreducible | never | `rust/tcl-lsp-core/src/refactor/if_to_switch.rs:87` | site | `eq` / `ne` are expr comparison-operator spellings (`tcl_syntax::expr::operators`'s own vocabulary), read here as parsed condition text; they coincide with `::tcl::mathop::eq` / `ne`'s bare registration only by spelling |
 | irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens.rs:360` | site | as the doc comment above explains, both words are genuinely without a `CommandSpec` to carry `LANGUAGE_KEYWORD` in every dialect below 9.0 (there is no registry fact to read instead) |
 | irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens.rs:2470` | site | this whole function only runs once `registry.get(head).is_some()` has already returned `false` (a few lines up): a computed/dynamic head with no `CommandSpec` at all, so there is no per-command `EndsOptions` row here to read |
 | irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens.rs:2496` | site | same reason as this function's other "--" check above: no `CommandSpec` exists for this head |
@@ -183,7 +183,6 @@ Every other scanned file with an unwaived site, and its count, which is the pin 
 | `rust/tcl-lsp-core/src/package_resolver/reachability.rs` | 4 |
 | `rust/tcl-lsp-core/src/refactor/inline_proc.rs` | 3 |
 | `rust/tcl-lsp-core/src/refactor/mod.rs` | 4 |
-| `rust/tcl-lsp-core/src/refactor/switch_to_dict.rs` | 4 |
 | `rust/tcl-lsp-core/src/references.rs` | 1 |
 | `rust/tcl-lsp-core/src/tk_preview.rs` | 1 |
 | `rust/tcl-mcp/src/bigip.rs` | 1 |

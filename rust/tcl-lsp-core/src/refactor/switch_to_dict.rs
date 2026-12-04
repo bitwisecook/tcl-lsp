@@ -26,8 +26,9 @@ use tcl_registry::CommandRegistry;
 use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::spec::{CaseInvocation, CaseMatchMode};
 use tcl_syntax::list::{list_element, split_list_in};
+use tcl_syntax::naming::is_bare_var_name;
 
-use super::{RefactorEdit, Refactoring, find_command_at, token_end_offset};
+use super::{RefactorEdit, Refactoring, find_command_at};
 use crate::code_actions::ActionKind;
 
 /// A parsed single-command arm body.
@@ -43,23 +44,45 @@ enum BranchBody {
 /// generated dict preserves the literal.
 ///
 /// `config` is the document's [`LexerConfig`].
-fn parse_branch_assignment(body_text: &str, config: LexerConfig) -> Option<BranchBody> {
-    let commands = segment_commands_with_offset_and_config(body_text, 0, config);
-    if commands.len() != 1 || commands[0].texts.is_empty() {
+fn parse_branch_assignment(
+    body: &str,
+    is_default: bool,
+    registry: &CommandRegistry,
+    config: LexerConfig,
+) -> Option<BranchBody> {
+    let commands = segment_commands_with_offset_and_config(body, 0, config);
+    let [cmd] = commands.as_slice() else {
+        return None;
+    };
+    if cmd.is_partial || cmd.expand_word.is_some() || !word_is_literal(cmd, 0) {
         return None;
     }
-    let cmd = &commands[0];
-    let raw = |index: usize| -> String {
-        let tok = cmd.argv[index];
-        body_text[tok.span.start() as usize..token_end_offset(body_text, tok) as usize].to_owned()
+    let hook = registry.get(cmd.name())?.lowering_hook?;
+    let raw = |index: usize| -> Option<String> {
+        if !is_default && !word_is_literal(cmd, index) {
+            return None;
+        }
+        let token = *cmd.argv.get(index)?;
+        body.get(word_span_at(body, token.span).as_range())
+            .map(str::to_owned)
     };
-    if cmd.texts[0] == "set" && cmd.texts.len() == 3 {
-        return Some(BranchBody::Set(cmd.texts[1].clone(), raw(2)));
+    match (hook, cmd.texts.as_slice()) {
+        (LoweringHookId::Set, [_, name, _])
+            if is_bare_var_name(name) && word_is_literal(cmd, 1) =>
+        {
+            Some(BranchBody::Set(name.clone(), raw(2)?))
+        }
+        (LoweringHookId::Return, [_, _]) => Some(BranchBody::Return(raw(1)?)),
+        _ => None,
     }
-    if cmd.texts[0] == "return" && cmd.texts.len() == 2 {
-        return Some(BranchBody::Return(raw(1)));
-    }
-    None
+}
+
+fn word_is_literal(command: &SegmentedCommand, index: usize) -> bool {
+    command.word_fragments.get(index).is_some_and(|fragments| {
+        fragments
+            .iter()
+            .all(|fragment| matches!(fragment.token.kind, TokenType::Str | TokenType::Esc))
+    })
 }
 
 /// Convert a `switch` where every arm sets the same variable / returns a
@@ -104,7 +127,13 @@ pub fn switch_to_dict(
     }
     let subject = args[layout.subject_index?];
     let pairs = literal_case_pairs(source, &cmd, layout, config)?;
-    let arms = parse_arms(&pairs, case.fallthrough_body, case.keyword_patterns, config)?;
+    let arms = parse_arms(
+        &pairs,
+        case.fallthrough_body,
+        case.keyword_patterns,
+        registry,
+        config,
+    )?;
     if arms.dict_entries.len() < 2 {
         return None;
     }
@@ -151,12 +180,9 @@ fn literal_case_pairs(
         let start = layout.inline_clause_start? + 1;
         command.argv[start..]
             .iter()
-            .zip(&command.word_fragments[start..])
-            .map(|(token, fragments)| {
-                if fragments
-                    .iter()
-                    .any(|fragment| !matches!(fragment.token.kind, TokenType::Str | TokenType::Esc))
-                {
+            .enumerate()
+            .map(|(index, token)| {
+                if !word_is_literal(command, start + index) {
                     return None;
                 }
                 let written = source.get(word_span_at(source, token.span).as_range())?;
@@ -192,6 +218,7 @@ fn parse_arms(
     pairs: &[(String, String)],
     fallthrough: Option<&str>,
     keywords: &[&str],
+    registry: &CommandRegistry,
     config: LexerConfig,
 ) -> Option<ParsedArms> {
     let mut target_var: Option<String> = None;
@@ -208,7 +235,7 @@ fn parse_arms(
         if Some(body.as_str()) == fallthrough {
             return None;
         }
-        let value = match parse_branch_assignment(body, config)? {
+        let value = match parse_branch_assignment(body, is_default, registry, config)? {
             BranchBody::Set(var, value) => {
                 match &target_var {
                     None => {
