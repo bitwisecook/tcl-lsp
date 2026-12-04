@@ -401,8 +401,9 @@ checked path admission, canonical file URIs, store-backed publication guards
 and bounded transform receipts. The workspace crate owns candidate discovery,
 bounded scans, package indexing and search paths, and SpecTcl pack discovery,
 loading and overlay installation. The diagnostics crate assembles and
-renders reports, formats optimiser rewrite groups, and coalesces outbound
-messages. The navigation crate answers snapshot and conditional factory
+renders reports, formats optimiser rewrite groups, schedules worker
+admission and debounce, and coalesces outbound messages. The navigation
+crate answers snapshot and conditional factory
 hover and formats full, range and delta semantic tokens. The commands crate
 owns registry queries and BIG-IP, XC, Explorer and diagram computation.
 Source and version checks still surround those calls. The F5 adapter owns
@@ -417,9 +418,9 @@ Salsa source references have moved into the session.
 The native, browser and WASI hosts use the shared transport service.
 Only the transport package directly depends on `tower-lsp-server`.
 
-The native normal dependency cone contains 461 dependencies at this stage
-and contained 454 immediately before item 290. The design's earlier
-202-dependency target remains open. The measured hover edit
+The native normal dependency cone contains 462 dependencies at `2a7f57ca4`
+and contained 454 immediately before item 290. The design's 202-dependency
+target remains open. The measured hover edit
 rebuilds navigation, transport and the server integration host. Item
 594 tracks the increase in elapsed time. The pre-split release build stops at the compiler import errors in item 570
 before the paired benchmark can measure request latency. The seven owners and their host verification are tracked in

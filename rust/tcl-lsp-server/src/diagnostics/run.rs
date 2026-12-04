@@ -50,7 +50,7 @@ use super::{AnalyserPathInputs, DiagInputs, DiagJob, LiftInputs, PublishTiming, 
 /// budget, gets the early tier while the deep pass keeps running and later
 /// replaces it for the same version.  Sized like
 /// [`SEMANTIC_TOKENS_FAST_PATH_BUDGET`] (the two paths share the memoised
-/// per-item analysis) and comfortably under [`DIAGNOSTICS_DEBOUNCE`].
+/// per-item analysis) and comfortably under the diagnostics debounce window.
 ///
 /// The budget is a wall-clock race and so is only the *warm-file* half of the
 /// debounce-skip; [`DIAGNOSTICS_FAST_TIER_MIN_LINES`] is the timing-independent

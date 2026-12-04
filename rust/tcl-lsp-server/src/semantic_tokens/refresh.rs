@@ -27,7 +27,7 @@ use std::sync::Arc;
 
 /// Debounce window for coalescing `workspace/semanticTokens/refresh` pushes
 /// (see [`SemanticTokensRefreshCtx::request_refresh_coalesced`]). Comparable
-/// to [`DIAGNOSTICS_DEBOUNCE`]: many cold large documents finishing their
+/// to the diagnostics debounce window: many cold large documents finishing their
 /// enriched computation around the same time (e.g. right after `initialized`
 /// restores several tabs) would otherwise each fire their own workspace-wide
 /// refresh; this collapses a burst into one fire per window.

@@ -323,3 +323,9 @@ The commands crate maps the 39 execute-command names to typed routes and
 supplies their advertised order. The transport forwards the typed routes
 through the existing request and publication paths. The wire tests check
 advertisement order and the null response for an unsupported name.
+
+The diagnostics crate owns worker admission, per-document claims and
+the trailing-edge debounce. The session checks whether captured cross-file
+evidence can affect the next diagnostic result under the existing database
+and file-map lock order. The transport still assembles the jobs and
+coordinates publication and refreshes.

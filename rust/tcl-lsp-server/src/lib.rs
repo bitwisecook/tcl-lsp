@@ -219,13 +219,10 @@ use diagnostics::{
     next_pull_diag_result_id, report_analysis_worker_panic,
 };
 #[cfg(test)]
-use diagnostics::{
-    CLOSED_DIAG_BADGE_CAP, DIAGNOSTICS_DEBOUNCE, DiagnosticPublishOutcome, deep_provider_completion,
-};
+use diagnostics::{CLOSED_DIAG_BADGE_CAP, DiagnosticPublishOutcome, deep_provider_completion};
 #[cfg(test)]
 use diagnostics::{
     FastTierGate, is_fast_tier, lift_report, overlay_miss_message, refine_w120_diagnostics,
-    stable_diagnostics_generation,
 };
 use dialects::{DEFAULT_SESSION_DIALECT, merged_folder_dialect_overrides, session_dialect_from};
 #[cfg(test)]
@@ -355,7 +352,7 @@ pub struct BackendState {
     /// Bounds how many documents' diagnostics analyses run at once, so a
     /// reload that reschedules every open document queues them instead of
     /// running them all side by side on the blocking pool.
-    diagnostics_admission: Arc<diagnostics::AnalysisAdmission>,
+    diagnostics_admission: Arc<tcl_lsp_diagnostics::admission::AnalysisAdmission>,
     /// Fallback dialect string used when ``did_open`` cannot derive
     /// one from the ``languageId`` and no per-session
     /// ``workspace/didChangeConfiguration`` has been received yet.
@@ -790,7 +787,7 @@ impl Backend {
                 document_transform::TransformLedger::default(),
             ),
             diag_slots: Arc::new(Mutex::new(HashMap::new())),
-            diagnostics_admission: diagnostics::AnalysisAdmission::shared(),
+            diagnostics_admission: tcl_lsp_diagnostics::admission::AnalysisAdmission::shared(),
             default_dialect: Arc::new(Mutex::new(DEFAULT_SESSION_DIALECT.to_owned())),
             default_dialect_explicit: Mutex::new(false),
             warned_session_dialect: Mutex::new(None),

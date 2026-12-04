@@ -70,7 +70,7 @@ impl From<Vec<u32>> for SemanticTokenCoreData {
 /// (segmenter + registry only — no `CompilationUnit`/analysis) and letting the
 /// enriched computation finish in the background: semantic tokens must not
 /// block indefinitely on a large/cold file's whole-file analysis.
-/// Comparable to [`DIAGNOSTICS_DEBOUNCE`]: in the common case the diagnostics
+/// Comparable to the diagnostics debounce window. In the common case the diagnostics
 /// worker has already primed the shared per-item analysis for this revision,
 /// so the enriched query is a cache hit well inside this budget and callers
 /// never see the fallback.

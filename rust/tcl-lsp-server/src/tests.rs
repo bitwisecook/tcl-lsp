@@ -120,7 +120,7 @@ fn test_backend_state_over(
         diagnostic_publisher,
         document_transforms: std::sync::Mutex::new(document_transform::TransformLedger::default()),
         diag_slots: Arc::new(Mutex::new(HashMap::new())),
-        diagnostics_admission: crate::diagnostics::AnalysisAdmission::shared(),
+        diagnostics_admission: tcl_lsp_diagnostics::admission::AnalysisAdmission::shared(),
         default_dialect: Arc::new(Mutex::new("tcl8.6".to_owned())),
         default_dialect_explicit: Mutex::new(false),
         warned_session_dialect: Mutex::new(None),

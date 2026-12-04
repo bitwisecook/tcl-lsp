@@ -121,7 +121,7 @@ rust/tcl-lsp-server/src/current_diagnostics.rs	analysis-memo	DiagnosticPass:Mute
 rust/tcl-lsp-server/src/current_diagnostics/proposal.rs	analysis-memo	ProposalAnalysisKeepalive:Mutex	-	2
 rust/tcl-lsp-server/src/diagnostics.rs	analysis-memo	AnalyserPathInputs:Mutex	-	2
 rust/tcl-lsp-server/src/diagnostics.rs	analysis-memo	DiagInputs:Mutex	-	5
-rust/tcl-lsp-server/src/diagnostics/admission.rs	analysis-memo	SHARED:LazyLock	-	1
+rust/tcl-lsp-diagnostics/src/admission.rs	analysis-memo	SHARED:LazyLock	-	1
 rust/tcl-lsp-server/src/diagnostics/consumers.rs	analysis-memo	OrphanCommandDependencies:Mutex	-	1
 rust/tcl-lsp-server/src/diagnostics/consumers.rs	analysis-memo	add_entry_point_diagnostic_consumers:Mutex	-	1
 rust/tcl-lsp-server/src/diagnostics/delivery.rs	analysis-memo	DeliveryCtx:Mutex	-	3
@@ -131,7 +131,7 @@ rust/tcl-lsp-server/src/diagnostics/publisher.rs	analysis-memo	DiagnosticPublish
 rust/tcl-lsp-server/src/diagnostics/run.rs	analysis-memo	FORCE_DIAGNOSTICS_FAST_TIER_ENABLED:OnceLock	-	1
 rust/tcl-lsp-server/src/diagnostics/scheduling.rs	analysis-memo	reschedule_peers:Mutex	-	1
 rust/tcl-lsp-server/src/diagnostics/scheduling.rs	analysis-memo	spawn_diagnostics_worker:Mutex	-	1
-rust/tcl-lsp-server/src/diagnostics/scheduling.rs	analysis-memo	stable_diagnostics_generation:Mutex	-	1
+rust/tcl-lsp-diagnostics/src/scheduling.rs	analysis-memo	stable_diagnostics_generation:Mutex	-	1
 rust/tcl-lsp-server/src/dialects.rs	analysis-memo	session_dialect_from:Mutex	-	1
 rust/tcl-lsp-session/src/edit_order.rs	analysis-memo	EditOrder:Mutex	-	1
 rust/tcl-lsp-server/src/documents/per_uri_caches.rs	analysis-memo	PerUriCaches:Mutex	-	2

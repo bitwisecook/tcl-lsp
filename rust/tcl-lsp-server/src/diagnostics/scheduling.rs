@@ -22,23 +22,16 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use ls_types::Uri;
+use tcl_lsp_diagnostics::admission::AnalysisAdmission;
+use tcl_lsp_diagnostics::scheduling::{retire_slot, stable_diagnostics_generation};
 use tokio::sync::Mutex;
 
 use crate::Backend;
 use crate::documents::{DocumentPathAdmission, DocumentSourceResult};
-use crate::tracked_locks::TrackedMutex;
 use crate::workspace::{EvidenceHandles, refresh_cross_file_evidence};
 
-use super::admission::AnalysisAdmission;
 use super::run::run_diagnostics_core;
 use super::{DiagInputs, DiagSlot};
-
-/// Debounce interval before a scheduled diagnostics run starts work.  A burst
-/// of keystrokes within this window collapses to a single analysis (the
-/// generation check supersedes earlier scheduled runs).  Small enough that
-/// diagnostics still feel immediate after typing stops.
-pub(in super::super) const DIAGNOSTICS_DEBOUNCE: std::time::Duration =
-    std::time::Duration::from_millis(50);
 
 /// How many times [`Backend::schedule_diagnostics_impl`] may re-read
 /// `diag_inputs` when the configuration moves while it is being read.
@@ -50,68 +43,6 @@ pub(in super::super) const DIAGNOSTICS_DEBOUNCE: std::time::Duration =
 /// unlikely: the resolve is discarded, the slot keeps its older stamp, and the
 /// next schedule therefore re-resolves.
 const DIAG_INPUTS_RESOLVE_ATTEMPTS: u32 = 4;
-
-/// Release the worker's claim on `uri`'s slot.
-///
-/// A slot whose `latest_inputs` were cleared belongs to a document that is no
-/// longer open ([`Backend::evict_diag_slot`] clears them on close), so the slot
-/// itself is dropped; an open document keeps its slot, with `running` cleared so
-/// the next edit starts a fresh worker.
-///
-/// Dropping the slot is what bounds closed-file state: keeping one for every
-/// URI ever scheduled would retain a [`DiagInputs`] — per-URI clones of the
-/// disabled / extra-command / severity-override / entry-point sets — for the
-/// process's life, so browsing a workspace would grow `diag_slots` without
-/// limit.  Retaining it buys nothing: `did_open` re-resolves the inputs
-/// unconditionally (`reschedule_diagnostics`), so a reopened document never
-/// reads them.
-pub(in super::super) fn retire_slot(slots: &mut HashMap<Uri, DiagSlot>, uri: &Uri) {
-    let Some(slot) = slots.get_mut(uri) else {
-        return;
-    };
-    if slot.latest_inputs.is_none() {
-        slots.remove(uri);
-    } else {
-        slot.running = false;
-    }
-}
-
-/// Wait until `uri`'s scheduled diagnostics generation has stayed unchanged
-/// for one full debounce window.  Returns that stable generation, or `None`
-/// when the slot disappeared or no longer has work.
-///
-/// When no work remains, this retires the worker's slot while still holding
-/// the slot-map lock.  That makes observing a clean slot and releasing its
-/// worker claim one transition: an edit that follows either sees a removed /
-/// non-running slot and starts a new worker, or is folded into the still-live
-/// worker before it makes that decision.
-pub(in super::super) async fn stable_diagnostics_generation(
-    slots: &Arc<Mutex<HashMap<Uri, DiagSlot>>>,
-    uri: &Uri,
-) -> Option<u64> {
-    loop {
-        let generation = {
-            let mut guard = slots.lock().await;
-            let (dirty, generation) = guard.get(uri).map(|slot| (slot.dirty, slot.generation))?;
-            if !dirty {
-                retire_slot(&mut guard, uri);
-                return None;
-            }
-            generation
-        };
-        crate::rt::sleep(DIAGNOSTICS_DEBOUNCE).await;
-        let mut guard = slots.lock().await;
-        let (dirty, current_generation) =
-            guard.get(uri).map(|slot| (slot.dirty, slot.generation))?;
-        if !dirty {
-            retire_slot(&mut guard, uri);
-            return None;
-        }
-        if current_generation == generation {
-            return Some(generation);
-        }
-    }
-}
 
 fn spawn_diagnostics_worker(slots: Arc<Mutex<HashMap<Uri, DiagSlot>>>, uri: Uri) {
     crate::rt::spawn(async move {
@@ -262,37 +193,6 @@ pub(in super::super) async fn reschedule_peers(
     for peer in to_spawn {
         spawn_diagnostics_worker(Arc::clone(slots), peer);
     }
-}
-
-/// Whether the cross-file refresh gave `uri` something that can actually
-/// change its own result.
-///
-/// Two independent facts qualify, and both distinguish "the project has
-/// something to say about this file" from "the project was enumerated and had
-/// nothing to add" — the latter cannot change the file's analysis, so it must
-/// not trigger a second, identical publish:
-///
-/// * its **call-site evidence** names a caller — what retracts an
-///   interprocedural fold;
-/// * the workspace's **class-factory index** is non-empty — a
-///   `Meta create Name …` in this file is recorded or abstained on depending
-///   on it, so a file that publishes before the index arrives publishes
-///   without the classes it manufactures.
-///
-/// Lock order is `db` → `db_files`.
-pub(in super::super) async fn refresh_can_change_result(
-    db: &TrackedMutex<tcl_lsp_db::TclDatabase>,
-    db_files: &TrackedMutex<HashMap<Uri, tcl_lsp_db::SourceFile>>,
-    uri: &Uri,
-) -> bool {
-    let db = db.lock().await;
-    let files = db_files.lock().await;
-    files.get(uri).is_some_and(|f| {
-        f.external_call_sites(&*db)
-            .as_ref()
-            .is_some_and(|e| !e.is_empty())
-            || f.workspace_class_factories(&*db).is_some()
-    })
 }
 
 impl Backend {

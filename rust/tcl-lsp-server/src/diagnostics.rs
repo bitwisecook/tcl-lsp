@@ -25,6 +25,7 @@ use std::sync::Arc;
 use ls_types::{Diagnostic, Uri};
 use tcl_compiler::analyser::NonAsciiMode;
 use tcl_ide_workspace::workspace_index as core_workspace_index;
+use tcl_lsp_diagnostics::scheduling::DiagnosticSlot;
 use tcl_lsp_session::workspace_state::PackageResolver;
 use tcl_registry::CommandRegistry;
 use tokio::sync::{Mutex, RwLock};
@@ -40,7 +41,6 @@ use crate::client_sink::ClientSink;
 use crate::documents::DocumentStore;
 use crate::{fresh_analysis_cache, provider_source, rewrite_wire, vfs};
 
-mod admission;
 mod analysis_passes;
 mod closed_files;
 mod command_refinement;
@@ -58,7 +58,6 @@ mod requests;
 mod run;
 mod scheduling;
 
-pub(super) use admission::AnalysisAdmission;
 #[cfg(test)]
 pub(super) use analysis_passes::overlay_miss_message;
 pub(super) use analysis_passes::{
@@ -93,11 +92,7 @@ pub(super) use report::lift_report;
 pub(super) use report::{analyser_findings, document_policy, published_findings, published_report};
 #[cfg(test)]
 pub(super) use run::{FastTierGate, is_fast_tier};
-#[cfg(test)]
-pub(super) use scheduling::DIAGNOSTICS_DEBOUNCE;
-#[cfg(test)]
-pub(super) use scheduling::stable_diagnostics_generation;
-pub(super) use scheduling::{refresh_can_change_result, reschedule_peers};
+pub(super) use scheduling::reschedule_peers;
 
 /// What "still the current state" means for a diagnostics run at publish time,
 /// and therefore what the currency guard re-checks under the `documents` lock
@@ -166,60 +161,7 @@ pub(super) struct PullDiagEntry {
     pub(super) diagnostics: Vec<Diagnostic>,
 }
 
-/// Per-URI coalescing-scheduler slot (see [`crate::BackendState::diag_slots`]).
-#[derive(Default)]
-pub(super) struct DiagSlot {
-    /// An edit arrived that the running worker has not yet analysed.  Just a
-    /// flag: the worker reads the document's *current* state at drain time, so
-    /// it is robust to out-of-order edit processing (a late, lower-version edit
-    /// can't clobber a captured job — there is no captured job).
-    pub(super) dirty: bool,
-    /// Advances whenever new work is scheduled.  The worker samples this
-    /// before its debounce sleep and only starts analysis when the generation
-    /// remains unchanged for the whole window, making the debounce trailing-
-    /// edge rather than a fixed delay from the burst's first edit.
-    pub(super) generation: u64,
-    /// A worker task is currently draining this document.
-    pub(super) running: bool,
-    /// The freshest analyser inputs (registry + per-URI config toggles).  The
-    /// worker reads this at drain time rather than a snapshot captured when it
-    /// spawned, so a config change (optimiser / diagnostics toggle) that arrives
-    /// while the worker is mid-flight is analysed under the *new* toggles, not
-    /// the stale ones — otherwise a disabled optimiser would keep emitting
-    /// O-codes until the next document edit.
-    ///
-    /// Resolving these is the expensive half of scheduling, so an ordinary edit
-    /// reuses what is here rather than re-reading a dozen config mutexes per
-    /// keystroke.  [`Self::inputs_epoch`] is what keeps that reuse honest.
-    pub(super) latest_inputs: Option<DiagInputs>,
-    /// The [`Backend::diag_inputs_epoch`] value `latest_inputs` was resolved at.
-    ///
-    /// The cache above may only be reused while the configuration it was read
-    /// from is still current.  Without this stamp the edit path (which does not
-    /// force a refresh) would silently analyse under whatever config was in
-    /// force at the *previous* schedule — see
-    /// [`Backend::invalidate_diag_inputs`] for the window that makes that
-    /// observable.
-    ///
-    /// Two invariants make the stamp trustworthy, both enforced in
-    /// [`Backend::schedule_diagnostics_impl`]: the epoch was the same before and
-    /// after the resolve that produced `latest_inputs` (so the snapshot is not
-    /// half from each side of an apply), and the pair only ever moves *forwards*
-    /// (so a slow resolve landing after a faster one cannot stamp the slot back
-    /// into the past). Without the second, the reuse check above would go on to
-    /// call the older snapshot current.
-    pub(super) inputs_epoch: u64,
-    /// The admission the worker waits on before it analyses; the process's
-    /// shared one when the slot was not scheduled through a backend.
-    pub(super) admission: Option<std::sync::Arc<AnalysisAdmission>>,
-}
-
-impl DiagSlot {
-    pub(super) fn mark_dirty(&mut self) {
-        self.dirty = true;
-        self.generation = self.generation.wrapping_add(1);
-    }
-}
+pub(super) type DiagSlot = DiagnosticSlot<DiagInputs>;
 
 /// The two independent, both-default-off cross-file-adjacent toggles,
 /// grouped out of [`DiagToggles`] to stay under its flat-bool-count lint:

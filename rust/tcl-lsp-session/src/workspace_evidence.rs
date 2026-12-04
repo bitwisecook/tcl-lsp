@@ -225,3 +225,34 @@ pub fn replace_workspace_class_factories(
     }
     changed
 }
+
+/// Whether the cross-file refresh gave `uri` something that can actually
+/// change its own result.
+///
+/// Two independent facts qualify, and both distinguish "the project has
+/// something to say about this file" from "the project was enumerated and had
+/// nothing to add" — the latter cannot change the file's analysis, so it must
+/// not trigger a second, identical publish:
+///
+/// * its **call-site evidence** names a caller — what retracts an
+///   interprocedural fold;
+/// * the workspace's **class-factory index** is non-empty — a
+///   `Meta create Name …` in this file is recorded or abstained on depending
+///   on it, so a file that publishes before the index arrives publishes
+///   without the classes it manufactures.
+///
+/// Lock order is `db` → `db_files`.
+pub async fn refresh_can_change_result(
+    db: &TrackedMutex<TclDatabase>,
+    db_files: &TrackedMutex<HashMap<Uri, SourceFile, impl BuildHasher>>,
+    uri: &Uri,
+) -> bool {
+    let db = db.lock().await;
+    let files = db_files.lock().await;
+    files.get(uri).is_some_and(|f| {
+        f.external_call_sites(&*db)
+            .as_ref()
+            .is_some_and(|e| !e.is_empty())
+            || f.workspace_class_factories(&*db).is_some()
+    })
+}

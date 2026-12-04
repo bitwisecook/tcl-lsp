@@ -20,8 +20,10 @@
 
 #![forbid(unsafe_code)]
 
+pub mod admission;
 pub mod publisher;
 mod rewrite_payload;
+pub mod scheduling;
 
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_ide_diagnostics::{diagnostic_policy as core_policy, diagnostic_report as core_report};

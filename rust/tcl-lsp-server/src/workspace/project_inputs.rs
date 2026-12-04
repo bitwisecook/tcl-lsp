@@ -25,15 +25,15 @@ use tcl_lsp_session::db_state::{DatabaseRevision, sync_evaluator_epoch};
 use tcl_lsp_session::tracked_locks::cancellable_catch;
 use tcl_lsp_session::workspace_evidence::{
     CrossFileEvidenceChanges, apply_cross_file_evidence_if_current, call_site_evidence_matches,
-    replace_workspace_declared_commands, replace_workspace_source_modules,
-    replace_workspace_subclass_methods,
+    refresh_can_change_result, replace_workspace_declared_commands,
+    replace_workspace_source_modules, replace_workspace_subclass_methods,
 };
 use tokio::sync::Mutex;
 use tower_lsp_server::ls_types::Uri;
 
 use super::class_factories::{reindex_unopened_factory_consumers, sync_workspace_class_factories};
 use super::{ClassFactorySync, EvidenceHandles, RoundReschedule};
-use crate::diagnostics::{DiagInputs, DiagSlot, refresh_can_change_result, reschedule_peers};
+use crate::diagnostics::{DiagInputs, DiagSlot, reschedule_peers};
 use crate::tracked_locks::DbSnapshot;
 use crate::uri_norm::DocumentPath as _;
 
