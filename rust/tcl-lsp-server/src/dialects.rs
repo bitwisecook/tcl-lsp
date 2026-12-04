@@ -31,7 +31,7 @@ use tcl_ide_f5::bigip as core_bigip;
 use tcl_session::config_ini;
 use tcl_session::dialects::{self, DialectInputs};
 use tokio::sync::Mutex;
-use tower_lsp_server::ls_types::{InitializeParams, Range, Uri};
+use tower_lsp_server::ls_types::{InitializeParams, Uri};
 
 /// The iRules dialect key.  A BIG-IP config's `ltm rule { … }` bodies are iRules
 /// code, so they are tokenised against this registry rather than the config's
@@ -507,95 +507,6 @@ pub(super) fn unknown_dialect_error(dialect: &str) -> String {
         "unknown dialect: {dialect} (valid surface: {})",
         selectable_dialect_names()
     )
-}
-
-/// Leading lines within which a directive/shebang dialect hint can appear —
-/// generous margin over [`tcl_registry::dialects::DIALECT_DIRECTIVE_SCAN_LINES`]
-/// (5 lines) and the shebang's line 0, so a short header comment ahead of one
-/// still counts as "near the top" for [`change_could_affect_dialect_hint`].
-const DIALECT_HINT_LINE_MARGIN: u32 = 20;
-
-/// Whether an edit could change what [`Backend::dialect_for_open`]'s in-source
-/// detection ([`tcl_registry::dialects::detect_dialect`]) returns for this
-/// document, so `did_change` can skip the whole-document clone + rescan it
-/// would otherwise pay on every keystroke of a `languageId: "tcl"` buffer.
-///
-/// A conservative superset, not an exact replay of the detector: `true` when
-/// the edit touches the leading [`DIALECT_HINT_LINE_MARGIN`] lines (covers the
-/// directive/shebang tiers with margin), or when the **whole lines** the edit
-/// touches — before *and* after the splice — contain one of the substrings
-/// [`tcl_registry::dialects::dialect_hint_markers`] lists (covers the
-/// content-signature / version-guard tiers, wherever in the document they
-/// land). A `None` range (a full-document replacement) always returns `true`
-/// — there is no local edit to reason about.
-///
-/// Widening to line boundaries is what makes the marker test sound.
-/// [`tcl_registry::dialects::detect_dialect`] scans the *whole* source for
-/// those tiers (head first, then the full text on a miss), so a marker at line
-/// 500 counts — and a one-character edit *inside* such a line changes what the
-/// detector returns while the changed slice itself holds no marker at all.
-/// Editing the `6` of `package require Tcl 8.6` is the canonical case: the
-/// removed and inserted slices are both a single digit. Reading the touched
-/// lines instead costs those lines, not the document, and the persisted
-/// [`tcl_lexer::LineIndex`] gives their bounds without a scan.
-pub(super) fn change_could_affect_dialect_hint(
-    text: &str,
-    range: Option<Range>,
-    new_text: &str,
-    index: &tcl_lexer::LineIndex,
-) -> bool {
-    let Some(range) = range else {
-        return true;
-    };
-    if range.start.line < DIALECT_HINT_LINE_MARGIN {
-        return true;
-    }
-    let len = text.len();
-    let offset = |line: u32, character: u32| {
-        index.offset_at_utf16(line, tcl_lexer::Utf16Col::new(character), text) as usize
-    };
-    let (first_line, last_line) = (
-        range.start.line.min(range.end.line),
-        range.start.line.max(range.end.line),
-    );
-    // The touched lines in full, in the pre-edit text: `[line_start(first) ..
-    // line_start(last + 1))`, clamped for the last line of the document.
-    let line_from = offset(first_line, 0).min(len);
-    let line_to = if (last_line as usize) + 1 < index.line_count() {
-        offset(last_line + 1, 0).min(len)
-    } else {
-        len
-    };
-    let touched = &text[line_from..line_to.max(line_from)];
-    if contains_dialect_hint_marker(touched) {
-        return true;
-    }
-    // The same lines as the splice leaves them: everything before the edit on
-    // the first touched line, the inserted text, everything after the edit on
-    // the last one. Built rather than tested piecewise so a marker straddling
-    // the splice point is still seen.
-    let a = offset(range.start.line, range.start.character).min(len);
-    let b = offset(range.end.line, range.end.character).min(len);
-    let (cut_from, cut_to) = (a.min(b), a.max(b));
-    let mut spliced =
-        String::with_capacity((cut_from - line_from) + new_text.len() + (line_to - cut_to));
-    spliced.push_str(&text[line_from..cut_from]);
-    spliced.push_str(new_text);
-    spliced.push_str(&text[cut_to..line_to.max(cut_to)]);
-    contains_dialect_hint_marker(&spliced)
-}
-
-/// Whether `s` contains any of [`tcl_registry::dialects::dialect_hint_markers`].
-///
-/// Case-insensitive to match the detector: the `tcl-dialect:` directive key is
-/// compared with `eq_ignore_ascii_case` and the content-signature tiers
-/// lowercase their words, so `# TCL-DIALECT: irules` is live to
-/// [`tcl_registry::dialects::detect_dialect`] and must not slip past this
-/// filter. The haystack is only an edit's touched lines, so the lowercase
-/// copy is a few bytes, not the document.
-fn contains_dialect_hint_marker(s: &str) -> bool {
-    let lower = s.to_ascii_lowercase();
-    tcl_registry::dialects::dialect_hint_markers().any(|m| lower.contains(m))
 }
 
 /// Whether `name` is a dialect the server accepts wherever a dialect *name* is

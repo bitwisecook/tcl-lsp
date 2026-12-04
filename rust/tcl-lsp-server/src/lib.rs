@@ -189,7 +189,7 @@ use tower_lsp_server::{Client, LanguageServer};
 /// * `text` and `line_index` are **one snapshot**, not two fields: they must be
 ///   installed together, so no reader can ever pair text from revision `N` with
 ///   an index from revision `N-1` and resolve a position against the wrong
-///   offsets. [`apply_content_change_indexed`] is the single place that
+///   offsets. [`tcl_lsp_documents::apply_content_changes`] is the single place that
 ///   replaces them, and it replaces both.
 ///
 /// Cloning is otherwise unchanged: `dialect` and `language_id` are short
@@ -215,7 +215,7 @@ struct DocumentState {
     /// rewrite is byte-length preserving, so spans and offsets are
     /// interchangeable between the two.
     ///
-    /// Mutated by build-and-swap, never in place: [`apply_content_change_indexed`]
+    /// Mutated by build-and-swap, never in place: [`tcl_lsp_documents::apply_content_changes`]
     /// splices into an owned `String` and installs a **new** `Arc`, so a
     /// snapshot taken before the edit keeps the exact bytes it was given.
     /// That, and not a lock, is what lets an in-flight request finish against
@@ -236,12 +236,12 @@ struct DocumentState {
     /// ([`tcl_lexer::LineIndex::new_lsp`]) so the server's `(line, character)`
     /// coordinates match the client's (`\n`, `\r\n`, and lone `\r` all break a
     /// line). Kept in lock-step with `text`: every mutation of `text` rebuilds
-    /// this alongside it (see [`apply_content_change_indexed`]).
+    /// this alongside it (see [`tcl_lsp_documents::apply_content_changes`]).
     line_index: tcl_lexer::LineIndex,
     /// Whether `text` contains a bare `\r` — [`tcl_lexer::LineIndex::contains_bare_cr`]
     /// at the last point `line_index` was rebuilt from scratch. `did_change`
     /// uses this to decide whether [`tcl_lexer::LineIndex::apply_edit`] remains
-    /// sound for the next incremental edit (see [`apply_content_change_indexed`]).
+    /// sound for the next incremental edit (see [`tcl_lsp_documents::apply_content_changes`]).
     has_bare_cr: bool,
     /// Byte-level decoding evidence from the selected closed-file read, or
     /// a backing file that decoded to this exact buffer at `didOpen`. The
@@ -369,22 +369,16 @@ use diagnostics::{
     FastTierGate, is_fast_tier, lift_report, overlay_miss_message, refine_w120_diagnostics,
     stable_diagnostics_generation,
 };
-use dialects::{
-    DEFAULT_SESSION_DIALECT, change_could_affect_dialect_hint, merged_folder_dialect_overrides,
-    session_dialect_from,
-};
+use dialects::{DEFAULT_SESSION_DIALECT, merged_folder_dialect_overrides, session_dialect_from};
 #[cfg(test)]
 use dialects::{LanguageDialect, folder_dialect_for, unknown_dialect_error};
-#[cfg(test)]
-use documents::apply_content_change_indexed;
 pub use documents::canonical_file_uri;
 #[cfg(test)]
 use documents::constructed_file_uri;
 #[cfg(test)]
 use documents::{
     DOCUMENTS_CONTENTION_SAMPLE_GAP, DocumentReadiness, DocumentsContention, HeldFor,
-    WaiterSnapshot, WaiterTelemetry, apply_content_change, describe_documents_contention,
-    describe_documents_waiters, edit_introduces_bare_cr,
+    WaiterSnapshot, WaiterTelemetry, describe_documents_contention, describe_documents_waiters,
 };
 use documents::{
     DocumentPathAdmission, DocumentPublication, DocumentSourceResult, DocumentSourceUnavailable,

@@ -33,7 +33,6 @@ path = "src/main.rs"
 
 [dependencies]
 tcl-session = { path = "../tcl-session" }
-tcl-ide-views = { path = "../tcl-ide-views" }
 tcl-ide-tokens = { path = "../tcl-ide-tokens" }
 tcl-ide-assist = { path = "../tcl-ide-assist" }
 tcl-ide-edit = { path = "../tcl-ide-edit" }
@@ -57,9 +56,6 @@ tcl-native-model = { path = "../tcl-native-model" }
 tcl-spectcl = { path = "../tcl-spectcl", features = ["programmed-packs"] }
 tcl-compiler = { path = "../tcl-compiler" }
 tcl-bigip = { path = "../tcl-bigip" }
-# Without `probes`: those builtins pull a socket and TLS stack the server has
-# no use for and the wasm hosts cannot link. The rename rewrite is offline.
-tcl-bigip-query = { path = "../tcl-bigip-query", default-features = false }
 f5-xc = { path = "../f5-xc" }
 tcl-ide-f5 = { path = "../tcl-ide-f5" }
 tcl-ide-model = { path = "../tcl-ide-model" }
@@ -69,13 +65,9 @@ tcl-ide-workspace = { path = "../tcl-ide-workspace" }
 tcl-ide-format = { path = "../tcl-ide-format" }
 tcl-ide-names = { path = "../tcl-ide-names" }
 tcl-lsp-db = { path = "../tcl-lsp-db" }
+tcl-lsp-commands = { path = "../tcl-lsp-commands" }
+tcl-lsp-documents = { path = "../tcl-lsp-documents" }
 tcl-lsp-session = { path = "../tcl-lsp-session" }
-# Powers the `tcl-lsp.compilerExplorer` workspace command (same pipeline +
-# JSON serialisation the `tcl explore` CLI uses).
-tcl-explorer = { path = "../tcl-explorer" }
-# Shared structured control-flow projection used by the CLI, MCP, and LSP
-# diagram command.
-tcl-diagram = { path = "../tcl-diagram" }
 # Same minimal set as `tcl-lsp-db`, and for the same reason: salsa's
 # defaults pull in `rayon`, whose thread pool cannot start in a browser
 # worker. Trimming it in `tcl-lsp-db` alone would achieve nothing — cargo

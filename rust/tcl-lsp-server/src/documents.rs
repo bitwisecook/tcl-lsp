@@ -33,12 +33,6 @@ mod state;
 mod store;
 mod unpark_watchdog;
 
-#[cfg(test)]
-pub(super) use content_changes::apply_content_change;
-#[cfg(test)]
-pub(super) use content_changes::apply_content_change_indexed;
-#[cfg(test)]
-pub(super) use content_changes::edit_introduces_bare_cr;
 pub(super) use edit_order::{EDIT_BARRIER_STALL_WARN, EditOrder};
 pub use path_admission::canonical_file_uri;
 pub(super) use path_admission::{DocumentPathAdmission, SavedSourceBytes, constructed_file_uri};
