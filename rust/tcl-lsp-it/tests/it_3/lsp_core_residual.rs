@@ -16,14 +16,13 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Residual-coverage port tests for four `tcl-lsp-core` files that the
-//! existing `*_port.rs` suites leave in the low-80s%:
+//! Coverage for formatting, inline-variable edits, semantic tokens and minification:
 //!
 //! * `src/formatting/engine.rs` — indentation, continuation, comment, switch,
 //!   and config edges.
 //! * `src/refactor/inline_variable.rs` — single/multi-use inline,
 //!   `$`-preservation, and decline paths.
-//! * `src/semantic_tokens.rs` — the less-common token kinds and modifiers,
+//! * `tcl-ide-tokens` — the less-common token kinds and modifiers,
 //!   delta encoding, and the range variant.
 //! * `src/minify.rs` — continuation, brace/quote preservation, expr, and
 //!   decline edges.
@@ -49,15 +48,15 @@
 #[path = "../common/formatting.rs"]
 mod formatting_host;
 
-use crate::token_host::range;
+use crate::token_host::{full, range};
 use formatting_host::analyse_for_formatting;
 use tcl_cli_support::minify::minify_tcl;
 use tcl_compiler::analyser::Analyser;
 use tcl_ide_format::formatting::{FormatterConfig, format_tcl};
 use tcl_ide_model::positions::LspRange;
+use tcl_ide_tokens::{diff, legend_token_types};
 use tcl_lexer::LineIndex;
 use tcl_lsp_core::refactor::inline_variable;
-use tcl_lsp_core::semantic_tokens::{diff, full, legend_token_types};
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::ingress::static_context_for;
 

@@ -17,14 +17,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! Tests for the LSP semantic-tokens provider.
-//! Verifies `semantic_tokens::full` classifies source spans (function/keyword/
+//! Verifies `TokenHighlighter::full` classifies source spans (function/keyword/
 //! variable/number/string/comment) correctly.
 //!
 //! C-Tcl proof: the classification mirrors Tcl's parse — `puts`/`set`/`proc`/
 //! `if` are real commands (`info commands`), `$y` is a variable, `42` is a
 //! number, and `#…` in command position is a comment.
 
-use tcl_lsp_core::semantic_tokens::{full, legend_token_modifiers, legend_token_types};
+use tcl_ide_tokens::semantic_tokens::{TokenAnalysis, TokenHighlighter};
+use tcl_ide_tokens::{legend_token_modifiers, legend_token_types};
+use tcl_lsp_db::standalone_token_analysis;
 use tcl_registry::model::ingress::static_context_for;
 
 mod comments;
@@ -45,11 +47,12 @@ struct Tok {
 /// length, type-name, modifier-bitmask) tuples.
 fn decode(source: &str, dialect: &str) -> Vec<Tok> {
     let registry = static_context_for(dialect).commands();
-    let st = full(
+    let analysis = standalone_token_analysis(
         source,
         tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile(),
         registry.facts(),
     );
+    let st = TokenHighlighter::default().full(source, None, TokenAnalysis::Standalone(&analysis));
     let legend = legend_token_types();
     let mut out = Vec::new();
     let (mut line, mut character) = (0u32, 0u32);
@@ -514,9 +517,9 @@ fn bigip_conf_embedded_rule_body_is_tokenised_as_irules() {
     let toks = tcl_ide_f5::config_tokens::bigip_conf_full(
         src,
         registry.facts(),
-        tcl_lsp_core::semantic_tokens::standalone_token_analysis,
+        standalone_token_analysis,
     );
-    let types = tcl_lsp_core::semantic_tokens::legend_token_types();
+    let types = legend_token_types();
     let mut seen = Vec::new();
     let (mut line, mut col) = (0u32, 0u32);
     for c in toks.data.chunks(5) {
@@ -559,9 +562,9 @@ fn bigip_conf_embedded_rule_body_ends_where_the_rule_parser_ends_it() {
     let toks = tcl_ide_f5::config_tokens::bigip_conf_full(
         src,
         registry.facts(),
-        tcl_lsp_core::semantic_tokens::standalone_token_analysis,
+        standalone_token_analysis,
     );
-    let types = tcl_lsp_core::semantic_tokens::legend_token_types();
+    let types = legend_token_types();
     let mut seen = Vec::new();
     let (mut line, mut col) = (0u32, 0u32);
     for c in toks.data.chunks(5) {

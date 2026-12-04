@@ -17,10 +17,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
+use tcl_ide_tokens::semantic_tokens::{TokenAnalysis, TokenHighlighter};
+use tcl_ide_tokens::{SemanticTokens, legend_token_modifiers};
 use tcl_lexer::LineIndex;
-use tcl_lsp_core::semantic_tokens::{
-    SemanticTokens, full_with_cu_and_analysis, legend_token_modifiers,
-};
 fn token_kind(name: &str) -> u32 {
     u32::try_from(
         legend_token_types()
@@ -67,12 +66,10 @@ fn original_procedure_colours_map_formal_roles_to_their_actual_expansion_childre
         analysis.all_procs.clear();
         analysis.global_scope.procs.clear();
         analysis.command_invocations.clear();
-        let tokens = decode_semantic(&full_with_cu_and_analysis(
+        let tokens = decode_semantic(&TokenHighlighter::default().full(
             source,
-            analysis.resolved_profile().unwrap(),
-            analysis.resolved_registry().unwrap(),
             None,
-            Some(&analysis),
+            TokenAnalysis::Analysed(&analysis),
         ));
         let index = LineIndex::new(source);
         let expected = index.position_at_utf16(

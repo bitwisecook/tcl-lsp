@@ -17,7 +17,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
-use tcl_lsp_core::semantic_tokens::{SemanticTokens, full_with_cu};
+use tcl_ide_tokens::SemanticTokens;
+use tcl_ide_tokens::semantic_tokens::{TokenAnalysis, TokenHighlighter};
+use tcl_lsp_db::standalone_token_analysis;
 fn reg() -> CommandRegistry {
     CommandRegistry::build_default()
 }
@@ -226,11 +228,14 @@ fn regex_source_variable_highlights_def_site_literal() {
     );
     // With a CU, the `.*abc` literal at the `set` reads as a regex.
     let cu = CompilationUnit::build_for(src, registry.facts(), false);
-    let st = full_with_cu(
+    let st = TokenHighlighter::default().full(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
-        registry.facts(),
         Some(&cu),
+        TokenAnalysis::Standalone(&standalone_token_analysis(
+            src,
+            tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
+            registry.facts(),
+        )),
     );
     let toks = decode_semantic(&st);
     assert!(
@@ -276,7 +281,11 @@ fn regex_source_literal_is_retagged_in_every_body_kind() {
         ),
     ] {
         let cu = CompilationUnit::build_for(src, registry.facts(), false);
-        let toks = decode_semantic(&full_with_cu(src, profile, registry.facts(), Some(&cu)));
+        let toks = decode_semantic(&TokenHighlighter::default().full(
+            src,
+            Some(&cu),
+            TokenAnalysis::Standalone(&standalone_token_analysis(src, profile, registry.facts())),
+        ));
         assert!(
             toks.iter()
                 .any(|&(_, _, _, k, _)| k == token_kind("regexpQuantifier")),

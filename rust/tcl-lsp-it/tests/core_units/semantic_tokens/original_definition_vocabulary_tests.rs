@@ -17,11 +17,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
-use tcl_lexer::LineIndex;
-use tcl_lsp_core::semantic_tokens::{
-    NamedInstanceMap, SemanticTokens, WorkspaceTokenFacts, full_with_cu_and_analysis,
-    full_with_cu_and_facts, legend_token_modifiers,
+use tcl_ide_tokens::semantic_tokens::{
+    NamedInstanceMap, TokenAnalysis, TokenHighlighter, WorkspaceTokenFacts,
 };
+use tcl_ide_tokens::{SemanticTokens, legend_token_modifiers};
+use tcl_lexer::LineIndex;
 fn token_kind(name: &str) -> u32 {
     u32::try_from(
         legend_token_types()
@@ -79,17 +79,18 @@ fn conditional_named_instance_reports_cannot_enter_legacy_label_classification()
     assert_eq!(merged, reports);
     let source = "obj ping";
     let caller = Analyser::new().analyse(source, "tcl");
-    let tokens = full_with_cu_and_facts(
+    let tokens = TokenHighlighter::default().full(
         source,
-        caller.resolved_profile().unwrap(),
-        caller.resolved_registry().unwrap(),
         None,
-        WorkspaceTokenFacts {
-            classes: Some(library.class_hierarchy()),
-            project_classes: None,
-            proc_roles: None,
-            named_instances: Some(&merged),
-            analysis: Some(&caller),
+        TokenAnalysis::Workspace {
+            facts: WorkspaceTokenFacts {
+                classes: Some(library.class_hierarchy()),
+                project_classes: None,
+                proc_roles: None,
+                named_instances: Some(&merged),
+                analysis: Some(&caller),
+            },
+            standalone: None,
         },
     );
     assert_ne!(
@@ -101,17 +102,18 @@ fn conditional_named_instance_reports_cannot_enter_legacy_label_classification()
         Some(token_kind("method"))
     );
     let providers = [cards];
-    let tokens = full_with_cu_and_facts(
+    let tokens = TokenHighlighter::default().full(
         source,
-        caller.resolved_profile().unwrap(),
-        caller.resolved_registry().unwrap(),
         None,
-        WorkspaceTokenFacts {
-            classes: Some(library.class_hierarchy()),
-            project_classes: Some(&providers),
-            proc_roles: None,
-            named_instances: Some(&merged),
-            analysis: Some(&caller),
+        TokenAnalysis::Workspace {
+            facts: WorkspaceTokenFacts {
+                classes: Some(library.class_hierarchy()),
+                project_classes: Some(&providers),
+                proc_roles: None,
+                named_instances: Some(&merged),
+                analysis: Some(&caller),
+            },
+            standalone: None,
         },
     );
     assert_eq!(
@@ -148,12 +150,10 @@ fn logical_math_default_library_uses_configured_source_catalogue() {
 
 fn retained_tokens(source: &str, dialect: &str) -> Vec<(u32, u32, u32, u32, u32)> {
     let analysis = Analyser::new().analyse(source, dialect);
-    decode_semantic(&full_with_cu_and_analysis(
+    decode_semantic(&TokenHighlighter::default().full(
         source,
-        analysis.resolved_profile().unwrap(),
-        analysis.resolved_registry().unwrap(),
         None,
-        Some(&analysis),
+        TokenAnalysis::Analysed(&analysis),
     ))
 }
 

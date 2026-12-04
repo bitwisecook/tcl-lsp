@@ -16,8 +16,38 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_lsp_core::semantic_tokens::{coarse, full, legend_token_types};
+use crate::token_host::full;
+use tcl_ide_tokens::legend_token_types;
+use tcl_ide_tokens::semantic_tokens::{TokenAnalysis, TokenHighlighter};
 use tcl_registry::CommandRegistry;
+
+fn source_shell_analysis(
+    source: &str,
+    profile: &'static tcl_dialect::DialectProfile,
+    registry: tcl_registry::facts::FactView<'_>,
+) -> tcl_compiler::analyser::AnalysisResult {
+    let context = tcl_registry::model::context_for_profile(profile)
+        .with_command_store(registry.snapshot().shared_registry());
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
+        profile,
+        profile,
+        std::sync::Arc::new(context),
+        tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
+    );
+    tcl_compiler::analyser::Analyser::new()
+        .with_resolved_input(input)
+        .source_shell()
+        .analyse(source, profile.name)
+}
+
+fn coarse(
+    source: &str,
+    profile: &'static tcl_dialect::DialectProfile,
+    registry: tcl_registry::facts::FactView<'_>,
+) -> tcl_ide_tokens::SemanticTokens {
+    let shell = source_shell_analysis(source, profile, registry);
+    TokenHighlighter::default().full(source, None, TokenAnalysis::Analysed(&shell))
+}
 
 fn tcl() -> &'static tcl_dialect::DialectProfile {
     tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile()
@@ -214,12 +244,10 @@ mod irules_overlay_tests;
 #[test]
 fn original_semantic_consumer_declines_missing_realm_without_nominal_recapture() {
     use tcl_compiler::analyser::{Analyser, AnalysisResult};
-    use tcl_lsp_core::semantic_tokens::{full_with_cu_and_analysis, legend_token_modifiers};
+    use tcl_ide_tokens::legend_token_modifiers;
     super::install_surfaces();
     let source = "set value 1; proc p {} {return $value}";
     let analysis = Analyser::new().analyse(source, "tcl8.6");
-    let profile = analysis.resolved_profile().unwrap();
-    let registry = analysis.resolved_registry().unwrap();
     let variable = u32::try_from(
         legend_token_types()
             .iter()
@@ -232,7 +260,8 @@ fn original_semantic_consumer_declines_missing_realm_without_nominal_recapture()
             .iter()
             .position(|modifier| *modifier == "declaration")
             .unwrap();
-    let entries = full_with_cu_and_analysis(source, profile, registry, None, Some(&analysis));
+    let entries =
+        TokenHighlighter::default().full(source, None, TokenAnalysis::Analysed(&analysis));
     assert!(
         entries
             .data
@@ -246,7 +275,9 @@ fn original_semantic_consumer_declines_missing_realm_without_nominal_recapture()
     unowned.all_variables.clone_from(&analysis.all_variables);
     assert!(unowned.retained_command_realm().is_none());
     assert_eq!(
-        full_with_cu_and_analysis(source, profile, registry, None, Some(&unowned)).data,
+        TokenHighlighter::default()
+            .full(source, None, TokenAnalysis::Analysed(&unowned))
+            .data,
         [] as [u32; 0]
     );
 }
@@ -265,7 +296,6 @@ mod original_comment_token_tests;
 fn original_readonly_worker_value_does_not_retag_variable_syntax_as_member_declaration() {
     use tcl_compiler::analyser::Analyser;
     use tcl_lexer::LineIndex;
-    use tcl_lsp_core::semantic_tokens::full_with_cu_and_analysis;
     super::install_surfaces();
     let source = "oo::class create C {foreach item {left right} {method $item {} {return body}}}";
     let analysis = Analyser::new().analyse(source, "tcl8.6");
@@ -278,13 +308,7 @@ fn original_readonly_worker_value_does_not_retag_variable_syntax_as_member_decla
             .unwrap(),
     )
     .unwrap();
-    let tokens = full_with_cu_and_analysis(
-        source,
-        analysis.resolved_profile().unwrap(),
-        analysis.resolved_registry().unwrap(),
-        None,
-        Some(&analysis),
-    );
+    let tokens = TokenHighlighter::default().full(source, None, TokenAnalysis::Analysed(&analysis));
     let (mut line, mut column) = (0, 0);
     for token in tokens.data.chunks(5) {
         if token[0] > 0 {

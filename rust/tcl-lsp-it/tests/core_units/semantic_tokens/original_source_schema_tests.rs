@@ -18,13 +18,12 @@
 
 use super::*;
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
-const IRULES_TOKENS: tcl_lsp_core::semantic_tokens::TokenHighlighter<'static> =
-    tcl_lsp_core::semantic_tokens::TokenHighlighter::new(
-        tcl_ide_f5::irules_tokens::IRULES_TOKEN_CONTRIBUTORS,
-    );
-use tcl_lsp_core::semantic_tokens::{
-    SemanticTokens, full_with_cu_and_analysis, legend_token_modifiers,
-};
+use tcl_ide_tokens::semantic_tokens::{TokenAnalysis, TokenHighlighter};
+use tcl_ide_tokens::{SemanticTokens, legend_token_modifiers};
+
+const IRULES_TOKENS: TokenHighlighter<'static> =
+    TokenHighlighter::new(tcl_ide_f5::irules_tokens::IRULES_TOKEN_CONTRIBUTORS);
+
 fn token_kind(name: &str) -> u32 {
     u32::try_from(
         legend_token_types()
@@ -63,14 +62,8 @@ fn colour_at(
     kind: &str,
     modifier: u32,
 ) -> bool {
-    let profile = analysis.resolved_profile().unwrap();
-    let tokens = decode_semantic(&IRULES_TOKENS.full_with_cu_and_analysis(
-        source,
-        profile,
-        analysis.resolved_registry().unwrap(),
-        None,
-        Some(analysis),
-    ));
+    let tokens =
+        decode_semantic(&IRULES_TOKENS.full(source, None, TokenAnalysis::Analysed(analysis)));
     let position =
         tcl_lexer::LineIndex::new(source).position_at_utf16(u32::try_from(offset).unwrap(), source);
     tokens.iter().any(|&(line, column, _, actual, mods)| {
@@ -245,14 +238,9 @@ fn logical_format_colours_keep_actual_context_and_original_alias_geometry() {
             input.lexer_config(),
         ));
         assert_eq!(
-            full_with_cu_and_analysis(
-                source,
-                profile,
-                context.commands().facts(),
-                None,
-                Some(&analysis)
-            )
-            .data,
+            TokenHighlighter::default()
+                .full(source, None, TokenAnalysis::Analysed(&analysis))
+                .data,
             [] as [u32; 0]
         );
     }
@@ -326,14 +314,9 @@ fn original_format_colours_keep_selected_availability_and_generation() {
             input.lexer_config(),
         ));
         assert_eq!(
-            full_with_cu_and_analysis(
-                source,
-                profile,
-                context.commands().facts(),
-                None,
-                Some(&analysis)
-            )
-            .data,
+            TokenHighlighter::default()
+                .full(source, None, TokenAnalysis::Analysed(&analysis))
+                .data,
             [] as [u32; 0]
         );
     }
@@ -372,14 +355,13 @@ fn original_pattern_colours_keep_selected_availability_and_generation() {
             "{environment}"
         );
         assert_eq!(
-            full_with_cu_and_analysis(
-                &source.replace("a+", "b+"),
-                profile,
-                context.commands().facts(),
-                None,
-                Some(&analysis)
-            )
-            .data,
+            TokenHighlighter::default()
+                .full(
+                    &source.replace("a+", "b+"),
+                    None,
+                    TokenAnalysis::Analysed(&analysis)
+                )
+                .data,
             [] as [u32; 0]
         );
         analysis.resolved_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
@@ -391,14 +373,9 @@ fn original_pattern_colours_keep_selected_availability_and_generation() {
             input.lexer_config(),
         ));
         assert_eq!(
-            full_with_cu_and_analysis(
-                source,
-                profile,
-                context.commands().facts(),
-                None,
-                Some(&analysis)
-            )
-            .data,
+            TokenHighlighter::default()
+                .full(source, None, TokenAnalysis::Analysed(&analysis))
+                .data,
             [] as [u32; 0]
         );
     }
@@ -468,14 +445,13 @@ fn logical_pattern_colours_keep_actual_context_over_a_profiled_store() {
             "{environment}"
         );
         assert_eq!(
-            full_with_cu_and_analysis(
-                &source.replace("a+", "b+"),
-                profile,
-                context.commands().facts(),
-                None,
-                Some(&analysis)
-            )
-            .data,
+            TokenHighlighter::default()
+                .full(
+                    &source.replace("a+", "b+"),
+                    None,
+                    TokenAnalysis::Analysed(&analysis)
+                )
+                .data,
             [] as [u32; 0]
         );
         analysis.resolved_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
@@ -487,14 +463,9 @@ fn logical_pattern_colours_keep_actual_context_over_a_profiled_store() {
             input.lexer_config(),
         ));
         assert_eq!(
-            full_with_cu_and_analysis(
-                source,
-                profile,
-                context.commands().facts(),
-                None,
-                Some(&analysis)
-            )
-            .data,
+            TokenHighlighter::default()
+                .full(source, None, TokenAnalysis::Analysed(&analysis))
+                .data,
             [] as [u32; 0]
         );
     }
@@ -552,12 +523,10 @@ fn original_semantic_command_qualifiers_use_decoded_source_geometry() {
         let mut analysis = Analyser::new().analyse(source, "tcl8.6");
         analysis.command_invocations.clear();
         analysis.global_scope.variables.clear();
-        let tokens = decode_semantic(&full_with_cu_and_analysis(
+        let tokens = decode_semantic(&TokenHighlighter::default().full(
             source,
-            analysis.resolved_profile().unwrap(),
-            analysis.resolved_registry().unwrap(),
             None,
-            Some(&analysis),
+            TokenAnalysis::Analysed(&analysis),
         ));
         let tail = u32::try_from(source.find("set").unwrap()).unwrap();
         assert!(
@@ -576,12 +545,10 @@ fn original_semantic_command_qualifiers_use_decoded_source_geometry() {
     let source = r"set\u0000::other marker 1";
     let mut analysis = Analyser::new().analyse(source, "tcl9.0");
     analysis.command_invocations.clear();
-    let tokens = decode_semantic(&full_with_cu_and_analysis(
+    let tokens = decode_semantic(&TokenHighlighter::default().full(
         source,
-        analysis.resolved_profile().unwrap(),
-        analysis.resolved_registry().unwrap(),
         None,
-        Some(&analysis),
+        TokenAnalysis::Analysed(&analysis),
     ));
     assert!(
         !tokens
@@ -633,14 +600,13 @@ fn original_semantic_method_roles_keep_canonical_worker_words() {
         modifier("declaration")
     ));
     assert_eq!(
-        full_with_cu_and_analysis(
-            &format!("#{source}"),
-            analysis.resolved_profile().unwrap(),
-            analysis.resolved_registry().unwrap(),
-            None,
-            Some(&analysis)
-        )
-        .data,
+        TokenHighlighter::default()
+            .full(
+                &format!("#{source}"),
+                None,
+                TokenAnalysis::Analysed(&analysis)
+            )
+            .data,
         [] as [u32; 0]
     );
 }
@@ -684,14 +650,13 @@ fn original_semantic_source_roles_survive_reporting_map_erasure() {
         modifier("declaration")
     ));
     assert_eq!(
-        full_with_cu_and_analysis(
-            &source.replace("marker", "absent"),
-            analysis.resolved_profile().unwrap(),
-            analysis.resolved_registry().unwrap(),
-            None,
-            Some(&analysis)
-        )
-        .data,
+        TokenHighlighter::default()
+            .full(
+                &source.replace("marker", "absent"),
+                None,
+                TokenAnalysis::Analysed(&analysis)
+            )
+            .data,
         [] as [u32; 0]
     );
 }
@@ -973,14 +938,9 @@ fn logical_definer_class_context_uses_the_selected_installation_name_operand() {
     let mut missing = analysis.clone();
     missing.resolved_input = None;
     assert_eq!(
-        full_with_cu_and_analysis(
-            source,
-            profile,
-            analysis.resolved_registry().unwrap(),
-            None,
-            Some(&missing),
-        )
-        .data,
+        TokenHighlighter::default()
+            .full(source, None, TokenAnalysis::Analysed(&missing))
+            .data,
         [] as [u32; 0]
     );
 }

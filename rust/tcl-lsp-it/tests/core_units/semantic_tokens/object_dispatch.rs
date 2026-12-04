@@ -18,10 +18,9 @@
 
 use super::*;
 use Expect::{Abstain, Resolve};
-use tcl_lsp_core::semantic_tokens::{
-    SemanticTokens, WorkspaceTokenFacts, full_with_cu, full_with_cu_and_analysis,
-    full_with_cu_and_facts,
-};
+use tcl_ide_tokens::SemanticTokens;
+use tcl_ide_tokens::semantic_tokens::{TokenAnalysis, TokenHighlighter, WorkspaceTokenFacts};
+use tcl_lsp_db::standalone_token_analysis;
 fn reg() -> CommandRegistry {
     CommandRegistry::build_default()
 }
@@ -63,11 +62,14 @@ fn object_method_options_resolve_via_registry() {
     let registry = release_reg("tcl9.0");
     let src = "package require ticklecharts\nset chart [ticklecharts::chart new]\n$chart Xaxis -name {v(anode), V} -type value -min 0.4 -splitLine {show True}\n";
     let cu = CompilationUnit::build_for(src, registry.facts(), false);
-    let toks = decode_semantic(&full_with_cu(
+    let toks = decode_semantic(&TokenHighlighter::default().full(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
-        registry.facts(),
         Some(&cu),
+        TokenAnalysis::Standalone(&standalone_token_analysis(
+            src,
+            tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
+            registry.facts(),
+        )),
     ));
     let ks: Vec<u32> = toks.iter().map(|&(_, _, _, k, _)| k).collect();
     // `Xaxis` resolved as a callable method.
@@ -100,11 +102,14 @@ fn direct_constructor_dispatch_resolves_method() {
     let registry = reg();
     let src = "[ticklecharts::chart new] Yaxis -name Y -max 10\n";
     let cu = CompilationUnit::build_for(src, registry.facts(), false);
-    let toks = decode_semantic(&full_with_cu(
+    let toks = decode_semantic(&TokenHighlighter::default().full(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
-        registry.facts(),
         Some(&cu),
+        TokenAnalysis::Standalone(&standalone_token_analysis(
+            src,
+            tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
+            registry.facts(),
+        )),
     ));
     let ks: Vec<u32> = toks.iter().map(|&(_, _, _, k, _)| k).collect();
     assert!(
@@ -145,23 +150,24 @@ fn collection_dispatch_resolves_user_configurable_method() {
     };
     // Without analysis: `configure` stays an unresolved string — only
     // `dict` (defaultLibrary) is a Function on the line.
-    let plain = decode_semantic(&full_with_cu(
+    let plain = decode_semantic(&TokenHighlighter::default().full(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
-        registry.facts(),
         Some(&cu),
+        TokenAnalysis::Standalone(&standalone_token_analysis(
+            src,
+            tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
+            registry.facts(),
+        )),
     ));
     assert!(
         !user_method_on_dispatch_line(&plain),
         "without analysis, no user method resolves; got {plain:?}"
     );
     // With analysis: the dynamic dispatch resolves `configure` as a method.
-    let toks = decode_semantic(&full_with_cu_and_analysis(
+    let toks = decode_semantic(&TokenHighlighter::default().full(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
-        registry.facts(),
         Some(&cu),
-        Some(&analysis),
+        TokenAnalysis::Analysed(&analysis),
     ));
     assert!(
         user_method_on_dispatch_line(&toks),
@@ -189,12 +195,10 @@ fn dict_for_loop_var_dispatch_resolves() {
                }\n";
     let cu = CompilationUnit::build_for(src, registry.facts(), false);
     let analysis = Analyser::new().analyse(src, "tcl9.0");
-    let toks = decode_semantic(&full_with_cu_and_analysis(
+    let toks = decode_semantic(&TokenHighlighter::default().full(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
-        registry.facts(),
         Some(&cu),
-        Some(&analysis),
+        TokenAnalysis::Analysed(&analysis),
     ));
     // `configure` on the loop var resolves to a user method (plain Function,
     // no `defaultLibrary`) on the `dump` method's line.
@@ -288,12 +292,10 @@ fn receiver_dispatch_colours_the_method_word() {
     ] {
         let cu = CompilationUnit::build_for(src, registry.facts(), false);
         let analysis = Analyser::new().analyse(src, "tcl9.0");
-        let toks = decode_semantic(&full_with_cu_and_analysis(
+        let toks = decode_semantic(&TokenHighlighter::default().full(
             src,
-            tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
-            registry.facts(),
             Some(&cu),
-            Some(&analysis),
+            TokenAnalysis::Analysed(&analysis),
         ));
         assert_eq!(
             toks.iter()
@@ -315,16 +317,13 @@ fn widget_method_tokens_follow_the_resolved_tk_lifecycle() {
 
     let src = "package require Tk\nttk::treeview .tree\n.tree current\n";
     for (dialect, expected) in [("tcl9.0", false), ("tcl9.1", true)] {
-        let profile = tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile();
         let registry = tcl_registry::model::ingress::static_context_for(dialect).commands();
         let cu = CompilationUnit::build_for(src, registry.facts(), false);
         let analysis = Analyser::new().analyse(src, dialect);
-        let tokens = decode_semantic(&full_with_cu_and_analysis(
+        let tokens = decode_semantic(&TokenHighlighter::default().full(
             src,
-            profile,
-            registry.facts(),
             Some(&cu),
-            Some(&analysis),
+            TokenAnalysis::Analysed(&analysis),
         ));
         assert_eq!(
             tokens
@@ -358,12 +357,10 @@ fn my_call_inside_apply_lambda_body_does_not_resolve() {
                }\n";
     let cu = CompilationUnit::build_for(src, registry.facts(), false);
     let analysis = Analyser::new().analyse(src, "tcl9.0");
-    let toks = decode_semantic(&full_with_cu_and_analysis(
+    let toks = decode_semantic(&TokenHighlighter::default().full(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
-        registry.facts(),
         Some(&cu),
-        Some(&analysis),
+        TokenAnalysis::Analysed(&analysis),
     ));
     assert!(
         !toks
@@ -389,12 +386,10 @@ fn snit_typemethod_call_does_not_type_handle() {
                $x run\n";
     let cu = CompilationUnit::build_for(src, registry.facts(), false);
     let analysis = Analyser::new().analyse(src, "tcl9.0");
-    let toks = decode_semantic(&full_with_cu_and_analysis(
+    let toks = decode_semantic(&TokenHighlighter::default().full(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
-        registry.facts(),
         Some(&cu),
-        Some(&analysis),
+        TokenAnalysis::Analysed(&analysis),
     ));
     // `$x run` on line 3 must stay unresolved (`run` not a Function token).
     assert!(
@@ -419,12 +414,10 @@ fn my_configure_property_options_resolve() {
                }\n";
     let cu = CompilationUnit::build_for(src, registry.facts(), false);
     let analysis = Analyser::new().analyse(src, "tcl9.0");
-    let toks = decode_semantic(&full_with_cu_and_analysis(
+    let toks = decode_semantic(&TokenHighlighter::default().full(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
-        registry.facts(),
         Some(&cu),
-        Some(&analysis),
+        TokenAnalysis::Analysed(&analysis),
     ));
     // `configure` resolves (Function) and `-node` is a decorator on line 2.
     assert!(
@@ -670,12 +663,10 @@ fn tcloo_dispatch_pattern_fixture() {
     for &(name, src, method, line, expect) in cases {
         let cu = CompilationUnit::build_for(src, registry.facts(), false);
         let analysis = Analyser::new().analyse(src, "tcl9.0");
-        let toks = decode_semantic(&full_with_cu_and_analysis(
+        let toks = decode_semantic(&TokenHighlighter::default().full(
             src,
-            tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
-            registry.facts(),
             Some(&cu),
-            Some(&analysis),
+            TokenAnalysis::Analysed(&analysis),
         ));
         // Column of the method word on the dispatch line (word-boundary,
         // first occurrence — unambiguous in these snippets).  ASCII, so byte
@@ -732,16 +723,17 @@ fn cross_file_constructor_dispatch_resolves() {
     let user = "[::Pin new] configure -node 5\n";
     let caller = Analyser::new().analyse(user, "tcl9.0");
     let method = |project_classes| {
-        let tokens = decode_semantic(&full_with_cu_and_facts(
+        let tokens = decode_semantic(&TokenHighlighter::default().full(
             user,
-            caller.resolved_profile().unwrap(),
-            caller.resolved_registry().unwrap(),
             None,
-            WorkspaceTokenFacts {
-                classes: Some(library.class_hierarchy()),
-                project_classes,
-                analysis: Some(&caller),
-                ..WorkspaceTokenFacts::default()
+            TokenAnalysis::Workspace {
+                facts: WorkspaceTokenFacts {
+                    classes: Some(library.class_hierarchy()),
+                    project_classes,
+                    analysis: Some(&caller),
+                    ..WorkspaceTokenFacts::default()
+                },
+                standalone: None,
             },
         ));
         tokens
@@ -775,12 +767,10 @@ fn dict_map_in_return_dispatch_resolves() {
                }\n";
     let cu = CompilationUnit::build_for(src, registry.facts(), false);
     let analysis = Analyser::new().analyse(src, "tcl9.0");
-    let toks = decode_semantic(&full_with_cu_and_analysis(
+    let toks = decode_semantic(&TokenHighlighter::default().full(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
-        registry.facts(),
         Some(&cu),
-        Some(&analysis),
+        TokenAnalysis::Analysed(&analysis),
     ));
     assert!(
         toks.iter()
@@ -800,12 +790,10 @@ fn malformed_braced_object_handle_does_not_resolve_a_method() {
                ${p configure -node 5\n";
     let cu = CompilationUnit::build_for(src, registry.facts(), false);
     let analysis = Analyser::new().analyse(src, "tcl9.0");
-    let toks = decode_semantic(&full_with_cu_and_analysis(
+    let toks = decode_semantic(&TokenHighlighter::default().full(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
-        registry.facts(),
         Some(&cu),
-        Some(&analysis),
+        TokenAnalysis::Analysed(&analysis),
     ));
     assert!(
         !toks
@@ -830,12 +818,10 @@ fn object_handle_name_shapes() {
             false,
         );
         let analysis = tcl_compiler::analyser::Analyser::new().analyse(&source, profile.name);
-        let tokens = full_with_cu_and_analysis(
+        let tokens = TokenHighlighter::default().full(
             &source,
-            profile,
-            registry.facts(),
             Some(&unit),
-            Some(&analysis),
+            TokenAnalysis::Analysed(&analysis),
         );
         assert_eq!(
             decode_semantic(&tokens)
@@ -866,12 +852,10 @@ fn loop_var_binding_uses_tcl_list_grammar_and_abstains_when_dynamic() {
             false,
         );
         let analysis = tcl_compiler::analyser::Analyser::new().analyse(&source, profile.name);
-        let tokens = full_with_cu_and_analysis(
+        let tokens = TokenHighlighter::default().full(
             &source,
-            profile,
-            registry.facts(),
             Some(&unit),
-            Some(&analysis),
+            TokenAnalysis::Analysed(&analysis),
         );
         assert_eq!(
             decode_semantic(&tokens)

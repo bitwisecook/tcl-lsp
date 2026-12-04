@@ -28,6 +28,9 @@ use std::sync::Arc;
 
 use tcl_compiler::analyser::{Analyser, ClassDef, build_class_hierarchy};
 use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
+use tcl_ide_names::method_symbol;
+use tcl_ide_tokens::legend_token_types;
+use tcl_ide_tokens::semantic_tokens::{TokenAnalysis, TokenHighlighter, WorkspaceTokenFacts};
 use tcl_lexer::{LexerConfig, LineIndex, TokenType};
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_source::segment::SegmentedCommand;
@@ -70,7 +73,7 @@ fn main() {
         Arc::clone(&context),
         config,
     );
-    let method_token_idx = tcl_lsp_core::semantic_tokens::legend_token_types()
+    let method_token_idx = legend_token_types()
         .iter()
         .position(|token| *token == "method")
         .expect("method token type in legend") as u32;
@@ -135,21 +138,22 @@ fn main() {
             .with_resolved_input(input.clone())
             .analyse(&src, environment.id());
         let source_query_spans: std::collections::HashSet<u32> =
-            tcl_lsp_core::method_symbol::source_queries(&analysis)
+            method_symbol::source_queries(&analysis)
                 .into_iter()
                 .filter(|query| !query.is_declaration())
                 .map(|query| query.span().start())
                 .collect();
         let project_token_kinds = project_hierarchy.as_ref().map(|hierarchy| {
-            let semantic_tokens = tcl_lsp_core::semantic_tokens::full_with_cu_and_facts(
+            let semantic_tokens = TokenHighlighter::default().full(
                 &src,
-                input.analyser_profile(),
-                registry.facts(),
                 Some(&cu),
-                tcl_lsp_core::semantic_tokens::WorkspaceTokenFacts {
-                    classes: Some(hierarchy),
-                    analysis: Some(&analysis),
-                    ..Default::default()
+                TokenAnalysis::Workspace {
+                    facts: WorkspaceTokenFacts {
+                        classes: Some(hierarchy),
+                        analysis: Some(&analysis),
+                        ..WorkspaceTokenFacts::default()
+                    },
+                    standalone: None,
                 },
             );
             decode_kinds(&semantic_tokens.data)
@@ -171,7 +175,7 @@ fn main() {
                     && line_index.offset_at_utf16(position.line, position.character, &src)
                         == method_start
                     && matches!(
-                        tcl_lsp_core::method_symbol::local_candidate(
+                        method_symbol::local_candidate(
                             &src,
                             &analysis,
                             position.line,

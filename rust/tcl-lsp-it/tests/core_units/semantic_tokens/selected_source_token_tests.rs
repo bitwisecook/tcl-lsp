@@ -16,9 +16,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use super::*;
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_lsp_core::semantic_tokens::full_with_cu_and_analysis;
+use tcl_ide_tokens::semantic_tokens::{TokenAnalysis, TokenHighlighter};
 
 #[test]
 fn original_semantic_tokens_withdraw_stale_grammar_foreign_and_missing_source_owner() {
@@ -28,10 +27,9 @@ fn original_semantic_tokens_withdraw_stale_grammar_foreign_and_missing_source_ow
     let source = "set x 1
 puts $x";
     let mut analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl");
-    let registry = CommandRegistry::build_default();
     let profile = tcl_dialect::DialectProfile::plain_tcl();
     let tokens = |source: &str, analysis: &AnalysisResult| {
-        full_with_cu_and_analysis(source, profile, registry.facts(), None, Some(analysis))
+        TokenHighlighter::default().full(source, None, TokenAnalysis::Analysed(analysis))
     };
     assert_ne!(tokens(source, &analysis).data, [] as [u32; 0]);
     assert_eq!(

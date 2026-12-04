@@ -26,16 +26,17 @@
 //!   * **TN** — nothing relevant present, nothing emitted.
 //!   * **FN** — the shape most easily missed, which must still resolve.
 //!
-//! `references`/`semantic_tokens` come from `tcl-lsp-core`; W210 diagnostics
-//! from the `tcl-compiler` analyser directly.
+//! References come from `tcl-ide-nav`, semantic tokens from `tcl-ide-tokens`,
+//! and W210 diagnostics from the `tcl-compiler` analyser.
 
 #![allow(clippy::cast_possible_truncation)]
 
+use crate::token_host::full;
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_compiler::compiler_checks::DiagCode;
 use tcl_ide_model::positions::LspRange;
 use tcl_ide_nav::references::references;
-use tcl_lsp_core::semantic_tokens::{full, legend_token_types};
+use tcl_ide_tokens::legend_token_types;
 use tcl_registry::model::ingress::static_context_for;
 
 fn analyse(source: &str) -> AnalysisResult {

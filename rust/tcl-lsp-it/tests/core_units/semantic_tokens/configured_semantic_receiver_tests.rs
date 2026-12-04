@@ -18,7 +18,8 @@
 
 use super::*;
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_lsp_core::semantic_tokens::{SemanticTokens, full_with_cu_and_analysis};
+use tcl_ide_tokens::SemanticTokens;
+use tcl_ide_tokens::semantic_tokens::{TokenAnalysis, TokenHighlighter};
 fn token_kind(name: &str) -> u32 {
     u32::try_from(
         legend_token_types()
@@ -115,12 +116,10 @@ fn analyse(source: &str, config: tcl_lexer::LexerConfig, custom_class: bool) -> 
 fn method_lines(source: &str, analysis: &AnalysisResult) -> Vec<u32> {
     let registry = analysis.resolved_registry().unwrap();
     let unit = source_compilation_unit(source, analysis, registry).unwrap();
-    decode_semantic(&full_with_cu_and_analysis(
+    decode_semantic(&TokenHighlighter::default().full(
         source,
-        analysis.resolved_profile().unwrap(),
-        registry,
         Some(&unit),
-        Some(analysis),
+        TokenAnalysis::Analysed(analysis),
     ))
     .into_iter()
     .filter_map(|(line, _, _, kind, _)| (kind == token_kind("method")).then_some(line))
@@ -162,12 +161,10 @@ fn logical_method_colours_use_the_current_source_object_candidate_producer() {
     let registry = analysis.resolved_registry().unwrap();
     let unit = source_compilation_unit(source, &analysis, registry).unwrap();
     let colours = |unit: &CompilationUnit| {
-        decode_semantic(&full_with_cu_and_analysis(
+        decode_semantic(&TokenHighlighter::default().full(
             source,
-            analysis.resolved_profile().unwrap(),
-            registry,
             Some(unit),
-            Some(&analysis),
+            TokenAnalysis::Analysed(&analysis),
         ))
         .into_iter()
         .any(|(line, _, _, kind, _)| line == 2 && kind == token_kind("method"))
@@ -284,14 +281,9 @@ fn actual_loop_collection_names_follow_the_retained_brace_configuration() {
     };
     let current = analyse(source, config, false);
     let tokens = |source: &str, analysis: &AnalysisResult| {
-        full_with_cu_and_analysis(
-            source,
-            analysis.resolved_profile().unwrap(),
-            analysis.resolved_registry().unwrap(),
-            None,
-            Some(analysis),
-        )
-        .data
+        TokenHighlighter::default()
+            .full(source, None, TokenAnalysis::Analysed(analysis))
+            .data
     };
     let nested = tokens(source, &current);
     assert_ne!(nested, [] as [u32; 0]);

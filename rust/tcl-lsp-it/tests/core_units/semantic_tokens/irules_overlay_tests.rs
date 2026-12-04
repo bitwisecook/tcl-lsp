@@ -18,11 +18,13 @@
 
 use super::*;
 use tcl_compiler::compilation_unit::CompilationUnit;
-const IRULES_TOKENS: tcl_lsp_core::semantic_tokens::TokenHighlighter<'static> =
-    tcl_lsp_core::semantic_tokens::TokenHighlighter::new(
-        tcl_ide_f5::irules_tokens::IRULES_TOKEN_CONTRIBUTORS,
-    );
-use tcl_lsp_core::semantic_tokens::SemanticTokens;
+use tcl_ide_tokens::SemanticTokens;
+use tcl_ide_tokens::semantic_tokens::{TokenAnalysis, TokenHighlighter};
+use tcl_lsp_db::standalone_token_analysis;
+
+const IRULES_TOKENS: TokenHighlighter<'static> =
+    TokenHighlighter::new(tcl_ide_f5::irules_tokens::IRULES_TOKEN_CONTRIBUTORS);
+
 fn token_kind(name: &str) -> u32 {
     u32::try_from(
         legend_token_types()
@@ -161,21 +163,15 @@ fn object_overlay_under_the_document_analysis_loses_nothing() {
     for (name, source) in fixtures() {
         let (analysis, unit, profile) = irules_document(source);
         let registry = analysis.resolved_registry().expect("registry");
-        let standalone = objects(&IRULES_TOKENS.full(source, profile, registry));
-        let with_unit = objects(&IRULES_TOKENS.full_with_cu_and_analysis(
+        let standalone = objects(&IRULES_TOKENS.full(
             source,
-            profile,
-            registry,
-            Some(&unit),
-            Some(&analysis),
-        ));
-        let without_unit = objects(&IRULES_TOKENS.full_with_cu_and_analysis(
-            source,
-            profile,
-            registry,
             None,
-            Some(&analysis),
+            TokenAnalysis::Standalone(&standalone_token_analysis(source, profile, registry)),
         ));
+        let with_unit =
+            objects(&IRULES_TOKENS.full(source, Some(&unit), TokenAnalysis::Analysed(&analysis)));
+        let without_unit =
+            objects(&IRULES_TOKENS.full(source, None, TokenAnalysis::Analysed(&analysis)));
         assert_eq!(
             with_unit, standalone,
             "{name}: document analysis with its unit"
@@ -201,16 +197,9 @@ fn event_declarations_read_the_documents_own_registry() {
             .map(|token| (token.0, token.1, token.2))
             .collect::<Vec<_>>()
     };
-    let (analysis, unit, profile) = irules_document(source);
-    let registry = analysis.resolved_registry().expect("registry");
+    let (analysis, unit, _) = irules_document(source);
     assert_eq!(
-        events(&IRULES_TOKENS.full_with_cu_and_analysis(
-            source,
-            profile,
-            registry,
-            Some(&unit),
-            Some(&analysis),
-        )),
+        events(&IRULES_TOKENS.full(source, Some(&unit), TokenAnalysis::Analysed(&analysis))),
         vec![(0, 5, 12)],
         "iRules document"
     );
@@ -221,7 +210,12 @@ fn event_declarations_read_the_documents_own_registry() {
         [] as [&str; 0]
     );
     assert!(
-        events(&IRULES_TOKENS.full(source, tcl, plain.facts())).is_empty(),
+        events(&IRULES_TOKENS.full(
+            source,
+            None,
+            TokenAnalysis::Standalone(&standalone_token_analysis(source, tcl, plain.facts()))
+        ))
+        .is_empty(),
         "plain Tcl"
     );
 }

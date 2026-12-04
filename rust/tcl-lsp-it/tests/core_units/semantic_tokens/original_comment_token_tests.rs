@@ -18,8 +18,8 @@
 
 use super::*;
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_tokens::semantic_tokens::{TokenAnalysis, TokenHighlighter};
 use tcl_lexer::LineIndex;
-use tcl_lsp_core::semantic_tokens::full_with_cu_and_analysis;
 fn token_kind(name: &str) -> u32 {
     u32::try_from(
         legend_token_types()
@@ -58,15 +58,7 @@ fn analysis(source: &str) -> AnalysisResult {
 
 fn comments(source: &str, analysis: &AnalysisResult) -> Vec<String> {
     let index = LineIndex::new(source);
-    let fallback = self::analysis(source);
-    let registry = analysis
-        .resolved_registry()
-        .or_else(|| fallback.resolved_registry())
-        .unwrap();
-    let profile = analysis
-        .resolved_profile()
-        .unwrap_or_else(|| tcl_catalogue::profile_for_dialect("tcl8.6"));
-    let tokens = full_with_cu_and_analysis(source, profile, registry, None, Some(analysis));
+    let tokens = TokenHighlighter::default().full(source, None, TokenAnalysis::Analysed(analysis));
     let kind = token_kind("comment");
     let (mut line, mut column) = (0, 0);
     let mut comments = Vec::new();

@@ -25,10 +25,8 @@
 use salsa::Setter as _;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::compiler_checks::DiagCode;
-const IRULES_TOKENS: tcl_lsp_core::semantic_tokens::TokenHighlighter<'static> =
-    tcl_lsp_core::semantic_tokens::TokenHighlighter::new(
-        tcl_ide_f5::irules_tokens::IRULES_TOKEN_CONTRIBUTORS,
-    );
+use tcl_ide_tokens::legend_token_types;
+use tcl_ide_tokens::semantic_tokens::TokenHighlighter;
 use tcl_lsp_db::{
     AnalyserConfig, Project, SourceFile, TclDatabase, document_compilation_unit_for,
     file_analysis_incremental, folding_ranges, semantic_tokens, semantic_tokens_project,
@@ -36,6 +34,9 @@ use tcl_lsp_db::{
 };
 use tcl_registry::model::OverlayMiss;
 use tcl_values::lattice::LatticeValue;
+
+const IRULES_TOKENS: TokenHighlighter<'static> =
+    TokenHighlighter::new(tcl_ide_f5::irules_tokens::IRULES_TOKEN_CONTRIBUTORS);
 
 /// An `expect` document whose `-brace` pattern list and `default` arm are
 /// foldable regions only the `expect` grammar exposes.
@@ -81,7 +82,7 @@ fn overlay_config(db: &TclDatabase, overlay: u64) -> AnalyserConfig {
 /// Index of the `object` token type in the LSP legend.
 fn object_token_type() -> u32 {
     u32::try_from(
-        tcl_lsp_core::semantic_tokens::legend_token_types()
+        legend_token_types()
             .iter()
             .position(|t| *t == "object")
             .expect("the legend must carry an `object` token type"),
@@ -103,7 +104,7 @@ fn count_of_type(data: &[u32], kind: u32) -> usize {
 }
 
 /// `semantic_tokens` (single-file) must resolve the document's dialect to the
-/// profile it hands `tcl-lsp-core`, not just to the registry.
+/// profile used by the token highlighter as well as the registry.
 #[test]
 fn semantic_tokens_carry_the_profile_across_the_seam() {
     crate::common::install_surfaces();

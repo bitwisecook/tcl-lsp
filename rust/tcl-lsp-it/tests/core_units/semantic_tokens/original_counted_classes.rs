@@ -18,10 +18,9 @@
 
 use super::*;
 use tcl_compiler::analyser::Analyser;
+use tcl_ide_tokens::semantic_tokens::{TokenAnalysis, TokenHighlighter};
+use tcl_ide_tokens::{SemanticTokens, legend_token_modifiers};
 use tcl_lexer::LineIndex;
-use tcl_lsp_core::semantic_tokens::{
-    SemanticTokens, full_with_cu_and_analysis, legend_token_modifiers,
-};
 fn token_kind(name: &str) -> u32 {
     u32::try_from(
         legend_token_types()
@@ -72,13 +71,10 @@ fn counted_nonempty_class_token_roles_colour_source_method_names() {
     assert_eq!(analysis.original_counted_class_metadata.len(), 1);
     let head = u32::try_from(source.rfind("C\\uD800 new").unwrap()).unwrap();
     let member = u32::try_from(source.find("m\\uD801").unwrap()).unwrap();
-    let profile = tcl_catalogue::environment_for_dialect("tcl8.6").analyser_profile();
-    let tokens = decode_semantic(&full_with_cu_and_analysis(
+    let tokens = decode_semantic(&TokenHighlighter::default().full(
         source,
-        profile,
-        tcl_catalogue::registry_for_dialect("tcl8.6").facts(),
         None,
-        Some(&analysis),
+        TokenAnalysis::Analysed(&analysis),
     ));
     assert!(kind_at(
         source,
@@ -102,13 +98,10 @@ fn counted_empty_classes_colour_only_current_authenticated_heads() {
         "oo::class create C\\uD800 {}\noo::class create C\\uD801 {}\nC\\uD800 new\nC\\uD801 new\n";
     let analysis = Analyser::new().analyse(source, "tcl8.6");
     assert_eq!(analysis.original_counted_class_metadata.len(), 2);
-    let profile = tcl_catalogue::environment_for_dialect("tcl8.6").analyser_profile();
-    let tokens = decode_semantic(&full_with_cu_and_analysis(
+    let tokens = decode_semantic(&TokenHighlighter::default().full(
         source,
-        profile,
-        tcl_catalogue::registry_for_dialect("tcl8.6").facts(),
         None,
-        Some(&analysis),
+        TokenAnalysis::Analysed(&analysis),
     ));
     for (name, call) in [
         ("C\\uD800 {}", "C\\uD800 new"),
@@ -156,13 +149,10 @@ fn counted_initial_method_roles_keep_exact_bytes_sides_and_source_context() {
             .len(),
         4
     );
-    let profile = tcl_catalogue::environment_for_dialect("tcl8.6").analyser_profile();
-    let tokens = decode_semantic(&full_with_cu_and_analysis(
+    let tokens = decode_semantic(&TokenHighlighter::default().full(
         source,
-        profile,
-        tcl_catalogue::registry_for_dialect("tcl8.6").facts(),
         None,
-        Some(&analysis),
+        TokenAnalysis::Analysed(&analysis),
     ));
     for name in ["m\\uD800", "m\\uD801", "make"] {
         for (offset, _) in source.match_indices(name) {
@@ -191,13 +181,10 @@ fn original_oo_roles_keep_opaque_declarations_and_actual_calls_without_ui_maps()
     analysis.global_scope.classes.clear();
     analysis.instance_classes.clear();
     analysis.created_instance_commands.clear();
-    let profile = tcl_catalogue::environment_for_dialect("tcl8.6").analyser_profile();
-    let tokens = decode_semantic(&full_with_cu_and_analysis(
+    let tokens = decode_semantic(&TokenHighlighter::default().full(
         source,
-        profile,
-        tcl_catalogue::registry_for_dialect("tcl8.6").facts(),
         None,
-        Some(&analysis),
+        TokenAnalysis::Analysed(&analysis),
     ));
     for written in ["C\\uD800", "C\\uD801"] {
         assert!(kind_at(

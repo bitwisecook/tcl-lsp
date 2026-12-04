@@ -18,7 +18,7 @@
 
 use super::*;
 use tcl_dialect::model::SurfaceLayer;
-use tcl_lsp_core::semantic_tokens::legend_token_modifiers;
+use tcl_ide_tokens::legend_token_modifiers;
 fn reg() -> CommandRegistry {
     CommandRegistry::build_default()
 }
