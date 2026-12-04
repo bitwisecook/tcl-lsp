@@ -21,6 +21,7 @@
 use std::collections::HashSet;
 use std::str::FromStr;
 use std::sync::Arc;
+use tcl_lsp_session::analyser_inputs::configured_analyser_from_db_config;
 
 use tcl_compiler::analyser::AnalysisResult;
 use tower_lsp_server::ls_types::Uri;
@@ -82,7 +83,7 @@ pub(in super::super) async fn reindex_unopened_factory_consumers(
                     uri,
                     file,
                     config,
-                    Backend::configured_analyser_from_db_config(config, &*db),
+                    configured_analyser_from_db_config(config, &*db),
                 ))
             })
             .collect::<Vec<_>>();

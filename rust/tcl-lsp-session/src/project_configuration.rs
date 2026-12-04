@@ -19,16 +19,65 @@
 //! Project membership and resolved configuration in the language server database.
 
 use std::collections::{HashMap, HashSet};
+use std::future::Future;
 use std::hash::BuildHasher;
 
 use ls_types::Uri;
 use salsa::Setter as _;
 use tcl_lsp_db::{AnalyserConfig, TclDatabase};
 
-use crate::analyser_inputs::{AnalyserConfigValues, ResourceAnalyserInputs};
+use crate::analyser_inputs::{AnalyserConfigValues, AnalyserPolicyValues, ResourceAnalyserInputs};
 use crate::db_state::DbState;
 
 impl DbState {
+    /// Publish editor-wide inputs and refresh the pack and encoding shared by
+    /// each folder. The resource settings are read inside the write transaction.
+    pub async fn sync_global_configuration(
+        &self,
+        policy: AnalyserPolicyValues,
+        pack_key: u64,
+        resource: impl Future<Output = ResourceAnalyserInputs>,
+    ) {
+        let folders: Vec<AnalyserConfig> = self
+            .folder_db_configs
+            .lock()
+            .await
+            .iter()
+            .map(|(_, handle)| *handle)
+            .collect();
+        let config = *self.db_config.lock().await;
+        let mut db = self.db.lock().await;
+        config
+            .set_disabled_diagnostics(&mut *db)
+            .to(policy.disabled_diagnostics);
+        config
+            .set_non_ascii_mode(&mut *db)
+            .to(policy.non_ascii_mode);
+        config.set_spec_pack_key(&mut *db).to(pack_key);
+        for handle in folders {
+            handle.set_spec_pack_key(&mut *db).to(pack_key);
+        }
+        config
+            .set_extra_commands(&mut *db)
+            .to(policy.extra_commands);
+        config
+            .set_generic_variable_patterns(&mut *db)
+            .to(policy.generic_variable_patterns);
+        let ResourceAnalyserInputs {
+            package_provides,
+            bigip_version,
+            declared_targets,
+            script_encoding,
+        } = resource.await;
+        config.set_bigip_version(&mut *db).to(bigip_version);
+        config.set_targets(&mut *db).to(declared_targets);
+        config.set_package_provides(&mut *db).to(package_provides);
+        config.set_script_encoding(&mut *db).to(script_encoding);
+        for (_, handle) in self.folder_db_configs.lock().await.iter() {
+            handle.set_script_encoding(&mut *db).to(script_encoding);
+        }
+    }
+
     /// Replace the configured folder handles under the caller's analyser input
     /// transaction. Retired handles are reused on subsequent updates.
     pub async fn replace_folder_configurations(

@@ -25,6 +25,7 @@ use super::{
     merged_folder_dialect_overrides, session_dialect_from, vfs,
 };
 use tcl_lsp_documents::path_admission::{DocumentPathAdmission, canonical_file_uri};
+use tcl_lsp_session::analyser_inputs::configured_analyser;
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::model::OverlayMiss;
 
@@ -117,7 +118,7 @@ impl ProviderSettings {
     }
 
     fn analyser(&self, path: &Path) -> Analyser {
-        Backend::configured_analyser(
+        configured_analyser(
             self.disabled.clone(),
             self.non_ascii,
             self.extra.clone(),

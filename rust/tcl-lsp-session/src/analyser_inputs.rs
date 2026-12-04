@@ -18,6 +18,9 @@
 
 //! Resource-scoped inputs shared by tracked and standalone analysis.
 
+use std::collections::HashSet;
+use std::sync::Arc;
+
 use tcl_compiler::analyser::{Analyser, NonAsciiMode};
 
 /// The analyser inputs `VS Code` declares `"scope": "resource"` — settings whose
@@ -73,9 +76,9 @@ impl ResourceAnalyserInputs {
     }
 }
 
-/// Resolved analyser configuration carried into a Salsa input.
+/// Diagnostic and language policy settings for tracked analysis.
 #[derive(PartialEq, Eq)]
-pub struct AnalyserConfigValues {
+pub struct AnalyserPolicyValues {
     /// Sorted codes disabled at analysis time.
     pub disabled_diagnostics: Vec<String>,
     /// Non-ASCII source warning policy.
@@ -84,6 +87,69 @@ pub struct AnalyserConfigValues {
     pub extra_commands: Vec<String>,
     /// Site-specific patterns for generic variable names.
     pub generic_variable_patterns: Option<Vec<String>>,
+}
+
+/// Resolved analyser configuration carried into a Salsa input.
+#[derive(PartialEq, Eq)]
+pub struct AnalyserConfigValues {
+    /// Policy and declarative command inputs for the resolved resource.
+    pub policy: AnalyserPolicyValues,
     /// Package, version and decoding inputs for the resolved resource.
     pub resource: ResourceAnalyserInputs,
+}
+
+/// Build an `Analyser` carrying the configured disabled-diagnostics set
+/// and `W108` mode.
+#[must_use]
+pub fn configured_analyser(
+    disabled: HashSet<String>,
+    mode: NonAsciiMode,
+    extra_commands: HashSet<String>,
+    pack_key: u64,
+    resource: ResourceAnalyserInputs,
+) -> Analyser {
+    resource.apply(
+        Analyser::with_disabled_diagnostics(disabled)
+            .with_non_ascii_mode(mode)
+            .with_extra_commands(extra_commands)
+            .with_pack_overlay(pack_key),
+    )
+}
+
+/// Build the analyser for the database handle's resolved configuration.
+#[must_use]
+pub fn configured_analyser_from_db_config(
+    config: tcl_lsp_db::AnalyserConfig,
+    db: &dyn salsa::Database,
+) -> Analyser {
+    configured_analyser(
+        config.disabled_diagnostics(db).iter().cloned().collect(),
+        config.non_ascii_mode(db),
+        config.extra_commands(db).iter().cloned().collect(),
+        config.spec_pack_key(db),
+        ResourceAnalyserInputs::from_db_config(config, db),
+    )
+}
+
+/// Build the recovery analyser with its shared widened command set.
+#[must_use]
+pub fn recovery_analyser(
+    disabled: HashSet<String>,
+    mode: NonAsciiMode,
+    extra_commands: Arc<HashSet<String>>,
+    pack_key: u64,
+    resource: ResourceAnalyserInputs,
+) -> Analyser {
+    // The resource-scoped inputs must survive an incomplete buffer. They
+    // decide Tk activation, what `package_requires` contains and which
+    // release the version gate reads against, and this analysis is
+    // *published* — and indexed — so dropping them for the keystrokes
+    // between an opening brace and its match makes those diagnostics
+    // flicker and republishes a degraded index entry.
+    resource.apply(
+        Analyser::with_disabled_diagnostics(disabled)
+            .with_non_ascii_mode(mode)
+            .with_shared_extra_commands(extra_commands)
+            .with_pack_overlay(pack_key),
+    )
 }

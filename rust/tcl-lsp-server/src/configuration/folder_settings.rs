@@ -21,7 +21,9 @@
 use std::path::Path;
 
 use tcl_ide_f5::ilx_navigation as core_ilx;
-use tcl_lsp_session::analyser_inputs::{AnalyserConfigValues, ResourceAnalyserInputs};
+use tcl_lsp_session::analyser_inputs::{
+    AnalyserConfigValues, AnalyserPolicyValues, ResourceAnalyserInputs,
+};
 use tower_lsp_server::ls_types::Uri;
 
 use crate::Backend;
@@ -69,10 +71,12 @@ impl Backend {
             // folder handle carries the same key the global config does.
             let pack_key = self.spec_packs().await.key;
             let global = AnalyserConfigValues {
-                disabled_diagnostics: global_disabled,
-                non_ascii_mode: global_mode,
-                extra_commands: global_extra,
-                generic_variable_patterns: global_generic,
+                policy: AnalyserPolicyValues {
+                    disabled_diagnostics: global_disabled,
+                    non_ascii_mode: global_mode,
+                    extra_commands: global_extra,
+                    generic_variable_patterns: global_generic,
+                },
                 resource: ResourceAnalyserInputs {
                     package_provides: global_provides,
                     bigip_version: global_bigip,
@@ -115,21 +119,25 @@ fn folder_analyser_config(
     global: &AnalyserConfigValues,
 ) -> AnalyserConfigValues {
     let mut disabled_diagnostics = config.disabled_diagnostics.as_ref().map_or_else(
-        || global.disabled_diagnostics.clone(),
+        || global.policy.disabled_diagnostics.clone(),
         |disabled| disabled.iter().cloned().collect(),
     );
     disabled_diagnostics.sort();
     AnalyserConfigValues {
-        disabled_diagnostics,
-        non_ascii_mode: config.non_ascii_mode.unwrap_or(global.non_ascii_mode),
-        extra_commands: config
-            .extra_commands
-            .clone()
-            .unwrap_or_else(|| global.extra_commands.clone()),
-        generic_variable_patterns: match &config.generic_variable_patterns {
-            FolderGenericPatterns::Inherit => global.generic_variable_patterns.clone(),
-            FolderGenericPatterns::BuiltinDefaults => None,
-            FolderGenericPatterns::Replace(list) => Some(list.clone()),
+        policy: AnalyserPolicyValues {
+            disabled_diagnostics,
+            non_ascii_mode: config
+                .non_ascii_mode
+                .unwrap_or(global.policy.non_ascii_mode),
+            extra_commands: config
+                .extra_commands
+                .clone()
+                .unwrap_or_else(|| global.policy.extra_commands.clone()),
+            generic_variable_patterns: match &config.generic_variable_patterns {
+                FolderGenericPatterns::Inherit => global.policy.generic_variable_patterns.clone(),
+                FolderGenericPatterns::BuiltinDefaults => None,
+                FolderGenericPatterns::Replace(list) => Some(list.clone()),
+            },
         },
         resource: ResourceAnalyserInputs {
             package_provides: config

@@ -47,7 +47,6 @@ salsa	tcl-lsp-db-it	rust/tcl-lsp-db-it/tests/it_2/dialect_seam.rs	source	1	286
 salsa	tcl-lsp-db-it	rust/tcl-lsp-db-it/tests/it_2/value_transfer_parity.rs	source	3	286
 salsa	tcl-lsp-db-it	rust/tcl-lsp-db-it/tests/it_5/early_cutoff.rs	source	13	286
 salsa	tcl-lsp-db-it	rust/tcl-lsp-db-it/tests/it_5/memory_growth.rs	source	4	286
-salsa	tcl-lsp-server	rust/tcl-lsp-server/src/analysis/analysers.rs	source	2	290
 salsa	tcl-lsp-server	rust/tcl-lsp-server/src/current_diagnostics.rs	source	1	290
 salsa	tcl-lsp-server	rust/tcl-lsp-server/src/current_diagnostics/proposal.rs	source	2	290
 salsa	tcl-lsp-server	rust/tcl-lsp-server/src/diagnostics/pull.rs	source	1	290

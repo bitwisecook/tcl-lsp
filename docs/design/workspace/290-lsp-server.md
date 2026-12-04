@@ -391,7 +391,7 @@ call the shared policy where they resolve those inputs. The language-server
 session owns the outbound client interface, runtime, source provider,
 tracked document store, edit ordering, workspace roots and scan readiness,
 workspace index and package resolver, database state and memoised document
-reads, per-folder analyser inputs and project membership, sidecar and
+reads, global and per-folder analyser inputs and project membership, sidecar and
 registry epochs, environment notices, settings requests and coalescing, and
 semantic-token convergence state.
 
