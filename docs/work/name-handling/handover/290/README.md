@@ -1005,6 +1005,13 @@ and reported the three inherited opt-ins. The 47 failing names are
 identical at `1a63110b` and `2e1941cd`.
 [Database archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47407228786/artifacts/15881863040)
 
+The browser release at `413634392` built successfully. It loaded
+all eight shipped packs, ran the supplied hook before and after
+the edit, and found the auto-loaded implementation. Its protocol run
+then reached item 587. The editor run reproduced the two cross-file
+checks in item 588 and the two diagnostics checks in item 592.
+[Browser archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47407229062/artifacts/15883536208)
+
 ## Document-local provider requests on 4 December 2026
 
 At `ecbc505ee`, Documents owns the live revision wait, admitted
@@ -1021,6 +1028,9 @@ and analysis for that snapshot. Selection ranges keep one result per
 requested position, including a zero-width result for an empty chain.
 Linked editing keeps the original command rename admission check.
 The native verification covers both requests and transport admission.
+The first build reported the shared read's missing `Send + Sync`
+bounds and the moved navigation crate's trait recursion limit.
+`4294c1427` restores those compile requirements.
 
 ## Folder settings and pack diagnostic custody on 4 December 2026
 
