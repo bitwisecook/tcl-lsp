@@ -748,6 +748,9 @@ the project scope. The live worker and proposal provider share the capture.
 The transport retains the rehoming and publication gates and schedules the
 read and the diagnostic refresh. An interrupted read discards its pending
 batch, and publication still requires the captured database revision.
+The memo inventory records the borrowed project input lock at the
+session's capture function. Live and proposal callers supply that lock
+from the existing `EvidenceHandles`.
 Across Tclsh 8.4 through 9.1 and Jim, callers in separate source files
 produce `1` for `prod` and `2` for `dev`. A callback from a sourced file
 raises an unknown-command error before its procedure is defined and
