@@ -18,15 +18,15 @@
 
 //! Workspace-derived inputs of every project file: call-site evidence, declared commands, source modules and subclass methods.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::sync::Arc;
 
-use tcl_lsp_session::db_state::{DatabaseRevision, sync_evaluator_epoch};
-use tcl_lsp_session::tracked_locks::cancellable_catch;
+use tcl_lsp_session::db_state::sync_evaluator_epoch;
 use tcl_lsp_session::workspace_evidence::{
-    CrossFileEvidenceChanges, apply_cross_file_evidence_if_current, call_site_evidence_matches,
-    refresh_can_change_result, replace_workspace_declared_commands,
-    replace_workspace_source_modules, replace_workspace_subclass_methods,
+    CrossFileEvidenceChanges, CrossFileEvidenceSnapshot, apply_cross_file_evidence_if_current,
+    compute_pending_cross_file_evidence, refresh_can_change_result,
+    replace_workspace_declared_commands, replace_workspace_source_modules,
+    replace_workspace_subclass_methods,
 };
 use tokio::sync::Mutex;
 use tower_lsp_server::ls_types::Uri;
@@ -34,8 +34,6 @@ use tower_lsp_server::ls_types::Uri;
 use super::class_factories::{reindex_unopened_factory_consumers, sync_workspace_class_factories};
 use super::{ClassFactorySync, EvidenceHandles, RoundReschedule};
 use crate::diagnostics::{DiagInputs, DiagSlot, reschedule_peers};
-use crate::tracked_locks::DbSnapshot;
-use tcl_lsp_session::document_path::DocumentPath as _;
 
 /// Refresh the project's cross-file call-site evidence after a worker pass
 /// published, then reschedule whatever the refresh invalidated.
@@ -146,14 +144,6 @@ pub(in super::super) async fn refresh_cross_file_evidence(
     reschedule_peers(slots, uri, changed).await;
 }
 
-pub(in super::super) struct CrossFileEvidenceSnapshot {
-    pub(in super::super) snapshot: DbSnapshot<tcl_lsp_db::TclDatabase>,
-    pub(in super::super) files: Vec<(Uri, tcl_lsp_db::SourceFile)>,
-    pub(in super::super) members: HashSet<Uri>,
-    pub(in super::super) project: tcl_lsp_db::Project,
-    pub(in super::super) revision: DatabaseRevision,
-}
-
 impl EvidenceHandles {
     pub(in super::super) fn from_inputs(inputs: &DiagInputs) -> Self {
         Self {
@@ -175,48 +165,13 @@ impl EvidenceHandles {
 pub(in super::super) async fn capture_cross_file_evidence_snapshot(
     handles: &EvidenceHandles,
 ) -> Option<CrossFileEvidenceSnapshot> {
-    // Capture membership, project, and every input handle behind `db` in
-    // publication order. Retaining non-member handles lets the write phase
-    // clear an edited orphan's old project evidence. Coverage is derived from
-    // the admitted Salsa inputs later; the workspace index deliberately lags
-    // an ordinary edit until its diagnostics pass, so it cannot prove coverage
-    // for this snapshot.
-    loop {
-        let db = handles.db.lock().await;
-        let Ok(db_files) = handles.db_files.try_lock() else {
-            drop(db);
-            drop(handles.db_files.lock().await);
-            continue;
-        };
-        let Ok(members) = handles.db_project_members.try_lock() else {
-            drop(db_files);
-            drop(db);
-            drop(handles.db_project_members.lock().await);
-            continue;
-        };
-        let Ok(db_project) = handles.db_project.try_lock() else {
-            drop(members);
-            drop(db_files);
-            drop(db);
-            drop(handles.db_project.lock().await);
-            continue;
-        };
-        let &project = db_project.as_ref()?;
-        let files = db_files
-            .iter()
-            .map(|(uri, &file)| (uri.clone(), file))
-            .collect();
-        let members = members.clone();
-        let revision = DatabaseRevision::capture(&db);
-        let snapshot = handles.db.snapshot_from(&db, "sync_cross_file_evidence")?;
-        return Some(CrossFileEvidenceSnapshot {
-            snapshot,
-            files,
-            members,
-            project,
-            revision,
-        });
-    }
+    tcl_lsp_session::workspace_evidence::capture_cross_file_evidence_snapshot(
+        &handles.db,
+        &handles.db_files,
+        &handles.db_project_members,
+        &handles.db_project,
+    )
+    .await
 }
 
 /// Refresh every project file's [`tcl_lsp_db::SourceFile::external_call_sites`]
@@ -271,13 +226,7 @@ pub(in super::super) async fn sync_cross_file_evidence(
     // both until one matching Salsa snapshot has captured them. Coverage then
     // comes from that snapshot's own source sites, not the independently-
     // published workspace index. Both gates leave before the project-wide read.
-    let CrossFileEvidenceSnapshot {
-        snapshot,
-        files,
-        members,
-        project,
-        revision,
-    } = {
+    let captured = {
         let _rehoming = handles.rehoming_gate.lock().await;
         let _live_publication = handles.live_publication_gate.lock().await;
         let Some(captured) = capture_cross_file_evidence_snapshot(handles).await else {
@@ -285,35 +234,9 @@ pub(in super::super) async fn sync_cross_file_evidence(
         };
         captured
     };
-    // `AssertUnwindSafe`: the closure only *reads* the database, and a
-    // cancellation unwind discards the whole `pending` list without applying
-    // anything, so no torn state can be observed afterwards.
-    let pending = crate::rt::spawn_blocking(move || {
-        cancellable_catch(&snapshot, || {
-            let covered = files_with_covered_load_targets(&snapshot, &files, &members, project);
-            files
-                .into_iter()
-                .filter_map(|(uri, file)| {
-                    let want = if members.contains(&uri) {
-                        wanted_call_site_evidence(&snapshot, &uri, file, project, &covered)
-                    } else {
-                        None
-                    };
-                    let have = file.external_call_sites(&*snapshot).as_ref();
-                    let requires_self_refresh =
-                        members.contains(&uri) && !covered.contains(&uri) && have.is_some();
-                    (!call_site_evidence_matches(have, want.as_ref())).then_some((
-                        uri,
-                        file,
-                        want,
-                        requires_self_refresh,
-                    ))
-                })
-                .collect::<Vec<_>>()
-        })
-        .ok()
-    })
-    .await;
+    let revision = captured.revision;
+    let pending =
+        crate::rt::spawn_blocking(move || compute_pending_cross_file_evidence(captured)).await;
     let Ok(Some(pending)) = pending else {
         return CrossFileEvidenceChanges::default();
     };
@@ -412,81 +335,4 @@ pub(super) async fn sync_workspace_subclass_methods(handles: &EvidenceHandles) -
     let mut db = handles.db.lock().await;
     let db_files = handles.db_files.lock().await;
     replace_workspace_subclass_methods(&mut db, &db_files, &classes_by_uri, &full)
-}
-
-/// The evidence `uri` should be carrying, or `None` when the host cannot claim
-/// a closed world over its callers.
-///
-/// A file whose `source` target the host never indexed has a caller the project
-/// cannot enumerate, so it gets **no** evidence: `None` keeps its
-/// `LOADS_EXTERNAL_UNIT` boundary closed rather than letting `Some(empty)`
-/// assert a closed world the scan cannot back.
-fn wanted_call_site_evidence(
-    db: &tcl_lsp_db::TclDatabase,
-    uri: &Uri,
-    file: tcl_lsp_db::SourceFile,
-    project: tcl_lsp_db::Project,
-    covered: &HashSet<Uri>,
-) -> Option<Arc<tcl_compiler::unit_scope::CallSiteEvidence>> {
-    covered
-        .contains(uri)
-        .then(|| tcl_lsp_db::file_external_call_sites_for_inputs(db, file, project))
-        .flatten()
-}
-
-/// The project files whose unit-loading boundaries the host can actually
-/// account for — the precondition for claiming a closed world over their
-/// callers.
-///
-/// Enumerating the configured project proves only that the server knows its own
-/// files; it does not prove what a `source` boundary implies, namely that the
-/// loaded unit is among them. A `source ../shared.tcl` pointing outside the
-/// workspace runs a script that can call this file's procedures with anything,
-/// so handing that file `Some(empty)` would re-open exactly the unsound fold
-/// this guards against.
-///
-/// A file is covered when **every** `source` site it contains is a literal
-/// path resolving to a document the project holds. A non-literal path
-/// (`source [file join $dir x.tcl]`) is never covered — the target is a
-/// runtime value.
-///
-/// `package require` / `load` are deliberately not consulted: the required
-/// unit is third-party code written without knowledge of this file, so it
-/// cannot name its procedures. The one way it *can* re-enter — a callback
-/// this file registers — is already recorded as an opaque caller by
-/// `tcl_compiler::unit_scope::record_indirect_callers`.
-pub(in super::super) fn files_with_covered_load_targets(
-    db: &tcl_lsp_db::TclDatabase,
-    files: &[(Uri, tcl_lsp_db::SourceFile)],
-    members: &HashSet<Uri>,
-    project: tcl_lsp_db::Project,
-) -> HashSet<Uri> {
-    let known_paths: HashSet<std::path::PathBuf> = files
-        .iter()
-        .filter(|(uri, _)| members.contains(uri))
-        .filter_map(|(uri, _)| uri.document_path().map(|p| p.to_path_buf()))
-        .collect();
-    files
-        .iter()
-        .filter(|(uri, _)| members.contains(uri))
-        .filter(|(uri, file)| {
-            let Some(targets) = tcl_lsp_db::file_source_targets_for_inputs(db, *file, project)
-            else {
-                return false;
-            };
-            let Some(parent) = uri.document_path().map(|p| p.to_path_buf()) else {
-                return targets.is_empty();
-            };
-            targets.iter().all(|site| {
-                site.is_literal
-                    && known_paths.contains(
-                        &tcl_ide_workspace::source_graph::resolve_source_target(
-                            &parent,
-                            &site.raw_path,
-                        ),
-                    )
-            })
-        })
-        .map(|(uri, _)| uri.clone())
-        .collect()
 }

@@ -169,7 +169,7 @@ impl Backend {
         // completeness is the whole value of the signal.
         if is_apl_source(uri, &doc.language_id) {
             // The iApps registry: an APL `[ … ]` bracket expression is iApp Tcl.
-            let registry = self.registry_for_dialect(IAPPS_DIALECT).await;
+            let registry = crate::registry_for_dialect(&self.session.packs, IAPPS_DIALECT).await;
             let data = tcl_ide_f5::config_tokens::apl_full(
                 &doc.text,
                 registry.facts(),
@@ -188,7 +188,7 @@ impl Backend {
         if Self::is_bigip_dialect(&doc.dialect) {
             // The iRules registry, not the BIG-IP one: a `ltm rule { … }` body is
             // iRules code embedded in the config, and is walked as such.
-            let registry = self.registry_for_dialect(IRULES_DIALECT).await;
+            let registry = crate::registry_for_dialect(&self.session.packs, IRULES_DIALECT).await;
             let data = tcl_ide_f5::config_tokens::bigip_conf_full(
                 &doc.text,
                 registry.facts(),
@@ -209,7 +209,8 @@ impl Backend {
         // query resolves its opaque `spec_pack_key`. The query database sits
         // below `tcl-spectcl`, so it can look up an installed overlay but must
         // never manufacture one without the pack contents.
-        let _registry_generation = self.registry_for_dialect(&doc.dialect).await;
+        let _registry_generation =
+            crate::registry_for_dialect(&self.session.packs, &doc.dialect).await;
         let Some(mut enriched) = self.session.db_semantic_tokens(uri).await else {
             let analysis = self
                 .fresh_analysis_for(uri, Arc::clone(&doc.text), doc.dialect.clone())

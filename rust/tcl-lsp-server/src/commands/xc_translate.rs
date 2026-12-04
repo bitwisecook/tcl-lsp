@@ -61,7 +61,7 @@ impl Backend {
         // Translation lowers the whole document to IR — pure CPU work that
         // belongs off the LSP event loop.  A panic in the walk is contained
         // and surfaced as the `{error}` object the clients already render.
-        let registry = self.registry_for_dialect("f5-irules").await;
+        let registry = crate::registry_for_dialect(&self.session.packs, "f5-irules").await;
         let value = crate::rt::spawn_blocking(move || {
             std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                 xc_translate::translate_source(&source, registry.facts(), output_format.as_deref())

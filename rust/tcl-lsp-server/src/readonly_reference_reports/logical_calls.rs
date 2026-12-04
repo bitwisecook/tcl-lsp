@@ -16,8 +16,9 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Logical call lenses and the call hierarchy: the publication stamp a session keeps, and the prepare, walk and resolve answers.
+//! Logical call lenses and call hierarchy scheduling, inventory and host publication.
 
+use tcl_lsp_navigation::logical_calls::{LogicalCallProjection, project_logical_call_advice};
 use tcl_lsp_session::db_state::DatabaseRevision;
 
 use super::super::{Backend, DocumentPathAdmission, DocumentSourceResult};
@@ -140,11 +141,6 @@ impl LogicalCallPublicationStamp {
     }
 }
 
-pub(super) struct LogicalCallProjection {
-    pub(super) items: Vec<tower_lsp_server::ls_types::CallHierarchyItem>,
-    pub(super) edges: Vec<(tower_lsp_server::ls_types::CallHierarchyItem, Vec<Range>)>,
-}
-
 pub(super) fn logical_call_inventory(
     documents: &[OriginalReadonlyReferenceDocument],
 ) -> Vec<tcl_ide_names::declarations::OriginalDeclarationDocument<'_>> {
@@ -158,26 +154,6 @@ pub(super) fn logical_call_inventory(
             },
         )
         .collect()
-}
-
-fn lift_logical_call_item(
-    selected: &tcl_ide_nav::call_hierarchy::LogicalCallHierarchyItem,
-    registry: &mut tcl_ide_nav::declaration_registry::OriginalDeclarationRegistry,
-    publication: &tcl_ide_model::publication::LogicalCallHostPublication,
-) -> Option<tower_lsp_server::ls_types::CallHierarchyItem> {
-    let identity = selected.identity();
-    let handle = registry.issue_logical_call(identity.clone(), publication.clone())?;
-    let item = selected.presentation();
-    Some(tower_lsp_server::ls_types::CallHierarchyItem {
-        name: item.name.clone(),
-        kind: tower_lsp_server::ls_types::SymbolKind::FUNCTION,
-        tags: None,
-        detail: item.detail.clone(),
-        uri: identity.uri().parse().ok()?,
-        range: super::super::lift_lsp_range(item.range),
-        selection_range: super::super::lift_lsp_range(item.selection_range),
-        data: Some(serde_json::json!({ "logicalCallHierarchy": handle })),
-    })
 }
 
 impl Backend {
@@ -516,32 +492,12 @@ impl Backend {
                 }
                 let publication =
                     tcl_ide_model::publication::LogicalCallHostPublication::retain(stamp.clone());
-                if !advice.is_current(&logical_call_inventory(documents)) {
-                    return None;
-                }
-                // Retain typed debt and every independent original source receipt
-                // through this lease. Standard LSP lists project possible positives;
-                // neither an empty list nor an item grants call-graph absence.
-                let items = advice
-                    .possible_source_items()
-                    .iter()
-                    .map(|item| lift_logical_call_item(item, &mut registry, &publication))
-                    .collect::<Option<Vec<_>>>()?;
-                let edges = advice
-                    .possible_source_edges()
-                    .iter()
-                    .map(|edge| {
-                        Some((
-                            lift_logical_call_item(edge.item(), &mut registry, &publication)?,
-                            edge.possible_source_ranges()
-                                .iter()
-                                .copied()
-                                .map(super::super::lift_lsp_range)
-                                .collect(),
-                        ))
-                    })
-                    .collect::<Option<Vec<_>>>()?;
-                Some(LogicalCallProjection { items, edges })
+                project_logical_call_advice(
+                    advice,
+                    &logical_call_inventory(documents),
+                    &mut registry,
+                    &publication,
+                )
             },
         )
         .await

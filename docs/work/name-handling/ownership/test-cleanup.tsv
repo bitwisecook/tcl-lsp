@@ -885,8 +885,6 @@ tcl-lsp-server	rust/tcl-lsp-server/src/cooperative_fresh_analysis_tests.rs	2	4	0
 tcl-lsp-server	rust/tcl-lsp-server/src/current_diagnostics/proposal_endpoint_tests.rs	13	52	4	78
 tcl-lsp-server	rust/tcl-lsp-server/src/current_diagnostics/tests.rs	33	327	1	282
 tcl-lsp-server	rust/tcl-lsp-server/src/diagnostic_read_cancellation.rs::tests	1	0	2	1
-tcl-lsp-server	rust/tcl-lsp-server/src/diagnostics/command_refinement.rs	1	1	0	1
-tcl-lsp-server	rust/tcl-lsp-server/src/diagnostics/package_refinement.rs	1	0	0	1
 tcl-lsp-server	rust/tcl-lsp-server/src/diagnostics/report.rs	1	2	0	0
 tcl-lsp-server	rust/tcl-lsp-server/src/document_transform.rs::tests	6	2	0	26
 tcl-lsp-server	rust/tcl-lsp-server/src/document_transform.rs::worker_purpose_tests	2	5	0	22
@@ -948,14 +946,12 @@ tcl-lsp-server	rust/tcl-lsp-server/src/tests/configuration/global_settings.rs	12
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/configuration/reload.rs	8	19	0	34
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/configuration/resolved_settings.rs	8	16	0	34
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/configuration/setting_parsers.rs	3	1	0	6
-tcl-lsp-server	rust/tcl-lsp-server/src/tests/diagnostics.rs	2	9	1	6
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/diagnostics/analysis_passes.rs	1	10	0	4
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/diagnostics/closed_files.rs	1	16	0	4
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/diagnostics/command_refinement.rs	21	25	0	56
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/diagnostics/consumers.rs	8	27	0	64
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/diagnostics/f5_models.rs	6	16	0	11
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/diagnostics/inputs.rs	4	36	0	34
-tcl-lsp-server	rust/tcl-lsp-server/src/tests/diagnostics/package_refinement.rs	16	19	0	40
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/diagnostics/publication.rs	6	28	0	38
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/diagnostics/publisher.rs	3	22	0	15
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/diagnostics/pull.rs	11	28	0	37
@@ -986,7 +982,7 @@ tcl-lsp-server	rust/tcl-lsp-server/src/tests/navigation/references.rs	12	20	0	27
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/navigation/workspace_symbols.rs	9	75	0	92
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/protocol.rs	5	15	0	0
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/rename.rs	14	94	0	102
-tcl-lsp-server	rust/tcl-lsp-server/src/tests/semantic_tokens.rs	14	54	0	84
+tcl-lsp-server	rust/tcl-lsp-server/src/tests/semantic_tokens.rs	10	23	0	20
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/source_publication.rs	1	2	0	1
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/source_publication/db_sources.rs	1	6	0	14
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/source_publication/dependency_waits.rs	4	20	0	45

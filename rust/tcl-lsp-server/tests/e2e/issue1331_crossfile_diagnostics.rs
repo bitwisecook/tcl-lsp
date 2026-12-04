@@ -377,14 +377,18 @@ fn a_cross_file_args_tailed_proc_abstains_from_arity() {
 }
 
 /// **The reported bug, literal form.** `main.tcl` sources a file that requires
-/// Tk, so `winfo` is satisfied and must draw no W120.
+/// Tk, satisfying `winfo` after `source` and `wm` inside a proc defined above
+/// it. The file loads before the proc body runs.
 #[test]
 fn a_literal_source_carries_package_require_tk_up() {
     let mut lsp = Lsp::tcl();
     let tk_file = unique_uri("tcl");
     lsp.open_ready(&tk_file, "package require Tk\n");
     let main = unique_uri("tcl");
-    let text = format!("source {}\nwinfo exists .l\n", basename(&tk_file));
+    let text = format!(
+        "proc check_tk {{}} {{ wm title . title }}\nsource {}\nwinfo exists .l\n",
+        basename(&tk_file),
+    );
     lsp.open_ready(&main, &text);
 
     let diags = final_diagnostics(&mut lsp, &main);

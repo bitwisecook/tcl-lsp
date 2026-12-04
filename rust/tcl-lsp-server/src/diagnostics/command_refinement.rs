@@ -24,14 +24,15 @@ use std::sync::Arc;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::compiler_checks::DiagCode;
 use tcl_ide_workspace::workspace_index as core_workspace_index;
+use tcl_lsp_diagnostics::package_refinement::SourceInheritance;
 use tcl_lsp_documents::provider_source;
 use tcl_lsp_session::source_inputs::defined_original_commands_from_analysis;
 use tcl_lsp_session::workspace_state::PackageResolver;
 use tcl_registry::CommandRegistry;
 use tokio::sync::RwLock;
 
+use super::CrossFileCalls;
 use super::consumers::WorkspaceCommandQueries;
-use super::{CrossFileCalls, SourceInheritance};
 
 /// Pure core of the workspace W123 refinement: drop every unknown-command
 /// (W123) diagnostic whose command the package database can resolve.
@@ -446,13 +447,13 @@ pub(in super::super) async fn refine_workspace_w123(
     // indexed document may define any command, so no name in this file can be
     // called unknown. Same bargain as `has_dynamic_providers`, applied at the
     // level that owns path resolution.
-    if inheritance.unresolvable_source {
+    if inheritance.has_unresolvable_source() {
         return analyser_diags
             .into_iter()
             .filter(|d| d.code != DiagCode::W123)
             .collect();
     }
-    if let Some(inherited) = &inheritance.original {
+    if let Some((prefer, inherited)) = inheritance.original_requirements() {
         use tcl_ide_workspace::package_resolver::PackageRequirementAdvice as Requirement;
         let mut available = analysis
             .package_requires
@@ -463,13 +464,12 @@ pub(in super::super) async fn refine_workspace_w123(
                     tcl_ide_workspace::package_resolver::package_prefer_at(
                         analysis,
                         required.range.start(),
-                        inherited.prefer,
+                        prefer,
                     ),
                 )
             })
             .collect::<Vec<_>>();
-        available.extend(inherited.ambient.iter().cloned());
-        available.extend(inherited.placed.iter().map(|placed| placed.name.clone()));
+        available.extend(inherited.cloned());
         let resolver = package_resolver.read().await;
         return refine_original_w123_diagnostics(
             analyser_diags,
@@ -498,8 +498,7 @@ pub(in super::super) async fn refine_workspace_w123(
         .iter()
         .map(|pr| pr.name.clone())
         .collect();
-    available.extend(inheritance.ambient.iter().cloned());
-    available.extend(inheritance.placed.iter().map(|p| p.name.clone()));
+    available.extend(inheritance.package_names().cloned());
     let resolver = package_resolver.read().await;
     let roots = available
         .iter()

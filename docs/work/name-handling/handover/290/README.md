@@ -345,8 +345,8 @@ counts the following unique dependencies after excluding each root package.
 | `tcl-lsp-server` | 462 |
 
 The server depends on 235 `tcl-lib-*` crates through `tcl-catalogue`.
-The 202-dependency target therefore depends on the shipped catalogue
-representation. Item 307 owns the library-image move.
+The catalogue's library crates alone exceed the original limit of 202.
+Item 307 owns the library-image move.
 
 The hosted `cargo xtask crate-layer --write` at `2a7f57ca4` classified
 358 crates with 319 generated bans and 48 exceptions. Its complete output
@@ -451,8 +451,8 @@ remaining catalogue call in the server source is the native executable's
 installation of the shipped surfaces. The native normal tree at `479ca44d1`
 contains 462 deduplicated dependencies. The catalogue edge supplies 238
 exclusive dependencies, including 235 library packages. Removing just that
-edge from the measured graph leaves 224 dependencies. The design target is
-202.
+edge from the measured graph leaves 224 dependencies. The design then used
+the earlier limit of 202.
 
 The LSP session parses editor payloads and reads the shared INI grammar
 through the host's source store. The server applies the resulting settings
@@ -599,8 +599,25 @@ and warnings denied, and all 50 `make xtask-gates` checks. Crate-layer
 regeneration was byte-identical with 359 crates, 320 bans and 48 exceptions.
 The `c18f0d845` checkpoint on `work` has the same source and lockfiles, and
 its hosted run also passed all 50 gates and produced the same `deny.toml`.
-Its hosted integration comparison and the browser and WASI checks are running.
+The hosted Core suite recorded 4,223 passes and 1,017 failing names after
+the full Core unit target reran with a 16 MiB thread stack, as in item 598.
+The hosted database suite recorded 164 passes, 47 failing names and three
+existing ignores. Both failing-name sets match the immediate
+`1a63110b` base and the preceding `e71623e9d` checkpoint exactly.
+Core has the same 20 earlier tracked additions and one clearance against
+`2e1941cd`. The Server suite recorded 240 passes and 40 failing names.
+Against `2e1941cd` it adds four failing names and clears four. Against
+`1a63110b` it adds five and clears two. The additions are tracked in items
+593, 601, 615 and 616. The isolated protocol run passed all 38 cases. Its
+separate token unit target had an uninstalled command-surface fixture.
 [Native verification](https://github.com/bitwisecook/tcl-lsp/actions/runs/47352434341)
+
+The browser passed the release build with warnings denied. The Node
+protocol test reproduced items 586 and 587, and the web extension smoke
+test reproduced items 588 and 592. The browser still served semantic
+tokens and restarted successfully. WASI passed all 27 unit tests and its
+12 exit-with-EOF checks. Its protocol test reproduced item 587 after
+passing diagnostics, source-backed navigation and semantic tokens.
 [Host verification](https://github.com/bitwisecook/tcl-lsp/actions/runs/47352434382)
 
 The session now supplies tracked call-site and class-factory evidence as
@@ -627,3 +644,130 @@ argument tests exercise the published projection. Workspace also projects
 the loaded SpecTcl pack summary and extension advertisements from one
 snapshot. The existing `claimed_extensions` protocol checks cover editor
 language selection, the Tcl fallback and pack removal.
+
+Navigation also plans actions in request order from the admitted document,
+the report shown by diagnostics, the workspace export snapshot and the
+configured dialect. The host still builds the report and schedules the
+worker. Locked Cargo trees at `abf2a8d57` give the deduplicated normal
+dependency counts below, excluding each root package.
+
+| Owner | Native | Browser | WASI |
+|---|---:|---:|---:|
+| `tcl-session` | 46 | 46 | 47 |
+| `tcl-lsp-session` | 113 | 127 | 116 |
+| `tcl-lsp-documents` | 114 | 128 | 117 |
+| `tcl-lsp-workspace` | 119 | 133 | 122 |
+| `tcl-lsp-diagnostics` | 174 | 188 | 177 |
+| `tcl-lsp-navigation` | 178 | 192 | 181 |
+| `tcl-lsp-commands` | 158 | 169 | 160 |
+| `tcl-lsp-server` | 463 | 238 | 231 |
+
+On 4 December 2026 the owner approved revising the native dependency
+limit from 202 while retaining the shipped catalogue. The new maximum is
+the measured 463 at `45e10c0a` on `x86_64-unknown-linux-gnu`, deduplicating
+normal dependencies from locked Cargo and excluding the root package.
+The browser and WASI counts remain recorded separately. The conditional
+catalogue migration remains item 307.
+
+The immediate base still cannot build in release mode, so an additional same-runner
+release benchmark compares the original base `2e1941cd` with `33d777c79`
+across the earlier items as well.
+The small Linux run stopped because the original release build emits an
+unused import warning under the benchmark's warning-denying toolchain
+setup.
+[Paired release run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47357368059)
+
+The rerun compares the original base with `917a50db` and allows build
+warnings for both historical release binaries.
+[Paired release rerun](https://github.com/bitwisecook/tcl-lsp/actions/runs/47361066172)
+
+Workspace also checks the settled pack generation's configured sources,
+Studio snapshot and installed overlays, and builds the report from inputs
+that still match the source store. The host retains its lock order and the
+database generation check. The catalogue-callers ledger now follows the
+pack extension projection to the workspace. The workspace also resolves
+commands from the installed pack snapshot for navigation, diagnostics and
+execute-command callers. The empty pack set uses the same default registry
+cache as the tracked query. Per-pack tracked facts still depend on item 484.
+
+Documents owns the fresh-analysis driver and its path receipt, including
+ordinary, controlled, read-only, source-point and conditional-region analysis.
+The session captures the analyser configuration and tracked project inputs.
+The host schedules workers, retries interrupted analysis and checks currency
+before cache or index publication.
+The isolated semantic-token refresh test now installs shipped command
+surfaces before opening its document. Its previous hosted run stopped at
+the registry's missing-surface error. The delta-baseline assertions remain.
+
+On 4 December 2026, `917a50db` passed workspace Clippy with
+`--all-targets -- -D warnings` and all 50 `make xtask-gates` checks.
+Crate-layer regeneration was byte-identical with 359 crates, 320 bans
+and 48 exceptions. The 669 owner-resolution rows resolve, including the
+fresh-analysis seed's new owner and its original reference consumer.
+[Native verification](https://github.com/bitwisecook/tcl-lsp/actions/runs/47361041560)
+
+Documents commits admitted disk batches to the tracked source maps,
+project membership and workspace index while the source store still
+authenticates their paths. The transport keeps the lock order,
+classifies open documents and retries contended publications. An invalid
+path receipt is returned as an error before the batch can change the
+index. The watched-file, file-rename and closed-provider protocol cases
+exercise the resulting publication.
+
+The documents crate also commits live source inputs and project
+membership. The host still acquires the live write set in the same
+order, and its derived-state callback runs after the database write
+under the original path lease. The mutation keeps edited orphan buffers
+out of the project while the callback publishes the document's readiness.
+
+Documents owns the retained library source and its open-buffer currency
+check. Navigation and workspace callers still capture the generation
+before their worker runs and check it before publishing the answer.
+
+Navigation projects logical call hierarchy advice and issues source-bound
+receipts against the host's retained document inventory. The same lease
+guards the index and the receipt registry. Missing currency withholds
+the response and the prepare, incoming and outgoing projections retain
+the existing URI, range and order.
+
+Diagnostics computes W120 package availability and carries W120 and W123
+source-graph inheritance. Both push and pull await the host's package
+resolver only when the report needs it. Folder selection, index locking and
+publication stay in the host. Existing protocol cases now cover the three
+private refinement checks: unknown packages preserve unrelated W120s,
+load order controls availability above and below `source`, and a procedure
+defined above `source` can use the package when invoked after the file loads.
+Tclsh 8.4 through 9.1 and Jim agree that a package is unavailable before the
+provider script runs and available after it. An unrelated missing package
+leaves that result unchanged.
+
+The LSP session captures the tracked database, source handles and project
+membership under one snapshot. It computes pending cross-file call-site
+evidence under that snapshot, including how literal `source` targets bound
+the project scope. The live worker and proposal provider share the capture.
+The transport retains the rehoming and publication gates and schedules the
+read and the diagnostic refresh. An interrupted read discards its pending
+batch, and publication still requires the captured database revision.
+
+On 4 December 2026, exact revision `45e10c0a` passed workspace Clippy
+with `--all-targets -- -D warnings` and all 50 `make xtask-gates` checks.
+The generated rank policy matches the committed file byte for byte.
+
+The full native suites at `4617a1e1` returned 4,223 pass and 1,017 fail for
+Core, 164 pass, 47 fail and 3 existing ignores for DB, and 240 pass and
+40 fail for Server. The Core and DB failing names match the original
+base `2e1941cd` and the immediate base `1a63110b`. The Server suite adds
+three failing names against the original base and four against the
+immediate base. Items 556/561, 601 and 605 already track the four names
+new to the immediate base. Core's full inventory includes the unit
+target rerun with a 16 MiB stack after the default run hit item 598.
+The run also passed 38 protocol cases, both public badge-retention
+cases, the closed-report acknowledgement case and both source transform
+cases. [Native verification](https://github.com/bitwisecook/tcl-lsp/actions/runs/47356061181)
+
+Excluding Rust paths with `test` in a file or directory name, the server
+drops from 67,869 lines at `1a63110b` to 52,438 after the W120 move. The
+number of source paths with inherent `Backend` methods drops from 120 to
+115. Additional handler transactions remain in the server. Locked Cargo
+still reports 463 native, 238 browser and 231 WASI normal transport
+dependencies after the logical hierarchy and W120 moves.

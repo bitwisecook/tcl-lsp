@@ -62,13 +62,11 @@ const WS_HELPERS_SOURCE = `proc greet_helper {who} {
 }
 `;
 
-// Deliberately under `tmp/`, which the workspace *file* scan skips
-// (`is_skipped_scan_dir`) and the *package database* tree walk does not. A
-// command defined here can therefore only be resolved through the package
-// database built from `tclIndex`, so finding it proves that path ran over the
-// store rather than the file scan having swept the proc up by accident.
-const WS_AUTOLOAD_INDEX_URI = "file:///ws/tmp/mypkg/tclIndex";
-const WS_AUTOLOAD_IMPL_URI = "file:///ws/tmp/mypkg/impl.tcl";
+// The workspace scan skips tmp. The editor's library path admits this
+// directory explicitly, so the definition has to come from its tclIndex.
+const WS_AUTOLOAD_DIR = "/ws/tmp/mypkg";
+const WS_AUTOLOAD_INDEX_URI = `file://${WS_AUTOLOAD_DIR}/tclIndex`;
+const WS_AUTOLOAD_IMPL_URI = `file://${WS_AUTOLOAD_DIR}/impl.tcl`;
 const WS_AUTOLOAD_INDEX = `# Tcl autoload index file, version 2.0
 set auto_index(mypkg_autoloaded) [list source [file join $dir impl.tcl]]
 `;
@@ -182,8 +180,9 @@ async function loadModule() {
 
 /** A minimal LSP client over the worker's string protocol. */
 class Session {
-    constructor(LspWorker) {
+    constructor(LspWorker, configuration = {}) {
         this.nextId = 1;
+        this.configuration = configuration;
         this.pending = new Map();
         this.diagnostics = new Map();
         this.documentVersions = new Map();
@@ -227,7 +226,7 @@ class Session {
         // that never answers makes it sit on its timeout.
         let result = null;
         if (message.method === "workspace/configuration") {
-            result = message.params.items.map(() => ({}));
+            result = message.params.items.map(() => this.configuration);
         }
         this.post({ jsonrpc: "2.0", id: message.id, result });
     }
@@ -358,7 +357,9 @@ async function isolatedNamingSession(wasmBindgen) {
 }
 
 async function workspaceSession(wasmBindgen) {
-    const session = new Session(wasmBindgen.LspWorker);
+    const session = new Session(wasmBindgen.LspWorker, {
+        libraryPaths: [WS_AUTOLOAD_DIR],
+    });
 
     session.worker.vfs_upsert(WS_HELPERS_URI, WS_HELPERS_SOURCE);
     session.worker.vfs_upsert(WS_MAIN_URI, WS_MAIN_SOURCE);
@@ -407,7 +408,7 @@ async function workspaceSession(wasmBindgen) {
     const scanned = Number(/files=(\d+)/.exec(scanLine ?? "")?.[1] ?? -1);
     check(
         "the workspace scan indexed the store's files",
-        scanned >= 2,
+        scanned === 2,
         scanLine ?? "no scan log line",
     );
 
@@ -465,7 +466,7 @@ async function workspaceSession(wasmBindgen) {
     const autoUris = definitionUris(autoDef.result);
     check(
         "go-to-definition resolves a tclIndex auto-loaded command",
-        autoUris.some((u) => u.endsWith("/tmp/mypkg/impl.tcl")),
+        autoUris.includes(WS_AUTOLOAD_IMPL_URI),
         JSON.stringify({ uris: autoUris, response: autoDef }),
     );
 

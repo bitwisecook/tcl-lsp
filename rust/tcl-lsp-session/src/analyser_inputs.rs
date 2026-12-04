@@ -21,8 +21,13 @@
 use std::collections::HashSet;
 use std::hash::RandomState;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 
+use ls_types::Uri;
 use tcl_compiler::analyser::{Analyser, NonAsciiMode};
+
+use crate::Session;
+use crate::fresh_analysis_cache::FreshAnalyserInputs;
 
 /// The analyser inputs `VS Code` declares `"scope": "resource"` — settings whose
 /// value belongs to the document rather than the session.
@@ -159,4 +164,112 @@ pub fn configured_analyser_from_db_config(
     db: &dyn salsa::Database,
 ) -> Analyser {
     StandaloneAnalyserInputs::from_db_config(config, db).into_analyser()
+}
+
+/// The configured analyser and the exact inputs that key its cached results.
+pub struct FreshAnalyserSnapshot {
+    pub analyser: Analyser,
+    pub analyser_inputs_epoch: u64,
+    pub class_factory_generation: u64,
+    pub cache_inputs: FreshAnalyserInputs,
+}
+
+impl<D, P, C> Session<D, P, C> {
+    /// Capture tracked analyser policy and workspace inputs without cloning
+    /// the database. The supplied epoch is the host's publication clock.
+    pub async fn capture_fresh_analyser(
+        &self,
+        uri: &Uri,
+        inputs_epoch: &AtomicU64,
+    ) -> FreshAnalyserSnapshot {
+        // Analyse outside Salsa with the same per-folder config the cached path
+        // would have used, so the result still honours folder-scoped
+        // suppression and cross-file factory oracle without retaining a
+        // database snapshot. Resolve the independent config stores under one
+        // stable epoch: a pack/config apply can otherwise split this snapshot
+        // across two generations before the analysis even starts.
+        let (
+            analyser_inputs_epoch,
+            class_factory_generation,
+            workspace_class_factories,
+            disabled,
+            na_mode,
+            extra,
+            pack_key,
+            resource,
+        ) = loop {
+            let analyser_inputs_epoch = inputs_epoch.load(Ordering::Acquire);
+            let config = self.database.resolved_db_config(uri).await;
+            let (class_factory_generation, workspace_class_factories) = self
+                .workspace
+                .published_class_factories_for_fresh_analysis(&self.database)
+                .await;
+            let (disabled, na_mode, extra, pack_key, resource) = {
+                let db = self.database.db.lock().await;
+                (
+                    config
+                        .disabled_diagnostics(&*db)
+                        .iter()
+                        .cloned()
+                        .collect::<HashSet<String>>(),
+                    config.non_ascii_mode(&*db),
+                    config
+                        .extra_commands(&*db)
+                        .iter()
+                        .cloned()
+                        .collect::<HashSet<String>>(),
+                    config.spec_pack_key(&*db),
+                    ResourceAnalyserInputs::from_db_config(config, &*db),
+                )
+            };
+            if inputs_epoch.load(Ordering::Acquire) == analyser_inputs_epoch {
+                break (
+                    analyser_inputs_epoch,
+                    class_factory_generation,
+                    workspace_class_factories,
+                    disabled,
+                    na_mode,
+                    extra,
+                    pack_key,
+                    resource,
+                );
+            }
+        };
+        let (workspace_declared_commands, workspace_source_modules) = {
+            let db = self.database.db.lock().await;
+            let db_files = self.database.db_files.lock().await;
+            db_files.get(uri).map_or((None, None), |file| {
+                (
+                    file.workspace_declared_commands(&*db).clone(),
+                    file.workspace_source_modules(&*db).clone(),
+                )
+            })
+        };
+        let cache_inputs = FreshAnalyserInputs {
+            disabled: disabled.clone(),
+            non_ascii_mode: na_mode,
+            extra_commands: extra.clone(),
+            pack_key,
+            resource: resource.clone(),
+            workspace_declared_commands: workspace_declared_commands.clone(),
+            workspace_source_modules: workspace_source_modules.clone(),
+        };
+        let analyser = StandaloneAnalyserInputs {
+            disabled,
+            mode: na_mode,
+            extra_commands: extra,
+            pack_key,
+            resource,
+        }
+        .into_analyser()
+        .with_workspace_class_factories(workspace_class_factories)
+        .with_workspace_declared_commands(workspace_declared_commands)
+        .with_workspace_source_modules(workspace_source_modules);
+        FreshAnalyserSnapshot {
+            analyser,
+            analyser_inputs_epoch,
+            class_factory_generation,
+            cache_inputs,
+        }
+    }
 }

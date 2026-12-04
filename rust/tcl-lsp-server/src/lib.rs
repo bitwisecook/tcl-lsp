@@ -155,6 +155,8 @@ use tower_lsp_server::ls_types::{PositionEncodingKind, SemanticTokensFullOptions
 use tower_lsp_server::{Client, LanguageServer};
 
 type DocumentState = tcl_lsp_documents::document_state::DocumentState<OrphanCommandDependencies>;
+type LibraryPublicationSource =
+    tcl_lsp_documents::provider_source::LibraryPublicationSource<OrphanCommandDependencies>;
 type WorkspaceDiagnosticSources =
     diagnostic_sources::WorkspaceDiagnosticSources<OrphanCommandDependencies>;
 
@@ -176,7 +178,7 @@ mod source_publication;
 mod spec_packs;
 mod workspace;
 
-use analysis::{FreshAnalysisDriver, FreshAnalysisSeed};
+use tcl_lsp_documents::fresh_analysis::{FreshAnalysisDriver, FreshAnalysisSeed};
 type SessionAnalysisCache = tcl_lsp_session::fresh_analysis_cache::FreshAnalysisCache<
     DocumentPathAdmission,
     FreshAnalysisSeed,
@@ -195,7 +197,6 @@ use configuration::{
 };
 #[cfg(test)]
 use configuration::{FolderGenericPatterns, IlxPluginSpec, parse_folder_config};
-pub use diagnostics::SourceInheritance;
 use diagnostics::{
     AnalyserPathInputs, DeliveryCtx, DiagCurrency, DiagInputs, DiagJob, DiagSlot,
     DiagnosticPublisher, F5ReportInputs, LiftInputs, OrphanCommandDependencies, PackNoticeContext,
@@ -207,9 +208,7 @@ use diagnostics::{
 #[cfg(test)]
 use diagnostics::{DiagnosticPublishOutcome, deep_provider_completion};
 #[cfg(test)]
-use diagnostics::{
-    FastTierGate, is_fast_tier, lift_report, overlay_miss_message, refine_w120_diagnostics,
-};
+use diagnostics::{FastTierGate, is_fast_tier, lift_report, overlay_miss_message};
 #[cfg(test)]
 use dialects::{
     DEFAULT_SESSION_DIALECT, LanguageDialect, folder_dialect_for, unknown_dialect_error,
@@ -263,11 +262,13 @@ use source_publication::{
     AdmittedDiskBatch, DiskRemovalPolicy, PublishedSourcePath, PublishedSourcePaths,
 };
 #[cfg(test)]
-use source_publication::{LivePublicationRetry, LivePublicationWait, LiveSourceContents};
+use source_publication::{LivePublicationRetry, LivePublicationWait};
+use spec_packs::ReloadTrigger;
 #[cfg(test)]
 use spec_packs::whole_line_range;
-use spec_packs::{PackConfigurationPublication, ReloadTrigger};
 use tcl_lsp_diagnostics::policy_layers::PolicyLayers;
+#[cfg(test)]
+use tcl_lsp_documents::live_source_publication::LiveSourceContents;
 use tcl_lsp_session::setting_parsers::default_optimiser_profile;
 #[cfg(test)]
 use tcl_lsp_session::setting_parsers::{
@@ -277,14 +278,13 @@ use tcl_lsp_session::setting_parsers::{
 use tcl_lsp_session::token_state::{EnrichedRefreshAsked, SemanticTokensCache};
 use tcl_lsp_session::tracked_locks;
 use tcl_lsp_session::{Session, positions::lift_span};
+use tcl_lsp_workspace::pack_configuration::registry_for_dialect;
+use tcl_lsp_workspace::pack_publication::PackConfigurationPublication;
 use tcl_lsp_workspace::source_graph::new_workspace_index;
 use tracked_locks::{TrackedMutex, TrackedRwLock};
 #[cfg(test)]
 use workspace::tcl_source_glob;
-use workspace::{
-    CrossFileEvidenceSnapshot, EvidenceHandles, LibraryPublicationSource, RehomingDocumentSnapshot,
-    capture_cross_file_evidence_snapshot,
-};
+use workspace::{EvidenceHandles, RehomingDocumentSnapshot, capture_cross_file_evidence_snapshot};
 #[cfg(test)]
 use workspace::{
     PACKAGE_LOCKFILE_GLOB, PROJECT_CONFIG_GLOB, ScanAnalysisInputs, collect_tcl_files,

@@ -29,7 +29,6 @@ use tower_lsp_server::ls_types::Uri;
 
 use crate::{Backend, DocumentState};
 
-use super::package_refinement::workspace_source_edges;
 use super::{DiagSlot, IndexedDiagnosticChange};
 
 /// The workspace facts from one document that can change another open
@@ -621,7 +620,7 @@ pub(in super::super) fn source_diagnostic_consumers_with_sources(
         seen
     }
 
-    let mut edges = workspace_source_edges(index);
+    let mut edges = index.resolved_source_edges();
     if let Some(replaced) = replacement {
         edges.retain(|edge| edge.parent != changed_uri);
         edges.extend(replaced.rows.iter().filter_map(|source| {

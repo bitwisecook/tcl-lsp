@@ -21,6 +21,8 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use tcl_lsp_session::pack_state::PackState;
+use tcl_registry::CommandRegistry;
 use tcl_source_store::SourceStore;
 use tcl_spectcl::discovery::{ConfiguredDiscovery, DiscoveryOptions};
 use tcl_spectcl::pack::{LoadedSourceInputs, PackSet};
@@ -75,6 +77,23 @@ pub fn install_pack_overlays(packs: &tcl_spectcl::PackSet) {
     for profile in tcl_registry::model::store_profiles() {
         let _ = tcl_spectcl::install::registry_with_packs(profile, packs);
     }
+}
+
+/// Resolve the dialect against the installed workspace pack generation.
+pub async fn registry_for_dialect(
+    packs: &PackState<PackSet>,
+    dialect: &str,
+) -> Arc<CommandRegistry> {
+    let packs = packs.snapshot().await;
+    if packs.key != 0 {
+        return tcl_spectcl::install::registry_for_dialect_with_packs(dialect, &packs);
+    }
+    // The tracked query uses this same empty-overlay registry cache.
+    Arc::clone(
+        tcl_registry::model::resolve_environment(dialect)
+            .default_context_registry()
+            .commands(),
+    )
 }
 
 /// Summarise the loaded packs for `tcl-lsp.getEffectiveConfig` in pack order.

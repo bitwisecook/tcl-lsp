@@ -29,11 +29,10 @@ use tower_lsp_server::ls_types::Uri;
 
 use super::diagnostics::DiagSlot;
 use super::tracked_locks::{TrackedMutex, TrackedRwLock};
-use crate::FreshAnalysisSeed;
-use crate::analysis::FreshAnalysisDriver;
 use crate::documents::DocumentStore;
 use crate::source_publication::AdmittedDiskBatch;
 use crate::vfs;
+use crate::{FreshAnalysisDriver, FreshAnalysisSeed};
 
 mod class_factories;
 mod disk_reindex;
@@ -48,9 +47,8 @@ mod source_rehoming;
 mod warm;
 mod watched_files;
 
-pub(super) use library_indexing::LibraryPublicationSource;
 pub(super) use project_inputs::{
-    CrossFileEvidenceSnapshot, capture_cross_file_evidence_snapshot, refresh_cross_file_evidence,
+    capture_cross_file_evidence_snapshot, refresh_cross_file_evidence,
 };
 #[cfg(test)]
 pub(super) use source_files::collect_tcl_files;

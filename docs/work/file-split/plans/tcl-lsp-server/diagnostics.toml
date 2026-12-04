@@ -88,15 +88,8 @@ items = ["type:DiagnosticProviderResult", "fn:publish_diagnostics_result..fn:log
 
 [[module]]
 name = "package_refinement"
-doc = "The workspace refinement of W120: package availability and `source`-graph inheritance."
-items = [
-    "impl:Backend::w120_inheritance_config",
-    "impl:Backend::source_inheritance_for",
-    "fn:analysis_tcl_version..fn:w120_metadata_roots",
-    "fn:refine_w120_diagnostics..impl:W120Availability",
-    "impl:OriginalSourceInheritance..fn:refine_workspace_w120",
-    "fn:compute_inherited_requires..fn:w120_required_package",
-]
+doc = "Workspace folder configuration and index access for package diagnostics."
+items = ["impl:Backend::w120_inheritance_config", "impl:Backend::source_inheritance_for"]
 
 [[module]]
 name = "command_refinement"

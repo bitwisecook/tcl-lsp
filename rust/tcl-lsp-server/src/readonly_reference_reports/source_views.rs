@@ -29,6 +29,7 @@ pub(crate) use symbol_sources::{WorkspaceSymbolSourceView, WorkspaceSymbolSource
 use super::{
     Arc, Backend, ReadonlySourceDocument, WorkspaceSymbolFreshInput, WorkspaceSymbolSourceAnalysis,
 };
+use crate::LibraryPublicationSource;
 use std::collections::{HashMap, HashSet};
 use tcl_binding::command_binding::OriginalSourcePointEntry;
 use tcl_binding::registry_invocation::source_structure::OriginalProjectSourceCurrentCut;
@@ -265,7 +266,7 @@ struct ConditionalAutoloadProviderSource {
     uri: Uri,
     source: Arc<str>,
     admission: Arc<super::super::DocumentPathAdmission>,
-    publication: super::super::LibraryPublicationSource,
+    publication: LibraryPublicationSource,
 }
 
 struct ConditionalAutoloadProvider {

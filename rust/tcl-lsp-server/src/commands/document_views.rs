@@ -156,7 +156,7 @@ impl Backend {
     ) -> Option<serde_json::Value> {
         let source = args.first().and_then(serde_json::Value::as_str)?;
         let dialect = "f5-irules";
-        let registry = self.registry_for_dialect(dialect).await;
+        let registry = crate::registry_for_dialect(&self.session.packs, dialect).await;
         Some(document_views::irule_diagram(
             source,
             &registry,

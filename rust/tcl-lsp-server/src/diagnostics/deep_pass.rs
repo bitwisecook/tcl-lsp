@@ -24,6 +24,7 @@ use std::sync::Arc;
 use futures_util::future::FutureExt;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::compiler_checks::DiagCode;
+use tcl_lsp_diagnostics::package_refinement::{SourceInheritance, compute_source_inheritance};
 use tcl_lsp_diagnostics::terminal_if_context;
 use tcl_lsp_documents::provider_source;
 use tcl_lsp_session::diagnostic_read_cancellation::DiagnosticReadCancellations;
@@ -39,13 +40,12 @@ use super::analysis_passes::{
 use super::command_refinement::settle_cross_file_calls;
 use super::consumers::WorkspaceCommandQueries;
 use super::delivery::DeliveryCtx;
-use super::package_refinement::compute_source_inheritance;
 use super::publication::publish_diagnostics_result_with_sources;
 use super::report::refine_and_lift_diagnostics;
 use super::run::FastTierGate;
 use super::{
     AnalyserPathInputs, CrossFileCalls, DiagnosticPublicationSources, LiftInputs, PublishTiming,
-    RefinementInputs, SalsaAnalysisCtx, SourceInheritance,
+    RefinementInputs, SalsaAnalysisCtx,
 };
 
 pub(in super::super) fn deep_provider_completion(

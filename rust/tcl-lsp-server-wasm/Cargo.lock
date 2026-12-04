@@ -4179,14 +4179,20 @@ dependencies = [
  "tcl-cmd-core",
  "tcl-compiler",
  "tcl-core-types",
+ "tcl-dialect",
  "tcl-ide-diagnostics",
  "tcl-ide-edit",
+ "tcl-ide-names",
  "tcl-ide-sslictcl",
  "tcl-ide-workspace",
  "tcl-lexer",
  "tcl-lsp-documents",
  "tcl-lsp-session",
+ "tcl-lsp-workspace",
+ "tcl-native-model",
+ "tcl-registry",
  "tcl-source-store",
+ "tcl-syntax",
  "tokio",
 ]
 
@@ -4195,8 +4201,11 @@ name = "tcl-lsp-documents"
 version = "0.1.0"
 dependencies = [
  "ls-types",
+ "tcl-binding",
+ "tcl-compiler",
  "tcl-dialect",
  "tcl-ide-model",
+ "tcl-ide-workspace",
  "tcl-lexer",
  "tcl-lsp-db",
  "tcl-lsp-session",
@@ -4217,13 +4226,17 @@ dependencies = [
  "tcl-compiler",
  "tcl-dialect",
  "tcl-ide-assist",
+ "tcl-ide-diagnostics",
  "tcl-ide-edit",
  "tcl-ide-f5",
+ "tcl-ide-format",
  "tcl-ide-model",
  "tcl-ide-names",
+ "tcl-ide-nav",
  "tcl-ide-symbols",
  "tcl-lexer",
  "tcl-lsp-session",
+ "tcl-registry",
 ]
 
 [[package]]

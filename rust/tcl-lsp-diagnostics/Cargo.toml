@@ -34,14 +34,20 @@ serde_json = "1"
 tcl-cmd-core = { path = "../tcl-cmd-core" }
 tcl-compiler = { path = "../tcl-compiler" }
 tcl-core-types = { path = "../tcl-core-types" }
+tcl-dialect = { path = "../tcl-dialect" }
 tcl-ide-diagnostics = { path = "../tcl-ide-diagnostics" }
 tcl-ide-edit = { path = "../tcl-ide-edit" }
+tcl-ide-names = { path = "../tcl-ide-names" }
 tcl-ide-sslictcl = { path = "../tcl-ide-sslictcl" }
 tcl-ide-workspace = { path = "../tcl-ide-workspace" }
 tcl-lexer = { path = "../tcl-lexer" }
 tcl-lsp-documents = { path = "../tcl-lsp-documents" }
 tcl-lsp-session = { path = "../tcl-lsp-session" }
+tcl-lsp-workspace = { path = "../tcl-lsp-workspace" }
+tcl-native-model = { path = "../tcl-native-model" }
+tcl-registry = { path = "../tcl-registry" }
 tcl-source-store = { path = "../tcl-source-store" }
+tcl-syntax = { path = "../tcl-syntax" }
 tokio = { version = "1", default-features = false, features = ["sync"] }
 
 [dev-dependencies]
