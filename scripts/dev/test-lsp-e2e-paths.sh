@@ -49,6 +49,7 @@ for package in tcl-bigip tcl-bigip-query tcl-diagram tcl-explorer tcl-irules \
 done
 expect_relevant rust/tcl-lsp-it/Cargo.toml
 expect_relevant rust/tcl-compiler/src/lib.rs
+expect_relevant rust/tcl-lowering/src/lib.rs
 expect_relevant rust/tcl-registry/src/spec.rs
 expect_relevant rust/tcl-vm/src/lib.rs
 expect_relevant Cargo.toml
