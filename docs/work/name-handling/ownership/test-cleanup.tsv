@@ -1199,8 +1199,6 @@ tcl-fuzz	rust/tcl-fuzz/src/wasm_diff/host_abi.rs::tests	8	37	1	7
 tcl-ide-diagnostics	rust/tcl-ide-diagnostics/src/diagnostic_policy/policy_tests.rs	1	0	0	3
 tcl-ide-diagnostics	rust/tcl-ide-diagnostics/src/source_style/encoding_integrity/tests.rs	1	0	3	0
 tcl-ide-edit	rust/tcl-ide-edit/src/namespace_rename.rs::tests	1	0	0	1
-tcl-ide-format	rust/tcl-ide-format/src/formatting/engine/original_variable_reconstruction_tests.rs	1	4	0	0
-tcl-ide-format	rust/tcl-ide-format/src/formatting/engine/tests.rs	4	15	0	0
 tcl-ide-names	rust/tcl-ide-names/src/caller_frame/original_binding_region_purpose_tests.rs	1	4	0	0
 tcl-ide-names	rust/tcl-ide-names/src/namespace_import.rs::tests	1	0	0	1
 tcl-ide-names	rust/tcl-ide-names/src/original_name_edit.rs::original_edit_presentation_tests	1	2	0	0
