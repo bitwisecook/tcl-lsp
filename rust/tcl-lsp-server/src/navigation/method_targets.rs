@@ -199,7 +199,7 @@ impl Backend {
             return Ok(None);
         };
         let _inputs = self.session.database.analyser_inputs_gate.read().await;
-        let _rehoming = self.rehoming_gate.lock().await;
+        let _rehoming = self.session.workspace.rehoming_gate.lock().await;
         let documents = self
             .session
             .documents

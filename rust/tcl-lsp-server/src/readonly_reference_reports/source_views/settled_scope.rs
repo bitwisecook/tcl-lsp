@@ -334,7 +334,7 @@ impl Backend {
                     && state.uri_generations.get(&provider.source.uri).copied().unwrap_or_default()
                         == provider.source.publication.uri_generation)).then_some(()),
             |_, ()| {
-                let _publication = self.rehoming_gate.try_lock().ok()?;
+                let _publication = self.session.workspace.rehoming_gate.try_lock().ok()?;
                 let table = self.original_source_views.try_lock().ok()?;
                 let index = self.session.workspace.workspace_index.try_read().ok()?;
                 (revision.is_none_or(|revision| table.current_revision() == Some(revision)) && views.iter().all(|view| {

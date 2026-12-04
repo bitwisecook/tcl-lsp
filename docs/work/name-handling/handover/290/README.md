@@ -462,3 +462,6 @@ are recorded in the [test review](../../ownership/tcl-lsp-server-registry-test-c
 Session startup constructs the tracked database and its initial analyser
 configuration from the host's semantic-token highlighter and diagnostic
 skip. The server's startup code passes the inputs through the session API.
+
+Workspace state also owns the source rehoming gate shared by reconciliation,
+index publication, and readers that resolve rehomed declarations.

@@ -91,7 +91,7 @@ impl Backend {
             saved.push((Arc::clone(admission), bytes));
         }
         let _inputs = session.database.analyser_inputs_gate.read().await;
-        let _rehoming = self.rehoming_gate.lock().await;
+        let _rehoming = self.session.workspace.rehoming_gate.lock().await;
         let current = session
             .documents
             .lock("original_indexed_location_publish")
@@ -289,7 +289,7 @@ impl Backend {
             return Ok(Vec::new());
         };
         let _inputs = self.session.database.analyser_inputs_gate.read().await;
-        let _rehoming = self.rehoming_gate.lock().await;
+        let _rehoming = self.session.workspace.rehoming_gate.lock().await;
         let documents = self
             .session
             .documents

@@ -26,7 +26,7 @@ use crate::documents::{DocumentPublication, DocumentSourceResult, DocumentSource
 use crate::{Backend, DocumentState, readonly_reference_reports};
 
 /// A source-rehoming read that never waits for live publication while holding
-/// [`crate::BackendState::rehoming_gate`].
+/// [`tcl_lsp_session::workspace_state::WorkspaceState::rehoming_gate`].
 pub(in super::super) enum RehomingDocumentSnapshot {
     /// Published source bytes for independently leased source-view capture.
     Ready(Box<DocumentState>),
@@ -69,7 +69,7 @@ impl Backend {
             let Some(settlement) = self.refresh_original_source_view_graph().await? else {
                 break;
             };
-            let guard = self.rehoming_gate.lock().await;
+            let guard = self.session.workspace.rehoming_gate.lock().await;
             if self.original_source_view_settlement_views_are_indexed(&settlement) {
                 return Ok(guard);
             }

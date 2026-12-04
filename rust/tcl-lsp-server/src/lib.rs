@@ -395,24 +395,6 @@ pub struct BackendState {
     /// input, typed requirements/preferences and each captured provider's source,
     /// configuration or unavailable status. Recognition grants no binding.
     recovery_names: Arc<Mutex<RecoveryNameCache>>,
-    /// Serialises [`Backend::refresh_source_rehoming`] passes.
-    ///
-    /// A dozen request handlers (references, definition, hover, rename, …)
-    /// each call `refresh_source_rehoming` at their own entry, and
-    /// `scan_workspace_folders` calls it again after every merge. Without
-    /// this gate, concurrent callers each run the full (up to 4-round)
-    /// convergence loop independently — on a `source`-heavy workspace, every
-    /// one of them re-reads and re-analyses the same re-homed documents and
-    /// takes its own turn on `workspace_index`'s write lock, so N concurrent
-    /// requests pay N times the real reconciliation cost, serialise against
-    /// each other on that lock, and head-of-line-block unrelated requests for
-    /// as long as it takes. With the gate, a caller that lands while a pass is
-    /// already
-    /// running simply waits for it — `refresh_source_rehoming`'s own
-    /// early-return ("nothing left to reconcile") then answers instantly for
-    /// every waiter but the one that did the real work. Same "wait out the
-    /// in-flight pass" idiom as [`Self::workspace_scan_gate`].
-    rehoming_gate: Arc<tokio::sync::Mutex<()>>,
     /// Serialises source-view construction, never held by final publication.
     original_source_view_build_gate: Arc<tokio::sync::Mutex<()>>,
     /// Source-only view ownership; URI invalidation retires descendants synchronously.
@@ -721,7 +703,6 @@ impl Backend {
                 tcl_ide_nav::declaration_registry::OriginalDeclarationRegistry::default(),
             ),
             recovery_names: Arc::new(Mutex::new(RecoveryNameCache::default())),
-            rehoming_gate: Arc::new(tokio::sync::Mutex::new(())),
             original_source_view_build_gate: Arc::new(tokio::sync::Mutex::new(())),
             original_source_views: Arc::new(std::sync::Mutex::new(
                 readonly_reference_reports::source_views::OriginalSourceViewTable::default(),

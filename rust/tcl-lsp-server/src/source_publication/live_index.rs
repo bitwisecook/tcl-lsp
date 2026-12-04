@@ -144,7 +144,7 @@ impl Backend {
         let uri_generation = self.live_publication_uri_generation(uri);
         loop {
             let analyser_inputs_guard = self.session.database.analyser_inputs_gate.read().await;
-            let rehoming_guard = self.rehoming_gate.lock().await;
+            let rehoming_guard = self.session.workspace.rehoming_gate.lock().await;
             let class_factory_generation =
                 self.session.workspace.class_factory_generation.read().await;
             if self.diag_inputs_epoch() != seed.analyser_inputs_epoch

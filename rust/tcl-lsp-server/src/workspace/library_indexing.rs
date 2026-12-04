@@ -319,7 +319,7 @@ impl Backend {
         analysed: &[(LibraryPublicationSource, Arc<AnalysisResult>)],
     ) -> bool {
         let _inputs = self.session.database.analyser_inputs_gate.read().await;
-        let _rehoming = self.rehoming_gate.lock().await;
+        let _rehoming = self.session.workspace.rehoming_gate.lock().await;
         loop {
             if self.diag_inputs_epoch() != epoch {
                 return false;

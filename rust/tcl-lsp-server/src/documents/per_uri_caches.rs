@@ -190,7 +190,6 @@ impl Backend {
             diagnostics_exclude: _,
             policy_layers: _,
             recovery_names: _,
-            rehoming_gate: _,
             original_source_view_build_gate: _,
             original_source_views: _,
             package_prefer_latest_default: _,
@@ -243,6 +242,7 @@ impl Backend {
                     workspace_scan_max_files: _,
                     workspace_folders: _,
                     workspace_scan_gate: _,
+                    rehoming_gate: _,
                     workspace_scan_ready: _,
                     class_factory_generation: _,
                 },
@@ -356,7 +356,7 @@ impl Backend {
         )
         .await?;
         {
-            let _rehoming_guard = self.rehoming_gate.lock().await;
+            let _rehoming_guard = self.session.workspace.rehoming_gate.lock().await;
             self.forget_uri_states(std::slice::from_ref(uri), std::slice::from_ref(&admission))
                 .await?;
         }

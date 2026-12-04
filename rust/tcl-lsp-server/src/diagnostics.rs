@@ -250,7 +250,7 @@ pub(super) struct DiagInputs {
     pub(super) rehomed_source_seeds: Arc<Mutex<HashMap<String, Vec<String>>>>,
     /// Serialises standalone index publication with source-site reconciliation
     /// and the workspace-wide query snapshot that consumes it. See
-    /// [`crate::BackendState::rehoming_gate`].
+    /// [`tcl_lsp_session::workspace_state::WorkspaceState::rehoming_gate`].
     pub(super) rehoming_gate: Arc<tokio::sync::Mutex<()>>,
     /// Serialises the coverage/project snapshot with live source membership
     /// publication. See [`crate::BackendState::live_publication_gate`].
@@ -347,7 +347,7 @@ pub(super) struct AnalyserPathInputs<'a> {
     /// The applied source-site seed record; the publish path invalidates
     /// entries.
     pub(super) rehomed_source_seeds: &'a Arc<Mutex<HashMap<String, Vec<String>>>>,
-    /// Publication/query transaction gate; see [`crate::BackendState::rehoming_gate`].
+    /// Publication/query transaction gate; see [`tcl_lsp_session::workspace_state::WorkspaceState::rehoming_gate`].
     pub(super) rehoming_gate: &'a Arc<tokio::sync::Mutex<()>>,
     pub(super) package_resolver: &'a Arc<RwLock<PackageResolver>>,
     pub(super) package_prefer: tcl_ide_workspace::package_resolver::PackagePrefer,

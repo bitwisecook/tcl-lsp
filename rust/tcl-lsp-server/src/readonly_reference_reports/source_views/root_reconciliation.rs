@@ -488,7 +488,7 @@ impl Backend {
     /// retracts their compatibility rows under the publication transaction; it
     /// never reacquires a retired producer from URI, text or equal metadata.
     async fn prune_retired_original_source_view_presentations(&self) -> bool {
-        let _publication = self.rehoming_gate.lock().await;
+        let _publication = self.session.workspace.rehoming_gate.lock().await;
         let Ok(mut table) = self.original_source_views.try_lock() else {
             return false;
         };
@@ -659,7 +659,7 @@ impl Backend {
                     .then_some(())
             },
             |_, ()| {
-                let _publication = self.rehoming_gate.try_lock().ok()?;
+                let _publication = self.session.workspace.rehoming_gate.try_lock().ok()?;
                 let table = self.original_source_views.try_lock().ok()?;
                 let index = self.session.workspace.workspace_index.try_read().ok()?;
                 if let Some(view) = &candidate.published {

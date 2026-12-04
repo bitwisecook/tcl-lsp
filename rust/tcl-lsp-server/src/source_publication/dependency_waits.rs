@@ -356,7 +356,7 @@ impl Backend {
         drop(live_publication);
         drop(rehoming);
         self.wait_for_disk_publication_dependency(site, wait).await;
-        let rehoming = self.rehoming_gate.lock().await;
+        let rehoming = self.session.workspace.rehoming_gate.lock().await;
         let live_publication = self.live_publication_gate.lock().await;
         (rehoming, live_publication, snapshot_drain)
     }
