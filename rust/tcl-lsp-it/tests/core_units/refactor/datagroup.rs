@@ -249,9 +249,10 @@ fn selected_if_scalar_conditions_keep_eq_and_or_shape_under_actual_config() {
         ScalarStringEquality, scalar_string_disjunction as try_or_chain, scalar_string_equality,
     };
 
-    let parse_eq = |condition, config, context| {
-        scalar_string_equality(condition, config, context).map(ScalarStringEquality::into_parts)
-    };
+    let parse_eq =
+        |condition: &str, config, context: &tcl_syntax::expr::parser::ExprParseContext| {
+            scalar_string_equality(condition, config, context).map(ScalarStringEquality::into_parts)
+        };
     // Implementation contract: naming.refactor.selected-if-scalar-source-syntax
     // docs/design/analysis/name-resolution-proofs/selected-if-scalar-source-syntax.md
     let first = LexerConfig::for_dialect("tcl8.6");

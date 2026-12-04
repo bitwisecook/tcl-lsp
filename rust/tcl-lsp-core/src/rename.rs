@@ -61,23 +61,7 @@ pub use variables::{
     prepare_conditional_variable_rename,
 };
 
-/// `true` when `name` matches the safe-symbol shape
-/// `^[A-Za-z_][A-Za-z0-9_]*$`.
-///
-/// Used by [`rename`] to reject new names that contain
-/// whitespace, punctuation, leading digits, or other characters
-/// that would produce invalid Tcl symbol references.
-#[must_use]
-pub fn is_safe_symbol_name(name: &str) -> bool {
-    let mut chars = name.chars();
-    let Some(first) = chars.next() else {
-        return false;
-    };
-    if !(first.is_ascii_alphabetic() || first == '_') {
-        return false;
-    }
-    chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
-}
+pub use tcl_ide_edit::is_safe_symbol_name;
 
 /// `true` when `name` is registered as a built-in command in
 /// `registry`.

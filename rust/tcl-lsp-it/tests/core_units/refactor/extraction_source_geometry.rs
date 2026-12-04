@@ -206,6 +206,32 @@ fn generated_rename_uses_genuine_afterimage_header_and_utf16_with_original_input
     );
     assert_eq!(command.string_args[1], "café");
     assert_eq!(command.args, vec![1, 5, 9]);
+    let supplied = tcl_ide_edit::refactor::extract_proc_rename_command_for_analysis(
+        &refactoring,
+        source,
+        &analysis,
+        |after, input| {
+            assert!(std::ptr::eq(
+                input,
+                analysis.resolved_input.as_ref().unwrap()
+            ));
+            assert_eq!(after, command.string_args[0]);
+            tcl_compiler::analyser::Analyser::new()
+                .with_resolved_input(input.clone())
+                .analyse(after, "tcl")
+        },
+    )
+    .expect("the feature accepts host-supplied afterimage analysis");
+    assert_eq!(supplied, command);
+    assert!(
+        tcl_ide_edit::refactor::extract_proc_rename_command_for_analysis(
+            &refactoring,
+            &format!("{source} "),
+            &analysis,
+            |_, _| panic!("stale source must be declined before requesting analysis"),
+        )
+        .is_none()
+    );
     assert!(
         extract_proc_rename_command_for_analysis(&refactoring, &format!("{source} "), &analysis)
             .is_none()

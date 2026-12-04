@@ -73,16 +73,16 @@
 
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
-#[cfg(test)]
-use tcl_dialect::BracedVarStyle;
 use tcl_dialect::NumberSyntax;
+use tcl_ide_model::original_context::CurrentSourceContext;
+use tcl_ide_names::call_resolution;
 use tcl_lexer::LexerConfig;
 use tcl_registry::ArgRole;
 use tcl_registry::facts::FactView;
 use tcl_source::segment::segment_commands_with_offset_and_config;
 
 use super::{RefactorEdit, Refactoring};
-use crate::code_actions::ActionKind;
+use crate::ActionKind;
 
 const ARRAY_REFERENCE_REFUSAL: &str =
     "an array reference needs its original activation and index evaluation";
@@ -105,7 +105,7 @@ pub fn inline_proc(
         source,
         cursor,
         analysis,
-        crate::definition::CallResolution::document_only().with_registry(registry),
+        call_resolution::CallResolution::document_only().with_registry(registry),
     )
 }
 
@@ -123,17 +123,17 @@ pub fn inline_proc_in_program(
     source: &str,
     cursor: u32,
     analysis: &AnalysisResult,
-    resolution: crate::definition::CallResolution<'_>,
+    resolution: call_resolution::CallResolution<'_>,
 ) -> Option<Refactoring> {
     resolution.registry?;
-    let current = crate::original_context::CurrentSourceContext::capture(source, analysis)?;
+    let current = CurrentSourceContext::capture(source, analysis)?;
     let registry = current.registry();
     let config = current.config();
     let resolution = resolution.with_registry(registry);
     let call = super::find_original_command_at(source, cursor, analysis)?;
     let head = call.name();
     if head.is_empty()
-        || crate::definition::program_forced_import_abstains(
+        || call_resolution::program_forced_import_abstains(
             analysis,
             resolution.program,
             call.span.start(),
@@ -146,7 +146,7 @@ pub fn inline_proc_in_program(
     // simple-name fallback.  A namespace-blind `p.name == head` scan is the
     // drift class `cargo xtask resolution-drift` flags.
     let head_off = call.span.start();
-    let namespace = crate::definition::namespace_context_at(
+    let namespace = call_resolution::namespace_context_at(
         &analysis.global_scope,
         head_off,
         &analysis.namespace_overrides,
@@ -158,7 +158,7 @@ pub fn inline_proc_in_program(
         .declaration(analysis)?
         .metadata()
     } else {
-        crate::definition::resolve_called_proc(
+        call_resolution::resolve_called_proc(
             analysis, source, &namespace, head, head_off, resolution,
         )?
     };
@@ -195,9 +195,7 @@ pub fn inline_proc_in_program(
 }
 
 fn check_inline_script(replacement: &str, config: LexerConfig) -> Option<()> {
-    (tcl_ide_edit::refactor::source_rewrite::script_word_spellings(replacement, config.nested())?
-        .len()
-        == 1)
+    (super::source_rewrite::script_word_spellings(replacement, config.nested())?.len() == 1)
         .then_some(())
 }
 
@@ -924,41 +922,6 @@ fn expr_argument_ranges(
         .collect()
 }
 
-#[cfg(test)]
-fn variable_references(text: &str, style: BracedVarStyle) -> Vec<(String, usize, usize)> {
-    super::syntax_variable_references(
-        text,
-        LexerConfig {
-            braced_var: style,
-            ..LexerConfig::default()
-        },
-    )
-    .unwrap_or_default()
-    .into_iter()
-    .map(|(name, span)| (name, span.start() as usize, span.end() as usize))
-    .collect()
-}
-
-/// `true` when `value` can be written into any Tcl word position verbatim
-/// and still denote itself.
-///
-/// The permitted set is the characters that carry no meaning to the parser in
-/// any context: no whitespace (which would split the word), and none of
-/// `$ [ ] { } " \ ; #` (substitution, grouping, quoting, command separation,
-/// and comment introduction).  An empty value is excluded too — it needs
-/// quoting to survive as a word at all.
-#[cfg(test)]
-fn is_plain_word(value: &str) -> bool {
-    !value.is_empty()
-        && value.chars().all(|c| {
-            !c.is_whitespace()
-                && !matches!(
-                    c,
-                    '$' | '[' | ']' | '{' | '}' | '"' | '\\' | ';' | '#' | '(' | ')'
-                )
-        })
-}
-
 /// `true` when the whole of `value` is a numeric literal `expr` reads as
 /// itself, under `numbers` — the numeric-literal grammar of the dialect the
 /// document was analysed under.
@@ -1236,6 +1199,3 @@ fn append_inline_formal_binding(
     }
     Ok(())
 }
-
-#[cfg(test)]
-mod tests;

@@ -184,11 +184,13 @@ fn switch_conditions_use_original_expression_topology_and_literal_values() {
             (r#"$x == "GET""#, "GET", false),
             (r#"$x != "GET""#, "GET", true),
         ] {
-            let parsed = parse_eq_test(condition, config, &context)
-                .expect("scalar and fixed original string operands");
-            assert_eq!(parsed.subject.name(), "x", "{dialect}: {condition}");
-            assert_eq!(parsed.value, value);
-            assert_eq!(parsed.negated, negated);
+            let (subject, actual_value, actual_negation) =
+                parse_eq_test(condition, config, &context)
+                    .expect("scalar and fixed original string operands")
+                    .into_parts();
+            assert_eq!(subject.name(), "x", "{dialect}: {condition}");
+            assert_eq!(actual_value, value);
+            assert_eq!(actual_negation, negated);
             let pattern = tcl_syntax::list::list_element(value);
             let values = tcl_syntax::word_rules::WordValueRules::from_config(&config)
                 .split_list(&pattern)

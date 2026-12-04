@@ -178,3 +178,22 @@ fn unlicensed_extraction_rejects_invalid_names_and_incomplete_words() {
         .is_none()
     );
 }
+
+#[test]
+fn extraction_rechecks_that_the_inserted_store_and_read_share_a_name() {
+    crate::install_surfaces();
+    let source = "puts 123";
+    for name in ["value", "other"] {
+        let action = run_logical(source, 5, 8, name).unwrap();
+        assert_eq!(
+            action.try_apply(source).unwrap(),
+            format!("set {name} 123\nputs ${name}")
+        );
+    }
+
+    let occupied = "set value 456\nputs 123";
+    assert!(run_logical(occupied, 19, 22, "value").is_none());
+    assert!(run_logical(source, 5, 8, "other$").is_none());
+    let rebound = "proc set args {}\nputs 123";
+    assert!(run_logical(rebound, 22, 25, "value").is_none());
+}

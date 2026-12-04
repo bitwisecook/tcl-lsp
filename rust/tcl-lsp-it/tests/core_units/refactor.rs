@@ -1163,3 +1163,35 @@ mod expression_postimages {
         assert!(!expression.same_parse_as("(1 + 2) * 3"));
     }
 }
+
+fn syntax_variable_references(
+    text: &str,
+    config: LexerConfig,
+) -> Option<Vec<(String, tcl_lexer::Span)>> {
+    use tcl_lexer::{ExecutablePart, ExecutablePartArena, SourceImage, Span, SubstFlags};
+
+    let arena = ExecutablePartArena::decompose(
+        SourceImage::document(text),
+        Span::new(0, u32::try_from(text.len()).ok()?),
+        SubstFlags::default(),
+        config,
+    )
+    .ok()?;
+    let mut references = Vec::new();
+    for part in arena.all_parts() {
+        match part.part {
+            ExecutablePart::Variable { .. } => {
+                let bytes = arena.bytes(part.span)?;
+                let root =
+                    tcl_syntax::naming::variable_reference_root_bytes(bytes, config).ok()??;
+                let name = std::str::from_utf8(root).ok()?;
+                references.push((name.to_owned(), part.span));
+            }
+            ExecutablePart::ParseError(_) | ExecutablePart::Expression { .. } => return None,
+            ExecutablePart::Command { .. } | ExecutablePart::Text(_) => {}
+        }
+    }
+    references.sort_by_key(|(_, span)| (span.start(), span.end()));
+    references.dedup();
+    Some(references)
+}

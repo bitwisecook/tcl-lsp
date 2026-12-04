@@ -358,3 +358,180 @@ fn inline_original_components_keep_literal_and_escaped_parameter_spelling() {
             .contains("array reference")
     );
 }
+
+#[test]
+fn expr_literal_accepts_what_expr_parses_as_a_number() {
+    let n = tcl_dialect::NumberSyntax::Tcl90;
+    for value in ["0", "42", "-7", "+7", "1.5", "1e3", "0xff", "0b1010"] {
+        assert!(
+            tcl_syntax::number::is_whole_number(value, n),
+            "{value} is a number"
+        );
+    }
+    for value in ["abc", "", "-", "1a2"] {
+        assert!(
+            !tcl_syntax::number::is_whole_number(value, n),
+            "{value} is not a number"
+        );
+    }
+}
+
+/// The bug the shared numeral facility fixes: the old recogniser accepted
+/// any *alphanumeric* run after a radix prefix, so `0xZZZ` / `0b999` /
+/// `0o8` passed as numbers.  Splicing one of those into an `expr` operand
+/// turns a working script into a runtime error — `expr` reads a
+/// non-numeric bareword as a function name.
+#[test]
+fn expr_literal_rejects_radix_invalid_digits() {
+    use tcl_dialect::NumberSyntax;
+
+    for syntax in [
+        NumberSyntax::Tcl84,
+        NumberSyntax::Tcl85,
+        NumberSyntax::Tcl90,
+    ] {
+        for value in ["0xZZZ", "0b999", "0o8", "0b2", "0x", "0x_", "--5", "+-5"] {
+            assert!(
+                !tcl_syntax::number::is_whole_number(value, syntax),
+                "{value} is not a number under {syntax:?}"
+            );
+        }
+    }
+}
+
+/// A radix prefix only exists from the release that added it: `0o`/`0b`
+/// from 8.5, `0d` from 9.0, `_` digit separators from 9.0.  Before that the
+/// word is a bareword, which `expr` would read as a function name.
+#[test]
+fn expr_literal_gates_radix_prefixes_on_the_release() {
+    use tcl_dialect::NumberSyntax;
+
+    for syntax in [NumberSyntax::Tcl85, NumberSyntax::Tcl90] {
+        assert!(
+            tcl_syntax::number::is_whole_number("0o17", syntax),
+            "{syntax:?}"
+        );
+    }
+    assert!(!tcl_syntax::number::is_whole_number(
+        "0o17",
+        NumberSyntax::Tcl84
+    ));
+    assert!(tcl_syntax::number::is_whole_number(
+        "0d99",
+        NumberSyntax::Tcl90
+    ));
+    assert!(tcl_syntax::number::is_whole_number(
+        "1_000",
+        NumberSyntax::Tcl90
+    ));
+    for syntax in [NumberSyntax::Tcl84, NumberSyntax::Tcl85] {
+        assert!(
+            !tcl_syntax::number::is_whole_number("0d99", syntax),
+            "{syntax:?}"
+        );
+        assert!(
+            !tcl_syntax::number::is_whole_number("1_000", syntax),
+            "{syntax:?}"
+        );
+    }
+}
+
+#[test]
+fn variable_references_finds_whole_names_only() {
+    let found = super::syntax_variable_references(
+        "puts $n$nn ${n}x",
+        tcl_lexer::LexerConfig::for_dialect("tcl9.0"),
+    );
+    let found = found.unwrap();
+    let names: Vec<&str> = found.iter().map(|(name, _)| name.as_str()).collect();
+    assert_eq!(names, vec!["n", "nn", "n"]);
+}
+
+/// Inline-proc **rewrites** each reference's own byte
+/// span, so the span must be the one the document's release parses. On a
+/// 9.x document `${a{b}c}` is one reference spanning all 8 bytes; on 8.x
+/// it ends at the first `}` and the trailing `c}` is word text that must
+/// survive the substitution untouched.
+///
+/// Oracle: `puts ${a{b}c}` prints `NINE` on tclsh 9.0.4 and `EIGHTc}` on
+/// 8.6.16.
+#[test]
+fn variable_reference_spans_follow_the_documents_release() {
+    let text = "puts ${a{b}c}";
+    let nine =
+        super::syntax_variable_references(text, tcl_lexer::LexerConfig::for_dialect("tcl9.0"))
+            .unwrap();
+    assert_eq!(nine.len(), 1, "{nine:?}");
+    assert_eq!(nine[0].0, "a{b}c");
+    // `$` at 5 through the closing `}` at 12 inclusive.
+    assert_eq!(nine[0].1.as_range(), 5..13);
+
+    let eight =
+        super::syntax_variable_references(text, tcl_lexer::LexerConfig::for_dialect("tcl8.6"))
+            .unwrap();
+    assert_eq!(eight.len(), 1, "{eight:?}");
+    assert_eq!(eight[0].0, "a{b");
+    // The reference stops before `c}`, which stays ordinary word text.
+    assert_eq!(eight[0].1.as_range(), 5..11);
+    assert_eq!(&text[eight[0].1.as_range().end..], "c}");
+}
+
+#[test]
+fn inline_recheck_declines_additional_commands_or_failed_syntax() {
+    crate::install_surfaces();
+    let source = "proc show {} {puts value}\nshow\n";
+    assert!(
+        outcome(source, "show\n")
+            .unwrap()
+            .ends_with("\nputs value\n")
+    );
+    for source in [
+        "proc show {} {puts value; puts unexpected}\nshow\n",
+        r"proc show {} {{puts value}; puts ${unclosed}
+show
+",
+    ] {
+        assert!(
+            at(source, "show\n").is_none_or(|action| action.edits.is_empty()),
+            "{source}"
+        );
+    }
+}
+
+#[test]
+fn plain_word_rejects_every_parser_significant_character() {
+    crate::install_surfaces();
+    let config = tcl_lexer::LexerConfig::for_dialect("tcl9.0");
+    for value in ["abc", "1.5", "a-b_c.d/e"] {
+        let call = format!("show {value}");
+        let source = format!("proc show {{x}} {{puts $x}}\n{call}\n");
+        assert!(
+            outcome(&source, &call)
+                .unwrap()
+                .ends_with(&format!("puts {value}\n"))
+        );
+    }
+    // Supply the exact argument as data and check any offered rewrite with
+    // the shared word owner. Mid-word characters can be literal in Tcl.
+    for value in ["", "a b", "a$b", "a[b", "a{b", "a\"b", "a\\b", "a;b", "a#b"] {
+        let literal = tcl_syntax::list::list_element(value);
+        let call = format!("show {literal}");
+        let source = format!("proc show {{x}} {{puts $x}}\n{call}\n");
+        let accepted_verbatim =
+            tcl_syntax::word_rules::lexical_unicode_source_word_matches(value, value, config);
+        let action = at(&source, &call).expect("original call");
+        if accepted_verbatim {
+            assert!(
+                action
+                    .try_apply(&source)
+                    .unwrap()
+                    .ends_with(&format!("puts {value}\n"))
+            );
+        } else {
+            assert!(
+                action.disabled.is_some() && action.edits.is_empty(),
+                "{value:?}"
+            );
+        }
+    }
+}
