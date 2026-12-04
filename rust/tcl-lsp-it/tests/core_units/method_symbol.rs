@@ -18,9 +18,11 @@
 
 use std::ops::ControlFlow;
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_ide_names::method_symbol::{
+    candidate, local_candidate, member_metadata_candidate, select, source_queries,
+};
 use tcl_ide_workspace::workspace_index::WorkspaceIndex;
 use tcl_lexer::SourceImage;
-use tcl_lsp_core::method_symbol::*;
 use tcl_model::class_members::MemberSide;
 
 fn analysis(source: &str) -> AnalysisResult {

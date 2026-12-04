@@ -17,7 +17,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_compiler::analyser::Analyser;
-use tcl_lsp_core::original_declaration::*;
+use tcl_ide_edit::original_member_rename::original_member_occurrence_census;
+use tcl_ide_model::source_declaration::OriginalDeclarationIdentity;
+use tcl_ide_names::declarations::original_declarations as declarations;
+use tcl_ide_nav::declaration_registry::OriginalDeclarationRegistry;
+use tcl_ide_nav::references::reference_spans;
 
 #[test]
 fn original_own_object_identity_keeps_uri_currency_and_wire_reselection() {
@@ -69,12 +73,12 @@ fn original_own_object_identity_keeps_uri_currency_and_wire_reselection() {
             .is_none()
     );
     assert_eq!(reference_spans(&a, source, &analysis, true).len(), 1);
-    let lenses = tcl_lsp_core::code_lens::code_lenses(
+    let lenses = tcl_ide_nav::code_lens::code_lenses(
         source,
-        tcl_ide_model::profile_for_analysis(&analysis),
         Some(&analysis),
         None,
         "file:///a.tcl",
+        Some(original_member_occurrence_census),
     );
     assert!(lenses.iter().any(|lens| lens.identity.as_ref() == Some(&a)));
 }

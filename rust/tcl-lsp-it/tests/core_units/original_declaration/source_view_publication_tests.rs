@@ -17,7 +17,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_compiler::analyser::Analyser;
-use tcl_lsp_core::original_declaration::*;
+use tcl_ide_model::publication::OriginalSourceViewPublication;
+use tcl_ide_model::source_declaration::OriginalDeclarationIdentity;
+use tcl_ide_nav::declaration_registry::{OriginalDeclarationHandle, OriginalDeclarationRegistry};
 
 // A storage-layer control, not a genuine server publication lease. The
 // protocol/host tests must retire actual physical-parent publications.

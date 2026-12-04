@@ -651,7 +651,7 @@ fn original_autoload_requests_keep_original_heads_current_input_and_caller_scope
     let source = "namespace eval N {requested arg}\n";
     let offset = u32::try_from(source.find("requested").unwrap()).unwrap();
     let position = LineIndex::new(source).position_at_utf16(offset, source);
-    let mut resolver = tcl_lsp_core::package_resolver::PackageResolver::default();
+    let mut resolver = crate::package_resolver_host::PackageResolver::default();
     resolver.add_original_tcl_index(
             "# Tcl autoload index file, version 2.0\nset auto_index(::N::requested) [list source [file join $dir nested.tcl]]\nset auto_index(requested) [list source [file join $dir global.tcl]]\n",
             std::path::Path::new("/library"), &|_| true,

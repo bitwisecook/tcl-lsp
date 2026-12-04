@@ -18,7 +18,7 @@
 
 use tcl_compiler::analyser::Analyser;
 use tcl_ide_names::namespace_import::{ExportVerdict, exported_original_at_import_site};
-use tcl_lsp_core::source_graph::{RunOrder, RunPoint};
+use tcl_ide_names::source_graph::{RunOrder, RunPoint};
 
 #[test]
 fn original_export_fold_preserves_counted_identity_and_clear_at_import_time() {

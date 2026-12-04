@@ -50,15 +50,16 @@
 //! `// f5-dialect` markers.
 
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_ide_edit::original_member_rename::original_member_occurrence_census;
 use tcl_registry::CommandRegistry;
 
 use tcl_ide_model::positions::LspRange;
+use tcl_ide_nav::code_lens::{CodeLens, code_lenses};
 use tcl_ide_nav::declaration::declaration;
 use tcl_ide_nav::implementation::implementation;
 use tcl_ide_nav::type_definition::type_definition;
 use tcl_ide_nav::type_hierarchy::prepare as type_hierarchy_prepare;
 use tcl_lsp_core::code_actions::{ActionKind, CodeAction, code_actions};
-use tcl_lsp_core::code_lens::{CodeLens, code_lenses};
 use tcl_lsp_core::document_symbols::{DocumentSymbol, LineRange, SymbolKind, document_symbols};
 use tcl_lsp_core::linked_editing_range::{WORD_PATTERN, linked_editing_ranges};
 
@@ -148,10 +149,10 @@ fn code_lens_lens_per_proc() {
     let analysis = analyse(src);
     let lenses = code_lenses(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         Some(&analysis),
         None,
         TEST_URI,
+        Some(original_member_occurrence_census),
     );
     let proc_lenses: Vec<&CodeLens> = lenses
         .iter()
@@ -173,10 +174,10 @@ fn code_lens_empty_when_no_procs() {
     let analysis = analyse(src);
     let lenses = code_lenses(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         Some(&analysis),
         None,
         TEST_URI,
+        Some(original_member_occurrence_census),
     );
     assert!(lenses.is_empty(), "{lenses:?}");
 }
@@ -188,10 +189,10 @@ fn code_lens_none_analysis_returns_empty() {
     // `code_lens.rs::empty_lenses_when_analysis_is_none`).
     let lenses = code_lenses(
         "proc f {} {}\nproc g {} {}\n",
-        tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         None,
         None,
         TEST_URI,
+        Some(original_member_occurrence_census),
     );
     assert_eq!(lenses.as_slice(), &[] as &[CodeLens],);
 }
@@ -204,10 +205,10 @@ fn code_lens_zero_references_for_unused_proc() {
     let analysis = analyse(src);
     let lenses = code_lenses(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         Some(&analysis),
         None,
         TEST_URI,
+        Some(original_member_occurrence_census),
     );
     assert_eq!(lens_on_line(&lenses, 0).command_title, "0 references");
 }
@@ -220,10 +221,10 @@ fn code_lens_singular_title_for_one_reference() {
     let analysis = analyse(src);
     let lenses = code_lenses(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         Some(&analysis),
         None,
         TEST_URI,
+        Some(original_member_occurrence_census),
     );
     assert_eq!(lens_on_line(&lenses, 0).command_title, "1 reference");
 }
@@ -236,10 +237,10 @@ fn code_lens_plural_title_for_multiple_references() {
     let analysis = analyse(src);
     let lenses = code_lenses(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         Some(&analysis),
         None,
         TEST_URI,
+        Some(original_member_occurrence_census),
     );
     assert_eq!(lens_on_line(&lenses, 0).command_title, "3 references");
 }
@@ -253,10 +254,10 @@ fn code_lens_anchor_is_proc_name_span() {
     let analysis = analyse(src);
     let lenses = code_lenses(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         Some(&analysis),
         None,
         TEST_URI,
+        Some(original_member_occurrence_census),
     );
     let lens = lens_on_line(&lenses, 0);
     assert_eq!(lens.range.start_character, 5);
@@ -273,10 +274,10 @@ fn code_lens_count_matches_forward_reference() {
     let analysis = analyse(src);
     let lenses = code_lenses(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         Some(&analysis),
         None,
         TEST_URI,
+        Some(original_member_occurrence_census),
     );
     assert_eq!(lens_on_line(&lenses, 1).command_title, "1 reference");
 }
@@ -290,10 +291,10 @@ fn code_lens_count_matches_qualified_call() {
     let analysis = analyse(src);
     let lenses = code_lenses(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         Some(&analysis),
         None,
         TEST_URI,
+        Some(original_member_occurrence_census),
     );
     assert_eq!(lens_on_line(&lenses, 0).command_title, "1 reference");
 }
@@ -306,10 +307,10 @@ fn code_lens_count_matches_ns_qualified_call() {
     let analysis = analyse(src);
     let lenses = code_lenses(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         Some(&analysis),
         None,
         TEST_URI,
+        Some(original_member_occurrence_census),
     );
     let foo = lenses
         .iter()
@@ -325,10 +326,10 @@ fn code_lens_count_matches_call_inside_body() {
     let analysis = analyse(src);
     let lenses = code_lenses(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         Some(&analysis),
         None,
         TEST_URI,
+        Some(original_member_occurrence_census),
     );
     assert_eq!(lens_on_line(&lenses, 0).command_title, "1 reference");
 }
@@ -343,10 +344,10 @@ fn code_lens_count_matches_cmd_substitution() {
     let analysis = analyse(src);
     let lenses = code_lenses(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         Some(&analysis),
         None,
         TEST_URI,
+        Some(original_member_occurrence_census),
     );
     assert_eq!(lens_on_line(&lenses, 0).command_title, "1 reference");
 }
@@ -360,10 +361,10 @@ fn code_lens_degenerate_inputs_do_not_panic() {
         let analysis = analyse(src);
         let lenses = code_lenses(
             src,
-            tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
             Some(&analysis),
             None,
             TEST_URI,
+            Some(original_member_occurrence_census),
         );
         assert!(lenses.is_empty(), "src {src:?} produced {lenses:?}");
     }

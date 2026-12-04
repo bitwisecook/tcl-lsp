@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_dialect::TclVersion;
-use tcl_lsp_core::package_resolver::reachability::{Availability, scan, scan_with_config};
+use tcl_ide_workspace::package_index::reachability::{Availability, scan, scan_with_config};
 
 /// `(package name, availability)` for each declaration `content` yields,
 /// evaluated for `target`.
@@ -326,7 +326,7 @@ fn the_then_noise_word_and_a_braceless_return_are_understood() {
         availabilities(src, V90),
         [] as [(
             std::string::String,
-            tcl_lsp_core::package_resolver::reachability::Availability
+            tcl_ide_workspace::package_index::reachability::Availability
         ); 0]
     );
 
@@ -457,7 +457,7 @@ fn a_dynamic_lambda_is_not_descended() {
         availabilities(src, V90),
         [] as [(
             std::string::String,
-            tcl_lsp_core::package_resolver::reachability::Availability
+            tcl_ide_workspace::package_index::reachability::Availability
         ); 0]
     );
 }
@@ -666,7 +666,7 @@ fn authored_index_written_heads_keep_version_and_termination_conditions() {
             availabilities(source, V90),
             [] as [(
                 std::string::String,
-                tcl_lsp_core::package_resolver::reachability::Availability
+                tcl_ide_workspace::package_index::reachability::Availability
             ); 0]
         );
     }

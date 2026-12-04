@@ -18,10 +18,8 @@
 
 use std::path::Path;
 use tcl_dialect::TclVersion;
-use tcl_lsp_core::package_resolver::{
-    parse_pkg_index,
-    reachability::{Availability, Conditions, scan},
-};
+use tcl_ide_workspace::package_index::reachability::{Availability, Conditions, scan};
+use tcl_ide_workspace::package_resolver::parse_pkg_index;
 use tcl_registry::CommandRegistry;
 
 #[test]
@@ -121,7 +119,7 @@ fn original_projection_preserves_legacy_nul_value_refusal() {
             &|_| true,
             &|_| vec![],
         ),
-        [] as [tcl_lsp_core::package_resolver::PackageInfo; 0]
+        [] as [tcl_ide_workspace::package_index::PackageInfo; 0]
     );
 }
 

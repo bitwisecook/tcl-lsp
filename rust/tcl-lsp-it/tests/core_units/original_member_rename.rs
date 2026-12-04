@@ -20,9 +20,8 @@ use tcl_compiler::analyser::Analyser;
 use tcl_ide_edit::original_member_rename::{
     OriginalMemberRenameRefusal, original_member_prepare_span, original_member_rename_edits,
 };
-use tcl_lsp_core::original_declaration::{
-    OriginalDeclarationDocument, OriginalDeclarationIdentity,
-};
+use tcl_ide_model::source_declaration::OriginalDeclarationIdentity;
+use tcl_ide_names::declarations::OriginalDeclarationDocument;
 
 fn identity(
     source: &str,

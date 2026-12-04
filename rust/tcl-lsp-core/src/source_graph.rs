@@ -18,20 +18,9 @@
 
 //! Compatibility exports for source navigation and workspace path queries.
 
-#[cfg(test)]
-use std::collections::HashMap;
-#[cfg(test)]
-use std::path::{Path, PathBuf};
-
 pub use tcl_ide_workspace::source_graph::*;
 
 pub use tcl_ide_names::source_graph::{
     Placed, RunEdge, RunEdgeKind, RunOrder, RunPoint, SourceNavigationOrder,
     SourceNavigationOrderPurpose,
 };
-
-#[cfg(test)]
-mod tests;
-
-#[cfg(test)]
-mod project_source_action_tests;

@@ -19,10 +19,15 @@
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use tcl_lsp_core::package_resolver::reachability::{self, Conditions};
-use tcl_lsp_core::package_resolver::{
-    AutoIndexEntry, PackageInfo, PackagePrefer, PackageResolver, auto_qualify, package_requires_in,
-    parse_pkg_index, parse_tcl_index, render_tcl_index_entry,
+use crate::package_resolver_host::PackageResolver;
+use tcl_dialect::PackagePrefer;
+use tcl_ide_workspace::package_index::{
+    PackageInfo, package_prefer_at,
+    reachability::{self, Conditions},
+};
+use tcl_ide_workspace::package_resolver::{
+    AutoIndexEntry, auto_qualify, package_requires_in, parse_pkg_index, parse_tcl_index,
+    render_tcl_index_entry,
 };
 use tcl_source_store::NativeStore;
 
@@ -350,7 +355,7 @@ fn parse_pkg_index_rejects_bad_version_and_falls_back_to_dir_listing() {
             &always_exists,
             &no_tcl_files
         ),
-        [] as [tcl_lsp_core::package_resolver::PackageInfo; 0]
+        [] as [PackageInfo; 0]
     );
 
     // No explicit source → fall back to the directory's `*.tcl` listing.
@@ -776,11 +781,7 @@ fn package_prefer_state_is_ordered_against_the_require() {
     let src = "package prefer latest\npackage require w\n";
     let analysis = analyse(src);
     assert_eq!(
-        tcl_lsp_core::package_resolver::package_prefer_at(
-            &analysis,
-            at(src, "package require"),
-            PackagePrefer::Stable
-        ),
+        package_prefer_at(&analysis, at(src, "package require"), PackagePrefer::Stable),
         PackagePrefer::Latest,
     );
 
@@ -788,11 +789,7 @@ fn package_prefer_state_is_ordered_against_the_require() {
     let src = "package require w\npackage prefer latest\n";
     let analysis = analyse(src);
     assert_eq!(
-        tcl_lsp_core::package_resolver::package_prefer_at(
-            &analysis,
-            at(src, "package require"),
-            PackagePrefer::Stable
-        ),
+        package_prefer_at(&analysis, at(src, "package require"), PackagePrefer::Stable),
         PackagePrefer::Stable,
     );
 
@@ -802,7 +799,7 @@ fn package_prefer_state_is_ordered_against_the_require() {
     let src = "proc load {} {\n    package require w\n}\npackage prefer latest\n";
     let analysis = analyse(src);
     assert_eq!(
-        tcl_lsp_core::package_resolver::package_prefer_at(
+        package_prefer_at(
             &analysis,
             at(src, "    package require"),
             PackagePrefer::Stable
@@ -814,11 +811,7 @@ fn package_prefer_state_is_ordered_against_the_require() {
     let src = "if {$::tcl_platform(platform) eq \"unix\"} {\n    package prefer latest\n}\npackage require w\n";
     let analysis = analyse(src);
     assert_eq!(
-        tcl_lsp_core::package_resolver::package_prefer_at(
-            &analysis,
-            at(src, "package require"),
-            PackagePrefer::Stable
-        ),
+        package_prefer_at(&analysis, at(src, "package require"), PackagePrefer::Stable),
         PackagePrefer::Stable,
     );
 
@@ -831,11 +824,7 @@ fn package_prefer_state_is_ordered_against_the_require() {
     ] {
         let analysis = analyse(src);
         assert_eq!(
-            tcl_lsp_core::package_resolver::package_prefer_at(
-                &analysis,
-                at(src, "package require"),
-                PackagePrefer::Stable
-            ),
+            package_prefer_at(&analysis, at(src, "package require"), PackagePrefer::Stable),
             PackagePrefer::Stable,
             "{src}",
         );
@@ -865,11 +854,7 @@ fn a_latest_default_holds_at_every_position() {
     ] {
         let analysis = analyse(src);
         assert_eq!(
-            tcl_lsp_core::package_resolver::package_prefer_at(
-                &analysis,
-                at(src, "package require"),
-                PackagePrefer::Latest,
-            ),
+            package_prefer_at(&analysis, at(src, "package require"), PackagePrefer::Latest,),
             PackagePrefer::Latest,
             "{src}",
         );
@@ -879,11 +864,7 @@ fn a_latest_default_holds_at_every_position() {
     let src = "package require w\npackage prefer latest\n";
     let analysis = analyse(src);
     assert_eq!(
-        tcl_lsp_core::package_resolver::package_prefer_at(
-            &analysis,
-            at(src, "package require"),
-            PackagePrefer::Stable,
-        ),
+        package_prefer_at(&analysis, at(src, "package require"), PackagePrefer::Stable,),
         PackagePrefer::Stable,
     );
 }
@@ -1294,7 +1275,7 @@ fn requirement_candidates_respect_release_and_keep_unpinned_alternatives() {
             PackagePrefer::Latest,
             Some(tcl_dialect::TclVersion::V8_4)
         ),
-        [] as [&tcl_lsp_core::package_resolver::PackageInfo; 0]
+        [] as [&PackageInfo; 0]
     );
 }
 
@@ -1372,7 +1353,7 @@ package ifneeded query 8.0
     let malformed = "package ifneeded p 1.0 {source p.tcl";
     assert_eq!(
         parse_pkg_index(malformed, directory, &index, &always_exists, &no_tcl_files),
-        [] as [tcl_lsp_core::package_resolver::PackageInfo; 0]
+        [] as [PackageInfo; 0]
     );
 }
 

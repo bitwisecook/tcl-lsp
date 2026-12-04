@@ -20,7 +20,7 @@ mod package_resolution;
 
 mod standalone_filename_data {
     use std::path::Path;
-    use tcl_lsp_core::package_resolver::{parse_pkg_index, parse_tcl_index};
+    use tcl_ide_workspace::package_resolver::{parse_pkg_index, parse_tcl_index};
 
     #[test]
     fn standalone_indices_keep_actual_filename_values_and_default_source_grammar() {
@@ -149,11 +149,11 @@ mod standalone_filename_data {
 mod authored_reachability;
 
 mod native_fixture {
+    use crate::package_resolver_host::PackageResolver;
     use std::path::{Path, PathBuf};
     use tcl_compiler::analyser::Analyser;
-    use tcl_dialect::TclVersion;
-    use tcl_ide_workspace::package_resolver::original_autoload_request_at;
-    use tcl_lsp_core::package_resolver::{OriginalPackageInfo, PackagePrefer, PackageResolver};
+    use tcl_dialect::{PackagePrefer, TclVersion};
+    use tcl_ide_workspace::package_resolver::{OriginalPackageInfo, original_autoload_request_at};
     use tcl_registry::native_package::NativePackageNameKey;
     use tcl_syntax::naming::NamePolicyProtocol;
 
@@ -240,7 +240,7 @@ mod native_guarded_registrations {
     use super::native_fixture::providers;
     use std::path::Path;
     use tcl_dialect::TclVersion;
-    use tcl_lsp_core::package_resolver::reachability::Availability;
+    use tcl_ide_workspace::package_index::reachability::Availability;
 
     #[test]
     fn original_package_paths_use_current_control_roles_and_completion_options() {

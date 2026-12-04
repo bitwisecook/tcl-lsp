@@ -58,7 +58,7 @@ fn test_resolve(
             name,
         )
     })?;
-    let child = tcl_lsp_core::source_graph::resolve_under(dir, &raw);
+    let child = tcl_ide_workspace::source_graph::resolve_under(dir, &raw);
     Some(format!("file://{}", child.display()))
 }
 
@@ -97,7 +97,8 @@ fn import_order_modules() -> (AnalysisResult, AnalysisResult, AnalysisResult) {
 
 #[test]
 fn original_requirement_graph_keeps_constraints_preference_and_unknowns() {
-    use tcl_lsp_core::package_resolver::{PackagePrefer, PackageRequirementAdviceKey};
+    use tcl_dialect::PackagePrefer;
+    use tcl_ide_names::package_advice::PackageRequirementAdviceKey;
     super::super::install_surfaces();
     // Implementation contract: naming.workspace.original-package-requirement-transport
     // docs/design/analysis/name-resolution-proofs/workspace-original-package-requirement-transport.md
@@ -133,7 +134,11 @@ fn original_requirement_graph_keeps_constraints_preference_and_unknowns() {
     let records =
         std::collections::HashMap::from([("file:///library.tcl".to_owned(), requirements.clone())]);
     assert_eq!(
-        tcl_lsp_core::source_graph::ancestor_requirements("file:///consumer.tcl", &edges, &records),
+        tcl_ide_workspace::source_graph::ancestor_requirements(
+            "file:///consumer.tcl",
+            &edges,
+            &records
+        ),
         requirements
     );
     assert!(
@@ -145,7 +150,7 @@ fn original_requirement_graph_keeps_constraints_preference_and_unknowns() {
     index.remove_document("file:///library.tcl");
     assert_eq!(
         index.original_package_requirement_advice_for("file:///library.tcl", PackagePrefer::Stable),
-        [] as [tcl_lsp_core::package_resolver::PackageRequirementAdvice; 0]
+        [] as [tcl_ide_names::package_advice::PackageRequirementAdvice; 0]
     );
 }
 
@@ -188,7 +193,7 @@ fn retained_source_routes_share_original_plans_across_graph_consumers() {
     );
     assert_eq!(
         index.resolved_source_edges(),
-        [] as [tcl_lsp_core::source_graph::RunEdge; 0]
+        [] as [tcl_ide_names::source_graph::RunEdge; 0]
     );
     assert!(index.source_seed_map(test_resolve).is_empty());
     assert_eq!(

@@ -16,11 +16,14 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_lexer::Span;
-use tcl_lsp_core::original_declaration::{
-    OriginalDeclarationDocument, OriginalSourceViewPublication,
+use tcl_ide_model::publication::OriginalSourceViewPublication;
+use tcl_ide_names::declarations::OriginalDeclarationDocument;
+use tcl_ide_names::original_source_views::{
+    OriginalSourceViewDeclaration, OriginalSourceViewDocument,
+    conditional_external_autoload_header, conditional_external_autoload_requests,
+    cursor_publications, prepare, references,
 };
-use tcl_lsp_core::original_source_views::*;
+use tcl_lexer::Span;
 
 mod nested_procedure_navigation_tests {
     use super::*;
@@ -129,6 +132,9 @@ mod region_call_cursor_tests {
     use super::*;
     use tcl_compiler::analyser::{Analyser, AnalysisResult};
     use tcl_compiler::command_binding::OriginalSourceConditionalRegion;
+    use tcl_ide_assist::source_view_hover::{
+        documentation_hover, hover_publications, procedure_hover,
+    };
 
     const CHILD: &str = "proc helper {} {}";
 
@@ -666,7 +672,7 @@ mod conditional_external_autoload_tests {
             );
             let store = tcl_source_store::MemoryStore::new();
             store.upsert("/library/impl.tcl", PROVIDER.as_bytes().to_vec());
-            let mut resolver = tcl_lsp_core::package_resolver::PackageResolver::default();
+            let mut resolver = crate::package_resolver_host::PackageResolver::default();
             resolver.add_original_tcl_index("# Tcl autoload index file, version 2.0\nset auto_index(mypkg_autoloaded) [list source [file join $dir impl.tcl]]\n",std::path::Path::new("/library"),&|path|store.is_file(path));
             assert_eq!(
                 resolver.resolve_conditional_native_autoload_source(requests[0].advice()),

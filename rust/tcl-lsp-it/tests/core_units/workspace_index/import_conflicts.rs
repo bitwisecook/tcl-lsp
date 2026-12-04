@@ -18,8 +18,8 @@
 
 use super::*;
 use tcl_ide_names::namespace_import::ExportVerdict;
+use tcl_ide_names::source_graph::RunPoint;
 use tcl_ide_workspace::workspace_index::CallSite;
-use tcl_lsp_core::source_graph::RunPoint;
 
 fn app_src_offset(src: &str, needle: &str) -> usize {
     src.find(needle).expect("needle present")
@@ -63,7 +63,7 @@ fn test_resolve(
             name,
         )
     })?;
-    let child = tcl_lsp_core::source_graph::resolve_under(dir, &raw);
+    let child = tcl_ide_workspace::source_graph::resolve_under(dir, &raw);
     Some(format!("file://{}", child.display()))
 }
 

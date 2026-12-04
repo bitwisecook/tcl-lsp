@@ -18,8 +18,10 @@
 
 use std::path::Path;
 use tcl_compiler::registry_invocation::source_structure::OriginalSourceRegistryContext;
+use tcl_ide_workspace::package_resolver::{
+    OriginalIndexFilenameSurvey, survey_original_index_filename,
+};
 use tcl_lexer::{NativeWord, SourceImage, Span};
-use tcl_lsp_core::package_resolver::{OriginalIndexFilenameSurvey, survey_original_index_filename};
 
 fn source_context(source: &str, version: tcl_dialect::TclVersion) -> OriginalSourceRegistryContext {
     let profile = tcl_dialect::DialectProfile::find(version.dialect_profile_name()).unwrap();

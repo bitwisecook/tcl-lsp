@@ -20,10 +20,13 @@ use tcl_compiler::analyser::Analyser;
 use tcl_compiler::auto_path_eval::{
     FoldedPathConstants, OriginalSourcePathExpression, PathConstantAssignments,
 };
+use tcl_ide_names::source_graph::{RunEdge, RunEdgeKind, RunOrder, RunPoint};
 use tcl_ide_workspace::workspace_index::{
     CallSite, WorkspaceDiagnosticSourceContext, WorkspaceIndex,
 };
-use tcl_lsp_core::source_graph::{RunEdge, RunEdgeKind, RunOrder, RunPoint};
+
+mod project_source_action_tests;
+mod tests;
 
 fn analyse(source: &str) -> tcl_compiler::analyser::AnalysisResult {
     Analyser::new().analyse(source, "tcl8.6")

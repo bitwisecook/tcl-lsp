@@ -30,12 +30,11 @@ use tcl_ide_edit::original_command_rename::{
     original_command_rename_edits_with_source_views, select_in_documents,
     take_missing_rename_world_trace,
 };
+use tcl_ide_model::publication::OriginalSourceViewPublication;
+use tcl_ide_model::source_declaration::{OriginalDeclarationIdentity, OriginalDeclarationRole};
+use tcl_ide_names::declarations::OriginalDeclarationDocument;
+use tcl_ide_names::original_source_views::OriginalSourceViewDocument;
 use tcl_lexer::{SourceImage, SourceMap};
-use tcl_lsp_core::original_declaration::{
-    OriginalDeclarationDocument, OriginalDeclarationIdentity, OriginalDeclarationRole,
-    OriginalSourceViewPublication,
-};
-use tcl_lsp_core::original_source_views::OriginalSourceViewDocument;
 use tcl_source::segment::segment_commands_with_offset_and_config;
 
 struct Fixture {

@@ -227,7 +227,7 @@ fn original_index_grammar_requires_the_current_registry_implementation() {
             b"p",
             version
         ),
-        [] as [tcl_lsp_core::package_resolver::OriginalPackageInfo; 0]
+        [] as [tcl_ide_workspace::package_resolver::OriginalPackageInfo; 0]
     );
 }
 

@@ -17,8 +17,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_ide_edit::original_member_rename::original_member_occurrence_census;
+use tcl_ide_nav::code_lens::{
+    CodeLens, code_lenses, lens_qname_exists, logical_lens_reference_advice, logical_source_lenses,
+};
+use tcl_ide_nav::references::ReadonlyReferenceCoverage;
 use tcl_lexer::LineIndex;
-use tcl_lsp_core::code_lens::*;
 
 fn analyse(source: &str) -> AnalysisResult {
     let mut a = Analyser::new();
@@ -55,15 +59,13 @@ fn original_logical_lenses_keep_complete_source_currency_and_actual_profile() {
     // docs/design/analysis/name-resolution-proofs/original-code-lens.md
     let source = "proc p {} {p}; p";
     let registry = std::sync::Arc::new(tcl_registry::CommandRegistry::build_default());
-    let wrong_profile =
-        tcl_registry::model::ingress::resolve_environment("f5-irules").analyser_profile();
     let lenses = |text: &str, analysis: &AnalysisResult| {
         code_lenses(
             text,
-            wrong_profile,
             Some(analysis),
             None,
             "file:///source.tcl",
+            Some(original_member_occurrence_census),
         )
     };
     for environment in ["tcl8.4", "tcl8.6"] {
@@ -71,33 +73,21 @@ fn original_logical_lenses_keep_complete_source_currency_and_actual_profile() {
         let current = lenses(source, &analysis);
         assert_eq!(current.len(), 1);
         assert_eq!(current[0].qname, "::p");
-        assert_eq!(
-            lenses("proc q {} {q}; q", &analysis),
-            [] as [tcl_lsp_core::code_lens::CodeLens; 0]
-        );
+        assert_eq!(lenses("proc q {} {q}; q", &analysis), [] as [CodeLens; 0]);
         let mut stale = analysis.clone();
         let config = stale.body_lexer_config.as_mut().unwrap();
         config.strict_quoting = !config.strict_quoting;
-        assert_eq!(
-            lenses(source, &stale),
-            [] as [tcl_lsp_core::code_lens::CodeLens; 0]
-        );
+        assert_eq!(lenses(source, &stale), [] as [CodeLens; 0]);
         let mut missing = analysis.clone();
         missing.resolved_input = None;
         assert!(!missing.all_procs.is_empty());
-        assert_eq!(
-            lenses(source, &missing),
-            [] as [tcl_lsp_core::code_lens::CodeLens; 0]
-        );
+        assert_eq!(lenses(source, &missing), [] as [CodeLens; 0]);
         let mut unavailable = analysis.clone();
         unavailable.analysis_context_unavailable = Some(tcl_registry::model::OverlayMiss {
             environment: environment.into(),
             overlay: u64::MAX - 404,
         });
-        assert_eq!(
-            lenses(source, &unavailable),
-            [] as [tcl_lsp_core::code_lens::CodeLens; 0]
-        );
+        assert_eq!(lenses(source, &unavailable), [] as [CodeLens; 0]);
         let mut foreign_store = tcl_registry::CommandRegistry::build_default();
         let mut descriptor = foreign_store.get("set").unwrap().clone();
         descriptor.name = "source_currency_pack_control";
@@ -106,10 +96,7 @@ fn original_logical_lenses_keep_complete_source_currency_and_actual_profile() {
             source_currency_analysis(source, environment, std::sync::Arc::new(foreign_store));
         let mut foreign = analysis.clone();
         foreign.resolved_input = donor.resolved_input;
-        assert_eq!(
-            lenses(source, &foreign),
-            [] as [tcl_lsp_core::code_lens::CodeLens; 0]
-        );
+        assert_eq!(lenses(source, &foreign), [] as [CodeLens; 0]);
         assert_eq!(lenses(source, &analysis).len(), 1);
     }
 }
@@ -123,8 +110,13 @@ fn original_lenses_keep_repeated_and_opaque_source_declarations_without_ui_maps(
         r"proc p\uD800 {} {}; proc p\uD801 {} {}; proc repeated {} {}; proc repeated {value} {}";
     let mut analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
     analysis.all_procs.clear();
-    let profile = tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile();
-    let lenses = code_lenses(source, profile, Some(&analysis), None, "file:///lenses.tcl");
+    let lenses = code_lenses(
+        source,
+        Some(&analysis),
+        None,
+        "file:///lenses.tcl",
+        Some(original_member_occurrence_census),
+    );
     assert_eq!(lenses.len(), 4);
     assert_ne!(lenses[0].identity, lenses[1].identity);
     assert_ne!(lenses[2].identity, lenses[3].identity);
@@ -140,12 +132,12 @@ fn original_lenses_keep_repeated_and_opaque_source_declarations_without_ui_maps(
     assert_eq!(
         code_lenses(
             "proc changed {} {}",
-            profile,
             Some(&analysis),
             None,
-            "file:///lenses.tcl"
+            "file:///lenses.tcl",
+            Some(original_member_occurrence_census)
         ),
-        [] as [tcl_lsp_core::code_lens::CodeLens; 0]
+        [] as [CodeLens; 0]
     );
 }
 
@@ -156,10 +148,10 @@ fn lens_per_user_proc() {
     let analysis = analyse(src);
     let lenses = code_lenses(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
         Some(&analysis),
         None,
         "",
+        Some(original_member_occurrence_census),
     );
     assert_eq!(lenses.len(), 2, "{lenses:?}");
 }
@@ -171,10 +163,10 @@ fn lens_shows_zero_references_for_unused_proc() {
     let analysis = analyse(src);
     let lenses = code_lenses(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
         Some(&analysis),
         None,
         "",
+        Some(original_member_occurrence_census),
     );
     assert_eq!(lenses.len(), 1);
     assert_eq!(lenses[0].command_title, "0 references");
@@ -187,10 +179,10 @@ fn lens_shows_singular_for_one_reference() {
     let analysis = analyse(src);
     let lenses = code_lenses(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
         Some(&analysis),
         None,
         "",
+        Some(original_member_occurrence_census),
     );
     let helper = lenses
         .iter()
@@ -206,10 +198,10 @@ fn lens_counts_multiple_references() {
     let analysis = analyse(src);
     let lenses = code_lenses(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
         Some(&analysis),
         None,
         "",
+        Some(original_member_occurrence_census),
     );
     let tool = lenses
         .iter()
@@ -225,10 +217,10 @@ fn lens_anchors_at_proc_name_span() {
     let analysis = analyse(src);
     let lenses = code_lenses(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
         Some(&analysis),
         None,
         "",
+        Some(original_member_occurrence_census),
     );
     assert_eq!(lenses.len(), 1);
     // `greet` starts at column 5 (after `proc `).
@@ -249,10 +241,10 @@ fn method_lens_counts_a_method_return_captured_dispatch_site() {
     let analysis = analyse(src);
     let lenses = code_lenses(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
         Some(&analysis),
         None,
         "",
+        Some(original_member_occurrence_census),
     );
     let greet = lenses
         .iter()
@@ -279,10 +271,10 @@ fn lens_per_class() {
     );
     let lenses = code_lenses(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
         Some(&analysis),
         None,
         "",
+        Some(original_member_occurrence_census),
     );
     let class_lenses: Vec<_> = lenses
         .iter()
@@ -309,10 +301,10 @@ fn lens_counts_class_constructor_calls() {
     );
     let lenses = code_lenses(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
         Some(&analysis),
         None,
         "",
+        Some(original_member_occurrence_census),
     );
     let myclass_lens = lenses
         .iter()
@@ -342,10 +334,10 @@ fn lens_counts_method_calls_within_class_body() {
     );
     let lenses = code_lenses(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
         Some(&analysis),
         None,
         "",
+        Some(original_member_occurrence_census),
     );
     // Find the lens anchored on line 1 (the `greet`
     // declaration's name span).
@@ -374,10 +366,10 @@ fn lens_bare_word_in_method_body_is_not_a_self_dispatch() {
     );
     let lenses = code_lenses(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
         Some(&analysis),
         None,
         "",
+        Some(original_member_occurrence_census),
     );
     let greet_lens = lenses
         .iter()
@@ -400,10 +392,10 @@ fn lens_reports_zero_for_uncalled_method() {
     );
     let lenses = code_lenses(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
         Some(&analysis),
         None,
         "",
+        Some(original_member_occurrence_census),
     );
     let orphan_lens = lenses
         .iter()
@@ -432,10 +424,10 @@ fn method_lens_carries_class_member_key_qname() {
     let analysis = analyse(src);
     let lenses = code_lenses(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
         Some(&analysis),
         None,
         "",
+        Some(original_member_occurrence_census),
     );
     let get_lens = lenses
         .iter()
@@ -456,10 +448,10 @@ fn classmethod_lens_carries_class_member_key_qname() {
     let analysis = Analyser::new().analyse(src, "tcl9.0").clone();
     let lenses = code_lenses(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
         Some(&analysis),
         None,
         "",
+        Some(original_member_occurrence_census),
     );
     let make_lens = lenses
         .iter()
@@ -486,10 +478,10 @@ fn method_and_classmethod_qnames_never_collide_on_same_name() {
         let analysis = Analyser::new().analyse(src, "tcl9.0").clone();
         code_lenses(
             src,
-            tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
             Some(&analysis),
             None,
             "",
+            Some(original_member_occurrence_census),
         )
         .into_iter()
         .filter(|l| l.range.start_line == 1 || l.range.start_line == 2)
@@ -558,10 +550,10 @@ fn lens_counts_property_my_dispatch_within_class_body() {
     );
     let lenses = code_lenses(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
         Some(&analysis),
         None,
         "",
+        Some(original_member_occurrence_census),
     );
     let size_lens = lenses
         .iter()
@@ -585,10 +577,10 @@ fn lens_reports_zero_for_unused_property() {
     );
     let lenses = code_lenses(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
         Some(&analysis),
         None,
         "",
+        Some(original_member_occurrence_census),
     );
     let size_lens = lenses
         .iter()
@@ -604,10 +596,10 @@ fn property_lens_carries_class_property_key_qname() {
     let analysis = analyse90(src);
     let lenses = code_lenses(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
         Some(&analysis),
         None,
         "",
+        Some(original_member_occurrence_census),
     );
     let size_lens = lenses
         .iter()
@@ -632,10 +624,10 @@ fn property_qname_never_collides_with_a_same_named_method() {
     let analysis = analyse90(src);
     let lenses = code_lenses(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
         Some(&analysis),
         None,
         "",
+        Some(original_member_occurrence_census),
     );
     let qnames: std::collections::HashSet<&str> = lenses
         .iter()
@@ -659,10 +651,10 @@ fn lens_counts_each_name_independently_in_a_multi_name_property_declaration() {
     let analysis = analyse90(src);
     let lenses = code_lenses(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
         Some(&analysis),
         None,
         "",
+        Some(original_member_occurrence_census),
     );
     let x_lens = lenses
         .iter()
@@ -685,10 +677,10 @@ fn constructor_lens_counts_subclass_next_chain() {
     let analysis = analyse(src);
     let lenses = code_lenses(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
         Some(&analysis),
         None,
         "",
+        Some(original_member_occurrence_census),
     );
     let base_ctor_lens = lenses
         .iter()
@@ -711,10 +703,10 @@ fn destructor_lens_counts_subclass_next_chain() {
     let analysis = analyse(src);
     let lenses = code_lenses(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
         Some(&analysis),
         None,
         "",
+        Some(original_member_occurrence_census),
     );
     let base_dtor_lens = lenses
         .iter()
@@ -730,10 +722,10 @@ fn constructor_lens_reports_zero_when_no_subclass_chains() {
     let analysis = analyse(src);
     let lenses = code_lenses(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
         Some(&analysis),
         None,
         "",
+        Some(original_member_occurrence_census),
     );
     let ctor_lens = lenses
         .iter()
@@ -749,10 +741,10 @@ fn class_with_no_explicit_constructor_or_destructor_gets_neither_lens() {
     let analysis = analyse(src);
     let lenses = code_lenses(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
         Some(&analysis),
         None,
         "",
+        Some(original_member_occurrence_census),
     );
     assert!(
         lenses
@@ -769,10 +761,10 @@ fn constructor_lens_carries_class_constructor_key_qname() {
     let analysis = analyse(src);
     let lenses = code_lenses(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
         Some(&analysis),
         None,
         "",
+        Some(original_member_occurrence_census),
     );
     let ctor_lens = lenses
         .iter()
@@ -804,10 +796,10 @@ fn proc_lens_counts_cross_document_calls() {
     // cross-document calls.
     let lenses = code_lenses(
         lib_src,
-        tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
         Some(&lib),
         Some(&index),
         "file:///lib.tcl",
+        Some(original_member_occurrence_census),
     );
     let helper = lenses
         .iter()
@@ -823,10 +815,10 @@ fn proc_lens_without_workspace_counts_local_only() {
     let analysis = analyse(src);
     let lenses = code_lenses(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
         Some(&analysis),
         None,
         "",
+        Some(original_member_occurrence_census),
     );
     let helper = lenses
         .iter()
@@ -854,10 +846,10 @@ fn assert_lens_matches_references(src: &str, name_line: u32) {
     let analysis = analyse(src);
     let lenses = code_lenses(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
         Some(&analysis),
         None,
         "",
+        Some(original_member_occurrence_census),
     );
     let lens = lenses
         .iter()
@@ -891,10 +883,10 @@ fn lens_count_matches_references_forward_ref() {
     let analysis = analyse(src);
     let lenses = code_lenses(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
         Some(&analysis),
         None,
         "",
+        Some(original_member_occurrence_census),
     );
     let foo = lenses
         .iter()
@@ -968,10 +960,10 @@ fn lens_does_not_credit_ambiguous_forward_ref_to_other_namespace() {
     let analysis = analyse(src);
     let lenses = code_lenses(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
         Some(&analysis),
         None,
         "",
+        Some(original_member_occurrence_census),
     );
     let by_qname = |q: &str| {
         lenses
@@ -1024,10 +1016,10 @@ fn lens_counts_external_obj_method_call_issue_864() {
     assert!(!analysis.all_classes.is_empty(), "class not analysed");
     let lenses = code_lenses(
         ISSUE_864_SRC,
-        tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
         Some(&analysis),
         None,
         "",
+        Some(original_member_occurrence_census),
     );
     let get_lens = lenses
         .iter()
@@ -1056,10 +1048,10 @@ fn lens_does_not_count_dict_get_as_method_ref() {
     let analysis = analyse(ISSUE_864_SRC);
     let lenses = code_lenses(
         ISSUE_864_SRC,
-        tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
         Some(&analysis),
         None,
         "",
+        Some(original_member_occurrence_census),
     );
     let get_lens = lenses
         .iter()
@@ -1090,10 +1082,10 @@ fn lens_counts_multiple_external_obj_method_calls() {
     );
     let lenses = code_lenses(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
         Some(&analysis),
         None,
         "",
+        Some(original_member_occurrence_census),
     );
     let bark = lenses
         .iter()
@@ -1121,10 +1113,10 @@ fn lens_counts_obj_method_from_create_instance() {
     );
     let lenses = code_lenses(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
         Some(&analysis),
         None,
         "",
+        Some(original_member_occurrence_census),
     );
     let bark = lenses
         .iter()
@@ -1156,10 +1148,10 @@ fn lens_counts_inherited_method_on_subclass_instance() {
     );
     let lenses = code_lenses(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
         Some(&analysis),
         None,
         "",
+        Some(original_member_occurrence_census),
     );
     let speak = lenses
         .iter()
@@ -1168,7 +1160,7 @@ fn lens_counts_inherited_method_on_subclass_instance() {
     assert_eq!(speak.command_title, "at least 1 reference", "{lenses:?}");
     assert_eq!(
         speak.reference_coverage,
-        Some(tcl_lsp_core::original_declaration::ReadonlyReferenceCoverage::Partial)
+        Some(ReadonlyReferenceCoverage::Partial)
     );
     assert_lens_matches_references(src, 1);
 }
@@ -1199,10 +1191,10 @@ fn lens_matches_peek_for_inherited_method_with_subclass_my_dispatch() {
     );
     let lenses = code_lenses(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
         Some(&analysis),
         None,
         "",
+        Some(original_member_occurrence_census),
     );
     let speak = lenses
         .iter()
@@ -1211,7 +1203,7 @@ fn lens_matches_peek_for_inherited_method_with_subclass_my_dispatch() {
     assert_eq!(speak.command_title, "at least 2 references", "{lenses:?}");
     assert_eq!(
         speak.reference_coverage,
-        Some(tcl_lsp_core::original_declaration::ReadonlyReferenceCoverage::Partial)
+        Some(ReadonlyReferenceCoverage::Partial)
     );
     // Lens and peek (from the `Base::speak` declaration) must agree.
     assert_lens_matches_references(src, 1);
@@ -1234,10 +1226,10 @@ fn lens_counts_superclass_my_dispatch_to_a_subclass_method_2497() {
     let analysis = analyse(src);
     let lenses = code_lenses(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
         Some(&analysis),
         None,
         "",
+        Some(original_member_occurrence_census),
     );
     let target = lenses
         .iter()
@@ -1266,10 +1258,10 @@ fn lens_skips_superclass_my_dispatch_to_a_private_subclass_method_2497() {
     let analysis = analyse90(src);
     let lenses = code_lenses(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
         Some(&analysis),
         None,
         "",
+        Some(original_member_occurrence_census),
     );
     let target = lenses
         .iter()
@@ -1301,10 +1293,10 @@ fn lens_counts_namespaced_class_method() {
     );
     let lenses = code_lenses(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
         Some(&analysis),
         None,
         "",
+        Some(original_member_occurrence_census),
     );
     // `method render` sits on line 2.
     let render = lenses
@@ -1337,10 +1329,10 @@ fn lens_counts_obj_method_call_inside_proc_body() {
     );
     let lenses = code_lenses(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
         Some(&analysis),
         None,
         "",
+        Some(original_member_occurrence_census),
     );
     let bark = lenses
         .iter()
@@ -1372,10 +1364,10 @@ fn lens_unknown_instance_method_is_not_counted() {
     );
     let lenses = code_lenses(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
         Some(&analysis),
         None,
         "",
+        Some(original_member_occurrence_census),
     );
     let bark = lenses
         .iter()
@@ -1568,10 +1560,10 @@ fn lens_qname_exists_agrees_with_code_lenses_output() {
     let analysis = analyse90(src);
     let lenses = code_lenses(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
         Some(&analysis),
         None,
         "",
+        Some(original_member_occurrence_census),
     );
     assert!(!lenses.is_empty(), "sanity: some lenses expected");
     for lens in &lenses {
@@ -1652,10 +1644,7 @@ fn genuine_call_sites_are_partial_reference_evidence_and_stale_source_refuses() 
     assert_eq!(report.possible_source_targets().len(), 1);
     assert_eq!(report.possible_source_targets()[0].0, documents[0].uri);
     assert_eq!(report.possible_source_targets()[0].1.start_line, 1);
-    assert_eq!(
-        report.coverage(),
-        tcl_lsp_core::original_declaration::ReadonlyReferenceCoverage::Partial
-    );
+    assert_eq!(report.coverage(), ReadonlyReferenceCoverage::Partial);
     assert!(report.is_current(&documents));
     let changed = "proc helper {} {}\nproc caller {} {other}\n";
     let changed_analysis = Analyser::new().analyse(changed, "tcl");
@@ -1689,10 +1678,7 @@ fn class_call_keeps_actual_local_factory_and_does_not_borrow_equal_foreign_bytes
     let class = lenses.iter().find(|lens| lens.label() == "::C").unwrap();
     let report = logical_lens_reference_advice(class.identity(), &documents).unwrap();
     assert!(report.is_current(&documents));
-    assert_eq!(
-        report.coverage(),
-        tcl_lsp_core::original_declaration::ReadonlyReferenceCoverage::Partial
-    );
+    assert_eq!(report.coverage(), ReadonlyReferenceCoverage::Partial);
     assert_eq!(report.possible_source_targets().len(), 1);
     assert_eq!(report.possible_source_targets()[0].0, documents[0].uri);
     assert_eq!(report.possible_source_targets()[0].1.start_line, 1);
@@ -1720,10 +1706,10 @@ fn native_own_object_method_lens_keeps_identity_when_class_display_key_is_unavai
     assert!(identity.class_metadata(&analysis).is_none());
     let lenses = code_lenses(
         source,
-        tcl_catalogue::profile_for_dialect("tcl8.6"),
         Some(&analysis),
         None,
         identity.uri(),
+        Some(original_member_occurrence_census),
     );
     let lens = lenses
         .iter()
@@ -1747,14 +1733,32 @@ fn one_lens_per_method_of_an_oo_define_body_2573() {
         let analysis = analyse(&src);
         let lenses = code_lenses(
             &src,
-            tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
             Some(&analysis),
             None,
             "",
+            Some(original_member_occurrence_census),
         );
         for line in 2..2 + methods {
             let on_line = lenses.iter().filter(|l| l.range.start_line == line).count();
             assert_eq!(on_line, 1, "{methods} methods, line {line}: {lenses:?}");
         }
+    }
+}
+
+mod tests {
+    use super::{CodeLens, code_lenses, original_member_occurrence_census};
+
+    #[test]
+    fn empty_lenses_when_analysis_is_none() {
+        assert_eq!(
+            code_lenses(
+                "proc foo {} {}\n",
+                None,
+                None,
+                "",
+                Some(original_member_occurrence_census)
+            ),
+            [] as [CodeLens; 0]
+        );
     }
 }
