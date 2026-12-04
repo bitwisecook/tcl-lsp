@@ -35,6 +35,8 @@
 //!   and the per-function value passes and executable IR in `tcl-analysis`,
 //!   below this one; [`ssa_source_view`] holds the SSA queries that read a
 //!   built unit.
+//! - Native lowering, the AOT proof plans and backend selection live in
+//!   the `tcl-native-plan` crate, above this one.
 //! - The bytecode/WASM emitters, inlining and the compile service live in
 //!   the `tcl-codegen` crate, which depends on this one.
 //! - The Tcl intrep type lattice (`TypeLattice`, `type_join`) is
@@ -69,13 +71,8 @@ macro_rules! eprintln {
 
 pub mod analyser;
 pub mod auto_path_eval;
-pub mod backend_registry;
 pub mod body_analysis_capsule;
-pub mod codegen_helpers;
-pub mod common_aot_plan;
 pub mod compilation_unit;
-#[doc(hidden)]
-pub mod compile_84;
 pub mod compiler_checks;
 pub mod connection_scope;
 pub mod dead_stores;
@@ -100,10 +97,6 @@ pub mod irules_checks;
 pub mod issued;
 #[doc(hidden)]
 pub mod lattice_rebase;
-pub mod mixed_region_plan;
-#[doc(hidden)]
-pub mod native_integer_proof;
-pub mod native_lowering;
 pub mod object_types;
 // Name normalisation lives in the shared `tcl-syntax` crate; re-exported so
 // `crate::naming::*` resolves across the compiler.
@@ -113,7 +106,6 @@ pub mod path_concat;
 pub(crate) mod read_schedule;
 pub mod regex_source;
 pub mod rendered_properties;
-pub mod representation_plan;
 pub mod script_arg;
 pub mod shimmer;
 pub mod source_command_observation;
@@ -122,7 +114,6 @@ pub mod ssa_source_view;
 mod table_value_provenance;
 pub mod taint;
 pub mod taint_interproc;
-pub mod target_contract;
 pub mod unit_scope;
 pub mod uri_split;
 pub mod value_provenance;

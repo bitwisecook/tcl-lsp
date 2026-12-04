@@ -189,9 +189,6 @@ const RETIRED: &[RetiredPattern] = &[
     anywhere("tcl_compiler::Env"),
     anywhere("tcl_compiler::eval_tcl_expr"),
     anywhere("tcl_compiler::format_tcl_value"),
-    anywhere("tcl_compiler::native_lowering::cells::CellPlace"),
-    anywhere("tcl_compiler::native_lowering::cells::variable_word_place"),
-    anywhere("tcl_compiler::native_lowering::cells::VariableWordDecline"),
     // The analysis vocabulary is owned by tcl-model.
     anywhere("tcl_compiler::bounded_set"),
     anywhere("tcl_compiler::completion"),
@@ -328,6 +325,18 @@ const RETIRED: &[RetiredPattern] = &[
     anywhere("value_transfer::proven_return_word_value"),
     anywhere("value_transfer::return_command_tokens"),
     anywhere("value_transfer::substitution_calls"),
+    // Item 256: the native plan lives in the `tcl-native-plan` crate and
+    // names `tcl_native_plan::<module>`; the target contract is `tcl_model`'s.
+    anywhere("tcl_compiler::backend_registry"),
+    anywhere("tcl_compiler::codegen_helpers"),
+    anywhere("tcl_compiler::common_aot_plan"),
+    anywhere("tcl_compiler::compile_84"),
+    anywhere("tcl_compiler::mixed_region_plan"),
+    anywhere("tcl_compiler::native_integer_proof"),
+    anywhere("tcl_compiler::native_lowering"),
+    anywhere("tcl_compiler::representation_plan"),
+    anywhere("tcl_compiler::target_contract"),
+    anywhere("tcl_compiler::var_escape::original_slots"),
     anywhere("var_escape::original_slots::OriginalDeclaredProcedureArgumentSlots"),
     anywhere("var_escape::original_slots::OriginalScalarArgumentSlots"),
     anywhere("var_escape::original_slots::original_procedure_argument_slots"),
@@ -560,6 +569,12 @@ const RETIRED: &[RetiredPattern] = &[
     anywhere("tcl_registry::value_transfer::destructure"),
     anywhere("tcl_registry::value_transfer::regex"),
     anywhere("tcl_registry::value_transfer::selection"),
+    // Item 292: the drivers are `tcl-compile`'s; the semantic optimisation
+    // configuration is named from `tcl_model` directly.
+    anywhere("tcl_codegen::compile_service"),
+    anywhere("tcl_codegen::inlining"),
+    anywhere("codegen::wasm::SemanticOptimisation"),
+    anywhere("codegen::helpers::"),
 ];
 
 /// One **owned** spelling: an answer the programme centralised, and the
@@ -663,6 +678,7 @@ const OWNED: &[OwnedPattern] = &[
             "rust/tcl-compiler/src/",
             "rust/tcl-model/src/alias.rs",
             "rust/tcl-codegen/src/",
+            "rust/tcl-compile/src/",
             "rust/tcl-ide-views/src/tk_preview.rs",
         ],
     },
@@ -1024,6 +1040,26 @@ mod tests {
     }
 
     #[test]
+    fn driver_paths_cannot_return_to_the_emitters() {
+        for line in [
+            "use tcl_codegen::compile_service::BytecodeCompileService;",
+            "let ir = tcl_codegen::inlining::inline_module(ir, facts);",
+            "use tcl_codegen::codegen::wasm::SemanticOptimisationPassId;",
+            "let word = tcl_codegen::codegen::helpers::tcl_list_element(source);",
+        ] {
+            assert_eq!(super::scan(line, false).len(), 1, "{line}");
+        }
+        for line in [
+            "use tcl_compile::compile_service::BytecodeCompileService;",
+            "let ir = tcl_compile::inlining::inline_module(ir, facts);",
+            "use tcl_model::semantic_optimisation::SemanticOptimisationPassId;",
+            "use tcl_codegen::codegen::wasm::{WasmCompileOptions, compile_wasm};",
+        ] {
+            assert!(super::scan(line, false).is_empty(), "{line}");
+        }
+    }
+
+    #[test]
     fn analysis_paths_cannot_return_to_the_compiler() {
         for line in [
             "use tcl_compiler::sccp::SccpResult;",
@@ -1046,7 +1082,26 @@ mod tests {
             "use tcl_values::lattice::is_pure_intrep;",
             "use tcl_analysis::trace_facts::ModuleTraceFacts;",
             "use tcl_compiler::value_queries::OriginalDiagnosticValues;",
-            "use tcl_compiler::mixed_region_plan::MixedRegionPlanAvailability;",
+            "use tcl_native_plan::mixed_region_plan::MixedRegionPlanAvailability;",
+        ] {
+            assert!(super::scan(line, false).is_empty(), "{line}");
+        }
+    }
+
+    #[test]
+    fn native_plan_paths_cannot_return_to_the_compiler() {
+        for line in [
+            "use tcl_compiler::common_aot_plan::CommonAotProofPlan;",
+            "use tcl_compiler::mixed_region_plan::MixedPlans;",
+            "use tcl_compiler::target_contract::TargetContract;",
+            "let p = tcl_compiler::backend_registry::BackendRegistry::default();",
+        ] {
+            assert_eq!(super::scan(line, false).len(), 1, "{line}");
+        }
+        for line in [
+            "use tcl_native_plan::common_aot_plan::CommonAotProofPlan;",
+            "use tcl_native_plan::mixed_region_plan::MixedPlans;",
+            "use tcl_model::target_contract::TargetContract;",
         ] {
             assert!(super::scan(line, false).is_empty(), "{line}");
         }
@@ -1066,7 +1121,7 @@ mod tests {
         for line in [
             "use tcl_values::expr::{Env, FoldPolicy};",
             "use tcl_model::analyses::DeadStore;",
-            "use tcl_compiler::native_lowering::cells::ShadowState;",
+            "use tcl_native_plan::native_lowering::cells::ShadowState;",
         ] {
             assert!(super::scan(line, false).is_empty(), "{line}");
         }

@@ -148,7 +148,21 @@ impl Analyser {
         }
         let alternatives = self.static_read_alternatives(fu, procedure, ctx.original_unit);
         let mut reads = std::collections::HashMap::new();
-        for (name, &span) in report.declared_absence_warning_occurrences() {
+        let occurrences = report.declared_absence_warning_occurrences();
+        // An element read reports under its element name; its array base at
+        // the same span is the same read.
+        let element_read_at = |name: &str, span: tcl_lexer::Span| {
+            proved
+                .iter()
+                .map(|(key, &at)| (key.as_str(), at))
+                .chain(occurrences.iter().map(|(key, &at)| (key.as_str(), at)))
+                .any(|(key, at)| {
+                    at == span
+                        && tcl_syntax::naming::split_element_ref(key)
+                            .is_some_and(|(root, _)| root == name)
+                })
+        };
+        for (name, &span) in occurrences {
             #[cfg(debug_assertions)]
             if tcl_dialect::trace_env::var_os("TCL_LSP_TRACE_RBS_SOURCE_OWNER").is_some() {
                 eprintln!(
@@ -161,6 +175,7 @@ impl Analyser {
                     .as_ref()
                     .is_some_and(|alternative| alternative.may_select_static(name, span))
                 || proved.contains_key(name)
+                || element_read_at(name, span)
                 || ctx.scope_aliases.contains(name)
                 || report.has_declared_alias(name)
                 || ctx.supp.suppresses(name)

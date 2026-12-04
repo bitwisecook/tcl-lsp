@@ -21,7 +21,7 @@ use tcl_lexer::LexerConfig;
 use tcl_registry::CommandRegistry;
 
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
-use tcl_codegen::inlining::*;
+use tcl_compile::inlining::*;
 use tcl_compiler::compilation_unit::CompilationUnit;
 
 pub(super) fn logical_module_for(

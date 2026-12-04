@@ -37,20 +37,20 @@ use tcl_registry::value_transfer::NumericValue;
 use tcl_registry::{IntrinsicId, SemanticOperationId};
 
 use tcl_analysis::intervals::Interval;
-use tcl_compiler::common_aot_plan::{
+use tcl_compiler::compilation_unit::CompilationUnit;
+use tcl_model::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
+use tcl_model::types::TypeShape;
+use tcl_native_plan::common_aot_plan::{
     ClosedProgramCoverageDecision, ClosedProgramCoverageEvidence, ClosedProgramStatementEvidence,
     CommonAotEnvironment, CommonAotProofPlan, DirectActualValue, DirectCallSiteId,
     DirectProcBodyDecision, DirectProcDecision, DirectProcEvidence, MaterialisableSlotDecision,
     NativeDecline, NativeDeclineReason, NativePremise, SemanticCallArgument, SemanticCallDecision,
     SsaValueIdentity,
 };
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::native_integer_proof::{
+use tcl_native_plan::native_integer_proof::{
     NativeAddDecision, NativeAddExecution, NativeAddResult, NativeIntegerPolicy,
     NativeIntegerProof, prove_native_integer_adds_for_body,
 };
-use tcl_model::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
-use tcl_model::types::TypeShape;
 use tcl_values::lattice::{ConstValue, LatticeValue};
 
 use super::pipeline::{WasmCompileOptions, WasmNativeI64AddSelection};
@@ -93,7 +93,7 @@ pub(super) fn select_retained(
     let candidate = retained_publication::candidate(unit, registry)?;
     let procedure = unit.ir_module.procedures.get(&candidate.procedure)?;
     let native = WasmNativeI64AddSelection {
-        callee: tcl_compiler::common_aot_plan::ProcedureIdentity {
+        callee: tcl_native_plan::common_aot_plan::ProcedureIdentity {
             id: candidate.procedure,
             qualified_name: procedure.qualified_name.clone(),
             definition_start: procedure.span.start(),
@@ -676,10 +676,10 @@ fn exact_i64(interval: Interval) -> Option<i64> {
 
 pub(super) fn selected_native_operand_argument(
     common: &CommonAotProofPlan,
-    direct: &tcl_compiler::common_aot_plan::DirectProcEvidence,
-    operand: &tcl_compiler::native_integer_proof::NativeOperandIdentity,
+    direct: &tcl_native_plan::common_aot_plan::DirectProcEvidence,
+    operand: &tcl_native_plan::native_integer_proof::NativeOperandIdentity,
 ) -> bool {
-    use tcl_compiler::native_integer_proof::NativeOperandIdentity;
+    use tcl_native_plan::native_integer_proof::NativeOperandIdentity;
     match operand {
         NativeOperandIdentity::Ssa(value) => {
             selected_materialisable_int(common, direct.callee.id, *value)

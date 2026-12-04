@@ -27,7 +27,7 @@ use std::cell::RefCell;
 use std::io::Write;
 use std::rc::Rc;
 
-use tcl_codegen::compile_service::BytecodeCompileService;
+use tcl_compile::compile_service::BytecodeCompileService;
 use tcl_syntax::naming::conformance::{vector_script, vectors};
 
 #[derive(Clone)]

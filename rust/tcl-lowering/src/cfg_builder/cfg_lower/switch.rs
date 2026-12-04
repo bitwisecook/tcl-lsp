@@ -19,7 +19,6 @@
 //! Flattening `switch`: the subject operand, the arm tests and the opaque form that keeps the original invocation.
 
 use super::super::CfgBuilder;
-use crate::lowering::structured::parse_switch_options;
 use crate::word_values::recorded_word_value;
 use tcl_binding::command_binding::cfg::Terminator;
 use tcl_binding::command_binding::ir::Statement;
@@ -155,19 +154,39 @@ pub(in super::super) fn subject_may_scan_as_option(
         subject_braced,
         raw_args,
         patterns_braced,
+        command,
         ..
     } = stmt
     else {
         return false;
     };
-    let (.., ended) = parse_switch_options(raw_args);
-    if (bounded && *patterns_braced) || ended {
+    if (bounded && *patterns_braced) || options_ended(registry, command, raw_args) {
         return false;
     }
     match recorded_word_value(subject, *subject_braced, config) {
         Some(value) => value.starts_with('-'),
         None => is_whole_var_ref(subject),
     }
+}
+
+/// Whether `--` ended the option run of the case-list `command` over
+/// `raw_args`, as the registry's option table reads it; an undecided run is
+/// not ended.
+fn options_ended(registry: FactView<'_>, command: &str, raw_args: &[String]) -> bool {
+    let words: Vec<&str> = raw_args.iter().map(String::as_str).collect();
+    registry
+        .resolve_invocation(command, &words, None)
+        .and_then(|invocation| {
+            invocation
+                .semantics
+                .options
+                .prefix_occurrences(invocation.words.arguments())
+        })
+        .is_some_and(|occurrences| {
+            occurrences
+                .iter()
+                .any(|occurrence| occurrence.option.is_none())
+        })
 }
 
 /// Preserve braced references as Raw under either close rule so name escapes

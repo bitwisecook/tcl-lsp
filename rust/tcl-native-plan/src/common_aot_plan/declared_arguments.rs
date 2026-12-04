@@ -24,7 +24,7 @@ use super::{
     SemanticOptimisationConfig, SemanticOptimisationPassId, SharingState, TypeLattice, TypeShape,
     VarStorage,
 };
-use crate::var_escape::original_slots::DeclaredArgumentIncomingRead;
+use crate::original_slots::DeclaredArgumentIncomingRead;
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 use tcl_binding::command_binding::argument_slots::OriginalDeclaredProcedureArgumentSlots;
@@ -105,7 +105,7 @@ pub enum DeclaredArgumentDecision {
 
 struct ArgumentInputs<'a> {
     unit: &'a CompilationUnit,
-    function: &'a crate::compilation_unit::FunctionUnit,
+    function: &'a tcl_compiler::compilation_unit::FunctionUnit,
     registry: FactView<'a>,
     declaration: &'a Arc<OriginalDeclaredProcedureArgumentSlots>,
     summary: Option<&'a ProcEscapeSummary>,

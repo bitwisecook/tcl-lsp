@@ -23,7 +23,7 @@
 
 #[path = "../../tcl-compiler/tests/support/body_identity.rs"]
 mod body_identity;
-#[path = "../../tcl-codegen/tests/support/vm_compiled.rs"]
+#[path = "../../tcl-compile/tests/support/vm_compiled.rs"]
 mod vm_compiled;
 use body_identity::fixture_id;
 

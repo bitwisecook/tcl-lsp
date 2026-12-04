@@ -388,10 +388,11 @@ impl CodegenCtx<'_> {
         // scripts C compiles with the command, their locals the procedure's.
         if self.compiles_locals()
             && value.contains('[')
-            && let Some(parts) = super::helpers::parse_subst_template(value, self.lexer_config())
+            && let Some(parts) =
+                tcl_native_plan::codegen_helpers::parse_subst_template(value, self.lexer_config())
         {
             for part in parts {
-                if let super::helpers::SubstPart::Cmd(script) = part {
+                if let tcl_native_plan::codegen_helpers::SubstPart::Cmd(script) = part {
                     self.intern_script_locals(&script);
                 }
             }
@@ -658,7 +659,7 @@ impl CodegenCtx<'_> {
         // ones), leaving an empty literal where the load belongs. Such a
         // reference loads through the generic template owner instead.
         if self.source_string_protocol.is_none() {
-            use super::helpers::{SubstPart, parse_subst_template};
+            use tcl_native_plan::codegen_helpers::{SubstPart, parse_subst_template};
             return match parse_subst_template(spelling, self.lexer_config()).as_deref() {
                 Some([SubstPart::Var(name)]) => {
                     self.load_var(name);

@@ -27,9 +27,9 @@ use tcl_registry::hooks::InlineCodegenHookId;
 use tcl_binding::command_binding::ir::CommandTokens;
 use tcl_binding::registry_invocation::compiled_local_name_value;
 
-use super::helpers::{SubstPart, parse_subst_template};
 use super::values::split_array_ref;
 use super::{CodegenCtx, Op, Operand, bytecode_imm};
+use tcl_native_plan::codegen_helpers::{SubstPart, parse_subst_template};
 
 mod generic_invoke;
 mod index_words;

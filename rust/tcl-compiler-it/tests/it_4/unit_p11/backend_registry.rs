@@ -19,11 +19,11 @@
 //! Moved from `tcl-compiler/src/backend_registry.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::backend_registry::*;
-use tcl_compiler::target_contract::LegalisationRequirements;
-use tcl_compiler::target_contract::TargetCapabilities;
-use tcl_compiler::target_contract::TargetContract;
-use tcl_compiler::target_contract::TargetFamily;
+use tcl_model::target_contract::LegalisationRequirements;
+use tcl_model::target_contract::TargetCapabilities;
+use tcl_model::target_contract::TargetContract;
+use tcl_model::target_contract::TargetFamily;
+use tcl_native_plan::backend_registry::*;
 use tcl_registry::SemanticOperationId;
 use tcl_registry::hooks::LoweringHookId;
 

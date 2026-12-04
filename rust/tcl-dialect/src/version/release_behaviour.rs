@@ -224,6 +224,33 @@ impl TclVersion {
         answers.all(|answer| answer == first).then_some(first)
     }
 
+    /// Whether `lreplace` raises `list doesn't contain element FIRST` when
+    /// its first index resolves at or past the end of a non-empty list.
+    ///
+    /// TIP 505 made 8.6 append there instead. Measured on tclsh 8.4.20,
+    /// 8.5.19, 8.6.18, 9.0.4 and 9.1.0: `lreplace {a b} 4 5 x` raises on the
+    /// first two and gives `a b x` on the rest; `lreplace {} 3 4 x` gives `x`
+    /// everywhere.
+    #[must_use]
+    pub const fn lreplace_first_past_end_raises(self) -> bool {
+        matches!(self, Self::V8_4 | Self::V8_5)
+    }
+
+    /// [`Self::lreplace_first_past_end_raises`] for the release a consumer
+    /// targets, or — when it names none — the answer **every** release gives,
+    /// `None` where they disagree.
+    #[must_use]
+    pub fn lreplace_first_past_end_raises_for(release: Option<Self>) -> Option<bool> {
+        if let Some(release) = release {
+            return Some(release.lreplace_first_past_end_raises());
+        }
+        let mut answers = Self::ALL
+            .into_iter()
+            .map(Self::lreplace_first_past_end_raises);
+        let first = answers.next()?;
+        answers.all(|answer| answer == first).then_some(first)
+    }
+
     /// Whether the string rep this release generates for a computed
     /// `INT64_MIN` is `-8` rather than `-9223372036854775808`.
     ///

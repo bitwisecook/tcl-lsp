@@ -24,13 +24,13 @@ use tcl_analysis::dispatch_proof::DispatchEntryAssumption;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::interprocedural::test_body_identity::fixture_id_if_present;
-use tcl_compiler::native_lowering::elide::{BarrierDecision, BarrierKept, IncrGuard};
-use tcl_compiler::native_lowering::ir::{CompareKind, EntryProtocol, NativeFunction, NativeOp};
-use tcl_compiler::native_lowering::{
+use tcl_model::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
+use tcl_native_plan::native_lowering::elide::{BarrierDecision, BarrierKept, IncrGuard};
+use tcl_native_plan::native_lowering::ir::{CompareKind, EntryProtocol, NativeFunction, NativeOp};
+use tcl_native_plan::native_lowering::{
     FunctionDecline, FunctionReport, LoweringInput, NativeLoweringDecline, StatementOutcome,
     lower_function,
 };
-use tcl_model::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
 use tcl_registry::CommandRegistry;
 
 fn native_config() -> SemanticOptimisationConfig {
@@ -278,7 +278,7 @@ fn defined_original_argv(
     function: &NativeFunction,
 ) -> Vec<(
     tcl_binding::command_binding::ir::ProcedureId,
-    &[tcl_compiler::native_lowering::ir::NativeValueId],
+    &[tcl_native_plan::native_lowering::ir::NativeValueId],
 )> {
     all_ops(function)
         .into_iter()
@@ -293,7 +293,7 @@ fn defined_original_argv(
 
 fn original_constant(
     function: &NativeFunction,
-    id: tcl_compiler::native_lowering::ir::NativeValueId,
+    id: tcl_native_plan::native_lowering::ir::NativeValueId,
 ) -> &str {
     all_ops(function)
         .into_iter()
@@ -588,7 +588,7 @@ fn a_proc_statement_lowers_to_the_definition_shape() {
     };
     assert_eq!(
         *dispatch,
-        tcl_compiler::native_lowering::ir::DefinitionDispatch::Proved
+        tcl_native_plan::native_lowering::ir::DefinitionDispatch::Proved
     );
     assert_eq!(
         *entry_key,
@@ -1039,7 +1039,7 @@ fn original_boolean_lowering_keeps_reached_operand_purposes_and_c84_left_identit
             count(&function, |op| matches!(
                 op,
                 NativeOp::Unbox {
-                    target: tcl_compiler::native_lowering::ir::NativeType::Bool,
+                    target: tcl_native_plan::native_lowering::ir::NativeType::Bool,
                     ..
                 } | NativeOp::Truth { .. }
             )),
@@ -1180,12 +1180,13 @@ fn original_boolean_lowering_separates_inline_and_public_expression_result_produ
         "a public condition has one completion-bearing result producer"
     );
     for block in &function.blocks {
-        if let tcl_compiler::native_lowering::ir::NativeTerminator::Branch { condition, .. } =
-            &block.terminator
+        if let tcl_native_plan::native_lowering::ir::NativeTerminator::Branch {
+            condition, ..
+        } = &block.terminator
         {
             assert_eq!(
                 function.values[condition.0 as usize].ty,
-                tcl_compiler::native_lowering::ir::NativeType::Bool
+                tcl_native_plan::native_lowering::ir::NativeType::Bool
             );
         }
     }
@@ -1366,7 +1367,7 @@ fn original_inline_control_structure_retains_compiler_only_conditions_and_direct
 
 #[test]
 fn original_native_definition_keeps_runtime_guard_separate_from_dispatch_proof() {
-    use tcl_compiler::native_lowering::ir::DefinitionDispatch;
+    use tcl_native_plan::native_lowering::ir::DefinitionDispatch;
     crate::install_surfaces();
     for environment in ["tcl8.6", "tcl9.0"] {
         let (_owner, context, unit) =

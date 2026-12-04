@@ -34,11 +34,13 @@ tcl-lowering = { path = "../tcl-lowering" }
 tcl-binding = { path = "../tcl-binding" }
 tcl-model = { path = "../tcl-model" }
 tcl-codegen = { path = "../tcl-codegen" }
+tcl-compile = { path = "../tcl-compile" }
 # Installs the shipped command surfaces before the first registry read.
 tcl-catalogue = { path = "../tcl-catalogue" }
 tcl-registry = { path = "../tcl-registry" }
 tcl-bytecode = { path = "../tcl-bytecode" }
 tcl-analysis = { path = "../tcl-analysis" }
+tcl-native-plan = { path = "../tcl-native-plan" }
 tcl-compiler = { path = "../tcl-compiler", features = ["test-support"] }
 tcl-core-types = { path = "../tcl-core-types" }
 tcl-dialect = { path = "../tcl-dialect" }

@@ -1265,3 +1265,141 @@ The measured normal dependency counts, excluding the transport
 package itself, are 464 native, 239 browser and 232 WASI. The native
 count includes the installed catalogue.
 [Remaining extraction](../../../../design/workspace/290-lsp-server.md#remaining-transport-extraction-item-644)
+
+## Close-out local verification on 4 December 2026
+
+At `de3d6b298` workspace Clippy passed with all targets and warnings
+denied. All 15 targeted public contracts passed. The generated
+`deny.toml` block reproduced byte for byte. The full gate run passed
+48 of 50 checks, matching the independently run concurrent base
+`b0cf4d041`. The two failures were `owner-resolution` and
+`file-sizes --check`, tracked as compiler items 639 and 643.
+
+The hosted native revision `d30cf71ad` has identical production code
+and integration test sources. The only subsequent Rust change makes
+one server unit test's existing empty exclusion-list expectation print
+the actual list on failure.
+[Native workflow](https://github.com/bitwisecook/tcl-lsp/actions/runs/47425682848)
+
+The complete `c18b90a69` hosted matrix produced Core 4,230 passed
+and 1,017 failed, Database 164 passed and 47 failed with three existing
+opt-ins, and Server 239 passed and 41 failed. Core and Database had
+the same failing names as `1a63110b`. Compared with `2e1941cd`, Core
+had 20 additional and one cleared name, and Database was unchanged.
+Server added six names and cleared two against `1a63110b`, or added
+four and cleared three against `2e1941cd`. Items 593, 601, 616, 556/561,
+604 and 605 cover the six additional Server names. The namespace rename
+returned null on the collision request and the Tk pack case reported
+unavailable overlay context, matching items 604 and 605.
+[Core archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47420579794/artifacts/15891781722)
+[Database archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47420579794/artifacts/15890650808)
+[Server archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47420579794/artifacts/15892852874)
+
+The hosted browser release at `c18b90a69` built. The direct host test
+passed the supplied hook and warm source edit, autoload from the
+configured `tclIndex`, and all eight shipped packs. Item 587 interrupted
+the naming proof. The VS Code web run reproduced both navigation
+timeouts in item 588 and both diagnostic checks in item 592.
+[Browser archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47420579717/artifacts/15892183713)
+
+The final production tree also built a browser release at `4c22c52ca`.
+The direct harness again passed the supplied hook, warm source edit,
+configured `tclIndex` and eight shipped packs before the known
+opaque-source assertion in item 587. The web smoke reproduced both
+navigation timeouts in item 588 and passed both diagnostic checks in
+item 592 on this run.
+[Final browser archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47425595256/artifacts/15894930189)
+
+The `c18b90a69` WASI release built and all 27 unit tests passed. All
+12 EOF lifecycle runs returned the expected exit status 1, with
+identical module and source-manifest checksums before and after. The
+direct WASI host passed the supplied hook and warm edit before reaching
+item 587.
+[WASI archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47420579717/artifacts/15893865902)
+
+The final hosted Database inventory at `d30cf71ad` has 163 passed,
+48 failed and three existing opt-ins. Item 645 records its one addition
+against both bases, `it_2::overlay_generations::an_abstention_runs_again_once_the_overlay_is_installed`.
+The failure occurs in the last no-op synchronisation assertion, after
+the installed generation produced the unit and its rewrites. The same
+Database package sources and dependency tree passed that case at
+`c18b90a69`.
+[Final Database archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47425682848/artifacts/15893906545)
+
+The final hosted Core inventory at `d30cf71ad` has 4,230 passed,
+1,017 failed and zero ignored. Its failing names agree with
+`1a63110b`. It adds the same 20 names and clears one against
+`2e1941cd`. The ordinary `core_units` process again hit item 598.
+The comparison uses the archived 16 MiB retry of that complete
+test target.
+[Final Core archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47425682848/artifacts/15896007400)
+
+The final production tree at `4c22c52ca` also built the WASI release.
+All 27 unit tests passed, and all 12 EOF lifecycle runs returned the
+expected exit status 1 with unchanged module and source-manifest
+checksums. The supplied hook and its warm edit passed. The direct
+harness stopped at the tracked opaque-source naming assertion in
+item 587.
+[Final WASI archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47425595256/artifacts/15896296897)
+
+## Final comparison on 4 December 2026
+
+The core and database archives above ran at `d30cf71ad`. The complete
+local Server suite ran at `de3d6b298`, which has the same production
+code and the same three integration suites. The local run covered the
+library, every integration target and the doctests in batches sized
+for the available disk.
+
+| Suite | Passed | Failed | Ignored | Added vs. `1a63110b` | Cleared vs. `1a63110b` | Added vs. `2e1941cd` | Cleared vs. `2e1941cd` |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Core | 4,230 | 1,017 | 0 | 0 | 0 | 20 | 1 |
+| Database | 163 | 48 | 3 | 1 | 0 | 1 | 0 |
+| Server | 242 | 38 | 0 | 3 | 2 | 2 | 4 |
+
+Items 601, 646 and 597 cover the three additional Server names against
+the immediate base. Items 601 and 597 cover both additional names
+against the original base. Item 645 records the additional Database
+name against each base. The Core difference against the original base
+has the same names as the earlier comparisons.
+
+The focused protocol run at `d30cf71ad` passed the new lone-CR
+formatting test. The formatting family ran as nine passed and one
+failed on the final tree and with the pre-290 release executable
+through the same public test client. In both local runs the 500-level
+test timed out waiting for workspace readiness. On the hosted final
+run it reached the formatting request and received null. The focused
+protocol inventory also reproduced items 619–621 and the previously
+observed navigation and range semantic-token failures.
+[Focused protocol archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47425682848/artifacts/15895654630)
+
+The close-out pull incorporated the concurrent compiler revision
+`a5aa58066`. Compared with the verified LSP checkpoint, the locked
+native tree adds exactly `tcl-native-plan` and `tcl-compile` and now
+has 466 dependencies. Both standalone host manifests requested a
+lock update under `cargo tree --locked`. The close-out regenerated
+those lockfiles with Cargo and measured 241 browser and 234 WASI
+dependencies. During close-out, item 292 synchronised the Pages
+workflow's canonical source with the installed workflow for its
+new crate trigger. Item 647 tracks the native limit.
+
+The final hosted Server suite at `d30cf71ad` also completed, with 240
+passed, 40 failed and zero ignored. It added four names and cleared
+one against `1a63110b`. Items 593, 601, 556/561 and 605 cover the four.
+It added two and cleared two against `2e1941cd`, with items 601 and
+605 covering its additions.
+[Final hosted Server archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47425682848/artifacts/15897896840)
+
+The close-out registered `tcl-native-plan` in the compiler rank and
+crate-role ledgers and regenerated `deny.toml` with
+`cargo xtask crate-layer --write`. The generator accepted 362 crates,
+323 bans and 47 exceptions. The targeted owner-resolution replay
+confirmed that the moved Documents capture route and the two native
+descriptor crate identities now resolve. Item 648 tracks the remaining
+extension-trait route alongside the existing compiler naming issue 639.
+
+The full merged replay at `07f414778` passed 46 of 50 gates. The
+`owner-resolution` and `file-sizes --check` failures are recorded in
+items 639, 643 and 648. The `walker-ownership` and `module-layers`
+messages also reproduce byte for byte on the compiler parent
+`96f658fd4` and are recorded in item 649. `crate-layer` passed after
+the regenerated policy reproduced byte for byte.

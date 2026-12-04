@@ -442,7 +442,7 @@ fn test_module_ranges(lines: &[&str]) -> Vec<Range<usize>> {
         let item = item.strip_prefix("(crate) ").unwrap_or(item);
         // Only an *inline* module has an extent to skip. A `#[cfg(test)] mod
         // tests;` declaration names an external file — eight of them in this
-        // workspace, `tcl-compiler/src/native_lowering/mod.rs` among them —
+        // workspace, `tcl-native-plan/src/native_lowering/mod.rs` among them —
         // and has no `}` of its own, so treating it as a range blanks out
         // every line after it and silently drops the rest of the file from
         // the lint. The external file is exempt by path anyway
@@ -653,7 +653,7 @@ mod tests {
     /// A `#[cfg(test)] mod tests;` declaration names an *external* file and
     /// has no `}` of its own. Treating it as a module range blanks out every
     /// line after it — which is what happened in
-    /// `tcl-compiler/src/native_lowering/mod.rs`, where the declaration sits
+    /// `tcl-native-plan/src/native_lowering/mod.rs`, where the declaration sits
     /// 500 lines above the end of the production code.
     #[test]
     fn an_external_test_module_declaration_does_not_exempt_the_file() {
@@ -664,7 +664,7 @@ mod tests {
         assert_eq!(hits[0].0, 4);
         // The external file itself is exempt by path, so nothing is lost.
         assert!(is_exempt_path(
-            "rust/tcl-compiler/src/native_lowering/tests.rs"
+            "rust/tcl-native-plan/src/native_lowering/tests.rs"
         ));
     }
 

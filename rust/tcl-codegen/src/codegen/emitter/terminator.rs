@@ -489,7 +489,7 @@ impl CodegenCtx<'_> {
         self.emit_expr(&subject_expr);
 
         // Tcl 9.0's jumpTable entries appear in hash-table iteration order.
-        let ordered = super::super::helpers::tcl_hash_table_order(&cases);
+        let ordered = tcl_native_plan::codegen_helpers::tcl_hash_table_order(&cases);
         let jt: std::collections::HashMap<String, String> = ordered.into_iter().collect();
         let idx = self.emit(Op::JUMP_TABLE, vec![Operand::Imm(0)]);
         self.mark_completion_option_scope(

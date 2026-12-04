@@ -987,6 +987,31 @@ fn multiline_braced_data_keeps_its_original_continuation() {
 }
 
 #[test]
+fn a_nameless_dollar_keeps_its_spelling() {
+    super::install_surfaces();
+    // A `$` that opens no name is text: re-spelling it `{$}` makes
+    // `puts {$}-` an "extra characters after close-brace" error and turns
+    // `a$-` into `a{$}-`. tclsh 8.4–9.1 print the same before and after.
+    for dialect in ["tcl8.4", "tcl8.6", "tcl9.0", "jim"] {
+        let profile = profile_of(dialect);
+        for source in [
+            "puts $-\n",
+            "puts $$x\n",
+            "puts a$-\n",
+            "puts $é\n",
+            "puts {$}\n",
+        ] {
+            assert_eq!(fmt_dialect(source, profile), source, "{dialect}");
+        }
+        let out = fmt_dialect(
+            "proc p {} {\n    set 変数 local\n    puts $変数\n}\n",
+            profile,
+        );
+        assert!(out.contains("    puts $変数\n"), "{dialect}: {out}");
+    }
+}
+
+#[test]
 fn force_expr_wrap() {
     super::install_surfaces();
     check(

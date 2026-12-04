@@ -932,6 +932,37 @@ mod tests {
             "switch $x {\n    a {puts 1}\n    b\n}",
         );
     }
+    #[test]
+    fn a_nameless_dollar_keeps_its_spelling() {
+        crate::install_surfaces();
+        // The lexical route re-spells every word: a `$` that opens no name
+        // stays text, never `{$}`, and a braced word keeps its braces.
+        let registry = CommandRegistry::build_default();
+        for (source, want) in [
+            ("puts $-", "puts $-"),
+            ("puts $$x", "puts $$x"),
+            ("puts a$-", "puts a$-"),
+            ("puts $é", "puts $é"),
+            ("puts {$}", "puts {$}"),
+        ] {
+            let analysis = analysis_for_profile(source, lexical_profile(), &registry);
+            assert_eq!(lexical_default(source, &analysis).as_deref(), Ok(want));
+        }
+    }
+    #[test]
+    fn command_substitution_ends_at_a_bracket_after_a_nameless_dollar() {
+        crate::install_surfaces();
+        // tclsh 8.4–9.1: no non-ASCII byte continues `$name`, so `$変(` opens
+        // no index and the first `]` closes the substitution. `$a(` does open
+        // one, and the `]` inside it is index text.
+        for dialect in ["tcl8.4", "tcl8.6", "tcl9.1"] {
+            let profile = DialectProfile::find(dialect).unwrap();
+            let out = min_dialect("puts [list2 $変(])   x  ]\n", profile);
+            assert_eq!(out, "puts [list2 $変(]) x ]", "{dialect}");
+            let out = min_dialect("puts [list2 $a(])   x  ]\n", profile);
+            assert_eq!(out, "puts [list2 $a(]) x]", "{dialect}");
+        }
+    }
     mod abbreviations;
 }
 

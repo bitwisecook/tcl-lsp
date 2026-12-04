@@ -28,7 +28,7 @@
 use std::collections::BTreeSet;
 
 use super::cells::CellStorage;
-use crate::var_escape::ProcEscapeSummary;
+use tcl_compiler::var_escape::ProcEscapeSummary;
 use tcl_model::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
 use tcl_values::references::CellPlace;
 

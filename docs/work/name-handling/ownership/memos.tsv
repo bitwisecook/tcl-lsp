@@ -3,7 +3,7 @@ rust/tcl-cli-support/src/lib.rs	analysis-memo	PACKS:Mutex	-	1
 rust/tcl-cli-support/src/sink.rs	analysis-memo	Captured:thread_local	-	1
 rust/tcl-cli-support/src/worker.rs	analysis-memo	POOLS:Box	-	1
 rust/tcl-cli-support/src/worker.rs	analysis-memo	POOLS:OnceLock	-	1
-rust/tcl-codegen/src/compile_service.rs	analysis-memo	validate_native_function:Mutex	-	1
+rust/tcl-compile/src/compile_service.rs	analysis-memo	validate_native_function:Mutex	-	1
 rust/tcl-compiler/src/analyser/commands.rs	analysis-memo	WorkspaceWalkTotals:thread_local	-	1
 rust/tcl-compiler/src/analyser/diagnostics/dataflow/dead_stores.rs	analysis-memo	original_unread_store_advice:OnceCell	-	1
 rust/tcl-compiler/src/analyser/diagnostics/dataflow/dead_stores.rs	analysis-memo	original_unrepresented_use_advice:OnceCell	-	1

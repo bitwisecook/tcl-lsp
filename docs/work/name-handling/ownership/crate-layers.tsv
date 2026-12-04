@@ -29,7 +29,9 @@ tcl-cli-support-it	11	1	test
 tcl-cmd-core	2	5	generic
 tcl-codegen	5	1	generic
 tcl-codegen-it	11	1	test
+tcl-compile	5	2	generic
 tcl-compiler	4a	8	generic
+tcl-native-plan	4a	9	generic
 tcl-compiler-it	11	1	test
 tcl-core-types	0	1	vocabulary
 tcl-cshim	5	1	generic
@@ -41,7 +43,7 @@ tcl-dialect	0	2	vocabulary
 tcl-dialect-jim	3	3	surface
 tcl-dialect-tcl	3	2	surface
 tcl-engine-api	2	5	generic
-tcl-engine-tclvm	5	2	generic
+tcl-engine-tclvm	5	3	generic
 tcl-engine-tclvm-it	11	1	test
 tcl-engine-wasm	5	1	generic
 tcl-explorer	9	1	tool
@@ -309,6 +311,7 @@ tcl-ide-views	7	5	generic
 tcl-ide-workspace	7	3	generic
 tcl-lowering	4a	6	generic
 tcl-analysis	4a	7	generic
+tcl-native-plan	4a	9	generic
 tcl-lsp-it	11	1	test
 tcl-lsp-db	7	7	generic
 tcl-lsp-db-it	11	1	test
@@ -340,7 +343,7 @@ tcl-sandbox	0	1	vocabulary
 tcl-source	1	4	vocabulary
 tcl-source-store	2	6	generic
 tcl-session	7	1	generic
-tcl-spec-hooks	5	3	generic
+tcl-spec-hooks	5	4	generic
 tcl-spec-hooks-it	11	1	test
 tcl-spec-studio	9	1	tool
 tcl-spec-studio-it	11	1	test

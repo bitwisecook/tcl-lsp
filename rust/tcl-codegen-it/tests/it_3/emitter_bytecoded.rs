@@ -29,7 +29,7 @@ use tcl_registry::hooks::CodegenHookId;
 fn compiled_proc(source: &str, _registry: &CommandRegistry) -> FunctionAsm {
     use tcl_runtime_api::CompileService;
     let profile = tcl_dialect::DialectProfile::find("tcl8.6").expect("catalogue profile");
-    let mut module = tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile)
+    let mut module = tcl_compile::compile_service::BytecodeCompileService::for_profile(profile)
         .compile(source)
         .expect("compiles");
     let id = crate::body_identity::fixture_id(&module.procedures, "::p");

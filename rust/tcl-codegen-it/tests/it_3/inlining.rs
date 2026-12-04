@@ -82,7 +82,7 @@
 //! proof: a caller variable and a callee local that share a name must stay
 //! distinct after inlining, and tclsh shows the two values never collide.
 
-#[path = "../../../tcl-codegen/tests/support/native_compiled_fixture.rs"]
+#[path = "../../../tcl-compile/tests/support/native_compiled_fixture.rs"]
 mod native_compiled_fixture;
 
 use crate::body_identity;
@@ -94,7 +94,7 @@ mod analysis_body_identity;
 use analysis_body_identity::original_body_for_analysis;
 
 use tcl_binding::command_binding::ir::{Module, Statement};
-use tcl_codegen::inlining::{
+use tcl_compile::inlining::{
     InlineDecision, InliningProfitability, SMALL_BODY_THRESHOLD, classify_proc, count_statements,
     inline_module, inlining_profitability,
 };

@@ -68,6 +68,7 @@ const SEARCH_ROOTS: &[&str] = &[
     "rust/tcl-analysis/src",
     "rust/tcl-bigip/src",
     "rust/tcl-codegen/src",
+    "rust/tcl-compile/src",
     "rust/tcl-compiler/src",
     "rust/tcl-ide-diagnostics/src",
     "rust/tcl-lsp-server/src",

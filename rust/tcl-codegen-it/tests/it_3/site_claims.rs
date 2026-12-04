@@ -90,8 +90,8 @@ fn binding() -> tcl_runtime_api::ProcedureBindingIdentity {
     tcl_runtime_api::ProcedureBindingIdentity::new("vdouble", "::vdouble", "x", "expr {$x * 2}")
 }
 
-fn service_over(registry: CommandRegistry) -> tcl_codegen::compile_service::BytecodeCompileService {
-    tcl_codegen::compile_service::BytecodeCompileService::new(registry)
+fn service_over(registry: CommandRegistry) -> tcl_compile::compile_service::BytecodeCompileService {
+    tcl_compile::compile_service::BytecodeCompileService::new(registry)
 }
 
 fn calls_a_command(function: &tcl_bytecode::FunctionAsm) -> bool {

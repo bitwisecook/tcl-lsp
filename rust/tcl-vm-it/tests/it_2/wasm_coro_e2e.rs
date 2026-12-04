@@ -30,7 +30,7 @@
 //! same tclsh 9.0.4 oracle values the native coroutine suite pins.
 //!
 //! Skips cleanly when the `wasm32-unknown-unknown` target or `node` is absent
-//! (mirroring `tcl-codegen/tests/wasm_real_link.rs`), so CI without a wasm
+//! (mirroring `tcl-compile/tests/wasm_real_link.rs`), so CI without a wasm
 //! toolchain is unaffected.
 
 use std::path::{Path, PathBuf};
@@ -114,7 +114,7 @@ fn have_wasm_target() -> bool {
 const LIB_RS: &str = r#"
 use tcl_lowering::cfg_builder::build_cfg_codegen;
 use tcl_codegen::codegen::codegen_module;
-use tcl_codegen::compile_service::BytecodeCompileService;
+use tcl_compile::compile_service::BytecodeCompileService;
 use tcl_lowering::lowering::lower_to_ir;
 use tcl_registry::CommandRegistry;
 use tcl_vm::Vm;
