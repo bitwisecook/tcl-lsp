@@ -12,6 +12,11 @@ the vocabulary steps 3–5 (`03-tcl-names.md`, `04-tcl-values.md`,
 compilation unit drives the fixpoint from above. The evidence is one-sided
 (105 references up against 1,232 down), so no measurement is pending.
 
+**State (4 December 2026).** 278 decided; 250 built: binding reads reports
+through `BodyReport` and names no `tcl-diagnostics` module (see *As built*);
+279 open. Follow-ups: 572 (`BodyReportKey`), 573 (typed home for the
+analyser's advice on binding records).
+
 ## Problem
 
 Binding and value analysis are one fixpoint per body unit
@@ -428,6 +433,40 @@ pub struct BodyReportKey {
   walk. Only a need to run SSA from inside binding would reopen co-location,
   and spike 94 found none.
 - **Readers moved up** need `pub` getters on the advice records, which stay.
+
+## As built
+
+### 250 (4 December 2026)
+
+`command_binding::BodyReport` (`command_binding/body_report.rs`) is the read
+view; `analyser/body_report.rs` implements it for `AnalysisResult`, and about
+56 binding files take `&dyn BodyReport`. The four `impl AnalysisResult` blocks
+are free functions over it. The readonly realm captures and
+`OriginalSourceRegistryContext::capture` moved up to
+`analyser::registry_context`; `current_analysis` and the original class
+metadata helpers moved down into binding (`command_binding::{body_report,
+class_metadata}`), since they read only the report. The analyser configures
+itself for a source point (`Analyser::configure_for_source_point`) and scans
+the declared surface that `SourceDeclaredCommandContracts::for_document` now
+takes. `tcl-binding`'s back-edges fell from 220 references in 38 pairs to 66 in
+28, none into `tcl-diagnostics`. The [handover](../../../work/name-handling/handover/250/README.md)
+has the evidence.
+
+Departures:
+
+- Per-table accessors, not `DeclarationFacts`; no `BodyReportKey` yet, so
+  cache keying is unchanged (item 572).
+- The trait's optimiser accessors add one binding → `compilation_unit`
+  reference, left to 279.
+- The analyser's advice stored on `signature_scan` records
+  (`OriginalInterpreterSourceLoad`, `SourceCallbackSignatureLookup`) is a
+  type-erased `ProducerAdvice` read back through analyser extension traits
+  (item 573).
+- `ReportOutputCorrespondence` stays in the analyser behind a
+  `ReportOutputPair` trait; `path_advice_before_handler` is an `auto_path_eval`
+  extension trait (`SourceCutPathAdvice`).
+- `OriginalProjectReceiverClass` hands its callers the owner classes; they
+  build the hierarchy.
 
 ## Corrections to the overview
 

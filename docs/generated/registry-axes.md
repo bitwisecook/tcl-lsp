@@ -26,7 +26,7 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | command | the tokenless SCCP caller is retired | `rust/tcl-compiler/src/sccp/original_value_facts/definition_values.rs` | 1 | site | tokenless legacy fold; the tokened path asks the registry |
 | definition_body | member metadata carries a typed kind | `rust/tcl-lsp-core/src/method_symbol.rs` | 1 | site | an Itcl class-body proc member's recorded kind |
 | definition_body | member metadata carries a typed kind | `rust/tcl-lsp-core/src/original_member_rename.rs` | 1 | site | a native classmethod row's recorded kind |
-| definition_body | member metadata carries a typed visibility | `rust/tcl-compiler/src/analyser/class_hierarchy/original_metadata.rs` | 2 | site | TclOO member visibility as the declaration records it |
+| definition_body | member metadata carries a typed visibility | `rust/tcl-compiler/src/command_binding/class_metadata.rs` | 2 | site | TclOO member visibility as the declaration records it |
 | definition_body | member metadata carries a typed visibility | `rust/tcl-lsp-core/src/call_hierarchy/logical_source.rs` | 1 | site | TclOO member visibility as the declaration records it |
 | definition_body | the definition-body grammar exposes lifecycle members | `rust/tcl-lsp-core/src/hover/original_registry.rs` | 2 | site | TclOO lifecycle member keywords |
 | definition_body | the definition-body grammar exposes property accessors | `rust/tcl-compiler/src/analyser/oo/member_effects.rs` | 3 | site | property accessor keywords of the class body |
