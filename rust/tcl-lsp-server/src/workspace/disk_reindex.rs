@@ -21,7 +21,9 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
+use tcl_compiler::analyser::AnalysisResult;
 use tcl_lsp_documents::path_admission::source_read_is_absent;
+use tcl_lsp_workspace::ScannedDocument;
 use tokio::sync::Semaphore;
 use tower_lsp_server::ls_types::Uri;
 
@@ -31,13 +33,26 @@ use crate::documents::{
 use crate::source_publication::{AdmittedDiskBatch, DiskPublicationOutcome, DiskRemovalPolicy};
 use crate::{Backend, FreshAnalysisDriver, vfs};
 
+use super::ScanAnalysisInputs;
 use super::folder_scan::WORKSPACE_ANALYSIS_MAX_CONCURRENCY;
-use super::{ScanAnalysisInputs, ScannedDocument};
 
 pub(in super::super) enum DiskScanOutcome {
     Available(Box<ScannedDocument>),
     Absent(Arc<DocumentPathAdmission>),
     Unavailable(DocumentSourceUnavailable),
+}
+
+fn scanned_index_row(document: ScannedDocument) -> (Uri, String, String, AnalysisResult) {
+    let analysis = match document.seed.analysis.analysis_context_unavailable.as_ref() {
+        Some(miss) => {
+            let mut result = AnalysisResult::default();
+            result.dialect.clone_from(&document.dialect);
+            result.analysis_context_unavailable = Some(miss.clone());
+            result
+        }
+        None => document.seed.analysis.as_ref().clone(),
+    };
+    (document.uri, document.text, document.dialect, analysis)
 }
 
 /// Drive `futures` to completion with at most `concurrency` live at once,
@@ -138,7 +153,7 @@ impl Backend {
             {
                 rows.admissions
                     .push(Arc::clone(&document.seed.path_admission));
-                rows.rows.push(document.into_index_row());
+                rows.rows.push(scanned_index_row(document));
             }
         }
         Ok(rows)
