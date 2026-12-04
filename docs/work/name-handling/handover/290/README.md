@@ -748,6 +748,32 @@ the project scope. The live worker and proposal provider share the capture.
 The transport retains the rehoming and publication gates and schedules the
 read and the diagnostic refresh. An interrupted read discards its pending
 batch, and publication still requires the captured database revision.
+Across Tclsh 8.4 through 9.1 and Jim, callers in separate source files
+produce `1` for `prod` and `2` for `dev`. A callback from a sourced file
+raises an unknown-command error before its procedure is defined and
+returns `2` when the procedure is defined first.
+
+Locked Cargo at `5be2ed4d` gives the following normal dependency counts.
+Each column uses the manifest for that host, deduplicates package identities
+and excludes the package whose dependencies are counted. Workspace feature
+unification accounts for the change from the earlier browser and WASI
+counts measured from the root workspace.
+
+| Owner | Native | Browser | WASI |
+|---|---:|---:|---:|
+| `tcl-session` | 46 | 75 | 61 |
+| `tcl-lsp-session` | 113 | 138 | 124 |
+| `tcl-lsp-documents` | 114 | 139 | 125 |
+| `tcl-lsp-workspace` | 119 | 153 | 138 |
+| `tcl-lsp-diagnostics` | 179 | 206 | 191 |
+| `tcl-lsp-navigation` | 178 | 196 | 182 |
+| `tcl-lsp-commands` | 158 | 181 | 167 |
+| `tcl-lsp-server` | 463 | 238 | 231 |
+
+All three graphs place the direct Tower dependency in the transport, the
+direct Salsa dependency in the session among the seven owners, and the
+five domain-tool dependencies in commands. The native transport stays at
+the approved 463 with the shipped catalogue.
 
 On 4 December 2026, exact revision `45e10c0a` passed workspace Clippy
 with `--all-targets -- -D warnings` and all 50 `make xtask-gates` checks.

@@ -18,6 +18,7 @@
 
 //! Capture, compute and publish tracked source evidence from an admitted workspace.
 
+use std::collections::hash_map::RandomState;
 use std::collections::{HashMap, HashSet};
 use std::hash::BuildHasher;
 use std::sync::Arc;
@@ -50,13 +51,13 @@ pub struct CrossFileEvidenceChanges {
 }
 
 /// The tracked database, source handles and admission set captured together.
-pub struct CrossFileEvidenceSnapshot {
+pub struct CrossFileEvidenceSnapshot<MemberHasher = RandomState> {
     /// Tracked query handle to drop before checking currency on the live database.
     pub snapshot: DbSnapshot<TclDatabase>,
     /// All tracked sources, including open orphans that may carry old evidence.
     pub files: Vec<(Uri, SourceFile)>,
     /// URIs admitted to the captured project.
-    pub members: HashSet<Uri>,
+    pub members: HashSet<Uri, MemberHasher>,
     /// The project input for queries against the captured database.
     pub project: Project,
     /// The live revision the proposed updates must match before publication.
@@ -68,12 +69,12 @@ pub struct CrossFileEvidenceSnapshot {
 /// The caller holds the rehoming and live publication gates and releases them
 /// before starting the project-wide query. Returns `None` if there is no project
 /// or a publisher has closed snapshot admission.
-pub async fn capture_cross_file_evidence_snapshot(
+pub async fn capture_cross_file_evidence_snapshot<MemberHasher: BuildHasher + Clone>(
     db_lock: &TrackedMutex<TclDatabase>,
-    files_lock: &TrackedMutex<HashMap<Uri, SourceFile>>,
-    members_lock: &Mutex<HashSet<Uri>>,
+    files_lock: &TrackedMutex<HashMap<Uri, SourceFile, impl BuildHasher>>,
+    members_lock: &Mutex<HashSet<Uri, MemberHasher>>,
     project_lock: &Mutex<Option<Project>>,
-) -> Option<CrossFileEvidenceSnapshot> {
+) -> Option<CrossFileEvidenceSnapshot<MemberHasher>> {
     // Capture membership, project, and every input handle behind `db` in
     // publication order. Retaining non-member handles lets the write phase
     // clear an edited orphan's old project evidence. Coverage is derived from
@@ -124,7 +125,7 @@ pub async fn capture_cross_file_evidence_snapshot(
 /// its tracked database handle before the caller can apply the result.
 #[must_use]
 pub fn compute_pending_cross_file_evidence(
-    captured: CrossFileEvidenceSnapshot,
+    captured: CrossFileEvidenceSnapshot<impl BuildHasher>,
 ) -> Option<Vec<CrossFileEvidenceUpdate>> {
     let CrossFileEvidenceSnapshot {
         snapshot,
@@ -202,7 +203,7 @@ fn wanted_call_site_evidence(
 fn files_with_covered_load_targets(
     db: &TclDatabase,
     files: &[(Uri, SourceFile)],
-    members: &HashSet<Uri>,
+    members: &HashSet<Uri, impl BuildHasher>,
     project: Project,
 ) -> HashSet<Uri> {
     let known_paths: HashSet<std::path::PathBuf> = files
