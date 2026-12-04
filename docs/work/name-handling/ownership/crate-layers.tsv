@@ -309,6 +309,7 @@ tcl-ide-views	7	5	generic
 tcl-ide-workspace	7	3	generic
 tcl-lowering	4a	6	generic
 tcl-analysis	4a	7	generic
+tcl-native-plan	4a	9	generic
 tcl-lsp-it	11	1	test
 tcl-lsp-db	7	7	generic
 tcl-lsp-db-it	11	1	test
