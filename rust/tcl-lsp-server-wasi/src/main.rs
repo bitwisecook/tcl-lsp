@@ -71,8 +71,8 @@
 
 use std::sync::Arc;
 
+use tcl_lsp_server::service::LspService;
 use tcl_lsp_server::{Backend, vfs};
-use tower_lsp_server::LspService;
 
 mod driver;
 mod framing;
@@ -98,7 +98,8 @@ mod wasi_poll;
 const STACK_SIZE: usize = 64 * 1024 * 1024;
 
 fn main() {
-    tcl_catalogue::install_with!(&tcl_spectcl::core_surfaces::JIM).expect("the shipped list with Jim's surface installs");
+    tcl_catalogue::install_with!(&tcl_spectcl::core_surfaces::JIM)
+        .expect("the shipped list with Jim's surface installs");
     // A current-thread runtime with the timer wheel, and nothing else. wasip1
     // has no thread-spawn syscall, so `new_multi_thread` builds and then fails
     // at run time with `os error 58`; `enable_io` would want a reactor there is
