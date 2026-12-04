@@ -41,17 +41,25 @@
 //! production Logical CALL identity or cast to Native source authority.
 
 use tcl_compiler::analyser::{AnalysisResult, ClassDef, MethodDef, ProcDef};
+use tcl_ide_model::executable_regions;
+use tcl_ide_model::original_context::CurrentSourceContext;
+use tcl_ide_model::original_invocation;
+use tcl_ide_model::positions::{LspRange, byte_offset_at};
+use tcl_ide_model::source_structure;
+use tcl_ide_names::call_resolution::{
+    CallResolution, program_forced_import_abstains, resolve_proc_target_at,
+};
+use tcl_ide_names::declarations;
+use tcl_ide_names::method_receivers::enclosing_class_at;
+use tcl_ide_names::variable_queries::source_frame_extent;
 use tcl_lexer::LineIndex;
 use tcl_model::class_members::MemberSide;
 
-use crate::definition::LspRange;
-
 mod logical_source;
-pub(crate) use logical_source::declared_logical_source_items;
 pub use logical_source::{
     LogicalCallAdvice, LogicalCallHierarchyEdge, LogicalCallHierarchyItem, LogicalCallIdentity,
-    logical_incoming_from_inventory, logical_outgoing_from_inventory,
-    prepare_logical_from_inventory,
+    declared_logical_source_items, logical_incoming_from_inventory,
+    logical_outgoing_from_inventory, prepare_logical_from_inventory,
 };
 
 pub use tcl_ide_model::call_hierarchy::CallHierarchyItem;
@@ -71,7 +79,7 @@ pub fn prepare(
         line,
         character,
         analysis,
-        crate::definition::CallResolution::document_only(),
+        CallResolution::document_only(),
     )
 }
 
@@ -88,19 +96,18 @@ pub fn prepare_in_program(
     line: u32,
     character: u32,
     analysis: &AnalysisResult,
-    resolution: crate::definition::CallResolution<'_>,
+    resolution: CallResolution<'_>,
 ) -> Vec<CallHierarchyItem> {
-    if crate::original_context::CurrentSourceContext::capture(source, analysis).is_none() {
+    if CurrentSourceContext::capture(source, analysis).is_none() {
         return Vec::new();
     }
-    let offset =
-        crate::definition::byte_offset_at(&LineIndex::new(source), source, line, character);
-    if crate::definition::program_forced_import_abstains(analysis, resolution.program, offset) {
+    let offset = byte_offset_at(&LineIndex::new(source), source, line, character);
+    if program_forced_import_abstains(analysis, resolution.program, offset) {
         return Vec::new();
     }
 
     if let std::ops::ControlFlow::Break(selected) =
-        crate::original_declaration::select("", source, analysis, line, character)
+        declarations::select("", source, analysis, line, character)
     {
         let document = crate::original_call_hierarchy::OriginalCallDocument {
             uri: "",
@@ -120,9 +127,8 @@ pub fn prepare_in_program(
         return Vec::new();
     }
     let line_index = LineIndex::new(source);
-    let cursor_off = crate::definition::byte_offset_at(&line_index, source, line, character);
-    let Some(word) =
-        crate::source_structure::original_cursor_word_value(source, analysis, cursor_off)
+    let cursor_off = byte_offset_at(&line_index, source, line, character);
+    let Some(word) = source_structure::original_cursor_word_value(source, analysis, cursor_off)
     else {
         return Vec::new();
     };
@@ -141,14 +147,13 @@ pub fn prepare_in_program(
             } => item_for_method(source, class, definition, &line_index),
         }];
     }
-    let proc_match =
-        crate::definition::resolve_proc_target_at(analysis, source, cursor_off, &word, resolution);
+    let proc_match = resolve_proc_target_at(analysis, source, cursor_off, &word, resolution);
     if let Some((qname, proc_def)) = proc_match {
         return vec![item_for_proc(source, proc_def, qname, &line_index)];
     }
     // Class-method fallback — cursor inside a class body on a
     // method / classmethod name.
-    let cursor_offset = crate::definition::byte_offset_at(&line_index, source, line, character);
+    let cursor_offset = byte_offset_at(&line_index, source, line, character);
     if let Some((class_def, method)) = enclosing_class_method(analysis, &word, cursor_offset) {
         return vec![item_for_method(source, class_def, method, &line_index)];
     }
@@ -270,10 +275,7 @@ fn enclosing_class_method<'a>(
 ) -> Option<(&'a ClassDef, &'a MethodDef)> {
     let class_def = analysis
         .all_classes
-        .get(crate::definition::enclosing_class_at(
-            analysis,
-            cursor_offset,
-        )?)?;
+        .get(enclosing_class_at(analysis, cursor_offset)?)?;
     let in_classmethod_territory = class_def.class_methods.values().any(|m| {
         span_contains_offset(m.name_span, cursor_offset)
             || span_contains_offset(m.body_span, cursor_offset)
@@ -297,20 +299,17 @@ fn segment_body_calls(
     analysis: &AnalysisResult,
     body_span: tcl_lexer::Span,
 ) -> Vec<(String, tcl_lexer::Span)> {
-    let Some(current) = crate::original_context::CurrentSourceContext::capture(source, analysis)
-    else {
+    let Some(current) = CurrentSourceContext::capture(source, analysis) else {
         return Vec::new();
     };
     if !analysis.allows_lexical_declaration_advice() {
         return Vec::new();
     }
-    let Some(frame) =
-        crate::definition::source_frame_extent(analysis, body_span.start().saturating_add(1))
-    else {
+    let Some(frame) = source_frame_extent(analysis, body_span.start().saturating_add(1)) else {
         return Vec::new();
     };
     let mut calls = Vec::new();
-    crate::executable_regions::visit_analysis_executable_commands(
+    executable_regions::visit_analysis_executable_commands(
         source,
         analysis,
         &mut |command, _, _| {
@@ -318,23 +317,21 @@ fn segment_body_calls(
                 return false;
             };
             if !span_contains(body_span, head.span)
-                || crate::definition::source_frame_extent(analysis, head.span.start())
-                    != Some(frame)
+                || source_frame_extent(analysis, head.span.start()) != Some(frame)
             {
                 return false;
             }
-            let is_helper =
-                crate::original_invocation::source_registry_words(source, analysis, command)
-                    .and_then(|words| {
-                        words.with_source_schema(&current.context(), |schema| {
-                            schema.semantics.traits.intersects(
-                                tcl_registry::Traits::TCLOO_SELF_DISPATCH
-                                    | tcl_registry::Traits::TCLOO_NEXT_CHAIN
-                                    | tcl_registry::Traits::TCLOO_INTROSPECTION,
-                            )
-                        })
+            let is_helper = original_invocation::source_registry_words(source, analysis, command)
+                .and_then(|words| {
+                    words.with_source_schema(&current.context(), |schema| {
+                        schema.semantics.traits.intersects(
+                            tcl_registry::Traits::TCLOO_SELF_DISPATCH
+                                | tcl_registry::Traits::TCLOO_NEXT_CHAIN
+                                | tcl_registry::Traits::TCLOO_INTROSPECTION,
+                        )
                     })
-                    .unwrap_or(false);
+                })
+                .unwrap_or(false);
             if !is_helper {
                 calls.push((command.name().to_owned(), head.span));
             }
@@ -363,7 +360,7 @@ fn logical_method_procedure_at<'a>(
     analysis: &'a AnalysisResult,
     offset: u32,
 ) -> LogicalMethodProcedureSelection<'a> {
-    if crate::original_context::CurrentSourceContext::capture(source, analysis).is_none()
+    if CurrentSourceContext::capture(source, analysis).is_none()
         || !analysis.allows_lexical_declaration_advice()
     {
         return LogicalMethodProcedureSelection::Unavailable;
@@ -623,7 +620,7 @@ pub fn unresolved_outgoing_calls(
         dialect,
         item,
         analysis,
-        crate::definition::CallResolution::document_only(),
+        CallResolution::document_only(),
     )
 }
 
@@ -709,9 +706,9 @@ pub fn unresolved_outgoing_calls_in_program(
     dialect: &'static tcl_dialect::DialectProfile,
     item: &CallHierarchyItem,
     analysis: &AnalysisResult,
-    resolution: crate::definition::CallResolution<'_>,
+    resolution: CallResolution<'_>,
 ) -> Vec<UnresolvedOutgoingCall> {
-    if crate::original_context::CurrentSourceContext::capture(source, analysis).is_none() {
+    if CurrentSourceContext::capture(source, analysis).is_none() {
         return Vec::new();
     }
 
@@ -777,7 +774,7 @@ fn unresolved_method_outgoing_calls(
     target: &LogicalCallTarget<'_>,
     analysis: &AnalysisResult,
     line_index: &LineIndex,
-    _resolution: crate::definition::CallResolution<'_>,
+    _resolution: CallResolution<'_>,
 ) -> Vec<UnresolvedOutgoingCall> {
     let LogicalCallDeclaration::Member {
         definition: source_method,
@@ -842,7 +839,7 @@ pub fn incoming_calls(
         dialect,
         item,
         analysis,
-        crate::definition::CallResolution::document_only(),
+        CallResolution::document_only(),
     )
 }
 
@@ -859,9 +856,9 @@ pub fn incoming_calls_in_program(
     dialect: &'static tcl_dialect::DialectProfile,
     item: &CallHierarchyItem,
     analysis: &AnalysisResult,
-    _resolution: crate::definition::CallResolution<'_>,
+    _resolution: CallResolution<'_>,
 ) -> Vec<IncomingCall> {
-    if crate::original_context::CurrentSourceContext::capture(source, analysis).is_none() {
+    if CurrentSourceContext::capture(source, analysis).is_none() {
         return Vec::new();
     }
 
@@ -920,7 +917,7 @@ pub fn incoming_calls_for_target(
     target_qualified: &str,
     target_name_span: Option<tcl_lexer::Span>,
 ) -> Vec<IncomingCall> {
-    if crate::original_context::CurrentSourceContext::capture(source, analysis).is_none() {
+    if CurrentSourceContext::capture(source, analysis).is_none() {
         return Vec::new();
     }
 
@@ -1017,7 +1014,7 @@ pub fn outgoing_calls(
         dialect,
         item,
         analysis,
-        crate::definition::CallResolution::document_only(),
+        CallResolution::document_only(),
     )
 }
 
@@ -1034,9 +1031,9 @@ pub fn outgoing_calls_in_program(
     dialect: &'static tcl_dialect::DialectProfile,
     item: &CallHierarchyItem,
     analysis: &AnalysisResult,
-    resolution: crate::definition::CallResolution<'_>,
+    resolution: CallResolution<'_>,
 ) -> Vec<OutgoingCall> {
-    if crate::original_context::CurrentSourceContext::capture(source, analysis).is_none() {
+    if CurrentSourceContext::capture(source, analysis).is_none() {
         return Vec::new();
     }
 
@@ -1235,7 +1232,7 @@ fn incoming_member_calls_in_class(
     side: MemberSide,
     external_callback_allowed: bool,
 ) -> Vec<IncomingCall> {
-    if crate::original_context::CurrentSourceContext::capture(source, analysis).is_none()
+    if CurrentSourceContext::capture(source, analysis).is_none()
         || !analysis.allows_retained_logical_declaration_advice()
     {
         return Vec::new();
@@ -1424,7 +1421,7 @@ fn method_outgoing_calls(
     target: &LogicalCallTarget<'_>,
     analysis: &AnalysisResult,
     line_index: &LineIndex,
-    _resolution: crate::definition::CallResolution<'_>,
+    _resolution: CallResolution<'_>,
 ) -> Vec<OutgoingCall> {
     let LogicalCallDeclaration::Member {
         class: class_def,

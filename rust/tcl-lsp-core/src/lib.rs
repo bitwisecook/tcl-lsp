@@ -39,7 +39,7 @@ const _: fn() = || {
     assert_send_sync::<tcl_compiler::analyser::AnalysisResult>();
 };
 
-pub mod call_hierarchy;
+pub use tcl_ide_nav::call_hierarchy;
 pub use tcl_ide_names::call_resolution;
 pub(crate) use tcl_ide_names::caller_frame;
 pub mod code_actions;
@@ -71,7 +71,7 @@ pub use tcl_ide_names::namespace_import;
 pub mod namespace_rename;
 pub use tcl_ide_names::namespace_symbol;
 pub mod oo_body;
-pub mod original_call_hierarchy;
+pub use tcl_ide_nav::original_call_hierarchy;
 pub mod original_command_rename;
 pub(crate) use tcl_ide_model::original_context;
 pub mod original_declaration;

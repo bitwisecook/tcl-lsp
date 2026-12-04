@@ -19,7 +19,7 @@
 use std::sync::Arc;
 use tcl_compiler::analyser::Analyser;
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_lsp_core::call_hierarchy::{prepare, unresolved_outgoing_calls};
+use tcl_ide_nav::call_hierarchy::{prepare, unresolved_outgoing_calls};
 use tcl_model::input::ResolvedAnalysisInput;
 
 fn analyse(

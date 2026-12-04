@@ -18,8 +18,8 @@
 
 use tcl_compiler::analyser::Analyser;
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_lsp_core::call_hierarchy::*;
-use tcl_lsp_core::definition::LspRange;
+use tcl_ide_model::positions::LspRange;
+use tcl_ide_nav::call_hierarchy::*;
 
 fn analyse(source: &str) -> AnalysisResult {
     let mut a = Analyser::new();
@@ -57,7 +57,7 @@ fn native_unresolved_source_heads_keep_actual_body_and_ignore_report_mutation() 
             &item,
             &analysis
         ),
-        [] as [tcl_lsp_core::call_hierarchy::UnresolvedOutgoingCall; 0]
+        [] as [tcl_ide_nav::call_hierarchy::UnresolvedOutgoingCall; 0]
     );
 }
 
@@ -71,14 +71,14 @@ fn original_hierarchy_preparation_keeps_variable_cursors_and_method_declarations
     let variable = u32::try_from(source.find("$x").unwrap() + 1).unwrap();
     assert_eq!(
         prepare(source, 0, variable, &analysis),
-        [] as [tcl_lsp_core::call_hierarchy::CallHierarchyItem; 0]
+        [] as [tcl_ide_nav::call_hierarchy::CallHierarchyItem; 0]
     );
     let declaration = u32::try_from(source.find("method x").unwrap() + "method ".len()).unwrap();
     let items = prepare(source, 0, declaration, &analysis);
     assert_eq!(items.len(), 1);
     assert_eq!(
         prepare(&format!("#{source}"), 0, declaration, &analysis),
-        [] as [tcl_lsp_core::call_hierarchy::CallHierarchyItem; 0]
+        [] as [tcl_ide_nav::call_hierarchy::CallHierarchyItem; 0]
     );
 }
 
@@ -99,7 +99,7 @@ fn prepare_returns_empty_for_unknown_word() {
     let analysis = analyse(src);
     assert_eq!(
         prepare(src, 0, 6, &analysis),
-        [] as [tcl_lsp_core::call_hierarchy::CallHierarchyItem; 0]
+        [] as [tcl_ide_nav::call_hierarchy::CallHierarchyItem; 0]
     );
 }
 
@@ -297,7 +297,7 @@ fn outgoing_calls_empty_for_unknown_proc() {
             &bogus,
             &analysis
         ),
-        [] as [tcl_lsp_core::call_hierarchy::OutgoingCall; 0]
+        [] as [tcl_ide_nav::call_hierarchy::OutgoingCall; 0]
     );
 }
 
@@ -1047,9 +1047,9 @@ mod logical_workspace_occurrence_tests;
 mod logical_source_tests {
     use tcl_compiler::analyser::Analyser;
     use tcl_compiler::analyser::AnalysisResult;
+    use tcl_ide_names::declarations::OriginalDeclarationDocument;
+    use tcl_ide_nav::call_hierarchy::*;
     use tcl_lexer::LineIndex;
-    use tcl_lsp_core::call_hierarchy::*;
-    use tcl_lsp_core::original_declaration::OriginalDeclarationDocument;
     use tcl_lsp_core::original_declaration::OriginalDeclarationRegistry;
 
     fn document<'a>(
@@ -1217,8 +1217,7 @@ mod logical_source_tests {
         let identity = advice.possible_source_items()[0].identity();
         assert!(identity.is_current_in(&docs));
         assert!(!identity.is_current_in(&docs[1..]));
-        let mut missing = a.clone();
-        missing.body_lexer_config = None;
+        let missing = AnalysisResult::default();
         assert!(!identity.is_current_in(&[document(docs[0].uri, consumer, &missing), docs[1]]));
         assert!(!identity.is_current_in(&[document("file:///wrong.tcl", consumer, &a), docs[1]]));
         assert!(!advice.is_current(&[

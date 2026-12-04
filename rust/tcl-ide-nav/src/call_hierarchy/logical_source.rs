@@ -19,8 +19,6 @@
 //! Sealed conditional call source selections and possible-positive publication.
 
 use super::{CallHierarchyItem, LogicalMethodProcedureSelection, logical_method_procedure_at};
-use crate::definition::{LspRange, span_to_range};
-use crate::original_declaration::OriginalDeclarationDocument;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::analyser::types::{
     LogicalSourceMemberDeclaration, LogicalSourceProcedureDeclaration,
@@ -29,6 +27,12 @@ use tcl_compiler::command_binding::{
     OriginalDeclaredSourceBodyFrame, OriginalLogicalAbsoluteCommandCandidate,
     OriginalLogicalCommandCandidates,
 };
+use tcl_ide_model::original_context::{CurrentSourceContext, CurrentSourcePosition};
+use tcl_ide_model::positions::{LspRange, span_to_range};
+use tcl_ide_model::source_structure::{SourceSyntaxCoverage, SourceSyntaxCoverageApplicability};
+use tcl_ide_model::source_walk::FrameWalk;
+use tcl_ide_names::declarations::OriginalDeclarationDocument;
+use tcl_ide_workspace::workspace_index::WorkspaceIndex;
 use tcl_lexer::{LineIndex, NativeWord, SourceImage, Span};
 use tcl_model::class_members::MemberSide;
 use tcl_model::input::ResolvedAnalysisInput;
@@ -53,7 +57,7 @@ pub struct LogicalCallIdentity {
 }
 impl LogicalCallIdentity {
     fn capture(document: OriginalDeclarationDocument<'_>, selected: Selection) -> Option<Self> {
-        crate::original_context::CurrentSourceContext::capture(document.source, document.analysis)?;
+        CurrentSourceContext::capture(document.source, document.analysis)?;
         document
             .analysis
             .allows_retained_logical_declaration_advice()
@@ -87,7 +91,7 @@ impl LogicalCallIdentity {
         if uri != self.uri
             || self.image != SourceImage::document(source)
             || analysis.resolved_input.as_ref() != Some(&self.input)
-            || crate::original_context::CurrentSourceContext::capture(source, analysis).is_none()
+            || CurrentSourceContext::capture(source, analysis).is_none()
             || !analysis.allows_retained_logical_declaration_advice()
         {
             return false;
@@ -418,11 +422,8 @@ impl LogicalCallAdvice {
                     .is_some_and(|document| {
                         snapshot.image == SourceImage::document(document.source)
                             && document.analysis.resolved_input.as_ref() == Some(&snapshot.input)
-                            && crate::original_context::CurrentSourceContext::capture(
-                                document.source,
-                                document.analysis,
-                            )
-                            .is_some()
+                            && CurrentSourceContext::capture(document.source, document.analysis)
+                                .is_some()
                     })
             })
             && self.root.as_ref().is_none_or(|identity| {
@@ -456,9 +457,10 @@ impl LogicalCallAdvice {
                     })
             })
     }
-    // Reference-purpose projection of the retained possible-call subset. Each
-    // extent is the actual head/selector word, not a reported hierarchy range.
-    pub(crate) fn possible_reference_name_targets(&self) -> Option<Vec<(String, Span)>> {
+    /// Possible reference targets in the retained call evidence for the root.
+    /// Each pair identifies the caller URI and its original head or selector span.
+    #[must_use]
+    pub fn possible_reference_name_targets(&self) -> Option<Vec<(String, Span)>> {
         let root = self.root.as_ref()?;
         Some(
             self.occurrences
@@ -491,7 +493,7 @@ struct Inventory<'a> {
     documents: Vec<OriginalDeclarationDocument<'a>>,
     headers: Vec<(LogicalCallIdentity, OriginalDeclarationDocument<'a>)>,
     snapshots: Vec<Snapshot>,
-    index: crate::workspace_index::WorkspaceIndex,
+    index: WorkspaceIndex,
     incomplete: bool,
 }
 impl<'a> Inventory<'a> {
@@ -500,15 +502,12 @@ impl<'a> Inventory<'a> {
             documents: documents.to_vec(),
             headers: Vec::new(),
             snapshots: Vec::new(),
-            index: crate::workspace_index::WorkspaceIndex::default(),
+            index: WorkspaceIndex::default(),
             incomplete: false,
         };
         let mut uris = std::collections::HashSet::new();
         for &document in documents {
-            crate::original_context::CurrentSourceContext::capture(
-                document.source,
-                document.analysis,
-            )?;
+            CurrentSourceContext::capture(document.source, document.analysis)?;
             uris.insert(document.uri).then_some(())?;
             inventory.snapshots.push(Snapshot {
                 uri: document.uri.to_owned(),
@@ -832,18 +831,13 @@ impl<'a> Inventory<'a> {
             {
                 continue;
             }
-            let coverage = crate::source_structure::SourceSyntaxCoverage::capture(
-                document.source,
-                document.analysis,
-            )?;
+            let coverage = SourceSyntaxCoverage::capture(document.source, document.analysis)?;
             self.incomplete |= coverage.applicability(document.source, document.analysis)?
-                == crate::source_structure::SourceSyntaxCoverageApplicability::Incomplete;
-            let walk = crate::source_walk::FrameWalk::new(document.source, document.analysis)?;
+                == SourceSyntaxCoverageApplicability::Incomplete;
+            let walk = FrameWalk::new(document.source, document.analysis)?;
             let mut seen = std::collections::HashSet::new();
             for command in coverage.commands(document.source, document.analysis)? {
-                let Some(words) =
-                    crate::source_walk::FrameWalk::native_words(&walk, document.source, command)
-                else {
+                let Some(words) = FrameWalk::native_words(&walk, document.source, command) else {
                     self.incomplete = true;
                     continue;
                 };
@@ -945,9 +939,9 @@ fn class_member(
     selected.next().is_none().then(|| (first, selector.clone()))
 }
 
-// Shared declaration-only issuance for readonly lens consumers. This does not
-// prepare a call, infer a cursor, or close a source-reference inventory.
-pub(crate) fn declared_logical_source_items(
+/// Issue readonly Logical call items for declarations owned by the selected document.
+#[must_use]
+pub fn declared_logical_source_items(
     selected_uri: &str,
     documents: &[OriginalDeclarationDocument<'_>],
 ) -> Option<Vec<LogicalCallHierarchyItem>> {
@@ -1002,12 +996,8 @@ pub fn prepare_logical_from_inventory(
         .iter()
         .copied()
         .find(|document| document.uri == uri)?;
-    let position = crate::original_context::CurrentSourcePosition::capture(
-        document.source,
-        document.analysis,
-        line,
-        character,
-    )?;
+    let position =
+        CurrentSourcePosition::capture(document.source, document.analysis, line, character)?;
     document
         .analysis
         .allows_retained_logical_declaration_advice()
@@ -1029,17 +1019,12 @@ pub fn prepare_logical_from_inventory(
     }
     let mut preparations = Vec::new();
     if selected.is_empty() {
-        let coverage = crate::source_structure::SourceSyntaxCoverage::capture(
-            document.source,
-            document.analysis,
-        )?;
+        let coverage = SourceSyntaxCoverage::capture(document.source, document.analysis)?;
         inventory.incomplete |= coverage.applicability(document.source, document.analysis)?
-            == crate::source_structure::SourceSyntaxCoverageApplicability::Incomplete;
-        let walk = crate::source_walk::FrameWalk::new(document.source, document.analysis)?;
+            == SourceSyntaxCoverageApplicability::Incomplete;
+        let walk = FrameWalk::new(document.source, document.analysis)?;
         for command in coverage.commands(document.source, document.analysis)? {
-            let Some(words) =
-                crate::source_walk::FrameWalk::native_words(&walk, document.source, command)
-            else {
+            let Some(words) = FrameWalk::native_words(&walk, document.source, command) else {
                 inventory.incomplete = true;
                 continue;
             };

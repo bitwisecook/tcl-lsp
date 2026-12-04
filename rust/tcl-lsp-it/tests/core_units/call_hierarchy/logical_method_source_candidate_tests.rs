@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
-use tcl_lsp_core::call_hierarchy::{outgoing_calls, prepare, unresolved_outgoing_calls};
+use tcl_ide_nav::call_hierarchy::{outgoing_calls, prepare, unresolved_outgoing_calls};
 use tcl_model::input::ResolvedAnalysisInput;
 
 fn analyse(source: &str) -> AnalysisResult {
@@ -36,7 +36,7 @@ fn analyse(source: &str) -> AnalysisResult {
 fn method(
     source: &str,
     analysis: &AnalysisResult,
-) -> tcl_lsp_core::call_hierarchy::CallHierarchyItem {
+) -> tcl_ide_nav::call_hierarchy::CallHierarchyItem {
     let offset = u32::try_from(source.find("method m").unwrap() + "method ".len()).unwrap();
     prepare(source, 0, offset, analysis).remove(0)
 }

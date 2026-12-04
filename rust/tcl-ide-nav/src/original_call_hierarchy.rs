@@ -19,14 +19,22 @@
 //! Readonly call edges from independently current original source declarations.
 
 use crate::call_hierarchy::{CallHierarchyItem, IncomingCall, OutgoingCall};
-use crate::original_declaration::{self, OriginalDeclarationIdentity, OriginalDeclarationRole};
 use std::ops::ControlFlow;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
+use tcl_ide_model::original_context::{CurrentSourceContext, CurrentSourcePosition};
+use tcl_ide_model::positions::span_to_range;
+use tcl_ide_model::source_declaration::{OriginalDeclarationIdentity, OriginalDeclarationRole};
+use tcl_ide_model::source_structure::SourceSyntaxStructure;
+use tcl_ide_model::source_walk::FrameWalk;
+use tcl_ide_names::declarations::{self, original_declarations};
+use tcl_ide_names::variable_queries::original_variable_cursor_retained;
+use tcl_ide_names::{math_function_symbol, method_symbol};
+use tcl_ide_workspace::workspace_index::{CallSite, WorkspaceIndex};
 use tcl_lexer::{LineIndex, Span};
 
 /// Shared independently owned document carrier for readonly call advice.
-pub type OriginalCallDocument<'a> = original_declaration::OriginalDeclarationDocument<'a>;
+pub type OriginalCallDocument<'a> = declarations::OriginalDeclarationDocument<'a>;
 
 /// Render one current readonly source declaration as a hierarchy item.
 #[must_use]
@@ -57,7 +65,7 @@ pub fn item(
             identity.label()
         },
         detail: original_item_detail(identity, document.analysis),
-        range: crate::definition::span_to_range(
+        range: span_to_range(
             document.source,
             &index,
             Span::new(
@@ -65,7 +73,7 @@ pub fn item(
                 body.end().max(identity.span().end()),
             ),
         ),
-        selection_range: crate::definition::span_to_range(document.source, &index, identity.span()),
+        selection_range: span_to_range(document.source, &index, identity.span()),
         identity: Some(identity.clone()),
     })
 }
@@ -105,30 +113,21 @@ pub fn prepare(
     line: u32,
     character: u32,
     documents: &[OriginalCallDocument<'_>],
-    workspace: Option<&crate::workspace_index::WorkspaceIndex>,
+    workspace: Option<&WorkspaceIndex>,
 ) -> Vec<CallHierarchyItem> {
     let Some(document) = documents.iter().find(|doc| doc.uri == uri) else {
         return Vec::new();
     };
-    let Some(position) = crate::original_context::CurrentSourcePosition::capture(
-        document.source,
-        document.analysis,
-        line,
-        character,
-    ) else {
+    let Some(position) =
+        CurrentSourcePosition::capture(document.source, document.analysis, line, character)
+    else {
         return Vec::new();
     };
     let offset = position.offset();
-    if crate::definition::original_variable_cursor_retained(
-        document.source,
-        document.analysis,
-        line,
-        character,
-    ) {
+    if original_variable_cursor_retained(document.source, document.analysis, line, character) {
         return Vec::new();
     }
-    let Some(rows) = original_declaration::declarations(uri, document.source, document.analysis)
-    else {
+    let Some(rows) = original_declarations(uri, document.source, document.analysis) else {
         return Vec::new();
     };
     let mut declarations = rows
@@ -148,16 +147,11 @@ pub fn prepare(
     {
         return items;
     }
-    if crate::definition::original_variable_cursor_retained(
-        document.source,
-        document.analysis,
-        line,
-        character,
-    ) {
+    if original_variable_cursor_retained(document.source, document.analysis, line, character) {
         return Vec::new();
     }
     if let ControlFlow::Break(selected) =
-        crate::math_function_symbol::select_at_offset(document.source, document.analysis, offset)
+        math_function_symbol::select_at_offset(document.source, document.analysis, offset)
     {
         let Some(target) =
             selected.and_then(|selected| math_target(documents, document, selected.occurrence()))
@@ -209,11 +203,11 @@ fn prepare_method_item(
     document: &OriginalCallDocument<'_>,
     position: (u32, u32),
     documents: &[OriginalCallDocument<'_>],
-    workspace: Option<&crate::workspace_index::WorkspaceIndex>,
+    workspace: Option<&WorkspaceIndex>,
 ) -> ControlFlow<Vec<CallHierarchyItem>> {
     let (line, character) = position;
     let ControlFlow::Break(query) =
-        crate::method_symbol::select(document.source, document.analysis, line, character)
+        method_symbol::select(document.source, document.analysis, line, character)
     else {
         return ControlFlow::Continue(());
     };
@@ -222,9 +216,9 @@ fn prepare_method_item(
         return ControlFlow::Break(Vec::new());
     };
     let selected = if let Some(index) = workspace {
-        crate::method_symbol::candidate(index, uri, &query)
+        method_symbol::candidate(index, uri, &query)
     } else {
-        crate::method_symbol::local_candidate(document.source, document.analysis, line, character)
+        method_symbol::local_candidate(document.source, document.analysis, line, character)
     };
     let ControlFlow::Break(Some(candidate)) = selected else {
         return ControlFlow::Break(Vec::new());
@@ -233,7 +227,7 @@ fn prepare_method_item(
         .iter()
         .filter(|owner| candidate.uri().is_empty() || owner.uri == candidate.uri())
         .filter_map(|owner| {
-            crate::original_declaration::member_candidate_identity(
+            declarations::member_candidate_identity(
                 owner.uri,
                 owner.source,
                 owner.analysis,
@@ -278,8 +272,7 @@ fn enclosing(
     document: &OriginalCallDocument<'_>,
     span: Span,
 ) -> Option<OriginalDeclarationIdentity> {
-    let rows =
-        original_declaration::declarations(document.uri, document.source, document.analysis)?;
+    let rows = original_declarations(document.uri, document.source, document.analysis)?;
     rows.into_iter()
         .filter_map(|identity| {
             let body = body_span(&identity, document.analysis)?;
@@ -299,16 +292,13 @@ fn enclosing(
 
 struct OriginalProcedureCalls<'a> {
     document: OriginalCallDocument<'a>,
-    walk: crate::source_walk::FrameWalk<'a>,
+    walk: FrameWalk<'a>,
     commands: Vec<tcl_source::segment::SegmentedCommand>,
 }
 impl<'a> OriginalProcedureCalls<'a> {
     fn capture(document: OriginalCallDocument<'a>) -> Option<Self> {
-        let walk = crate::source_walk::FrameWalk::new(document.source, document.analysis)?;
-        let commands = crate::source_structure::SourceSyntaxStructure::capture_commands(
-            document.source,
-            document.analysis,
-        )?;
+        let walk = FrameWalk::new(document.source, document.analysis)?;
+        let commands = SourceSyntaxStructure::capture_commands(document.source, document.analysis)?;
         Some(Self {
             document,
             walk,
@@ -317,7 +307,7 @@ impl<'a> OriginalProcedureCalls<'a> {
     }
     fn at_cursor(&self, cursor: u32) -> Option<&tcl_source::segment::SegmentedCommand> {
         let mut selected = self.commands.iter().filter(|command| {
-            crate::source_walk::FrameWalk::native_words(&self.walk, self.document.source, command)
+            FrameWalk::native_words(&self.walk, self.document.source, command)
                 .and_then(|words| words.first().map(tcl_lexer::NativeWord::span))
                 .is_some_and(|span| span.start() <= cursor && cursor < span.end())
         });
@@ -336,11 +326,7 @@ impl<'a> OriginalProcedureCalls<'a> {
         });
         let command = commands.next()?;
         commands.all(|other| other == command).then_some(())?;
-        Some(crate::source_walk::FrameWalk::tokens(
-            &self.walk,
-            self.document.source,
-            command,
-        ))
+        Some(FrameWalk::tokens(&self.walk, self.document.source, command))
     }
 }
 
@@ -361,7 +347,7 @@ fn procedure_target(
         return None;
     }
     for document in documents {
-        crate::original_context::CurrentSourceContext::capture(document.source, document.analysis)?;
+        CurrentSourceContext::capture(document.source, document.analysis)?;
     }
     let (Some(input), Some(lookup)) =
         (&invocation.original_name_input, &invocation.original_lookup)
@@ -440,7 +426,7 @@ fn imported_procedure_target(
     documents: &[OriginalCallDocument<'_>],
     consumer: &OriginalCallDocument<'_>,
     invocation: &tcl_compiler::signature_scan::types::SignatureCommandInvocation,
-    workspace: &crate::workspace_index::WorkspaceIndex,
+    workspace: &WorkspaceIndex,
 ) -> Option<OriginalDeclarationIdentity> {
     if invocation.resolved_command_reference.is_some() {
         return None;
@@ -451,7 +437,7 @@ fn imported_procedure_target(
     let target = workspace.resolve_wildcard_import(
         &invocation.name,
         &invocation.resolution_candidates,
-        crate::workspace_index::CallSite {
+        CallSite {
             uri: consumer.uri,
             at: invocation.range.start(),
             enclosing_body: row.enclosing_body,
@@ -490,7 +476,7 @@ fn resolved_procedure_target(
             .analysis
             .original_procedure_declarations()
             .filter_map(move |row| {
-                original_declaration::invocation_targets_declaration_in(
+                declarations::invocation_targets_declaration_in(
                     consumer.source,
                     consumer.analysis,
                     document.source,
@@ -524,7 +510,7 @@ fn math_target(
             .analysis
             .original_procedure_declarations()
             .filter_map(move |declaration| {
-                original_declaration::math_function_targets_declaration_in(
+                declarations::math_function_targets_declaration_in(
                     consumer.source,
                     consumer.analysis,
                     owner.source,
@@ -648,7 +634,7 @@ fn source_self_method_edges(
 
 fn edges(
     documents: &[OriginalCallDocument<'_>],
-    workspace: Option<&crate::workspace_index::WorkspaceIndex>,
+    workspace: Option<&WorkspaceIndex>,
 ) -> Vec<(
     OriginalDeclarationIdentity,
     OriginalDeclarationIdentity,
@@ -656,9 +642,7 @@ fn edges(
 )> {
     let mut edges = Vec::new();
     for document in documents {
-        if original_declaration::declarations(document.uri, document.source, document.analysis)
-            .is_none()
-        {
+        if original_declarations(document.uri, document.source, document.analysis).is_none() {
             continue;
         }
         let calls = OriginalProcedureCalls::capture(*document);
@@ -685,10 +669,9 @@ fn edges(
                 edges.push(edge);
             }
         }
-        for occurrence in
-            crate::math_function_symbol::occurrences(document.source, document.analysis)
-                .into_iter()
-                .flatten()
+        for occurrence in math_function_symbol::occurrences(document.source, document.analysis)
+            .into_iter()
+            .flatten()
         {
             let Some(target) = math_target(documents, document, &occurrence) else {
                 continue;
@@ -701,14 +684,14 @@ fn edges(
                 edges.push(edge);
             }
         }
-        for query in crate::method_symbol::source_queries(document.analysis) {
+        for query in method_symbol::source_queries(document.analysis) {
             if query.is_declaration() {
                 continue;
             }
             let selected = if let Some(index) = workspace {
-                crate::method_symbol::candidate(index, document.uri, &query)
+                method_symbol::candidate(index, document.uri, &query)
             } else {
-                crate::method_symbol::candidate_for_analysis(document.analysis, &query)
+                method_symbol::candidate_for_analysis(document.analysis, &query)
             };
             let ControlFlow::Break(Some(candidate)) = selected else {
                 continue;
@@ -717,7 +700,7 @@ fn edges(
                 .iter()
                 .filter(|owner| candidate.uri().is_empty() || owner.uri == candidate.uri())
                 .filter_map(|owner| {
-                    crate::original_declaration::member_candidate_identity(
+                    declarations::member_candidate_identity(
                         owner.uri,
                         owner.source,
                         owner.analysis,
@@ -747,7 +730,7 @@ fn edges(
 // plain edge set.
 fn hierarchy_edges(
     documents: &[OriginalCallDocument<'_>],
-    workspace: Option<&crate::workspace_index::WorkspaceIndex>,
+    workspace: Option<&WorkspaceIndex>,
 ) -> Vec<(
     OriginalDeclarationIdentity,
     OriginalDeclarationIdentity,
@@ -770,7 +753,7 @@ fn hierarchy_edges(
 pub fn incoming(
     target: &OriginalDeclarationIdentity,
     documents: &[OriginalCallDocument<'_>],
-    workspace: Option<&crate::workspace_index::WorkspaceIndex>,
+    workspace: Option<&WorkspaceIndex>,
 ) -> Vec<(String, IncomingCall)> {
     if !documents
         .iter()
@@ -802,7 +785,7 @@ pub fn incoming(
                     from: item(&caller, document)?,
                     from_ranges: spans
                         .into_iter()
-                        .map(|span| crate::definition::span_to_range(document.source, &index, span))
+                        .map(|span| span_to_range(document.source, &index, span))
                         .collect(),
                 },
             ))
@@ -815,7 +798,7 @@ pub fn incoming(
 pub fn outgoing(
     caller: &OriginalDeclarationIdentity,
     documents: &[OriginalCallDocument<'_>],
-    workspace: Option<&crate::workspace_index::WorkspaceIndex>,
+    workspace: Option<&WorkspaceIndex>,
 ) -> Vec<(String, OutgoingCall)> {
     let Some(consumer) = documents
         .iter()
@@ -847,7 +830,7 @@ pub fn outgoing(
                     to: item(&target, document)?,
                     from_ranges: spans
                         .into_iter()
-                        .map(|span| crate::definition::span_to_range(consumer.source, &index, span))
+                        .map(|span| span_to_range(consumer.source, &index, span))
                         .collect(),
                 },
             ))
@@ -861,7 +844,7 @@ pub fn outgoing(
 pub fn references(
     identity: &OriginalDeclarationIdentity,
     documents: &[OriginalCallDocument<'_>],
-    workspace: Option<&crate::workspace_index::WorkspaceIndex>,
+    workspace: Option<&WorkspaceIndex>,
 ) -> Vec<(String, Span)> {
     let Some(owner) = documents
         .iter()
@@ -872,11 +855,9 @@ pub fn references(
     let duplicate_owner = documents
         .iter()
         .filter(|document| {
-            let Some(rows) = original_declaration::declarations(
-                document.uri,
-                document.source,
-                document.analysis,
-            ) else {
+            let Some(rows) =
+                original_declarations(document.uri, document.source, document.analysis)
+            else {
                 return false;
             };
             rows.iter().any(|row| {
@@ -908,7 +889,7 @@ pub fn references(
                     }
                 }
                 for occurrence in
-                    crate::math_function_symbol::occurrences(document.source, document.analysis)
+                    math_function_symbol::occurrences(document.source, document.analysis)
                         .into_iter()
                         .flatten()
                 {
@@ -924,7 +905,7 @@ pub fn references(
             };
             for document in documents {
                 for invocation in &document.analysis.command_invocations {
-                    if original_declaration::invocation_targets_declaration_in(
+                    if declarations::invocation_targets_declaration_in(
                         document.source,
                         document.analysis,
                         owner.source,

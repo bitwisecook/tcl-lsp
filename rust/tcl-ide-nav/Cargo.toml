@@ -20,6 +20,7 @@ tcl-core-types = { path = "../tcl-core-types" }
 tcl-dialect = { path = "../tcl-dialect" }
 tcl-ide-model = { path = "../tcl-ide-model" }
 tcl-ide-names = { path = "../tcl-ide-names" }
+tcl-ide-workspace = { path = "../tcl-ide-workspace" }
 tcl-lexer = { path = "../tcl-lexer" }
 tcl-model = { path = "../tcl-model" }
 tcl-names = { path = "../tcl-names" }
