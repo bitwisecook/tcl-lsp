@@ -26,8 +26,6 @@ use tcl_lexer::{LexerConfig, SourceImage, SourceMap, Token};
 
 use super::CommandBindingRealm;
 use crate::command_binding::ir::CommandTokens;
-#[cfg(debug_assertions)]
-use crate::command_binding::ir_facts::CommandTokensBinding;
 
 const MAX_RETAINED_COMMANDS: usize = 65_536;
 
@@ -157,6 +155,8 @@ impl CommandBindingRealm {
             self.stamp_original_tokens(&mut tokens);
             #[cfg(debug_assertions)]
             if let Some(started) = started {
+                use crate::command_binding::ir_facts::CommandTokensBinding;
+
                 eprintln!(
                     "ANALYSER_TOKEN_PREPARE bytes={} site={offset} ms={} nested={}",
                     image.bytes().len(),

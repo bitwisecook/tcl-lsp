@@ -30,8 +30,6 @@ use super::{
 #[cfg(any(test, debug_assertions))]
 use super::{original_command_table, root_owner_work};
 #[cfg(any(test, debug_assertions))]
-use crate::command_binding::SourceOriginProjection;
-#[cfg(any(test, debug_assertions))]
 use std::collections::HashSet;
 use std::hash::Hash;
 use std::sync::{Arc, Mutex, OnceLock};
@@ -225,6 +223,8 @@ fn trace_source_analysis(
     source_len: usize,
     bindings: &SourceCommandBindings,
 ) {
+    use crate::command_binding::SourceOriginProjection;
+
     if let Some(start) = start {
         root_owner_work::report(stage);
         eprintln!(
