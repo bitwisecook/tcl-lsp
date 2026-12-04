@@ -22,13 +22,9 @@ pub use tcl_ide_model::positions::{LspRange, span_to_range};
 pub(crate) use tcl_ide_model::positions::{byte_offset_at, utf16_col_to_char_col};
 
 mod command_heads;
-#[cfg(test)]
-mod method_receivers;
 mod variables;
 
 pub use command_heads::{OriginalAutoloadRequest, original_autoload_request_at};
-#[cfg(test)]
-pub(crate) use method_receivers::instance_method_at_cursor;
 pub use tcl_ide_names::call_resolution::{
     CallResolution, ProgramExports, command_head_and_namespace_at, forced_import_shadows_call,
     indirection_pending_at, program_forced_import_abstains,
@@ -58,9 +54,3 @@ pub(crate) use variables::{
 pub use variables::{
     original_variable_cursor_retained, original_variable_occurrence_at, qualified_variable_cell_at,
 };
-
-#[cfg(test)]
-mod tests;
-
-#[cfg(test)]
-mod configured_receiver_head_tests;

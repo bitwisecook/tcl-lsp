@@ -29,21 +29,3 @@ pub use tcl_ide_assist::hover::{
 pub(crate) use tcl_ide_assist::hover::{
     original_source_procedure_hover, source_documentation_region_owns_cursor,
 };
-
-#[cfg(test)]
-pub(crate) fn word_char_bounds(chars: &[char], col: usize) -> Option<(usize, usize)> {
-    use tcl_ide_model::positions::{utf16_col_to_char_col, utf16_len};
-
-    let prefix: String = chars[..col.min(chars.len())].iter().collect();
-    let mut line: String = chars.iter().collect();
-    // The standalone method test accepts a caret at the end of the word.
-    line.push(' ');
-    let (_, start, end) = find_word_span_at_position(&line, 0, utf16_len(&prefix))?;
-    let mut start = utf16_col_to_char_col(&line, start);
-    // Recover the raw word when the rename-oriented query trims a computed tail.
-    if start >= 3 && matches!(chars[start - 3], '}' | ']') && chars[start - 2..start] == [':', ':']
-    {
-        start -= 2;
-    }
-    Some((start, utf16_col_to_char_col(&line, end)))
-}

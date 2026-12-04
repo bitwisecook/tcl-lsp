@@ -16,37 +16,62 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! The receiver and method word at the cursor, and `next`/`nextto` targets.
+//! Current receiver syntax and navigation through the public providers.
 
-use super::*;
+use std::sync::Arc;
+use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_ide_names::method_receivers::original_instance_method_at_cursor;
+use tcl_lexer::LexerConfig;
+use tcl_model::input::ResolvedAnalysisInput;
+use tcl_registry::model::ingress::{profile_for_dialect, static_context_for_profile};
+
+fn analyse(source: &str, config: LexerConfig) -> AnalysisResult {
+    crate::install_surfaces();
+    let profile = profile_for_dialect("tcl");
+    let registry = Arc::new(static_context_for_profile(profile).clone());
+    let input = ResolvedAnalysisInput::new(profile, profile, registry, config);
+    Analyser::new()
+        .with_resolved_input(input)
+        .analyse(source, profile.name)
+}
+
+fn receiver_at(
+    source: &str,
+    line: u32,
+    character: u32,
+    config: LexerConfig,
+) -> Option<(String, String, bool)> {
+    let analysis = analyse(source, config);
+    original_instance_method_at_cursor(source, &analysis, line, character)
+}
 
 #[test]
 fn instance_method_at_cursor_detects_dollar_head() {
     let src = "$d bark\n";
-    let got = instance_method_at_cursor(src, 0, 4, tcl_lexer::LexerConfig::default());
+    let got = receiver_at(src, 0, 4, tcl_lexer::LexerConfig::default());
     assert_eq!(got, Some(("d".to_string(), "bark".to_string(), true)));
 }
 
 #[test]
 fn instance_method_var_decoration_vectors_keep_unclosed_braces() {
     assert_eq!(
-        instance_method_at_cursor("${x} bark\n", 0, 5, tcl_lexer::LexerConfig::default()),
+        receiver_at("${x} bark\n", 0, 5, tcl_lexer::LexerConfig::default()),
         Some(("x".to_string(), "bark".to_string(), true))
     );
     assert_eq!(
-        instance_method_at_cursor("$x bark\n", 0, 3, tcl_lexer::LexerConfig::default()),
+        receiver_at("$x bark\n", 0, 3, tcl_lexer::LexerConfig::default()),
         Some(("x".to_string(), "bark".to_string(), true))
     );
     assert_eq!(
-        instance_method_at_cursor("$arr(idx) bark\n", 0, 10, tcl_lexer::LexerConfig::default()),
+        receiver_at("$arr(idx) bark\n", 0, 10, tcl_lexer::LexerConfig::default()),
         Some(("arr(idx)".to_string(), "bark".to_string(), true))
     );
     assert_eq!(
-        instance_method_at_cursor("$::a:::b bark\n", 0, 9, tcl_lexer::LexerConfig::default()),
+        receiver_at("$::a:::b bark\n", 0, 9, tcl_lexer::LexerConfig::default()),
         Some(("::a:::b".to_string(), "bark".to_string(), true))
     );
     assert_eq!(
-        instance_method_at_cursor("$foo::: bark\n", 0, 9, tcl_lexer::LexerConfig::default()),
+        receiver_at("$foo::: bark\n", 0, 9, tcl_lexer::LexerConfig::default()),
         Some(("foo:::".to_string(), "bark".to_string(), true))
     );
     // The malformed source is tokenised before this feature sees it;
@@ -62,7 +87,7 @@ fn instance_method_at_cursor_reports_bare_head_as_non_dollar() {
     // class is decided later by `logical_receiver_candidate_at`.
     let src = "foo bark\n";
     assert_eq!(
-        instance_method_at_cursor(src, 0, 5, tcl_lexer::LexerConfig::default()),
+        receiver_at(src, 0, 5, tcl_lexer::LexerConfig::default()),
         Some(("foo".to_string(), "bark".to_string(), false))
     );
 }
@@ -77,7 +102,7 @@ fn instance_method_at_cursor_extracts_a_substituted_head_verbatim() {
     // same-object dispatch spelling.
     let src = "[x] bark\n";
     assert_eq!(
-        instance_method_at_cursor(src, 0, 5, tcl_lexer::LexerConfig::default()),
+        receiver_at(src, 0, 5, tcl_lexer::LexerConfig::default()),
         Some(("[x]".to_string(), "bark".to_string(), false))
     );
 }
@@ -89,21 +114,16 @@ fn instance_method_at_cursor_extracts_a_self_receiver_head_with_brackets_intact(
     // `original_internal_dispatch`) requires them.
     let src = "[self] mrun\n";
     assert_eq!(
-        instance_method_at_cursor(src, 0, 8, tcl_lexer::LexerConfig::default()),
+        receiver_at(src, 0, 8, tcl_lexer::LexerConfig::default()),
         Some(("[self]".to_string(), "mrun".to_string(), false))
     );
 }
 
 #[test]
 fn instance_method_at_cursor_still_rejects_a_malformed_bracket_head() {
-    // A stray, unmatched `]` with no opening `[` in scope is not a
-    // well-formed command substitution and not a bare identifier
-    // either, so it is rejected.
-    let src = "x] bark\n";
-    assert_eq!(
-        instance_method_at_cursor(src, 0, 4, tcl_lexer::LexerConfig::default()),
-        None
-    );
+    let source = "x] bark\n";
+    let analysis = analyse(source, LexerConfig::default());
+    assert!(tcl_ide_nav::definition::definition(source, 0, 4, &analysis).is_empty());
 }
 
 // Method names with non-identifier characters.
@@ -115,7 +135,7 @@ fn instance_method_at_cursor_keeps_a_hyphenated_method_name_whole() {
     // TP — `-` is part of the method word, not a boundary.
     let src = "$d with-dash\n";
     assert_eq!(
-        instance_method_at_cursor(src, 0, 8, tcl_lexer::LexerConfig::default()),
+        receiver_at(src, 0, 8, tcl_lexer::LexerConfig::default()),
         Some(("d".to_string(), "with-dash".to_string(), true))
     );
 }
@@ -125,7 +145,7 @@ fn instance_method_at_cursor_keeps_an_angle_bracketed_method_name_whole() {
     // TP — the TIP 558 property-accessor shape, cursor inside the name.
     let src = "my <ReadProp-colour>\n";
     assert_eq!(
-        instance_method_at_cursor(src, 0, 8, tcl_lexer::LexerConfig::default()),
+        receiver_at(src, 0, 8, tcl_lexer::LexerConfig::default()),
         Some(("my".to_string(), "<ReadProp-colour>".to_string(), false))
     );
 }
@@ -135,7 +155,7 @@ fn instance_method_at_cursor_keeps_a_dotted_method_name_whole() {
     // TP — `method a.b` dispatches in real Tcl; `.` is not a boundary.
     let src = "$d a.b\n";
     assert_eq!(
-        instance_method_at_cursor(src, 0, 4, tcl_lexer::LexerConfig::default()),
+        receiver_at(src, 0, 4, tcl_lexer::LexerConfig::default()),
         Some(("d".to_string(), "a.b".to_string(), true))
     );
 }
@@ -146,11 +166,11 @@ fn instance_method_at_cursor_rejects_subtraction_in_an_expression() {
     // head slice is a bare `$`, so nothing dispatches.
     let src = "expr {$x-1}\n";
     assert_eq!(
-        instance_method_at_cursor(src, 0, 8, tcl_lexer::LexerConfig::default()),
+        receiver_at(src, 0, 8, tcl_lexer::LexerConfig::default()),
         None
     );
     assert_eq!(
-        instance_method_at_cursor(src, 0, 9, tcl_lexer::LexerConfig::default()),
+        receiver_at(src, 0, 9, tcl_lexer::LexerConfig::default()),
         None
     );
 }
@@ -161,7 +181,57 @@ fn instance_method_at_cursor_rejects_a_bare_comparison_operator() {
     // the word carries no alphanumeric content.
     let src = "expr {$a < $b}\n";
     assert_eq!(
-        instance_method_at_cursor(src, 0, 9, tcl_lexer::LexerConfig::default()),
+        receiver_at(src, 0, 9, tcl_lexer::LexerConfig::default()),
         None
     );
+}
+
+#[test]
+fn configured_method_heads_require_the_whole_variable_operand() {
+    // naming.core.original-source-instance-completion
+    // docs/design/analysis/name-resolution-proofs/core-original-source-instance-completion.md
+    let method = |head: &str, config| {
+        let source = format!("{head} longMethod\n");
+        let character = u32::try_from(
+            source[..source.find("longMethod").unwrap()]
+                .encode_utf16()
+                .count(),
+        )
+        .unwrap();
+        receiver_at(&source, 0, character, config)
+    };
+    let first = tcl_lexer::LexerConfig {
+        braced_var: tcl_dialect::BracedVarStyle::FirstClose,
+        ..tcl_lexer::LexerConfig::default()
+    };
+    let mut nested = first;
+    nested.braced_var = tcl_dialect::BracedVarStyle::Tcl9Nesting;
+    for config in [first, nested] {
+        assert_eq!(
+            method("${箱}", config),
+            Some(("箱".to_owned(), "longMethod".to_owned(), true))
+        );
+        assert_eq!(
+            method("$arr(k)", config),
+            Some(("arr(k)".to_owned(), "longMethod".to_owned(), true))
+        );
+        for head in ["${x}suffix", "$x-suffix", "${x}[suffix]", "${x", "$箱"] {
+            assert!(method(head, config).is_none(), "{head}");
+        }
+    }
+    assert_eq!(
+        method("${a{b}c}", nested),
+        Some(("a{b}c".to_owned(), "longMethod".to_owned(), true))
+    );
+    assert!(method("${a{b}c}", first).is_none());
+    assert_eq!(
+        method("${a{b}", first),
+        Some(("a{b".to_owned(), "longMethod".to_owned(), true))
+    );
+    assert!(method("${a{b}", nested).is_none());
+    assert_eq!(
+        method(r"${a\}b}", nested),
+        Some((r"a\}b".to_owned(), "longMethod".to_owned(), true)),
+    );
+    assert!(method(r"${a\}b}", first).is_none());
 }

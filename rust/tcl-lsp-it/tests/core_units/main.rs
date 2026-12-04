@@ -36,6 +36,7 @@ mod conditional_user_signature_transport_controls;
 mod declaration;
 mod declaration_outline;
 mod definition;
+mod definition_receiver_contracts;
 mod diagnostic_policy;
 mod diagnostic_report;
 mod diagnostic_subject;

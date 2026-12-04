@@ -7446,6 +7446,7 @@ dependencies = [
  "tcl-ide-format",
  "tcl-ide-model",
  "tcl-ide-names",
+ "tcl-ide-nav",
  "tcl-ide-sslictcl",
  "tcl-ide-workspace",
  "tcl-irules",
