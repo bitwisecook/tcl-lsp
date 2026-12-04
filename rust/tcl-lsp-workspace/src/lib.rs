@@ -18,16 +18,23 @@
 
 //! Workspace source discovery and bounded scan workers.
 
+// Scan tasks carry the compiler's nested analysis and source-evidence types.
+#![recursion_limit = "256"]
+
 pub mod pack_configuration;
 pub mod pack_publication;
 pub mod pack_registrations;
 pub mod package_database;
+mod scan_analysis;
 mod scan_candidates;
 mod scan_tasks;
 pub mod source_graph;
 pub mod studio_source;
 pub mod watched_files;
 
+pub use scan_analysis::{
+    ScannedDocument, WorkspaceScanCandidate, WorkspaceScanUnavailable, WorkspaceScanWorker,
+};
 pub use scan_candidates::collect_tcl_files;
 pub use scan_tasks::WorkspaceScanTaskWindow;
 

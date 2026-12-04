@@ -19,10 +19,8 @@
 //! The workspace beyond open documents: folder scans, disk reindexing, watched files, libraries and project-wide facts.
 
 use std::collections::{HashMap, HashSet};
-use std::path::PathBuf;
 use std::sync::Arc;
 
-use tcl_compiler::analyser::AnalysisResult;
 use tcl_ide_workspace::workspace_index as core_workspace_index;
 use tokio::sync::Mutex;
 use tower_lsp_server::ls_types::Uri;
@@ -30,9 +28,6 @@ use tower_lsp_server::ls_types::Uri;
 use super::diagnostics::DiagSlot;
 use super::tracked_locks::{TrackedMutex, TrackedRwLock};
 use crate::documents::DocumentStore;
-use crate::source_publication::AdmittedDiskBatch;
-use crate::vfs;
-use crate::{FreshAnalysisDriver, FreshAnalysisSeed};
 
 mod class_factories;
 mod disk_reindex;
@@ -67,30 +62,6 @@ pub(super) struct ScanAnalysisInputs {
     pub(super) document_dialect_overrides: Arc<HashMap<String, String>>,
     pub(super) folder_dialects: Vec<(Uri, String)>,
     pub(super) default_dialect: String,
-}
-
-pub(super) struct ScannedDocument {
-    pub(super) uri: Uri,
-    pub(super) text: String,
-    pub(super) dialect: String,
-    pub(super) expected_analyser_inputs_epoch: Option<u64>,
-    pub(super) expected_class_factory_generation: Option<u64>,
-    pub(super) seed: FreshAnalysisSeed,
-}
-
-impl ScannedDocument {
-    fn into_index_row(self) -> (Uri, String, String, AnalysisResult) {
-        let analysis = match self.seed.analysis.analysis_context_unavailable.as_ref() {
-            Some(miss) => {
-                let mut result = AnalysisResult::default();
-                result.dialect.clone_from(&self.dialect);
-                result.analysis_context_unavailable = Some(miss.clone());
-                result
-            }
-            None => self.seed.analysis.as_ref().clone(),
-        };
-        (self.uri, self.text, self.dialect, analysis)
-    }
 }
 
 /// The handles [`sync_cross_file_evidence`] needs, cloned off a [`DiagInputs`]
@@ -134,24 +105,4 @@ pub(super) struct RoundReschedule<'a> {
     /// The document driving this pass; [`reschedule_peers`] skips it, because
     /// its own worker decides separately whether to re-run it.
     self_uri: &'a Uri,
-}
-
-struct WorkspaceScanWorker {
-    pub(super) permit: tokio::sync::OwnedSemaphorePermit,
-    pub(super) open: Arc<HashSet<Uri>>,
-    pub(super) uri: Uri,
-    pub(super) driver: Box<FreshAnalysisDriver>,
-    pub(super) store: Arc<dyn vfs::SourceStore>,
-    pub(super) path: PathBuf,
-    scan_analyser_inputs_epoch: u64,
-    scan_class_factory_generation: u64,
-    pub(super) document_dialect_overrides: Arc<HashMap<String, String>>,
-    pub(super) folder_dialects: Arc<Vec<(Uri, String)>>,
-    pub(super) default_dialect: String,
-}
-
-struct PublishedWorkspaceScanBatch {
-    batch: AdmittedDiskBatch,
-    published: HashSet<Uri>,
-    pub(super) rows: Vec<(Uri, String, String, AnalysisResult)>,
 }

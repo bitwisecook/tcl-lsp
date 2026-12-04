@@ -7,10 +7,13 @@ on:
       - .github/workflows/manual-lsp-handler-custody.yml
       - rust/tcl-lsp-diagnostics/src/pack_notices.rs
       - rust/tcl-lsp-documents/src/reads.rs
+      - rust/tcl-lsp-navigation/src/document_features.rs
       - rust/tcl-lsp-navigation/src/document_ranges.rs
       - rust/tcl-lsp-session/src/folder_settings.rs
       - rust/tcl-lsp-session/src/request_admission.rs
       - rust/tcl-lsp-session/src/source_publication.rs
+      - rust/tcl-lsp-workspace/src/lib.rs
+      - rust/tcl-lsp-workspace/src/scan_analysis.rs
       - docs/work/name-handling/ownership/walkers.tsv
       - deny.toml
 
@@ -116,6 +119,8 @@ jobs:
           source scripts/dev/agent-build-env.sh
           cargo test --locked -p tcl-lsp-workspace --lib source_graph \
             2>&1 | tee "$RUNNER_TEMP/handler-test/workspace-source-graph.log"
+          cargo test --locked -p tcl-lsp-workspace --test scan_tasks \
+            2>&1 | tee "$RUNNER_TEMP/handler-test/workspace-scan-candidates.log"
       - name: Check navigation response contracts
         if: always()
         run: |
@@ -134,6 +139,8 @@ jobs:
             2>&1 | tee "$RUNNER_TEMP/handler-test/selection-range.log"
           cargo test --locked -p tcl-lsp-server --test e2e navigation_extras \
             2>&1 | tee "$RUNNER_TEMP/handler-test/linked-editing.log"
+          cargo test --locked -p tcl-lsp-server --test e2e structure \
+            2>&1 | tee "$RUNNER_TEMP/handler-test/document-structure.log"
           cargo test --locked -p tcl-lsp-server --lib transport_liveness \
             2>&1 | tee "$RUNNER_TEMP/handler-test/request-admission.log"
       - name: Check pack extension advertisements through the client

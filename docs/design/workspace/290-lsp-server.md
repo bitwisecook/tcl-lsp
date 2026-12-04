@@ -545,3 +545,8 @@ joint cache validation and much of the request and worker scheduling.
 The source census at `17c0ff9a0` counts 51,087 lines across server Rust
 paths without `test` in their names and 115 paths with inherent
 `Backend` methods. [Handler handover](../../work/name-handling/handover/290/README.md)
+
+Workspace owns candidate dispatch, decoding, analysis and coverage
+classification for its bounded scan. The host still checks final
+publication currency and announces readiness.
+[Scan handover](../../work/name-handling/handover/290/README.md#workspace-scan-candidate-custody-on-4-december-2026)

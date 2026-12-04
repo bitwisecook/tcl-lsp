@@ -1005,6 +1005,33 @@ and reported the three inherited opt-ins. The 47 failing names are
 identical at `1a63110b` and `2e1941cd`.
 [Database archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47407228786/artifacts/15881863040)
 
+The hosted Core suite at the same revision passed 4,230 cases and failed
+1,017. The ordinary `core_units` process hit the stack abort in item 598.
+Its complete same-revision 16 MiB stack run supplies this inventory.
+The failing names match `1a63110b` exactly. Against `2e1941cd` there
+are 20 additions covered by items 566 and 574–581, and one cleared name.
+[Core archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47407228786/artifacts/15884090532)
+
+The hosted Server suite at `413634392` passed 238 cases and failed 42.
+It adds six failing names and clears one against `1a63110b`, and adds
+five and clears three against `2e1941cd`. Items 556/561, 595, 597, 601,
+616 and 640 cover the additions. At this revision the SpecTcl reload
+case stopped at the earlier diagnostic pull, where it still saw W123.
+[Server archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47407228786/artifacts/15884164082)
+
+The browser release at `413634392` built successfully. It loaded
+all eight shipped packs, ran the supplied hook before and after
+the edit, and found the auto-loaded implementation. Its protocol run
+then reached item 587. The editor run reproduced the two cross-file
+checks in item 588 and the two diagnostics checks in item 592.
+[Browser archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47407229062/artifacts/15883536208)
+
+The WASI release at `413634392` passed all 27 unit cases and 12
+exit-with-EOF repetitions. Both lifecycle module checksums matched
+before and after the run. The supplied hook answered the edited
+buffer, and the protocol run reached the same item 587 failure.
+[WASI archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47407229062/artifacts/15883841789)
+
 ## Document-local provider requests on 4 December 2026
 
 At `ecbc505ee`, Documents owns the live revision wait, admitted
@@ -1021,6 +1048,15 @@ and analysis for that snapshot. Selection ranges keep one result per
 requested position, including a zero-width result for an empty chain.
 Linked editing keeps the original command rename admission check.
 The native verification covers both requests and transport admission.
+The first build reported the shared read's missing `Send + Sync`
+bounds and the moved navigation crate's trait recursion limit.
+`4294c1427` restores those compile requirements.
+
+Navigation also uses the shared document request services and the
+session's tracked queries to handle folding ranges and document
+symbols. It preserves the BIG-IP worker, the declaration outline
+selected by the current registry and the direct fallback when a
+Tcl memo is unavailable.
 
 ## Folder settings and pack diagnostic custody on 4 December 2026
 
@@ -1044,6 +1080,18 @@ handler edges. The folder grammar ledger follows the moved code.
 The transport still owns source admission and several shared
 transactions. The non-test-named server Rust paths total 51,087
 lines, with 115 paths containing inherent `Backend` methods.
+
+## Workspace scan candidate custody on 4 December 2026
+
+Workspace dispatches each scan candidate using the captured settings
+and source admission. It holds the candidate's semaphore permit
+through the blocking read and analysis, normalises line endings
+through the existing lexer helper, and distinguishes confirmed
+absence from incomplete coverage. It also converts admitted
+analysis into the row used by publication. The host still captures
+the discovery inputs and guards final publication and scan readiness.
+The moved scan uses the existing lexer dependency already present
+in each host's normal dependency tree.
 
 ## Local release measurements on 4 December 2026
 

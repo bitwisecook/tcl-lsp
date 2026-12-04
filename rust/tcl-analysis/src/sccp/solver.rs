@@ -662,7 +662,7 @@ pub(super) struct ExistenceRun {
     through: HashMap<BlockId, Vec<Existence>>,
     /// The fact each SSA version is established with.
     versions: HashMap<ValueKey, Existence>,
-    /// The fact each statement finds at each place it reads.
+    /// The fact each statement finds at each place it reads or writes.
     reads: HashMap<(BlockId, u32, Symbol), Existence>,
     /// The slots past the SSA's symbols: each place only an existence
     /// query names, which the run carries like any other.
@@ -681,7 +681,7 @@ pub(super) struct ExistenceRun {
 
 /// What the existence rung leaves in the run's result: the fact each SSA
 /// version is established with, the fact each statement finds at each place
-/// it reads, each block's exit, the block-qualified facts, the places only
+/// it reads or writes, each block's exit, the block-qualified facts, the places only
 /// an existence query names and the existence guards. Its guarded edges'
 /// refinements join the run's before the sweep ([`ordered_refinements`]).
 #[derive(Default)]

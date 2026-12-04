@@ -1408,12 +1408,19 @@ computes it inside the fixed point (`ExistenceRun` in
 any other proven condition, and W210's read-after-`unset` and W213's
 `unset`-of-a-killed-version read it (`FunctionUnit::existence`).
 
-Planned (plan item 626): the solver records existence only for places a
-statement reads. Deletion needs it for written places and their array bases
-too: `set x(k) 1` raises when `x` is a scalar, so O109 may delete it only when
-the base is unbound or an array (#2620). O109, O126 and O108 share one
-deletion proof, which also keeps the last command of a body whose result
-escapes (`proc p {} {set x 1}`).
+The solver records the fact each statement finds at every place it reads
+or writes, an element write's array included
+(`SccpResult::existence_before`). O109, O126 and O108 delete through one
+proof (`RaiseProof::permits_deletion` in
+`rust/tcl-compiler/src/optimiser/elimination.rs`), which reads the written
+place's fact as well as the read places': `set x(k) 1` raises when `x` is a
+scalar and `set x 1` when it is an array, so a store is deleted only where
+its place is unbound or bound as the kind it writes; a may-bound place or an
+`Either` kind keeps it (#2620). The same proof keeps the last command of a
+body whose result escapes (`proc p {} {set x 1}`, an `if` arm or `try` body
+in that position). An array the function names only through its elements is
+keyed by the frame's activation; such a cell enters the frame as a local. Still open (plan item
+626): the place-observer guards live beside the proof rather than in it.
 
 **The lattice.** Per place, per SSA version of the binding:
 
