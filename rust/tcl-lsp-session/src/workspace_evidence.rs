@@ -106,7 +106,7 @@ pub fn replace_workspace_declared_commands(
         .collect::<Vec<_>>();
     providers.sort_by(|(left, _), (right, _)| left.as_str().cmp(right.as_str()));
     let mut changed = Vec::new();
-    for (uri, &file) in db_files.iter() {
+    for (uri, &file) in db_files {
         let want = tcl_lsp_db::merged_workspace_procedure_declarations(
             db,
             providers
@@ -157,7 +157,7 @@ pub fn replace_workspace_source_modules(
         })
         .collect();
     let mut changed = Vec::new();
-    for (uri, &file) in db_files.iter() {
+    for (uri, &file) in db_files {
         let modules = providers
             .iter()
             .filter(|(owner, _)| owner != uri)
@@ -182,7 +182,7 @@ pub fn replace_workspace_subclass_methods(
     full: &SubclassProvidedMethods,
 ) -> Vec<Uri> {
     let mut changed = Vec::new();
-    for (uri, &file) in db_files.iter() {
+    for (uri, &file) in db_files {
         let slice: tcl_model::class_factories::SubclassProvidedMethods = classes_by_uri
             .get(uri.as_str())
             .into_iter()
