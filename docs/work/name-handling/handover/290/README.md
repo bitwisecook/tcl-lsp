@@ -1019,6 +1019,12 @@ five and clears three against `2e1941cd`. Items 556/561, 595, 597, 601,
 case stopped at the earlier diagnostic pull, where it still saw W123.
 [Server archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47407228786/artifacts/15884164082)
 
+The focused protocol check at `413634392` reproduced items 619–621
+and the range-token comparison that also fails at both bases. Its
+source publication, diagnostics delivery, command routing and package
+availability checks passed.
+[Focused protocol archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47407228786/artifacts/15885550884)
+
 The browser release at `413634392` built successfully. It loaded
 all eight shipped packs, ran the supplied hook before and after
 the edit, and found the auto-loaded implementation. Its protocol run
@@ -1092,6 +1098,14 @@ analysis into the row used by publication. The host still captures
 the discovery inputs and guards final publication and scan readiness.
 The moved scan uses the existing lexer dependency already present
 in each host's normal dependency tree.
+
+At `63684b81c`, the hosted rank generator accepted the graph. The
+gate run passed 49 of 50 checks, with the same compiler failure in
+item 639. The Database suite again finished with 164 passed, 47
+failed and three existing opt-ins. Both base failing-name sets
+match exactly.
+[Gate archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47415193589/artifacts/15884557378)
+· [Database archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47415193589/artifacts/15885641079)
 
 ## Diagnostic query custody on 4 December 2026
 
