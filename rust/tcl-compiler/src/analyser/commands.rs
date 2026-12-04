@@ -3864,6 +3864,11 @@ impl Analyser {
             presubstituted_args: false,
         });
         self.dispatch_expr_arguments(&cmd_name, args, arg_tokens, cmd_tok);
+        // A command named as data inside a substitution (`puts [info class
+        // methods Widget]`, `set b [info body helper]`) is the same reference
+        // the top-level walk records: rename must rewrite it, or the renamed
+        // program asks about a command that no longer exists.
+        self.record_command_name_invocations(&cmd_name, args, arg_tokens, scope_path);
         // W216 (broken brace-form array access, `${arr}(idx)` / `${arr($i)}`)
         // must reach substitution commands too: `set v [puts ${arr}(name)]`
         // hides the offending word inside a `[…]`, which the main `walk_body`

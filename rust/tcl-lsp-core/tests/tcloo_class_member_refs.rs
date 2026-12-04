@@ -148,3 +148,60 @@ fn oo_define_of_a_same_named_class_elsewhere_is_not_a_reference_2594() {
     let refs = references(src, profile(), 0, 17, &analysis, true);
     assert_eq!(starts(&refs), vec![(0, 17), (3, 11)], "{refs:?}");
 }
+
+// #2600 — class-name arguments of `oo::objdefine … class`, `info class …`,
+// `info object class|isa`.
+
+const WIDGET: &str = "oo::class create Widget {\n    method m {} {}\n}\n";
+
+fn widget_refs(tail: &str) -> (String, Vec<(u32, u32)>) {
+    let src = format!("{WIDGET}{tail}");
+    let analysis = analyse(&src);
+    let refs = references(&src, profile(), 0, 18, &analysis, true);
+    (src, starts(&refs))
+}
+
+/// tclsh: after `oo::objdefine $o class Widget`, `$o m` runs.
+#[test]
+fn objdefine_class_word_is_a_class_reference_2600() {
+    let (src, refs) = widget_refs("set o [oo::object new]\noo::objdefine $o class Widget\n$o m\n");
+    assert_eq!(refs, vec![(0, 17), (4, 23)]);
+    let edits = rename_at(&src, 0, 18, "Gadget");
+    assert_eq!(edit_starts(&edits), refs);
+    // The block form names it the same way.
+    let (_, block) = widget_refs("set o [oo::object new]\noo::objdefine $o { class Widget }\n");
+    assert_eq!(block, vec![(0, 17), (4, 25)]);
+}
+
+/// tclsh: `info class methods Widget` returns `m`; every `info class`
+/// operation names the class right after the operation word.
+#[test]
+fn info_class_operand_is_a_class_reference_2600() {
+    let (_, refs) = widget_refs("info class methods Widget\n");
+    assert_eq!(refs, vec![(0, 17), (3, 19)]);
+    let (_, refs) = widget_refs("info class superclasses Widget\n");
+    assert_eq!(refs, vec![(0, 17), (3, 24)]);
+}
+
+/// tclsh: `info object isa typeof $o Widget` returns `1`, `info object class
+/// $o Widget` returns `1`; a unique prefix of the operation / category is
+/// accepted (`info object isa ty $o Widget`).
+#[test]
+fn info_object_class_operands_are_class_references_2600() {
+    let (_, refs) = widget_refs("set o [Widget new]\ninfo object isa typeof $o Widget\n");
+    assert_eq!(refs, vec![(0, 17), (3, 7), (4, 26)]);
+    let (_, refs) = widget_refs("set o [Widget new]\ninfo object isa ty $o Widget\n");
+    assert_eq!(refs, vec![(0, 17), (3, 7), (4, 22)]);
+    let (_, refs) = widget_refs("set o [Widget new]\ninfo object class $o Widget\n");
+    assert_eq!(refs, vec![(0, 17), (3, 7), (4, 21)]);
+}
+
+/// Negative guards: `info object isa object $o` names no class, `info object
+/// class $o` (one word) only reports the class, and `info object methods $o`
+/// names an object, not a class.
+#[test]
+fn info_object_non_class_operands_are_not_class_references_2600() {
+    let (_, refs) =
+        widget_refs("set o [Widget new]\ninfo object isa object $o\ninfo object class $o\n");
+    assert_eq!(refs, vec![(0, 17), (3, 7)]);
+}

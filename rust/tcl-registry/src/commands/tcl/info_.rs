@@ -176,6 +176,53 @@ const INFO_OBJECT_SUBS: &[SubSubCommand] = &[
     ),
 ];
 
+/// The class-name words of an `info object …` call (`args` start at the
+/// operation word), each a command reference navigation and rename follow
+/// (#2600):
+///
+/// * `info object class OBJ CLS` tests membership; the class must exist
+///   (`Nope does not refer to an object` otherwise) — [`ArgRole::CommandName`].
+/// * `info object isa typeof|mixin OBJ CLS` answers `0` for a class that does
+///   not exist, so the word is an existence **probe** —
+///   [`ArgRole::CommandNameProbe`].
+///
+/// The operation and the `isa` category resolve as unique prefixes, as
+/// `Tcl_GetIndexFromObj` does (tclsh 8.6.18 / 9.0.4: `info object cla $o C`,
+/// `info object isa ty $o C`). Pinned against both: `isa` admits exactly one
+/// class word (`wrong # args` otherwise), and the other categories take none.
+fn info_object_arg_roles(args: &[&str]) -> Vec<(u8, ArgRole)> {
+    use crate::abbrev::{KeywordMatch, KeywordTable, PrefixMatching};
+    let unique = |names: &[&'static str], word: &str| match KeywordTable::new(
+        names.iter().copied(),
+        PrefixMatching::Enabled,
+    )
+    .resolve(word)
+    {
+        KeywordMatch::Unique(name) => Some(name),
+        _ => None,
+    };
+    let ops: Vec<&'static str> = INFO_OBJECT_SUBS.iter().map(|sub| sub.name).collect();
+    match (args.first().and_then(|op| unique(&ops, op)), args.len()) {
+        (Some("class"), 3) => vec![(2, ArgRole::CommandName)],
+        (Some("isa"), 4)
+            if args
+                .get(1)
+                .and_then(|category| unique(INFO_OBJECT_ISA_CLASS_CATEGORIES_ALL, category))
+                .is_some_and(|category| INFO_OBJECT_ISA_CLASS_CATEGORIES.contains(&category)) =>
+        {
+            vec![(3, ArgRole::CommandNameProbe)]
+        }
+        _ => Vec::new(),
+    }
+}
+
+/// Every `info object isa` category (`InfoObjectIsACmd`, tclOOInfo.c — the same
+/// table on 8.6.18 and 9.0.4).
+const INFO_OBJECT_ISA_CLASS_CATEGORIES_ALL: &[&str] =
+    &["class", "metaclass", "mixin", "object", "typeof"];
+/// The `info object isa` categories that take a class-name word.
+const INFO_OBJECT_ISA_CLASS_CATEGORIES: &[&str] = &["mixin", "typeof"];
+
 /// Second-level subcommands of `info class` (the CLASS INTROSPECTION
 /// operations from the `info` man page). Base set is Tcl 8.6;
 /// `definitionnamespace` is 9.0 (TIP 524) and `properties` is 9.0 (TIP 558).
@@ -406,6 +453,12 @@ static SUBCOMMANDS: &[SubCommand] = &[
         // `info class` is itself an ensemble: the word after `class` selects a
         // CLASS INTROSPECTION operation.
         sub_subcommands: INFO_CLASS_SUBS,
+        // Every CLASS INTROSPECTION operation names the class it inspects
+        // right after the operation word (`info class methods CLS`), and the
+        // class must exist (tclsh 8.6.18 / 9.0.4: `info class methods Nope`
+        // raises `Nope does not refer to an object`) — a command reference
+        // navigation and rename follow (#2600).
+        arg_roles: &[(1, ArgRole::CommandName)],
         semantics: SemanticsDeclaration::Declared(&crate::value_transfer::builtins::STATE_DECIDED),
         ..SubCommand::DEFAULT
     },
@@ -669,6 +722,8 @@ static SUBCOMMANDS: &[SubCommand] = &[
         // `info object` is itself an ensemble: the word after `object` selects
         // an OBJECT INTROSPECTION operation.
         sub_subcommands: INFO_OBJECT_SUBS,
+        arg_role_resolver: Some(info_object_arg_roles),
+        arg_role_resolver_roles: &[ArgRole::CommandName, ArgRole::CommandNameProbe],
         semantics: SemanticsDeclaration::Declared(&crate::value_transfer::builtins::STATE_DECIDED),
         ..SubCommand::DEFAULT
     },

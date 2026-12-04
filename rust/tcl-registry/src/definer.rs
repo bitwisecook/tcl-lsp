@@ -2144,6 +2144,8 @@ const DEFINITION_NAMESPACE_ROLES: &[(u8, ArgRole)] = &[(0, ArgRole::NamespaceNam
 const CTOR_ROLES: &[(u8, ArgRole)] = &[(0, ArgRole::ParamList), (1, ArgRole::Body)];
 /// A single trailing body (`destructor BODY`, `typeconstructor BODY`, …).
 const BODY0_ROLES: &[(u8, ArgRole)] = &[(0, ArgRole::Body)];
+/// `class CLS` — the one word names the object's new class.
+const CLASS_ROLES: &[(u8, ArgRole)] = &[(0, ArgRole::CommandName)];
 /// `forward NAME TARGET ?arg…?` — the method name at 0, then the delegated
 /// command name at 1 (a command reference the walker follows for navigation).
 const FORWARD_ROLES: &[(u8, ArgRole)] = &[(0, ArgRole::Name), (1, ArgRole::CommandName)];
@@ -2269,6 +2271,12 @@ const TCLOO_MEMBERS: &[MemberSpec] = &[
     .slot_spec(SlotOp::Set, false),
     MemberSpec::all_refs("mixin", MemberRefKind::Class, relation(RelationSlot::Mixin))
         .slot_spec(SlotOp::Set, false),
+    // `class CLS` (`oo::objdefine` only) changes the object's class: its one
+    // word names an existing class command, a first-class command reference
+    // (tclsh 8.6.18 / 9.0.4: `oo::objdefine $o class Nope` raises `Nope does
+    // not refer to an object`).  Not a relation — the object's ancestry is
+    // replaced, not extended — so it records no hierarchy edge (#2600).
+    MemberSpec::flat("class", CLASS_ROLES, MemberEffect::Configuration),
     MemberSpec::all_refs(
         "filter",
         MemberRefKind::Method,

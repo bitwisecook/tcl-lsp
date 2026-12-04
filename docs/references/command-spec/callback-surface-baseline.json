@@ -474,6 +474,10 @@
       "location": "dynamic-arg-role"
     },
     {
+      "owner": "info object",
+      "location": "dynamic-arg-role"
+    },
+    {
       "owner": "interp alias",
       "location": "dynamic-script-timing"
     },

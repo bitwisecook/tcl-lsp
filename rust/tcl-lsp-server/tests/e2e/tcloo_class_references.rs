@@ -120,3 +120,45 @@ fn class_rename_rewrites_same_file_oo_define_words_2594() {
         "oo::class create Alpha {\n    method run {} { return a }\n}\nset a [Alpha new]\noo::class create K { superclass Alpha }\noo::define Alpha method extra {} { return x }\noo::define Alpha {\n    method more {} { return y }\n}\n",
     );
 }
+
+// #2600 — the class lens agrees with Find All References across files.
+
+/// The #2600 repro 2: three call-site references in `b.tcl` (`Widget new`,
+/// `superclass Widget`, `oo::define Widget`), and the lens shows the same
+/// three.
+#[test]
+fn cross_file_class_lens_matches_references_2600() {
+    let mut lsp = Lsp::tcl();
+    let a = unique_uri("tcl");
+    let b = unique_uri("tcl");
+    lsp.open_ready(&a, "oo::class create Widget {\n    method m {} {}\n}\n");
+    lsp.open_ready(
+        &b,
+        "set w [Widget new]\noo::class create K { superclass Widget }\noo::define Widget method z {} {}\n",
+    );
+    let refs = sites(&lsp.references(&a, 0, 18, false));
+    let expected: std::collections::BTreeSet<(String, i64, i64)> = [(0, 7), (1, 32), (2, 11)]
+        .into_iter()
+        .map(|(l, c)| (b.clone(), l, c))
+        .collect();
+    assert_eq!(refs, expected);
+    let (title, lens_sites) = lens_title_and_sites(&resolve_lens_on_line(&mut lsp, &a, 0));
+    assert_eq!(title, "3 references");
+    assert_eq!(lens_sites, refs);
+}
+
+/// The #2600 repro 1 rows, renamed together. tclsh: the renamed program runs
+/// and prints `1 m 1` — the object's class changed, the introspection names
+/// the renamed class, and the membership test holds.
+#[test]
+fn class_rename_rewrites_introspection_and_objdefine_class_words_2600() {
+    let src = "oo::class create Widget {\n    method m {} { return m }\n}\nset o [oo::object new]\noo::objdefine $o class Widget\nset p [Widget new]\nputs \"[info object isa typeof $p Widget] [info class methods Widget] [info object class $o Widget]\"\n";
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, src);
+    let edits = rename_edits(&lsp.rename(&uri, 0, 18, "Gadget"));
+    assert_eq!(
+        apply_edits(src, &edits, &uri),
+        src.replace("Widget", "Gadget")
+    );
+}
