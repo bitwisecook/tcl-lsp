@@ -14,6 +14,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! A pack's notice sites, as the compiled-pack cache hands them back, still
 //! point at the words they name: the quick fixes built from them edit the
