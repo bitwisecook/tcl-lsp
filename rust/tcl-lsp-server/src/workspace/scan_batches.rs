@@ -61,7 +61,7 @@ impl Backend {
                 if open.contains(&uri) {
                     return WorkspaceScanCandidate::Open;
                 }
-                if let Err(error) = driver.path_admission.check_for(&uri, store.as_ref()) {
+                if let Err(error) = driver.path_admission().check_for(&uri, store.as_ref()) {
                     return WorkspaceScanCandidate::Scanned(DiskScanOutcome::Unavailable(
                         error.into(),
                     ));
@@ -70,12 +70,12 @@ impl Backend {
                 // Shared decoder, for the same reason `scan_disk_file`
                 // uses it: an ill-formed byte must not silently remove the
                 // file from the workspace index.
-                let (raw, _) = match store.read_source_as(&path, driver.analyser.script_encoding) {
+                let (raw, _) = match store.read_source_as(&path, driver.analyser().script_encoding) {
                     Ok(source) => source,
                     Err(cause) if source_read_is_absent(store.as_ref(), &path, &cause) => {
-                        return match driver.path_admission.check_for(&uri, store.as_ref()) {
+                        return match driver.path_admission().check_for(&uri, store.as_ref()) {
                             Ok(()) => WorkspaceScanCandidate::Scanned(DiskScanOutcome::Absent(
-                                Arc::clone(&driver.path_admission),
+                                Arc::clone(driver.path_admission()),
                             )),
                             Err(error) => WorkspaceScanCandidate::Scanned(
                                 DiskScanOutcome::Unavailable(error.into()),
@@ -92,8 +92,8 @@ impl Backend {
                     }
                 };
                 let text = tcl_lexer::normalise_lone_cr(&raw).into_owned();
-                if driver.analyser_inputs_epoch != scan_analyser_inputs_epoch
-                    || driver.class_factory_generation != scan_class_factory_generation
+                if driver.analyser_inputs_epoch() != scan_analyser_inputs_epoch
+                    || driver.class_factory_generation() != scan_class_factory_generation
                 {
                     return WorkspaceScanCandidate::Scanned(DiskScanOutcome::Unavailable(
                         DocumentSourceUnavailable::ScanWorker {
@@ -130,7 +130,7 @@ impl Backend {
                         ))
                     },
                     Err(error) => {
-                        WorkspaceScanCandidate::Scanned(DiskScanOutcome::Unavailable(error))
+                        WorkspaceScanCandidate::Scanned(DiskScanOutcome::Unavailable(error.into()))
                     }
                 }
             })

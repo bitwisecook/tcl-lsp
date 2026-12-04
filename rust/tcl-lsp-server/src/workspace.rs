@@ -29,11 +29,10 @@ use tower_lsp_server::ls_types::Uri;
 
 use super::diagnostics::DiagSlot;
 use super::tracked_locks::{TrackedMutex, TrackedRwLock};
-use crate::FreshAnalysisSeed;
-use crate::analysis::FreshAnalysisDriver;
 use crate::documents::DocumentStore;
 use crate::source_publication::AdmittedDiskBatch;
 use crate::vfs;
+use crate::{FreshAnalysisDriver, FreshAnalysisSeed};
 
 mod class_factories;
 mod disk_reindex;

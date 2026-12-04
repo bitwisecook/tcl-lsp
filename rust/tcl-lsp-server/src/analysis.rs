@@ -16,21 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Analyses of one document: query-database reads, fresh analysers and the registry they run under.
-
-use super::documents::DocumentPathAdmission;
-use std::sync::Arc;
-use tcl_compiler::analyser::AnalysisResult;
+//! Fresh analysis orchestration and analyser configuration.
 
 mod analysers;
 mod fresh;
-
-pub(super) use fresh::FreshAnalysisDriver;
-
-#[derive(Clone)]
-pub(super) struct FreshAnalysisSeed {
-    pub(super) path_admission: Arc<DocumentPathAdmission>,
-    pub(super) analysis: Arc<AnalysisResult>,
-    pub(super) analyser_inputs_epoch: u64,
-    pub(super) class_factory_generation: u64,
-}

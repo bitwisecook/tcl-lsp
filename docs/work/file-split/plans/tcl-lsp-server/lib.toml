@@ -49,13 +49,11 @@ items = [
 
 [[module]]
 name = "analysis"
-doc = "Analyses of one document: query-database reads, fresh analysers and the registry they run under."
+doc = "Fresh analysis orchestration and analyser configuration."
 items = [
-    "struct:FreshAnalysisSeed",
-    "struct:FreshAnalysisDriver..impl:FreshAnalysisDriver",
     "impl:Backend::published_class_factories",
     "impl:Backend::sync_db_config",
-    "impl:Backend::analysis_for..impl:Backend::fresh_index_seed_is_current",
+    "impl:Backend::analysis_for..impl:Backend::fresh_index_generation_is_current",
     "impl:Backend::configured_analyser..impl:Backend::registry_for_dialect",
     "fn:default_analyser_config",
 ]
