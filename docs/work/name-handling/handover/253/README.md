@@ -46,11 +46,11 @@ Commits `401486d7b9` (the move and the consumer rewrite), `3a73f20cc4` (crate la
 ## Departures from the design
 
 1. **`ssa::uses` stays in the compiler.** It reads `ssa::defs` (`defs_of_in_context`) and SSA's `SsaInvocationContext` and `UseClass`, and only SSA construction calls it; nothing in binding does. Only `structural_body_indices` moved, into `ir_helpers::structural_bodies`. `module-layers.tsv`'s `ssa::uses` row now follows `ssa`.
-2. **No `tcl_binding::{api, native, query}` facade.** The modules keep their tree and names (`tcl_binding::command_binding`, `tcl_binding::registry_invocation::source_structure`, …), and items crossing the boundary are `pub`. Narrowing the surface to the three facade modules is item 598.
+2. **No `tcl_binding::{api, native, query}` facade.** The modules keep their tree and names (`tcl_binding::command_binding`, `tcl_binding::registry_invocation::source_structure`, …), and items crossing the boundary are `pub`. Narrowing the surface to the three facade modules is item 603.
 3. **The declaration records moved too** (`tcl_binding::declarations`), and `word_subst`, `execution_region`, `native_compilation_admission`, `site_claims`, `var_scoping` and `declared_frame_effects` joined binding rather than going lower: each names binding types. `contents_source` is a private module of `tcl-binding`, not `tcl-model`.
-4. **21 owner-resolution consumer routes are not registered.** Each names a `tcl-binding` owner reached from a `tcl-compiler` consumer through a route the checker cannot yet follow across crates: a field in a `tcl-ir` facts slot (`module.retained_source_bindings`, `tokens.source_binding`), a `ModuleBinding` extension-trait method on the `tcl-ir` alias, or `field:self.`. The rows are listed below; item 597 teaches the checker these routes and restores them.
+4. **21 owner-resolution consumer routes are not registered.** Each names a `tcl-binding` owner reached from a `tcl-compiler` consumer through a route the checker cannot yet follow across crates: a field in a `tcl-ir` facts slot (`module.retained_source_bindings`, `tokens.source_binding`), a `ModuleBinding` extension-trait method on the `tcl-ir` alias, or `field:self.`. The rows are listed below; item 602 teaches the checker these routes and restores them.
 
-## Unregistered owner-resolution routes (item 597)
+## Unregistered owner-resolution routes (item 602)
 
 | Surface | Owner | Consumer module | Consumer | Route |
 |---|---|---|---|---|
@@ -76,10 +76,10 @@ Commits `401486d7b9` (the move and the consumer rewrite), `3a73f20cc4` (crate la
 | original per-point CFG lookup metadata | `SourceInvocationBinding::original_invocation_metadata_for_module` | `crate::cfg_builder::summary_candidates` | `OriginalProcedureSummaryOwners::calls` | `parameter-field:tokens:source_binding` |
 | Scoped nested expression source projection | `SourceInvocationBinding::nested_expression_normalisation_source` | `crate::optimiser::propagation::command_substitution_folds` | `retained_o115` | `parameter-field:call:tokens.source_binding` |
 
-Every surface but two keeps other registered routes; *Original procedure report labels* and *Selected lowering descriptor transport* have none until item 597. The owners' files stay named in the contract rows.
+Every surface but two keeps other registered routes; *Original procedure report labels* and *Selected lowering descriptor transport* have none until item 602. The owners' files stay named in the contract rows.
 
 ## Leftovers
 
-- Item 597: cross-crate owner-resolution routes; restore the 21 rows above.
-- Item 598: the `tcl_binding::{api, native, query}` facade, and narrowing the items widened to `pub`.
+- Item 602: cross-crate owner-resolution routes; restore the 21 rows above.
+- Item 603: the `tcl_binding::{api, native, query}` facade, and narrowing the items widened to `pub`.
 - Items 572, 573 and 582 stand.

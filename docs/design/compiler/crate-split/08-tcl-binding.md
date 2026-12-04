@@ -291,7 +291,7 @@ Handover: [`handover/253`](../../../work/name-handling/handover/253/README.md).
   `tcl-compiler` or `tcl-catalogue`.
 - **Interface.** The module tree is unchanged, and consumers name
   `tcl_binding::<module>`. Items that cross the boundary were widened from
-  `pub(crate)` to `pub`; the `api`, `native` and `query` facade is item 598.
+  `pub(crate)` to `pub`; the `api`, `native` and `query` facade is item 603.
 - **`ssa::uses` stays in the compiler.** It reads `ssa::defs` and SSA's
   invocation context and use classes, and only SSA construction calls it.
   `structural_body_indices` moved into `ir_helpers`.
@@ -305,7 +305,7 @@ Handover: [`handover/253`](../../../work/name-handling/handover/253/README.md).
   name the crate. 21 owner-resolution consumer routes from the compiler into
   binding cross a `tcl-ir` facts slot or an extension trait on a `tcl-ir`
   alias, which the checker does not follow across crates yet; they are listed
-  in the handover and item 597 restores them.
+  in the handover and item 602 restores them.
 - **Measured:** after a one-line edit inside `command_binding`, `cargo test
   -p tcl-binding --lib --no-run` recompiles 1 crate (43 s);
   `cargo check --workspace --all-targets` rechecks 362 units; 69 workspace
