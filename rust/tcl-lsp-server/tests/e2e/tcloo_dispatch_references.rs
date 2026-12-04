@@ -120,3 +120,29 @@ fn object_receiver_callbacks_are_method_references_2598() {
         "oo::class create T {\n    method tock {args} { return 0 }\n}\nset o [T new]\nafter 10 [list $o tock]\nT create tt\nafter 10 tt tock\nlsort -command [list $o tock] {b a}\n",
     );
 }
+
+// #2599 — `[self class] m` / `[info object class $o] m` are class-method
+// references.
+
+const CLASS_OBJECT_SRC: &str = "oo::class create C {\n    self method make {} { return 1 }\n    method go {} { [self class] make }\n}\nset o [C new]\n[info object class $o] make\n";
+
+/// tclsh 8.6.18 / 9.0.4 run both calls (`[[C new] go]` and the top-level
+/// one return 1).
+#[test]
+fn class_object_receivers_are_class_method_references_2599() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, CLASS_OBJECT_SRC);
+    let expected = at(&uri, &[(2, 32), (5, 23)]);
+    assert_eq!(sites(&lsp.references(&uri, 1, 17, false)), expected);
+    let (title, lens_sites) = lens_title_and_sites(&resolve_lens_on_line(&mut lsp, &uri, 1));
+    assert_eq!(title, "2 references");
+    assert_eq!(lens_sites, expected);
+    assert_eq!(sites(&lsp.definition(&uri, 2, 33)), at(&uri, &[(1, 16)]));
+    assert_eq!(sites(&lsp.definition(&uri, 5, 24)), at(&uri, &[(1, 16)]));
+    let edits = rename_edits(&lsp.rename(&uri, 1, 17, "build"));
+    assert_eq!(
+        apply_edits(CLASS_OBJECT_SRC, &edits, &uri),
+        "oo::class create C {\n    self method build {} { return 1 }\n    method go {} { [self class] build }\n}\nset o [C new]\n[info object class $o] build\n",
+    );
+}

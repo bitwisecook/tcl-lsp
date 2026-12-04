@@ -186,3 +186,75 @@ fn object_receiver_callback_false_positive_guards_2598() {
     assert_eq!(refs(src, 1, 12), vec![(1, 11)]);
     assert_eq!(refs(src, 2, 12), vec![(2, 11)]);
 }
+
+// #2599 — `[self class] m` / `[info object class $o] m` dispatch on the class
+// object.
+
+const SELF_CLASS_SRC: &str = "oo::class create C {\n    self method make {} { return 1 }\n    method go {} { [self class] make }\n}\n";
+const INFO_CLASS_SRC: &str = "oo::class create C {\n    self method make {} { return 1 }\n}\nset o [C new]\n[info object class $o] make\n";
+
+#[test]
+fn self_class_receiver_is_a_class_method_reference_2599() {
+    for dialect in ["tcl8.6", "tcl9.0"] {
+        assert_eq!(
+            refs_in(SELF_CLASS_SRC, dialect, 1, 17),
+            vec![(1, 16), (2, 32)],
+            "{dialect}"
+        );
+        assert_eq!(
+            refs_in(SELF_CLASS_SRC, dialect, 2, 33),
+            vec![(1, 16), (2, 32)],
+            "{dialect} (from the call)"
+        );
+        let analysis = analyse(SELF_CLASS_SRC, dialect);
+        assert_eq!(
+            starts(&definition(SELF_CLASS_SRC, 2, 33, &analysis)),
+            vec![(1, 16)],
+            "{dialect}"
+        );
+    }
+}
+
+#[test]
+fn info_object_class_receiver_is_a_class_method_reference_2599() {
+    for dialect in ["tcl8.6", "tcl9.0"] {
+        assert_eq!(
+            refs_in(INFO_CLASS_SRC, dialect, 1, 17),
+            vec![(1, 16), (4, 23)],
+            "{dialect}"
+        );
+        assert_eq!(
+            refs_in(INFO_CLASS_SRC, dialect, 4, 24),
+            vec![(1, 16), (4, 23)],
+            "{dialect} (from the call)"
+        );
+        let analysis = analyse(INFO_CLASS_SRC, dialect);
+        assert_eq!(
+            starts(&definition(INFO_CLASS_SRC, 4, 24, &analysis)),
+            vec![(1, 16)],
+            "{dialect}"
+        );
+    }
+}
+
+/// Tcl 9's `classmethod` is inherited by the subclass's class object, so
+/// `[self class] make` inside `D` and `[info object class $d] make` reach
+/// `P::make` (tclsh 9.0.4 prints `p` for both).
+#[test]
+fn class_object_receiver_follows_classmethod_inheritance_2599() {
+    let src = "oo::class create P {\n    classmethod make {} { return p }\n}\noo::class create D {\n    superclass P\n    method go {} { [self class] make }\n}\nset d [D new]\n[info object class $d] make\n";
+    assert_eq!(
+        refs_in(src, "tcl9.0", 1, 16),
+        vec![(1, 16), (5, 32), (8, 23)]
+    );
+}
+
+/// Guards: a stock `self method` is not inherited (`[self class] make` in a
+/// subclass fails with `unknown method`), `[self class]` raises inside a
+/// class-side method, and `info object class OBJ CLS` is a membership test.
+#[test]
+fn class_object_receiver_false_positive_guards_2599() {
+    let src = "oo::class create P {\n    self method make {} { return p }\n    self method again {} { [self class] make }\n}\noo::class create D {\n    superclass P\n    method go {} { [self class] make }\n}\nset o [P new]\n[info object class $o P] make\n";
+    assert_eq!(refs_in(src, "tcl8.6", 1, 17), vec![(1, 16)]);
+    assert_eq!(refs_in(src, "tcl9.0", 1, 17), vec![(1, 16)]);
+}

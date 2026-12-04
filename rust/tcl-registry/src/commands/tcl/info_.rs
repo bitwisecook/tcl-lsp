@@ -96,6 +96,7 @@ const fn properties_sub(detail: &'static str, synopsis: &'static str) -> SubSubC
         options: Some(INFO_PROPERTIES_OPTIONS),
         surface: Some(SpecSurface::TCL90_PLUS),
         lifecycle: Lifecycle::introduced_in("9.0"),
+        returns_object_class: false,
     }
 }
 
@@ -108,11 +109,15 @@ const INFO_OBJECT_SUBS: &[SubSubCommand] = &[
         "Report the method-call chain for a method.",
         "info object call object methodName",
     ),
-    sub(
-        "class",
-        "Report the class of an object (or test membership).",
-        "info object class object ?className?",
-    ),
+    SubSubCommand {
+        // `[info object class $o] make` dispatches on the object's class.
+        returns_object_class: true,
+        ..sub(
+            "class",
+            "Report the class of an object (or test membership).",
+            "info object class object ?className?",
+        )
+    },
     sub_since(
         "creationid",
         "Report the object's unique creation id, fixed for its lifetime.",

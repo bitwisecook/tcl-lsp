@@ -8593,6 +8593,7 @@ fn sub_subcommand_row(stmt: &Stmt, tables: &PackTables, log: &mut Log) -> SubSub
         match words[i].text.as_str() {
             "-detail" => row.detail = leak_str(&next_text(words, &mut i)),
             "-synopsis" => row.synopsis = leak_str(&next_text(words, &mut i)),
+            "-returns-object-class" => row.returns_object_class = true,
             "-dialects" => {
                 let text = next_text(words, &mut i);
                 row.surface = parse_dialects(&text, stmt.line, log);

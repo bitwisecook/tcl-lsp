@@ -1406,6 +1406,9 @@ fn sub_subcommand_expr(entry: &Value, indent: &str) -> String {
     if let Some(lifecycle) = lifecycle_expr(entry) {
         parts.push(format!("{indent}    lifecycle: {lifecycle},"));
     }
+    if entry["returns_object_class"].as_bool() == Some(true) {
+        parts.push(format!("{indent}    returns_object_class: true,"));
+    }
     row_literal("SubSubCommand", &parts, indent)
 }
 

@@ -3866,6 +3866,9 @@ fn subcommand_block(out: &mut Out, parent: &mut Ctx<'_>, sub: &Draft, keyword: &
             );
         }
         push_lifecycle_flags(&mut words, &mut lost, row);
+        if row["returns_object_class"].as_bool() == Some(true) {
+            words.push("-returns-object-class".to_owned());
+        }
         // A second-level operation with its own option table (`namespace
         // ensemble create` vs `configure`) takes a block body,
         // exactly as a subcommand does. An operation that declares *nothing*

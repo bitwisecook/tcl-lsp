@@ -769,6 +769,19 @@ fn instance_method_definition(
         }
     }
     let cursor = byte_offset_at(line_index, source, line, character);
+    // `[self class] m` / `[info object class $o] m` — an external call on the
+    // class object the substitution names (#2599).
+    if let Some(class_q) = class_object_receiver_class(analysis, &inst, cursor) {
+        return Some(method_dispatch_definition(
+            analysis,
+            source,
+            line_index,
+            &class_q,
+            &method,
+            true,
+            MethodBucket::Class,
+        ));
+    }
     let class_q = receiver_instance_class_at(analysis, &inst, is_dollar, cursor)?;
     let bucket = receiver_method_bucket(analysis, &inst, is_dollar);
     let class_q = class_q.clone();
@@ -1164,6 +1177,55 @@ pub(crate) fn is_self_receiver_call(receiver: &str, config: tcl_lexer::LexerConf
         return false;
     };
     crate::registry_for_dialect("").is_self_receiver_call(&cmd, args.first().map(String::as_str))
+}
+
+/// The qualified class whose **class object** a bracketed dispatch head
+/// evaluates to at `offset`, per the registry's
+/// [`tcl_registry::CommandRegistry::class_object_receiver`] fact (#2599):
+///
+/// * `[self class]` — the class defining the enclosing method. Abstains in a
+///   class-side member body (`self method` / `classmethod`), where `self
+///   class` raises `method not defined by a class` (see
+///   [`tcl_registry::OoContextFact::DefiningClass`]).
+/// * `[info object class $o]` / `[info object class obj]` — the statically
+///   known class of the instance, typed exactly as a `$o m` receiver is.
+///
+/// `None` for anything else, so `[cmd …] m` keeps its other resolvers.
+pub(crate) fn class_object_receiver_class(
+    analysis: &AnalysisResult,
+    receiver: &str,
+    offset: u32,
+) -> Option<String> {
+    let (cmd, words) = tcl_compiler::value_shapes::parse_command_substitution_with_config(
+        receiver,
+        dialect_config(analysis),
+    )?;
+    let argv: Vec<&str> = words.iter().map(String::as_str).collect();
+    let registry =
+        crate::registry_for_dialect_profile(crate::profile_for_dialect(&analysis.dialect));
+    match registry.class_object_receiver(&cmd, &argv)? {
+        tcl_registry::ClassObjectReceiver::DefiningClass => {
+            let class_q = enclosing_class_at(analysis, offset)?;
+            let cd = analysis.all_classes.get(class_q)?;
+            cd.methods
+                .values()
+                .chain(cd.constructors.iter())
+                .chain(cd.destructor.iter())
+                .any(|m| m.body_span.start() <= offset && offset < m.body_span.end())
+                .then(|| class_q.to_owned())
+        }
+        tcl_registry::ClassObjectReceiver::ClassOfObject { object_arg } => {
+            let word = *argv.get(object_arg)?;
+            let (name, is_dollar) = match crate::references::strip_var_decoration(word) {
+                Some(name) => (name, true),
+                None => (word, false),
+            };
+            if receiver_method_bucket(analysis, name, is_dollar) != MethodBucket::Instance {
+                return None;
+            }
+            receiver_instance_class_at(analysis, name, is_dollar, offset).cloned()
+        }
+    }
 }
 
 /// Whether `word` is a `TclOO` next-chain keyword (`next` / `nextto`) under

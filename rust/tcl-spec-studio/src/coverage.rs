@@ -748,6 +748,7 @@ pub fn witness_sub_sub_command(sub: &SubSubCommand) {
         surface: _,
         lifecycle: _,
         options: _,
+        returns_object_class: _,
     } = sub;
 }
 
@@ -759,6 +760,7 @@ pub const SUB_SUB_COMMAND: &[Field] = &[
     f("surface", Surface::Key("surface")),
     f("lifecycle", Surface::Keys(LIFECYCLE_KEYS)),
     f("options", Surface::Key("options")),
+    f("returns_object_class", Surface::Key("returns_object_class")),
 ];
 
 /// Compile-time witness for [`OPTION_SPEC`].

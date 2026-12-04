@@ -115,3 +115,29 @@ op = "code-lens"
 at = "method tick#1+7"
 expect_title = "3 references"
 expect_agree = true
+
+[[case]]
+name = "class-object-receivers"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C {
+    self method make {} { return 1 }
+    method go {} { [self class] make }
+}
+set o [C new]
+puts [[info object class $o] make]
+puts [$o go]
+'''
+
+[[case.lsp]]
+op = "references"
+at = "self method make#1+12"
+expect = ["self method make#1+12", "] make#1+2", "] make#2+2"]
+
+[[case.lsp]]
+op = "definition"
+at = "] make#2+2"
+expect = ["self method make#1+12"]

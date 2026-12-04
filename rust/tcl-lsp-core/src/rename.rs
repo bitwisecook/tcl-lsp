@@ -1185,6 +1185,19 @@ pub fn method_target_with_access_in_workspace(
         // object handle still takes the instance branch, and a bare class name
         // whose class-object side has no such member falls through to it
         // unchanged.
+        // `[self class] m` / `[info object class $o] m` — a class-side call
+        // on the class the substitution names (#2599).
+        if let Some(receiver_class) =
+            crate::definition::class_object_receiver_class(analysis, &inst, cursor)
+            && let Some(class_q) = crate::definition::classmethod_dispatch_class_in_workspace(
+                analysis,
+                &receiver_class,
+                &method,
+                workspace,
+            )
+        {
+            return Some((class_q, method, true, MethodAccess::External));
+        }
         if !is_dollar
             && crate::definition::receiver_method_bucket(analysis, &inst, is_dollar)
                 == crate::definition::MethodBucket::Class

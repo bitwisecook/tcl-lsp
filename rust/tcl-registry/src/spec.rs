@@ -190,6 +190,22 @@ impl Default for BytePayloadSpec {
     }
 }
 
+/// What a command substitution used as a dispatch head evaluates to when
+/// its value is a `TclOO` class object — see
+/// [`crate::CommandRegistry::class_object_receiver`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ClassObjectReceiver {
+    /// The class defining the executing method (`[self class]`), with the
+    /// abstentions [`OoContextFact::DefiningClass`] lists.
+    DefiningClass,
+    /// The class of the object named by argument `object_arg` (counted after
+    /// the command word): `[info object class $o]`.
+    ClassOfObject {
+        /// Index of the object word in the substitution's arguments.
+        object_arg: usize,
+    },
+}
+
 /// A compile-time-constant fact about the **enclosing `TclOO` method frame**
 /// that an introspection keyword answers with.
 ///
@@ -4133,6 +4149,17 @@ pub struct SubSubCommand {
     /// empty table: its C arm takes `cmdname` and nothing else, so inheriting
     /// the parent's union would offer flags that are not options there at all.
     pub options: Option<&'static [OptionSpec]>,
+    /// Called with only its object word (`info object class OBJ`), this
+    /// operation returns the name of that object's class, so its substitution
+    /// used as a command head (`[info object class $o] make`) dispatches on
+    /// the class object — a class-side method call (#2599). The object word is
+    /// the one argument after the operation word; any further argument turns
+    /// the call into something else (`info object class OBJ CLS` answers a
+    /// membership test) and the fact does not apply.
+    ///
+    /// tclsh 8.6.18 / 9.0.4: `oo::class create F { self method make {}
+    /// { return f } }; set o [F new]; [info object class $o] make` → `f`.
+    pub returns_object_class: bool,
 }
 
 /// The option table one call dispatches on, as resolved by
@@ -4171,6 +4198,7 @@ impl SubSubCommand {
         surface: None,
         lifecycle: Lifecycle::UNSPECIFIED,
         options: None,
+        returns_object_class: false,
     };
 
     /// Whether this second-level subcommand exists given the resolved

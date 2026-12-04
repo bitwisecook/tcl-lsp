@@ -1308,7 +1308,12 @@ fn classmethod_call_site_references(ctx: &RefCtx<'_>) -> Option<Vec<LspRange>> {
     if is_dollar {
         return None;
     }
-    let class_q = crate::definition::classmethod_dispatch_class(analysis, &inst, &method)?;
+    // `[self class] m` / `[info object class $o] m` dispatch on the class the
+    // substitution names (#2599).
+    let cursor = crate::definition::byte_offset_at(line_index, source, line, character);
+    let receiver =
+        crate::definition::class_object_receiver_class(analysis, &inst, cursor).unwrap_or(inst);
+    let class_q = crate::definition::classmethod_dispatch_class(analysis, &receiver, &method)?;
     let (decl_span, mut call_spans) =
         method_references_for_class(source, dialect, analysis, &class_q, &method, true)?;
     call_spans.extend(method_next_dispatch_spans(
@@ -4057,6 +4062,20 @@ fn scan_obj_method_region(
                     ctx.var_receivers_in_scope
                         && strip_var_decoration(raw)
                             .is_some_and(|name| ctx.var_receiver_matches(name, head.span.start()))
+                } else if head.kind == TokenType::Cmd {
+                    // `[self class] m` / `[info object class $o] m`: a
+                    // class-side call on the class the substitution names
+                    // (#2599), matched against the same class targets as a
+                    // written `Factory make`.
+                    !ctx.receivers.class_targets.is_empty()
+                        && cmd.texts.first().is_some_and(|text| {
+                            crate::definition::class_object_receiver_class(
+                                ctx.analysis,
+                                text,
+                                head.span.start(),
+                            )
+                            .is_some_and(|class_q| ctx.receivers.class_targets.contains(&class_q))
+                        })
                 } else {
                     // A bare-word object command (`rex bark`) or class command
                     // (`Factory make`).  Both receiver sets hold only plain
