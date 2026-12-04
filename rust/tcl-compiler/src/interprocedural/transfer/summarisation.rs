@@ -25,11 +25,11 @@ use super::{
     ANY_OUTCOME, ERROR_ONLY, ModuleInputs, ModuleProcedures, NORMAL_OR_ERROR, ParamRole,
     TransferSummary,
 };
-use crate::cfg_builder::upvar_info::UpvarInfo;
 use crate::sccp::FoldTrust;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use tcl_binding::command_binding::ir::{CommandTokens, Statement, SyntheticMarker};
 use tcl_core_types::RecursionLimit;
+use tcl_lowering::cfg_builder::upvar_info::UpvarInfo;
 use tcl_registry::completion::CompletionCodeDomain;
 use tcl_registry::value_transfer::{
     BindingIdentity, DependencyEvidence, ExistenceOutcome, PlaceRef,
@@ -100,8 +100,8 @@ impl ModuleProcedures<'_> {
             self.registry,
         )?;
         let body_bytes = declared.span.end().saturating_sub(declared.span.start()) as usize;
-        if body_bytes > crate::ssa::DEEP_ANALYSIS_BODY_BYTES
-            || crate::ssa::is_complexity_guarded(cfg)
+        if body_bytes > tcl_lowering::ssa::DEEP_ANALYSIS_BODY_BYTES
+            || tcl_lowering::ssa::is_complexity_guarded(cfg)
             || self
                 .frame_facts
                 .get(qname)

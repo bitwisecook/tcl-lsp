@@ -29,7 +29,7 @@ tcl-cli-support-it	11	1	test
 tcl-cmd-core	2	5	generic
 tcl-codegen	5	1	generic
 tcl-codegen-it	11	1	test
-tcl-compiler	4a	6	generic
+tcl-compiler	4a	7	generic
 tcl-compiler-it	11	1	test
 tcl-core-types	0	1	vocabulary
 tcl-cshim	5	1	generic
@@ -307,6 +307,7 @@ tcl-ide-symbols	7	4	generic
 tcl-ide-tokens	7	5	generic
 tcl-ide-views	7	5	generic
 tcl-ide-workspace	7	3	generic
+tcl-lowering	4a	6	generic
 tcl-lsp-it	11	1	test
 tcl-lsp-db	7	7	generic
 tcl-lsp-db-it	11	1	test

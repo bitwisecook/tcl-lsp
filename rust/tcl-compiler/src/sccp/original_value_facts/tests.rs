@@ -58,9 +58,9 @@ fn literal(text: &str) -> ExprNode {
 
 // Driver.
 
-use crate::ssa::{SsaBlock, SsaStatement};
 use tcl_binding::command_binding::ir::Statement;
 use tcl_lexer::Span;
+use tcl_lowering::ssa::{SsaBlock, SsaStatement};
 
 /// A block-less SSA function used purely as a variable-name interner for
 /// the hand-built statement / lattice tests.

@@ -32,8 +32,6 @@ use tcl_registry::InvocationFacts;
 
 use tcl_registry::{ArgRole, OwnedSubcommandResolution};
 
-use crate::cfg_builder::frame_effects::escape::{AliasEscape, CallerSource};
-use crate::ssa::Version;
 use crate::var_escape::cfg_propagation::state::CfgState;
 #[cfg(test)]
 use crate::var_escape::helpers::is_dynamic_token;
@@ -42,6 +40,8 @@ use crate::var_escape::helpers::is_dynamic_upvar_level;
 use crate::var_escape::types::{Barrier, BarrierKind, EscapeReason, EscapeReasonKind};
 #[cfg(test)]
 use tcl_binding::var_scoping::upvar_local_declaration_indices;
+use tcl_lowering::cfg_builder::frame_effects::escape::{AliasEscape, CallerSource};
+use tcl_lowering::ssa::Version;
 
 /// Apply the purpose-limited normal alias projection without requiring a compiler hook.
 pub(crate) fn handle_normal_variable_aliases(

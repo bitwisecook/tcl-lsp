@@ -48,13 +48,13 @@ use tcl_registry::TclType;
 
 use crate::expr_ast::ExprNode;
 use crate::sccp::SccpResult;
-use crate::ssa::{SsaFunction, Symbol, ValueKey};
 #[cfg(test)]
 use crate::types::TypeShape;
 use crate::types::{TypeKind, TypeLattice, type_join};
 use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_lowering::ssa::{SsaFunction, Symbol, ValueKey};
 use tcl_names::variable::VariableCellKey;
 use tcl_values::lattice::LatticeValue;
 
@@ -249,7 +249,7 @@ struct WordTypingCtx<'a, S: std::hash::BuildHasher> {
     /// Reached math-function dispatches of the same source inventory.
     math: &'a [tcl_binding::command_binding::SourceMathInvocation],
     tokens: Option<&'a tcl_binding::command_binding::ir::CommandTokens>,
-    source: crate::ssa::SsaSourceView<'a>,
+    source: tcl_lowering::ssa::SsaSourceView<'a>,
     uses: &'a HashMap<Symbol, u32>,
     /// The definitions of the statement being typed, when one is: a name it
     /// defines for the first time has no reaching spelling at its own point.
@@ -450,12 +450,12 @@ fn written_variable_word_matches(word: &tcl_source::words::WordExpr, spelling: &
 /// Returns a map from `(variable_name, ssa_version)` to inferred
 /// `TypeLattice`. Values absent from the map are implicitly `Unknown`.
 ///
-/// Every def of a name [`crate::ssa::SsaSourceView::externally_mutable_by`] considers
+/// Every def of a name [`tcl_lowering::ssa::SsaSourceView::externally_mutable_by`] considers
 /// externally mutable — fully namespace-qualified, aliased via `global`/
-/// `variable`/`upvar`/traced *within this function* ([`crate::var_observability::
+/// `variable`/`upvar`/traced *within this function* ([`tcl_lowering::var_observability::
 /// analyse_var_observability`]), named by `extra_global_escaping` (the
 /// whole-module `global`-declaration scan for the *top-level* unit — see
-/// [`crate::var_observability::scan_module_global_names`]), or traced
+/// [`tcl_lowering::var_observability::scan_module_global_names`]), or traced
 /// *anywhere in the module* (`trace_facts`) — is forced `Overdefined` here,
 /// unless the source owner retains the exact successful store's value in the
 /// same physical cell after callbacks. That receipt types this definition;
@@ -584,12 +584,13 @@ pub fn propagate_types_with_metadata_context<S: std::hash::BuildHasher>(
     };
     let preds = cfg.predecessors();
     let order = crate::sccp::cfg_order(cfg);
-    let mut escaping = crate::var_observability::analyse_var_observability_with_metadata_context(
-        cfg,
-        registry,
-        Some(context),
-    )
-    .escaping_var_names();
+    let mut escaping =
+        tcl_lowering::var_observability::analyse_var_observability_with_metadata_context(
+            cfg,
+            registry,
+            Some(context),
+        )
+        .escaping_var_names();
     if !extra_global_escaping.is_empty() {
         escaping.extend(extra_global_escaping.iter().cloned());
     }
@@ -707,7 +708,7 @@ pub fn propagate_types_with_metadata_context<S: std::hash::BuildHasher>(
 fn type_refined_statements<S: std::hash::BuildHasher>(
     types: &mut HashMap<ValueKey, TypeLattice>,
     (sccp, block): (&SccpResult, BlockId),
-    ssa_block: &crate::ssa::SsaBlock,
+    ssa_block: &tcl_lowering::ssa::SsaBlock,
     ctx: &StatementTypingCtx<'_, S>,
 ) -> bool {
     let narrowed: Vec<(ValueKey, Option<TypeLattice>)> = types_at(types, sccp, block)
@@ -823,7 +824,7 @@ struct StatementTypingCtx<'a, S: std::hash::BuildHasher> {
     values: &'a HashMap<ValueKey, LatticeValue>,
     /// Types produced by the selected shared route, independent of source-name lookup.
     folded: &'a HashMap<ValueKey, crate::value_transfer::FoldedType>,
-    /// Names [`crate::ssa::SsaSourceView::externally_mutable_by`] should treat as
+    /// Names [`tcl_lowering::ssa::SsaSourceView::externally_mutable_by`] should treat as
     /// unconditionally aliased/escaping (per-function `analyse_var_observability`
     /// union'd with the caller's whole-module `extra_global_escaping` and
     /// `trace_facts.traced_variables`).
@@ -834,7 +835,7 @@ struct StatementTypingCtx<'a, S: std::hash::BuildHasher> {
 }
 
 /// Evaluate each statement's defs for one block, forcing every def of a name
-/// [`crate::ssa::SsaSourceView::externally_mutable_by`] considers externally mutable to
+/// [`tcl_lowering::ssa::SsaSourceView::externally_mutable_by`] considers externally mutable to
 /// `Overdefined` unless its exact normal-store contents receipt survives.
 /// Returns `true` if any lattice value changed. Extracted
 /// from [`propagate_types`], mirroring [`crate::sccp::sccp_process_statements`]'s
@@ -842,13 +843,13 @@ struct StatementTypingCtx<'a, S: std::hash::BuildHasher> {
 fn type_infer_process_statements<S: std::hash::BuildHasher>(
     types: &mut HashMap<ValueKey, TypeLattice>,
     block: BlockId,
-    ssa_block: &crate::ssa::SsaBlock,
+    ssa_block: &tcl_lowering::ssa::SsaBlock,
     ctx: &StatementTypingCtx<'_, S>,
 ) -> bool {
     let mut changed = false;
     for (index, ssa_stmt) in ssa_block.statements.iter().enumerate() {
         let stmt = &ssa_stmt.statement;
-        let source = crate::ssa::SsaSourceView::at_statement(ctx.ssa, block, index);
+        let source = tcl_lowering::ssa::SsaSourceView::at_statement(ctx.ssa, block, index);
         // A barrier widens every def to OVERDEFINED (it may have mutated
         // them arbitrarily); a scope-alias declaration (`global`/`variable`/
         // `upvar`/`namespace upvar`) likewise widens its defs — the
@@ -1047,7 +1048,7 @@ pub(crate) fn infer_function_return_type_with_results<S: std::hash::BuildHasher>
                     preparations: &cfg.facts.expression_preparations,
                     math: &cfg.facts.implicit_math_invocations,
                     tokens: tokens.as_deref(),
-                    source: crate::ssa::SsaSourceView::at_terminator(ssa, *bn),
+                    source: tcl_lowering::ssa::SsaSourceView::at_terminator(ssa, *bn),
                     uses: &ssa_block.exit_versions,
                     defs: None,
                     context: Some(context),

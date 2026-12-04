@@ -46,7 +46,7 @@ pub(super) fn classify_return(
         return ReturnKind::Other;
     };
     if let Some(config) = config
-        && let Some(text) = crate::value_transfer::recorded_word_value(raw, braced, &config)
+        && let Some(text) = tcl_lowering::word_values::recorded_word_value(raw, braced, &config)
     {
         return ReturnKind::Literal(ExactValue::from_literal(&text));
     }

@@ -31,7 +31,7 @@ fn phi_join_widens_version_zero_livein_to_overdefined() {
     let mut ssa = bare_ssa();
     let x = ssa.intern_var("x");
     let mut block = empty_ssa_block("merge");
-    block.phis.push(crate::ssa::Phi {
+    block.phis.push(tcl_lowering::ssa::Phi {
         name: x,
         version: 2,
         incoming: HashMap::from([(BlockId(1), 0), (BlockId(2), 1)]),
@@ -56,7 +56,7 @@ fn phi_join_defaults_missing_version_zero_feed_to_overdefined() {
     let mut ssa = bare_ssa();
     let x = ssa.intern_var("x");
     let mut block = empty_ssa_block("merge");
-    block.phis.push(crate::ssa::Phi {
+    block.phis.push(tcl_lowering::ssa::Phi {
         name: x,
         version: 2,
         incoming: HashMap::from([(BlockId(1), 0), (BlockId(2), 1)]),

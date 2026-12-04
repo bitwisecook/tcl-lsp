@@ -411,7 +411,7 @@ fn inlining_preserves_callee_structured_bindings_through_cfg_and_codegen() {
                       wrapped 1\n\
                       set done 1";
     let registry = CommandRegistry::build_default();
-    let lowered = tcl_compiler::lowering::lower_to_ir_for_bytecode(source, registry.facts());
+    let lowered = tcl_lowering::lowering::lower_to_ir_for_bytecode(source, registry.facts());
     let inlined = tcl_codegen::inlining::inline_module(lowered, registry.facts());
 
     assert!(

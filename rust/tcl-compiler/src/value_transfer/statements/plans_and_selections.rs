@@ -24,11 +24,11 @@ use super::super::argument_words::{
 use super::super::lattice_inputs::Words;
 use super::super::queries::written_before;
 use super::super::{ArgWord, LatticeDriver, LatticeInputs};
-use crate::ssa::{SsaFunction, SsaStatement, ValueKey};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use tcl_binding::command_binding::ir::{CommandTokens, Statement};
 use tcl_binding::command_binding::source_word_plans::view_of;
+use tcl_lowering::ssa::{SsaFunction, SsaStatement, ValueKey};
 use tcl_registry::InvocationWord;
 use tcl_registry::value_transfer::{
     AnalysisInputs, FactDomain, FactView, InvocationLayout, OperandId, PlanAnswer, TransferAnswer,
@@ -46,7 +46,7 @@ impl LatticeDriver<'_> {
         ssa: &SsaFunction,
         (block_id, block): (
             tcl_binding::command_binding::cfg::BlockId,
-            &crate::ssa::SsaBlock,
+            &tcl_lowering::ssa::SsaBlock,
         ),
         values: &HashMap<ValueKey, LatticeValue, S>,
     ) -> Vec<crate::sccp::TemplatePlanRecord> {
@@ -116,7 +116,7 @@ impl LatticeDriver<'_> {
         args: &[String],
         (tokens, nested): (&CommandTokens, bool),
         (stmt_ssa, point): (
-            &crate::ssa::SsaStatement,
+            &tcl_lowering::ssa::SsaStatement,
             (tcl_binding::command_binding::cfg::BlockId, usize),
         ),
         (values, ssa): (&HashMap<ValueKey, LatticeValue, S>, &SsaFunction),
@@ -186,7 +186,7 @@ impl LatticeDriver<'_> {
         ssa: &SsaFunction,
         (block_id, block): (
             tcl_binding::command_binding::cfg::BlockId,
-            &crate::ssa::SsaBlock,
+            &tcl_lowering::ssa::SsaBlock,
         ),
         values: &HashMap<ValueKey, LatticeValue, S>,
     ) -> (

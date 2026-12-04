@@ -28,10 +28,10 @@ use super::assignment_folds::{fold_assign_value, lattice_const_text, try_fold_cm
 use super::math_expressions::{env_from_uses, fold_math_expression};
 use super::{MathFoldContext, RetainedExpressionFoldInputs, SolverPurpose};
 use crate::codegen_helpers::split_list_values;
-use crate::ssa::{SsaSourceView, SsaStatement, Symbol, ValueKey};
 use std::collections::HashMap;
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_lowering::ssa::{SsaSourceView, SsaStatement, Symbol, ValueKey};
 use tcl_values::expr::{Env, FoldPolicy};
 use tcl_values::lattice::{ConstValue, LatticeValue};
 
@@ -288,7 +288,7 @@ pub(super) fn fold_original_substitution_value<
 >(
     tokens: &tcl_binding::command_binding::ir::CommandTokens,
     site: &tcl_source::words::SourceSite,
-    uses: &HashMap<Symbol, crate::ssa::Version, S1>,
+    uses: &HashMap<Symbol, tcl_lowering::ssa::Version, S1>,
     values: &HashMap<ValueKey, LatticeValue, S2>,
     source: SsaSourceView<'_>,
     inputs: RetainedExpressionFoldInputs<'_>,
@@ -307,7 +307,7 @@ pub(super) fn fold_original_substitution_value<
     }
     let lookup = |name: &str| lattice_const_text(name, uses, values, source, inputs.policy);
     let trust = |_name: &str| false;
-    crate::const_subst::ConstSubstCtx {
+    tcl_lowering::const_subst::ConstSubstCtx {
         registry: inputs.registry,
         resolution_namespace: "::",
         namespace_context: None,
@@ -319,7 +319,7 @@ pub(super) fn fold_original_substitution_value<
     }
     .fold_retained_call_with_metadata_context(
         call,
-        crate::const_subst::RetainedCalls::new(&calls),
+        tcl_lowering::const_subst::RetainedCalls::new(&calls),
         metadata,
     )
 }
@@ -507,7 +507,7 @@ fn single_iteration_binding(
 /// the text isn't a simple var reference.
 pub(super) fn source_read_key<S: std::hash::BuildHasher>(
     name: &str,
-    uses: &HashMap<Symbol, crate::ssa::Version, S>,
+    uses: &HashMap<Symbol, tcl_lowering::ssa::Version, S>,
     source: SsaSourceView<'_>,
 ) -> Option<ValueKey> {
     if source.is_positioned() {
@@ -521,7 +521,7 @@ pub(super) fn source_read_key<S: std::hash::BuildHasher>(
 
 pub(super) fn resolve_simple_var_ref<'a, S1: std::hash::BuildHasher, S2: std::hash::BuildHasher>(
     text: &str,
-    uses: &HashMap<Symbol, crate::ssa::Version, S1>,
+    uses: &HashMap<Symbol, tcl_lowering::ssa::Version, S1>,
     values: &HashMap<ValueKey, LatticeValue, S2>,
     ssa: impl Into<SsaSourceView<'a>>,
     reference_config: Option<tcl_lexer::LexerConfig>,

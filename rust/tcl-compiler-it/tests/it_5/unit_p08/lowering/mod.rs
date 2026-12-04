@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! `tcl_compiler::lowering`'s moved tests (item 264a, package P08).
+//! `tcl_lowering::lowering`'s moved tests (item 264a, package P08).
 
 #![allow(unused_imports)]
 pub(crate) use std::collections::{HashMap, HashSet};
@@ -26,8 +26,8 @@ pub(crate) use tcl_binding::command_binding::ir::{
 };
 pub(crate) use tcl_binding::command_binding::{RetainedSourceBodyInventory, TrustedPackageLoader};
 pub(crate) use tcl_binding::command_binding::{SourceAnalysisOptions, SourceCommandBindings};
-pub(crate) use tcl_compiler::lowering::*;
 pub(crate) use tcl_lexer::TokenType;
+pub(crate) use tcl_lowering::lowering::*;
 pub(crate) use tcl_model::alias::CommandAliasMap;
 pub(crate) use tcl_registry::CommandRegistry;
 pub(crate) use tcl_registry::events::IrulesExecutionContext;

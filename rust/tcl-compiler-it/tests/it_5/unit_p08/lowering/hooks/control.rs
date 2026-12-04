@@ -22,7 +22,7 @@
 pub(crate) use super::*;
 pub(crate) use tcl_binding::command_binding::ir::Statement;
 pub(crate) use tcl_compiler::expr_parser::parse_expr_for_profile_with_lexer_config;
-pub(crate) use tcl_compiler::lowering_hooks::{
+pub(crate) use tcl_lowering::lowering_hooks::{
     ArgTokenKind, LoweringCommand, extract_proved_expr_arg,
 };
 pub(crate) use tcl_model::alias::CommandAliasMap;
@@ -34,8 +34,8 @@ mod tests {
     use crate::body_identity::{fixture_id, fixture_id_if_present};
 
     use super::*;
-    use tcl_compiler::lowering::lower_to_ir;
     use tcl_lexer::Span;
+    use tcl_lowering::lowering::lower_to_ir;
     use tcl_registry::CommandRegistry;
 
     fn reg() -> CommandRegistry {
@@ -54,7 +54,7 @@ mod tests {
         let entry: crate::unit_support::native_entry::CapturedNativeEntry =
             crate::unit_support::native_entry::captured_native_entry(profile);
         let mut lowerer =
-            tcl_compiler::lowering::Lowerer::new(registry.facts()).with_dialect(Some(profile));
+            tcl_lowering::lowering::Lowerer::new(registry.facts()).with_dialect(Some(profile));
         lowerer.set_source_analysis_options(tcl_binding::command_binding::SourceAnalysisOptions {
             native_entry: Some(&entry),
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
@@ -64,7 +64,7 @@ mod tests {
             },
             ..Default::default()
         });
-        let module = tcl_compiler::lowering::lower_to_ir_with(lowerer, source);
+        let module = tcl_lowering::lowering::lower_to_ir_with(lowerer, source);
         entry.retain(module)
     }
 

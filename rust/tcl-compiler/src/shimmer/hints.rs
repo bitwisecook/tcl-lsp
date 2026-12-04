@@ -80,7 +80,7 @@ pub(super) fn representation_cost_type(
 pub(super) fn operand_preserves_captured_cache(
     invocation: &tcl_binding::registry_invocation::NormalRepresentationInvocation,
     index: usize,
-    advice: crate::ssa::SsaReadRepresentationAdvice,
+    advice: tcl_lowering::ssa::SsaReadRepresentationAdvice,
 ) -> bool {
     use tcl_registry::native_stock_list::{
         NativeStockListCacheDisposition as Cache, NativeStockListInputClass as Class,
@@ -226,10 +226,10 @@ pub(super) fn read_modify_write_argument(
 pub(super) fn literal_target_read(
     invocation: &tcl_binding::registry_invocation::NormalRepresentationInvocation,
     index: usize,
-    source: crate::ssa::SsaSourceView<'_>,
-    uses: &std::collections::HashMap<crate::ssa::Symbol, u32>,
+    source: tcl_lowering::ssa::SsaSourceView<'_>,
+    uses: &std::collections::HashMap<tcl_lowering::ssa::Symbol, u32>,
     registry: FactView<'_>,
-) -> Option<(String, crate::ssa::SsaReadReference)> {
+) -> Option<(String, tcl_lowering::ssa::SsaReadReference)> {
     read_modify_write_argument(invocation, index).then_some(())?;
     source
         .source_tokens()?
@@ -263,7 +263,7 @@ pub(super) fn literal_target_read(
     let name = target.as_str();
     let symbol = source.symbol(name)?;
     let version = *uses.get(&symbol).filter(|&&version| version != 0)?;
-    let read = crate::ssa::SsaReadReference {
+    let read = tcl_lowering::ssa::SsaReadReference {
         symbol,
         version: Some(version),
     };

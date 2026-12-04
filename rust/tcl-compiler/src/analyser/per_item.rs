@@ -231,7 +231,7 @@ pub struct DeferredBody {
     /// The whole-file command-mutation trust snapshot, attached by
     /// [`Analyser::fill_deferred_bodies`] to every deferred body whose text
     /// could fold a command substitution
-    /// ([`crate::const_subst::body_has_fold_candidate`]), and
+    /// ([`tcl_lowering::const_subst::body_has_fold_candidate`]), and
     /// `None` for every other body. The isolated pass folds only under this
     /// snapshot — its own body-only source cannot see a `rename` elsewhere
     /// in the file, so an absent snapshot means *distrust everything*.

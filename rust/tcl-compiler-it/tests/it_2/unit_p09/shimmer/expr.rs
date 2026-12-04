@@ -336,7 +336,7 @@ mod tests {
                     .iter()
                     .enumerate()
                     .filter_map(move |(index, statement)| {
-                        let view = tcl_compiler::ssa::SsaSourceView::at_statement(&fu.ssa, block, index);
+                        let view = tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, index);
                         let tokens = view.source_tokens()?;
                         Some((
                             statement.statement.span(),

@@ -45,12 +45,12 @@ use tcl_registry::facts::FactView;
 
 use crate::analyser::state::Analyser;
 use crate::compilation_unit::FunctionUnit;
-use crate::def_use::DefKind;
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::ir_helpers::expr_has_command;
 use tcl_binding::place_bridge::{
     build_point_resolve_contexts, def_places, element_writes_observed_with_contexts,
 };
+use tcl_lowering::def_use::DefKind;
 use tcl_model::analyses::DeadStore;
 use tcl_names::place::{LOCAL_NS, Place, PlaceKind};
 

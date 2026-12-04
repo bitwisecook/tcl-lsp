@@ -20,10 +20,10 @@
 
 use super::super::super::state::Analyser;
 use super::{ControlArm, MAX_UNKNOWN_BODY_DEPTH};
-use crate::lowering::structured::{braced_word_flags, quoted_word_flags};
 use crate::value_transfer::{WordForm, literal_selection};
 use tcl_binding::command_binding::SourceOriginLexical;
 use tcl_lexer::{Span, TokenType};
+use tcl_lowering::lowering::structured::{braced_word_flags, quoted_word_flags};
 use tcl_source::segment::SegmentedCommand;
 
 #[derive(Default)]

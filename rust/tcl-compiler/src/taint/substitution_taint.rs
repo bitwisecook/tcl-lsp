@@ -25,11 +25,11 @@ use super::registry_colours::{
 use super::word_taint::word_taint;
 use super::{TaintColour, TaintCtx, TaintLattice, is_sanitiser};
 use crate::expr_ast::ExprNode;
-use crate::ssa::{Symbol, ValueKey};
 use std::collections::HashMap;
 use tcl_binding::command_binding::ir::CommandTokens;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_lexer::Span;
+use tcl_lowering::ssa::{Symbol, ValueKey};
 use tcl_registry::facts::FactView;
 use tcl_source::limits::MAX_EXPR_NODE_DEPTH;
 

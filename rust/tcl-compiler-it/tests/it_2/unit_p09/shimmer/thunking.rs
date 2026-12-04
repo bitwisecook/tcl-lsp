@@ -275,7 +275,7 @@ mod tests {
     /// so a `set`-only view of a traced variable's literal types must not
     /// report S102: [`tcl_compiler::type_infer::propagate_types`] forces every def
     /// of a traced name to OVERDEFINED via the shared
-    /// [`tcl_compiler::var_observability::ModuleVariableTraces`] fact, the same one
+    /// [`tcl_lowering::var_observability::ModuleVariableTraces`] fact, the same one
     /// [`tcl_compiler::sccp::sccp`] already consumes for its own lattice.
     #[test]
     fn no_s102_for_traced_variable() {

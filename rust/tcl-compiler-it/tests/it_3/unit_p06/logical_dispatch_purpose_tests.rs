@@ -87,7 +87,7 @@ fn logical_original_statement(
     source: &str,
     offset: u32,
 ) -> tcl_binding::command_binding::ir::CommandTokens {
-    let mut lowerer = tcl_compiler::lowering::Lowerer::with_config(
+    let mut lowerer = tcl_lowering::lowering::Lowerer::with_config(
         input.borrowed_context_registry().commands().facts(),
         input.lexer_config(),
     )

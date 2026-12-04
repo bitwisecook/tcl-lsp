@@ -26,7 +26,7 @@ use super::*;
 fn cfg_and_binding_analysis_retain_the_same_registry_generation() {
     crate::install_surfaces();
     let registry = native_registry();
-    let module = tcl_compiler::lowering::lower_to_ir("set value 1", registry.facts());
+    let module = tcl_lowering::lowering::lower_to_ir("set value 1", registry.facts());
 
     assert!(Arc::ptr_eq(
         &registry.effective_semantics(),
@@ -50,7 +50,7 @@ fn prepared_cfg_source_metadata_preserves_availability_and_refuses_missing_owner
     let context = Arc::new(generation.with_command_store(Arc::clone(generation.commands())));
     let registry = generation.commands();
     let config = tcl_lexer::LexerConfig::for_dialect("tcl8.6");
-    let mut lowerer = tcl_compiler::lowering::Lowerer::with_config(registry.facts(), config)
+    let mut lowerer = tcl_lowering::lowering::Lowerer::with_config(registry.facts(), config)
         .with_dialect(registry.profile())
         .with_context_registry(Arc::clone(&context));
     let module = lowerer.lower("throw ERROR payload").clone();
@@ -116,7 +116,7 @@ fn prepared_cfg_source_metadata_is_shared_by_module_and_body_builders() {
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
     let registry = context.commands();
-    let mut lowerer = tcl_compiler::lowering::Lowerer::with_config(
+    let mut lowerer = tcl_lowering::lowering::Lowerer::with_config(
         registry.facts(),
         tcl_lexer::LexerConfig::for_dialect("tcl8.6"),
     )
@@ -221,7 +221,7 @@ fn lower_for_release(release: &str, src: &str) -> Module {
     let registry = CommandRegistry::build_default().project_for_profile(
         tcl_registry::model::ingress::resolve_environment(release).analyser_profile(),
     );
-    tcl_compiler::lowering::lower_to_ir(src, registry.facts())
+    tcl_lowering::lowering::lower_to_ir(src, registry.facts())
 }
 
 /// #1797. tclsh 8.4.20, 8.5.19, 8.6.18, 9.0.4 and 9.1.0 all return `2`

@@ -243,7 +243,7 @@ CFG/SSA-informed diagnostics such as unreachable-code and dead-store warnings.
 
 ### 5. IR Lowering
 
-**File:** `rust/tcl-compiler/src/lowering/mod.rs` — `lower_to_ir()`
+**File:** `rust/tcl-lowering/src/lowering/mod.rs` — `lower_to_ir()`
 
 Converts segmented commands into a structured Intermediate Representation.
 Each Tcl command maps to a typed IR node.
@@ -417,7 +417,7 @@ Key design decisions:
 
 ### 6. Control Flow Graph
 
-**File:** `rust/tcl-compiler/src/cfg_builder/mod.rs` — `build_cfg_function()`
+**File:** `rust/tcl-lowering/src/cfg_builder/mod.rs` — `build_cfg_function()`
 
 Flattens structured IR (`Statement::If`, `Statement::For`,
 `Statement::Switch`, etc.) into basic blocks with explicit control-flow
@@ -500,7 +500,7 @@ a branch that reads a loop-carried variable *after* the loop.
 
 ### 7. SSA Construction
 
-**File:** `rust/tcl-compiler/src/ssa.rs` — `build_ssa()`
+**File:** `rust/tcl-lowering/src/ssa.rs` — `build_ssa()`
 
 Converts the CFG to Static Single-Assignment form, where every variable is
 defined exactly once.  Phi nodes are inserted at control-flow merge points.
@@ -949,9 +949,9 @@ tables.
 | `rust/tcl-compiler/src/analyser/diagnostics/fp/` | False-positive suppression rules |
 | `rust/tcl-compiler/src/irules_checks.rs` | iRules-specific checks (IRULE series) |
 | `rust/tcl-ir/src/` | IR node definitions (`Module`, `Script`) |
-| `rust/tcl-compiler/src/lowering/` | IR construction from the token stream |
+| `rust/tcl-lowering/src/lowering/` | IR construction from the token stream |
 | `rust/tcl-ir/src/cfg.rs`, `cfg_builder/` | Control-flow graph construction |
-| `rust/tcl-compiler/src/ssa.rs`, `memory_ssa.rs`, `state_ssa.rs` | SSA form construction |
+| `rust/tcl-lowering/src/ssa.rs`, `memory_ssa.rs`, `state_ssa.rs` | SSA form construction |
 | `rust/tcl-compiler/src/sccp.rs`, `type_infer.rs`, `dead_stores.rs` | SCCP, type inference, dead-store detection |
 | `rust/tcl-values/src/lattice.rs` | The SCCP constant lattice (`LatticeValue`, `ConstValue`) |
 | `rust/tcl-compiler/src/analyses.rs` | Analysis result records (`DeadStore`, `ConstantBranch`, …) |

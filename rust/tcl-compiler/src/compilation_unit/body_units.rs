@@ -18,7 +18,6 @@
 
 //! Units for bodies that are not procedures: `TclOO` methods, `apply` lambdas, `namespace eval` bodies and the cross-event connection scope.
 
-use super::function_build::conditional_function_source_entry;
 use super::lattice_request::{LatticeRequest, ProcLatticeCache};
 use super::source_lowering::module_source_metadata_input;
 use super::{
@@ -52,7 +51,7 @@ fn memoized_body_unit(
     body_bytes: usize,
     original_declaration_body: bool,
 ) -> Option<FunctionUnit> {
-    if body_bytes > crate::ssa::DEEP_ANALYSIS_BODY_BYTES || !original_declaration_body {
+    if body_bytes > tcl_lowering::ssa::DEEP_ANALYSIS_BODY_BYTES || !original_declaration_body {
         return None;
     }
     let BodyMemoBuildInputs {
@@ -147,7 +146,10 @@ fn body_unit_entry_context(
     let declaration_body =
         original_declaration_body || ir_module.installed_procedure_body_units.contains_key(id);
     let mut entry_context = if original_declaration_body {
-        conditional_function_source_entry(cfg, module_source_metadata_input(ir_module, registry))
+        tcl_lowering::ssa::conditional_function_source_entry(
+            cfg,
+            module_source_metadata_input(ir_module, registry),
+        )
     } else if declaration_body {
         if let Some(namespace) = proc.body.namespace_context.as_deref() {
             let frame = tcl_names::variable::VariableExecutionFrame::Procedure {
@@ -257,7 +259,7 @@ impl CompilationUnit {
                     .span
                     .map_or(0usize, |s| s.end().saturating_sub(s.start()) as usize);
                 let mut fu = if command_resolution_guarded
-                    || body_bytes > crate::ssa::DEEP_ANALYSIS_BODY_BYTES
+                    || body_bytes > tcl_lowering::ssa::DEEP_ANALYSIS_BODY_BYTES
                 {
                     // The guarded unit still carries its method facts: the
                     // deep lattices are skipped, but every consumer of "which
@@ -394,7 +396,7 @@ impl CompilationUnit {
                 };
                 let mut fu = memoised
                     .unwrap_or_else(|| {
-                        if body_bytes > crate::ssa::DEEP_ANALYSIS_BODY_BYTES {
+                        if body_bytes > tcl_lowering::ssa::DEEP_ANALYSIS_BODY_BYTES {
                             FunctionUnit::trivial_guarded(qname, cfg).with_source_metadata(
                                 module_source_metadata_input(ir_module, registry),
                                 config,

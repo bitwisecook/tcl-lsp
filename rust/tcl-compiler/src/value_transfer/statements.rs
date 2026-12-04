@@ -29,12 +29,12 @@ use crate::expr_ast::ExprNode;
 use crate::sccp::{
     DefValues, RaisedDefs, extract_foreach_elements, resolve_foreach_list_via_lattice,
 };
-use crate::ssa::{SsaFunction, SsaStatement, Symbol, ValueKey, Version};
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use tcl_binding::command_binding::ir::{CommandTokens, Statement};
 use tcl_binding::command_binding::source_word_plans::{view_of, word_of};
 use tcl_lexer::LexerConfig;
+use tcl_lowering::ssa::{SsaFunction, SsaStatement, Symbol, ValueKey, Version};
 use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::value_transfer::{
     BinderName, BindingKind, CompletionOutcome, Existence, InvocationLayout, IterableKind,
@@ -75,7 +75,7 @@ impl LatticeDriver<'_> {
     /// `None` for every other statement.
     pub(crate) fn evaluate_catch_end<S: std::hash::BuildHasher>(
         &self,
-        (block, index): (&crate::ssa::SsaBlock, usize),
+        (block, index): (&tcl_lowering::ssa::SsaBlock, usize),
         values: &HashMap<ValueKey, LatticeValue, S>,
         ssa: &SsaFunction,
         exit_of: impl FnOnce(tcl_binding::command_binding::cfg::BlockId) -> Option<Vec<Existence>>,

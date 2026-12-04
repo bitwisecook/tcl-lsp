@@ -21,12 +21,12 @@
 use super::TclDb;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
-use tcl_compiler::cfg_builder::global_write_info::GlobalWriteInfo;
-use tcl_compiler::cfg_builder::upvar_info::UpvarInfo;
-use tcl_compiler::cfg_builder::{
+use tcl_compiler::compilation_unit::{FunctionUnit, ModuleTraceFacts};
+use tcl_lowering::cfg_builder::global_write_info::GlobalWriteInfo;
+use tcl_lowering::cfg_builder::upvar_info::UpvarInfo;
+use tcl_lowering::cfg_builder::{
     OriginalProcedureSummaryOwners, PreparedCfgContext, build_cfg_function_with_prepared_context,
 };
-use tcl_compiler::compilation_unit::{FunctionUnit, ModuleTraceFacts};
 use tcl_registry::CommandRegistry;
 
 /// Interned module-wide context (`upvar_procs` + `proc_params` +

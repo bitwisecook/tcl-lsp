@@ -175,7 +175,10 @@ impl Analyser {
                 std::sync::Arc<tcl_binding::command_binding::CommandTrustSnapshot>,
             > = None;
             for db in &mut deferred {
-                if crate::const_subst::body_has_fold_candidate(&db.body_text, registry.facts()) {
+                if tcl_lowering::const_subst::body_has_fold_candidate(
+                    &db.body_text,
+                    registry.facts(),
+                ) {
                     if trust.is_none() {
                         trust = self
                             .whole_file_command_trust()

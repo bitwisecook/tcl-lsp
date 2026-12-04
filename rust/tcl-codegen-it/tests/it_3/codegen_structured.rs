@@ -20,7 +20,7 @@ use tcl_binding::command_binding::ir::Statement;
 use tcl_codegen::codegen::emit::Emit;
 
 use tcl_codegen::codegen::structured::*;
-use tcl_compiler::lowering::{Lowerer, lower_to_ir_with};
+use tcl_lowering::lowering::{Lowerer, lower_to_ir_with};
 use tcl_registry::CommandRegistry;
 
 /// A backend-free [`Emit`] that records each call as a string, so the

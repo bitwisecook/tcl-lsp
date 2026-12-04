@@ -45,13 +45,13 @@ use tcl_registry::facts::FactView;
 use tcl_registry::Arity;
 
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
-use crate::ssa::ValueKey;
 use crate::taint::{
     LocalInstanceClasses, TaintColour, TaintGraph, TaintLattice, TaintSourceContext,
     instance_classes_for_function,
 };
 use tcl_binding::command_binding::ir::ProcedureId;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_lowering::ssa::ValueKey;
 
 mod call_flows;
 mod summary_fixpoint;

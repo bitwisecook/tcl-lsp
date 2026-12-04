@@ -206,7 +206,7 @@ pub(super) fn lower_definition(
             );
             let mut options = entry.options();
             options.compilation_scope = tcl_runtime_api::SourceCompilationScope::WholeModule;
-            let mut lowerer = tcl_compiler::lowering::Lowerer::with_config(registry, config)
+            let mut lowerer = tcl_lowering::lowering::Lowerer::with_config(registry, config)
                 .with_dialect(profile)
                 .for_bytecode_backend()
                 .with_resolved_analysis_input(input.clone());
@@ -214,7 +214,7 @@ pub(super) fn lower_definition(
             lowerer.lower_script_target(text, "");
             lowerer.finish_module(text)
         }
-        None => tcl_compiler::lowering::lower_script_module_for_bytecode(
+        None => tcl_lowering::lowering::lower_script_module_for_bytecode(
             text, "", registry, config, profile, false,
         ),
     };

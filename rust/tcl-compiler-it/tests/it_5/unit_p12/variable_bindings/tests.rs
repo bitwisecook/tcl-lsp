@@ -152,7 +152,7 @@ fn native_loop_conditions_retain_source_reads_without_replay_boundaries() {
                 !function.cfg.command_boundary_sites.contains_key(&block),
                 "{loop_script}"
             );
-            let view = tcl_compiler::ssa::SsaSourceView::at_terminator(&function.ssa, block);
+            let view = tcl_lowering::ssa::SsaSourceView::at_terminator(&function.ssa, block);
             assert!(view.source_tokens().is_some(), "{loop_script}");
             assert!(
                 view.read_expression_variable_contents(condition, base, registry.facts())

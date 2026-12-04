@@ -29,5 +29,5 @@ This is a Rust implementation contract; no native or appliance observation for t
 ## Consumer bindings
 
 - [rust/tcl-compiler/src/optimiser/structure_elimination.rs](../../../../rust/tcl-compiler/src/optimiser/structure_elimination.rs), `sccp_env_for`: Project unanimous source bindings and constant lattice versions without promoting display labels to expression identities.
-- [rust/tcl-compiler/src/ssa.rs](../../../../rust/tcl-compiler/src/ssa.rs), `SsaSourceView`: Supply existing whole-function unanimous source bindings independently of SSA presentation labels.
+- [rust/tcl-lowering/src/ssa.rs](../../../../rust/tcl-lowering/src/ssa.rs), `SsaSourceView`: Supply existing whole-function unanimous source bindings independently of SSA presentation labels.
 - [rust/tcl-compiler/src/optimiser/structure_elimination.rs](../../../../rust/tcl-compiler/src/optimiser/structure_elimination.rs), `optimiser::structure_elimination::tests::original_sccp_environment_withdraws_rebound_source_names_despite_display_collisions` (linked): Retains two distinct genuine alias-read cell/version receipts and a reused display label; differing constant lattice entries cannot reintroduce the non-unanimous source spelling.

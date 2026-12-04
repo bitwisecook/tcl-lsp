@@ -21,10 +21,10 @@
 use super::argument_words::OperandSource;
 use super::{LatticeInputs, record_binding};
 use crate::expr_ast::ExprNode;
-use crate::ssa::ValueKey;
 use std::cell::RefCell;
 use tcl_binding::command_binding::source_word_plans::{place_named, word_parts};
 use tcl_lexer::{LexerConfig, Span};
+use tcl_lowering::ssa::ValueKey;
 use tcl_registry::value_transfer::{
     AnalysisContext, AnalysisInputs, BindingIdentity, BindingKind, BodyRegion, CompletionOutcome,
     DeclineReason, DomainFact, EvalAnswer, EvalRoute, EvaluationState, ExactValue,

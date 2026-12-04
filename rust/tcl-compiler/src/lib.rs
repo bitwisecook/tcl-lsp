@@ -31,10 +31,9 @@
 //! - [`naming`] — variable and command name normalisation utilities.
 //! - [`command_binding::cfg`] — the `tcl-ir` control-flow graph with
 //!   binding's facts in its slots.
-//! - [`ssa`] — SSA data structures ([`Phi`](ssa::Phi),
-//!   [`SsaBlock`](ssa::SsaBlock), [`SsaFunction`](ssa::SsaFunction)),
-//!   dominator algorithms, dominance frontier, phi placement, and
-//!   variable definition extraction.
+//! - Lowering, CFG construction and SSA live in the `tcl-lowering` crate,
+//!   below this one; [`ssa_source_view`] holds the SSA queries that read a
+//!   built unit.
 //! - The bytecode/WASM emitters, inlining and the compile service live in
 //!   the `tcl-codegen` crate, which depends on this one.
 //! - [`types`] — Tcl intrep type lattice:
@@ -49,12 +48,6 @@
 //!   [`VarReferenceScanner`](var_refs::VarReferenceScanner) for
 //!   extracting variable reads from Tcl words/scripts, with LRU
 //!   caching.
-//! - [`cfg_builder`] — CFG construction from structured IR:
-//!   [`build_cfg`](cfg_builder::build_cfg),
-//!   [`build_cfg_function`](cfg_builder::build_cfg_function) for
-//!   flattening `if`/`for`/`while`/`switch`/`catch`/`try` into
-//!   basic blocks.
-//!
 //! - [`parsing`] — the parsing frontend.  Houses the canonical
 //!   red-green concrete syntax tree under
 //!   [`parsing::syntax`]; the position-independent
@@ -78,8 +71,6 @@ pub mod analyser;
 pub mod auto_path_eval;
 pub mod backend_registry;
 pub mod body_analysis_capsule;
-pub mod cfg_builder;
-pub mod cfg_layout;
 pub mod codegen_helpers;
 pub mod common_aot_plan;
 pub mod compilation_unit;
@@ -88,11 +79,8 @@ pub mod compile_84;
 pub mod compiler_checks;
 mod condition_facts;
 pub mod connection_scope;
-pub mod const_subst;
 pub mod dataflow_graph;
 pub mod dead_stores;
-pub mod def_use;
-mod deferred_writes;
 #[doc(hidden)]
 #[cfg(test)]
 mod test_oo_grammar;
@@ -101,7 +89,6 @@ mod test_oo_grammar;
 mod depth_guard;
 pub mod dispatch_proof;
 pub mod durable_inventory;
-pub mod effect_ssa;
 pub mod executable_ir;
 pub mod expression_rewrite;
 // The `expr` AST and Pratt parser live in the shared `tcl-syntax` crate,
@@ -120,20 +107,14 @@ pub mod irules_checks;
 pub mod issued;
 #[doc(hidden)]
 pub mod lattice_rebase;
-pub mod loops;
-pub mod lowering;
-pub mod lowering_hooks;
-pub mod memory_ssa;
 pub mod mixed_region_plan;
 #[doc(hidden)]
-pub mod native_byte_compilation;
 pub mod native_integer_proof;
 pub mod native_lowering;
 pub mod object_types;
 // Name normalisation lives in the shared `tcl-syntax` crate; re-exported so
 // `crate::naming::*` resolves across the compiler.
 pub use tcl_syntax::naming;
-pub mod cell_state_ssa;
 pub mod optimiser;
 pub mod path_concat;
 pub(crate) mod read_schedule;
@@ -147,14 +128,10 @@ pub mod semantic_analysis;
 pub mod semantic_optimisation;
 pub mod shimmer;
 pub mod side_effects;
-pub mod slot_allocation;
 pub mod source_command_observation;
 pub mod source_graph;
-pub mod specialise_factories;
-pub mod ssa;
-pub mod state_ssa;
+pub mod ssa_source_view;
 pub mod static_loops;
-pub mod subst_nocommands;
 mod table_value_provenance;
 pub mod taint;
 pub mod taint_interproc;
@@ -167,7 +144,6 @@ pub mod value_provenance;
 pub mod value_shapes;
 pub mod value_transfer;
 pub mod var_escape;
-pub mod var_observability;
 pub mod world_state_ssa;
 
 // Re-export key types for convenience.

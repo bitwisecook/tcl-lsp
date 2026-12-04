@@ -19,11 +19,11 @@
 //! Folding `info exists` and `array exists` conditions into constant branches, from the names a body may define or unset.
 
 use super::super::ConstantBranch;
-use crate::ssa::SsaFunction;
 use rustc_hash::FxHashSet;
 use std::collections::HashSet;
 use tcl_binding::command_binding::cfg::{Function as CfgFunction, Terminator};
 use tcl_binding::command_binding::ir::Statement;
+use tcl_lowering::ssa::SsaFunction;
 use tcl_registry::facts::FactView;
 
 fn retain_source_call_name_coverage(

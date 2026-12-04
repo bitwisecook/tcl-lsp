@@ -140,8 +140,12 @@ fn incoming_external_globals_keep_physical_identity_and_independent_provenance()
         let unit = unit.with_interprocedural(registry.facts(), Some(profile));
         let start = u32::try_from(source.find(spelling).unwrap()).unwrap();
         let span = Span::new(start, start + u32::try_from(spelling.len()).unwrap());
-        let read = tcl_compiler::ssa::original_source_read_at_unit(&unit, span, registry.facts())
-            .expect("actual retained top-level read");
+        let read = tcl_compiler::ssa_source_view::original_source_read_at_unit(
+            &unit,
+            span,
+            registry.facts(),
+        )
+        .expect("actual retained top-level read");
         assert!(std::ptr::eq(read.function(), &raw const unit.top_level));
         let cell = read.function().ssa.cell_key(read.symbol()).unwrap();
         let global = cell
@@ -184,9 +188,12 @@ fn incoming_global_projection_refuses_foreign_nonroot_and_recreated_storage() {
     let profile = registry.profile().unwrap();
     let source = "expr {$argv + 1}";
     let (_owner, unit) = incoming_global_unit(source, &context);
-    let read =
-        tcl_compiler::ssa::original_source_read_at_unit(&unit, Span::new(6, 11), registry.facts())
-            .expect("actual retained incoming read");
+    let read = tcl_compiler::ssa_source_view::original_source_read_at_unit(
+        &unit,
+        Span::new(6, 11),
+        registry.facts(),
+    )
+    .expect("actual retained incoming read");
     let cell = read.function().ssa.cell_key(read.symbol()).unwrap();
     let entry = unit
         .ir_module
@@ -216,7 +223,7 @@ fn incoming_global_projection_refuses_foreign_nonroot_and_recreated_storage() {
     let source = "namespace eval box {variable argv}; upvar #0 box::argv argc; expr {$argc + 1}";
     let (_owner, unit) = incoming_global_unit(source, &context);
     let start = u32::try_from(source.find("$argc").unwrap()).unwrap();
-    let read = tcl_compiler::ssa::original_source_read_at_unit(
+    let read = tcl_compiler::ssa_source_view::original_source_read_at_unit(
         &unit,
         Span::new(start, start + 5),
         registry.facts(),
@@ -246,10 +253,13 @@ fn incoming_external_globals_use_retained_availability_and_entry() {
     let registry = context.commands();
     let profile = registry.profile().unwrap();
     let (_owner, unit) = incoming_global_unit("expr {$argv + 1}", &context);
-    let read =
-        tcl_compiler::ssa::original_source_read_at_unit(&unit, Span::new(6, 11), registry.facts())
-            .expect("actual retained incoming read")
-            .symbol();
+    let read = tcl_compiler::ssa_source_view::original_source_read_at_unit(
+        &unit,
+        Span::new(6, 11),
+        registry.facts(),
+    )
+    .expect("actual retained incoming read")
+    .symbol();
     let unit = unit.with_interprocedural(registry.facts(), Some(profile));
     let solved = tcl_compiler::taint_interproc::solve_interprocedural_taints(
         &unit,
@@ -279,7 +289,7 @@ fn incoming_global_metadata_cannot_replace_genuine_formal_or_gets_sources() {
         let (_owner, unit) = incoming_global_unit(source, &context);
         let unit = unit.with_interprocedural(registry.facts(), Some(profile));
         let start = u32::try_from(source.find(spelling).unwrap()).unwrap();
-        let read = tcl_compiler::ssa::original_source_read_at_unit(
+        let read = tcl_compiler::ssa_source_view::original_source_read_at_unit(
             &unit,
             Span::new(start, start + u32::try_from(spelling.len()).unwrap()),
             registry.facts(),

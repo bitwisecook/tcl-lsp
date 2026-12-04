@@ -30,7 +30,7 @@ fn subst_nocommands(template: &str, const_map: &HashMap<String, String>) -> Opti
         &["-nocommands", template],
         |index| tcl_binding::command_binding::source_word_plans::SourceWord::of(None, index == 1),
     )?;
-    tcl_compiler::subst_nocommands::subst_nocommands(template, &plan, const_map)
+    tcl_lowering::subst_nocommands::subst_nocommands(template, &plan, const_map)
 }
 
 fn map_of(pairs: &[(&str, &str)]) -> HashMap<String, String> {

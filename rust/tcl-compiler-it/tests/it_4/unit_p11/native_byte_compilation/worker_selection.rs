@@ -16,8 +16,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use super::support::*;
-use tcl_compiler::native_byte_compilation::*;
 use tcl_core_types::ByteNamespacePath;
+use tcl_lowering::native_byte_compilation::*;
 use tcl_registry::CommandRegistry;
 use tcl_registry::native_compilation::NativeCompilationContext;
 use tcl_registry::native_compilation::NativeCompilationMode;

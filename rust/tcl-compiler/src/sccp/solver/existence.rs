@@ -23,12 +23,12 @@ use super::frame_clobbers::{place_base, statement_clobber, terminator_clobber};
 use super::refinements::{BranchFact, existence_guards, existence_refinements, narrowed};
 use super::{Clobber, ExistenceAt, ExistenceRun, RungResults};
 use crate::expr_ast::ExprNode;
-use crate::ssa::{SsaFunction, SsaStatement, Symbol, ValueKey};
 use crate::value_transfer::LatticeDriver;
 use std::collections::{HashMap, HashSet};
 use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::variable_bindings::FunctionSourceTokens;
+use tcl_lowering::ssa::{SsaFunction, SsaStatement, Symbol, ValueKey};
 use tcl_registry::value_transfer::{BindingKind, DomainFact, Existence, FactView};
 
 impl ExistenceAt<'_> {
@@ -344,7 +344,7 @@ impl ExistenceRun {
     pub(in super::super) fn enter<'r>(
         &'r mut self,
         cfg: &CfgFunction,
-        (block, ssa_block): (BlockId, &crate::ssa::SsaBlock),
+        (block, ssa_block): (BlockId, &tcl_lowering::ssa::SsaBlock),
         incoming: &[BlockId],
         driver: &LatticeDriver<'_>,
         changed: &mut bool,

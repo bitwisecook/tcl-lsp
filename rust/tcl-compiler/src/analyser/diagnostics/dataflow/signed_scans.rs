@@ -33,10 +33,10 @@ use std::fmt::Write as _;
 use crate::analyser::state::Analyser;
 use crate::analyser::types::{Diagnostic, Severity, SignedDataGroupComparison};
 use crate::expr_ast::{BinOp, ExprNode};
-use crate::ssa::{SsaSourceView, ValueKey};
 use tcl_binding::command_binding::cfg::Terminator;
 use tcl_binding::command_binding::ir::Statement;
 use tcl_core_types::DiagCode;
+use tcl_lowering::ssa::{SsaSourceView, ValueKey};
 use tcl_registry::ArgRole;
 
 /// Where a signed integer came from.
@@ -94,7 +94,7 @@ impl Analyser {
             &[String],
         ),
                          fallback| {
-            let used = |symbol: &crate::ssa::Symbol| {
+            let used = |symbol: &tcl_lowering::ssa::Symbol| {
                 fu.ssa
                     .blocks
                     .get(&block)
@@ -177,7 +177,7 @@ impl Analyser {
     }
 }
 
-type ExitVersions = HashMap<crate::ssa::Symbol, crate::ssa::Version>;
+type ExitVersions = HashMap<tcl_lowering::ssa::Symbol, tcl_lowering::ssa::Version>;
 
 /// Parses expression text under the document's grammar; `None` when it does
 /// not parse.
@@ -426,7 +426,8 @@ fn signed_scan_values(
             }
             let clobbered = beside_marker(fu, block, &data.statements, index);
             for (variable, origin) in fields {
-                let named = |symbol: &crate::ssa::Symbol| fu.ssa.var_name(*symbol) == variable;
+                let named =
+                    |symbol: &tcl_lowering::ssa::Symbol| fu.ssa.var_name(*symbol) == variable;
                 let mut defined = statement
                     .defs
                     .iter()
@@ -493,11 +494,11 @@ impl UnresolvedScans {
         &self,
         fu: &crate::compilation_unit::FunctionUnit,
         (block, at): (tcl_binding::command_binding::cfg::BlockId, usize),
-        statement: &crate::ssa::SsaStatement,
+        statement: &tcl_lowering::ssa::SsaStatement,
         name: &str,
     ) -> bool {
         let mentions = |args: &[String]| mentions_bare(args, name);
-        if crate::ssa::is_unseen_call_marker(&statement.statement) {
+        if tcl_lowering::ssa::is_unseen_call_marker(&statement.statement) {
             return self
                 .known_markers
                 .get(&(block, at))
@@ -520,7 +521,7 @@ fn unresolved_scans(
     for (&block, data) in &fu.ssa.blocks {
         let mut beside: Option<Vec<String>> = None;
         for (index, statement) in data.statements.iter().enumerate() {
-            if crate::ssa::is_unseen_call_marker(&statement.statement) {
+            if tcl_lowering::ssa::is_unseen_call_marker(&statement.statement) {
                 if let Some(args) = beside.take() {
                     out.known_markers.insert((block, index), args);
                 }
@@ -586,10 +587,11 @@ fn straight_line_scan_named<'a>(
     if name.contains(['$', '(', ':', '[', '\\', '{', '"']) {
         return None;
     }
-    let writes =
-        |at: tcl_binding::command_binding::cfg::BlockId,
-         index: usize,
-         s: &crate::ssa::SsaStatement| { unresolved.writes(fu, (at, index), s, name) };
+    let writes = |at: tcl_binding::command_binding::cfg::BlockId,
+                  index: usize,
+                  s: &tcl_lowering::ssa::SsaStatement| {
+        unresolved.writes(fu, (at, index), s, name)
+    };
     let latest = |at: tcl_binding::command_binding::cfg::BlockId, before: usize| {
         unresolved
             .get(at)?
@@ -605,7 +607,7 @@ fn straight_line_scan_named<'a>(
         let mut rest = data.statements.iter().enumerate().skip(scan + 1).peekable();
         while rest.peek().is_some_and(|(_, s)| {
             matches!(s.statement, Statement::Barrier { .. })
-                || crate::ssa::is_unseen_call_marker(&s.statement)
+                || tcl_lowering::ssa::is_unseen_call_marker(&s.statement)
         }) {
             rest.next();
         }
@@ -621,7 +623,7 @@ fn straight_line_scan_named<'a>(
             .peekable();
         while between.peek().is_some_and(|(_, s)| {
             matches!(s.statement, Statement::Barrier { .. })
-                || crate::ssa::is_unseen_call_marker(&s.statement)
+                || tcl_lowering::ssa::is_unseen_call_marker(&s.statement)
         }) {
             between.next();
         }
@@ -706,15 +708,20 @@ fn paths_between(
 fn beside_marker<'a>(
     fu: &'a crate::compilation_unit::FunctionUnit,
     block: tcl_binding::command_binding::cfg::BlockId,
-    statements: &[crate::ssa::SsaStatement],
+    statements: &[tcl_lowering::ssa::SsaStatement],
     index: usize,
-) -> Option<&'a HashMap<crate::ssa::Symbol, (crate::ssa::Version, crate::ssa::Version)>> {
+) -> Option<
+    &'a HashMap<
+        tcl_lowering::ssa::Symbol,
+        (tcl_lowering::ssa::Version, tcl_lowering::ssa::Version),
+    >,
+> {
     let marker = statements
         .iter()
         .enumerate()
         .skip(index + 1)
         .find(|(_, s)| !matches!(s.statement, Statement::Barrier { .. }))
-        .filter(|(_, s)| crate::ssa::is_unseen_call_marker(&s.statement))?
+        .filter(|(_, s)| tcl_lowering::ssa::is_unseen_call_marker(&s.statement))?
         .0;
     fu.ssa.value_clobbers.get(&block)?.get(&marker)
 }
@@ -1206,7 +1213,7 @@ struct ReadSite<'a> {
     fu: &'a crate::compilation_unit::FunctionUnit,
     block: tcl_binding::command_binding::cfg::BlockId,
     index: usize,
-    versions: &'a HashMap<crate::ssa::Symbol, crate::ssa::Version>,
+    versions: &'a HashMap<tcl_lowering::ssa::Symbol, tcl_lowering::ssa::Version>,
     accesses: &'a [tcl_binding::command_binding::SourceVariableAccess],
     signed: &'a HashMap<ValueKey, SignedOrigin>,
     unresolved: &'a UnresolvedScans,

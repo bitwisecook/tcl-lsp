@@ -190,7 +190,7 @@ fn original_replaced_and_retired_declarations_keep_analysis_only_coverage() {
     let top_level = module.top_level.clone();
     let inventory = module.facts.procedure_implementation_bodies.clone();
     let owner = tcl_registry::model::ingress::static_context_for("tcl8.6");
-    tcl_compiler::specialise_factories::specialise_factories_with_cap(
+    tcl_lowering::specialise_factories::specialise_factories_with_cap(
         &mut module,
         owner.commands().facts(),
         0,

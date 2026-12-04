@@ -60,10 +60,10 @@ use tcl_lexer::Span;
 use tcl_registry::{ByteArrayEffect, BytePayloadSpec, TclType};
 
 use crate::sccp::cfg_order;
-use crate::ssa::{SsaFunction, Symbol, ValueKey};
 use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction};
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::registry_invocation::NormalRepresentationInvocation;
+use tcl_lowering::ssa::{SsaFunction, Symbol, ValueKey};
 use tcl_source::words::WordExpr;
 use tcl_source::words::WordPart;
 
@@ -327,7 +327,7 @@ impl<'a> ByteCorruption<'a> {
                         }
                     }
                 }
-                let source = crate::ssa::SsaSourceView::at_statement(ssa, block_id, index);
+                let source = tcl_lowering::ssa::SsaSourceView::at_statement(ssa, block_id, index);
                 match &ss.statement {
                     Statement::AssignValue { name, span, .. } => {
                         self.track_assign_value(name, *span, &ss.defs, source);
@@ -349,7 +349,7 @@ impl<'a> ByteCorruption<'a> {
 
     fn selected_invocation(
         &self,
-        ssa: crate::ssa::SsaSourceView<'_>,
+        ssa: tcl_lowering::ssa::SsaSourceView<'_>,
     ) -> Option<NormalRepresentationInvocation> {
         self.context.invocation(ssa.source_tokens()?)
     }
@@ -357,7 +357,7 @@ impl<'a> ByteCorruption<'a> {
     fn nested_invocation(
         &self,
         word: &WordExpr,
-        ssa: crate::ssa::SsaSourceView<'_>,
+        ssa: tcl_lowering::ssa::SsaSourceView<'_>,
     ) -> Option<NormalRepresentationInvocation> {
         let parent = ssa.source_tokens()?;
         let config = self.context.config();
@@ -369,7 +369,7 @@ impl<'a> ByteCorruption<'a> {
     fn operand_prov(
         &self,
         invocation: &NormalRepresentationInvocation,
-        ssa: crate::ssa::SsaSourceView<'_>,
+        ssa: tcl_lowering::ssa::SsaSourceView<'_>,
         depth: u32,
     ) -> Option<ByteProvInfo> {
         if invocation.byte_array_effect() == ByteArrayEffect::Encodes {
@@ -391,7 +391,7 @@ impl<'a> ByteCorruption<'a> {
     fn arg_byte_prov(
         &self,
         word: &WordExpr,
-        ssa: crate::ssa::SsaSourceView<'_>,
+        ssa: tcl_lowering::ssa::SsaSourceView<'_>,
         depth: u32,
     ) -> Option<ByteProvInfo> {
         if tcl_source::limits::MAX_BRACKET_TEXT_DEPTH.exceeded(depth) {
@@ -451,7 +451,7 @@ impl<'a> ByteCorruption<'a> {
     fn read_byte_provenance(
         &self,
         word: &WordExpr,
-        source: crate::ssa::SsaSourceView<'_>,
+        source: tcl_lowering::ssa::SsaSourceView<'_>,
     ) -> Option<ByteProvInfo> {
         let read = source.read_word(word)?;
         if let Some(version) = read.version {
@@ -478,7 +478,7 @@ impl<'a> ByteCorruption<'a> {
         name: &str,
         span: Span,
         defs: &HashMap<Symbol, u32>,
-        ssa: crate::ssa::SsaSourceView<'_>,
+        ssa: tcl_lowering::ssa::SsaSourceView<'_>,
     ) {
         let Some(assignment) = self
             .selected_invocation(ssa)
@@ -495,7 +495,7 @@ impl<'a> ByteCorruption<'a> {
         word: &WordExpr,
         span: Span,
         defs: &HashMap<Symbol, u32>,
-        ssa: crate::ssa::SsaSourceView<'_>,
+        ssa: tcl_lowering::ssa::SsaSourceView<'_>,
     ) {
         let nm = tcl_syntax::naming::split_element_ref(name).map_or(name, |(root, _)| root);
         let Some(sym) = ssa.symbol(nm) else {
@@ -606,7 +606,7 @@ impl<'a> ByteCorruption<'a> {
         name: &str,
         span: Span,
         defs: &HashMap<Symbol, u32>,
-        ssa: crate::ssa::SsaSourceView<'_>,
+        ssa: tcl_lowering::ssa::SsaSourceView<'_>,
     ) {
         let nm = tcl_syntax::naming::split_element_ref(name).map_or(name, |(root, _)| root);
         let Some(sym) = ssa.symbol(nm) else {
@@ -644,7 +644,7 @@ impl<'a> ByteCorruption<'a> {
         span: Span,
         defs: &HashMap<Symbol, u32>,
         uses: &HashMap<Symbol, u32>,
-        ssa: crate::ssa::SsaSourceView<'_>,
+        ssa: tcl_lowering::ssa::SsaSourceView<'_>,
     ) {
         let Some(invocation) = self.selected_invocation(ssa) else {
             return;
@@ -731,7 +731,7 @@ impl<'a> ByteCorruption<'a> {
         &mut self,
         span: Span,
         invocation: &NormalRepresentationInvocation,
-        source: crate::ssa::SsaSourceView<'_>,
+        source: tcl_lowering::ssa::SsaSourceView<'_>,
     ) -> bool {
         if invocation.byte_array_effect() != ByteArrayEffect::Encodes {
             return false;
@@ -758,7 +758,7 @@ impl<'a> ByteCorruption<'a> {
         &mut self,
         span: Span,
         invocation: &NormalRepresentationInvocation,
-        ssa: crate::ssa::SsaSourceView<'_>,
+        ssa: tcl_lowering::ssa::SsaSourceView<'_>,
     ) {
         let command = invocation.diagnostic_command();
         let words = &invocation.effective_words().words;

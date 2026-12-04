@@ -97,7 +97,7 @@ const CLEAN_FILES: &[&str] = &[
     "rust/tcl-compiler/src/analyser/commands.rs",
     "rust/tcl-compiler/src/analyser/param_traits.rs",
     "rust/tcl-compiler/src/analyser/recovery.rs",
-    "rust/tcl-compiler/src/cfg_builder/cfg_lower.rs",
+    "rust/tcl-lowering/src/cfg_builder/cfg_lower.rs",
     "rust/tcl-compiler/src/executable_ir.rs",
     "rust/tcl-compiler/src/interval_bounds.rs",
     "rust/tcl-binding/src/signature_scan/walker.rs",
@@ -173,8 +173,8 @@ const RATCHET: &[(&str, usize)] = &[
     ("rust/tcl-compiler/src/interprocedural.rs", 1),
     ("rust/tcl-ir/src/statement.rs", 2),
     ("rust/tcl-compiler/src/irules_checks.rs", 3),
-    ("rust/tcl-compiler/src/lowering/mod.rs", 9),
-    ("rust/tcl-compiler/src/lowering_hooks.rs", 2),
+    ("rust/tcl-lowering/src/lowering/mod.rs", 9),
+    ("rust/tcl-lowering/src/lowering_hooks.rs", 2),
     ("rust/tcl-compiler/src/object_types.rs", 2),
     ("rust/tcl-compiler/src/optimiser/profiles.rs", 1),
     ("rust/tcl-compiler/src/optimiser/propagation.rs", 2),
@@ -185,7 +185,7 @@ const RATCHET: &[(&str, usize)] = &[
     ("rust/tcl-binding/src/signature_scan/factory.rs", 1),
     ("rust/tcl-binding/src/signature_scan/handlers.rs", 1),
     ("rust/tcl-binding/src/signature_scan/params.rs", 1),
-    ("rust/tcl-compiler/src/ssa.rs", 1),
+    ("rust/tcl-lowering/src/ssa.rs", 1),
     ("rust/tcl-compiler/src/taint.rs", 9),
     ("rust/tcl-compiler/src/unit_scope.rs", 1),
     ("rust/tcl-compiler/src/uri_split.rs", 4),
@@ -355,7 +355,7 @@ fn constant_owner_verdicts(root: &Path) -> Result<Vec<String>> {
         }
     }
 
-    let file = "rust/tcl-compiler/src/const_subst.rs";
+    let file = "rust/tcl-lowering/src/const_subst.rs";
     let source = fs::read_to_string(root.join(file)).with_context(|| format!("reading {file}"))?;
     if !has_exact_substitution_result(&source) {
         problems.push(format!(
@@ -1498,11 +1498,11 @@ mod tests {
             "rust/tcl-catalogue/src/lib.rs",
             "rust/tcl-compiler-it/tests/it_4/analyser.rs",
             "rust/tcl-ide-format/src/formatting/tests.rs",
-            "rust/tcl-compiler/src/lowering/tests/structured.rs",
+            "rust/tcl-lowering/src/lowering/tests/structured.rs",
         ] {
             assert!(!is_scanned(excluded), "{excluded}");
         }
-        assert!(is_scanned("rust/tcl-compiler/src/lowering/structured.rs"));
+        assert!(is_scanned("rust/tcl-lowering/src/lowering/structured.rs"));
         assert!(is_scanned("rust/tcl-dialect/src/model.rs"));
         // A `test-support` module holds test bodies, so it is skipped too.
         let src = "#[cfg(feature = \"test-support\")]\npub mod tests {\n    fn g(w: &str) -> bool { w == \"then\" }\n}\nfn h(w: &str) -> bool { w == \"set\" }\n";

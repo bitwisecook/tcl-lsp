@@ -26,10 +26,10 @@
 use std::collections::HashMap;
 use tcl_registry::facts::FactView;
 
-use crate::lowering::Lowerer;
 use tcl_binding::command_binding::ir::{CommandTokens, Module, Procedure, Script, Statement};
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_lowering::lowering::Lowerer;
 use tcl_registry::FRAME_REACH_TRAITS;
 use tcl_registry::frame_effect::{FrameArgLayout, FrameLevel};
 

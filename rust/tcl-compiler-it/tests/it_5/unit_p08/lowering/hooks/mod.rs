@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! `tcl_compiler::lowering::hooks`'s moved tests (item 264a, package P08).
+//! `tcl_lowering::lowering::hooks`'s moved tests (item 264a, package P08).
 
 #![allow(unused_imports)]
 pub(crate) use super::*;

@@ -27,10 +27,10 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use tcl_registry::facts::FactView;
 
 use crate::expr_ast::ExprNode;
-use crate::ssa::{SsaFunction, SsaSourceView, Symbol, ValueKey};
 use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::math_function_binding::ExpressionMathBindings;
+use tcl_lowering::ssa::{SsaFunction, SsaSourceView, Symbol, ValueKey};
 use tcl_values::expr::FoldPolicy;
 #[cfg(test)]
 use tcl_values::lattice::MAX_CONSTSET_SIZE;
@@ -150,7 +150,7 @@ impl SccpResult {
 struct AnalysisExpressionInput<'a> {
     expression: &'a ExprNode,
     base: Option<u32>,
-    uses: &'a HashMap<Symbol, crate::ssa::Version>,
+    uses: &'a HashMap<Symbol, tcl_lowering::ssa::Version>,
     origin: Option<&'a tcl_names::origin::ExecutedScriptSource>,
     source: SsaSourceView<'a>,
 }
@@ -210,7 +210,7 @@ fn analysis_expression_input<'a>(
 #[derive(Clone, Copy)]
 pub struct ValueFactInputs<'a> {
     /// Optional actual argument constants keyed by source parameter/version.
-    pub param_constants: Option<&'a HashMap<(String, crate::ssa::Version), LatticeValue>>,
+    pub param_constants: Option<&'a HashMap<(String, tcl_lowering::ssa::Version), LatticeValue>>,
     /// Exact target semantics and original expression axes.
     pub policy: FoldPolicy,
     /// Compatibility exposure only; positioned reads retain temporal worlds.
@@ -359,7 +359,7 @@ struct OwnedValueFactInputs {
     registry: tcl_registry::RegistrySnapshot,
     fold_registry: Option<tcl_registry::RegistrySnapshot>,
     policy: FoldPolicy,
-    param_constants: Option<HashMap<(String, crate::ssa::Version), LatticeValue>>,
+    param_constants: Option<HashMap<(String, tcl_lowering::ssa::Version), LatticeValue>>,
     extra_escaping: HashSet<String>,
     traced_variables: BTreeSet<String>,
     has_dynamic_variable_trace: bool,
@@ -508,7 +508,7 @@ struct SolvedValueFacts {
 #[derive(Clone, Copy)]
 struct StatementInputs<'a> {
     store: &'a StoreInputs<'a>,
-    clobbers: Option<&'a crate::ssa::BlockValueClobbers>,
+    clobbers: Option<&'a tcl_lowering::ssa::BlockValueClobbers>,
 }
 
 /// Evaluate each statement's defs for one block, widening across barriers.

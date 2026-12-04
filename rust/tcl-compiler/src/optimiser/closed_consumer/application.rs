@@ -27,7 +27,7 @@ use tcl_registry::facts::FactView;
 use tcl_runtime_api::closed_native_consumer::ClosedSourceRefusal;
 
 use crate::compilation_unit::CompilationUnit;
-use crate::const_subst::{ConstSubstCtx, SelectedConstFold};
+use tcl_lowering::const_subst::{ConstSubstCtx, SelectedConstFold};
 use tcl_source::words::WordExpr;
 
 /// Maximum accepted UTF-8 source bytes for request selection.
@@ -59,7 +59,7 @@ impl SelectedApplicationFold {
     /// spelt, under the same release rule the ordinary fold applies.
     #[must_use]
     pub fn admits_answer(&self, value: &str) -> bool {
-        !crate::const_subst::folded_literal_reads_apart(value, self.release)
+        !tcl_lowering::const_subst::folded_literal_reads_apart(value, self.release)
     }
 }
 
@@ -140,7 +140,7 @@ pub fn select_application_folds(
             };
             if let Some(request) = context.select_retained_call_with_metadata_context(
                 call,
-                crate::const_subst::RetainedCalls::in_module(&calls, module),
+                tcl_lowering::const_subst::RetainedCalls::in_module(&calls, module),
                 metadata,
             ) {
                 selected.push(SelectedApplicationFold {
@@ -206,7 +206,7 @@ impl ApplicationRewritePlan {
                 .get(span.clone())
                 .ok_or(ClosedSourceRefusal::Source)?;
             if !fold.admits_answer(value)
-                || crate::const_subst::folded_literal_reads_apart(
+                || tcl_lowering::const_subst::folded_literal_reads_apart(
                     value,
                     tcl_dialect::TclVersion::V9_1,
                 )

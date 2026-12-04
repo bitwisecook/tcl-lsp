@@ -37,11 +37,11 @@ use std::collections::{HashMap, HashSet};
 
 use std::hash::BuildHasher;
 
-use crate::cfg_builder::frame_effects::escape::{
-    EscapeFrameSources, transitive_escape_frame_sources,
-};
 use crate::var_escape::types::{EscapeFlags, ProcEscapeSummary};
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_lowering::cfg_builder::frame_effects::escape::{
+    EscapeFrameSources, transitive_escape_frame_sources,
+};
 
 /// Exact retained source-call edges; labels carry no body-selection authority.
 #[derive(Debug, Clone, Default)]
@@ -227,7 +227,7 @@ pub fn solve_interprocedural_escape<S: BuildHasher>(
                     },
                 )
             })
-            .collect(),
+            .collect::<HashMap<_, _>>(),
         &resolved_callees,
     );
 

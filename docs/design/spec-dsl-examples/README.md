@@ -746,7 +746,7 @@ A loader that calls a fold body on a call carrying a dynamic word is
 wrong, not merely imprecise.
 
 The fold callbacks are reached from `ConstSubstCtx::fold_at_depth`
-(`rust/tcl-compiler/src/const_subst.rs`), whose first act is
+(`rust/tcl-lowering/src/const_subst.rs`), whose first act is
 `literal_words_at_depth`, which bails — no fold at all — if any word is
 not a single clean literal token. Because the DSL's own convention is
 that a non-literal word arrives as the empty string, a fold body that

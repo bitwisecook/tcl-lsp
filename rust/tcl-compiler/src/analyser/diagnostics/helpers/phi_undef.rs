@@ -35,7 +35,10 @@ pub(in super::super) struct PhiUndefCtx<'a> {
     pub registry: tcl_registry::facts::FactView<'a>,
     pub phi_def: &'a PhiDefMap,
     pub phi_block: &'a PhiBlockMap,
-    pub killed: &'a FxHashSet<(tcl_names::variable::VariableCellKey, crate::ssa::Version)>,
+    pub killed: &'a FxHashSet<(
+        tcl_names::variable::VariableCellKey,
+        tcl_lowering::ssa::Version,
+    )>,
     pub considered: &'a HashSet<BlockId>,
     pub executable_edges: &'a HashSet<(BlockId, BlockId)>,
     pub exists_guards: &'a [ExistenceGuard],
@@ -46,23 +49,24 @@ pub(in super::super) struct PhiUndefCtx<'a> {
     /// namespace in this function (`global name`).
     pub global_aliases: &'a HashSet<String>,
     pub dialect: Option<SurfaceQuery<'a>>,
-    pub ssa: &'a crate::ssa::SsaFunction,
+    pub ssa: &'a tcl_lowering::ssa::SsaFunction,
     /// The definitions a route's outcome preserved, each with the version
     /// it read ([`crate::sccp::SccpResult::preserved`]).
-    pub preserved: &'a std::collections::HashMap<crate::ssa::ValueKey, crate::ssa::Version>,
+    pub preserved:
+        &'a std::collections::HashMap<tcl_lowering::ssa::ValueKey, tcl_lowering::ssa::Version>,
 }
 
 /// The version whose binding a read of `version` reads: through the
 /// definitions a route preserved ([`through_preserved`]) and the fresh
 /// versions a call to code the module cannot see gave the names live after
-/// it ([`crate::ssa::SsaFunction::binding_version`]), followed until neither
+/// it ([`tcl_lowering::ssa::SsaFunction::binding_version`]), followed until neither
 /// moves it. Each step reads an earlier version, so the walk ends.
 fn binding_origin(
-    ssa: &crate::ssa::SsaFunction,
-    preserved: &std::collections::HashMap<crate::ssa::ValueKey, crate::ssa::Version>,
-    symbol: crate::ssa::Symbol,
-    mut version: crate::ssa::Version,
-) -> crate::ssa::Version {
+    ssa: &tcl_lowering::ssa::SsaFunction,
+    preserved: &std::collections::HashMap<tcl_lowering::ssa::ValueKey, tcl_lowering::ssa::Version>,
+    symbol: tcl_lowering::ssa::Symbol,
+    mut version: tcl_lowering::ssa::Version,
+) -> tcl_lowering::ssa::Version {
     loop {
         let origin = ssa.binding_version(symbol, through_preserved(preserved, symbol, version));
         if origin == version {
@@ -76,10 +80,10 @@ fn binding_origin(
 /// preserved: a preserved definition is its prior version's value and
 /// existence, followed until a version no outcome preserved.
 fn through_preserved(
-    preserved: &std::collections::HashMap<crate::ssa::ValueKey, crate::ssa::Version>,
-    symbol: crate::ssa::Symbol,
-    mut version: crate::ssa::Version,
-) -> crate::ssa::Version {
+    preserved: &std::collections::HashMap<tcl_lowering::ssa::ValueKey, tcl_lowering::ssa::Version>,
+    symbol: tcl_lowering::ssa::Symbol,
+    mut version: tcl_lowering::ssa::Version,
+) -> tcl_lowering::ssa::Version {
     // A preserved definition reads an earlier version, so the chain ends;
     // the bound keeps a malformed map from looping.
     for _ in 0..=preserved.len() {
@@ -185,9 +189,9 @@ impl StartupFacts {
 }
 
 /// A phi version, as the undef trace keys them: the variable's interned SSA
-/// [`Symbol`](crate::ssa::Symbol) rather than its name, so the index and its
+/// [`Symbol`](tcl_lowering::ssa::Symbol) rather than its name, so the index and its
 /// worklist hash and copy a pair of `u32`s.
-pub(super) type VersionKey = (crate::ssa::Symbol, crate::ssa::Version);
+pub(super) type VersionKey = (tcl_lowering::ssa::Symbol, tcl_lowering::ssa::Version);
 
 /// Undefinition answers shared by every query in one [`PhiUndefCtx`].
 /// A worklist over phi operands computes all versions without enumerating paths.
@@ -212,7 +216,7 @@ pub(super) struct PhiUndefIndex {
     /// `unset`-killed versions and the answer each gives.
     pub(super) killed: FxHashMap<VersionKey, bool>,
     /// Startup facts per variable, for the version-0 answer.
-    pub(super) facts: FxHashMap<crate::ssa::Symbol, StartupFacts>,
+    pub(super) facts: FxHashMap<tcl_lowering::ssa::Symbol, StartupFacts>,
 }
 
 impl PhiUndefIndex {
@@ -239,7 +243,7 @@ impl PhiUndefIndex {
     /// so a phi whose only route to an origin is through itself stays
     /// unmarked, just as the cut answered "not undef" on the back-edge.
     fn build(ctx: &PhiUndefCtx<'_>) -> Self {
-        let mut facts: FxHashMap<crate::ssa::Symbol, StartupFacts> = FxHashMap::default();
+        let mut facts: FxHashMap<tcl_lowering::ssa::Symbol, StartupFacts> = FxHashMap::default();
         let mut killed: FxHashMap<VersionKey, bool> = FxHashMap::default();
         for (name, version) in ctx.killed {
             let Some(symbol) = ctx.ssa.cell_symbol(name) else {
@@ -371,7 +375,7 @@ struct UndefWalk {
     worklist: Vec<VersionKey>,
     /// Reverse operand edges: an undef version makes every version that takes
     /// it as an operand undef too.
-    users: FxHashMap<VersionKey, Vec<crate::ssa::Version>>,
+    users: FxHashMap<VersionKey, Vec<tcl_lowering::ssa::Version>>,
 }
 
 impl UndefWalk {
@@ -442,7 +446,7 @@ impl UndefWalk {
 /// queries whose [`PhiUndefCtx`] is the same.
 pub(in super::super) fn phi_can_undef(
     name: &tcl_names::variable::VariableCellKey,
-    version: crate::ssa::Version,
+    version: tcl_lowering::ssa::Version,
     ctx: &PhiUndefCtx<'_>,
     memo: &mut PhiUndefMemo,
 ) -> bool {
@@ -468,21 +472,34 @@ pub(in super::super) fn phi_can_undef(
 }
 
 /// `(name, version) → Phi` index used by [`phi_can_undef`].
-pub(in super::super) type PhiDefMap =
-    FxHashMap<(tcl_names::variable::VariableCellKey, crate::ssa::Version), crate::ssa::Phi>;
+pub(in super::super) type PhiDefMap = FxHashMap<
+    (
+        tcl_names::variable::VariableCellKey,
+        tcl_lowering::ssa::Version,
+    ),
+    tcl_lowering::ssa::Phi,
+>;
 
 /// `(name, version) → defining block` index, so [`phi_can_undef`] can test
 /// each incoming `(pred, phi_block)` edge against the SCCP-executable edge set.
-pub(in super::super) type PhiBlockMap =
-    FxHashMap<(tcl_names::variable::VariableCellKey, crate::ssa::Version), BlockId>;
+pub(in super::super) type PhiBlockMap = FxHashMap<
+    (
+        tcl_names::variable::VariableCellKey,
+        tcl_lowering::ssa::Version,
+    ),
+    BlockId,
+>;
 
 /// The versions an opaque `switch` may define — a name one of its arms
 /// writes — each with the version the statement read and the block it sits
 /// in. Such a version holds its prior one when no arm runs, so it is
 /// undefined exactly when that one can be: a phi with one operand.
 pub(in super::super) type MayDefMap = FxHashMap<
-    (tcl_names::variable::VariableCellKey, crate::ssa::Version),
-    (BlockId, crate::ssa::Version),
+    (
+        tcl_names::variable::VariableCellKey,
+        tcl_lowering::ssa::Version,
+    ),
+    (BlockId, tcl_lowering::ssa::Version),
 >;
 
 /// The step each definition of a call to a procedure of the module takes
@@ -490,11 +507,14 @@ pub(in super::super) type MayDefMap = FxHashMap<
 /// the call sits in and the version it found
 /// ([`crate::value_transfer::summary_steps`]).
 pub(in super::super) type CallStepMap = FxHashMap<
-    (tcl_names::variable::VariableCellKey, crate::ssa::Version),
+    (
+        tcl_names::variable::VariableCellKey,
+        tcl_lowering::ssa::Version,
+    ),
     (
         crate::value_transfer::ExistenceStep,
         BlockId,
-        crate::ssa::Version,
+        tcl_lowering::ssa::Version,
     ),
 >;
 
@@ -563,7 +583,10 @@ pub(in super::super) fn call_steps(
 pub(in super::super) struct UndefIndexMaps {
     pub phi_def: PhiDefMap,
     pub phi_block: PhiBlockMap,
-    pub killed: FxHashSet<(tcl_names::variable::VariableCellKey, crate::ssa::Version)>,
+    pub killed: FxHashSet<(
+        tcl_names::variable::VariableCellKey,
+        tcl_lowering::ssa::Version,
+    )>,
     pub may_defs: MayDefMap,
 }
 
@@ -594,9 +617,14 @@ pub(in super::super) fn build_phi_undef_index(
             phi_block.insert((phi_name, phi.version), bn);
         }
         for statement in &sblock.statements {
-            if crate::ssa::has_arm_may_defs(&statement.statement) {
-                let refreshed =
-                    crate::ssa::refreshed_bases(&statement.statement, function, registry);
+            if tcl_lowering::ssa::has_arm_may_defs(&statement.statement) {
+                let refreshed = tcl_lowering::ssa::refreshed_bases(
+                    &statement.statement,
+                    function.source_metadata_input().is_none()
+                        && function.cfg.facts.metadata_context.is_standalone(),
+                    || function.invocation_metadata_context(registry),
+                    registry,
+                );
                 for symbol in &statement.may_defs {
                     if refreshed.iter().any(|base| base == ssa.var_name(*symbol)) {
                         continue;

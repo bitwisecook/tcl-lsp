@@ -222,7 +222,7 @@ impl BpfSourceScript {
                 self.source.config,
             ));
         };
-        let function = tcl_compiler::cfg_builder::build_cfg_function_in_bpf_selected_scope(
+        let function = tcl_lowering::cfg_builder::build_cfg_function_in_bpf_selected_scope(
             name,
             &expanded,
             module,
@@ -262,7 +262,7 @@ fn diagnose_unclosed(
     registry: &CommandRegistry,
     config: LexerConfig,
 ) -> BpfError {
-    let function = tcl_compiler::cfg_builder::build_cfg_function_in_runtime_selected_scope(
+    let function = tcl_lowering::cfg_builder::build_cfg_function_in_runtime_selected_scope(
         name,
         script,
         false,

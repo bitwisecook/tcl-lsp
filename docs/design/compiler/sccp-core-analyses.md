@@ -49,7 +49,7 @@ Only executable predecessors feed a phi (`sccp_process_phis` consults
 supplies `BuiltinFoldInputs` (`sccp_with_builtin_folds`), a
 `Statement::AssignValue` whose RHS is a `[cmd args…]` command substitution is also
 evaluated through the shared constant-substitution engine
-(`rust/tcl-compiler/src/const_subst.rs`) — the registry `const_fold`
+(`rust/tcl-lowering/src/const_subst.rs`) — the registry `const_fold`
 callbacks plus, when the caller proved a `TclOO` method frame, the
 `[self class]` frame fact. The folded value re-enters the lattice at this
 statement's use versions, so multi-statement chains
@@ -68,7 +68,7 @@ A name that is not a private local of the frame is forced `OVERDEFINED`
 regardless of what is assigned to it, so anything derived from it is
 `OVERDEFINED` too. Four sources feed the escaping set:
 
-- the per-function [`var_observability`](../../../rust/tcl-compiler/src/var_observability.rs)
+- the per-function [`var_observability`](../../../rust/tcl-lowering/src/var_observability.rs)
   alias/trace lattice — `global`, `variable`, `my variable`, `upvar`,
   `namespace upvar`, and any name under a `trace`;
 - whole-module facts the caller supplies (`extra_global_escaping`): for the
@@ -731,7 +731,7 @@ vocabulary, which is what command specs are written against.
 `live_in[block]` / `live_out[block]` — the values that may still be read at
 each block boundary.  There is no stored per-function liveness map: each
 consumer computes what it needs from the `FunctionUnit`, via
-`live_out_by_name()` (`rust/tcl-compiler/src/slot_allocation.rs`) for slot
+`live_out_by_name()` (`rust/tcl-lowering/src/slot_allocation.rs`) for slot
 interference and `liveness_dead_stores()`
 (`rust/tcl-compiler/src/dead_stores.rs`) for dead stores.
 

@@ -13,7 +13,7 @@ Source: `rust/tcl-lexer/src/tokens.rs`,
 `rust/tcl-source/src/segment.rs`,
 `rust/tcl-ir/src/lib.rs`,
 `rust/tcl-ir/src/cfg.rs`,
-`rust/tcl-compiler/src/ssa.rs`,
+`rust/tcl-lowering/src/ssa.rs`,
 `rust/tcl-values/src/lattice.rs`, `rust/tcl-compiler/src/analyses.rs` / `rust/tcl-compiler/src/sccp.rs`,
 `rust/tcl-codegen/src/codegen/mod.rs`, `rust/tcl-bytecode/src/lib.rs`,
 `rust/tcl-compiler/src/compilation_unit.rs`
@@ -156,7 +156,7 @@ carries type inference, and `liveness_dead_stores()`
   of labels, and `definition_scope` retains the declaring source body. They are
   populated by a cache-
   independent post-pass (`Lowerer::extract_oo_methods_pass` in
-  `rust/tcl-compiler/src/lowering/mod.rs`) and consumed by
+  `rust/tcl-lowering/src/lowering/mod.rs`) and consumed by
   interprocedural method-purity and the O126 `my <method>` gate — **not** by
   codegen.
 

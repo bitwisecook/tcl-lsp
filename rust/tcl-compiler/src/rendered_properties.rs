@@ -49,7 +49,6 @@ use bitflags::bitflags;
 use tcl_registry::Traits;
 
 use crate::sccp::{SccpResult, cfg_order};
-use crate::ssa::{SsaFunction, Symbol, ValueKey};
 use crate::value_shapes::whole_word_scalar_var_name;
 use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction};
 use tcl_binding::command_binding::ir::CommandBindingSites;
@@ -58,6 +57,7 @@ use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::registry_invocation::{InvocationMetadataContext, NormalRepresentationInvocation};
 use tcl_binding::word_subst::parse_command_substitution_with_config;
+use tcl_lowering::ssa::{SsaFunction, Symbol, ValueKey};
 use tcl_source::words::WordExpr;
 use tcl_source::words::WordPart;
 

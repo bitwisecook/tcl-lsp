@@ -73,7 +73,6 @@ use escape_identity::FixtureEscapes;
 use std::collections::HashMap;
 
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::lowering::lower_to_ir;
 use tcl_compiler::types::{TclType, TypeKind, TypeLattice};
 use tcl_compiler::var_escape::types::{
     Barrier, BarrierKind, EscapeFlags, EscapeReason, EscapeReasonKind,
@@ -82,6 +81,7 @@ use tcl_compiler::var_escape::{
     self, EscapeTag, LOCALS_ARRAY_CAP, ProcEscapeSummary, TOP_LEVEL_QNAME, analyse_var_escape,
     analyse_var_escape_cu, assign_local_slots, solve_interprocedural_escape,
 };
+use tcl_lowering::lowering::lower_to_ir;
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::ingress::static_context_for;
 
@@ -183,7 +183,7 @@ fn var_escape_subst(template: &str, m: &HashMap<String, String>) -> Option<Strin
         &["-nocommands", template],
         |index| tcl_binding::command_binding::source_word_plans::SourceWord::of(None, index == 1),
     )?;
-    tcl_compiler::subst_nocommands::subst_nocommands(template, &plan, m)
+    tcl_lowering::subst_nocommands::subst_nocommands(template, &plan, m)
 }
 
 // var_escape: escape via scope-crossing constructs

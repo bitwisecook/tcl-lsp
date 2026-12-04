@@ -112,7 +112,7 @@ fn find_invoke(function: &ExecutableFunction) -> &GenericInvoke {
 
 fn build(source: &str, id: usize) -> ExecutableFunction {
     let registry = test_registry();
-    let module = tcl_compiler::lowering::lower_to_ir(source, registry.facts());
+    let module = tcl_lowering::lowering::lower_to_ir(source, registry.facts());
     let function = build_linear_executable_ir(
         registry.facts(),
         Some(test_context()),
@@ -137,8 +137,8 @@ fn build_hosted(source: &str, id: usize) -> ExecutableFunction {
         std::sync::Arc::clone(&context),
         config,
     );
-    let module = tcl_compiler::lowering::lower_to_ir_with(
-        tcl_compiler::lowering::Lowerer::with_config(context.commands().facts(), config)
+    let module = tcl_lowering::lowering::lower_to_ir_with(
+        tcl_lowering::lowering::Lowerer::with_config(context.commands().facts(), config)
             .with_resolved_analysis_input(input)
             .with_host_extensible_command_table(),
         source,
@@ -228,7 +228,7 @@ fn expression_operation(function: &ExecutableFunction) -> &LoweredOperation {
 fn a_retained_footprint_that_disagrees_with_its_statement_is_rejected() {
     crate::install_surfaces();
     let registry = test_registry();
-    let module = tcl_compiler::lowering::lower_to_ir("set counter 0", registry.facts());
+    let module = tcl_lowering::lowering::lower_to_ir("set counter 0", registry.facts());
     let function_id = ExecutableFunctionId::new(215);
     let mut function = build_linear_executable_ir(
         registry.facts(),
@@ -274,7 +274,7 @@ fn a_structured_region_still_isolates_the_statements_around_it() {
 fn alias_prefix_facts_do_not_rewrite_runtime_argument_evaluation() {
     crate::install_surfaces();
     let registry = test_registry();
-    let module = tcl_compiler::lowering::lower_to_ir(
+    let module = tcl_lowering::lowering::lower_to_ir(
         "interp alias {} prefixed {} list inserted\nprefixed $value",
         registry.facts(),
     );
@@ -321,7 +321,7 @@ fn alias_prefix_facts_do_not_rewrite_runtime_argument_evaluation() {
 fn braced_array_element_assignment_keeps_exact_target_payload() {
     crate::install_surfaces();
     let registry = test_registry();
-    let module = tcl_compiler::lowering::lower_to_ir("set {totals($key)} 41", registry.facts());
+    let module = tcl_lowering::lowering::lower_to_ir("set {totals($key)} 41", registry.facts());
     let function = build_linear_executable_ir(
         registry.facts(),
         Some(test_context()),
@@ -664,7 +664,7 @@ fn constant_assignment_has_an_exact_footprint_and_cannot_fail() {
 fn corpus_counter_keeps_facts_around_closed_foreach_region() {
     crate::install_surfaces();
     let registry = test_registry();
-    let module = tcl_compiler::lowering::lower_to_ir(
+    let module = tcl_lowering::lowering::lower_to_ir(
         "set total 0\nforeach item {1 2} {incr total}\nreturn $total",
         registry.facts(),
     );
@@ -985,7 +985,7 @@ fn expression_footprints_keep_original_reference_form_and_index_reads() {
 fn file_line_analysis_cannot_be_emitted_as_a_list_cursor() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let module = tcl_compiler::lowering::lower_to_ir(
+    let module = tcl_lowering::lowering::lower_to_ir(
         "foreachLine {a b} input.txt {set result 1}",
         registry.facts(),
     );
@@ -1179,7 +1179,7 @@ fn increment_reads_before_it_writes_and_a_command_operand_is_unbounded() {
 fn ordinary_lowered_operations_form_one_executable_sequence() {
     crate::install_surfaces();
     let registry = test_registry();
-    let module = tcl_compiler::lowering::lower_to_ir(
+    let module = tcl_lowering::lowering::lower_to_ir(
         "set counter 0\nincr counter\nexpr {$counter + 1}",
         registry.facts(),
     );
@@ -1248,7 +1248,7 @@ fn source_footprints_use_original_name_data() {
 fn structured_region_does_not_decline_following_invocation() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let module = tcl_compiler::lowering::lower_to_ir(
+    let module = tcl_lowering::lowering::lower_to_ir(
         "if {$enabled} {puts enabled}\nputs finished",
         registry.facts(),
     );

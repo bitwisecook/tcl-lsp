@@ -147,7 +147,7 @@ fn large_literals(sizes: &[usize]) {
         });
         let trusts = |_: &str| true;
         let lookup = |_: &str| None;
-        let engine = tcl_compiler::const_subst::ConstSubstCtx {
+        let engine = tcl_lowering::const_subst::ConstSubstCtx {
             registry: registry.facts(),
             resolution_namespace: "::",
             namespace_context: None,

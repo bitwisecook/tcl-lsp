@@ -22,8 +22,6 @@ use super::{
     CommandTokens, InvocationMetadataContext, LexerConfig, Module, OriginalSummaryExpression,
     OriginalSummaryScript, Statement,
 };
-use crate::ssa::SsaFunction;
-use crate::ssa::ValueKey;
 use tcl_binding::command_binding::ModuleInvocationSource;
 use tcl_binding::command_binding::OriginalInvocationSourcePurpose;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
@@ -32,6 +30,8 @@ use tcl_binding::registry_invocation::{
     normal_transfer_invocation_with_metadata_context,
     resolved_tokens_invocation_with_metadata_context,
 };
+use tcl_lowering::ssa::SsaFunction;
+use tcl_lowering::ssa::ValueKey;
 use tcl_registry::facts::FactView;
 use tcl_source::words::WordExpr;
 
@@ -350,7 +350,7 @@ impl<'a> NativeSummaryContext<'a> {
         binding: &tcl_binding::command_binding::SourceInvocationBinding,
         defs: &[(String, ValueKey)],
         ssa: &SsaFunction,
-    ) -> Option<crate::ssa::Symbol> {
+    ) -> Option<tcl_lowering::ssa::Symbol> {
         let place = n17_native_option(
             "receiver.place",
             normal.variable_operand_place(receiver, &binding.variable_context, self.registry),

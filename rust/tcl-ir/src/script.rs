@@ -470,7 +470,7 @@ impl<F: Facts> Script<F> {
 /// `if`/`for`/`while`/`foreach`/`catch`/`try`/`switch`/`uplevel` bodies.
 /// Transitively bounded via `MAX_LOWER_NEST_DEPTH` (every
 /// `Script` this crate hands to `for_each_statement` was built by
-/// `tcl_compiler::lowering`, which already caps its own construction at 256 and
+/// `tcl_lowering::lowering`, which already caps its own construction at 256 and
 /// emits a `Statement::Barrier` past that point), capped here independently
 /// for defence-in-depth and consistency with every other full-tree walker in
 /// this crate (`tcl_source::limits::MAX_OPTIMISER_WALK_DEPTH`,

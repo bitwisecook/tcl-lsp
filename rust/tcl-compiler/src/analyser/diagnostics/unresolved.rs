@@ -76,7 +76,7 @@ impl Analyser {
             .chain(cu.body_lowering_functions().map(|(_, function)| function))
             .flat_map(|unit| unit.cfg.blocks.values())
             .flat_map(|block| &block.statements)
-            .filter(|statement| crate::ssa::is_unseen_call_marker(statement))
+            .filter(|statement| tcl_lowering::ssa::is_unseen_call_marker(statement))
             .map(tcl_binding::command_binding::ir::Statement::span)
             .collect();
         let widening: Vec<(tcl_lexer::Span, String)> = self

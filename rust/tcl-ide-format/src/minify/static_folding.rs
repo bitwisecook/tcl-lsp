@@ -21,6 +21,7 @@
 use super::{MinifyHost, SourceEdit, apply_edits};
 use std::collections::BTreeMap;
 use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
+use tcl_compiler::ssa_source_view::original_analysis_words_for_statement;
 use tcl_compiler::taint::TaintColour;
 use tcl_lexer::LexerConfig;
 use tcl_registry::facts::FactView;
@@ -74,11 +75,11 @@ pub(super) fn fold_original_static_substrings(
             }
             for index in 0..body.statements.len() {
                 let view =
-                    tcl_compiler::ssa::SsaSourceView::at_statement(&function.ssa, block, index);
+                    tcl_lowering::ssa::SsaSourceView::at_statement(&function.ssa, block, index);
                 let Some(tokens) = view.source_tokens() else {
                     continue;
                 };
-                let Some(original) = tcl_compiler::ssa::original_analysis_words_for_statement(
+                let Some(original) = original_analysis_words_for_statement(
                     &unit,
                     function,
                     block,
@@ -150,7 +151,7 @@ pub(super) fn fold_original_static_substrings(
 fn fold_original_word_parts(
     unit: &CompilationUnit,
     function: &FunctionUnit,
-    view: tcl_compiler::ssa::SsaSourceView<'_>,
+    view: tcl_lowering::ssa::SsaSourceView<'_>,
     parts: &[tcl_source::words::WordPart],
     registry: FactView<'_>,
     config: LexerConfig,
@@ -165,7 +166,7 @@ fn fold_original_word_parts(
             tcl_source::words::WordPart::Variable { spelling, source } => {
                 let physical = view.replaceable_read_at(source, spelling, registry)?;
                 let version = physical.version?;
-                let original = tcl_compiler::ssa::original_source_read_at_unit(
+                let original = tcl_compiler::ssa_source_view::original_source_read_at_unit(
                     unit,
                     function.abs_span(source.span),
                     registry,

@@ -22,7 +22,7 @@ use super::*;
 
 #[test]
 fn body_cache_gate_is_per_body_and_whitespace_aware() {
-    use tcl_compiler::lowering::body_cache_eligible;
+    use tcl_lowering::lowering::body_cache_eligible;
     // A plain, context-free body is eligible.
     assert!(body_cache_eligible(" set x 1 "));
     assert!(body_cache_eligible(" puts hi "));

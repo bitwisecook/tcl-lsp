@@ -21,12 +21,12 @@
 use super::math_expressions::{FoldedExpressionContents, env_from_uses, fold_math_expression};
 use super::{BranchFold, ExpressionEvaluationPoint, MathFoldContext, SolverPurpose};
 use crate::expr_ast::ExprNode;
-use crate::ssa::{SsaFunction, SsaSourceView, ValueKey};
 use std::collections::HashMap;
 use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::math_function_binding::ExpressionMathBindings;
 use tcl_binding::variable_bindings::FunctionSourceTokens;
+use tcl_lowering::ssa::{SsaFunction, SsaSourceView, ValueKey};
 use tcl_values::expr::{FoldPolicy, TclValue, const_to_env_value};
 use tcl_values::lattice::LatticeValue;
 
@@ -34,7 +34,7 @@ pub(super) fn branch_decision(
     cfg: &CfgFunction,
     ssa: &SsaFunction,
     bn: BlockId,
-    ssa_block: &crate::ssa::SsaBlock,
+    ssa_block: &tcl_lowering::ssa::SsaBlock,
     condition: &ExprNode,
     values: &HashMap<ValueKey, LatticeValue>,
     fold: BranchFold<'_>,
@@ -252,7 +252,7 @@ fn semantic_loop_summary_decision(
 /// a constant under the current lattice; `None` otherwise.
 #[must_use]
 pub fn evaluate_branch<S: std::hash::BuildHasher>(
-    ssa_block: &crate::ssa::SsaBlock,
+    ssa_block: &tcl_lowering::ssa::SsaBlock,
     condition: &ExprNode,
     values: &HashMap<ValueKey, LatticeValue, S>,
     policy: FoldPolicy,
@@ -276,7 +276,7 @@ struct BranchExpressionPolicy {
 }
 
 fn evaluate_branch_with_math<S: std::hash::BuildHasher>(
-    ssa_block: &crate::ssa::SsaBlock,
+    ssa_block: &tcl_lowering::ssa::SsaBlock,
     condition: &ExprNode,
     values: &HashMap<ValueKey, LatticeValue, S>,
     fold: BranchExpressionPolicy,

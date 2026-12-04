@@ -29,7 +29,7 @@
 //! `Clobber(Any)`.  Secondly, a transition that may commit before an abrupt
 //! completion is represented by a clobber-version on every abrupt edge.  That
 //! version is the join of unchanged and changed state; the generic
-//! [`crate::state_ssa::StateSsa`] substrate has one incoming value per CFG
+//! [`tcl_lowering::state_ssa::StateSsa`] substrate has one incoming value per CFG
 //! predecessor, rather than a second hidden state representation.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -43,18 +43,18 @@ use tcl_registry::{
     StateTransitionFact, TransitionSubject,
 };
 
-use crate::effect_ssa::{WorldStateIntentKind, project_effect_footprint};
 use crate::executable_ir::{
     ExecutableBlockId, ExecutableFunction, ExecutableInstruction, ExecutableIrValidationError,
     ExecutableTerminator,
 };
-use crate::state_ssa::adapters::WorldRegion;
+use tcl_binding::command_binding::cfg::BlockId;
+use tcl_lowering::effect_ssa::{WorldStateIntentKind, project_effect_footprint};
+use tcl_lowering::state_ssa::adapters::WorldRegion;
 #[cfg(test)]
-use crate::state_ssa::adapters::{
+use tcl_lowering::state_ssa::adapters::{
     WorldInterpreterScope, WorldNamespaceScope, WorldRegionKind, WorldSubjectScope,
 };
-use crate::state_ssa::{CfgStatePosition, StateSite, StateSsa, StateSsaError};
-use tcl_binding::command_binding::cfg::BlockId;
+use tcl_lowering::state_ssa::{CfgStatePosition, StateSite, StateSsa, StateSsaError};
 
 mod instruction_intents;
 mod renaming;

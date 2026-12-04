@@ -19,7 +19,7 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | Axis | Until | File | Sites | Waiver | Reason |
 |---|---|---|---|---|---|
 | clause_grammar | the case-list query names the fallthrough arm | `rust/tcl-mcp/src/datagroup.rs` | 1 | site | a switch case list's fallthrough arm and body marker |
-| clause_grammar | the clause plan names the trap handler | `rust/tcl-compiler/src/lowering/structured.rs` | 1 | site | try's trap clause |
+| clause_grammar | the clause plan names the trap handler | `rust/tcl-lowering/src/lowering/structured.rs` | 1 | site | try's trap clause |
 | command | the definition-body query identifies a procedure definition | `rust/tcl-codegen/src/codegen/wasm/native_add/retained_publication.rs` | 1 | site | the WASM publisher admits only a procedure definition |
 | command | the substitution option table offers the hardening edit | `rust/tcl-ide-edit/src/code_actions/context_diagnostics.rs` | 1 | site | the hardening edit rewrites subst's own option word |
 | command | the tokenless SCCP caller is retired | `rust/tcl-compiler/src/sccp/original_value_facts/assignment_folds.rs` | 3 | site | tokenless legacy fold; the tokened path asks the registry |
@@ -63,19 +63,19 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | options | the option table marks the force flag | `rust/tcl-syntax/src/naming/native.rs` | 1 | site | the native name policy's force flag |
 | options | the return option table drives the emitter | `rust/tcl-codegen/src/codegen/control_flow/catch_command.rs` | 3 | site | return's -code/-level options in codegen |
 | options | the substitution option table offers the hardening edit | `rust/tcl-ide-edit/src/code_actions/context_diagnostics.rs` | 2 | site | the hardening edit rewrites subst's own option word |
-| options | the switch option table selects the match mode | `rust/tcl-compiler/src/lowering/structured.rs` | 5 | site | switch's match-mode options |
+| options | the switch option table selects the match mode | `rust/tcl-lowering/src/lowering/structured.rs` | 5 | site | switch's match-mode options |
 | special_vars | the snit definition grammar declares its implicit variables | `rust/tcl-compiler/src/analyser/oo/snit.rs` | 1 | site | snit's implicit type variable in a typemethod body |
 | special_vars | the special-variable table marks the package search path | `rust/tcl-compiler/src/analyser/handlers/code_loading.rs` | 1 | site | the auto_path special variable |
 | subcommands | the native compilation descriptor selects them | `rust/tcl-codegen/src/codegen/control_flow/release_compiles.rs` | 3 | site | dict's scoping subcommands in codegen |
 | subcommands | the resolved invocation's selected subcommand is read | `rust/tcl-compiler/src/analyser/handlers/ensembles.rs` | 1 | site | a dict merge value shape |
 | subcommands | the resolved invocation's selected subcommand is read | `rust/tcl-compiler/src/analyser/handlers/ensembles.rs` | 2 | site | namespace ensemble create and configure |
 | subcommands | the resolved invocation's selected subcommand is read | `rust/tcl-compiler/src/analyser/handlers/interpreters.rs` | 1 | site | a namespace eval wrapper's subcommand |
-| subcommands | the resolved invocation's selected subcommand is read | `rust/tcl-compiler/src/lowering/structured.rs` | 3 | site | dict's iterating and scoping subcommands |
+| subcommands | the resolved invocation's selected subcommand is read | `rust/tcl-lowering/src/lowering/structured.rs` | 3 | site | dict's iterating and scoping subcommands |
 | subcommands | the resolver reads its typed configuration layout | `rust/tcl-irules/src/source_object.rs` | 2 | site | iRules source-object resolver selectors |
 
 ## The ratchet
 
-The files the gate holds clean, with every site waived or gone: `rust/tcl-cli/src/commands/pkg_discover.rs`, `rust/tcl-codegen/src/codegen/emitter/ordering.rs`, `rust/tcl-compiler/src/auto_path_eval.rs`, `rust/tcl-compiler/src/analyser/commands.rs`, `rust/tcl-compiler/src/analyser/param_traits.rs`, `rust/tcl-compiler/src/analyser/recovery.rs`, `rust/tcl-compiler/src/cfg_builder/cfg_lower.rs`, `rust/tcl-compiler/src/executable_ir.rs`, `rust/tcl-compiler/src/interval_bounds.rs`, `rust/tcl-binding/src/signature_scan/walker.rs`, `rust/tcl-compiler/src/var_escape/slot_resolution.rs`, `rust/tcl-diagram/src/data.rs`, `rust/tcl-ide-nav/src/definition.rs`, `rust/tcl-ide-format/src/formatting/config.rs`, `rust/tcl-ide-format/src/formatting/docstring.rs`, `rust/tcl-ide-format/src/formatting/engine.rs`, `rust/tcl-ide-format/src/formatting/keywords.rs`, `rust/tcl-ide-format/src/minify.rs`, `rust/tcl-ide-edit/src/refactor/datagroup.rs`, `rust/tcl-ide-edit/src/refactor/if_to_switch.rs`, `rust/tcl-ide-tokens/src/semantic_tokens.rs`, `rust/tcl-ide-workspace/src/workspace_index.rs`, `rust/tcl-mcp/src/datagroup.rs`.
+The files the gate holds clean, with every site waived or gone: `rust/tcl-cli/src/commands/pkg_discover.rs`, `rust/tcl-codegen/src/codegen/emitter/ordering.rs`, `rust/tcl-compiler/src/auto_path_eval.rs`, `rust/tcl-compiler/src/analyser/commands.rs`, `rust/tcl-compiler/src/analyser/param_traits.rs`, `rust/tcl-compiler/src/analyser/recovery.rs`, `rust/tcl-lowering/src/cfg_builder/cfg_lower.rs`, `rust/tcl-compiler/src/executable_ir.rs`, `rust/tcl-compiler/src/interval_bounds.rs`, `rust/tcl-binding/src/signature_scan/walker.rs`, `rust/tcl-compiler/src/var_escape/slot_resolution.rs`, `rust/tcl-diagram/src/data.rs`, `rust/tcl-ide-nav/src/definition.rs`, `rust/tcl-ide-format/src/formatting/config.rs`, `rust/tcl-ide-format/src/formatting/docstring.rs`, `rust/tcl-ide-format/src/formatting/engine.rs`, `rust/tcl-ide-format/src/formatting/keywords.rs`, `rust/tcl-ide-format/src/minify.rs`, `rust/tcl-ide-edit/src/refactor/datagroup.rs`, `rust/tcl-ide-edit/src/refactor/if_to_switch.rs`, `rust/tcl-ide-tokens/src/semantic_tokens.rs`, `rust/tcl-ide-workspace/src/workspace_index.rs`, `rust/tcl-mcp/src/datagroup.rs`.
 
 Every other scanned file with an unwaived site, and its count, which is the pin in `rust/xtask/src/registry_axes.rs`. The count may only fall: the change that removes or waives a file's sites lowers its pin.
 
@@ -134,14 +134,11 @@ Every other scanned file with an unwaived site, and its count, which is the pin 
 | `rust/tcl-compiler/src/inline_uplevel.rs` | 1 |
 | `rust/tcl-compiler/src/interprocedural.rs` | 1 |
 | `rust/tcl-compiler/src/irules_checks.rs` | 3 |
-| `rust/tcl-compiler/src/lowering/mod.rs` | 9 |
-| `rust/tcl-compiler/src/lowering_hooks.rs` | 2 |
 | `rust/tcl-compiler/src/object_types.rs` | 2 |
 | `rust/tcl-compiler/src/optimiser/profiles.rs` | 1 |
 | `rust/tcl-compiler/src/optimiser/propagation.rs` | 2 |
 | `rust/tcl-compiler/src/scan_predicate.rs` | 2 |
 | `rust/tcl-compiler/src/shimmer/thunking.rs` | 1 |
-| `rust/tcl-compiler/src/ssa.rs` | 1 |
 | `rust/tcl-compiler/src/taint.rs` | 9 |
 | `rust/tcl-compiler/src/unit_scope.rs` | 1 |
 | `rust/tcl-compiler/src/uri_split.rs` | 4 |
@@ -161,6 +158,9 @@ Every other scanned file with an unwaived site, and its count, which is the pin 
 | `rust/tcl-ir/src/statement.rs` | 2 |
 | `rust/tcl-irules/src/ilx.rs` | 2 |
 | `rust/tcl-irules/src/lib.rs` | 26 |
+| `rust/tcl-lowering/src/lowering/mod.rs` | 9 |
+| `rust/tcl-lowering/src/lowering_hooks.rs` | 2 |
+| `rust/tcl-lowering/src/ssa.rs` | 1 |
 | `rust/tcl-mcp/src/bigip.rs` | 1 |
 | `rust/tcl-mcp/src/irule_gen.rs` | 10 |
 | `rust/tcl-mcp/src/irule_test.rs` | 20 |

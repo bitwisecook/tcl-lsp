@@ -48,8 +48,8 @@
 //! substitution changed the text *and* none of the AST
 //! rewriters did.
 
-use crate::ssa::DiagnosticVersion;
 use std::collections::HashSet;
+use tcl_lowering::ssa::DiagnosticVersion;
 
 use crate::compilation_unit::FunctionUnit;
 use crate::expr_ast::{BinOp, ExprNode, ExprOffset, render_expr};
@@ -171,7 +171,7 @@ pub fn operand_types(fu: &FunctionUnit) -> OperandTypes {
             record_operand_types(
                 expression,
                 base,
-                crate::ssa::SsaSourceView::at_statement(&fu.ssa, block, index),
+                tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, index),
                 fu,
                 &mut operands,
             );
@@ -192,7 +192,7 @@ pub fn operand_types(fu: &FunctionUnit) -> OperandTypes {
         record_operand_types(
             expression,
             base,
-            crate::ssa::SsaSourceView::at_terminator(&fu.ssa, block),
+            tcl_lowering::ssa::SsaSourceView::at_terminator(&fu.ssa, block),
             fu,
             &mut operands,
         );
@@ -212,7 +212,7 @@ pub fn operand_types(fu: &FunctionUnit) -> OperandTypes {
 fn record_operand_types(
     expression: &ExprNode,
     base: Option<u32>,
-    view: crate::ssa::SsaSourceView<'_>,
+    view: tcl_lowering::ssa::SsaSourceView<'_>,
     fu: &FunctionUnit,
     operands: &mut std::collections::HashMap<String, (bool, bool)>,
 ) {
@@ -246,7 +246,8 @@ pub fn operand_types_with_original_advice(
     for (&block, body) in &fu.ssa.blocks {
         for index in 0..body.statements.len() {
             let Some(tokens) =
-                crate::ssa::SsaSourceView::at_statement(&fu.ssa, block, index).source_tokens()
+                tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, index)
+                    .source_tokens()
             else {
                 continue;
             };

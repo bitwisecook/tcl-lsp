@@ -178,7 +178,8 @@ impl Analyser {
             let guarded = !killed
                 && fu.ssa.blocks.iter().any(|(&block, data)| {
                     data.statements.iter().enumerate().any(|(index, _)| {
-                        let view = crate::ssa::SsaSourceView::at_statement(&fu.ssa, block, index);
+                        let view =
+                            tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, index);
                         view.source_tokens().is_some_and(|tokens| {
                             tokens.facts.variable_accesses.iter().any(|access| {
                                 let original = fu.abs_span(access.source.span);
@@ -252,8 +253,9 @@ impl Analyser {
             (0..data.statements.len())
                 .chain(std::iter::once(usize::MAX))
                 .find_map(|index| {
-                    let tokens = crate::ssa::SsaSourceView::at_statement(&fu.ssa, block, index)
-                        .source_tokens()?;
+                    let tokens =
+                        tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, index)
+                            .source_tokens()?;
                     tokens
                         .source_binding()?
                         .original_declared_procedure_read_occurrences(
@@ -289,7 +291,8 @@ impl Analyser {
             let guarded = !killed
                 && fu.ssa.blocks.iter().any(|(&block, data)| {
                     data.statements.iter().enumerate().any(|(index, _)| {
-                        let view = crate::ssa::SsaSourceView::at_statement(&fu.ssa, block, index);
+                        let view =
+                            tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, index);
                         view.source_tokens().is_some_and(|tokens| {
                             tokens.facts.variable_accesses.iter().any(|access| {
                                 let original = fu.abs_span(access.source.span);
@@ -320,7 +323,7 @@ impl Analyser {
         &self,
         access: &tcl_binding::command_binding::SourceVariableAccess,
         read_cell: Option<&tcl_names::variable::VariableCellKey>,
-        read_reference: Option<crate::ssa::SsaReadReference>,
+        read_reference: Option<tcl_lowering::ssa::SsaReadReference>,
         killed: bool,
         ctx: &ReadBeforeSetCtx<'_>,
         registry: tcl_registry::facts::FactView<'_>,
@@ -347,7 +350,7 @@ impl Analyser {
     fn original_read_reference_was_killed(
         fu: &crate::compilation_unit::FunctionUnit,
         ctx: &ReadBeforeSetCtx<'_>,
-        read_reference: Option<crate::ssa::SsaReadReference>,
+        read_reference: Option<tcl_lowering::ssa::SsaReadReference>,
     ) -> bool {
         read_reference.is_some_and(|read| {
             read.version.is_some_and(|version| {
@@ -364,7 +367,7 @@ impl Analyser {
     /// on). `index` is the statement, or `usize::MAX` for the terminator.
     fn read_is_proven_bound(
         fu: &crate::compilation_unit::FunctionUnit,
-        read_reference: Option<crate::ssa::SsaReadReference>,
+        read_reference: Option<tcl_lowering::ssa::SsaReadReference>,
         block: tcl_binding::command_binding::cfg::BlockId,
         index: usize,
     ) -> bool {
@@ -403,7 +406,7 @@ impl Analyser {
                 continue;
             }
             for index in (0..data.statements.len()).chain(std::iter::once(usize::MAX)) {
-                let view = crate::ssa::SsaSourceView::at_statement(&fu.ssa, block, index);
+                let view = tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, index);
                 let Some(tokens) = view.source_tokens() else {
                     continue;
                 };

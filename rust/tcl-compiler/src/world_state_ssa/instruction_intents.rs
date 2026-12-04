@@ -18,9 +18,9 @@
 
 //! The state intents of an instruction that is not a transition: variable cells, lowered footprints, expressions and word evaluation.
 
-use crate::effect_ssa::WorldStateIntentKind;
 use crate::executable_ir::{CellReference, ExecutableExpr, ExecutableFunction, LoweredFootprint};
-use crate::state_ssa::adapters::{
+use tcl_lowering::effect_ssa::WorldStateIntentKind;
+use tcl_lowering::state_ssa::adapters::{
     WorldInterpreterScope, WorldNamespaceScope, WorldRegion, WorldRegionKind,
 };
 

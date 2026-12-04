@@ -32,9 +32,9 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::compiler_checks::Diagnostic as CompilerCheck;
-use tcl_compiler::ssa::ValueKey;
 use tcl_compiler::taint::TaintLattice;
 use tcl_compiler::taint_interproc::ProcTaintSummary as ReturnTaintSummary;
+use tcl_lowering::ssa::ValueKey;
 use tcl_registry::CommandRegistry;
 
 /// Actual compilation owner for a per-body interprocedural taint demand.

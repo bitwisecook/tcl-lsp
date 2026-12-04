@@ -928,7 +928,7 @@ fn literal_store(
                 return None;
             }
             let token = cmd.arg_tokens().get(index)?;
-            crate::value_transfer::literal_token_value(text, token.kind, &lexer_config)
+            tcl_lowering::word_values::literal_token_value(text, token.kind, &lexer_config)
         })
         .collect::<Option<_>>()?;
     let texts: Vec<String> = cooked.iter().map(|text| text.as_ref().to_owned()).collect();
@@ -1519,7 +1519,7 @@ fn cell_update_assignment(
             if cmd.arg_single_token().get(index) != Some(&true) {
                 return None;
             }
-            crate::value_transfer::literal_token_value(text, token.kind, config)
+            tcl_lowering::word_values::literal_token_value(text, token.kind, config)
         })
         .collect();
     let (Some(current), Some(cooked)) = (current, cooked) else {

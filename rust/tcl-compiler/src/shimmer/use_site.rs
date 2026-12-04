@@ -42,10 +42,10 @@ use tcl_registry::TclType;
 
 use crate::naming::element_var_name;
 use crate::sccp::cfg_order;
-use crate::ssa::{SsaFunction, Symbol, ValueKey};
 use crate::types::{TypeKind, TypeLattice};
 use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction};
 use tcl_binding::command_binding::ir::Statement;
+use tcl_lowering::ssa::{SsaFunction, Symbol, ValueKey};
 use tcl_values::lattice::LatticeValue;
 
 use super::hints::{ShimmerExpectation, invocation_shimmer_expectation, is_free_first_conversion};
@@ -138,7 +138,7 @@ pub(crate) fn find_use_site_shimmers_with_context(
                 folded,
                 loop_facts: &loop_facts,
 
-                source: crate::ssa::SsaSourceView::at_statement(ssa, block_id, index),
+                source: tcl_lowering::ssa::SsaSourceView::at_statement(ssa, block_id, index),
                 array_syms: &array_syms,
                 commit: &commit_walker,
                 in_loop,
@@ -167,7 +167,7 @@ struct UseSiteCtx<'a> {
     /// reads the representation its route constructed.
     folded: &'a HashMap<ValueKey, crate::value_transfer::FoldedType>,
     loop_facts: &'a LoopFacts,
-    source: crate::ssa::SsaSourceView<'a>,
+    source: tcl_lowering::ssa::SsaSourceView<'a>,
     /// Array-base symbols excluded from shimmer reporting (FP-SH-13) — a
     /// conflated `arr(a)`/`arr(b)` symbol can hold either element's intrep.
     array_syms: &'a HashSet<Symbol>,
@@ -241,7 +241,7 @@ impl LoopFacts {
                     facts.record_use_targets(
                         stmt,
                         context,
-                        crate::ssa::SsaSourceView::at_statement(ssa, id, index),
+                        tcl_lowering::ssa::SsaSourceView::at_statement(ssa, id, index),
                     );
                 }
             }
@@ -278,7 +278,7 @@ impl LoopFacts {
         &mut self,
         stmt: &Statement,
         context: super::ShimmerContext<'_>,
-        source: crate::ssa::SsaSourceView<'_>,
+        source: tcl_lowering::ssa::SsaSourceView<'_>,
     ) {
         let registry = context.registry();
         if let Some(invocation) = context.statement(stmt) {
@@ -307,7 +307,7 @@ impl LoopFacts {
         &mut self,
         invocation: &tcl_binding::registry_invocation::NormalRepresentationInvocation,
         inert: &[usize],
-        source: crate::ssa::SsaSourceView<'_>,
+        source: tcl_lowering::ssa::SsaSourceView<'_>,
         registry: FactView<'_>,
     ) {
         for (i, word) in invocation
@@ -849,7 +849,7 @@ fn check_incr_var(ctx: &mut UseSiteCtx<'_>, var: &str, span: Span, uses: &HashMa
         ctx,
         var,
         span,
-        crate::ssa::SsaReadReference {
+        tcl_lowering::ssa::SsaReadReference {
             symbol: sym,
             version: Some(ver),
         },
@@ -861,7 +861,7 @@ fn check_incr_read(
     ctx: &mut UseSiteCtx<'_>,
     var: &str,
     span: Span,
-    read: crate::ssa::SsaReadReference,
+    read: tcl_lowering::ssa::SsaReadReference,
     word: Option<&tcl_source::words::WordExpr>,
 ) {
     let sym = read.symbol;

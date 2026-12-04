@@ -28,7 +28,7 @@ use tcl_binding::command_binding::ir_facts::ModuleBinding;
 const SOURCE: &str = "namespace eval N {proc p {} {return OK}}; N::p";
 
 fn lowered(registry: &CommandRegistry) -> Module {
-    tcl_compiler::lowering::lower_to_ir_with_config(
+    tcl_lowering::lowering::lower_to_ir_with_config(
         SOURCE,
         registry.facts(),
         tcl_lexer::LexerConfig::default(),

@@ -62,7 +62,7 @@ fn normal_handler_transfer_preserves_unknown_compiler_protocol() {
         tokens: Some(tokens),
     };
     assert_eq!(
-        tcl_compiler::ssa::defs_of_with_registry(&statement, Some(registry.facts())),
+        tcl_lowering::ssa::defs_of_with_registry(&statement, Some(registry.facts())),
         ["connection_value"]
     );
     assert!(resolved_statement_invocation(registry.facts(), None, &statement).is_none());

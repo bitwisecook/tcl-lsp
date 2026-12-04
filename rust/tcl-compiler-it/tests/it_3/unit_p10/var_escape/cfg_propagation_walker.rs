@@ -24,15 +24,15 @@ use tcl_binding::command_binding::ir::Statement;
 // p10-parent-use
 use tcl_binding::command_binding::cfg::Function as CfgFunction; // p10-parent-use
 use tcl_binding::command_binding::cfg::Terminator; // p10-parent-use
-use tcl_compiler::cfg_builder::build_cfg_function_with_upvars_and_config;
-use tcl_compiler::cfg_builder::prepare_cfg_context_with_registry;
 use tcl_compiler::expr_ast::ExprNode; // p10-parent-use
-use tcl_compiler::lowering::lower_to_ir;
+use tcl_lowering::cfg_builder::build_cfg_function_with_upvars_and_config;
+use tcl_lowering::cfg_builder::prepare_cfg_context_with_registry;
+use tcl_lowering::lowering::lower_to_ir;
 // p10-parent-use
 // p10-parent-use
 // p10-parent-use
 // p10-parent-use
-use tcl_compiler::ssa::build_ssa;
+use tcl_lowering::ssa::build_ssa;
 // p10-parent-use
 use tcl_compiler::var_escape::cfg_propagation::state::CfgEscapeResult; // p10-parent-use
 // p10-parent-use

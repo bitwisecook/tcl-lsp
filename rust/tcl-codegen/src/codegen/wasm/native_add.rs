@@ -575,7 +575,7 @@ fn operands(
 fn selected_integer_slot(
     common: &CommonAotProofPlan,
     function: &str,
-    value: tcl_compiler::ssa::ValueKey,
+    value: tcl_lowering::ssa::ValueKey,
 ) -> bool {
     common.materialisable_slots().any(|(identity, decision)| {
         identity.function == function
@@ -701,7 +701,7 @@ pub(super) fn selected_native_operand_argument(
 fn selected_materialisable_int(
     common: &CommonAotProofPlan,
     body_id: tcl_binding::command_binding::ir::ProcedureId,
-    value: tcl_compiler::ssa::ValueKey,
+    value: tcl_lowering::ssa::ValueKey,
 ) -> bool {
     common.materialisable_slots().any(|(identity, decision)| {
         identity.body_id == Some(body_id)

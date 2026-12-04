@@ -59,8 +59,8 @@ use tcl_core_types::DiagCode;
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::expr_ast::ExprNode;
 use crate::sccp::BranchFactKind;
-use crate::ssa::SsaSourceView;
 use tcl_binding::command_binding::ir::{Script, Statement, SwitchArm};
+use tcl_lowering::ssa::SsaSourceView;
 use tcl_registry::value_transfer::ExactValue;
 use tcl_values::expr::{
     Env, EnvValue, FoldPolicy, TclValue, const_to_env_value, eval_tcl_expr_with_math_bindings,
@@ -117,8 +117,9 @@ struct Facts<'a> {
 /// variable name. Only variables whose every tracked version
 /// collapses to the same `Const` value survive.
 fn sccp_env_for(fu: &FunctionUnit) -> Env {
-    let mut per_var: HashMap<crate::ssa::Symbol, Vec<&ConstValue>> = HashMap::new();
-    let mut dirty: std::collections::HashSet<crate::ssa::Symbol> = std::collections::HashSet::new();
+    let mut per_var: HashMap<tcl_lowering::ssa::Symbol, Vec<&ConstValue>> = HashMap::new();
+    let mut dirty: std::collections::HashSet<tcl_lowering::ssa::Symbol> =
+        std::collections::HashSet::new();
     for ((sym, _ver), lv) in &fu.sccp.values {
         if dirty.contains(sym) {
             continue;

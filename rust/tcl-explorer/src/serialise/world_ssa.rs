@@ -21,14 +21,14 @@
 use super::unproved_implementation_lookup;
 use crate::ExplorerResult;
 use serde_json::{Value, json};
-use tcl_compiler::effect_ssa::WorldStateIntentKind;
 use tcl_compiler::executable_ir::InvocationResolution;
 use tcl_compiler::semantic_analysis::ExecutableAnalysisAvailability;
-use tcl_compiler::state_ssa::adapters::{
+use tcl_compiler::world_state_ssa::project_transition_facts;
+use tcl_lowering::effect_ssa::WorldStateIntentKind;
+use tcl_lowering::state_ssa::adapters::{
     WorldInterpreterScope, WorldNamespaceScope, WorldRegion, WorldRegionKind, WorldSubjectScope,
 };
-use tcl_compiler::state_ssa::{CfgStatePosition, StateOp, StateSite};
-use tcl_compiler::world_state_ssa::project_transition_facts;
+use tcl_lowering::state_ssa::{CfgStatePosition, StateOp, StateSite};
 
 /// The stable name of a tracked mutable-world domain.
 pub(super) fn world_domain_name(kind: WorldRegionKind) -> &'static str {

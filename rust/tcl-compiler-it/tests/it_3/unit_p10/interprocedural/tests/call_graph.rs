@@ -233,7 +233,7 @@ fn original_logical_source_call_edges_keep_body_ids_without_execution_grants() {
     );
     assert!(input.has_logical_source_name_context());
     let source = "proc target {} {return OK}; proc caller {} {target}";
-    let mut lowerer = tcl_compiler::lowering::Lowerer::with_config(registry, config)
+    let mut lowerer = tcl_lowering::lowering::Lowerer::with_config(registry, config)
         .with_resolved_analysis_input(input);
     lowerer.lower(source);
     let module = lowerer.finish_module(source);

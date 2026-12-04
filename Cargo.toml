@@ -57,6 +57,7 @@ members = [
     "rust/tcl-names",
     "rust/tcl-ir",
     "rust/tcl-binding",
+    "rust/tcl-lowering",
     "rust/tcl-values",
     "rust/tcl-model",
     "rust/tcl-platform",

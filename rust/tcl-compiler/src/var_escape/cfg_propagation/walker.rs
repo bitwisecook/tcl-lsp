@@ -34,7 +34,6 @@
 use std::collections::HashMap;
 
 use crate::expr_ast::ExprNode;
-use crate::ssa::{SsaBlock, SsaFunction, SsaStatement, Version};
 use crate::var_escape::cfg_propagation::handlers::{
     handle_normal_variable_aliases, handle_source_introspection, handle_source_name_first,
 };
@@ -51,6 +50,7 @@ use tcl_binding::ir_helpers::{
     invocation_facts, invocation_facts_from_tokens, original_substitution_invocations,
     statement_needs_original_substitution_inventory,
 };
+use tcl_lowering::ssa::{SsaBlock, SsaFunction, SsaStatement, Version};
 
 fn apply_original_substitution_scan(
     tokens: Option<&CommandTokens>,
@@ -191,7 +191,7 @@ fn handle_eval(
     for ref_ in scanner.scan_word(&body, registry) {
         state.escape(&ref_, defs);
     }
-    let sub_module = crate::lowering::lower_to_ir_with_dialect(
+    let sub_module = tcl_lowering::lowering::lower_to_ir_with_dialect(
         &body,
         registry,
         tcl_lexer::LexerConfig::for_profile(registry.profile()),
@@ -228,7 +228,7 @@ fn handle_catch(
     for ref_ in scanner.scan_word(body, registry) {
         state.escape(&ref_, defs);
     }
-    let sub_module = crate::lowering::lower_to_ir_with_dialect(
+    let sub_module = tcl_lowering::lowering::lower_to_ir_with_dialect(
         body,
         registry,
         tcl_lexer::LexerConfig::for_profile(registry.profile()),
@@ -801,7 +801,8 @@ fn walk_block(
         if state.dynamic_barrier() {
             return;
         }
-        let tokens = crate::ssa::SsaSourceView::at_statement(ssa, block_id, index).source_tokens();
+        let tokens =
+            tcl_lowering::ssa::SsaSourceView::at_statement(ssa, block_id, index).source_tokens();
         handle_statement(stmt, tokens, state, ssa, registry);
     }
     if let Some((condition, tokens)) = terminator_condition

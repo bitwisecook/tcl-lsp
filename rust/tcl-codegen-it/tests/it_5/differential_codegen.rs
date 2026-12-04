@@ -57,8 +57,8 @@ use std::sync::OnceLock;
 
 use tcl_codegen::codegen::codegen_module;
 use tcl_codegen::codegen::format::format_module_asm;
-use tcl_compiler::cfg_builder::build_cfg_codegen;
-use tcl_compiler::lowering::lower_to_ir;
+use tcl_lowering::cfg_builder::build_cfg_codegen;
+use tcl_lowering::lowering::lower_to_ir;
 use tcl_registry::CommandRegistry;
 
 // Pipeline wrappers

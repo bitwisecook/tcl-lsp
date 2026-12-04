@@ -245,7 +245,7 @@ fn memoised_unit(
         &mut |req: &tcl_compiler::compilation_unit::LatticeRequest<'_>| -> FunctionUnit {
             hits += 1;
             contexts.push(req.analysis_context.clone());
-            let prepared = tcl_compiler::cfg_builder::PreparedCfgContext::from_source_input(
+            let prepared = tcl_lowering::cfg_builder::PreparedCfgContext::from_source_input(
                 (
                     req.upvar_procs.clone(),
                     req.proc_params.clone(),
@@ -256,7 +256,7 @@ fn memoised_unit(
                 registry.facts(),
                 req.source_metadata_input,
             );
-            let cfg = tcl_compiler::cfg_builder::build_cfg_function_with_prepared_context(
+            let cfg = tcl_lowering::cfg_builder::build_cfg_function_with_prepared_context(
                 req.qname,
                 req.body,
                 true,

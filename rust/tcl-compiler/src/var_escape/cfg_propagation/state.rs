@@ -25,9 +25,9 @@
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 
-use crate::ssa::{SsaFunction, SsaStatement, Version};
 use crate::var_escape::helpers::is_dynamic_name;
 use crate::var_escape::types::{EscapeFlags, EscapeTag};
+use tcl_lowering::ssa::{SsaFunction, SsaStatement, Version};
 
 /// Optional assignment hint; dynamic-name alternatives remain open.
 #[derive(Debug, Clone)]

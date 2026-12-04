@@ -20,11 +20,11 @@
 
 use super::{W307Ctx, W307FunctionRange};
 use crate::analyser::state::Analyser;
-use crate::ssa::DiagnosticVersion;
 use rustc_hash::FxHashMap;
 use std::collections::{HashMap, HashSet};
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_core_types::BodyFrameId;
+use tcl_lowering::ssa::DiagnosticVersion;
 
 pub(super) fn w307_function_ranges(
     cu: &crate::compilation_unit::CompilationUnit,
@@ -385,7 +385,8 @@ fn harvest_array_element_set_constants(
         for (&block, body) in &fu.cfg.blocks {
             for (index, _) in body.statements.iter().enumerate() {
                 let Some(tokens) =
-                    crate::ssa::SsaSourceView::at_statement(&fu.ssa, block, index).source_tokens()
+                    tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, index)
+                        .source_tokens()
                 else {
                     continue;
                 };
@@ -430,7 +431,8 @@ pub(super) fn harvest_array_set_constants(
         for (&block, body) in &fu.cfg.blocks {
             for (index, _) in body.statements.iter().enumerate() {
                 let Some(tokens) =
-                    crate::ssa::SsaSourceView::at_statement(&fu.ssa, block, index).source_tokens()
+                    tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, index)
+                        .source_tokens()
                 else {
                     continue;
                 };
@@ -499,7 +501,7 @@ fn harvest_dict_with_constants(
             };
             for (index, _) in block.statements.iter().enumerate() {
                 let Some(tokens) =
-                    crate::ssa::SsaSourceView::at_statement(&fu.ssa, block_id, index)
+                    tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block_id, index)
                         .source_tokens()
                 else {
                     continue;
@@ -739,10 +741,11 @@ fn declaration_head_value_version(
     index: usize,
     offset: u32,
     name: &str,
-    symbol: crate::ssa::Symbol,
+    symbol: tcl_lowering::ssa::Symbol,
     registry: tcl_registry::facts::FactView<'_>,
-) -> Option<crate::ssa::Version> {
-    let tokens = crate::ssa::SsaSourceView::at_statement(&fu.ssa, block, index).source_tokens()?;
+) -> Option<tcl_lowering::ssa::Version> {
+    let tokens =
+        tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, index).source_tokens()?;
     let head = tokens.words().first()?;
     if head.source().span.start() != offset {
         return None;

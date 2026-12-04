@@ -106,7 +106,7 @@ fn loop_symbol(
     fu: &crate::compilation_unit::FunctionUnit,
     blocks: &HashSet<tcl_binding::command_binding::cfg::BlockId>,
     var: &str,
-) -> Option<crate::ssa::Symbol> {
+) -> Option<tcl_lowering::ssa::Symbol> {
     fu.ssa.var_symbol(var).or_else(|| {
         let mut ordered: Vec<_> = blocks.iter().copied().collect();
         ordered.sort();
@@ -125,7 +125,7 @@ fn loop_symbol(
 /// substitution makes, a binder, a destructuring target, an opaque
 /// statement's or an arm marker's may-definition, a procedure's write the
 /// call states — and, as unseen, a call to code the module cannot see in the
-/// blocks ([`crate::ssa::is_unseen_call_marker`]), a write to a computed
+/// blocks ([`tcl_lowering::ssa::is_unseen_call_marker`]), a write to a computed
 /// name in the function ([`tcl_binding::dynamic_names::DynamicNameBarrier`]), and
 /// a callback script or variable trace of the module that names it.
 fn loop_writes(
@@ -145,7 +145,7 @@ fn loop_writes(
         if symbol.is_some_and(|symbol| statement.defs.contains_key(&symbol)) {
             definitions += 1;
         }
-        unseen |= crate::ssa::is_unseen_call_marker(&statement.statement);
+        unseen |= tcl_lowering::ssa::is_unseen_call_marker(&statement.statement);
     }
     crate::analyser::bounds_checks::LoopWrites {
         definitions,

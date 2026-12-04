@@ -21,13 +21,13 @@ use crate::body_identity::{fixture_id, fixture_id_if_present};
 use std::sync::Arc;
 use tcl_codegen::codegen::codegen_module;
 use tcl_codegen::compile_service::*;
-use tcl_compiler::cfg_builder::build_cfg_codegen_with_registry;
-use tcl_compiler::lowering::lower_script_module_for_bytecode_with_options;
-use tcl_compiler::lowering::{
-    lower_proc_body_module_for_bytecode, lower_to_ir_for_bytecode_with_dialect,
-};
 use tcl_dialect::DialectProfile;
 use tcl_lexer::LexerConfig;
+use tcl_lowering::cfg_builder::build_cfg_codegen_with_registry;
+use tcl_lowering::lowering::lower_script_module_for_bytecode_with_options;
+use tcl_lowering::lowering::{
+    lower_proc_body_module_for_bytecode, lower_to_ir_for_bytecode_with_dialect,
+};
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::OverlayMiss;
 use tcl_runtime_api::SourceImage;

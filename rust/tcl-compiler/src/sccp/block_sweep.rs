@@ -20,10 +20,10 @@
 
 use super::statement_transfer::held_value;
 use super::{join, set_value};
-use crate::ssa::{SsaBlock, SsaFunction, Symbol, ValueKey};
 use rustc_hash::FxHashSet;
 use std::collections::{HashMap, HashSet};
 use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
+use tcl_lowering::ssa::{SsaBlock, SsaFunction, Symbol, ValueKey};
 use tcl_values::lattice::LatticeValue;
 
 pub(super) struct BlockSweepState {
@@ -121,7 +121,7 @@ fn incoming_executable_predecessors(
 /// body isn't interned, and its seed slot would never be consulted, so
 /// dropping it is behaviour-neutral.
 pub(super) fn seeded_values(
-    param_constants: Option<&HashMap<(String, crate::ssa::Version), LatticeValue>>,
+    param_constants: Option<&HashMap<(String, tcl_lowering::ssa::Version), LatticeValue>>,
     symbol_of: impl Fn(&str) -> Option<Symbol>,
 ) -> HashMap<ValueKey, LatticeValue> {
     let mut values = HashMap::new();
@@ -194,7 +194,7 @@ pub(super) fn seed_live_in_roots<S: std::hash::BuildHasher>(
 /// `true` if any lattice value changed.
 pub(super) fn sccp_process_phis(
     values: &mut HashMap<ValueKey, LatticeValue>,
-    ssa_block: &crate::ssa::SsaBlock,
+    ssa_block: &tcl_lowering::ssa::SsaBlock,
     incoming_exec: &[BlockId],
 ) -> bool {
     if incoming_exec.is_empty() {

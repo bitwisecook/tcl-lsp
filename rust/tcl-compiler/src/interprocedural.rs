@@ -91,7 +91,7 @@ use summary_fixpoints::{
 /// `scan_script`/`scan_statement`/`scan_control_flow_statement` trio;
 /// `script_always_returns`/`stmt_always_returns`).
 ///
-/// Transitively bounded today via `crate::lowering`'s
+/// Transitively bounded today via `tcl_lowering::lowering`'s
 /// `MAX_LOWER_NEST_DEPTH` (every `Script` this module walks is built by
 /// lowering, which already caps its own construction at 256), capped here
 /// independently for defence-in-depth and consistency with every other
@@ -371,7 +371,8 @@ pub struct InterproceduralAnalysis {
     /// source setup, keyed by procedure. Eager calls see earlier source
     /// factories; callback-only procedure advice sees direct authored setup.
     /// These labels prove no constructor completion or existing Native object.
-    pub global_instance_classes: HashMap<ProcedureId, crate::taint::InstanceClassState>,
+    pub global_instance_classes:
+        HashMap<ProcedureId, tcl_model::class_factories::InstanceClassState>,
     /// Complete source metadata used to produce the conditional receiver map.
     /// Equality of input alone cannot authenticate another Module's candidates.
     pub global_instance_class_input: Option<tcl_model::input::ResolvedAnalysisInput>,

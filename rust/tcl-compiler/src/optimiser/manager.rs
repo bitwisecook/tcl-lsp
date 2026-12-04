@@ -616,7 +616,7 @@ fn couple_const_dead_stores_in_function(
     traced: &std::collections::BTreeSet<String>,
     removals: &mut Vec<Optimisation>,
 ) {
-    use crate::def_use::DefKind;
+    use tcl_lowering::def_use::DefKind;
 
     let Some(metadata) = fu.invocation_metadata_context_for_module(registry, module) else {
         return;
@@ -668,8 +668,8 @@ fn couple_const_dead_stores_in_function(
 /// propagated (`tcl_precision` on 8.x formats later doubles).
 fn store_is_externally_read(
     fu: &crate::compilation_unit::FunctionUnit,
-    chain: &crate::def_use::DefUseChain,
-    symbol: crate::ssa::Symbol,
+    chain: &tcl_lowering::def_use::DefUseChain,
+    symbol: tcl_lowering::ssa::Symbol,
     registry: tcl_registry::facts::FactView<'_>,
 ) -> bool {
     fu.ssa.cell_key(symbol).is_some_and(|cell| {
@@ -687,9 +687,9 @@ fn store_is_externally_read(
 
 fn couple_const_dead_store_chain(
     ctx: &CoupleCtx<'_>,
-    chain: &crate::def_use::DefUseChain,
+    chain: &tcl_lowering::def_use::DefUseChain,
 ) -> Option<Optimisation> {
-    use crate::def_use::{DefKind, UseKind};
+    use tcl_lowering::def_use::{DefKind, UseKind};
     use tcl_values::lattice::LatticeValue;
 
     let CoupleCtx {
@@ -824,7 +824,7 @@ fn couple_const_dead_store_chain(
 
 fn use_is_deleted(
     fu: &crate::compilation_unit::FunctionUnit,
-    site: &crate::def_use::UseSite,
+    site: &tcl_lowering::def_use::UseSite,
     deleted: &[tcl_lexer::Span],
 ) -> bool {
     let Ok(index) = usize::try_from(site.statement_index) else {
@@ -847,7 +847,7 @@ fn use_is_deleted(
 fn coupled_constant_value(
     function: &crate::compilation_unit::FunctionUnit,
     statement: &tcl_binding::command_binding::ir::Statement,
-    value: (crate::ssa::Symbol, u32),
+    value: (tcl_lowering::ssa::Symbol, u32),
     registry: FactView<'_>,
 ) -> Option<String> {
     Some(match statement {

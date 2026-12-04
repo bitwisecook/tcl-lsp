@@ -54,10 +54,10 @@ use tcl_registry::facts::FactView;
 use tcl_lexer::Span;
 use tcl_registry::{BytePayloadSpec, TclType};
 
-use crate::ssa::{SsaFunction, ValueKey};
 use crate::types::TypeLattice;
 use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction};
 use tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSlot;
+use tcl_lowering::ssa::{SsaFunction, ValueKey};
 
 /// A use-site where a variable's intrep is converted.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -190,7 +190,7 @@ pub(crate) fn find_shimmer_warnings_with_context(
         registry,
         context,
         ssa,
-        source: crate::ssa::SsaSourceView::unpositioned(ssa),
+        source: tcl_lowering::ssa::SsaSourceView::unpositioned(ssa),
         types,
         values: &sccp.values,
         folded: &sccp.folded_types,
@@ -482,8 +482,8 @@ pub fn first_use_commitments_for_cu(
 pub fn first_use_commitments_for_function(
     function: &crate::compilation_unit::FunctionUnit,
     registry: FactView<'_>,
-) -> HashMap<crate::ssa::Symbol, TclType> {
-    let mut symbols: HashMap<crate::ssa::Symbol, Option<TclType>> = HashMap::new();
+) -> HashMap<tcl_lowering::ssa::Symbol, TclType> {
+    let mut symbols: HashMap<tcl_lowering::ssa::Symbol, Option<TclType>> = HashMap::new();
     for ((symbol, _version), value) in first_use_value_commitments_for_function(function, registry)
     {
         symbols
@@ -507,7 +507,7 @@ pub fn first_use_commitments_for_function(
 pub fn first_use_value_commitments_for_function(
     function: &crate::compilation_unit::FunctionUnit,
     registry: FactView<'_>,
-) -> HashMap<crate::ssa::ValueKey, TclType> {
+) -> HashMap<tcl_lowering::ssa::ValueKey, TclType> {
     let Some(context) = ShimmerContext::for_function(function, registry) else {
         return HashMap::new();
     };
@@ -515,7 +515,7 @@ pub fn first_use_value_commitments_for_function(
         registry,
         context,
         ssa: &function.ssa,
-        source: crate::ssa::SsaSourceView::unpositioned(&function.ssa),
+        source: tcl_lowering::ssa::SsaSourceView::unpositioned(&function.ssa),
         types: &function.types,
         values: &function.sccp.values,
         folded: &function.sccp.folded_types,
@@ -590,7 +590,7 @@ pub(crate) fn find_thunking_warnings_with_context<S: std::hash::BuildHasher>(
 pub(crate) fn find_sharing_warnings_with_context<S: std::hash::BuildHasher>(
     cfg: &CfgFunction,
     ssa: &SsaFunction,
-    def_use: &crate::def_use::DefUseFacts,
+    def_use: &tcl_lowering::def_use::DefUseFacts,
     executable_blocks: &HashSet<BlockId>,
     context: ShimmerContext<'_>,
     extra_scope_aliases: Option<&HashSet<String, S>>,

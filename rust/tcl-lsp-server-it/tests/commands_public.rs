@@ -122,7 +122,20 @@ async fn compiler_explorer_commands_check_the_open_source_revision() {
     assert!(view["lines"].is_array(), "{view}");
 
     session
-        .change(&uri, "set answer 43\nputs $answer\n", 2)
+        .notify(
+            "textDocument/didChange",
+            serde_json::json!({
+                "textDocument": {"uri": uri, "version": 2},
+                "contentChanges": [{"text": "set answer 43\nputs $answer\n"}],
+            }),
+        )
+        .await;
+    session
+        .wait_for_message("version 2 Explorer source", |message| {
+            message["method"] == "textDocument/publishDiagnostics"
+                && message["params"]["uri"] == uri
+                && message["params"]["version"] == 2
+        })
         .await;
     for (command, arguments) in [
         ("tcl-lsp.compilerExplorer", full_request),

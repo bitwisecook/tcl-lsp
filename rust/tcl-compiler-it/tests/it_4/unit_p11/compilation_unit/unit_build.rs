@@ -87,12 +87,12 @@ fn prepare_cfg_context_retains_same_tailed_body_parameters() {
     let src = "namespace eval ::a { proc x {p1} { set q $p1 } }
 namespace eval ::b { proc x {p2 extra} { set q $p2 } }
 ";
-    let m = tcl_compiler::lowering::lower_to_ir_with_config(
+    let m = tcl_lowering::lowering::lower_to_ir_with_config(
         src,
         reg.facts(),
         tcl_lexer::LexerConfig::default(),
     );
-    let (_, proc_params, _, _, _) = tcl_compiler::cfg_builder::prepare_cfg_context(&m);
+    let (_, proc_params, _, _, _) = tcl_lowering::cfg_builder::prepare_cfg_context(&m);
     let a = fixture_id(&m.procedures, "::a::x");
     let b = fixture_id(&m.procedures, "::b::x");
     assert_ne!(a, b);

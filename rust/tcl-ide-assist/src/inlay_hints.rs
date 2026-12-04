@@ -37,6 +37,7 @@
 use tcl_binding::command_binding::ir::ProcedureId;
 use tcl_compiler::analyser::{AnalysisResult, Scope};
 use tcl_compiler::compilation_unit::CompilationUnit;
+use tcl_compiler::ssa_source_view::UnitSourceView;
 use tcl_compiler::types::{TypeKind, TypeLattice};
 use tcl_ide_model::format_template::{FormatOperand, FormatTemplate};
 use tcl_ide_model::original_invocation::{
@@ -351,7 +352,7 @@ fn collect_original_type_hints(
         for (&block, body) in &function.ssa.blocks {
             for (index, statement) in body.statements.iter().enumerate() {
                 let view =
-                    tcl_compiler::ssa::SsaSourceView::at_statement(&function.ssa, block, index);
+                    tcl_lowering::ssa::SsaSourceView::at_statement(&function.ssa, block, index);
                 for (&symbol, &version) in &statement.defs {
                     let definition = view
                         .original_definition_name_with_metadata_context(symbol, registry, metadata)
@@ -464,7 +465,7 @@ fn walk_scope_type_hints(
         let Some(function) = function else {
             continue;
         };
-        let Some(definition) = tcl_compiler::ssa::original_analysis_definition_at_unit(
+        let Some(definition) = tcl_compiler::ssa_source_view::original_analysis_definition_at_unit(
             cu,
             var_def.definition_span,
             registry,

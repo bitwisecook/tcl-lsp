@@ -73,7 +73,7 @@ pub fn serialise_asm(result: &ExplorerResult, li: &LineIndex, source: &str) -> V
     // all-exit-switch terminators, opaque-switch loop-jump edges,
     // guaranteed-iteration loop rotation) that must not reach codegen.  Rebuild
     // a `faithful_exceptions`-off CFG from the same IR for the disassembly view.
-    let codegen_cfg = tcl_compiler::cfg_builder::build_cfg_codegen_with_registry(
+    let codegen_cfg = tcl_lowering::cfg_builder::build_cfg_codegen_with_registry(
         &result.unit.ir_module,
         false,
         registry.facts(),

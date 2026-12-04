@@ -587,8 +587,8 @@ mod tests {
     use crate::expr_ast::{BinOp, ExprNode};
     use crate::interprocedural::InterproceduralAnalysis;
     use crate::sccp::{ConstantBranch, SccpResult};
-    use crate::ssa::{SsaBlock, SsaFunction, Symbol};
     use tcl_binding::command_binding::cfg::{Block, BlockId, Function as CfgFunction, Terminator};
+    use tcl_lowering::ssa::{SsaBlock, SsaFunction, Symbol};
     use tcl_values::lattice::{ConstValue, LatticeValue};
 
     use super::super::PassContext;

@@ -53,10 +53,10 @@ use std::collections::{HashMap, HashSet};
 use tcl_lexer::Span;
 
 use crate::compilation_unit::FunctionUnit;
-use crate::ssa::{Symbol, Version};
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::word_subst::word_content_base;
+use tcl_lowering::ssa::{Symbol, Version};
 
 /// One constant definition contributing to a variable's value at a use
 /// point.
@@ -75,10 +75,10 @@ pub struct ValueContributor {
 /// Where a `(symbol, version)` pair is defined inside one function.
 enum DefSite<'a> {
     /// A φ-node joining the versions flowing in from predecessor blocks.
-    Phi(&'a crate::ssa::Phi),
+    Phi(&'a tcl_lowering::ssa::Phi),
     /// A concrete defining statement, with its SSA use map (for copy
     /// chains).
-    Stmt(&'a crate::ssa::SsaStatement),
+    Stmt(&'a tcl_lowering::ssa::SsaStatement),
 }
 
 /// Index every φ and defining statement of `fu` by `(symbol, version)`.
@@ -434,7 +434,7 @@ fn collect(
 fn contributor_from_stmt(
     fu: &FunctionUnit,
     index: &HashMap<(Symbol, Version), DefSite<'_>>,
-    stmt: &crate::ssa::SsaStatement,
+    stmt: &tcl_lowering::ssa::SsaStatement,
     visited: &mut HashSet<(Symbol, Version)>,
     out: &mut Vec<ValueContributor>,
     config: tcl_lexer::LexerConfig,

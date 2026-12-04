@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! `tcl_compiler::cfg_builder`'s moved tests (item 264a, package P08).
+//! `tcl_lowering::cfg_builder`'s moved tests (item 264a, package P08).
 
 #![allow(unused_imports)]
 pub(crate) use rustc_hash::{FxHashMap, FxHashSet};
@@ -29,11 +29,11 @@ pub(crate) use tcl_binding::command_binding::cfg::{
 pub(crate) use tcl_binding::command_binding::ir::{
     CommandBindingSite, CommandTokens, Module, Script, Statement,
 };
-pub(crate) use tcl_compiler::cfg_builder::global_write_info::GlobalWriteInfo;
-pub(crate) use tcl_compiler::cfg_builder::upvar_info::UpvarInfo;
-pub(crate) use tcl_compiler::cfg_builder::*;
 pub(crate) use tcl_compiler::expr_ast::ExprNode;
 pub(crate) use tcl_lexer::{Span, TokenType};
+pub(crate) use tcl_lowering::cfg_builder::global_write_info::GlobalWriteInfo;
+pub(crate) use tcl_lowering::cfg_builder::upvar_info::UpvarInfo;
+pub(crate) use tcl_lowering::cfg_builder::*;
 pub(crate) use tcl_registry::hooks::LoweringHookId;
 pub(crate) use tcl_registry::{CommandRegistry, EffectiveRegistrySemantics, Traits};
 

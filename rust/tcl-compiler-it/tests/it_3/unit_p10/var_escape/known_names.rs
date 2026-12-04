@@ -23,8 +23,8 @@
 use tcl_binding::command_binding::ir::Script;
 use tcl_compiler::interprocedural::test_body_identity::fixture_id;
 use tcl_compiler::interprocedural::test_body_identity::fixture_id_if_present;
-use tcl_compiler::lowering::lower_to_ir;
 use tcl_compiler::var_escape::known_names::*;
+use tcl_lowering::lowering::lower_to_ir;
 use tcl_registry::CommandRegistry;
 
 fn reg() -> std::sync::Arc<CommandRegistry> {

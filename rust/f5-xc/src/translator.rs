@@ -18,7 +18,7 @@
 
 //! Core iRule → F5 XC static translator.
 //!
-//! Walks the IR produced by [`lower_to_ir`](tcl_compiler::lowering::lower_to_ir)
+//! Walks the IR produced by `tcl_lowering::lowering::lower_to_ir`
 //! and builds an [`XCTranslationResult`] mapping iRule constructs to
 //! XC-native equivalents (routes, service policies, header actions, origin
 //! pools).
