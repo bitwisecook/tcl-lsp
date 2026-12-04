@@ -966,3 +966,37 @@ fn isolated_compact_renames_global_and_round_trips_value() {
         "{map:?}",
     );
 }
+
+#[test]
+fn isolated_compact_keeps_qualified_proc_calls_in_sync() {
+    for (namespace, procedure) in [
+        ("日本語", "取得"),
+        ("العربية", "احصل"),
+        ("😀", "👋"),
+        ("Example", "getValue"),
+    ] {
+        let source = format!(
+            "namespace eval {namespace} {{variable データ yes; proc {procedure} {{}} {{variable データ; return ${{データ}}}}}}\nputs [{namespace}::{procedure}]"
+        );
+        let (output, map) = compact(&source, true);
+        let short = &map.procs[procedure];
+        assert!(output.contains(&format!("proc {short} {{}}")), "{output}");
+        assert!(
+            output.contains(&format!("[{namespace}::{short}]")),
+            "{output}"
+        );
+    }
+}
+
+#[test]
+fn isolated_compact_preserves_root_qualification_and_avoids_existing_proc_names() {
+    let source = "namespace eval Example {proc a {} {return one}; proc getValue {} {return two}};puts [::Example::a];puts [::Example::getValue]";
+    let (output, map) = compact(source, true);
+    let short = &map.procs["getValue"];
+    assert_ne!(short, "a");
+    assert!(output.contains("[::Example::a]"), "{output}");
+    assert!(
+        output.contains(&format!("[::Example::{short}]")),
+        "{output}"
+    );
+}

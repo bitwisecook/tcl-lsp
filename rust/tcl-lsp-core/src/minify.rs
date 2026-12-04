@@ -1299,7 +1299,11 @@ fn compact_names(
     // reflection or computed command name is present.
     if isolated && !barriers.procs {
         let mut proc_gen = NameGenerator::new();
-        let mut used_proc_names: FxHashSet<String> = FxHashSet::default();
+        let mut used_proc_names: FxHashSet<String> = analysis
+            .all_procs
+            .keys()
+            .map(|name| tcl_syntax::naming::key_tail(name).to_owned())
+            .collect();
         let mut proc_keys: Vec<&String> = analysis.all_procs.keys().collect();
         proc_keys.sort();
         for qname in proc_keys {
@@ -1332,9 +1336,11 @@ fn compact_names(
             }
             for call in find_proc_call_sites(name, &proc_def.qualified_name, &analysis) {
                 let call_text = slice(source, call);
-                let key = (call.start() as usize, call_text.len());
-                if key != def_key && call_text == *name {
-                    edits.push((call.start() as usize, call_text.len(), short.clone()));
+                let tail = tcl_syntax::naming::written_command_tail(call_text.as_bytes());
+                let tail_start = call.start() as usize + call_text.len() - tail.len();
+                let key = (tail_start, tail.len());
+                if key != def_key && tail == name.as_bytes() {
+                    edits.push((tail_start, tail.len(), short.clone()));
                 }
             }
             symbol_map.procs.insert(name.clone(), short);
