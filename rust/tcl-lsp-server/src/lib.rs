@@ -343,10 +343,10 @@ use configuration::{
     parse_bigip_version, parse_folder_config, parse_non_ascii_mode, read_ini_layer,
 };
 use configuration::{
-    ConfigReloadSlot, FeatureToggles, FolderConfig, PolicyLayers, ResourceAnalyserInputs,
-    apply_formatting_object, default_optimiser_profile, formatter_config_from,
-    longest_folder_match, normalize_config_payload, settings_environment_kind_enabled,
-    settings_non_ascii_mode, workspace_trust_in,
+    FeatureToggles, FolderConfig, PolicyLayers, ResourceAnalyserInputs, apply_formatting_object,
+    default_optimiser_profile, formatter_config_from, longest_folder_match,
+    normalize_config_payload, settings_environment_kind_enabled, settings_non_ascii_mode,
+    workspace_trust_in,
 };
 pub use diagnostics::SourceInheritance;
 use diagnostics::{
@@ -551,9 +551,6 @@ pub struct BackendState {
     /// A per-document override is an analyser input even for a closed URI;
     /// mutations join the same epoch/gate as all other analyser inputs.
     document_dialect_overrides: Arc<Mutex<HashMap<String, String>>>,
-    /// Coalescing state for `workspace/didChangeConfiguration` — see
-    /// [`Backend::coalesced_config_reload`].
-    config_reload: Mutex<ConfigReloadSlot>,
     /// Optional per-folder dialect override map keyed on the
     /// folder URL prefix (typically `file://...`).  Populated
     /// from the `initializationOptions.folderDialects` JSON
@@ -993,7 +990,6 @@ impl Backend {
             warned_session_dialect: Mutex::new(None),
             session_dialect_override: Arc::new(Mutex::new(None)),
             document_dialect_overrides: Arc::new(Mutex::new(HashMap::new())),
-            config_reload: Mutex::new(ConfigReloadSlot::default()),
             folder_dialects: Arc::new(Mutex::new(Vec::new())),
             folder_configs: Arc::new(Mutex::new(Vec::new())),
             non_ascii_mode: Mutex::new(NonAsciiMode::Default),

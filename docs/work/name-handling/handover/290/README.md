@@ -78,6 +78,10 @@ existing registry lookup and pack reload together.
   token convergence, environment notices, runtime and path and coordinate
   helpers. The server still owns live source publication and several raw
   database call sites.
+- The session's editor configuration request keeps the existing timeout and
+  warning. Its reload coalescer releases the leader after a failed pull and
+  processes any queued notification. The server still applies settings and
+  refreshes affected document providers.
 - The five handler crates now have production callers. Their extracted
   paths cover incremental source edits, checked document paths and publication
   guards, workspace file discovery and scan

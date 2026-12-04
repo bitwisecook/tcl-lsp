@@ -126,7 +126,6 @@ fn test_backend_state_over(
         warned_session_dialect: Mutex::new(None),
         session_dialect_override: Arc::new(Mutex::new(None)),
         document_dialect_overrides: Arc::new(Mutex::new(HashMap::new())),
-        config_reload: Mutex::new(ConfigReloadSlot::default()),
         folder_dialects: Arc::new(Mutex::new(Vec::new())),
         folder_configs: Arc::new(Mutex::new(Vec::new())),
         non_ascii_mode: Mutex::new(NonAsciiMode::Default),

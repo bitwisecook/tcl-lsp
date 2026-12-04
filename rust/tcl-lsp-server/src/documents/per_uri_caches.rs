@@ -221,7 +221,6 @@ impl Backend {
             default_dialect_explicit: _,
             warned_session_dialect: _,
             session_dialect_override: _,
-            config_reload: _,
             non_ascii_mode: _,
             disabled_diagnostics: _,
             diagnostics_exclude: _,

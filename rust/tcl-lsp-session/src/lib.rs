@@ -24,6 +24,7 @@
 pub mod analyser_inputs;
 pub mod analysis_cooperation;
 pub mod client_sink;
+pub mod configuration;
 mod database_queries;
 pub mod db_state;
 pub mod diagnostic_read_cancellation;
@@ -44,6 +45,7 @@ pub mod workspace_state;
 use std::sync::Arc;
 
 use client_sink::ClientSink;
+use configuration::ConfigurationReload;
 use db_state::DbState;
 use document_store::DocumentStore;
 use edit_order::EditOrder;
@@ -70,6 +72,8 @@ pub struct Session<D> {
     pub workspace: WorkspaceState,
     /// Configuration and dismissal state for tool environment notices.
     pub environment_notice: Arc<EnvironmentNotice>,
+    /// Coalesces bursts of settings changes for this editor connection.
+    pub configuration_reload: ConfigurationReload,
 }
 
 impl<D> Session<D> {
@@ -91,6 +95,7 @@ impl<D> Session<D> {
             tokens: TokenState::default(),
             workspace: WorkspaceState::new(workspace_index),
             environment_notice,
+            configuration_reload: ConfigurationReload::default(),
         }
     }
 }
