@@ -930,7 +930,7 @@ pub(super) fn any_command_recursive(
         if pred(&cmd) {
             return true;
         }
-        for inner in script_words(&cmd, registry) {
+        for (inner, _) in script_words(&cmd, registry) {
             if any_command_recursive(inner, Some(registry), lexer_config, pred) {
                 return true;
             }
@@ -939,12 +939,12 @@ pub(super) fn any_command_recursive(
     false
 }
 
-/// The words of `cmd` that may be nested scripts: each braced word, and each
-/// word the registry gives a `Body` role however it is written.
+/// Words that may be nested scripts, marked when the registry assigns them
+/// a `Body` role.
 fn script_words<'c>(
     cmd: &'c SegmentedCommand,
     registry: &tcl_registry::CommandRegistry,
-) -> Vec<&'c str> {
+) -> Vec<(&'c str, bool)> {
     let args = cmd.args();
     let words: Vec<&str> = args.iter().map(String::as_str).collect();
     let head = cmd.name().strip_prefix("::").unwrap_or(cmd.name());
@@ -952,8 +952,11 @@ fn script_words<'c>(
     cmd.arg_tokens()
         .iter()
         .enumerate()
-        .filter(|(index, token)| token.kind == TokenType::Str || bodies.contains(index))
-        .filter_map(|(index, _)| args.get(index).map(String::as_str))
+        .filter_map(|(index, token)| {
+            let text = args.get(index)?.as_str();
+            let is_body = bodies.contains(&index);
+            (is_body || token.kind == TokenType::Str).then_some((text, is_body))
+        })
         .collect()
 }
 
@@ -1662,23 +1665,70 @@ fn condition_constant(cond: &str) -> Option<bool> {
     c.trim().parse::<f64>().ok().map(|v| v != 0.0)
 }
 
-/// True when `body` contains, in command position, any command that leaves
-/// the loop (`break` / `tailcall` / a `TERMINATES_BLOCK` command such as
-/// `return` / `error` / `exit` / `throw`) — see [`is_loop_exit_command`].
-///
-/// Resolved via the segmenter (recursing into nested bodies,
-/// [`any_command_recursive`]) so only a command in *command position* counts
-/// — a `break` appearing as a bare argument of a command that does not run
-/// it as a script triggers no false exit, and one an `if` runs as its bare
-/// body is an exit.
+/// Whether the body has an exit, including through an executable command
+/// substitution or a computed command head.
 fn body_may_exit(
     body: &str,
     registry: Option<&tcl_registry::CommandRegistry>,
     lexer_config: tcl_lexer::LexerConfig,
 ) -> bool {
-    any_command_recursive(body, registry, lexer_config, &mut |cmd| {
-        is_loop_exit_command(cmd.name(), registry)
-    })
+    script_may_exit(
+        body,
+        registry.unwrap_or_else(default_registry),
+        lexer_config,
+        0,
+    )
+}
+
+fn script_may_exit(
+    body: &str,
+    registry: &tcl_registry::CommandRegistry,
+    lexer_config: tcl_lexer::LexerConfig,
+    depth: u32,
+) -> bool {
+    // At the scan limit, an unexamined command can still exit the loop.
+    if crate::depth_guard::MAX_BRACKET_TEXT_DEPTH.exceeded(depth) {
+        return true;
+    }
+    let mut exits = |cmd: &SegmentedCommand| is_loop_exit_command(cmd.name(), Some(registry));
+    for cmd in segment_commands_with_offset_and_config(body, 0, lexer_config) {
+        if exits(&cmd) || substitution_may_exit(&cmd, registry, lexer_config, depth) {
+            return true;
+        }
+        for (script, is_body) in script_words(&cmd, registry) {
+            // Braced words outside a body role retain the conservative scan
+            // for literal exits, but their substitutions are inert.
+            let can_exit = if is_body {
+                script_may_exit(script, registry, lexer_config, depth + 1)
+            } else {
+                any_command_recursive(script, Some(registry), lexer_config, &mut exits)
+            };
+            if can_exit {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+fn substitution_may_exit(
+    cmd: &SegmentedCommand,
+    registry: &tcl_registry::CommandRegistry,
+    lexer_config: tcl_lexer::LexerConfig,
+    depth: u32,
+) -> bool {
+    let computed_head = cmd.word_fragments.first().is_some_and(|head| {
+        head.iter()
+            .any(|part| matches!(part.token.kind, TokenType::Var | TokenType::Cmd))
+    });
+    computed_head
+        || cmd
+            .word_fragments
+            .iter()
+            .flatten()
+            .filter(|part| part.token.kind == TokenType::Cmd)
+            .filter_map(|part| part.text.strip_prefix('[')?.strip_suffix(']'))
+            .any(|script| script_may_exit(script, registry, lexer_config, depth + 1))
 }
 
 #[cfg(test)]
@@ -1751,6 +1801,17 @@ mod tests {
         // A `break` in the body suppresses W241.
         assert!(codes("while 1 {break}\n").is_empty());
         assert!(codes("while 1 {return}\n").is_empty());
+    }
+
+    #[test]
+    fn w241_substitutions_can_exit_the_loop() {
+        let error = "proc p {} {\n while {1} {set x [error stop]}\n}\nputs [catch p message]\n";
+        let computed = "proc p {head} {\n while {1} {$head}\n}\nputs [catch {p break} message]\n";
+        let literal = "while 1 {set x {[error stop]}}\n";
+        assert_eq!(
+            [codes(error), codes(computed), codes(literal)],
+            [vec![], vec![], vec!["W241".to_owned()]],
+        );
     }
 
     #[test]
