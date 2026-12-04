@@ -40,6 +40,7 @@ pub mod path_glob;
 pub mod positions;
 pub mod project_configuration;
 pub mod proposal_diagnostics;
+pub mod recovery_source;
 pub mod rt;
 pub mod serve_error;
 pub mod setting_parsers;
@@ -90,6 +91,8 @@ pub struct Session<D, P, C> {
     pub configuration_reload: Arc<ConfigurationReload>,
     /// Retained fresh and structure-only analyses for current source inputs.
     pub fresh_analysis_cache: std::sync::Mutex<C>,
+    /// Conditional recovery names keyed by the current workspace and source inputs.
+    pub recovery_names: Arc<tokio::sync::Mutex<recovery_source::RecoveryNameCache>>,
 }
 
 impl<D, P: Default, C: Default> Session<D, P, C> {
@@ -115,6 +118,9 @@ impl<D, P: Default, C: Default> Session<D, P, C> {
             environment_notice,
             configuration_reload: Arc::default(),
             fresh_analysis_cache: std::sync::Mutex::default(),
+            recovery_names: Arc::new(tokio::sync::Mutex::new(
+                recovery_source::RecoveryNameCache::default(),
+            )),
         }
     }
 }

@@ -23,8 +23,11 @@ use std::sync::{Arc, Mutex};
 
 use ls_types::Uri;
 use salsa::Setter as _;
+use tcl_compiler::analyser::AnalysisResult;
 use tcl_lsp_db::{SourceFile, TclDatabase};
 use tcl_model::class_factories::ClassFactoryIndex;
+use tcl_model::input::ResolvedAnalysisInput;
+use tcl_registry::model::OverlayMiss;
 
 /// A live database source paired with the receipt used to publish its path.
 #[derive(Clone)]
@@ -213,4 +216,96 @@ pub fn published_class_factories(
 #[must_use]
 pub fn matches_source_input(db: &TclDatabase, file: SourceFile, text: &str, dialect: &str) -> bool {
     file.text(db).as_str() == text && file.dialect(db) == dialect
+}
+
+/// Why an actual package provider could not supply its source inventory.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ProviderSourceUnavailable {
+    /// The capture contains no source mapping for this path.
+    MissingMapping,
+    /// The source store could not read the captured file.
+    MissingSource,
+    /// The configured registry overlay is unavailable.
+    Overlay(OverlayMiss),
+    /// The inventory no longer matches its retained analysis input.
+    SourceCurrency,
+    /// The package resolver has advanced beyond the capture.
+    ResolverChanged,
+    /// The original selected resource cannot supply its old provider schema
+    /// to a hypothetical-source report. No proposal provider overlay is issued.
+    ProposalSelectedSource,
+    /// `SourceStore` supplies no retained byte-version lease for this disk input.
+    ProposalDiskSource,
+}
+
+/// Actual provider text and the analysis performed under its checked input.
+pub struct ProviderSourceInventory {
+    /// The provider bytes as presented to analysis.
+    pub text: Arc<str>,
+    /// The provider analysis input, including its resolved registry.
+    pub input: Arc<ResolvedAnalysisInput>,
+    /// The checked structural analysis of the provider text.
+    pub analysis: AnalysisResult,
+}
+
+impl ProviderSourceInventory {
+    /// Check that analysis still carries this source image and input.
+    #[must_use]
+    pub fn is_current(&self) -> bool {
+        self.analysis.resolved_input.as_ref() == Some(self.input.as_ref())
+            && self.analysis.matches_original_source_image(
+                &tcl_lexer::SourceImage::document(&self.text),
+                self.input.lexer_config(),
+            )
+    }
+}
+
+/// A configured provider inventory or its captured refusal.
+pub type ProviderInventoryResult = Result<Arc<ProviderSourceInventory>, ProviderSourceUnavailable>;
+
+/// Project the original command declarations in a checked source analysis.
+#[must_use]
+pub fn defined_original_commands_from_analysis(
+    text: &str,
+    result: &AnalysisResult,
+) -> Vec<tcl_binding::signature_scan::scope::SignatureSourceCommand> {
+    let Some(input) = result.resolved_input.as_ref() else {
+        return Vec::new();
+    };
+    if !result.matches_original_source_image(
+        &tcl_lexer::SourceImage::document(text),
+        input.lexer_config(),
+    ) {
+        return Vec::new();
+    }
+    let inventory =
+        tcl_binding::registry_invocation::source_structure::source_procedure_publications(
+            text, result,
+        );
+    let mut procedures = inventory.as_ref().map_or_else(
+        || {
+            result
+                .original_procedure_declarations()
+                .map(|record| record.name().clone())
+                .collect::<Vec<_>>()
+        },
+        |inventory| {
+            inventory
+                .candidates(result.original_procedure_declarations())
+                .into_iter()
+                .map(|candidate| candidate.source_name())
+                .collect()
+        },
+    );
+    if let Some(inventory) =
+        tcl_binding::registry_invocation::source_structure::source_class_publications(text, result)
+    {
+        procedures.extend(
+            inventory
+                .candidates(result)
+                .into_iter()
+                .filter_map(|candidate| candidate.source_name()),
+        );
+    }
+    procedures
 }

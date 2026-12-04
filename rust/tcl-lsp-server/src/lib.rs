@@ -58,8 +58,8 @@ mod original_document_metadata_tests;
 mod original_document_path_admission_tests;
 mod provider_source;
 mod readonly_reference_reports;
-mod recovery_source;
-use recovery_source::{RecoveryNameCache, RecoveryWidenCtx};
+use diagnostics::RecoveryWidenCtx;
+use tcl_lsp_session::recovery_source::{RecoveryNameCache, SalsaAnalysisCtx};
 pub use tcl_lsp_session::{analysis_cooperation, path_glob, rt};
 pub mod service;
 /// The stdout decoupling pump the native binary serves through. Native only:
@@ -213,11 +213,10 @@ pub use diagnostics::SourceInheritance;
 use diagnostics::{
     AnalyserPathInputs, DeliveryCtx, DiagCurrency, DiagInputs, DiagJob, DiagSlot,
     DiagnosticPublisher, F5ReportInputs, LiftInputs, OrphanCommandDependencies, PackNoticeContext,
-    PreparedCompletenessInput, ProducedDiagnosticReport, PullDiagEntry, SalsaAnalysisCtx,
-    WorkspaceCommandQueries, compute_base_analysis, compute_base_analysis_with_read_cancellations,
-    compute_deep_diagnostic_report, compute_deep_diagnostic_report_with_read_cancellations,
-    defined_original_commands_from_analysis, f5_model_document_report, is_apl_source,
-    next_pull_diag_result_id, report_analysis_worker_panic,
+    ProducedDiagnosticReport, PullDiagEntry, WorkspaceCommandQueries, compute_base_analysis,
+    compute_base_analysis_with_read_cancellations, compute_deep_diagnostic_report,
+    compute_deep_diagnostic_report_with_read_cancellations, f5_model_document_report,
+    is_apl_source, next_pull_diag_result_id,
 };
 #[cfg(test)]
 use diagnostics::{CLOSED_DIAG_BADGE_CAP, DiagnosticPublishOutcome, deep_provider_completion};
@@ -390,11 +389,6 @@ pub struct BackendState {
     /// Bounded readonly source declaration locators for editor wire round trips.
     original_declaration_registry:
         Mutex<tcl_ide_nav::declaration_registry::OriginalDeclarationRegistry>,
-    /// The malformed-document recognition memo shares workspace/index labels
-    /// across edits. Its package layer additionally retains the complete caller
-    /// input, typed requirements/preferences and each captured provider's source,
-    /// configuration or unavailable status. Recognition grants no binding.
-    recovery_names: Arc<Mutex<RecoveryNameCache>>,
     /// Serialises source-view construction, never held by final publication.
     original_source_view_build_gate: Arc<tokio::sync::Mutex<()>>,
     /// Source-only view ownership; URI invalidation retires descendants synchronously.
@@ -702,7 +696,6 @@ impl Backend {
             original_declaration_registry: Mutex::new(
                 tcl_ide_nav::declaration_registry::OriginalDeclarationRegistry::default(),
             ),
-            recovery_names: Arc::new(Mutex::new(RecoveryNameCache::default())),
             original_source_view_build_gate: Arc::new(tokio::sync::Mutex::new(())),
             original_source_views: Arc::new(std::sync::Mutex::new(
                 readonly_reference_reports::source_views::OriginalSourceViewTable::default(),

@@ -19,15 +19,18 @@
 //! Each package implementation keeps its own configured source owner.
 
 use super::{
-    AnalysisResult, Arc, Backend, FolderConfig, HashMap, HashSet, Mutex, PackageResolver, Path,
-    PathBuf, PublishedSourcePath, PublishedSourcePaths, RwLock, TrackedMutex, Uri,
-    longest_folder_match, vfs,
+    Arc, Backend, FolderConfig, HashMap, HashSet, Mutex, PackageResolver, Path, PathBuf,
+    PublishedSourcePath, PublishedSourcePaths, RwLock, TrackedMutex, Uri, longest_folder_match,
+    vfs,
 };
 use tcl_lsp_documents::path_admission::{DocumentPathAdmission, canonical_file_uri};
 use tcl_lsp_session::{
     analyser_inputs::StandaloneAnalyserInputs,
     dialect_state::{merged_folder_dialect_overrides, session_dialect_from},
-    source_inputs::matches_source_input,
+    source_inputs::{
+        ProviderInventoryResult, ProviderSourceInventory, ProviderSourceUnavailable,
+        matches_source_input,
+    },
 };
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::model::OverlayMiss;
@@ -127,38 +130,7 @@ struct ProviderRow {
     admission: Option<Arc<DocumentPathAdmission>>,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) enum ProviderSourceUnavailable {
-    MissingMapping,
-    MissingSource,
-    Overlay(OverlayMiss),
-    SourceCurrency,
-    ResolverChanged,
-    /// The original selected resource cannot supply its old provider schema
-    /// to a hypothetical-source report. No proposal provider overlay is issued.
-    ProposalSelectedSource,
-    /// `SourceStore` supplies no retained byte-version lease for this disk input.
-    ProposalDiskSource,
-}
-
-pub(super) struct ProviderSourceInventory {
-    pub text: Arc<str>,
-    pub input: Arc<ResolvedAnalysisInput>,
-    pub analysis: AnalysisResult,
-}
-
-impl ProviderSourceInventory {
-    fn is_current(&self) -> bool {
-        self.analysis.resolved_input.as_ref() == Some(self.input.as_ref())
-            && self.analysis.matches_original_source_image(
-                &tcl_lexer::SourceImage::document(&self.text),
-                self.input.lexer_config(),
-            )
-    }
-}
-
-type InventoryResult = Result<Arc<ProviderSourceInventory>, ProviderSourceUnavailable>;
-type InventoryCache = HashMap<(PathBuf, Option<tcl_dialect::TclVersion>), InventoryResult>;
+type InventoryCache = HashMap<(PathBuf, Option<tcl_dialect::TclVersion>), ProviderInventoryResult>;
 
 pub(super) struct ConfiguredProviderSources {
     resolver_revision: u64,
@@ -512,7 +484,7 @@ impl ConfiguredProviderSources {
         path: &Path,
         target: Option<tcl_dialect::TclVersion>,
         resolver: &PackageResolver,
-    ) -> InventoryResult {
+    ) -> ProviderInventoryResult {
         if resolver.revision() != self.resolver_revision {
             return Err(ProviderSourceUnavailable::ResolverChanged);
         }
@@ -562,7 +534,11 @@ impl ConfiguredProviderSources {
         result
     }
 
-    fn analyse(&self, path: &Path, target: Option<tcl_dialect::TclVersion>) -> InventoryResult {
+    fn analyse(
+        &self,
+        path: &Path,
+        target: Option<tcl_dialect::TclVersion>,
+    ) -> ProviderInventoryResult {
         let row = self
             .rows
             .get(path)
@@ -631,7 +607,7 @@ impl ProviderSourceAccess<'_> {
         path: &Path,
         target: Option<tcl_dialect::TclVersion>,
         resolver: &PackageResolver,
-    ) -> InventoryResult {
+    ) -> ProviderInventoryResult {
         match self {
             Self::Supplied(sources) => sources.inventory(path, target, resolver),
         }

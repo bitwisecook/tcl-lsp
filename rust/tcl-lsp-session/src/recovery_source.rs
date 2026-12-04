@@ -18,28 +18,131 @@
 
 //! Conditional parser recognition for incomplete documents.
 
-use super::{
-    AnalysisResult, Arc, CommandRegistry, ControlFlow, HashSet, Mutex, NonAsciiMode,
-    PackageResolver, Path, PathBuf, PreparedCompletenessInput, ResourceAnalyserInputs, RwLock,
-    SalsaAnalysisCtx, TrackedRwLock, core_workspace_index, defined_original_commands_from_analysis,
-    provider_source, report_analysis_worker_panic,
-};
-use crate::client_sink::ClientSink;
-use crate::uri_norm::DocumentPath as _;
-use provider_source::{ProviderCaptureInputs, ProviderSourceUnavailable};
+use std::collections::HashSet;
+use std::future::Future;
+use std::ops::ControlFlow;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+use ls_types::{MessageType, Uri};
+use tcl_compiler::analyser::{Analyser, AnalysisResult, NonAsciiMode};
 use tcl_ide_workspace::package_resolver::{
     PackagePrefer, PackageRequirementAdvice as Requirement, PackageRequirementAdviceKey as Key,
 };
-use tcl_lsp_session::analyser_inputs::StandaloneAnalyserInputs;
+use tcl_ide_workspace::workspace_index::WorkspaceIndex;
 use tcl_model::input::ResolvedAnalysisInput;
+use tcl_registry::{CommandRegistry, model::OverlayMiss};
+use tokio::sync::{Mutex, RwLock};
 
-pub(super) struct RecoveryWidenCtx<'a> {
-    pub cache: &'a Arc<Mutex<RecoveryNameCache>>,
+use crate::analyser_inputs::{ResourceAnalyserInputs, StandaloneAnalyserInputs};
+use crate::client_sink::ClientSink;
+use crate::document_path::DocumentPath as _;
+use crate::rt;
+use crate::source_inputs::{
+    ProviderInventoryResult, ProviderSourceUnavailable, defined_original_commands_from_analysis,
+};
+use crate::tracked_locks::{TrackedMutex, TrackedRwLock};
+use crate::workspace_state::PackageResolver;
+
+/// Database handles and source identity for a single analysis pass.
+pub struct SalsaAnalysisCtx<'a> {
+    /// Database mutex used to read current analysis inputs.
+    pub db: &'a Arc<TrackedMutex<tcl_lsp_db::TclDatabase>>,
+    /// The selected document URI.
+    pub uri: &'a Uri,
+    /// The tracked source input, when the document has one.
+    pub file: Option<tcl_lsp_db::SourceFile>,
+    /// The analyser configuration selected for the URI.
+    pub config: tcl_lsp_db::AnalyserConfig,
+    /// The exact document supplied for this pass.
+    pub text: &'a str,
+    /// The document's resolved dialect profile.
+    pub dialect: &'static tcl_dialect::DialectProfile,
+}
+
+/// Analysis inputs retained across the completeness gate.
+pub struct PreparedCompletenessInput {
+    /// The resolved source input or its overlay refusal.
+    pub checked_input: Result<Arc<ResolvedAnalysisInput>, OverlayMiss>,
+    /// The same configured analyser already used to prepare an untracked source.
+    pub untracked_analyser: Option<Analyser>,
+}
+
+impl PreparedCompletenessInput {
+    /// Check the original source image with its actual lexer configuration.
+    #[must_use]
+    pub fn original_document_is_complete(&self, text: &str) -> bool {
+        self.checked_input.as_ref().is_ok_and(|input| {
+            tcl_lexer::script_image_is_complete(
+                &tcl_lexer::SourceImage::document(text),
+                input.lexer_config(),
+            ) == Ok(true)
+        })
+    }
+}
+
+/// Resolve the same producer used by the subsequent base or recovery walk.
+/// An indexed input comes from its actual salsa key; an untracked analyser is
+/// retained, including its checked input, rather than rebuilt after the gate.
+pub async fn prepare_base_completeness_input(
+    ctx: &SalsaAnalysisCtx<'_>,
+    disabled: &HashSet<String>,
+    extra: &HashSet<String>,
+    mode: NonAsciiMode,
+) -> PreparedCompletenessInput {
+    let (supplied, packs, resource) = {
+        let db = ctx.db.lock().await;
+        (
+            ctx.file
+                .map(|file| tcl_lsp_db::document_analysis_input(&*db, file, ctx.config)),
+            ctx.config.spec_pack_key(&*db),
+            ResourceAnalyserInputs::from_db_config(ctx.config, &*db),
+        )
+    };
+    if let Some(input) = supplied {
+        return PreparedCompletenessInput {
+            checked_input: input,
+            untracked_analyser: None,
+        };
+    }
+    let mut analyser = StandaloneAnalyserInputs {
+        disabled: disabled.clone(),
+        mode,
+        extra_commands: extra.clone(),
+        pack_key: packs,
+        resource,
+    }
+    .into_analyser()
+    .with_file_path(
+        ctx.uri
+            .document_path()
+            .map(|path| path.display().to_string()),
+    );
+    let input = {
+        analyser
+            .prepare_analysis_input(ctx.dialect.name)
+            .map(Arc::new)
+    };
+    PreparedCompletenessInput {
+        checked_input: input,
+        untracked_analyser: Some(analyser),
+    }
+}
+
+/// Workspace and configured provider inputs used to widen recovery recognition.
+pub struct RecoveryWorkspace<'a, Capture> {
+    /// Shared recognition cache for the caller's chosen lifetime.
+    pub cache: &'a Mutex<RecoveryNameCache>,
+    /// The registry checked against the document's resolved input.
     pub registry: &'a CommandRegistry,
-    pub workspace_index: &'a Arc<TrackedRwLock<core_workspace_index::WorkspaceIndex>>,
-    pub package_resolver: &'a Arc<RwLock<PackageResolver>>,
-    pub provider_capture: &'a ProviderCaptureInputs<'a>,
+    /// The current index of workspace declarations.
+    pub workspace_index: &'a TrackedRwLock<WorkspaceIndex>,
+    /// Package resolver consulted by the provider capture and recognition walk.
+    pub package_resolver: &'a RwLock<PackageResolver>,
+    /// Starting package preference for the selected document.
     pub prefer: PackagePrefer,
+    /// Captures actual provider inputs only when package requirements need them.
+    pub capture_sources: Capture,
 }
 
 #[derive(Clone, PartialEq, Eq)]
@@ -72,31 +175,37 @@ struct RecoveryNameKey {
 }
 
 #[derive(Clone)]
-pub(super) struct RecoveryNames {
-    pub names: Arc<HashSet<String>>,
+struct RecoveryNames {
+    names: Arc<HashSet<String>>,
     /// Recognition candidates are conditional; this is never a complete
     /// command universe or an executable binding receipt.
-    pub incomplete: bool,
+    incomplete: bool,
 }
 
 /// Source-independent workspace labels share an allocation across keystrokes.
 /// The package layer additionally retains complete caller and provider inputs,
 /// source text, requirements and preference, including unavailable providers.
 #[derive(Default)]
-pub(super) struct RecoveryNameCache {
+pub struct RecoveryNameCache {
     shared: Option<(SharedRecoveryKey, Arc<HashSet<String>>)>,
     widened: Option<(RecoveryNameKey, RecoveryNames)>,
 }
 
-pub(super) async fn compute_recovery_analysis(
+/// Analyse an incomplete document using its captured inputs and recognition candidates.
+pub async fn compute_recovery_analysis<Capture, Inventory>(
     client: &dyn ClientSink,
     ctx: &SalsaAnalysisCtx<'_>,
     disabled: &HashSet<String>,
     extra: &HashSet<String>,
     mode: NonAsciiMode,
-    recovery: &RecoveryWidenCtx<'_>,
+    recovery: RecoveryWorkspace<'_, Capture>,
     prepared: PreparedCompletenessInput,
-) -> ControlFlow<bool, Arc<AnalysisResult>> {
+) -> ControlFlow<bool, Arc<AnalysisResult>>
+where
+    Capture: Future<Output = Inventory>,
+    Inventory:
+        Fn(&Path, Option<tcl_dialect::TclVersion>, &PackageResolver) -> ProviderInventoryResult,
+{
     let PreparedCompletenessInput {
         checked_input,
         untracked_analyser,
@@ -131,7 +240,7 @@ pub(super) async fn compute_recovery_analysis(
     });
     let text = ctx.text.to_owned();
     let dialect = ctx.dialect;
-    let preview = match crate::rt::spawn_blocking(move || match checked_input {
+    let preview = match rt::spawn_blocking(move || match checked_input {
         Ok(input) => analyser
             .with_resolved_input(input.as_ref().clone())
             .structure_only()
@@ -164,7 +273,7 @@ pub(super) async fn compute_recovery_analysis(
         .uri
         .document_path()
         .map(|path| path.display().to_string());
-    match crate::rt::spawn_blocking(move || {
+    match rt::spawn_blocking(move || {
         {
             let mut analysis = StandaloneAnalyserInputs {
                 disabled,
@@ -195,12 +304,17 @@ pub(super) async fn compute_recovery_analysis(
     }
 }
 
-pub(super) async fn widen_recovery_extra_commands(
-    ctx: &RecoveryWidenCtx<'_>,
+async fn widen_recovery_extra_commands<Capture, Inventory>(
+    ctx: RecoveryWorkspace<'_, Capture>,
     base: &HashSet<String>,
     text: &str,
     analysis: &AnalysisResult,
-) -> RecoveryNames {
+) -> RecoveryNames
+where
+    Capture: Future<Output = Inventory>,
+    Inventory:
+        Fn(&Path, Option<tcl_dialect::TclVersion>, &PackageResolver) -> ProviderInventoryResult,
+{
     let Some(input) = tcl_binding::command_binding::body_report::current_analysis(text, analysis)
         .and_then(|(_, config)| {
             analysis.resolved_input.as_ref().filter(|input| {
@@ -226,7 +340,13 @@ pub(super) async fn widen_recovery_extra_commands(
         resolver_revision: ctx.package_resolver.read().await.revision(),
         base: base_key,
     };
-    let shared = shared_recovery_names(ctx, &shared_key).await;
+    let shared = shared_recovery_names(
+        ctx.cache,
+        ctx.workspace_index,
+        ctx.package_resolver,
+        &shared_key,
+    )
+    .await;
     let roots = requirements(analysis, ctx.prefer);
     if roots.is_empty() {
         return RecoveryNames {
@@ -236,10 +356,7 @@ pub(super) async fn widen_recovery_extra_commands(
     }
     // Capture configuration/Salsa rows before taking the synchronous resolver
     // read. No resolver callback holds those handles or awaits another task.
-    let sources = ctx
-        .provider_capture
-        .capture(ctx.package_resolver, true)
-        .await;
+    let sources = ctx.capture_sources.await;
     let resolver = ctx.package_resolver.read().await;
     let (commands, providers, incomplete) =
         package_recovery_names(&resolver, &sources, analysis, input, &roots);
@@ -293,7 +410,11 @@ fn requirements(analysis: &AnalysisResult, prefer: PackagePrefer) -> Vec<Require
 
 fn package_recovery_names(
     resolver: &PackageResolver,
-    sources: &provider_source::ConfiguredProviderSources,
+    sources: impl Fn(
+        &Path,
+        Option<tcl_dialect::TclVersion>,
+        &PackageResolver,
+    ) -> ProviderInventoryResult,
     analysis: &AnalysisResult,
     input: &ResolvedAnalysisInput,
     roots: &[Requirement],
@@ -301,18 +422,15 @@ fn package_recovery_names(
     let providers = std::cell::RefCell::new(Vec::new());
     let mut incomplete = analysis.has_dynamic_providers;
     let mut names = HashSet::new();
-    let target = tcl_native_model::InvocationDialect::of_profile(input.unit_profile()).tcl_version;
+    let target = input.unit_profile().runtime_version();
     for root in roots {
         let version = root
             .key()
             .original()
-            .and_then(|key| match key.policy().recipe() {
-                tcl_syntax::naming::NativeNameProtocol::C(version) => Some(version),
-                tcl_syntax::naming::NativeNameProtocol::Jim084 => None,
-            })
+            .and_then(|key| key.policy().recipe().tcl_version())
             .or(target);
         let inventory = |path: &Path| {
-            let result = sources.inventory(path, version, resolver);
+            let result = sources(path, version, resolver);
             providers.borrow_mut().push(RecoveryProviderKey {
                 path: path.to_owned(),
                 target: version,
@@ -402,11 +520,13 @@ fn registry_requirement(registry: &CommandRegistry, requirement: &Requirement) -
 }
 
 async fn shared_recovery_names(
-    ctx: &RecoveryWidenCtx<'_>,
+    cache: &Mutex<RecoveryNameCache>,
+    workspace_index: &TrackedRwLock<WorkspaceIndex>,
+    package_resolver: &RwLock<PackageResolver>,
     key: &SharedRecoveryKey,
 ) -> Arc<HashSet<String>> {
     {
-        let cached = ctx.cache.lock().await;
+        let cached = cache.lock().await;
         if let Some((cached_key, names)) = cached.shared.as_ref()
             && cached_key == key
         {
@@ -415,7 +535,7 @@ async fn shared_recovery_names(
     }
     let mut names: HashSet<String> = key.base.iter().cloned().collect();
     {
-        let index = ctx.workspace_index.read().await;
+        let index = workspace_index.read().await;
         for proc in index.live_procs() {
             tcl_compiler::analyser::utils::insert_qualified_and_tail(
                 &mut names,
@@ -429,10 +549,28 @@ async fn shared_recovery_names(
             );
         }
     }
-    for name in ctx.package_resolver.read().await.auto_command_names() {
+    for name in package_resolver.read().await.auto_command_names() {
         tcl_compiler::analyser::utils::insert_qualified_and_tail(&mut names, name);
     }
     let names = Arc::new(names);
-    ctx.cache.lock().await.shared = Some((key.clone(), Arc::clone(&names)));
+    cache.lock().await.shared = Some((key.clone(), Arc::clone(&names)));
     names
+}
+
+/// Report a worker panic to the server log and the editor.
+pub async fn report_analysis_worker_panic(
+    client: &dyn ClientSink,
+    uri: &Uri,
+    stage: &str,
+    err: &rt::JoinError,
+) {
+    let message = format!(
+        "tcl-lsp: the {stage} diagnostics worker panicked analysing {} (is_panic={}). \
+         No diagnostics are published for this document — it is NOT known to be clean. \
+         Please report this with the file that triggered it.",
+        uri.as_str(),
+        err.is_panic(),
+    );
+    eprintln!("{message}");
+    client.log_message(MessageType::ERROR, message).await;
 }

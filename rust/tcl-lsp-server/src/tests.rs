@@ -134,7 +134,6 @@ fn test_backend_state_over(
         original_declaration_registry: Mutex::new(
             tcl_ide_nav::declaration_registry::OriginalDeclarationRegistry::default(),
         ),
-        recovery_names: Arc::new(Mutex::new(RecoveryNameCache::default())),
         original_source_view_build_gate: Arc::new(tokio::sync::Mutex::new(())),
         original_source_views: Arc::new(std::sync::Mutex::new(
             readonly_reference_reports::source_views::OriginalSourceViewTable::default(),

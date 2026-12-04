@@ -178,7 +178,7 @@ impl Backend {
             package_resolver: Arc::clone(&self.session.workspace.package_resolver),
             package_prefer: self.default_package_prefer().await,
             provider_dialects: provider_source::ProviderDialectSources::of(self),
-            recovery_names: Arc::clone(&self.recovery_names),
+            recovery_names: Arc::clone(&self.session.recovery_names),
             entry_points,
             folder_root,
             data_group_root,
