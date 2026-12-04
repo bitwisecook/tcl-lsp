@@ -291,22 +291,21 @@ use spec_packs::whole_line_range;
 use spec_packs::{PackConfigurationPublication, ReloadTrigger};
 use tcl_lsp_session::tracked_locks;
 use tcl_lsp_session::{Session, positions::lift_span};
+use tcl_lsp_workspace::source_graph::new_workspace_index;
 use tracked_locks::{TrackedMutex, TrackedRwLock};
 #[cfg(test)]
 use workspace::tcl_source_glob;
 use workspace::{
     CrossFileEvidenceSnapshot, EvidenceHandles, LibraryPublicationSource, RehomingDocumentSnapshot,
-    WORKSPACE_SCAN_FILE_CAP, WatchedFileChanges, capture_cross_file_evidence_snapshot,
-    new_workspace_index, partition_watched_file_changes,
+    WORKSPACE_SCAN_FILE_CAP, capture_cross_file_evidence_snapshot,
 };
 #[cfg(test)]
 use workspace::{
     PACKAGE_LOCKFILE_GLOB, PROJECT_CONFIG_GLOB, ScanAnalysisInputs, collect_tcl_files,
-    is_config_file, is_package_metadata_file, is_skipped_scan_dir, is_spec_pack_file,
-    resolve_source_uri, tcl_source_watch_glob,
+    is_skipped_scan_dir, tcl_source_watch_glob,
 };
 #[cfg(test)]
-use workspace::{entry_point_uri, is_tcl_source, uri_under_folder};
+use workspace::{is_tcl_source, uri_under_folder};
 
 /// LSP server backend.
 ///

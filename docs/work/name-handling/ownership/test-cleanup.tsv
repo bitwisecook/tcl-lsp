@@ -1006,7 +1006,6 @@ tcl-lsp-server	rust/tcl-lsp-server/src/tests/workspace/package_database.rs	10	13
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/workspace/project_inputs.rs	7	100	0	62
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/workspace/scan_batches.rs	9	8	0	66
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/workspace/source_files.rs	4	2	0	16
-tcl-lsp-server	rust/tcl-lsp-server/src/tests/workspace/source_graph.rs	3	3	0	8
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/workspace/source_rehoming.rs	11	34	0	64
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/workspace/warm.rs	1	5	0	6
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/workspace/watched_files.rs	8	15	0	44
@@ -1017,9 +1016,9 @@ tcl-lsp-server	rust/tcl-lsp-server/src/uri_norm.rs::document_file_path_tests	1	0
 tcl-lsp-server	rust/tcl-lsp-server/src/uri_norm.rs::file_action_path_tests	2	0	0	2
 tcl-lsp-server	rust/tcl-lsp-server/src/uri_norm.rs::tests	2	0	0	4
 tcl-lsp-server	rust/tcl-lsp-server/src/virtual_workspace_uri_tests_1734.rs	5	15	0	20
-tcl-lsp-server	rust/tcl-lsp-server/src/workspace/source_graph.rs	1	0	0	1
 tcl-lsp-server	rust/tcl-lsp-server/src/workspace_diagnostic_sources.rs::tests	2	5	1	20
 tcl-lsp-server-wasi	rust/tcl-lsp-server-wasi/src/driver.rs::cooperation_tests	4	16	0	27
+tcl-lsp-workspace	rust/tcl-lsp-workspace/src/source_graph/tests.rs	3	3	0	8
 tcl-mcp	rust/tcl-mcp/src/bigip.rs::tests	1	0	0	1
 tcl-mcp	rust/tcl-mcp/src/datagroup.rs::original_arm_parser_purpose_tests	1	1	2	0
 tcl-mcp	rust/tcl-mcp/src/datagroup.rs::shared_expression_report_tests	1	0	3	0

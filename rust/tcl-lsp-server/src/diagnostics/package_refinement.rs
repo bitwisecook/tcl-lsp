@@ -26,6 +26,7 @@ use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::compiler_checks::DiagCode;
 use tcl_ide_workspace::workspace_index as core_workspace_index;
 use tcl_lsp_session::workspace_state::PackageResolver;
+use tcl_lsp_workspace::source_graph::{entry_point_uri, resolve_source_edge};
 use tokio::sync::RwLock;
 use tower_lsp_server::ls_types::Uri;
 
@@ -34,7 +35,7 @@ use crate::configuration::FolderConfig;
 use crate::uri_norm::DocumentPath as _;
 #[cfg(test)]
 use crate::vfs;
-use crate::workspace::{entry_point_uri, resolve_source_edge, uri_under_folder};
+use crate::workspace::uri_under_folder;
 use crate::{Backend, provider_source};
 
 impl Backend {
@@ -492,9 +493,7 @@ pub(in super::super) fn compute_inherited_requires(
 /// particular it uses [`resolve_source_edge`] — the resolver with the
 /// statically-foldable computed-path tier (`[file join [file dirname
 /// [info script]] x.tcl]`, chained through the parent's single-assignment
-/// constants) — not the literals-only [`resolve_source_uri`]: the common
-/// computed idiom would otherwise be invisible, and two resolvers behind two
-/// callers is how the two views come to diverge.
+/// constants). This lets every graph consumer see the same computed paths.
 pub(super) fn workspace_source_edges(
     index: &core_workspace_index::WorkspaceIndex,
 ) -> Vec<tcl_ide_names::source_graph::RunEdge> {
