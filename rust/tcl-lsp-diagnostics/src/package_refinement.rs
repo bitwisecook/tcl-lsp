@@ -257,6 +257,14 @@ impl SourceInheritance {
             .chain(self.placed.iter().map(|placed| &placed.name))
     }
 
+    /// Source-owned package requirements available at a load-level position.
+    #[must_use]
+    pub fn original_requirements_at(&self, offset: u32) -> Option<Vec<PackageRequirementAdvice>> {
+        self.original
+            .as_ref()
+            .map(|original| original.available_at(offset, None))
+    }
+
     /// Whether this contributes nothing — the common single-file case, where
     /// the caller can skip the package resolver entirely.
     fn is_empty(&self) -> bool {

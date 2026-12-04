@@ -71,8 +71,7 @@ impl Backend {
                 .required_library_files(uri, source, analysis, offset)
                 .await;
             let inheritance = self.source_inheritance_for(uri, analysis).await;
-            if let Some(original) = inheritance.original.as_ref() {
-                let available = original.available_at(offset, None);
+            if let Some(available) = inheritance.original_requirements_at(offset) {
                 let target = analysis.resolved_profile().and_then(|profile| {
                     tcl_native_model::InvocationDialect::of_profile(profile).tcl_version
                 });
