@@ -73,7 +73,7 @@ existing registry lookup and pack reload together.
   policy for their existing selections.
 - `tcl-lsp-session` owns the client interface, source provider, open
   document map, edit order, database state and tracked reads, token
-  convergence, runtime, and path and coordinate helpers. The server
+  convergence, environment notices, runtime, and path and coordinate helpers. The server
   still owns live source publication and several raw database call sites.
 - The five handler crates now have production callers. Their extracted
   paths cover incremental source edits, workspace file discovery and scan

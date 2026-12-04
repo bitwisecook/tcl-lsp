@@ -601,6 +601,7 @@
 4	tcl-lsp-navigation	lib	tcl-lsp-navigation	tcl_lsp_navigation
 4	tcl-lsp-session	lib	tcl-lsp-session	tcl_lsp_session
 4	tcl-lsp-session::edit_order	test	tcl-lsp-session	edit_order
+4	tcl-lsp-session::environment_notice	test	tcl-lsp-session	environment_notice
 4	tcl-lsp-session::tracked_locks	test	tcl-lsp-session	tracked_locks
 4	tcl-lsp-workspace	lib	tcl-lsp-workspace	tcl_lsp_workspace
 4	tcl-lsp-workspace::scan_candidates	test	tcl-lsp-workspace	scan_candidates

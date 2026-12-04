@@ -1249,7 +1249,7 @@ tcl-lsp-server	rust/tcl-lsp-server/src/conditional_rename_annotation_tests.rs	9	
 tcl-lsp-server	rust/tcl-lsp-server/src/cooperative_fresh_analysis_tests.rs	2	4	0	13
 tcl-lsp-server	rust/tcl-lsp-server/src/current_diagnostics/proposal_endpoint_tests.rs	13	52	4	78
 tcl-lsp-server	rust/tcl-lsp-server/src/current_diagnostics/tests.rs	33	327	1	282
-tcl-lsp-server	rust/tcl-lsp-server/src/diagnostic_read_cancellation.rs::tests	3	0	2	13
+tcl-lsp-server	rust/tcl-lsp-server/src/diagnostic_read_cancellation.rs::tests	1	0	2	1
 tcl-lsp-server	rust/tcl-lsp-server/src/diagnostics/command_refinement.rs	1	1	0	1
 tcl-lsp-server	rust/tcl-lsp-server/src/diagnostics/package_refinement.rs	1	0	0	1
 tcl-lsp-server	rust/tcl-lsp-server/src/diagnostics/report.rs	1	2	0	0
@@ -1338,9 +1338,9 @@ tcl-lsp-server	rust/tcl-lsp-server/src/tests/documents/edit_order.rs	4	11	0	21
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/documents/path_admission.rs	6	4	0	16
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/documents/per_uri_caches.rs	4	15	0	37
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/documents/reads.rs	10	41	0	48
-tcl-lsp-server	rust/tcl-lsp-server/src/tests/documents/stall_report.rs	6	30	0	42
-tcl-lsp-server	rust/tcl-lsp-server/src/tests/documents/store.rs	9	63	0	48
-tcl-lsp-server	rust/tcl-lsp-server/src/tests/documents/unpark_watchdog.rs	1	1	0	3
+tcl-lsp-server	rust/tcl-lsp-server/src/tests/documents/stall_report.rs	3	20	0	8
+tcl-lsp-server	rust/tcl-lsp-server/src/tests/documents/store.rs	4	13	0	5
+tcl-lsp-server	rust/tcl-lsp-server/src/tests/documents/unpark_watchdog.rs	1	0	0	4
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/language_server.rs	8	13	0	13
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/method_families.rs	25	69	0	21
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/navigation/declaration_identity.rs	4	19	0	37
@@ -1383,7 +1383,6 @@ tcl-lsp-server	rust/tcl-lsp-server/src/uri_norm.rs::document_file_path_tests	1	0
 tcl-lsp-server	rust/tcl-lsp-server/src/uri_norm.rs::file_action_path_tests	2	0	0	2
 tcl-lsp-server	rust/tcl-lsp-server/src/uri_norm.rs::tests	2	0	0	4
 tcl-lsp-server	rust/tcl-lsp-server/src/virtual_workspace_uri_tests_1734.rs	5	15	0	20
-tcl-lsp-server	rust/tcl-lsp-server/src/workspace/scan_batches.rs::workspace_scan_task_window_controls	2	1	0	8
 tcl-lsp-server	rust/tcl-lsp-server/src/workspace/source_graph.rs	1	0	0	1
 tcl-lsp-server	rust/tcl-lsp-server/src/workspace_diagnostic_sources.rs::tests	2	5	1	20
 tcl-lsp-server-wasi	rust/tcl-lsp-server-wasi/src/driver.rs::cooperation_tests	4	16	0	27
