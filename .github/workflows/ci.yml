@@ -738,8 +738,7 @@ jobs:
           # explicitly (`corepack enable npm`) or the shim isn't created and
           # the npm bundled with setup-node wins. Assert the pin is live so a
           # silent regression fails loudly instead of using the wrong npm.
-          npm install -g corepack@0.36.0
-          corepack enable npm
+          bash scripts/dev/install-corepack.sh "$(dirname "$(command -v node)")"
           cd editors/vscode
           active="$(npm --version)"
           echo "Active npm: $active (pinned via packageManager)"
@@ -918,8 +917,7 @@ jobs:
           # explicitly (`corepack enable npm`) or the shim isn't created and
           # the npm bundled with setup-node wins. Assert the pin is live so a
           # silent regression fails loudly instead of using the wrong npm.
-          npm install -g corepack@0.36.0
-          corepack enable npm
+          bash scripts/dev/install-corepack.sh "$(dirname "$(command -v node)")"
           cd editors/vscode
           active="$(npm --version)"
           echo "Active npm: $active (pinned via packageManager)"
@@ -1131,8 +1129,7 @@ jobs:
         env:
           COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
         run: |
-          npm install -g corepack@0.36.0
-          corepack enable npm
+          bash scripts/dev/install-corepack.sh "$(dirname "$(command -v node)")"
           cd editors/vscode
           active="$(npm --version)"
           echo "Active npm: $active (pinned via packageManager)"
@@ -2946,8 +2943,7 @@ jobs:
         run: |
           # `corepack enable` alone only shims pnpm/yarn; npm must be named
           # explicitly or the shim isn't created and the bundled npm wins.
-          npm install -g corepack@0.36.0
-          corepack enable npm
+          bash scripts/dev/install-corepack.sh "$(dirname "$(command -v node)")"
           cd rust/bigip-report-gen/frontend
           active="$(npm --version)"
           echo "Active npm: $active (pinned via packageManager)"
@@ -3532,8 +3528,7 @@ jobs:
           # explicitly (`corepack enable npm`) or the shim isn't created and
           # the npm bundled with setup-node wins. Assert the pin is live so a
           # silent regression fails loudly instead of using the wrong npm.
-          npm install -g corepack@0.36.0
-          corepack enable npm
+          bash scripts/dev/install-corepack.sh "$(dirname "$(command -v node)")"
           cd editors/vscode
           active="$(npm --version)"
           echo "Active npm: $active (pinned via packageManager)"
@@ -3721,8 +3716,7 @@ jobs:
         env:
           COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
         run: |
-          npm install -g corepack@0.36.0
-          corepack enable npm
+          bash scripts/dev/install-corepack.sh "$(dirname "$(command -v node)")"
 
       # The plugin's Kotlin suite runs nowhere else — it needs the IntelliJ
       # SDK this job already downloads to build against.
@@ -4014,8 +4008,7 @@ jobs:
         env:
           COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
         run: |
-          npm install -g corepack@0.36.0
-          corepack enable npm
+          bash scripts/dev/install-corepack.sh "$(dirname "$(command -v node)")"
 
       - name: Install vsce from the committed lockfile
         run: cd editors/vscode && npm ci
@@ -4100,8 +4093,7 @@ jobs:
         env:
           COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
         run: |
-          npm install -g corepack@0.36.0
-          corepack enable npm
+          bash scripts/dev/install-corepack.sh "$(dirname "$(command -v node)")"
 
       - name: Install ovsx from the committed lockfile
         run: cd editors/vscode && npm ci

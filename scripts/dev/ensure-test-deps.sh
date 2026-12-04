@@ -114,6 +114,7 @@ TCLLIB_VERSION="2.0"
 # 18) fall below this, so install from NodeSource when they would.
 NODE_MIN_MAJOR="26"
 # Node 25+ no longer bundles Corepack, which pins npm via `packageManager`.
+# Keep the bootstrap package and its lockfile in scripts/dev/corepack in sync.
 COREPACK_VERSION="0.36.0"
 
 CHECK_ONLY=0
@@ -741,7 +742,7 @@ ensure_node() {
             note_missing "corepack ${COREPACK_VERSION}"
         else
             info "Installing corepack ${COREPACK_VERSION}"
-            $SUDO env PATH="$node_path" "$node_dir/npm" install -g --no-audit --no-fund "corepack@${COREPACK_VERSION}" >/dev/null
+            PATH="$node_path" bash "$REPO_ROOT/scripts/dev/install-corepack.sh" "$node_dir" "$SUDO" >/dev/null
         fi
     fi
     if [ "$CHECK_ONLY" -eq 0 ] && [ -x "$node_dir/corepack" ]; then
