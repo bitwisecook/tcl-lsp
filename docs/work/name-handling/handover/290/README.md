@@ -684,11 +684,19 @@ warnings for both historical release binaries.
 The Linux small and full-corpus runners lost contact during the paired
 build and measurement step. The Linux medium job exited with status 143.
 All three ended before uploading measurement files. The macOS jobs failed
-and uploaded benchmark artifacts. The execution environment denied access
-to their download host.
+and uploaded benchmark artifacts. The recovered archives show both
+release binaries built for all three scopes. The first baseline trial
+hit its 1,800-second deadline at go-to-definition on small and at
+folding-range on medium. On full, the baseline wrote a result with a
+failed workspace scan. Process-group cleanup returned EPERM after the
+first baseline trial in all three jobs. The harness therefore stopped
+before measuring a candidate trial.
 [Linux full](https://github.com/bitwisecook/tcl-lsp/actions/runs/47361066172/job/145138408041)
 · [Linux medium](https://github.com/bitwisecook/tcl-lsp/actions/runs/47361066172/job/145138408867)
 · [Linux small](https://github.com/bitwisecook/tcl-lsp/actions/runs/47361066172/job/145138408682)
+· [macOS small](https://github.com/bitwisecook/tcl-lsp/actions/runs/47361066172/job/145138408619)
+· [macOS medium](https://github.com/bitwisecook/tcl-lsp/actions/runs/47361066172/job/145138408752)
+· [macOS full](https://github.com/bitwisecook/tcl-lsp/actions/runs/47361066172/job/145138408779)
 
 Workspace also checks the settled pack generation's configured sources,
 Studio snapshot and installed overlays, and builds the report from inputs
@@ -861,9 +869,18 @@ analysis owners into a constant and separated the literal-parser scan
 from the payload checks. [Merge gate run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47378282771/job/145199137416)
 · [Verification of the two fixes](https://github.com/bitwisecook/tcl-lsp/actions/runs/47391243111)
 
-The browser release at `26b0e1ca` stopped at an unused `tcl-analysis`
-logging macro. Revision `269b88e5` gives the macro the same debug-only
+The browser and WASI releases at `26b0e1ca` stopped at an unused
+`tcl-analysis` logging macro with build warnings denied. Revision
+`269b88e5` gives the macro the same debug-only
 condition as its sole caller. An isolated `wasm32-unknown-unknown`
 compiler check with warnings denied reproduced the error before the
 fix and passed afterward. [Merge browser build](https://github.com/bitwisecook/tcl-lsp/actions/runs/47378282934/job/145228534695)
+· [Merge WASI build](https://github.com/bitwisecook/tcl-lsp/actions/runs/47378282934/job/145228534718)
 · [Browser and WASI rerun](https://github.com/bitwisecook/tcl-lsp/actions/runs/47390797227)
+
+The complete hosted Database archives at `31ff956e` and `26b0e1ca`
+each have 164 passing cases, 47 failures and three existing opt-ins.
+The 47 failing names match both `2e1941cd` and `1a63110b` exactly. The
+local `31ff956e` run also exposed item 567's intermittent pack lookup.
+[Pre-merge Database archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47376582986/artifacts/15867559156)
+· [Post-merge Database archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47378282771/artifacts/15869935626)
