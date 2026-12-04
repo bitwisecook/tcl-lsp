@@ -146,7 +146,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "$EXPECTED_REVISION"
           source scripts/dev/agent-build-env.sh
           mkdir -p "$OUT"
-          targets=(--locked -j 2 -p tcl-cli -p tcl-mcp -p tcl-lsp-server --lib --test cli)
+          targets=(--locked -j 2 -p tcl-cli -p tcl-mcp -p tcl-lsp-server --lib --test cli --bin tcl-mcp)
           cargo test --no-run "${targets[@]}" --message-format=json-render-diagnostics > "$OUT/test.jsonl"
           if [[ "$SIDE" = candidate ]]; then
             cargo build --profile test "${targets[@]}" --message-format=json-render-diagnostics > "$OUT/build.jsonl"
@@ -182,7 +182,7 @@ jobs:
 
           filters = {
               ("tcl-cli", "cli"): ("policy_truth_table",),
-              ("tcl-mcp", "tcl_mcp"): (
+              ("tcl-mcp", "tcl-mcp"): (
                   "every_row", "every_rewrite_row", "every_check_family_payload_survives_the_tool_object",
               ),
               ("tcl-lsp-server", "tcl_lsp_server"): ("policy_truth_table",),
