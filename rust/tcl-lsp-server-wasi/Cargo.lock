@@ -4191,6 +4191,7 @@ name = "tcl-lsp-server-wasi"
 version = "0.1.0"
 dependencies = [
  "futures",
+ "ls-types",
  "serde",
  "serde_json",
  "tcl-catalogue",
@@ -4198,7 +4199,6 @@ dependencies = [
  "tcl-spectcl",
  "tokio",
  "tower",
- "tower-lsp-server",
  "wasi",
 ]
 

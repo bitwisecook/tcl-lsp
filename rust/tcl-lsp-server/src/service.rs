@@ -16,14 +16,13 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! The two protocol shims every host of this server applies.
+//! The protocol service and shims shared by the server hosts.
 //!
 //! `LspService<Backend>` is the whole protocol core, and it is host-agnostic —
-//! the native binary drives it over stdio, a browser worker drives it over
-//! `postMessage`. Two things sit either side of it that are *not* handler
-//! logic and that every host needs identically: URIs must be canonicalised on
-//! the way in, and the `initialize` reply must advertise a capability the
-//! typed `ServerCapabilities` struct cannot express.
+//! the native and WASI binaries drive it over stdio, and a browser worker
+//! drives it over `postMessage`. Every host canonicalises incoming URIs
+//! and adds a capability to the `initialize` reply that the typed
+//! `ServerCapabilities` struct cannot express.
 //!
 //! They live here, in the library, rather than in `main.rs`, so a second host
 //! reuses them rather than reimplementing them — a host that skipped
@@ -38,7 +37,16 @@
 //!     .map_response(|resp: Option<Response>| resp.map(inject_type_hierarchy_provider));
 //! ```
 
-use tower_lsp_server::jsonrpc::{Request, Response};
+#[cfg(not(target_family = "wasm"))]
+pub use tower_lsp_server::Server;
+pub use tower_lsp_server::{ClientSocket, LanguageServer, LspService};
+
+/// JSON-RPC messages and handler results at the protocol boundary.
+pub mod jsonrpc {
+    pub use tower_lsp_server::jsonrpc::{Request, Response, Result};
+}
+
+use self::jsonrpc::{Request, Response};
 
 use crate::uri_norm::normalise_uris_in_params;
 

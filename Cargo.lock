@@ -7516,6 +7516,7 @@ version = "0.1.0"
 dependencies = [
  "insta",
  "libtest-mimic",
+ "ls-types",
  "regex",
  "rustc-hash",
  "serde_json",
@@ -7557,7 +7558,6 @@ dependencies = [
  "tcl-spectcl",
  "tcl-syntax",
  "tcl-test-support",
- "tower-lsp-server",
 ]
 
 [[package]]
@@ -7632,6 +7632,7 @@ dependencies = [
 name = "tcl-lsp-server-it"
 version = "0.1.0"
 dependencies = [
+ "ls-types",
  "serde_json",
  "tcl-catalogue",
  "tcl-core-types",
@@ -7641,7 +7642,6 @@ dependencies = [
  "tcl-registry",
  "tcl-session",
  "tokio",
- "tower-lsp-server",
 ]
 
 [[package]]

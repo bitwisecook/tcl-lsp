@@ -67,7 +67,7 @@ tcl-lib-sslictcl = { path = "../tcl-lib-sslictcl" }
 tcl-registry = { path = "../tcl-registry" }
 tcl-syntax = { path = "../tcl-syntax" }
 tcl-test-support = { path = "../tcl-test-support" }
-tower-lsp-server = "0.23"
+ls-types = "0.0.6"
 serde_json = "1"
 regex = "1"
 # One reported test per conformance row (`tests/conformance`).
