@@ -796,6 +796,7 @@ dependencies = [
  "tcl-dialect",
  "tcl-ir",
  "tcl-lexer",
+ "tcl-lowering",
  "tcl-model",
  "tcl-names",
  "tcl-native-model",
@@ -825,6 +826,7 @@ dependencies = [
  "tcl-expr",
  "tcl-ir",
  "tcl-lexer",
+ "tcl-lowering",
  "tcl-model",
  "tcl-names",
  "tcl-native-model",
@@ -2604,6 +2606,29 @@ name = "tcl-lib-zipfile-decode"
 version = "0.1.0"
 dependencies = [
  "tcl-registry",
+]
+
+[[package]]
+name = "tcl-lowering"
+version = "0.1.0"
+dependencies = [
+ "bitflags",
+ "rustc-hash",
+ "tcl-binding",
+ "tcl-cmd-core",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-expr",
+ "tcl-ir",
+ "tcl-lexer",
+ "tcl-model",
+ "tcl-names",
+ "tcl-native-model",
+ "tcl-registry",
+ "tcl-runtime-api",
+ "tcl-source",
+ "tcl-syntax",
+ "tcl-values",
 ]
 
 [[package]]
