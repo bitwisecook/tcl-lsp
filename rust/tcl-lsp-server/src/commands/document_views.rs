@@ -226,7 +226,7 @@ impl Backend {
             .await
             .get(&uri)
             .copied()?;
-        let config = self.resolved_db_config(&uri).await;
+        let config = self.session.database.resolved_db_config(&uri).await;
         let db = self
             .session
             .database
@@ -287,7 +287,11 @@ impl Backend {
         if file != expected.file {
             return false;
         }
-        let config = self.resolved_db_config(&expected.uri).await;
+        let config = self
+            .session
+            .database
+            .resolved_db_config(&expected.uri)
+            .await;
         let db = self
             .session
             .database

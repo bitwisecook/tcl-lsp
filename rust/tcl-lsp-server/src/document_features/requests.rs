@@ -72,7 +72,12 @@ impl Backend {
                     message: format!("folding worker panicked: {err}").into(),
                     data: None,
                 })?
-        } else if let Some(ranges) = self.db_folding_ranges(&params.text_document.uri).await {
+        } else if let Some(ranges) = self
+            .session
+            .database
+            .db_folding_ranges(&params.text_document.uri)
+            .await
+        {
             // Served from the salsa query graph (memoised); avoids a fresh
             // segmenter/registry walk on every request.
             ranges
@@ -157,7 +162,11 @@ impl Backend {
                     message: format!("document_symbol worker panicked: {err}").into(),
                     data: None,
                 })?
-            } else if let Some(symbols) = self.db_document_symbols(&params.text_document.uri).await
+            } else if let Some(symbols) = self
+                .session
+                .database
+                .db_document_symbols(&params.text_document.uri)
+                .await
             {
                 // Served from the salsa query graph (memoised; reuses the
                 // tracked file_analysis instead of re-running projection).

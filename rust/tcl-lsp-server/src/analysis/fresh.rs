@@ -339,7 +339,7 @@ impl Backend {
             resource,
         ) = loop {
             let analyser_inputs_epoch = self.diag_inputs_epoch();
-            let config = self.resolved_db_config(uri).await;
+            let config = self.session.database.resolved_db_config(uri).await;
             let (class_factory_generation, workspace_class_factories) =
                 self.published_class_factories_for_fresh_analysis().await;
             let (disabled, na_mode, extra, pack_key, resource) = {

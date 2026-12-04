@@ -203,7 +203,7 @@ impl ResourceAnalyserInputs {
     /// handle.
     ///
     /// The handle a document resolves to is already folder-scoped
-    /// (`Backend::resolved_db_config`), so a branch that has one needs no
+    /// (`crate::DbState::resolved_db_config`), so a branch that has one needs no
     /// further resolution — and reading all three here keeps it from carrying
     /// some and dropping others.
     pub(super) fn from_db_config(
@@ -338,13 +338,10 @@ pub(super) fn deepest_folder_containing(uri: &Uri, folders: &[Uri]) -> Option<St
 /// Pick the value associated with the **longest** folder URI that `uri` sits
 /// under.
 pub(super) fn longest_folder_match<'a, T>(entries: &'a [(Uri, T)], uri: &Uri) -> Option<&'a T> {
-    let mut best: Option<&'a (Uri, T)> = None;
-    for entry in entries {
-        if uri_under_folder(uri.as_str(), entry.0.as_str())
-            && best.is_none_or(|b| entry.0.as_str().len() > b.0.as_str().len())
-        {
-            best = Some(entry);
-        }
-    }
-    best.map(|(_, value)| value)
+    tcl_session::dialects::longest_folder_match(
+        uri.as_str(),
+        entries
+            .iter()
+            .map(|(folder, value)| (folder.as_str(), value)),
+    )
 }

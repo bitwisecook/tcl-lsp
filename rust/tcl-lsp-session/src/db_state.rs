@@ -122,3 +122,36 @@ pub fn retained_source_unit(
     let registry = analysis.resolved_registry()?;
     tcl_lsp_db::compilation_unit_uncached_from_analysis(source, registry, analysis, None)
 }
+
+/// Currency of document reads across the sidecar-stub publication barrier.
+pub struct SidecarRevision(std::sync::atomic::AtomicBool);
+
+impl Default for SidecarRevision {
+    fn default() -> Self {
+        Self(std::sync::atomic::AtomicBool::new(true))
+    }
+}
+
+impl SidecarRevision {
+    /// Start a revision whose database inputs are still being published.
+    #[must_use]
+    pub const fn unpublished() -> Self {
+        Self(std::sync::atomic::AtomicBool::new(false))
+    }
+
+    /// Whether reads captured under this revision can be used.
+    #[must_use]
+    pub fn is_published_current(&self) -> bool {
+        self.0.load(std::sync::atomic::Ordering::Acquire)
+    }
+
+    /// Invalidate work captured under this revision before replacing it.
+    pub fn retire(&self) {
+        self.0.store(false, std::sync::atomic::Ordering::Release);
+    }
+
+    /// Admit reads after the owner finishes publishing this revision.
+    pub fn complete_invalidation(&self) {
+        self.0.store(true, std::sync::atomic::Ordering::Release);
+    }
+}

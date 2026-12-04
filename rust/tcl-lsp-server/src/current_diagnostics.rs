@@ -304,7 +304,7 @@ impl Backend {
         source: &str,
         admission: &DocumentPathAdmission,
     ) -> Result<CurrentDiagnosticInput, DiagnosticUnavailable> {
-        let config = self.resolved_db_config(uri).await;
+        let config = self.session.database.resolved_db_config(uri).await;
         let db = self.session.database.db.lock().await;
         let files = self.session.database.db_files.lock().await;
         let file = files

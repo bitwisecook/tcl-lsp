@@ -162,7 +162,7 @@ impl Backend {
         // turn off ([`PolicyLayers::reported_disabled`]).
         let (disabled_sorted, mode) = if let Some(uri) = &parsed_uri {
             let layers = self.resolved_policy_layers(uri).await;
-            let config = self.resolved_db_config(uri).await;
+            let config = self.session.database.resolved_db_config(uri).await;
             let db = self.session.database.db.lock().await;
             (
                 layers.reported_disabled(config.disabled_diagnostics(&*db)),

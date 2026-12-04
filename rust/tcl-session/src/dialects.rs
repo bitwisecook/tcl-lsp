@@ -156,14 +156,23 @@ pub fn folder_dialect_for<'a>(
     target: &str,
     folders: impl IntoIterator<Item = (&'a str, &'a str)>,
 ) -> Option<&'a str> {
+    longest_folder_match(target, folders)
+}
+
+/// Select the value of the longest matching folder URI, keeping the first tie.
+#[must_use]
+pub fn longest_folder_match<'a, T>(
+    target: &str,
+    folders: impl IntoIterator<Item = (&'a str, T)>,
+) -> Option<T> {
     let mut best = None;
-    for (folder, dialect) in folders {
+    for (folder, value) in folders {
         let len = folder.len();
         if best.is_none_or(|(longest, _)| len > longest) && uri_under_folder(target, folder) {
-            best = Some((len, dialect));
+            best = Some((len, value));
         }
     }
-    best.map(|(_, dialect)| dialect)
+    best.map(|(_, value)| value)
 }
 
 /// Match a literal URI against a folder at a path boundary. Trailing slashes

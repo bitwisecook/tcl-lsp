@@ -271,7 +271,7 @@ impl Backend {
             .current_diagnostic_input_parts(uri, source, &admission)
             .await
             .map_err(|_| stale_transform())?;
-        let config = self.resolved_db_config(uri).await;
+        let config = self.session.database.resolved_db_config(uri).await;
         let configuration =
             config.diagnostic_report_configuration(&*self.session.database.db.lock().await);
         let policy = self.resolved_policy_layers(uri).await;
@@ -304,7 +304,7 @@ impl Backend {
     ) -> DocumentSourceResult<Option<T>> {
         let _inputs = self.session.database.analyser_inputs_gate.read().await;
         let generation = self.class_factory_generation.read().await;
-        let config = self.resolved_db_config(&source.uri).await;
+        let config = self.session.database.resolved_db_config(&source.uri).await;
         let policy = self.resolved_policy_layers(&source.uri).await;
         let current = self
             .current_diagnostic_input_parts(&source.uri, &source.source, &source.admission)

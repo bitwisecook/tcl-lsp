@@ -59,7 +59,7 @@ impl Backend {
             diagnostic.record("source.text_changed", &[]);
             return Ok(None);
         }
-        let config = self.resolved_db_config(&uri).await;
+        let config = self.session.database.resolved_db_config(&uri).await;
         let Some(publication) = self.library_publication_source(&uri, document).await else {
             diagnostic.record("source.publication_unavailable", &[]);
             return Ok(None);
@@ -318,7 +318,7 @@ impl Backend {
         purpose: FreshSourceAnalysisPurpose,
         diagnostic: &super::super::WorkspaceSymbolDiagnostic,
     ) -> DocumentSourceResult<Option<WorkspaceSymbolSourceAnalysis>> {
-        let config = self.resolved_db_config(uri).await;
+        let config = self.session.database.resolved_db_config(uri).await;
         let (configuration, database_revision) = {
             let db = self.session.database.db.lock().await;
             (

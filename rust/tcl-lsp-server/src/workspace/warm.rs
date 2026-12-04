@@ -78,7 +78,7 @@ impl Backend {
     ///   / config-change) keep that bound *global*, not merely per-warm, and drop
     ///   the redundant re-walk.
     ///
-    /// Each open document warms under its own [`Self::resolved_db_config`] —
+    /// Each open document warms under its own [`crate::DbState::resolved_db_config`] —
     /// the config the diagnostics / hover / completion path would actually
     /// resolve for it — rather than a full `files × configs` cross product.
     /// Cross-file token indexes use each project's per-file configuration

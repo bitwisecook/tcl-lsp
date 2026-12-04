@@ -203,7 +203,7 @@ impl Backend {
         let mut current = Vec::with_capacity(expected.len());
         let mut configurations = Vec::with_capacity(expected.len());
         for (source, admission) in expected.iter().zip(&admissions) {
-            let config = self.resolved_db_config(&source.uri).await;
+            let config = self.session.database.resolved_db_config(&source.uri).await;
             configurations.push(config);
             current.push(
                 self.current_diagnostic_input_parts(&source.uri, &source.source, admission)

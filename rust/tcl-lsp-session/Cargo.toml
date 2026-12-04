@@ -14,6 +14,9 @@ serde_json = "1"
 salsa = { version = "0.28.5", default-features = false, features = ["macros", "inventory"] }
 tcl-lsp-db = { path = "../tcl-lsp-db" }
 tcl-ide-model = { path = "../tcl-ide-model" }
+tcl-ide-symbols = { path = "../tcl-ide-symbols" }
+tcl-ide-tokens = { path = "../tcl-ide-tokens" }
+tcl-session = { path = "../tcl-session" }
 tcl-lexer = { path = "../tcl-lexer" }
 tcl-source-store = { path = "../tcl-source-store" }
 tcl-compiler = { path = "../tcl-compiler" }

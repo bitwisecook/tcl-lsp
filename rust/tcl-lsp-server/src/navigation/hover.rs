@@ -124,7 +124,7 @@ impl Backend {
             return None;
         }
         let factory_generation = *self.class_factory_generation.read().await;
-        let config = self.resolved_db_config(uri).await;
+        let config = self.session.database.resolved_db_config(uri).await;
         let FactoryHoverSources {
             file,
             project,

@@ -22,6 +22,7 @@
 
 pub mod analysis_cooperation;
 pub mod client_sink;
+mod database_queries;
 pub mod db_state;
 pub mod diagnostic_read_cancellation;
 pub mod document_path;
