@@ -176,6 +176,7 @@ mod source_publication;
 mod spec_packs;
 mod workspace;
 
+pub use tcl_lsp_diagnostics::package_refinement::SourceInheritance;
 use tcl_lsp_documents::fresh_analysis::{FreshAnalysisDriver, FreshAnalysisSeed};
 type SessionAnalysisCache = tcl_lsp_session::fresh_analysis_cache::FreshAnalysisCache<
     DocumentPathAdmission,
@@ -195,7 +196,6 @@ use configuration::{
 };
 #[cfg(test)]
 use configuration::{FolderGenericPatterns, IlxPluginSpec, parse_folder_config};
-pub use diagnostics::SourceInheritance;
 use diagnostics::{
     AnalyserPathInputs, DeliveryCtx, DiagCurrency, DiagInputs, DiagJob, DiagSlot,
     DiagnosticPublisher, F5ReportInputs, LiftInputs, OrphanCommandDependencies, PackNoticeContext,
@@ -207,9 +207,7 @@ use diagnostics::{
 #[cfg(test)]
 use diagnostics::{DiagnosticPublishOutcome, deep_provider_completion};
 #[cfg(test)]
-use diagnostics::{
-    FastTierGate, is_fast_tier, lift_report, overlay_miss_message, refine_w120_diagnostics,
-};
+use diagnostics::{FastTierGate, is_fast_tier, lift_report, overlay_miss_message};
 #[cfg(test)]
 use dialects::{
     DEFAULT_SESSION_DIALECT, LanguageDialect, folder_dialect_for, unknown_dialect_error,

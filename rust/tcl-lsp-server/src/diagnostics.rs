@@ -25,6 +25,7 @@ use std::sync::Arc;
 use ls_types::{Diagnostic, Uri};
 use tcl_compiler::analyser::NonAsciiMode;
 use tcl_ide_workspace::workspace_index as core_workspace_index;
+use tcl_lsp_diagnostics::package_refinement::SourceInheritance;
 use tcl_lsp_diagnostics::scheduling::DiagnosticSlot;
 use tcl_lsp_documents::provider_source;
 use tcl_lsp_session::recovery_source::{RecoveryNameCache, SalsaAnalysisCtx};
@@ -78,8 +79,6 @@ pub(super) use deep_pass::{
 };
 pub(super) use delivery::DeliveryCtx;
 pub(super) use f5_models::{F5ReportInputs, f5_model_document_report, is_apl_source};
-#[cfg(test)]
-pub(super) use package_refinement::refine_w120_diagnostics;
 pub(super) use publication::DiagnosticProviderResult;
 pub(super) use publisher::{
     DiagnosticPublishOutcome, DiagnosticPublisher, PackNoticeContext, PackNoticeEntry,
@@ -431,48 +430,6 @@ pub(super) struct IndexedDiagnosticChange {
 pub(super) struct DiagnosticPublicationSources {
     pub(super) result: DiagnosticProviderResult,
     pub(super) workspace_sources: Option<Arc<WorkspaceDiagnosticSources>>,
-}
-
-/// Everything the workspace `source` graph contributes to one document's
-/// W120 / W123 verdicts — both directions of the graph plus the abstention
-/// flag.
-///
-/// See [`tcl_ide_workspace::source_graph`] for why the two directions differ: the
-/// **down** direction (what my callers loaded before running me) is ambient
-/// over the whole document, while the **up** direction (what the files I
-/// `source` loaded for me) starts at the `source` statement and so is placed.
-#[derive(Debug, Default, Clone)]
-pub struct SourceInheritance {
-    pub(super) original: Option<OriginalSourceInheritance>,
-    /// Requires that hold for the whole document: the configured project
-    /// entry points' requires, or — in automatic mode — the requires of every
-    /// file that transitively `source`s this one.
-    pub(super) ambient: Vec<String>,
-    /// Requires this document acquires by `source`ing other files, each at the
-    /// offset of the `source` statement that brings it in.
-    pub(super) placed: Vec<tcl_ide_workspace::source_graph::PlacedRequire>,
-    /// This document has a `source` whose target the server could not pin to
-    /// an indexed document — a path it cannot fold statically, a file outside
-    /// the workspace, or one that does not exist.
-    ///
-    /// That file may `package require` anything and define any command, so the
-    /// honest answer to "is this command/package missing?" becomes *unknown*
-    /// and W120 / W123 abstain document-wide. Exactly the bargain
-    /// `handle_namespace_unknown_command` and the dynamic-pattern branch of
-    /// `handle_namespace_import_command` already strike by flipping
-    /// `has_dynamic_providers`.
-    pub(super) unresolvable_source: bool,
-}
-
-#[derive(Debug, Default, Clone)]
-pub(super) struct OriginalSourceInheritance {
-    pub(super) prefer: tcl_ide_workspace::package_resolver::PackagePrefer,
-    ambient: Vec<tcl_ide_workspace::package_resolver::PackageRequirementAdvice>,
-    pub(super) placed: Vec<
-        tcl_ide_workspace::source_graph::PlacedRequirement<
-            tcl_ide_workspace::package_resolver::PackageRequirementAdvice,
-        >,
-    >,
 }
 
 #[derive(Debug, Default)]
