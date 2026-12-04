@@ -605,8 +605,19 @@ The hosted database suite recorded 164 passes, 47 failing names and three
 existing ignores. Both failing-name sets match the immediate
 `1a63110b` base and the preceding `e71623e9d` checkpoint exactly.
 Core has the same 20 earlier tracked additions and one clearance against
-`2e1941cd`. The server suite and the browser and WASI checks are still running.
+`2e1941cd`. The Server suite recorded 240 passes and 40 failing names.
+Against `2e1941cd` it adds four failing names and clears four. Against
+`1a63110b` it adds five and clears two. The additions are tracked in items
+593, 601, 615 and 616. The isolated protocol run passed all 38 cases. Its
+separate token unit target had an uninstalled command-surface fixture.
 [Native verification](https://github.com/bitwisecook/tcl-lsp/actions/runs/47352434341)
+
+The browser passed the release build with warnings denied. The Node
+protocol test reproduced items 586 and 587, and the web extension smoke
+test reproduced items 588 and 592. The browser still served semantic
+tokens and restarted successfully. WASI passed all 27 unit tests and its
+12 exit-with-EOF checks. Its protocol test reproduced item 587 after
+passing diagnostics, source-backed navigation and semantic tokens.
 [Host verification](https://github.com/bitwisecook/tcl-lsp/actions/runs/47352434382)
 
 The session now supplies tracked call-site and class-factory evidence as
@@ -642,6 +653,9 @@ worker. Locked Cargo trees at `c9db19524` count 463 native, 238 browser and
 library crates. The exact immediate base still cannot build in release
 mode, so an additional same-runner release benchmark compares the
 original base `2e1941cd` with `33d777c79` across the earlier items as well.
+The small Linux run stopped because the original release build emits an
+unused import warning under the benchmark's warning-denying toolchain
+setup. The paired rerun will use the same warning policy for both builds.
 [Paired release run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47357368059)
 
 Workspace also checks the settled pack generation's configured sources,
@@ -652,8 +666,9 @@ pack extension projection to the workspace.
 
 Documents owns the fresh-analysis driver and its path receipt, including
 ordinary, controlled, read-only, source-point and conditional-region analysis.
-The host still captures the configuration, schedules workers, retries
-interrupted analysis and checks currency before cache or index publication.
+The session captures the analyser configuration and tracked project inputs.
+The host schedules workers, retries interrupted analysis and checks currency
+before cache or index publication.
 The isolated semantic-token refresh test now installs shipped command
 surfaces before opening its document. Its previous hosted run stopped at
 the registry's missing-surface error. The delta-baseline assertions remain.
