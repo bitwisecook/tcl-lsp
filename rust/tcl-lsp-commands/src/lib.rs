@@ -21,6 +21,7 @@
 pub mod bigip_objects;
 pub mod bigip_rules;
 pub mod catalogue_queries;
+pub mod config_export;
 pub mod document_views;
 pub mod routing;
 pub mod xc_translate;

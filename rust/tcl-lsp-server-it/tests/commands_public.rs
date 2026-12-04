@@ -45,6 +45,58 @@ fn uri(name: &str) -> String {
 }
 
 #[tokio::test]
+async fn tk_preview_checks_version_and_raw_document_fingerprint() {
+    let mut session = Session::start().await;
+    let uri = uri("tk-preview-options");
+    session
+        .open(&uri, "button .hello -text Hello\r", "tcl8.6")
+        .await;
+    let digest = "993b90435f942dae1e26a99a89820a3dbaf0be6122bf0cab3a5887d3399cb7fa";
+    let preview = execute(
+        &mut session,
+        "tcl-lsp.tkPreview",
+        serde_json::json!([{ "uri": uri, "version": 1, "document_sha256": digest.to_uppercase() }]),
+    )
+    .await;
+    assert_eq!(preview["document_uri"], uri);
+    assert_eq!(preview["document_version"], 1);
+    assert_eq!(preview["document_sha256"], digest);
+
+    for (args, code, message) in [
+        (
+            serde_json::json!([{ "uri": uri, "version": 2147483648_i64 }]),
+            -32602,
+            "Tk preview version must be a 32-bit integer",
+        ),
+        (
+            serde_json::json!([{ "uri": uri, "document_sha256": false }]),
+            -32602,
+            "Tk preview document_sha256 must be a string",
+        ),
+        (
+            serde_json::json!([{ "uri": uri, "document_sha256": "bad" }]),
+            -32602,
+            "Tk preview document_sha256 must be a SHA-256 hex digest",
+        ),
+        (
+            serde_json::json!([{ "uri": uri, "document_sha256": "0".repeat(64) }]),
+            -32801,
+            "Tk preview requested document text differs from the open snapshot",
+        ),
+    ] {
+        let response = session
+            .request(
+                "workspace/executeCommand",
+                serde_json::json!({"command": "tcl-lsp.tkPreview", "arguments": args}),
+            )
+            .await;
+        assert_eq!(response["error"]["code"], code, "{response}");
+        assert_eq!(response["error"]["message"], message, "{response}");
+    }
+    session.stop().await;
+}
+
+#[tokio::test]
 async fn public_irule_command_queries_preserve_case_and_literal_input() {
     let mut session = Session::start().await;
     let found = execute(

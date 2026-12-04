@@ -262,38 +262,18 @@ impl Backend {
     /// reads from `config.ini`): `[features]`, `[optimiser]`, `[style]`, and
     /// the disabled `[diagnostics]` codes.
     pub(in super::super) async fn render_config_ini(&self) -> String {
-        use std::fmt::Write as _;
         let features = self.feature_toggles.lock().await.resolved_map();
         let optimiser_enabled = *self.optimiser_enabled.lock().await;
         let line_length = *self.line_length.lock().await;
         let disabled = self.policy_layers.lock().await.disabled_codes();
         let exclude = self.diagnostics_exclude.lock().await.clone();
-
-        let mut out = String::from("# tcl-lsp configuration (exported)\n\n[features]\n");
-        let mut feature_keys: Vec<&String> = features.keys().collect();
-        feature_keys.sort();
-        for key in feature_keys {
-            let enabled = features.get(key).and_then(serde_json::Value::as_bool) == Some(true);
-            let _ = writeln!(out, "{key} = {enabled}");
-        }
-        let _ = write!(out, "\n[optimiser]\nenabled = {optimiser_enabled}\n");
-        let _ = write!(out, "\n[style]\nlineLength = {line_length}\n");
-        if !disabled.is_empty() || !exclude.is_empty() {
-            out.push_str("\n[diagnostics]\n");
-            for code in disabled {
-                let _ = writeln!(out, "{code} = false");
-            }
-            // The exclude globs round-trip as the continuation list the
-            // parser reads — never a comma list, which would split
-            // a brace alternation apart.
-            if !exclude.is_empty() {
-                out.push_str("exclude =\n");
-                for pattern in exclude {
-                    let _ = writeln!(out, "    {pattern}");
-                }
-            }
-        }
-        out
+        tcl_lsp_commands::config_export::render_config_ini(
+            &features,
+            optimiser_enabled,
+            line_length,
+            &disabled,
+            &exclude,
+        )
     }
 }
 

@@ -84,49 +84,21 @@ impl Backend {
         let Ok(uri) = Uri::from_str(uri_str) else {
             return Ok(None);
         };
-        let requested_version = match request.get("version") {
-            None => None,
-            Some(value) => {
-                let Some(version) = value.as_i64().and_then(|value| i32::try_from(value).ok())
-                else {
-                    return Err(jsonrpc::Error {
-                        code: jsonrpc::ErrorCode::InvalidParams,
-                        message: "Tk preview version must be a 32-bit integer".into(),
-                        data: None,
-                    });
-                };
-                Some(version)
-            }
-        };
-        let requested_sha256 = match request.get("document_sha256") {
-            None => None,
-            Some(value) => {
-                let Some(hash) = value.as_str() else {
-                    return Err(jsonrpc::Error {
-                        code: jsonrpc::ErrorCode::InvalidParams,
-                        message: "Tk preview document_sha256 must be a string".into(),
-                        data: None,
-                    });
-                };
-                if hash.len() != 64 || !hash.bytes().all(|byte| byte.is_ascii_hexdigit()) {
-                    return Err(jsonrpc::Error {
-                        code: jsonrpc::ErrorCode::InvalidParams,
-                        message: "Tk preview document_sha256 must be a SHA-256 hex digest".into(),
-                        data: None,
-                    });
-                }
-                Some(hash.to_ascii_lowercase())
-            }
-        };
+        let options =
+            document_views::TkPreviewOptions::parse(request).map_err(|message| jsonrpc::Error {
+                code: jsonrpc::ErrorCode::InvalidParams,
+                message: message.into(),
+                data: None,
+            })?;
         let Some(doc) = self.read_local_document(&uri).await? else {
             return Ok(None);
         };
-        if requested_version.is_some() && requested_version != doc.version {
+        if options.version.is_some() && options.version != doc.version {
             return Err(jsonrpc::Error {
                 code: jsonrpc::ErrorCode::ContentModified,
                 message: format!(
                     "Tk preview requested document version {:?}, but the open snapshot is {:?}",
-                    requested_version, doc.version
+                    options.version, doc.version
                 )
                 .into(),
                 data: None,
@@ -136,7 +108,7 @@ impl Backend {
         // byte-length-preserving lone-CR normalisation in `doc.text`, but the
         // snapshot identity must use the client's original spelling.
         let document_sha256 = sha256_hex(doc.raw().as_bytes());
-        if requested_sha256.is_some() && requested_sha256.as_deref() != Some(&document_sha256) {
+        if options.sha256.is_some() && options.sha256.as_deref() != Some(&document_sha256) {
             return Err(jsonrpc::Error {
                 code: jsonrpc::ErrorCode::ContentModified,
                 message: "Tk preview requested document text differs from the open snapshot".into(),
@@ -336,15 +308,11 @@ impl Backend {
         &self,
         args: &[serde_json::Value],
     ) -> jsonrpc::Result<Option<serde_json::Value>> {
-        let source = args
-            .first()
-            .and_then(serde_json::Value::as_str)
-            .unwrap_or_default()
-            .to_owned();
-        if source.trim().is_empty() {
+        let Some(request) = document_views::ExplorerSource::parse(args) else {
             return Ok(Some(serde_json::json!({ "error": "no source to compile" })));
-        }
-        let dialect = match args.get(1).and_then(serde_json::Value::as_str) {
+        };
+        let source = request.source.to_owned();
+        let dialect = match request.dialect {
             Some(d) => d.to_owned(),
             None => self.session_dialect().await,
         };
@@ -405,15 +373,11 @@ impl Backend {
         &self,
         args: &[serde_json::Value],
     ) -> jsonrpc::Result<Option<serde_json::Value>> {
-        let source = args
-            .first()
-            .and_then(serde_json::Value::as_str)
-            .unwrap_or_default()
-            .to_owned();
-        if source.trim().is_empty() {
+        let Some(request) = document_views::ExplorerSource::parse(args) else {
             return Ok(Some(serde_json::json!({ "error": "no source to compile" })));
-        }
-        let dialect = match args.get(1).and_then(serde_json::Value::as_str) {
+        };
+        let source = request.source.to_owned();
+        let dialect = match request.dialect {
             Some(d) => d.to_owned(),
             None => self.session_dialect().await,
         };
