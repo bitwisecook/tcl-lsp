@@ -22,7 +22,7 @@ use std::str::FromStr;
 use std::sync::Arc;
 
 use sha2::{Digest, Sha256};
-use tcl_ide_views::tk_preview::analyse_tk_ui_with_analysis;
+use tcl_lsp_commands::document_views;
 use tower_lsp_server::jsonrpc;
 use tower_lsp_server::ls_types::Uri;
 
@@ -149,17 +149,21 @@ impl Backend {
         let text = Arc::clone(&doc.text);
         let document_uri = uri_str.to_owned();
         let document_version = doc.version;
-        let mut model =
-            crate::rt::spawn_blocking(move || analyse_tk_ui_with_analysis(&text, &analysis))
-                .await
-                .map_err(|err| jsonrpc::Error {
-                    code: jsonrpc::ErrorCode::InternalError,
-                    message: format!("Tk preview worker panicked: {err}").into(),
-                    data: None,
-                })?;
-        model.document_uri = Some(document_uri);
-        model.document_version = document_version;
-        model.document_sha256 = Some(document_sha256);
+        let model = crate::rt::spawn_blocking(move || {
+            document_views::tk_preview(
+                &text,
+                &analysis,
+                document_uri,
+                document_version,
+                document_sha256,
+            )
+        })
+        .await
+        .map_err(|err| jsonrpc::Error {
+            code: jsonrpc::ErrorCode::InternalError,
+            message: format!("Tk preview worker panicked: {err}").into(),
+            data: None,
+        })?;
         serde_json::to_value(model)
             .map(Some)
             .map_err(|err| jsonrpc::Error {
@@ -180,7 +184,7 @@ impl Backend {
         let source = args.first().and_then(serde_json::Value::as_str)?;
         let dialect = "f5-irules";
         let registry = self.registry_for_dialect(dialect).await;
-        Some(tcl_diagram::diagram_data_for_dialect(
+        Some(document_views::irule_diagram(
             source,
             &registry,
             tcl_catalogue::profile_for_dialect(dialect),
@@ -347,13 +351,7 @@ impl Backend {
         let input = bound.as_ref().map(|bound| Arc::clone(&bound.input));
         let value = crate::rt::spawn_blocking(move || {
             std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                let result = match input.as_deref() {
-                    Some(input) => {
-                        tcl_explorer::run_pipeline_with_analysis_input(&source, &dialect, input)
-                    }
-                    None => tcl_explorer::run_pipeline(&source, &dialect),
-                };
-                tcl_explorer::serialise_result(&result)
+                document_views::compiler_explorer(&source, &dialect, input.as_deref())
             }))
         })
         .await;
@@ -383,7 +381,7 @@ impl Backend {
     /// editor panes and still navigate from it: the pane holds `text`, and a
     /// caret on line *n* resolves through `lines[n]` back into the user's
     /// file. Rendering it here rather than in each host keeps one renderer —
-    /// the same [`tcl_explorer::render`] the `tcl explore --text` CLI and the
+    /// the same tcl-explorer renderer the `tcl explore --text` CLI and the
     /// TUI use — and keeps the line map produced by the code that produced the
     /// lines, so the two cannot drift.
     pub(in super::super) async fn compiler_explorer_view_command(
@@ -427,19 +425,7 @@ impl Backend {
         let input = bound.as_ref().map(|bound| Arc::clone(&bound.input));
         let value = crate::rt::spawn_blocking(move || {
             std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                let result = match input.as_deref() {
-                    Some(input) => {
-                        tcl_explorer::run_pipeline_with_analysis_input(&source, &dialect, input)
-                    }
-                    None => tcl_explorer::run_pipeline(&source, &dialect),
-                };
-                let data = tcl_explorer::serialise_result(&result);
-                let rendered = tcl_explorer::render::render_view_mapped(&view, &data, false);
-                serde_json::json!({
-                    "view": view,
-                    "text": rendered.text,
-                    "lines": rendered.lines,
-                })
+                document_views::compiler_explorer_view(&source, &dialect, input.as_deref(), &view)
             }))
         })
         .await;
