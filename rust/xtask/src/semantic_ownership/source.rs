@@ -54,6 +54,7 @@ pub(super) const GRAMMARS: &[&str] = &[
 const ANALYSIS: &[&str] = &[
     "tcl-cli-support",
     "tcl-codegen",
+    "tcl-compile",
     "tcl-compiler",
     "tcl-names",
     "tcl-values",
@@ -101,6 +102,7 @@ const GRAMMAR_CONSUMERS: &[&str] = &[
     "tcl-cli-support",
     "tcl-cmd-core",
     "tcl-codegen",
+    "tcl-compile",
     "tcl-compiler",
     "tcl-names",
     "tcl-values",

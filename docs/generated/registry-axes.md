@@ -12,7 +12,7 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | subcommands | 12 |
 | clause_grammar | 2 |
 | definition_body | 11 |
-| options | 17 |
+| options | 12 |
 | special_vars | 2 |
 | irreducible | 48 |
 
@@ -63,7 +63,6 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | options | the option table marks the force flag | `rust/tcl-syntax/src/naming/native.rs` | 1 | site | the native name policy's force flag |
 | options | the return option table drives the emitter | `rust/tcl-codegen/src/codegen/control_flow/catch_command.rs` | 3 | site | return's -code/-level options in codegen |
 | options | the substitution option table offers the hardening edit | `rust/tcl-ide-edit/src/code_actions/context_diagnostics.rs` | 2 | site | the hardening edit rewrites subst's own option word |
-| options | the switch option table selects the match mode | `rust/tcl-lowering/src/lowering/structured.rs` | 5 | site | switch's match-mode options |
 | special_vars | the snit definition grammar declares its implicit variables | `rust/tcl-compiler/src/analyser/oo/snit.rs` | 1 | site | snit's implicit type variable in a typemethod body |
 | special_vars | the special-variable table marks the package search path | `rust/tcl-compiler/src/analyser/handlers/code_loading.rs` | 1 | site | the auto_path special variable |
 | subcommands | the native compilation descriptor selects them | `rust/tcl-codegen/src/codegen/control_flow/release_compiles.rs` | 3 | site | dict's scoping subcommands in codegen |
@@ -123,8 +122,8 @@ Every other scanned file with an unwaived site, and its count, which is the pin 
 | `rust/tcl-cli/src/lib.rs` | 1 |
 | `rust/tcl-codegen/src/codegen/cmd_subst.rs` | 19 |
 | `rust/tcl-codegen/src/codegen/emitter/bytecoded.rs` | 13 |
-| `rust/tcl-codegen/src/inlining/mod.rs` | 1 |
-| `rust/tcl-compiler/src/analyser/bounds_checks.rs` | 4 |
+| `rust/tcl-compile/src/inlining/mod.rs` | 1 |
+| `rust/tcl-compiler/src/analyser/bounds_checks.rs` | 3 |
 | `rust/tcl-compiler/src/analyser/class_lattice.rs` | 1 |
 | `rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs` | 6 |
 | `rust/tcl-compiler/src/analyser/diagnostics/validity.rs` | 4 |

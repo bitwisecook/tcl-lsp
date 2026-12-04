@@ -658,15 +658,40 @@ mod channel_validation {
         assert!(!fires("proc f {} { puts stderr hello }", D, "W126"));
     }
 
+    /// A channel argument is a name, so the value a variable holds decides,
+    /// not its representation: `42` and `a b` name no channel.
     #[test]
-    fn int_and_list_typed_values_fire() {
+    fn values_naming_no_channel_fire() {
         crate::install_surfaces();
         let di = of_code("proc f {} { set x 42; close $x }", D, "W126");
         assert_eq!(di.len(), 1);
-        assert!(di[0].0.contains("INT"));
+        assert!(di[0].0.contains("holds '42'"), "{di:?}");
         let dl = of_code("proc f {} { set l [list a b]; close $l }", D, "W126");
         assert_eq!(dl.len(), 1);
-        assert!(dl[0].0.contains("LIST"));
+        assert!(dl[0].0.contains("holds 'a b'"), "{dl:?}");
+    }
+
+    /// A variable holding a standard channel's name is that channel, whether
+    /// its representation is a string or a one-element list: tclsh 8.4–9.1
+    /// close or flush it, and raise `can not find channel named "42"` for
+    /// the control (#2649).
+    #[test]
+    fn variables_holding_a_channel_name_are_clean_2649() {
+        crate::install_surfaces();
+        for dialect in ["tcl8.4", "tcl8.6", "tcl9.0"] {
+            for src in [
+                "proc f {} { set h stdout; close $h }",
+                "proc f {} { set h stdout; flush $h }",
+                "proc f {} { set h [list stdout]; flush $h }",
+                "set h stdout\nclose $h\n",
+            ] {
+                assert!(!fires(src, dialect, "W126"), "{dialect}: {src}");
+            }
+            assert!(
+                fires("proc f {} { set x 42; close $x }", dialect, "W126"),
+                "{dialect}"
+            );
+        }
     }
 
     #[test]

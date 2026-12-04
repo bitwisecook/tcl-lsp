@@ -77,7 +77,7 @@ use tcl_binding::place_bridge::{
     build_resolve_context, def_places_at, element_writes_observed_by_reads, read_places_at,
     terminator_read_places, terminator_read_places_at,
 };
-use tcl_codegen::inlining::{
+use tcl_compile::inlining::{
     InlineDecision, SMALL_BODY_THRESHOLD, classify_proc, count_statements, inline_module,
 };
 use tcl_compiler::analyser::Analyser;

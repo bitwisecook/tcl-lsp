@@ -35,6 +35,7 @@ mod value_driver;
 const LEGACY_PROTECTED: &[&str] = &[
     "tcl-compiler",
     "tcl-codegen",
+    "tcl-compile",
     "tcl-lsp-db",
     "tcl-bigip-schema",
     "tcl-source",

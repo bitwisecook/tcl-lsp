@@ -76,7 +76,7 @@ fn diagnostic_summaries(
 }
 
 fn observed(tclsh: &std::path::Path, source: &str) -> tcl_test_support::ScriptOutcome {
-    let word = tcl_codegen::codegen::helpers::tcl_list_element(source);
+    let word = tcl_native_plan::codegen_helpers::tcl_list_element(source);
     let script =
         format!("set completion [catch {word} message]\nputs [list $completion $message]\n");
     tcl_test_support::run_script(tclsh, script.as_bytes()).expect("the Tcl oracle runs")
@@ -1041,7 +1041,7 @@ fn issue_2419() {
     let modules = std::path::Path::new(&tcllib).join("modules");
     let source = format!(
         "lappend auto_path {}\n{}",
-        tcl_codegen::codegen::helpers::tcl_list_element(&modules.to_string_lossy()),
+        tcl_native_plan::codegen_helpers::tcl_list_element(&modules.to_string_lossy()),
         r#"package require struct::set
 package require struct::list
 proc inc {} {set s {}; struct::set include s a; return $s}

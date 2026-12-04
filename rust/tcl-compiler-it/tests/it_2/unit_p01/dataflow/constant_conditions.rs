@@ -634,3 +634,24 @@ fn i230_never_reports_a_condition_over_a_name_a_substituted_loop_writes() {
         "proc q {} {set x 1; set r [while {$x < 3} {incr x}]; if {$x == 1} {puts same} else {puts changed}}\nq\n",
     ]);
 }
+
+/// An abbreviated match-mode option selects the same mode as its full
+/// spelling, so the unreachable arm is reported either way (#2642). tclsh
+/// 8.4–9.1 run the `x` arm for both.
+#[test]
+fn i231_reads_an_abbreviated_switch_option_2642() {
+    crate::install_surfaces();
+    for dialect in ["tcl8.4", "tcl8.6", "tcl9.0"] {
+        let full = i231_messages("switch -exact -- x {x {puts x} y {puts y}}\n", dialect);
+        assert_eq!(full.len(), 1, "{dialect}: {full:?}");
+        assert_eq!(
+            i231_messages("switch -ex -- x {x {puts x} y {puts y}}\n", dialect),
+            full,
+            "{dialect}"
+        );
+        assert!(
+            i231_messages("switch -ex -- $v {x {puts x} y {puts y}}\n", dialect).is_empty(),
+            "{dialect}"
+        );
+    }
+}

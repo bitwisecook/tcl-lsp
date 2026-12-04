@@ -23,7 +23,7 @@
 //! makes the lowering mode, parse grammar, registry, expression dialect, and
 //! bytecode profile one indivisible target selection.
 
-use crate::codegen::emitter::{
+use tcl_codegen::codegen::emitter::{
     ModuleEmissionScope, codegen_module_with_emission_scope,
     codegen_procedure_module_with_emission_scope,
 };
@@ -479,7 +479,9 @@ impl BytecodeCompileService {
         if !std::ptr::eq(module.profile, carried) {
             // The module states the world of the profile it carries.
             module.profile = carried;
-            module.manifest = Some(Arc::new(crate::codegen::emitter::module_manifest(&module)));
+            module.manifest = Some(Arc::new(tcl_codegen::codegen::emitter::module_manifest(
+                &module,
+            )));
         }
         validate_native_function(&module.top_level)?;
         Ok(module)
@@ -780,7 +782,7 @@ impl CompileService for BytecodeCompileService {
         entry: tcl_runtime_api::native_substitution::NativeSubstitutionCompilationEntry<'_>,
     ) -> Result<Self::Module, CompileError> {
         let registry = self.registry.registry_for_profile(profile)?;
-        crate::codegen::native_substitution::compile(target, profile, entry, registry.facts())
+        tcl_codegen::codegen::native_substitution::compile(target, profile, entry, registry.facts())
     }
 
     fn compile(&self, source: &str) -> Result<Self::Module, CompileError> {

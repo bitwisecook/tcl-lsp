@@ -569,6 +569,12 @@ const RETIRED: &[RetiredPattern] = &[
     anywhere("tcl_registry::value_transfer::destructure"),
     anywhere("tcl_registry::value_transfer::regex"),
     anywhere("tcl_registry::value_transfer::selection"),
+    // Item 292: the drivers are `tcl-compile`'s; the semantic optimisation
+    // configuration is named from `tcl_model` directly.
+    anywhere("tcl_codegen::compile_service"),
+    anywhere("tcl_codegen::inlining"),
+    anywhere("codegen::wasm::SemanticOptimisation"),
+    anywhere("codegen::helpers::"),
 ];
 
 /// One **owned** spelling: an answer the programme centralised, and the
@@ -672,6 +678,7 @@ const OWNED: &[OwnedPattern] = &[
             "rust/tcl-compiler/src/",
             "rust/tcl-model/src/alias.rs",
             "rust/tcl-codegen/src/",
+            "rust/tcl-compile/src/",
             "rust/tcl-ide-views/src/tk_preview.rs",
         ],
     },
@@ -1027,6 +1034,26 @@ mod tests {
             "use tcl_analysis::world_state_ssa::WorldStateSsa;",
             "let entry = tcl_lowering::ssa::function_source_entry(cfg, None);",
             "use tcl_model::class_factories::InstanceClassState;",
+        ] {
+            assert!(super::scan(line, false).is_empty(), "{line}");
+        }
+    }
+
+    #[test]
+    fn driver_paths_cannot_return_to_the_emitters() {
+        for line in [
+            "use tcl_codegen::compile_service::BytecodeCompileService;",
+            "let ir = tcl_codegen::inlining::inline_module(ir, facts);",
+            "use tcl_codegen::codegen::wasm::SemanticOptimisationPassId;",
+            "let word = tcl_codegen::codegen::helpers::tcl_list_element(source);",
+        ] {
+            assert_eq!(super::scan(line, false).len(), 1, "{line}");
+        }
+        for line in [
+            "use tcl_compile::compile_service::BytecodeCompileService;",
+            "let ir = tcl_compile::inlining::inline_module(ir, facts);",
+            "use tcl_model::semantic_optimisation::SemanticOptimisationPassId;",
+            "use tcl_codegen::codegen::wasm::{WasmCompileOptions, compile_wasm};",
         ] {
             assert!(super::scan(line, false).is_empty(), "{line}");
         }

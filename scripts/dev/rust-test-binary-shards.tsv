@@ -336,6 +336,7 @@
 3	tcl-codegen	lib	tcl-codegen	tcl_codegen
 3	tcl-codegen-it	lib	tcl-codegen-it	tcl_codegen_it
 3	tcl-codegen-it::it_3	test	tcl-codegen-it	it_3
+3	tcl-compile	lib	tcl-compile	tcl_compile
 3	tcl-compiler-it::command_definitions	test	tcl-compiler-it	command_definitions
 3	tcl-compiler-it::command_resolution_conformance	test	tcl-compiler-it	command_resolution_conformance
 3	tcl-compiler-it::it_3	test	tcl-compiler-it	it_3
@@ -463,7 +464,7 @@
 5	tcl-codegen-it::codegen_integration	test	tcl-codegen-it	codegen_integration
 5	tcl-codegen-it::it_2	test	tcl-codegen-it	it_2
 5	tcl-codegen-it::it_5	test	tcl-codegen-it	it_5
-5	tcl-codegen::wasm_real_link	test	tcl-codegen	wasm_real_link
+5	tcl-compile::wasm_real_link	test	tcl-compile	wasm_real_link
 5	tcl-compiler-it::differential_incremental	test	tcl-compiler-it	differential_incremental
 5	tcl-compiler-it::it_5	test	tcl-compiler-it	it_5
 5	tcl-cshim-it	lib	tcl-cshim-it	tcl_cshim_it

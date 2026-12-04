@@ -24,7 +24,7 @@ mod semantic_identity_tests {
         crate::install_surfaces();
         let mut vm = tcl_vm::test_support::native_vm();
         vm.set_compiler(Box::new(
-            tcl_codegen::compile_service::BytecodeCompileService::default(),
+            tcl_compile::compile_service::BytecodeCompileService::default(),
         ));
         assert!(
             vm.try_eval_source("proc p {} {return p}")

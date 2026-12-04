@@ -16,14 +16,14 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-# Bytecode and WASM emission, reference-body inlining and the bytecode compile
-# service, split out of `tcl-compiler` so the analyser and its consumers do not
-# wait on (or recompile with) the emitters. It depends on `tcl-compiler`;
-# nothing in `tcl-compiler` depends on it.
+# Bytecode and WASM emission, split out of `tcl-compiler` so the analyser and
+# its consumers do not wait on (or recompile with) the emitters. It depends on
+# `tcl-compiler`; nothing in `tcl-compiler` depends on it. The drivers (the
+# compile service and inlining) are `tcl-compile`'s.
 [package]
 name = "tcl-codegen"
 publish.workspace = true
-description = "Bytecode/WASM emission, inlining and the compile service for the Tcl compiler pipeline"
+description = "Bytecode and WASM emission for the Tcl compiler pipeline"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -41,7 +41,6 @@ tcl-values = { path = "../tcl-values" }
 tcl-analysis = { path = "../tcl-analysis" }
 tcl-native-plan = { path = "../tcl-native-plan" }
 tcl-compiler = { path = "../tcl-compiler" }
-tcl-ir = { path = "../tcl-ir" }
 tcl-dialect = { path = "../tcl-dialect" }
 tcl-lexer = { path = "../tcl-lexer" }
 tcl-syntax = { path = "../tcl-syntax", features = ["num-bigint"] }
@@ -51,11 +50,8 @@ tcl-registry = { path = "../tcl-registry" }
 tcl-native-model = { path = "../tcl-native-model" }
 tcl-core-types = { path = "../tcl-core-types" }
 tcl-runtime-api = { path = "../tcl-runtime-api" }
-rustc-hash = { workspace = true }
 
 [dev-dependencies]
-tcl-compiler = { path = "../tcl-compiler", features = ["test-support"] }
-tcl-test-support = { path = "../tcl-test-support" }
 tcl-vm = { path = "../tcl-vm" }
 
 [lints]

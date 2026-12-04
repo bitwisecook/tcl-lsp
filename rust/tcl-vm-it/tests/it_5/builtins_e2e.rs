@@ -27,7 +27,7 @@ use std::io::Write;
 use std::rc::Rc;
 
 use tcl_codegen::codegen::codegen_module;
-use tcl_codegen::compile_service::BytecodeCompileService;
+use tcl_compile::compile_service::BytecodeCompileService;
 use tcl_lowering::cfg_builder::build_cfg_codegen;
 use tcl_lowering::lowering::lower_to_ir;
 use tcl_registry::CommandRegistry;

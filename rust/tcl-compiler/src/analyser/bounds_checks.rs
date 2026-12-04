@@ -1195,9 +1195,10 @@ fn parse_signed_decimal(word: &str) -> Option<i64> {
     parse_decimal(digits).map(|v| if word.starts_with('-') { -v } else { v })
 }
 
-/// Walk every command in `script`, recursing into braced / quoted word
-/// arguments (which may be nested scripts), and return `true` as soon as
-/// `pred` matches.  A shallow-but-structural body scan.
+/// Walk every command in `script`, recursing into the words that may be
+/// nested scripts and into every command substitution a word or an
+/// expression operand runs, and return `true` as soon as `pred` matches.
+/// A shallow-but-structural body scan.
 pub(super) fn any_command_recursive(
     script: &str,
     registry: BoundsMetadataContext<'_>,
@@ -1208,13 +1209,79 @@ pub(super) fn any_command_recursive(
         if pred(&cmd) {
             return true;
         }
-        for inner in script_words(&cmd, registry, lexer_config) {
+        for inner in script_words(&cmd, registry, lexer_config)
+            .into_iter()
+            .chain(substituted_scripts(&cmd, registry, lexer_config))
+        {
             if any_command_recursive(&inner, registry, lexer_config, pred) {
                 return true;
             }
         }
     }
     false
+}
+
+/// The scripts of the command substitutions `cmd` runs: those of every word
+/// that substitutes, array indices included, and those of every braced
+/// expression operand. A braced word with no expression role is literal.
+fn substituted_scripts(
+    cmd: &SegmentedCommand,
+    registry: BoundsMetadataContext<'_>,
+    lexer_config: tcl_lexer::LexerConfig,
+) -> Vec<std::borrow::Cow<'static, str>> {
+    let words: Vec<&str> = cmd.args().iter().map(String::as_str).collect();
+    let expressions = registry.argument_indices(cmd.name(), &words, tcl_registry::ArgRole::Expr);
+    let mut scripts = Vec::new();
+    for (index, text) in cmd.texts.iter().enumerate() {
+        let braced = cmd
+            .argv
+            .get(index)
+            .is_some_and(|token| token.kind == TokenType::Str)
+            && cmd.single_token_word.get(index).copied().unwrap_or(false);
+        if braced
+            && !index
+                .checked_sub(1)
+                .is_some_and(|arg| expressions.contains(&arg))
+        {
+            continue;
+        }
+        let bytes = text.as_bytes();
+        let mut at = 0;
+        while at < bytes.len() {
+            match bytes[at] {
+                b'\\' => at += 2,
+                b'[' => {
+                    let Some(end) =
+                        tcl_lexer::command_substitution_end_bytes_in(bytes, at, lexer_config)
+                    else {
+                        break;
+                    };
+                    if let Some(inner) = text.get(at + 1..end - 1) {
+                        scripts.push(std::borrow::Cow::Owned(inner.to_owned()));
+                    }
+                    at = end;
+                }
+                _ => at += 1,
+            }
+        }
+    }
+    scripts
+}
+
+/// Whether `cmd`'s head is not one literal word: an expanded or substituted
+/// head names a command only its runtime value decides.
+fn head_is_computed(cmd: &SegmentedCommand) -> bool {
+    cmd.expand_word
+        .as_ref()
+        .is_some_and(|expand| expand.first() == Some(&true))
+        || cmd.word_fragments.first().is_some_and(|fragments| {
+            fragments.iter().any(|fragment| {
+                matches!(
+                    fragment.token.kind,
+                    TokenType::Var | TokenType::Cmd | TokenType::ExprSugar
+                )
+            })
+        })
 }
 
 /// The words of `cmd` that may be nested scripts: each word the registry
@@ -1288,7 +1355,7 @@ fn script_words<'c>(
 /// takes it: it raises when every candidate release refuses it, and stays
 /// quiet when any accepts.
 pub(crate) fn lset_index_diagnostics(
-    cmd_name: &str,
+    resolves_to_lset: bool,
     args: &[String],
     arg_tokens: &[Token],
     source: &str,
@@ -1297,8 +1364,7 @@ pub(crate) fn lset_index_diagnostics(
     release: tcl_analysis::interval_bounds::BoundsRelease,
 ) -> Vec<Diagnostic> {
     let numbers = release.numbers;
-    // value-transfer-ok: arg_roles — the W230–W232 index positions await an index-argument role on the registry
-    if cmd_name != "lset" || args.len() < 3 || arg_tokens.len() < 3 {
+    if !resolves_to_lset || args.len() < 3 || arg_tokens.len() < 3 {
         return Vec::new();
     }
     // `lset varName ?index ...? value` — index positions are 1..len-1.
@@ -1727,9 +1793,10 @@ fn condition_constant(cond: &str) -> Option<bool> {
     c.trim().parse::<f64>().ok().map(|v| v != 0.0)
 }
 
-/// True when `body` contains, in command position, any command that leaves
-/// the loop (`break` / `tailcall` / a `TERMINATES_BLOCK` command such as
-/// `return` / `error` / `exit` / `throw`) — see [`is_loop_exit_command`].
+/// True when `body` contains, in command position or in a command
+/// substitution, any command that leaves the loop (`break` / `tailcall` / a
+/// `TERMINATES_BLOCK` command such as `return` / `error` / `exit` / `throw`)
+/// — see [`is_loop_exit_command`] — or a command whose head is computed.
 ///
 /// Resolved via the segmenter (recursing into nested bodies,
 /// [`any_command_recursive`]) so only a command in *command position* counts
@@ -1742,7 +1809,7 @@ fn body_may_exit(
     lexer_config: tcl_lexer::LexerConfig,
 ) -> bool {
     any_command_recursive(body, registry, lexer_config, &mut |cmd| {
-        is_loop_exit_command(cmd.name(), registry)
+        head_is_computed(cmd) || is_loop_exit_command(cmd.name(), registry)
     })
 }
 

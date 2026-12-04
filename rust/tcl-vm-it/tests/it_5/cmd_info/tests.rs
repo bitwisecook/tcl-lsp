@@ -82,7 +82,7 @@ fn original_info_functions_follow_selected_native_script_and_helpers() {
         let profile = tcl_vm::test_support::profile(engine);
         let mut vm = crate::fixture::core(profile);
         vm.set_compiler(Box::new(
-            tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile),
+            tcl_compile::compile_service::BytecodeCompileService::for_profile(profile),
         ));
         let completion = vm
             .eval_source("info functions sin")
@@ -122,7 +122,7 @@ fn original_info_loaded_uses_counted_interpreter_path_elements() {
         let profile = tcl_vm::test_support::profile(engine);
         let mut vm = crate::fixture::core(profile);
         vm.set_compiler(Box::new(
-            tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile),
+            tcl_compile::compile_service::BytecodeCompileService::for_profile(profile),
         ));
         for source in [
             "info loaded {}",
