@@ -53,6 +53,9 @@ pub(super) struct SourceAnalysisCacheKey {
     frame: VariableExecutionFrame,
     registry: tcl_registry::RegistrySemanticKey,
     entry: SourceAnalysisEntry,
+    /// The fingerprint of the proved operands supplied to the
+    /// interpretation; `None` when none are.
+    proved: Option<u64>,
 }
 
 impl SourceAnalysisCacheKey {
@@ -101,6 +104,7 @@ impl SourceAnalysisCacheKey {
                 expression_parser: options.expression_parser,
                 native_compilation: options.native_compilation,
             },
+            proved: super::fixpoint::current_fingerprint(),
         })
     }
 }
@@ -127,6 +131,7 @@ struct SourcePointHistoryKey {
     registry: tcl_registry::RegistrySemanticKey,
     point: Option<tcl_names::origin::OriginalSourcePointOrigin>,
     entry: SourceAnalysisEntry,
+    proved: Option<u64>,
 }
 impl SourcePointHistoryKey {
     fn new(key: &SourceAnalysisCacheKey) -> Self {
@@ -142,6 +147,7 @@ impl SourcePointHistoryKey {
                 .as_ref()
                 .map(super::OriginalSourcePointEntry::source_origin),
             entry: history_entry(&key.entry),
+            proved: key.proved,
         }
     }
     fn matches(&self, key: &SourceAnalysisCacheKey) -> bool {
@@ -150,6 +156,7 @@ impl SourcePointHistoryKey {
             && self.purpose == key.purpose
             && self.frame == key.frame
             && self.registry == key.registry
+            && self.proved == key.proved
             && self.entry_matches(&key.entry)
     }
     fn entry_matches(&self, entry: &SourceAnalysisEntry) -> bool {

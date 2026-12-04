@@ -717,6 +717,7 @@ std::thread_local! {
         const { std::cell::RefCell::new(Vec::new()) };
 }
 
+mod binding_fixpoint;
 mod body_units;
 mod build_entry;
 mod build_stages;
@@ -734,6 +735,7 @@ mod source_lowering;
 mod template_instantiation;
 mod unit_queries;
 
+pub use binding_fixpoint::{BINDING_FIXPOINT_ROUNDS, BindingFixpoint};
 pub(crate) use function_build::function_source_entry;
 pub use lattice_request::{LatticeRequest, ProcLatticeCache, decode_param_constants};
 pub use module_facts::RetainedSourceClassFacts;

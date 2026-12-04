@@ -26,6 +26,7 @@ mod body_identity;
 #[path = "../../../tcl-compiler/tests/support/function_identity.rs"]
 mod function_identity;
 
+mod binding_fixpoint;
 mod checks;
 mod irules_spec_examples_self_consistent;
 mod lsp_external_taint_validation;

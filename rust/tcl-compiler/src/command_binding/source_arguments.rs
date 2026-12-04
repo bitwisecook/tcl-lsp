@@ -138,6 +138,12 @@ impl SourceCommandBindings {
             super::original_name_value::capture_word(word, state, evaluation.context.config)
                 .map(Arc::new)
         });
+        let result = super::fixpoint::operand_value(
+            word,
+            state.current_source_origin.as_ref(),
+            result,
+            name_value.is_some(),
+        );
         let rhs_read = word
             .sole_command_substitution()
             .and(substitutions.normal_rhs_read.clone());
