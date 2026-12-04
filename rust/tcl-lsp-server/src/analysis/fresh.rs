@@ -172,7 +172,7 @@ impl Backend {
             .published_revision();
         let epoch = self.diag_inputs_epoch();
         if let Some(sidecar_revision) = sidecar_revision
-            && let Some(cached) = self.cached_analysis(uri).await
+            && let Some(cached) = self.session.cached_analysis(uri).await
         {
             let published = self
                 .published_document_path_admission(uri)

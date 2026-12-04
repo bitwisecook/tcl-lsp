@@ -24,7 +24,6 @@ use tcl_compiler::analyser::AnalysisResult;
 
 mod analysers;
 mod fresh;
-mod queries;
 
 pub(super) use fresh::FreshAnalysisDriver;
 
