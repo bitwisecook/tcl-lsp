@@ -1653,6 +1653,17 @@ fn extract_variable_rejects_multiple_words_2635() {
     );
 }
 
+#[test]
+fn dict_lookup_rejects_duplicate_keys_and_unavailable_dict_2636() {
+    let source =
+        "set x a\nswitch -exact -- $x {a {set y 1} a {set y 2} default {set y 3}}\nputs $y\n";
+    assert_refactor_absent(source, cursor(1, 0), "tcl8.6", "Convert to dict lookup");
+    let duplicate = source.replace("a {set y 2}", "{a} {set y 2}");
+    assert_refactor_absent(&duplicate, cursor(1, 0), "tcl9.0", "Convert to dict lookup");
+    let unique = source.replace("a {set y 2}", "b {set y 2}");
+    assert_refactor_absent(&unique, cursor(1, 0), "tcl8.4", "Convert to dict lookup");
+}
+
 fn assert_refactor_absent(source: &str, range: LspRange, dialect: &str, title: &str) {
     let analysis = analyse_dialect(source, dialect);
     let actions = code_actions(

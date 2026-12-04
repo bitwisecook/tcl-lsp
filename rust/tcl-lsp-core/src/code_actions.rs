@@ -1727,7 +1727,12 @@ fn refactor_engine_actions(
     if let Some(r) = refactor::if_to_switch(source, cursor, registry, line_index, config) {
         out.push(refactoring_to_action(&r, source, line_index));
     }
-    if let Some(r) = refactor::switch_to_dict(source, cursor, registry, line_index, config) {
+    let context = crate::document_context_for_dialect(&analysis.dialect);
+    if context
+        .resolve_spec(registry, tcl_registry::hooks::LoweringHookId::Dict.as_str())
+        .is_some()
+        && let Some(r) = refactor::switch_to_dict(source, cursor, registry, line_index, config)
+    {
         out.push(refactoring_to_action(&r, source, line_index));
     }
     if let Some(r) =

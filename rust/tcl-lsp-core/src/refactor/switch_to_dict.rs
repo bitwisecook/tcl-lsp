@@ -18,9 +18,14 @@
 
 //! Convert a constant-mapping `switch` to a `dict` lookup.
 
-use tcl_compiler::segmenter::segment_commands_with_offset_and_config;
-use tcl_lexer::{LexerConfig, LineIndex};
+use std::collections::HashSet;
+use tcl_compiler::segmenter::{SegmentedCommand, segment_commands_with_offset_and_config};
+use tcl_lexer::{LexerConfig, LineIndex, TokenType, word_span_at};
+
 use tcl_registry::CommandRegistry;
+use tcl_registry::hooks::LoweringHookId;
+use tcl_registry::spec::{CaseInvocation, CaseMatchMode};
+use tcl_syntax::list::{list_element, split_list_in};
 
 use super::{RefactorEdit, Refactoring, find_command_at, token_end_offset};
 use crate::code_actions::ActionKind;
@@ -70,20 +75,36 @@ pub fn switch_to_dict(
     line_index: &LineIndex,
     config: LexerConfig,
 ) -> Option<Refactoring> {
-    let cmd = find_command_at(source, cursor, Some("switch"), registry, config)?;
-    let texts = &cmd.texts;
-    if texts.len() < 3 {
+    let cmd = find_command_at(
+        source,
+        cursor,
+        Some(LoweringHookId::Switch.as_str()),
+        registry,
+        config,
+    )?;
+    if registry.get(cmd.name())?.lowering_hook != Some(LoweringHookId::Switch)
+        || cmd.is_partial
+        || cmd.expand_word.is_some()
+    {
         return None;
     }
 
-    // Only `-exact` mode is convertible; the helper yields the subject and
-    // the pattern/body pairs (single braced list or separate words).
-    let (subject, pairs) = super::parse_exact_switch(texts)?;
-    if pairs.is_empty() {
-        return None;
+    let dictionary = LoweringHookId::Dict.as_str();
+    if let Some(profile) = registry.profile() {
+        crate::document_context_for_profile(profile).resolve_spec(registry, dictionary)?;
+    } else {
+        registry.get(dictionary)?;
     }
 
-    let arms = parse_arms(&pairs, config)?;
+    let args: Vec<&str> = cmd.args().iter().map(String::as_str).collect();
+    let (case, layout) =
+        registry.case_invocation(cmd.name(), &args, registry.own_surface_query())?;
+    if layout.mode != CaseMatchMode::Exact || layout.nocase {
+        return None;
+    }
+    let subject = args[layout.subject_index?];
+    let pairs = literal_case_pairs(source, &cmd, layout, config)?;
+    let arms = parse_arms(&pairs, case.fallthrough_body, case.keyword_patterns, config)?;
     if arms.dict_entries.len() < 2 {
         return None;
     }
@@ -92,7 +113,7 @@ pub fn switch_to_dict(
         .split('\n')
         .nth(line_index.line_at(cmd.span.start()) as usize)
         .map_or("", super::line_indent);
-    let replacement = build_dict_replacement(&arms, &subject, indent);
+    let replacement = build_dict_replacement(&arms, subject, indent);
 
     let (start, end) = super::command_span_offsets(source, &cmd);
     let title = if arms.use_return {
@@ -113,6 +134,49 @@ pub fn switch_to_dict(
     })
 }
 
+/// Read patterns and scripts as Tcl values before comparing or quoting them.
+fn literal_case_pairs(
+    source: &str,
+    command: &SegmentedCommand,
+    layout: CaseInvocation,
+    config: LexerConfig,
+) -> Option<Vec<(String, String)>> {
+    let words = if let Some(index) = layout.clause_list_index {
+        let token = command.argv[index + 1];
+        if token.kind != TokenType::Str {
+            return None;
+        }
+        split_list_in(&command.texts[index + 1], config.escapes).ok()?
+    } else {
+        let start = layout.inline_clause_start? + 1;
+        command.argv[start..]
+            .iter()
+            .zip(&command.word_fragments[start..])
+            .map(|(token, fragments)| {
+                if fragments
+                    .iter()
+                    .any(|fragment| !matches!(fragment.token.kind, TokenType::Str | TokenType::Esc))
+                {
+                    return None;
+                }
+                let written = source.get(word_span_at(source, token.span).as_range())?;
+                let mut words = split_list_in(written, config.escapes).ok()?;
+                (words.len() == 1).then(|| words.remove(0))
+            })
+            .collect::<Option<Vec<_>>>()?
+    };
+    let (pairs, remainder) = words.as_chunks::<2>();
+    if !remainder.is_empty() {
+        return None;
+    }
+    Some(
+        pairs
+            .iter()
+            .map(|[key, body]| (key.to_string(), body.to_string()))
+            .collect(),
+    )
+}
+
 /// The arms of a convertible switch, all of one shape.
 struct ParsedArms {
     target_var: String,
@@ -124,21 +188,27 @@ struct ParsedArms {
 /// Parse every arm, requiring a single uniform `set VAR …` / `return …`
 /// shape.  Returns `None` on a fallthrough marker, a body that is neither
 /// form, or a mixed shape.
-fn parse_arms(pairs: &[(String, String)], config: LexerConfig) -> Option<ParsedArms> {
+fn parse_arms(
+    pairs: &[(String, String)],
+    fallthrough: Option<&str>,
+    keywords: &[&str],
+    config: LexerConfig,
+) -> Option<ParsedArms> {
     let mut target_var: Option<String> = None;
     let mut use_return = false;
     let mut dict_entries: Vec<(String, String)> = Vec::new();
     let mut default_value: Option<String> = None;
 
-    for (pattern, body) in pairs {
-        let mut body_text = body.trim();
-        if body_text.starts_with('{') && body_text.ends_with('}') && body_text.len() >= 2 {
-            body_text = body_text[1..body_text.len() - 1].trim();
+    let mut keys = HashSet::new();
+    for (index, (key, body)) in pairs.iter().enumerate() {
+        let is_default = keywords.contains(&key.as_str()) && index + 1 == pairs.len();
+        if !is_default && !keys.insert(key) {
+            return None;
         }
-        if body_text == "-" {
-            return None; // fallthrough marker
+        if Some(body.as_str()) == fallthrough {
+            return None;
         }
-        let value = match parse_branch_assignment(body_text, config)? {
+        let value = match parse_branch_assignment(body, config)? {
             BranchBody::Set(var, value) => {
                 match &target_var {
                     None => {
@@ -165,10 +235,10 @@ fn parse_arms(pairs: &[(String, String)], config: LexerConfig) -> Option<ParsedA
                 value
             }
         };
-        if pattern == "default" {
+        if is_default {
             default_value = Some(value);
         } else {
-            dict_entries.push((pattern.clone(), value));
+            dict_entries.push((list_element(key), value));
         }
     }
 
