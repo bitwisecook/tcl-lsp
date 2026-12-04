@@ -30,6 +30,7 @@ use tower::{Service as _, ServiceExt as _};
 use tower_lsp_server::jsonrpc::{self, Request, Response};
 use tower_lsp_server::{ClientSocket, LanguageServer, LspService};
 
+use crate::service::client::TowerClientSink;
 use crate::{DiagnosticPublishOutcome, DiagnosticPublisher, rt};
 
 struct PublisherService(DiagnosticPublisher);
@@ -56,8 +57,9 @@ async fn next_message(socket: &mut ClientSocket) -> Request {
 
 #[tokio::test(start_paused = true)]
 async fn diagnostic_mailbox_is_latest_wins_and_preserves_surviving_order() {
-    let (mut service, mut socket) =
-        LspService::new(|client| PublisherService(DiagnosticPublisher::new(Arc::new(client))));
+    let (mut service, mut socket) = LspService::new(|client| {
+        PublisherService(DiagnosticPublisher::new(Arc::new(TowerClientSink(client))))
+    });
     let initialize = Request::build("initialize")
         .id(0)
         .params(json!({ "capabilities": {} }))

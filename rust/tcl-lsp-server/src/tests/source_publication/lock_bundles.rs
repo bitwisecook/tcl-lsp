@@ -58,16 +58,18 @@ async fn live_publication_intent_stops_new_snapshots_until_drain_1854() {
                 .unwrap()
         }
     });
+    let store = &backend.session.database.db;
     crate::rt::timeout(std::time::Duration::from_secs(5), async {
-        while backend
-            .session
-            .database
-            .db
-            .snapshots
-            .publication_intent
-            .load(std::sync::atomic::Ordering::Acquire)
-            == 0
-        {
+        loop {
+            let drains = {
+                let database = store.lock().await;
+                store
+                    .snapshot_from(&database, "issue-1854-admission-probe")
+                    .is_none()
+            };
+            if drains {
+                break;
+            }
             crate::rt::yield_now().await;
         }
     })
@@ -82,14 +84,9 @@ async fn live_publication_intent_stops_new_snapshots_until_drain_1854() {
     .expect("the test must briefly win transient database contention");
     crate::rt::sleep(std::time::Duration::from_millis(25)).await;
     assert!(
-        backend
-            .session
-            .database
-            .db
-            .snapshots
-            .publication_intent
-            .load(std::sync::atomic::Ordering::Acquire)
-            != 0,
+        store
+            .snapshot_from(&database, "issue-1854-during-contention")
+            .is_none(),
         "transient database contention must not reopen the snapshot stream",
     );
     drop(database);
