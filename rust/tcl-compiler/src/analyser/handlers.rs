@@ -4551,6 +4551,38 @@ impl Analyser {
         Some((var.to_string(), elements))
     }
 
+    /// Class creations carry no analyser hook (definition-grammar driven),
+    /// so they are found by the same pure resolution the class handler
+    /// starts from. Only one whose name is substituted names a different
+    /// class per iteration (`oo::class create $n {…}`).
+    fn dynamic_class_creators(
+        &self,
+        segs: &[SegmentedCommand],
+        scope_path: &[usize],
+    ) -> Vec<SegmentedCommand> {
+        segs.iter()
+            .filter(|seg| {
+                self.resolve_analyser_hook_call(seg.name(), seg.args())
+                    .is_none()
+                    && seg.argv.first().is_some_and(|&head| {
+                        self.resolve_class_creation(
+                            seg.name(),
+                            seg.args(),
+                            seg.arg_tokens(),
+                            scope_path,
+                            head,
+                        )
+                        .is_some_and(|c| {
+                            seg.args()
+                                .get(c.layout.name_arg)
+                                .is_some_and(|name| crate::naming::is_dynamic_word(name))
+                        })
+                    })
+            })
+            .cloned()
+            .collect()
+    }
+
     /// For each literal element *after* the first (the first iteration is
     /// already covered by [`Self::handle_foreach_command`]'s own
     /// pre-binding + the loop's one normal body walk), narrowly re-dispatch
@@ -4622,32 +4654,7 @@ impl Analyser {
                     .then(|| (seg.clone(), resolved.hook))
             })
             .collect();
-        // Class creations carry no analyser hook (definition-grammar driven),
-        // so they are found by the same pure resolution the class handler
-        // starts from. Only one whose name is substituted names a different
-        // class per iteration (`oo::class create $n {…}`).
-        let class_creators: Vec<SegmentedCommand> = segs
-            .iter()
-            .filter(|seg| {
-                self.resolve_analyser_hook_call(seg.name(), seg.args())
-                    .is_none()
-                    && seg.argv.first().is_some_and(|&head| {
-                        self.resolve_class_creation(
-                            seg.name(),
-                            seg.args(),
-                            seg.arg_tokens(),
-                            scope_path,
-                            head,
-                        )
-                        .is_some_and(|c| {
-                            seg.args()
-                                .get(c.layout.name_arg)
-                                .is_some_and(|name| crate::naming::is_dynamic_word(name))
-                        })
-                    })
-            })
-            .cloned()
-            .collect();
+        let class_creators = self.dynamic_class_creators(&segs, scope_path);
         if installers.is_empty() && class_creators.is_empty() {
             return;
         }

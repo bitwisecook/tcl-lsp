@@ -2601,6 +2601,25 @@ struct PrefixTargetAtSpan {
     span: tcl_lexer::Span,
 }
 
+/// `callback m` / `mymethod m`: the literal word after the builder names a
+/// method of the current object.
+fn self_method_prefix_target(
+    builder: &tcl_compiler::segmenter::SegmentedCommand,
+) -> Option<PrefixTargetAtSpan> {
+    builder
+        .argv
+        .get(1)
+        .filter(|tok| {
+            tok.kind == tcl_lexer::TokenType::Esc
+                && !tok.in_quote
+                && builder.single_token_word.get(1) == Some(&true)
+        })
+        .map(|tok| PrefixTargetAtSpan {
+            kind: tcl_registry::CommandPrefixTarget::CurrentObjectInternalMethod,
+            span: tok.span,
+        })
+}
+
 /// Extract static method words from one sole command substitution used as a
 /// callback value.  The recursion deliberately requires each hop to be a
 /// single substitution, so concatenated and dynamically-built values abstain.
@@ -2652,20 +2671,7 @@ fn command_prefix_targets_from_word(
         return Vec::new();
     }
     if traits.contains(Traits::BUILDS_SELF_METHOD_PREFIX) {
-        return builder
-            .argv
-            .get(1)
-            .filter(|tok| {
-                tok.kind == TokenType::Esc
-                    && !tok.in_quote
-                    && builder.single_token_word.get(1) == Some(&true)
-            })
-            .map(|tok| PrefixTargetAtSpan {
-                kind: tcl_registry::CommandPrefixTarget::CurrentObjectInternalMethod,
-                span: tok.span,
-            })
-            .into_iter()
-            .collect();
+        return self_method_prefix_target(builder).into_iter().collect();
     }
     if traits.contains(Traits::BUILDS_COMMAND_PREFIX) {
         if let (Some(receiver), Some(&method_tok)) = (builder.texts.get(1), builder.argv.get(2))
@@ -4195,7 +4201,7 @@ pub(crate) fn member_reference_spans(
     // Each statement paired with the argv index of its member keyword: 0 for
     // a statement inside a definition body, 2 for the spread
     // `oo::define Cls filter m` form written as one command.
-    let mut statements: Vec<(tcl_compiler::segmenter::SegmentedCommand, usize)> = spread_statements;
+    let mut statements: Vec<MemberStatement> = spread_statements;
     for (start, end) in regions {
         if start >= end || end > source.len() {
             continue;
@@ -4221,11 +4227,14 @@ pub(crate) fn member_reference_spans(
         let Some(keyword) = cmd.texts.get(*kw) else {
             continue;
         };
-        if !positions_are_literal_through(cmd, cmd.texts.len().saturating_sub(1)) {
-            continue;
-        }
         let args: Vec<&str> = cmd.texts.iter().skip(kw + 1).map(String::as_str).collect();
-        let arg_token = |idx: usize| cmd.argv.get(kw + 1 + idx);
+        // An expanded word shifts every later word, so a candidate counts only
+        // when nothing up to and including it is `{*}`-expanded.
+        let arg_token = |idx: usize| {
+            positions_are_literal_through(cmd, kw + 1 + idx)
+                .then(|| cmd.argv.get(kw + 1 + idx))
+                .flatten()
+        };
         if let Some((kind, indices)) = crate::oo_body::member_ref_indices(grammar, keyword, &args)
             && kind == tcl_registry::definer::MemberRefKind::Method
         {
@@ -4259,6 +4268,9 @@ pub(crate) fn member_reference_spans(
     out
 }
 
+/// A definer statement paired with the argv index of its member keyword.
+type MemberStatement = (tcl_compiler::segmenter::SegmentedCommand, usize);
+
 /// The definition-body argument regions of every top-level definer call in
 /// `source` that names `class_def` — `oo::define Cls { … }` and the class's
 /// own `oo::class create Cls { … }`.
@@ -4274,10 +4286,7 @@ fn definition_body_regions_naming(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
     class_def: &tcl_compiler::analyser::types::ClassDef,
-) -> (
-    Vec<(usize, usize)>,
-    Vec<(tcl_compiler::segmenter::SegmentedCommand, usize)>,
-) {
+) -> (Vec<(usize, usize)>, Vec<MemberStatement>) {
     use tcl_compiler::segmenter::segment_commands_with_offset_and_config;
     let registry = crate::registry_for_dialect_profile(dialect);
     let commands = segment_commands_with_offset_and_config(
@@ -4290,7 +4299,7 @@ fn definition_body_regions_naming(
         w == class_def.name || tcl_syntax::naming::normalise_qualified_name(w) == qualified
     };
     let mut regions: Vec<(usize, usize)> = Vec::new();
-    let mut spread: Vec<(tcl_compiler::segmenter::SegmentedCommand, usize)> = Vec::new();
+    let mut spread: Vec<MemberStatement> = Vec::new();
     for cmd in commands {
         let Some(keyword) = cmd.texts.first() else {
             continue;

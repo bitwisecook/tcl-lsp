@@ -1814,8 +1814,10 @@ mod tests {
         lenses
             .iter()
             .find(|l| l.qname.ends_with(&format!("::method::{method}")))
-            .map(|l| l.command_title.clone())
-            .unwrap_or_else(|| panic!("no lens for {method}: {lenses:?}"))
+            .map_or_else(
+                || panic!("no lens for {method}: {lenses:?}"),
+                |l| l.command_title.clone(),
+            )
     }
 
     #[test]
@@ -1827,6 +1829,9 @@ mod tests {
             ("forward fw my Start", ""),
             ("", "oo::define C forward fw my Start\n"),
             ("", "oo::define C filter Start\n"),
+            // A trailing expansion leaves the words before it in place.
+            ("filter Start {*}{}", ""),
+            ("forward fw my Start {*}$::extra", ""),
         ] {
             let src = format!(
                 "oo::class create C {{\n    method Start {{a}} {{ return $a }}\n    {extra}\n}}\n{outside}"

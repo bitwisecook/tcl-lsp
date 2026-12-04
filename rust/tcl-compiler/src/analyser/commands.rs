@@ -4623,49 +4623,45 @@ impl Analyser {
         // its value word's construction of a *user* class, the registry's
         // handle-binding layout (the registry-factory subset is handled by
         // `record_registry_factory_instance` above).
-        if let Some((var, value, _)) = self.construction_value_binding(cmd_name, args)
-            && let Some(class_q) = self.class_from_constructor_subst_at(value, Some(site_offset))
-        {
+        if let Some((var, value, _)) = self.construction_value_binding(cmd_name, args) {
             // `set o [Cls create NAME]` binds the object command `NAME` as
-            // well as the variable, so `NAME method` dispatches too.
-            let inner: Vec<String> = value
-                .trim()
-                .strip_prefix('[')
-                .and_then(|v| v.strip_suffix(']'))
-                .map(|v| v.split_whitespace().map(str::to_owned).collect())
-                .unwrap_or_default();
-            if let Some((class_word, inner_args)) = inner.split_first() {
-                self.bind_named_instance(class_word, inner_args, creation_ns, site_offset);
+            // well as the variable, so `NAME method` dispatches too — from
+            // any command in the substitution, not only its value-giving one.
+            for words in self.substitution_command_words(value) {
+                if let Some((class_word, inner_args)) = words.split_first() {
+                    self.bind_named_instance(class_word, inner_args, creation_ns, site_offset);
+                }
             }
-            self.result.instance_classes.insert(var.to_owned(), class_q);
-            return;
+            if let Some(class_q) = self.class_from_constructor_subst_at(value, Some(site_offset)) {
+                self.result.instance_classes.insert(var.to_owned(), class_q);
+                return;
+            }
         }
         // Pattern B: a registry-declared named manufacturer. The descriptor,
         // not the method spelling, selects the word that becomes the new
         // instance command.
-        if let Some(method_word) = args.first() {
-            if !self.bind_named_instance(cmd_name, args, creation_ns, site_offset)
-                && let Some(name) = self.registry.as_deref().and_then(|registry| {
-                    registry
-                        .is_manufacturer_method(method_word)
-                        .then(|| registry.uniform_manufacturer_names_instance_at(method_word))
-                        .flatten()
-                        .and_then(|name_at| args.get(name_at))
-                })
-                && is_plain_created_name(name)
-                && self.command_head_could_be_external_class(cmd_name)
-            {
-                // Unknown (external-package) class: a registry manufacturer
-                // with a uniform named-instance layout
-                // still binds a new command, so register the name to suppress
-                // the spurious W123 / W307 on later `NAME method` dispatch.
-                // The class identity is unknown, so no
-                // `instance_classes` entry (that would enable W308 method
-                // validation we can't perform).
-                self.result
-                    .created_instance_commands
-                    .insert(name.to_owned());
-            }
+        if let Some(method_word) = args.first()
+            && !self.bind_named_instance(cmd_name, args, creation_ns, site_offset)
+            && let Some(name) = self.registry.as_deref().and_then(|registry| {
+                registry
+                    .is_manufacturer_method(method_word)
+                    .then(|| registry.uniform_manufacturer_names_instance_at(method_word))
+                    .flatten()
+                    .and_then(|name_at| args.get(name_at))
+            })
+            && is_plain_created_name(name)
+            && self.command_head_could_be_external_class(cmd_name)
+        {
+            // Unknown (external-package) class: a registry manufacturer
+            // with a uniform named-instance layout
+            // still binds a new command, so register the name to suppress
+            // the spurious W123 / W307 on later `NAME method` dispatch.
+            // The class identity is unknown, so no
+            // `instance_classes` entry (that would enable W308 method
+            // validation we can't perform).
+            self.result
+                .created_instance_commands
+                .insert(name.to_owned());
         }
     }
 
@@ -4970,14 +4966,39 @@ impl Analyser {
 
     /// [`Self::class_from_constructor_subst`], also following `rename` /
     /// `interp alias` indirection in effect at `site_offset`.
+    /// The words of each command inside a `[…]` value word, split by the
+    /// shared segmenter so `;` / newline separators and braced or quoted words
+    /// keep Tcl's boundaries. Partial commands and ones with an expanded word
+    /// (whose positions are unknown) are left out.
+    fn substitution_command_words(&self, value: &str) -> Vec<Vec<String>> {
+        let Some(inner) = value
+            .trim()
+            .strip_prefix('[')
+            .and_then(|v| v.strip_suffix(']'))
+        else {
+            return Vec::new();
+        };
+        crate::segmenter::segment_commands_with_offset_and_config(inner, 0, self.lexer_config())
+            .into_iter()
+            .filter(|cmd| {
+                !cmd.is_partial
+                    && cmd
+                        .expand_word
+                        .as_ref()
+                        .is_none_or(|flags| flags.iter().all(|expanded| !expanded))
+            })
+            .map(|cmd| cmd.texts)
+            .collect()
+    }
+
     fn class_from_constructor_subst_at(
         &self,
         value: &str,
         site_offset: Option<u32>,
     ) -> Option<String> {
-        let inner = value.trim();
-        let inner = inner.strip_prefix('[')?.strip_suffix(']')?;
-        let mut words = inner.split_whitespace();
+        // The substitution's value is its last command's result.
+        let words = self.substitution_command_words(value).pop()?;
+        let mut words = words.iter().map(String::as_str);
         let class = words.next()?;
         if let Some(subcmd) = words.next()
             && let Some(uc) = self.resolve_user_class_at(class, site_offset)
@@ -6198,6 +6219,47 @@ mod tests {
             "instance_classes: {:?}",
             res.instance_classes
         );
+    }
+
+    #[test]
+    fn constructor_substitution_binds_names_by_tcl_word_boundaries() {
+        // `;` ends the command and braces quote the word: the bound command
+        // is `::pet`, never `::pet;` or `::{pet}`.
+        for src in [
+            "oo::class create C {method m {} {}}\nset o [C create pet; set t pet]\n",
+            "oo::class create C {method m {} {}}\nset o [C create {pet}]\n",
+        ] {
+            let mut a = super::super::state::Analyser::new();
+            let res = a.analyse(src, "tcl8.6");
+            let names: Vec<&str> = res
+                .instance_command_bindings
+                .iter()
+                .map(|b| b.qualified_name.as_str())
+                .collect();
+            assert_eq!(names, ["::pet"], "{src}");
+        }
+    }
+
+    #[test]
+    fn object_copy_in_a_proc_survives_per_item_analysis() {
+        let src =
+            "oo::class create C {method m {} {}}\nproc f {} { oo::copy C D; D create x; x m }\n";
+        let whole = super::super::state::Analyser::new().analyse(src, "tcl8.6");
+        let per_item = super::super::state::Analyser::new().analyse_per_item(src, "tcl8.6");
+        for res in [&whole, &per_item] {
+            assert!(
+                res.object_copies.contains_key("::D"),
+                "{:?}",
+                res.object_copies
+            );
+            assert_eq!(
+                res.instance_classes.get("x").map(String::as_str),
+                Some("::C"),
+                "{:?}",
+                res.instance_classes
+            );
+        }
+        assert_eq!(whole.object_copies, per_item.object_copies);
     }
 
     #[test]
