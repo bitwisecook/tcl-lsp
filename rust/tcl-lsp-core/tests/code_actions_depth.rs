@@ -1643,6 +1643,16 @@ fn inline_variable_preserves_when_the_value_is_computed_2634() {
     assert_refactor_absent(source, cursor(2, 1), "tcl8.6", "Inline variable");
 }
 
+#[test]
+fn extract_variable_rejects_multiple_words_2635() {
+    assert_refactor_absent(
+        "list a b\n",
+        selection(0, 5, 8),
+        "tcl8.6",
+        "Extract into variable",
+    );
+}
+
 fn assert_refactor_absent(source: &str, range: LspRange, dialect: &str, title: &str) {
     let analysis = analyse_dialect(source, dialect);
     let actions = code_actions(
