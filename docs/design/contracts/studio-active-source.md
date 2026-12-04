@@ -1,7 +1,8 @@
 # Live Studio source publication
 
-A native editor-hosted Studio panel acquires a Backend-owned source lease for
-its exact `.tclspec` document URI before creating its files. A saved file below
+A native editor-hosted Studio panel acquires a source lease for its exact
+`.tclspec` document URI before creating its files. The workspace crate owns
+the lease ledger for each Backend. A saved file below
 `.tcl-lsp/.spec-studio/` does not by itself select a live Studio override.
 The server starts with no active Studio sources. A new Backend never restores
 leases from paths or from a previous connection's handles.
@@ -15,7 +16,7 @@ The editor calls `workspace/executeCommand` with command
 | Publish | `operation: "publish"`, `uri`, `lease`, `revision: u32`, `source: string` | `accepted: true` |
 | Retire | `operation: "retire"`, `uri`, `lease` | `accepted: true` |
 
-The issuer is the Backend ledger's independently allocated `EditorWireSession`.
+The issuer is the Studio ledger's independently allocated `EditorWireSession`.
 It is lossless JSON equality data, not a name, authentication signature,
 Native binding or source-currency receipt. Missing randomness withholds
 acquisition. Tokens do not repeat within that allocation; a supplied foreign

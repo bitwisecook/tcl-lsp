@@ -52,7 +52,7 @@ impl Backend {
         // consistency by waiting only requests for this URI until the store
         // tier their provider needs has caught up.
         loop {
-            let advanced = self.live_publication_advanced.notified();
+            let advanced = self.session.live_publication.subscribe_progress();
             tokio::pin!(advanced);
             advanced.as_mut().enable();
             let doc = {

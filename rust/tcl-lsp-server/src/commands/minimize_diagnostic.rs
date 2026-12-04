@@ -20,66 +20,13 @@
 
 use std::str::FromStr;
 
+use tcl_lsp_commands::minimize_diagnostic::minimize_diagnostic;
 use tower_lsp_server::jsonrpc;
 use tower_lsp_server::ls_types::Uri;
 
 use crate::Backend;
 
 impl Backend {
-    /// Does `source` still report `code`?
-    ///
-    /// The oracle the reducer tests each candidate against. It runs the plain
-    /// analyser rather than the server's configured pipeline: a reproducer is
-    /// for a bug report, so it has to stand on its own in a fresh checkout,
-    /// not depend on the reporter's disabled-code set or spec packs.
-    fn reproduces_diagnostic(source: &str, dialect: &str, code: &str) -> bool {
-        tcl_compiler::analyser::Analyser::new()
-            .analyse(source, dialect)
-            .diagnostics
-            .iter()
-            .any(|d| d.code.to_string() == code)
-    }
-
-    /// Shrink `source` to the fewest lines that still report `code`.
-    ///
-    /// Delta debugging over lines, halving the granularity each pass: try
-    /// removing each chunk, keep every removal the oracle still accepts, and
-    /// when a pass at one granularity stops helping, halve the chunk and go
-    /// again. That reaches a one-minimal result in far fewer analyser runs
-    /// than removing one line at a time, which matters because each run is a
-    /// full analysis.
-    fn reduce_to_minimal(source: &str, dialect: &str, code: &str) -> Vec<String> {
-        let mut lines: Vec<String> = source.lines().map(str::to_owned).collect();
-        let mut chunk = lines.len().max(1);
-        // A budget, so a pathological document cannot hold the blocking pool.
-        let mut budget = 400_usize;
-
-        while chunk >= 1 {
-            let mut index = 0;
-            while index < lines.len() {
-                if budget == 0 {
-                    return lines;
-                }
-                let end = (index + chunk).min(lines.len());
-                let mut candidate = lines.clone();
-                candidate.drain(index..end);
-                budget -= 1;
-                if !candidate.is_empty()
-                    && Self::reproduces_diagnostic(&candidate.join("\n"), dialect, code)
-                {
-                    lines = candidate;
-                } else {
-                    index = end;
-                }
-            }
-            if chunk == 1 {
-                break;
-            }
-            chunk /= 2;
-        }
-        lines
-    }
-
     /// Handle `tcl-lsp.minimizeDiagnostic`: the smallest document that still
     /// reports a diagnostic.
     ///
@@ -110,26 +57,9 @@ impl Backend {
         let text = doc.text.to_string();
         let dialect = doc.dialect.clone();
         let code = code.to_owned();
-        let value = crate::rt::spawn_blocking(move || {
-            // Nothing to minimise if the document does not report it. Saying
-            // so beats returning the whole document as its own "reproducer".
-            if !Self::reproduces_diagnostic(&text, &dialect, &code) {
-                return None;
-            }
-            let original_lines = text.lines().count();
-            let reduced = Self::reduce_to_minimal(&text, &dialect, &code);
-            let source = format!("{}\n", reduced.join("\n"));
-            Some(serde_json::json!({
-                "code": code,
-                "source": source,
-                "originalLines": original_lines,
-                "reducedLines": reduced.len(),
-                "renamed": false,
-                "reproduces": Self::reproduces_diagnostic(&source, &dialect, &code),
-            }))
-        })
-        .await
-        .unwrap_or(None);
+        let value = crate::rt::spawn_blocking(move || minimize_diagnostic(&text, &dialect, &code))
+            .await
+            .unwrap_or(None);
         Ok(value)
     }
 }

@@ -173,6 +173,13 @@ stay agnostic (`None`) so FP-SH-17's pins hold; committed sources carry
 real shapes (`[list [expr {2**20}] x]` is `List<Numeric, ?>`, and
 `lassign` of an object list types its targets).
 
+Planned (plan item 600): an element type that holds without a list intrep,
+for a result that is a list on a match and the pure empty string otherwise
+(`lsearch -all`). Iterating the empty string runs no body, so `foreach` may
+type its variable from it. Element types also flow through procedure return
+summaries, element-preserving commands (`lrange`, `lreverse`, `lsort`), the
+`lmap` body result and phi joins; each is a registry row, not a hook (#2583).
+
 ### Bignum-exact folding
 
 `TclValue::Big` over

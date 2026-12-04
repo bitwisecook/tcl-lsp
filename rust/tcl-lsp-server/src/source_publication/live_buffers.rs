@@ -93,10 +93,8 @@ impl Backend {
     {
         let admission = self.document_path_admission(uri).await?;
         let view_only = {
-            let mut publication = self.live_publication_gate.lock().await;
-            let generation = self
-                .live_publication_generation
-                .load(std::sync::atomic::Ordering::Acquire);
+            let mut publication = self.session.live_publication.lock().await;
+            let generation = self.session.live_publication.epoch();
             let mut snapshot_drain = None;
             let mut retry =
                 LivePublicationRetry::new(generation, self.live_publication_uri_generation(uri));
@@ -242,10 +240,8 @@ impl Backend {
         index_needs_seed: bool,
     ) -> DocumentSourceResult<bool> {
         let admission = self.document_path_admission(uri).await?;
-        let mut publication = self.live_publication_gate.lock().await;
-        let generation = self
-            .live_publication_generation
-            .load(std::sync::atomic::Ordering::Acquire);
+        let mut publication = self.session.live_publication.lock().await;
+        let generation = self.session.live_publication.epoch();
         let mut snapshot_drain = None;
         let mut retry =
             LivePublicationRetry::new(generation, self.live_publication_uri_generation(uri));
@@ -336,7 +332,7 @@ impl Backend {
                 },
             )?;
             drop(docs);
-            self.live_publication_advanced.notify_waiters();
+            self.session.live_publication.notify_progress();
             return Ok(true);
         }
     }
@@ -400,10 +396,8 @@ impl Backend {
         revision: u64,
     ) -> DocumentSourceResult<bool> {
         let admission = self.document_path_admission(uri).await?;
-        let mut publication = self.live_publication_gate.lock().await;
-        let generation = self
-            .live_publication_generation
-            .load(std::sync::atomic::Ordering::Acquire);
+        let mut publication = self.session.live_publication.lock().await;
+        let generation = self.session.live_publication.epoch();
         let mut snapshot_drain = None;
         let mut retry =
             LivePublicationRetry::new(generation, self.live_publication_uri_generation(uri));
@@ -474,7 +468,7 @@ impl Backend {
             self.mark_live_dialect_publication(&admission, doc)?;
             let orphaned = doc.outside_index();
             drop(docs);
-            self.live_publication_advanced.notify_waiters();
+            self.session.live_publication.notify_progress();
             if orphaned {
                 drop(snapshot_drain);
                 drop(publication);
@@ -504,10 +498,8 @@ impl Backend {
         admission: &DocumentPathAdmission,
     ) -> DocumentSourceResult<bool> {
         admission.check_uri(uri)?;
-        let mut publication = self.live_publication_gate.lock().await;
-        let generation = self
-            .live_publication_generation
-            .load(std::sync::atomic::Ordering::Acquire);
+        let mut publication = self.session.live_publication.lock().await;
+        let generation = self.session.live_publication.epoch();
         let mut retry =
             LivePublicationRetry::new(generation, self.live_publication_uri_generation(uri));
         loop {

@@ -19,11 +19,11 @@
 //! The semantic-token request handlers.
 
 use crate::{
-    Arc, Backend, ConvergenceGuard, RangeConvergenceInputs, RangeSettleOutcome,
-    SemanticTokensDeltaParams, SemanticTokensFullDeltaResult, SemanticTokensParams,
-    SemanticTokensRangeParams, SemanticTokensRangeResult, SemanticTokensResult,
-    coarse_semantic_source_changed, core_semantic_range, jsonrpc, log_range_convergence_settled,
-    range_token_data, readonly_reference_reports,
+    Arc, Backend, RangeConvergenceInputs, RangeSettleOutcome, SemanticTokensDeltaParams,
+    SemanticTokensFullDeltaResult, SemanticTokensParams, SemanticTokensRangeParams,
+    SemanticTokensRangeResult, SemanticTokensResult, coarse_semantic_source_changed,
+    core_semantic_range, jsonrpc, log_range_convergence_settled, range_token_data,
+    readonly_reference_reports,
 };
 use tcl_lsp_navigation::semantic_tokens::range_response;
 
@@ -160,9 +160,7 @@ impl Backend {
             // continuation holds the document and queues a blocking recompute
             // only to ask for the same workspace-wide refresh the pending one
             // will already ask for.
-            if let Some(guard) =
-                ConvergenceGuard::claim(&session.tokens.semantic_tokens_convergence, uri)
-            {
+            if let Some(guard) = session.tokens.claim_convergence(uri) {
                 self.spawn_range_convergence(
                     RangeConvergenceInputs {
                         uri: uri.as_str().to_owned(),

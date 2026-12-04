@@ -110,7 +110,6 @@ items = [
 name = "pull"
 doc = "Reports computed on request: the pull path and the synchronous publish."
 items = [
-    "fn:next_pull_diag_result_id",
     "impl:Backend::project_callback_diagnostics_if..impl:Backend::publish_analyser_diagnostics",
 ]
 

@@ -397,6 +397,8 @@ registry epochs, published packs and watcher records, environment notices,
 settings requests and coalescing, source input updates and retirement,
 tracked factory hover inputs, semantic-token convergence state, and the
 bounded fresh and structure-only analysis cache with sidecar currency.
+It also owns the live publication commit gate, progress notifications,
+invalidation epochs and per-URI currency guards.
 Workspace state retains discovered Tcl installations, configured library
 paths and the scan budget.
 It also owns the dialect defaults, explicit settings and overrides, and
@@ -410,30 +412,36 @@ requests.
 
 The documents crate owns open-buffer state, ordered UTF-16 edit batches,
 checked path admission, canonical file URIs, store-backed publication guards,
-saved snapshot construction and bounded transform receipts. The workspace
-crate owns candidate discovery,
+saved snapshot construction, bounded transform receipts and file-rename input
+snapshots and publication guards over the session locks. The workspace crate
+owns candidate discovery,
 bounded scans, package indexing and search paths, source-graph path resolution,
 watched-file event classification, and SpecTcl pack discovery, loading and
-overlay installation. The diagnostics crate folds diagnostic policy layers,
+overlay installation. The workspace crate also owns the external pack and
+pack-extension registrations and the Studio source lease, admission,
+publication snapshot and confirmation. The diagnostics crate folds diagnostic policy layers,
 captures and revalidates its workspace source inputs, assembles and renders
 reports, formats optimiser rewrite groups, schedules workers and coalesces
-outbound messages. The navigation crate
-answers snapshot and conditional factory hover, projects captured source-view
-definitions and references, and formats full, range and delta semantic tokens.
+outbound messages. It also issues pull result IDs and renders document and
+workspace pull replies from the currently admitted reports. The navigation
+crate answers snapshot and conditional factory hover, projects captured
+source-view definitions and references, computes folding and outlines, and
+formats navigation responses and full, range and delta semantic tokens.
 The commands crate owns typed execute-command routing,
-Tk and Explorer request validation, INI export rendering, registry queries
-and BIG-IP, XC, Explorer and diagram computation.
+Tk and Explorer request validation, INI export rendering, registry queries,
+diagnostic minimisation, and BIG-IP, XC, Explorer and diagram computation.
 Source and version checks still surround those calls. The F5 adapter owns
 model validation, object references and document links.
-The server still admits Studio sources, checks reload currency and publishes
-pack changes. The session owns pack publication and watcher state with the
+The server schedules Studio reloads and diagnostics, checks reload currency
+and publishes pack changes. The session owns pack publication and watcher state with the
 payload type supplied by the host. Navigation's normal dependency tree now
 omits the SpecTcl loader. The transport owns live document publication
 transactions, configuration application and other handlers. The transport still names
 `tcl-lsp-db` across those transactions. Its direct Salsa dependency and
 Salsa source references have moved into the session.
 The session prepares checked analysis input for completeness and runs the
-incomplete-source recovery workers. The documents crate captures configured
+incomplete-source recovery workers. It owns semantic-token refresh coalescing,
+repeat suppression and per-document convergence claims. The documents crate captures configured
 package-provider inputs, retains their inventories, and checks proposal
 source currency. Normal, direct and proposal reports keep their existing
 choice of provider and cache lifetime. The host supplies the folder

@@ -331,7 +331,7 @@ impl Backend {
             |state| (views.iter().all(|view| view.draft.matches_physical_state(state, epoch, factory))
                 && providers.iter().all(|provider| provider.owner.matches_current_state(state, epoch, factory)
                     && provider.source.publication.matches_open_documents(state.open)
-                    && state.uri_generations.get(&provider.source.uri).copied().unwrap_or_default()
+                    && state.uri_generations.generation(&provider.source.uri)
                         == provider.source.publication.uri_generation)).then_some(()),
             |_, ()| {
                 let _publication = self.session.workspace.rehoming_gate.try_lock().ok()?;

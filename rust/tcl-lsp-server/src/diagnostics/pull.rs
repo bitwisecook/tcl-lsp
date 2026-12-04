@@ -36,16 +36,6 @@ use super::command_refinement::{
 use super::package_refinement::refine_workspace_w120;
 use super::{CrossFileCalls, PullRefinementInputs, SourceInheritance};
 
-/// Monotonic `result_id` for the pull-diagnostic cache.  A fresh id each time a
-/// document's diagnostics change lets a client's `previousResultId` be compared
-/// for the `Unchanged` short-circuit.
-pub(in super::super) fn next_pull_diag_result_id() -> String {
-    use std::sync::atomic::{AtomicU64, Ordering};
-    static COUNTER: AtomicU64 = AtomicU64::new(1);
-    let id = COUNTER.fetch_add(1, Ordering::Relaxed);
-    format!("pd-{id}")
-}
-
 impl Backend {
     /// Project callback signature advice for this exact supplied source and
     /// analysis, or `None` when `crossFileResolution` is off. The shared

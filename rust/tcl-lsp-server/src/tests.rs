@@ -17,6 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
+use tcl_lsp_diagnostics::pull::next_pull_diag_result_id;
 
 mod analysis;
 mod code_actions;
@@ -147,7 +148,7 @@ fn test_backend_state_over(
         workspace_trust: Mutex::new(tcl_dialect::model::WorkspaceTrust::default()),
         view_only_schemes: std::sync::Mutex::new(Vec::new()),
         spec_pack_reload: Arc::new(Mutex::new(None)),
-        studio_sources: Mutex::new(studio_source::StudioSources::default()),
+        studio_sources: Mutex::new(StudioSources::default()),
         bigip_version: Mutex::new(None),
         declared_targets: Mutex::new(Vec::new()),
         generic_variable_patterns: Mutex::new(None),
@@ -170,11 +171,6 @@ fn test_backend_state_over(
         warm_task: std::sync::Mutex::new(None),
         watched_file_change_gate: Arc::new(Mutex::new(())),
         disk_publication_gate: Mutex::new(()),
-        live_publication_advanced: Arc::new(tokio::sync::Notify::new()),
-        live_publication_invalidated: Arc::new(tokio::sync::Notify::new()),
-        live_publication_generation: Arc::new(std::sync::atomic::AtomicU64::new(0)),
-        live_publication_uri_generations: std::sync::Mutex::new(HashMap::new()),
-        live_publication_gate: Arc::new(Mutex::new(())),
     }
 }
 

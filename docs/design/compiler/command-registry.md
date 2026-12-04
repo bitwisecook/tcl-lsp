@@ -338,7 +338,7 @@ return_type_hook: Some(ReturnTypeHookId::Lsearch),
 | Hook | Command | What moves |
 |---|---|---|
 | `Regexp` | `regexp` | `-about` is a guaranteed two-element list; `-inline` is *not* the match count, but not a guaranteed list either |
-| `Lsearch` | `lsearch` | `-all` and `-inline` leave the result untypeable; `-subindices` is a guaranteed index path; otherwise an index |
+| `Lsearch` | `lsearch` | `-all` and `-inline` leave the result untypeable (plan item 600 gives `-all` Int elements without a list intrep); `-subindices` is a guaranteed index path; otherwise an index |
 | `Regsub` | `regsub` | the substituted string until a `varName` makes it a replacement count |
 | `Scan` | `scan` | the variable-writing form is a conversion count; the inline form is untypeable |
 | `Pid` | `pid` | bare `pid` is this process's id; the `fileId` form is untypeable |

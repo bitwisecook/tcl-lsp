@@ -25,6 +25,7 @@ use std::ops::ControlFlow;
 use std::sync::Arc;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_ide_nav::references::ReadonlyReferenceCoverage;
+use tcl_lsp_session::live_publication::UriGenerations;
 use tcl_model::input::ResolvedAnalysisInput;
 use tower_lsp_server::ls_types::{Location, Position, Uri};
 
@@ -187,7 +188,7 @@ struct ReadonlySourceState<'a> {
     db: &'a tcl_lsp_db::TclDatabase,
     files: &'a std::collections::HashMap<Uri, tcl_lsp_db::SourceFile>,
     published: &'a std::collections::HashMap<Uri, super::PublishedSourcePath>,
-    uri_generations: &'a std::collections::HashMap<Uri, u64>,
+    uri_generations: &'a UriGenerations<'a>,
 }
 
 struct WorkspaceSymbolPublication<'a> {

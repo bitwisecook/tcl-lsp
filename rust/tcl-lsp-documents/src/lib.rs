@@ -23,6 +23,7 @@
 #![recursion_limit = "256"]
 
 pub mod document_state;
+pub mod file_rename_publication_custody;
 pub mod path_admission;
 pub mod provider_source;
 pub mod transform_receipts;

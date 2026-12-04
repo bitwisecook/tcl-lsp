@@ -39,6 +39,7 @@ use tcl_lsp_session::db_state::DbState;
 use tcl_lsp_session::environment_notice;
 use tcl_lsp_session::positions::{lift_lsp_range, line_col_to_byte_offset};
 use tcl_lsp_session::token_state::TokenState;
+use tcl_lsp_workspace::studio_source::StudioSources;
 use tcl_session::config_ini;
 mod current_diagnostics;
 #[cfg(test)]
@@ -97,7 +98,6 @@ use tcl_ide_edit::file_ops as core_file_ops;
 use tcl_ide_edit::namespace_rename as core_namespace_rename;
 use tcl_ide_edit::rename as core_rename;
 use tcl_ide_edit::rename_safety as core_rename_safety;
-use tcl_ide_f5::bigip as core_bigip;
 use tcl_ide_format::formatting as core_formatting;
 use tcl_ide_model::positions::LspRange as CoreLspRange;
 use tcl_ide_names::namespace_symbol as core_namespace_symbol;
@@ -110,11 +110,6 @@ use tcl_ide_nav::linked_editing_range as core_linked_editing_range;
 use tcl_ide_nav::references as core_references;
 use tcl_ide_nav::type_definition as core_type_definition;
 use tcl_ide_nav::type_hierarchy as core_type_hierarchy;
-use tcl_ide_symbols::document_symbols as core_symbols;
-#[cfg(test)]
-use tcl_ide_symbols::document_symbols::SymbolKind as CoreSymbolKind;
-#[cfg(test)]
-use tcl_ide_symbols::folding::FoldKind;
 use tcl_ide_symbols::selection_range as core_selection_range;
 use tcl_ide_workspace::tcl_install as core_tcl_install;
 use tcl_ide_workspace::workspace_index as core_workspace_index;
@@ -133,35 +128,30 @@ use tower_lsp_server::ls_types::{
     CompletionParams, CompletionResponse, DidChangeConfigurationParams,
     DidChangeTextDocumentParams, DidChangeWatchedFilesParams, DidChangeWorkspaceFoldersParams,
     DidCloseTextDocumentParams, DidOpenTextDocumentParams, DocumentChanges,
-    DocumentDiagnosticParams, DocumentDiagnosticReport, DocumentDiagnosticReportResult,
-    DocumentFormattingParams, DocumentHighlight, DocumentHighlightKind, DocumentHighlightParams,
-    DocumentLink, DocumentLinkParams, DocumentRangeFormattingParams, DocumentSymbol,
-    DocumentSymbolParams, DocumentSymbolResponse, ExecuteCommandParams, FoldingRange,
-    FoldingRangeParams, FullDocumentDiagnosticReport, GotoDefinitionParams, GotoDefinitionResponse,
-    Hover, HoverParams, InitializeParams, InitializeResult, InitializedParams, InlayHint,
-    InlayHintKind, InlayHintLabel, InlayHintParams, LinkedEditingRangeParams, LinkedEditingRanges,
-    Location, MessageType, OneOf, OptionalVersionedTextDocumentIdentifier, Position,
-    PrepareRenameResponse, Range, ReferenceParams, RelatedFullDocumentDiagnosticReport,
-    RelatedUnchangedDocumentDiagnosticReport, RenameFilesParams, RenameParams, SelectionRange,
-    SelectionRangeParams, SemanticTokens as LspSemanticTokens, SemanticTokensDeltaParams,
-    SemanticTokensFullDeltaResult, SemanticTokensParams, SemanticTokensRangeParams,
-    SemanticTokensRangeResult, SemanticTokensResult, ServerInfo, SignatureHelp,
-    SignatureHelpParams, TextDocumentEdit, TextDocumentPositionParams, TextEdit, TypeHierarchyItem,
-    TypeHierarchyPrepareParams, TypeHierarchySubtypesParams, TypeHierarchySupertypesParams,
-    UnchangedDocumentDiagnosticReport, Uri, WillSaveTextDocumentParams, WorkspaceDiagnosticParams,
-    WorkspaceDiagnosticReport, WorkspaceDiagnosticReportResult, WorkspaceDocumentDiagnosticReport,
-    WorkspaceEdit, WorkspaceFullDocumentDiagnosticReport, WorkspaceSymbolParams,
-    WorkspaceSymbolResponse, WorkspaceUnchangedDocumentDiagnosticReport,
+    DocumentDiagnosticParams, DocumentDiagnosticReportResult, DocumentFormattingParams,
+    DocumentHighlight, DocumentHighlightKind, DocumentHighlightParams, DocumentLink,
+    DocumentLinkParams, DocumentRangeFormattingParams, DocumentSymbolParams,
+    DocumentSymbolResponse, ExecuteCommandParams, FoldingRange, FoldingRangeParams,
+    GotoDefinitionParams, GotoDefinitionResponse, Hover, HoverParams, InitializeParams,
+    InitializeResult, InitializedParams, InlayHint, InlayHintKind, InlayHintLabel, InlayHintParams,
+    LinkedEditingRangeParams, LinkedEditingRanges, Location, MessageType, OneOf,
+    OptionalVersionedTextDocumentIdentifier, Position, PrepareRenameResponse, Range,
+    ReferenceParams, RenameFilesParams, RenameParams, SelectionRange, SelectionRangeParams,
+    SemanticTokens as LspSemanticTokens, SemanticTokensDeltaParams, SemanticTokensFullDeltaResult,
+    SemanticTokensParams, SemanticTokensRangeParams, SemanticTokensRangeResult,
+    SemanticTokensResult, ServerInfo, SignatureHelp, SignatureHelpParams, TextDocumentEdit,
+    TextDocumentPositionParams, TextEdit, TypeHierarchyItem, TypeHierarchyPrepareParams,
+    TypeHierarchySubtypesParams, TypeHierarchySupertypesParams, Uri, WillSaveTextDocumentParams,
+    WorkspaceDiagnosticParams, WorkspaceDiagnosticReportResult, WorkspaceEdit,
+    WorkspaceSymbolParams, WorkspaceSymbolResponse,
 };
 #[cfg(test)]
 use tower_lsp_server::ls_types::{
     DidChangeWatchedFilesRegistrationOptions, FileChangeType, FileEvent, FileSystemWatcher,
-    GlobPattern, SymbolKind, WatchKind,
+    GlobPattern, WatchKind,
 };
 #[cfg(test)]
-use tower_lsp_server::ls_types::{
-    FoldingRangeKind, PositionEncodingKind, SemanticTokensFullOptions,
-};
+use tower_lsp_server::ls_types::{PositionEncodingKind, SemanticTokensFullOptions};
 use tower_lsp_server::{Client, LanguageServer};
 
 type DocumentState = tcl_lsp_documents::document_state::DocumentState<OrphanCommandDependencies>;
@@ -215,7 +205,7 @@ use diagnostics::{
     ProducedDiagnosticReport, PullDiagEntry, WorkspaceCommandQueries, compute_base_analysis,
     compute_base_analysis_with_read_cancellations, compute_deep_diagnostic_report,
     compute_deep_diagnostic_report_with_read_cancellations, f5_model_document_report,
-    is_apl_source, next_pull_diag_result_id,
+    is_apl_source,
 };
 #[cfg(test)]
 use diagnostics::{CLOSED_DIAG_BADGE_CAP, DiagnosticPublishOutcome, deep_provider_completion};
@@ -239,7 +229,7 @@ use documents::{
 };
 use documents::{
     DocumentPathAdmission, DocumentPublication, DocumentSourceResult, DocumentSourceUnavailable,
-    DocumentsGuard, SavedSourceBytes,
+    SavedSourceBytes,
 };
 #[cfg(not(target_family = "wasm"))]
 #[cfg(test)]
@@ -253,33 +243,25 @@ use navigation::{
 };
 #[cfg(test)]
 use protocol::rename_file_operation_options;
+#[cfg(test)]
+use protocol::semantic_tokens_capability;
 use protocol::{
     build_server_capabilities, client_lacks_utf16_support, client_supports_message_action_items,
     client_supports_pull_diagnostics, client_supports_relative_watch_patterns,
-    client_supports_show_document, lift_completion_item, lift_document_symbol, lift_folding_range,
-    lift_hover, lift_signature_help, materialise_selection_range, negotiate_position_encoding,
-    position_within_line,
+    client_supports_show_document, negotiate_position_encoding,
 };
-#[cfg(test)]
-use protocol::{lift_symbol_kind, semantic_tokens_capability};
 use rename::{OriginalDocumentSnapshot, client_supports_conditional_rename};
 #[cfg(test)]
 use rename::{
     annotated_conditional_variable_edit, coalesce_conditional_variable_edits,
     describe_variable_collision,
 };
-use semantic_tokens::{
-    ConvergenceGuard, EnrichedRefreshAsked, RangeConvergenceInputs, RangeSettleOutcome,
-    SemanticTokensCache, coarse_semantic_source_changed, core_semantic_range,
-    log_range_convergence_settled, range_token_data,
-};
 #[cfg(test)]
+use semantic_tokens::FullSettleOutcome;
 use semantic_tokens::{
-    EnrichedDelivery, FullSettleOutcome, SEMANTIC_TOKENS_REFRESH_DEBOUNCE,
-    describe_refresh_reasons, refresh_if_coalesced,
+    RangeConvergenceInputs, RangeSettleOutcome, coarse_semantic_source_changed,
+    core_semantic_range, log_range_convergence_settled, range_token_data,
 };
-#[cfg(test)]
-use semantic_tokens::{SemanticTokensRefreshCtx, SemanticTokensRefreshReason};
 use source_publication::{
     AdmittedDiskBatch, DiskRemovalPolicy, PublishedSourcePath, PublishedSourcePaths,
 };
@@ -295,6 +277,7 @@ use tcl_lsp_session::setting_parsers::{
     BigipVersionSetting, collapse_inlay_alias, normalize_config_payload, parse_bigip_version,
     read_ini_layer, settings_environment_kind_enabled, settings_non_ascii_mode,
 };
+use tcl_lsp_session::token_state::{EnrichedRefreshAsked, SemanticTokensCache};
 use tcl_lsp_session::tracked_locks;
 use tcl_lsp_session::{Session, positions::lift_span};
 use tcl_lsp_workspace::source_graph::new_workspace_index;
@@ -459,7 +442,7 @@ pub struct BackendState {
     /// nothing on the common path: reloads are workspace-scoped, not per-edit.
     spec_pack_reload: Arc<Mutex<Option<PackConfigurationPublication>>>,
     /// Active Studio publications belong to this Backend, never to a directory.
-    studio_sources: Mutex<studio_source::StudioSources>,
+    studio_sources: Mutex<StudioSources>,
     /// `tclLsp.bigipVersion` — the session's target BIG-IP release for the
     /// keyed library-version axis (`None` = the oldest-supported default).
     bigip_version: Mutex<Option<String>>,
@@ -536,8 +519,8 @@ pub struct BackendState {
     /// collections and renders every diagnostic twice.  Editors that
     /// only understand push (no pull capability) keep receiving the push.
     client_supports_pull_diagnostics: std::sync::atomic::AtomicBool,
-    /// Snapshot of [`client_supports_relative_watch_patterns`], read by
-    /// [`Backend::refresh_external_pack_watchers`] long after `initialize`.
+    /// Snapshot of [`client_supports_relative_watch_patterns`] used when
+    /// refreshing external pack watchers after `initialize`.
     client_supports_relative_watch_patterns: std::sync::atomic::AtomicBool,
     conditional_variable_rename_supported: std::sync::atomic::AtomicBool,
     /// Per-URI memo of [`Backend::analyse_with_workspace_classes`] — the
@@ -570,25 +553,6 @@ pub struct BackendState {
     /// publish before an older captured replacement resumes and overwrites it;
     /// this gate is disk-only and never delays editor-buffer publication.
     disk_publication_gate: Mutex<()>,
-    /// Wakes requests waiting for either tier of the matching open document's
-    /// deferred publication. `DocumentState::publication` is the condition;
-    /// this notify supplies only the race-free wakeup edge.
-    live_publication_advanced: Arc<tokio::sync::Notify>,
-    /// Cancels a deferred publisher's periodic wait in a contended lock queue
-    /// when any authoritative live-document identity changes. The generation
-    /// distinguishes a publisher's own preceding invalidation from a newer
-    /// one; the notify supplies the wakeup edge only.
-    live_publication_invalidated: Arc<tokio::sync::Notify>,
-    live_publication_generation: Arc<std::sync::atomic::AtomicU64>,
-    /// Per-URI invalidation generations let a publisher distinguish its own
-    /// obsolescence from an unrelated global wake without acquiring the
-    /// contended document map it may currently be queued behind.
-    live_publication_uri_generations: std::sync::Mutex<HashMap<Uri, u64>>,
-    /// Serialises the deferred source/index commits after document-sync turns
-    /// have been released. This preserves edit order without making the gate a
-    /// request barrier or retaining the document map while Salsa cancels old
-    /// snapshots.
-    live_publication_gate: Arc<Mutex<()>>,
 }
 
 impl std::fmt::Debug for Backend {
@@ -708,7 +672,7 @@ impl Backend {
             workspace_trust: Mutex::new(tcl_dialect::model::WorkspaceTrust::default()),
             view_only_schemes: std::sync::Mutex::new(Vec::new()),
             spec_pack_reload: Arc::new(Mutex::new(None)),
-            studio_sources: Mutex::new(studio_source::StudioSources::default()),
+            studio_sources: Mutex::new(StudioSources::default()),
             bigip_version: Mutex::new(None),
             declared_targets: Mutex::new(Vec::new()),
             generic_variable_patterns: Mutex::new(None),
@@ -731,11 +695,6 @@ impl Backend {
             warm_task: std::sync::Mutex::new(None),
             watched_file_change_gate: Arc::new(Mutex::new(())),
             disk_publication_gate: Mutex::new(()),
-            live_publication_advanced: Arc::new(tokio::sync::Notify::new()),
-            live_publication_invalidated: Arc::new(tokio::sync::Notify::new()),
-            live_publication_generation: Arc::new(std::sync::atomic::AtomicU64::new(0)),
-            live_publication_uri_generations: std::sync::Mutex::new(HashMap::new()),
-            live_publication_gate: Arc::new(Mutex::new(())),
         })
     }
 }

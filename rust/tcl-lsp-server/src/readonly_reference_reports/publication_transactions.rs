@@ -96,12 +96,7 @@ impl Backend {
             (!saved_sources.is_empty()).then_some(saved_sources.as_slice()),
             |state| {
                 (revision.is_current(state.db)
-                    && state
-                        .uri_generations
-                        .get(caller_uri)
-                        .copied()
-                        .unwrap_or_default()
-                        == caller_generation
+                    && state.uri_generations.generation(caller_uri) == caller_generation
                     && state.open.get(caller_uri).is_none_or(|current| {
                         current.revision == caller.revision
                             && current.raw() == caller.raw()
@@ -250,10 +245,7 @@ impl Backend {
             .source_path_admissions
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        let uri_generations = self
-            .live_publication_uri_generations
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let uri_generations = self.session.live_publication.uri_generations();
         if !(self.diag_inputs_epoch() == inputs_epoch && *generation == factory_generation) {
             diagnostic.record("lease.epoch_or_factory", &[]);
             return Ok(ReadonlyTransaction::CurrencyRefused);

@@ -138,7 +138,8 @@ rust/tcl-lsp-session/src/edit_order.rs	analysis-memo	EditOrder:Mutex	-	1
 rust/tcl-lsp-server/src/documents/per_uri_caches.rs	analysis-memo	PerUriCaches:Mutex	-	2
 rust/tcl-lsp-session/src/document_store.rs	analysis-memo	DocumentStore:Mutex	-	1
 rust/tcl-lsp-session/src/environment_notice.rs	analysis-memo	EnvironmentNotice:Mutex	-	1
-rust/tcl-lsp-server/src/lib.rs	analysis-memo	BackendState:Mutex	-	9
+rust/tcl-lsp-server/src/lib.rs	analysis-memo	BackendState:Mutex	-	8
+rust/tcl-lsp-session/src/live_publication.rs	analysis-memo	LivePublication:Mutex	-	1
 rust/tcl-lsp-session/src/workspace_state.rs	analysis-memo	WorkspaceState:OnceLock	-	1
 rust/tcl-lsp-documents/src/provider_source.rs	analysis-memo	ConfiguredProviderSources:Mutex	-	1
 rust/tcl-lsp-documents/src/provider_source.rs	analysis-memo	ProviderDialectSources:Mutex	-	2

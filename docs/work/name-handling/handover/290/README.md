@@ -531,3 +531,65 @@ original source views. The transport retains source admission, fallback
 and the final source and index checks before it returns locations. It
 supplies the partial definition groups lazily, preserving the original
 order of checks.
+
+On 4 December 2026, workspace Clippy passed with warnings denied at
+`e71623e9d`, and all 50 `make xtask-gates` checks passed with no newly
+failing gates. The crate-layer generator left `deny.toml` byte-identical
+with 359 crates, 320 generated bans and 48 exceptions. The checkpoint
+is on `work`. Its native integration comparison uses pinned Tclsh and
+Jim plus both runtimes built from the checkpoint.
+
+The hosted `e71623e9d` gate check also passed all 50 gates and produced the
+same `deny.toml`. The database suite completed with 164 passes and 47
+failing names, identical to `2e1941cd`, `1a63110b` and both earlier 290
+checkpoints. All three previously ignored cases retained their status.
+Core completed with 4,223 passes and 1,017 failing names, identical to
+`1a63110b` and both prior 290 checkpoints. The ordinary `core_units` stack
+overflowed as in item 598. The complete 16 MiB retry ran the entire target.
+Against `2e1941cd`, the added 20 failures and one clearance agree with the
+earlier comparison.
+The hosted server suite completed with 243 passes and 37 failing names.
+Against `2e1941cd` it adds the workspace autoload shadowing case in item 601
+and clears four names. Against `1a63110b` it adds that case and the existing
+pack configuration member case in items 556 and 561, and clears two names.
+Its failing set adds nothing against the preceding hosted `99d5c1c0` run and
+clears five names, including the cases in items 604 and 605. The hosted
+protocol check passed 37 cases and the focused advertisement, refusal,
+scheduling and workspace graph checks.
+[Hosted verification](https://github.com/bitwisecook/tcl-lsp/actions/runs/47342708606)
+
+The workspace crate now constructs and updates the external SpecTcl and
+pack-extension watchers. The host provides the current capability and
+canonical URI adapter under the existing reload guard. The session owns
+the 50 ms semantic-token refresh scheduler, duplicate refresh suppression
+and per-URI convergence claims. The server still computes token data and
+checks whether the result can be published.
+
+The documents crate captures file-rename input epochs and holds the
+analyser, class-factory and document guards while the host checks and applies
+the current source and index. On contention it waits for the contested lock
+alone and yields before retrying. Conditional variable rename uses the same
+guards. The diagnostics crate now issues result IDs and formats document and
+workspace pull responses. The host supplies the current reports with the
+version taken from the retained source.
+
+Navigation computes folding and outlines from sources admitted by the host,
+and renders completion, hover, signature help, and selection ranges. The
+documents still pass through the existing database and direct-analysis
+fallbacks. The four moved renderer tests exercise the navigation crate's
+public responses. Cargo regenerated the three lockfiles. The locked target
+trees at `4308c67fd` retain 463 native, 238 browser and 231 WASI transport
+dependencies. The native navigation crate has 177 dependencies and omits
+the SpecTcl loader.
+
+The session also clamps UTF-16 request positions for completion, navigation
+and code actions. The commands crate owns diagnostic minimisation, including
+the original analyser check and reduction budget. The host still admits the
+document and schedules the worker.
+
+Workspace now admits Studio lease requests and owns the saved-source
+snapshot, retirement and confirmation. The host still orders the reload and
+diagnostic reschedule between the request and its reply. The session owns the
+live publication gate, progress notification, invalidation generations and
+fair wait cancellation. Source publication retains the same commit lock order,
+and navigation and rename still hold URI generations through final publication.

@@ -17,6 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! Source-associated completion of the existing push diagnostic pipeline.
 
+use tcl_lsp_diagnostics::pull::PullDiagnosticReport;
 use tcl_lsp_session::db_state::DatabaseRevision;
 
 use super::{
@@ -95,14 +96,11 @@ struct DiagnosticReportExpectation {
 /// A validated report for its retained direct-query or acknowledged publisher purpose.
 /// Optional version is retained source data, never filled from a later buffer.
 pub(super) struct PublishedDiagnosticReport {
-    pub(super) uri: Uri,
-    pub(super) version: Option<i32>,
+    pub(super) wire: PullDiagnosticReport,
     source: Arc<str>,
     dialect: String,
     revision: u64,
     inputs_epoch: u64,
-    pub(super) result_id: String,
-    pub(super) diagnostics: Vec<tower_lsp_server::ls_types::Diagnostic>,
     suppression: Option<DiagnosticSuppression>,
 }
 
@@ -350,14 +348,14 @@ impl Backend {
                     .expect("one requested source yields one report");
                 let suppression = report.suppression;
                 let report = CurrentDiagnosticReport {
-                    uri: report.uri,
+                    uri: report.wire.uri,
                     version: expected.version,
                     source: report.source.to_string(),
                     dialect_id: report.dialect.clone(),
                     revision: report.revision.to_string(),
                     inputs_epoch: report.inputs_epoch.to_string(),
-                    result_id: report.result_id,
-                    diagnostics: report.diagnostics,
+                    result_id: report.wire.result_id,
+                    diagnostics: report.wire.diagnostics,
                 };
                 Ok(match suppression {
                     Some(reason) => CurrentDiagnostics::Suppressed { reason, report },

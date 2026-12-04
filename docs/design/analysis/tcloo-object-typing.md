@@ -142,7 +142,9 @@ The categories still open, in corpus-impact order:
    named-object commands.
 2. **Cross-file object provenance** — a workspace union of the handle and
    collection maps, mirroring `project_class_index`, for the cross-file
-   half of `param` / `unbound`.
+   half of `param` / `unbound`. Superseded for named instances by plan item
+   606: a named instance is a command, so the workspace command owner already
+   carries it across files.
 3. **Method return-type summaries** — `set x [$typed m]` / `[my m]` where
    `m` returns an object.
 4. **Signature stubs and explicit abstention** — deflating the

@@ -31,7 +31,7 @@ pub type SemanticTokensCache = Arc<Mutex<HashMap<Uri, (String, Vec<u32>)>>>;
 pub type EnrichedRefreshAsked = Arc<Mutex<HashMap<Uri, u64>>>;
 
 /// Pending convergence requests and their coalescing flags by URI.
-pub type ConvergenceInFlight = Arc<std::sync::Mutex<HashMap<Uri, bool>>>;
+pub(crate) type ConvergenceInFlight = Arc<std::sync::Mutex<HashMap<Uri, bool>>>;
 
 /// Token results, convergence claims and refresh accounting for one session.
 #[derive(Default)]
@@ -58,7 +58,7 @@ pub struct TokenState {
     pub semantic_tokens_refresh_asked: EnrichedRefreshAsked,
 
     /// Set while a debounced `workspace/semanticTokens/refresh` fire is
-    /// scheduled (see `SemanticTokensRefreshCtx::request_refresh_coalesced`).
+    /// scheduled (see [`crate::token_refresh::SemanticTokensRefreshCtx::request_refresh_coalesced`]).
     /// The refresh carries no data — a client that receives it simply
     /// re-pulls current tokens for every document it has open — so any
     /// number of enriched results landing while a fire is already scheduled
@@ -68,13 +68,13 @@ pub struct TokenState {
     /// each fire their own workspace-wide refresh, and a client that does
     /// not coalesce them itself (`VS Code` does; eglot may not) would re-pull
     /// every open document once per refresh.
-    pub semantic_tokens_refresh_pending: Arc<std::sync::atomic::AtomicU8>,
+    pub(crate) semantic_tokens_refresh_pending: Arc<std::sync::atomic::AtomicU8>,
 
     /// URIs with a detached semantic-token convergence continuation in flight.
     /// `semantic_tokens_refresh_pending` above coalesces the resulting
     /// *notification*; this bounds the **work**, which is what holds a document
     /// copy and a queued blocking job.  Shared by the `range` and `full` timeout
     /// paths, since both settle into the same workspace-scoped refresh — see
-    /// `ConvergenceGuard`.
-    pub semantic_tokens_convergence: ConvergenceInFlight,
+    /// [`crate::token_refresh::ConvergenceGuard`].
+    pub(crate) semantic_tokens_convergence: ConvergenceInFlight,
 }

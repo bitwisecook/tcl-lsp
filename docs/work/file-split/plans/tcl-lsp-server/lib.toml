@@ -157,7 +157,6 @@ items = [
     "const:DIAGNOSTICS_FAST_TIER_MIN_LINES",
     "const:CLOSED_DIAG_BADGE_CAP",
     "enum:DiagCurrency..struct:PullDiagEntry",
-    "fn:next_pull_diag_result_id",
     "struct:DiagSlot..fn:sync_evaluator_epoch",
     "fn:compute_base_analysis..fn:stable_diagnostics_generation",
     "fn:spawn_diagnostics_worker",
@@ -240,7 +239,7 @@ items = [
     "impl:Backend::refresh_stale_complete_host_inventory_for_rename..impl:Backend::workspace_source_plan_is_current",
     "impl:Backend::rename_attempt",
     "impl:Backend::lift_local_rename_edits..impl:Backend::guarded_rename_source_tiers",
-    "struct:FileRenameInputSnapshot..type:HeldFileRename",
+    "struct:FileRenameSourcePublication..type:HeldFileRename",
     "impl:Backend::file_rename_paths..impl:Backend::file_rename_workspace_edit",
     "impl:Backend::conditional_variable_prepare_tier..impl:Backend::ordinary_rename_edit",
     "fn:original_command_rename_refusal_error..fn:merge_span_edits",
@@ -281,14 +280,12 @@ items = ["impl:LanguageServer for Backend"]
 
 [[module]]
 name = "protocol"
-doc = "The wire: capability negotiation, bounded client requests and lifts into LSP types."
+doc = "The wire: capability negotiation, request plumbing and positions."
 items = [
     "const:CLIENT_REQUEST_TIMEOUT..fn:bounded_client_request_with_timeout",
-    "fn:lift_completion_kind..fn:line_col_to_byte_offset_indexed",
     "fn:lift_lsp_range",
     "fn:lift_bigip_range",
     "fn:lsp_severity",
     "fn:lift_span",
     "fn:negotiate_position_encoding..fn:semantic_tokens_capability",
-    "fn:lift_parameter_information..fn:lift_folding_range",
 ]

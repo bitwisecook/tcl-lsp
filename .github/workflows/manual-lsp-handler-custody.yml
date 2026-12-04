@@ -7,14 +7,22 @@ on:
       - .github/workflows/manual-lsp-handler-custody.yml
       - deny.toml
       - rust/tcl-lsp-commands/src/document_views.rs
+      - rust/tcl-lsp-commands/src/minimize_diagnostic.rs
+      - rust/tcl-lsp-diagnostics/src/pull.rs
       - rust/tcl-lsp-diagnostics/src/workspace_diagnostic_sources.rs
+      - rust/tcl-lsp-documents/src/file_rename_publication_custody.rs
       - rust/tcl-lsp-documents/src/path_admission.rs
+      - rust/tcl-lsp-navigation/src/document_features.rs
       - rust/tcl-lsp-session/src/db_state.rs
       - rust/tcl-lsp-session/src/dialect_state.rs
       - rust/tcl-lsp-session/src/fresh_analysis_cache.rs
+      - rust/tcl-lsp-session/src/live_publication.rs
       - rust/tcl-lsp-session/src/setting_parsers.rs
       - rust/tcl-lsp-session/src/source_inputs.rs
+      - rust/tcl-lsp-session/src/token_refresh.rs
       - rust/tcl-lsp-session/src/workspace_state.rs
+      - rust/tcl-lsp-workspace/src/pack_registrations.rs
+      - rust/tcl-lsp-workspace/src/studio_source.rs
       - rust/xtask/src/semantic_ownership/source.rs
       - rust/xtask/src/util.rs
 
@@ -91,6 +99,7 @@ jobs:
             --test workspace_paths_public --test diagnostics_package_public \
             --test workspace_watched_public --test workspace_project_public \
             --test commands_public --test workspace_diagnostics_source_public \
+            --test provider_studio_public \
             2>&1 | tee "$RUNNER_TEMP/handler-test/protocol.log"
       - name: Check execute-command advertisement and unsupported names
         if: always()
@@ -115,6 +124,34 @@ jobs:
           source scripts/dev/agent-build-env.sh
           cargo test --locked -p tcl-lsp-workspace --lib source_graph \
             2>&1 | tee "$RUNNER_TEMP/handler-test/workspace-source-graph.log"
+      - name: Check navigation response contracts
+        if: always()
+        run: |
+          set -euo pipefail
+          source scripts/dev/agent-build-env.sh
+          cargo test --locked -p tcl-lsp-navigation --test responses \
+            2>&1 | tee "$RUNNER_TEMP/handler-test/navigation-responses.log"
+      - name: Check semantic-token refresh through the client
+        if: always()
+        run: |
+          set -euo pipefail
+          source scripts/dev/agent-build-env.sh
+          cargo test --locked -p tcl-lsp-server --lib tests::semantic_tokens \
+            2>&1 | tee "$RUNNER_TEMP/handler-test/semantic-tokens.log"
+      - name: Check diagnostic minimisation through execute-command
+        if: always()
+        run: |
+          set -euo pipefail
+          source scripts/dev/agent-build-env.sh
+          cargo test --locked -p tcl-lsp-server --test e2e minimize_diagnostic \
+            2>&1 | tee "$RUNNER_TEMP/handler-test/minimize-diagnostic.log"
+      - name: Check live document publication under contention
+        if: always()
+        run: |
+          set -euo pipefail
+          source scripts/dev/agent-build-env.sh
+          cargo test --locked -p tcl-lsp-server --lib tests::source_publication \
+            2>&1 | tee "$RUNNER_TEMP/handler-test/source-publication.log"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

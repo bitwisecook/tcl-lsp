@@ -21,15 +21,20 @@
 use crate::{
     Arc, Backend, CompletionItem, CompletionParams, CompletionResponse, CoreLspRange,
     DocumentFormattingParams, DocumentLink, DocumentLinkParams, DocumentRangeFormattingParams,
-    DocumentSymbol, DocumentSymbolParams, DocumentSymbolResponse, FoldingRange, FoldingRangeParams,
-    InlayHint, InlayHintKind, InlayHintLabel, InlayHintParams, Position, Range, TextEdit, Uri,
-    core_bigip, core_completion, core_document_links, core_formatting, core_inlay_hints,
-    core_symbols, formatter_config_from, jsonrpc, lift_completion_item, lift_document_symbol,
-    lift_folding_range, lift_lsp_range, position_within_line,
+    DocumentSymbolParams, DocumentSymbolResponse, FoldingRange, FoldingRangeParams, InlayHint,
+    InlayHintKind, InlayHintLabel, InlayHintParams, Position, Range, TextEdit, Uri,
+    core_completion, core_document_links, core_formatting, core_inlay_hints, formatter_config_from,
+    jsonrpc, lift_lsp_range,
 };
 use std::str::FromStr;
 use tcl_ide_names::call_resolution::{CallResolution, ProgramExports};
+use tcl_lsp_navigation::document_features::{
+    DocumentSymbolInput, FoldingInput, compute_document_symbols, compute_folding_ranges,
+    document_symbol_response, folding_response,
+};
+use tcl_lsp_navigation::responses::lift_completion_item;
 use tcl_lsp_session::document_path::DocumentPath as _;
+use tcl_lsp_session::positions::position_within_line;
 
 impl Backend {
     pub(crate) async fn serve_folding_range(
@@ -40,32 +45,18 @@ impl Backend {
             .feature_enabled("folding", &params.text_document.uri)
             .await
         {
-            // `None`, never `Some([])` — and the same holds for every other
-            // return path below.  An *empty* folding result is
-            // not neutral in VS Code: its sticky-scroll model provider treats
-            // the folding candidate as valid whenever the model is non-null,
-            // so an authoritative empty list is accepted as a valid, terminal
-            // sticky model and the chain never falls through to the
-            // indentation model — sticky scroll stays permanently blank for
-            // the whole session.  `None` is the only result that both lets
-            // the folding UI fall back to built-in indentation folding and
-            // lets sticky scroll fall through to its indentation model.
             return Ok(None);
         }
         let Some(doc) = self.read_local_document(&params.text_document.uri).await? else {
             return Ok(None);
         };
-        // BIG-IP config documents fold on their stanza tree rather than the
-        // Tcl brace walk (which, on non-Tcl config text, finds only comment
-        // blocks and leaves every stanza unfoldable) — the folding twin of
-        // the outline split in `document_symbol`.
         let bigip = Self::is_bigip_dialect(&doc.dialect);
         let ranges = if bigip {
             let text = doc.text.clone();
             // Pure-CPU tokenise/segment work; run on a worker so a parser
             // panic is contained as a JSON-RPC error rather than unwinding
             // the event loop (defence in depth).
-            crate::rt::spawn_blocking(move || core_bigip::folding_ranges(&text))
+            crate::rt::spawn_blocking(move || compute_folding_ranges(FoldingInput::BigIp(&text)))
                 .await
                 .map_err(|err| jsonrpc::Error {
                     code: jsonrpc::ErrorCode::InternalError,
@@ -93,7 +84,10 @@ impl Backend {
                 )
                 .await?;
             crate::rt::spawn_blocking(move || {
-                tcl_ide_symbols::folding::folding_ranges_with_analysis(&doc.text, &analysis)
+                compute_folding_ranges(FoldingInput::Tcl {
+                    source: &doc.text,
+                    analysis: &analysis,
+                })
             })
             .await
             .map_err(|err| jsonrpc::Error {
@@ -102,10 +96,7 @@ impl Backend {
                 data: None,
             })?
         };
-        if ranges.is_empty() {
-            return Ok(None);
-        }
-        Ok(Some(ranges.into_iter().map(lift_folding_range).collect()))
+        Ok(folding_response(ranges))
     }
 
     pub(crate) async fn serve_document_symbol(
@@ -121,22 +112,17 @@ impl Backend {
         let Some(doc) = self.read_local_document(&params.text_document.uri).await? else {
             return Ok(None);
         };
-        // BIG-IP config documents get a `module → kind → object` outline
-        // built from their stanza tree rather than the Tcl scope walk
-        // (which would find nothing in non-Tcl config text). Nameless
-        // singletons fall back to their kind label so no outline symbol
-        // ever carries an empty `name`.
-        // The two compute branches run pure-CPU on a worker so a parser
-        // panic is contained as a JSON-RPC error.
         let symbols = if Self::is_bigip_dialect(&doc.dialect) {
             let text = doc.text.clone();
-            crate::rt::spawn_blocking(move || core_bigip::document_symbols(&text))
-                .await
-                .map_err(|err| jsonrpc::Error {
-                    code: jsonrpc::ErrorCode::InternalError,
-                    message: format!("document_symbol worker panicked: {err}").into(),
-                    data: None,
-                })?
+            crate::rt::spawn_blocking(move || {
+                compute_document_symbols(DocumentSymbolInput::BigIp(&text))
+            })
+            .await
+            .map_err(|err| jsonrpc::Error {
+                code: jsonrpc::ErrorCode::InternalError,
+                message: format!("document_symbol worker panicked: {err}").into(),
+                data: None,
+            })?
         } else {
             // Resolve the declaration-vs-script route from the same current
             // document analysis that owns its workspace registry and lexer
@@ -154,7 +140,10 @@ impl Backend {
                 &text, &analysis,
             ) {
                 crate::rt::spawn_blocking(move || {
-                    core_symbols::declaration_symbols_from_analysis(&text, &analysis)
+                    compute_document_symbols(DocumentSymbolInput::Declaration {
+                        source: &text,
+                        analysis: &analysis,
+                    })
                 })
                 .await
                 .map_err(|err| jsonrpc::Error {
@@ -174,7 +163,10 @@ impl Backend {
             } else {
                 // The direct analysis is current and complete for this request.
                 crate::rt::spawn_blocking(move || {
-                    core_symbols::document_symbols_from_analysis(&text, &analysis)
+                    compute_document_symbols(DocumentSymbolInput::Tcl {
+                        source: &text,
+                        analysis: &analysis,
+                    })
                 })
                 .await
                 .map_err(|err| jsonrpc::Error {
@@ -184,8 +176,7 @@ impl Backend {
                 })?
             }
         };
-        let lifted: Vec<DocumentSymbol> = symbols.into_iter().map(lift_document_symbol).collect();
-        Ok(Some(DocumentSymbolResponse::Nested(lifted)))
+        Ok(Some(document_symbol_response(symbols)))
     }
 
     pub(crate) async fn serve_completion(

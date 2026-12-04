@@ -30,12 +30,13 @@ use crate::{
     TypeHierarchyPrepareParams, TypeHierarchySubtypesParams, TypeHierarchySupertypesParams, Uri,
     core_declaration, core_implementation, core_linked_editing_range, core_references,
     core_selection_range, core_sig, core_type_definition, core_type_hierarchy, dedup_locations,
-    implementation_inventory, jsonrpc, lift_hover, lift_lsp_range, lift_signature_help,
-    materialise_selection_range, position_is_command_head, position_within_line,
+    implementation_inventory, jsonrpc, lift_lsp_range, position_is_command_head,
     type_definition_locations,
 };
 use std::str::FromStr;
 use tcl_ide_names::call_resolution::{CallResolution, ProgramExports};
+use tcl_lsp_navigation::responses::{lift_hover, lift_signature_help, materialise_selection_range};
+use tcl_lsp_session::positions::position_within_line;
 
 impl Backend {
     pub(crate) async fn serve_goto_definition(

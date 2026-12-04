@@ -18,13 +18,11 @@
 
 //! The pull-diagnostics request handlers.
 
+use tcl_lsp_diagnostics::pull;
+
 use crate::{
-    Backend, DocumentDiagnosticParams, DocumentDiagnosticReport, DocumentDiagnosticReportResult,
-    FullDocumentDiagnosticReport, HashMap, RelatedFullDocumentDiagnosticReport,
-    RelatedUnchangedDocumentDiagnosticReport, UnchangedDocumentDiagnosticReport, Uri,
-    WorkspaceDiagnosticParams, WorkspaceDiagnosticReport, WorkspaceDiagnosticReportResult,
-    WorkspaceDocumentDiagnosticReport, WorkspaceFullDocumentDiagnosticReport,
-    WorkspaceUnchangedDocumentDiagnosticReport, jsonrpc,
+    Backend, DocumentDiagnosticParams, DocumentDiagnosticReportResult, WorkspaceDiagnosticParams,
+    WorkspaceDiagnosticReportResult, jsonrpc,
 };
 
 impl Backend {
@@ -32,26 +30,12 @@ impl Backend {
         &self,
         params: DocumentDiagnosticParams,
     ) -> jsonrpc::Result<DocumentDiagnosticReportResult> {
-        let uri = params.text_document.uri;
-        let report = self.ensure_current_diagnostic_report(&uri).await?;
-        if params.previous_result_id.as_deref() == Some(report.result_id.as_str()) {
-            return Ok(DocumentDiagnosticReportResult::Report(
-                DocumentDiagnosticReport::Unchanged(RelatedUnchangedDocumentDiagnosticReport {
-                    related_documents: None,
-                    unchanged_document_diagnostic_report: UnchangedDocumentDiagnosticReport {
-                        result_id: report.result_id,
-                    },
-                }),
-            ));
-        }
-        Ok(DocumentDiagnosticReportResult::Report(
-            DocumentDiagnosticReport::Full(RelatedFullDocumentDiagnosticReport {
-                related_documents: None,
-                full_document_diagnostic_report: FullDocumentDiagnosticReport {
-                    result_id: Some(report.result_id),
-                    items: report.diagnostics,
-                },
-            }),
+        let report = self
+            .ensure_current_diagnostic_report(&params.text_document.uri)
+            .await?;
+        Ok(pull::document_report(
+            report.wire,
+            params.previous_result_id.as_deref(),
         ))
     }
 
@@ -59,11 +43,6 @@ impl Backend {
         &self,
         params: WorkspaceDiagnosticParams,
     ) -> jsonrpc::Result<WorkspaceDiagnosticReportResult> {
-        let previous: HashMap<Uri, String> = params
-            .previous_result_ids
-            .into_iter()
-            .map(|p| (p.uri, p.value))
-            .collect();
         // The cache key set identifies requested participants, not completion.
         // Each payload must reborrow its own acknowledged original publisher.
         let uris = self
@@ -82,36 +61,9 @@ impl Backend {
             .map_err(Self::diagnostic_report_unavailable)?;
         // No await separates the jointly current source/input snapshot from
         // wire projection. Versions belong to those actual original reports.
-        let items = reports
-            .into_iter()
-            .map(|report| {
-                let uri = report.uri;
-                let version = report.version.map(i64::from);
-                if previous.get(&uri).map(String::as_str) == Some(report.result_id.as_str()) {
-                    WorkspaceDocumentDiagnosticReport::Unchanged(
-                        WorkspaceUnchangedDocumentDiagnosticReport {
-                            uri,
-                            version,
-                            unchanged_document_diagnostic_report:
-                                UnchangedDocumentDiagnosticReport {
-                                    result_id: report.result_id,
-                                },
-                        },
-                    )
-                } else {
-                    WorkspaceDocumentDiagnosticReport::Full(WorkspaceFullDocumentDiagnosticReport {
-                        uri,
-                        version,
-                        full_document_diagnostic_report: FullDocumentDiagnosticReport {
-                            result_id: Some(report.result_id),
-                            items: report.diagnostics,
-                        },
-                    })
-                }
-            })
-            .collect();
-        Ok(WorkspaceDiagnosticReportResult::Report(
-            WorkspaceDiagnosticReport { items },
+        Ok(pull::workspace_report(
+            params,
+            reports.into_iter().map(|report| report.wire),
         ))
     }
 }

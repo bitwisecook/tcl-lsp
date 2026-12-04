@@ -2677,9 +2677,9 @@ unavailable rather than complete empty coverage. The Source-only field origin
 is terminal for the existing Authored/Loaded/Native-derived admission guards.
 
 
-Studio overrides use a Backend-owned active-source lease, not a path-name
-inverse for live-session identity. The independently issued transport allocation
-selects only that Backend's retained lease. Original source-provider admission,
+Studio overrides use an active-source lease retained by the workspace crate
+for the Backend. The independently issued transport allocation selects only
+that Backend's retained lease. Original source-provider admission,
 exact saved UTF-8 image and published revision remain separate obligations.
 The actual reload carries those receipts through its final ledger-generation
 and provider/saved-source reborrow before hook/Registry/Salsa publication and

@@ -62,7 +62,7 @@ impl Backend {
             if attempt != 0 {
                 let _ = crate::rt::timeout(
                     readonly_reference_reports::source_views::SOURCE_VIEW_CONTENTION_BACKOFF,
-                    self.live_publication_advanced.notified(),
+                    self.session.live_publication.subscribe_progress(),
                 )
                 .await;
             }
