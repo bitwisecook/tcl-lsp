@@ -25,7 +25,7 @@ pub use rename::{
     original_variable_rename_edits,
 };
 pub(crate) use tcl_ide_names::variable_symbol::{
-    NavigationVariable, alias_declaration_at_position, select_navigation,
+    NavigationVariable, alias_declaration_at_position,
 };
 pub use tcl_ide_names::variable_symbol::{
     declaration_spans, hover_text, navigation_reference_spans, occurrences, reference_spans, select,

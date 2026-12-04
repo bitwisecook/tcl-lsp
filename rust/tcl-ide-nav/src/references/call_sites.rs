@@ -19,21 +19,23 @@
 //! Which call sites reference a procedure or class definition: namespace resolution, indirection, imports and displaced definitions.
 
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_model::original_context::CurrentSourceContext;
+use tcl_ide_names::{call_resolution, declarations};
 
 /// Byte spans of every call site the namespace-aware proc resolver
 /// attributes to `proc_def` (whose `all_procs` map key is `qname`),
 /// excluding the declaration.
 ///
-/// This is the matching core shared by [`references`] (the peek / Find
+/// This is the matching core shared by [`super::references`] (the peek / Find
 /// All References) and the code-lens reference count, so the two can never
 /// disagree.  It takes the resolved `proc_def`
 /// directly — no cursor, no `LineIndex`, no proc-table rescan — so a
 /// caller iterating every proc (the code-lens provider) doesn't pay that
 /// per-proc overhead.
 #[must_use]
-pub(crate) fn proc_reference_spans(
+pub fn proc_reference_spans(
     analysis: &AnalysisResult,
-    ctx: crate::definition::CallResolution<'_>,
+    ctx: call_resolution::CallResolution<'_>,
     qname: &str,
     proc_def: &tcl_compiler::analyser::ProcDef,
     source: &str,
@@ -52,7 +54,7 @@ pub(crate) fn proc_reference_spans(
             .command_invocations
             .iter()
             .filter(|invocation| {
-                crate::original_declaration::invocation_targets_declaration(
+                declarations::invocation_targets_declaration(
                     source,
                     analysis,
                     invocation,
@@ -105,7 +107,7 @@ pub(super) fn logical_proc_reference_spans(
     target: &tcl_compiler::analyser::ProcDef,
 ) -> Vec<tcl_lexer::Span> {
     let collect = || -> Option<Vec<tcl_lexer::Span>> {
-        crate::original_context::CurrentSourceContext::capture(source, analysis)?;
+        CurrentSourceContext::capture(source, analysis)?;
         let image = tcl_lexer::SourceImage::document(source);
         let input = analysis.resolved_input.as_ref()?;
         let mut selected = analysis
@@ -216,7 +218,7 @@ pub(super) fn logical_class_reference_spans(
     target: &tcl_compiler::analyser::ClassDef,
 ) -> Vec<tcl_lexer::Span> {
     let collect = || -> Option<Vec<tcl_lexer::Span>> {
-        crate::original_context::CurrentSourceContext::capture(source, analysis)?;
+        CurrentSourceContext::capture(source, analysis)?;
         analysis.logical_source_class_declaration(target)?;
         let mut spans = Vec::new();
         for candidate in
@@ -311,12 +313,12 @@ pub(super) fn logical_class_reference_spans(
 /// namespace itself, spelled as the bare name, with the shadow live at that
 /// call. Everything else — a qualified call, a call in another namespace, a
 /// call before the import — is untouched, and the shared
-/// [`crate::definition::forced_import_shadows`] applies the whole ordered
+/// [`call_resolution::forced_import_shadows`] applies the whole ordered
 /// lifecycle (export snapshot, conflict, forget, redefinition) rather than a
 /// second copy of it.
 fn forced_shadow_takes_the_call(
     analysis: &AnalysisResult,
-    ctx: crate::definition::CallResolution<'_>,
+    ctx: call_resolution::CallResolution<'_>,
     inv: &tcl_compiler::signature_scan::types::SignatureCommandInvocation,
     def_name: &str,
     def_qualified: &str,
@@ -325,7 +327,7 @@ fn forced_shadow_takes_the_call(
         return false;
     }
     let (owner, _) = tcl_syntax::naming::key_holder_and_tail(def_qualified);
-    let call_ns = crate::definition::namespace_context_at(
+    let call_ns = call_resolution::namespace_context_at(
         &analysis.global_scope,
         inv.range.start(),
         &analysis.namespace_overrides,
@@ -333,12 +335,12 @@ fn forced_shadow_takes_the_call(
     if call_ns != owner {
         return false;
     }
-    crate::definition::forced_import_shadows(analysis, ctx, &call_ns, def_name, inv.range.start())
+    call_resolution::forced_import_shadows(analysis, ctx, &call_ns, def_name, inv.range.start())
 }
 
 /// Every command name whose in-document `rename` / `interp alias` chain
 /// terminates on `qualified`, with how it gets there — the reverse of
-/// go-to-definition's forward hop ([`crate::definition::command_indirection`]),
+/// go-to-definition's forward hop ([`call_resolution::command_indirection`]),
 /// so both directions of navigation read one table.
 ///
 /// Built once per reference query by walking the two (normally tiny) command
@@ -455,7 +457,7 @@ fn invocation_references_via_indirection(
 #[must_use]
 pub(super) fn invocation_references_via_wildcard_import(
     analysis: &AnalysisResult,
-    ctx: crate::definition::CallResolution<'_>,
+    ctx: call_resolution::CallResolution<'_>,
     inv: &tcl_compiler::signature_scan::types::SignatureCommandInvocation,
     def_name: &str,
     def_qualified: &str,
@@ -464,12 +466,12 @@ pub(super) fn invocation_references_via_wildcard_import(
         return false;
     }
     let (target_ns, _) = tcl_syntax::naming::key_holder_and_tail(def_qualified);
-    let call_ns = crate::definition::namespace_context_at(
+    let call_ns = call_resolution::namespace_context_at(
         &analysis.global_scope,
         inv.range.start(),
         &analysis.namespace_overrides,
     );
-    crate::definition::import_chain_target(analysis, ctx, &call_ns, def_name, inv.range.start())
+    call_resolution::import_chain_target(analysis, ctx, &call_ns, def_name, inv.range.start())
         .is_some_and(|source_ns| source_ns == target_ns)
 }
 
@@ -493,7 +495,7 @@ pub(super) fn invocation_references_via_wildcard_import(
 /// resolved-qualified-name hit always count. Constructed keys preserve every
 /// component; only compatibility presentation removes one root marker.
 #[must_use]
-pub(crate) fn invocation_references_named(
+fn invocation_references_named(
     analysis: &AnalysisResult,
     inv: &tcl_compiler::signature_scan::types::SignatureCommandInvocation,
     qname: &str,
@@ -519,7 +521,7 @@ pub(crate) fn invocation_references_named(
         .resolved_qualified_name
         .as_deref()
         .map(|r| tcl_syntax::naming::unroot_rooted_key(r).unwrap_or(r));
-    let call_ns = crate::definition::innermost_namespace_at(
+    let call_ns = call_resolution::innermost_namespace_at(
         &analysis.global_scope,
         inv.range.start(),
         &analysis.namespace_overrides,
@@ -671,7 +673,7 @@ pub(super) fn retained_definition<'a>(
 /// Match a real executed call to its terminal retained procedure declaration.
 /// Alias names remain call edges without becoming editable target spellings.
 #[must_use]
-pub(crate) fn invocation_calls_proc(
+pub fn invocation_calls_proc(
     analysis: &AnalysisResult,
     inv: &tcl_compiler::signature_scan::types::SignatureCommandInvocation,
     qname: &str,
@@ -694,7 +696,7 @@ pub(crate) fn invocation_calls_proc(
             .original_procedure_declarations()
             .find(|row| row.metadata() == proc_def)
             .is_some_and(|declaration| {
-                crate::original_declaration::invocation_targets_declaration(
+                declarations::invocation_targets_declaration(
                     source,
                     analysis,
                     inv,
@@ -722,7 +724,7 @@ pub(crate) fn invocation_calls_proc(
 /// it never supplies an editable declaration in this document. Local receipts
 /// must match their exact original declaration against the actual source.
 #[must_use]
-pub(crate) fn invocation_calls_named(
+pub fn invocation_calls_named(
     analysis: &AnalysisResult,
     inv: &tcl_compiler::signature_scan::types::SignatureCommandInvocation,
     qname: &str,
@@ -761,7 +763,7 @@ pub(crate) fn invocation_calls_named(
 /// `interp alias` / `rename` that took this proc's own name over reaches the
 /// binding's target, not this proc.
 #[must_use]
-pub(crate) fn invocation_references_proc(
+pub fn invocation_references_proc(
     analysis: &AnalysisResult,
     inv: &tcl_compiler::signature_scan::types::SignatureCommandInvocation,
     qname: &str,
@@ -773,7 +775,7 @@ pub(crate) fn invocation_references_proc(
             .original_procedure_declarations()
             .find(|row| row.metadata() == proc_def)
             .is_some_and(|declaration| {
-                crate::original_declaration::invocation_targets_declaration(
+                declarations::invocation_targets_declaration(
                     source,
                     analysis,
                     inv,
@@ -814,7 +816,7 @@ pub(crate) fn invocation_references_proc(
 /// command's name is an ordinary command-table slot and an `interp alias`
 /// takes it over just as thoroughly.
 #[must_use]
-pub(crate) fn invocation_references_class(
+pub fn invocation_references_class(
     analysis: &AnalysisResult,
     inv: &tcl_compiler::signature_scan::types::SignatureCommandInvocation,
     qname: &str,
@@ -826,7 +828,7 @@ pub(crate) fn invocation_references_class(
             .original_class_declarations()
             .find(|row| row.metadata() == class_def)
             .is_some_and(|declaration| {
-                crate::original_declaration::invocation_targets_declaration(
+                declarations::invocation_targets_declaration(
                     source,
                     analysis,
                     inv,
@@ -869,9 +871,9 @@ pub(crate) fn invocation_references_class(
 /// [`class_references`] (Find All References) and the code-lens class
 /// reference count so the two can never disagree.
 #[must_use]
-pub(crate) fn class_reference_spans(
+pub(super) fn class_reference_spans(
     analysis: &AnalysisResult,
-    ctx: crate::definition::CallResolution<'_>,
+    ctx: call_resolution::CallResolution<'_>,
     qname: &str,
     class_def: &tcl_compiler::analyser::ClassDef,
     source: &str,
@@ -890,7 +892,7 @@ pub(crate) fn class_reference_spans(
             .command_invocations
             .iter()
             .filter(|invocation| {
-                crate::original_declaration::invocation_targets_declaration(
+                declarations::invocation_targets_declaration(
                     source,
                     analysis,
                     invocation,

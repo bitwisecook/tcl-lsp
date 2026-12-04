@@ -23,12 +23,12 @@ use super::callback_targets::{
     stored_callback_targets,
 };
 use super::object_method_sites::SpanSink;
-use crate::dispatch_regions::{
+use rustc_hash::FxHashSet;
+use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_model::dispatch_regions::{
     MAX_DISPATCH_SCAN_DEPTH, RetainedDispatchContext, nested_dispatch_regions,
     retained_dispatch_context, strip_outer_braces,
 };
-use rustc_hash::FxHashSet;
-use tcl_compiler::analyser::AnalysisResult;
 
 /// Re-segment each brace-delimited body span in `bodies` and return the
 /// name-token span of every `my <method>` invocation whose method name is
@@ -41,7 +41,8 @@ use tcl_compiler::analyser::AnalysisResult;
 /// namespace; `<method> …` without `my`/an object errors "invalid command
 /// name"), so only `my`-headed sites match. Call hierarchy, references,
 /// rename and code lenses share this positioned selector matcher.
-pub(crate) fn scan_my_method_sites(
+#[must_use]
+pub fn scan_my_method_sites(
     source: &str,
     analysis: &AnalysisResult,
     bodies: &[tcl_lexer::Span],
@@ -56,7 +57,8 @@ pub(crate) fn scan_my_method_sites(
 /// visibility gate: `[self] method` captures the externally-dispatched object
 /// command and therefore requires `public`, whereas `[list my method]` stays
 /// in the current object's private dispatch path.
-pub(crate) fn scan_method_sites(
+#[must_use]
+pub fn scan_method_sites(
     source: &str,
     analysis: &AnalysisResult,
     bodies: &[tcl_lexer::Span],

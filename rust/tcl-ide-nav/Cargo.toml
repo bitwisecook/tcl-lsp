@@ -22,6 +22,7 @@ tcl-ide-model = { path = "../tcl-ide-model" }
 tcl-ide-names = { path = "../tcl-ide-names" }
 tcl-lexer = { path = "../tcl-lexer" }
 tcl-model = { path = "../tcl-model" }
+tcl-names = { path = "../tcl-names" }
 tcl-native-model = { path = "../tcl-native-model" }
 tcl-registry = { path = "../tcl-registry" }
 tcl-source = { path = "../tcl-source" }

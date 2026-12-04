@@ -18,18 +18,15 @@
 
 //! Class-member declarations and their reference spans: member bodies, member selection and inherited call sites.
 
-use super::next_dispatch::method_next_dispatch_spans;
 use super::self_dispatch_scan::scan_my_method_sites;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_ide_names::member_selection::{MemberSel, resolve_member_span};
+use tcl_ide_names::next_dispatch::method_next_dispatch_spans;
 
-/// Every method / classmethod / constructor / destructor body span of `cd`
-/// — the regions re-segmented for intra-class `my <member>` call sites.
-/// `pub(crate)` so `rename`'s property-rename path can reuse it instead of
-/// duplicating the same body-span collection.
-pub(crate) fn collect_member_bodies(
-    cd: &tcl_compiler::analyser::types::ClassDef,
-) -> Vec<tcl_lexer::Span> {
+/// Body spans for every method, classmethod, constructor and destructor.
+/// The property rename scan shares these regions with intra-class references.
+#[must_use]
+pub fn collect_member_bodies(cd: &tcl_compiler::analyser::types::ClassDef) -> Vec<tcl_lexer::Span> {
     let mut bodies: Vec<tcl_lexer::Span> = cd
         .methods
         .values()
@@ -56,7 +53,8 @@ pub(crate) fn collect_member_bodies(
 /// [`collect_member_bodies`], which mixes both (used only where the caller
 /// has no per-table dispatch-scope concern of its own, e.g. `rename`'s
 /// property scan).
-pub(crate) fn collect_member_bodies_scoped(
+#[must_use]
+pub fn collect_member_bodies_scoped(
     cd: &tcl_compiler::analyser::types::ClassDef,
     is_classmethod: bool,
 ) -> Vec<tcl_lexer::Span> {
@@ -76,7 +74,8 @@ pub(crate) fn collect_member_bodies_scoped(
 }
 
 /// Resolve the current declaration's receipt-backed method call sites.
-pub(crate) fn method_references_for_class(
+#[must_use]
+pub fn method_references_for_class(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
     analysis: &AnalysisResult,
@@ -105,7 +104,7 @@ pub(crate) fn method_references_for_class(
 }
 
 /// Select an original declaration independently of a later same-name class.
-pub(crate) fn method_references_for_declaration(
+pub(super) fn method_references_for_declaration(
     source: &str,
     _dialect: &'static tcl_dialect::DialectProfile,
     analysis: &AnalysisResult,
@@ -118,14 +117,19 @@ pub(crate) fn method_references_for_declaration(
     } else {
         tcl_compiler::command_binding::SourceMethodReceiver::Instance
     };
-    let mut calls =
-        crate::receiver_identity::method_call_spans(analysis, source, class, method, receiver);
-    calls.extend(crate::receiver_identity::captured_method_reference_spans(
+    let mut calls = tcl_ide_names::receiver_identity::method_call_spans(
         analysis, source, class, method, receiver,
-    ));
-    calls.extend(crate::receiver_identity::definition_method_reference_spans(
-        analysis, source, class, method, receiver,
-    ));
+    );
+    calls.extend(
+        tcl_ide_names::receiver_identity::captured_method_reference_spans(
+            analysis, source, class, method, receiver,
+        ),
+    );
+    calls.extend(
+        tcl_ide_names::receiver_identity::definition_method_reference_spans(
+            analysis, source, class, method, receiver,
+        ),
+    );
     calls.extend(
         tcl_compiler::analyser::types::original_source_linked_member_reference_spans(
             analysis,
@@ -148,7 +152,7 @@ pub(crate) fn method_references_for_declaration(
 /// plus the declaration when `include_decl`.  Empty when `class_q` does not
 /// define `method` in this document.
 ///
-/// The reference analogue of [`crate::rename::method_spans_in_document`]: the
+/// Used in workspace reference and rename requests. The
 /// server calls it per definer document in a method's override family (the
 /// current document is already covered by [`references`]).
 #[must_use]
@@ -192,7 +196,7 @@ pub struct InheritedReceiverFacts<'a> {
     /// The workspace-wide class names that are valid bare-dispatch heads for
     /// `method` when it is a `classmethod`.  A pure inheritor never declares a
     /// copy of `method`, so its own `class_methods` map never lists it.  See
-    /// [`obj_method_call_sites`]'s identical parameter for the pure-consumer
+    /// [`super::obj_method_call_sites`]'s identical parameter for the pure-consumer
     /// case this mirrors.
     pub extra_classmethod_cmd_names: &'a [String],
     /// Whether this receiver can dispatch `method` **externally**, so a
@@ -222,10 +226,10 @@ pub struct InheritedReceiverFacts<'a> {
 /// inheritor never declares a copy of `method`, so `class_q`'s own
 /// `class_methods` map never lists it, and the definer may live in a document
 /// this one never mentions).  See
-/// [`obj_method_call_sites`]'s identical parameter for the pure-consumer
+/// [`super::obj_method_call_sites`]'s identical parameter for the pure-consumer
 /// case this mirrors.
 #[must_use]
-pub(crate) fn inherited_method_call_sites(
+pub fn inherited_method_call_sites(
     source: &str,
     _dialect: &'static tcl_dialect::DialectProfile,
     analysis: &AnalysisResult,
@@ -242,7 +246,9 @@ pub(crate) fn inherited_method_call_sites(
     } else {
         tcl_compiler::command_binding::SourceMethodReceiver::Instance
     };
-    crate::receiver_identity::method_calls_on_receiver(analysis, source, class, method, receiver)
+    tcl_ide_names::receiver_identity::method_calls_on_receiver(
+        analysis, source, class, method, receiver,
+    )
 }
 
 /// Find a class member's declaration span plus every call
@@ -257,12 +263,13 @@ pub(super) fn find_class_member_references(
     analysis: &AnalysisResult,
     cursor_offset: u32,
 ) -> Option<(tcl_lexer::Span, Vec<tcl_lexer::Span>)> {
-    let class_def = analysis
-        .all_classes
-        .get(crate::definition::enclosing_class_at(
-            analysis,
-            cursor_offset,
-        )?)?;
+    let class_def =
+        analysis
+            .all_classes
+            .get(tcl_ide_names::method_receivers::enclosing_class_at(
+                analysis,
+                cursor_offset,
+            )?)?;
     // Methods, classmethods, and properties are independent tables; a
     // name shared by more than one (rare, but real — `TclOO` never
     // merges them) disambiguates by which declaration's own span the

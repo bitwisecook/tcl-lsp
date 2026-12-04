@@ -27,11 +27,11 @@ use tcl_compiler::analyser::AnalysisResult;
 /// order reaches the declaration without an override. `[self] NAME` captures
 /// the external object command, so it needs an exported method; `my NAME`
 /// does not. These spans are reports only: rename keeps them as the
-/// [`super::unproved_callback_method_selector`] hazard.
-pub(crate) fn unentered_callback_reference_spans(
+/// [`super::callback_targets::unproved_callback_method_selector`] hazard.
+pub(super) fn unentered_callback_reference_spans(
     source: &str,
     analysis: &AnalysisResult,
-    target: &crate::method_symbol::OriginalMethodCandidate,
+    target: &tcl_ide_names::method_symbol::OriginalMethodCandidate,
 ) -> Vec<tcl_lexer::Span> {
     use tcl_compiler::analyser::class_hierarchy::original_metadata::original_instance_metadata_order_for_inventory;
     use tcl_model::class_members::MemberSide;
