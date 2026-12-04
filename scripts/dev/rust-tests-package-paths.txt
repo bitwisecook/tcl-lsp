@@ -18,6 +18,7 @@ rust/tcl-bigip-io
 rust/tcl-bigip-query
 rust/tcl-bigip-query-it
 rust/tcl-bigip-schema
+rust/tcl-binding
 rust/tcl-bytecode
 rust/tcl-bytecode-tables
 rust/tcl-catalogue

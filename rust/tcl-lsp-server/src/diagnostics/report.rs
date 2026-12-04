@@ -79,10 +79,13 @@ fn lifted_report_with_rewrite_source(
     source: Option<&rewrite_wire::RewriteWireSource>,
 ) -> Vec<tower_lsp_server::ls_types::Diagnostic> {
     let report = published_report(doc, produced, layers, directives, analysis);
-    let payloads = rewrite_wire::original_rewrite_payloads(doc, &report, analysis, source);
-    tcl_lsp_diagnostics::lift_report(doc.text, &report, |finding| {
-        payloads.get(&std::ptr::from_ref(finding)).cloned()
-    })
+    if let Some(source) = source {
+        tcl_lsp_diagnostics::lift_report_with_rewrites(doc, &report, analysis, |analysis| {
+            source.association(doc, analysis)
+        })
+    } else {
+        tcl_lsp_diagnostics::lift_report(doc.text, &report, |_| None)
+    }
 }
 
 /// `produced` plus the report's own producers under `layers` and

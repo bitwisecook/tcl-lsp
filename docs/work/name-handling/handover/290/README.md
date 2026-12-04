@@ -300,3 +300,15 @@ an empty initial workspace symbol result before sending the rename.
 The comparison table retains the full-run outcomes. The inherited
 compiler-check corpus opt-in also timed out in a five-file retry starting
 at offset 525, as recorded in item 596.
+
+## Handler custody follow-on on 4 December 2026
+
+The documents crate issues and looks up the bounded document-transform
+and source-context receipts. The transport still checks the retained
+inputs and publishes the receipt under the current source transaction.
+The diagnostics crate shapes complete, verified optimiser rewrite
+groups for the wire. The transport supplies the document or proposal
+source association. The navigation crate formats full, range and delta
+semantic-token responses. The transport keeps the cache and source
+publication transactions. The classifier manifests and WASM selection
+include the concurrent compiler split's `tcl-binding` package.

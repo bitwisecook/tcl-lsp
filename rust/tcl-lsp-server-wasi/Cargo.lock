@@ -4105,6 +4105,7 @@ dependencies = [
  "tcl-compiler",
  "tcl-core-types",
  "tcl-ide-diagnostics",
+ "tcl-ide-edit",
  "tcl-ide-sslictcl",
  "tcl-lexer",
  "tcl-lsp-session",
@@ -4116,6 +4117,7 @@ name = "tcl-lsp-documents"
 version = "0.1.0"
 dependencies = [
  "ls-types",
+ "tcl-ide-model",
  "tcl-lexer",
  "tcl-registry",
  "tcl-source-store",
