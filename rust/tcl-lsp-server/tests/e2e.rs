@@ -112,6 +112,8 @@ mod issue2021_exit_watchdog;
 mod issue2021_workspace_scan_cap;
 #[path = "e2e/issue2597_object_methods.rs"]
 mod issue2597_object_methods;
+#[path = "e2e/issue2602_my_completion.rs"]
+mod issue2602_my_completion;
 #[path = "e2e/issue923_class_refs.rs"]
 mod issue923_class_refs;
 #[path = "e2e/issue923_crossdoc.rs"]
