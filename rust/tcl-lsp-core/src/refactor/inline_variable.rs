@@ -20,9 +20,12 @@
 
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::analyser::types::{Scope, VarDef};
+use tcl_compiler::const_subst::ConstSubstCtx;
+use tcl_compiler::realm::document_realm_bindings_with_config;
 use tcl_compiler::segmenter::{SegmentedCommand, segment_commands_with_offset_and_config};
 use tcl_lexer::{LexerConfig, LineIndex, Token, TokenType};
 use tcl_registry::CommandRegistry;
+use tcl_registry::hooks::LoweringHookId;
 
 use super::{
     MAX_COMMAND_SEARCH_DEPTH, RefactorEdit, Refactoring, find_command_at, token_end_offset,
@@ -47,18 +50,30 @@ pub fn inline_variable(
     // name the host analysed this document under (issue: dialect-drift).
     let config =
         LexerConfig::from_grammar(crate::environment_for_dialect(&analysis.dialect).grammar());
-    let cmd = find_command_at(source, cursor, Some("set"), registry, config)?;
-    if cmd.texts.len() < 3 {
-        return None; // `set var` read form — nothing to inline
+    let cmd = find_command_at(
+        source,
+        cursor,
+        Some(LoweringHookId::Set.as_str()),
+        registry,
+        config,
+    )?;
+    if cmd.texts.len() != 3
+        || registry.get(cmd.name())?.lowering_hook != Some(LoweringHookId::Set)
+        || cmd.expand_word.is_some()
+        || cmd.is_partial
+    {
+        return None;
     }
     let var_name = cmd.texts[1].clone();
 
     // The value word, verbatim from source (widened to include any
     // closing quote / brace / bracket).
     let value_tok = cmd.argv[2];
-    let value_start = value_tok.span.start() as usize;
-    let value_end = token_end_offset(source, value_tok) as usize;
-    let value_text = source.get(value_start..value_end)?;
+    let value_span = tcl_lexer::word_span_at(source, value_tok.span);
+    let value_text = source.get(value_span.as_range())?;
+    if !value_can_move(source, &cmd, value_text, registry, config) {
+        return None;
+    }
 
     // Locate the var definition whose defining line matches the `set`
     // command's line.
@@ -72,6 +87,9 @@ pub fn inline_variable(
         return None;
     }
     let ref_span = var_def.references[0];
+    if ref_span.start() < cmd.execution_span(source).end() {
+        return None;
+    }
 
     // Delete the `set` command, and with it the whole line when the
     // command is alone on one: the leading indentation belongs to the
@@ -158,6 +176,53 @@ pub fn inline_variable(
         data_group: None,
         disabled: None,
     })
+}
+
+/// Allow literal values and command substitutions the registry can prove
+/// constant without consulting the local variables or the call frame.
+fn value_can_move(
+    source: &str,
+    definition: &SegmentedCommand,
+    value: &str,
+    registry: &CommandRegistry,
+    config: LexerConfig,
+) -> bool {
+    let fragments = &definition.word_fragments[2];
+    if fragments
+        .iter()
+        .all(|fragment| matches!(fragment.token.kind, TokenType::Str | TokenType::Esc))
+    {
+        return true;
+    }
+    let [fragment] = fragments.as_slice() else {
+        return false;
+    };
+    if fragment.token.kind != TokenType::Cmd {
+        return false;
+    }
+    let Some(interior) = value
+        .strip_prefix('[')
+        .and_then(|word| word.strip_suffix(']'))
+    else {
+        return false;
+    };
+    let bindings = document_realm_bindings_with_config(source, config, registry);
+    if !bindings.is_empty() {
+        return false;
+    }
+    ConstSubstCtx {
+        registry,
+        resolution_namespace: "::",
+        version: registry
+            .profile()
+            .and_then(tcl_dialect::DialectProfile::const_fold_version),
+        defining_class: None,
+        trusts: &|_| true,
+        lookup_var: &|_| None,
+        availability: None,
+    }
+    .fold_cmd_subst(interior)
+    .is_some()
 }
 
 /// Resolved reference context — the VAR token, whether it is its own
