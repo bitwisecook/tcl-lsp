@@ -59,11 +59,9 @@ use tcl_ide_symbols::document_symbols::{DocumentSymbol, LineRange, SymbolKind};
 
 #[path = "../core_units/fixtures/document_links.rs"]
 mod document_links_fixture;
-#[path = "../core_units/fixtures/document_symbols.rs"]
-mod document_symbols_fixture;
 
+use crate::document_symbols_fixture::document_symbols;
 use document_links_fixture::{document_links, document_links_in_context, document_links_with_home};
-use document_symbols_fixture::document_symbols;
 
 /// The analyser's diagnostics as a report that shows every one of them — a
 /// host with no configuration, which is what this test stands in for.

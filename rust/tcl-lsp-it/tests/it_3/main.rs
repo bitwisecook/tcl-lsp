@@ -25,6 +25,8 @@ mod authoring_dialect_completion;
 mod call_hierarchy;
 #[path = "../common/registry.rs"]
 mod common;
+#[path = "../core_units/fixtures/document_symbols.rs"]
+mod document_symbols_fixture;
 #[path = "../common/edit_host.rs"]
 mod edit_host;
 mod hover_residual;

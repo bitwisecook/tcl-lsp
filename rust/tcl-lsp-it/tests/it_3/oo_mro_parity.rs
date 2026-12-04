@@ -53,9 +53,7 @@ use tcl_ide_nav::definition::definition;
 use tcl_ide_nav::references::references;
 use tcl_registry::CommandRegistry;
 
-#[path = "../core_units/fixtures/document_symbols.rs"]
-mod document_symbols_fixture;
-use document_symbols_fixture::document_symbols;
+use crate::document_symbols_fixture::document_symbols;
 
 const D: &str = "tcl9.0";
 

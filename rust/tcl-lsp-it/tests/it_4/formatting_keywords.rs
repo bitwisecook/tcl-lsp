@@ -24,10 +24,7 @@
 //! `string l abc` → `unknown or ambiguous subcommand "l"`, so an ambiguous
 //! word must never be rewritten into one of its candidates.
 
-#[path = "../common/formatting.rs"]
-mod formatting_host;
-
-use formatting_host::analyse_for_formatting;
+use crate::formatting_host::analyse_for_formatting;
 use tcl_ide_format::formatting::config::{BooleanForm, FormatterConfig};
 use tcl_ide_format::formatting::engine::format_tcl;
 

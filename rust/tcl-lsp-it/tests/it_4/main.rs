@@ -30,6 +30,8 @@ mod completion_residual;
 mod edit_host;
 mod folding;
 mod formatting_engine_residual;
+#[path = "../common/formatting.rs"]
+mod formatting_host;
 mod formatting_keywords;
 mod hover_completion;
 mod inlay_hints;

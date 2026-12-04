@@ -101,9 +101,9 @@ impl Backend {
                 )
                 .await?
         {
-            return self
+            return Ok(self
                 .cross_file_method_definition(uri, &class, &method, access, is_classmethod)
-                .await;
+                .await?);
         }
         Ok(Vec::new())
     }
