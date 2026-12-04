@@ -3586,64 +3586,69 @@ fn record_declared_method(
 
 /// Extract property definitions from a ``property`` subcommand.
 ///
-/// Walks the args, splitting names from option values
-/// (``-get BODY``, ``-set BODY``, ``-kind readable|writable|readwrite``).
-/// Each property gets a [`PropertyDef`] entry in
-/// ``class_def.properties``.
-///
-/// All property options take a value (``-get``, ``-set``,
-/// ``-kind``); there are no flag-only options.  When ``-kind``
-/// is omitted the property defaults to ``"readwrite"``.
+/// `property name ?option value …? ?name ?option value …? …?`: each option
+/// applies to the name before it (tclsh 9.0.4 / 9.1: `property x y -kind
+/// writable` makes `x` readwrite and `y` writable). Option names and kind
+/// values are matched by unique prefix, as `Tcl_GetIndexFromObj` does
+/// (`-k w` is `-kind writable`). Each property gets a [`PropertyDef`] entry in
+/// ``class_def.properties``; one without ``-kind`` is ``"readwrite"``, and
+/// a kind that is not a literal, unique prefix of a kind is kept as written
+/// so a consumer can tell it is unknown.
 ///
 /// This records only the class-level `PropertyDef` entries; the
 /// accessor (`-get` / `-set`) bodies are collected and walked
 /// separately by [`collect_property_accessor_bodies`].
 fn extract_property_defs(args: &[String], arg_tokens: &[Token], class_def: &mut ClassDef) {
+    const OPTIONS: [&str; 3] = ["-get", "-kind", "-set"];
+    const KINDS: [&str; 3] = ["readable", "readwrite", "writable"];
+    let unique_prefix = |word: &str, table: &[&'static str]| -> Option<&'static str> {
+        if let Some(exact) = table.iter().find(|t| **t == word) {
+            return Some(exact);
+        }
+        let mut hits = table
+            .iter()
+            .filter(|t| !word.is_empty() && t.starts_with(word));
+        let first = hits.next()?;
+        hits.next().is_none().then_some(*first)
+    };
     let zero = Span::new(0, 0);
-
-    // Collect property names + their per-arg index, then the
-    // trailing options, in a two-pass shape.
-    let mut names: Vec<(String, usize)> = Vec::new();
-    let mut kind = "readwrite".to_string();
-    let mut getter_defined = false;
-    let mut setter_defined = false;
-
+    let mut current: Option<PropertyDef> = None;
+    let flush = |def: Option<PropertyDef>, class_def: &mut ClassDef| {
+        if let Some(def) = def {
+            class_def.properties.insert(def.name.clone(), def);
+        }
+    };
     let mut i = 0;
     while i < args.len() {
         let arg = &args[i];
-        if let Some(stripped) = arg.strip_prefix('-') {
-            // All property options take a value.
-            if i + 1 >= args.len() {
-                i += 1;
-                continue;
-            }
-            let value = &args[i + 1];
-            match stripped {
-                "kind" => kind.clone_from(value),
-                "get" => getter_defined = true,
-                "set" => setter_defined = true,
-                _ => {}
+        if arg.starts_with('-') {
+            // Every property option takes a value.
+            let value = args.get(i + 1);
+            if let (Some(def), Some(value)) = (current.as_mut(), value) {
+                match unique_prefix(arg, &OPTIONS) {
+                    Some("-kind") => {
+                        def.kind = unique_prefix(value, &KINDS)
+                            .map_or_else(|| value.clone(), str::to_owned);
+                    }
+                    Some("-get") => def.has_getter = true,
+                    Some("-set") => def.has_setter = true,
+                    _ => {}
+                }
             }
             i += 2;
             continue;
         }
-        names.push((arg.clone(), i));
+        flush(current.take(), class_def);
+        current = Some(PropertyDef {
+            name: arg.clone(),
+            name_span: arg_tokens.get(i).map_or(zero, |t| t.span),
+            kind: "readwrite".to_string(),
+            has_getter: false,
+            has_setter: false,
+        });
         i += 1;
     }
-
-    for (name, idx) in names {
-        let span = arg_tokens.get(idx).map_or(zero, |t| t.span);
-        class_def.properties.insert(
-            name.clone(),
-            PropertyDef {
-                name,
-                name_span: span,
-                kind: kind.clone(),
-                has_getter: getter_defined,
-                has_setter: setter_defined,
-            },
-        );
-    }
+    flush(current, class_def);
 }
 
 /// Collect the `-get` / `-set` accessor bodies of a `property` subcommand as
@@ -4604,7 +4609,10 @@ mod tests {
         ];
         apply_oo_subcommand(tcloo(), &texts, &argv, &mut cd);
         assert_eq!(cd.properties.len(), 2);
-        assert_eq!(cd.properties["x"].kind, "writable");
+        // An option applies to the name before it (#2608): tclsh 9.0.4 /
+        // 9.1 `info class properties R -writable` → `-x -y`, and without
+        // `-writable` → `-x`, so `x` stays readwrite.
+        assert_eq!(cd.properties["x"].kind, "readwrite");
         assert_eq!(cd.properties["y"].kind, "writable");
     }
 

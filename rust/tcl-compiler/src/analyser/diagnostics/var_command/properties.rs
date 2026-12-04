@@ -1,0 +1,242 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! The option words of a property accessor call — `$o configure -name ?value?`
+//! on a Tcl 9 `oo::configurable` class (#2608).
+//!
+//! The accessor method comes from the registry
+//! ([`ClassHierarchy::is_property_accessor`]); the property set is every
+//! `property` declared on the class's MRO, mixins included. tclsh 9.0.4 and
+//! 9.1 resolve each option by unique prefix against the readable properties
+//! (one word: a read) or the writable ones (pairs: writes, in order, up to
+//! the first failure), and fail with:
+//!
+//! ```text
+//! bad property "-nope": must be -size
+//! ambiguous property "-si": must be -sit or -size
+//! property "-a" is read only
+//! property "-b" is write only
+//! ```
+
+use std::collections::HashSet;
+
+use tcl_core_types::DiagCode;
+
+use crate::analyser::class_hierarchy::ClassHierarchy;
+use crate::analyser::state::{Analyser, VarCommandSite};
+use crate::analyser::types::{Diagnostic, Severity};
+
+/// One declared property, as `-name`, and the directions it allows.
+struct Property {
+    option: String,
+    readable: bool,
+    writable: bool,
+}
+
+/// How an option word resolves against a list of options.
+enum Resolution {
+    Found,
+    Ambiguous,
+    Missing,
+}
+
+fn resolve(word: &str, options: &[&str]) -> Resolution {
+    if options.contains(&word) {
+        return Resolution::Found;
+    }
+    match options
+        .iter()
+        .filter(|o| !word.is_empty() && o.starts_with(word))
+        .count()
+    {
+        0 => Resolution::Missing,
+        1 => Resolution::Found,
+        _ => Resolution::Ambiguous,
+    }
+}
+
+/// `-a`, `-a or -b`, `-a, -b, or -c` — `Tcl_GetIndexFromObj`'s list.
+fn must_be(options: &[&str]) -> String {
+    match options {
+        [] => String::new(),
+        [one] => (*one).to_string(),
+        [a, b] => format!("{a} or {b}"),
+        [init @ .., last] => format!("{}, or {last}", init.join(", ")),
+    }
+}
+
+impl Analyser {
+    /// W127 / W145 for a property option the class does not accept in the
+    /// direction the call uses it.
+    ///
+    /// Abstains on a receiver whose class is not exactly one, a method set
+    /// the document cannot enumerate (external ancestors, filters,
+    /// reflective members), a user-written method named like the accessor,
+    /// an `oo::objdefine`d receiver (it can add per-object properties), a
+    /// property whose kind is not literal, a `{*}` or substituted option
+    /// word, and an odd number of words past the first (that is the
+    /// accessor's own `wrong # args`).
+    pub(super) fn property_option_diagnostic(
+        &self,
+        site: &VarCommandSite,
+        classes: &HashSet<String>,
+        hierarchy: Option<&ClassHierarchy>,
+        objdefined_vars: &HashSet<String>,
+    ) -> Option<Diagnostic> {
+        let hierarchy = hierarchy?;
+        let method = site.method_name.as_deref()?;
+        if site.has_expand || site.arg_words.is_empty() || objdefined_vars.contains(&site.var_name)
+        {
+            return None;
+        }
+        let mut classes = classes.iter();
+        let (Some(class), None) = (classes.next(), classes.next()) else {
+            return None;
+        };
+        let class_q = self.canonicalise_class_name(class);
+        if !hierarchy.is_property_accessor(self.registry.as_deref(), &class_q, method)
+            || hierarchy.method_target(&class_q, method).is_some()
+            || self.method_set_unknowable(&class_q, Some(hierarchy))
+        {
+            return None;
+        }
+        if !self.property_accessor_available(&class_q, method, hierarchy) {
+            return None;
+        }
+        let props = self.declared_properties(&class_q, hierarchy)?;
+        let words = &site.arg_words;
+        if words
+            .iter()
+            .any(|(w, _)| w.contains(['$', '[', '\\']) || w.starts_with("{*}"))
+        {
+            return None;
+        }
+        let pairs: Vec<(&(String, tcl_lexer::Span), bool)> = match words.len() {
+            1 => vec![(&words[0], false)],
+            n if n % 2 == 0 => words.iter().step_by(2).map(|w| (w, true)).collect(),
+            _ => return None,
+        };
+        pairs.into_iter().find_map(|((word, span), write)| {
+            Self::property_word_diagnostic(&props, &class_q, (word, *span), write)
+        })
+    }
+
+    /// Whether a metaclass on `class_q`'s MRO that generates `method` from
+    /// properties is available in the active dialect. `oo::configurable` is
+    /// Tcl 9.0+, so under 8.6 its class never exists and the call is not a
+    /// property accessor at all (the definer's own W002 covers it).
+    fn property_accessor_available(
+        &self,
+        class_q: &str,
+        method: &str,
+        hierarchy: &ClassHierarchy,
+    ) -> bool {
+        let Some(registry) = self.registry.as_deref() else {
+            return false;
+        };
+        hierarchy.mro_or_self(class_q).iter().any(|ancestor| {
+            self.result.all_classes.get(ancestor).is_some_and(|cd| {
+                registry
+                    .get(&cd.metaclass)
+                    .and_then(|spec| spec.definition_body)
+                    .is_some_and(|g| g.property_accessor_methods.contains(&method))
+                    && !self.command_dialect_disabled(&cd.metaclass)
+            })
+        })
+    }
+
+    /// Every property on `class_q`'s MRO, or `None` when one cannot be read.
+    fn declared_properties(
+        &self,
+        class_q: &str,
+        hierarchy: &ClassHierarchy,
+    ) -> Option<Vec<Property>> {
+        let mut out: Vec<Property> = Vec::new();
+        for ancestor in hierarchy.mro_or_self(class_q) {
+            let Some(cd) = self.result.all_classes.get(&ancestor) else {
+                continue;
+            };
+            for p in cd.properties.values() {
+                if p.name.contains(['$', '[', '\\']) {
+                    return None;
+                }
+                let (readable, writable) = match p.kind.as_str() {
+                    "readable" => (true, false),
+                    "writable" => (false, true),
+                    "readwrite" => (true, true),
+                    _ => return None,
+                };
+                let option = format!("-{}", p.name);
+                if !out.iter().any(|q| q.option == option) {
+                    out.push(Property {
+                        option,
+                        readable,
+                        writable,
+                    });
+                }
+            }
+        }
+        out.sort_by(|a, b| a.option.cmp(&b.option));
+        (!out.is_empty()).then_some(out)
+    }
+
+    fn property_word_diagnostic(
+        props: &[Property],
+        class_q: &str,
+        (word, span): (&str, tcl_lexer::Span),
+        write: bool,
+    ) -> Option<Diagnostic> {
+        let wanted: Vec<&str> = props
+            .iter()
+            .filter(|p| if write { p.writable } else { p.readable })
+            .map(|p| p.option.as_str())
+            .collect();
+        let other: Vec<&str> = props
+            .iter()
+            .filter(|p| if write { !p.writable } else { !p.readable })
+            .map(|p| p.option.as_str())
+            .collect();
+        let expected = if wanted.is_empty() {
+            format!(
+                "class '{class_q}' has no {} properties",
+                if write { "writable" } else { "readable" }
+            )
+        } else {
+            format!("must be {}", must_be(&wanted))
+        };
+        let (code, message) = match resolve(word, &wanted) {
+            Resolution::Found => return None,
+            _ if matches!(resolve(word, &other), Resolution::Found) => (
+                DiagCode::W127,
+                format!(
+                    "Property '{word}' of class '{class_q}' is {}",
+                    if write { "read only" } else { "write only" }
+                ),
+            ),
+            Resolution::Ambiguous => (
+                DiagCode::W145,
+                format!("Ambiguous property '{word}' for class '{class_q}'; {expected}"),
+            ),
+            Resolution::Missing => (
+                DiagCode::W127,
+                format!("Unknown property '{word}' for class '{class_q}'; {expected}"),
+            ),
+        };
+        Some(Diagnostic::new(code, span, message, Severity::Warning))
+    }
+}

@@ -1101,6 +1101,8 @@ impl Analyser {
 #[cfg(test)]
 mod oo_method_tests;
 #[cfg(test)]
+mod oo_property_tests;
+#[cfg(test)]
 mod oo_w307_tests;
 #[cfg(test)]
 mod release_diagnostic_reports;

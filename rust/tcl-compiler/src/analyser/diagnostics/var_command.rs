@@ -37,6 +37,7 @@ use tcl_core_types::DiagCode;
 
 mod class_object;
 mod method_result;
+mod properties;
 mod self_arity;
 mod visibility;
 
@@ -1619,7 +1620,11 @@ impl Analyser {
 
         let live_classes = self.live_classes_at_dispatch(all_object_types, site);
         if !live_classes.is_empty() {
-            return self.w308_for_object_var(site, &live_classes, hierarchy, objdefined_vars);
+            return self
+                .w308_for_object_var(site, &live_classes, hierarchy, objdefined_vars)
+                .or_else(|| {
+                    self.property_option_diagnostic(site, &live_classes, hierarchy, objdefined_vars)
+                });
         }
 
         (!self.w307_site_suppressed(site, w307_ctx)).then(|| {

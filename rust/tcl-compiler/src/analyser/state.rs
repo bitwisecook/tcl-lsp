@@ -314,6 +314,9 @@ pub struct VarCommandSite {
     /// shared resolver can never disagree about which sites a given
     /// receiver lookup applies to.
     pub receiver: DispatchReceiver,
+    /// The words after the method word, as written, with their content
+    /// spans — the option words of `$o configure -name value` (#2608).
+    pub arg_words: Vec<(String, Span)>,
 }
 
 impl VarCommandSite {
@@ -330,6 +333,9 @@ impl VarCommandSite {
     pub(crate) fn rebase(&mut self, delta: u32) {
         self.cmd_span = shift_span(self.cmd_span, delta);
         self.method_span = self.method_span.map(|sp| shift_span(sp, delta));
+        for (_, span) in &mut self.arg_words {
+            *span = shift_span(*span, delta);
+        }
     }
 }
 

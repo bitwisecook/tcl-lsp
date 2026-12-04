@@ -128,6 +128,23 @@ struct BarewordDispatch<'a> {
     method_span: Option<tcl_lexer::Span>,
     in_method: bool,
     arg_expand: &'a [bool],
+    arg_tokens: &'a [Token],
+}
+
+/// The words after a dispatch's method word, with their content spans
+/// (opening delimiter trimmed, as for the method word).
+fn dispatch_arg_words(args: &[String], arg_tokens: &[Token]) -> Vec<(String, tcl_lexer::Span)> {
+    args.iter()
+        .zip(arg_tokens)
+        .skip(1)
+        .map(|(text, t)| {
+            let start = t.span.start() + u32::from(t.content_offset);
+            (
+                text.clone(),
+                tcl_lexer::Span::new(start, t.span.end().max(start)),
+            )
+        })
+        .collect()
 }
 
 /// A dispatched call's per-word source facts, parallel to its post-head
@@ -4386,6 +4403,7 @@ impl Analyser {
                     argc: args.len(),
                     has_expand: arg_expand.iter().any(|&e| e),
                     receiver: super::state::DispatchReceiver::Variable,
+                    arg_words: dispatch_arg_words(args, arg_tokens),
                 });
             }
             TokenType::Cmd => {
@@ -4414,6 +4432,7 @@ impl Analyser {
                 method_span,
                 in_method,
                 arg_expand,
+                arg_tokens,
             }),
             _ => {}
         }
@@ -4478,6 +4497,7 @@ impl Analyser {
             method_span,
             in_method,
             arg_expand,
+            arg_tokens,
         } = d;
         let site = |receiver| super::state::VarCommandSite {
             var_name: cmd_name.to_string(),
@@ -4490,6 +4510,7 @@ impl Analyser {
             argc: args.len(),
             has_expand: arg_expand.iter().any(|&e| e),
             receiver,
+            arg_words: dispatch_arg_words(args, arg_tokens),
         };
         if self.head_is_self_dispatch_keyword(cmd_name) {
             // Recorded whether or not a class encloses this offset: the walk
