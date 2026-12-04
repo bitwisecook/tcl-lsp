@@ -17,6 +17,7 @@ authors.workspace = true
 rustc-hash = { workspace = true }
 tcl-compiler = { path = "../tcl-compiler" }
 tcl-core-types = { path = "../tcl-core-types" }
+tcl-dialect = { path = "../tcl-dialect" }
 tcl-ide-model = { path = "../tcl-ide-model" }
 tcl-ide-names = { path = "../tcl-ide-names" }
 tcl-lexer = { path = "../tcl-lexer" }
