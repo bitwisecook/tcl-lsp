@@ -3325,8 +3325,7 @@ impl Analyser {
     /// registry is active (no fold can run then anyway).
     ///
     /// Cost note: building the oracle lowers the whole document once
-    /// ([`crate::lowering::lower_to_ir_with_dialect`] +
-    /// [`crate::command_binding::scan_module_command_mutations`]). Callers
+    /// ([`crate::lowering::scan_source_command_mutations`]). Callers
     /// gate the first call behind [`crate::const_subst::head_may_fold`], so
     /// a document with no foldable `set VAR [cmd …]` never pays it.
     pub(super) fn whole_file_command_trust(
@@ -3336,7 +3335,7 @@ impl Analyser {
             return Some(std::sync::Arc::clone(trust));
         }
         let registry = self.registry.as_deref()?;
-        let module = crate::lowering::lower_to_ir_with_dialect(
+        let trust = std::sync::Arc::new(crate::lowering::scan_source_command_mutations(
             &self.source,
             registry,
             self.lexer_config(),
@@ -3347,9 +3346,6 @@ impl Analyser {
             // defaults to the plain fallback), so gate on the recorded
             // spelling the way the pre-refactor `&str` boundary did.
             (!self.result.dialect.is_empty()).then_some(self.profile),
-        );
-        let trust = std::sync::Arc::new(crate::command_binding::scan_module_command_mutations(
-            &module, registry,
         ));
         self.command_trust = Some(std::sync::Arc::clone(&trust));
         Some(trust)

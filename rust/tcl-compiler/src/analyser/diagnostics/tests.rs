@@ -10468,21 +10468,23 @@ fn analyse_w123_emits_did_you_mean_suggestion() {
     // ``puta`` is one edit away from ``puts`` — the
     // emitter should attach a suggestion and a CodeFix.
     let mut a = Analyser::new();
-    let r = a.analyse("puta hi", "tcl");
-    let w123 = r
-        .diagnostics
-        .iter()
-        .find(|d| d.code == DiagCode::W123)
-        .expect("W123 emitted");
-    assert!(
-        w123.message.contains("did you mean 'puts'"),
-        "expected suggestion in message, got: {}",
-        w123.message,
-    );
-    assert!(!w123.fixes.is_empty(), "expected CodeFix payload");
-    let fix = &w123.fixes[0];
-    assert_eq!(fix.new_text, "puts");
-    assert!(fix.description.contains("puts"));
+    let r = a.analyse("puta hi\nputa bye", "tcl");
+    let mut w123s = r.diagnostics.iter().filter(|d| d.code == DiagCode::W123);
+    for (start, end) in [(0, 4), (8, 12)] {
+        let w123 = w123s.next().expect("W123 emitted for each call");
+        assert!(
+            w123.message.contains("did you mean 'puts'"),
+            "expected suggestion in message, got: {}",
+            w123.message,
+        );
+        let [fix] = w123.fixes.as_slice() else {
+            panic!("expected one CodeFix, got {:?}", w123.fixes);
+        };
+        assert_eq!(fix.new_text, "puts");
+        assert!(fix.description.contains("puts"));
+        assert_eq!(fix.span, tcl_lexer::Span::new(start, end));
+    }
+    assert!(w123s.next().is_none());
 }
 
 #[test]

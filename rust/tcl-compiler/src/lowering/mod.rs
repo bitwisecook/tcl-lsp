@@ -4685,6 +4685,32 @@ pub fn lower_to_ir_with_dialect(
     )
 }
 
+/// Scan source command mutations without collecting the trace and callback
+/// facts used by later compiler passes.
+pub(crate) fn scan_source_command_mutations(
+    source: &str,
+    registry: &CommandRegistry,
+    config: tcl_lexer::LexerConfig,
+    dialect: Option<&'static tcl_dialect::DialectProfile>,
+) -> crate::command_binding::ModuleCommandMutations {
+    crate::command_binding::scan_module_command_mutations(
+        &lower_module_structure(source, registry, config, dialect),
+        registry,
+    )
+}
+
+/// Lower a module for consumers that walk the IR themselves.
+pub(crate) fn lower_module_structure(
+    source: &str,
+    registry: &CommandRegistry,
+    config: tcl_lexer::LexerConfig,
+    dialect: Option<&'static tcl_dialect::DialectProfile>,
+) -> Module {
+    let mut lowerer = Lowerer::with_config(registry, config).with_dialect(dialect);
+    lowerer.lower(source);
+    lowerer.finish_module_structure(source)
+}
+
 /// Lower `source` with an already-configured [`Lowerer`].
 ///
 /// The seam a host uses when it has more to install than the fixed-argument
@@ -4911,7 +4937,15 @@ impl Lowerer<'_> {
     /// trace and callback-write facts deliberately have this one owner so
     /// compiling a runtime procedure target cannot drift from ordinary module
     /// lowering.
-    pub(crate) fn finish_module(mut self, source: &str) -> Module {
+    pub(crate) fn finish_module(self, source: &str) -> Module {
+        let registry = self.registry;
+        let mut module = self.finish_module_structure(source);
+        populate_trace_facts(&mut module, registry);
+        module.deferred_writes = crate::deferred_writes::scan_module(&module, registry);
+        module
+    }
+
+    fn finish_module_structure(mut self, source: &str) -> Module {
         // Surface namespace import / export directives onto the module for
         // downstream consumers (codegen import resolution and warning passes).
         self.module.namespace_imports = std::mem::take(&mut self.namespace_imports);
@@ -4931,8 +4965,6 @@ impl Lowerer<'_> {
         source.clone_into(&mut module.source);
         module.dialect = dialect;
         module.declared_frame_effects = declared_frame_effects;
-        populate_trace_facts(&mut module, registry);
-        module.deferred_writes = crate::deferred_writes::scan_module(&module, registry);
         module
     }
 }
@@ -4971,10 +5003,6 @@ fn populate_trace_facts(module: &mut Module, registry: &CommandRegistry) {
         .chain(module.methods.values().map(|m| m.body.clone()))
         .collect();
     for body in &bodies {
-        walk_for_trace(body, module, registry, 0);
-    }
-    let method_bodies: Vec<Script> = module.methods.values().map(|m| m.body.clone()).collect();
-    for body in &method_bodies {
         walk_for_trace(body, module, registry, 0);
     }
 }
@@ -6178,6 +6206,19 @@ mod tests {
         let m = lower_to_ir("set x 1\nproc foo {} {return 1}", &r);
         assert_eq!(m.top_level.statements.len(), 2);
         assert!(m.procedures.contains_key("::foo"));
+    }
+
+    #[test]
+    fn source_command_mutations_match_finished_module() {
+        let registry = reg();
+        let source = "trace add execution set enter log_call\nafter idle {set x 1}\n\
+                      proc p {} {rename puts original_puts}\n";
+        let config = tcl_lexer::LexerConfig::for_profile(registry.profile());
+        let module = lower_to_ir_with_dialect(source, &registry, config, registry.profile());
+        assert_eq!(
+            scan_source_command_mutations(source, &registry, config, registry.profile()),
+            crate::command_binding::scan_module_command_mutations(&module, &registry),
+        );
     }
 
     // A proc body homes nested definitions to the proc's *defining*

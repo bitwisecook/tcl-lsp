@@ -3856,18 +3856,33 @@ impl CommandRegistry {
         args: &[&str],
         dialect: Option<SurfaceQuery<'_>>,
     ) -> Vec<usize> {
-        if self
-            .invocation_traits(name, args, dialect)
-            .contains(Traits::BODY_RUNS_IN_OWN_FRAME)
+        // Find executable positions once. Timing resolution is only needed
+        // for positions that have a script role.
+        let mut indices: Vec<_> = self
+            .arg_role_assignments(name, args, ArgRole::has_script_timing)
+            .into_iter()
+            .map(|(index, _)| index)
+            .chain(
+                self.command_prefixes(name, args)
+                    .into_iter()
+                    .map(|(index, _)| index),
+            )
+            .collect();
+        if indices.is_empty()
+            || self
+                .invocation_traits(name, args, dialect)
+                .contains(Traits::BODY_RUNS_IN_OWN_FRAME)
         {
             return Vec::new();
         }
-        (0..args.len())
-            .filter(|&index| {
-                self.script_timing(name, args, index, dialect)
+        indices.sort_unstable();
+        indices.dedup();
+        indices.retain(|&index| {
+            index < args.len()
+                && self.script_timing(name, args, index, dialect)
                     == Some(crate::hover::ScriptTiming::Deferred)
-            })
-            .collect()
+        });
+        indices
     }
 
     /// User-controlled values that this concrete deferred callback host
@@ -4964,13 +4979,13 @@ impl CommandRegistry {
                 .map(|(i, _)| i)
                 .collect();
         }
-        self.arg_role_assignments(name, args, &[role])
+        self.arg_role_assignments(name, args, |assigned| assigned == role)
             .into_iter()
             .map(|(index, _)| index)
             .collect()
     }
 
-    /// The `(index, role)` pairs a call gives any of `wanted`, from the
+    /// The `(index, role)` pairs a call gives the roles admitted by `wanted`, from the
     /// sources [`Self::arg_indices_for_role`] documents, through the one rule
     /// [`arg_roles_in`] states. One walk answers every wanted role, so a
     /// consumer that needs several (a definer's name, parameter list and
@@ -4982,7 +4997,7 @@ impl CommandRegistry {
         &self,
         name: &str,
         args: &[&str],
-        wanted: &[ArgRole],
+        wanted: impl Fn(ArgRole) -> bool,
     ) -> Vec<(usize, ArgRole)> {
         let Some(spec) = self.get(name) else {
             return Vec::new();
@@ -4992,7 +5007,7 @@ impl CommandRegistry {
             spec,
             Self::source_selected_subcommand(spec, InvocationArguments::literals(args)),
             args,
-            |role| wanted.contains(&role),
+            wanted,
             self.own_surface_query(),
             || {
                 self.case_invocation(name, args, self.own_surface_query())
@@ -6215,16 +6230,12 @@ impl CommandRegistry {
         if !spec.traits.contains(Traits::DEFINES_PROCEDURE) {
             return None;
         }
-        let assignments = self.arg_role_assignments(
-            head,
-            args,
-            &[
-                ArgRole::Name,
-                ArgRole::ParamList,
-                ArgRole::StaticVarList,
-                ArgRole::Body,
-            ],
-        );
+        let assignments = self.arg_role_assignments(head, args, |role| {
+            matches!(
+                role,
+                ArgRole::Name | ArgRole::ParamList | ArgRole::StaticVarList | ArgRole::Body
+            )
+        });
         let first = |role: ArgRole| {
             assignments
                 .iter()

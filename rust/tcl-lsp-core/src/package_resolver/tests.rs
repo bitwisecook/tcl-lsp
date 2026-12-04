@@ -35,6 +35,63 @@ use super::*;
 
 static COUNTER: AtomicUsize = AtomicUsize::new(0);
 
+#[derive(Debug, Default)]
+struct DirectoryReads(AtomicUsize);
+
+impl SourceStore for DirectoryReads {
+    fn read(&self, path: &Path) -> std::io::Result<Vec<u8>> {
+        NativeStore.read(path)
+    }
+
+    fn read_to_string(&self, path: &Path) -> std::io::Result<String> {
+        NativeStore.read_to_string(path)
+    }
+
+    fn read_dir(&self, path: &Path) -> std::io::Result<Vec<crate::vfs::DirEntry>> {
+        self.0.fetch_add(1, Ordering::Relaxed);
+        NativeStore.read_dir(path)
+    }
+
+    fn metadata(&self, path: &Path) -> std::io::Result<crate::vfs::Metadata> {
+        NativeStore.metadata(path)
+    }
+
+    fn write(&self, path: &Path, contents: &[u8]) -> std::io::Result<()> {
+        NativeStore.write(path, contents)
+    }
+
+    fn create_dir_all(&self, path: &Path) -> std::io::Result<()> {
+        NativeStore.create_dir_all(path)
+    }
+}
+
+#[test]
+fn package_discovery_reuses_directory_listings() {
+    let temp = TempDir::new("directory-reads");
+    let root = temp.path();
+    let script = root.join("child/helper.tcl");
+    write(&script, "proc helper {} {}\n");
+    write(
+        &root.join("child/tclIndex"),
+        "set auto_index(helper) [list source [file join $dir helper.tcl]]\n",
+    );
+
+    for recursive in [false, true] {
+        let store = DirectoryReads::default();
+        let mut resolver = PackageResolver::new();
+        if recursive {
+            resolver.scan_tree_in(&store, root, 10);
+        } else {
+            resolver.scan_path_in(&store, root);
+        }
+        assert_eq!(store.0.load(Ordering::Relaxed), 2);
+        assert_eq!(
+            resolver.resolve_auto_command("helper", "::").as_slice(),
+            std::slice::from_ref(&script)
+        );
+    }
+}
+
 /// A throwaway directory under the system temp dir, removed on drop.
 struct TempDir {
     path: PathBuf,
