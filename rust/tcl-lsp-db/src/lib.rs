@@ -220,7 +220,8 @@ use tcl_compiler::taint_interproc::InterprocTaintResult;
 use tcl_compiler::analyser::{
     AnalysisResult, ClassHierarchy, FileDecls, ItemSig, ItemTree, NonAsciiMode,
 };
-use tcl_lsp_core::semantic_tokens::{SemanticTokens, TokenHighlighter, VarNameArgRoles};
+use tcl_ide_tokens::SemanticTokens;
+use tcl_ide_tokens::semantic_tokens::{TokenHighlighter, VarNameArgRoles};
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::{DeclaredSurface, KeyedVersions, OverlayMiss};
 
@@ -280,6 +281,7 @@ pub use declared_commands::{
 pub use display_queries::{
     FileTokenFacts, document_symbols, file_token_facts, folding_ranges, project_class_index,
     project_named_instance_index, project_proc_var_index, semantic_tokens, semantic_tokens_project,
+    standalone_token_analysis,
 };
 use display_queries::{
     merge_project_classes, merge_project_named_instances, token_facts_from_analysis,
@@ -434,8 +436,8 @@ impl TclDatabase {
     /// Clones keep the same registration, so memoised queries always see the
     /// same contributors at a given Salsa key.
     #[must_use]
-    pub fn with_token_highlighter(token_highlighter: TokenHighlighter<'static>) -> Self {
-        Self::with_storage(salsa::Storage::default(), token_highlighter)
+    pub fn with_token_highlighter(token_highlighter: impl Into<TokenHighlighter<'static>>) -> Self {
+        Self::with_storage(salsa::Storage::default(), token_highlighter.into())
     }
 
     /// A database over `storage`, its [`EvaluatorEpoch`] created at 0 before

@@ -49,6 +49,7 @@
 //! backref is meaningful), it is backed by `scripts/dev/tclsh_check.sh` against
 //! tclsh **8.6** + **9.0** and cited with a `// tclsh-proof:` comment.
 
+use crate::token_host::range;
 use std::collections::HashSet;
 use tcl_dialect::model::{Family, SurfaceLayer};
 
@@ -57,7 +58,7 @@ const IRULES_TOKENS: tcl_lsp_core::semantic_tokens::TokenHighlighter<'static> =
         tcl_ide_f5::irules_tokens::IRULES_TOKEN_CONTRIBUTORS,
     );
 use tcl_lsp_core::definition::LspRange;
-use tcl_lsp_core::semantic_tokens::{full, legend_token_types, range};
+use tcl_lsp_core::semantic_tokens::{full, legend_token_types};
 use tcl_registry::model::ingress::static_context_for;
 use tcl_registry::{ArgRole, Arity, CommandRegistry, CommandSpec, Traits};
 

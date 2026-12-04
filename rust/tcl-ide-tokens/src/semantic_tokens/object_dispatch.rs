@@ -22,7 +22,6 @@ use super::argument_override::{ArgOverride, role_claimed_by_token_pass};
 use super::legend::TokenKind;
 use super::receiver_source;
 use super::script_walk::ScriptCtx;
-use super::variable_name_roles::VarNameArgRoles;
 use rustc_hash::FxHashMap;
 use tcl_compiler::analyser::{AnalysisResult, ClassHierarchy};
 use tcl_lexer::{Token, TokenType};
@@ -139,23 +138,6 @@ impl NamedInstanceMap {
             }
         }
     }
-}
-
-/// Optional local or workspace facts used to classify names and object dispatch.
-#[derive(Clone, Copy, Default)]
-pub struct WorkspaceTokenFacts<'a> {
-    /// The workspace-merged class hierarchy, or the local single-file one.
-    pub classes: Option<&'a ClassHierarchy>,
-    /// Original project class/factory/instance display cards. Present means
-    /// user-class roles require this typed owner, including after refusal.
-    pub project_classes: Option<
-        &'a [tcl_compiler::registry_invocation::source_structure::OriginalProjectClassCards],
-    >,
-    /// The workspace-merged (or local) inferred proc parameter roles.
-    pub proc_roles: Option<&'a VarNameArgRoles>,
-    /// The workspace-merged (or local) `CLASS create NAME` bareword
-    /// instance-command index.
-    pub named_instances: Option<&'a NamedInstanceMap>,
 }
 
 /// Precise `$obj method …` highlighting via the registry's object-class model.

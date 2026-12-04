@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
-use tcl_lsp_core::semantic_tokens::range;
+use crate::token_host::range;
 fn reg() -> CommandRegistry {
     CommandRegistry::build_default()
 }

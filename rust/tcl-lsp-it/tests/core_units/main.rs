@@ -20,6 +20,8 @@
 
 #[path = "../common/registry.rs"]
 mod common;
+#[path = "../common/token_host.rs"]
+mod token_host;
 
 pub(crate) fn install_surfaces() {
     common::install_surfaces();

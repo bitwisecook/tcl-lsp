@@ -16,10 +16,79 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Tcl semantic tokens from host-supplied analysis and optional contributions.
+//! Semantic-tokens provider.
+//!
+//! The free functions use the Tcl token walk. Hosts select additional
+//! source classifications with [`TokenHighlighter`].
+//!
+//! Produces an LSP-encoded semantic-tokens stream covering
+//! the common Tcl token categories:
+//!
+//! * **Keyword** — command heads carrying the registry's
+//!   `LANGUAGE_KEYWORD` trait (`if`, `while`, `for`, `foreach`,
+//!   `switch`, `return`, `break`, `continue`, `try`, `catch`,
+//!   `proc`, `namespace`, `when`, `oo::*`, …) plus the non-command
+//!   clause / `TclOO` sub-keywords (`else`, `elseif`, `method`,
+//!   `constructor`, …).
+//! * **Function** — every other command-head token (user
+//!   procs + built-in commands).
+//! * **Variable** — `$name` / `${name}` substitutions.
+//! * **String** — braced literals (`{...}`) and double-quoted
+//!   strings.
+//! * **Number** — integer / float literals.
+//! * **Comment** — `# ...` comment lines.
+//! * **Namespace** — namespace-qualified names containing
+//!   `::`.
+//! * **Regexp** — the regex-pattern argument of `regexp` / `regsub`
+//!   (registry `pattern_type == Regex`, option-skipped positional),
+//!   sub-tokenised into ARE components (`RegexpGroup` /
+//!   `RegexpCharClass` / `RegexpQuantifier` / `RegexpAnchor` /
+//!   `RegexpEscape` / `RegexpBackref` / `RegexpAlternation`).
+//! * **Event** — an iRules `when EVENT` event name.
+//! * **Format** — `format` / `scan` conversion strings
+//!   (`FormatPercent` / `FormatFlag` / `FormatWidth` / `FormatSpec`),
+//!   `clock format` / `scan` field strings (`ClockPercent` /
+//!   `ClockSpec` / `ClockModifier`), `binary format` / `scan`
+//!   field strings (`BinarySpec` / `BinaryCount` / `BinaryFlag`), and
+//!   `regsub` replacement backrefs (`\1` → `Number`, `\&` → `Operator`).
+//! * **Object** — BIG-IP object names (pools, data groups, virtuals,
+//!   nodes, …) referenced from iRules code, under the `f5-irules`
+//!   dialect when its token contributor is registered.
+//!
+//! The legend is exposed via [`crate::legend_token_types`] and
+//! [`crate::legend_token_modifiers`] so the server advertises it in
+//! the LSP `initialize` capabilities response.
+//!
+//! Additional variants:
+//!
+//! * Range variant ([`TokenHighlighter::range`]) — same encoding as [`TokenHighlighter::full`]
+//!   filtered to tokens whose start position falls inside
+//!   the request range.  Server advertises `range: true`.
+//! * Delta variant — when the client's `previousResultId`
+//!   matches the per-URI cached stream, the server returns the
+//!   minimal token-aligned edit computed by [`crate::diff`] (an empty
+//!   edit list when nothing changed); a stale / unknown previous
+//!   id falls back to a fresh full stream.
+//!
+//! Two **document-mode** grammars use the F5 adapter, because neither is Tcl
+//! and running the Tcl tokeniser over them mis-colours the file rather than
+//! merely under-colouring it (each braced block reads as one literal word, so
+//! whole *lines* come out as `string`):
+//!
+//! * `tcl_ide_f5::config_tokens::bigip_conf_full` — BIG-IP config (`bigip.conf` / `.scf`): partition
+//!   paths (`/Common/…`), IPv4 / route-domain / port literals, and the object
+//!   taxonomy.  A `ltm rule { … }` stanza's body is iRules code, so it is
+//!   re-walked as Tcl.
+//! * `tcl_ide_f5::config_tokens::apl_full` — APL (iApp presentation).  Its `[ … ]` bracket expressions
+//!   are embedded Tcl and are likewise re-walked as Tcl.
+//!
+//! Both lexers live in `tcl-bigip` and are non-overlapping by construction; the
+//! iRules object-reference overlay (the code-relevant half of the BIG-IP
+//! taxonomy) applies inside embedded rule bodies exactly as it does in a
+//! standalone `.irul`.
 
 use rustc_hash::FxHashMap;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_compiler::analyser::{AnalysisResult, ClassHierarchy};
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_ide_model::positions::LspRange;
 use tcl_lexer::{LineIndex, Span};
@@ -51,7 +120,7 @@ use emission::{
     push_object_token, push_span_entries, push_token,
 };
 use legend::{MOD_DECLARATION, MOD_DEFAULT_LIBRARY, TokenKind};
-pub use object_dispatch::{NamedInstanceMap, WorkspaceTokenFacts};
+pub use object_dispatch::NamedInstanceMap;
 use object_dispatch::{
     ObjectClassMap, insert_user_configure_options, mark_method_word,
     retag_original_variable_argument,
@@ -61,13 +130,39 @@ use regex_subtokens::mark_literal_fragments;
 use script_walk::{MAX_TOKEN_RECURSION, ScriptCtx, WalkFacts, collect_script};
 pub use variable_name_roles::VarNameArgRoles;
 
+/// Optional local or workspace facts used to classify names and object dispatch.
+#[derive(Clone, Copy, Default)]
+pub struct WorkspaceTokenFacts<'a> {
+    /// The workspace-merged class hierarchy, or the local single-file one.
+    pub classes: Option<&'a ClassHierarchy>,
+    /// Original project class/factory/instance display cards. Present means
+    /// user-class roles require this typed owner, including after refusal.
+    pub project_classes: Option<
+        &'a [tcl_compiler::registry_invocation::source_structure::OriginalProjectClassCards],
+    >,
+    /// The workspace-merged (or local) inferred proc parameter roles.
+    pub proc_roles: Option<&'a VarNameArgRoles>,
+    /// The workspace-merged (or local) `CLASS create NAME` bareword
+    /// instance-command index.
+    pub named_instances: Option<&'a NamedInstanceMap>,
+    /// Retained analysis for the current document, when available.
+    pub analysis: Option<&'a AnalysisResult>,
+}
+
 /// The host's analysis for a token request.
 #[derive(Clone, Copy)]
 pub enum TokenAnalysis<'a> {
-    /// An existing analysis for this document. Contributors use its source receipts.
+    /// Reuse the analysis and project this document's class and procedure facts.
     Analysed(&'a AnalysisResult),
     /// A structure-only analysis prepared for a standalone token request.
     Standalone(&'a AnalysisResult),
+    /// Classify with the supplied workspace facts and their retained analysis.
+    Workspace {
+        /// The workspace's chosen facts for the current document.
+        facts: WorkspaceTokenFacts<'a>,
+        /// Source structure supplied by the host when no retained analysis is available.
+        standalone: Option<&'a AnalysisResult>,
+    },
 }
 
 impl TokenHighlighter<'_> {
@@ -78,9 +173,8 @@ impl TokenHighlighter<'_> {
         source: &str,
         cu: Option<&CompilationUnit>,
         analysis: TokenAnalysis<'_>,
-        facts: WorkspaceTokenFacts<'_>,
     ) -> SemanticTokens {
-        let entries = collect_entries(source, cu, analysis, facts, self);
+        let entries = collect_entries(source, cu, analysis, self);
         encode_entries(&entries)
     }
 
@@ -92,9 +186,8 @@ impl TokenHighlighter<'_> {
         range: LspRange,
         cu: Option<&CompilationUnit>,
         analysis: TokenAnalysis<'_>,
-        facts: WorkspaceTokenFacts<'_>,
     ) -> SemanticTokens {
-        let mut entries = collect_entries(source, cu, analysis, facts, self);
+        let mut entries = collect_entries(source, cu, analysis, self);
         entries.retain(|(line, col, _, _, _)| {
             let start = (range.start_line, range.start_character);
             let end = (range.end_line, range.end_character);
@@ -108,6 +201,54 @@ fn collect_entries(
     source: &str,
     cu: Option<&CompilationUnit>,
     input: TokenAnalysis<'_>,
+    highlighter: TokenHighlighter<'_>,
+) -> Vec<Entry> {
+    match input {
+        TokenAnalysis::Analysed(analysis) => {
+            let proc_roles = VarNameArgRoles::from_analysis(analysis);
+            let named_instances = NamedInstanceMap::from_analysis(analysis);
+            collect_with_facts(
+                source,
+                cu,
+                analysis,
+                ObjectTokenSource::Analysed { analysis, unit: cu },
+                WorkspaceTokenFacts {
+                    classes: Some(analysis.class_hierarchy()),
+                    proc_roles: Some(&proc_roles),
+                    named_instances: Some(&named_instances),
+                    ..WorkspaceTokenFacts::default()
+                },
+                highlighter,
+            )
+        }
+        TokenAnalysis::Standalone(analysis) => collect_with_facts(
+            source,
+            cu,
+            analysis,
+            ObjectTokenSource::Standalone,
+            WorkspaceTokenFacts::default(),
+            highlighter,
+        ),
+        TokenAnalysis::Workspace { facts, standalone } => {
+            let (analysis, object_source) = match facts.analysis {
+                Some(analysis) => (analysis, ObjectTokenSource::Analysed { analysis, unit: cu }),
+                None => {
+                    let Some(analysis) = standalone else {
+                        return Vec::new();
+                    };
+                    (analysis, ObjectTokenSource::Standalone)
+                }
+            };
+            collect_with_facts(source, cu, analysis, object_source, facts, highlighter)
+        }
+    }
+}
+
+fn collect_with_facts(
+    source: &str,
+    cu: Option<&CompilationUnit>,
+    retained: &AnalysisResult,
+    object_source: ObjectTokenSource<'_>,
     facts: WorkspaceTokenFacts<'_>,
     highlighter: TokenHighlighter<'_>,
 ) -> Vec<Entry> {
@@ -117,12 +258,6 @@ fn collect_entries(
         project_classes,
         ..
     } = facts;
-    let (retained, object_source) = match input {
-        TokenAnalysis::Analysed(analysis) => {
-            (analysis, ObjectTokenSource::Analysed { analysis, unit: cu })
-        }
-        TokenAnalysis::Standalone(analysis) => (analysis, ObjectTokenSource::Standalone),
-    };
     let Some(current) =
         tcl_ide_model::original_context::CurrentSourceContext::capture(source, retained)
     else {
