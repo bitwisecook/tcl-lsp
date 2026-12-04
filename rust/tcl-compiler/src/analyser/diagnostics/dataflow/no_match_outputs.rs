@@ -590,5 +590,6 @@ fn scan_literal_no_match(format: &str, input: &str, output_count: usize, binary:
         }
         conversions += usize::from(conversion.verb != '%');
     }
-    conversions == output_count && crate::scan_predicate::scan_provably_no_match(format, input)
+    conversions == output_count
+        && tcl_analysis::scan_predicate::scan_provably_no_match(format, input)
 }

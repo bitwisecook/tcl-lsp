@@ -142,7 +142,7 @@ fn i230_message_keeps_braced_var_spelling() {
 /// there, and a name no handler binds still is.
 #[test]
 fn the_existence_branch_fact_is_stored_once() {
-    use tcl_compiler::sccp::BranchFactKind;
+    use tcl_analysis::sccp::BranchFactKind;
     crate::install_surfaces();
     let src = "proc f {a} {\n    if {[info exists b]} { puts hi }\n    if {1} { puts one }\n}\n";
     let registry = tcl_registry::CommandRegistry::build_default();

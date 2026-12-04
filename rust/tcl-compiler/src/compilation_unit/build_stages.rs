@@ -116,7 +116,7 @@ pub(super) fn lower_retained_source(
 struct RetainedModuleFacts<'a> {
     pub(super) command_mutations: tcl_binding::command_binding::ModuleCommandMutations,
     proc_binding_trust: tcl_binding::command_binding::ProcBindingTrustProjection,
-    pub(super) analysis_context: crate::value_transfer::AnalysisContextKey,
+    pub(super) analysis_context: tcl_analysis::value_transfer::AnalysisContextKey,
     pub(super) cfg_context: Option<&'a PreparedCfgContext>,
     call_site_constants: crate::unit_scope::CallSiteEvidence,
     linkage: tcl_registry::Traits,
@@ -156,7 +156,7 @@ fn retained_module_facts<'a>(
     let (command_mutations, proc_binding_trust) =
         prepared_command_trust(ir_module, registry, prepared_cfg_context);
     let analysis_context =
-        crate::value_transfer::AnalysisContextKey::for_module(&command_mutations, registry)
+        tcl_analysis::value_transfer::AnalysisContextKey::for_module(&command_mutations, registry)
             .with_connection_scoped(connection_scoped_names(
                 ir_module, cfg_module, registry, options,
             ))
@@ -293,7 +293,7 @@ fn build_top_level_and_procedures(
     .with_retained_semantic_analysis(
         registry,
         Some(&ir_module.top_level),
-        crate::dispatch_proof::DispatchEntryAssumption::PristineRegistryWorld,
+        tcl_analysis::dispatch_proof::DispatchEntryAssumption::PristineRegistryWorld,
     );
     #[cfg(any(test, debug_assertions))]
     phase_trace.phase("top-level-lattice");
@@ -337,7 +337,7 @@ struct RetainedUnitAssembly<'a> {
     pub(super) caller_scope: UnitCallerScope,
     pub(super) declared_commands: tcl_registry::model::DeclaredSurface,
     pub(super) transfers: crate::interprocedural::TransferSummaries,
-    pub(super) analysis_context: &'a crate::value_transfer::AnalysisContextKey,
+    pub(super) analysis_context: &'a tcl_analysis::value_transfer::AnalysisContextKey,
     pub(super) options: UnitBuildOptions<'a>,
     original_source_ingress: optimiser_source_owner::OriginalSourceBuildIngress,
     lowering_integrity: std::cell::Cell<bool>,
@@ -398,7 +398,7 @@ struct RetainedPostAnalysisInput<'a, 'b> {
 struct RetainedPostAnalysis {
     pub(super) command_mutations: tcl_binding::command_binding::ModuleCommandMutations,
     proc_binding_trust: tcl_binding::command_binding::ProcBindingTrustProjection,
-    pub(super) analysis_context: crate::value_transfer::AnalysisContextKey,
+    pub(super) analysis_context: tcl_analysis::value_transfer::AnalysisContextKey,
     call_site_constants: crate::unit_scope::CallSiteEvidence,
     linkage: tcl_registry::Traits,
     has_cross_file_evidence: bool,

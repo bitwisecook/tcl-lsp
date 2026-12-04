@@ -19,8 +19,10 @@
 //! The module's retained original source, read at one function point: call arguments, statement tokens, expressions, substitutions and native operands.
 
 use super::ModuleProcedures;
-use crate::procedure_summaries::{OriginalSummaryExpression, OriginalSummaryScript, ProcedureCall};
-use crate::sccp::FoldTrust;
+use tcl_analysis::procedure_summaries::{
+    OriginalSummaryExpression, OriginalSummaryScript, ProcedureCall,
+};
+use tcl_analysis::sccp::FoldTrust;
 use tcl_binding::command_binding::cfg::Function as CfgFunction;
 use tcl_binding::command_binding::ir::{CommandTokens, Statement};
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
@@ -56,9 +58,12 @@ impl<'a> ModuleProcedures<'a> {
         stands.then_some(*id)
     }
 
-    pub(crate) fn body_for_cfg(&self, cfg: &CfgFunction) -> Option<crate::sccp::AnalysisBody> {
+    pub(crate) fn body_for_cfg(
+        &self,
+        cfg: &CfgFunction,
+    ) -> Option<tcl_analysis::sccp::AnalysisBody> {
         if std::ptr::eq(cfg, std::ptr::from_ref(&self.cfg.top_level)) {
-            return Some(crate::sccp::AnalysisBody::TopLevel);
+            return Some(tcl_analysis::sccp::AnalysisBody::TopLevel);
         }
         let mut candidates = self
             .cfg
@@ -76,7 +81,7 @@ impl<'a> ModuleProcedures<'a> {
         let first = candidates.next()?;
         candidates
             .all(|id| id == first)
-            .then_some(crate::sccp::AnalysisBody::Procedure(first))
+            .then_some(tcl_analysis::sccp::AnalysisBody::Procedure(first))
     }
 
     /// A procedure summary call requires the same retained source point,
@@ -229,7 +234,7 @@ impl<'a> ModuleProcedures<'a> {
         &self,
         tokens: &CommandTokens,
         writes_land: bool,
-    ) -> Option<crate::procedure_summaries::NativeValueRefusal> {
+    ) -> Option<tcl_analysis::procedure_summaries::NativeValueRefusal> {
         self.native_source
             .as_ref()?
             .value_refusal(tokens, writes_land)

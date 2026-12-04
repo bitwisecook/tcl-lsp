@@ -56,7 +56,6 @@ pub fn split_list_simple(text: &str) -> Vec<String> {
         .collect()
 }
 
-
 /// Compute the Tcl string hash (matches `Tcl_HashString`).
 #[must_use]
 pub fn tcl_string_hash(s: &str) -> u32 {

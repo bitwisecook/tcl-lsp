@@ -19,9 +19,9 @@
 //! The exact value a word has at its statement, over solved facts: statement words, `return` words and words of nested command substitutions.
 
 use super::ProvenReadFacts;
-use crate::value_transfer::argument_words::{OperandSource, call_arguments};
-use crate::value_transfer::{ArgWord, FoldedType, const_to_exact, written_before};
 use std::collections::{HashMap, HashSet};
+use tcl_analysis::value_transfer::argument_words::{OperandSource, call_arguments};
+use tcl_analysis::value_transfer::{ArgWord, FoldedType, const_to_exact, written_before};
 use tcl_binding::command_binding::ir::{CommandTokens, Statement};
 use tcl_lexer::LexerConfig;
 use tcl_lowering::ssa::{Symbol, ValueKey, Version};
@@ -50,7 +50,7 @@ impl<'a> ProvenReadFacts<'a> {
         }
     }
 
-    pub(crate) fn diagnostic(facts: crate::sccp::DiagnosticValueFacts<'a>) -> Self {
+    pub(crate) fn diagnostic(facts: tcl_analysis::sccp::DiagnosticValueFacts<'a>) -> Self {
         Self {
             values: facts.values(),
             folded_types: None,

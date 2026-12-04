@@ -20,8 +20,8 @@
 
 use super::{IrulesCheckPayload, IrulesCheckWarning, IrulesSourceQuery, is_irules};
 use crate::compilation_unit::CompilationUnit;
-use crate::sccp::cfg_order;
 use std::collections::HashSet;
+use tcl_analysis::sccp::cfg_order;
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::command_binding::ir_facts::IrulesEventBodyBinding;
 use tcl_core_types::DiagCode;
@@ -149,7 +149,7 @@ pub fn find_generic_static_name_warnings(
                 let places =
                     tcl_binding::place_bridge::def_places_at(stmt, bn, index, &contexts, registry);
                 for place in places {
-                    if crate::side_effects::namespace_storage_scope_for_place(
+                    if tcl_analysis::side_effects::namespace_storage_scope_for_place(
                         &place,
                         registry.profile(),
                     ) != tcl_model::side_effects::StorageScope::Static

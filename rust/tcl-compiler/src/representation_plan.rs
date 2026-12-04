@@ -711,7 +711,7 @@ impl GuardCondition {
     pub const fn from_analysis(
         expected_identity: GuardIdentity,
         domains: GuardDomains,
-        _provenance: &crate::semantic_analysis::CommonAnalysisProvenance,
+        _provenance: &tcl_analysis::semantic_analysis::CommonAnalysisProvenance,
     ) -> Self {
         Self {
             expected_identity,
@@ -770,7 +770,7 @@ impl<Fast, Slow> GuardedPlan<Fast, Slow> {
         guard: GuardCondition,
         fast: Fast,
         slow: Slow,
-        _provenance: &crate::semantic_analysis::CommonAnalysisProvenance,
+        _provenance: &tcl_analysis::semantic_analysis::CommonAnalysisProvenance,
     ) -> Result<Self, GuardedPlanError> {
         if guard.domains().is_empty() {
             return Err(GuardedPlanError::MissingGuard);

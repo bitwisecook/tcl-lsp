@@ -20,9 +20,9 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::collections::BTreeMap;
+use tcl_analysis::dispatch_proof::DispatchEntryAssumption;
 use tcl_binding::command_binding::ModuleCommandMutations;
 use tcl_binding::command_binding::ir::Module;
-use tcl_compiler::dispatch_proof::DispatchEntryAssumption;
 use tcl_compiler::native_lowering::{FunctionDecline, LoweringInput, lower_function};
 use tcl_model::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
 use tcl_registry::CommandRegistry;
@@ -30,7 +30,7 @@ use tcl_registry::CommandRegistry;
 #[test]
 fn evaluated_wrapper_is_rejected_before_native_operations_are_emitted() {
     crate::install_surfaces();
-    let function = tcl_compiler::executable_ir::evaluated_region_test_fixture();
+    let function = tcl_analysis::executable_ir::evaluated_region_test_fixture();
     function.validate().unwrap();
     let registry = CommandRegistry::build_default();
     let mutations = ModuleCommandMutations::default();

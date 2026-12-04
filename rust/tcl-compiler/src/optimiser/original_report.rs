@@ -79,7 +79,7 @@ pub struct OriginalBodyOptimiserReport {
     capsule: BodyAnalysisCapsule,
     dialect: Dialect,
     issued: bool,
-    analysis_context: Option<crate::value_transfer::AnalysisContextKey>,
+    analysis_context: Option<tcl_analysis::value_transfer::AnalysisContextKey>,
 }
 impl OriginalBodyOptimiserReport {
     pub(crate) fn from_body_worker(

@@ -44,7 +44,7 @@ use tcl_syntax::expr::{BinOp, UnaryOp};
 
 use super::elide::{BarrierDecision, IncrGuard};
 use super::representation::Representation;
-use crate::executable_ir::CompletionId;
+use tcl_analysis::executable_ir::CompletionId;
 use tcl_source::words::NodeId;
 use tcl_values::references::CellPlace;
 

@@ -41,11 +41,11 @@ use tcl_lexer::Span;
 use tcl_registry::TclType;
 
 use crate::naming::element_var_name;
-use crate::sccp::cfg_order;
-use tcl_model::types::{TypeKind, TypeLattice};
+use tcl_analysis::sccp::cfg_order;
 use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction};
 use tcl_binding::command_binding::ir::Statement;
 use tcl_lowering::ssa::{SsaFunction, Symbol, ValueKey};
+use tcl_model::types::{TypeKind, TypeLattice};
 use tcl_values::lattice::LatticeValue;
 
 use super::hints::{ShimmerExpectation, invocation_shimmer_expectation, is_free_first_conversion};
@@ -165,7 +165,7 @@ struct UseSiteCtx<'a> {
     values: &'a HashMap<ValueKey, LatticeValue>,
     /// The folded types SCCP's evaluations state: a use of a computed value
     /// reads the representation its route constructed.
-    folded: &'a HashMap<ValueKey, crate::value_transfer::FoldedType>,
+    folded: &'a HashMap<ValueKey, tcl_analysis::value_transfer::FoldedType>,
     loop_facts: &'a LoopFacts,
     source: tcl_lowering::ssa::SsaSourceView<'a>,
     /// Array-base symbols excluded from shimmer reporting (FP-SH-13) — a

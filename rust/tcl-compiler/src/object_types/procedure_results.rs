@@ -38,22 +38,25 @@ pub(super) fn retain_normal_procedure_result_types(
         return;
     };
     let units = procedure_implementation_units(cu);
-    let mut results = crate::type_infer::NormalProcedureResultTypes::new();
+    let mut results = tcl_analysis::type_infer::NormalProcedureResultTypes::new();
     for (allocation, unit) in &units {
         join_procedure_result(&mut results, allocation, unit.return_type.clone());
     }
     // Every round propagates an already inferred normal callee result through
     // one more body. Cycles without an independent result remain overdefined.
     for _ in 0..=units.len() {
-        let mut next = crate::type_infer::NormalProcedureResultTypes::new();
+        let mut next = tcl_analysis::type_infer::NormalProcedureResultTypes::new();
         for (allocation, unit) in &units {
-            let Some(metadata) =
-                unit.type_propagation_metadata(cu.ir_module.resolved_registry())
+            let Some(metadata) = unit.type_propagation_metadata(cu.ir_module.resolved_registry())
             else {
-                join_procedure_result(&mut next, allocation, tcl_model::types::TypeLattice::unknown());
+                join_procedure_result(
+                    &mut next,
+                    allocation,
+                    tcl_model::types::TypeLattice::unknown(),
+                );
                 continue;
             };
-            let result = crate::type_infer::infer_function_return_type_with_results(
+            let result = tcl_analysis::type_infer::infer_function_return_type_with_results(
                 &unit.cfg,
                 &unit.sccp,
                 &unit.types,
@@ -73,7 +76,7 @@ pub(super) fn retain_normal_procedure_result_types(
 }
 
 fn join_procedure_result(
-    results: &mut crate::type_infer::NormalProcedureResultTypes,
+    results: &mut tcl_analysis::type_infer::NormalProcedureResultTypes,
     allocation: &tcl_names::command::CommandAllocation,
     result: tcl_model::types::TypeLattice,
 ) {

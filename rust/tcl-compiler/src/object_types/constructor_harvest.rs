@@ -228,7 +228,7 @@ pub(super) fn sole_substitution_tokens(
     registry: FactView<'_>,
 ) -> Option<tcl_binding::command_binding::ir::CommandTokens> {
     word.sole_command_substitution()?;
-    let mut commands = crate::value_shapes::command_substitution_tokens(
+    let mut commands = tcl_analysis::value_shapes::command_substitution_tokens(
         word,
         Some(parent),
         parent.native_lexer_config(tcl_lexer::LexerConfig::for_profile(registry.profile())),

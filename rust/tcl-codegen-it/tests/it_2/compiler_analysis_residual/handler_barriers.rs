@@ -110,7 +110,7 @@ fn try_header_handler_barrier_blocks_scalar_constant_branch() {
     let cu = CompilationUnit::build_for(source, registry.facts(), false);
     assert_eq!(
         cu.fixture_function("::p").unwrap().sccp.constant_branches,
-        [] as [tcl_compiler::sccp::ConstantBranch; 0]
+        [] as [tcl_analysis::sccp::ConstantBranch; 0]
     );
     for cfg in [
         build_cfg_with_registry(&cu.ir_module, false, registry.facts()),
@@ -138,7 +138,7 @@ fn try_header_handler_barrier_blocks_scalar_constant_branch() {
     );
     assert_ne!(
         safe.fixture_function("::p").unwrap().sccp.constant_branches,
-        [] as [tcl_compiler::sccp::ConstantBranch; 0]
+        [] as [tcl_analysis::sccp::ConstantBranch; 0]
     );
 }
 

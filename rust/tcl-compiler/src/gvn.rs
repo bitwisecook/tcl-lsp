@@ -33,7 +33,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use tcl_lexer::Span;
 use tcl_registry::{StateTransitionKnowledge, Traits};
 
-use crate::side_effects::classify_side_effects;
+use tcl_analysis::side_effects::classify_side_effects;
 use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
@@ -650,7 +650,7 @@ enum GvnLegalitySource<'a> {
 /// Target-neutral GVN legality facts derived from one function's semantic
 /// sidecar.
 ///
-/// This is intentionally a consumer of [`crate::semantic_analysis::SemanticAnalysisBundle`],
+/// This is intentionally a consumer of [`tcl_analysis::semantic_analysis::SemanticAnalysisBundle`],
 /// not a second command resolver.  Its only source fallback is exact span
 /// matching to a retained [`NodeId`] and direct source provenance; the bridge
 /// can disappear once the scalar CFG owns the same node IDs.
@@ -677,7 +677,7 @@ impl GvnSemanticFacts {
         // the world-state graph itself was buildable; a world-state decline
         // fails every site closed exactly as before.
         let proofs = availability.world_state_ssa().is_some().then(|| {
-            crate::dispatch_proof::analyse_reuse_dispatch_stability(
+            tcl_analysis::dispatch_proof::analyse_reuse_dispatch_stability(
                 executable,
                 function.semantic_facts.dispatch_entry_assumption(),
                 registry,
@@ -689,7 +689,8 @@ impl GvnSemanticFacts {
         };
         for (block_index, block) in executable.blocks.iter().enumerate() {
             for (instruction_index, instruction) in block.instructions.iter().enumerate() {
-                let crate::executable_ir::ExecutableInstruction::Invoke(invoke) = instruction
+                let tcl_analysis::executable_ir::ExecutableInstruction::Invoke(invoke) =
+                    instruction
                 else {
                     continue;
                 };
@@ -701,10 +702,10 @@ impl GvnSemanticFacts {
                     )
                 });
                 let eligibility = match &invoke.resolution {
-                    crate::executable_ir::InvocationResolution::Resolved(resolved) => {
+                    tcl_analysis::executable_ir::InvocationResolution::Resolved(resolved) => {
                         gvn_site_eligibility(resolved, site_proof)
                     }
-                    crate::executable_ir::InvocationResolution::Unresolved(_) => {
+                    tcl_analysis::executable_ir::InvocationResolution::Unresolved(_) => {
                         GvnSiteEligibility::Declined
                     }
                 };
@@ -754,13 +755,17 @@ impl GvnSemanticFacts {
 /// the dependency tracks plus any versioned-world result domains.
 fn gvn_site_eligibility(
     resolved: &tcl_registry::InvocationFacts,
-    site: Option<&crate::dispatch_proof::SiteDispatchProof>,
+    site: Option<&tcl_analysis::dispatch_proof::SiteDispatchProof>,
 ) -> GvnSiteEligibility {
     let Some(site) = site else {
         return GvnSiteEligibility::Declined;
     };
-    let result_reusable = crate::semantic_analysis::resolved_invocation_is_gvn_candidate(resolved)
-        || crate::semantic_analysis::resolved_invocation_is_versioned_world_gvn_candidate(resolved);
+    let result_reusable = tcl_analysis::semantic_analysis::resolved_invocation_is_gvn_candidate(
+        resolved,
+    )
+        || tcl_analysis::semantic_analysis::resolved_invocation_is_versioned_world_gvn_candidate(
+            resolved,
+        );
     if !result_reusable || !site.satisfies(resolved.dispatch_dependencies) {
         return GvnSiteEligibility::Declined;
     }
@@ -1228,7 +1233,7 @@ pub fn find_redundancies_for_function(
 /// Adopt the compiler's single "is this block executable" fact into GVN's
 /// hasher.
 ///
-/// The owner is [`crate::sccp::SccpResult::executable_blocks`] — the
+/// The owner is [`tcl_analysis::sccp::SccpResult::executable_blocks`] — the
 /// optimistic executable-block set SCCP accumulates while it folds constant
 /// branches (`sccp.rs:199`). The deletion side already reads exactly that
 /// set: `optimiser/elimination.rs`'s `unreachable_blocks` turns it into the
@@ -1319,7 +1324,7 @@ fn loop_defined_variables(
 /// Uses a simplified occurrence
 /// walk that reuses [`statement_occurrences`].
 ///
-/// `executable` is the caller's [`crate::sccp::SccpResult::executable_blocks`]
+/// `executable` is the caller's [`tcl_analysis::sccp::SccpResult::executable_blocks`]
 /// — see [`adopt_executable_blocks`]. Blocks outside it are provably dead and
 /// never receive a hoist offer.
 #[must_use]
@@ -1692,7 +1697,7 @@ fn run_partial_redundancy_fixpoint(
 /// bidirectional dataflow from
 /// [`run_partial_redundancy_fixpoint`].
 ///
-/// `executable` is the caller's [`crate::sccp::SccpResult::executable_blocks`]
+/// `executable` is the caller's [`tcl_analysis::sccp::SccpResult::executable_blocks`]
 /// — see [`adopt_executable_blocks`]. The hoist point a partial redundancy
 /// implies must land in a block that survives deletion, so the availability
 /// dataflow runs over that set and never over raw CFG reachability.

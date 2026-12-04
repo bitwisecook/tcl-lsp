@@ -21,8 +21,8 @@
 use super::TclDb;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
+use tcl_analysis::trace_facts::ModuleTraceFacts;
 use tcl_compiler::compilation_unit::FunctionUnit;
-use tcl_compiler::trace_facts::ModuleTraceFacts;
 use tcl_lowering::cfg_builder::global_write_info::GlobalWriteInfo;
 use tcl_lowering::cfg_builder::upvar_info::UpvarInfo;
 use tcl_lowering::cfg_builder::{
@@ -114,7 +114,7 @@ pub struct ValueTransferContext<'db> {
     /// The context's hashable identity, as the compiler computes it per
     /// module.
     #[returns(ref)]
-    pub key: tcl_compiler::value_transfer::AnalysisContextKey,
+    pub key: tcl_analysis::value_transfer::AnalysisContextKey,
     /// The command trust the key's snapshot stands for, rebuilt once per
     /// distinct context rather than once per procedure: the shared lattice
     /// folds every route under it with the `ObservedBindings` stance, as a
@@ -134,7 +134,7 @@ impl<'db> ValueTransferContext<'db> {
     /// command trust rebuilt from its snapshot.
     pub fn of(
         db: &'db dyn TclDb,
-        key: tcl_compiler::value_transfer::AnalysisContextKey,
+        key: tcl_analysis::value_transfer::AnalysisContextKey,
         epoch: u64,
     ) -> Self {
         let mutations = key.bindings.to_mutations();
@@ -156,7 +156,7 @@ pub struct FnLatticeModuleFacts {
     /// [`tcl_binding::command_binding::ir::Module::traced_variables`] — a whole-module fact
     /// identical for every procedure, folded into the key exactly like
     /// `known_classes`: SCCP's trace-safety gate (see
-    /// [`tcl_compiler::sccp::sccp`]) treats a name in this set as never a
+    /// [`tcl_analysis::sccp::sccp`]) treats a name in this set as never a
     /// compile-time constant, so a trace installed anywhere in the module can
     /// change any procedure's cached lattice.
     pub traced_variables: Vec<String>,
@@ -367,6 +367,6 @@ fn function_lattice_fallback<'db>(
         Some(key.body(db).body()),
         // A procedure body runs only after arbitrary interposed history,
         // so its dispatch proofs start from an unknown world.
-        tcl_compiler::dispatch_proof::DispatchEntryAssumption::UnknownWorld,
+        tcl_analysis::dispatch_proof::DispatchEntryAssumption::UnknownWorld,
     ))
 }

@@ -43,14 +43,14 @@ impl FunctionUnit {
     pub fn type_propagation_metadata<'a>(
         &'a self,
         registry: tcl_registry::facts::FactView<'a>,
-    ) -> Option<crate::type_infer::TypePropagationMetadata<'a>> {
+    ) -> Option<tcl_analysis::type_infer::TypePropagationMetadata<'a>> {
         let input = self.source_metadata_input()?;
         let context = self.invocation_metadata_context(registry)?;
         let config = self.source_lexer_config();
         if config.normalized() != input.lexer_config().normalized() {
             return None;
         }
-        Some(crate::type_infer::TypePropagationMetadata {
+        Some(tcl_analysis::type_infer::TypePropagationMetadata {
             registry,
             context: Some(context),
             config,
@@ -119,16 +119,16 @@ impl FunctionUnit {
     /// Known contents and producer obligations for diagnostics, without erasure permission.
     /// Guarded/carrierless fixture units may have no separate semantic projection.
     #[must_use]
-    pub fn semantic_values(&self) -> Option<&crate::sccp::SemanticValueFacts> {
+    pub fn semantic_values(&self) -> Option<&tcl_analysis::sccp::SemanticValueFacts> {
         self.has_original_semantic_value_owner().then_some(())?;
         self.semantic_value_projection.get(&self.cfg, &self.ssa)
     }
 
     /// Diagnostic knowledge keeps producers and never grants an executable replacement.
-    pub(crate) fn diagnostic_value_facts(&self) -> crate::sccp::DiagnosticValueFacts<'_> {
+    pub(crate) fn diagnostic_value_facts(&self) -> tcl_analysis::sccp::DiagnosticValueFacts<'_> {
         self.semantic_values().map_or_else(
-            || crate::sccp::DiagnosticValueFacts::compatibility(&self.sccp),
-            crate::sccp::DiagnosticValueFacts::from_semantic,
+            || tcl_analysis::sccp::DiagnosticValueFacts::compatibility(&self.sccp),
+            tcl_analysis::sccp::DiagnosticValueFacts::from_semantic,
         )
     }
 

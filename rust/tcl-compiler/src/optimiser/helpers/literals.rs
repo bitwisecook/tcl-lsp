@@ -18,7 +18,7 @@
 
 //! Literal parsing and Tcl-source rendering for the optimiser.
 
-pub use crate::value_transfer::format_constant_with_policy;
+pub use tcl_analysis::value_transfer::format_constant_with_policy;
 use tcl_values::expr::FoldPolicy;
 use tcl_values::lattice::ConstValue;
 

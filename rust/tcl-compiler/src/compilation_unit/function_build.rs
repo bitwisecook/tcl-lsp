@@ -23,20 +23,20 @@ use super::{
     ModuleTraceFacts, ParamSeeds, UnitDialect,
 };
 use crate::rendered_properties::{RenderedValueProps, propagate_rendered_props_with_config};
-use crate::sccp::SccpResult;
-use crate::semantic_analysis::SemanticAnalysisBundle;
 use crate::taint::{
     TaintGraph, TaintLattice, TaintPropagationInputs, TaintSourceContext,
     instance_classes_for_function, propagate_taints,
 };
-use crate::type_infer::{TypePropagationMetadata, propagate_types_with_metadata_context};
-use tcl_model::types::TypeLattice;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
+use tcl_analysis::sccp::SccpResult;
+use tcl_analysis::semantic_analysis::SemanticAnalysisBundle;
+use tcl_analysis::type_infer::{TypePropagationMetadata, propagate_types_with_metadata_context};
 use tcl_binding::command_binding::cfg::Function as CfgFunction;
 use tcl_binding::command_binding::ir_facts::IrulesEventBodyBinding;
 use tcl_lowering::def_use::{DefUseFacts, build_def_use_chains};
 use tcl_lowering::ssa::{SsaFunction, ValueKey, build_ssa_with_context_for_entry_and_metadata};
+use tcl_model::types::TypeLattice;
 use tcl_registry::facts::FactView;
 use tcl_registry::value_transfer::AnalysisTier;
 
@@ -45,7 +45,7 @@ struct FullSccpInputs<'a> {
     pub(super) cfg: &'a CfgFunction,
     pub(super) inputs: FunctionBuildInputs<'a>,
     pub(super) ssa: &'a SsaFunction,
-    pub(super) existence: crate::sccp::ExistenceEntry<'a>,
+    pub(super) existence: tcl_analysis::sccp::ExistenceEntry<'a>,
     pub(super) tier: AnalysisTier,
     fold_policy: tcl_values::expr::FoldPolicy,
 }
@@ -59,7 +59,7 @@ struct FullSccpArtifacts {
 struct FullDerivedArtifacts {
     pub(super) sccp: SccpResult,
     pub(super) dynamic_names: tcl_binding::dynamic_names::DynamicNameBarrier,
-    pub(super) semantic_value_projection: Arc<crate::sccp::SemanticValueProjection>,
+    pub(super) semantic_value_projection: Arc<tcl_analysis::sccp::SemanticValueProjection>,
     pub(super) types: HashMap<ValueKey, TypeLattice>,
     pub(super) return_type: TypeLattice,
     pub(super) rendered_props: HashMap<ValueKey, RenderedValueProps>,
@@ -121,13 +121,13 @@ fn build_full_sccp_artifacts(
         tcl_binding::dynamic_names::dynamic_name_barrier(cfg, inputs.registry, inputs.config);
     #[cfg(any(test, debug_assertions))]
     phase_trace.phase(3);
-    let sccp = crate::sccp::sccp_in_module(&crate::sccp::SolveInputs {
+    let sccp = tcl_analysis::sccp::sccp_in_module(&tcl_analysis::sccp::SolveInputs {
         cfg,
         ssa,
         param_constants: inputs.param_constants,
         policy: fold_policy,
         extra_escaping: inputs.extra_global_escaping,
-        trace: crate::sccp::TraceInputs {
+        trace: tcl_analysis::sccp::TraceInputs {
             source_metadata_input: inputs.source_metadata_input,
             registry: inputs.registry,
             traced_variables: inputs.trace_facts.traced_variables,
@@ -138,23 +138,21 @@ fn build_full_sccp_artifacts(
             analysis_context: inputs.analysis_context,
             existence: (tier == AnalysisTier::Deep).then_some(existence),
         },
-        folds: Some(crate::sccp::BuiltinFoldInputs {
+        folds: Some(tcl_analysis::sccp::BuiltinFoldInputs {
             source_metadata_input: inputs.source_metadata_input,
             registry: inputs.registry,
             mutations: inputs.command_trust,
             dialect: None,
             defining_class: None,
             registry_engine: false,
-            trust: crate::sccp::FoldTrust::ObservedBindings,
+            trust: tcl_analysis::sccp::FoldTrust::ObservedBindings,
             proven_pure_parameters: false,
         }),
-        module: crate::sccp::ModuleRun {
+        module: tcl_analysis::sccp::ModuleRun {
             analysis_body: inputs.analysis_body,
-            ..crate::sccp::ModuleRun::reading(
-                inputs
-                    .procedures
-                    .map(|procedures| procedures as &dyn crate::procedure_summaries::ProcedureSummaries),
-            )
+            ..tcl_analysis::sccp::ModuleRun::reading(inputs.procedures.map(|procedures| {
+                procedures as &dyn tcl_analysis::procedure_summaries::ProcedureSummaries
+            }))
         },
     });
     #[cfg(any(test, debug_assertions))]
@@ -208,7 +206,7 @@ fn propagate_full_type_artifacts(
         inputs.extra_global_escaping,
         inputs.trace_facts,
     );
-    let return_type = crate::type_infer::infer_function_return_type(
+    let return_type = tcl_analysis::type_infer::infer_function_return_type(
         cfg,
         sccp,
         &types,
@@ -227,21 +225,22 @@ fn build_full_derived_artifacts(
     #[cfg(any(test, debug_assertions))] phase_trace: &mut super::SourceFunctionPhaseTrace,
 ) -> FullDerivedArtifacts {
     let value_inputs = inputs.value_fact_inputs(core.fold_policy);
-    let semantic_value_projection =
-        Arc::new(crate::sccp::SemanticValueProjection::new(value_inputs));
-    if inputs.initial_state == crate::sccp::ExistenceInitialState::DeclaredFrame
+    let semantic_value_projection = Arc::new(tcl_analysis::sccp::SemanticValueProjection::new(
+        value_inputs,
+    ));
+    if inputs.initial_state == tcl_analysis::sccp::ExistenceInitialState::DeclaredFrame
         || ssa.point_contexts.is_some()
     {
         extend_existence_folds(
             &mut core.sccp,
             cfg,
             ssa,
-            crate::sccp::ExistenceFrame {
+            tcl_analysis::sccp::ExistenceFrame {
                 params: inputs.params,
                 object_state: inputs.object_state,
                 initial_global: inputs.initial_global,
             },
-            crate::sccp::ExistenceMetadataInputs {
+            tcl_analysis::sccp::ExistenceMetadataInputs {
                 registry: inputs.registry,
                 context: inputs.source_metadata_input.and_then(|input| {
                     tcl_binding::registry_invocation::InvocationMetadataContext::for_analysis_input(
@@ -396,7 +395,7 @@ impl FunctionUnit {
                 param_constants,
                 known_classes,
                 trace_facts,
-                analysis_context: &crate::value_transfer::AnalysisContextKey::detached(),
+                analysis_context: &tcl_analysis::value_transfer::AnalysisContextKey::detached(),
                 command_trust: &tcl_binding::command_binding::ModuleCommandMutations::default(),
                 event_body: None,
             },
@@ -443,7 +442,7 @@ impl FunctionUnit {
             FunctionBuildInputs {
                 is_event_body: false,
                 analysis_body: None,
-                initial_state: crate::sccp::ExistenceInitialState::DeclaredFrame,
+                initial_state: tcl_analysis::sccp::ExistenceInitialState::DeclaredFrame,
                 source_metadata_input,
                 entry_context: entry.as_ref(),
                 config,
@@ -495,8 +494,8 @@ impl FunctionUnit {
             cfg,
             FunctionBuildInputs {
                 is_event_body: false,
-                analysis_body: Some(crate::sccp::AnalysisBody::Procedure(body_id)),
-                initial_state: crate::sccp::ExistenceInitialState::DeclaredFrame,
+                analysis_body: Some(tcl_analysis::sccp::AnalysisBody::Procedure(body_id)),
+                initial_state: tcl_analysis::sccp::ExistenceInitialState::DeclaredFrame,
                 source_metadata_input,
                 entry_context: Some(&entry),
                 config,
@@ -545,7 +544,7 @@ impl FunctionUnit {
             FunctionBuildInputs {
                 is_event_body: false,
                 analysis_body: None,
-                initial_state: crate::sccp::ExistenceInitialState::InheritedFrame,
+                initial_state: tcl_analysis::sccp::ExistenceInitialState::InheritedFrame,
                 source_metadata_input,
                 entry_context: Some(&entry),
                 config,
@@ -598,7 +597,7 @@ impl FunctionUnit {
             FunctionBuildInputs {
                 is_event_body: false,
                 analysis_body: None,
-                initial_state: crate::sccp::ExistenceInitialState::DeclaredFrame,
+                initial_state: tcl_analysis::sccp::ExistenceInitialState::DeclaredFrame,
                 source_metadata_input,
                 entry_context: None,
                 config,
@@ -641,8 +640,8 @@ impl FunctionUnit {
             cfg,
             FunctionBuildInputs {
                 is_event_body,
-                analysis_body: Some(crate::sccp::AnalysisBody::Procedure(id)),
-                initial_state: crate::sccp::ExistenceInitialState::DeclaredFrame,
+                analysis_body: Some(tcl_analysis::sccp::AnalysisBody::Procedure(id)),
+                initial_state: tcl_analysis::sccp::ExistenceInitialState::DeclaredFrame,
                 source_metadata_input,
                 entry_context: None,
                 config,
@@ -665,7 +664,7 @@ impl FunctionUnit {
     /// no interprocedural seeds, no object state, but a non-empty
     /// `extra_global_escaping` (top-level names already live in the global
     /// frame, so another procedure's `global NAME` can reassign them; see
-    /// [`crate::sccp::sccp_with_extra_escaping`]).
+    /// [`tcl_analysis::sccp::sccp_with_extra_escaping`]).
     #[must_use]
     pub(crate) fn build_top_level(
         cfg: CfgFunction,
@@ -686,8 +685,8 @@ impl FunctionUnit {
             cfg,
             FunctionBuildInputs {
                 is_event_body: false,
-                analysis_body: Some(crate::sccp::AnalysisBody::TopLevel),
-                initial_state: crate::sccp::ExistenceInitialState::DeclaredFrame,
+                analysis_body: Some(tcl_analysis::sccp::AnalysisBody::TopLevel),
+                initial_state: tcl_analysis::sccp::ExistenceInitialState::DeclaredFrame,
                 source_metadata_input,
                 entry_context: None,
                 config,
@@ -775,8 +774,8 @@ impl FunctionUnit {
             cfg,
             FunctionBuildInputs {
                 is_event_body: false,
-                analysis_body: Some(crate::sccp::AnalysisBody::Procedure(body_id)),
-                initial_state: crate::sccp::ExistenceInitialState::DeclaredFrame,
+                analysis_body: Some(tcl_analysis::sccp::AnalysisBody::Procedure(body_id)),
+                initial_state: tcl_analysis::sccp::ExistenceInitialState::DeclaredFrame,
                 source_metadata_input,
                 entry_context: Some(&entry_context),
                 config,
@@ -806,7 +805,7 @@ impl FunctionUnit {
     /// as one [`FunctionBuildInputs`] bundle beyond `name` / `cfg`.
     ///
     /// The top-level unit build passes a non-empty `extra_global_escaping` —
-    /// see [`crate::sccp::sccp_with_extra_escaping`]. It widens SCCP's
+    /// see [`tcl_analysis::sccp::sccp_with_extra_escaping`]. It widens SCCP's
     /// escaping-set because top-level names already live in the global frame,
     /// so a name never `global`-declared in the top-level body itself can still
     /// be reassigned by another procedure's own `global NAME` (see
@@ -944,14 +943,14 @@ fn extend_existence_folds(
     sccp: &mut SccpResult,
     cfg: &CfgFunction,
     ssa: &SsaFunction,
-    frame: crate::sccp::ExistenceFrame<'_>,
-    metadata: crate::sccp::ExistenceMetadataInputs<'_>,
+    frame: tcl_analysis::sccp::ExistenceFrame<'_>,
+    metadata: tcl_analysis::sccp::ExistenceMetadataInputs<'_>,
     config: tcl_lexer::LexerConfig,
 ) {
     // The solver decides an existence condition itself where its existence
     // rung reaches the branch; this scan adds only the branches it left open,
     // so a block never carries the same decision twice.
-    let folds = crate::sccp::existence_constant_branches_with_ssa_with_metadata_context(
+    let folds = tcl_analysis::sccp::existence_constant_branches_with_ssa_with_metadata_context(
         cfg, frame, metadata, config, ssa,
     );
     for fold in folds {

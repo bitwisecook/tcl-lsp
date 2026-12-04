@@ -43,12 +43,12 @@ use crate::backend_registry::{
     BackendPlanKind, SelectionFacts, SelectionInput, SelectionProofFailure, SelectionRegion,
     guard_domains_for_intrinsic, specialisation_proof_failures,
 };
-use crate::executable_ir::{
+use crate::representation_plan::{GuardCondition, GuardIdentity, GuardedPlan, GuardedPlanError};
+use tcl_analysis::executable_ir::{
     CompletionId, ExecutableArgvId, ExecutableFunction, ExecutableFunctionId,
     ExecutableInstruction, ExecutableIrValidationError, InvocationResolution,
 };
-use crate::representation_plan::{GuardCondition, GuardIdentity, GuardedPlan, GuardedPlanError};
-use crate::semantic_analysis::{CommonAnalysisProvenance, SemanticAnalysisBundle};
+use tcl_analysis::semantic_analysis::{CommonAnalysisProvenance, SemanticAnalysisBundle};
 use tcl_model::semantic_optimisation::SemanticOptimisationConfig;
 use tcl_source::words::NodeId;
 
@@ -541,7 +541,7 @@ pub struct InvocationRegionPlan {
 }
 
 impl InvocationRegionPlan {
-    fn from_invoke(invoke: &crate::executable_ir::GenericInvoke) -> Self {
+    fn from_invoke(invoke: &tcl_analysis::executable_ir::GenericInvoke) -> Self {
         let (operation, candidates) = match &invoke.resolution {
             InvocationResolution::Resolved(facts) => {
                 (Some(facts.operation), candidates_from_facts(facts))
@@ -617,7 +617,7 @@ impl LoweredRegionPlan {
 pub struct StructuredRegionPlan {
     completion: CompletionId,
     operation: SemanticOperationId,
-    kind: crate::executable_ir::StructuredRegionKind,
+    kind: tcl_analysis::executable_ir::StructuredRegionKind,
 }
 
 impl StructuredRegionPlan {
@@ -635,7 +635,7 @@ impl StructuredRegionPlan {
 
     /// The executable shape the region was projected into.
     #[must_use]
-    pub const fn kind(&self) -> crate::executable_ir::StructuredRegionKind {
+    pub const fn kind(&self) -> tcl_analysis::executable_ir::StructuredRegionKind {
         self.kind
     }
 }
@@ -856,7 +856,7 @@ fn validate_region(
 fn validate_invocation(
     node: &NodeId,
     plan: &InvocationRegionPlan,
-    invoke: &crate::executable_ir::GenericInvoke,
+    invoke: &tcl_analysis::executable_ir::GenericInvoke,
 ) -> Result<(), MixedPlanValidationError> {
     if plan.completion != invoke.completion {
         return Err(completion_mismatch(
@@ -1042,7 +1042,7 @@ fn has_evaluated_region(function: &ExecutableFunction) -> bool {
     function.blocks.iter().any(|block| {
         matches!(
             block.terminator,
-            Some(crate::executable_ir::ExecutableTerminator::RegionChoice { .. })
+            Some(tcl_analysis::executable_ir::ExecutableTerminator::RegionChoice { .. })
         ) || block.instructions.iter().any(|instruction| {
             matches!(
                 instruction,
@@ -1195,7 +1195,7 @@ pub enum MixedRegionPlanAvailability {
     /// Every executable region has retained selection and decline evidence.
     Available(MixedRegionPlan),
     /// No executable function was available; its precise reason remains in
-    /// [`crate::semantic_analysis::ExecutableAnalysisAvailability`].
+    /// [`tcl_analysis::semantic_analysis::ExecutableAnalysisAvailability`].
     ExecutableUnavailable,
     /// Executable IR existed, but mixed planning declined without guessing.
     Declined(MixedPlanBuildError),

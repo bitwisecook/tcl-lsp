@@ -40,7 +40,7 @@
 use std::collections::BTreeMap;
 
 use super::ir::NativeValueId;
-use crate::executable_ir::CellReference;
+use tcl_analysis::executable_ir::CellReference;
 use tcl_values::references::{CellPlace, has_substitution};
 
 /// Symbolic cell selected by a completed variable-name datum. It supplies no

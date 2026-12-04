@@ -24,8 +24,8 @@ use super::parameter_observations::note_original_command_params;
 use super::positioned_invocations::scan_candidate_method_callbacks;
 use super::substitution_calls::{scan_source_for_calls, scan_value_substitutions};
 use super::{LocalFacts, ProcArgTrait, ScanCtx};
-use crate::side_effects::classify_side_effects_in;
 use std::collections::HashSet;
+use tcl_analysis::side_effects::classify_side_effects_in;
 use tcl_model::side_effects::EffectRegion;
 
 fn scan_literal_command_prefix_edges(

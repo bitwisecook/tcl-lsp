@@ -15,18 +15,18 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
+use tcl_analysis::dispatch_proof::*;
+use tcl_analysis::executable_ir::CompletionCase;
+use tcl_analysis::executable_ir::CompletionId;
+use tcl_analysis::executable_ir::ExecutableArgvId;
+use tcl_analysis::executable_ir::ExecutableBlock;
+use tcl_analysis::executable_ir::ExecutableBlockId;
+use tcl_analysis::executable_ir::ExecutableFunction;
+use tcl_analysis::executable_ir::ExecutableFunctionId;
+use tcl_analysis::executable_ir::ExecutableInstruction;
+use tcl_analysis::executable_ir::ExecutableTerminator;
+use tcl_analysis::executable_ir::GenericInvoke;
 use tcl_binding::registry_invocation::resolve_word_exprs;
-use tcl_compiler::dispatch_proof::*;
-use tcl_compiler::executable_ir::CompletionCase;
-use tcl_compiler::executable_ir::CompletionId;
-use tcl_compiler::executable_ir::ExecutableArgvId;
-use tcl_compiler::executable_ir::ExecutableBlock;
-use tcl_compiler::executable_ir::ExecutableBlockId;
-use tcl_compiler::executable_ir::ExecutableFunction;
-use tcl_compiler::executable_ir::ExecutableFunctionId;
-use tcl_compiler::executable_ir::ExecutableInstruction;
-use tcl_compiler::executable_ir::ExecutableTerminator;
-use tcl_compiler::executable_ir::GenericInvoke;
 use tcl_core_types::Code as CompletionCode;
 use tcl_dialect::model::Family;
 use tcl_dialect::model::SurfaceQuery;

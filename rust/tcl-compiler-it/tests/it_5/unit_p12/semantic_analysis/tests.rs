@@ -19,15 +19,15 @@
 //! Moved from `tcl-compiler/src/semantic_analysis.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
+use tcl_analysis::dispatch_proof::DispatchEntryAssumption;
+use tcl_analysis::semantic_analysis::*;
 use tcl_binding::registry_invocation::InvocationMetadataContext;
-use tcl_compiler::dispatch_proof::DispatchEntryAssumption;
 use tcl_compiler::mixed_region_plan::InvocationSelection;
 use tcl_compiler::mixed_region_plan::MixedPlans;
 use tcl_compiler::mixed_region_plan::RegionPlan;
-use tcl_compiler::semantic_analysis::*;
+use tcl_lowering::lowering::lower_to_ir;
 use tcl_model::semantic_optimisation::SemanticOptimisationConfig;
 use tcl_model::semantic_optimisation::SemanticOptimisationPassId;
-use tcl_lowering::lowering::lower_to_ir;
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::semantic::SemanticContext;
 use tcl_source::words::NodeId;
@@ -146,7 +146,7 @@ fn absent_source_keeps_valid_supplied_metadata_without_invocation_facts() {
 fn evaluated_wrapper_metadata_is_not_an_ordinary_invocation() {
     crate::install_surfaces();
     let availability = ExecutableAnalysisAvailability::WorldStateNotRequired {
-        function: tcl_compiler::executable_ir::evaluated_region_test_fixture(),
+        function: tcl_analysis::executable_ir::evaluated_region_test_fixture(),
     };
     assert_eq!(availability.evaluated_regions().count(), 1);
     assert!(availability.invocations().all(|invoke| invoke.original_words.first().is_none_or(|word| !matches!(word, tcl_source::words::WordExpr::Literal { text, .. } if text == "tcltest::test"))));

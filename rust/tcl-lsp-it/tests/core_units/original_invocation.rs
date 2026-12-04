@@ -145,8 +145,7 @@ fn original_core_word_contents_use_logical_advice_without_executable_constants()
     let function = unit.function_for_body(Some(body_id)).unwrap();
     let (statement, word) = function.word_at(span).unwrap();
     assert!(
-        tcl_compiler::value_queries::proven_word_value(function, statement, word, config)
-            .is_none()
+        tcl_compiler::value_queries::proven_word_value(function, statement, word, config).is_none()
     );
     let mut missing = unit.clone();
     missing.ir_module.source_metadata_input = None;

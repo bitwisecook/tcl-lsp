@@ -19,10 +19,10 @@
 use crate::body_identity;
 use body_identity::fixture_id;
 
+use tcl_analysis::dispatch_proof::DispatchEntryAssumption;
+use tcl_analysis::executable_ir::ExecutableFunctionId;
+use tcl_analysis::semantic_analysis::ExecutableAnalysisAvailability;
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::dispatch_proof::DispatchEntryAssumption;
-use tcl_compiler::executable_ir::ExecutableFunctionId;
-use tcl_compiler::semantic_analysis::ExecutableAnalysisAvailability;
 use tcl_registry::model::ingress::static_context_for;
 
 const DIALECT: &str = "tcl8.6";

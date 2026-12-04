@@ -457,6 +457,7 @@ fn is_valid_integer(s: &str, numbers: NumberSyntax) -> bool {
 mod tests {
     use super::*;
     use tcl_model::commit_state::is_numeric_compatible;
+    use tcl_values::lattice::ConstValue;
 
     #[test]
     fn is_numeric_compatible_same_type() {

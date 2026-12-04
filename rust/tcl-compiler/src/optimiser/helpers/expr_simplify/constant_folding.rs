@@ -21,8 +21,8 @@
 use super::numeric_proofs::{is_numeric_string_in_every_release, is_numeric_string_under};
 use crate::expr_ast::ExprNode;
 use crate::expr_parser::parse_expr_for_profile;
-use crate::sccp::BuiltinFoldInputs;
 use std::collections::HashSet;
+use tcl_analysis::sccp::BuiltinFoldInputs;
 use tcl_lexer::ExprTokenType;
 use tcl_registry::value_transfer::ExactValue;
 use tcl_values::expr::{FoldPolicy, leading_zero_is_octal};
@@ -36,7 +36,7 @@ fn rewrite_policy(folds: BuiltinFoldInputs<'_>) -> FoldPolicy {
 }
 
 /// `node`'s value on the shared expression route
-/// ([`crate::value_transfer::evaluate_expression_detached`]) under `folds`,
+/// ([`tcl_analysis::value_transfer::evaluate_expression_detached`]) under `folds`,
 /// rendered as its source text: the value the lattice would prove, so a
 /// rewrite never folds what the lattice declines.
 fn fold_on_route(
@@ -44,7 +44,7 @@ fn fold_on_route(
     constants: &std::collections::HashMap<String, ExactValue>,
     folds: BuiltinFoldInputs<'_>,
 ) -> Option<String> {
-    let value = crate::value_transfer::evaluate_expression_detached(
+    let value = tcl_analysis::value_transfer::evaluate_expression_detached(
         node,
         constants,
         folds,

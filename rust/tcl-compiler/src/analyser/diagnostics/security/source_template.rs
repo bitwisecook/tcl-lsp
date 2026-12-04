@@ -161,7 +161,7 @@ impl Analyser {
     }
     fn refine_original_template_record(
         &mut self,
-        record: &crate::sccp::TemplatePlanRecord,
+        record: &tcl_analysis::sccp::TemplatePlanRecord,
         original: &OriginalDiagnosticInvocation,
     ) {
         let index = record.plan.operand.0;
@@ -282,7 +282,7 @@ fn substitution_narrowing_switches(
 /// template word. Labels, cooked strings and offsets alone cannot select it.
 fn original_template_segment(
     unit: &crate::compilation_unit::FunctionUnit,
-    record: &crate::sccp::TemplatePlanRecord,
+    record: &tcl_analysis::sccp::TemplatePlanRecord,
 ) -> Option<tcl_source::segment::SegmentedCommand> {
     let statements = unit
         .cfg
@@ -327,7 +327,7 @@ fn original_template_segment(
 /// retain their original literal value and ordinal; disagreement refuses.
 fn original_template_switch_values(
     original: &OriginalDiagnosticInvocation,
-    record: &crate::sccp::TemplatePlanRecord,
+    record: &tcl_analysis::sccp::TemplatePlanRecord,
 ) -> Option<OriginalDiagnosticInvocation> {
     let Some(switches) = &record.switches else {
         return Some(original.clone());

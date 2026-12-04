@@ -71,6 +71,7 @@ use function_identity::OriginalFixtureFunctions;
 
 use body_identity::{fixture_id, fixture_id_if_present};
 
+use tcl_analysis::scan_predicate::scan_provably_no_match;
 use tcl_binding::command_binding::ir::{Module, Statement};
 use tcl_binding::place_bridge::{
     build_resolve_context, def_places_at, element_writes_observed_by_reads, read_places_at,
@@ -82,7 +83,6 @@ use tcl_codegen::inlining::{
 use tcl_compiler::analyser::Analyser;
 use tcl_compiler::auto_path_eval::evaluate_auto_path_expr;
 use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
-use tcl_compiler::scan_predicate::scan_provably_no_match;
 use tcl_compiler::var_escape::{ProcEscapeSummary, analyse_var_escape};
 use tcl_names::place;
 use tcl_names::place::{Index, LOCAL_NS, Place, PlaceKind, overlap};
@@ -227,7 +227,7 @@ fn memoised_unit(
 ) -> (
     CompilationUnit,
     usize,
-    Vec<tcl_compiler::value_transfer::AnalysisContextKey>,
+    Vec<tcl_analysis::value_transfer::AnalysisContextKey>,
 ) {
     let registry = reg();
     let mut hits = 0usize;
@@ -281,7 +281,7 @@ fn memoised_unit(
                 pc.as_ref(),
                 &req.known_classes.iter().cloned().collect(),
                 tcl_compiler::compilation_unit::ModuleAnalysisFacts {
-                    trace: tcl_compiler::trace_facts::ModuleTraceFacts {
+                    trace: tcl_analysis::trace_facts::ModuleTraceFacts {
                         traced_variables: &traced,
                         has_dynamic_variable_trace: req.has_dynamic_variable_trace,
                         deferred_writes: &req.analysis_context.deferred_writes,

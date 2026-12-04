@@ -82,7 +82,7 @@ impl Analyser {
         if signed.is_empty() && unresolved.is_empty() {
             return;
         }
-        let numbers = crate::intervals::numbers_for_dialect(Some(self.profile));
+        let numbers = tcl_analysis::intervals::numbers_for_dialect(Some(self.profile));
         let mut findings = Vec::new();
         let mut check = |expr: &ExprNode,
                          view: SsaSourceView<'_>,
@@ -886,7 +886,7 @@ fn comparisons(expr: &ExprNode, numbers: tcl_dialect::NumberSyntax) -> Vec<Compa
             let ExprNode::Literal { text, .. } = constant else {
                 return None;
             };
-            let value = crate::intervals::literal_int(constant, numbers)?;
+            let value = tcl_analysis::intervals::literal_int(constant, numbers)?;
             // A string comparison sees the literal's spelling, so only a
             // canonical decimal literal is the same number to `eq`.
             if matches!(op, BinOp::StrEq | BinOp::StrNe) && value.to_string() != text.trim() {
@@ -1004,7 +1004,7 @@ fn shifted_base(node: &ExprNode, numbers: tcl_dialect::NumberSyntax) -> Option<&
     let ExprNode::Binary { op, left, right } = node else {
         return None;
     };
-    let amount = crate::intervals::literal_int(right, numbers)?;
+    let amount = tcl_analysis::intervals::literal_int(right, numbers)?;
     match op {
         BinOp::LShift if amount > 0 => Some(left),
         BinOp::Mul if amount > 1 && (amount & (amount - 1)) == 0 => Some(left),

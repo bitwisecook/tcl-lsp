@@ -50,21 +50,21 @@ use super::{
     NativeBinding, NativeLoweringDecline, StatementOutcome, StatementRecord,
 };
 use crate::codegen_helpers::command_text;
-use crate::dispatch_proof::{
+use crate::var_escape::types::ProcEscapeSummary;
+use tcl_analysis::dispatch_proof::{
     DispatchEntryAssumption, DispatchProofAnalysis, analyse_original_dispatch_stability,
 };
-use crate::executable_ir::{
+use tcl_analysis::executable_ir::{
     ExecutableArgvId, ExecutableBlock, ExecutableExpr, ExecutableFunction, ExecutableInstruction,
     ExecutableTerminator, ExecutableValueId,
 };
-use crate::intervals::Interval;
-use tcl_model::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
-use tcl_model::types::TypeShape;
-use crate::var_escape::types::ProcEscapeSummary;
+use tcl_analysis::intervals::Interval;
 use tcl_binding::command_binding::ModuleCommandMutations;
 use tcl_binding::command_binding::ir::Module;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_binding::registry_invocation::InvocationMetadataContext;
+use tcl_model::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
+use tcl_model::types::TypeShape;
 use tcl_source::words::NodeId;
 use tcl_source::words::SourceSite;
 use tcl_values::references::CellPlace;
@@ -690,7 +690,7 @@ impl<'a> Lowerer<'a> {
     }
 
     fn lower_terminator(&mut self, block: &ExecutableBlock) -> NativeTerminator {
-        let target = |id: crate::executable_ir::ExecutableBlockId| {
+        let target = |id: tcl_analysis::executable_ir::ExecutableBlockId| {
             NativeBlockId(u32::try_from(id.index()).unwrap_or(u32::MAX))
         };
         match block
@@ -774,7 +774,7 @@ impl<'a> Lowerer<'a> {
 
     fn finish(
         &mut self,
-        completion: crate::executable_ir::CompletionId,
+        completion: tcl_analysis::executable_ir::CompletionId,
         node: Option<&NodeId>,
         outcome: StatementOutcome,
     ) -> NativeStatement {
@@ -850,10 +850,10 @@ impl<'a> Lowerer<'a> {
                 let words: Option<Vec<NativeValueId>> = entries
                     .iter()
                     .map(|entry| match entry {
-                        crate::executable_ir::ArgvEntry::Value(value) => {
+                        tcl_analysis::executable_ir::ArgvEntry::Value(value) => {
                             self.exec_values.get(value).copied()
                         }
-                        crate::executable_ir::ArgvEntry::Expanded(_) => None,
+                        tcl_analysis::executable_ir::ArgvEntry::Expanded(_) => None,
                     })
                     .collect();
                 if let Some(words) = words {
@@ -1041,7 +1041,7 @@ fn completion_count(function: &ExecutableFunction) -> usize {
 
 fn instruction_completion(
     instruction: &ExecutableInstruction,
-) -> crate::executable_ir::CompletionId {
+) -> tcl_analysis::executable_ir::CompletionId {
     match instruction {
         ExecutableInstruction::EvaluateWord { completion, .. }
         | ExecutableInstruction::ExpandWord { completion, .. }
@@ -1060,12 +1060,14 @@ fn instruction_completion(
 }
 
 /// A completion for a block the executable CFG never reaches.
-fn unreachable_completion(function: &ExecutableFunction) -> crate::executable_ir::CompletionId {
+fn unreachable_completion(
+    function: &ExecutableFunction,
+) -> tcl_analysis::executable_ir::CompletionId {
     function
         .blocks
         .iter()
         .flat_map(|block| &block.instructions)
         .map(instruction_completion)
         .next()
-        .unwrap_or_else(|| crate::executable_ir::CompletionId::new(function.id, 0))
+        .unwrap_or_else(|| tcl_analysis::executable_ir::CompletionId::new(function.id, 0))
 }

@@ -36,7 +36,7 @@ struct SourceBuildInputs {
     input: tcl_model::input::ResolvedAnalysisInput,
     entry: tcl_binding::command_binding::SourceAnalysisEntry,
     registry: tcl_registry::RegistrySnapshot,
-    analysis_context: crate::value_transfer::AnalysisContextKey,
+    analysis_context: tcl_analysis::value_transfer::AnalysisContextKey,
     defer_top_level: bool,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     external_call_sites: Option<crate::unit_scope::CallSiteEvidence>,
@@ -69,7 +69,7 @@ impl OriginalOptimiserPreparedUnit {
     pub(super) fn for_source_unit(
         unit: &CompilationUnit,
         options: UnitBuildOptions<'_>,
-        analysis_context: &crate::value_transfer::AnalysisContextKey,
+        analysis_context: &tcl_analysis::value_transfer::AnalysisContextKey,
         ingress: OriginalSourceBuildIngress,
     ) -> Option<Self> {
         let input = unit.ir_module.source_metadata_input.as_ref()?;
@@ -206,7 +206,7 @@ impl CompilationUnit {
     pub(super) fn retain_original_optimiser_source_origin(
         &mut self,
         options: UnitBuildOptions<'_>,
-        analysis_context: &crate::value_transfer::AnalysisContextKey,
+        analysis_context: &tcl_analysis::value_transfer::AnalysisContextKey,
         ingress: OriginalSourceBuildIngress,
     ) {
         self.optimiser_source_owner = OriginalOptimiserPreparedUnit::for_source_unit(
@@ -371,7 +371,7 @@ impl OriginalOptimiserSourceOrigin {
         tcl_binding::command_binding::OriginalSourceRequestIdentity::of_allocation(self.0.clone())
     }
 
-    pub(crate) fn analysis_context(&self) -> &crate::value_transfer::AnalysisContextKey {
+    pub(crate) fn analysis_context(&self) -> &tcl_analysis::value_transfer::AnalysisContextKey {
         &self.0.analysis_context
     }
     pub(crate) fn is_current_analysis_context(&self) -> bool {

@@ -142,7 +142,7 @@ fn rebased_units(base: &str, shifted: &str) -> (CompilationUnit, CompilationUnit
                     pc.as_ref(),
                     &known_classes,
                     tcl_compiler::compilation_unit::ModuleAnalysisFacts {
-                        trace: tcl_compiler::trace_facts::ModuleTraceFacts {
+                        trace: tcl_analysis::trace_facts::ModuleTraceFacts {
                             traced_variables: &traced_variables,
                             has_dynamic_variable_trace: req.has_dynamic_variable_trace,
                             deferred_writes: &req.analysis_context.deferred_writes,

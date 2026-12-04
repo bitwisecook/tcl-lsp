@@ -22,7 +22,7 @@
 //! WASM emitter. It does not create a [`super::WasmModule`] or serialise any
 //! target instructions.
 
-use tcl_compiler::executable_ir::{
+use tcl_analysis::executable_ir::{
     ArgvEntry, CompletionId, ExecutableArgvId, ExecutableBlockId, ExecutableFunction,
     ExecutableInstruction, ExecutableTerminator, ExecutableValueId, GenericInvoke,
     InvocationResolution,
@@ -342,7 +342,7 @@ fn instruction_completion(instruction: &ExecutableInstruction) -> CompletionId {
 
 fn require_ok_side_exit(
     function: &ExecutableFunction,
-    block: &tcl_compiler::executable_ir::ExecutableBlock,
+    block: &tcl_analysis::executable_ir::ExecutableBlock,
     completion: CompletionId,
     visited: &mut std::collections::BTreeSet<ExecutableBlockId>,
 ) -> Result<ExecutableBlockId, WasmExecutableInvokeDecline> {

@@ -36,6 +36,7 @@ use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::value_transfer::NumericValue;
 use tcl_registry::{IntrinsicId, SemanticOperationId};
 
+use tcl_analysis::intervals::Interval;
 use tcl_compiler::common_aot_plan::{
     ClosedProgramCoverageDecision, ClosedProgramCoverageEvidence, ClosedProgramStatementEvidence,
     CommonAotEnvironment, CommonAotProofPlan, DirectActualValue, DirectCallSiteId,
@@ -44,7 +45,6 @@ use tcl_compiler::common_aot_plan::{
     SsaValueIdentity,
 };
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::intervals::Interval;
 use tcl_compiler::native_integer_proof::{
     NativeAddDecision, NativeAddExecution, NativeAddResult, NativeIntegerPolicy,
     NativeIntegerProof, prove_native_integer_adds_for_body,

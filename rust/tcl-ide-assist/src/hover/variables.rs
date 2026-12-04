@@ -23,7 +23,6 @@ use super::embedded_operands::registry_pattern_format_hover;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::compilation_unit::FunctionUnit;
 use tcl_compiler::taint::{TaintColour, TaintLattice};
-use tcl_model::types::{TclType, TypeKind};
 use tcl_dialect::model::{SpecSurface, SurfaceQuery, surface_admits};
 use tcl_ide_model::original_context::CurrentSourceContext;
 use tcl_ide_model::original_invocation::source_compilation_unit;
@@ -38,6 +37,7 @@ use tcl_ide_names::variable_queries::{
 };
 use tcl_ide_names::variable_symbol::{NavigationVariable, declaration_spans};
 use tcl_model::scope::VarDef;
+use tcl_model::types::{TclType, TypeKind};
 use tcl_registry::facts::FactView;
 
 /// Variable hover at the cursor: a `$`-prefixed read first (surfacing the

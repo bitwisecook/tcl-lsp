@@ -280,7 +280,7 @@ pub struct ObjectHandleFacts {
     pub returns_object: HashMap<ProcedureId, String>,
     /// Normal result types at their actual implementation source, independently
     /// of class names, object allocations and method dispatch authority.
-    normal_procedure_results: crate::type_infer::NormalProcedureResultTypes,
+    normal_procedure_results: tcl_analysis::type_infer::NormalProcedureResultTypes,
     /// The `::`-qualified subset of [`Self::any_scope`] — object handles that
     /// have a global spelling. Cross-document assistance may join these
     /// candidates; the spelling does not prove the cell's current contents.

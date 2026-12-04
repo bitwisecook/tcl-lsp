@@ -37,7 +37,7 @@
 //! * the **optimiser propagation pass** (`optimiser/propagation.rs`, the
 //!   O129 rewrite) — original retained execution targets and effective argv
 //!   through [`ConstSubstCtx::fold_retained_call_with_metadata_context`];
-//! * **SCCP lattice evaluation itself** (`tcl_compiler::sccp`) —
+//! * **SCCP lattice evaluation itself** (`tcl_analysis::sccp`) —
 //!   constants resolved per SSA use version, so a folded value re-enters the
 //!   lattice and multi-statement chains
 //!   (`set base [self class]; set ns [namespace qualifiers $base]`) fold to

@@ -176,11 +176,8 @@ pub fn serialise_cfg_pre_ssa(result: &ExplorerResult, li: &LineIndex, source: &s
 /// CFG view's `uses`/`defs` maps.
 fn ssa_value_detail(
     refs: &std::collections::HashMap<tcl_lowering::ssa::Symbol, tcl_lowering::ssa::Version>,
-    sccp: &tcl_compiler::sccp::SccpResult,
-    types: &std::collections::HashMap<
-        tcl_lowering::ssa::ValueKey,
-        tcl_model::types::TypeLattice,
-    >,
+    sccp: &tcl_analysis::sccp::SccpResult,
+    types: &std::collections::HashMap<tcl_lowering::ssa::ValueKey, tcl_model::types::TypeLattice>,
     ssa: &tcl_lowering::ssa::SsaFunction,
 ) -> Value {
     let mut keys: Vec<(&tcl_lowering::ssa::Symbol, &u32)> = refs.iter().collect();

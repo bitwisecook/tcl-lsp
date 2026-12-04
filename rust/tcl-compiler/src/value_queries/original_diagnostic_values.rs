@@ -27,7 +27,7 @@ use tcl_registry::facts::FactView;
 
 use super::{ProvenReadFacts, StatementId, SubstitutionHost};
 use crate::compilation_unit::FunctionUnit;
-use crate::sccp::DiagnosticValueFacts;
+use tcl_analysis::sccp::DiagnosticValueFacts;
 use tcl_binding::command_binding::ModuleInvocationSource;
 use tcl_binding::command_binding::cfg::BlockId;
 use tcl_binding::command_binding::ir::{CommandTokens, Module, Statement};
@@ -214,7 +214,7 @@ impl<'a> OriginalDiagnosticValues<'a> {
     /// Every record still needs its reached original statement/vector. The
     /// consumer must separately join the effective operand and selected schema;
     /// these contents never alter execution-SCCP, Native stores or completion.
-    pub(crate) fn template_plans(&self) -> Vec<&'a crate::sccp::TemplatePlanRecord> {
+    pub(crate) fn template_plans(&self) -> Vec<&'a tcl_analysis::sccp::TemplatePlanRecord> {
         self.facts
             .template_plans()
             .iter()

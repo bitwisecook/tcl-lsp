@@ -51,12 +51,12 @@ use tcl_syntax::formal_params::{FormalArgumentBinding, FormalParameter};
 mod source_context;
 use source_context::{NativeSummaryContext, SourceSummaryContext};
 
-use crate::procedure_summaries::{
+use tcl_analysis::procedure_summaries::{
     CallTransfer, NativeValueRefusal, OriginalSummaryExpression, OriginalSummaryScript,
     ProcedureCall, ProcedureSummaries, Rerun, RerunSeeds, RerunStance,
 };
-use crate::sccp::FoldTrust;
-use crate::value_transfer::ExistenceStep;
+use tcl_analysis::sccp::FoldTrust;
+use tcl_analysis::value_transfer::ExistenceStep;
 use tcl_binding::command_binding::{ModuleCommandMutations, ProcBindingTrustProjection};
 use tcl_lowering::cfg_builder::global_write_info::GlobalWriteInfo;
 use tcl_lowering::cfg_builder::upvar_info::UpvarInfo;
@@ -242,11 +242,11 @@ pub(crate) struct ModuleInputs<'a> {
     /// The procedure-binding trust the shared lattice reads.
     pub(crate) projection: &'a ProcBindingTrustProjection,
     /// The module's variable traces.
-    pub(crate) trace: crate::trace_facts::ModuleTraceFacts<'a>,
+    pub(crate) trace: tcl_analysis::trace_facts::ModuleTraceFacts<'a>,
     /// The document's lexer configuration.
     pub(crate) config: tcl_lexer::LexerConfig,
     /// The analysis context the module's lattices run under.
-    pub(crate) analysis_context: &'a crate::value_transfer::AnalysisContextKey,
+    pub(crate) analysis_context: &'a tcl_analysis::value_transfer::AnalysisContextKey,
 }
 
 impl<'a> ModuleInputs<'a> {
@@ -296,10 +296,10 @@ pub(crate) struct ModuleProcedures<'a> {
     /// The document's lexer configuration.
     config: tcl_lexer::LexerConfig,
     /// The module's variable traces.
-    trace: crate::trace_facts::ModuleTraceFacts<'a>,
+    trace: tcl_analysis::trace_facts::ModuleTraceFacts<'a>,
     /// The analysis context the module's lattices run under, where the run
     /// that reads the procedures has one.
-    analysis_context: Option<&'a crate::value_transfer::AnalysisContextKey>,
+    analysis_context: Option<&'a tcl_analysis::value_transfer::AnalysisContextKey>,
     /// The built unit's procedures, once there is a unit: their flow graphs
     /// and SSA are what a re-run solves.
     units: Option<
@@ -325,7 +325,7 @@ impl ProcedureSummaries for ModuleProcedures<'_> {
     fn body_for_cfg(
         &self,
         cfg: &tcl_binding::command_binding::cfg::Function,
-    ) -> Option<crate::sccp::AnalysisBody> {
+    ) -> Option<tcl_analysis::sccp::AnalysisBody> {
         ModuleProcedures::body_for_cfg(self, cfg)
     }
     fn parameter_default(
@@ -349,7 +349,10 @@ impl ProcedureSummaries for ModuleProcedures<'_> {
     ) -> Option<Vec<(String, ExistenceStep)>> {
         ModuleProcedures::outer_steps(self, callee)
     }
-    fn params_of(&self, qname: &tcl_binding::command_binding::ir::ProcedureId) -> Option<&[String]> {
+    fn params_of(
+        &self,
+        qname: &tcl_binding::command_binding::ir::ProcedureId,
+    ) -> Option<&[String]> {
         ModuleProcedures::params_of(self, qname)
     }
     fn links(
@@ -373,7 +376,11 @@ impl ProcedureSummaries for ModuleProcedures<'_> {
     ) -> Option<Rc<Rerun>> {
         ModuleProcedures::rerun(self, callee, seeds, stance)
     }
-    fn resolve_call_at(&self, tokens: &CommandTokens, trust: FoldTrust) -> Option<ProcedureCall<'_>> {
+    fn resolve_call_at(
+        &self,
+        tokens: &CommandTokens,
+        trust: FoldTrust,
+    ) -> Option<ProcedureCall<'_>> {
         ModuleProcedures::resolve_call_at(self, tokens, trust)
     }
     fn original_call_arguments(&self, call: &ProcedureCall<'_>) -> Option<Vec<Option<String>>> {
@@ -432,7 +439,7 @@ impl ProcedureSummaries for ModuleProcedures<'_> {
     fn visit_original_operation(
         &self,
         tokens: &CommandTokens,
-        visit: &mut crate::procedure_summaries::OperationVisitor<'_>,
+        visit: &mut tcl_analysis::procedure_summaries::OperationVisitor<'_>,
     ) -> Option<()> {
         ModuleProcedures::with_original_operation(self, tokens, |operation, schema| {
             visit(operation, schema)
@@ -444,21 +451,29 @@ impl ProcedureSummaries for ModuleProcedures<'_> {
         tokens: &CommandTokens,
         defs: &[(String, tcl_lowering::ssa::ValueKey)],
         ssa: &SsaFunction,
-        visit: &mut crate::procedure_summaries::OperationVisitor<'_>,
+        visit: &mut tcl_analysis::procedure_summaries::OperationVisitor<'_>,
     ) -> Option<()> {
-        ModuleProcedures::with_original_native_store(self, body, tokens, defs, ssa, |operation, schema| {
-            visit(operation, schema)
-        })
+        ModuleProcedures::with_original_native_store(
+            self,
+            body,
+            tokens,
+            defs,
+            ssa,
+            |operation, schema| visit(operation, schema),
+        )
     }
     fn visit_original_native_value(
         &self,
         tokens: &CommandTokens,
         writes_land: bool,
-        visit: &mut crate::procedure_summaries::OperationVisitor<'_>,
+        visit: &mut tcl_analysis::procedure_summaries::OperationVisitor<'_>,
     ) -> Option<()> {
-        ModuleProcedures::with_original_native_value(self, tokens, writes_land, |operation, schema| {
-            visit(operation, schema)
-        })
+        ModuleProcedures::with_original_native_value(
+            self,
+            tokens,
+            writes_land,
+            |operation, schema| visit(operation, schema),
+        )
     }
 }
 
@@ -547,7 +562,7 @@ impl<'a> ModuleProcedures<'a> {
             cfg: &cu.cfg_module,
             registry,
             config: cu.ir_module.lexer_config,
-            trace: crate::trace_facts::ModuleTraceFacts::of(&cu.ir_module),
+            trace: tcl_analysis::trace_facts::ModuleTraceFacts::of(&cu.ir_module),
             analysis_context: None,
             units: Some(&cu.procedures),
             ssa: RefCell::new(HashMap::new()),

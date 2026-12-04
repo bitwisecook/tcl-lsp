@@ -18,11 +18,11 @@
 
 //! Original Native values and stores retain distinct ownership checks.
 
-use crate::procedure_summaries::NativeValueRefusal;
 use super::{
     CommandTokens, InvocationMetadataContext, LexerConfig, Module, OriginalSummaryExpression,
     OriginalSummaryScript, Statement,
 };
+use tcl_analysis::procedure_summaries::NativeValueRefusal;
 use tcl_binding::command_binding::ModuleInvocationSource;
 use tcl_binding::command_binding::OriginalInvocationSourcePurpose;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
@@ -383,7 +383,7 @@ impl<'a> NativeSummaryContext<'a> {
     /// is compared by its array base's tail, which over-approximates.
     fn may_carry_variable_trace(&self, name: &str) -> bool {
         fn tail(name: &str) -> &str {
-            tcl_syntax::naming::key_tail(crate::sccp::place_base(name))
+            tcl_syntax::naming::key_tail(tcl_analysis::sccp::place_base(name))
         }
         self.module.has_dynamic_variable_trace
             || self

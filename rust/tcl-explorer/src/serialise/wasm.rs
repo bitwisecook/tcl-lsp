@@ -21,12 +21,12 @@
 use super::{retained_explorer_source, root_body_key};
 use crate::ExplorerResult;
 use serde_json::{Value, json};
+use tcl_compiler::mixed_region_plan::MixedRegionPlanAvailability;
 use tcl_compiler::mixed_region_plan::{
     GuardedCandidateDecision, GuardedCandidateDecline, RegionPlan,
 };
-use tcl_compiler::mixed_region_plan::MixedRegionPlanAvailability;
-use tcl_model::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
 use tcl_lexer::LineIndex;
+use tcl_model::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
 
 /// The `aot` view's payload: the codegen plan the `wasm` view's module header
 /// carries, so the plan is serialised once and the two views cannot disagree.
@@ -445,7 +445,7 @@ fn serialise_semantic_operation(operation: Option<tcl_registry::SemanticOperatio
     })
 }
 
-fn completion_identity(completion: tcl_compiler::executable_ir::CompletionId) -> Value {
+fn completion_identity(completion: tcl_analysis::executable_ir::CompletionId) -> Value {
     json!({
         "kind": "tcl-completion",
         "function": completion.function().index(),
@@ -453,7 +453,7 @@ fn completion_identity(completion: tcl_compiler::executable_ir::CompletionId) ->
     })
 }
 
-fn argv_identity(argv: tcl_compiler::executable_ir::ExecutableArgvId) -> Value {
+fn argv_identity(argv: tcl_analysis::executable_ir::ExecutableArgvId) -> Value {
     json!({
         "kind": "prebuilt-argv",
         "function": argv.function().index(),

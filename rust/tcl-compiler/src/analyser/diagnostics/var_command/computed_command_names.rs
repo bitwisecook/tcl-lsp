@@ -486,7 +486,7 @@ fn harvest_dict_with_constants(
     out: &mut HashMap<String, HashSet<String>>,
     registry: tcl_registry::facts::FactView<'_>,
 ) {
-    use crate::value_transfer::{
+    use tcl_analysis::value_transfer::{
         DictBinder, dict_body_operand_with_metadata_context, dict_body_with_metadata_context,
     };
     let units = std::iter::once(&cu.top_level).chain(cu.procedures.values());
@@ -524,7 +524,7 @@ fn harvest_dict_with_constants(
                             .get(&(symbol, version))?
                         {
                             tcl_values::lattice::LatticeValue::Const(value) => {
-                                crate::value_transfer::const_text(value)
+                                tcl_analysis::value_transfer::const_text(value)
                             }
                             _ => None,
                         }

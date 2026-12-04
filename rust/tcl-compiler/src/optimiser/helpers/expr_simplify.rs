@@ -23,7 +23,7 @@
 //!
 //! - [`try_fold_expr`] — constant-fold an expression text on the shared
 //!   expression route, the one the lattice runs
-//!   ([`crate::value_transfer::evaluate_expression_detached`]).
+//!   ([`tcl_analysis::value_transfer::evaluate_expression_detached`]).
 //! - [`try_unwrap_expr_in_expr`] — unwrap a redundant
 //!   `[expr {…}]` in expression context (`O115`).
 //! - [`substitute_expr_constants`] — replace `$var` references
@@ -55,9 +55,9 @@ use crate::compilation_unit::FunctionUnit;
 use crate::expr_ast::{BinOp, ExprNode, ExprOffset, render_expr};
 #[cfg(test)]
 use crate::expr_parser::parse_expr_for_profile;
-use tcl_model::types::{TclType, TypeKind, TypeLattice};
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::word_subst::expr_has_command_subst;
+use tcl_model::types::{TclType, TypeKind, TypeLattice};
 use tcl_source::limits::MAX_EXPR_NODE_DEPTH;
 
 mod constant_folding;

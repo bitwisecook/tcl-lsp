@@ -49,7 +49,7 @@ use tcl_registry::value_transfer::{EvalRoute, NativeEvalId};
 use crate::expr_ast::{BinOp, ExprNode};
 use crate::expr_parser::parse_expr;
 use crate::taint::{TaintWarning, is_irules_dialect};
-use crate::value_shapes::whole_word_scalar_var_name;
+use tcl_analysis::value_shapes::whole_word_scalar_var_name;
 use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
@@ -278,8 +278,11 @@ impl<'a> TraceCtx<'a> {
             spelling: text.to_owned(),
             source: tcl_source::words::SourceSite::source(span),
         };
-        let mut commands =
-            crate::value_shapes::command_substitution_tokens(&word, self.tokens(), self.config)?;
+        let mut commands = tcl_analysis::value_shapes::command_substitution_tokens(
+            &word,
+            self.tokens(),
+            self.config,
+        )?;
         (commands.len() == 1).then(|| commands.remove(0))
     }
 
@@ -313,8 +316,11 @@ impl<'a> TraceCtx<'a> {
     }
 
     fn uri_word(self, word: &tcl_source::words::WordExpr) -> Option<String> {
-        let mut commands =
-            crate::value_shapes::command_substitution_tokens(word, self.tokens(), self.config)?;
+        let mut commands = tcl_analysis::value_shapes::command_substitution_tokens(
+            word,
+            self.tokens(),
+            self.config,
+        )?;
         if commands.len() != 1 {
             return None;
         }
@@ -430,8 +436,11 @@ fn statement_diagnostic_command(
     ctx: TraceCtx<'_>,
 ) -> Option<DiagnosticWords> {
     if let Some(word) = ctx.normal_value(statement) {
-        let mut commands =
-            crate::value_shapes::command_substitution_tokens(&word, ctx.tokens(), ctx.config)?;
+        let mut commands = tcl_analysis::value_shapes::command_substitution_tokens(
+            &word,
+            ctx.tokens(),
+            ctx.config,
+        )?;
         if commands.len() != 1 {
             return None;
         }
@@ -482,7 +491,7 @@ fn resolve_literal<S: std::hash::BuildHasher>(
     // Any constant the lattice proves, a computed one included, reads as
     // the text it renders as.
     match sccp.get(&(sym, ver))? {
-        LatticeValue::Const(value) => crate::value_transfer::const_text(value),
+        LatticeValue::Const(value) => tcl_analysis::value_transfer::const_text(value),
         _ => None,
     }
 }
@@ -1255,7 +1264,7 @@ where
     let def_sites = build_def_site_map(ssa);
     let phi_index = build_phi_index(ssa);
     let constant = |key: ValueKey| match sccp_values?.get(&key)? {
-        LatticeValue::Const(value) => crate::value_transfer::const_text(value),
+        LatticeValue::Const(value) => tcl_analysis::value_transfer::const_text(value),
         _ => None,
     };
     let ctx = TraceCtx {

@@ -64,7 +64,7 @@ use tcl_lowering::ssa::{SsaFunction, ValueKey};
 /// flow-insensitive, whole-module over-approximation (the same "traced
 /// anywhere ⇒ traced everywhere, for the module's lifetime" rule already
 /// applied to the optimiser's constant-fold trust gate via
-/// [`crate::trace_facts::ModuleTraceFacts`]) rather than a bespoke
+/// [`tcl_analysis::trace_facts::ModuleTraceFacts`]) rather than a bespoke
 /// traced-name scan.
 ///
 /// Two passes:
@@ -82,7 +82,7 @@ use tcl_lowering::ssa::{SsaFunction, ValueKey};
 pub fn apply_module_variable_traces(
     mut taints: HashMap<ValueKey, TaintLattice>,
     ssa: &SsaFunction,
-    traces: crate::trace_facts::ModuleTraceFacts<'_>,
+    traces: tcl_analysis::trace_facts::ModuleTraceFacts<'_>,
 ) -> HashMap<ValueKey, TaintLattice> {
     for (key, lattice) in &mut taints {
         if traces.variable_may_be_traced(ssa.var_name(key.0)) {
@@ -180,7 +180,7 @@ pub(super) fn taint_warning_report_for_cu_base_with_external_variable_seeds(
             )
         },
     );
-    let module_traces = crate::trace_facts::ModuleTraceFacts {
+    let module_traces = tcl_analysis::trace_facts::ModuleTraceFacts {
         traced_variables: &cu.ir_module.traced_variables,
         has_dynamic_variable_trace: cu.ir_module.has_dynamic_variable_trace,
         deferred_writes: &cu.ir_module.deferred_writes,

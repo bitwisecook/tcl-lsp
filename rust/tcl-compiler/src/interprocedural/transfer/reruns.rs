@@ -19,14 +19,14 @@
 //! Re-running a callee's body under what one call gives it: the seeds, the cache key and the value and places its normal exits leave.
 
 use super::ModuleProcedures;
-use crate::procedure_summaries::{PlaceAfter, Rerun, RerunSeeds, RerunStance};
 use super::parameter_roles::{exit_fact, normal_exits};
-use crate::sccp::{
+use std::collections::{BTreeSet, HashMap, HashSet};
+use std::rc::Rc;
+use tcl_analysis::procedure_summaries::{PlaceAfter, Rerun, RerunSeeds, RerunStance};
+use tcl_analysis::sccp::{
     BuiltinFoldInputs, CallerPlaces, ExistenceEntry, FoldTrust, ModuleLevel, ModuleRun, SccpResult,
     SolveInputs, TraceInputs,
 };
-use std::collections::{BTreeSet, HashMap, HashSet};
-use std::rc::Rc;
 use tcl_binding::command_binding::cfg::Function as CfgFunction;
 use tcl_lowering::ssa::SsaFunction;
 use tcl_registry::value_transfer::{ExactValue, Existence};
@@ -60,7 +60,7 @@ fn rerun_entry_seeds(
         if let Some(value) = value {
             seed.insert(
                 (name.clone(), 0),
-                crate::value_transfer::exact_to_lattice(value),
+                tcl_analysis::value_transfer::exact_to_lattice(value),
             );
         }
     }
@@ -69,7 +69,7 @@ fn rerun_entry_seeds(
         if let Some(value) = value {
             seed.insert(
                 (local.clone(), 0),
-                crate::value_transfer::exact_to_lattice(value),
+                tcl_analysis::value_transfer::exact_to_lattice(value),
             );
         }
         entries.insert(local.clone(), *existence);
@@ -165,7 +165,7 @@ impl<'a> ModuleProcedures<'a> {
             proven_pure_parameters: false,
             ..stance.folds
         };
-        let result = crate::sccp::sccp_in_module(&SolveInputs {
+        let result = tcl_analysis::sccp::sccp_in_module(&SolveInputs {
             cfg,
             ssa: &ssa,
             param_constants: Some(&seed),
@@ -179,7 +179,7 @@ impl<'a> ModuleProcedures<'a> {
                 deferred_writes: trace.deferred_writes,
                 analysis_context: self.analysis_context,
                 existence: Some(ExistenceEntry {
-                    initial_state: crate::sccp::ExistenceInitialState::DeclaredFrame,
+                    initial_state: tcl_analysis::sccp::ExistenceInitialState::DeclaredFrame,
                     params: &declared.params,
                     object_state: None,
                     initial_global: false,
@@ -191,7 +191,7 @@ impl<'a> ModuleProcedures<'a> {
             },
             folds: Some(callee_folds),
             module: ModuleRun {
-                analysis_body: Some(crate::sccp::AnalysisBody::Procedure(*callee)),
+                analysis_body: Some(tcl_analysis::sccp::AnalysisBody::Procedure(*callee)),
                 procedures: Some(self),
                 owned: Some(&owned),
                 level: ModuleLevel::Results,
@@ -312,7 +312,7 @@ fn exit_constant(
             if !result.materialises(key) {
                 return None;
             }
-            let value = crate::value_transfer::const_to_exact(value);
+            let value = tcl_analysis::value_transfer::const_to_exact(value);
             match &found {
                 Some(held) if held.bytes != value.bytes => return None,
                 Some(_) => {}

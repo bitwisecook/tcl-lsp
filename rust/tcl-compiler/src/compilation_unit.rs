@@ -37,16 +37,16 @@ use tcl_registry::value_transfer::AnalysisTier;
 
 use crate::interprocedural::InterproceduralAnalysis;
 use crate::rendered_properties::RenderedValueProps;
-use crate::sccp::SccpResult;
-use crate::semantic_analysis::SemanticAnalysisBundle;
 use crate::taint::TaintLattice;
-use crate::trace_facts::ModuleTraceFacts;
-use tcl_model::types::TypeLattice;
+use tcl_analysis::sccp::SccpResult;
+use tcl_analysis::semantic_analysis::SemanticAnalysisBundle;
+use tcl_analysis::trace_facts::ModuleTraceFacts;
 use tcl_binding::command_binding::cfg::{CfgModule, Function as CfgFunction};
 use tcl_binding::command_binding::ir::Module as IrModule;
 use tcl_lowering::def_use::DefUseFacts;
 use tcl_lowering::memory_ssa::MemorySsaFunction;
 use tcl_lowering::ssa::{SsaFunction, ValueKey};
+use tcl_model::types::TypeLattice;
 
 /// Module-wide CFG-determining context (upvar summaries + proc params +
 /// global-write summaries) shared by every procedure/method build so each
@@ -255,10 +255,10 @@ pub struct FunctionUnit {
     /// branches.
     pub sccp: SccpResult,
     /// Lazy immutable analysis-purpose values; caches never affect structural Eq.
-    pub semantic_value_projection: Arc<crate::sccp::SemanticValueProjection>,
+    pub semantic_value_projection: Arc<tcl_analysis::sccp::SemanticValueProjection>,
     /// Exact projection issued by this function's construction or central
     /// graph invalidation. A substituted public cache is not that producer.
-    retained_semantic_value_owner: Option<Arc<crate::sccp::SemanticValueProjection>>,
+    retained_semantic_value_owner: Option<Arc<tcl_analysis::sccp::SemanticValueProjection>>,
     /// Type lattice values per SSA definition.
     ///
     /// Computed by the type-propagation pass. Absent entries are
@@ -269,7 +269,7 @@ pub struct FunctionUnit {
     /// Inferred return type — the join of the types produced at every
     /// executable `Return` terminator.  `Unknown` when the function
     /// has no executable return value.  Computed by
-    /// [`crate::type_infer::infer_function_return_type`].
+    /// [`tcl_analysis::type_infer::infer_function_return_type`].
     pub return_type: TypeLattice,
     /// Taint lattice values per SSA definition.
     ///
@@ -468,14 +468,14 @@ pub struct ModuleAnalysisFacts<'a> {
     /// The module's variable-trace facts.
     pub trace: ModuleTraceFacts<'a>,
     /// The module's analysis context.
-    pub analysis_context: &'a crate::value_transfer::AnalysisContextKey,
+    pub analysis_context: &'a tcl_analysis::value_transfer::AnalysisContextKey,
     /// The command trust the context's
     /// [`tcl_binding::command_binding::CommandTrustSnapshot`] stands for, built
     /// once per module rather than per procedure: the memo's interned
     /// context holds it rebuilt from the snapshot, and a whole-module build
     /// passes the scan the snapshot was taken from, which the snapshot
     /// round-trips to. Every route the shared lattice runs folds under it
-    /// with the [`crate::sccp::FoldTrust::ObservedBindings`] stance.
+    /// with the [`tcl_analysis::sccp::FoldTrust::ObservedBindings`] stance.
     pub command_trust: &'a tcl_binding::command_binding::ModuleCommandMutations,
 }
 
@@ -510,7 +510,7 @@ pub struct FunctionLatticeInputs<'a> {
     /// Whole-module variable trace inventory.
     pub trace_facts: ModuleTraceFacts<'a>,
     /// Exact upstream value-transfer memo identity, separate from source admission.
-    pub analysis_context: &'a crate::value_transfer::AnalysisContextKey,
+    pub analysis_context: &'a tcl_analysis::value_transfer::AnalysisContextKey,
     /// Exact module mutation obligations retained in the memo key.
     pub command_trust: &'a tcl_binding::command_binding::ModuleCommandMutations,
     /// Sealed original event and the actual normalized body used for this build.
@@ -537,10 +537,10 @@ type ParamSeeds<'a> = Option<
 /// positional arguments.
 #[derive(Clone, Copy)]
 struct FunctionBuildInputs<'a> {
-    analysis_body: Option<crate::sccp::AnalysisBody>,
+    analysis_body: Option<tcl_analysis::sccp::AnalysisBody>,
     is_event_body: bool,
     /// Initial presence facts are separate from actual source frame ownership.
-    initial_state: crate::sccp::ExistenceInitialState,
+    initial_state: tcl_analysis::sccp::ExistenceInitialState,
     source_metadata_input: Option<&'a tcl_model::input::ResolvedAnalysisInput>,
     /// Actual frame entry; synthetic body units must not infer it from their names.
     entry_context: Option<&'a tcl_binding::var_resolve::ResolveContext>,
@@ -567,7 +567,7 @@ struct FunctionBuildInputs<'a> {
     /// The analysis context's memo identity — the module's command-binding
     /// evidence and the registry, tier, and evaluator generations — when the
     /// caller carries one; the value-transfer driver runs detached otherwise.
-    analysis_context: Option<&'a crate::value_transfer::AnalysisContextKey>,
+    analysis_context: Option<&'a tcl_analysis::value_transfer::AnalysisContextKey>,
     /// Whole-module command-mutation trust
     /// ([`tcl_binding::command_binding::ModuleCommandMutations`]) — which command
     /// names still denote the builtin they spell. The value-transfer driver
@@ -594,12 +594,12 @@ impl<'a> FunctionBuildInputs<'a> {
     fn value_fact_inputs(
         self,
         policy: tcl_values::expr::FoldPolicy,
-    ) -> crate::sccp::ValueFactInputs<'a> {
-        crate::sccp::ValueFactInputs {
+    ) -> tcl_analysis::sccp::ValueFactInputs<'a> {
+        tcl_analysis::sccp::ValueFactInputs {
             param_constants: self.param_constants,
             policy,
             extra_escaping: self.extra_global_escaping,
-            trace: crate::sccp::TraceInputs {
+            trace: tcl_analysis::sccp::TraceInputs {
                 source_metadata_input: self.source_metadata_input,
                 registry: self.registry,
                 traced_variables: self.trace_facts.traced_variables,
@@ -608,14 +608,14 @@ impl<'a> FunctionBuildInputs<'a> {
                 analysis_context: self.analysis_context,
                 existence: None,
             },
-            folds: Some(crate::sccp::BuiltinFoldInputs {
+            folds: Some(tcl_analysis::sccp::BuiltinFoldInputs {
                 source_metadata_input: self.source_metadata_input,
                 registry: self.registry,
                 mutations: self.command_trust,
                 dialect: None,
                 defining_class: None,
                 registry_engine: false,
-                trust: crate::sccp::FoldTrust::ObservedBindings,
+                trust: tcl_analysis::sccp::FoldTrust::ObservedBindings,
                 proven_pure_parameters: false,
             }),
         }
@@ -625,8 +625,8 @@ impl<'a> FunctionBuildInputs<'a> {
     /// It reads the computed names per statement, so it takes the module's
     /// own trace fact rather than the widened one the values run under; an
     /// iRules `when` handler adds the names its connection may hold.
-    fn existence_entry(&self, _name: &str) -> crate::sccp::ExistenceEntry<'a> {
-        crate::sccp::ExistenceEntry {
+    fn existence_entry(&self, _name: &str) -> tcl_analysis::sccp::ExistenceEntry<'a> {
+        tcl_analysis::sccp::ExistenceEntry {
             initial_state: self.initial_state,
             params: self.params,
             object_state: self.object_state,
@@ -997,7 +997,7 @@ struct DeclaredBodyMemoContext<'a> {
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     known_classes: &'a [String],
     traced_variables: &'a [String],
-    analysis_context: &'a crate::value_transfer::AnalysisContextKey,
+    analysis_context: &'a tcl_analysis::value_transfer::AnalysisContextKey,
 }
 
 /// Module-wide, read-only inputs [`build_procedure_units`] shares across
@@ -1018,7 +1018,7 @@ struct ProcedureBuildContext<'a> {
     /// command trust, which every procedure's lattice — memoised or not —
     /// folds under (see
     /// [`FunctionUnit::build_with_param_constants_and_classes_under`]).
-    analysis_context: &'a crate::value_transfer::AnalysisContextKey,
+    analysis_context: &'a tcl_analysis::value_transfer::AnalysisContextKey,
     /// The module's command-mutation scan the context's snapshot was taken
     /// from: the trust a fresh procedure build folds under.
     command_trust: &'a tcl_binding::command_binding::ModuleCommandMutations,
@@ -1029,7 +1029,7 @@ struct ProcedureBuildContext<'a> {
     /// The module's procedures, which a lattice reading another procedure —
     /// a parameter default, a callee's transfer summary — reads. The memo
     /// keys on one procedure's body, so a lattice that read them is built
-    /// here instead ([`crate::sccp::SccpResult::reads_module`]).
+    /// here instead ([`tcl_analysis::sccp::SccpResult::reads_module`]).
     procedures: Option<&'a crate::interprocedural::ModuleProcedures<'a>>,
 }
 

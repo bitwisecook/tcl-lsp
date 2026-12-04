@@ -22,7 +22,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use crate::value_transfer::FoldedType;
+use tcl_analysis::value_transfer::FoldedType;
 use tcl_lowering::ssa::ValueKey;
 use tcl_values::lattice::LatticeValue;
 

@@ -64,7 +64,7 @@ struct ClosedBodyProjection {
     tainted_global_writes: Option<std::collections::HashSet<String>>,
     analytical: Option<tcl_binding::command_binding::AnalyticalBodyCorrespondence>,
     module_facts: BodyModuleFacts,
-    original_semantic_facts: crate::semantic_analysis::SemanticAnalysisBundle,
+    original_semantic_facts: tcl_analysis::semantic_analysis::SemanticAnalysisBundle,
 }
 
 impl PartialEq for ClosedBodyProjection {
@@ -302,7 +302,7 @@ impl BodyAnalysisCapsule {
         &self,
         registry: FactView<'_>,
         dialect: Option<&'static tcl_dialect::DialectProfile>,
-    ) -> Option<crate::value_transfer::AnalysisContextKey> {
+    ) -> Option<tcl_analysis::value_transfer::AnalysisContextKey> {
         if self.registry != registry.snapshot() {
             return None;
         }
@@ -1262,7 +1262,7 @@ pub struct OriginalInterproceduralTaintReport {
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     taints: Arc<std::collections::HashMap<tcl_lowering::ssa::ValueKey, crate::taint::TaintLattice>>,
     issued: bool,
-    analysis_context: Option<crate::value_transfer::AnalysisContextKey>,
+    analysis_context: Option<tcl_analysis::value_transfer::AnalysisContextKey>,
 }
 impl PartialEq for OriginalInterproceduralTaintReport {
     fn eq(&self, other: &Self) -> bool {

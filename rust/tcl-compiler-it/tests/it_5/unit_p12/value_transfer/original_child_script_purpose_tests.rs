@@ -18,7 +18,7 @@
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::compilation_unit::UnitBuildOptions;
 use tcl_compiler::interprocedural::test_body_identity::fixture_id;
-use tcl_compiler::value_transfer::*;
+use tcl_compiler::value_queries::*;
 use tcl_lexer::LexerConfig;
 use tcl_model::input::ResolvedAnalysisInput;
 

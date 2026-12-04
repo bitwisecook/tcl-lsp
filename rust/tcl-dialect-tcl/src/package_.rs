@@ -738,7 +738,7 @@ pub fn spec() -> CommandSpec {
         // its own precise write-only declaration above; the pure getters
         // (`files`/`names`/`present`/`vcompare`/`versions`/`vsatisfies`)
         // bypass this entirely via their pure short-circuit in
-        // `tcl_compiler::side_effects::classify_side_effects`.
+        // `tcl_analysis::side_effects::classify_side_effects`.
         side_effects: tcl_registry::knowledge::Knowledge::Partial(&[SideEffect {
             target: SideEffectTarget::InterpState,
             reads: true,

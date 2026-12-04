@@ -21,10 +21,10 @@
 
 use std::collections::BTreeSet;
 use std::collections::HashMap as Map;
+use tcl_analysis::dataflow_graph::*;
+use tcl_analysis::sccp::sccp;
 use tcl_binding::command_binding::cfg::Function as CfgFunction;
 use tcl_binding::command_binding::ir::Statement;
-use tcl_compiler::dataflow_graph::*;
-use tcl_compiler::sccp::sccp;
 use tcl_lexer::Span;
 use tcl_lowering::def_use::build_def_use_chains;
 use tcl_lowering::ssa::SsaFunction;
@@ -93,7 +93,7 @@ fn extract_node_per_def_with_sccp_lattice() {
         &ssa,
         None,
         FoldPolicy::default(),
-        tcl_compiler::sccp::TraceInputs {
+        tcl_analysis::sccp::TraceInputs {
             source_metadata_input: None,
             registry: registry.facts(),
             traced_variables: &BTreeSet::new(),

@@ -494,7 +494,9 @@ fn classify_bound_rhs<S: std::hash::BuildHasher + Clone>(
 ) -> AssignKind {
     use tcl_source::words::WordExpr;
     use tcl_source::words::WordPart;
-    if let Some(commands) = crate::value_shapes::command_substitution_tokens(word, parent, config) {
+    if let Some(commands) =
+        tcl_analysis::value_shapes::command_substitution_tokens(word, parent, config)
+    {
         if let Some(binding) = commands.last().and_then(|tokens| tokens.source_binding())
             && let Some(class) = binding.proved_construction_result(registry).or_else(|| {
                 let candidates = binding.class_factory_candidates(registry);

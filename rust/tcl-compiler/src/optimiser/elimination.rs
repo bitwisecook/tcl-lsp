@@ -66,7 +66,7 @@ use tcl_registry::value_transfer::{BindingKind, Existence, NumericValue};
 
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::expr_ast::ExprNode;
-use crate::sccp::{SccpResult, cfg_order};
+use tcl_analysis::sccp::{SccpResult, cfg_order};
 use tcl_binding::command_binding::cfg::{Function as CfgFunction, Terminator};
 use tcl_binding::command_binding::ir::Statement;
 use tcl_lowering::def_use::DefKind;
@@ -219,16 +219,16 @@ fn assignment_safe_to_delete_with_effect(stmt: &Statement, effect: EffectCtx<'_>
 /// program run on (#2249). The proof:
 ///
 /// * a statement the solver proved raises where a handler is thrown to
-///   ([`crate::sccp::SccpResult::raised`]) never qualifies: its effect is
+///   ([`tcl_analysis::sccp::SccpResult::raised`]) never qualifies: its effect is
 ///   the raise, and the handler runs on without its later statements;
 /// * a literal (`AssignConst`) cannot raise;
 /// * a value SCCP folds to a constant evaluated cleanly qualifies: SCCP reads
 ///   an undefined, traced or escaping name as overdefined, and a definition
 ///   a raise left holding the value before it is preserved
-///   ([`crate::sccp::SccpResult::preserved`]), which is no clean evaluation;
+///   ([`tcl_analysis::sccp::SccpResult::preserved`]), which is no clean evaluation;
 /// * otherwise a word value (`AssignValue`) qualifies when the existence rung
 ///   holds every variable it reads bound as a scalar where the statement
-///   reads it ([`crate::sccp::SccpResult::existence_before`]) and it has no
+///   reads it ([`tcl_analysis::sccp::SccpResult::existence_before`]) and it has no
 ///   command substitution, or only calls the summary proves complete
 ///   ([`RaiseProof::calls_complete`]). A command substitution may raise on
 ///   its own words whatever they read (`[lindex {a b} 1.5]`), and purity
@@ -412,11 +412,13 @@ impl<'a> RaiseProof<'a> {
             source_config: ctx.source_lexer_config,
             metadata_available: metadata.is_some(),
             logical_source_assistance,
-            scope_aliases: crate::scope_aliases::scan_scope_aliases_with_metadata_context(&fu.cfg, registry, metadata),
+            scope_aliases: tcl_analysis::scope_aliases::scan_scope_aliases_with_metadata_context(
+                &fu.cfg, registry, metadata,
+            ),
             module_traced: ctx.ir_module.map(|m| &m.traced_variables),
             incr_creates_absent: ctx
                 .registry
-                .is_some_and(crate::value_transfer::typed_incr_creates_absent),
+                .is_some_and(tcl_analysis::value_transfer::typed_incr_creates_absent),
             calls: CallCompletion {
                 procedures: &ctx.interproc.procedures,
                 redefined: ctx.ir_module.map(|m| &m.redefined_procedures),
@@ -1866,7 +1868,13 @@ pub(crate) fn scan_module_traced_globals_with_metadata_context(
     };
     cu.all_body_function_units()
         .flat_map(|unit| unit.cfg.blocks.values().flat_map(|block| &block.statements))
-        .flat_map(|statement| crate::scope_aliases::statement_write_trace_targets(statement, registry, Some(context)))
+        .flat_map(|statement| {
+            tcl_analysis::scope_aliases::statement_write_trace_targets(
+                statement,
+                registry,
+                Some(context),
+            )
+        })
         .filter(|target| tcl_syntax::naming::is_qualified(target.as_bytes()))
         .collect()
 }

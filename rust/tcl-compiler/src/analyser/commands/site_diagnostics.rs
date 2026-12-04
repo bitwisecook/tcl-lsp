@@ -269,7 +269,7 @@ impl Analyser {
             self.file_lexer_config(),
             // The numerals the document is lexed under, which an ingress
             // grammar may set apart from the profile's.
-            crate::interval_bounds::BoundsRelease {
+            tcl_analysis::interval_bounds::BoundsRelease {
                 numbers,
                 ..self.bounds_release()
             },

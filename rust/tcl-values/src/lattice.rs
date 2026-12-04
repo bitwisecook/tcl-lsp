@@ -209,12 +209,15 @@ impl LatticeValue {
 pub fn is_pure_intrep(current: tcl_registry::TclType, const_value: Option<&LatticeValue>) -> bool {
     match current {
         tcl_registry::TclType::String => true,
-        tcl_registry::TclType::Int | tcl_registry::TclType::Double | tcl_registry::TclType::Boolean | tcl_registry::TclType::Numeric => {
-            const_value.and_then(const_string_forms).is_some()
-        }
-        tcl_registry::TclType::List | tcl_registry::TclType::Dict | tcl_registry::TclType::ByteArray | tcl_registry::TclType::Object | tcl_registry::TclType::Channel => {
-            false
-        }
+        tcl_registry::TclType::Int
+        | tcl_registry::TclType::Double
+        | tcl_registry::TclType::Boolean
+        | tcl_registry::TclType::Numeric => const_value.and_then(const_string_forms).is_some(),
+        tcl_registry::TclType::List
+        | tcl_registry::TclType::Dict
+        | tcl_registry::TclType::ByteArray
+        | tcl_registry::TclType::Object
+        | tcl_registry::TclType::Channel => false,
     }
 }
 
@@ -239,8 +242,12 @@ fn const_value_string(value: &ConstValue) -> std::borrow::Cow<'_, str> {
     match value {
         ConstValue::String(s) => std::borrow::Cow::Borrowed(s.as_str()),
         ConstValue::Number(NumericValue::Int(i)) => std::borrow::Cow::Owned(i.to_string()),
-        ConstValue::Number(NumericValue::Bool(b)) => std::borrow::Cow::Borrowed(if *b { "1" } else { "0" }),
-        ConstValue::Number(NumericValue::Float(f)) => std::borrow::Cow::Owned(tcl_syntax::number::format_double(*f)),
+        ConstValue::Number(NumericValue::Bool(b)) => {
+            std::borrow::Cow::Borrowed(if *b { "1" } else { "0" })
+        }
+        ConstValue::Number(NumericValue::Float(f)) => {
+            std::borrow::Cow::Owned(tcl_syntax::number::format_double(*f))
+        }
     }
 }
 

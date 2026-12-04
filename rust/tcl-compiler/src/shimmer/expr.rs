@@ -39,11 +39,11 @@ use tcl_lexer::Span;
 use tcl_registry::TclType;
 
 use crate::expr_ast::{BinOp, ExprNode};
-use crate::sccp::cfg_order;
-use tcl_model::types::{TypeKind, TypeLattice};
+use tcl_analysis::sccp::cfg_order;
 use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
 use tcl_binding::command_binding::ir::Statement;
 use tcl_lowering::ssa::{SsaFunction, Symbol, ValueKey};
+use tcl_model::types::{TypeKind, TypeLattice};
 use tcl_source::limits::MAX_EXPR_NODE_DEPTH;
 use tcl_values::lattice::LatticeValue;
 
@@ -213,7 +213,7 @@ struct TerminatorWalk<'a> {
     /// The type lattice as the block reads it.
     types: super::BlockTypes<'a>,
     values: &'a HashMap<ValueKey, LatticeValue>,
-    folded: &'a HashMap<ValueKey, crate::value_transfer::FoldedType>,
+    folded: &'a HashMap<ValueKey, tcl_analysis::value_transfer::FoldedType>,
     block_id: BlockId,
     /// The versions in scope when a terminator is evaluated — after every
     /// statement of its block has run.
@@ -290,7 +290,7 @@ struct ExprShimmerCtx<'a> {
     /// free, so it must not be flagged (see [`is_free_first_conversion`]).
     values: &'a HashMap<ValueKey, LatticeValue>,
     source: tcl_lowering::ssa::SsaSourceView<'a>,
-    folded: &'a HashMap<ValueKey, crate::value_transfer::FoldedType>,
+    folded: &'a HashMap<ValueKey, tcl_analysis::value_transfer::FoldedType>,
     /// Committed-intrep state just before this statement ([`super::commit`]) —
     /// an operand whose value already committed a different intrep on every
     /// path genuinely re-represents here even when the lattice sees no

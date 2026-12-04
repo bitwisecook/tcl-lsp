@@ -23,15 +23,15 @@ use tcl_binding::command_binding::OriginalInvocationSourcePurpose;
 use tcl_binding::command_binding::ir::{CommandTokens, Module, Procedure, Script, Statement};
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::command_binding::{ExecutedScriptWords, SourceOriginLexical};
-use tcl_binding::registry_invocation::{
-    InvocationMetadataContext, ResolvedStatementInvocation,
-};
+use tcl_binding::registry_invocation::{InvocationMetadataContext, ResolvedStatementInvocation};
 use tcl_lexer::LexerConfig;
 use tcl_registry::facts::FactView;
 
 mod native;
 pub(super) use native::NativeSummaryContext;
-use crate::procedure_summaries::{OriginalSummaryExpression, OriginalSummaryScript, ProcedureCall};
+use tcl_analysis::procedure_summaries::{
+    OriginalSummaryExpression, OriginalSummaryScript, ProcedureCall,
+};
 
 /// Whether `body` runs any of its commands in another frame: an `uplevel`
 /// body, or a block evaluated in another namespace.

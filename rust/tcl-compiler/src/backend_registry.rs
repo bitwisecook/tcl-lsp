@@ -358,7 +358,7 @@ impl<'a> SelectionFacts<'a> {
     #[must_use]
     pub const fn with_no_representation_obligations(
         mut self,
-        _provenance: &crate::semantic_analysis::CommonAnalysisProvenance,
+        _provenance: &tcl_analysis::semantic_analysis::CommonAnalysisProvenance,
     ) -> Self {
         self.boundary = PlanEvidence::not_required();
         self.ownership = PlanEvidence::not_required();
@@ -371,7 +371,7 @@ impl<'a> SelectionFacts<'a> {
     pub fn with_boundary_plan(
         mut self,
         plan: &'a BoundaryPlan,
-        _provenance: &crate::semantic_analysis::CommonAnalysisProvenance,
+        _provenance: &tcl_analysis::semantic_analysis::CommonAnalysisProvenance,
     ) -> Self {
         self.boundary = PlanEvidence::checked(plan, plan.validate().is_ok());
         self
@@ -382,7 +382,7 @@ impl<'a> SelectionFacts<'a> {
     pub fn with_ownership_plan<R>(
         mut self,
         plan: &'a OwnershipLedger<R>,
-        _provenance: &crate::semantic_analysis::CommonAnalysisProvenance,
+        _provenance: &tcl_analysis::semantic_analysis::CommonAnalysisProvenance,
     ) -> Self
     where
         R: Ord + std::fmt::Debug + Sync + 'a,
@@ -397,7 +397,7 @@ impl<'a> SelectionFacts<'a> {
     pub fn with_suspension_plan(
         mut self,
         plan: &'a SuspensionPlan,
-        _provenance: &crate::semantic_analysis::CommonAnalysisProvenance,
+        _provenance: &tcl_analysis::semantic_analysis::CommonAnalysisProvenance,
     ) -> Self {
         self.suspension = PlanEvidence::checked(plan, plan.validate().is_ok());
         self

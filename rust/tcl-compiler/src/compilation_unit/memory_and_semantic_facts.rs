@@ -19,7 +19,7 @@
 //! Memory SSA and semantic facts attached on demand, for one function and for the whole unit.
 
 use super::{CompilationUnit, FunctionUnit, RetainedSemanticDepth};
-use crate::semantic_analysis::SemanticAnalysisBundle;
+use tcl_analysis::semantic_analysis::SemanticAnalysisBundle;
 use tcl_registry::facts::FactView;
 use tcl_registry::model::semantic::SemanticContext;
 
@@ -83,7 +83,7 @@ impl FunctionUnit {
             registry,
             context,
             Some(script),
-            crate::dispatch_proof::DispatchEntryAssumption::PristineRegistryWorld,
+            tcl_analysis::dispatch_proof::DispatchEntryAssumption::PristineRegistryWorld,
         )
     }
 
@@ -100,7 +100,7 @@ impl FunctionUnit {
         registry: FactView<'_>,
         context: Option<SemanticContext>,
         script: Option<&tcl_binding::command_binding::ir::Script>,
-        entry_assumption: crate::dispatch_proof::DispatchEntryAssumption,
+        entry_assumption: tcl_analysis::dispatch_proof::DispatchEntryAssumption,
     ) -> Self {
         self.semantic_facts = script.map_or_else(
             || SemanticAnalysisBundle::unavailable(context),
@@ -124,7 +124,7 @@ impl FunctionUnit {
         mut self,
         registry: FactView<'_>,
         script: Option<&tcl_binding::command_binding::ir::Script>,
-        entry_assumption: crate::dispatch_proof::DispatchEntryAssumption,
+        entry_assumption: tcl_analysis::dispatch_proof::DispatchEntryAssumption,
     ) -> Self {
         self.semantic_facts = self.retained_semantic_facts(
             registry,
@@ -139,7 +139,7 @@ impl FunctionUnit {
         &self,
         registry: FactView<'_>,
         script: Option<&tcl_binding::command_binding::ir::Script>,
-        entry_assumption: crate::dispatch_proof::DispatchEntryAssumption,
+        entry_assumption: tcl_analysis::dispatch_proof::DispatchEntryAssumption,
         depth: RetainedSemanticDepth,
     ) -> SemanticAnalysisBundle {
         Self::semantic_facts_with_metadata(
@@ -155,7 +155,7 @@ impl FunctionUnit {
         registry: FactView<'_>,
         metadata: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
         script: Option<&tcl_binding::command_binding::ir::Script>,
-        entry_assumption: crate::dispatch_proof::DispatchEntryAssumption,
+        entry_assumption: tcl_analysis::dispatch_proof::DispatchEntryAssumption,
         depth: RetainedSemanticDepth,
     ) -> SemanticAnalysisBundle {
         script.map_or_else(
@@ -224,7 +224,7 @@ impl CompilationUnit {
     /// no default metadata context is reconstructed for deep inspection.
     #[must_use]
     pub fn with_retained_deep_semantic_analysis(mut self, registry: FactView<'_>) -> Self {
-        use crate::dispatch_proof::DispatchEntryAssumption;
+        use tcl_analysis::dispatch_proof::DispatchEntryAssumption;
         let original_owner = self
             .optimiser_source_owner
             .clone()
@@ -293,7 +293,7 @@ impl CompilationUnit {
         registry: tcl_registry::facts::FactView<'_>,
         context: Option<SemanticContext>,
     ) -> Self {
-        use crate::dispatch_proof::DispatchEntryAssumption;
+        use tcl_analysis::dispatch_proof::DispatchEntryAssumption;
         self.optimiser_source_owner = None;
 
         self.top_level.semantic_facts = SemanticAnalysisBundle::build(

@@ -21,9 +21,9 @@
 use super::unproved_implementation_lookup;
 use crate::ExplorerResult;
 use serde_json::{Value, json};
-use tcl_compiler::executable_ir::InvocationResolution;
-use tcl_compiler::semantic_analysis::ExecutableAnalysisAvailability;
-use tcl_compiler::world_state_ssa::project_transition_facts;
+use tcl_analysis::executable_ir::InvocationResolution;
+use tcl_analysis::semantic_analysis::ExecutableAnalysisAvailability;
+use tcl_analysis::world_state_ssa::project_transition_facts;
 use tcl_lowering::effect_ssa::WorldStateIntentKind;
 use tcl_lowering::state_ssa::adapters::{
     WorldInterpreterScope, WorldNamespaceScope, WorldRegion, WorldRegionKind, WorldSubjectScope,
@@ -342,24 +342,24 @@ fn availability_reason_kind(availability: &ExecutableAnalysisAvailability) -> Op
         | ExecutableAnalysisAvailability::WorldStateNotRequired { .. }
         | ExecutableAnalysisAvailability::SourceUnavailable => None,
         ExecutableAnalysisAvailability::WorldStateDeclined { decline, .. } => Some(match decline {
-            tcl_compiler::world_state_ssa::WorldStateSsaDecline::InvalidExecutableIr(_) => "invalid-executable-ir",
-            tcl_compiler::world_state_ssa::WorldStateSsaDecline::BlockIdOverflow { .. } => "block-id-overflow",
-            tcl_compiler::world_state_ssa::WorldStateSsaDecline::StateSiteOverflow { .. } => "state-site-overflow",
-            tcl_compiler::world_state_ssa::WorldStateSsaDecline::MissingCompletionSwitch { .. } => "missing-completion-switch",
-            tcl_compiler::world_state_ssa::WorldStateSsaDecline::CompletionSwitchMismatch { .. } => "completion-switch-mismatch",
-            tcl_compiler::world_state_ssa::WorldStateSsaDecline::MissingOkCompletionEdge { .. } => "missing-ok-completion-edge",
-            tcl_compiler::world_state_ssa::WorldStateSsaDecline::MissingCfgEdge { .. } => "missing-cfg-edge",
-            tcl_compiler::world_state_ssa::WorldStateSsaDecline::MissingStatePredecessor { .. } => "missing-state-predecessor",
-            tcl_compiler::world_state_ssa::WorldStateSsaDecline::MissingStateVersion => "missing-state-version",
-            tcl_compiler::world_state_ssa::WorldStateSsaDecline::InvalidStateSsa(_) => "invalid-state-ssa",
+            tcl_analysis::world_state_ssa::WorldStateSsaDecline::InvalidExecutableIr(_) => "invalid-executable-ir",
+            tcl_analysis::world_state_ssa::WorldStateSsaDecline::BlockIdOverflow { .. } => "block-id-overflow",
+            tcl_analysis::world_state_ssa::WorldStateSsaDecline::StateSiteOverflow { .. } => "state-site-overflow",
+            tcl_analysis::world_state_ssa::WorldStateSsaDecline::MissingCompletionSwitch { .. } => "missing-completion-switch",
+            tcl_analysis::world_state_ssa::WorldStateSsaDecline::CompletionSwitchMismatch { .. } => "completion-switch-mismatch",
+            tcl_analysis::world_state_ssa::WorldStateSsaDecline::MissingOkCompletionEdge { .. } => "missing-ok-completion-edge",
+            tcl_analysis::world_state_ssa::WorldStateSsaDecline::MissingCfgEdge { .. } => "missing-cfg-edge",
+            tcl_analysis::world_state_ssa::WorldStateSsaDecline::MissingStatePredecessor { .. } => "missing-state-predecessor",
+            tcl_analysis::world_state_ssa::WorldStateSsaDecline::MissingStateVersion => "missing-state-version",
+            tcl_analysis::world_state_ssa::WorldStateSsaDecline::InvalidStateSsa(_) => "invalid-state-ssa",
         }),
         ExecutableAnalysisAvailability::SourceDeclined(decline) => Some(match decline {
-            tcl_compiler::executable_ir::SourceCompatibilityDecline::EmptyScript => "empty-script",
-            tcl_compiler::executable_ir::SourceCompatibilityDecline::UnsupportedStatement { .. } => "unsupported-statement",
-            tcl_compiler::executable_ir::SourceCompatibilityDecline::MissingCommandTokens { .. } => "missing-command-tokens",
-            tcl_compiler::executable_ir::SourceCompatibilityDecline::InconsistentCommandTokens { .. } => "inconsistent-command-tokens",
-            tcl_compiler::executable_ir::SourceCompatibilityDecline::MissingCommandHead { .. } => "missing-command-head",
-            tcl_compiler::executable_ir::SourceCompatibilityDecline::IncompleteRegistryResolution { .. } => "incomplete-registry-resolution",
+            tcl_analysis::executable_ir::SourceCompatibilityDecline::EmptyScript => "empty-script",
+            tcl_analysis::executable_ir::SourceCompatibilityDecline::UnsupportedStatement { .. } => "unsupported-statement",
+            tcl_analysis::executable_ir::SourceCompatibilityDecline::MissingCommandTokens { .. } => "missing-command-tokens",
+            tcl_analysis::executable_ir::SourceCompatibilityDecline::InconsistentCommandTokens { .. } => "inconsistent-command-tokens",
+            tcl_analysis::executable_ir::SourceCompatibilityDecline::MissingCommandHead { .. } => "missing-command-head",
+            tcl_analysis::executable_ir::SourceCompatibilityDecline::IncompleteRegistryResolution { .. } => "incomplete-registry-resolution",
         }),
     }
 }

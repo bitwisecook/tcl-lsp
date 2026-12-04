@@ -199,7 +199,7 @@ mod tests {
     /// folds — `string toupper` on the value is the corruption S110 names.
     #[test]
     fn constructed_byte_array_evidence_is_a_byte_source() {
-        use tcl_compiler::value_transfer::FoldedType;
+        use tcl_analysis::value_transfer::FoldedType;
         use tcl_registry::value_transfer::RepresentationEvidence;
         crate::install_surfaces();
         let reg = CommandRegistry::build_default();

@@ -270,7 +270,7 @@ impl Emitter<'_, '_> {
         op: BinOp,
         lhs: NativeValueId,
         rhs: NativeValueId,
-        completion: tcl_compiler::executable_ir::CompletionId,
+        completion: tcl_analysis::executable_ir::CompletionId,
     ) {
         let done = Label::Plain;
         self.open(WasmOp::Block, done);
@@ -321,7 +321,7 @@ impl Emitter<'_, '_> {
         op: BinOp,
         lhs: NativeValueId,
         rhs: NativeValueId,
-        completion: tcl_compiler::executable_ir::CompletionId,
+        completion: tcl_analysis::executable_ir::CompletionId,
     ) {
         self.open(WasmOp::Block, Label::Plain); // done
         let done_depth = self.labels.len() - 1;
@@ -385,7 +385,7 @@ impl Emitter<'_, '_> {
         dst: NativeValueId,
         op: UnaryOp,
         src: NativeValueId,
-        completion: tcl_compiler::executable_ir::CompletionId,
+        completion: tcl_analysis::executable_ir::CompletionId,
     ) {
         self.open(WasmOp::Block, Label::Plain); // done
         let done_depth = self.labels.len() - 1;

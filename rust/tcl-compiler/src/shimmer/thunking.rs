@@ -43,15 +43,15 @@ use tcl_core_types::DiagCode;
 use tcl_lexer::Span;
 use tcl_registry::TclType;
 
-use crate::sccp::cfg_order;
-use tcl_model::types::{TypeKind, TypeLattice, TypeShape};
+use tcl_analysis::sccp::cfg_order;
 use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction};
 use tcl_binding::command_binding::ir::Statement;
 use tcl_lowering::ssa::{Phi, SsaFunction, Symbol, ValueKey, Version};
+use tcl_model::types::{TypeKind, TypeLattice, TypeShape};
 
+use super::ThunkingWarning;
 use super::graph::{build_successors, loop_body_blocks};
 use super::span::{def_range_map, phi_span};
-use super::ThunkingWarning;
 use tcl_model::types::type_name;
 
 /// Invert a successor map into a predecessor map.
@@ -607,7 +607,7 @@ pub(crate) fn find_thunking_warnings_with_context<S: std::hash::BuildHasher>(
     // in this body, plus the caller-supplied implicit set (a method's
     // class-declared instance variables, which never appear as statements
     // in the method's own CFG).
-    let mut scope_aliases = crate::scope_aliases::scan_scope_aliases_with_metadata_context(
+    let mut scope_aliases = tcl_analysis::scope_aliases::scan_scope_aliases_with_metadata_context(
         cfg,
         registry,
         context.metadata(),

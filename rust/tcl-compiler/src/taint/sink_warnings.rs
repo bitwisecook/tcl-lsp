@@ -204,7 +204,7 @@ pub fn find_taint_warnings_for_function<
     registry: FactView<'_>,
     _dialect: Option<&'static tcl_dialect::DialectProfile>,
     shadowed_builtins: &HashSet<String, H>,
-    module_traces: crate::trace_facts::ModuleTraceFacts<'_>,
+    module_traces: tcl_analysis::trace_facts::ModuleTraceFacts<'_>,
 ) -> Vec<TaintWarning> {
     find_taint_warnings_for_function_with_identities(
         fu,
@@ -233,7 +233,7 @@ pub fn find_taint_warnings_for_module_function<
     registry: FactView<'_>,
     module: &tcl_binding::command_binding::ir::Module,
     shadowed_builtins: &HashSet<String, H>,
-    module_traces: crate::trace_facts::ModuleTraceFacts<'_>,
+    module_traces: tcl_analysis::trace_facts::ModuleTraceFacts<'_>,
 ) -> Vec<TaintWarning> {
     find_taint_warnings_for_function_with_identities(
         fu,
@@ -266,7 +266,7 @@ pub fn taint_warning_report_for_module_function<
         Option<&crate::taint_interproc::InterprocTaintResult>,
     ),
     shadowed_builtins: &HashSet<String, H>,
-    module_traces: crate::trace_facts::ModuleTraceFacts<'_>,
+    module_traces: tcl_analysis::trace_facts::ModuleTraceFacts<'_>,
 ) -> TaintWarningReport {
     taint_warning_report_for_function_with_identities(
         fu,
@@ -296,7 +296,7 @@ fn find_taint_warnings_for_function_with_identities<
     registry: FactView<'_>,
     source: TaintSourceContext<'_>,
     shadowed_builtins: &HashSet<String, H>,
-    module_traces: crate::trace_facts::ModuleTraceFacts<'_>,
+    module_traces: tcl_analysis::trace_facts::ModuleTraceFacts<'_>,
     identities: &tcl_binding::realm::CommandBindingRealm,
 ) -> Vec<TaintWarning> {
     taint_warning_report_for_function_with_identities(
@@ -323,7 +323,7 @@ pub(super) fn taint_warning_report_for_function_with_identities<
     source: TaintSourceContext<'_>,
     shadowed_builtins: &HashSet<String, H>,
     (module_traces, identities, original_module): (
-        crate::trace_facts::ModuleTraceFacts<'_>,
+        tcl_analysis::trace_facts::ModuleTraceFacts<'_>,
         &tcl_binding::realm::CommandBindingRealm,
         Option<&tcl_binding::command_binding::ir::Module>,
     ),
