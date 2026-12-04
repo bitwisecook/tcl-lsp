@@ -36,7 +36,10 @@ use tcl_compiler::analyser::{AnalysisResult, ObjectMethodDef};
 use tcl_lexer::Span;
 use tcl_registry::definer::DeclaredMemberVisibility;
 
-use super::{CommandReceivers, ObjMethodScan, SpanSink, scan_document_regions, scan_method_sites};
+use super::{
+    CommandReceivers, ObjMethodScan, ObjectOverrides, SpanSink, scan_document_regions,
+    scan_method_sites,
+};
 
 /// The per-object method declaration a cursor or a lens names: every
 /// `(receiver key, record)` pair one declaration is filed under (a
@@ -274,7 +277,7 @@ fn external_call_sites(
         callback_dispatch_allowed: record.def.visibility
             == DeclaredMemberVisibility::Public.as_str(),
         callbacks_only: false,
-        skip_object_overrides: false,
+        object_overrides: ObjectOverrides::Include,
     };
     let mut out: Vec<Span> = Vec::new();
     let mut seen: FxHashSet<(u32, u32)> = FxHashSet::default();

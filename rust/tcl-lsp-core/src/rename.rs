@@ -292,20 +292,10 @@ pub fn prepare_rename_in_program(
     {
         return Some(preparation);
     }
-    // A per-object method: its `oo::objdefine` declaration, an `OBJ m` call, or
-    // a `my m` inside one of the object's own methods (#2597).
-    if let Some(target) =
-        crate::references::object_method_target_at_cursor(analysis, source, line, character)
+    if let Some(preparation) =
+        prepare_object_method_rename(analysis, source, (line, character), (word_start, word_end))
     {
-        return Some(PrepareRename {
-            range: LspRange {
-                start_line: line,
-                start_character: word_start,
-                end_line: line,
-                end_character: word_end,
-            },
-            placeholder: target.method().to_owned(),
-        });
+        return Some(preparation);
     }
     // Method / classmethod / property inside a class body?
     let cursor_offset = crate::definition::byte_offset_at(&line_index, source, line, character);
@@ -527,17 +517,9 @@ pub fn rename_in_program(
     ) {
         return Ok(edits);
     }
-    // A per-object method: rewritten as one family (declaration, `OBJ m` calls
-    // on the owning object, `my m` inside its methods), never across another
-    // instance of the class.
-    if let Some(edits) = rename_object_method(
-        source,
-        dialect,
-        (line, character),
-        new_name,
-        analysis,
-        &line_index,
-    )? {
+    if let Some(edits) =
+        rename_object_method(source, dialect, (line, character), new_name, analysis)?
+    {
         return Ok(edits);
     }
     if let Some(edits) = rename_itcl_class_proc(
@@ -1840,6 +1822,29 @@ fn rename_method(
     Some(edits)
 }
 
+/// [`PrepareRename`] for a per-object method (#2597): its `oo::objdefine`
+/// declaration, an `OBJ m` call, or a `my m` inside one of the object's own
+/// methods — the word under the cursor is the range, the method name the
+/// placeholder.
+fn prepare_object_method_rename(
+    analysis: &AnalysisResult,
+    source: &str,
+    (line, character): (u32, u32),
+    (word_start, word_end): (u32, u32),
+) -> Option<PrepareRename> {
+    let target =
+        crate::references::object_method_target_at_cursor(analysis, source, line, character)?;
+    Some(PrepareRename {
+        range: LspRange {
+            start_line: line,
+            start_character: word_start,
+            end_line: line,
+            end_character: word_end,
+        },
+        placeholder: target.method().to_owned(),
+    })
+}
+
 /// Rename the per-object method (`oo::objdefine … method m`) the cursor
 /// names (#2597).
 ///
@@ -1854,8 +1859,8 @@ fn rename_object_method(
     (line, character): (u32, u32),
     new_name: &str,
     analysis: &AnalysisResult,
-    line_index: &LineIndex,
 ) -> Result<Option<Vec<TextEdit>>, crate::rename_safety::RenameRefusal> {
+    let line_index = &LineIndex::new(source);
     let Some(target) =
         crate::references::object_method_target_at_cursor(analysis, source, line, character)
     else {

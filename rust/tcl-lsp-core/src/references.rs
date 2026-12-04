@@ -3702,7 +3702,7 @@ fn obj_method_sites(
         var_receivers_in_scope: true,
         callback_dispatch_allowed: externally_exported(analysis, class_q, method, is_classmethod),
         callbacks_only,
-        skip_object_overrides: true,
+        object_overrides: ObjectOverrides::Exclude,
     };
 
     let mut sink = SpanSink {
@@ -3953,6 +3953,16 @@ impl CommandReceivers {
     }
 }
 
+/// Whether the object-method scan counts a call that a per-object
+/// (`oo::objdefine`) method of the same name intercepts.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ObjectOverrides {
+    /// The scan looks for a class-chain member: an intercepted call is not its.
+    Exclude,
+    /// The scan looks for the per-object member itself.
+    Include,
+}
+
 /// Read-only context for the object-method call-site scan: the document
 /// `source`, its `dialect`, its `analysis`, the `method` being looked up, and
 /// the receiver sets — `var_set` matches `$v method` dispatch (variables
@@ -3988,10 +3998,10 @@ struct ObjMethodScan<'a> {
     callback_dispatch_allowed: bool,
     /// Report only the callback sites, not direct `$o m` / `obj m` calls.
     callbacks_only: bool,
-    /// Leave out a call on an object whose own `oo::objdefine` table holds
-    /// `method`: the per-object member is layered in front of the class chain,
-    /// so the call reaches it, not the class's definition this scan is for.
-    skip_object_overrides: bool,
+    /// Whether a call on an object whose own `oo::objdefine` table holds
+    /// `method` counts: the per-object member is layered in front of the class
+    /// chain, so such a call reaches it, not the class's definition.
+    object_overrides: ObjectOverrides,
 }
 
 impl ObjMethodScan<'_> {
@@ -4127,7 +4137,7 @@ fn scan_obj_method_region(
                     ctx.command_receiver_matches(raw, head.span.start())
                 };
                 if receiver_matches
-                    && !(ctx.skip_object_overrides
+                    && !(ctx.object_overrides == ObjectOverrides::Exclude
                         && object_methods::object_overrides_method(
                             ctx.analysis,
                             source,

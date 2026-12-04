@@ -287,7 +287,7 @@ fn object_symbols(
             line_index,
             Span::new(
                 first.objdefine_offset,
-                first.objdefine_offset + word_len as u32,
+                first.objdefine_offset + u32::try_from(word_len).unwrap_or(u32::MAX),
             ),
         );
         let range = children
