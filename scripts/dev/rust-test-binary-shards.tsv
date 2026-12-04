@@ -258,6 +258,7 @@
 @exclude	tcl-lib-argparse
 @dedicated	tcl-lsp-it::conformance	test	tcl-lsp-it	conformance	.github/workflows/command-definitions.yml	scripts/dev/run-conformance.sh	conformance
 1	tcl-compiler	lib	tcl-compiler	tcl_compiler
+1	tcl-analysis	lib	tcl-analysis	tcl_analysis
 2	bigip-report-gen-rust	lib	bigip-report-gen-rust	bigip_report_gen_rust
 2	bpf-tcl-codegen	lib	bpf-tcl-codegen	bpf_tcl_codegen
 2	bpf-tcl-codegen-it	lib	bpf-tcl-codegen-it	bpf_tcl_codegen_it
@@ -605,6 +606,7 @@
 4	tcl-lsp-commands::source_transforms	test	tcl-lsp-commands	source_transforms
 4	tcl-lsp-diagnostics	lib	tcl-lsp-diagnostics	tcl_lsp_diagnostics
 4	tcl-lsp-diagnostics::closed_badges	test	tcl-lsp-diagnostics	closed_badges
+4	tcl-lsp-diagnostics::pack_notices	test	tcl-lsp-diagnostics	pack_notices
 4	tcl-lsp-diagnostics::publisher	test	tcl-lsp-diagnostics	publisher
 4	tcl-lsp-documents	lib	tcl-lsp-documents	tcl_lsp_documents
 4	tcl-lsp-navigation	lib	tcl-lsp-navigation	tcl_lsp_navigation
@@ -613,9 +615,11 @@
 4	tcl-lsp-session	lib	tcl-lsp-session	tcl_lsp_session
 4	tcl-lsp-session::edit_order	test	tcl-lsp-session	edit_order
 4	tcl-lsp-session::environment_notice	test	tcl-lsp-session	environment_notice
+4	tcl-lsp-session::folder_settings	test	tcl-lsp-session	folder_settings
 4	tcl-lsp-session::tracked_locks	test	tcl-lsp-session	tracked_locks
 4	tcl-lsp-workspace	lib	tcl-lsp-workspace	tcl_lsp_workspace
 4	tcl-lsp-workspace::scan_candidates	test	tcl-lsp-workspace	scan_candidates
 4	tcl-lsp-workspace::scan_tasks	test	tcl-lsp-workspace	scan_tasks
 4	tcl-session	lib	tcl-session	tcl_session
+4	tcl-session::feature_toggles	test	tcl-session	feature_toggles
 4	tcl-session::dialects	test	tcl-session	dialects
