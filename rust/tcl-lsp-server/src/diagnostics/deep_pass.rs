@@ -27,6 +27,7 @@ use tcl_compiler::compiler_checks::DiagCode;
 use tcl_lsp_diagnostics::package_refinement::{SourceInheritance, compute_source_inheritance};
 use tcl_lsp_diagnostics::terminal_if_context;
 use tcl_lsp_documents::provider_source;
+use tcl_lsp_session::diagnostic_queries::unavailable_compiler_diagnostics;
 use tcl_lsp_session::diagnostic_read_cancellation::DiagnosticReadCancellations;
 use tower_lsp_server::ls_types::Uri;
 
@@ -35,7 +36,7 @@ use crate::{Backend, DiagnosticUnavailable, WorkspaceDiagnosticSources};
 
 use super::analysis_passes::{
     compute_compiler_diags_after_base_with_read_cancellations,
-    compute_project_diags_with_read_cancellations, unavailable_compiler_diagnostics,
+    compute_project_diags_with_read_cancellations,
 };
 use super::command_refinement::settle_cross_file_calls;
 use super::consumers::WorkspaceCommandQueries;

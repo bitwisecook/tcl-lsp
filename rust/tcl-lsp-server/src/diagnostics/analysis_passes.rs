@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! The cancellable query-database passes: base analysis, project diagnostics and compiler checks.
+//! Base analysis and host reporting for the diagnostic passes.
 
 use std::collections::HashSet;
 use std::ops::ControlFlow;
@@ -24,17 +24,21 @@ use std::path::Path;
 use std::sync::Arc;
 
 use tcl_compiler::analyser::{AnalysisResult, NonAsciiMode};
-use tcl_lsp_session::diagnostic_read_cancellation;
+use tcl_lsp_diagnostics::pack_notices::overlay_miss_message;
+use tcl_lsp_session::client_sink::ClientSink;
+use tcl_lsp_session::diagnostic_queries::{
+    DiagnosticReadFailure, read_compiler_diagnostics, read_project_diagnostics,
+};
+use tcl_lsp_session::diagnostic_read_cancellation::{self, DiagnosticReadCancellations};
 use tcl_lsp_session::recovery_source::{
     RecoveryOptions, RecoveryWorkspace, compute_recovery_analysis, prepare_base_completeness_input,
     report_analysis_worker_panic,
 };
 use tcl_lsp_session::workspace_state::PackageResolver;
-use tcl_registry::CommandRegistry;
+use tcl_registry::{CommandRegistry, model::OverlayMiss};
 
 use super::{RecoveryWidenCtx, SalsaAnalysisCtx};
 use crate::tracked_locks::cancellable_catch;
-use tcl_lsp_session::client_sink::ClientSink;
 
 /// Base analysis: the cancellable salsa `file_analysis_incremental` query, off
 /// the LSP event loop — the whole-file per-item walk that dominates the deep
@@ -75,7 +79,7 @@ pub(in super::super) async fn compute_base_analysis_with_read_cancellations(
     extra_commands: &HashSet<String>,
     non_ascii_mode: NonAsciiMode,
     recovery: &RecoveryWidenCtx<'_>,
-    cancellations: Option<&diagnostic_read_cancellation::DiagnosticReadCancellations>,
+    cancellations: Option<&DiagnosticReadCancellations>,
 ) -> ControlFlow<bool, Arc<AnalysisResult>> {
     let &SalsaAnalysisCtx {
         db,
@@ -177,168 +181,29 @@ pub(in super::super) async fn compute_base_analysis_with_read_cancellations(
     }
 }
 
-/// The opt-in project callback-arity diagnostics for the deep tier, when a
-/// `Project` is indexed and this document has a salsa input. Direct cross-file
-/// command existence and arity remain with the workspace-index settlement
-/// below, which runs for either setting of `crossFileResolution`.
-/// `Continue(None)` means no opt-in callback pass (`crossFileResolution` off,
-/// or no salsa input): the caller falls back to the per-file diagnostics.
-///
-/// Split out of [`compute_base_analysis`] so it can run concurrently with the
-/// base walk and the compiler checks and so the workspace-
-/// independent fast tier can publish before the callback check lands.
-/// It reuses the memoised per-item analysis rather than re-walking the file, so
-/// the split adds no second whole-file analysis.  `Break(settled)` mirrors
-/// [`compute_base_analysis`] — `Break(false)` on cancellation (retry),
-/// `Break(true)` on a deterministic worker panic (settle).
 pub(super) async fn compute_project_diags_with_read_cancellations(
     ctx: &SalsaAnalysisCtx<'_>,
     project: Option<tcl_lsp_db::Project>,
-    cancellations: Option<&diagnostic_read_cancellation::DiagnosticReadCancellations>,
+    cancellations: Option<&DiagnosticReadCancellations>,
 ) -> ControlFlow<bool, Option<Vec<tcl_compiler::analyser::Diagnostic>>> {
-    let &SalsaAnalysisCtx {
-        db,
-        uri,
-        file,
-        config,
-        ..
-    } = ctx;
-    let (Some(project), Some(file)) = (project, file) else {
-        return ControlFlow::Continue(None);
-    };
-    let snapshot = db.snapshot("compute_project_diags").await;
-    let cancellations = cancellations.cloned();
-    let worker_cancellations = cancellations.clone();
-    match crate::rt::spawn_blocking(move || {
-        cancellable_catch(&snapshot, || {
-            (*tcl_lsp_db::project_callback_diagnostics_for_inputs(
-                &*snapshot, file, config, project,
-            ))
-            .clone()
-        })
-        .inspect_err(|reason| {
-            diagnostic_read_cancellation::observe(worker_cancellations.as_ref(), reason);
-        })
-        .ok()
-    })
-    .await
-    {
-        Ok(Some(d)) => ControlFlow::Continue(Some(d)),
-        Ok(None) => ControlFlow::Break(false),
-        Err(e) => {
-            diagnostic_read_cancellation::terminal(cancellations.as_ref());
+    match read_project_diagnostics(ctx, project, cancellations).await {
+        Ok(diagnostics) => ControlFlow::Continue(diagnostics),
+        Err(DiagnosticReadFailure::Cancelled) => ControlFlow::Break(false),
+        Err(DiagnosticReadFailure::Worker(error)) => {
             eprintln!(
                 "tcl-lsp: cross-file diagnostics worker panicked for {} (is_panic={}); \
                  skipping this document's diagnostics to avoid a retry livelock",
-                uri.as_str(),
-                e.is_panic(),
+                ctx.uri.as_str(),
+                error.is_panic(),
             );
             ControlFlow::Break(true)
         }
     }
 }
 
-/// Say once, on the server's log, that a workspace's packs are not installed
-/// where a query needed them: the compiler checks and the optimiser's rewrites
-/// wait for the packs, and analysis and highlighting read the plain registry
-/// meanwhile. Each distinct miss the database has recorded is reported one
-/// time, however many queries hit it.
-fn report_overlay_misses() {
-    for miss in tcl_lsp_db::take_overlay_misses() {
-        eprintln!("{}", overlay_miss_message(&miss));
-    }
-}
-
-/// The log line for one overlay miss: which overlay, and what waits for it.
-pub(in super::super) fn overlay_miss_message(miss: &tcl_registry::model::OverlayMiss) -> String {
-    format!(
-        "tcl-lsp: {miss}; the compiler checks and optimisations wait for the packs to \
-         install, and analysis and highlighting read the plain registry meanwhile"
-    )
-}
-
-pub(super) fn unavailable_compiler_diagnostics() -> Arc<tcl_lsp_db::CompilerDiagnostics> {
-    Arc::new(tcl_lsp_db::CompilerDiagnostics {
-        checks: Vec::new(),
-        optimisations: Vec::new(),
-        taint_replays: tcl_compiler::taint::TaintReplayAnalysis::unavailable(),
-    })
-}
-
-async fn compute_compiler_diags_with_read_cancellations(
-    ctx: &SalsaAnalysisCtx<'_>,
-    registry: &Arc<CommandRegistry>,
-    generic_variable_patterns: Option<&[String]>,
-    analysis: Option<&Arc<AnalysisResult>>,
-    cancellations: Option<&diagnostic_read_cancellation::DiagnosticReadCancellations>,
-) -> ControlFlow<bool, Option<Arc<tcl_lsp_db::CompilerDiagnostics>>> {
-    let &SalsaAnalysisCtx {
-        db,
-        uri,
-        file,
-        config,
-        text,
-        ..
-    } = ctx;
-    if let Some(file) = file {
-        let snapshot = db.snapshot("compute_compiler_diags").await;
-        let cancellations = cancellations.cloned();
-        let worker_cancellations = cancellations.clone();
-        match crate::rt::spawn_blocking(move || {
-            let diagnostics = cancellable_catch(&snapshot, || {
-                tcl_lsp_db::compiler_check_diagnostics_if_available(&*snapshot, file, config)
-            })
-            .inspect_err(|reason| {
-                diagnostic_read_cancellation::observe(worker_cancellations.as_ref(), reason);
-            })
-            .ok();
-            report_overlay_misses();
-            diagnostics
-        })
-        .await
-        {
-            Ok(Some(d)) => ControlFlow::Continue(d),
-            // Genuine cancellation — retry the latest state.
-            Ok(None) => ControlFlow::Break(false),
-            // Deterministic worker panic — settle instead of livelocking.
-            Err(e) => {
-                diagnostic_read_cancellation::terminal(cancellations.as_ref());
-                eprintln!(
-                    "tcl-lsp: compiler-check worker panicked for {} (is_panic={}); \
-                     skipping this document's diagnostics to avoid a retry livelock",
-                    uri.as_str(),
-                    e.is_panic(),
-                );
-                ControlFlow::Break(true)
-            }
-        }
-    } else {
-        let Some(c_analysis) = analysis.map(Arc::clone) else {
-            return ControlFlow::Continue(Some(unavailable_compiler_diagnostics()));
-        };
-        let c_text = text.to_owned();
-        let c_registry = Arc::clone(registry);
-        let c_generic = generic_variable_patterns.map(<[String]>::to_vec);
-        ControlFlow::Continue(Some(
-            crate::rt::spawn_blocking(move || {
-                {
-                    Arc::new(
-                        tcl_lsp_db::compiler_check_diagnostics_uncached_from_analysis(
-                            &c_text,
-                            c_registry.facts(),
-                            &c_analysis,
-                            c_generic.as_deref(),
-                            // No SourceFile means no stored cross-file evidence;
-                            // the configured base still owns this source's input.
-                            None,
-                        ),
-                    )
-                }
-            })
-            .await
-            .unwrap_or_else(|_| unavailable_compiler_diagnostics()),
-        ))
-    }
+/// Log each distinct miss reported by the database on the compiler worker.
+fn report_overlay_miss(miss: &OverlayMiss) {
+    eprintln!("{}", overlay_miss_message(miss));
 }
 
 pub(super) async fn compute_compiler_diags_after_base_with_read_cancellations(
@@ -346,29 +211,36 @@ pub(super) async fn compute_compiler_diags_after_base_with_read_cancellations(
     registry: &Arc<CommandRegistry>,
     generic_variable_patterns: Option<&[String]>,
     base: impl std::future::Future<Output = ControlFlow<bool, Arc<AnalysisResult>>>,
-    cancellations: Option<&diagnostic_read_cancellation::DiagnosticReadCancellations>,
+    cancellations: Option<&DiagnosticReadCancellations>,
 ) -> ControlFlow<bool, Option<Arc<tcl_lsp_db::CompilerDiagnostics>>> {
-    if ctx.file.is_some() {
-        return compute_compiler_diags_with_read_cancellations(
-            ctx,
-            registry,
-            generic_variable_patterns,
-            None,
-            cancellations,
-        )
-        .await;
-    }
-    match base.await {
-        ControlFlow::Continue(analysis) => {
-            compute_compiler_diags_with_read_cancellations(
-                ctx,
-                registry,
-                generic_variable_patterns,
-                Some(&analysis),
-                cancellations,
-            )
-            .await
+    let analysis = if ctx.file.is_some() {
+        None
+    } else {
+        match base.await {
+            ControlFlow::Continue(analysis) => Some(analysis),
+            ControlFlow::Break(settled) => return ControlFlow::Break(settled),
         }
-        ControlFlow::Break(settled) => ControlFlow::Break(settled),
+    };
+    match read_compiler_diagnostics(
+        ctx,
+        registry,
+        generic_variable_patterns,
+        analysis.as_ref(),
+        cancellations,
+        report_overlay_miss,
+    )
+    .await
+    {
+        Ok(diagnostics) => ControlFlow::Continue(diagnostics),
+        Err(DiagnosticReadFailure::Cancelled) => ControlFlow::Break(false),
+        Err(DiagnosticReadFailure::Worker(error)) => {
+            eprintln!(
+                "tcl-lsp: compiler-check worker panicked for {} (is_panic={}); \
+                 skipping this document's diagnostics to avoid a retry livelock",
+                ctx.uri.as_str(),
+                error.is_panic(),
+            );
+            ControlFlow::Break(true)
+        }
     }
 }

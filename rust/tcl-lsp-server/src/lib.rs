@@ -205,7 +205,7 @@ use diagnostics::{
 #[cfg(test)]
 use diagnostics::{DiagnosticPublishOutcome, deep_provider_completion};
 #[cfg(test)]
-use diagnostics::{FastTierGate, is_fast_tier, lift_report, overlay_miss_message};
+use diagnostics::{FastTierGate, is_fast_tier, lift_report};
 #[cfg(test)]
 use dialects::{
     DEFAULT_SESSION_DIALECT, LanguageDialect, folder_dialect_for, unknown_dialect_error,
