@@ -52,29 +52,27 @@
 
 #[cfg(test)]
 mod brace_expr;
-mod datagroup;
 pub use tcl_ide_edit::refactor::equality_source;
 mod extract_proc;
 mod extract_variable;
-mod if_to_switch;
 mod inline_proc;
 mod inline_variable;
-mod switch_to_dict;
 
-pub use datagroup::{
-    DataGroupDefinition, OriginalExactCaseSource, OriginalExactSwitchSource,
-    OriginalScalarVariableSubject, ScalarVariableSourceSyntax, data_group_tcl,
-    extract_to_datagroup, extract_to_datagroup_from_if, extract_to_datagroup_from_switch,
-    extract_to_datagroup_with_analysis, original_exact_case_source_at_analysis,
-    original_exact_switch_source_at_analysis, scalar_variable_source_syntax,
-};
 pub use extract_proc::{extract_proc, extract_proc_rename_command_for_analysis};
 pub use extract_variable::extract_variable;
-pub use if_to_switch::if_to_switch;
 pub use inline_proc::{inline_proc, inline_proc_in_program};
 pub use inline_variable::inline_variable;
-pub use switch_to_dict::switch_to_dict;
 pub use tcl_ide_edit::refactor::brace_expr;
+pub use tcl_ide_edit::refactor::source_subject::{
+    OriginalExactCaseSource, OriginalExactSwitchSource, OriginalScalarVariableSubject,
+    ScalarVariableSourceSyntax, original_exact_case_source_at_analysis,
+    original_exact_switch_source_at_analysis, scalar_variable_source_syntax,
+};
+pub use tcl_ide_edit::refactor::{
+    DataGroupDefinition, data_group_tcl, extract_to_datagroup, extract_to_datagroup_from_if,
+    extract_to_datagroup_from_switch, extract_to_datagroup_with_analysis, if_to_switch,
+    line_indent, switch_to_dict,
+};
 pub use tcl_ide_edit::refactor::{parenthesise_expression, remove_redundant_parens};
 
 use crate::source_walk::{FrameWalk, VariableReference};
@@ -85,12 +83,6 @@ use tcl_lexer::LexerConfig;
 pub use tcl_ide_names::refactor_edit::RefactorEdit;
 
 pub use tcl_ide_edit::refactor::Refactoring;
-
-/// Leading-whitespace indent of `line`.
-#[must_use]
-pub fn line_indent(line: &str) -> &str {
-    &line[..line.len() - line.trim_start().len()]
-}
 
 pub use tcl_ide_edit::refactor::reindent_body;
 

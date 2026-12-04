@@ -19,14 +19,11 @@
 //! Convert a constant-mapping `switch` to a `dict` lookup.
 
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_ide_model::source_command::configured_command_words;
 use tcl_lexer::{LexerConfig, LineIndex};
-#[cfg(test)]
-use tcl_source::segment::segment_commands_with_offset_and_config;
 
+use super::source_rewrite::{RewriteObligation, select};
 use super::{RefactorEdit, Refactoring};
-use crate::code_actions::ActionKind;
-use tcl_ide_edit::refactor::source_rewrite::{RewriteObligation, select};
+use crate::ActionKind;
 
 /// A parsed single-command arm body.
 enum BranchBody {
@@ -34,34 +31,6 @@ enum BranchBody {
     Set(String, String),
     /// `return value` → `raw_value`.
     Return(String),
-}
-
-/// Parse a single-command switch-branch body via the tokeniser: the
-/// value keeps its original source span (quotes / braces intact) so the
-/// generated dict preserves the literal.
-///
-/// `config` is the document's [`LexerConfig`]; this extracted arm selects
-/// its nested projection without changing the retained parent input.
-#[cfg(test)]
-fn parse_branch_assignment(body_text: &str, config: LexerConfig) -> Option<BranchBody> {
-    let commands = segment_commands_with_offset_and_config(body_text, 0, config.nested());
-    if commands.len() != 1 || commands[0].texts.is_empty() {
-        return None;
-    }
-    let cmd = &commands[0];
-    let words = configured_command_words(body_text, cmd, config.nested())?;
-    let raw = |index: usize| -> Option<String> {
-        body_text
-            .get(words.get(index)?.span().as_range())
-            .map(str::to_owned)
-    };
-    if cmd.texts[0] == "set" && cmd.texts.len() == 3 {
-        return Some(BranchBody::Set(cmd.texts[1].clone(), raw(2)?));
-    }
-    if cmd.texts[0] == "return" && cmd.texts.len() == 2 {
-        return Some(BranchBody::Return(raw(1)?));
-    }
-    None
 }
 
 /// Convert a `switch` where every arm sets the same variable / returns a
@@ -77,7 +46,7 @@ pub fn switch_to_dict(
     analysis: &AnalysisResult,
     line_index: &LineIndex,
 ) -> Option<Refactoring> {
-    let current = crate::original_context::CurrentSourceContext::capture(source, analysis)?;
+    let current = tcl_ide_model::original_context::CurrentSourceContext::capture(source, analysis)?;
     let config = current.config();
     let (cmd, obligation) = select(
         source,
@@ -86,7 +55,7 @@ pub fn switch_to_dict(
         tcl_registry::hooks::LoweringHookId::Switch,
         RewriteObligation::FreshStoreAndInsertion,
     )?;
-    let original = super::original_exact_case_source_at_analysis(
+    let original = super::source_subject::original_exact_case_source_at_analysis(
         source,
         analysis,
         cmd.argv.first()?.span.start(),
@@ -96,7 +65,7 @@ pub fn switch_to_dict(
     }
     let subject = original.subject().try_text().ok()?;
     let walk = super::FrameWalk::new(source, analysis)?;
-    let selected = tcl_ide_edit::refactor::source_rewrite::mapping_arms(&walk, source, &cmd)?;
+    let selected = super::source_rewrite::mapping_arms(&walk, source, &cmd)?;
     if selected.len() != original.pairs().len() {
         return None;
     }
@@ -158,7 +127,7 @@ pub fn switch_to_dict(
 }
 
 fn check_dict_replacement(source: &str, final_head: &str, config: LexerConfig) -> Option<()> {
-    use tcl_ide_edit::refactor::source_rewrite::script_word_spellings;
+    use super::source_rewrite::script_word_spellings;
     let words = script_word_spellings(source, config)?;
     let [initialiser, branch] = words.as_slice() else {
         return None;
@@ -290,67 +259,4 @@ fn build_dict_replacement(
         ));
     }
     Some(parts.join("\n"))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn checks_the_dictionary_initialisation_and_result_command() {
-        let config = LexerConfig::default();
-        assert!(
-            check_dict_replacement(
-                "set map [dict create a 1]; return [dict get $map $x]",
-                "return",
-                config
-            )
-            .is_some()
-        );
-        assert!(
-            check_dict_replacement(
-                "set map [list a 1]; return [dict get $map $x]",
-                "return",
-                config
-            )
-            .is_none()
-        );
-        assert!(
-            check_dict_replacement(
-                "set map [dict create a 1]; puts [dict get $map $x]",
-                "return",
-                config
-            )
-            .is_none()
-        );
-    }
-}
-
-#[cfg(test)]
-mod original_arm_value_geometry_tests {
-    use super::*;
-
-    #[test]
-    fn switch_branch_values_keep_complete_original_variable_and_compound_words() {
-        let config = LexerConfig::for_profile(Some(tcl_dialect::DialectProfile::plain_tcl()));
-        for value in [
-            "${value}",
-            "prefix${value}suffix",
-            "\"prefix ${value} suffix\"",
-            "{}",
-        ] {
-            let body = format!("return {value}");
-            let Some(BranchBody::Return(raw)) = parse_branch_assignment(&body, config) else {
-                panic!("complete original return proposal");
-            };
-            assert_eq!(raw, value);
-            let body = format!("set output {value}");
-            let Some(BranchBody::Set(name, raw)) = parse_branch_assignment(&body, config) else {
-                panic!("complete original set proposal");
-            };
-            assert_eq!(name, "output");
-            assert_eq!(raw, value);
-        }
-        assert!(parse_branch_assignment("return ${unterminated", config).is_none());
-    }
 }

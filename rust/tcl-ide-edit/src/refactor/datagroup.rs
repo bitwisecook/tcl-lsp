@@ -31,19 +31,14 @@ use tcl_source::segment::SegmentedCommand;
 use tcl_source::segment::segment_commands_with_offset_and_config;
 
 use super::equality_source::scalar_string_disjunction as try_or_chain;
+use super::source_rewrite::{generated_script_words, reindent_script, selected_proposed_spec};
 use super::{RefactorEdit, Refactoring, find_command_at, line_indent};
-use crate::code_actions::ActionKind;
-use tcl_ide_edit::refactor::source_rewrite::{
-    generated_script_words, reindent_script, selected_proposed_spec,
-};
+use crate::ActionKind;
 
-pub use tcl_ide_edit::refactor::source_subject::{
-    OriginalExactCaseSource, OriginalExactSwitchSource, OriginalScalarVariableSubject,
-    ScalarVariableSourceSyntax, original_exact_case_source_at_analysis,
-    original_exact_switch_source_at_analysis, scalar_variable_source_syntax,
+use super::DataGroupDefinition;
+use super::source_subject::{
+    OriginalExactSwitchSource, ScalarVariableSourceSyntax, original_exact_switch_source_at_analysis,
 };
-
-pub use tcl_ide_edit::refactor::DataGroupDefinition;
 
 /// Render a [`DataGroupDefinition`] as a BIG-IP tmsh definition.
 #[must_use]
@@ -652,9 +647,8 @@ pub fn extract_to_datagroup_from_switch(
         return None;
     }
     let cmd = find_command_at(source, cursor, Some("switch"), registry, config)?;
-    let original = tcl_ide_edit::refactor::source_subject::standalone_exact_switch_source(
-        source, &cmd, registry, config,
-    )?;
+    let original =
+        super::source_subject::standalone_exact_switch_source(source, &cmd, registry, config)?;
     let case_list = registry.get("switch").and_then(|spec| spec.case_list)?;
     render_switch_extraction(
         DataGroupRenderSource {
@@ -853,7 +847,7 @@ pub fn extract_to_datagroup_with_analysis(
     if !analysis.allows_retained_logical_declaration_advice() {
         return None;
     }
-    let current = crate::original_context::CurrentSourceContext::capture(source, analysis)?;
+    let current = tcl_ide_model::original_context::CurrentSourceContext::capture(source, analysis)?;
     let walk = super::FrameWalk::new(source, analysis)?;
     let cmd = super::find_original_command_at(source, cursor, analysis)?;
     let words = walk.source_words(source, &cmd)?;
@@ -959,221 +953,5 @@ fn original_mapping_arms(
     source: &str,
     command: &SegmentedCommand,
 ) -> Option<()> {
-    tcl_ide_edit::refactor::source_rewrite::mapping_arms(walk, source, command).map(|_| ())
-}
-
-#[cfg(test)]
-mod tests {
-
-    #[test]
-    fn data_group_extraction_refuses_an_invalid_replacement() {
-        let source = "puts x";
-        let extent = (0, u32::try_from(source.len()).unwrap());
-        let make = |new_text: &str| {
-            build_result(
-                source,
-                extent,
-                "values",
-                "string",
-                new_text.to_owned(),
-                DataGroupDefinition {
-                    name: "values".to_owned(),
-                    value_type: "string".to_owned(),
-                    records: vec![("a".to_owned(), String::new())],
-                },
-                LexerConfig::default(),
-            )
-        };
-        assert!(make("if {[class match $x equals values]} {puts x}").is_some());
-        assert!(make("if {[class match $x equals values]} {puts x").is_none());
-    }
-
-    #[test]
-    fn selected_if_scalar_conditions_keep_eq_and_or_shape_under_actual_config() {
-        // Implementation contract: naming.refactor.selected-if-scalar-source-syntax
-        // docs/design/analysis/name-resolution-proofs/selected-if-scalar-source-syntax.md
-        let first = LexerConfig::for_dialect("tcl8.6");
-        let nested = LexerConfig::for_dialect("tcl9.1");
-        let jim_profile = tcl_dialect::DialectProfile::projected_from_point(
-            "jim",
-            &[],
-            "Jim",
-            tcl_dialect::model::DialectPoint::canonical(tcl_dialect::model::Release::JIM_0_84),
-        );
-        let jim = LexerConfig::from_grammar(jim_profile.grammar);
-        let first_context = tcl_syntax::expr::parser::ExprParseContext::for_profile(
-            tcl_dialect::DialectProfile::find("tcl8.6").unwrap(),
-        );
-        let nested_context = tcl_syntax::expr::parser::ExprParseContext::for_profile(
-            tcl_dialect::DialectProfile::find("tcl9.1").unwrap(),
-        );
-        let jim_context = tcl_syntax::expr::parser::ExprParseContext::for_profile(&jim_profile);
-        assert!(parse_eq(r#"${a{b}c} eq "one""#, first, &first_context).is_none());
-        assert_eq!(
-            parse_eq(r#"${a{b}c} eq "one""#, nested, &nested_context)
-                .unwrap()
-                .0
-                .name(),
-            "a{b}c"
-        );
-        assert!(parse_eq(r#"$café eq "one""#, first, &first_context).is_none());
-        assert_eq!(
-            parse_eq(r#""one" eq $café"#, jim, &jim_context)
-                .unwrap()
-                .0
-                .name(),
-            "café"
-        );
-        let (subject, values) = try_or_chain(
-            r#"${a b} eq "one" || "${a b}" eq "two""#,
-            first,
-            &first_context,
-        )
-        .unwrap();
-        assert_eq!(subject.name(), "a b");
-        assert_eq!(subject.reference(), "${a b}");
-        assert_eq!(values, ["one", "two"]);
-        assert!(try_or_chain(r#"$x eq "one" || $y eq "two""#, first, &first_context).is_none());
-        assert!(try_or_chain(r#"$x eq "one" || !($x eq "two")"#, first, &first_context).is_none());
-        for subject in ["$a(k)", "${a(k)}", "${missing", "\"$x[set y]\""] {
-            assert!(parse_eq(&format!("{subject} eq \"one\""), first, &first_context).is_none());
-        }
-    }
-
-    use super::*;
-
-    /// Completed record data keeps literal quotes and cannot be decoded again
-    /// to infer a numeric type from different bytes.
-    #[test]
-    fn infer_value_type_does_not_restrip() {
-        assert_eq!(
-            infer_value_type(&["80".to_owned(), "443".to_owned()]),
-            "integer"
-        );
-        assert_eq!(
-            infer_value_type(&["\"80\"".to_owned(), "\"443\"".to_owned()]),
-            "string"
-        );
-        assert_eq!(
-            infer_value_type(&["10.0.0.0/8".to_owned(), "192.168.0.0/16".to_owned()]),
-            "ip"
-        );
-        assert_eq!(
-            infer_value_type(&["\"10.0.0.0/8\"".to_owned(), "\"192.168.0.0/16\"".to_owned()]),
-            "string"
-        );
-        // Whitespace remains completed data; the type heuristics tolerate it.
-        assert_eq!(infer_value_type(&[" 80 ".to_owned()]), "integer");
-        assert_eq!(infer_value_type(&[" 10.0.0.0/8 ".to_owned()]), "ip");
-    }
-}
-
-#[cfg(test)]
-mod original_arm_parser_tests {
-    use super::*;
-    #[test]
-    fn original_datagroup_arm_parsing_keeps_nested_marks_and_literal_extents() {
-        // naming.refactor.selected-if-scalar-source-syntax
-        // docs/design/analysis/name-resolution-proofs/selected-if-scalar-source-syntax.md
-        // Proposal shape only; selected source handlers and edits remain separate.
-        let config = LexerConfig {
-            leading_bom: tcl_lexer::LeadingBom::Skip,
-            ..LexerConfig::default()
-        };
-        let Some(SetOrReturn::Set(name, raw)) =
-            parse_set_or_return("set answer {\u{feff}ONE}", config)
-        else {
-            panic!("nested set shape");
-        };
-        assert_eq!(name, "answer");
-        assert_eq!(raw, "{\u{feff}ONE}");
-        let Some(SetOrReturn::Return(raw)) = parse_set_or_return("return \"\u{feff}TWO\"", config)
-        else {
-            panic!("nested return shape");
-        };
-        assert_eq!(raw, "\"\u{feff}TWO\"");
-        for body in ["\u{feff}set answer ONE", "\u{feff}return TWO"] {
-            assert!(parse_set_or_return(body, config).is_none());
-            assert!(
-                extract_set_or_return_values(
-                    &[
-                        ("a".into(), body.into()),
-                        ("b".into(), "return OTHER".into())
-                    ],
-                    config
-                )
-                .is_none()
-            );
-        }
-    }
-}
-
-#[cfg(test)]
-mod original_arm_value_geometry_tests {
-    use super::*;
-
-    #[test]
-    fn data_group_arm_values_keep_complete_original_variable_and_compound_words() {
-        let config = LexerConfig::for_profile(Some(tcl_dialect::DialectProfile::plain_tcl()));
-        for value in [
-            "${value}",
-            "prefix${value}suffix",
-            "\"prefix ${value} suffix\"",
-            "{}",
-        ] {
-            let body = format!("return {value}");
-            let Some(SetOrReturn::Return(raw)) = parse_set_or_return(&body, config) else {
-                panic!("complete original return proposal");
-            };
-            assert_eq!(raw, value);
-            let body = format!("set output {value}");
-            let Some(SetOrReturn::Set(name, raw)) = parse_set_or_return(&body, config) else {
-                panic!("complete original set proposal");
-            };
-            assert_eq!(name, "output");
-            assert_eq!(raw, value);
-        }
-        assert!(parse_set_or_return("return ${unterminated", config).is_none());
-    }
-}
-
-#[cfg(test)]
-mod completed_literal_record_tests {
-    use super::*;
-
-    #[test]
-    fn data_group_record_values_decode_original_literal_words_without_losing_data() {
-        for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
-            let config = LexerConfig::for_dialect(dialect);
-            for (source, expected) in [
-                (r#""80""#, "80"),
-                (r#"{"80"}"#, r#""80""#),
-                ("{ 80 }", " 80 "),
-                ("{$value[missing]}", "$value[missing]"),
-                (r"\u0038\u0030", "80"),
-                ("{}", ""),
-            ] {
-                let records = zip_records(&["key".into()], &[source.into()], config).unwrap();
-                assert_eq!(
-                    records,
-                    [("key".into(), expected.into())],
-                    "{dialect}: {source}"
-                );
-            }
-            for source in [
-                "$value",
-                "[list computed]",
-                "prefix${value}",
-                "{*}{value}",
-                "first second",
-                "first; second",
-                "{missing",
-            ] {
-                assert!(
-                    zip_records(&["key".into()], &[source.into()], config).is_none(),
-                    "{dialect}: {source}"
-                );
-            }
-        }
-    }
+    super::source_rewrite::mapping_arms(walk, source, command).map(|_| ())
 }

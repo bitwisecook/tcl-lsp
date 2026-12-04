@@ -155,3 +155,77 @@ fn offers_no_action_for_the_apply_lambda_parameter_list() {
     let cursor = u32::try_from(source.find("{if}").unwrap()).unwrap() + 1;
     assert!(run(source, cursor).is_none());
 }
+
+#[test]
+fn switch_conditions_use_original_expression_topology_and_literal_values() {
+    use tcl_ide_edit::refactor::equality_source::scalar_string_equality as parse_eq_test;
+
+    let jim = tcl_dialect::DialectProfile::projected_from_point(
+        "jim",
+        &[],
+        "Jim",
+        tcl_dialect::model::DialectPoint::canonical(tcl_dialect::model::Release::JIM_0_84),
+    );
+    let profiles = tcl_dialect::TclVersion::ALL
+        .into_iter()
+        .map(|version| tcl_dialect::DialectProfile::find(version.dialect_profile_name()).unwrap())
+        .chain(std::iter::once(&jim));
+    for profile in profiles {
+        let dialect = profile.name;
+        let config = LexerConfig::from_grammar(profile.grammar);
+        let context = tcl_syntax::expr::parser::ExprParseContext::for_profile(profile);
+        for (condition, value, negated) in [
+            (r#"$x eq "a||b""#, "a||b", false),
+            (r"$x eq {$value}", "$value", false),
+            (r"$x eq {{a}}", "{a}", false),
+            (r#""a" eq "$x""#, "a", false),
+            (r"!($x ne {a})", "a", false),
+            (r"$x ne {a}", "a", true),
+            (r#"$x == "GET""#, "GET", false),
+            (r#"$x != "GET""#, "GET", true),
+        ] {
+            let parsed = parse_eq_test(condition, config, &context)
+                .expect("scalar and fixed original string operands");
+            assert_eq!(parsed.subject.name(), "x", "{dialect}: {condition}");
+            assert_eq!(parsed.value, value);
+            assert_eq!(parsed.negated, negated);
+            let pattern = tcl_syntax::list::list_element(value);
+            let values = tcl_syntax::word_rules::WordValueRules::from_config(&config)
+                .split_list(&pattern)
+                .unwrap();
+            assert_eq!(values[0].as_ref(), value);
+        }
+        for condition in [
+            r"$x == 1",
+            r"$x != 1",
+            r#"$x == "01""#,
+            r#"$x == " 1 ""#,
+            r#"$x == "1e0""#,
+            r#"{$x eq "a"}"#,
+            r#"$x eq "$y""#,
+            r#""$x.tail" eq "a""#,
+            r#"$a(k) eq "a""#,
+        ] {
+            assert!(
+                parse_eq_test(condition, config, &context).is_none(),
+                "{dialect}: {condition}"
+            );
+        }
+    }
+}
+
+#[test]
+fn recheck_preserves_words_and_the_last_literal_default_pattern() {
+    crate::install_surfaces();
+    let source = r#"if {$x eq "a"} {puts {line one
+ line two}} elseif {$x eq "default"} {puts last}"#;
+    let proposal = run(source, 0).unwrap().try_apply(source).unwrap();
+    assert!(
+        proposal.contains("puts {line one\n line two}"),
+        "{proposal}"
+    );
+    assert_eq!(proposal.matches("default {").count(), 2, "{proposal}");
+
+    let invalid = source.trim_end_matches('}');
+    assert!(run(invalid, 0).is_none());
+}

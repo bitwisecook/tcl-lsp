@@ -18,23 +18,23 @@
 
 //! Convert an `if`/`elseif` equality chain to a `switch` statement.
 
-use crate::original_invocation::schema_clause_plan;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_dialect::model::SurfaceQuery;
+use tcl_ide_model::original_invocation::schema_clause_plan;
 use tcl_lexer::{LexerConfig, LineIndex};
 use tcl_registry::ArgRole;
 use tcl_registry::option_effect::{EffectAxis, OptionEffectKind};
 use tcl_registry::spec::{CaseMatchMode, PatternWords};
 
-use super::datagroup::ScalarVariableSourceSyntax;
 use super::equality_source::scalar_string_equality as parse_eq_test;
+use super::source_subject::ScalarVariableSourceSyntax;
 
-use super::{RefactorEdit, Refactoring};
-use crate::code_actions::ActionKind;
-use tcl_ide_edit::refactor::source_rewrite::{
+use super::source_rewrite::{
     RewriteObligation, generated_script_words, reindent_script, script_word_spellings, select,
     selected_proposed_spec,
 };
+use super::{RefactorEdit, Refactoring};
+use crate::ActionKind;
 
 /// Render literal pattern data through the shared list and source-word owners.
 fn render_switch_pattern(value: &str, config: LexerConfig) -> Option<String> {
@@ -74,7 +74,7 @@ pub fn if_to_switch(
     if let Some(obligation) = obligation {
         return Some(obligation.refusal("Convert if chain to switch"));
     }
-    let current = crate::original_context::CurrentSourceContext::capture(source, analysis)?;
+    let current = tcl_ide_model::original_context::CurrentSourceContext::capture(source, analysis)?;
     let config = current.config();
     let spec = selected_proposed_spec(analysis, current.registry(), cmd.span.start(), "switch")?;
     let availability = analysis.resolved_input.as_ref()?.availability_context();
@@ -89,7 +89,8 @@ pub fn if_to_switch(
     // spellings by hand; a structural defect (a stray word, a chain the
     // grammar cannot parse) declines the conversion.
     let context = current.context();
-    let original = crate::original_invocation::source_registry_words(source, analysis, &cmd)?;
+    let original =
+        tcl_ide_model::original_invocation::source_registry_words(source, analysis, &cmd)?;
     let plan = original.with_source_schema(&context, schema_clause_plan)??;
     if plan.defect.is_some() {
         return None;
@@ -321,95 +322,4 @@ fn check_switch(
                     == script_word_spellings(body, config.nested())?)
             .then_some(())
         })
-}
-
-#[cfg(test)]
-mod shared_expression_equality_tests {
-    use super::*;
-
-    #[test]
-    fn recheck_preserves_words_and_the_last_literal_default_pattern() {
-        let config = LexerConfig::for_dialect("tcl8.6");
-        let layout = super::ExactSwitchLayout {
-            head: "switch",
-            exact: "-exact",
-            end_options: "--",
-            fallback: "default",
-            fallthrough: Some("-"),
-        };
-        let subject = crate::refactor::scalar_variable_source_syntax("$x", config).unwrap();
-        let branches = [
-            ("a".to_owned(), "puts {line one\n line two}".to_owned()),
-            ("default".to_owned(), "puts last".to_owned()),
-        ];
-        let proposal = super::render_switch(layout, &subject, &branches, None, "", config).unwrap();
-        assert!(
-            proposal.contains("puts {line one\n line two}"),
-            "{proposal}"
-        );
-        assert_eq!(proposal.matches("default {").count(), 2, "{proposal}");
-        assert!(
-            super::check_switch(layout, &proposal, &subject, &branches, None, config).is_some()
-        );
-        let corrupt = proposal.replace(" line two", "  line two");
-        assert!(super::check_switch(layout, &corrupt, &subject, &branches, None, config).is_none());
-    }
-
-    #[test]
-    fn switch_conditions_use_original_expression_topology_and_literal_values() {
-        let jim = tcl_dialect::DialectProfile::projected_from_point(
-            "jim",
-            &[],
-            "Jim",
-            tcl_dialect::model::DialectPoint::canonical(tcl_dialect::model::Release::JIM_0_84),
-        );
-        let profiles = tcl_dialect::TclVersion::ALL
-            .into_iter()
-            .map(|version| {
-                tcl_dialect::DialectProfile::find(version.dialect_profile_name()).unwrap()
-            })
-            .chain(std::iter::once(&jim));
-        for profile in profiles {
-            let dialect = profile.name;
-            let config = LexerConfig::from_grammar(profile.grammar);
-            let context = tcl_syntax::expr::parser::ExprParseContext::for_profile(profile);
-            for (condition, value, negated) in [
-                (r#"$x eq "a||b""#, "a||b", false),
-                (r"$x eq {$value}", "$value", false),
-                (r"$x eq {{a}}", "{a}", false),
-                (r#""a" eq "$x""#, "a", false),
-                (r"!($x ne {a})", "a", false),
-                (r"$x ne {a}", "a", true),
-                (r#"$x == "GET""#, "GET", false),
-                (r#"$x != "GET""#, "GET", true),
-            ] {
-                let parsed = parse_eq_test(condition, config, &context)
-                    .expect("scalar and fixed original string operands");
-                assert_eq!(parsed.subject.name(), "x", "{dialect}: {condition}");
-                assert_eq!(parsed.value, value);
-                assert_eq!(parsed.negated, negated);
-                let pattern = render_switch_pattern(value, config).unwrap();
-                let values = tcl_syntax::word_rules::WordValueRules::from_config(&config)
-                    .split_list(&pattern)
-                    .unwrap();
-                assert_eq!(values[0].as_ref(), value);
-            }
-            for condition in [
-                r"$x == 1",
-                r"$x != 1",
-                r#"$x == "01""#,
-                r#"$x == " 1 ""#,
-                r#"$x == "1e0""#,
-                r#"{$x eq "a"}"#,
-                r#"$x eq "$y""#,
-                r#""$x.tail" eq "a""#,
-                r#"$a(k) eq "a""#,
-            ] {
-                assert!(
-                    parse_eq_test(condition, config, &context).is_none(),
-                    "{dialect}: {condition}"
-                );
-            }
-        }
-    }
 }

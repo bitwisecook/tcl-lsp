@@ -19,13 +19,25 @@
 //! Refactoring proposals and source-edited expression regrouping.
 
 mod brace_expr;
+mod datagroup;
 pub mod equality_source;
 mod expression_parens;
+mod if_to_switch;
 pub mod source_rewrite;
 pub mod source_subject;
+mod switch_to_dict;
+
+use tcl_ide_model::source_command::{find_command_at, find_original_command_at};
+use tcl_ide_model::source_walk::FrameWalk;
 
 pub use brace_expr::brace_expr;
+pub use datagroup::{
+    data_group_tcl, extract_to_datagroup, extract_to_datagroup_from_if,
+    extract_to_datagroup_from_switch, extract_to_datagroup_with_analysis,
+};
 pub use expression_parens::{parenthesise_expression, remove_redundant_parens};
+pub use if_to_switch::if_to_switch;
+pub use switch_to_dict::switch_to_dict;
 pub use tcl_ide_names::refactor_edit::RefactorEdit;
 
 /// A generated data-group artefact (separate from the iRule edits).
@@ -110,3 +122,9 @@ impl Refactoring {
     }
 }
 pub use source_rewrite::reindent_body;
+
+/// Leading-whitespace indent of `line`.
+#[must_use]
+pub fn line_indent(line: &str) -> &str {
+    &line[..line.len() - line.trim_start().len()]
+}
