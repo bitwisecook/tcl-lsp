@@ -10,6 +10,8 @@ authors.workspace = true
 
 [dependencies]
 ls-types = "0.0.6"
+salsa = { version = "0.28.5", default-features = false, features = ["macros", "inventory"] }
+tcl-lsp-db = { path = "../tcl-lsp-db" }
 tcl-ide-model = { path = "../tcl-ide-model" }
 tcl-lexer = { path = "../tcl-lexer" }
 tcl-source-store = { path = "../tcl-source-store" }
@@ -30,7 +32,7 @@ tokio = { version = "1", default-features = false, features = ["rt", "time"] }
 
 [dev-dependencies]
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
-tokio = { version = "1", default-features = false, features = ["macros"] }
+tokio = { version = "1", default-features = false, features = ["macros", "rt-multi-thread"] }
 
 [lints]
 workspace = true

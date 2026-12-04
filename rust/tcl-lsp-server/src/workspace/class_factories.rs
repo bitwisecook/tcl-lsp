@@ -369,7 +369,7 @@ pub(in super::super) async fn sync_workspace_class_factories_round(
         // Register before the admission check so a concurrent publisher cannot
         // retire between refusal and waiting. No snapshot or publisher lock
         // survives the failed capture below.
-        let publication_advanced = handles.db.snapshots.publication_advanced.notified();
+        let publication_advanced = handles.db.publication_advanced();
         tokio::pin!(publication_advanced);
         publication_advanced.as_mut().enable();
         let captured = {

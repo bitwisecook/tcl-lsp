@@ -32,7 +32,6 @@ mod rename;
 mod semantic_tokens;
 mod source_publication;
 mod spec_packs;
-mod tracked_locks;
 mod workspace;
 
 use tower_lsp_server::ls_types::Range;

@@ -146,7 +146,7 @@ rust/tcl-lsp-server/src/semantic_tokens.rs	analysis-memo	SemanticTokensCache:Mut
 rust/tcl-lsp-server/src/semantic_tokens/refresh.rs	analysis-memo	ConvergenceInFlight:Mutex	-	1
 rust/tcl-lsp-server/src/source_publication.rs	analysis-memo	PublishedSourcePaths:Mutex	-	1
 rust/tcl-lsp-server/src/spec_packs/reload.rs	analysis-memo	HOLD:OnceLock	-	1
-rust/tcl-lsp-server/src/tracked_locks.rs	analysis-memo	SnapshotCensus:Mutex	-	1
+rust/tcl-lsp-session/src/tracked_locks.rs	analysis-memo	SnapshotCensus:Mutex	-	1
 rust/tcl-lsp-server/src/workspace.rs	analysis-memo	EvidenceHandles:Mutex	-	1
 rust/tcl-lsp-server/src/workspace.rs	analysis-memo	RoundReschedule:Mutex	-	1
 rust/tcl-lsp-server/src/workspace/project_inputs.rs	analysis-memo	refresh_cross_file_evidence:Mutex	-	1

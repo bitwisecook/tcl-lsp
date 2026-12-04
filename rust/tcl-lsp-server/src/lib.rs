@@ -323,7 +323,6 @@ mod rename;
 mod semantic_tokens;
 mod source_publication;
 mod spec_packs;
-mod tracked_locks;
 mod workspace;
 
 use analysis::{FreshAnalysisDriver, FreshAnalysisSeed, default_analyser_config};
@@ -438,10 +437,7 @@ use source_publication::{LivePublicationRetry, LivePublicationWait, LiveSourceCo
 #[cfg(test)]
 use spec_packs::whole_line_range;
 use spec_packs::{PackConfigurationPublication, PublishedPackSet, ReloadTrigger};
-#[cfg(test)]
-use tracked_locks::cancellable_catch;
-#[cfg(test)]
-use tracked_locks::{SnapshotCancellation, SnapshotCensus};
+use tcl_lsp_session::tracked_locks;
 use tracked_locks::{TrackedMutex, TrackedRwLock};
 #[cfg(test)]
 use workspace::tcl_source_glob;

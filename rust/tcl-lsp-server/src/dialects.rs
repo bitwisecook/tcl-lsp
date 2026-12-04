@@ -24,12 +24,12 @@ use super::configuration::{
     settings_non_ascii_mode, view_only_schemes_in, workspace_trust_in,
 };
 use super::documents::{DocumentPathAdmission, DocumentSourceResult};
-use super::workspace::uri_under_folder;
 use std::collections::HashMap;
 use std::str::FromStr;
 use std::sync::Arc;
 use tcl_ide_f5::bigip as core_bigip;
 use tcl_ide_workspace::config_ini;
+use tcl_session::dialects::{self, DialectInputs};
 use tokio::sync::Mutex;
 use tower_lsp_server::ls_types::{InitializeParams, Range, Uri};
 
@@ -52,10 +52,11 @@ pub(super) async fn session_dialect_from(
     session_override: &Mutex<Option<String>>,
     default_dialect: &Mutex<String>,
 ) -> String {
-    if let Some(over) = session_override.lock().await.clone() {
-        return over;
-    }
-    default_dialect.lock().await.clone()
+    let session_override = session_override.lock().await.clone();
+    dialects::session_dialect_from(session_override, async {
+        default_dialect.lock().await.clone()
+    })
+    .await
 }
 
 /// See [`Backend::folder_dialect_overrides`].
@@ -63,7 +64,7 @@ pub(super) async fn merged_folder_dialect_overrides(
     folder_dialects: &Mutex<Vec<(Uri, String)>>,
     folder_configs: &Mutex<Vec<(Uri, FolderConfig)>>,
 ) -> Vec<(Uri, String)> {
-    let mut merged = folder_dialects.lock().await.clone();
+    let overrides = folder_dialects.lock().await.clone();
     let from_config: Vec<(Uri, String)> = {
         let configs = folder_configs.lock().await;
         configs
@@ -71,34 +72,17 @@ pub(super) async fn merged_folder_dialect_overrides(
             .filter_map(|(folder, fc)| fc.dialect.clone().map(|d| (folder.clone(), d)))
             .collect()
     };
-    for (folder, dialect) in from_config {
-        if merged.iter().any(|(u, _)| u.as_str() == folder.as_str()) {
-            continue;
-        }
-        merged.push((folder, dialect));
-    }
-    merged
+    dialects::merge_folder_dialect_overrides(overrides, from_config, Uri::as_str)
 }
 
-/// A known editor language ID after its ingress spelling has been resolved
-/// through the one environment seam.
-///
-/// `tk` is an environment like any other, so the ingress has one arm — the
-/// resolved environment's
-/// [`unit_profile`](tcl_registry::model::DocumentEnvironment::unit_profile),
-/// which is its catalogue profile for a catalogue environment and the typed
-/// additive Tk profile for `tk`. The newtype keeps the language-id table from
-/// leaking a raw dialect string into server routing.
+#[cfg(test)]
 #[derive(Clone, Copy)]
-pub(super) struct LanguageDialect(&'static tcl_dialect::DialectProfile);
+pub(super) struct LanguageDialect(&'static str);
 
+#[cfg(test)]
 impl LanguageDialect {
     pub(super) fn name(self) -> &'static str {
-        self.0.name
-    }
-
-    fn is_explicit_non_tcl(self) -> bool {
-        !self.0.name.starts_with("tcl")
+        self.0
     }
 }
 
@@ -322,29 +306,7 @@ impl Backend {
         }
     }
 
-    /// Resolve the dialect string a freshly opened document should
-    /// be tagged with.
-    ///
-    /// Resolution order:
-    ///
-    /// 0. A deliberate per-document override installed by
-    ///    `tcl-lsp.setDocumentDialectOverride`
-    ///    ([`crate::BackendState::document_dialect_overrides`]) — a host naming this exact
-    ///    URI outranks every inference below, including the in-source
-    ///    directive.
-    /// 1. The LSP ``languageId`` field — when it names a known
-    ///    dialect (``"tcl-irule"`` / ``"f5-irules"`` / ``"tcl90"`` /
-    ///    ``"tcl9.0"`` / etc.), use it directly.
-    /// 2. Detection over the document itself — for the bare ``"tcl"``
-    ///    id every editor sends for a `.tcl` buffer, the shared
-    ///    [`tcl_registry::dialects::detect_dialect`] (directive,
-    ///    shebang, version guard, content signatures, then extension).
-    /// 3. The per-folder override map ([`Self::folder_dialect_overrides`] —
-    ///    `initializationOptions.folderDialects` merged over each folder's
-    ///    pulled `tclLsp.dialect`) — when the document URI sits under one of
-    ///    the configured folder URLs, use the deepest-matching folder's
-    ///    dialect.
-    /// 4. The session-wide ``default_dialect`` fallback.
+    /// Resolve a freshly opened document against the current dialect settings.
     pub(super) async fn dialect_for_open(
         &self,
         uri: &Uri,
@@ -414,34 +376,8 @@ impl Backend {
         merged_folder_dialect_overrides(&self.folder_dialects, &self.folder_configs).await
     }
 
-    /// Pure core of [`Self::dialect_for_open`] (and so of
-    /// [`Self::dialect_for_closed`]): every input the resolution needs reduced
-    /// to plain arguments, so a caller that already holds a `folder_dialects` /
-    /// `default_dialect` snapshot — a batched watched-file reindex resolving
-    /// many URIs at once — can resolve a dialect without a per-file
-    /// `&self` lock round trip. `dialect_for_open` is the only other caller;
-    /// keeping the logic in one place is what makes the two paths agree.
-    ///
-    /// Resolution order:
-    ///
-    /// 0. A deliberate per-document override installed by
-    ///    `tcl-lsp.setDocumentDialectOverride`
-    ///    ([`crate::BackendState::document_dialect_overrides`]) — a host naming this exact
-    ///    URI outranks every inference below, including the in-source
-    ///    directive.
-    /// 1. The LSP ``languageId`` field — when it names a known
-    ///    dialect (``"tcl-irule"`` / ``"f5-irules"`` / ``"tcl90"`` /
-    ///    ``"tcl9.0"`` / etc.), use it directly.
-    /// 2. Detection over the document itself — for the bare ``"tcl"``
-    ///    id every editor sends for a `.tcl` buffer, the shared
-    ///    [`tcl_registry::dialects::detect_dialect`] (directive,
-    ///    shebang, version guard, content signatures, then extension).
-    /// 3. The per-folder override map ([`Self::folder_dialect_overrides`] —
-    ///    `initializationOptions.folderDialects` merged over each folder's
-    ///    pulled `tclLsp.dialect`) — when the document URI sits under one of
-    ///    the configured folder URLs, use the deepest-matching folder's
-    ///    dialect.
-    /// 4. The session-wide ``default_dialect`` fallback.
+    /// Adapt an open document and settings snapshot to the shared policy.
+    /// The host supplies the special BIG-IP basename tier.
     pub(super) fn dialect_for_open_sync(
         uri: &Uri,
         language_id: &str,
@@ -450,85 +386,18 @@ impl Backend {
         folder_dialects: &[(Uri, String)],
         default_dialect: &str,
     ) -> String {
-        // A host that named this URI outright has already decided; nothing
-        // inferred from the id, the basename or the text may overrule it.
-        if let Some(dialect) = document_override {
-            return dialect.to_owned();
-        }
-        // An explicit BIG-IP language id (`tcl-bigip`, advertised by the VS
-        // Code extension, or the canonical `f5-bigip`) selects the BIG-IP
-        // config dialect even when the basename is not a canonical
-        // `bigip*.conf` name — e.g. a user who manually picks the BIG-IP
-        // language mode on a differently-named config file. Mirrors the
-        // BIG-IP routing the `is_bigip_conf_uri` basename branch below feeds.
-        if matches!(language_id, "tcl-bigip" | "f5-bigip") {
-            return "f5-bigip".to_owned();
-        }
-        let lang_dialect = Self::dialect_from_language_id(language_id);
-        // A canonical BIG-IP basename (``bigip.conf``, ``bigip_base.conf``,
-        // …) routes to ``f5-bigip`` ahead of a *generic* Tcl ``languageId``:
-        // only an explicit
-        // non-Tcl dialect id (``f5-irules`` / ``f5-iapps`` / ``expect`` /
-        // EDA / ``tk``) wins over the basename. This is what lets the test
-        // harness open ``bigip.conf`` with ``languageId: "tcl"`` and still
-        // get the BIG-IP path (parse / outline + general-Tcl-diagnostic
-        // suppression).
-        let explicit_non_tcl = lang_dialect.is_some_and(LanguageDialect::is_explicit_non_tcl);
-        if !explicit_non_tcl && core_bigip::is_bigip_conf_uri(uri.as_str()) {
-            return "f5-bigip".to_owned();
-        }
-        // In-source dialect hints — a `# tcl-dialect:` directive, a
-        // `#!…tclshX.Y` shebang, or a `package require Tcl X.Y` line — are
-        // authoritative for a *generically* opened Tcl buffer.  VS Code always
-        // sends `languageId: "tcl"` for `.tcl` files (both `"tcl"` and the
-        // explicit `"tcl8.6"` id map to `tcl8.6` above), so an in-file
-        // directive is the only way a user can pin 8.4 / 8.5 / 9.x, and it must
-        // win over the generic `tcl8.6` default — otherwise completion offers
-        // 8.6+-only commands like `try` in an 8.4/8.5 file.  An explicit
-        // versioned or non-Tcl `languageId` still takes precedence (it is a
-        // deliberate editor choice), so only the bare `"tcl"` id defers here.
-        // Delegates to the shared `detect_dialect` (directive > shebang >
-        // `package require Tcl` > content signatures > file extension), the
-        // same detector `tcl diag` resolves a document with — so the editor
-        // and the CLI report the same set for the same file. The
-        // content-signature tier is what recognises an iRule saved as
-        // `.tcl` (or opened by an editor with no iRules language mode) from
-        // its `when EVENT {` handlers; the extension tier never fires for a
-        // plain `.tcl` name, so the folder override and session default below
-        // still decide an ordinary Tcl buffer. An empty `default`
-        // is the "nothing detected" sentinel: it keeps that deferral intact.
-        if language_id == "tcl" {
-            // The directive / shebang / version-guard tiers are line-oriented,
-            // so an old-Mac buffer must be normalised first or the whole file
-            // reads as line 0 and a `# tcl-lsp: dialect=…` header on line 2
-            // never registers.  A no-op for LF / CRLF text.
-            let text = tcl_lexer::normalise_lone_cr(text);
-            let detected = tcl_registry::dialects::detect_dialect(&text, Some(uri.as_str()), "");
-            if !detected.is_empty() {
-                return detected.to_owned();
-            }
-        }
-        // A *versioned* or non-Tcl language id (`tcl84`/`tcl8.4`,
-        // `tcl90`/`tcl9.0`,
-        // `f5-irules`, …) is a deliberate, specific choice and wins over the
-        // per-folder and session (config-file) dialect below. The bare `"tcl"`
-        // id is different: editors send it for *every* `.tcl` file, so it names
-        // no specific version and must NOT be treated as authoritative — it has
-        // to defer to the folder override and the session `default_dialect`
-        // (which the `dialect =` key of `config.ini` / `.tcl-lsp.ini` sets).
-        // Without this deferral a config-file dialect would never take effect
-        // for a normally-opened `.tcl` buffer; the session default is itself
-        // `tcl8.6` unless configured, so an unconfigured file still resolves
-        // to `tcl8.6`.
-        if language_id != "tcl"
-            && let Some(d) = lang_dialect
-        {
-            return d.name().to_owned();
-        }
-        if let Some(d) = folder_dialect_for(uri, folder_dialects) {
-            return d;
-        }
-        default_dialect.to_owned()
+        dialects::resolve_dialect(
+            DialectInputs {
+                document_override,
+                editor_language_id: Some(language_id),
+                source: text,
+                filename: Some(uri.as_str()),
+                session_default: default_dialect,
+            },
+            || core_bigip::is_bigip_conf_uri(uri.as_str()).then_some("f5-bigip"),
+            folder_dialect_rows(folder_dialects),
+        )
+        .to_owned()
     }
 
     /// Whether `dialect` denotes an F5 BIG-IP config document — the
@@ -571,37 +440,9 @@ impl Backend {
         folder_dialect_for(uri, &self.folder_dialect_overrides().await)
     }
 
-    /// Map an LSP ``languageId`` string to a dialect name accepted
-    /// by the dialect catalogue / the providers' ``dialect`` arg.
-    ///
-    /// Recognises the editor-extension language ids
-    /// (``tcl-irule`` → ``f5-irules``, etc.) plus the canonical
-    /// dialect names used by the MCP bridge / direct callers
-    /// (``f5-irules``, ``tcl9.0``, …).  Returns ``None`` when the
-    /// language id does not name a known dialect — the caller falls
-    /// back to the session default.
+    #[cfg(test)]
     pub(super) fn dialect_from_language_id(language_id: &str) -> Option<LanguageDialect> {
-        // Every editor sends the bare `tcl` id for a plain `.tcl` buffer; it
-        // names no version, and the default environment is the fallback the
-        // rest of the resolution chain is written against. (The `tcl`
-        // *environment* is the lenient whole-ladder one, which is a different
-        // answer.) It is the detection trigger, not an environment selection.
-        let language_id = if language_id == "tcl" {
-            tcl_dialect::model::DEFAULT_ENVIRONMENT_ID
-        } else {
-            language_id
-        };
-        // This is an editor-ID ingress boundary, and it goes through the one
-        // language-id resolver: a canonical id, a contributed identity
-        // (`tcl90`, `tcl-synopsys`; the version-pinned ones are undotted
-        // because a language id containing a `.` cannot carry a
-        // `configurationDefaults` override) or a selecting spelling
-        // (`tcl-apl`) answers with its environment, so a new environment is
-        // resolvable here the day it is declared. An alias is not a language
-        // id, and an id that names no environment answers `None` so the
-        // caller falls back to the session default.
-        tcl_registry::model::resolve_language_id(language_id)
-            .map(|environment| LanguageDialect(environment.unit_profile()))
+        dialects::dialect_from_language_id(language_id).map(LanguageDialect)
     }
 
     /// Resolve the dialect for a **closed** on-disk file the way
@@ -612,7 +453,7 @@ impl Backend {
     /// (BIG-IP), `# tcl-dialect:` / shebang / `package require Tcl` hint,
     /// per-folder override, and session default all still apply.
     pub(super) async fn dialect_for_closed(&self, uri: &Uri, text: &str) -> String {
-        let language_id = tcl_registry::dialect_from_extension(uri.as_str()).unwrap_or("tcl");
+        let language_id = dialects::closed_file_language_id(uri.as_str());
         self.dialect_for_open(uri, language_id, text).await
     }
 
@@ -627,7 +468,7 @@ impl Backend {
         folder_dialects: &[(Uri, String)],
         default_dialect: &str,
     ) -> String {
-        let language_id = tcl_registry::dialect_from_extension(uri.as_str()).unwrap_or("tcl");
+        let language_id = dialects::closed_file_language_id(uri.as_str());
         Self::dialect_for_open_sync(
             uri,
             language_id,
@@ -778,20 +619,11 @@ pub(super) fn is_known_dialect_name(name: &str) -> bool {
 /// URI, in which case the caller falls back to the session
 /// default.
 pub(super) fn folder_dialect_for(uri: &Uri, folders: &[(Uri, String)]) -> Option<String> {
-    let mut best: Option<(usize, &str)> = None;
-    let target = uri.as_str();
-    for (folder, dialect) in folders {
-        if !uri_under_folder(target, folder.as_str()) {
-            continue;
-        }
-        let len = folder.as_str().len();
-        let take = match best {
-            Some((existing, _)) => len > existing,
-            None => true,
-        };
-        if take {
-            best = Some((len, dialect.as_str()));
-        }
-    }
-    best.map(|(_, d)| d.to_owned())
+    dialects::folder_dialect_for(uri.as_str(), folder_dialect_rows(folders)).map(str::to_owned)
+}
+
+fn folder_dialect_rows(folders: &[(Uri, String)]) -> impl Iterator<Item = (&str, &str)> {
+    folders
+        .iter()
+        .map(|(folder, dialect)| (folder.as_str(), dialect.as_str()))
 }

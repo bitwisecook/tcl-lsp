@@ -23,6 +23,7 @@ use std::io::{IsTerminal, Read};
 use std::path::{Path, PathBuf};
 
 use tcl_dialect::DialectProfile;
+use tcl_session::dialects::{self, DialectInputs};
 use tcl_source_store::source_decode::{DecodeReport, decode_source_as};
 
 /// Source file extensions the CLI accepts — the registry's single list, shared
@@ -35,6 +36,8 @@ use tcl_source_store::source_decode::{DecodeReport, decode_source_as};
 use tcl_registry::dialects::{
     TCL_SOURCE_EXTENSIONS as SOURCE_SUFFIXES, is_skipped_scan_dir, is_tcl_source,
 };
+
+const DEFAULT_DIALECT: &str = "tcl8.6";
 
 /// Errors raised while resolving CLI input. Rendered as `error: {msg}`
 /// by the binary, exit code 2.
@@ -117,11 +120,8 @@ impl InputDocument {
 
     /// The analysis dialect for this document.
     ///
-    /// An explicitly-passed `--dialect` wins; otherwise the registry's
-    /// standard detection runs over the document (a `# tcl-dialect:` /
-    /// shebang / content signal, then the file extension), falling back to
-    /// `tcl8.6` — the same priority order the LSP server applies, so `tcl
-    /// diag` and the editor report the same set for the same file.
+    /// An explicitly passed `--dialect` wins. Otherwise the shared policy
+    /// checks in-source hints and the filename before falling back to `tcl8.6`.
     #[must_use]
     pub fn effective_dialect(
         &self,
@@ -130,14 +130,15 @@ impl InputDocument {
         if let Some(profile) = explicit {
             return profile;
         }
-        // The `tcl8.6` invocation default stays the detector's own
-        // fallback spelling rather than the configured default environment:
-        // resolving it here would change what an unstated document is
-        // analysed as.
-        crate::environment::profile_for_dialect(tcl_registry::dialects::detect_dialect(
-            &self.analysis_source(),
-            self.filename(),
-            "tcl8.6",
+        crate::environment::profile_for_dialect(dialects::resolve_dialect(
+            DialectInputs {
+                source: &self.source,
+                filename: self.filename(),
+                session_default: DEFAULT_DIALECT,
+                ..DialectInputs::default()
+            },
+            || None,
+            [],
         ))
     }
 
@@ -150,13 +151,12 @@ impl InputDocument {
 
     /// The dialect this document's own content or name gives away, or `None`
     /// when nothing does. Same detector as [`Self::effective_dialect`], minus
-    /// the `tcl8.6` fallback — so a caller resolving one dialect for several
-    /// documents can tell "this file says nothing" from "this file says plain
-    /// Tcl".
+    /// the `tcl8.6` fallback. Invocation-wide detection and assumption
+    /// reporting inspect the original source text.
     #[must_use]
     fn detected_dialect(&self) -> Option<&'static DialectProfile> {
-        let detected = tcl_registry::dialects::detect_dialect(&self.source, self.filename(), "");
-        (!detected.is_empty()).then(|| crate::environment::profile_for_dialect(detected))
+        dialects::detected_dialect(&self.source, self.filename())
+            .map(crate::environment::profile_for_dialect)
     }
 
     /// The originating file name, for the detector's extension tier.
@@ -197,9 +197,7 @@ pub fn combined_effective_dialect(
     documents
         .iter()
         .find_map(InputDocument::detected_dialect)
-        // The hardcoded `tcl8.6` invocation default — see
-        // `InputDocument::effective_dialect`.
-        .unwrap_or_else(|| crate::environment::profile_for_dialect("tcl8.6"))
+        .unwrap_or_else(|| crate::environment::profile_for_dialect(DEFAULT_DIALECT))
 }
 
 /// Resolve an optional CLI dialect argument to its canonical profile.

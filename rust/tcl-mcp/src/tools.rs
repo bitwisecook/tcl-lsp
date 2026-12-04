@@ -92,14 +92,18 @@ fn resolve_dialect(args: &Value, source: &str) -> String {
                 .lock()
                 .expect("session dialect lock")
                 .clone();
-            // `detect_dialect`'s default must be `&'static`; the session
-            // name's canonical environment id supplies one, else the
-            // built-in default. The session always holds a canonical id
-            // (`set_dialect` stores one), so the lookup returns it unchanged.
             let default =
                 crate::environment::canonical_id_for_dialect(&session).unwrap_or(DEFAULT_DIALECT);
-            let source = tcl_lexer::normalise_lone_cr(source);
-            tcl_registry::detect_dialect(&source, None, default).to_owned()
+            tcl_session::dialects::resolve_dialect(
+                tcl_session::dialects::DialectInputs {
+                    source,
+                    session_default: default,
+                    ..Default::default()
+                },
+                || None,
+                [],
+            )
+            .to_owned()
         }
     }
 }

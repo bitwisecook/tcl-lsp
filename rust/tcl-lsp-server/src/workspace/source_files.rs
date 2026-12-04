@@ -123,14 +123,5 @@ pub(in super::super) fn collect_tcl_files(
 /// * `uri == folder` with the folder's trailing slash trimmed, OR
 /// * `uri` starts with `folder + "/"`.
 pub(in super::super) fn uri_under_folder(uri: &str, folder: &str) -> bool {
-    let folder_trimmed = folder.trim_end_matches('/');
-    if uri == folder_trimmed || uri == folder {
-        return true;
-    }
-    // The boundary check: the byte immediately after the
-    // folder prefix in `uri` must be `/`.  Compare against the
-    // trimmed form so a trailing slash on `folder` doesn't
-    // change the behaviour.
-    let needle = format!("{folder_trimmed}/");
-    uri.starts_with(&needle)
+    tcl_session::dialects::uri_under_folder(uri, folder)
 }

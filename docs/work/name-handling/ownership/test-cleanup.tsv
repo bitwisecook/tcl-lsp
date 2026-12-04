@@ -1363,7 +1363,6 @@ tcl-lsp-server	rust/tcl-lsp-server/src/tests/source_publication/live_buffers.rs	
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/source_publication/live_index.rs	8	32	0	74
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/source_publication/lock_bundles.rs	2	8	0	29
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/spec_packs.rs	3	14	0	9
-tcl-lsp-server	rust/tcl-lsp-server/src/tests/tracked_locks.rs	6	11	0	30
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/workspace/class_factories.rs	9	22	0	50
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/workspace/disk_reindex.rs	4	2	0	26
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/workspace/folder_scan.rs	12	24	0	82

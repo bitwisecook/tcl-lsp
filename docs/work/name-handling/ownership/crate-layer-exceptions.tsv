@@ -62,9 +62,7 @@ salsa	tcl-lsp-server	rust/tcl-lsp-server/src/readonly_reference_reports.rs	sourc
 salsa	tcl-lsp-server	rust/tcl-lsp-server/src/readonly_reference_reports/logical_calls.rs	source	1	290
 salsa	tcl-lsp-server	rust/tcl-lsp-server/src/readonly_reference_reports/publication_transactions.rs	source	1	290
 salsa	tcl-lsp-server	rust/tcl-lsp-server/src/source_publication/db_sources.rs	source	5	290
-salsa	tcl-lsp-server	rust/tcl-lsp-server/src/tests/tracked_locks.rs	source	4	290
 salsa	tcl-lsp-server	rust/tcl-lsp-server/src/tests/workspace/scan_batches.rs	source	1	290
-salsa	tcl-lsp-server	rust/tcl-lsp-server/src/tracked_locks.rs	source	9	290
 salsa	tcl-lsp-server	rust/tcl-lsp-server/src/workspace/class_factories.rs	source	4	290
 salsa	tcl-lsp-server	rust/tcl-lsp-server/src/workspace/project_inputs.rs	source	7	290
 sibling	tcl-compiler	tcl-vm	dev	-	291
