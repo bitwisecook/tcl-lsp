@@ -39,7 +39,7 @@ pub(super) use capabilities::{
 pub(super) use lifts::lift_symbol_kind;
 pub(super) use lifts::{
     lift_bigip_range, lift_completion_item, lift_document_symbol, lift_folding_range, lift_hover,
-    lift_lsp_range, lift_signature_help, lift_span, lsp_severity, materialise_selection_range,
+    lift_signature_help, lift_span, lsp_severity, materialise_selection_range,
 };
 
 /// How long to wait for the editor to answer a *server-to-client* request
@@ -126,28 +126,9 @@ pub(super) fn range_within_lines(source: &str, range: Range) -> Range {
     )
 }
 
-/// Byte offset of the LSP `(line, character)` cursor in `source`.
-/// `character` is a UTF-16 code-unit offset. `None` when the line is
-/// out of range.
-pub(super) fn line_col_to_byte_offset(source: &str, line: u32, col: u32) -> Option<usize> {
-    line_col_to_byte_offset_indexed(&tcl_lexer::LineIndex::new_lsp(source), source, line, col)
-}
-
-/// [`line_col_to_byte_offset`], but resolved through a caller-supplied
-/// `index` instead of rebuilding one — for a caller that already holds the
-/// document's persisted [`tcl_lexer::LineIndex`] (`DocumentState::line_index`),
-/// so a per-request lookup doesn't pay for a whole-document rescan.
-pub(super) fn line_col_to_byte_offset_indexed(
-    index: &tcl_lexer::LineIndex,
-    source: &str,
-    line: u32,
-    col: u32,
-) -> Option<usize> {
-    if line as usize >= index.line_count() {
-        return None;
-    }
-    Some(index.offset_at_utf16(line, tcl_lexer::Utf16Col::new(col), source) as usize)
-}
+pub(super) use tcl_lsp_session::positions::{
+    lift_lsp_range, line_col_to_byte_offset, line_col_to_byte_offset_indexed,
+};
 
 /// The `workspace/foldingRange/refresh` server→client request (LSP 3.18).
 ///

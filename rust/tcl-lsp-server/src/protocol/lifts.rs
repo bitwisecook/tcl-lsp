@@ -26,10 +26,10 @@ use tcl_ide_assist::signature_help::{
     ParameterInformation as CoreParameterInformation, SignatureHelp as CoreSignatureHelp,
     SignatureInformation as CoreSignatureInformation,
 };
-use tcl_ide_model::positions::LspRange as CoreLspRange;
 use tcl_ide_symbols::document_symbols::SymbolKind as CoreSymbolKind;
 use tcl_ide_symbols::folding::FoldKind;
 use tcl_ide_symbols::{document_symbols as core_symbols, selection_range as core_selection_range};
+use tcl_lsp_session::positions::lift_lsp_range;
 use tower_lsp_server::ls_types::{
     CompletionItem, CompletionItemKind, DocumentSymbol, Documentation, FoldingRange,
     FoldingRangeKind, Hover, HoverContents, MarkupContent, MarkupKind, ParameterInformation,
@@ -109,19 +109,6 @@ pub(in super::super) fn materialise_selection_range(
         });
     }
     wrapped.into_iter().next().flatten()
-}
-
-pub(in super::super) fn lift_lsp_range(r: CoreLspRange) -> Range {
-    Range {
-        start: Position {
-            line: r.start_line,
-            character: r.start_character,
-        },
-        end: Position {
-            line: r.end_line,
-            character: r.end_character,
-        },
-    }
 }
 
 /// Lift a [`tcl_bigip::Range`] (UTF-16 columns, **inclusive** end — the last

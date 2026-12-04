@@ -9,6 +9,10 @@ repository.workspace = true
 authors.workspace = true
 
 [dependencies]
+ls-types = "0.0.6"
+tcl-ide-model = { path = "../tcl-ide-model" }
+tcl-lexer = { path = "../tcl-lexer" }
+tcl-source-store = { path = "../tcl-source-store" }
 tcl-compiler = { path = "../tcl-compiler" }
 tokio = { version = "1", default-features = false, features = ["sync"] }
 

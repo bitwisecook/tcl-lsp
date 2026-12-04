@@ -21,4 +21,7 @@
 #![forbid(unsafe_code)]
 
 pub mod analysis_cooperation;
+pub mod document_path;
+pub mod positions;
 pub mod rt;
+pub mod vfs;
