@@ -35,11 +35,11 @@ use tcl_registry::value_transfer::NumericValue;
 use tcl_syntax::expr::ast::{BinOp, ExprNode};
 
 use crate::common_aot_plan::{CommonAotProofPlan, DirectCallSiteId, DirectProcDecision};
-use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use tcl_analysis::intervals::{Interval, compute_intervals_with};
 use tcl_binding::command_binding::cfg::BlockId;
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
 use tcl_lowering::ssa::{SsaSourceView, SsaStatement, ValueKey};
 use tcl_lowering::var_observability::analyse_var_observability_with_metadata_context;
 use tcl_model::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
@@ -296,38 +296,6 @@ pub enum NativeIntegerProof {
     MathBindingPrerequisiteRequired,
     /// Candidate decisions in deterministic CFG order.
     Analysed(Vec<NativeAddDecision>),
-}
-
-/// Prove direct variable-variable additions in expression assignments.
-///
-/// Candidates are semantic `ExprNode::Binary(Add, Var, Var)` nodes already
-/// produced by registry-driven lowering; this module contains no command-name
-/// dispatch. Any other expression shape is not a candidate.
-#[cfg(any(test, feature = "test-support"))]
-#[must_use]
-#[doc(hidden)]
-pub fn prove_native_integer_adds(
-    unit: &CompilationUnit,
-    function: &str,
-    registry: FactView<'_>,
-    optimisations: SemanticOptimisationConfig,
-    policy: NativeIntegerPolicy,
-    common_plan: &CommonAotProofPlan,
-) -> NativeIntegerProof {
-    if !optimisations.is_enabled(SemanticOptimisationPassId::NativeInteger) {
-        return NativeIntegerProof::Disabled;
-    }
-    let Some(function_unit) = unit.function(function) else {
-        return NativeIntegerProof::FunctionUnavailable;
-    };
-    prove_native_integer_adds_for_body(
-        unit,
-        function_unit.body_id,
-        registry,
-        optimisations,
-        policy,
-        common_plan,
-    )
 }
 
 /// Analyse the retained body selected by the caller, independently of its name.

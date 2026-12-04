@@ -522,7 +522,7 @@ pub struct WasmModule {
     /// Actual source bodies by full function index, including the import offset.
     /// Generated helpers have no entry; this is reporting provenance only.
     pub source_function_ids:
-        std::collections::BTreeMap<u32, tcl_compiler::native_lowering::NativeFunctionId>,
+        std::collections::BTreeMap<u32, tcl_native_plan::native_lowering::NativeFunctionId>,
     /// Imported host functions (occupy function indices `0..imports.len()`).
     pub imports: Vec<WasmImport>,
     /// Data segments.

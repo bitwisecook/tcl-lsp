@@ -36,8 +36,8 @@
 //! there are no back-edges to detect, no reconvergence joins to compute, and
 //! the backend retains the active loop targets for actual completion codes.
 
-pub(crate) use tcl_compiler::codegen_helpers::command_text;
 use tcl_lexer::{LexerConfig, SourceImage, Span};
+pub(crate) use tcl_native_plan::codegen_helpers::command_text;
 
 use crate::codegen::emit::Emit;
 use tcl_binding::command_binding::ir::{IfClause, Script, Statement};

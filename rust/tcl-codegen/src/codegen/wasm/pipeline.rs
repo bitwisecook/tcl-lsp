@@ -31,22 +31,22 @@ use tcl_analysis::executable_ir::{
     ExecutableFunction, ExecutableInstruction, InvocationResolution, SourceCompatibilityDecline,
 };
 use tcl_analysis::semantic_analysis::ExecutableAnalysisAvailability;
-use tcl_compiler::backend_registry::{
+use tcl_compiler::compilation_unit::CompilationUnit;
+use tcl_model::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
+use tcl_model::target_contract::{
+    LegalisationRequirements, TargetCapabilities, TargetContract, TargetFamily,
+};
+use tcl_native_plan::backend_registry::{
     BackendDeclineReason, BackendPlanKind, BackendRegistry, BackendSelection, BackendSelector,
     SelectionFacts, SelectionInput, SelectionRegion, SelectorDecision, SelectorPriority,
     SelectorRequest,
 };
-use tcl_compiler::common_aot_plan::{CommonAotEnvironment, NativeDecline};
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::mixed_region_plan::{
+use tcl_native_plan::common_aot_plan::{CommonAotEnvironment, NativeDecline};
+use tcl_native_plan::mixed_region_plan::{
     GuardedSelectionEvidence, InvocationSelection, MixedPlans, MixedRegionPlanAvailability,
     RegionPlan,
 };
-use tcl_compiler::native_lowering::NativeTierReport;
-use tcl_compiler::target_contract::{
-    LegalisationRequirements, TargetCapabilities, TargetContract, TargetFamily,
-};
-use tcl_model::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
+use tcl_native_plan::native_lowering::NativeTierReport;
 
 use super::semantic_plan::{
     WasmExecutableInvokeDecline, WasmGenericInvokePlan, plan_wasm_generic_invoke_named,
@@ -144,7 +144,7 @@ impl WasmCompileOptions {
     }
 
     /// The native tier: lower every function through NLIR
-    /// (`tcl_compiler::native_lowering`) with representation inference,
+    /// (`tcl_native_plan::native_lowering`) with representation inference,
     /// trace-barrier elision, and cell demotion, and emit it natively.
     ///
     /// Shorthand for the four passes it enables, and the same set the
@@ -470,7 +470,7 @@ impl WasmCodegenPlan {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WasmNativeI64AddSelection {
     /// Module-issued procedure identity; retained mode uses it only for source association.
-    pub callee: tcl_compiler::common_aot_plan::ProcedureIdentity,
+    pub callee: tcl_native_plan::common_aot_plan::ProcedureIdentity,
     /// Exact first operand for frame-elided selection; unused for retained publication.
     pub left: i64,
     /// Exact second operand for frame-elided selection; unused for retained publication.
@@ -671,9 +671,9 @@ fn native_admission_decline(
 }
 
 fn selected_native_operand_argument(
-    common: &tcl_compiler::common_aot_plan::CommonAotProofPlan,
-    direct: &tcl_compiler::common_aot_plan::DirectProcEvidence,
-    operand: &tcl_compiler::native_integer_proof::NativeOperandIdentity,
+    common: &tcl_native_plan::common_aot_plan::CommonAotProofPlan,
+    direct: &tcl_native_plan::common_aot_plan::DirectProcEvidence,
+    operand: &tcl_native_plan::native_integer_proof::NativeOperandIdentity,
 ) -> bool {
     super::native_add::selected_native_operand_argument(common, direct, operand)
 }

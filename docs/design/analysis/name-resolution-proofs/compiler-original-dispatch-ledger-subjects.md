@@ -69,7 +69,7 @@ External bigip behavior is not tested here. The authored spelling ledgers cannot
 - [rust/tcl-analysis/src/dispatch_proof.rs](../../../../rust/tcl-analysis/src/dispatch_proof.rs), `analyse_dispatch_stability_using`: One shared bounded contents/edge fixpoint and optional subject at original capture replay.
 - [rust/tcl-compiler/src/gvn.rs](../../../../rust/tcl-compiler/src/gvn.rs), `GvnSemanticFacts::from_function`: Actual FunctionUnit metadata and Registry before all three production CSE/LICM/PRE source ports.
 - [rust/tcl-analysis/src/dispatch_proof.rs](../../../../rust/tcl-analysis/src/dispatch_proof.rs), `analyse_reuse_dispatch_stability`: The same fixpoint for GVN, admitting a supplied source's AuthoredSimulation entry as its release's fresh interpreter.
-- [rust/tcl-compiler/src/native_lowering/lower.rs](../../../../rust/tcl-compiler/src/native_lowering/lower.rs), `Lowerer::new`: Actual supplied Module/Registry metadata for dispatch proofs; native trace and other lowering guards stay separate.
+- [rust/tcl-native-plan/src/native_lowering/lower.rs](../../../../rust/tcl-native-plan/src/native_lowering/lower.rs), `Lowerer::new`: Actual supplied Module/Registry metadata for dispatch proofs; native trace and other lowering guards stay separate.
 - [rust/tcl-binding/src/command_binding/origin_inventory.rs](../../../../rust/tcl-binding/src/command_binding/origin_inventory.rs), `original_invocation_source_purpose`: Existing central complete source purpose; classification supplies no reached target or domain absence.
 - [rust/tcl-analysis/src/dispatch_proof.rs](../../../../rust/tcl-analysis/src/dispatch_proof.rs), `dispatch_proof::original_ledger_tests::original_ledger_subject_uses_actual_direct_slot_and_complete_source_vector` (linked): The real Logical ::llength invocation yields its actual unmoved builtin slot key. Missing metadata/binding, a changed complete original vector, changed descriptor facts and a genuinely replaced same-name Registry row withdraw that subject. The selected descriptor label cannot stand in for its original slot.
 - [rust/tcl-analysis/src/dispatch_proof.rs](../../../../rust/tcl-analysis/src/dispatch_proof.rs), `dispatch_proof::original_ledger_tests::original_alias_and_moved_slots_cannot_borrow_descriptor_pristine_subjects` (linked): Genuine Logical interp-alias and rename source transitions produce an alias or moved called slot, not the direct unmoved builtin premise. Their selected facts cannot issue an authored pristine subject. No edited source binding rows or Native table outcomes are used.
@@ -79,10 +79,10 @@ External bigip behavior is not tested here. The authored spelling ledgers cannot
 ## Evidence
 
 - [rust/tcl-compiler/src](../../../../rust/tcl-compiler/src)
-- [rust/tcl-compiler/src/native_lowering/lower.rs](../../../../rust/tcl-compiler/src/native_lowering/lower.rs)
+- [rust/tcl-native-plan/src/native_lowering/lower.rs](../../../../rust/tcl-native-plan/src/native_lowering/lower.rs)
 - [rust/tcl-binding/src/command_binding](../../../../rust/tcl-binding/src/command_binding)
 - [rust/tcl-binding/src/registry_invocation/metadata_context.rs](../../../../rust/tcl-binding/src/registry_invocation/metadata_context.rs)
 - [rust/tcl-registry/src/resolved_invocation.rs](../../../../rust/tcl-registry/src/resolved_invocation.rs)
 - [rust/tcl-registry/src/command_descriptor_key.rs](../../../../rust/tcl-registry/src/command_descriptor_key.rs)
 - [rust/tcl-syntax/src/naming.rs](../../../../rust/tcl-syntax/src/naming.rs)
-- [rust/tcl-compiler/src/native_lowering/mod.rs](../../../../rust/tcl-compiler/src/native_lowering/mod.rs)
+- [rust/tcl-native-plan/src/native_lowering/mod.rs](../../../../rust/tcl-native-plan/src/native_lowering/mod.rs)

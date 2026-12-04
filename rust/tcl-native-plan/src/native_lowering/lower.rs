@@ -50,7 +50,6 @@ use super::{
     NativeBinding, NativeLoweringDecline, StatementOutcome, StatementRecord,
 };
 use crate::codegen_helpers::command_text;
-use crate::var_escape::types::ProcEscapeSummary;
 use tcl_analysis::dispatch_proof::{
     DispatchEntryAssumption, DispatchProofAnalysis, analyse_original_dispatch_stability,
 };
@@ -63,6 +62,7 @@ use tcl_binding::command_binding::ModuleCommandMutations;
 use tcl_binding::command_binding::ir::Module;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_binding::registry_invocation::InvocationMetadataContext;
+use tcl_compiler::var_escape::types::ProcEscapeSummary;
 use tcl_model::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
 use tcl_model::types::TypeShape;
 use tcl_source::words::NodeId;

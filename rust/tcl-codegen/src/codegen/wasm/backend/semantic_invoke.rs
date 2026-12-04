@@ -25,7 +25,7 @@ use super::{
     SEMANTIC_COMPLETION_LOCAL, SEMANTIC_FRAME_LOCAL, SEMANTIC_OPTIONS_LOCAL, SEMANTIC_RESULT_LOCAL,
     SemanticCallFrameLayout, SemanticImports, WasmEmitter, semantic_word_local,
 };
-use tcl_compiler::mixed_region_plan::GuardedSelectionEvidence;
+use tcl_native_plan::mixed_region_plan::GuardedSelectionEvidence;
 use tcl_registry::SemanticOperationId;
 use tcl_runtime_api::codegen_abi::{
     WASM32_COMPLETION_ALIGN, WASM32_COMPLETION_CODE_OFFSET, WASM32_COMPLETION_OPTIONS_OFFSET,

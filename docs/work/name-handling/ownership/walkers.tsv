@@ -119,7 +119,7 @@ rust/tcl-compiler/src/auto_path_eval/source_expression.rs	source-reader	command:
 rust/tcl-lowering/src/cfg_builder/upvar_info.rs	name-resolution	resolve_command_words:resolve_command_words	-	1
 rust/tcl-lowering/src/cfg_builder/upvar_info/body_walk.rs	source-walk	walk_script:walk_script	-	1
 rust/tcl-lowering/src/cfg_builder/upvar_info/body_walk.rs	source-walk	walk_stmt:walk_stmt	-	1
-rust/tcl-compiler/src/common_aot_plan/authored_source.rs	source-reader	build:segment_commands_image_with_offset_and_config	-	1
+rust/tcl-native-plan/src/common_aot_plan/authored_source.rs	source-reader	build:segment_commands_image_with_offset_and_config	-	1
 rust/tcl-lowering/src/const_subst.rs	source-reader	original_literal_words_at_depth:native_script_words_in	-	1
 rust/tcl-binding/src/existence_query.rs	source-reader	in_expr_with_metadata_context:native_script_words_in	-	1
 rust/tcl-binding/src/existence_query.rs	source-reader	standalone_in_text:segment_commands_with_offset_and_config	-	1
