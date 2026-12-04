@@ -481,8 +481,9 @@ dependencies and 231 WASI-target dependencies, excluding the package itself.
 The native normal dependency cone contains 462 dependencies at `2a7f57ca4`
 and contained 454 immediately before item 290. The current count of 463
 includes the concurrent extraction of `tcl-lowering` in item 254.
-On 4 December 2026 the owner approved revising the native limit from 202
-to 463, with the shipped catalogue retained. At `479ca44d1`, 238 of the
+On 4 December 2026 the owner authorised revising the original limit of
+202 with the shipped catalogue retained. The revised maximum is the
+measured 463. At `479ca44d1`, 238 of the
 462 dependencies came exclusively through the catalogue, including all
 235 `tcl-lib-*` crates. Item 307 covers the separate, conditional move
 of library surfaces to images. The measured hover edit
