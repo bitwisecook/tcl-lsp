@@ -7499,6 +7499,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "tcl-lsp-navigation"
+version = "0.1.0"
+dependencies = [
+ "ls-types",
+ "tcl-compiler",
+ "tcl-dialect",
+ "tcl-ide-assist",
+ "tcl-ide-model",
+ "tcl-ide-names",
+ "tcl-lexer",
+ "tcl-lsp-session",
+]
+
+[[package]]
 name = "tcl-lsp-server"
 version = "0.1.0"
 dependencies = [
@@ -7532,7 +7546,9 @@ dependencies = [
  "tcl-lsp-db",
  "tcl-lsp-diagnostics",
  "tcl-lsp-documents",
+ "tcl-lsp-navigation",
  "tcl-lsp-session",
+ "tcl-lsp-workspace",
  "tcl-model",
  "tcl-names",
  "tcl-native-model",
@@ -7578,11 +7594,24 @@ dependencies = [
  "serde_json",
  "tcl-compiler",
  "tcl-ide-model",
+ "tcl-ide-symbols",
+ "tcl-ide-tokens",
  "tcl-lexer",
  "tcl-lsp-db",
+ "tcl-session",
  "tcl-source-store",
  "tokio",
  "wasm-bindgen-futures",
+]
+
+[[package]]
+name = "tcl-lsp-workspace"
+version = "0.1.0"
+dependencies = [
+ "tcl-lsp-session",
+ "tcl-registry",
+ "tcl-source-store",
+ "tokio",
 ]
 
 [[package]]

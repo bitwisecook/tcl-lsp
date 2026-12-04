@@ -65,3 +65,39 @@ existing precedence and keep editor-specific requests in the LSP host.
 Item 480 supplies `FactView`. The pack loader and file-input query work in
 item 484 is still planned, so the first session split preserves the
 existing registry lookup and pack reload together.
+
+## Implementation state on 4 December 2026
+
+- `tcl-session` owns dialect precedence, the shared INI configuration
+  stack and rename tier order. The LSP, CLI and MCP call the shared
+  policy for their existing selections.
+- `tcl-lsp-session` owns the client interface, source provider, open
+  document map, edit order, database state and tracked reads, token
+  convergence, runtime, and path and coordinate helpers. The server
+  still owns live source publication and several raw database call sites.
+- The five handler crates now have production callers. Their extracted
+  paths cover incremental source edits, workspace file discovery and scan
+  windows, report assembly and LSP rendering, snapshot hover, and BIG-IP,
+  XC and document-view commands. The remaining handler orchestration
+  stays in the server. Pack generation is pending item 484.
+
+Native normal dependency counts from locked Cargo metadata for
+`x86_64-unknown-linux-gnu` are below. The root package is excluded and
+dependency package identities are deduplicated.
+
+| Owner | Dependencies |
+|---|---:|
+| `tcl-session` | 46 |
+| `tcl-lsp-session` | 110 |
+| `tcl-lsp-documents` | 52 |
+| `tcl-lsp-workspace` | 111 |
+| `tcl-lsp-diagnostics` | 168 |
+| `tcl-lsp-navigation` | 112 |
+| `tcl-lsp-commands` | 152 |
+| `tcl-lsp-server` | 461 |
+
+The item 289 verification revision `1a63110b` had 454 dependencies
+under the same command. The locked root Rust and LSP end-to-end path
+checks passed, and the binary shard manifest matches Cargo metadata.
+The compiler release issue in item 570 still affects browser and
+release benchmark verification.
