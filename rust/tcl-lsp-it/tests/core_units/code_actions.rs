@@ -18,6 +18,77 @@
 
 mod editor_actions;
 
+#[test]
+fn extract_proc_action_uses_the_hosts_analysis_of_the_exact_generated_source() {
+    use tcl_compiler::analyser::Analyser;
+    use tcl_ide_diagnostics::diagnostic_policy::Report;
+    use tcl_ide_edit::ActionKind;
+    use tcl_ide_edit::code_actions::code_actions;
+    use tcl_ide_model::positions::LspRange;
+    use tcl_lexer::{LineIndex, SourceEdit, Utf16Col, apply_edits};
+
+    crate::install_surfaces();
+    let source = "set value 42\nputs $value\nputs done\n";
+    let analysis = Analyser::new().analyse(source, "tcl");
+    let range = LspRange {
+        start_line: 1,
+        start_character: 0,
+        end_line: 2,
+        end_character: 0,
+    };
+    let report = Report::default();
+    let mut afterimage = None;
+    let actions = code_actions(source, range, Some(&analysis), &report, |after, input| {
+        assert!(std::ptr::eq(
+            input,
+            analysis.resolved_input.as_ref().unwrap()
+        ));
+        afterimage = Some(after.to_owned());
+        Analyser::new()
+            .with_resolved_input(input.clone())
+            .analyse(after, "tcl")
+    });
+    let action = actions
+        .iter()
+        .find(|action| action.title == "Extract selection into proc")
+        .expect("the selected command can be extracted");
+    assert_eq!(action.kind, ActionKind::RefactorExtract);
+    assert!(action.disabled.is_none());
+    let command = action.command.as_ref().expect("rename continuation");
+    let index = LineIndex::new(source);
+    let edits: Vec<_> = action
+        .edits
+        .iter()
+        .map(|edit| {
+            let offset =
+                |line, column| index.offset_at_utf16(line, Utf16Col::new(column), source) as usize;
+            SourceEdit {
+                span: offset(edit.range.start_line, edit.range.start_character)
+                    ..offset(edit.range.end_line, edit.range.end_character),
+                text: edit.new_text.clone(),
+            }
+        })
+        .collect();
+    let applied = apply_edits(source, &edits).unwrap();
+    assert_eq!(afterimage.as_deref(), Some(applied.as_str()));
+    assert_eq!(command.command, "tclLsp.renameSymbolAtPosition");
+    assert_eq!(command.string_args, [applied, "extracted_proc".to_owned()]);
+    assert_eq!(command.args, [1, 5, 19]);
+    assert_eq!(
+        actions,
+        tcl_lsp_core::code_actions::code_actions(source, range, Some(&analysis), &report)
+    );
+
+    for (source, analysis) in [(source, None), ("# Stale document\n", Some(&analysis))] {
+        assert!(
+            code_actions(source, range, analysis, &report, |_, _| {
+                panic!("a request without current analysis cannot request a rename continuation")
+            })
+            .is_empty()
+        );
+    }
+}
+
 mod docstrings {
     use tcl_compiler::analyser::Analyser;
     use tcl_compiler::analyser::AnalysisResult;

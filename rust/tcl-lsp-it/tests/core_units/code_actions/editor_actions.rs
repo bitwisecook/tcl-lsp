@@ -1311,6 +1311,9 @@ fn retarget_newlines_rewrites_inserted_text_onto_the_documents_eol() {
             .any(|a| a.edits.iter().any(|e| e.new_text.contains('\n'))),
         "fixture must produce at least one multi-line insertion: {actions:?}",
     );
+    let lf = actions.clone();
+    retarget_newlines(&mut actions, "\n");
+    assert_eq!(actions, lf);
     retarget_newlines(&mut actions, "\r\n");
     for action in &actions {
         for edit in &action.edits {
@@ -1328,6 +1331,10 @@ fn retarget_newlines_rewrites_inserted_text_onto_the_documents_eol() {
             );
         }
     }
+    let mut expected = lf;
+    retarget_newlines(&mut expected, "\r");
+    retarget_newlines(&mut actions, "\r");
+    assert_eq!(actions, expected);
 }
 
 /// The candidate set is the grammar *in force*, not the pack's whole

@@ -17,11 +17,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
-use tcl_lexer::LineIndex;
-use tcl_lsp_core::code_actions::{
+use tcl_ide_edit::CodeAction;
+use tcl_ide_edit::code_actions::{
     ContextDiagnostic, package_require_actions, package_require_source,
 };
-use tcl_lsp_core::definition::LspRange;
+use tcl_ide_model::positions::LspRange;
+use tcl_lexer::LineIndex;
+
 fn package_named(source: &str, analysis: &AnalysisResult, package: &str) -> Option<bool> {
     package_require_source(source, analysis, package).map(|proposal| proposal.already_required)
 }
@@ -62,7 +64,7 @@ fn original_package_hint_uses_written_units_and_issuer_after_reporting_clear() {
             Some(&analysis),
             &[]
         ),
-        [] as [tcl_lsp_core::code_actions::CodeAction; 0]
+        [] as [CodeAction; 0]
     );
     let context = [ContextDiagnostic {
         data: None,
@@ -75,7 +77,7 @@ fn original_package_hint_uses_written_units_and_issuer_after_reporting_clear() {
     }
     assert_eq!(
         package_require_actions(source, at(0), registry.facts(), Some(&analysis), &context),
-        [] as [tcl_lsp_core::code_actions::CodeAction; 0]
+        [] as [CodeAction; 0]
     );
 }
 
@@ -104,7 +106,7 @@ fn original_package_hint_requires_own_lookup_and_canonical_package_key() {
     invocation.original_lookup = None;
     assert_eq!(
         package_require_actions(source, at(0), registry.facts(), Some(&analysis), &[]),
-        [] as [tcl_lsp_core::code_actions::CodeAction; 0]
+        [] as [CodeAction; 0]
     );
     let source = "package require h\\u0074tp\nhttp::missing\n";
     let mut analysis = Analyser::new().analyse(source, "tcl8.6");
@@ -120,7 +122,7 @@ fn original_package_hint_requires_own_lookup_and_canonical_package_key() {
     requirement.name = "unrelated-report".into();
     assert_eq!(
         package_require_actions(source, at(1), registry.facts(), Some(&analysis), &[]),
-        [] as [tcl_lsp_core::code_actions::CodeAction; 0]
+        [] as [CodeAction; 0]
     );
 }
 #[test]
@@ -210,7 +212,7 @@ fn original_logical_package_action_requires_its_positive_vector_and_current_inpu
             Some(&analysis),
             &[]
         ),
-        [] as [tcl_lsp_core::code_actions::CodeAction; 0]
+        [] as [CodeAction; 0]
     );
     let native = Analyser::new().analyse(source, "tcl8.6");
     assert!(
@@ -277,7 +279,7 @@ fn original_logical_package_hint_uses_selected_namespace_owner_not_package_spell
             Some(&analysis),
             &[]
         ),
-        [] as [tcl_lsp_core::code_actions::CodeAction; 0]
+        [] as [CodeAction; 0]
     );
     let argument_source = "tools::missing operand\n";
     let argument_analysis = Analyser::new()
@@ -286,12 +288,16 @@ fn original_logical_package_hint_uses_selected_namespace_owner_not_package_spell
     assert_eq!(
         package_require_actions(
             argument_source,
-            at(18),
+            LspRange {
+                start_character: 18,
+                end_character: 18,
+                ..at(0)
+            },
             store.facts(),
             Some(&argument_analysis),
             &[]
         ),
-        [] as [tcl_lsp_core::code_actions::CodeAction; 0]
+        [] as [CodeAction; 0]
     );
     let mut wrong_config = config;
     wrong_config.leading_bom = match config.leading_bom {
@@ -307,8 +313,43 @@ fn original_logical_package_hint_uses_selected_namespace_owner_not_package_spell
     ));
     assert_eq!(
         package_require_actions(source, at(0), store.facts(), Some(&changed), &[]),
-        [] as [tcl_lsp_core::code_actions::CodeAction; 0]
+        [] as [CodeAction; 0]
     );
+}
+
+#[test]
+fn logical_package_hint_keeps_shared_written_colon_geometry() {
+    crate::install_surfaces();
+    let input = selected_namespace_package_input();
+    let context = input.context_registry();
+    let registry = context.commands().facts();
+    let profile = input.analyser_profile();
+    for (head, expected) in [
+        ("tools::missing", true),
+        ("tools:::missing", true),
+        ("::tools::missing", true),
+        (":::::tools:::missing", true),
+        (":tools::missing", false),
+        ("tools:missing", false),
+        ("tools", false),
+        ("toolsd::missing", false),
+    ] {
+        let source = format!("{head}\n");
+        let analysis = Analyser::new()
+            .with_resolved_input(input.clone())
+            .analyse(&source, profile.name);
+        let actions = package_require_actions(&source, at(0), registry, Some(&analysis), &[]);
+        let insertions: Vec<_> = actions
+            .iter()
+            .flat_map(|action| action.edits.iter().map(|edit| edit.new_text.as_str()))
+            .collect();
+        let expected = if expected {
+            &["package require tools-runtime\n"][..]
+        } else {
+            &[]
+        };
+        assert_eq!(insertions, expected, "{head}");
+    }
 }
 
 #[test]
@@ -383,7 +424,7 @@ fn original_package_hint_declines_conflicting_unowned_and_foreign_context_rows()
             .analyse(source, profile.name);
         assert_eq!(
             package_require_actions(source, at(0), conflicting.facts(), Some(&analysis), &[]),
-            [] as [tcl_lsp_core::code_actions::CodeAction; 0]
+            [] as [CodeAction; 0]
         );
     }
     let foreign = Arc::new(
@@ -403,6 +444,6 @@ fn original_package_hint_declines_conflicting_unowned_and_foreign_context_rows()
             Some(&analysis),
             &[]
         ),
-        [] as [tcl_lsp_core::code_actions::CodeAction; 0]
+        [] as [CodeAction; 0]
     );
 }

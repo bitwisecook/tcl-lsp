@@ -23,6 +23,7 @@ use tcl_registry::facts::FactView;
 
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::compiler_checks::Diagnostic;
+use tcl_ide_model::source_structure::SourceStructure;
 use tcl_lexer::{ExecutablePart, NativeWord, SourceImage, Span};
 
 /// One current selected source command. These are authoring/metadata facts,
@@ -70,8 +71,7 @@ pub(super) fn current_commands(
     }
     let mut commands = BTreeMap::new();
     let context = analysis.resolved_input.as_ref()?.context_registry();
-    let structure =
-        crate::source_structure::SourceStructure::capture(source, Some(analysis), config)?;
+    let structure = SourceStructure::capture(source, Some(analysis), config)?;
     for segment in structure.into_commands() {
         let Some(selected) =
             tcl_compiler::registry_invocation::source_structure::source_registry_words(

@@ -18,11 +18,16 @@
 
 //! `Add 'package require <pkg>'` suggestions for an unresolved command head.
 
-use super::{ActionKind, CodeAction, diagnostic_context, ranges_overlap};
-use crate::definition::LspRange;
+use super::{diagnostic_context, ranges_overlap};
+use crate::{ActionKind, CodeAction};
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::compiler_checks::DiagCode;
 use tcl_ide_diagnostics::source_advice::ContextDiagnostic;
+use tcl_ide_model::original_context::CurrentSourceContext;
+use tcl_ide_model::positions::{LspRange, TextEdit};
+use tcl_ide_model::source_structure::SourcePackagePresenceCensus;
+use tcl_ide_names::call_resolution::{CallResolution, namespace_context_at, resolve_called_proc};
+use tcl_ide_names::original_name_edit::original_input_matches_source;
 use tcl_lexer::LineIndex;
 
 /// Reviewed package-loading suggestions for an original unresolved,
@@ -49,7 +54,7 @@ pub fn package_require_actions(
     package_require_actions_in_program(
         source,
         range,
-        crate::definition::CallResolution::document_only().with_registry(registry),
+        CallResolution::document_only().with_registry(registry),
         analysis,
         context_diagnostics,
     )
@@ -71,7 +76,7 @@ pub fn package_require_source(
     analysis: &AnalysisResult,
     package: &str,
 ) -> Option<PackageRequireSource> {
-    let current = crate::original_context::CurrentSourceContext::capture(source, analysis)?;
+    let current = CurrentSourceContext::capture(source, analysis)?;
     let word = tcl_syntax::word_rules::lexical_unicode_source_word(package, current.config())?;
     let command = format!("package require {word}\n");
     // This fresh proposed-source owner grants authoring metadata, not a Native entry.
@@ -96,7 +101,7 @@ pub fn package_require_source(
     {
         return None;
     }
-    let census = crate::source_structure::SourcePackagePresenceCensus::capture(source, analysis)?;
+    let census = SourcePackagePresenceCensus::capture(source, analysis)?;
     let already_required = census.already_names_unicode_source_value(source, analysis, package)?;
     if already_required {
         return Some(PackageRequireSource {
@@ -125,7 +130,7 @@ pub fn package_require_source(
 pub fn package_require_actions_in_program(
     source: &str,
     range: LspRange,
-    resolution: crate::definition::CallResolution<'_>,
+    resolution: CallResolution<'_>,
     analysis: Option<&AnalysisResult>,
     context_diagnostics: &[ContextDiagnostic],
 ) -> Vec<CodeAction> {
@@ -170,7 +175,7 @@ pub fn package_require_actions_in_program(
     };
     vec![CodeAction {
         title: format!("Add 'package require {package}'"),
-        edits: vec![crate::rename::TextEdit {
+        edits: vec![TextEdit {
             range: LspRange {
                 start_line: insertion.line,
                 start_character: insertion.character.get(),
@@ -191,7 +196,7 @@ pub fn package_require_actions_in_program(
 fn missing_package_for_head_at(
     source: &str,
     range: LspRange,
-    resolution: crate::definition::CallResolution<'_>,
+    resolution: CallResolution<'_>,
     analysis: &AnalysisResult,
     _context_diagnostics: &[ContextDiagnostic],
     line_index: &LineIndex,
@@ -223,12 +228,8 @@ fn missing_package_for_head_at(
             }) else {
                 continue;
             };
-            if !crate::original_name_edit::original_input_matches_source(
-                source,
-                analysis,
-                input,
-                invocation.range,
-            ) || invocation.resolved_command_reference.is_some()
+            if !original_input_matches_source(source, analysis, input, invocation.range)
+                || invocation.resolved_command_reference.is_some()
                 || !analysis.diagnostics.iter().any(|diagnostic| {
                     diagnostic.code == DiagCode::W123
                         && diagnostic.span == invocation.range
@@ -341,17 +342,15 @@ fn original_package_already_required(
 }
 
 /// Authentic selected package syntax, not line prefixes or signature labels.
-pub(super) fn original_source_package_already_named(
+fn original_source_package_already_named(
     source: &str,
     analysis: &AnalysisResult,
     package: &str,
 ) -> Option<bool> {
     // naming.core.original-package-source-action-context
     // docs/design/analysis/name-resolution-proofs/core-original-package-source-action-context.md
-    let census = crate::source_structure::SourcePackagePresenceCensus::capture(source, analysis)?;
-    crate::source_structure::SourcePackagePresenceCensus::already_names(
-        &census, source, analysis, package,
-    )
+    let census = SourcePackagePresenceCensus::capture(source, analysis)?;
+    SourcePackagePresenceCensus::already_names(&census, source, analysis, package)
 }
 
 fn package_source_atom(package: &str) -> bool {
@@ -381,25 +380,13 @@ fn is_static_command_name(name: &str) -> bool {
         && !name.contains(char::is_whitespace)
 }
 
-/// Match the first written qualifier to a catalogue package. This fixture
-/// projection supplies no package availability or command identity.
-#[cfg(test)]
-pub(super) fn package_named_by_namespace(head: &str, catalogue: &[String]) -> Option<String> {
-    let parts = tcl_syntax::naming::written_command_parts(head.as_bytes());
-    let namespace = std::str::from_utf8(parts.qualifiers.first()?).ok()?;
-    catalogue
-        .iter()
-        .find(|package| package.eq_ignore_ascii_case(namespace))
-        .cloned()
-}
-
 /// Positioned absence from the shared source owner, followed by the same
 /// whole-program declaration resolver used by definition navigation. Registry
 /// descriptor names and external diagnostic prose cannot establish absence.
 fn head_is_unresolved(
     source: &str,
     analysis: &AnalysisResult,
-    resolution: crate::definition::CallResolution<'_>,
+    resolution: CallResolution<'_>,
     invocation: &tcl_compiler::signature_scan::types::SignatureCommandInvocation,
     head: &str,
 ) -> bool {
@@ -412,11 +399,10 @@ fn head_is_unresolved(
     if realm.diagnostic_slot_presence_at(offset).knowledge != tcl_core_types::Knowledge::Absent {
         return false;
     }
-    let namespace = crate::definition::namespace_context_at(
+    let namespace = namespace_context_at(
         &analysis.global_scope,
         offset,
         &analysis.namespace_overrides,
     );
-    crate::definition::resolve_called_proc(analysis, source, &namespace, head, offset, resolution)
-        .is_none()
+    resolve_called_proc(analysis, source, &namespace, head, offset, resolution).is_none()
 }

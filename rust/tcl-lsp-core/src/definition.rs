@@ -18,8 +18,8 @@
 
 //! Compatibility entry points for definition and original lookup.
 
+pub(crate) use tcl_ide_model::positions::byte_offset_at;
 pub use tcl_ide_model::positions::{LspRange, span_to_range};
-pub(crate) use tcl_ide_model::positions::{byte_offset_at, utf16_col_to_char_col};
 
 mod variables;
 
@@ -28,7 +28,7 @@ pub use tcl_ide_names::call_resolution::{
     indirection_pending_at, program_forced_import_abstains,
 };
 pub(crate) use tcl_ide_names::call_resolution::{
-    ensemble_called_procedure, namespace_context_at, offset_is_command_head, resolve_called_proc,
+    ensemble_called_procedure, offset_is_command_head, resolve_called_proc,
     resolve_class_target_at, resolve_proc_target_at,
 };
 pub(crate) use tcl_ide_names::command_invocation::invocation_reference_at;

@@ -19,9 +19,10 @@
 //! The `# Profiles:` source action for an iRules file.
 
 use super::context_diagnostics::{selected_event_handlers, source_action_spec};
-use super::{ActionKind, CodeAction, diagnostic_context};
-use crate::definition::LspRange;
+use super::diagnostic_context;
+use crate::{ActionKind, CodeAction};
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_model::positions::{LspRange, TextEdit};
 
 // iRules `# Profiles:` header source action.
 
@@ -128,7 +129,7 @@ pub fn profiles_action(
                 "Update profile requirements \u{2192} {}",
                 required.join(", ")
             ),
-            edits: vec![crate::rename::TextEdit {
+            edits: vec![TextEdit {
                 range: LspRange {
                     start_line: line_no,
                     start_character: 0,
@@ -148,7 +149,7 @@ pub fn profiles_action(
             "Generate profile requirements header ({})",
             required.join(", ")
         ),
-        edits: vec![crate::rename::TextEdit {
+        edits: vec![TextEdit {
             range: LspRange {
                 start_line: 0,
                 start_character: 0,

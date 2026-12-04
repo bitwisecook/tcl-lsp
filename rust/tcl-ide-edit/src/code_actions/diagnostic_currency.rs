@@ -22,7 +22,7 @@ use tcl_compiler::analyser::{AnalysisResult, Diagnostic};
 use tcl_compiler::compiler_checks::Diagnostic as CompilerDiagnostic;
 use tcl_lexer::{SourceImage, Span};
 
-use crate::workspace_index::WorkspaceDiagnosticSourceContext;
+use tcl_ide_model::original_context::WorkspaceDiagnosticSourceContext;
 
 /// A borrowed current document and its actual retained analysis inputs.
 /// Source currency grants no Native handler, name, value, evaluation,
