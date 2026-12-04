@@ -26,17 +26,17 @@ use std::sync::Arc;
 use ls_types::Uri;
 use tcl_lsp_session::{
     analyser_inputs::StandaloneAnalyserInputs,
+    db_state::TrackedSourceReceipt,
     dialect_state::{DialectState, merged_folder_dialect_overrides, session_dialect_from},
+    provider_sources::{ProviderDbSource, ProviderDbSources},
     source_inputs::{
         ProviderInventoryResult, ProviderSourceInventory, ProviderSourceUnavailable,
-        PublishedSourcePath, PublishedSourcePaths, matches_source_input, published_class_factories,
+        PublishedSourcePath, PublishedSourcePaths,
     },
-    tracked_locks::TrackedMutex,
     workspace_state::PackageResolver,
 };
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::model::OverlayMiss;
-use tcl_session::dialects::longest_folder_match;
 use tcl_source_store::SourceStore;
 use tokio::sync::{Mutex, RwLock};
 
@@ -157,10 +157,7 @@ impl ProviderDialectInputs {
 
 /// Live document publication and configuration handles for a provider capture.
 pub struct ProviderCaptureInputs<'a, Config> {
-    pub db: &'a Arc<TrackedMutex<tcl_lsp_db::TclDatabase>>,
-    pub files: &'a Arc<TrackedMutex<HashMap<Uri, tcl_lsp_db::SourceFile>>>,
-    pub global: &'a Arc<Mutex<tcl_lsp_db::AnalyserConfig>>,
-    pub folders: &'a Arc<Mutex<Vec<(Uri, tcl_lsp_db::AnalyserConfig)>>>,
+    pub database: ProviderDbSources<'a>,
     pub store: &'a Arc<dyn SourceStore>,
     pub source_path_admissions: &'a PublishedSourcePaths<DocumentPathAdmission>,
     pub dialects: &'a ProviderDialectSources<Config>,
@@ -171,7 +168,7 @@ type ProviderSettings = StandaloneAnalyserInputs<HashSet<String>>;
 
 enum ProviderSource {
     Indexed {
-        file: tcl_lsp_db::SourceFile,
+        file: TrackedSourceReceipt,
         text: Arc<str>,
         dialect: String,
         input: Result<Arc<ResolvedAnalysisInput>, OverlayMiss>,
@@ -204,7 +201,7 @@ pub struct ConfiguredProviderSources {
 #[derive(Clone)]
 struct ProposalProviderSelection {
     uri: Uri,
-    file: tcl_lsp_db::SourceFile,
+    file: TrackedSourceReceipt,
     admission: Arc<DocumentPathAdmission>,
 }
 
@@ -223,7 +220,7 @@ impl ProposalProviderSources {
     #[must_use]
     pub fn new(
         uri: Uri,
-        file: tcl_lsp_db::SourceFile,
+        file: TrackedSourceReceipt,
         admission: Arc<DocumentPathAdmission>,
     ) -> Option<Self> {
         (admission.uri() == &uri).then_some(Self {
@@ -312,21 +309,20 @@ impl ConfiguredProviderSourceReport {
     pub fn proposal_is_current(
         &self,
         resolver: &PackageResolver,
-        db: &tcl_lsp_db::TclDatabase,
-        files: &HashMap<Uri, tcl_lsp_db::SourceFile, impl BuildHasher>,
         published: &HashMap<Uri, PublishedSourcePath<DocumentPathAdmission>, impl BuildHasher>,
+        matches_source: impl Fn(&Uri, TrackedSourceReceipt, &str, &str) -> bool,
     ) -> bool {
         self.capture_failure.is_none()
             && self
                 .captures
                 .iter()
-                .all(|capture| capture.proposal_is_current(resolver, db, files, published))
+                .all(|capture| capture.proposal_is_current(resolver, published, &matches_source))
     }
 
     #[must_use]
     pub fn proposal_admissions(
         &self,
-    ) -> Option<Vec<(Uri, tcl_lsp_db::SourceFile, Arc<DocumentPathAdmission>)>> {
+    ) -> Option<Vec<(Uri, TrackedSourceReceipt, Arc<DocumentPathAdmission>)>> {
         if self.capture_failure.is_some() {
             return None;
         }
@@ -357,86 +353,61 @@ impl<Config> ProviderCaptureInputs<'_, Config> {
             return self.retain_capture(resolver_revision, HashMap::new(), dialects);
         }
         let paths = paths.unwrap_or_default();
-        // Configuration handles are copied before taking the DB lock. Source
-        // walks and disk reads retain none of these locks or a Salsa snapshot.
-        let folders = self.folders.lock().await.clone();
-        let global = *self.global.lock().await;
-        let source_admissions: HashMap<_, _> = {
-            let published = self
-                .source_path_admissions
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            published
-                .iter()
-                .map(|(uri, published)| {
-                    (
-                        uri.clone(),
-                        (published.file, Arc::clone(&published.admission)),
-                    )
-                })
-                .collect()
-        };
-        let rows = {
-            let db = self.db.lock().await;
-            let files = self.files.lock().await;
-            let factories = published_class_factories(&db, files.values().copied());
-            let mut settings = HashMap::new();
-            paths
-                .into_iter()
-                .filter_map(|path| {
-                    let uri = canonical_file_uri(&path)?;
-                    let config = longest_folder_match(
-                        uri.as_str(),
-                        folders
-                            .iter()
-                            .map(|(folder, config)| (folder.as_str(), config)),
-                    )
-                    .copied()
-                    .unwrap_or(global);
-                    let settings = Arc::clone(settings.entry(config).or_insert_with(|| {
-                        Arc::new(ProviderSettings::from_db_config(config, &*db))
-                    }));
-                    let (source, factories, subclasses) = if let Some(&file) = files.get(&uri) {
-                        (
-                            ProviderSource::Indexed {
-                                file,
-                                text: Arc::from(file.text(&*db).as_str()),
-                                dialect: file.dialect(&*db).clone(),
-                                input: tcl_lsp_db::document_analysis_input(&*db, file, config),
-                            },
-                            file.workspace_class_factories(&*db).clone(),
-                            file.workspace_subclass_methods(&*db).clone(),
-                        )
-                    } else {
-                        (ProviderSource::Disk, factories.clone(), None)
-                    };
-                    let admission = match &source {
-                        ProviderSource::Indexed { file, .. } => source_admissions
-                            .get(&uri)
+        let (captured, source_admissions) = self
+            .database
+            .capture(
+                paths
+                    .into_iter()
+                    .filter_map(|path| canonical_file_uri(&path).map(|uri| (path, uri))),
+                self.source_path_admissions,
+            )
+            .await;
+        let rows = captured
+            .into_iter()
+            .map(|row| {
+                let (source, admission) = match row.source {
+                    ProviderDbSource::Indexed {
+                        receipt,
+                        text,
+                        dialect,
+                        input,
+                        analyser_path,
+                    } => {
+                        let admission = source_admissions
+                            .get(&row.uri)
                             .filter(|(published_file, admission)| {
-                                published_file == file
+                                *published_file == receipt
                                     && admission
                                         .path()
-                                        .is_some_and(|selected| selected == path.as_path())
-                                    && file.path(&*db).as_deref() == admission.analyser_path()
+                                        .is_some_and(|selected| selected == row.path.as_path())
+                                    && analyser_path.as_deref() == admission.analyser_path()
                             })
-                            .map(|(_, admission)| Arc::clone(admission)),
-                        ProviderSource::Disk => None,
-                    };
-                    Some((
-                        path,
-                        ProviderRow {
-                            uri,
-                            settings,
-                            factories,
-                            subclasses,
-                            source,
+                            .map(|(_, admission)| Arc::clone(admission));
+                        (
+                            ProviderSource::Indexed {
+                                file: receipt,
+                                text,
+                                dialect,
+                                input,
+                            },
                             admission,
-                        },
-                    ))
-                })
-                .collect()
-        };
+                        )
+                    }
+                    ProviderDbSource::Disk => (ProviderSource::Disk, None),
+                };
+                (
+                    row.path,
+                    ProviderRow {
+                        uri: row.uri,
+                        settings: row.settings,
+                        factories: row.factories,
+                        subclasses: row.subclasses,
+                        source,
+                        admission,
+                    },
+                )
+            })
+            .collect();
         self.retain_capture(resolver_revision, rows, dialects)
     }
 
@@ -492,9 +463,8 @@ impl ConfiguredProviderSources {
     fn proposal_is_current(
         &self,
         resolver: &PackageResolver,
-        db: &tcl_lsp_db::TclDatabase,
-        files: &HashMap<Uri, tcl_lsp_db::SourceFile, impl BuildHasher>,
         published: &HashMap<Uri, PublishedSourcePath<DocumentPathAdmission>, impl BuildHasher>,
+        matches_source: &impl Fn(&Uri, TrackedSourceReceipt, &str, &str) -> bool,
     ) -> bool {
         if resolver.revision() != self.resolver_revision {
             return false;
@@ -524,17 +494,16 @@ impl ConfiguredProviderSources {
             let Some(current) = published.get(&row.uri) else {
                 return false;
             };
-            current.file == *file
+            file.matches_file(current.file)
                 && Arc::ptr_eq(&current.admission, admission)
-                && files.get(&row.uri) == Some(file)
-                && matches_source_input(db, *file, text, dialect)
+                && matches_source(&row.uri, *file, text, dialect)
                 && inventory.is_current()
         })
     }
 
     fn proposal_admissions(
         &self,
-    ) -> Option<Vec<(Uri, tcl_lsp_db::SourceFile, Arc<DocumentPathAdmission>)>> {
+    ) -> Option<Vec<(Uri, TrackedSourceReceipt, Arc<DocumentPathAdmission>)>> {
         let inventories = self.inventories.lock().ok()?;
         inventories
             .iter()

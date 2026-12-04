@@ -41,6 +41,7 @@ pub mod path_glob;
 pub mod positions;
 pub mod project_configuration;
 pub mod proposal_diagnostics;
+pub mod provider_sources;
 pub mod recovery_source;
 pub mod rt;
 pub mod serve_error;
