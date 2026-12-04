@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   edit-cost:
-    if: ${{ !contains(github.event.head_commit.message, '[lsp-final-proof]') }}
+    if: contains(github.event.head_commit.message, '[lsp-edit-probes]')
     name: Edit cost / ${{ matrix.probe }}
     runs-on: ubuntu-26.04
     timeout-minutes: 55
@@ -49,6 +49,13 @@ jobs:
           toolchain: stable
           components: clippy
           cache: false
+      - name: Fetch pinned Tcl 9.0.4 TomMath sources
+        timeout-minutes: 16
+        run: |
+          set -euo pipefail
+          bash .claude/skills/fetch-tcl-source/fetch_tcl_source.sh 9.0
+          test -f tmp/tcl9.0.4/libtommath/tommath.h
+          printf 'TCL_TOMMATH_DIR=%s\n' "$PWD/tmp/tcl9.0.4/libtommath" >> "$GITHUB_ENV"
       - name: Measure the workspace before and after one inert edit
         env:
           EXPECTED_REVISION: ${{ matrix.revision }}
@@ -62,7 +69,9 @@ jobs:
           source scripts/dev/agent-build-env.sh
           python3 -B - "$PROBE_PATH" "$PROBE_CRATE" "$EXPECTED_REVISION" "$RESULT" <<'PY'
           import importlib.util
+          import json
           import sys
+          from pathlib import Path
 
           path, crate, revision, result = sys.argv[1:]
           spec = importlib.util.spec_from_file_location("worktree_cost", "scripts/dev/worktree-cost.py")
@@ -71,16 +80,36 @@ jobs:
           spec.loader.exec_module(worktree_cost)
           worktree_cost.EDITS = (worktree_cost.Edit("lsp", path, crate, revision),)
 
+          cargo_stderr = result + ".stderr"
+          cargo_json = result + ".cargo.jsonl"
+
           def workspace_clippy(kind, crate, jobs):
-              return ["cargo", "clippy", "--locked", "--workspace", "--all-targets",
-                      f"-j{jobs}", "--message-format=json-render-diagnostics", "--", "-D", "warnings"]
+              capture = 'stderr=$0; log=$1; shift; cargo "$@" 2>>"$stderr" | tee -a "$log"'
+              return ["bash", "-o", "pipefail", "-c", capture, cargo_stderr, cargo_json,
+                      "clippy", "--locked", "--workspace", "--all-targets", f"-j{jobs}",
+                      "--message-format=json-render-diagnostics", "--", "-D", "warnings"]
 
           worktree_cost.command_argv = workspace_clippy
-          raise SystemExit(worktree_cost.main(["run", "--edits", "lsp", "--commands", "clippy",
-                                              "--no-ra", "--in-place", "--jobs", "2", "--out", result]))
+          status = worktree_cost.main(["run", "--edits", "lsp", "--commands", "clippy", "--no-ra",
+                                       "--in-place", "--jobs", "2", "--out", result])
+          if status:
+              raise SystemExit(status)
+          data = json.loads(Path(result).read_text())
+          phases = data["edits"]["lsp"]
+          if any(phases[phase]["clippy"]["exit"] for phase in ("cold", "after")):
+              print("\n".join(Path(cargo_stderr).read_text().splitlines()[-30:]), file=sys.stderr)
+              with Path(cargo_json).open() as stream:
+                  for line in stream:
+                      if not line.startswith("{"):
+                          continue
+                      entry = json.loads(line)
+                      message = entry.get("message", {})
+                      if message.get("level") == "error":
+                          print(message.get("rendered"), file=sys.stderr)
+              raise SystemExit(1)
           PY
           git diff --exit-code
-          python3 -B scripts/dev/worktree-cost.py table "$RESULT" >> "$GITHUB_STEP_SUMMARY"
+          python3 -B scripts/dev/worktree-cost.py table "$RESULT" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
@@ -90,7 +119,7 @@ jobs:
           retention-days: 30
 
   diagnostics-fixtures:
-    if: ${{ !contains(github.event.head_commit.message, '[lsp-final-proof]') }}
+    if: contains(github.event.head_commit.message, '[lsp-fixture-proof]')
     name: CLI, MCP and LSP diagnostics fixtures
     runs-on: ubuntu-26.04
     timeout-minutes: 65
@@ -107,6 +136,13 @@ jobs:
         with:
           toolchain: stable
           cache: false
+      - name: Fetch pinned Tcl 9.0.4 TomMath sources
+        timeout-minutes: 16
+        run: |
+          set -euo pipefail
+          bash .claude/skills/fetch-tcl-source/fetch_tcl_source.sh 9.0
+          test -f tmp/tcl9.0.4/libtommath/tommath.h
+          printf 'TCL_TOMMATH_DIR=%s\n' "$PWD/tmp/tcl9.0.4/libtommath" >> "$GITHUB_ENV"
       - name: Build and run the host fixtures using one diagnostics unit
         env:
           OUT: ${{ runner.temp }}/fixture-check
@@ -188,6 +224,13 @@ jobs:
           toolchain: stable
           components: clippy
           cache: false
+      - name: Fetch pinned Tcl 9.0.4 TomMath sources
+        timeout-minutes: 16
+        run: |
+          set -euo pipefail
+          bash .claude/skills/fetch-tcl-source/fetch_tcl_source.sh 9.0
+          test -f tmp/tcl9.0.4/libtommath/tommath.h
+          printf 'TCL_TOMMATH_DIR=%s\n' "$PWD/tmp/tcl9.0.4/libtommath" >> "$GITHUB_ENV"
       - name: Regenerate and check the crate layer block
         env:
           OUT: ${{ runner.temp }}/transport-proof
