@@ -431,8 +431,9 @@ closed-file badge retention. The navigation
 crate answers snapshot and conditional factory hover, projects captured
 source-view definitions and references, computes folding and outlines, and
 formats navigation responses, code actions and full, range and delta semantic
-tokens. The host checks the action's source and workspace currency before
-returning the response.
+tokens. Navigation plans code actions using the diagnostic report and the
+workspace export snapshot. The host checks the action's source and workspace
+currency before returning the response.
 The commands crate owns typed execute-command routing,
 Tk and Explorer request validation, INI export rendering, registry queries,
 diagnostic minimisation, and BIG-IP, XC, Explorer and diagram computation.

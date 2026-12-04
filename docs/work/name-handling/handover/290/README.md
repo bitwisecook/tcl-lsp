@@ -599,7 +599,13 @@ and warnings denied, and all 50 `make xtask-gates` checks. Crate-layer
 regeneration was byte-identical with 359 crates, 320 bans and 48 exceptions.
 The `c18f0d845` checkpoint on `work` has the same source and lockfiles, and
 its hosted run also passed all 50 gates and produced the same `deny.toml`.
-Its hosted integration comparison and the browser and WASI checks are running.
+The hosted Core suite recorded 4,223 passes and 1,017 failing names after
+the full Core unit target reran with a 16 MiB thread stack, as in item 598.
+The hosted database suite recorded 164 passes, 47 failing names and three
+existing ignores. Both failing-name sets match the immediate
+`1a63110b` base and the preceding `e71623e9d` checkpoint exactly.
+Core has the same 20 earlier tracked additions and one clearance against
+`2e1941cd`. The server suite and the browser and WASI checks are still running.
 [Native verification](https://github.com/bitwisecook/tcl-lsp/actions/runs/47352434341)
 [Host verification](https://github.com/bitwisecook/tcl-lsp/actions/runs/47352434382)
 
@@ -627,3 +633,13 @@ argument tests exercise the published projection. Workspace also projects
 the loaded SpecTcl pack summary and extension advertisements from one
 snapshot. The existing `claimed_extensions` protocol checks cover editor
 language selection, the Tcl fallback and pack removal.
+
+Navigation also plans actions in request order from the admitted document,
+the report shown by diagnostics, the workspace export snapshot and the
+configured dialect. The host still builds the report and schedules the
+worker. Locked Cargo trees at `c9db19524` count 463 native, 238 browser and
+231 WASI transport dependencies. The native catalogue contains 235
+library crates. The exact immediate base still cannot build in release
+mode, so an additional same-runner release benchmark compares the
+original base `2e1941cd` with `33d777c79` across the earlier items as well.
+[Paired release run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47357368059)
