@@ -234,3 +234,9 @@ reproduces items 586 and 587. The hosted VS Code web run reproduces the
 two navigation timeouts in item 588 and reports two diagnostic failures
 tracked in item 592.
 [Hosted browser job](https://github.com/bitwisecook/tcl-lsp/actions/runs/47294814888/job/144911703531)
+
+WASI built the release at `353ff6a9f` with warnings denied and passed all
+27 unit tests. The Wasmtime end-to-end run exercises the sealed module
+and reaches the same opaque `puts` definition assertion as the browser.
+Item 587 tracks the shared failure.
+[WASI run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47294814888/job/144911703542)
