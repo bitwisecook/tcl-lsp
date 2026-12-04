@@ -18,6 +18,7 @@ on:
       - rust/tcl-lsp-navigation/src/document_features.rs
       - rust/tcl-lsp-*/src/code_actions.rs
       - rust/tcl-lsp-session/src/analyser_inputs.rs
+      - rust/tcl-lsp-server/src/analysis/analysers.rs
       - rust/tcl-lsp-session/src/db_state.rs
       - rust/tcl-lsp-session/src/dialect_state.rs
       - rust/tcl-lsp-session/src/fresh_analysis_cache.rs

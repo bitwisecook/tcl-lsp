@@ -19,7 +19,6 @@
 //! Synchronising editor analyser configuration with the database.
 
 use super::super::Backend;
-use std::sync::Arc;
 use tcl_lsp_session::analyser_inputs::{
     AnalyserConfigValues, AnalyserPolicyValues, ResourceAnalyserInputs,
 };
