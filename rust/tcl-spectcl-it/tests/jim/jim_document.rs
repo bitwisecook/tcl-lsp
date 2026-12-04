@@ -21,9 +21,9 @@
 //! same registry, and the same text under another dialect keeping that
 //! dialect's answers.
 
+use tcl_binding::signature_scan::extract_signatures;
 use tcl_compiler::analyser::Analyser;
 use tcl_compiler::analyser::types::AnalysisResult;
-use tcl_compiler::signature_scan::extract_signatures;
 use tcl_core_types::DiagCode;
 use tcl_registry::model::resolve_environment;
 
@@ -572,13 +572,13 @@ fn a_tcl_document_has_no_jim_class() {
 }
 
 // Off-tree tests proposed for jim_document.rs; use its existing run/jim/findings_of helpers.
-use tcl_compiler::registry_invocation::source_structure::source_authored_jim_class_at;
+use tcl_binding::registry_invocation::source_structure::source_authored_jim_class_at;
 
 fn authored_class_at(
     source: &str,
     result: &AnalysisResult,
     spelling: &str,
-) -> std::sync::Arc<tcl_compiler::command_binding::OriginalAuthoredJimClass> {
+) -> std::sync::Arc<tcl_binding::command_binding::OriginalAuthoredJimClass> {
     let offset = u32::try_from(source.find(spelling).expect("original class source")).unwrap();
     source_authored_jim_class_at(source, result, offset)
         .expect("original authored Jim source receipt")
@@ -607,7 +607,7 @@ fn authored_jim_dictionary_and_odd_shape_use_the_original_list_fields() {
         assert!(!original.bases_unknown());
         assert_eq!(result.all_classes["::Point"].variables, ["x", "y"]);
         assert!(
-            tcl_compiler::registry_invocation::source_structure::source_class_declaration_at(
+            tcl_binding::registry_invocation::source_structure::source_class_declaration_at(
                 &source,
                 &result,
                 original.factory().site().offset
@@ -874,7 +874,7 @@ fn nested_jim_headers_retain_the_authentic_conditional_source_parent() {
             assert_eq!(class.variables, ["x", "z"], "{body}");
             assert!(class.source_name.is_none(), "no Native name/class owner");
             assert!(derived.factory().obligations().contains(
-                &tcl_compiler::command_binding::SourceCommandTransitionObligation::ConditionalOriginalBodyCatalogueApplicability));
+                &tcl_binding::command_binding::SourceCommandTransitionObligation::ConditionalOriginalBodyCatalogueApplicability));
         }
     }
 }

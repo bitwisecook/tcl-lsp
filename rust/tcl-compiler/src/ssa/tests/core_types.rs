@@ -83,11 +83,11 @@ fn array_relationships_use_physical_kinds_instead_of_key_text() {
         "::N(parenthesis)",
         false,
     );
-    let element_key = crate::var_resolve::canonical_binding_value_key(&element).unwrap();
+    let element_key = tcl_binding::var_resolve::canonical_binding_value_key(&element).unwrap();
     let mut root = element.clone();
     root.kind = tcl_names::place::PlaceKind::ArrayWhole;
     root.index = None;
-    let root_key = crate::var_resolve::canonical_binding_value_key(&root).unwrap();
+    let root_key = tcl_binding::var_resolve::canonical_binding_value_key(&root).unwrap();
     elements.note(element);
     assert_eq!(elements.root_for_element(&element_key), Some(&root_key));
     assert_eq!(

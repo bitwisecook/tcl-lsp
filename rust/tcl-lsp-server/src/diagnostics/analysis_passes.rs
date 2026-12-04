@@ -21,18 +21,19 @@
 use std::collections::HashSet;
 use std::ops::ControlFlow;
 use std::sync::Arc;
+use tcl_lsp_session::analyser_inputs::StandaloneAnalyserInputs;
 
+use ls_types::{MessageType, Uri};
 use tcl_compiler::analyser::{Analyser, AnalysisResult, NonAsciiMode};
 use tcl_registry::CommandRegistry;
-use tower_lsp_server::Client;
-use tower_lsp_server::ls_types::{MessageType, Uri};
 
 use super::SalsaAnalysisCtx;
+use crate::client_sink::ClientSink;
 use crate::configuration::ResourceAnalyserInputs;
+use crate::diagnostic_read_cancellation;
 use crate::recovery_source::{RecoveryWidenCtx, compute_recovery_analysis};
-use crate::tracked_locks::{TrackedMutex, cancellable_catch};
+use crate::tracked_locks::cancellable_catch;
 use crate::uri_norm::DocumentPath as _;
-use crate::{Backend, diagnostic_read_cancellation};
 
 pub(in super::super) type CheckedCompletenessInput =
     Result<Arc<tcl_model::input::ResolvedAnalysisInput>, tcl_registry::model::OverlayMiss>;
@@ -66,13 +67,19 @@ pub(in super::super) async fn prepare_base_completeness_input(
             untracked_analyser: None,
         };
     }
-    let mut analyser =
-        Backend::configured_analyser(disabled.clone(), mode, extra.clone(), packs, resource)
-            .with_file_path(
-                ctx.uri
-                    .document_path()
-                    .map(|path| path.display().to_string()),
-            );
+    let mut analyser = StandaloneAnalyserInputs {
+        disabled: disabled.clone(),
+        mode,
+        extra_commands: extra.clone(),
+        pack_key: packs,
+        resource,
+    }
+    .into_analyser()
+    .with_file_path(
+        ctx.uri
+            .document_path()
+            .map(|path| path.display().to_string()),
+    );
     let input = {
         analyser
             .prepare_analysis_input(ctx.dialect.name)
@@ -111,7 +118,7 @@ pub(in super::super) fn original_document_is_complete(
 /// for a *lift*-worker panic; the analysis worker says the same thing rather
 /// than failing quietly.
 pub(in super::super) async fn report_analysis_worker_panic(
-    client: &Client,
+    client: &dyn ClientSink,
     uri: &Uri,
     stage: &str,
     err: &crate::rt::JoinError,
@@ -127,24 +134,6 @@ pub(in super::super) async fn report_analysis_worker_panic(
     client.log_message(MessageType::ERROR, message).await;
 }
 
-/// Take the process's evaluator epoch into the query database.
-///
-/// The memoised lattices are shared by every worker while each worker's hook
-/// host is its own (built on its first hook dispatch), so a hook quarantined on whichever
-/// worker ran it changes what an analysis there would answer without changing
-/// anything a query reads, and a plan [`Backend::reload_spec_packs`]
-/// publishes reaches the workers before the pack key it installs reaches the
-/// database. `tcl_registry::pack_hooks::evaluator_epoch` moves for both, and
-/// this makes it the salsa input `tcl_lsp_db::EvaluatorEpoch`, which every
-/// memoised lattice is keyed by. Compare-then-set: a sync that finds the
-/// evaluators unchanged writes nothing and invalidates nothing, so the steady
-/// state costs one lock.
-pub(in super::super) async fn sync_evaluator_epoch(db: &TrackedMutex<tcl_lsp_db::TclDatabase>) {
-    let epoch = tcl_registry::pack_hooks::evaluator_epoch();
-    let mut db = db.lock().await;
-    tcl_lsp_db::set_evaluator_epoch(&mut db, epoch);
-}
-
 /// Base analysis: the cancellable salsa `file_analysis_incremental` query, off
 /// the LSP event loop — the whole-file per-item walk that dominates the deep
 /// pass and feeds *both* the workspace-independent fast tier and the deep tier.
@@ -158,7 +147,7 @@ pub(in super::super) async fn sync_evaluator_epoch(db: &TrackedMutex<tcl_lsp_db:
 /// latest state), `Break(true)` on a deterministic worker panic (settle rather
 /// than livelock the debounce loop).
 pub(in super::super) async fn compute_base_analysis(
-    client: &Client,
+    client: &dyn ClientSink,
     ctx: &SalsaAnalysisCtx<'_>,
     disabled: &HashSet<String>,
     extra_commands: &HashSet<String>,
@@ -178,7 +167,7 @@ pub(in super::super) async fn compute_base_analysis(
 }
 
 pub(in super::super) async fn compute_base_analysis_with_read_cancellations(
-    client: &Client,
+    client: &dyn ClientSink,
     ctx: &SalsaAnalysisCtx<'_>,
     disabled: &HashSet<String>,
     extra_commands: &HashSet<String>,

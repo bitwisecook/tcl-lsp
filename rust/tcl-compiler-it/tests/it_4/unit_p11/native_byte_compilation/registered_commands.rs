@@ -327,7 +327,7 @@ fn byte_compiler_plan_retains_original_registration_for_opaque_ordinary_operands
         });
         entry.commands.push(registration.clone());
         let module = source_module(source, &entry);
-        let tcl_compiler::command_binding::ir::Statement::NativeCall { words, .. } =
+        let tcl_binding::command_binding::ir::Statement::NativeCall { words, .. } =
             &module.top_level.statements[0]
         else {
             panic!("retained original word vector");

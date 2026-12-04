@@ -15,10 +15,10 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
+use tcl_binding::command_binding::SourceAnalysisOptions;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::registry_invocation::source_structure::source_class_declaration_at;
 use tcl_compiler::analyser::state::Analyser;
-use tcl_compiler::command_binding::SourceAnalysisOptions;
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
-use tcl_compiler::registry_invocation::source_structure::source_class_declaration_at;
 use tcl_model::input::ResolvedAnalysisInput;
 //
 //
@@ -124,7 +124,7 @@ fn statement(
     input: &ResolvedAnalysisInput,
     selected: &str,
     native: Option<&tcl_runtime_api::NativeCompilationEntry>,
-) -> tcl_compiler::command_binding::ir::Statement {
+) -> tcl_binding::command_binding::ir::Statement {
     let mut lowerer = tcl_compiler::lowering::Lowerer::with_config(
         input.borrowed_context_registry().commands().facts(),
         input.lexer_config(),
@@ -136,7 +136,7 @@ fn statement(
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(
                 input.analyser_profile(),
             )),
-            native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+            native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
             ..Default::default()
         });
     }
@@ -145,7 +145,7 @@ fn statement(
     assert_eq!(module.source_metadata_input.as_ref(), Some(input));
     let offset = u32::try_from(source.rfind(selected).unwrap()).unwrap();
     let mut statements = Vec::new();
-    tcl_compiler::command_binding::ir::for_each_statement(&module.top_level, &mut |statement| {
+    tcl_binding::command_binding::ir::for_each_statement(&module.top_level, &mut |statement| {
         if statement.span().start() == offset {
             statements.push(statement.clone());
         }

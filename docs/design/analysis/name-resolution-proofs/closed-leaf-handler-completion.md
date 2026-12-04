@@ -32,12 +32,12 @@ A private native leaf certificate retains the exact original source site, comple
 
 ## Shared owners and tests
 
-- `rust/tcl-compiler/src/command_binding.rs`: `SourceNativeNormalCompletion` — Retain and consume a completion certificate only at the exact original native leaf invocation.
-- `rust/tcl-compiler/src/command_binding/native_result.rs`: `original_store_receiver` — Select the Set receiver from actual compiler operands or the independently frozen Generic name, without claiming write success.
-- `rust/tcl-compiler/src/var_resolve/original_name_write.rs`: `OriginalNormalValueWrite` — Seal before-store receiver, container, namespace, observer and old-content release obligations independently of RHS data.
+- `rust/tcl-binding/src/command_binding.rs`: `SourceNativeNormalCompletion` — Retain and consume a completion certificate only at the exact original native leaf invocation.
+- `rust/tcl-binding/src/command_binding/native_result.rs`: `original_store_receiver` — Select the Set receiver from actual compiler operands or the independently frozen Generic name, without claiming write success.
+- `rust/tcl-binding/src/var_resolve/original_name_write.rs`: `OriginalNormalValueWrite` — Seal before-store receiver, container, namespace, observer and old-content release obligations independently of RHS data.
 
-- `rust/tcl-compiler/src/command_binding/normal_result.rs`: `command_binding::normal_result::tests::original_closed_leaf_completion_keeps_definition_and_store_obligations_separate` — A deferred error body does not run during the valid procedure definition; nested selected stores require closed writes. Invalid formal topology, scalar/array incompatibility and argument errors cannot complete the whole root.
-- `rust/tcl-compiler/src/command_binding/normal_result.rs`: `command_binding::normal_result::tests::original_jim_fresh_store_completion_uses_the_selected_write_kernel` — An authentic Jim environment point selects its own fresh before-write kernel; a missing RHS read cannot provide the same completion.
+- `rust/tcl-binding/src/command_binding/normal_result.rs`: `command_binding::normal_result::tests::original_closed_leaf_completion_keeps_definition_and_store_obligations_separate` — A deferred error body does not run during the valid procedure definition; nested selected stores require closed writes. Invalid formal topology, scalar/array incompatibility and argument errors cannot complete the whole root.
+- `rust/tcl-binding/src/command_binding/normal_result.rs`: `command_binding::normal_result::tests::original_jim_fresh_store_completion_uses_the_selected_write_kernel` — An authentic Jim environment point selects its own fresh before-write kernel; a missing RHS read cannot provide the same completion.
 
 ## Reconfirmation
 

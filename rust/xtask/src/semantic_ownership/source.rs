@@ -59,15 +59,36 @@ const ANALYSIS: &[&str] = &[
     "tcl-values",
     "tcl-model",
     "tcl-ir",
+    "tcl-binding",
     "tcl-source",
     "tcl-source-store",
     "tcl-diagram",
     "tcl-explorer",
+    "tcl-ide-assist",
+    "tcl-ide-diagnostics",
+    "tcl-ide-diagnostics-fixtures",
+    "tcl-ide-edit",
+    "tcl-ide-f5",
+    "tcl-ide-format",
+    "tcl-ide-model",
+    "tcl-ide-names",
+    "tcl-ide-nav",
+    "tcl-ide-sslictcl",
+    "tcl-ide-symbols",
+    "tcl-ide-tokens",
+    "tcl-ide-views",
+    "tcl-ide-workspace",
     "tcl-irule-test",
     "tcl-irules",
-    "tcl-lsp-core",
+    "tcl-lsp-commands",
+    "tcl-lsp-diagnostics",
+    "tcl-lsp-documents",
+    "tcl-lsp-navigation",
     "tcl-lsp-server",
+    "tcl-lsp-session",
+    "tcl-lsp-workspace",
     "tcl-mcp",
+    "tcl-session",
 ];
 
 const GRAMMAR_CONSUMERS: &[&str] = &[
@@ -82,17 +103,37 @@ const GRAMMAR_CONSUMERS: &[&str] = &[
     "tcl-values",
     "tcl-model",
     "tcl-ir",
+    "tcl-binding",
     "tcl-source",
     "tcl-source-store",
     "tcl-diagram",
     "tcl-explorer",
     "tcl-expr",
+    "tcl-ide-assist",
+    "tcl-ide-diagnostics",
+    "tcl-ide-diagnostics-fixtures",
+    "tcl-ide-edit",
+    "tcl-ide-f5",
+    "tcl-ide-format",
+    "tcl-ide-model",
+    "tcl-ide-names",
+    "tcl-ide-nav",
+    "tcl-ide-sslictcl",
+    "tcl-ide-symbols",
+    "tcl-ide-tokens",
+    "tcl-ide-views",
+    "tcl-ide-workspace",
     "tcl-irule-test",
     "tcl-irules",
     "tcl-lexer",
-    "tcl-lsp-core",
+    "tcl-lsp-commands",
     "tcl-lsp-db",
+    "tcl-lsp-diagnostics",
+    "tcl-lsp-documents",
+    "tcl-lsp-navigation",
     "tcl-lsp-server",
+    "tcl-lsp-session",
+    "tcl-lsp-workspace",
     "tcl-mcp",
     "tcl-native-model",
     "tcl-numeric",
@@ -100,6 +141,7 @@ const GRAMMAR_CONSUMERS: &[&str] = &[
     "tcl-pkg-model",
     "tcl-regex",
     "tcl-registry",
+    "tcl-session",
     "tcl-spectcl",
     "tcl-sslictcl",
     "tcl-syntax",
@@ -311,10 +353,10 @@ fn walker<'a>(
     before: Option<&str>,
     after: impl Fn(usize) -> Option<&'a str>,
 ) -> Option<(&'static str, &'a str)> {
-    if path.starts_with("rust/tcl-compiler/src/command_binding/")
-        || path == "rust/tcl-compiler/src/command_binding.rs"
-        || path.starts_with("rust/tcl-compiler/src/var_resolve/")
-        || path == "rust/tcl-compiler/src/var_resolve.rs"
+    if path.starts_with("rust/tcl-binding/src/command_binding/")
+        || path == "rust/tcl-binding/src/command_binding.rs"
+        || path.starts_with("rust/tcl-binding/src/var_resolve/")
+        || path == "rust/tcl-binding/src/var_resolve.rs"
     {
         return None;
     }
@@ -424,7 +466,7 @@ mod tests {
         assert!(
             scan(
                 Gate::Walker,
-                "rust/tcl-compiler/src/command_binding.rs",
+                "rust/tcl-binding/src/command_binding.rs",
                 text
             )
             .is_empty()

@@ -19,11 +19,11 @@
 //! Flat conditional path expressions from authentic retained source words.
 
 use crate::analyser::AnalysisResult;
-use crate::realm::CommandBindingRealm;
-use crate::registry_invocation::source_structure::{
+use std::sync::Arc;
+use tcl_binding::realm::CommandBindingRealm;
+use tcl_binding::registry_invocation::source_structure::{
     OriginalRegistryWords, source_registry_words, source_registry_words_at,
 };
-use std::sync::Arc;
 use tcl_lexer::{ExecutablePart, ExecutableText, NativeWord, SourceChannel, SourceImage};
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::SourcePathOperation;
@@ -421,7 +421,7 @@ fn original_path_word(
 #[must_use]
 pub fn capture_source_target_path_expression(
     analysis: &AnalysisResult,
-    target: &crate::signature_scan::types::SignatureSource,
+    target: &tcl_binding::signature_scan::types::SignatureSource,
 ) -> Option<OriginalSourcePathExpression> {
     // naming.navigation.retained-path-source-inventory
     // docs/design/analysis/name-resolution-proofs/retained-path-source-inventory.md
@@ -452,11 +452,11 @@ pub fn capture_source_target_path_expression(
     let mut expression = capture_source_path_expression(source, analysis, &word)?;
     if matches!(
         words.source(),
-        crate::registry_invocation::source_structure::OriginalRegistrySource::Selected
+        tcl_binding::registry_invocation::source_structure::OriginalRegistrySource::Selected
     ) && words.operands_preserve_source_lookup()
         && matches!(
             words.origins().get(argument.checked_add(1)?),
-            Some(crate::registry_invocation::InvocationWordOrigin::Written(_))
+            Some(tcl_binding::registry_invocation::InvocationWordOrigin::Written(_))
         )
         && !word.group().expand
         && let Some(value) = tcl_syntax::word_rules::original_static_word_unicode_value(&word)
@@ -479,7 +479,7 @@ pub fn capture_source_target_path_expression(
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OriginalSourceAutoPathExpression {
     expression: OriginalSourcePathExpression,
-    form: crate::analyser::types::AutoPathForm,
+    form: tcl_binding::declarations::AutoPathForm,
 }
 
 impl OriginalSourceAutoPathExpression {
@@ -495,8 +495,8 @@ impl OriginalSourceAutoPathExpression {
             .expression
             .evaluate_word_value(info_script, resolve_var)?;
         let values = match self.form {
-            crate::analyser::types::AutoPathForm::Append => vec![value],
-            crate::analyser::types::AutoPathForm::Assign => {
+            tcl_binding::declarations::AutoPathForm::Append => vec![value],
+            tcl_binding::declarations::AutoPathForm::Assign => {
                 tcl_syntax::word_rules::WordValueRules::from_config(
                     &self.expression.input.lexer_config(),
                 )
@@ -526,11 +526,11 @@ impl OriginalSourceAutoPathExpression {
 #[must_use]
 pub fn capture_source_auto_path_expression(
     analysis: &AnalysisResult,
-    entry: &crate::analyser::types::AutoPathEntry,
+    entry: &tcl_binding::declarations::AutoPathEntry,
 ) -> Option<OriginalSourceAutoPathExpression> {
     // naming.navigation.retained-path-source-inventory
     // docs/design/analysis/name-resolution-proofs/retained-path-source-inventory.md
-    use crate::analyser::types::AutoPathForm;
+    use tcl_binding::declarations::AutoPathForm;
     let (source, word, head) = original_path_word(analysis, entry.range)?;
     let words = source_registry_words_at(source, analysis, head)?;
     let context = analysis

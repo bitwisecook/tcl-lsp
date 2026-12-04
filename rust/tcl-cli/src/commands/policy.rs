@@ -27,9 +27,11 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-use serde_json::{Map, Value};
-use tcl_lsp_core::config_ini;
-use tcl_lsp_core::diagnostic_policy::{PolicyBuilder, PolicyLayer};
+use serde_json::Value;
+use tcl_ide_diagnostics::diagnostic_policy::{PolicyBuilder, PolicyLayer};
+use tcl_session::config_ini;
+
+pub use tcl_session::config_ini::invocation_layer;
 
 /// The layers one verb invocation resolves every document under.
 pub struct ConfigLayers {
@@ -87,34 +89,11 @@ impl ConfigLayers {
     }
 }
 
-/// The `--disable` / `--enable` flags (comma-separated, upper-cased,
-/// repeatable) as one settings layer over `section` — `diagnostics` for the
-/// diagnostic verbs, `optimiser` for `tcl opt`. The flags keep their
-/// tri-state meaning: a later `--enable` turns a code back on, which is what
-/// makes `--enable W242` reach a default-off code.
-#[must_use]
-pub fn invocation_layer(disable: &[String], enable: &[String], section: &str) -> Value {
-    let mut codes = Map::new();
-    for (raws, on) in [(disable, false), (enable, true)] {
-        for raw in raws {
-            for code in raw.split(',') {
-                let code = code.trim();
-                if !code.is_empty() {
-                    codes.insert(code.to_ascii_uppercase(), Value::Bool(on));
-                }
-            }
-        }
-    }
-    let mut layer = Map::new();
-    layer.insert(section.to_owned(), Value::Object(codes));
-    Value::Object(layer)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use tcl_compiler::compiler_checks::DiagCode;
-    use tcl_lsp_core::diagnostic_policy::Reason;
+    use tcl_ide_diagnostics::diagnostic_policy::Reason;
 
     #[test]
     fn the_flags_are_one_layer_with_enable_winning_last() {

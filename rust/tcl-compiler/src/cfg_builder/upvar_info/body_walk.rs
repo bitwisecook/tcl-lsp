@@ -26,9 +26,9 @@ use super::frame_commands::{
 use super::logical_frame_invocations::record_logical_frame_invocation;
 use super::selected_frame_bodies::record_resolved_frame_body;
 use super::{FrameCommandContext, LogicalFrameScan, UpvarBindings, UpvarInfo};
-use crate::command_binding::ir::{CommandTokens, ExecutionNamespace, Script, Statement};
-use crate::command_binding::ir_facts::CommandTokensBinding;
 use std::collections::BTreeSet;
+use tcl_binding::command_binding::ir::{CommandTokens, ExecutionNamespace, Script, Statement};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::facts::FactView;
 use tcl_registry::frame_effect::{FrameArgLayout, FrameLevel};
 
@@ -84,7 +84,7 @@ fn record_original_child_frame_effects(
     let mut pending = vec![(tokens.clone(), 0_u32)];
     let mut seen = BTreeSet::new();
     while let Some((parent, depth)) = pending.pop() {
-        if crate::optimiser::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
+        if tcl_source::limits::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
             info.caller_frame_opaque_writes = true;
             info.caller_frame_opaque_reads = true;
             continue;
@@ -100,11 +100,12 @@ fn record_original_child_frame_effects(
         if !seen.insert(site.offset) {
             continue;
         }
-        let selected = crate::registry_invocation::original_logical_frame_invocation_for_module(
-            bindings.module,
-            registry,
-            &parent,
-        );
+        let selected =
+            tcl_binding::registry_invocation::original_logical_frame_invocation_for_module(
+                bindings.module,
+                registry,
+                &parent,
+            );
         let Some(selected) = selected else {
             info.caller_frame_opaque_writes = true;
             info.caller_frame_opaque_reads = true;
@@ -126,7 +127,7 @@ fn record_original_child_frame_effects(
             );
         }
         if selected.layout().is_none() {
-            if let Some(children) = crate::registry_invocation::source_structure::original_immediate_body_commands_for_module(
+            if let Some(children) = tcl_binding::registry_invocation::source_structure::original_immediate_body_commands_for_module(
                 bindings.module, registry, &parent,
             ) {
                 pending.extend(children.into_iter().map(|child| (child, depth + 1)));
@@ -136,7 +137,7 @@ fn record_original_child_frame_effects(
             }
         }
         if let Some(children) =
-            crate::word_subst::checked_original_lifted_calls_with_metadata_context(
+            tcl_binding::word_subst::checked_original_lifted_calls_with_metadata_context(
                 &parent,
                 bindings.input.lexer_config(),
                 registry,
@@ -176,7 +177,7 @@ fn walk_stmt(
             let metadata = tokens
                 .source_binding()?
                 .original_invocation_metadata_for_module(tokens, bindings.module, registry)?;
-            crate::registry_invocation::original_logical_frame_invocation_with_metadata_context(
+            tcl_binding::registry_invocation::original_logical_frame_invocation_with_metadata_context(
                 registry, metadata, tokens,
             )
         });
@@ -217,7 +218,7 @@ fn walk_stmt(
                 bindings.module,
                 registry,
             )?;
-            crate::registry_invocation::original_logical_frame_invocation_with_metadata_context(
+            tcl_binding::registry_invocation::original_logical_frame_invocation_with_metadata_context(
                 registry, metadata, tokens,
             )?
             .unknown_caller_variable_candidates(bindings.module, registry, tokens)

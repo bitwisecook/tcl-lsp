@@ -20,13 +20,13 @@
 
 #![allow(unused_imports)]
 pub(crate) use super::*;
-pub(crate) use tcl_compiler::command_binding::cfg::Terminator;
-pub(crate) use tcl_compiler::command_binding::ir::CommandTokens;
-pub(crate) use tcl_compiler::command_binding::ir::Script;
-pub(crate) use tcl_compiler::command_binding::ir::Statement;
-pub(crate) use tcl_compiler::command_binding::ir::SyntheticMarker;
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
-pub(crate) use tcl_compiler::execution_region::{
+pub(crate) use tcl_binding::command_binding::cfg::Terminator;
+pub(crate) use tcl_binding::command_binding::ir::CommandTokens;
+pub(crate) use tcl_binding::command_binding::ir::Script;
+pub(crate) use tcl_binding::command_binding::ir::Statement;
+pub(crate) use tcl_binding::command_binding::ir::SyntheticMarker;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+pub(crate) use tcl_binding::execution_region::{
     EvaluatedBodyRegion, RegionRepetition, RegionSelection, RegionTarget,
 };
 pub(crate) use tcl_source::words::SourceSite;
@@ -37,7 +37,7 @@ mod tests {
     use crate::body_identity::fixture_id;
 
     use super::*;
-    use tcl_compiler::execution_region::RegionSelection;
+    use tcl_binding::execution_region::RegionSelection;
     use tcl_compiler::ssa::build_ssa;
     use tcl_registry::CommandRegistry;
 
@@ -50,10 +50,10 @@ mod tests {
             crate::unit_support::native_entry::captured_native_entry(profile);
         let mut lowerer =
             tcl_compiler::lowering::Lowerer::new(registry.facts()).with_dialect(Some(profile));
-        lowerer.set_source_analysis_options(tcl_compiler::command_binding::SourceAnalysisOptions {
+        lowerer.set_source_analysis_options(tcl_binding::command_binding::SourceAnalysisOptions {
             native_entry: Some(&entry),
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-            native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+            native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
             ..Default::default()
         });
         let mut module = tcl_compiler::lowering::lower_to_ir_with(
@@ -104,7 +104,7 @@ mod tests {
     fn analysis_function(
         registry: &CommandRegistry,
         script: &Script,
-    ) -> tcl_compiler::command_binding::cfg::Function {
+    ) -> tcl_binding::command_binding::cfg::Function {
         let mut module = tcl_compiler::lowering::lower_to_ir("", registry.facts());
         module.top_level = script.clone();
         tcl_compiler::cfg_builder::build_cfg_with_registry(&module, false, registry.facts())
@@ -116,7 +116,7 @@ mod tests {
     fn codegen_function(
         registry: &CommandRegistry,
         script: &Script,
-    ) -> tcl_compiler::command_binding::cfg::Function {
+    ) -> tcl_binding::command_binding::cfg::Function {
         tcl_compiler::cfg_builder::build_cfg_function_with_config(
             "::p",
             script,
@@ -156,12 +156,12 @@ mod tests {
         let entry = crate::unit_support::native_entry::captured_native_entry(profile);
         let mut lowerer =
             tcl_compiler::lowering::Lowerer::new(registry.facts()).with_dialect(Some(profile));
-        lowerer.set_source_analysis_options(tcl_compiler::command_binding::SourceAnalysisOptions {
+        lowerer.set_source_analysis_options(tcl_binding::command_binding::SourceAnalysisOptions {
             trusted_package_loaders: &providers,
             native_entry: Some(entry.as_entry()),
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-            native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
-            ..tcl_compiler::command_binding::SourceAnalysisOptions::default()
+            native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
+            ..tcl_binding::command_binding::SourceAnalysisOptions::default()
         });
         let mut module = tcl_compiler::lowering::lower_to_ir_with(lowerer, source);
         if let Some(procedure) = {
@@ -213,15 +213,15 @@ mod tests {
             .expect("stock provider must produce a shared source-point lifecycle");
         assert!(region.dependencies.iter().any(|dependency| matches!(
             dependency,
-            tcl_compiler::execution_region::ExecutionRegionDependency::ConditionalDispatch { .. }
+            tcl_binding::execution_region::ExecutionRegionDependency::ConditionalDispatch { .. }
         )));
         assert!(region.dependencies.iter().all(|dependency| !matches!(
             dependency,
-            tcl_compiler::execution_region::ExecutionRegionDependency::Dispatch(_)
-                | tcl_compiler::execution_region::ExecutionRegionDependency::PhaseDispatch { .. }
+            tcl_binding::execution_region::ExecutionRegionDependency::Dispatch(_)
+                | tcl_binding::execution_region::ExecutionRegionDependency::PhaseDispatch { .. }
         )));
         region.selection = selection;
-        region.repetition = tcl_compiler::execution_region::RegionRepetition::Once;
+        region.repetition = tcl_binding::execution_region::RegionRepetition::Once;
         (registry, script)
     }
 
@@ -249,15 +249,15 @@ mod tests {
         assert_eq!(
             cfg.analysis_edges,
             [] as [(
-                tcl_compiler::command_binding::cfg::BlockId,
-                tcl_compiler::command_binding::cfg::BlockId
+                tcl_binding::command_binding::cfg::BlockId,
+                tcl_binding::command_binding::cfg::BlockId
             ); 0]
         );
         assert_eq!(
             cfg.exception_edges,
             [] as [(
-                tcl_compiler::command_binding::cfg::BlockId,
-                tcl_compiler::command_binding::cfg::BlockId
+                tcl_binding::command_binding::cfg::BlockId,
+                tcl_binding::command_binding::cfg::BlockId
             ); 0]
         );
         let statements: Vec<_> = cfg
@@ -399,8 +399,8 @@ mod tests {
         assert_ne!(
             cfg.exception_edges,
             [] as [(
-                tcl_compiler::command_binding::cfg::BlockId,
-                tcl_compiler::command_binding::cfg::BlockId
+                tcl_binding::command_binding::cfg::BlockId,
+                tcl_binding::command_binding::cfg::BlockId
             ); 0]
         );
         let ssa = build_ssa(&cfg, registry.facts());
@@ -439,7 +439,7 @@ mod tests {
             .collect();
         assert_ne!(
             exiting,
-            [] as [&tcl_compiler::command_binding::cfg::BlockId; 0]
+            [] as [&tcl_binding::command_binding::cfg::BlockId; 0]
         );
         assert!(
             cfg.exception_edges

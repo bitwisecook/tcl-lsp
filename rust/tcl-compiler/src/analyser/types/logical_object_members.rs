@@ -18,8 +18,9 @@
 
 //! Selected Logical per-object member source, independent of Native dispatch.
 
-use super::{AnalysisResult, MethodDef, ObjectMemberState, OriginalSourceMemberLedger};
+use super::{AnalysisResult, ObjectMemberState};
 use std::collections::{HashMap, HashSet};
+use tcl_binding::declarations::{MethodDef, OriginalSourceMemberLedger};
 use tcl_lexer::{NativeWord, SourceImage};
 use tcl_model::class_members::MemberSide;
 use tcl_model::input::ResolvedAnalysisInput;

@@ -22,25 +22,25 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use ls_types::{Diagnostic, Uri};
 use tcl_compiler::analyser::NonAsciiMode;
-use tcl_lsp_core::package_resolver::PackageResolver;
-use tcl_lsp_core::workspace_index as core_workspace_index;
+use tcl_ide_workspace::workspace_index as core_workspace_index;
+use tcl_lsp_diagnostics::scheduling::DiagnosticSlot;
+use tcl_lsp_session::workspace_state::PackageResolver;
 use tcl_registry::CommandRegistry;
 use tokio::sync::{Mutex, RwLock};
-use tower_lsp_server::Client;
-use tower_lsp_server::ls_types::Uri;
 
-use super::configuration::PolicyLayers;
 use super::current_diagnostics::{DiagnosticCacheReceipt, DiagnosticPass};
 use super::recovery_source::RecoveryNameCache;
 use super::source_publication::PublishedSourcePaths;
 use super::spec_packs::PublishedPackSet;
 use super::tracked_locks::{TrackedMutex, TrackedRwLock};
 use super::workspace_diagnostic_sources::WorkspaceDiagnosticSources;
+use crate::client_sink::ClientSink;
 use crate::documents::DocumentStore;
-use crate::{fresh_analysis_cache, provider_source, rewrite_wire, vfs};
+use crate::{provider_source, rewrite_wire, vfs};
+use tcl_lsp_diagnostics::policy_layers::PolicyLayers;
 
-mod admission;
 mod analysis_passes;
 mod closed_files;
 mod command_refinement;
@@ -58,13 +58,11 @@ mod requests;
 mod run;
 mod scheduling;
 
-pub(super) use admission::AnalysisAdmission;
 #[cfg(test)]
 pub(super) use analysis_passes::overlay_miss_message;
 pub(super) use analysis_passes::{
     PreparedCompletenessInput, compute_base_analysis,
     compute_base_analysis_with_read_cancellations, report_analysis_worker_panic,
-    sync_evaluator_epoch,
 };
 #[cfg(test)]
 pub(super) use closed_files::CLOSED_DIAG_BADGE_CAP;
@@ -94,11 +92,7 @@ pub(super) use report::lift_report;
 pub(super) use report::{analyser_findings, document_policy, published_findings, published_report};
 #[cfg(test)]
 pub(super) use run::{FastTierGate, is_fast_tier};
-#[cfg(test)]
-pub(super) use scheduling::DIAGNOSTICS_DEBOUNCE;
-#[cfg(test)]
-pub(super) use scheduling::stable_diagnostics_generation;
-pub(super) use scheduling::{refresh_can_change_result, reschedule_peers};
+pub(super) use scheduling::reschedule_peers;
 
 /// What "still the current state" means for a diagnostics run at publish time,
 /// and therefore what the currency guard re-checks under the `documents` lock
@@ -164,63 +158,10 @@ pub(super) struct PullDiagEntry {
     /// pull handler compares it against the live document so a cache entry from
     /// an older edit is recomputed rather than served as current.
     pub(super) revision: u64,
-    pub(super) diagnostics: Vec<tower_lsp_server::ls_types::Diagnostic>,
+    pub(super) diagnostics: Vec<Diagnostic>,
 }
 
-/// Per-URI coalescing-scheduler slot (see [`crate::BackendState::diag_slots`]).
-#[derive(Default)]
-pub(super) struct DiagSlot {
-    /// An edit arrived that the running worker has not yet analysed.  Just a
-    /// flag: the worker reads the document's *current* state at drain time, so
-    /// it is robust to out-of-order edit processing (a late, lower-version edit
-    /// can't clobber a captured job — there is no captured job).
-    pub(super) dirty: bool,
-    /// Advances whenever new work is scheduled.  The worker samples this
-    /// before its debounce sleep and only starts analysis when the generation
-    /// remains unchanged for the whole window, making the debounce trailing-
-    /// edge rather than a fixed delay from the burst's first edit.
-    pub(super) generation: u64,
-    /// A worker task is currently draining this document.
-    pub(super) running: bool,
-    /// The freshest analyser inputs (registry + per-URI config toggles).  The
-    /// worker reads this at drain time rather than a snapshot captured when it
-    /// spawned, so a config change (optimiser / diagnostics toggle) that arrives
-    /// while the worker is mid-flight is analysed under the *new* toggles, not
-    /// the stale ones — otherwise a disabled optimiser would keep emitting
-    /// O-codes until the next document edit.
-    ///
-    /// Resolving these is the expensive half of scheduling, so an ordinary edit
-    /// reuses what is here rather than re-reading a dozen config mutexes per
-    /// keystroke.  [`Self::inputs_epoch`] is what keeps that reuse honest.
-    pub(super) latest_inputs: Option<DiagInputs>,
-    /// The [`Backend::diag_inputs_epoch`] value `latest_inputs` was resolved at.
-    ///
-    /// The cache above may only be reused while the configuration it was read
-    /// from is still current.  Without this stamp the edit path (which does not
-    /// force a refresh) would silently analyse under whatever config was in
-    /// force at the *previous* schedule — see
-    /// [`Backend::invalidate_diag_inputs`] for the window that makes that
-    /// observable.
-    ///
-    /// Two invariants make the stamp trustworthy, both enforced in
-    /// [`Backend::schedule_diagnostics_impl`]: the epoch was the same before and
-    /// after the resolve that produced `latest_inputs` (so the snapshot is not
-    /// half from each side of an apply), and the pair only ever moves *forwards*
-    /// (so a slow resolve landing after a faster one cannot stamp the slot back
-    /// into the past). Without the second, the reuse check above would go on to
-    /// call the older snapshot current.
-    pub(super) inputs_epoch: u64,
-    /// The admission the worker waits on before it analyses; the process's
-    /// shared one when the slot was not scheduled through a backend.
-    pub(super) admission: Option<std::sync::Arc<AnalysisAdmission>>,
-}
-
-impl DiagSlot {
-    pub(super) fn mark_dirty(&mut self) {
-        self.dirty = true;
-        self.generation = self.generation.wrapping_add(1);
-    }
-}
+pub(super) type DiagSlot = DiagnosticSlot<DiagInputs>;
 
 /// The two independent, both-default-off cross-file-adjacent toggles,
 /// grouped out of [`DiagToggles`] to stay under its flat-bool-count lint:
@@ -263,11 +204,11 @@ pub(super) struct DiagToggles {
 pub(super) struct DiagInputs {
     pub(super) inputs_epoch: Option<u64>,
     pub(super) configuration_epoch: u64,
-    pub(super) sidecar_revision: Arc<fresh_analysis_cache::SidecarRevision>,
+    pub(super) sidecar_revision: Arc<tcl_lsp_session::db_state::SidecarRevision>,
     pub(super) source_inputs_epoch: Arc<std::sync::atomic::AtomicU64>,
     pub(super) source_inputs_gate: Arc<tokio::sync::RwLock<()>>,
     pub(super) source_path_admissions: Arc<PublishedSourcePaths>,
-    pub(super) client: Client,
+    pub(super) client: Arc<dyn ClientSink>,
     pub(super) diagnostic_publisher: Arc<DiagnosticPublisher>,
     pub(super) registry: Arc<CommandRegistry>,
     /// Scheduled runs leave the checked open-document registry to the drain,
@@ -316,7 +257,7 @@ pub(super) struct DiagInputs {
     pub(super) live_publication_gate: Arc<Mutex<()>>,
     /// Package database for the W120 workspace-refinement post-filter.
     pub(super) package_resolver: Arc<RwLock<PackageResolver>>,
-    pub(super) package_prefer: tcl_lsp_core::package_resolver::PackagePrefer,
+    pub(super) package_prefer: tcl_ide_workspace::package_resolver::PackagePrefer,
     pub(super) provider_dialects: provider_source::ProviderDialectSources,
     /// Memo for the unclosed-delimiter recovery path's widened known-command
     /// set (see [`RecoveryNameCache`]).
@@ -345,7 +286,7 @@ pub(super) struct DiagInputs {
     pub(super) class_factory_generation: Arc<tokio::sync::RwLock<u64>>,
     pub(super) db_config: Arc<Mutex<tcl_lsp_db::AnalyserConfig>>,
     /// Per-folder salsa `AnalyserConfig` handles (see
-    /// [`crate::BackendState::folder_db_configs`]); `capture_job` resolves the right one by
+    /// [`crate::DbState::folder_db_configs`]); `capture_job` resolves the right one by
     /// the document's URI so folder-scoped W-code suppression reaches the
     /// cached analysis, falling back to `db_config`.
     pub(super) folder_db_configs: Arc<Mutex<Vec<(Uri, tcl_lsp_db::AnalyserConfig)>>>,
@@ -395,7 +336,7 @@ pub(super) struct SalsaAnalysisCtx<'a> {
 
 /// The non-document-buffer handles the analyser/compiler/publish path needs.
 pub(super) struct AnalyserPathInputs<'a> {
-    pub(super) sidecar_revision: &'a fresh_analysis_cache::SidecarRevision,
+    pub(super) sidecar_revision: &'a tcl_lsp_session::db_state::SidecarRevision,
     pub(super) registry: Arc<CommandRegistry>,
     pub(super) extra_commands: &'a HashSet<String>,
     pub(super) generic_variable_patterns: Option<&'a [String]>,
@@ -409,7 +350,7 @@ pub(super) struct AnalyserPathInputs<'a> {
     /// Publication/query transaction gate; see [`crate::BackendState::rehoming_gate`].
     pub(super) rehoming_gate: &'a Arc<tokio::sync::Mutex<()>>,
     pub(super) package_resolver: &'a Arc<RwLock<PackageResolver>>,
-    pub(super) package_prefer: tcl_lsp_core::package_resolver::PackagePrefer,
+    pub(super) package_prefer: tcl_ide_workspace::package_resolver::PackagePrefer,
     pub(super) provider_capture: provider_source::ProviderCaptureInputs<'a>,
     /// Memo for the unclosed-delimiter recovery path's widened known-command
     /// set (see [`RecoveryNameCache`]).
@@ -507,7 +448,7 @@ pub(super) struct DiagnosticPublicationSources {
 /// W120 / W123 verdicts — both directions of the graph plus the abstention
 /// flag.
 ///
-/// See [`tcl_lsp_core::source_graph`] for why the two directions differ: the
+/// See [`tcl_ide_workspace::source_graph`] for why the two directions differ: the
 /// **down** direction (what my callers loaded before running me) is ambient
 /// over the whole document, while the **up** direction (what the files I
 /// `source` loaded for me) starts at the `source` statement and so is placed.
@@ -520,7 +461,7 @@ pub struct SourceInheritance {
     pub(super) ambient: Vec<String>,
     /// Requires this document acquires by `source`ing other files, each at the
     /// offset of the `source` statement that brings it in.
-    pub(super) placed: Vec<tcl_lsp_core::source_graph::PlacedRequire>,
+    pub(super) placed: Vec<tcl_ide_workspace::source_graph::PlacedRequire>,
     /// This document has a `source` whose target the server could not pin to
     /// an indexed document — a path it cannot fold statically, a file outside
     /// the workspace, or one that does not exist.
@@ -536,11 +477,11 @@ pub struct SourceInheritance {
 
 #[derive(Debug, Default, Clone)]
 pub(super) struct OriginalSourceInheritance {
-    pub(super) prefer: tcl_lsp_core::package_resolver::PackagePrefer,
-    ambient: Vec<tcl_lsp_core::package_resolver::PackageRequirementAdvice>,
+    pub(super) prefer: tcl_ide_workspace::package_resolver::PackagePrefer,
+    ambient: Vec<tcl_ide_workspace::package_resolver::PackageRequirementAdvice>,
     pub(super) placed: Vec<
-        tcl_lsp_core::source_graph::PlacedRequirement<
-            tcl_lsp_core::package_resolver::PackageRequirementAdvice,
+        tcl_ide_workspace::source_graph::PlacedRequirement<
+            tcl_ide_workspace::package_resolver::PackageRequirementAdvice,
         >,
     >,
 }

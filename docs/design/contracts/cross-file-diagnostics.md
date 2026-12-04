@@ -74,7 +74,7 @@ own codes, message shape, severity and disable filter — a cross-file arity
 problem is the same defect as a same-file one and is classified identically.
 
 The envelope comes from `WorkspaceProc::arity`, which is
-`tcl_compiler::analyser::ProcDef::arity` — so `args` tails, defaults, and
+`tcl_binding::declarations::ProcDef::arity` — so `args` tails, defaults, and
 computed parameter lists are represented by that reporting schema. Original
 formal topology and effective original argv retain their separate purpose; an
 index envelope supplies no entered binder, frame or native compilation fact.
@@ -112,7 +112,7 @@ symmetric:
   `package require Tk`, contributes positioned `Tk` requirement advice in the sourcing file.
   Actual provision and loader completion remain separate. This one **is** positioned.
 
-Both live in [`tcl_lsp_core::source_graph`](../../../rust/tcl-lsp-core/src/source_graph.rs).
+Both live in [`tcl_ide_workspace::source_graph`](../../../rust/tcl-ide-workspace/src/source_graph.rs).
 `OriginalSourceInheritance` retains `PackageRequirementAdvice`, including the
 original package key, requirements and package preference. W120 refinement
 uses those keys; Original W123 refinement consumes the structured unresolved

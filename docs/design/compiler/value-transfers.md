@@ -1655,7 +1655,7 @@ four consumers read the rest from the plan: W102
 `extract_subst_nocommands_template` in `specialise_factories.rs`, both
 gated on `SUBST_NOCOMMANDS_KINDS`), extract-proc's literal cut and
 same-frame regions (`literal_word_holes` in
-`rust/tcl-lsp-core/src/refactor/extract_proc.rs` and `same_frame_regions`),
+`rust/tcl-ide-edit/src/refactor/extract_proc.rs` and `same_frame_regions`),
 and the dynamic-name barrier (`dynamic_names.rs`). The plan is the one fact
 they share:
 
@@ -3123,7 +3123,7 @@ unit-level lattice evaluates.
 - `rust/tcl-compiler/src/sccp.rs` — the purpose-aware solver projections `execution_value_facts` / `semantic_value_facts`, typed `evaluate_defs_under` / `evaluate_def_dispatch` and their `LatticeDriver`, `evaluate_branch`, `ExistenceRun`, `existence_refinements`, `enumerate_loops`, `start_state`, `catch_body_answer`, `parse_literal_value`, `TraceInputs`
 - `rust/tcl-compiler/src/const_subst.rs` — `ConstSubstCtx`, `ResolvedConstSubst` and its `command_bindings`
 - `rust/tcl-values/src/lattice.rs` — `LatticeValue`, `ConstValue`, `MAX_CONSTSET_SIZE`
-- `rust/tcl-compiler/src/command_binding.rs` — `ModuleCommandMutations`, `CommandTrustSnapshot`, binding validity
+- `rust/tcl-binding/src/command_binding.rs` — `ModuleCommandMutations`, `CommandTrustSnapshot`, binding validity
 - `rust/tcl-compiler/src/var_observability.rs`, `dynamic_names.rs` — the escaping and dynamic-name gates
 - `rust/tcl-values/src/expr.rs`, `rust/tcl-expr/src/expr/eval.rs` — `FoldOps`, `ExprServices`, `eval_with_config`, `ExprOps`
 - `rust/tcl-compiler/src/optimiser/helpers/expr_simplify.rs`, `optimiser/propagation.rs` — `instcombine_expr_typed`, `reassociate_node`, the partial-simplification owners
@@ -3136,8 +3136,8 @@ unit-level lattice evaluates.
 - `rust/tcl-compiler/src/analyser/diagnostics/security.rs` — `emit_w102_subst_injection`, `substitution_narrowing_switches`
 - `rust/tcl-registry/src/substitution.rs`, `value_transfer/template.rs` — `SubstitutionKinds`, `TemplateWordPlan`
 - `rust/tcl-compiler/src/lowering/mod.rs`, `specialise_factories.rs`, `subst_nocommands.rs` — `eval_subst_nocommands_body`, `SUBST_NOCOMMANDS_KINDS`, `extract_subst_nocommands_template`, `subst_nocommands`
-- `rust/tcl-lsp-core/src/refactor/extract_proc.rs`, `refactor/mod.rs` — `literal_word_holes`, `same_frame_regions`
-- `rust/tcl-compiler/src/dynamic_names.rs` — `DynamicNameBarrier` and its template-word scan
+- `rust/tcl-ide-edit/src/refactor/extract_proc.rs`, `refactor/mod.rs` — `literal_word_holes`, `same_frame_regions`
+- `rust/tcl-binding/src/dynamic_names.rs` — `DynamicNameBarrier` and its template-word scan
 - `rust/tcl-compiler/src/static_loops.rs` — `enumerate_loop`, `enumerate_script`, `LoopEnumeration`, `LoopState`, `Slot`, `DEFAULT_MAX_STATIC_LOOP_ITERS`, and the `summarise_for_statement` summaries over the enumeration
 - `rust/tcl-compiler/src/intervals.rs` — `transfer`, `widen`, `MAX_ITERS`, `refine_interval`
 - `rust/tcl-compiler/src/interprocedural.rs` — `ProcSummary`, `ProcArgTrait`, `ReturnKind`, `summarise_returns`, `MAX_INTERPROCEDURAL_WALK_DEPTH`
@@ -3169,7 +3169,7 @@ unit-level lattice evaluates.
 - `rust/tcl-values/src/expr.rs` — `command_substitution_evaluates_through_the_nested_service`: a nested command's answer under each nested policy
 - `rust/tcl-compiler/src/cfg_builder/cfg_lower.rs` — `try_finally_creates_finally_block`, `try_with_handler`: the faithful-exceptions shape
 - `rust/tcl-registry/src/substitution.rs` — `tp_*`, `fp_*`: the kinds oracle
-- `rust/tcl-compiler/src/lowering/mod.rs`, `specialise_factories.rs`, `rust/tcl-lsp-core/src/refactor/extract_proc.rs` — `proc_subst_nocommands_*`, `detects_*`, `rejects_factory_with_computed_subst_switch`, `tp_a_substituting_call_can_switch_its_variable_reads_off`, `tp_a_substituted_bracket_*`: the four template consumers
+- `rust/tcl-compiler/src/lowering/mod.rs`, `specialise_factories.rs`, `rust/tcl-ide-edit/src/refactor/extract_proc.rs` — `proc_subst_nocommands_*`, `detects_*`, `rejects_factory_with_computed_subst_switch`, `tp_a_substituting_call_can_switch_its_variable_reads_off`, `tp_a_substituted_bracket_*`: the four template consumers
 
 - `rust/tcl-compiler/src/interprocedural/transfer/source_context/native.rs` — exact Native receiver/SSA ownership and child refusal controls
 - `rust/tcl-spectcl-it/tests/it_5/native_normal_store.rs` — real pack Implementation outcomes at the original Native parent store

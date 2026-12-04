@@ -29,8 +29,8 @@
 
 use std::collections::{HashMap, HashSet};
 
-use crate::command_binding::cfg::{BlockId, Function as CfgFunction};
 use crate::ssa::SsaFunction;
+use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction};
 
 /// One natural loop, identified by its header block.
 #[derive(Debug, Clone, PartialEq, Eq)]

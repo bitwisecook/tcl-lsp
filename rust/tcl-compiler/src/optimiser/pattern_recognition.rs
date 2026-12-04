@@ -41,9 +41,9 @@
 use std::collections::HashSet;
 use tcl_core_types::DiagCode;
 
-use crate::command_binding::ir::{Module, Script, Statement};
 use crate::compilation_unit::CompilationUnit;
 use crate::naming::normalise_var_name;
+use tcl_binding::command_binding::ir::{Module, Script, Statement};
 
 use super::helpers::literals::is_safe_word;
 use super::helpers::spans::{original_statement_rewrite_span, statement_delete_rewrite_range};
@@ -72,7 +72,7 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
 }
 
 /// `depth` is the nesting level of `script` — see
-/// [`super::MAX_OPTIMISER_WALK_DEPTH`]. `pack` gates the O119 multi-`set`
+/// [`tcl_source::limits::MAX_OPTIMISER_WALK_DEPTH`]. `pack` gates the O119 multi-`set`
 /// packing (off for a function whose dynamic-name barrier blocks value
 /// motion — see [`run`]).
 fn walk_script(
@@ -82,7 +82,8 @@ fn walk_script(
     pack: bool,
     depth: u32,
 ) {
-    if super::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) || !script.is_authored_source() {
+    if tcl_source::limits::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) || !script.is_authored_source()
+    {
         return;
     }
     if pack {

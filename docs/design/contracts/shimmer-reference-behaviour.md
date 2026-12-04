@@ -45,7 +45,7 @@ Each detector diagnostic maps to specific C functions that trigger `FreeInternal
 ### Numeric interchangeability
 
 BOOLEAN → INT promotion is **not** flagged because it matches Tcl 9.0's O(1)
-conversion path. `shimmer::hints::is_numeric_compatible(current, expected)`
+conversion path. `tcl_model::commit_state::is_numeric_compatible(current, expected)`
 implements this as an **equivalence class**, not a subtype hierarchy:
 `Boolean`, `Int`, `Double`, and `Numeric` are mutually interchangeable in
 arithmetic and boolean contexts, in either direction, and no intrep
@@ -194,7 +194,7 @@ statically trusted, since the trace callback may rewrite it.
 
 Diagnostic spans are tightened to the offending argument (or substitution)
 rather than the whole statement — see `shimmer::use_site::InvocationSite`
-and `value_shapes::parse_command_substitution_with_spans`. The one
+and `tcl_binding::word_subst::parse_command_substitution_with_spans_and_config`. The one
 documented exception is `expr {...}` bodies: `ExprNode` offsets have no
 absolute-position anchor without a larger IR change, so shimmer inside an
 expression string still spans the whole statement.
@@ -344,4 +344,4 @@ dedicated `Statement::Incr` node.
   `sharing.rs` (S103), `byte_array.rs` (S110), `phi.rs`, `graph.rs`,
   `span.rs`.
 - Registry data: `rust/tcl-registry/src/commands/**` (`arg_types` on each `CommandSpec`/`SubCommand`).
-- Suppression: `rust/tcl-compiler/src/analyser/utils.rs` (`parse_noqa_line_suppressions`, `apply_preceding_noqa`), applied to the shimmer findings by the policy step (`Directives::reason_for` in `rust/tcl-lsp-core/src/diagnostic_policy.rs`) on every surface.
+- Suppression: `rust/tcl-compiler/src/analyser/utils.rs` (`parse_noqa_line_suppressions`, `apply_preceding_noqa`), applied to the shimmer findings by the policy step (`Directives::reason_for` in `rust/tcl-ide-diagnostics/src/diagnostic_policy.rs`) on every surface.

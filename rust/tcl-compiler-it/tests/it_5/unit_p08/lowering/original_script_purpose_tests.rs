@@ -80,7 +80,7 @@ fn original_whole_and_zero_base_body_parsers_keep_distinct_bom_purposes() {
         assert_eq!(command.argv_texts[0], "\u{feff}unknown");
         assert_eq!(command.argv[0].start(), 0);
         assert!(
-            tcl_compiler::registry_invocation::proved_native_inline_operation(command).is_none()
+            tcl_binding::registry_invocation::proved_native_inline_operation(command).is_none()
         );
 
         // An explicit non-BOM grammar override is retained for body parsing.

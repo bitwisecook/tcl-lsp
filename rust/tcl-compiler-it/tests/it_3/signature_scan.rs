@@ -30,8 +30,8 @@
 //! GAPs (assertions with no equivalent here) are flagged with
 //! `// GAP:` comments where they would otherwise appear.
 
-use tcl_compiler::signature_scan::params::parse_param_list;
-use tcl_compiler::signature_scan::{SignatureScanResult, extract_signatures};
+use tcl_binding::signature_scan::params::parse_param_list;
+use tcl_binding::signature_scan::{SignatureScanResult, extract_signatures};
 use tcl_registry::CommandRegistry;
 
 fn run(src: &str) -> SignatureScanResult {
@@ -181,7 +181,7 @@ fn package_other_subcommands_ignored() {
     let r = run("package provide foo 1.0\npackage ifneeded foo 1.0 {source foo.tcl}");
     assert_eq!(
         r.package_requires,
-        [] as [tcl_compiler::signature_scan::types::SignaturePackageRequire; 0]
+        [] as [tcl_binding::signature_scan::types::SignaturePackageRequire; 0]
     );
 }
 
@@ -774,7 +774,7 @@ fn package_require_abbreviation_recorded() {
     let r = run("package pr Tcl");
     assert_eq!(
         r.package_requires,
-        [] as [tcl_compiler::signature_scan::types::SignaturePackageRequire; 0]
+        [] as [tcl_binding::signature_scan::types::SignaturePackageRequire; 0]
     );
 }
 

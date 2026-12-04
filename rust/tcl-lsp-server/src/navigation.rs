@@ -21,9 +21,9 @@
 use std::sync::Arc;
 
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_lsp_core::definition::LspRange as CoreLspRange;
-use tcl_lsp_core::original_indexed_location::OriginalIndexedSourceLocation;
-use tcl_lsp_core::workspace_index as core_workspace_index;
+use tcl_ide_model::positions::LspRange as CoreLspRange;
+use tcl_ide_names::original_indexed_location::OriginalIndexedSourceLocation;
+use tcl_ide_workspace::workspace_index as core_workspace_index;
 use tower_lsp_server::ls_types::{Location, Uri};
 
 use crate::DocumentState;
@@ -44,7 +44,7 @@ mod requests;
 mod symbol_resolution;
 mod workspace_symbols;
 
-pub(super) use definition::position_is_command_head;
+pub(super) use tcl_lsp_navigation::position_is_command_head;
 pub(super) use workspace_symbols::WorkspaceSymbolDiagnostic;
 
 enum LogicalNamespaceLocationsPurpose {
@@ -60,7 +60,7 @@ enum LogicalVariableLocationsPurpose {
 struct LogicalIndexedDefinitionTargets {
     call: core_workspace_index::WorkspaceLogicalCommandCall,
     pub(super) targets:
-        Vec<tcl_lsp_core::original_indexed_location::LogicalIndexedDeclarationLocation>,
+        Vec<tcl_ide_names::original_indexed_location::LogicalIndexedDeclarationLocation>,
 }
 
 pub(super) struct ReadonlySavedSource {
@@ -71,7 +71,7 @@ pub(super) struct ReadonlySavedSource {
 #[derive(Clone)]
 enum LogicalMemberSourceCaller {
     Command(Box<core_workspace_index::WorkspaceLogicalCommandCall>),
-    Member(Box<tcl_lsp_core::original_indexed_location::LogicalIndexedMemberLocation>),
+    Member(Box<tcl_ide_names::original_indexed_location::LogicalIndexedMemberLocation>),
 }
 
 pub(super) struct ReadonlyDeclarationTarget {
@@ -88,27 +88,27 @@ pub(super) enum ReadonlyDeclarationLocation {
         location: Box<OriginalIndexedSourceLocation>,
         caller_uri: String,
         input: tcl_model::input::ResolvedAnalysisInput,
-        query: Box<tcl_lsp_core::method_symbol::OriginalMethodQuery>,
-        candidate: Box<tcl_lsp_core::method_symbol::OriginalMethodCandidate>,
+        query: Box<tcl_ide_names::method_symbol::OriginalMethodQuery>,
+        candidate: Box<tcl_ide_names::method_symbol::OriginalMethodCandidate>,
     },
     Logical {
-        location: Box<tcl_lsp_core::original_indexed_location::LogicalIndexedDeclarationLocation>,
+        location: Box<tcl_ide_names::original_indexed_location::LogicalIndexedDeclarationLocation>,
         call: Box<core_workspace_index::WorkspaceLogicalCommandCall>,
     },
     LogicalVariable {
-        location: Box<tcl_lsp_core::original_indexed_location::LogicalIndexedVariableLocation>,
-        caller: Box<tcl_lsp_core::original_indexed_location::LogicalIndexedVariableLocation>,
+        location: Box<tcl_ide_names::original_indexed_location::LogicalIndexedVariableLocation>,
+        caller: Box<tcl_ide_names::original_indexed_location::LogicalIndexedVariableLocation>,
     },
     LogicalNamespace {
-        location: Box<tcl_lsp_core::original_indexed_location::LogicalIndexedNamespaceLocation>,
-        caller: Box<tcl_lsp_core::original_indexed_location::LogicalIndexedNamespaceLocation>,
+        location: Box<tcl_ide_names::original_indexed_location::LogicalIndexedNamespaceLocation>,
+        caller: Box<tcl_ide_names::original_indexed_location::LogicalIndexedNamespaceLocation>,
     },
     LogicalSelfMember {
-        location: Box<tcl_lsp_core::original_indexed_location::LogicalIndexedMemberLocation>,
-        caller: Box<tcl_lsp_core::original_indexed_location::LogicalIndexedMemberLocation>,
+        location: Box<tcl_ide_names::original_indexed_location::LogicalIndexedMemberLocation>,
+        caller: Box<tcl_ide_names::original_indexed_location::LogicalIndexedMemberLocation>,
     },
     LogicalMember {
-        location: Box<tcl_lsp_core::original_indexed_location::LogicalIndexedMemberLocation>,
+        location: Box<tcl_ide_names::original_indexed_location::LogicalIndexedMemberLocation>,
         call: Box<core_workspace_index::WorkspaceLogicalCommandCall>,
     },
 }
@@ -126,7 +126,7 @@ impl ReadonlyDeclarationLocation {
             } => {
                 index.source_analysis_input(caller_uri) == Some(input)
                     && index.source_analysis_input(candidate.uri()) == Some(input)
-                    && matches!(tcl_lsp_core::method_symbol::candidate(index, caller_uri, query),
+                    && matches!(tcl_ide_names::method_symbol::candidate(index, caller_uri, query),
                     std::ops::ControlFlow::Break(Some(current)) if current == **candidate)
             }
             Self::LogicalSelfMember { location, caller } => {
@@ -194,16 +194,16 @@ pub(super) fn type_definition_locations(uri: &Uri, ranges: Vec<CoreLspRange>) ->
 
 pub(super) fn implementation_inventory(
     documents: &[(String, Arc<str>, Arc<AnalysisResult>)],
-) -> Vec<tcl_lsp_core::original_declaration::OriginalDeclarationDocument<'_>> {
+) -> Vec<tcl_ide_names::declarations::OriginalDeclarationDocument<'_>> {
     documents
         .iter()
-        .map(|(uri, source, analysis)| {
-            tcl_lsp_core::original_declaration::OriginalDeclarationDocument {
+        .map(
+            |(uri, source, analysis)| tcl_ide_names::declarations::OriginalDeclarationDocument {
                 uri,
                 source,
                 analysis,
-            }
-        })
+            },
+        )
         .collect::<Vec<_>>()
 }
 

@@ -104,7 +104,7 @@ requested_tcl_releases() {
         | awk 'NF && !seen[$0]++ { print }'
 }
 
-WASMTIME_VERSION="50.0.3"
+WASMTIME_VERSION="51.0.0"
 WASI_SDK_VERSION="34.0"
 TCLLIB_TAG="tcllib-2-0"
 TCLLIB_VERSION="2.0"
@@ -114,6 +114,7 @@ TCLLIB_VERSION="2.0"
 # 18) fall below this, so install from NodeSource when they would.
 NODE_MIN_MAJOR="26"
 # Node 25+ no longer bundles Corepack, which pins npm via `packageManager`.
+# Keep the bootstrap package and its lockfile in scripts/dev/corepack in sync.
 COREPACK_VERSION="0.36.0"
 
 CHECK_ONLY=0
@@ -741,7 +742,7 @@ ensure_node() {
             note_missing "corepack ${COREPACK_VERSION}"
         else
             info "Installing corepack ${COREPACK_VERSION}"
-            $SUDO env PATH="$node_path" "$node_dir/npm" install -g --no-audit --no-fund "corepack@${COREPACK_VERSION}" >/dev/null
+            PATH="$node_path" bash "$REPO_ROOT/scripts/dev/install-corepack.sh" "$node_dir" "$SUDO" >/dev/null
         fi
     fi
     if [ "$CHECK_ONLY" -eq 0 ] && [ -x "$node_dir/corepack" ]; then
@@ -974,8 +975,8 @@ ensure_wasmtime() {
 
     local wasm_arch expected_sha
     case "$ARCH" in
-        x86_64)  wasm_arch="x86_64-linux"; expected_sha="4001225413f208345b980525f31c4080e1873808b38d0ddc7918497340667fbb" ;;
-        aarch64) wasm_arch="aarch64-linux"; expected_sha="880fcb026da88ad7fc1713d572b0d03d139758b7da96cd3cb8c9cbf847a521df" ;;
+        x86_64)  wasm_arch="x86_64-linux"; expected_sha="a18020674fac4107f329bc9ed720ea9c88e4b30a61e8a527787bcce051123d32" ;;
+        aarch64) wasm_arch="aarch64-linux"; expected_sha="a263f34aefad1b24ba4d9ca635ddfea415f4acfe3f3f1bb6d4525c34fc6a7397" ;;
         *) echo "ERROR: unsupported architecture for Wasmtime: $ARCH" >&2; return 1 ;;
     esac
 
@@ -1243,8 +1244,8 @@ ensure_rgxg() {
 # and checked against its digest before it runs, so a dev box and a CI runner
 # install the same uv from the same script.  Re-pin both together:
 #   curl -fsSL https://astral.sh/uv/<version>/install.sh | sha256sum
-UV_VERSION="0.13.9"
-UV_INSTALLER_SHA256="ccc888115ac831bd9c30855c1d4abeae32fce679701d2aac8e72eb0beffb41c2"
+UV_VERSION="0.13.12"
+UV_INSTALLER_SHA256="7652f135d4710dcc40f4b243598d94a72b4f13bad3115ce560d66240fb6681a5"
 
 ensure_uv() {
     if [ "${SKIP_UV:-}" = "1" ]; then info "SKIP_UV=1 — skipping uv"; return 0; fi

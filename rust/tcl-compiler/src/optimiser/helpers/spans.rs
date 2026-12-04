@@ -42,7 +42,7 @@
 //! under the same name as the analyser's delegate, recognising only
 //! `[…]` and `${…}`.
 
-use crate::command_binding::SourceOriginLexical;
+use tcl_binding::command_binding::SourceOriginLexical;
 use tcl_lexer::Span;
 
 /// Extend a span through trailing closing delimiters (`]`, `}`,
@@ -343,7 +343,7 @@ pub fn original_statement_rewrite_span(
 #[must_use]
 pub fn original_statement_rewrite_span_in(
     source: &str,
-    module: &crate::command_binding::ir::Module,
+    module: &tcl_binding::command_binding::ir::Module,
     registry: tcl_registry::facts::FactView<'_>,
     config: tcl_lexer::LexerConfig,
     span: Span,

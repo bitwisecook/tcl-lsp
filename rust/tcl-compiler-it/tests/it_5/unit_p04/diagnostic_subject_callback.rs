@@ -307,7 +307,7 @@ fn original_callback_alias_signature_retains_nested_and_baked_premises() {
         assert_eq!(target.argument_input(0).unwrap().bytes(), b"INNER");
         assert_eq!(target.argument_input(1).unwrap().bytes(), b"OUTER");
         assert_eq!(target.lineage().len(), 2);
-        assert!(target.obligations().contains(&tcl_compiler::command_binding::SourceCommandTransitionObligation::OriginalCallbackTargetApplicability));
+        assert!(target.obligations().contains(&tcl_binding::command_binding::SourceCommandTransitionObligation::OriginalCallbackTargetApplicability));
     }
 }
 
@@ -378,7 +378,7 @@ fn original_callback_source_barriers_cannot_resurrect_project_headers() {
             .filter_map(|sig| sig.original_declaration)
             .collect::<Vec<_>>();
         let selection = sorting_signature_lookup(&analysis);
-        assert_eq!(selection.original().refusal(), Some(tcl_compiler::command_binding::OriginalSourceCallbackProcedureRefusal::KnownSourceBarrier), "{source}");
+        assert_eq!(selection.original().refusal(), Some(tcl_binding::command_binding::OriginalSourceCallbackProcedureRefusal::KnownSourceBarrier), "{source}");
         assert!(!selection.original().permits_external_signature_lookup());
         assert!(
             SourceCallbackAritySubject::from_source_lookup(Arc::clone(&selection), &headers)

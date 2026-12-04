@@ -20,13 +20,13 @@
 
 use super::math_expressions::{FoldedExpressionContents, env_from_uses, fold_math_expression};
 use super::{BranchFold, ExpressionEvaluationPoint, MathFoldContext, SolverPurpose};
-use crate::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
-use crate::command_binding::ir::Statement;
 use crate::expr_ast::ExprNode;
-use crate::math_function_binding::ExpressionMathBindings;
 use crate::ssa::{SsaFunction, SsaSourceView, ValueKey};
-use crate::variable_bindings::FunctionSourceTokens;
 use std::collections::HashMap;
+use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::math_function_binding::ExpressionMathBindings;
+use tcl_binding::variable_bindings::FunctionSourceTokens;
 use tcl_values::expr::{FoldPolicy, TclValue, const_to_env_value};
 use tcl_values::lattice::LatticeValue;
 
@@ -151,7 +151,7 @@ fn loop_summary_decision(
         }
     }
     let condition_base = match &node.statement {
-        crate::command_binding::ir::Statement::For { condition_base, .. } => *condition_base,
+        tcl_binding::command_binding::ir::Statement::For { condition_base, .. } => *condition_base,
         _ => None,
     };
     let loop_math = ExpressionMathBindings::for_origin(
@@ -296,7 +296,7 @@ fn evaluate_branch_with_math<S: std::hash::BuildHasher>(
     // its caller-provided version-0 seed never reaches the fold. Bind it
     // here — but only when version 0 is still live (the param is not
     // redefined to another value before the branch).
-    for name in crate::var_refs::vars_in_expr(condition, grammar) {
+    for name in tcl_binding::var_refs::vars_in_expr(condition, grammar) {
         if env.contains_key(&name) {
             continue;
         }

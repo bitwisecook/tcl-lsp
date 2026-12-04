@@ -88,10 +88,10 @@ pub(crate) fn phi_span(phi: &Phi, ssa: &SsaFunction, def_map: &HashMap<ValueKey,
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::command_binding::cfg::BlockId;
-    use crate::command_binding::ir::Statement;
     use crate::ssa::{Phi, SsaBlock, SsaFunction, SsaStatement};
     use std::collections::HashMap;
+    use tcl_binding::command_binding::cfg::BlockId;
+    use tcl_binding::command_binding::ir::Statement;
     use tcl_lexer::Span;
 
     /// Single-block ("entry") SSA shell with one `set` def. The interner has

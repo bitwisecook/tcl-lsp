@@ -17,12 +17,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use self::src_scope::*;
-use tcl_compiler::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 mod src_scope {
     pub use std::collections::{HashMap, HashSet};
-    pub use tcl_compiler::command_binding::cfg::Terminator;
+    pub use tcl_binding::command_binding::cfg::Terminator;
 
-    pub use tcl_compiler::command_binding::ir::ProcedureId;
+    pub use tcl_binding::command_binding::ir::ProcedureId;
 
     pub use tcl_compiler::taint::TaintLattice;
     pub use tcl_compiler::taint_interproc::*;
@@ -284,7 +284,7 @@ fn source_summary_reborrows_formals_from_its_actual_module_body() {
         .clone()
         .expect("the exact retained source procedure supplies its selected ParamList");
     assert_eq!(formals.len(), 2);
-    let tcl_compiler::signature_scan::formal_parameters::SourceProcedureFormalTopology::Logical(
+    let tcl_binding::signature_scan::formal_parameters::SourceProcedureFormalTopology::Logical(
         logical,
     ) = &formals
     else {
@@ -444,7 +444,7 @@ fn opaque_native_call_cannot_produce_a_clean_constant_return_summary() {
         .get_mut(&function.cfg.entry)
         .unwrap()
         .statements
-        .push(tcl_compiler::command_binding::ir::native_call_for_test(
+        .push(tcl_binding::command_binding::ir::native_call_for_test(
             b"opaque \xff",
         ));
     let summary = infer_proc_summary(

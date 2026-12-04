@@ -23,12 +23,14 @@ use super::document_analysis::file_analysis_incremental;
 use super::{AnalyserConfig, Project, SourceFile, TclDb};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
-use tcl_compiler::analyser::{
-    Analyser, AnalysisResult, ClassDef, ClassHierarchy, build_class_hierarchy,
+use tcl_binding::declarations::ClassDef;
+use tcl_compiler::analyser::{Analyser, AnalysisResult, ClassHierarchy, build_class_hierarchy};
+use tcl_ide_symbols::document_symbols::DocumentSymbol;
+use tcl_ide_symbols::folding::FoldingRange;
+use tcl_ide_tokens::SemanticTokens;
+use tcl_ide_tokens::semantic_tokens::{
+    NamedInstanceMap, TokenAnalysis, VarNameArgRoles, WorkspaceTokenFacts,
 };
-use tcl_lsp_core::document_symbols::DocumentSymbol;
-use tcl_lsp_core::folding::FoldingRange;
-use tcl_lsp_core::semantic_tokens::{SemanticTokens, VarNameArgRoles};
 
 /// Document outline — wraps `document_symbols_from_analysis`, reusing the
 /// tracked [`file_analysis_incremental`] so the outline shares the per-item
@@ -45,11 +47,10 @@ pub fn document_symbols(
     config: AnalyserConfig,
 ) -> Vec<DocumentSymbol> {
     let analysis = file_analysis_incremental(db, file, config);
-    tcl_lsp_core::document_symbols::document_symbols_from_analysis(file.text(db), &analysis)
+    tcl_ide_symbols::document_symbols::document_symbols_from_analysis(file.text(db), &analysis)
 }
 
-/// Semantic tokens — wraps `semantic_tokens::full_with_cu`; reads the durable
-/// registry.
+/// Semantic tokens using the host highlighter and durable registry.
 ///
 /// This query demands the document's [`CompilationUnit`] so a `regexp` /
 /// `regsub` pattern supplied through a provably-constant string variable
@@ -80,17 +81,40 @@ pub fn semantic_tokens(db: &dyn TclDb, file: SourceFile, config: AnalyserConfig)
     let analysis = file_analysis_incremental(db, file, config);
     // Highlighting advises: under a missing overlay it reads the plain
     // registry and drops the unavailable analysis, rather than blanking.
-    let analysis = analysis
-        .analysis_context_unavailable
-        .is_none()
-        .then_some(&*analysis);
-    tcl_lsp_core::semantic_tokens::full_with_cu_and_analysis(
-        file.text(db),
-        tcl_lsp_core::profile_for_dialect(file.dialect(db)),
-        registry.facts(),
-        cu.as_deref(),
-        analysis,
-    )
+    let standalone;
+    let token_analysis = if analysis.analysis_context_unavailable.is_none() {
+        TokenAnalysis::Analysed(&analysis)
+    } else {
+        let profile = tcl_registry::model::ingress::profile_for_dialect(file.dialect(db));
+        standalone = standalone_token_analysis(file.text(db), profile, registry.facts());
+        TokenAnalysis::Standalone(&standalone)
+    };
+    db.token_highlighter()
+        .full(file.text(db), cu.as_deref(), token_analysis)
+}
+
+/// Acquire source structure using the supplied profile and exact command store.
+///
+/// Also used for embedded Tcl in configuration documents, which has no
+/// retained database analysis.
+#[must_use]
+pub fn standalone_token_analysis(
+    source: &str,
+    profile: &'static tcl_dialect::DialectProfile,
+    registry: tcl_registry::facts::FactView<'_>,
+) -> AnalysisResult {
+    let context = tcl_registry::model::context_for_profile(profile);
+    let context = Arc::new(context.with_command_store(registry.snapshot().shared_registry()));
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
+        profile,
+        profile,
+        context,
+        tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
+    );
+    Analyser::new()
+        .with_resolved_input(input)
+        .structure_only()
+        .analyse(source, profile.name)
 }
 
 /// The cross-file facts the project-level token aggregates read from **one**
@@ -109,10 +133,10 @@ pub struct FileTokenFacts {
     /// Readonly named-instance reports with separate existing compatibility
     /// and conditional source-display modes. Conditional labels supply no
     /// receiver identity; actual project token selection uses `class_cards`.
-    pub named_instances: tcl_lsp_core::semantic_tokens::NamedInstanceMap,
+    pub named_instances: NamedInstanceMap,
     /// Genuine original class/factory/instance source-display owners.
     pub class_cards:
-        Option<tcl_compiler::registry_invocation::source_structure::OriginalProjectClassCards>,
+        Option<tcl_binding::registry_invocation::source_structure::OriginalProjectClassCards>,
 }
 
 /// The light (structure-only) per-file tier feeding [`project_class_index`] and
@@ -150,10 +174,9 @@ pub fn file_token_facts(db: &dyn TclDb, file: SourceFile) -> Arc<FileTokenFacts>
 }
 
 pub(super) fn token_facts_from_analysis(result: AnalysisResult) -> Arc<FileTokenFacts> {
-    let mut named_instances =
-        tcl_lsp_core::semantic_tokens::NamedInstanceMap::from_analysis(&result);
+    let mut named_instances = NamedInstanceMap::from_analysis(&result);
     let class_cards =
-        tcl_compiler::registry_invocation::source_structure::OriginalProjectClassCards::capture(
+        tcl_binding::registry_invocation::source_structure::OriginalProjectClassCards::capture(
             &result,
         );
     if let Some(cards) = &class_cards {
@@ -263,10 +286,7 @@ fn merge_project_proc_roles(
 ///
 /// Reads the same light [`file_token_facts`] firewall as [`project_class_index`].
 #[salsa::tracked(returns(clone))]
-pub fn project_named_instance_index(
-    db: &dyn TclDb,
-    project: Project,
-) -> Arc<tcl_lsp_core::semantic_tokens::NamedInstanceMap> {
+pub fn project_named_instance_index(db: &dyn TclDb, project: Project) -> Arc<NamedInstanceMap> {
     let mut providers = HashSet::new();
     merge_project_named_instances(
         project
@@ -279,8 +299,8 @@ pub fn project_named_instance_index(
 
 pub(super) fn merge_project_named_instances(
     facts: impl IntoIterator<Item = Arc<FileTokenFacts>>,
-) -> Arc<tcl_lsp_core::semantic_tokens::NamedInstanceMap> {
-    let mut merged = tcl_lsp_core::semantic_tokens::NamedInstanceMap::default();
+) -> Arc<NamedInstanceMap> {
+    let mut merged = NamedInstanceMap::default();
     for facts in facts {
         merged.merge_reports(&facts.named_instances);
     }
@@ -303,7 +323,8 @@ pub fn semantic_tokens_project(
     project: Project,
     config: AnalyserConfig,
 ) -> SemanticTokens {
-    let registry = token_registry(db, file.dialect(db), config.spec_pack_key(db));
+    // Keep the display query subscribed to overlay changes and misses.
+    let _registry = token_registry(db, file.dialect(db), config.spec_pack_key(db));
     let cu = document_compilation_unit_for(db, file, config);
     let classes = project_class_index(db, project);
     let mut seen = HashSet::new();
@@ -322,17 +343,18 @@ pub fn semantic_tokens_project(
         // document-level query does, rather than blanking.
         return semantic_tokens(db, file, config);
     }
-    tcl_lsp_core::semantic_tokens::full_with_cu_and_facts(
+    db.token_highlighter().full(
         file.text(db),
-        tcl_lsp_core::profile_for_dialect(file.dialect(db)),
-        registry.facts(),
         cu.as_deref(),
-        tcl_lsp_core::semantic_tokens::WorkspaceTokenFacts {
-            classes: Some(&classes),
-            project_classes: Some(&class_cards),
-            proc_roles: Some(&proc_roles),
-            named_instances: Some(&named_instances),
-            analysis: Some(&analysis),
+        TokenAnalysis::Workspace {
+            facts: WorkspaceTokenFacts {
+                classes: Some(&classes),
+                project_classes: Some(&class_cards),
+                proc_roles: Some(&proc_roles),
+                named_instances: Some(&named_instances),
+                analysis: Some(&analysis),
+            },
+            standalone: None,
         },
     )
 }
@@ -349,5 +371,5 @@ pub fn folding_ranges(
     config: AnalyserConfig,
 ) -> Vec<FoldingRange> {
     let analysis = file_analysis_incremental(db, file, config);
-    tcl_lsp_core::folding::folding_ranges_with_analysis(file.text(db), &analysis)
+    tcl_ide_symbols::folding::folding_ranges_with_analysis(file.text(db), &analysis)
 }

@@ -43,7 +43,7 @@ fn original_conditional_source_inventory_preserves_roles_and_current_owners() {
     analysis.global_scope.variables.clear();
     let offset = u32::try_from(source.find("set second").unwrap()).unwrap();
     let metadata =
-        tcl_compiler::registry_invocation::original_conditional_registry_metadata_in_source(
+        tcl_binding::registry_invocation::original_conditional_registry_metadata_in_source(
             &analysis, &image, config, offset,
         )
         .unwrap();
@@ -53,13 +53,13 @@ fn original_conditional_source_inventory_preserves_roles_and_current_owners() {
     assert_eq!(metadata.original_words()[1].span().start(), offset + 4);
     let stale = SourceImage::document(&source.replace("second", "absent"));
     assert!(
-        tcl_compiler::registry_invocation::original_conditional_registry_metadata_in_source(
+        tcl_binding::registry_invocation::original_conditional_registry_metadata_in_source(
             &analysis, &stale, config, offset
         )
         .is_none()
     );
     assert!(
-        tcl_compiler::registry_invocation::original_conditional_registry_metadata_in_source(
+        tcl_binding::registry_invocation::original_conditional_registry_metadata_in_source(
             &analysis,
             &image,
             tcl_lexer::LexerConfig {
@@ -78,7 +78,7 @@ fn original_conditional_source_inventory_preserves_roles_and_current_owners() {
         let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
         let offset = u32::try_from(source.rfind("set second").unwrap()).unwrap();
         assert!(
-            tcl_compiler::registry_invocation::original_conditional_registry_metadata_in_source(
+            tcl_binding::registry_invocation::original_conditional_registry_metadata_in_source(
                 &analysis,
                 &SourceImage::document(source),
                 analysis.body_lexer_config.unwrap(),

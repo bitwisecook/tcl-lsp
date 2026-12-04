@@ -18,9 +18,9 @@
 
 //! The registry-declared unit boundaries a module crosses, found by walking every script it owns.
 
-use crate::command_binding::ir::Module as IrModule;
-use crate::command_binding::ir_facts::CommandTokensBinding;
-use crate::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::command_binding::ir::Module as IrModule;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_registry::Traits;
 use tcl_registry::facts::FactView;
 
@@ -49,11 +49,12 @@ pub fn scan_unit_linkage(
     registry: FactView<'_>,
     _dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Traits {
-    let metadata =
-        crate::registry_invocation::InvocationMetadataContext::for_module(registry, ir_module);
+    let metadata = tcl_binding::registry_invocation::InvocationMetadataContext::for_module(
+        registry, ir_module,
+    );
     let mut found = Traits::empty();
-    let mut visit = |script: &crate::command_binding::ir::Script,
-                     stmt: &crate::command_binding::ir::Statement| {
+    let mut visit = |script: &tcl_binding::command_binding::ir::Script,
+                     stmt: &tcl_binding::command_binding::ir::Statement| {
         let Some(tokens) = script.retained_source_tokens_for_statement(stmt) else {
             return;
         };
@@ -80,9 +81,9 @@ pub fn scan_unit_linkage(
         };
         let invocation = context.filter(|metadata| binding.original_invocation_source_purpose(
             tokens, *metadata, registry,
-        ) == Some(crate::command_binding::OriginalInvocationSourcePurpose::Logical))
-            .and_then(|metadata| crate::registry_invocation::original_logical_operation_invocation_with_metadata_context(registry, metadata, tokens))
-            .or_else(|| crate::registry_invocation::resolved_tokens_invocation_with_metadata_context(registry, context, tokens));
+        ) == Some(tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical))
+            .and_then(|metadata| tcl_binding::registry_invocation::original_logical_operation_invocation_with_metadata_context(registry, metadata, tokens))
+            .or_else(|| tcl_binding::registry_invocation::resolved_tokens_invocation_with_metadata_context(registry, context, tokens));
         if let Some(invocation) = invocation {
             found |= invocation
                 .facts
@@ -91,7 +92,7 @@ pub fn scan_unit_linkage(
         }
         // Possibility withdraws caller closure, independently of execution.
         if let Some(assistance) =
-            crate::registry_invocation::registry_invocation_assistance_with_metadata_context(
+            tcl_binding::registry_invocation::registry_invocation_assistance_with_metadata_context(
                 registry, context, tokens,
             )
         {
@@ -112,8 +113,8 @@ pub fn scan_unit_linkage(
 pub(super) fn walk_module_scripts<'a>(
     ir_module: &'a IrModule,
     visit: &mut impl FnMut(
-        &'a crate::command_binding::ir::Script,
-        &'a crate::command_binding::ir::Statement,
+        &'a tcl_binding::command_binding::ir::Script,
+        &'a tcl_binding::command_binding::ir::Statement,
     ),
 ) {
     walk_script(&ir_module.top_level, visit);
@@ -133,10 +134,10 @@ pub(super) fn walk_module_scripts<'a>(
 /// [`walk_statement`] rather than nested inside its callers so the
 /// mutual recursion reads as two ordinary functions.
 fn walk_script<'a>(
-    script: &'a crate::command_binding::ir::Script,
+    script: &'a tcl_binding::command_binding::ir::Script,
     visit: &mut impl FnMut(
-        &'a crate::command_binding::ir::Script,
-        &'a crate::command_binding::ir::Statement,
+        &'a tcl_binding::command_binding::ir::Script,
+        &'a tcl_binding::command_binding::ir::Statement,
     ),
 ) {
     for stmt in &script.statements {
@@ -146,14 +147,14 @@ fn walk_script<'a>(
 
 /// The [`walk_script`] half that dispatches one statement.
 fn walk_statement<'a>(
-    script: &'a crate::command_binding::ir::Script,
-    stmt: &'a crate::command_binding::ir::Statement,
+    script: &'a tcl_binding::command_binding::ir::Script,
+    stmt: &'a tcl_binding::command_binding::ir::Statement,
     visit: &mut impl FnMut(
-        &'a crate::command_binding::ir::Script,
-        &'a crate::command_binding::ir::Statement,
+        &'a tcl_binding::command_binding::ir::Script,
+        &'a tcl_binding::command_binding::ir::Statement,
     ),
 ) {
-    use crate::command_binding::ir::Statement;
+    use tcl_binding::command_binding::ir::Statement;
     visit(script, stmt);
     // Only the body-bearing arms have anything left to do — everything else
     // is a leaf the visit above has already seen.

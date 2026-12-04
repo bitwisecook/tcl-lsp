@@ -135,7 +135,7 @@ fn retained_comment_analysis(source: &str) -> tcl_compiler::analyser::AnalysisRe
         arg_roles: &[(0, ArgRole::Body)],
         ..tcl_registry::CommandSpec::DEFAULT
     });
-    let context = tcl_compiler::environment_ingress::context_for_profile(profile)
+    let context = tcl_model::environment_ingress::context_for_profile(profile)
         .with_command_store(std::sync::Arc::new(registry));
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
     let input = tcl_model::input::ResolvedAnalysisInput::new(
@@ -600,7 +600,7 @@ fn original_recovery_procedure_declarations_keep_all_written_name_forms() {
     let source = "namespace eval source_names {proc SourceOnlyHelper {} {}}\nset unfinished {";
     let registry = registry();
     let config = tcl_lexer::LexerConfig::default();
-    let scan = tcl_compiler::signature_scan::extract_signatures_with_config(
+    let scan = tcl_binding::signature_scan::extract_signatures_with_config(
         source,
         config,
         registry.facts(),
@@ -638,7 +638,7 @@ fn original_recovery_class_spellings_remain_metadata_under_the_complete_file_gat
     let source = format!("{complete}\nset unfinished {{");
     let registry = registry();
     let config = tcl_lexer::LexerConfig::default();
-    let scan = tcl_compiler::signature_scan::extract_signatures_with_config(
+    let scan = tcl_binding::signature_scan::extract_signatures_with_config(
         &source,
         config,
         registry.facts(),

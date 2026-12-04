@@ -424,8 +424,8 @@ draft declared.
 | `rust/tcl-compiler/src/unit_scope.rs` | `CallSiteScanCtx::surface`, `note_surface_var_writes` |
 | `rust/tcl-compiler/src/analyser/state.rs` | `Analyser::command_surface` |
 | `rust/tcl-compiler/src/analyser/types.rs` | `StubCommandDef`, `StubArgDef`, `StubExprDef`, `StubFlags`, `declared_traits`, `declared_side_effects` |
-| `rust/tcl-compiler/src/command_binding.rs` | the module's command table, which binds a declared plain call beside the registry's names |
-| `rust/tcl-compiler/src/dynamic_names.rs` | the computed-name walk, which reads a declared plain call's frame effect |
+| `rust/tcl-binding/src/command_binding.rs` | the module's command table, which binds a declared plain call beside the registry's names |
+| `rust/tcl-binding/src/dynamic_names.rs` | the computed-name walk, which reads a declared plain call's frame effect |
 | `rust/tcl-compiler/src/side_effects.rs` | `classify_side_effects_in` |
 | `rust/tcl-compiler/src/analyser/bounds_checks.rs` | `loop_shape` |
 | `rust/tcl-lsp-core/src/minify.rs` | `find_rename_barriers` |

@@ -122,7 +122,7 @@ pub fn wasm_to_explorer_json_named(
     module: &WasmModule,
     li: &LineIndex,
     source: &str,
-    procedures: &tcl_compiler::command_binding::ir::ProcedureInventory,
+    procedures: &tcl_binding::command_binding::ir::ProcedureInventory,
 ) -> Vec<Value> {
     let mut entries = wasm_to_explorer_json(module, li, source);
     let num_imports = module.imports.len();

@@ -1,0 +1,36 @@
+# tcl-lsp — a language server and toolchain for Tcl
+# Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+[package]
+name = "tcl-ide-assist"
+description = "Protocol-neutral Tcl completion and editor assistance"
+publish.workspace = true
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+tcl-binding = { path = "../tcl-binding" }
+rustc-hash = { workspace = true }
+tcl-cmd-core = { path = "../tcl-cmd-core" }
+tcl-compiler = { path = "../tcl-compiler" }
+tcl-core-types = { path = "../tcl-core-types" }
+tcl-dialect = { path = "../tcl-dialect" }
+tcl-ide-model = { path = "../tcl-ide-model" }
+tcl-ide-names = { path = "../tcl-ide-names" }
+tcl-ide-workspace = { path = "../tcl-ide-workspace" }
+tcl-lexer = { path = "../tcl-lexer" }
+tcl-model = { path = "../tcl-model" }
+tcl-names = { path = "../tcl-names" }
+tcl-native-model = { path = "../tcl-native-model" }
+tcl-regex = { path = "../tcl-regex" }
+tcl-registry = { path = "../tcl-registry" }
+tcl-source = { path = "../tcl-source" }
+tcl-syntax = { path = "../tcl-syntax" }
+
+[lints]
+workspace = true

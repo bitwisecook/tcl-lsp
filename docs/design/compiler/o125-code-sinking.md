@@ -26,7 +26,7 @@ Once the profile enables it, three switches turn it back off:
 The master switch `tclLsp.optimiser.enabled` suppresses O125 with every other
 O-code.  The two setting routes reach the per-code decision in the
 diagnostic policy step (`OptimiserPolicy::disabled`,
-`rust/tcl-lsp-core/src/diagnostic_policy.rs`) and the inline one its
+`rust/tcl-ide-diagnostics/src/diagnostic_policy.rs`) and the inline one its
 directive step; the profile's own disabled set comes from
 `profile_to_disabled`
 (`rust/tcl-compiler/src/optimiser/profiles.rs`).
@@ -376,7 +376,7 @@ prepend can never land without its deletion:
 - `rust/tcl-compiler/src/optimiser/helpers/select.rs` — `select_non_overlapping`
 - `rust/tcl-compiler/src/optimiser/profiles.rs` — profile → disabled-code set
 - `rust/tcl-core-types/src/diag_code.rs` — the `O125` row and its `CodeMotion` category
-- `rust/tcl-lsp-core/src/diagnostic_policy.rs` — `PolicyBuilder` and `apply`
+- `rust/tcl-ide-diagnostics/src/diagnostic_policy.rs` — `PolicyBuilder` and `apply`
   (the per-code and master toggles, `# noqa`)
 - `editors/vscode/package.json` — the ``tclLsp.optimiser.O125`` setting
 - `editors/jetbrains/src/main/kotlin/com/tcllsp/jetbrains/settings/` — the

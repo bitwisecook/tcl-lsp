@@ -18,13 +18,14 @@
 
 //! Conditional source selectors joined to original member declarations.
 
-use crate::analyser::types::{OriginalSourceMethodMetadata, OriginalSourcePropertyMetadata};
-use crate::analyser::{AnalysisResult, ClassDef};
-use crate::command_binding::OriginalSourceCommandTransitionAdvice;
-use crate::command_binding::class_metadata::original_instance_metadata_order_for_inventory;
-use crate::registry_invocation::OriginalSourceDefinitionMemberScriptBody;
-use crate::signature_scan::original_name::SourceDeclarationMetadata;
-use crate::signature_scan::scope::SignatureSourceNameInput;
+use crate::analyser::AnalysisResult;
+use tcl_binding::command_binding::OriginalSourceCommandTransitionAdvice;
+use tcl_binding::command_binding::class_metadata::original_instance_metadata_order_for_inventory;
+use tcl_binding::declarations::ClassDef;
+use tcl_binding::declarations::{OriginalSourceMethodMetadata, OriginalSourcePropertyMetadata};
+use tcl_binding::registry_invocation::OriginalSourceDefinitionMemberScriptBody;
+use tcl_binding::signature_scan::original_name::SourceDeclarationMetadata;
+use tcl_binding::signature_scan::scope::SignatureSourceNameInput;
 use tcl_lexer::{SourceImage, Span};
 use tcl_model::class_members::MemberSide;
 use tcl_names::word::SignatureSourceNameKey;
@@ -60,7 +61,7 @@ pub struct OriginalSourceSelfMethodReference {
     body_method: OriginalSourceMethodMetadata,
     body: OriginalSourceDefinitionMemberScriptBody,
     body_correspondence:
-        crate::registry_invocation::OriginalSourceDefinitionMemberBodyCorrespondence,
+        tcl_binding::registry_invocation::OriginalSourceDefinitionMemberBodyCorrespondence,
     selector: SignatureSourceNameInput,
     selector_span: Span,
     source_schema: OriginalSourceCommandTransitionAdvice,
@@ -201,14 +202,14 @@ fn capture_property(
     source: &str,
     analysis: &AnalysisResult,
     records: &[&SourceDeclarationMetadata<ClassDef>],
-    occupied: &[&crate::signature_scan::scope::SignatureSourceCommand],
+    occupied: &[&tcl_binding::signature_scan::scope::SignatureSourceCommand],
     advice: &OriginalSourceCommandTransitionAdvice,
 ) -> Option<OriginalSourceSelfPropertyReference> {
     let (body, selector_word) = checked_member_source_schema(source, analysis, advice)?;
     let context = analysis.resolved_input.as_ref()?.context_registry();
     let (body_index, body_method, correspondence) =
         original_body_owner(&context, &body, advice, records)?;
-    let body = crate::registry_invocation::OriginalSourceDefinitionMemberBodyCorrespondence::declaration_body(&correspondence).clone();
+    let body = tcl_binding::registry_invocation::OriginalSourceDefinitionMemberBodyCorrespondence::declaration_body(&correspondence).clone();
     let key = SignatureSourceNameKey::from_original_native_word(
         &selector_word,
         tcl_syntax::word_rules::WordValueRules::from_config(&selector_word.config()),
@@ -287,7 +288,7 @@ impl OriginalSourceSelfMethodReference {
     /// Separate conditional catalogue issuer, with its applicability intact.
     #[must_use]
     pub fn catalogue_body(&self) -> &OriginalSourceDefinitionMemberScriptBody {
-        crate::registry_invocation::OriginalSourceDefinitionMemberBodyCorrespondence::catalogue_body(
+        tcl_binding::registry_invocation::OriginalSourceDefinitionMemberBodyCorrespondence::catalogue_body(
             &self.body_correspondence,
         )
     }
@@ -369,14 +370,14 @@ fn capture(
     source: &str,
     analysis: &AnalysisResult,
     records: &[&SourceDeclarationMetadata<ClassDef>],
-    occupied: &[&crate::signature_scan::scope::SignatureSourceCommand],
+    occupied: &[&tcl_binding::signature_scan::scope::SignatureSourceCommand],
     advice: &OriginalSourceCommandTransitionAdvice,
 ) -> Option<Vec<OriginalSourceSelfMethodReference>> {
     let (body, selector_word) = checked_member_source_schema(source, analysis, advice)?;
     let context = analysis.resolved_input.as_ref()?.context_registry();
     let (body_index, body_method, body_correspondence) =
         original_body_owner(&context, &body, advice, records)?;
-    let body = crate::registry_invocation::OriginalSourceDefinitionMemberBodyCorrespondence::declaration_body(&body_correspondence).clone();
+    let body = tcl_binding::registry_invocation::OriginalSourceDefinitionMemberBodyCorrespondence::declaration_body(&body_correspondence).clone();
     let key = SignatureSourceNameKey::from_original_native_word(
         &selector_word,
         tcl_syntax::word_rules::WordValueRules::from_config(&selector_word.config()),
@@ -503,7 +504,7 @@ fn checked_member_source_schema(
     OriginalSourceDefinitionMemberScriptBody,
     tcl_lexer::NativeWord,
 )> {
-    use crate::registry_invocation::source_structure::source_transition_words_from_advice;
+    use tcl_binding::registry_invocation::source_structure::source_transition_words_from_advice;
     let input = analysis.resolved_input.as_ref()?;
     let config = input.lexer_config();
     let image = SourceImage::document(source);
@@ -554,7 +555,7 @@ fn checked_member_source_schema(
         return None;
     }
     let checked =
-        crate::realm::CommandBindingRealm::original_member_reference_source_catalogue_advice(
+        tcl_binding::realm::CommandBindingRealm::original_member_reference_source_catalogue_advice(
             realm,
             input,
             advice.original_words(),
@@ -562,7 +563,7 @@ fn checked_member_source_schema(
     if &checked != advice {
         return None;
     }
-    let crate::registry_invocation::InvocationWordOrigin::Written(written) =
+    let tcl_binding::registry_invocation::InvocationWordOrigin::Written(written) =
         source_words.origins().get(1)?
     else {
         return None;
@@ -582,7 +583,7 @@ fn original_body_owner<'a>(
 ) -> Option<(
     usize,
     &'a OriginalSourceMethodMetadata,
-    crate::registry_invocation::OriginalSourceDefinitionMemberBodyCorrespondence,
+    tcl_binding::registry_invocation::OriginalSourceDefinitionMemberBodyCorrespondence,
 )> {
     let member_region = body
         .original_parent_body()

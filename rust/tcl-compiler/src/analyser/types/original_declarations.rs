@@ -19,10 +19,10 @@
 //! `AnalysisResult` queries over the original declarations it retains: symbols, namespace exports and patterns, vendor source names, procedures and their formals, classes.
 
 use super::AnalysisResult;
-use super::ClassDef;
-use super::DefinedSymbol;
-use super::ProcDef;
-use super::original_configurations::{
+use tcl_binding::declarations::ClassDef;
+use tcl_binding::declarations::DefinedSymbol;
+use tcl_binding::declarations::ProcDef;
+use tcl_binding::declarations::{
     OriginalSourceClassConfiguration, OriginalSourceObjectConfiguration,
 };
 use tcl_lexer::Span;
@@ -33,7 +33,7 @@ impl AnalysisResult {
     /// capability is supplied by this immutable inventory.
     pub fn original_symbol_declarations(
         &self,
-    ) -> impl Iterator<Item = &crate::signature_scan::symbol_name::OriginalSourceSymbolDeclaration>
+    ) -> impl Iterator<Item = &tcl_binding::signature_scan::symbol_name::OriginalSourceSymbolDeclaration>
     {
         self.original_symbol_metadata.iter()
     }
@@ -42,7 +42,8 @@ impl AnalysisResult {
     /// source naming advice, not export completion or live-import receipts.
     pub fn original_namespace_exports(
         &self,
-    ) -> impl Iterator<Item = &crate::signature_scan::original_name::SourceNamespaceExport> {
+    ) -> impl Iterator<Item = &tcl_binding::signature_scan::original_name::SourceNamespaceExport>
+    {
         self.original_namespace_exports.iter()
     }
 
@@ -57,7 +58,8 @@ impl AnalysisResult {
     /// This is source assistance without import completion or namespace lifetime.
     pub fn original_namespace_patterns(
         &self,
-    ) -> impl Iterator<Item = &crate::signature_scan::original_name::SourceNamespacePattern> {
+    ) -> impl Iterator<Item = &tcl_binding::signature_scan::original_name::SourceNamespacePattern>
+    {
         self.original_namespace_patterns.iter()
     }
 
@@ -90,7 +92,8 @@ impl AnalysisResult {
     /// place of these inputs or derive a C/Jim recipe from compatibility.
     pub fn original_vendor_source_names(
         &self,
-    ) -> impl Iterator<Item = &crate::signature_scan::vendor_name::VendorSourceNameOccurrence> {
+    ) -> impl Iterator<Item = &tcl_binding::signature_scan::vendor_name::VendorSourceNameOccurrence>
+    {
         self.original_vendor_source_names
             .values()
             .filter_map(Option::as_ref)
@@ -111,7 +114,7 @@ impl AnalysisResult {
         image: &tcl_lexer::SourceImage,
         config: tcl_lexer::LexerConfig,
         span: tcl_lexer::Span,
-    ) -> Option<&crate::signature_scan::vendor_name::VendorSourceNameOccurrence> {
+    ) -> Option<&tcl_binding::signature_scan::vendor_name::VendorSourceNameOccurrence> {
         self.matches_original_source_image(image, config)
             .then_some(())?;
         let occurrence = self.original_vendor_source_names.get(&span)?.as_ref()?;
@@ -125,7 +128,7 @@ impl AnalysisResult {
     /// supply neither selected cells nor entered frames or runtime name units.
     pub fn original_vendor_variable_advice(
         &self,
-    ) -> impl Iterator<Item = &crate::signature_scan::vendor_variable::VendorSourceVariableAdvice>
+    ) -> impl Iterator<Item = &tcl_binding::signature_scan::vendor_variable::VendorSourceVariableAdvice>
     {
         self.original_vendor_variable_advice.iter()
     }
@@ -138,11 +141,11 @@ impl AnalysisResult {
         image: &tcl_lexer::SourceImage,
         config: tcl_lexer::LexerConfig,
         offset: u32,
-    ) -> Option<&crate::signature_scan::vendor_variable::VendorSourceVariableBody> {
+    ) -> Option<&tcl_binding::signature_scan::vendor_variable::VendorSourceVariableBody> {
         self.matches_original_source_image(image, config)
             .then_some(())?;
         let contains =
-            |body: &&crate::signature_scan::vendor_variable::VendorSourceVariableBody| {
+            |body: &&tcl_binding::signature_scan::vendor_variable::VendorSourceVariableBody| {
                 body.matches_source(image, config) && body.contains_cursor(offset)
             };
         let length = self
@@ -164,7 +167,7 @@ impl AnalysisResult {
     pub fn original_vendor_procedure_declarations(
         &self,
     ) -> impl Iterator<
-        Item = &crate::signature_scan::vendor_name::VendorSourceDeclarationMetadata<ProcDef>,
+        Item = &tcl_binding::signature_scan::vendor_name::VendorSourceDeclarationMetadata<ProcDef>,
     > {
         self.original_vendor_procedure_metadata.iter()
     }
@@ -173,7 +176,7 @@ impl AnalysisResult {
     pub fn original_vendor_class_declarations(
         &self,
     ) -> impl Iterator<
-        Item = &crate::signature_scan::vendor_name::VendorSourceDeclarationMetadata<ClassDef>,
+        Item = &tcl_binding::signature_scan::vendor_name::VendorSourceDeclarationMetadata<ClassDef>,
     > {
         self.original_vendor_class_metadata.iter()
     }
@@ -182,7 +185,9 @@ impl AnalysisResult {
     pub fn original_vendor_symbol_declarations(
         &self,
     ) -> impl Iterator<
-        Item = &crate::signature_scan::vendor_name::VendorSourceDeclarationMetadata<DefinedSymbol>,
+        Item = &tcl_binding::signature_scan::vendor_name::VendorSourceDeclarationMetadata<
+            DefinedSymbol,
+        >,
     > {
         self.original_vendor_symbol_metadata.iter()
     }
@@ -190,8 +195,9 @@ impl AnalysisResult {
     /// Every independently retained original procedure declaration.
     pub fn original_procedure_declarations(
         &self,
-    ) -> impl Iterator<Item = &crate::signature_scan::original_name::SourceDeclarationMetadata<ProcDef>>
-    {
+    ) -> impl Iterator<
+        Item = &tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<ProcDef>,
+    > {
         self.original_procedure_metadata.iter()
     }
 
@@ -200,7 +206,9 @@ impl AnalysisResult {
     /// any row is compared.
     pub(super) fn retains_original_procedure(
         &self,
-        declaration: &crate::signature_scan::original_name::SourceDeclarationMetadata<ProcDef>,
+        declaration: &tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
+            ProcDef,
+        >,
     ) -> bool {
         self.original_procedure_metadata
             .iter()
@@ -214,9 +222,12 @@ impl AnalysisResult {
     #[must_use]
     pub fn original_procedure_formals(
         &self,
-        declaration: &crate::signature_scan::original_name::SourceDeclarationMetadata<ProcDef>,
+        declaration: &tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
+            ProcDef,
+        >,
         registry: tcl_registry::facts::FactView<'_>,
-    ) -> Option<crate::signature_scan::formal_parameters::SignatureSourceFormalParameters> {
+    ) -> Option<tcl_binding::signature_scan::formal_parameters::SignatureSourceFormalParameters>
+    {
         if !self.retains_original_procedure(declaration)
             || !self.matches_original_source_image(
                 declaration.name_input().source_image(),
@@ -236,9 +247,11 @@ impl AnalysisResult {
     #[must_use]
     pub fn conditional_native_procedure_formal_name_sources(
         &self,
-        declaration: &crate::signature_scan::original_name::SourceDeclarationMetadata<ProcDef>,
+        declaration: &tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
+            ProcDef,
+        >,
         registry: tcl_registry::facts::FactView<'_>,
-    ) -> Option<Vec<crate::signature_scan::formal_parameters::OriginalSourceFormalName>> {
+    ) -> Option<Vec<tcl_binding::signature_scan::formal_parameters::OriginalSourceFormalName>> {
         if !self
             .original_procedure_metadata
             .iter()
@@ -255,7 +268,7 @@ impl AnalysisResult {
         if !realm.matches_resolved_analysis_input(input) {
             return None;
         }
-        let name = crate::signature_scan::scope::SignatureSourceNameInput::OriginalWord(
+        let name = tcl_binding::signature_scan::scope::SignatureSourceNameInput::OriginalWord(
             declaration.name_input().clone(),
         );
         realm
@@ -273,9 +286,11 @@ impl AnalysisResult {
     #[must_use]
     pub fn original_procedure_formal_name_sources(
         &self,
-        declaration: &crate::signature_scan::original_name::SourceDeclarationMetadata<ProcDef>,
+        declaration: &tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
+            ProcDef,
+        >,
         registry: tcl_registry::facts::FactView<'_>,
-    ) -> Option<Vec<crate::signature_scan::formal_parameters::OriginalSourceFormalName>> {
+    ) -> Option<Vec<tcl_binding::signature_scan::formal_parameters::OriginalSourceFormalName>> {
         if !self.retains_original_procedure(declaration)
             || !self.matches_original_source_image(
                 declaration.name_input().source_image(),
@@ -303,8 +318,9 @@ impl AnalysisResult {
     /// Every independently retained original class declaration.
     pub fn original_class_declarations(
         &self,
-    ) -> impl Iterator<Item = &crate::signature_scan::original_name::SourceDeclarationMetadata<ClassDef>>
-    {
+    ) -> impl Iterator<
+        Item = &tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<ClassDef>,
+    > {
         self.original_class_metadata.iter()
     }
 
@@ -330,10 +346,10 @@ impl AnalysisResult {
     #[must_use]
     pub fn procedures_for_original_name<'a>(
         &'a self,
-        input: &crate::signature_scan::scope::SignatureSourceNameInput,
+        input: &tcl_binding::signature_scan::scope::SignatureSourceNameInput,
         namespace: &tcl_names::namespace::SignatureNamespaceScope,
     ) -> Vec<&'a ProcDef> {
-        let Some(lookup) = crate::signature_scan::scope::SignatureSourceLookup::from_input(
+        let Some(lookup) = tcl_binding::signature_scan::scope::SignatureSourceLookup::from_input(
             namespace.clone(),
             input,
         ) else {

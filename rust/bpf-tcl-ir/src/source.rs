@@ -18,9 +18,9 @@
 
 //! BPF-profile-pinned Tcl source lowering.
 
-use tcl_compiler::command_binding::SourceBpfModuleBinding;
-use tcl_compiler::command_binding::ir::IfClause;
-use tcl_compiler::command_binding::ir::{Module, Script, Statement};
+use tcl_binding::command_binding::SourceBpfModuleBinding;
+use tcl_binding::command_binding::ir::IfClause;
+use tcl_binding::command_binding::ir::{Module, Script, Statement};
 use tcl_compiler::lowering::{lower_to_ir_with_dialect, source_nesting_limit};
 use tcl_compiler::parse_expr_for_profile;
 use tcl_ir::rebase::rebase_script;
@@ -40,7 +40,7 @@ pub struct OriginalBpfSource {
     region: Span,
     purpose: tcl_lexer::SourceSegmentationPurpose,
     registry: Option<tcl_registry::RegistrySnapshot>,
-    module_context: Option<tcl_compiler::command_binding::ir::SourceBpfModuleContext>,
+    module_context: Option<tcl_binding::command_binding::ir::SourceBpfModuleContext>,
 }
 
 impl OriginalBpfSource {
@@ -66,7 +66,7 @@ impl OriginalBpfSource {
     fn from_body(
         word: &NativeWord,
         registry: Option<tcl_registry::RegistrySnapshot>,
-        module_context: Option<tcl_compiler::command_binding::ir::SourceBpfModuleContext>,
+        module_context: Option<tcl_binding::command_binding::ir::SourceBpfModuleContext>,
     ) -> Option<Self> {
         let value = tcl_syntax::word_rules::original_static_word_source_bytes(word)?;
         let region = word.content_span().ok()?;
@@ -91,7 +91,7 @@ impl OriginalBpfSource {
 
     fn command_words(
         &self,
-        tokens: Option<&tcl_compiler::command_binding::ir::CommandTokens>,
+        tokens: Option<&tcl_binding::command_binding::ir::CommandTokens>,
         args: &[String],
     ) -> Option<Vec<NativeWord>> {
         tokens?.original_configured_command_words(
@@ -105,7 +105,7 @@ impl OriginalBpfSource {
 
     pub(crate) fn argument(
         &self,
-        tokens: Option<&tcl_compiler::command_binding::ir::CommandTokens>,
+        tokens: Option<&tcl_binding::command_binding::ir::CommandTokens>,
         args: &[String],
         index: usize,
     ) -> Option<NativeWord> {
@@ -247,7 +247,7 @@ impl OriginalBpfSource {
     /// This is Unicode source data, independent of affine script-body geometry.
     pub(crate) fn scalar(
         &self,
-        tokens: Option<&tcl_compiler::command_binding::ir::CommandTokens>,
+        tokens: Option<&tcl_binding::command_binding::ir::CommandTokens>,
         args: &[String],
         index: usize,
     ) -> Option<String> {
@@ -260,7 +260,7 @@ impl OriginalBpfSource {
 
     pub(crate) fn body(
         &self,
-        tokens: Option<&tcl_compiler::command_binding::ir::CommandTokens>,
+        tokens: Option<&tcl_binding::command_binding::ir::CommandTokens>,
         args: &[String],
         index: usize,
     ) -> Option<Self> {
@@ -350,7 +350,7 @@ pub(crate) fn selected_head<'a>(
 
 fn selected_tokens(
     statement: &Statement,
-) -> Result<(&[String], &tcl_compiler::command_binding::ir::CommandTokens), crate::diag::BpfError> {
+) -> Result<(&[String], &tcl_binding::command_binding::ir::CommandTokens), crate::diag::BpfError> {
     match statement {
         Statement::Call {
             args,
@@ -490,7 +490,7 @@ pub(crate) fn synthetic_operation_call(
             format!("Registry has no BPF operation {operation:?}"),
         )
     })?;
-    let tokens = tcl_compiler::command_binding::ir::CommandTokens::generated_bpf_operation(
+    let tokens = tcl_binding::command_binding::ir::CommandTokens::generated_bpf_operation(
         operation,
         &args,
         span,
@@ -671,15 +671,15 @@ fn original_literal<'a>(
 /// Keep their syntax and spans, never import those execution permissions into
 /// a BPF-derived control region.
 fn discard_execution_proofs(script: &mut Script) {
-    tcl_compiler::command_binding::ir::for_each_script_mut(script, &mut |script| {
+    tcl_binding::command_binding::ir::for_each_script_mut(script, &mut |script| {
         script.namespace_context = None;
         script.executed_source = None;
         script.facts.implicit_math_invocations.clear();
         script.facts.expression_preparations.clear();
         script.command_binding_sites =
-            tcl_compiler::command_binding::ir::CommandBindingSites::default();
+            tcl_binding::command_binding::ir::CommandBindingSites::default();
         script.procedure_binding_requirements =
-            tcl_compiler::command_binding::ir::ProcedureBindingRequirements::default();
+            tcl_binding::command_binding::ir::ProcedureBindingRequirements::default();
         script.facts.native_compilation_failure = None;
         script.facts.native_compilation_admission = None;
         for statement in &mut script.statements {

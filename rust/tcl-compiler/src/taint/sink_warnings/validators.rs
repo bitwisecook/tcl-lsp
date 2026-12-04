@@ -48,7 +48,7 @@ impl<'a> ValidatorGuards<'a> {
             for successor in block
                 .terminator
                 .iter()
-                .flat_map(crate::command_binding::cfg::Terminator::successors)
+                .flat_map(tcl_binding::command_binding::cfg::Terminator::successors)
             {
                 predecessors.entry(successor).or_default().push(id);
             }
@@ -77,7 +77,7 @@ impl<'a> ValidatorGuards<'a> {
         let mut current = Some(block);
         while let Some(at) = current {
             if let Some([guard]) = self.predecessors.get(&at).map(Vec::as_slice)
-                && let Some(crate::command_binding::cfg::Terminator::Branch {
+                && let Some(tcl_binding::command_binding::cfg::Terminator::Branch {
                     condition,
                     true_target,
                     false_target,
@@ -131,7 +131,7 @@ impl<'a> ValidatorGuards<'a> {
         shadowed: &HashSet<String, impl std::hash::BuildHasher>,
     ) -> Option<TaintColour> {
         let (command, args) =
-            crate::value_shapes::parse_command_substitution_with_config(text, self.config)?;
+            tcl_binding::word_subst::parse_command_substitution_with_config(text, self.config)?;
         if shadowed.contains(tcl_syntax::naming::without_leading_colons(&command)) {
             return None;
         }

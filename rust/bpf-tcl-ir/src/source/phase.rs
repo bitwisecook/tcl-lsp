@@ -20,9 +20,9 @@
 
 use std::rc::Rc;
 
-use tcl_compiler::command_binding::cfg::Function;
-use tcl_compiler::command_binding::ir::SourceBpfModuleContext;
-use tcl_compiler::command_binding::ir::{Module, Script, Statement};
+use tcl_binding::command_binding::cfg::Function;
+use tcl_binding::command_binding::ir::SourceBpfModuleContext;
+use tcl_binding::command_binding::ir::{Module, Script, Statement};
 use tcl_lexer::LexerConfig;
 use tcl_lexer::Span;
 use tcl_registry::{CommandRegistry, RegistrySnapshot};
@@ -55,7 +55,7 @@ pub(crate) struct BpfPreparedFunction {
     registry: RegistrySnapshot,
     config: LexerConfig,
     _context: Rc<SourceBpfModuleContext>,
-    _effects: tcl_compiler::command_binding::ir::SourceBpfClosedEffects,
+    _effects: tcl_binding::command_binding::ir::SourceBpfClosedEffects,
 }
 
 impl BpfPreparedFunction {

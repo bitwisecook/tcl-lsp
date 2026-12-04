@@ -45,7 +45,7 @@
 
 use std::collections::HashMap;
 
-use tcl_compiler::command_binding::ir::{IfClause, Script, Statement, SwitchArm, TryHandler};
+use tcl_binding::command_binding::ir::{IfClause, Script, Statement, SwitchArm, TryHandler};
 use tcl_compiler::expr_ast::ExprNode;
 use tcl_source::limits::MAX_EXPR_NODE_DEPTH;
 
@@ -460,7 +460,7 @@ fn rewrite_binding_scope(stmt: &Statement, rename: &Rename<'_>) -> Statement {
             span: *span,
             iterators: iterators
                 .iter()
-                .map(|it| tcl_compiler::command_binding::ir::ForeachIterator {
+                .map(|it| tcl_binding::command_binding::ir::ForeachIterator {
                     vars: it.vars.iter().map(|v| rename_local(v, rename)).collect(),
                     // A brace-quoted value word substitutes nothing, so a
                     // `$v` inside it is literal text and must survive

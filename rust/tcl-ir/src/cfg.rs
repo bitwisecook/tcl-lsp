@@ -428,7 +428,7 @@ pub struct Function<F: Facts> {
     /// The commands the document declares as plain calls, with the frame
     /// effect each declaration states ([`crate::DeclaredFrameEffects`]),
     /// as the module's command table holds them: the per-function
-    /// computed-name walk (`tcl_compiler::dynamic_names`) reads a call's frame
+    /// computed-name walk (`tcl_binding::dynamic_names`) reads a call's frame
     /// effect here where the catalogue holds no command of that name. Empty
     /// for a CFG built without a module's command table.
     pub declared_frame_effects: std::sync::Arc<crate::DeclaredFrameEffects>,

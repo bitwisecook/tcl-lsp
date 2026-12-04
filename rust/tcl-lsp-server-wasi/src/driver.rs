@@ -126,10 +126,12 @@ use futures::channel::mpsc;
 use futures::sink::SinkExt as _;
 use tcl_lsp_server::analysis_cooperation::AnalysisCooperation;
 use tcl_lsp_server::rt;
-use tcl_lsp_server::service::{inject_type_hierarchy_provider, normalise_request_uris};
+use tcl_lsp_server::service::jsonrpc::{Request, Response};
+use tcl_lsp_server::service::{
+    ClientSocket, LanguageServer, LspService, inject_type_hierarchy_provider,
+    normalise_request_uris,
+};
 use tower::Service as _;
-use tower_lsp_server::jsonrpc::{Request, Response};
-use tower_lsp_server::{ClientSocket, LspService};
 
 use crate::framing::{Decoder, encode};
 use crate::wasi_poll::{self, Readiness};
@@ -245,9 +247,8 @@ pub struct Driver<S> {
     /// Client replies to the server's own requests, on their way to the
     /// socket's response sink.
     ///
-    /// A channel rather than the sink itself: `tower-lsp-server` 0.23 does not
-    /// export `ResponseSink`'s type, so it cannot be named in a struct field,
-    /// and routing through a task is the shape the outbound side already uses.
+    /// The socket keeps the sink type private. A relay task owns the sink
+    /// and forwards replies from this channel.
     responses: mpsc::UnboundedSender<Response>,
     /// Everything bound for the client, from both the response side and the
     /// server-request side, already serialised. One queue means one writer,
@@ -274,7 +275,7 @@ pub struct Driver<S> {
 
 impl<S> Driver<S>
 where
-    S: tower_lsp_server::LanguageServer,
+    S: LanguageServer,
 {
     /// Wire a service and its client socket to stdio.
     pub fn new(service: LspService<S>, socket: ClientSocket) -> Self {
@@ -720,38 +721,33 @@ fn log(message: &str) {
 mod cooperation_tests {
     use super::*;
     use futures::FutureExt as _;
+    use ls_types::{
+        Hover, HoverContents, HoverParams, InitializeParams, InitializeResult, MarkedString,
+    };
     use tcl_lsp_server::analysis_cooperation::TransportProgress;
+    use tcl_lsp_server::service::jsonrpc;
 
     struct WaitingServer {
         owner: Arc<AnalysisCooperation>,
         entered: Arc<tokio::sync::Notify>,
     }
-    impl tower_lsp_server::LanguageServer for WaitingServer {
-        async fn initialize(
-            &self,
-            _: tower_lsp_server::ls_types::InitializeParams,
-        ) -> tower_lsp_server::jsonrpc::Result<tower_lsp_server::ls_types::InitializeResult>
-        {
+    impl LanguageServer for WaitingServer {
+        async fn initialize(&self, _: InitializeParams) -> jsonrpc::Result<InitializeResult> {
             Ok(Default::default())
         }
-        async fn shutdown(&self) -> tower_lsp_server::jsonrpc::Result<()> {
+        async fn shutdown(&self) -> jsonrpc::Result<()> {
             Ok(())
         }
-        async fn hover(
-            &self,
-            _: tower_lsp_server::ls_types::HoverParams,
-        ) -> tower_lsp_server::jsonrpc::Result<Option<tower_lsp_server::ls_types::Hover>> {
+        async fn hover(&self, _: HoverParams) -> jsonrpc::Result<Option<Hover>> {
             let ticket = self.owner.ticket();
             self.entered.notify_one();
             if self.owner.wait_after(ticket).await == TransportProgress::Stopped {
                 return std::future::pending().await;
             }
-            Ok(Some(tower_lsp_server::ls_types::Hover {
-                contents: tower_lsp_server::ls_types::HoverContents::Scalar(
-                    tower_lsp_server::ls_types::MarkedString::String(
-                        "prior request completed".to_owned(),
-                    ),
-                ),
+            Ok(Some(Hover {
+                contents: HoverContents::Scalar(MarkedString::String(
+                    "prior request completed".to_owned(),
+                )),
                 range: None,
             }))
         }

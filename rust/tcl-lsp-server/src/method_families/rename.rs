@@ -26,7 +26,7 @@ use super::family::{DefinerSpans, family_spans_in_document};
 use super::{ConsumerTarget, FamilyClasses, FamilySpanScan};
 use std::str::FromStr;
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_lsp_core::{rename as core_rename, rename_safety as core_rename_safety};
+use tcl_ide_edit::{rename as core_rename, rename_safety as core_rename_safety};
 use tower_lsp_server::ls_types::{Position, TextEdit, Uri};
 
 impl Backend {
@@ -114,7 +114,7 @@ impl Backend {
         };
         let plan = self
             .consumer_scan_plan(
-                tcl_lsp_core::profile_for_dialect(&doc.dialect),
+                tcl_registry::model::ingress::profile_for_dialect(&doc.dialect),
                 ConsumerTarget {
                     seed_class: &seed_class,
                     method: &method,
@@ -149,12 +149,12 @@ impl Backend {
                 .analyse_with_workspace_classes(
                     &parsed,
                     &target_doc.text,
-                    tcl_lsp_core::profile_for_dialect(&target_doc.dialect),
+                    tcl_registry::model::ingress::profile_for_dialect(&target_doc.dialect),
                 )
                 .await?;
             if let Some(refusal) = core_rename_safety::method_rename_hazard(
                 &target_doc.text,
-                tcl_lsp_core::profile_for_dialect(&target_doc.dialect),
+                tcl_registry::model::ingress::profile_for_dialect(&target_doc.dialect),
                 &target_analysis,
                 core_rename_safety::MethodRenameTarget {
                     family: &family,
@@ -205,7 +205,7 @@ impl Backend {
             std::collections::HashMap::new();
         let family = self
             .method_family_by_document(
-                tcl_lsp_core::profile_for_dialect(dialect),
+                tcl_registry::model::ingress::profile_for_dialect(dialect),
                 seed_class,
                 method,
                 is_classmethod,
@@ -242,7 +242,7 @@ impl Backend {
                         // Resolved once: the profile is a pure function of
                         // `dialect`, so re-resolving it per class only repeats
                         // the lookup.
-                        profile: tcl_lsp_core::profile_for_dialect(&dialect),
+                        profile: tcl_registry::model::ingress::profile_for_dialect(&dialect),
                         analysis: &analysis,
                         method: &method_owned,
                         is_classmethod,
@@ -277,7 +277,7 @@ impl Backend {
             .consumer_method_site_ranges(
                 current_uri,
                 &current_doc.text,
-                tcl_lsp_core::profile_for_dialect(dialect),
+                tcl_registry::model::ingress::profile_for_dialect(dialect),
                 ConsumerTarget {
                     seed_class,
                     method,

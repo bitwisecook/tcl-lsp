@@ -20,7 +20,8 @@ up to the binaries, and is enforced by cargo's own dependency graph.
 | `tcl-values` | The value kernel: the SCCP constant lattice (`LatticeValue`, `ConstValue`), the compile-time expression evaluator over `tcl-expr`'s walker with its `FoldPolicy`, the analysis-services evaluation (`evaluate_expression`) and the lexical variable-reference projections (`CellPlace`, `variable_word_place`). A client's native evidence crosses it as a type parameter. Depends on `tcl-source`, `tcl-names`, the foundation owners, `tcl-native-model`, `tcl-runtime-api` and the registry core; never on the compiler. |
 | `tcl-model` | The analysis vocabulary, with no algorithms: the result lattices (`BoundedSet`, the completion-code lattice and completion obligations). Depends on `tcl-core-types` and the registry core, and may name `tcl-source`, `tcl-names` and `tcl-values`; never the compiler. |
 | `tcl-ir` | The IR and CFG data types (`Module`, `Script`, `CommandTokens`, `Statement`, `Procedure`, `CfgModule`, `BasicBlock`, the procedure and method inventories) and their span rebasing, generic over a `Facts` carrier that names the per-command, script, function, module, method and variable-context records an analysis attaches. Builds no IR. Depends on `tcl-model`, `tcl-source`, `tcl-names`, the foundation owners, `tcl-native-model`, `tcl-runtime-api` and the registry core; never the compiler. |
-| `tcl-compiler` | Tcl pipeline — lowering into `tcl-ir`'s types with its binding facts (`command_binding::{ir, cfg}` name them at the compiler's receipts), CFG construction, SSA, passes, optimiser, compiler-internal analyses (taint, var-escape, interprocedural), and the stateless helpers the emitter and constant folding share (`codegen_helpers`). The `test-support` feature exposes test fixtures to `tcl-codegen`'s tests only. |
+| `tcl-binding` | Command and variable binding over `tcl-ir`'s types: the binding walk and its reports (`command_binding`, whose `ir`, `cfg` and `ir_facts` name the IR at binding's receipts), the registry invocation adapter and the source-structure queries over a finished report (`registry_invocation`), realms, signature scans, variable resolution and its proofs, the analyser's declaration records (`declarations`) and the IR helpers. Builds no IR and runs no pass. Depends on `tcl-ir`, `tcl-model`, `tcl-values`, `tcl-source`, `tcl-names`, the foundation owners and the registry core; never the compiler. |
+| `tcl-compiler` | Tcl pipeline — lowering into `tcl-ir`'s types with binding's facts (`tcl_binding::command_binding::{ir, cfg}`), CFG construction, SSA, passes, optimiser, compiler-internal analyses (taint, var-escape, interprocedural), and the stateless helpers the emitter and constant folding share (`codegen_helpers`). The `test-support` feature exposes test fixtures to `tcl-codegen`'s tests only. |
 | `tcl-codegen` | The back end over `tcl-compiler`: bytecode emitter (`codegen`), WASM emitter, reference-body inlining (`inlining`) and the bytecode compile service (`compile_service`). It depends on `tcl-compiler` and nothing in `tcl-compiler` depends on it, so analysis-only consumers build without it. Its `tests` drive `tcl-compiler` internals through the emitters. The `#[doc(hidden)] pub` items `tcl-compiler` exposes exist for this crate's emitters only; every other consumer asks the shared naming and semantic owners ([name-handling.md](name-handling.md) § *Choose the semantic owner*, [shared-utility-contracts-rust.md](shared-utility-contracts-rust.md)), never those internals. |
 | `tcl-native-model` | The interpreter model the engines and the registry's compile recipes share: `InvocationDialect`, the execution policies an invocation is selected under, and the `native_*` protocols, tables and recipes that model C Tcl and Jim internals. Depends only on foundation owners, with no registry or compiler edge. |
 | `tcl-registry` | Command / dialect registry (per-command specs, arity, subcommands, arg-roles) + canonical dialect detection. |
@@ -29,11 +30,13 @@ up to the binaries, and is enforced by cargo's own dependency graph.
 | `tcl-engine-api`, `tcl-engine-tclvm`, `tcl-engine-wasm`, `tcl-cshim` | The engine-neutral Tcl extension interface, the `tcl-vm` engine behind it, the runtime compiled to `wasm32` as an engine under wasmtime (with the C extensions built for it), and the C Tcl extension shim over it. |
 | `tcl-host-c-abi` | Safe native thread numeric-environment access and explicitly loaded, digest-checked Tcl 8.4 integer updater over the host C ABI. Depends on `tcl-platform`, libc and SHA-256; contains the reviewed errno/conversion/dynamic-library unsafe boundary. |
 | `tcl-source-store` | Closed-file access, file URI projection and script decoding for loaders and tools. |
+| `tcl-ide-model` | Editor position and edit geometry, and wire session identities shared by IDE features. |
 | `tcl-spectcl`, `tcl-spec-hooks`, `tcl-spec-studio` | SpecTcl runtime pack support (`.tclspec` loader, pack discovery, compiled-pack cache, registry insertion), the sandboxed hook host, and the spec-studio field schema / draft model / renderers behind the web UI. |
 | `tcl-regex` | Tcl regex engine port. |
 | `tcl-bigip`, `tcl-bigip-io`, `tcl-bigip-query`, `tcl-f5mku`, `bigip-report-gen` | F5 BIG-IP object model + config parser, config I/O, the `f5 query` DSL engine, the `f5mku` SecureVault envelope, and the standalone HTML estate report generator. |
 | `tcl-irules`, `f5-xc`, `tcl-diagram` | iRules metadata + analysis, the iRules → F5 Distributed Cloud translator, and the LSP-independent structural / control-flow diagram extractor. |
-| `tcl-lsp-core`, `tcl-lsp-db` | Pure LSP feature providers (folding, symbols, diagnostics projection, …) + the LSP-side doc/registry DB. |
+| `tcl-ide-*` | Protocol-neutral editor features, workspace inventories and adapters for vendor extensions. |
+| `tcl-lsp-db` | Incremental LSP analysis, source publications and retained display queries. |
 | `tcl-lsp-server` | Native LSP server binary (`tcl-lsp-server`), on `tower-lsp-server` 0.23. |
 | `tcl-cli`, `tcl-cli-support` | The unified `tcl` CLI binary + shared CLI plumbing. |
 | `f5-cli` | The `f5-query` CLI binary (F5 BIG-IP tooling). |
@@ -81,7 +84,7 @@ dependency graph (a crate can only use what it declares in
    `cargo tree -i tcl-bytecode -e normal`.
 3. **The compiler stack stays below the analyser-and-up stack.**
    `tcl-lexer`, `tcl-syntax`, `tcl-compiler`, `tcl-codegen` and
-   `tcl-registry` do not depend on `tcl-lsp-core`, `tcl-lsp-server`, or the
+   `tcl-registry` do not depend on `tcl-ide-*`, `tcl-lsp-server`, or the
    CLI/MCP crates. `tcl-codegen` sits above `tcl-compiler`: a new emitter
    need goes into `tcl-codegen`, and anything `tcl-compiler` itself needs
    from it (as constant folding needs the list/format folds) moves down into
@@ -103,15 +106,14 @@ dependency graph (a crate can only use what it declares in
    re-exports what moved at its old paths. A selector that reads specs or
    the registry's word view stays in the registry, under the same module
    name. Neither reaches into a compiler or analysis crate.
-4. **LSP feature logic lives in `tcl-lsp-core`; transport lives in
-   `tcl-lsp-server`.**  Feature providers are pure and reusable; the
-   server crate owns the `tower-lsp-server` wiring and the `ServerCapabilities`
-   advertised during `initialize`.
+4. **The `tcl-ide-*` crates own editor features.** Entry points supply current
+   analysis inputs. The server crate owns the `tower-lsp-server` wiring and
+   advertises `ServerCapabilities` during `initialize`.
 
    `tcl-source-store` supplies closed-file access, URI projection and script
    decoding to the LSP stack and the SpecTcl loader. The loader retains pack
-   notice geometry from `tcl-source`. LSP core selects code actions from
-   that geometry and its current document analysis.
+   notice geometry from `tcl-source`. `tcl-ide-edit` selects code actions from
+   that geometry and the host’s current document analysis.
 
 5. **Developer tools sit above the compiler, beside the server.**
    `tcl-cli`, `f5-cli`, `tcl-explorer`, `tcl-pkg`, `tcl-debugger`,
@@ -141,9 +143,9 @@ export with no Git revision supplied returns `null` for `sourceRevision`.
 - New parsing / analysis passes must expose stable, reusable facts.  Put
   them in the crate that matches what the code does, not where the caller
   lives (registry facts → `tcl-registry`; compiler passes →
-  `tcl-compiler`; LSP feature glue → `tcl-lsp-core`).
+  `tcl-compiler`; editor feature logic → the owning `tcl-ide-*` crate).
 - Editor- or transport-specific adaptation belongs in `tcl-lsp-server`
-  (or the editor package), not in `tcl-lsp-core` or `tcl-compiler`.
+  or the editor package.
 - A new developer command (CLI verb, codemod, debugger) belongs in the
   relevant tooling crate.  A brand-new binary gets its own crate with a
   `[[bin]]` and is added to `[workspace] members`.

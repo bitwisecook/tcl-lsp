@@ -19,7 +19,7 @@
 //! Analysis coverage for exact installed and original declaration bodies.
 
 use super::{IrulesExecutionContext, Lowerer, Procedure};
-use crate::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 
 impl Lowerer<'_> {
     pub(super) fn retain_installed_procedure_body_units(&mut self) {
@@ -110,7 +110,7 @@ impl Lowerer<'_> {
 
     fn retain_original_logical_bodies(
         &mut self,
-        cards: Vec<std::sync::Arc<crate::command_binding::OriginalLogicalProcedureBody>>,
+        cards: Vec<std::sync::Arc<tcl_binding::command_binding::OriginalLogicalProcedureBody>>,
     ) {
         for card in cards {
             let already_retained = self
@@ -131,7 +131,7 @@ impl Lowerer<'_> {
 
     fn retain_original_native_bodies(
         &mut self,
-        cards: Vec<std::sync::Arc<crate::command_binding::OriginalNativeProcedureBody>>,
+        cards: Vec<std::sync::Arc<tcl_binding::command_binding::OriginalNativeProcedureBody>>,
     ) {
         for card in cards {
             let already_retained =
@@ -152,7 +152,7 @@ impl Lowerer<'_> {
 
     fn retain_original_native_body(
         &mut self,
-        card: &std::sync::Arc<crate::command_binding::OriginalNativeProcedureBody>,
+        card: &std::sync::Arc<tcl_binding::command_binding::OriginalNativeProcedureBody>,
     ) {
         let Some(input) = self.module.source_metadata_input.as_ref() else {
             return;
@@ -212,7 +212,7 @@ impl Lowerer<'_> {
             qualified_name: label,
             publication: None,
             declaration_site: Some(card.site().clone()),
-            body_kind: crate::command_binding::ir::ProcedureBodyKind::OriginalDeclaration,
+            body_kind: tcl_binding::command_binding::ir::ProcedureBodyKind::OriginalDeclaration,
             params: card.parameters().iter().map(|p| p.name.clone()).collect(),
             span: tcl_lexer::Span::new(card.site().offset, span.end()),
             body,
@@ -230,7 +230,7 @@ impl Lowerer<'_> {
 
     fn retain_original_logical_body(
         &mut self,
-        card: &std::sync::Arc<crate::command_binding::OriginalLogicalProcedureBody>,
+        card: &std::sync::Arc<tcl_binding::command_binding::OriginalLogicalProcedureBody>,
     ) {
         let Some(input) = self.module.source_metadata_input.as_ref() else {
             return;
@@ -287,7 +287,7 @@ impl Lowerer<'_> {
             qualified_name: label,
             publication: None,
             declaration_site: Some(card.site().clone()),
-            body_kind: crate::command_binding::ir::ProcedureBodyKind::OriginalDeclaration,
+            body_kind: tcl_binding::command_binding::ir::ProcedureBodyKind::OriginalDeclaration,
             params: card.parameters().iter().map(|p| p.name.clone()).collect(),
             span,
             body,
@@ -305,7 +305,7 @@ impl Lowerer<'_> {
 
     fn retain_installed_body(
         &mut self,
-        installed: crate::command_binding::SourceInstalledProcedureBody,
+        installed: tcl_binding::command_binding::SourceInstalledProcedureBody,
         original_declaration: bool,
     ) {
         let body =
@@ -334,9 +334,9 @@ impl Lowerer<'_> {
             publication: None,
             declaration_site: Some(installed.allocation.site.clone()),
             body_kind: if original_declaration {
-                crate::command_binding::ir::ProcedureBodyKind::OriginalDeclaration
+                tcl_binding::command_binding::ir::ProcedureBodyKind::OriginalDeclaration
             } else {
-                crate::command_binding::ir::ProcedureBodyKind::Installed
+                tcl_binding::command_binding::ir::ProcedureBodyKind::Installed
             },
             params: installed
                 .parameters

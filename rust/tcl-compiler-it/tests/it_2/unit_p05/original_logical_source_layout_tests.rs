@@ -31,10 +31,10 @@ use tcl_model::input::ResolvedAnalysisInput;
 // p05-parent-use
 // p05-parent-use
 // p05-parent-use
-use tcl_compiler::command_binding::*;
+use tcl_binding::command_binding::*;
 // p05-parent-use
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
-use tcl_compiler::registry_invocation::InvocationMetadataContext;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::registry_invocation::InvocationMetadataContext;
 // p05-parent-use
 // p05-parent-use
 // p05-parent-use
@@ -61,7 +61,7 @@ fn input() -> ResolvedAnalysisInput {
 fn original(
     source: &str,
     input: &ResolvedAnalysisInput,
-) -> tcl_compiler::command_binding::ir::CommandTokens {
+) -> tcl_binding::command_binding::ir::CommandTokens {
     let image = tcl_lexer::SourceImage::document(source);
     let config = input.lexer_config();
     let bindings = SourceCommandBindings::analyse_image_in_frame_with_options(
@@ -77,7 +77,7 @@ fn original(
             .unwrap()
             .pop()
             .unwrap();
-    let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
+    let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
         &image.source_map(),
         config,
         &segment,
@@ -115,7 +115,7 @@ fn original_logical_reached_roles_keep_full_metadata_and_selected_availability()
     let tokens = original("puts {[dict size DATA]}", &input);
     let current = InvocationMetadataContext::for_analysis_input(registry.facts(), &input).unwrap();
     assert!(
-        tcl_compiler::registry_invocation::original_logical_operation_invocation_with_metadata_context(
+        tcl_binding::registry_invocation::original_logical_operation_invocation_with_metadata_context(
             registry.facts(), current, &tokens,
         )
         .is_some()
@@ -131,7 +131,7 @@ fn original_logical_reached_roles_keep_full_metadata_and_selected_availability()
     let changed =
         InvocationMetadataContext::for_analysis_input(registry.facts(), &changed).unwrap();
     assert!(
-        tcl_compiler::registry_invocation::original_logical_operation_invocation_with_metadata_context(
+        tcl_binding::registry_invocation::original_logical_operation_invocation_with_metadata_context(
             registry.facts(), changed, &tokens,
         )
         .is_none()
@@ -175,7 +175,7 @@ fn original_native_unknown_frame_cannot_borrow_logical_source_layout() {
             native_entry: Some(&entry),
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
             metadata_context:
-                tcl_compiler::registry_invocation::InvocationMetadataInput::SuppliedSource(Some(
+                tcl_binding::registry_invocation::InvocationMetadataInput::SuppliedSource(Some(
                     &input,
                 )),
             ..Default::default()
@@ -187,7 +187,7 @@ fn original_native_unknown_frame_cannot_borrow_logical_source_layout() {
             .unwrap()
             .pop()
             .unwrap();
-    let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
+    let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
         &image.source_map(),
         config,
         &segment,

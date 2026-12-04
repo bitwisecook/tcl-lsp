@@ -82,7 +82,7 @@ async fn closed_diag_badge_cap_spares_reopened_documents() {
     );
     // Queued while closed, then reopened before the cap pushed it out.
     backend.record_closed_diag_badge(&reopened).await;
-    backend.documents.lock("test").await.insert(
+    backend.session.documents.lock("test").await.insert(
         reopened.clone(),
         DocumentState::new("set x 1\n".to_owned(), "tcl8.6".to_owned()),
     );
@@ -109,16 +109,21 @@ async fn superseded_closed_run_does_not_publish() {
 
     let diag = vec![tower_lsp_server::ls_types::Diagnostic::default()];
     let ctx = |generation: u64| DeliveryCtx {
-        sidecar_revision: backend.fresh_analysis_cache.lock().unwrap().revision(),
+        sidecar_revision: backend
+            .session
+            .fresh_analysis_cache
+            .lock()
+            .unwrap()
+            .revision(),
         inputs_epoch: Some(backend.diag_inputs_epoch()),
         configuration_epoch: backend.diag_inputs_epoch(),
         source_inputs_epoch: Arc::clone(&backend.diag_inputs_epoch),
-        source_inputs_gate: Arc::clone(&backend.analyser_inputs_gate),
+        source_inputs_gate: Arc::clone(&backend.session.database.analyser_inputs_gate),
         diagnostic_pass: None,
-        client: &backend.client,
+        client: backend.session.client.as_ref(),
         diagnostic_publisher: &backend.diagnostic_publisher,
-        documents: &backend.documents,
-        store: &backend.store,
+        documents: &backend.session.documents,
+        store: &backend.session.store,
         diag_slots: &backend.diag_slots,
         pull_diag_cache: &backend.pull_diag_cache,
         closed_diag_gen: &backend.closed_diag_gen,

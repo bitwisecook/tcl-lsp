@@ -12,7 +12,7 @@ separate is the point of this design:
 
 | Question | Owner | File |
 |---|---|---|
-| What does `spawn` / `sleep` / `spawn_blocking` mean here? | the runtime seam | `rust/tcl-lsp-server/src/rt.rs` |
+| What does `spawn` / `sleep` / `spawn_blocking` mean here? | the runtime seam | `rust/tcl-lsp-session/src/rt.rs` |
 | How does a message get in and out? | the transport | `main.rs`, `tcl-lsp-server-wasm`, `tcl-lsp-server-wasi` |
 
 A handler body calls `crate::rt::spawn` and never learns which arm it got. A

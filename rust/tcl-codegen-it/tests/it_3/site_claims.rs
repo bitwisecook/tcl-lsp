@@ -22,7 +22,7 @@ use tcl_runtime_api::{CommandBindingIdentity, PackFactStamp, SiteClaim};
 
 use crate::body_identity::fixture_id;
 
-use tcl_compiler::site_claims::*;
+use tcl_binding::site_claims::*;
 use tcl_registry::CommandSpec;
 use tcl_registry::hooks::InlineCodegenHookId;
 

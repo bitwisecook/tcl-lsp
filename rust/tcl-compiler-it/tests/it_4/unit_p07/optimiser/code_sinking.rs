@@ -252,7 +252,7 @@ fn dynamic_name_write_suppresses_sink() {
 /// A computed command head (`$cmd $x`) lowers to a
 /// `Statement::Barrier` whose retained words reference `$x`, and it
 /// deliberately raises no dynamic-name flag (see
-/// [`tcl_compiler::dynamic_names`]), so only the later-use scan protects it:
+/// [`tcl_binding::dynamic_names`]), so only the later-use scan protects it:
 /// treating the barrier as a use keeps `set x 1` from being sunk into
 /// the branch (with `flag` false, `f 0 puts` would then read an unset
 /// `x`).

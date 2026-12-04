@@ -414,18 +414,6 @@ fn argv_with_word_spans_is_identity() {
 }
 
 #[test]
-fn parse_param_list_reexport_works() {
-    let params = parse_param_list(
-        "a b {c default}",
-        tcl_syntax::word_rules::WordValueRules::TCL,
-    );
-    assert_eq!(params.len(), 3);
-    assert_eq!(params[0].name, "a");
-    assert_eq!(params[2].name, "c");
-    assert!(params[2].has_default);
-}
-
-#[test]
 fn scan_stub_command_names_extracts_inline_stubs() {
     let src = "\
 # tcl-lsp: stubs-begin

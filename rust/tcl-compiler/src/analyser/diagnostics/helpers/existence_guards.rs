@@ -18,9 +18,9 @@
 
 //! The cells a branch condition guards (`info exists` and its kin) and the names a condition's own substitutions write.
 
-use crate::command_binding::cfg::BlockId;
-use crate::command_binding::ir_facts::CommandTokensBinding;
-use crate::variable_bindings::FunctionSourceTokens;
+use tcl_binding::command_binding::cfg::BlockId;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::variable_bindings::FunctionSourceTokens;
 
 /// Exact cell guarded by a condition and its dominated successor region.
 pub(in super::super) type ExistenceGuard = (tcl_names::variable::VariableCellKey, BlockId);
@@ -35,7 +35,7 @@ pub(in super::super) fn collect_existence_guards(
     registry: tcl_registry::facts::FactView<'_>,
     config: tcl_lexer::LexerConfig,
 ) -> Vec<ExistenceGuard> {
-    use crate::command_binding::cfg::Terminator;
+    use tcl_binding::command_binding::cfg::Terminator;
     let mut guards = Vec::new();
     let Some(metadata) = fu.invocation_metadata_context(registry) else {
         return guards;
@@ -61,7 +61,7 @@ pub(in super::super) fn collect_existence_guards(
                     )
                     .source_tokens()?;
                     let (query, context) =
-                        crate::existence_query::in_expr_for_diagnostics_at_with_metadata_context(
+                        tcl_binding::existence_query::in_expr_for_diagnostics_at_with_metadata_context(
                             condition,
                             base,
                             tokens,
@@ -69,10 +69,10 @@ pub(in super::super) fn collect_existence_guards(
                             config,
                             Some(metadata),
                         )?;
-                    let place = crate::var_resolve::resolve_literal_place(
+                    let place = tcl_binding::var_resolve::resolve_literal_place(
                         &query.var, &context, false, registry,
                     );
-                    Some((query, crate::var_resolve::canonical_place_key(&place)?))
+                    Some((query, tcl_binding::var_resolve::canonical_place_key(&place)?))
                 })
             } else {
                 fu.cfg
@@ -80,10 +80,12 @@ pub(in super::super) fn collect_existence_guards(
                     .filter(|tokens| {
                         tokens.source_binding().and_then(|binding| {
                             binding.original_source_advice_purpose(tokens, metadata, registry)
-                        }) == Some(crate::command_binding::OriginalInvocationSourcePurpose::Logical)
+                        }) == Some(
+                            tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical,
+                        )
                     })
                     .and_then(|_| {
-                        crate::existence_query::in_expr_with_metadata_context(
+                        tcl_binding::existence_query::in_expr_with_metadata_context(
                             condition,
                             registry,
                             config,
@@ -119,7 +121,7 @@ pub(in super::super) fn original_condition_read_is_guarded(
     cell: &tcl_names::variable::VariableCellKey,
     registry: tcl_registry::facts::FactView<'_>,
 ) -> bool {
-    let Some(crate::command_binding::cfg::Terminator::Branch {
+    let Some(tcl_binding::command_binding::cfg::Terminator::Branch {
         condition,
         condition_base: Some(base),
         ..
@@ -138,7 +140,7 @@ pub(in super::super) fn original_condition_read_is_guarded(
         config: fu.source_lexer_config(),
         policy: tcl_values::expr::FoldPolicy::from_registry(registry),
         trusted: &|_| false,
-        existence: crate::existence_query::QueryReading::for_cfg(
+        existence: tcl_binding::existence_query::QueryReading::for_cfg(
             &fu.cfg,
             registry,
             fu.source_lexer_config(),
@@ -196,7 +198,7 @@ pub(in super::super) fn collect_condition_writes(
 ) -> ConditionWrites {
     let mut out = ConditionWrites::default();
     for (&block_id, block) in &fu.cfg.blocks {
-        let Some(crate::command_binding::cfg::Terminator::Branch {
+        let Some(tcl_binding::command_binding::cfg::Terminator::Branch {
             condition,
             true_target,
             ..
@@ -205,7 +207,7 @@ pub(in super::super) fn collect_condition_writes(
             continue;
         };
         for statement in &block.statements {
-            let crate::command_binding::ir::Statement::Call {
+            let tcl_binding::command_binding::ir::Statement::Call {
                 defs,
                 tokens: Some(tokens),
                 ..
@@ -213,7 +215,9 @@ pub(in super::super) fn collect_condition_writes(
             else {
                 continue;
             };
-            if tokens.synthetic != Some(crate::command_binding::ir::SyntheticMarker::Condition) {
+            if tokens.synthetic
+                != Some(tcl_binding::command_binding::ir::SyntheticMarker::Condition)
+            {
                 continue;
             }
             for name in defs {

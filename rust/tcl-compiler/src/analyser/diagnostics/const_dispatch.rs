@@ -47,9 +47,9 @@ use std::collections::HashMap;
 use std::collections::HashSet;
 
 use crate::analyser::state::{Analyser, ConstDispatchSite};
-use crate::command_binding::SourceCommandReference;
-use crate::signature_scan::types::SignatureCommandInvocation;
 use crate::value_provenance::{ValueContributor, const_contributors};
+use tcl_binding::command_binding::SourceCommandReference;
+use tcl_binding::signature_scan::types::SignatureCommandInvocation;
 
 /// Select the actual first list value for an expanded command prefix.
 /// The native list owner parses under the selected grammar. A source span is
@@ -160,7 +160,7 @@ fn settle_one_site(
             let mut invocation =
                 SignatureCommandInvocation::written(contributor.value.clone(), span, None);
             invocation.lookup =
-                crate::signature_scan::types::SignatureCommandLookup::DeferredReference;
+                tcl_binding::signature_scan::types::SignatureCommandLookup::DeferredReference;
             invocation.retain_reference(reference);
             settled.push(invocation);
         }

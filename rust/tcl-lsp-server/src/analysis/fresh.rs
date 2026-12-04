@@ -19,14 +19,15 @@
 //! Analyses run outside the query database: the seed, the driver and their currency checks.
 
 use super::super::configuration::ResourceAnalyserInputs;
-use super::super::documents::{
-    DocumentPathAdmission, DocumentSourceResult, DocumentSourceUnavailable,
-};
-use super::super::{Backend, analysis_cooperation, fresh_analysis_cache, vfs};
-use super::FreshAnalysisSeed;
+use super::super::documents::{DocumentSourceResult, DocumentSourceUnavailable};
+use super::super::{Backend, analysis_cooperation, vfs};
+use crate::FreshAnalysisSeed;
 use std::collections::HashSet;
 use std::sync::Arc;
 use tcl_compiler::analyser::Analyser;
+use tcl_lsp_documents::path_admission::DocumentPathAdmission;
+use tcl_lsp_session::analyser_inputs::StandaloneAnalyserInputs;
+use tcl_lsp_session::fresh_analysis_cache;
 use tower_lsp_server::ls_types::Uri;
 
 pub(in super::super) struct FreshAnalysisDriver {
@@ -111,16 +112,16 @@ impl FreshAnalysisDriver {
         self: Box<Self>,
         text: &str,
         dialect: &str,
-        control: tcl_compiler::analysis_control::AnalysisControl,
+        control: tcl_model::analysis_control::AnalysisControl,
     ) -> Result<
         DocumentSourceResult<FreshAnalysisSeed>,
-        tcl_compiler::analysis_control::AnalysisInterrupted,
+        tcl_model::analysis_control::AnalysisInterrupted,
     > {
         if let Err(error) = self
             .path_admission
             .check_current(self.source_store.as_ref())
         {
-            return Ok(Err(error));
+            return Ok(Err(error.into()));
         }
         let text = tcl_lexer::normalise_lone_cr(text);
         let Self {
@@ -133,7 +134,7 @@ impl FreshAnalysisDriver {
         } = *self;
         let analysis = analyser.try_analyse_owned(&text, dialect, None, control)?;
         if let Err(error) = path_admission.check_current(source_store.as_ref()) {
-            return Ok(Err(error));
+            return Ok(Err(error.into()));
         }
         Ok(Ok(FreshAnalysisSeed {
             path_admission,
@@ -164,6 +165,7 @@ impl Backend {
     ) -> DocumentSourceResult<Arc<tcl_compiler::analyser::AnalysisResult>> {
         let admission = self.document_path_admission(uri).await?;
         let sidecar_revision = self
+            .session
             .fresh_analysis_cache
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
@@ -183,14 +185,15 @@ impl Backend {
                     uri: uri.clone(),
                 });
             }
-            admission.check_for(uri, self.store.as_ref())?;
+            admission.check_for(uri, self.session.store.as_ref())?;
             let mut driver = self.fresh_analysis_driver(admission).await;
             if let Ok(input) = driver.analyser.prepare_analysis_input(&dialect) {
-                let generation = self.class_factory_generation.read().await;
+                let generation = self.session.workspace.class_factory_generation.read().await;
                 if epoch == driver.analyser_inputs_epoch
                     && self.diag_inputs_epoch() == driver.analyser_inputs_epoch
                     && *generation == driver.class_factory_generation
                     && self
+                        .session
                         .fresh_analysis_cache
                         .lock()
                         .unwrap_or_else(std::sync::PoisonError::into_inner)
@@ -202,7 +205,9 @@ impl Backend {
                         &driver.analyser,
                     )
                 {
-                    driver.path_admission.check_for(uri, self.store.as_ref())?;
+                    driver
+                        .path_admission
+                        .check_for(uri, self.session.store.as_ref())?;
                     return Ok(cached);
                 }
             }
@@ -232,11 +237,7 @@ impl Backend {
         dialect: String,
     ) -> DocumentSourceResult<FreshAnalysisSeed> {
         loop {
-            let sidecar_revision = self
-                .fresh_analysis_cache
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner)
-                .revision();
+            let sidecar_revision = self.session.sidecar_revision();
             let path_admission = self.document_path_admission(uri).await?;
             let mut driver = self.fresh_analysis_driver(path_admission).await;
             let resolved_input = driver.analyser.prepare_analysis_input(&dialect).ok();
@@ -253,7 +254,8 @@ impl Backend {
                 resolved_input,
             };
             let cached = key.resolved_input.as_ref().and_then(|_| {
-                self.fresh_analysis_cache
+                self.session
+                    .fresh_analysis_cache
                     .lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner)
                     .get(uri, &key)
@@ -261,7 +263,8 @@ impl Backend {
             let reused = cached.is_some();
             let seed = if let Some(mut seed) = cached {
                 seed.path_admission = Arc::clone(&key.path_admission);
-                seed.path_admission.check_current(self.store.as_ref())?;
+                seed.path_admission
+                    .check_current(self.session.store.as_ref())?;
                 seed
             } else {
                 let original_uri = uri.clone();
@@ -293,12 +296,15 @@ impl Backend {
                         .map_err(|_| DocumentSourceUnavailable::Worker { uri: original_uri })??
                 }
             };
-            seed.path_admission.check_for(uri, self.store.as_ref())?;
+            seed.path_admission
+                .check_for(uri, self.session.store.as_ref())?;
             if !self.fresh_index_generation_is_current(&seed).await {
                 continue;
             }
-            seed.path_admission.check_for(uri, self.store.as_ref())?;
+            seed.path_admission
+                .check_for(uri, self.session.store.as_ref())?;
             let mut cache = self
+                .session
                 .fresh_analysis_cache
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -334,11 +340,11 @@ impl Backend {
             resource,
         ) = loop {
             let analyser_inputs_epoch = self.diag_inputs_epoch();
-            let config = self.resolved_db_config(uri).await;
+            let config = self.session.database.resolved_db_config(uri).await;
             let (class_factory_generation, workspace_class_factories) =
                 self.published_class_factories_for_fresh_analysis().await;
             let (disabled, na_mode, extra, pack_key, resource) = {
-                let db = self.db.lock().await;
+                let db = self.session.database.db.lock().await;
                 (
                     config
                         .disabled_diagnostics(&*db)
@@ -370,8 +376,8 @@ impl Backend {
         };
         let file_path = path_admission.analyser_path().map(str::to_owned);
         let (workspace_declared_commands, workspace_source_modules) = {
-            let db = self.db.lock().await;
-            let db_files = self.db_files.lock().await;
+            let db = self.session.database.db.lock().await;
+            let db_files = self.session.database.db_files.lock().await;
             db_files.get(uri).map_or((None, None), |file| {
                 (
                     file.workspace_declared_commands(&*db).clone(),
@@ -390,12 +396,19 @@ impl Backend {
         };
         let driver = FreshAnalysisDriver {
             path_admission,
-            source_store: Arc::clone(&self.store),
-            analyser: Self::configured_analyser(disabled, na_mode, extra, pack_key, resource)
-                .with_workspace_class_factories(workspace_class_factories)
-                .with_workspace_declared_commands(workspace_declared_commands)
-                .with_workspace_source_modules(workspace_source_modules)
-                .with_file_path(file_path),
+            source_store: Arc::clone(&self.session.store),
+            analyser: StandaloneAnalyserInputs {
+                disabled,
+                mode: na_mode,
+                extra_commands: extra,
+                pack_key,
+                resource,
+            }
+            .into_analyser()
+            .with_workspace_class_factories(workspace_class_factories)
+            .with_workspace_declared_commands(workspace_declared_commands)
+            .with_workspace_source_modules(workspace_source_modules)
+            .with_file_path(file_path),
             analyser_inputs_epoch,
             class_factory_generation,
             inputs,
@@ -407,7 +420,7 @@ impl Backend {
         &self,
         seed: &FreshAnalysisSeed,
     ) -> bool {
-        let generation = self.class_factory_generation.read().await;
+        let generation = self.session.workspace.class_factory_generation.read().await;
         self.diag_inputs_epoch() == seed.analyser_inputs_epoch
             && *generation == seed.class_factory_generation
     }

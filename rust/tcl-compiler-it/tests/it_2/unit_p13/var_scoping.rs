@@ -19,7 +19,7 @@
 //! Moved from `tcl-compiler/src/var_scoping.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::var_scoping::*;
+use tcl_binding::var_scoping::*;
 
 fn v(items: &[&str]) -> Vec<String> {
     items.iter().map(|s| (*s).to_string()).collect()

@@ -60,7 +60,7 @@ impl OriginalSourceRegionWork {
 
     fn retain_completion(
         &self,
-        outcome: tcl_compiler::command_binding::OriginalSourceConditionalOutcome,
+        outcome: tcl_binding::command_binding::OriginalSourceConditionalOutcome,
         additional: &[Arc<PublishedOriginalSourceView>],
     ) -> OriginalSourceViewCompletion {
         let mut dependencies = self.completion_dependencies.clone();
@@ -201,7 +201,7 @@ impl Backend {
         &self,
         parent: Arc<PublishedOriginalSourceView>,
         child_prefix: Arc<PublishedOriginalSourceView>,
-        load: Arc<tcl_compiler::registry_invocation::source_structure::OriginalProjectSourceLoad>,
+        load: Arc<tcl_binding::registry_invocation::source_structure::OriginalProjectSourceLoad>,
         completed_child: Option<&OriginalSourceViewCompletion>,
     ) -> DocumentSourceResult<OriginalSourceViewAttempt<OriginalSourceRegionWork>> {
         let outcome = if let Some(completed) = completed_child {

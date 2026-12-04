@@ -30,9 +30,9 @@ use super::{
     Arc, Backend, ReadonlySourceDocument, WorkspaceSymbolFreshInput, WorkspaceSymbolSourceAnalysis,
 };
 use std::collections::{HashMap, HashSet};
+use tcl_binding::command_binding::OriginalSourcePointEntry;
+use tcl_binding::registry_invocation::source_structure::OriginalProjectSourceCurrentCut;
 use tcl_compiler::auto_path_eval::FoldedPathConstants;
-use tcl_compiler::command_binding::OriginalSourcePointEntry;
-use tcl_compiler::registry_invocation::source_structure::OriginalProjectSourceCurrentCut;
 use tower_lsp_server::ls_types::Uri;
 
 mod call_hierarchy;
@@ -72,8 +72,8 @@ struct ConditionalRegionSourceView {
     parent: Arc<PublishedOriginalSourceView>,
     child_prefix: Arc<PublishedOriginalSourceView>,
     completion_dependencies: Vec<Arc<PublishedOriginalSourceView>>,
-    chain: Arc<tcl_compiler::command_binding::OriginalSourceConditionalRegionSet>,
-    region: tcl_compiler::command_binding::OriginalSourceConditionalRegion,
+    chain: Arc<tcl_binding::command_binding::OriginalSourceConditionalRegionSet>,
+    region: tcl_binding::command_binding::OriginalSourceConditionalRegion,
 }
 
 #[derive(Clone)]
@@ -148,14 +148,14 @@ enum SourceViewPublicationMode {
 #[derive(Clone)]
 struct OriginalSourceViewCompletion {
     prefix: Arc<PublishedOriginalSourceView>,
-    outcome: tcl_compiler::command_binding::OriginalSourceConditionalOutcome,
+    outcome: tcl_binding::command_binding::OriginalSourceConditionalOutcome,
     dependencies: Vec<Arc<PublishedOriginalSourceView>>,
 }
 
 struct OriginalSourceRegionWork {
     parent: Arc<PublishedOriginalSourceView>,
     child_prefix: Arc<PublishedOriginalSourceView>,
-    chain: Arc<tcl_compiler::command_binding::OriginalSourceConditionalRegionSet>,
+    chain: Arc<tcl_binding::command_binding::OriginalSourceConditionalRegionSet>,
     views: Vec<Arc<PublishedOriginalSourceView>>,
     completion_dependencies: Vec<Arc<PublishedOriginalSourceView>>,
 }
@@ -165,19 +165,19 @@ struct OriginalSourceRegionWork {
 #[derive(Clone)]
 struct OriginalSourceViewDebt {
     owner: Arc<PublishedOriginalSourceView>,
-    edge: tcl_lsp_core::workspace_index::WorkspaceSource,
+    edge: tcl_ide_workspace::workspace_index::WorkspaceSource,
 }
 
 #[derive(Clone)]
 struct OriginalSourceViewEdges {
-    edges: Vec<tcl_lsp_core::workspace_index::WorkspaceSource>,
+    edges: Vec<tcl_ide_workspace::workspace_index::WorkspaceSource>,
     replayed: Vec<OriginalSourceViewDebt>,
 }
 
 struct OriginalSourceViewAssociation {
     target: Uri,
     owner: Arc<PublishedOriginalSourceView>,
-    edge: tcl_lsp_core::workspace_index::WorkspaceSource,
+    edge: tcl_ide_workspace::workspace_index::WorkspaceSource,
 }
 
 struct OriginalSourceViewWorkState {
@@ -195,7 +195,7 @@ enum OriginalSourceViewFrontierStep {
     NoCut,
     Pending,
     RetryCapture,
-    Cut(Box<tcl_lsp_core::workspace_index::WorkspaceSource>),
+    Cut(Box<tcl_ide_workspace::workspace_index::WorkspaceSource>),
 }
 
 enum SourceViewWork {
@@ -203,7 +203,7 @@ enum SourceViewWork {
     AfterChild {
         parent: Arc<PublishedOriginalSourceView>,
         child: Arc<PublishedOriginalSourceView>,
-        load: Arc<tcl_compiler::registry_invocation::source_structure::OriginalProjectSourceLoad>,
+        load: Arc<tcl_binding::registry_invocation::source_structure::OriginalProjectSourceLoad>,
     },
     AfterRegion {
         work: OriginalSourceRegionWork,

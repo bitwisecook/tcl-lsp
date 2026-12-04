@@ -20,8 +20,8 @@
 //! A reporting label selects an issued original body, never a callable,
 //! entered frame, inlining permission or executable replacement.
 
-use tcl_compiler::command_binding::ir::{Module, Procedure, ProcedureId};
-use tcl_compiler::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::command_binding::ir::{Module, Procedure, ProcedureId};
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 
 pub fn original_body_for_analysis<'a>(
     module: &'a Module,

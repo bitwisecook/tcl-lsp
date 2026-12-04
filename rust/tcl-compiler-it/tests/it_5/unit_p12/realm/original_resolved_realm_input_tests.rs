@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use std::sync::Arc;
-use tcl_compiler::realm::*;
+use tcl_binding::realm::*;
 use tcl_model::input::ResolvedAnalysisInput;
 
 /// A public realm producer under a complete resolved input.

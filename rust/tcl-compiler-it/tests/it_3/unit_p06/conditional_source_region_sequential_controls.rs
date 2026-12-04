@@ -15,7 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use tcl_compiler::registry_invocation::source_structure::original_project_source_load_at;
+use tcl_binding::registry_invocation::source_structure::original_project_source_load_at;
 
 #[test]
 fn sequential_tail_returns_to_the_same_original_prefix_without_reanalysis() {

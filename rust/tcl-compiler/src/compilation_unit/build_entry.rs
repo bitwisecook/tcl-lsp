@@ -32,18 +32,18 @@ impl CompilationUnit {
     pub(crate) fn from_branch_folding_fixture(source: &str, fu: FunctionUnit) -> Self {
         CompilationUnit {
             source: source.into(),
-            ir_module: crate::command_binding::ir::Module {
-                facts: crate::command_binding::ir_facts::ModuleFacts::default(),
+            ir_module: tcl_binding::command_binding::ir::Module {
+                facts: tcl_binding::command_binding::ir_facts::ModuleFacts::default(),
                 source_metadata_input: None,
                 // dialect-drift-ok: a #[cfg(test)] fixture constructor
                 lexer_config: tcl_lexer::LexerConfig::default(),
                 installed_procedure_body_units: std::collections::BTreeMap::default(),
                 carried_installed_lowerings:
-                    crate::command_binding::ir::CarriedInstalledLowerings::default(),
+                    tcl_binding::command_binding::ir::CarriedInstalledLowerings::default(),
                 original_declaration_body_units: std::collections::BTreeMap::default(),
                 declared_frame_bodies: std::collections::BTreeMap::default(),
                 irules_event_bodies: HashMap::new(),
-                top_level_kind: crate::command_binding::ir::TopLevelKind::Script,
+                top_level_kind: tcl_binding::command_binding::ir::TopLevelKind::Script,
                 top_level_evaluation: tcl_runtime_api::CommandEvaluation::Compiled,
                 source: tcl_lexer::SourceImage::default(),
                 native_namespace: None,
@@ -53,16 +53,16 @@ impl CompilationUnit {
                 dialect_profile: None,
                 registry_snapshot: None,
                 plain_command_dispatch: false,
-                top_level: crate::command_binding::ir::Script::new(),
-                procedure_ids: crate::command_binding::ir::ProcedureIdIssuer::default(),
-                procedures: crate::command_binding::ir::ProcedureInventory::default(),
-                methods: crate::command_binding::ir::MethodInventory::default(),
-                body_units: crate::command_binding::ir::ProcedureInventory::default(),
+                top_level: tcl_binding::command_binding::ir::Script::new(),
+                procedure_ids: tcl_binding::command_binding::ir::ProcedureIdIssuer::default(),
+                procedures: tcl_binding::command_binding::ir::ProcedureInventory::default(),
+                methods: tcl_binding::command_binding::ir::MethodInventory::default(),
+                body_units: tcl_binding::command_binding::ir::ProcedureInventory::default(),
                 lambda_body_units: std::collections::BTreeSet::new(),
                 redefined_procedures: std::collections::HashSet::new(),
                 redefined_methods: HashMap::new(),
                 oo_unanalysed_classes: std::collections::HashSet::new(),
-                oo_evidence: crate::command_binding::ir::OoDefinitionEvidence::default(),
+                oo_evidence: tcl_binding::command_binding::ir::OoDefinitionEvidence::default(),
                 class_relations: Vec::new(),
                 namespace_imports: Vec::new(),
                 namespace_exports: Vec::new(),
@@ -70,16 +70,16 @@ impl CompilationUnit {
                 has_dynamic_trace: false,
                 traced_variables: std::collections::BTreeSet::new(),
                 has_dynamic_variable_trace: false,
-                deferred_writes: crate::command_binding::ir::DeferredWrites::default(),
-                reference_bodies: crate::command_binding::ir::ReferenceBodies::default(),
+                deferred_writes: tcl_binding::command_binding::ir::DeferredWrites::default(),
+                reference_bodies: tcl_binding::command_binding::ir::ReferenceBodies::default(),
                 declared_frame_effects: std::collections::BTreeMap::new(),
             },
-            cfg_module: crate::command_binding::cfg::CfgModule {
+            cfg_module: tcl_binding::command_binding::cfg::CfgModule {
                 top_level: fu.cfg.clone(),
                 procedures: HashMap::new(),
                 declared_frame_procedures: HashMap::new(),
             },
-            command_mutations: crate::command_binding::ModuleCommandMutations::default(),
+            command_mutations: tcl_binding::command_binding::ModuleCommandMutations::default(),
             source_class_facts: None,
             top_level: fu,
             procedures: HashMap::new(),
@@ -201,7 +201,7 @@ impl CompilationUnit {
         // `resolve_known` promotion), everything else its same-named
         // catalogue profile, unknown names the permissive fallback.
         let effective_dialect =
-            crate::environment_ingress::resolve_environment(dialect).unit_profile();
+            tcl_model::environment_ingress::resolve_environment(dialect).unit_profile();
         Self::build_with(
             source,
             UnitBuildOptions {
@@ -306,7 +306,7 @@ impl CompilationUnit {
         options: UnitBuildOptions<'_>,
         cache: &mut ProcLatticeCache<'_>,
         body_cache: &BodyLoweringCache<'_>,
-        entry: Option<&crate::command_binding::SourceAnalysisEntry>,
+        entry: Option<&tcl_binding::command_binding::SourceAnalysisEntry>,
         input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Self {
         Self::build_with_retained_entry(
@@ -329,7 +329,7 @@ impl CompilationUnit {
         cache: &mut ProcLatticeCache<'_>,
         body_cache: &BodyLoweringCache<'_>,
         source_body_cache: &crate::lowering::SourceBodySyntaxCache<'_>,
-        entry: Option<&crate::command_binding::SourceAnalysisEntry>,
+        entry: Option<&tcl_binding::command_binding::SourceAnalysisEntry>,
         input: Option<&tcl_model::input::ResolvedAnalysisInput>,
     ) -> Self {
         Self::build_with_retained_entry_and_source_syntax(
@@ -361,7 +361,7 @@ impl CompilationUnit {
             &crate::lowering::SourceBodySyntaxCache<'_>,
             Option<&super::ModuleLoweringCache<'_>>,
         ),
-        entry: Option<&crate::command_binding::SourceAnalysisEntry>,
+        entry: Option<&tcl_binding::command_binding::SourceAnalysisEntry>,
         input: Option<&tcl_model::input::ResolvedAnalysisInput>,
     ) -> Self {
         let fresh = if entry.is_none() && input.is_none() {
@@ -401,7 +401,7 @@ impl CompilationUnit {
             &crate::lowering::SourceBodySyntaxCache<'_>,
             Option<&super::ModuleLoweringCache<'_>>,
         ),
-        entry: Option<&crate::command_binding::SourceAnalysisEntry>,
+        entry: Option<&tcl_binding::command_binding::SourceAnalysisEntry>,
         (input, settings): (
             &tcl_model::input::ResolvedAnalysisInput,
             &Arc<tcl_model::input::OriginalAnalyserSourceSettings>,
@@ -428,7 +428,7 @@ impl CompilationUnit {
     pub fn build_with_source_entry(
         source: &str,
         options: UnitBuildOptions<'_>,
-        entry: &crate::command_binding::SourceAnalysisEntry,
+        entry: &tcl_binding::command_binding::SourceAnalysisEntry,
     ) -> Self {
         Self::build_with_entry(source, options, None, None, Some(entry), None)
     }
@@ -479,7 +479,7 @@ impl CompilationUnit {
         }
         let input =
             tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context, options.config);
-        crate::registry_invocation::InvocationMetadataContext::for_source_input(
+        tcl_binding::registry_invocation::InvocationMetadataContext::for_source_input(
             options.registry,
             &input,
             options.config,
@@ -494,7 +494,7 @@ impl CompilationUnit {
     pub fn build_with_context_registry(
         source: &str,
         options: UnitBuildOptions<'_>,
-        entry: Option<&crate::command_binding::SourceAnalysisEntry>,
+        entry: Option<&tcl_binding::command_binding::SourceAnalysisEntry>,
         context: std::sync::Arc<tcl_registry::model::ContextRegistry>,
     ) -> Self {
         Self::build_with_entry(source, options, None, None, entry, Some(context))
@@ -503,12 +503,12 @@ impl CompilationUnit {
     /// Build using the caller's complete source input and independent entry.
     /// With no supplied entry, matching Logical and hosted inputs retain their
     /// source advice and Native inputs start from a fresh interpreter
-    /// ([`crate::command_binding::SourceAnalysisEntry::for_supplied_source`]).
+    /// ([`tcl_binding::command_binding::SourceAnalysisEntry::for_supplied_source`]).
     #[must_use]
     pub fn build_with_analysis_input(
         source: &str,
         options: UnitBuildOptions<'_>,
-        entry: Option<&crate::command_binding::SourceAnalysisEntry>,
+        entry: Option<&tcl_binding::command_binding::SourceAnalysisEntry>,
         input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Self {
         Self::build_with_retained_entry(source, options, None, None, entry, None, Some(input))
@@ -521,7 +521,7 @@ impl CompilationUnit {
     pub fn build_with_analysis_input_and_source_settings(
         source: &str,
         options: UnitBuildOptions<'_>,
-        entry: Option<&crate::command_binding::SourceAnalysisEntry>,
+        entry: Option<&tcl_binding::command_binding::SourceAnalysisEntry>,
         input: &tcl_model::input::ResolvedAnalysisInput,
         settings: &Arc<tcl_model::input::OriginalAnalyserSourceSettings>,
     ) -> Self {
@@ -577,7 +577,7 @@ impl CompilationUnit {
         options: UnitBuildOptions<'_>,
         cache: Option<&mut ProcLatticeCache<'_>>,
         body_cache: Option<&BodyLoweringCache<'_>>,
-        entry: Option<&crate::command_binding::SourceAnalysisEntry>,
+        entry: Option<&tcl_binding::command_binding::SourceAnalysisEntry>,
         context: Option<std::sync::Arc<tcl_registry::model::ContextRegistry>>,
     ) -> Self {
         Self::build_with_retained_entry(source, options, cache, body_cache, entry, context, None)
@@ -588,7 +588,7 @@ impl CompilationUnit {
         options: UnitBuildOptions<'_>,
         cache: Option<&mut ProcLatticeCache<'_>>,
         body_cache: Option<&BodyLoweringCache<'_>>,
-        entry: Option<&crate::command_binding::SourceAnalysisEntry>,
+        entry: Option<&tcl_binding::command_binding::SourceAnalysisEntry>,
         context: Option<std::sync::Arc<tcl_registry::model::ContextRegistry>>,
         input: Option<&tcl_model::input::ResolvedAnalysisInput>,
     ) -> Self {

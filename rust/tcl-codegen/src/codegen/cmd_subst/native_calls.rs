@@ -20,8 +20,8 @@
 
 use super::super::helpers::parse_subst_template;
 use super::super::{CodegenCtx, Op, Operand, bytecode_imm};
-use tcl_compiler::command_binding::ir::CommandTokens;
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::hooks::InlineCodegenHookId;
 use tcl_source::words::WordExpr;
 
@@ -182,7 +182,7 @@ impl CodegenCtx<'_> {
             return false;
         };
         if tokens.facts.source_binding.is_none() {
-            let dialect = tcl_compiler::environment_ingress::authoring_invocation_dialect(
+            let dialect = tcl_model::environment_ingress::authoring_invocation_dialect(
                 self.registry,
                 self.dialect,
                 self.lexer_config(),
@@ -190,7 +190,7 @@ impl CodegenCtx<'_> {
             let Some((
                 _,
                 tcl_registry::native_compilation::NativeCompilationSelection::Inline { .. },
-            )) = tcl_compiler::registry_invocation::native_compilation_syntax(
+            )) = tcl_binding::registry_invocation::native_compilation_syntax(
                 self.registry,
                 tokens,
                 dialect,
@@ -285,7 +285,7 @@ impl CodegenCtx<'_> {
             return false;
         }
         let Some(tokens) = tokens else { return false };
-        let Some(plan) = tcl_compiler::registry_invocation::native_procedure_noop_plan(tokens)
+        let Some(plan) = tcl_binding::registry_invocation::native_procedure_noop_plan(tokens)
         else {
             return false;
         };
@@ -337,7 +337,7 @@ impl CodegenCtx<'_> {
         let Some(protocol) = binding.compiler_source_protocol() else {
             return false;
         };
-        let Some(originals) = tcl_compiler::registry_invocation::original_native_compiler_words(
+        let Some(originals) = tcl_binding::registry_invocation::original_native_compiler_words(
             image,
             originals,
             offset,
@@ -375,7 +375,7 @@ impl CodegenCtx<'_> {
         }
         let selection_end = if let Some(required) = &named.compiler_prerequisite {
             self.retain_entry_named_compiler_prerequisite(required);
-            let Some(source) = tcl_compiler::registry_invocation::native_compiler_replay_source(
+            let Some(source) = tcl_binding::registry_invocation::native_compiler_replay_source(
                 tokens,
                 &named.compilation_site,
             ) else {
@@ -384,7 +384,7 @@ impl CodegenCtx<'_> {
             let end = self.emit_native_compiler_selection(
                 &source,
                 &tokens.source_binding().unwrap().lookup_namespace,
-                tcl_compiler::registry_invocation::compiled_namespace_context(tokens),
+                tcl_binding::registry_invocation::compiled_namespace_context(tokens),
                 tcl_runtime_api::native_compilation::NativeCompilerSelectionPrerequisite::from_command_registration(
                     std::sync::Arc::clone(required),
                 ),
@@ -407,7 +407,7 @@ impl CodegenCtx<'_> {
     fn emit_named_instruction(
         &mut self,
         tokens: &CommandTokens,
-        named: &tcl_compiler::command_binding::SourceNamedInvocationProof,
+        named: &tcl_binding::command_binding::SourceNamedInvocationProof,
         recipe: &tcl_registry::native_instruction_plan::NativeNamedInvocationInstruction,
     ) {
         use tcl_registry::native_compiler_word_projection::NativeCompilerWordOperand;

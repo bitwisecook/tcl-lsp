@@ -25,7 +25,7 @@ use std::collections::{HashMap, HashSet};
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use crate::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
+use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
 
 /// Return the set of block names that are part of a loop body.
 ///
@@ -206,8 +206,8 @@ pub(super) fn build_successors(cfg: &CfgFunction) -> HashMap<String, Vec<String>
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::command_binding::cfg::{Block, BlockId, Function, Terminator};
     use crate::expr_ast::ExprNode;
+    use tcl_binding::command_binding::cfg::{Block, BlockId, Function, Terminator};
 
     /// Intern `name`, insert an empty block for it, and return its id.
     fn block(f: &mut Function, name: &str) -> BlockId {

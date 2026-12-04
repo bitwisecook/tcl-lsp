@@ -30,7 +30,7 @@ impl WorkspaceSymbolPublication<'_> {
     pub(super) fn current_rows(
         &self,
         state: &ReadonlySourceState<'_>,
-        index: &tcl_lsp_core::workspace_index::WorkspaceIndex,
+        index: &tcl_ide_workspace::workspace_index::WorkspaceIndex,
         view_guards: &source_views::WorkspaceSymbolViewGuards<'_>,
     ) -> Vec<usize> {
         let owners = self
@@ -193,7 +193,7 @@ impl Backend {
                 // Keep view/table ownership before the existing index guard,
                 // through one combined provider lease and response projection.
                 let view_guards = self.workspace_symbol_view_guards(views)?;
-                let Ok(index) = self.workspace_index.try_read() else {
+                let Ok(index) = self.session.workspace.workspace_index.try_read() else {
                     diagnostic.record("lease.index_busy", &[]);
                     return None;
                 };
@@ -275,7 +275,7 @@ impl Backend {
                     return None;
                 }
                 admissions.push(admission);
-            } else if self.store.workspace_source_inventory_provider()
+            } else if self.session.store.workspace_source_inventory_provider()
                 == super::super::vfs::WorkspaceSourceInventoryProvider::HostReported
                 && uri.scheme().as_str() == "file"
             {
@@ -294,7 +294,7 @@ fn workspace_symbol_index_snapshot_is_current(
     snapshot: &super::super::DocumentState,
     indexed_revision: Option<u64>,
     live: Option<&super::super::DocumentState>,
-    index: &tcl_lsp_core::workspace_index::WorkspaceIndex,
+    index: &tcl_ide_workspace::workspace_index::WorkspaceIndex,
 ) -> bool {
     let Some(advanced) = workspace_symbol_snapshot_advanced(snapshot, live) else {
         return false;

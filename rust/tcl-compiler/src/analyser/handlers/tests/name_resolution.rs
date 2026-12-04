@@ -32,7 +32,7 @@ fn resolve_proc_call_qualified_relative_name() {
             qualified_name: "::a::b".to_string(),
             params: Vec::new(),
             params_computed: false,
-            formal_count: crate::signature_scan::formal_count::SourceFormalCount::Authored(
+            formal_count: tcl_binding::signature_scan::formal_count::SourceFormalCount::Authored(
                 tcl_dialect::ParameterGrammar::Tcl,
             ),
             name_span: span(0, 0),
@@ -67,9 +67,10 @@ fn resolve_proc_call_relative_dotted_name_prefers_current_namespace() {
                 qualified_name: qname.to_string(),
                 params: Vec::new(),
                 params_computed: false,
-                formal_count: crate::signature_scan::formal_count::SourceFormalCount::Authored(
-                    tcl_dialect::ParameterGrammar::Tcl,
-                ),
+                formal_count:
+                    tcl_binding::signature_scan::formal_count::SourceFormalCount::Authored(
+                        tcl_dialect::ParameterGrammar::Tcl,
+                    ),
                 name_span: span(0, 0),
                 body_span: span(0, 0),
                 doc: String::new(),

@@ -33,7 +33,7 @@
 //! `global x` only marks accesses that *follow* it.
 //!
 //! The trace half is a view over the binding trace owner
-//! ([`crate::command_binding::trace_registrations::TracedNames`]).
+//! ([`tcl_binding::command_binding::trace_registrations::TracedNames`]).
 //!
 //! Distinct from [`crate::var_escape`], which answers the *codegen*
 //! slot-resolution question (`Local` vs `Frame`) — this is the
@@ -43,7 +43,7 @@
 //! current O104 is hint-only, so this lattice has no optimiser
 //! consumer yet; it is the foundation those consumers need.
 //!
-//! As with [`crate::command_binding`], predecessors come from
+//! As with [`tcl_binding::command_binding`], predecessors come from
 //! [`CfgFunction::block_successors`].  That canonical successor view includes
 //! analysis-only `try` exception edges, so handler entry conservatively joins
 //! alias and trace state that may have been established before the exception.
@@ -54,11 +54,11 @@ use tcl_registry::facts::FactView;
 use bitflags::bitflags;
 use tcl_registry::{CallerFrameSelection, VariableAliasTarget};
 
-use crate::command_binding::cfg::{BlockId, Function as CfgFunction};
-use crate::command_binding::ir::Statement;
-use crate::command_binding::ir_facts::CommandTokensBinding;
-use crate::command_binding::trace_registrations::TracedNames;
 use crate::naming::normalise_var_name_braced;
+use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction};
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::trace_registrations::TracedNames;
 
 bitflags! {
     /// Why an access to a variable is not a private-local access.  A
@@ -108,7 +108,7 @@ fn mark_name(state: &mut State, name: &str, flag: EscapeFlag) {
 
 fn alias_flag(
     target: &VariableAliasTarget,
-    normal: &crate::registry_invocation::NormalTransferInvocation,
+    normal: &tcl_binding::registry_invocation::NormalTransferInvocation,
 ) -> EscapeFlag {
     match target {
         VariableAliasTarget::Global { .. } => EscapeFlag::GLOBAL,
@@ -134,7 +134,7 @@ fn alias_flag(
 
 fn standalone_observability_context(
     registry: FactView<'_>,
-) -> Option<crate::registry_invocation::InvocationMetadataContext<'_>> {
+) -> Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>> {
     registry
         .profile()
         .map(tcl_registry::model::semantic::SemanticContext::for_profile)
@@ -146,8 +146,11 @@ fn standalone_observability_context(
 fn for_each_gen_statement<'a>(
     stmt: &Statement,
     registry: FactView<'_>,
-    context: Option<crate::registry_invocation::InvocationMetadataContext<'a>>,
-    visit: &mut dyn FnMut(&Statement, crate::registry_invocation::InvocationMetadataContext<'a>),
+    context: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'a>>,
+    visit: &mut dyn FnMut(
+        &Statement,
+        tcl_binding::registry_invocation::InvocationMetadataContext<'a>,
+    ),
 ) {
     let Some(context) = context.filter(|context| context.matches_registry(registry)) else {
         return;
@@ -155,8 +158,8 @@ fn for_each_gen_statement<'a>(
     // Opaque switch arms remain in the statement. Their original declarations
     // contribute possible hazards under the same retained availability.
     if matches!(stmt, Statement::Switch { .. }) {
-        for script in crate::ir_helpers::nested_bodies(stmt) {
-            crate::command_binding::ir::for_each_statement(script, &mut |inner| {
+        for script in tcl_binding::ir_helpers::nested_bodies(stmt) {
+            tcl_binding::command_binding::ir::for_each_statement(script, &mut |inner| {
                 for_each_gen_statement(inner, registry, Some(context), visit);
             });
         }
@@ -171,7 +174,7 @@ pub(crate) fn stmt_gen_with_metadata_context(
     stmt: &Statement,
     state: &mut State,
     registry: FactView<'_>,
-    context: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
+    context: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
 ) {
     for_each_gen_statement(stmt, registry, context, &mut |stmt, context| {
         alias_gen(stmt, state, registry, context);
@@ -194,7 +197,7 @@ impl PointState {
         &mut self,
         stmt: &Statement,
         registry: FactView<'_>,
-        context: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
+        context: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
     ) {
         for_each_gen_statement(stmt, registry, context, &mut |stmt, context| {
             alias_gen(stmt, &mut self.aliases, registry, context);
@@ -214,10 +217,10 @@ fn alias_gen(
     stmt: &Statement,
     state: &mut State,
     registry: FactView<'_>,
-    context: crate::registry_invocation::InvocationMetadataContext<'_>,
+    context: tcl_binding::registry_invocation::InvocationMetadataContext<'_>,
 ) {
     if let Some(normal) = stmt.tokens().and_then(|tokens| {
-        crate::registry_invocation::normal_transfer_invocation_with_metadata_context(
+        tcl_binding::registry_invocation::normal_transfer_invocation_with_metadata_context(
             registry,
             Some(context),
             tokens,
@@ -279,7 +282,7 @@ pub struct VarObservability<'a> {
     ordered_blocks: Vec<BlockId>,
     cfg: &'a CfgFunction,
     registry: FactView<'a>,
-    context: Option<crate::registry_invocation::InvocationMetadataContext<'a>>,
+    context: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'a>>,
 }
 
 impl VarObservability<'_> {
@@ -423,13 +426,13 @@ impl VarObservability<'_> {
 /// fallback inside this function.
 #[must_use]
 pub fn scan_module_global_names(
-    ir_module: &crate::command_binding::ir::Module,
+    ir_module: &tcl_binding::command_binding::ir::Module,
     registry: FactView<'_>,
 ) -> std::collections::HashSet<String> {
-    use crate::command_binding::ir::{Script, Statement, for_each_statement};
+    use tcl_binding::command_binding::ir::{Script, Statement, for_each_statement};
     let mut names = std::collections::HashSet::new();
     let Some(context) =
-        crate::registry_invocation::retained_module_metadata_context(registry, ir_module)
+        tcl_binding::registry_invocation::retained_module_metadata_context(registry, ir_module)
     else {
         return names;
     };
@@ -439,7 +442,7 @@ pub fn scan_module_global_names(
                 return;
             };
             let Some(possible) = stmt.tokens().and_then(|tokens| {
-                crate::registry_invocation::possible_variable_alias_transitions_in_context(
+                tcl_binding::registry_invocation::possible_variable_alias_transitions_in_context(
                     &context, tokens,
                 )
             }) else {
@@ -511,7 +514,7 @@ pub fn analyse_executable_var_observability<'a>(
 pub fn analyse_var_observability_with_metadata_context<'a>(
     cfg: &'a CfgFunction,
     registry: FactView<'a>,
-    context: Option<crate::registry_invocation::InvocationMetadataContext<'a>>,
+    context: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'a>>,
 ) -> VarObservability<'a> {
     analyse_var_observability_in(cfg, registry, context, &|_| true)
 }
@@ -523,7 +526,7 @@ pub fn analyse_var_observability_with_metadata_context<'a>(
 pub fn analyse_var_observability_in<'a>(
     cfg: &'a CfgFunction,
     registry: FactView<'a>,
-    context: Option<crate::registry_invocation::InvocationMetadataContext<'a>>,
+    context: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'a>>,
     executable: &dyn Fn(&BlockId) -> bool,
 ) -> VarObservability<'a> {
     let mut preds: HashMap<BlockId, Vec<BlockId>> =

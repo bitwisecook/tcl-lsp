@@ -19,8 +19,8 @@
 //! `apply`: the lambda's parameters, namespace and body.
 
 use super::super::state::Analyser;
-use super::super::utils::{param_name_spans_for_token, parse_param_list};
 use super::qualify;
+use tcl_binding::signature_scan::params::{param_name_spans_for_token, parse_param_list};
 use tcl_lexer::{Span, Token, TokenType};
 use tcl_model::procedure::ParamDef;
 
@@ -75,7 +75,7 @@ impl Analyser {
             );
             if span.start() < span.end() {
                 self.result.namespace_refs.push(
-                    super::super::types::NamespaceRef::from_original(
+                    tcl_binding::declarations::NamespaceRef::from_original(
                         self.declaration_name_policy().map(|policy| {
                             tcl_names::namespace::SignatureNamespaceScope::root(Some(policy))
                         }),
@@ -397,7 +397,7 @@ impl Analyser {
                         formals
                             .name_sources()
                             .iter()
-                            .map(crate::signature_scan::formal_parameters::OriginalSourceFormalName::source_span)
+                            .map(tcl_binding::signature_scan::formal_parameters::OriginalSourceFormalName::source_span)
                             .collect::<Option<Vec<_>>>()?,
                     ))
                 })
@@ -415,9 +415,8 @@ impl Analyser {
                 && let Some(span) = field.original_field().source_span()
                 && !span.is_empty()
             {
-                self.result
-                    .namespace_refs
-                    .push(super::super::types::NamespaceRef::from_original(
+                self.result.namespace_refs.push(
+                    tcl_binding::declarations::NamespaceRef::from_original(
                         Some(tcl_names::namespace::SignatureNamespaceScope::root(Some(
                             field.policy(),
                         ))),
@@ -429,7 +428,8 @@ impl Analyser {
                         namespace
                             .source_spelling(Some(field.policy()))
                             .unwrap_or_else(|| body_ns.clone()),
-                    ));
+                    ),
+                );
             }
         } else {
             self.record_apply_namespace_reference(elements, &body_ns, arg_tokens);

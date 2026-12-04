@@ -36,9 +36,13 @@ use tcl_lexer::Span;
 use tcl_lexer::TokenType;
 use tcl_registry::Traits;
 
-use crate::command_binding::ModuleCommandBindings;
-use crate::command_binding::cfg::{Block, BlockId, CfgModule, Function, LoopNode, Terminator};
-use crate::command_binding::ir::{CommandBindingSite, CommandTokens, Module, Script, Statement};
+use tcl_binding::command_binding::ModuleCommandBindings;
+use tcl_binding::command_binding::cfg::{
+    Block, BlockId, CfgModule, Function, LoopNode, Terminator,
+};
+use tcl_binding::command_binding::ir::{
+    CommandBindingSite, CommandTokens, Module, Script, Statement,
+};
 
 use self::global_write_info::GlobalWriteInfo;
 pub use self::summary_candidates::OriginalProcedureSummaryOwners;
@@ -50,6 +54,7 @@ mod embedded_substitutions;
 mod flow_facts;
 mod function_entry_points;
 mod guaranteed_iteration;
+mod logical_frame_body;
 mod opaque_constructs;
 mod prepared_context;
 mod release_compiled_control;
@@ -105,6 +110,7 @@ pub mod global_write_info;
 #[doc(hidden)]
 pub mod summary_candidates;
 pub mod upvar_info;
+pub(crate) use logical_frame_body::LogicalFrameSourceBody;
 
 /// Mutable block used during construction, frozen into [`Block`] at the end.
 struct MutableBlock {
@@ -118,7 +124,7 @@ struct ResolvedUpvarEffects {
     defs: Vec<String>,
     opaque_arguments: bool,
     has_unresolvable_target: bool,
-    frame_barrier: crate::dynamic_names::DynamicNameBarrier,
+    frame_barrier: tcl_binding::dynamic_names::DynamicNameBarrier,
 }
 
 /// The variable effects a loop or branch condition's `[…]` substitutions
@@ -164,7 +170,7 @@ fn statement_has_literal_head(stmt: &Statement) -> bool {
             tokens.as_ref().is_none_or(|tokens| {
                 tokens.synthetic.is_none()
                     && tokens.words().first().is_none_or(|head| {
-                        crate::registry_invocation::invocation_word(head)
+                        tcl_binding::registry_invocation::invocation_word(head)
                             .literal()
                             .is_some()
                     })
@@ -181,15 +187,16 @@ fn statement_has_literal_head(stmt: &Statement) -> bool {
 #[allow(clippy::struct_excessive_bools)]
 pub(crate) struct CfgBuilder<'a> {
     /// Only the sealed closed-phase entry installs this no-Tcl-effect proof.
-    bpf_closed_effects: Option<Arc<crate::command_binding::ir::SourceBpfClosedEffects>>,
+    bpf_closed_effects: Option<Arc<tcl_binding::command_binding::ir::SourceBpfClosedEffects>>,
     counter: u32,
     blocks: HashMap<String, MutableBlock>,
     statement_sources:
         HashMap<(BlockId, usize), Option<std::sync::Arc<tcl_names::origin::ExecutedScriptSource>>>,
     current_source: Option<std::sync::Arc<tcl_names::origin::ExecutedScriptSource>>,
-    source_may_calls: HashMap<(usize, u32), Vec<global_write_info::OriginalSourceCallMayWrites>>,
-    implicit_math_invocations: Vec<crate::command_binding::SourceMathInvocation>,
-    expression_preparations: Vec<crate::command_binding::SourceExpressionPreparation>,
+    source_may_calls:
+        HashMap<(usize, u32), Vec<tcl_binding::command_binding::OriginalSourceCallMayWrites>>,
+    implicit_math_invocations: Vec<tcl_binding::command_binding::SourceMathInvocation>,
+    expression_preparations: Vec<tcl_binding::command_binding::SourceExpressionPreparation>,
     terminator_sources:
         HashMap<BlockId, Option<std::sync::Arc<tcl_names::origin::ExecutedScriptSource>>>,
     /// Block name → [`BlockId`], assigned in block-creation order so the
@@ -208,24 +215,24 @@ pub(crate) struct CfgBuilder<'a> {
     is_proc_body: bool,
     /// Set when the module's own top level is a procedure body, so
     /// `build_function` treats `::top` as one. See
-    /// [`Module::top_level_is_procedure_body`](crate::command_binding::ir::Module::top_level_is_procedure_body).
+    /// [`Module::top_level_is_procedure_body`](tcl_binding::command_binding::ir::Module::top_level_is_procedure_body).
     top_level_is_proc_body: bool,
     /// Map from issued body to caller-frame summary, used to pre-populate
     /// caller-side `defs` on calls to procs that use `upvar`.  Empty
     /// when the builder is constructed without an upvar context
     /// (e.g. for one-off CFGs that don't have a Module to scan).
-    upvar_procs: HashMap<crate::command_binding::ir::ProcedureId, UpvarInfo>,
+    upvar_procs: HashMap<tcl_binding::command_binding::ir::ProcedureId, UpvarInfo>,
     procedure_summary_owners: OriginalProcedureSummaryOwners,
     /// Map from issued body to parameter list, used by the upvar
     /// wiring to resolve param-based upvar sources (`upvar 1 $param
     /// local`) against the actual call-site argument.
-    proc_params: HashMap<crate::command_binding::ir::ProcedureId, Vec<String>>,
+    proc_params: HashMap<tcl_binding::command_binding::ir::ProcedureId, Vec<String>>,
     /// Map from issued body to the outer-scope (global/namespace) variable
     /// names that proc's body writes (see [`global_write_info`]), used to
     /// widen caller-side `defs` at a call site exactly like `upvar_procs` —
     /// so SCCP treats a global/namespace name as overdefined across an
     /// opaque call that writes it, not as an ordinary untouched local.
-    global_write_procs: HashMap<crate::command_binding::ir::ProcedureId, GlobalWriteInfo>,
+    global_write_procs: HashMap<tcl_binding::command_binding::ir::ProcedureId, GlobalWriteInfo>,
     /// Whether any procedure's [`Self::global_write_procs`] summary names
     /// an outer-scope write, so a module with none skips the per-statement
     /// scan [`Self::record_alias_observed`] makes for them.
@@ -236,9 +243,9 @@ pub(crate) struct CfgBuilder<'a> {
     /// Source-order snapshots for the root currently being lowered. Kept
     /// parallel to the historical module lattice so independent roots do not
     /// contaminate each other's executable entry state.
-    source_binding_timeline: Option<crate::command_binding::SourceBindingTimeline>,
+    source_binding_timeline: Option<tcl_binding::command_binding::SourceBindingTimeline>,
     /// Namespace in which direct command heads in this function resolve.
-    invocation_namespace: crate::command_binding::ir::ExecutionNamespace,
+    invocation_namespace: tcl_binding::command_binding::ir::ExecutionNamespace,
     /// Whether registry-declared `TclOO` self/next dispatch must conservatively
     /// invalidate this method's caller frame. Method reachability analysis
     /// owns this decision; user-procedure summaries stay identity-pure.
@@ -255,11 +262,11 @@ pub(crate) struct CfgBuilder<'a> {
     analysis_edges: Vec<(String, String)>,
     /// The exception edges that run from the block before a flattened body,
     /// with the block of the body's first command
-    /// ([`crate::command_binding::cfg::Function::region_entries`]).
+    /// ([`tcl_binding::command_binding::cfg::Function::region_entries`]).
     region_entries: Vec<(String, String, String)>,
     /// The flattened `catch` regions, each as the block before its body, the
     /// block that ends it and the `catch` written as a call
-    /// ([`crate::command_binding::cfg::Function::catch_ends`]).
+    /// ([`tcl_binding::command_binding::cfg::Function::catch_ends`]).
     catch_ends: Vec<(String, String, Statement)>,
     /// The protected region being lowered in an analysis build — a flattened
     /// `catch` body or a `try` body — whose scripts give each statement a
@@ -332,9 +339,9 @@ pub(crate) struct CfgBuilder<'a> {
     last_terminal_block: Option<String>,
     /// Registry-described error contexts for inlined command bodies flattened
     /// into the function currently being built. Drained into
-    /// [`crate::command_binding::cfg::Function`] for source-text-independent error-frame
+    /// [`tcl_binding::command_binding::cfg::Function`] for source-text-independent error-frame
     /// emission.
-    inline_body_error_sites: Vec<crate::command_binding::cfg::InlineBodyErrorSite>,
+    inline_body_error_sites: Vec<tcl_binding::command_binding::cfg::InlineBodyErrorSite>,
     /// Structured command dependencies collected from every recursively
     /// flattened IR script in this function.
     command_binding_sites: Vec<CommandBindingSite>,
@@ -344,30 +351,30 @@ pub(crate) struct CfgBuilder<'a> {
     /// revalidation boundaries.
     command_boundary_sites: HashMap<String, CommandBindingSite>,
     condition_binding_sites: HashMap<String, CommandBindingSite>,
-    condition_owners: HashMap<Span, crate::command_binding::cfg::ConditionOwner>,
+    condition_owners: HashMap<Span, tcl_binding::command_binding::cfg::ConditionOwner>,
     /// Entry block to continuation block for an explicitly delimited inline
     /// structured-command region.
     command_boundary_continuations: HashMap<String, String>,
     /// Head dispatch block to join block for a branch-lowered `if`/`switch`.
     branch_command_joins: HashMap<String, String>,
     /// The script bodies structured commands evaluate.
-    body_scripts: Vec<crate::command_binding::cfg::BodyScript>,
+    body_scripts: Vec<tcl_binding::command_binding::cfg::BodyScript>,
     /// Caller-frame injection the function currently being built is subject
     /// to: the union of every called procedure's
     /// [`UpvarInfo::caller_frame_barrier`].  Drained into
-    /// [`crate::command_binding::cfg::Function::caller_frame_barrier`], which
-    /// [`crate::dynamic_names::dynamic_name_barrier`] folds into the
+    /// [`tcl_binding::command_binding::cfg::Function::caller_frame_barrier`], which
+    /// [`tcl_binding::dynamic_names::dynamic_name_barrier`] folds into the
     /// function's blindness lattice.
-    caller_frame_barrier: crate::dynamic_names::DynamicNameBarrier,
+    caller_frame_barrier: tcl_binding::dynamic_names::DynamicNameBarrier,
     /// [`Self::caller_frame_barrier`] by the block the raising statement goes
     /// into ([`Self::barrier_block`]); the remainder no block owns.
-    caller_frame_barriers: HashMap<String, crate::dynamic_names::DynamicNameBarrier>,
-    caller_frame_barrier_unplaced: crate::dynamic_names::DynamicNameBarrier,
+    caller_frame_barriers: HashMap<String, tcl_binding::dynamic_names::DynamicNameBarrier>,
+    caller_frame_barrier_unplaced: tcl_binding::dynamic_names::DynamicNameBarrier,
     /// The block the statements now being invalidated are pushed into.
     barrier_block: Option<String>,
     /// Caller-frame names a callee may touch through an `upvar` alias or
     /// `uplevel` write — see [`CfgBuilder::record_alias_observed`].  Drained
-    /// into [`crate::command_binding::cfg::Function::alias_observed_vars`].
+    /// into [`tcl_binding::command_binding::cfg::Function::alias_observed_vars`].
     alias_observed_vars: std::collections::BTreeSet<String>,
     /// Current `lower_script` recursion depth, bounded by [`MAX_LOWER_DEPTH`]
     /// so deeply-nested bodies cannot overflow the stack.
@@ -418,7 +425,7 @@ impl<'a> CfgBuilder<'a> {
         &'s self,
         statement: &'s Statement,
     ) -> Option<&'s CommandTokens> {
-        crate::command_binding::ir::CommandBindingSites::unanimous_statement_source_tokens(
+        tcl_binding::command_binding::ir::CommandBindingSites::unanimous_statement_source_tokens(
             self.command_binding_sites.iter(),
             statement,
         )
@@ -438,7 +445,7 @@ impl<'a> CfgBuilder<'a> {
 
     fn with_source_binding_timeline(
         mut self,
-        timeline: crate::command_binding::SourceBindingTimeline,
+        timeline: tcl_binding::command_binding::SourceBindingTimeline,
     ) -> Self {
         self.source_binding_timeline = Some(timeline);
         self
@@ -457,9 +464,9 @@ impl<'a> CfgBuilder<'a> {
 
     fn new_with_upvars(
         inline_loops: bool,
-        upvar_procs: HashMap<crate::command_binding::ir::ProcedureId, UpvarInfo>,
-        proc_params: HashMap<crate::command_binding::ir::ProcedureId, Vec<String>>,
-        global_write_procs: HashMap<crate::command_binding::ir::ProcedureId, GlobalWriteInfo>,
+        upvar_procs: HashMap<tcl_binding::command_binding::ir::ProcedureId, UpvarInfo>,
+        proc_params: HashMap<tcl_binding::command_binding::ir::ProcedureId, Vec<String>>,
+        global_write_procs: HashMap<tcl_binding::command_binding::ir::ProcedureId, GlobalWriteInfo>,
         command_bindings: ModuleCommandBindings,
         registry: FactView<'a>,
     ) -> Self {
@@ -477,9 +484,9 @@ impl<'a> CfgBuilder<'a> {
 
     fn new_with_upvars_and_classes(
         inline_loops: bool,
-        upvar_procs: HashMap<crate::command_binding::ir::ProcedureId, UpvarInfo>,
-        proc_params: HashMap<crate::command_binding::ir::ProcedureId, Vec<String>>,
-        global_write_procs: HashMap<crate::command_binding::ir::ProcedureId, GlobalWriteInfo>,
+        upvar_procs: HashMap<tcl_binding::command_binding::ir::ProcedureId, UpvarInfo>,
+        proc_params: HashMap<tcl_binding::command_binding::ir::ProcedureId, Vec<String>>,
+        global_write_procs: HashMap<tcl_binding::command_binding::ir::ProcedureId, GlobalWriteInfo>,
         command_bindings: ModuleCommandBindings,
         registry: FactView<'a>,
         command_classes: CfgCommandClasses,
@@ -510,7 +517,7 @@ impl<'a> CfgBuilder<'a> {
             global_writers,
             command_bindings,
             source_binding_timeline: None,
-            invocation_namespace: crate::command_binding::ir::ExecutionNamespace::exact("::"),
+            invocation_namespace: tcl_binding::command_binding::ir::ExecutionNamespace::exact("::"),
             widen_oo_dispatch: false,
             loop_stack: Vec::new(),
             exception_edges: Vec::new(),
@@ -541,9 +548,10 @@ impl<'a> CfgBuilder<'a> {
             command_boundary_continuations: HashMap::new(),
             branch_command_joins: HashMap::new(),
             body_scripts: Vec::new(),
-            caller_frame_barrier: crate::dynamic_names::DynamicNameBarrier::default(),
+            caller_frame_barrier: tcl_binding::dynamic_names::DynamicNameBarrier::default(),
             caller_frame_barriers: HashMap::new(),
-            caller_frame_barrier_unplaced: crate::dynamic_names::DynamicNameBarrier::default(),
+            caller_frame_barrier_unplaced: tcl_binding::dynamic_names::DynamicNameBarrier::default(
+            ),
             barrier_block: None,
             alias_observed_vars: std::collections::BTreeSet::new(),
             depth: 0,
@@ -582,7 +590,7 @@ impl<'a> CfgBuilder<'a> {
 
     fn with_invocation_namespace(
         mut self,
-        namespace: crate::command_binding::ir::ExecutionNamespace,
+        namespace: tcl_binding::command_binding::ir::ExecutionNamespace,
     ) -> Self {
         self.invocation_namespace = namespace;
         self
@@ -678,7 +686,7 @@ impl<'a> CfgBuilder<'a> {
         func.region_entries = std::mem::take(&mut self.region_entries)
             .into_iter()
             .map(
-                |(source, handler, first)| crate::command_binding::cfg::RegionEntry {
+                |(source, handler, first)| tcl_binding::command_binding::cfg::RegionEntry {
                     source: self.bid(&source),
                     handler: self.bid(&handler),
                     first: self.bid(&first),
@@ -687,11 +695,13 @@ impl<'a> CfgBuilder<'a> {
             .collect();
         func.catch_ends = std::mem::take(&mut self.catch_ends)
             .into_iter()
-            .map(|(entry, end, call)| crate::command_binding::cfg::CatchEnd {
-                entry: self.bid(&entry),
-                end: self.bid(&end),
-                call,
-            })
+            .map(
+                |(entry, end, call)| tcl_binding::command_binding::cfg::CatchEnd {
+                    entry: self.bid(&entry),
+                    end: self.bid(&end),
+                    call,
+                },
+            )
             .collect();
         func.inline_body_error_sites = std::mem::take(&mut self.inline_body_error_sites);
         func.command_binding_sites = std::mem::take(&mut self.command_binding_sites);
@@ -746,7 +756,7 @@ impl<'a> CfgBuilder<'a> {
                 .namespace_context
                 .clone()
                 .or_else(|| match &self.invocation_namespace {
-                    crate::command_binding::ir::ExecutionNamespace::SourceContext(key) => {
+                    tcl_binding::command_binding::ir::ExecutionNamespace::SourceContext(key) => {
                         Some(Box::new(key.clone()))
                     }
                     _ => None,
@@ -761,7 +771,7 @@ impl<'a> CfgBuilder<'a> {
             .native_compilation_failure
             .clone_from(&script.facts.native_compilation_failure);
         func.facts.native_compilation_admission =
-            crate::native_compilation_admission::retained_script_admission(script);
+            tcl_binding::native_compilation_admission::retained_script_admission(script);
         let mut ordered: Vec<(BlockId, &String)> =
             self.block_ids.iter().map(|(n, id)| (*id, n)).collect();
         ordered.sort_by_key(|(id, _)| *id);
@@ -822,9 +832,9 @@ impl<'a> CfgBuilder<'a> {
 /// command bindings, and the original Module owner selecting summary edges.
 /// [`crate::compilation_unit`] shares this canonical tuple.
 pub type CfgContext = (
-    HashMap<crate::command_binding::ir::ProcedureId, UpvarInfo>,
-    HashMap<crate::command_binding::ir::ProcedureId, Vec<String>>,
-    HashMap<crate::command_binding::ir::ProcedureId, GlobalWriteInfo>,
+    HashMap<tcl_binding::command_binding::ir::ProcedureId, UpvarInfo>,
+    HashMap<tcl_binding::command_binding::ir::ProcedureId, Vec<String>>,
+    HashMap<tcl_binding::command_binding::ir::ProcedureId, GlobalWriteInfo>,
     ModuleCommandBindings,
     OriginalProcedureSummaryOwners,
 );
@@ -1017,8 +1027,8 @@ fn build_cfg_inner_with_context(
     };
     let top_context = module.top_level.execution_namespace(
         module.top_level_namespace_context.as_ref().map_or_else(
-            || crate::command_binding::ir::ExecutionNamespace::exact(top_namespace),
-            |key| crate::command_binding::ir::ExecutionNamespace::SourceContext(key.clone()),
+            || tcl_binding::command_binding::ir::ExecutionNamespace::exact(top_namespace),
+            |key| tcl_binding::command_binding::ir::ExecutionNamespace::SourceContext(key.clone()),
         ),
     );
     let top_timeline =
@@ -1027,7 +1037,7 @@ fn build_cfg_inner_with_context(
         .with_invocation_namespace(top_context)
         .with_source_binding_timeline(top_timeline.clone())
         .with_top_level_proc_body(
-            module.top_level_kind == crate::command_binding::ir::TopLevelKind::ProcedureBody,
+            module.top_level_kind == tcl_binding::command_binding::ir::TopLevelKind::ProcedureBody,
         );
     let top_cfg = top_builder.build_function("::top", &module.top_level);
 
@@ -1044,9 +1054,9 @@ fn build_cfg_inner_with_context(
         .map(|(qname, proc)| (qname, proc, false))
         .chain(declared)
     {
-        let namespace = proc
-            .body
-            .execution_namespace(crate::command_binding::ir::ExecutionNamespace::RuntimeSelected);
+        let namespace = proc.body.execution_namespace(
+            tcl_binding::command_binding::ir::ExecutionNamespace::RuntimeSelected,
+        );
         let timeline = top_timeline
             .entry_after(
                 first_possible_invocation(module, registry, proc.span),
@@ -1156,7 +1166,7 @@ fn reenters_tcl_only_by_trace(registry: FactView<'_>, command: &str, args: &[Str
 // passes them through the recursive flow-fact helpers below.
 
 /// The actual source metadata owner, separate from explicit compatibility.
-pub(crate) use crate::registry_invocation::OwnedInvocationMetadataContext as CfgMetadataContext;
+pub(crate) use tcl_binding::registry_invocation::OwnedInvocationMetadataContext as CfgMetadataContext;
 
 #[derive(Clone)]
 struct CfgCommandClasses {

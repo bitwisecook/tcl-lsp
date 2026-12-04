@@ -23,11 +23,12 @@
 
 use super::current_diagnostics::CurrentDiagnosticInput;
 use super::{
-    AnalysisResult, Arc, Backend, DocumentPathAdmission, DocumentSourceResult, DocumentState,
-    FromStr, HashSet, NonAsciiMode, PolicyLayers, ResourceAnalyserInputs, Uri, jsonrpc,
+    AnalysisResult, Arc, Backend, DocumentPathAdmission, DocumentSourceResult,
+    DocumentSourceUnavailable, DocumentState, FromStr, HashSet, NonAsciiMode, PolicyLayers,
+    ResourceAnalyserInputs, Uri, jsonrpc,
 };
-use std::collections::VecDeque;
-use tcl_lsp_core::wire_session::EditorWireSession;
+use tcl_ide_model::wire_session::EditorWireSession;
+use tcl_lsp_session::analyser_inputs::StandaloneAnalyserInputs;
 
 pub(super) enum TransformRequest {
     Legacy(Uri),
@@ -94,13 +95,14 @@ impl FixAllWorkerConfiguration {
         self: &Arc<Self>,
         source: &str,
     ) -> (AnalysisResult, Option<TransformWorkerSource>) {
-        let mut analyser = Backend::configured_analyser(
-            self.disabled.clone(),
-            self.na_mode,
-            self.extra.clone(),
-            self.packs.key,
-            self.resource.clone(),
-        );
+        let mut analyser = StandaloneAnalyserInputs {
+            disabled: self.disabled.clone(),
+            mode: self.na_mode,
+            extra_commands: self.extra.clone(),
+            pack_key: self.packs.key,
+            resource: self.resource.clone(),
+        }
+        .into_analyser();
         let analysis = analyser.analyse(source, &self.dialect);
         let worker = TransformWorkerSource::from_analysis(
             source,
@@ -117,7 +119,7 @@ impl TransformWorkerSource {
         analysis: &AnalysisResult,
         purpose: TransformWorkerPurpose,
     ) -> Option<Self> {
-        tcl_compiler::command_binding::body_report::current_analysis(source, analysis)?;
+        tcl_binding::command_binding::body_report::current_analysis(source, analysis)?;
         Some(Self {
             source: Arc::from(source),
             input: analysis.resolved_input.clone()?,
@@ -173,46 +175,14 @@ pub(super) struct TransformSource {
     evaluator_epoch: u64,
 }
 
-struct TransformResult {
+pub(super) struct TransformResult {
     source: Arc<TransformSource>,
     replacement: String,
     workers: Arc<[TransformWorkerSource]>,
 }
 
-/// A bounded, allocation-local ledger. Handles only recover their original
-/// result; caller-provided labels or replacement bytes cannot issue authority.
-pub(super) struct TransformLedger {
-    issuer: Option<EditorWireSession>,
-    next: u64,
-    entries: VecDeque<(String, Arc<TransformResult>)>,
-    source_contexts: VecDeque<(String, Arc<TransformSource>)>,
-}
-
-impl Default for TransformLedger {
-    fn default() -> Self {
-        Self {
-            // An independently allocated transport issuer for this ledger.
-            // Entropy failure withholds new bound results, never a donor ID.
-            issuer: EditorWireSession::allocate(),
-            next: 0,
-            entries: VecDeque::new(),
-            source_contexts: VecDeque::new(),
-        }
-    }
-}
-
-impl TransformLedger {
-    fn insert(&mut self, result: TransformResult) -> Option<(String, EditorWireSession)> {
-        let issuer = self.issuer?;
-        self.next = self.next.checked_add(1)?;
-        let id = self.next.to_string();
-        if self.entries.len() == 128 {
-            self.entries.pop_front();
-        }
-        self.entries.push_back((id.clone(), Arc::new(result)));
-        Some((id, issuer))
-    }
-}
+pub(super) type TransformLedger =
+    tcl_lsp_documents::transform_receipts::TransformLedger<TransformSource, TransformResult>;
 
 /// Metadata publication is separate from a worker-issued edit result. Only
 /// the transform variant checks/retains workers or can issue edit receipts.
@@ -262,17 +232,20 @@ impl Backend {
         if doc.version != Some(*version) || doc.raw() != source.as_str() {
             return Err(stale_transform());
         }
-        let _inputs = self.analyser_inputs_gate.read().await;
+        let _inputs = self.session.database.analyser_inputs_gate.read().await;
         let epoch = self.diag_inputs_epoch();
-        let factory_generation = *self.class_factory_generation.read().await;
+        let factory_generation = *self.session.workspace.class_factory_generation.read().await;
         let admission = doc.path_admission.clone().ok_or_else(stale_transform)?;
-        admission.check_for(uri, self.store.as_ref())?;
+        admission
+            .check_for(uri, self.session.store.as_ref())
+            .map_err(DocumentSourceUnavailable::from)?;
         let input = self
             .current_diagnostic_input_parts(uri, source, &admission)
             .await
             .map_err(|_| stale_transform())?;
-        let config = self.resolved_db_config(uri).await;
-        let configuration = config.diagnostic_report_configuration(&*self.db.lock().await);
+        let config = self.session.database.resolved_db_config(uri).await;
+        let configuration =
+            config.diagnostic_report_configuration(&*self.session.database.db.lock().await);
         let policy = self.resolved_policy_layers(uri).await;
         Ok(Some(Arc::new(TransformSource {
             uri: uri.clone(),
@@ -301,9 +274,9 @@ impl Backend {
         purpose: SourcePublication<'_>,
         mut publish: impl FnMut() -> Option<T>,
     ) -> DocumentSourceResult<Option<T>> {
-        let _inputs = self.analyser_inputs_gate.read().await;
-        let generation = self.class_factory_generation.read().await;
-        let config = self.resolved_db_config(&source.uri).await;
+        let _inputs = self.session.database.analyser_inputs_gate.read().await;
+        let generation = self.session.workspace.class_factory_generation.read().await;
+        let config = self.session.database.resolved_db_config(&source.uri).await;
         let policy = self.resolved_policy_layers(&source.uri).await;
         let current = self
             .current_diagnostic_input_parts(&source.uri, &source.source, &source.admission)
@@ -355,6 +328,7 @@ impl Backend {
             }
         }
         let documents = self
+            .session
             .documents
             .lock("document_transform_current_source")
             .await;
@@ -369,10 +343,10 @@ impl Backend {
         {
             return Ok(None);
         }
-        let Ok(db) = self.db.try_lock() else {
+        let Ok(db) = self.session.database.db.try_lock() else {
             return Ok(None);
         };
-        let Ok(files) = self.db_files.try_lock() else {
+        let Ok(files) = self.session.database.db_files.try_lock() else {
             return Ok(None);
         };
         let published = self
@@ -392,9 +366,10 @@ impl Backend {
         }
         DocumentPathAdmission::with_current(
             &[source.admission.as_ref()],
-            self.store.as_ref(),
+            self.session.store.as_ref(),
             &mut publish,
         )
+        .map_err(Into::into)
     }
 
     pub(super) async fn finish_document_transform(
@@ -422,7 +397,7 @@ impl Backend {
             let mut value = value.take()?;
             let (id, issuer) = self.document_transforms.lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner)
-                .insert(TransformResult { source: Arc::clone(&result), replacement: replacement.take()?, workers: Arc::clone(&workers) })?;
+                .insert_result(TransformResult { source: Arc::clone(&result), replacement: replacement.take()?, workers: Arc::clone(&workers) })?;
             value["editReceipt"] = serde_json::json!({
                 "id": id, "issuer": issuer, "uri": source.uri.as_str(), "version": source.version, "source": source.source.as_ref(),
             });
@@ -473,19 +448,11 @@ impl Backend {
             return Ok(None);
         };
         self.with_current_transform_source(&source, SourcePublication::Context, || {
-            let mut ledger = self
+            let (id, issuer) = self
                 .document_transforms
                 .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            let issuer = ledger.issuer?;
-            ledger.next = ledger.next.checked_add(1)?;
-            let id = ledger.next.to_string();
-            if ledger.source_contexts.len() == 128 {
-                ledger.source_contexts.pop_front();
-            }
-            ledger
-                .source_contexts
-                .push_back((id.clone(), Arc::clone(&source)));
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .insert_context(Arc::clone(&source))?;
             Some(serde_json::json!({
                 "schema": 1, "purpose": "current-document-source-context",
                 "id": id, "issuer": issuer, "uri": source.uri.as_str(),
@@ -529,20 +496,11 @@ impl Backend {
         else {
             return Ok(false);
         };
-        let source = {
-            let ledger = self
-                .document_transforms
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            if ledger.issuer != Some(issuer) {
-                return Ok(false);
-            }
-            ledger
-                .source_contexts
-                .iter()
-                .find(|(key, _)| key == id)
-                .map(|(_, source)| Arc::clone(source))
-        };
+        let source = self
+            .document_transforms
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .context(id, issuer);
         let Some(source) = source else {
             return Ok(false);
         };
@@ -585,22 +543,11 @@ impl Backend {
         else {
             return Ok(Some(serde_json::Value::Bool(false)));
         };
-        let result = {
-            let ledger = self
-                .document_transforms
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            // Check original ledger/session before even considering the local
-            // numeric handle; another Backend can have the same first ID.
-            if ledger.issuer != Some(issuer) {
-                return Ok(Some(serde_json::Value::Bool(false)));
-            }
-            ledger
-                .entries
-                .iter()
-                .find(|(key, _)| key == id)
-                .map(|(_, result)| Arc::clone(result))
-        };
+        let result = self
+            .document_transforms
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .result(id, issuer);
         let Some(result) = result else {
             return Ok(Some(serde_json::Value::Bool(false)));
         };

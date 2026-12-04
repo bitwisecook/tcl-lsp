@@ -34,7 +34,7 @@ impl Classes {
         let registry = tcl_registry::model::ingress::static_context_for(dialect).commands();
         Self {
             semantics: registry.effective_semantics_for_dialect(
-                tcl_compiler::environment_ingress::authoring_invocation_dialect(
+                tcl_model::environment_ingress::authoring_invocation_dialect(
                     registry.facts(),
                     None,
                     tcl_lexer::LexerConfig::default(),

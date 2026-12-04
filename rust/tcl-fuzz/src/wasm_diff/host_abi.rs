@@ -425,7 +425,7 @@ mod tests {
                 errored: false,
             },
         );
-        let memory = Memory::new(&mut store, MemoryType::new(1, None)).unwrap();
+        let memory = Memory::new(&mut store, MemoryType::new(1, None).unwrap()).unwrap();
         store.data_mut().memory = Some(memory);
         let mut linker = Linker::new(&engine);
         register(&mut linker).unwrap();

@@ -142,6 +142,13 @@ unsafe extern "C" fn get_date_fields(
         return 1;
     };
     let words = unsafe { std::slice::from_raw_parts(words, count) };
+    if words.len() != 4 {
+        let code = interp.wrong_args_for_invocation(words, b"seconds tzdata changeover");
+        if !interp.host_refusal_pending() {
+            interp.note_c_api_error();
+        }
+        return if code == Code::Ok { 0 } else { 1 };
+    }
     let mut operations =
         match crate::value_ops::RuntimeClockDateOps::new(interp, pool.date_literals()) {
             Ok(operations) => operations,
@@ -150,16 +157,6 @@ unsafe extern "C" fn get_date_fields(
                 return 1;
             }
         };
-    if words.len() != 4 {
-        let code = interp.wrong_args_for_invocation(words, b"seconds tzdata changeover");
-        if !interp.host_refusal_pending() {
-            interp.note_c_api_error();
-        }
-        if let Err(error) = operations.check_value() {
-            interp.report_obj_cmd_error(error.into());
-        }
-        return if code == Code::Ok { 0 } else { 1 };
-    }
     match core_clock::get_date_fields(&mut operations, &words[1..]) {
         Ok(result) => {
             let result = crate::obj::Owned::fresh(result);
@@ -244,6 +241,14 @@ unsafe extern "C" fn clock_getenv(
 
 /// Register `clock`.
 pub fn install(interp: &mut Interp) {
+    let dialect = interp.native_invocation_dialect();
+    let workers = dialect.clock_library_workers();
+    let native_julian = dialect.clock_native_julian_workers();
+    for (name, handler) in CLOCK_LIBRARY_WORKERS {
+        if workers.contains(name) || native_julian.contains(name) {
+            interp.register_stock_builtin(name.as_bytes(), *handler);
+        }
+    }
     if let Some(name) = interp
         .native_invocation_dialect()
         .clock_parse_format_args_registration()
@@ -370,6 +375,58 @@ fn clock_scan(i: &mut Interp, a: &[*mut TclObj]) -> Code {
     clock_member(i, a, b"scan")
 }
 
+const CLOCK_LIBRARY_WORKERS: &[(&str, crate::interp::BuiltinFn)] = &[
+    ("::tcl::clock::ConvertLocalToUTC", convert_local_to_utc),
+    (
+        "::tcl::clock::GetJulianDayFromEraYearMonthDay",
+        julian_day_from_month_day,
+    ),
+    (
+        "::tcl::clock::GetJulianDayFromEraYearWeekDay",
+        julian_day_from_week_day,
+    ),
+];
+
+fn clock_worker_result(
+    interp: &mut Interp,
+    result: Result<*mut TclObj, tcl_cmd_core::CmdError>,
+) -> Code {
+    match result {
+        Ok(value) => {
+            interp.set_result(value);
+            Code::Ok
+        }
+        Err(error) => interp.report_cmd_error(error),
+    }
+}
+
+fn convert_local_to_utc(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+    if argv.len() != 4 {
+        return interp.wrong_args_for_invocation(argv, b"dict tzdata changeover");
+    }
+    let host = interp.host();
+    let result =
+        core_clock::library_workers::convert_local_to_utc(interp, &argv[1..], host.clock());
+    clock_worker_result(interp, result)
+}
+
+fn julian_day_from_month_day(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+    if argv.len() != 3 {
+        return interp.wrong_args_for_invocation(argv, b"dict changeover");
+    }
+    let result =
+        core_clock::library_workers::julian_day_from_era_year_month_day(interp, &argv[1..]);
+    clock_worker_result(interp, result)
+}
+
+fn julian_day_from_week_day(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+    if argv.len() != 3 {
+        return interp.wrong_args_for_invocation(argv, b"dict changeover");
+    }
+    let result = core_clock::library_workers::julian_day_from_era_year_week_day(interp, &argv[1..]);
+    clock_worker_result(interp, result)
+}
+
 fn clock_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let host = interp.host();
     let now = core_clock::Now {
@@ -392,6 +449,27 @@ mod bootstrap_tests {
     use crate::interp::{Code, Interp};
     use crate::namespace::{NativeCompilerRecipe, GLOBAL};
 
+    #[test]
+    fn c91_clock_civil_commands_are_available_at_bootstrap() {
+        let mut interp = Interp::with_native_core(
+            crate::interp::default_host(),
+            crate::environment::profile_for_dialect("tcl9.1"),
+            tcl_registry::special_vars::NativeBootstrapInputs::default(),
+        )
+        .unwrap();
+        for member in ["add", "format", "scan"] {
+            assert_eq!(
+                interp.eval_str(format!("clock {member}").as_bytes()),
+                Code::Error
+            );
+            assert!(
+                interp.result_bytes().starts_with(b"wrong # args:"),
+                "{member}: {}",
+                String::from_utf8_lossy(&interp.result_bytes())
+            );
+        }
+    }
+
     fn c86() -> Interp {
         Interp::with_native_core(
             crate::interp::default_host(),
@@ -399,6 +477,86 @@ mod bootstrap_tests {
             tcl_registry::special_vars::NativeBootstrapInputs::default(),
         )
         .unwrap()
+    }
+
+    #[test]
+    fn c8_clock_library_workers_match_native_results() {
+        for dialect in ["tcl8.5", "tcl8.6"] {
+            let mut interp = Interp::with_native_core(
+                crate::interp::default_host(),
+                crate::environment::profile_for_dialect(dialect),
+                tcl_registry::special_vars::NativeBootstrapInputs::default(),
+            )
+            .unwrap();
+            for (command, expected) in [
+                (
+                    "::tcl::clock::GetJulianDayFromEraYearMonthDay {era CE year 2024 month 1 dayOfMonth 1} 2299161",
+                    "era CE year 2024 month 1 dayOfMonth 1 julianDay 2460311",
+                ),
+                (
+                    "::tcl::clock::GetJulianDayFromEraYearWeekDay {era CE iso8601Year 2020 iso8601Week 5 dayOfWeek 3} 2299161",
+                    "era CE iso8601Year 2020 iso8601Week 5 dayOfWeek 3 julianDay 2458878",
+                ),
+                (
+                    "::tcl::clock::ConvertLocalToUTC {localSeconds 3600} {{-9223372036854775808 3600 0 X}} 2299161",
+                    "localSeconds 3600 seconds 0",
+                ),
+            ] {
+                assert_eq!(interp.eval_str(command.as_bytes()), Code::Ok, "{dialect}: {command}");
+                assert_eq!(interp.result_bytes(), expected.as_bytes(), "{dialect}: {command}");
+            }
+            assert_eq!(
+                interp.eval_str(b"::tcl::clock::ConvertLocalToUTC"),
+                Code::Error
+            );
+            assert!(interp.result_bytes().starts_with(b"wrong # args:"));
+        }
+    }
+
+    #[test]
+    fn c9_julian_workers_match_native_results() {
+        for dialect in ["tcl9.0", "tcl9.1"] {
+            let mut interp = Interp::with_native_core(
+                crate::interp::default_host(),
+                crate::environment::profile_for_dialect(dialect),
+                tcl_registry::special_vars::NativeBootstrapInputs::default(),
+            )
+            .unwrap();
+            for (command, expected) in [
+                (
+                    "::tcl::clock::GetJulianDayFromEraYearMonthDay {era CE year 2024 month 1 dayOfMonth 1} 2299161",
+                    "era CE year 2024 month 1 dayOfMonth 1 julianDay 2460311",
+                ),
+                (
+                    "::tcl::clock::GetJulianDayFromEraYearWeekDay {era CE iso8601Year 2020 iso8601Week 5 dayOfWeek 3} 2299161",
+                    "era CE iso8601Year 2020 iso8601Week 5 dayOfWeek 3 julianDay 2458878",
+                ),
+            ] {
+                assert_eq!(interp.eval_str(command.as_bytes()), Code::Ok, "{dialect}: {command}");
+                assert_eq!(interp.result_bytes(), expected.as_bytes(), "{dialect}: {command}");
+            }
+        }
+    }
+
+    #[test]
+    fn get_date_fields_checks_arity_before_selecting_value_protocol() {
+        for dialect in ["tcl8.5", "tcl8.6"] {
+            let mut interp = Interp::with_native_core(
+                crate::interp::default_host(),
+                crate::environment::profile_for_dialect(dialect),
+                tcl_registry::special_vars::NativeBootstrapInputs::default(),
+            )
+            .unwrap();
+            for name in ["tcl::clock::GetDateFields", "::tcl::clock::GetDateFields"] {
+                assert_eq!(interp.eval_str(name.as_bytes()), Code::Error);
+                assert_eq!(
+                    interp.result_bytes(),
+                    format!("wrong # args: should be \"{name} seconds tzdata changeover\"")
+                        .as_bytes(),
+                    "{dialect} {name}"
+                );
+            }
+        }
     }
 
     #[test]
@@ -702,15 +860,7 @@ mod bootstrap_tests {
                 Some(NativeCompilerRecipe::Registered { .. })
             ));
         }
-        for member in [
-            "add",
-            "format",
-            "scan",
-            "Oldscan",
-            "ConvertLocalToUTC",
-            "GetJulianDayFromEraYearMonthDay",
-            "GetJulianDayFromEraYearWeekDay",
-        ] {
+        for member in ["add", "format", "scan", "Oldscan"] {
             assert!(interp
                 .resolve_cmd_token(format!("::tcl::clock::{member}").as_bytes())
                 .is_none());

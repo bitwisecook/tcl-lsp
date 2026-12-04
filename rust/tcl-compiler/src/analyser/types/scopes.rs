@@ -19,12 +19,12 @@
 //! The scope tree: `Scope`, over `tcl_model::scope`'s `ScopeKind` and
 //! `VarDef` records.
 
-use super::ClassDef;
-use super::DefinedSymbol;
-use super::ProcDef;
-use super::original_member_context::OriginalLexicalMemberContext;
 use super::original_receiver_body::OriginalSourceReceiverBodyDeclaration;
 use std::collections::HashMap;
+use tcl_binding::declarations::ClassDef;
+use tcl_binding::declarations::DefinedSymbol;
+use tcl_binding::declarations::OriginalLexicalMemberContext;
+use tcl_binding::declarations::ProcDef;
 use tcl_lexer::Span;
 use tcl_model::scope::{ScopeKind, VarDef};
 

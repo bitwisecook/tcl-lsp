@@ -1,0 +1,37 @@
+# tcl-lsp — a language server and toolchain for Tcl
+# Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+[package]
+name = "tcl-ide-f5"
+description = "F5 domain adapters for Tcl IDE features"
+publish.workspace = true
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+tcl-binding = { path = "../tcl-binding" }
+fluent-uri = { version = "0.4.1", features = ["net"] }
+rustc-hash = { workspace = true }
+tcl-bigip = { path = "../tcl-bigip" }
+tcl-ide-tokens = { path = "../tcl-ide-tokens" }
+tcl-ide-diagnostics = { path = "../tcl-ide-diagnostics" }
+tcl-ide-edit = { path = "../tcl-ide-edit" }
+tcl-dialect = { path = "../tcl-dialect" }
+tcl-core-types = { path = "../tcl-core-types" }
+tcl-compiler = { path = "../tcl-compiler" }
+tcl-ide-symbols = { path = "../tcl-ide-symbols" }
+tcl-ide-model = { path = "../tcl-ide-model" }
+tcl-irules = { path = "../tcl-irules" }
+tcl-lexer = { path = "../tcl-lexer" }
+tcl-model = { path = "../tcl-model" }
+tcl-registry = { path = "../tcl-registry" }
+tcl-source = { path = "../tcl-source" }
+tcl-source-store = { path = "../tcl-source-store" }
+
+[lints]
+workspace = true

@@ -441,7 +441,6 @@ fn base32_routes_decline_a_word_count_the_package_raises_on() {
 #[test]
 fn base32_routes_match_tcllib_on_every_release_on_path() {
     use std::fmt::Write as _;
-
     use tcl_dialect::TclVersion;
     crate::install_surfaces();
     let Some(modules) = tcllib_modules() else {

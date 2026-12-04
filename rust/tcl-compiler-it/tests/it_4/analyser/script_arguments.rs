@@ -238,7 +238,7 @@ mod eval_uplevel_indirect_dispatch {
 
     fn invocations(
         src: &str,
-    ) -> Vec<tcl_compiler::signature_scan::types::SignatureCommandInvocation> {
+    ) -> Vec<tcl_binding::signature_scan::types::SignatureCommandInvocation> {
         Analyser::new().analyse(src, D).command_invocations.clone()
     }
 

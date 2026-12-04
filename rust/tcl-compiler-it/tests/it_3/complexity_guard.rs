@@ -48,7 +48,7 @@
 //!   * The **block-count** half is exercised on a hand-rolled `cfg::Function`
 //!     chain, calling `is_complexity_guarded` / `build_ssa` directly:
 //!     [`chain_cfg`] builds a straight-line chain as a
-//!     [`tcl_compiler::command_binding::cfg::Function`], and the assertions use
+//!     [`tcl_binding::command_binding::cfg::Function`], and the assertions use
 //!     `is_complexity_guarded` + `build_ssa`.
 //!   * The **byte** half is observed through diagnostics (`W123` suppression)
 //!     and through `CompilationUnit::build_for`; the per-proc unit it yields
@@ -71,7 +71,7 @@
 use crate::function_identity;
 use function_identity::OriginalFixtureFunctions;
 
-use tcl_compiler::command_binding::cfg::{Block, Function, Terminator};
+use tcl_binding::command_binding::cfg::{Block, Function, Terminator};
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::ssa::{
     COMPLEXITY_GUARD_BLOCKS, DEEP_ANALYSIS_BODY_BYTES, build_ssa, is_complexity_guarded,

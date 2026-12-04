@@ -34,6 +34,7 @@ impl Backend {
         self.edits_settled().await;
         let is_open = {
             let documents = self
+                .session
                 .documents
                 .lock("source_view_navigation_readiness")
                 .await;
@@ -154,7 +155,7 @@ impl Backend {
                     if exact.line != position.line || exact.character.get() != position.character {
                         return Some((ordinary, None));
                     }
-                    tcl_lsp_core::original_source_views::conditional_external_autoload_requests(
+                    tcl_ide_names::original_source_views::conditional_external_autoload_requests(
                         uri.as_str(),
                         offset,
                         &inventory,
@@ -227,7 +228,7 @@ impl Backend {
             source,
         );
 
-        let selected_publications = tcl_lsp_core::original_source_views::cursor_publications(
+        let selected_publications = tcl_ide_names::original_source_views::cursor_publications(
             uri.as_str(),
             offset,
             &inventory,
@@ -243,7 +244,7 @@ impl Backend {
             if selected.is_empty()
                 || selected.iter().any(|(_, row)| {
                     row.region.is_none()
-                        || tcl_lsp_core::original_source_views::region_owns_cursor(row, offset)
+                        || tcl_ide_names::original_source_views::region_owns_cursor(row, offset)
                             != Some(true)
                 })
             {
@@ -252,13 +253,13 @@ impl Backend {
         }
         for publication in selected_publications {
             let selected =
-                tcl_lsp_core::original_source_views::prepare(&publication, offset, &inventory);
+                tcl_ide_names::original_source_views::prepare(&publication, offset, &inventory);
             let selected = selected?;
             if references != Some(false) {
                 let target = inventory
                     .iter()
                     .find(|row| row.publication == &selected.publication)?;
-                let range = tcl_lsp_core::definition::span_to_range(
+                let range = tcl_ide_model::positions::span_to_range(
                     target.document.source,
                     &tcl_lexer::LineIndex::new_lsp(target.document.source),
                     selected.identity.span(),
@@ -270,12 +271,12 @@ impl Backend {
             }
             if references.is_some() {
                 for reference in
-                    tcl_lsp_core::original_source_views::references(&selected, &inventory)
+                    tcl_ide_names::original_source_views::references(&selected, &inventory)
                 {
                     let caller = inventory
                         .iter()
                         .find(|row| row.publication == &reference.publication)?;
-                    let range = tcl_lsp_core::definition::span_to_range(
+                    let range = tcl_ide_model::positions::span_to_range(
                         caller.document.source,
                         &tcl_lexer::LineIndex::new_lsp(caller.document.source),
                         reference.span,

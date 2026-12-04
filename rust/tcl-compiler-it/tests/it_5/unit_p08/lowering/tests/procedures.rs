@@ -21,7 +21,7 @@
 //! `proc` declarations: defining namespaces, formal parameters, qualified names and dynamic names and bodies.
 
 use super::*;
-use tcl_compiler::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 
 #[test]
 fn original_name_operand_publishes_a_body_without_borrowing_the_head_lookup() {
@@ -68,7 +68,7 @@ fn original_name_operand_publishes_a_body_without_borrowing_the_head_lookup() {
         head.original_word_key().unwrap().original_word(),
         input.original_word_key().unwrap().original_word()
     );
-    let tcl_compiler::signature_scan::scope::SignatureSourceNameInput::OriginalWord(key) = &input
+    let tcl_binding::signature_scan::scope::SignatureSourceNameInput::OriginalWord(key) = &input
     else {
         panic!("original literal name word");
     };

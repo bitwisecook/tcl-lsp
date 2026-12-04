@@ -54,10 +54,10 @@ use tcl_registry::facts::FactView;
 use tcl_lexer::Span;
 use tcl_registry::{BytePayloadSpec, TclType};
 
-use crate::command_binding::cfg::{BlockId, Function as CfgFunction};
-use crate::signature_scan::variable_symbol::SignatureSourceVariableSlot;
 use crate::ssa::{SsaFunction, ValueKey};
 use crate::types::TypeLattice;
+use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction};
+use tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSlot;
 
 /// A use-site where a variable's intrep is converted.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -148,7 +148,7 @@ pub fn type_name(t: TclType) -> String {
 /// the one *not* paying; the reported conversion is from the other state.
 #[must_use]
 pub(crate) fn committed_from_label(
-    state: &commit::CommitState,
+    state: &tcl_model::commit_state::CommitState,
     fallback: TclType,
     expected: TclType,
 ) -> (TclType, String) {
@@ -369,7 +369,7 @@ pub(crate) fn conditional_source_shimmer_warnings(
 fn conditional_source_observations(
     cu: &crate::compilation_unit::CompilationUnit,
     registry: FactView<'_>,
-) -> Vec<crate::command_binding::SourceConversionObservation> {
+) -> Vec<tcl_binding::command_binding::SourceConversionObservation> {
     cu.ir_module
         .facts
         .retained_source_bindings
@@ -381,7 +381,7 @@ fn conditional_source_observations(
 }
 
 fn conditional_source_variable_name(
-    observation: &crate::command_binding::SourceConversionObservation,
+    observation: &tcl_binding::command_binding::SourceConversionObservation,
 ) -> Option<&str> {
     match observation.symbol().slot() {
         SignatureSourceVariableSlot::C { simple, .. }

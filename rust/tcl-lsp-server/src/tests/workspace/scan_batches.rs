@@ -29,12 +29,17 @@ type CapturedWorkspaceScanInputs = (
 );
 
 async fn captured_workspace_scan_inputs(backend: &Backend) -> CapturedWorkspaceScanInputs {
-    let analyser_inputs_guard = backend.analyser_inputs_gate.read().await;
+    let analyser_inputs_guard = backend.session.database.analyser_inputs_gate.read().await;
     let epoch = backend.diag_inputs_epoch();
     let document_overrides = backend.document_dialect_override_snapshot().await;
     let folder_dialects = backend.folder_dialect_overrides().await;
     let default_dialect = backend.session_dialect().await;
-    let class_factory_generation = *backend.class_factory_generation.read().await;
+    let class_factory_generation = *backend
+        .session
+        .workspace
+        .class_factory_generation
+        .read()
+        .await;
     drop(analyser_inputs_guard);
     (
         epoch,
@@ -104,6 +109,8 @@ async fn workspace_scan_omits_closed_row_after_document_override_changes() {
     assert!(!inputs_current, "A's epoch must not be relabelled as B");
     assert!(
         !backend
+            .session
+            .workspace
             .workspace_index
             .read()
             .await
@@ -116,12 +123,19 @@ async fn workspace_scan_omits_closed_row_after_document_override_changes() {
                 Vec::new(),
                 true,
                 stale_epoch,
-                *backend.class_factory_generation.read().await,
+                *backend
+                    .session
+                    .workspace
+                    .class_factory_generation
+                    .read()
+                    .await,
             )
             .await
     );
     assert_eq!(
         backend
+            .session
+            .workspace
             .workspace_index
             .read()
             .await
@@ -182,7 +196,12 @@ async fn workspace_scan_rejects_rows_after_factory_generation_changes() {
     let captured_epoch = inputs.0;
     let captured_factory_generation = inputs.1;
     {
-        let mut generation = backend.class_factory_generation.write().await;
+        let mut generation = backend
+            .session
+            .workspace
+            .class_factory_generation
+            .write()
+            .await;
         *generation = generation.saturating_add(1);
     }
 
@@ -208,6 +227,8 @@ async fn workspace_scan_rejects_rows_after_factory_generation_changes() {
     );
     assert_eq!(
         backend
+            .session
+            .workspace
             .workspace_index
             .read()
             .await
@@ -261,7 +282,6 @@ async fn workspace_scan_open_and_absent_candidates_remain_intentional_skips() {
 /// certify complete absence or replace its resolver from this candidate.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn workspace_scan_unavailable_analysis_keeps_coverage_incomplete() {
-    use salsa::Setter as _;
     use vfs::SourceStore as _;
 
     let root = PathBuf::from("/workspace/scan-unavailable-analysis");
@@ -279,21 +299,20 @@ async fn workspace_scan_unavailable_analysis_keeps_coverage_incomplete() {
         vfs::WorkspaceSourceInventoryCompleteness::Complete,
     );
     let mut backend = test_backend();
-    backend.state_mut_for_test().store = store.clone();
+    backend.state_mut_for_test().session.store = store.clone();
     let provider = store.workspace_source_inventory_provider();
     let observations = vec![store.workspace_source_inventory(&root)];
     assert!(observations[0].admits_complete_inventory());
     {
-        let _inputs = backend.analyser_inputs_gate.write().await;
-        let config = *backend.db_config.lock().await;
-        let mut db = backend.db.lock().await;
-        config.set_spec_pack_key(&mut *db).to(u64::MAX);
+        let _inputs = backend.session.database.analyser_inputs_gate.write().await;
+        backend.sync_db_config(u64::MAX).await;
         backend.invalidate_diag_inputs();
     }
     let inputs = captured_workspace_scan_inputs(&backend).await;
     let captured_epoch = inputs.0;
     let captured_factory_generation = inputs.1;
-    let admission = Arc::new(DocumentPathAdmission::capture(&uri, backend.store.as_ref()).unwrap());
+    let admission =
+        Arc::new(DocumentPathAdmission::capture(&uri, backend.session.store.as_ref()).unwrap());
     let driver = backend.fresh_analysis_driver(admission).await;
     let seed = driver
         .analyse("proc unavailableProc {} {}\n", "tcl8.6", None)
@@ -316,6 +335,8 @@ async fn workspace_scan_unavailable_analysis_keeps_coverage_incomplete() {
     );
     assert!(
         backend
+            .session
+            .workspace
             .workspace_index
             .read()
             .await

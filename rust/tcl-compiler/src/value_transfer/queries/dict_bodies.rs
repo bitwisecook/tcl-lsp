@@ -18,10 +18,10 @@
 
 //! What a dictionary body command binds on entry: the dictionary operand, its binders and their key paths.
 
-use super::super::argument_words::view_of;
-use super::{Prior, StructureInputs};
-use crate::command_binding::ir::CommandTokens;
-use crate::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::source_word_plans::view_of;
+use tcl_binding::command_binding::source_word_plans::{Prior, StructureInputs};
 use tcl_registry::facts::FactView;
 use tcl_registry::value_transfer::{
     AnalysisContext, BinderName, InvocationLayout, OperandId, PlanAnswer,
@@ -54,7 +54,7 @@ pub(crate) enum DictBinder {
 /// invocation. These are conditional diagnostic hints, not executed stores.
 fn dict_body_plan_with_metadata_context(
     registry: FactView<'_>,
-    metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
+    metadata: tcl_binding::registry_invocation::InvocationMetadataContext<'_>,
     tokens: &CommandTokens,
     prior: Prior<'_>,
 ) -> Option<(
@@ -69,7 +69,7 @@ fn dict_body_plan_with_metadata_context(
         return None;
     }
     let invocation =
-        crate::registry_invocation::original_callback_invocation_with_metadata_context(
+        tcl_binding::registry_invocation::original_callback_invocation_with_metadata_context(
             registry, metadata, tokens,
         )?;
     let realm = binding.invocation_realm().or_else(|| {
@@ -89,17 +89,17 @@ fn dict_body_plan_with_metadata_context(
             .collect();
         let words: Vec<_> = values
             .iter()
-            .map(crate::registry_invocation::EffectiveInvocationWord::as_registry_word)
+            .map(tcl_binding::registry_invocation::EffectiveInvocationWord::as_registry_word)
             .collect();
         let texts: Vec<_> = (0..invocation.arguments.len())
             .map(|index| invocation.argument_literal(index).unwrap_or_default())
             .collect();
         let borrowed: Vec<_> = texts.iter().map(String::as_str).collect();
-        let mut inputs = StructureInputs::new(
+        let inputs = StructureInputs::new(
             view_of(resolved, &borrowed, &words, InvocationLayout::Source),
             &context,
-        );
-        inputs.prior = prior;
+        )
+        .with_prior(prior);
         let PlanAnswer::Body {
             binders,
             reconcile: tcl_registry::value_transfer::Reconcile::WriteBackKeys(dict),
@@ -124,13 +124,13 @@ fn dict_body_plan_with_metadata_context(
 /// availability. Captured aliases retain their effective operand coordinates.
 pub(crate) fn dict_body_operand_with_metadata_context(
     registry: FactView<'_>,
-    metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
+    metadata: tcl_binding::registry_invocation::InvocationMetadataContext<'_>,
     tokens: &CommandTokens,
 ) -> Option<(usize, String)> {
     let (dict, ..) =
         dict_body_plan_with_metadata_context(registry, metadata, tokens, Prior::KeyPath)?;
     let invocation =
-        crate::registry_invocation::original_callback_invocation_with_metadata_context(
+        tcl_binding::registry_invocation::original_callback_invocation_with_metadata_context(
             registry, metadata, tokens,
         )?;
     Some((dict.0, invocation.argument_literal(dict.0)?))
@@ -140,14 +140,14 @@ pub(crate) fn dict_body_operand_with_metadata_context(
 /// grammar and effective alias operands. This does not prove body entry.
 pub(crate) fn dict_body_with_metadata_context(
     registry: FactView<'_>,
-    metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
+    metadata: tcl_binding::registry_invocation::InvocationMetadataContext<'_>,
     tokens: &CommandTokens,
     dictionary: &str,
 ) -> Option<Vec<DictBinder>> {
     let (_, binders, path) =
         dict_body_plan_with_metadata_context(registry, metadata, tokens, Prior::Known(dictionary))?;
     let invocation =
-        crate::registry_invocation::original_callback_invocation_with_metadata_context(
+        tcl_binding::registry_invocation::original_callback_invocation_with_metadata_context(
             registry, metadata, tokens,
         )?;
     let rules = WordValueRules::from_config(

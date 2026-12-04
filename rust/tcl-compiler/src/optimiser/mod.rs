@@ -84,30 +84,10 @@ use tcl_lexer::Span;
 
 use crate::compilation_unit::CompilationUnit;
 
-/// Depth cap shared by every pass's `Script`/`Statement` body-recursion walk
-/// (`propagation`, `expr_simplify`, `pattern_recognition`,
-/// `structure_elimination`, `code_sinking`).
-///
-/// In the normal pipeline these passes only ever see IR produced by
-/// [`crate::lowering`], which already caps *its own* recursive descent at
-/// `MAX_LOWER_NEST_DEPTH` and emits a `Statement::Barrier` (a leaf, not a
-/// further-nested body) past that point — so a pass walking
-/// lowering-produced IR can never actually be handed more than that many
-/// levels of nesting, that bound being
-/// [`tcl_source::limits::MAX_SOURCE_NEST_DEPTH`], comfortably under this
-/// number rather than equal to it. This constant guards each pass
-/// independently anyway (at or above lowering's, so it never trips before
-/// lowering's own cap would have already flattened the input): defence in
-/// depth against any future or test-only caller that builds a `Script`
-/// directly rather than through [`crate::lowering`], and — unlike relying
-/// solely on the caller's cap — keeps each pass safe to reason about in
-/// isolation.
-pub(crate) const MAX_OPTIMISER_WALK_DEPTH: tcl_core_types::RecursionLimit =
-    tcl_core_types::RecursionLimit(256);
-use crate::command_binding::ir::Module as IrModule;
-use crate::command_binding::ir_facts::ModuleBinding;
 use crate::interprocedural::InterproceduralAnalysis;
 use crate::ssa::ValueKey;
+use tcl_binding::command_binding::ir::Module as IrModule;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 
 // Optimisation diagnostic
 
@@ -310,11 +290,11 @@ pub struct PassContext<'a> {
     /// bare [`PassContext::new`] test path leaves it at its `Default`
     /// (trust everything), so existing tests are unaffected.  The O129
     /// builtin const-fold consults
-    /// [`ModuleCommandMutations::trusts`](crate::command_binding::ModuleCommandMutations::trusts)
+    /// [`ModuleCommandMutations::trusts`](tcl_binding::command_binding::ModuleCommandMutations::trusts)
     /// so a
     /// command rebound anywhere in the module is never folded with its
     /// original semantics.
-    pub command_mutations: crate::command_binding::ModuleCommandMutations,
+    pub command_mutations: tcl_binding::command_binding::ModuleCommandMutations,
 }
 
 impl<'a> PassContext<'a> {
@@ -383,7 +363,7 @@ impl<'a> PassContext<'a> {
     pub fn retained_metadata_context(
         &self,
     ) -> Option<std::sync::Arc<tcl_registry::model::ContextRegistry>> {
-        crate::registry_invocation::retained_module_metadata_context(
+        tcl_binding::registry_invocation::retained_module_metadata_context(
             self.registry?,
             self.ir_module?,
         )
@@ -434,7 +414,9 @@ impl<'a> PassContext<'a> {
         span: tcl_lexer::Span,
     ) -> Option<tcl_values::expr::TclValue> {
         let bindings = self.ir_module.and_then(|module| {
-            crate::math_function_binding::ExpressionMathBindings::for_module_statement(module, span)
+            tcl_binding::math_function_binding::ExpressionMathBindings::for_module_statement(
+                module, span,
+            )
         });
         #[cfg(debug_assertions)]
         let row24_trace = tcl_dialect::trace_env::var_os("TCL_LSP_TRACE_CCG_ROW24").is_some()
@@ -478,7 +460,7 @@ impl<'a> PassContext<'a> {
         if let Some((native, _)) = &numeric {
             environment.extend(native.clone());
         }
-        let empty = crate::native_numeric::SourceOperandProofs::new();
+        let empty = tcl_binding::native_numeric::SourceOperandProofs::new();
         let value = tcl_values::expr::eval_tcl_expr_with_proved_operands(
             preparation.witness.tree(),
             &environment,
@@ -529,7 +511,9 @@ impl<'a> PassContext<'a> {
         span: tcl_lexer::Span,
     ) -> Result<(), crate::expression_rewrite::ExpressionRewriteDecline> {
         let bindings = self.ir_module.and_then(|module| {
-            crate::math_function_binding::ExpressionMathBindings::for_module_statement(module, span)
+            tcl_binding::math_function_binding::ExpressionMathBindings::for_module_statement(
+                module, span,
+            )
         });
         let policy = self.fold_policy();
         if let (Some(bindings), Some(registry)) = (bindings, self.registry)
@@ -567,7 +551,7 @@ impl<'a> PassContext<'a> {
     ) -> bool {
         let prepared = self.ir_module.and_then(|module| {
             let bindings =
-                crate::math_function_binding::ExpressionMathBindings::for_module_statement(
+                tcl_binding::math_function_binding::ExpressionMathBindings::for_module_statement(
                     module, span,
                 )?;
             bindings.preparation_for_context(&self.fold_policy().preparation_context()?)
@@ -597,9 +581,13 @@ impl<'a> PassContext<'a> {
         let source_metadata_input = self
             .ir_module
             .and_then(|module| {
-                crate::registry_invocation::InvocationMetadataContext::for_module(registry, module)
+                tcl_binding::registry_invocation::InvocationMetadataContext::for_module(
+                    registry, module,
+                )
             })
-            .and_then(crate::registry_invocation::InvocationMetadataContext::source_analysis_input);
+            .and_then(
+                tcl_binding::registry_invocation::InvocationMetadataContext::source_analysis_input,
+            );
         crate::sccp::BuiltinFoldInputs {
             source_metadata_input,
             registry,

@@ -22,7 +22,7 @@ use super::{
     CodegenCtx, EmissionNamespace, NativeOperationOrigin, SiteBinding,
     expression_script_dependency, namespace_path_for_binding, namespace_path_from_constructed_key,
 };
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 
 impl<'r> CodegenCtx<'r> {
     /// Set the rooted constructed command-resolution namespace for direct
@@ -63,7 +63,7 @@ impl<'r> CodegenCtx<'r> {
             .invocation_tokens
             .as_deref()
             .and_then(|tokens| {
-                tcl_compiler::registry_invocation::static_command_word(
+                tcl_binding::registry_invocation::static_command_word(
                     tokens,
                     self.escapes,
                     self.word_rules,
@@ -74,7 +74,7 @@ impl<'r> CodegenCtx<'r> {
         let namespace_context = self
             .invocation_tokens
             .as_deref()
-            .and_then(tcl_compiler::registry_invocation::compiled_namespace_context);
+            .and_then(tcl_binding::registry_invocation::compiled_namespace_context);
         let namespace = self.resolution_namespace().unwrap_or_else(|| {
             assert!(
                 namespace_context.is_some(),
@@ -99,7 +99,7 @@ impl<'r> CodegenCtx<'r> {
                     )
                 })
         {
-            return binding.with_guard(tcl_compiler::registry_invocation::command_binding_guard(
+            return binding.with_guard(tcl_binding::registry_invocation::command_binding_guard(
                 tokens,
             ));
         }
@@ -136,7 +136,7 @@ impl<'r> CodegenCtx<'r> {
     /// Scope exact source proof to one emitter call; nested emitters restore it.
     pub(super) fn with_invocation_tokens<T>(
         &mut self,
-        tokens: Option<&tcl_compiler::command_binding::ir::CommandTokens>,
+        tokens: Option<&tcl_binding::command_binding::ir::CommandTokens>,
         emit: impl FnOnce(&mut Self) -> T,
     ) -> T {
         let previous =
@@ -150,7 +150,7 @@ impl<'r> CodegenCtx<'r> {
             .as_deref()
             .filter(|tokens| tokens.synthetic.is_none())
         {
-            if let Ok(plan) = tcl_compiler::registry_invocation::native_operation_selection_plan(
+            if let Ok(plan) = tcl_binding::registry_invocation::native_operation_selection_plan(
                 tokens,
                 self.escapes,
                 self.word_rules,
@@ -171,11 +171,11 @@ impl<'r> CodegenCtx<'r> {
             // it is reached, so one the walk proves never entered needs no
             // compiler admission.
             let direct_unentered =
-                |binding: &tcl_compiler::command_binding::SourceInvocationBinding| {
+                |binding: &tcl_binding::command_binding::SourceInvocationBinding| {
                     self.native_compilation.mode
                         == tcl_registry::native_compilation::NativeCompilationMode::Direct
                         && binding.runtime_reachability()
-                            == tcl_compiler::command_binding::SourceRuntimeReachability::NotEntered
+                            == tcl_binding::command_binding::SourceRuntimeReachability::NotEntered
                 };
             let refused = tokens.source_binding().is_some_and(|binding| {
                 matches!(
@@ -188,7 +188,7 @@ impl<'r> CodegenCtx<'r> {
             // commands. Recording one must not switch the enclosing command's
             // replay namespace to a private implementation's namespace.
             self.command_binding_requirements.extend(
-                tcl_compiler::registry_invocation::native_implementation_dependencies(tokens),
+                tcl_binding::registry_invocation::native_implementation_dependencies(tokens),
             );
             if refused {
                 if tcl_dialect::trace_env::var_os("TCL_LSP_NATIVE_CODEGEN_DIAGNOSTIC").is_some() {
@@ -197,7 +197,7 @@ impl<'r> CodegenCtx<'r> {
                         tokens.argv_texts,
                         tokens
                             .source_binding()
-                            .map(tcl_compiler::command_binding::SourceInvocationBinding::native_compilation_admission_selection),
+                            .map(tcl_binding::command_binding::SourceInvocationBinding::native_compilation_admission_selection),
                         tokens.source_binding().is_some_and(|binding| binding
                             .original_named_compiler_admission(tokens)
                             .is_some()),
@@ -245,7 +245,7 @@ impl<'r> CodegenCtx<'r> {
     fn retain_native_operation_selection(
         &mut self,
         start: usize,
-        plan: tcl_compiler::registry_invocation::NativeOperationSelectionPlan,
+        plan: tcl_binding::registry_invocation::NativeOperationSelectionPlan,
     ) {
         if start == self.instructions.len() {
             return;
@@ -311,7 +311,7 @@ impl<'r> CodegenCtx<'r> {
         }
         self.invocation_dialect.or_else(|| {
             Some(
-                tcl_compiler::environment_ingress::authoring_invocation_dialect(
+                tcl_model::environment_ingress::authoring_invocation_dialect(
                     self.registry,
                     self.dialect,
                     tcl_lexer::LexerConfig::for_profile(self.dialect),
@@ -335,16 +335,16 @@ impl<'r> CodegenCtx<'r> {
             || self
                 .invocation_tokens
                 .as_deref()
-                .and_then(tcl_compiler::registry_invocation::compiled_namespace_context)
+                .and_then(tcl_binding::registry_invocation::compiled_namespace_context)
                 .is_some())
             && self.invocation_tokens.as_deref().is_none_or(|tokens| {
                 tokens.source_binding().is_none_or(|binding| {
-                    tcl_compiler::registry_invocation::proved_native_admitted_inline_operation(
+                    tcl_binding::registry_invocation::proved_native_admitted_inline_operation(
                         tokens,
                     )
                     .is_some()
                         && binding.native_inline_rejection
-                            == tcl_compiler::command_binding::NativeInlineRejection::None
+                            == tcl_binding::command_binding::NativeInlineRejection::None
                 })
             })
     }
@@ -411,7 +411,7 @@ impl<'r> CodegenCtx<'r> {
         let mut entry_required = required.as_ref().clone();
         entry_required.guard = tcl_runtime_api::CommandBindingGuard::ChunkEntry;
         self.retain_native_compilation_dependency(
-            tcl_compiler::registry_invocation::NativeCompilationDependency::Compiler(
+            tcl_binding::registry_invocation::NativeCompilationDependency::Compiler(
                 tcl_runtime_api::native_compilation::NativeCompilerSelectionPrerequisite::from_command_registration(
                     std::sync::Arc::new(entry_required),
                 ),
@@ -421,15 +421,15 @@ impl<'r> CodegenCtx<'r> {
 
     pub(super) fn retain_native_compilation_dependency(
         &mut self,
-        dependency: tcl_compiler::registry_invocation::NativeCompilationDependency,
+        dependency: tcl_binding::registry_invocation::NativeCompilationDependency,
     ) {
         match dependency {
-            tcl_compiler::registry_invocation::NativeCompilationDependency::Compiler(required) => {
+            tcl_binding::registry_invocation::NativeCompilationDependency::Compiler(required) => {
                 if !self.native_compiler_prerequisites.contains(&required) {
                     self.native_compiler_prerequisites.push(required);
                 }
             }
-            tcl_compiler::registry_invocation::NativeCompilationDependency::Implementation(
+            tcl_binding::registry_invocation::NativeCompilationDependency::Implementation(
                 binding,
             ) => {
                 self.command_binding_requirements.insert(binding);
@@ -441,9 +441,9 @@ impl<'r> CodegenCtx<'r> {
     /// Implicit lookup guards must not overwrite the enclosing replay namespace.
     pub(crate) fn retain_math_invocations(
         &mut self,
-        proofs: &[tcl_compiler::command_binding::SourceMathInvocation],
+        proofs: &[tcl_binding::command_binding::SourceMathInvocation],
     ) -> bool {
-        use tcl_compiler::math_function_binding::{
+        use tcl_binding::math_function_binding::{
             NativeMathFoldDependency, native_fold_dependency,
         };
         let Some(dependencies) = proofs
@@ -478,7 +478,7 @@ impl<'r> CodegenCtx<'r> {
     /// Retain actual preparation owners even when no function call was reached.
     pub(crate) fn retain_expression_preparations(
         &mut self,
-        proofs: &[tcl_compiler::command_binding::SourceExpressionPreparation],
+        proofs: &[tcl_binding::command_binding::SourceExpressionPreparation],
     ) -> bool {
         if proofs.is_empty() {
             return true;
@@ -504,7 +504,7 @@ impl<'r> CodegenCtx<'r> {
         }
         let Some(dependencies) = proofs
             .iter()
-            .flat_map(tcl_compiler::command_binding::SourceExpressionPreparation::script_compilation_dependencies)
+            .flat_map(tcl_binding::command_binding::SourceExpressionPreparation::script_compilation_dependencies)
             .map(expression_script_dependency)
             .collect::<Option<Vec<_>>>()
         else {
@@ -523,11 +523,11 @@ impl<'r> CodegenCtx<'r> {
     /// says typed lowering consumed, wherever emission stands.
     pub(crate) fn require_command_site(
         &mut self,
-        site: &tcl_compiler::command_binding::ir::CommandBindingSite,
+        site: &tcl_binding::command_binding::ir::CommandBindingSite,
     ) {
         self.hold_release_binding_at(site.span, &site.binding.name, &site.shape);
         if let Some(binding) =
-            tcl_compiler::registry_invocation::native_site_binding_requirement(site)
+            tcl_binding::registry_invocation::native_site_binding_requirement(site)
         {
             self.command_binding_requirements.insert(binding.clone());
         }
@@ -568,7 +568,7 @@ impl<'r> CodegenCtx<'r> {
         let binding =
             self.command_binding_identity(cmd, resolved.stamp_identity(self.registry, stamp));
         let claim =
-            tcl_compiler::site_claims::builtin_alias_claim(self.registry, resolved, &binding);
+            tcl_binding::site_claims::builtin_alias_claim(self.registry, resolved, &binding);
         SiteBinding { binding, claim }
     }
 
@@ -608,7 +608,7 @@ impl<'r> CodegenCtx<'r> {
             {
                 return None;
             }
-            let admitted = tcl_compiler::registry_invocation::admitted_native_compiler_invocation(
+            let admitted = tcl_binding::registry_invocation::admitted_native_compiler_invocation(
                 self.registry,
                 None,
                 tokens,

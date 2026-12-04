@@ -32,7 +32,7 @@ fn logical_math_candidates_keep_original_tree_scope_and_distinct_headers() {
     let mut analysis = Analyser::new().analyse(source, "tcl");
     let outer = u32::try_from(source.rfind("local(local").unwrap()).unwrap();
     let occurrence =
-        tcl_compiler::command_binding::logical_math_function_at(&analysis, source, outer)
+        tcl_binding::command_binding::logical_math_function_at(&analysis, source, outer)
             .expect("actual original expression function");
     assert_eq!(occurrence.ordinal(), 0);
     assert_eq!(occurrence.argument_count(), 1);
@@ -58,7 +58,7 @@ fn logical_math_candidates_keep_original_tree_scope_and_distinct_headers() {
         declarations[1].metadata().name_span
     );
     let nested =
-        tcl_compiler::command_binding::logical_math_function_at(&analysis, source, outer + 6)
+        tcl_binding::command_binding::logical_math_function_at(&analysis, source, outer + 6)
             .unwrap();
     assert_eq!(nested.ordinal(), 1);
     assert_eq!(nested.function(), "local");
@@ -75,7 +75,7 @@ fn logical_math_candidates_keep_alias_prefix_unknown_effects_and_currentness() {
     let analysis = Analyser::new().analyse(source, "tcl");
     let offset = u32::try_from(source.find("max(").unwrap()).unwrap();
     let occurrence =
-        tcl_compiler::command_binding::logical_math_function_at(&analysis, source, offset)
+        tcl_binding::command_binding::logical_math_function_at(&analysis, source, offset)
             .expect("selected original alias expression");
     assert_eq!(occurrence.parent().original_words().len(), 2);
     assert_ne!(occurrence.parent().lineage(), []);
@@ -83,7 +83,7 @@ fn logical_math_candidates_keep_alias_prefix_unknown_effects_and_currentness() {
     assert!(occurrence.has_opaque_or_substitution_operands());
     assert!(occurrence.builtin_metadata(&analysis).is_some());
     assert!(
-        tcl_compiler::command_binding::logical_math_function_at(
+        tcl_binding::command_binding::logical_math_function_at(
             &analysis,
             &format!("{source} "),
             offset
@@ -98,7 +98,7 @@ fn logical_math_candidates_keep_alias_prefix_unknown_effects_and_currentness() {
     config.strict_quoting = !config.strict_quoting;
     changed.body_lexer_config = Some(config);
     assert!(
-        tcl_compiler::command_binding::logical_math_function_at(&changed, source, offset).is_none()
+        tcl_binding::command_binding::logical_math_function_at(&changed, source, offset).is_none()
     );
     assert!(occurrence.source_declarations(&changed).is_none());
 }
@@ -110,7 +110,7 @@ fn logical_math_candidates_keep_selected_namespace_path_order() {
     let analysis = Analyser::new().analyse(source, "tcl");
     let offset = u32::try_from(source.rfind("through_path(").unwrap()).unwrap();
     let occurrence =
-        tcl_compiler::command_binding::logical_math_function_at(&analysis, source, offset)
+        tcl_binding::command_binding::logical_math_function_at(&analysis, source, offset)
             .expect("original path-scoped expression");
     let coordinates = occurrence.coordinates().unwrap();
     assert_eq!(coordinates.len(), 3);
@@ -147,7 +147,7 @@ fn logical_math_candidates_refuse_unowned_cooked_and_native_expressions() {
         let analysis = Analyser::new().analyse(source, "tcl");
         for offset in 0..u32::try_from(source.len()).unwrap() {
             assert!(
-                tcl_compiler::command_binding::logical_math_function_at(&analysis, source, offset)
+                tcl_binding::command_binding::logical_math_function_at(&analysis, source, offset)
                     .is_none(),
                 "{source}"
             );
@@ -157,7 +157,7 @@ fn logical_math_candidates_refuse_unowned_cooked_and_native_expressions() {
     for profile in ["tcl8.4", "tcl8.6", "jim"] {
         let analysis = Analyser::new().analyse(source, profile);
         assert!(
-            tcl_compiler::command_binding::logical_math_function_at(&analysis, source, 6).is_none(),
+            tcl_binding::command_binding::logical_math_function_at(&analysis, source, 6).is_none(),
             "{profile}"
         );
     }

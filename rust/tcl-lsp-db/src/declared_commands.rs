@@ -21,7 +21,7 @@
 use super::compilation_units::document_compilation_unit;
 use super::{SourceFile, TclDb};
 use std::sync::Arc;
-use tcl_compiler::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_registry::facts::FactView;
 use tcl_registry::model::DeclaredSurface;
 

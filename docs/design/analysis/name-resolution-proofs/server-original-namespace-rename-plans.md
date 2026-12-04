@@ -29,11 +29,11 @@ This typed workspace rename integration is a Rust implementation invariant; no n
 ## Consumer bindings
 
 - [rust/tcl-lsp-server/src/lib.rs](../../../../rust/tcl-lsp-server/src/lib.rs), `Backend::cross_document_original_namespace_rename`: Select typed proposed occupancy and require independently inspected source edit plans for every indexed URI.
-- [rust/tcl-lsp-core/src/namespace_rename/original.rs](../../../../rust/tcl-lsp-core/src/namespace_rename/original.rs), `original_namespace_rename_edits`: Manufacture actual written namespace edits only under retained source/grammar and complete original correspondence.
-- [rust/tcl-lsp-core/src/workspace_index.rs](../../../../rust/tcl-lsp-core/src/workspace_index.rs), `WorkspaceIndex::original_namespace_descendant_declarations`: Treat typed descendant declarations as occupied implicit namespace parents without reporting-string joins.
-- [rust/tcl-lsp-core/src/namespace_symbol.rs](../../../../rust/tcl-lsp-core/src/namespace_symbol.rs), `OriginalNamespaceSymbol::renamed`: Render and validate the proposed original address using the selected source channel and grammar; the proposed address supplies no namespace existence.
+- [rust/tcl-ide-edit/src/namespace_rename/original.rs](../../../../rust/tcl-ide-edit/src/namespace_rename/original.rs), `original_namespace_rename_edits`: Manufacture actual written namespace edits only under retained source/grammar and complete original correspondence.
+- [rust/tcl-ide-workspace/src/workspace_index.rs](../../../../rust/tcl-ide-workspace/src/workspace_index.rs), `WorkspaceIndex::original_namespace_descendant_declarations`: Treat typed descendant declarations as occupied implicit namespace parents without reporting-string joins.
+- [rust/tcl-ide-names/src/namespace_symbol.rs](../../../../rust/tcl-ide-names/src/namespace_symbol.rs), `OriginalNamespaceSymbol::renamed`: Render and validate the proposed original address using the selected source channel and grammar; the proposed address supplies no namespace existence.
 - [rust/tcl-lsp-server/src/lib.rs](../../../../rust/tcl-lsp-server/src/lib.rs), `tests::original_namespace_rename_uses_typed_workspace_collisions_and_source_plans` (linked): Clears namespace reporting names, applies exactly two edits per URI to the D800 namespace and its reference, preserves the D801 sibling, and rejects another document's implicit renamed parent.
-- `namespace_rename_00_original_namespace_rename_keeps_equal_global_command_and_variable_tails` (linked): The Tcl 8.6 source rename changes only the namespace declaration and refuses Tcl 9.1 and F5 caller profiles. [rust/tcl-lsp-core-it/tests/core_units/namespace_rename.rs](../../../../rust/tcl-lsp-core-it/tests/core_units/namespace_rename.rs)
+- `namespace_rename_00_original_namespace_rename_keeps_equal_global_command_and_variable_tails` (linked): The Tcl 8.6 source rename changes only the namespace declaration and refuses Tcl 9.1 and F5 caller profiles. [rust/tcl-lsp-it/tests/core_units/namespace_rename.rs](../../../../rust/tcl-lsp-it/tests/core_units/namespace_rename.rs)
 
 ## Evidence
 

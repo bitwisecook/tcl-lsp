@@ -14,6 +14,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! The compiled-in Jim surface: its roster of what `jimsh` has, its commands, and
 //! the packs behind them, loaded against the live registry.

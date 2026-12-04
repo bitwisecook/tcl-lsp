@@ -22,15 +22,15 @@
 fn analyse(
     source: &str,
     version: tcl_dialect::TclVersion,
-) -> tcl_compiler::command_binding::SourceCommandBindings {
+) -> tcl_binding::command_binding::SourceCommandBindings {
     let registry =
         tcl_registry::model::ingress::static_context_for(version.dialect_profile_name()).commands();
     let dialect = tcl_native_model::InvocationDialect::for_version(version);
-    tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
+    tcl_binding::command_binding::SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::from_grammar(dialect.lexer_grammar),
         registry.facts(),
-        tcl_compiler::command_binding::SourceAnalysisOptions {
+        tcl_binding::command_binding::SourceAnalysisOptions {
             invocation_dialect: Some(dialect),
             native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
                 mode: tcl_registry::native_compilation::NativeCompilationMode::Direct,
@@ -59,7 +59,7 @@ fn original_namespace_import_and_forget_keep_actual_origin_with_closed_prelude()
             .iter()
             .filter(|publication| {
                 publication.kind()
-                    == tcl_compiler::command_binding::OriginalCommandPublicationKind::Imported
+                    == tcl_binding::command_binding::OriginalCommandPublicationKind::Imported
             })
             .collect::<Vec<_>>();
         let [imported] = imports.as_slice() else {

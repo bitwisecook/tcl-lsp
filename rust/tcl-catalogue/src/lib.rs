@@ -26,6 +26,15 @@
 
 use tcl_registry::{InstallConflict, Surface, SurfaceSet};
 
+pub use tcl_registry::model::ingress::{
+    optional_profile_for_dialect, profile_for_dialect, registry_for_dialect,
+    registry_for_dialect_profile, resolve_environment as environment_for_dialect,
+    stated_profile_for_dialect, static_context_for as context_for_dialect,
+    static_context_for_profile as context_for_dialect_profile,
+    static_document_context_for as document_context_for_dialect,
+    static_document_context_for_profile as document_context_for_profile,
+};
+
 /// The surfaces every full-catalogue entry point installs, in install order.
 pub static SHIPPED: &[&Surface] = &[
     &tcl_dialect_jim::PRE_SURFACE,

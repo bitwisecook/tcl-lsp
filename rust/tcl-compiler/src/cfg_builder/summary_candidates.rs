@@ -18,12 +18,12 @@
 
 //! Original source owners for procedure-effect summary selection.
 
-use crate::command_binding::SourceOriginLexical;
-use crate::command_binding::ir::{CommandTokens, Module, ProcedureId};
-use crate::command_binding::ir_facts::CommandTokensBinding;
-use crate::command_binding::ir_facts::ModuleBinding;
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
+use tcl_binding::command_binding::SourceOriginLexical;
+use tcl_binding::command_binding::ir::{CommandTokens, Module, ProcedureId};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_registry::facts::FactView;
 
 /// The actual Module issuing summary coordinates and original call receipts.
@@ -77,7 +77,7 @@ impl OriginalProcedureSummaryOwners {
     ) -> Option<
         Vec<(
             ProcedureId,
-            crate::registry_invocation::EffectiveCommandWords,
+            tcl_binding::registry_invocation::EffectiveCommandWords,
         )>,
     > {
         let binding = tokens.source_binding()?;
@@ -91,11 +91,11 @@ impl OriginalProcedureSummaryOwners {
                 .ok()??,
         };
         if binding.original_invocation_source_purpose(tokens, metadata, registry)?
-            == crate::command_binding::OriginalInvocationSourcePurpose::Logical
+            == tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical
         {
-            if crate::registry_invocation::original_logical_operation_invocation_with_metadata_context(
+            if tcl_binding::registry_invocation::original_logical_operation_invocation_with_metadata_context(
                 registry, metadata, tokens).is_some() { return Some(Vec::new()); }
-            return crate::registry_invocation::original_logical_procedure_calls_for_module(
+            return tcl_binding::registry_invocation::original_logical_procedure_calls_for_module(
                 tokens, module?, registry,
             )?
             .into_iter()
@@ -118,7 +118,7 @@ impl OriginalProcedureSummaryOwners {
                     .or_else(|| module.recovered_procedure_for_target(target))?;
                 Some((
                     id,
-                    crate::registry_invocation::effective_words_for_target(tokens, target)?,
+                    tcl_binding::registry_invocation::effective_words_for_target(tokens, target)?,
                 ))
             })
             .collect()
@@ -129,16 +129,16 @@ impl OriginalProcedureSummaryOwners {
         &self,
         tokens: &CommandTokens,
         registry: FactView<'_>,
-    ) -> Option<crate::registry_invocation::OriginalProcedureMayDependencies> {
+    ) -> Option<tcl_binding::registry_invocation::OriginalProcedureMayDependencies> {
         if let Some(calls) = self.calls(tokens, registry) {
             return Some(
-                crate::registry_invocation::OriginalProcedureMayDependencies {
+                tcl_binding::registry_invocation::OriginalProcedureMayDependencies {
                     bodies: calls.into_iter().map(|(id, _)| id).collect(),
                     unknown_alternatives: false,
                 },
             );
         }
-        crate::registry_invocation::original_logical_procedure_may_dependencies_for_module(
+        tcl_binding::registry_invocation::original_logical_procedure_may_dependencies_for_module(
             tokens,
             self.module(registry)?,
             registry,
@@ -153,14 +153,16 @@ impl OriginalProcedureSummaryOwners {
         let binding = tokens.source_binding()?;
         let metadata = match self.module(registry) {
             Some(module) => {
-                crate::registry_invocation::InvocationMetadataContext::for_module(registry, module)?
+                tcl_binding::registry_invocation::InvocationMetadataContext::for_module(
+                    registry, module,
+                )?
             }
             None => binding
                 .original_source_metadata_for_advice(tokens, registry)
                 .ok()??,
         };
         let config = binding.original_lexer_config_for_tokens(tokens)?;
-        crate::word_subst::checked_original_lifted_calls_with_metadata_context(
+        tcl_binding::word_subst::checked_original_lifted_calls_with_metadata_context(
             tokens, config, registry, metadata,
         )?
         .into_iter()

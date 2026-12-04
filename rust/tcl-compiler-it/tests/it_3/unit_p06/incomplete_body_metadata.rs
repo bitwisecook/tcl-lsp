@@ -19,8 +19,8 @@
 //! Moved from `tcl-compiler/src/command_binding/incomplete_body_metadata.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::SourceCommandBindings;
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_lexer::LexerConfig;
 use tcl_lexer::SourceImage;
 use tcl_lexer::Span;
@@ -78,7 +78,7 @@ fn inspect(
     unknown_entry: bool,
 ) -> (
     SourceCommandBindings,
-    tcl_compiler::command_binding::ir::CommandTokens,
+    tcl_binding::command_binding::ir::CommandTokens,
 ) {
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let dialect = tcl_native_model::InvocationDialect::of_profile(registry.profile().unwrap());
@@ -87,7 +87,7 @@ fn inspect(
         source,
         config,
         registry.facts(),
-        tcl_compiler::command_binding::SourceAnalysisOptions {
+        tcl_binding::command_binding::SourceAnalysisOptions {
             invocation_dialect: Some(dialect),
             unknown_entry,
             ..Default::default()
@@ -96,7 +96,7 @@ fn inspect(
     let offset = u32::try_from(source.find(child).unwrap()).unwrap();
     let segments =
         tcl_source::segment::segment_commands_with_offset_and_config(child, offset, config);
-    let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
+    let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(source),
         config,
         &segments[0],

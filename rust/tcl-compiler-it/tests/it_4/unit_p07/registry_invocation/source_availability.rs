@@ -26,9 +26,9 @@ use tcl_compiler::analyser::types::AnalysisResult; // p07-parent-use
 // p07-parent-use
 use tcl_lexer::SourceImage; // p07-parent-use
 // p07-parent-use
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::registry_invocation::*;
 use tcl_compiler::analyser::state::Analyser;
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
-use tcl_compiler::registry_invocation::*;
 use tcl_model::input::ResolvedAnalysisInput;
 
 fn last_receipt(
@@ -38,7 +38,7 @@ fn last_receipt(
     let config = analysis.resolved_input.as_ref()?.lexer_config();
     let segment =
         tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config).pop()?;
-    let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
+    let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(source),
         config,
         &segment,
@@ -169,7 +169,7 @@ fn unavailable_logical_source_requires_its_complete_positive_domain() {
         .pop()
         .unwrap();
     let realm = analysis.retained_command_realm().unwrap();
-    let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
+    let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(source),
         config,
         &segment,

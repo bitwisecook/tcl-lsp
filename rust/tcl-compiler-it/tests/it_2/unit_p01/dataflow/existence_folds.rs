@@ -204,14 +204,14 @@ fn native_existence_result(
     let profile = tcl_dialect::DialectProfile::find(dialect).expect("native fixture profile");
     let (owner, captured) =
         crate::unit_support::native_entry::captured_native_entry_with_owner(profile);
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry {
         native_entry: Some(std::sync::Arc::new(captured)),
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
         native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
             mode: tcl_registry::native_compilation::NativeCompilationMode::Direct,
             ..Default::default()
         },
-        ..tcl_compiler::command_binding::SourceAnalysisEntry::default()
+        ..tcl_binding::command_binding::SourceAnalysisEntry::default()
     };
     let analysis = Analyser::new()
         .with_source_analysis_entry(std::sync::Arc::from(entry))
@@ -290,7 +290,7 @@ fn info_exists_actual_folds_do_not_borrow_declaration_or_missing_entry() {
     let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
     // The convenience driver selects its fresh authoring contract. An unknown
     // incoming interpreter is an explicit, distinct entry in this control.
-    let unknown = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let unknown = tcl_binding::command_binding::SourceAnalysisEntry {
         unknown_entry: true,
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
         ..Default::default()

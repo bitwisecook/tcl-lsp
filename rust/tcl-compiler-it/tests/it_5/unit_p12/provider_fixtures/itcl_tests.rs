@@ -19,7 +19,7 @@
 //! Moved from `tcl-compiler/src/provider_fixtures/itcl.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::SourceCommandBindings;
 use tcl_names::command::BindingKind;
 use tcl_registry::definer::DefinitionDispatcher;
 

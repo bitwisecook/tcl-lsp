@@ -22,8 +22,8 @@
 
 use std::sync::Arc;
 
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_compiler::body_analysis_capsule::{BodyLatticeCommandBindings, BodyLatticeInputs};
-use tcl_compiler::command_binding::ir_facts::ModuleBinding;
 use tcl_compiler::compilation_unit::FunctionUnit;
 use tcl_lsp_db::{
     CfgContext, CompilerMemoSnapshot, FnLatticeEntry, FnLatticeKey, FnLatticeModuleFacts,
@@ -32,7 +32,7 @@ use tcl_lsp_db::{
 
 fn supplied_cfg_lattice_key<'db>(
     db: &'db dyn TclDb,
-    module: &tcl_compiler::command_binding::ir::Module,
+    module: &tcl_binding::command_binding::ir::Module,
     input: Option<tcl_model::input::ResolvedAnalysisInput>,
 ) -> FnLatticeKey<'db> {
     let registry = module.resolved_registry();
@@ -71,18 +71,18 @@ fn supplied_cfg_lattice_key<'db>(
             original_declaration_body: None,
             plain_command_dispatch: module.plain_command_dispatch,
             metadata_context:
-                tcl_compiler::registry_invocation::OwnedInvocationMetadataContext::for_source_input(
+                tcl_binding::registry_invocation::OwnedInvocationMetadataContext::for_source_input(
                     input.as_ref(),
                 ),
             source_metadata_input: input,
             irules_event_body: None,
-            command_trust: tcl_compiler::command_binding::ModuleCommandMutations::default()
+            command_trust: tcl_binding::command_binding::ModuleCommandMutations::default()
                 .snapshot(),
         },
         ValueTransferContext::of(
             db,
             tcl_compiler::value_transfer::AnalysisContextKey::for_module(
-                &tcl_compiler::command_binding::ModuleCommandMutations::default(),
+                &tcl_binding::command_binding::ModuleCommandMutations::default(),
                 registry,
             ),
             0,
@@ -92,13 +92,13 @@ fn supplied_cfg_lattice_key<'db>(
 
 fn assert_supplied_function_lattice_currency<'db>(
     db: &'db dyn TclDb,
-    module: &tcl_compiler::command_binding::ir::Module,
+    module: &tcl_binding::command_binding::ir::Module,
     generation: &Arc<tcl_registry::model::assembly::ContextRegistry>,
-    entry: &tcl_compiler::command_binding::SourceAnalysisEntry,
+    entry: &tcl_binding::command_binding::SourceAnalysisEntry,
     unknown: FnLatticeKey<'db>,
 ) -> (
     Arc<FunctionUnit>,
-    Option<tcl_compiler::command_binding::cfg::Terminator>,
+    Option<tcl_binding::command_binding::cfg::Terminator>,
 ) {
     let input = module.source_metadata_input.as_ref().unwrap();
     assert!(Arc::ptr_eq(&input.context_registry(), generation));
@@ -131,7 +131,7 @@ fn assert_supplied_function_lattice_currency<'db>(
         )),
     );
     let missing = supplied_cfg_lattice_key(db, module, None);
-    let expected = Some(tcl_compiler::command_binding::cfg::Terminator::Complete {
+    let expected = Some(tcl_binding::command_binding::cfg::Terminator::Complete {
         route: tcl_registry::completion_route::InvocationCompletionRoute::Tcl(
             tcl_registry::CompletionCode::Error,
         ),
@@ -220,13 +220,13 @@ fn function_lattice_retains_supplied_availability_and_refuses_missing_or_foreign
     // Without an entry the document runs in a fresh interpreter; unknown
     // history must be supplied explicitly.
     lowerer.set_source_analysis_options(
-        tcl_compiler::command_binding::SourceAnalysisEntry {
+        tcl_binding::command_binding::SourceAnalysisEntry {
             metadata_context:
-                tcl_compiler::registry_invocation::OwnedInvocationMetadataContext::for_source_input(
+                tcl_binding::registry_invocation::OwnedInvocationMetadataContext::for_source_input(
                     Some(&supplied),
                 ),
             unknown_entry: true,
-            ..tcl_compiler::command_binding::SourceAnalysisEntry::default()
+            ..tcl_binding::command_binding::SourceAnalysisEntry::default()
         }
         .options(),
     );
@@ -263,9 +263,9 @@ fn function_lattice_retains_supplied_availability_and_refuses_missing_or_foreign
             .unwrap()
             .is_current_for(native.interpreter)
     );
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry {
         metadata_context:
-            tcl_compiler::registry_invocation::OwnedInvocationMetadataContext::for_source_input(
+            tcl_binding::registry_invocation::OwnedInvocationMetadataContext::for_source_input(
                 Some(input),
             ),
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
@@ -276,7 +276,7 @@ fn function_lattice_retains_supplied_availability_and_refuses_missing_or_foreign
             catch_depth: Some(0),
         },
         native_entry: Some(Arc::new(native)),
-        ..tcl_compiler::command_binding::SourceAnalysisEntry::default()
+        ..tcl_binding::command_binding::SourceAnalysisEntry::default()
     };
     let mut lowerer =
         tcl_compiler::lowering::Lowerer::with_config(generation.commands().facts(), config)

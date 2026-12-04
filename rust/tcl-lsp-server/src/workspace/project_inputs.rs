@@ -21,14 +21,19 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
+use tcl_lsp_session::db_state::{DatabaseRevision, sync_evaluator_epoch};
+use tcl_lsp_session::tracked_locks::cancellable_catch;
+use tcl_lsp_session::workspace_evidence::{
+    CrossFileEvidenceChanges, apply_cross_file_evidence_if_current, call_site_evidence_matches,
+    refresh_can_change_result, replace_workspace_declared_commands,
+    replace_workspace_source_modules, replace_workspace_subclass_methods,
+};
 use tokio::sync::Mutex;
 use tower_lsp_server::ls_types::Uri;
 
 use super::class_factories::{reindex_unopened_factory_consumers, sync_workspace_class_factories};
 use super::{ClassFactorySync, EvidenceHandles, RoundReschedule};
-use crate::diagnostics::{
-    DiagInputs, DiagSlot, refresh_can_change_result, reschedule_peers, sync_evaluator_epoch,
-};
+use crate::diagnostics::{DiagInputs, DiagSlot, reschedule_peers};
 use crate::tracked_locks::DbSnapshot;
 use crate::uri_norm::DocumentPath as _;
 
@@ -146,20 +151,7 @@ pub(in super::super) struct CrossFileEvidenceSnapshot {
     pub(in super::super) files: Vec<(Uri, tcl_lsp_db::SourceFile)>,
     pub(in super::super) members: HashSet<Uri>,
     pub(in super::super) project: tcl_lsp_db::Project,
-    pub(in super::super) revision: salsa::Revision,
-}
-
-pub(in super::super) type CrossFileEvidenceUpdate = (
-    Uri,
-    tcl_lsp_db::SourceFile,
-    Option<Arc<tcl_compiler::unit_scope::CallSiteEvidence>>,
-    bool,
-);
-
-#[derive(Default)]
-pub(in super::super) struct CrossFileEvidenceChanges {
-    pub(in super::super) changed: Vec<Uri>,
-    requires_self_refresh: HashSet<Uri>,
+    pub(in super::super) revision: DatabaseRevision,
 }
 
 impl EvidenceHandles {
@@ -215,7 +207,7 @@ pub(in super::super) async fn capture_cross_file_evidence_snapshot(
             .map(|(uri, &file)| (uri.clone(), file))
             .collect();
         let members = members.clone();
-        let revision = tcl_lsp_db::database_revision(&db);
+        let revision = DatabaseRevision::capture(&db);
         let snapshot = handles.db.snapshot_from(&db, "sync_cross_file_evidence")?;
         return Some(CrossFileEvidenceSnapshot {
             snapshot,
@@ -225,34 +217,6 @@ pub(in super::super) async fn capture_cross_file_evidence_snapshot(
             revision,
         });
     }
-}
-
-pub(in super::super) async fn apply_cross_file_evidence_if_current(
-    handles: &EvidenceHandles,
-    revision: salsa::Revision,
-    pending: Vec<CrossFileEvidenceUpdate>,
-) -> CrossFileEvidenceChanges {
-    use salsa::Setter as _;
-
-    let mut db = handles.db.lock().await;
-    if tcl_lsp_db::database_revision(&db) != revision {
-        return CrossFileEvidenceChanges::default();
-    }
-    let mut changes = CrossFileEvidenceChanges {
-        changed: Vec::with_capacity(pending.len()),
-        requires_self_refresh: HashSet::new(),
-    };
-    for (uri, file, want, requires_self_refresh) in pending {
-        if call_site_evidence_matches(file.external_call_sites(&*db).as_ref(), want.as_ref()) {
-            continue;
-        }
-        file.set_external_call_sites(&mut *db).to(want);
-        if requires_self_refresh {
-            changes.requires_self_refresh.insert(uri.clone());
-        }
-        changes.changed.push(uri);
-    }
-    changes
 }
 
 /// Refresh every project file's [`tcl_lsp_db::SourceFile::external_call_sites`]
@@ -325,7 +289,7 @@ pub(in super::super) async fn sync_cross_file_evidence(
     // cancellation unwind discards the whole `pending` list without applying
     // anything, so no torn state can be observed afterwards.
     let pending = crate::rt::spawn_blocking(move || {
-        salsa::Cancelled::catch(std::panic::AssertUnwindSafe(|| {
+        cancellable_catch(&snapshot, || {
             let covered = files_with_covered_load_targets(&snapshot, &files, &members, project);
             files
                 .into_iter()
@@ -346,7 +310,7 @@ pub(in super::super) async fn sync_cross_file_evidence(
                     ))
                 })
                 .collect::<Vec<_>>()
-        }))
+        })
         .ok()
     })
     .await;
@@ -358,7 +322,7 @@ pub(in super::super) async fn sync_cross_file_evidence(
     // sync could otherwise restore stale evidence. With the captured revision
     // still current, re-run each comparison so a byte-identical value writes
     // no input and invalidates nothing.
-    apply_cross_file_evidence_if_current(handles, revision, pending).await
+    apply_cross_file_evidence_if_current(&handles.db, revision, pending).await
 }
 
 /// Refresh every file's
@@ -404,37 +368,9 @@ pub(in super::super) async fn sync_cross_file_evidence(
 /// nothing. Trusting a declaration only removes widening, so verdicts grow
 /// monotonically and repeated publishes converge.
 pub(super) async fn sync_workspace_declared_commands(handles: &EvidenceHandles) -> Vec<Uri> {
-    use salsa::Setter as _;
     let mut db = handles.db.lock().await;
     let db_files = handles.db_files.lock().await;
-    // A name two documents define resolves the same way on every sync.
-    let mut providers = db_files
-        .iter()
-        .map(|(uri, &file)| (uri, file))
-        .collect::<Vec<_>>();
-    providers.sort_by(|(left, _), (right, _)| left.as_str().cmp(right.as_str()));
-    let mut changed = Vec::new();
-    for (uri, &file) in db_files.iter() {
-        let want = tcl_lsp_db::merged_workspace_procedure_declarations(
-            &*db,
-            providers
-                .iter()
-                .filter(|(owner, _)| *owner != uri)
-                .map(|&(_, provider)| provider),
-        );
-        let have = file.workspace_declared_commands(&*db);
-        let matches = match (have.as_ref(), want.as_ref()) {
-            (Some(have), Some(want)) => Arc::ptr_eq(have, want) || **have == **want,
-            (None, None) => true,
-            _ => false,
-        };
-        if matches {
-            continue;
-        }
-        file.set_workspace_declared_commands(&mut *db).to(want);
-        changed.push(uri.clone());
-    }
-    changed
+    replace_workspace_declared_commands(&mut db, &db_files)
 }
 
 /// Offer every document the sibling files that define classes, as an implicit
@@ -444,7 +380,6 @@ pub(super) async fn sync_workspace_declared_commands(handles: &EvidenceHandles) 
 ///
 /// Compare-then-set, like the other evidence syncs.
 pub(super) async fn sync_workspace_source_modules(handles: &EvidenceHandles) -> Vec<Uri> {
-    use salsa::Setter as _;
     let classes_by_uri = {
         let index = handles.workspace_index.read().await;
         let mut classes_by_uri: HashMap<String, Vec<String>> = HashMap::new();
@@ -457,45 +392,10 @@ pub(super) async fn sync_workspace_source_modules(handles: &EvidenceHandles) -> 
     };
     let mut db = handles.db.lock().await;
     let db_files = handles.db_files.lock().await;
-    let providers: Vec<(Uri, tcl_model::input::TrustedSourceModuleLoader)> = db_files
-        .iter()
-        .filter_map(|(uri, &file)| {
-            let mut names = classes_by_uri.get(uri.as_str())?.clone();
-            names.sort_unstable();
-            names.dedup();
-            let path = file
-                .path(&*db)
-                .clone()
-                .unwrap_or_else(|| uri.as_str().to_owned());
-            Some((
-                uri.clone(),
-                tcl_model::input::TrustedSourceModuleLoader::workspace_document(
-                    path,
-                    file.text(&*db),
-                    names,
-                ),
-            ))
-        })
-        .collect();
-    let mut changed = Vec::new();
-    for (uri, &file) in db_files.iter() {
-        let modules = providers
-            .iter()
-            .filter(|(owner, _)| owner != uri)
-            .map(|(_, loader)| loader.clone())
-            .collect::<Vec<_>>();
-        let want = (!modules.is_empty()).then(|| Arc::new(modules));
-        if file.workspace_source_modules(&*db) == &want {
-            continue;
-        }
-        file.set_workspace_source_modules(&mut *db).to(want);
-        changed.push(uri.clone());
-    }
-    changed
+    replace_workspace_source_modules(&mut db, &db_files, &classes_by_uri)
 }
 
 pub(super) async fn sync_workspace_subclass_methods(handles: &EvidenceHandles) -> Vec<Uri> {
-    use salsa::Setter as _;
     // The project fold and each document's class list, under one index read.
     let (full, classes_by_uri) = {
         let index = handles.workspace_index.read().await;
@@ -511,31 +411,7 @@ pub(super) async fn sync_workspace_subclass_methods(handles: &EvidenceHandles) -
     };
     let mut db = handles.db.lock().await;
     let db_files = handles.db_files.lock().await;
-    let mut changed = Vec::new();
-    for (uri, &file) in db_files.iter() {
-        let slice: tcl_model::class_factories::SubclassProvidedMethods = classes_by_uri
-            .get(uri.as_str())
-            .into_iter()
-            .flatten()
-            .filter_map(|qname| {
-                full.get(qname)
-                    .map(|methods| (qname.clone(), methods.clone()))
-            })
-            .collect();
-        let want = (!slice.is_empty()).then(|| Arc::new(slice));
-        let have = file.workspace_subclass_methods(&*db);
-        let matches = match (have.as_ref(), want.as_ref()) {
-            (Some(have), Some(want)) => Arc::ptr_eq(have, want) || **have == **want,
-            (None, None) => true,
-            _ => false,
-        };
-        if matches {
-            continue;
-        }
-        file.set_workspace_subclass_methods(&mut *db).to(want);
-        changed.push(uri.clone());
-    }
-    changed
+    replace_workspace_subclass_methods(&mut db, &db_files, &classes_by_uri, &full)
 }
 
 /// The evidence `uri` should be carrying, or `None` when the host cannot claim
@@ -556,24 +432,6 @@ fn wanted_call_site_evidence(
         .contains(uri)
         .then(|| tcl_lsp_db::file_external_call_sites_for_inputs(db, file, project))
         .flatten()
-}
-
-/// Whether a file's stored cross-file evidence already equals what the project
-/// says it should be — the compare half of the compare-then-set.
-///
-/// The pointer check is the steady-state fast path: `file_external_call_sites`
-/// hands back the *same* memoised `Arc` the previous sync stored whenever the
-/// query did not re-execute, so an unchanged project settles in one comparison
-/// per file instead of a deep set comparison per file.
-fn call_site_evidence_matches(
-    have: Option<&Arc<tcl_compiler::unit_scope::CallSiteEvidence>>,
-    want: Option<&Arc<tcl_compiler::unit_scope::CallSiteEvidence>>,
-) -> bool {
-    match (have, want) {
-        (Some(have), Some(want)) => Arc::ptr_eq(have, want) || **have == **want,
-        (None, None) => true,
-        _ => false,
-    }
 }
 
 /// The project files whose unit-loading boundaries the host can actually
@@ -621,10 +479,12 @@ pub(in super::super) fn files_with_covered_load_targets(
             };
             targets.iter().all(|site| {
                 site.is_literal
-                    && known_paths.contains(&tcl_lsp_core::source_graph::resolve_source_target(
-                        &parent,
-                        &site.raw_path,
-                    ))
+                    && known_paths.contains(
+                        &tcl_ide_workspace::source_graph::resolve_source_target(
+                            &parent,
+                            &site.raw_path,
+                        ),
+                    )
             })
         })
         .map(|(uri, _)| uri.clone())

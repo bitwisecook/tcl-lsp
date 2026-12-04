@@ -18,18 +18,18 @@
 
 //! Conversions from core results into LSP types.
 
-use tcl_lsp_core::completion::{
+use tcl_ide_assist::completion::{
     CompletionItem as CoreCompletionItem, CompletionKind as CoreCompletionKind,
 };
-use tcl_lsp_core::definition::LspRange as CoreLspRange;
-use tcl_lsp_core::document_symbols::SymbolKind as CoreSymbolKind;
-use tcl_lsp_core::folding::FoldKind;
-use tcl_lsp_core::hover::{Hover as CoreHover, HoverKind as CoreHoverKind};
-use tcl_lsp_core::signature_help::{
+use tcl_ide_assist::hover::{Hover as CoreHover, HoverKind as CoreHoverKind};
+use tcl_ide_assist::signature_help::{
     ParameterInformation as CoreParameterInformation, SignatureHelp as CoreSignatureHelp,
     SignatureInformation as CoreSignatureInformation,
 };
-use tcl_lsp_core::{document_symbols as core_symbols, selection_range as core_selection_range};
+use tcl_ide_symbols::document_symbols::SymbolKind as CoreSymbolKind;
+use tcl_ide_symbols::folding::FoldKind;
+use tcl_ide_symbols::{document_symbols as core_symbols, selection_range as core_selection_range};
+use tcl_lsp_session::positions::lift_lsp_range;
 use tower_lsp_server::ls_types::{
     CompletionItem, CompletionItemKind, DocumentSymbol, Documentation, FoldingRange,
     FoldingRangeKind, Hover, HoverContents, MarkupContent, MarkupKind, ParameterInformation,
@@ -82,7 +82,7 @@ pub(in super::super) fn lift_completion_item(
     }
 }
 
-/// Materialise the `tcl-lsp-core::selection_range` flat-vector
+/// Materialise the selection provider's flat-vector
 /// representation into an `ls_types` `SelectionRange` tree.
 ///
 /// The chain in `core` is innermost first, with each link
@@ -109,72 +109,6 @@ pub(in super::super) fn materialise_selection_range(
         });
     }
     wrapped.into_iter().next().flatten()
-}
-
-pub(in super::super) fn lift_lsp_range(r: CoreLspRange) -> Range {
-    Range {
-        start: Position {
-            line: r.start_line,
-            character: r.start_character,
-        },
-        end: Position {
-            line: r.end_line,
-            character: r.end_character,
-        },
-    }
-}
-
-/// Lift a [`tcl_bigip::Range`] (UTF-16 columns, **inclusive** end — the last
-/// covered code unit) to an LSP [`Range`] (exclusive end). BIG-IP object
-/// stanzas and reference spans are single-line tokens, so the exclusive end
-/// column is `end.character + 1` (the same convention
-/// [`lift_config_diagnostic`] uses for validator ranges).
-pub(in super::super) fn lift_bigip_range(r: tcl_bigip::Range) -> Range {
-    Range {
-        start: Position {
-            line: r.start.line,
-            character: r.start.character,
-        },
-        end: Position {
-            line: r.end.line,
-            character: r.end.character + 1,
-        },
-    }
-}
-
-/// The wire severity for a shared [`tcl_core_types::Severity`], as every
-/// lift publishes it: `Hint` and `Suggestion` both render as `HINT`.
-pub(in super::super) fn lsp_severity(
-    severity: tcl_core_types::Severity,
-) -> tower_lsp_server::ls_types::DiagnosticSeverity {
-    use tower_lsp_server::ls_types::DiagnosticSeverity;
-    match severity {
-        tcl_core_types::Severity::Error => DiagnosticSeverity::ERROR,
-        tcl_core_types::Severity::Warning => DiagnosticSeverity::WARNING,
-        tcl_core_types::Severity::Info => DiagnosticSeverity::INFORMATION,
-        tcl_core_types::Severity::Hint | tcl_core_types::Severity::Suggestion => {
-            DiagnosticSeverity::HINT
-        }
-    }
-}
-
-pub(in super::super) fn lift_span(
-    source: &str,
-    line_index: &tcl_lexer::LineIndex,
-    span: tcl_lexer::Span,
-) -> Range {
-    let start = line_index.position_at_utf16(span.start(), source);
-    let end = line_index.position_at_utf16(span.end(), source);
-    Range {
-        start: Position {
-            line: start.line,
-            character: start.character.get(),
-        },
-        end: Position {
-            line: end.line,
-            character: end.character.get(),
-        },
-    }
 }
 
 fn lift_parameter_information(p: CoreParameterInformation) -> ParameterInformation {
@@ -278,7 +212,9 @@ pub(in super::super) fn lift_document_symbol(s: core_symbols::DocumentSymbol) ->
     }
 }
 
-pub(in super::super) fn lift_folding_range(r: tcl_lsp_core::folding::FoldingRange) -> FoldingRange {
+pub(in super::super) fn lift_folding_range(
+    r: tcl_ide_symbols::folding::FoldingRange,
+) -> FoldingRange {
     FoldingRange {
         start_line: r.start_line,
         start_character: None,

@@ -1185,7 +1185,7 @@ fn reg_static() -> &'static CommandRegistry {
 
 /// CFG/SSA (codegen frame-analysis) summaries, interprocedural on.
 struct EscapeSummaries {
-    module: tcl_compiler::command_binding::ir::Module,
+    module: tcl_binding::command_binding::ir::Module,
     by_body: HashMap<tcl_core_types::BodyFrameId, ProcEscapeSummary>,
 }
 

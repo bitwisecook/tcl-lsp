@@ -24,7 +24,7 @@ use super::analysis_definitions::{
     owns_original_authored_analysis_tokens,
 };
 use super::{OriginalSourceSsaDefinitionName, SsaSourceView};
-use crate::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::facts::FactView;
 
 /// Current analysis unit and authored SSA symbol selected by original definition geometry.
@@ -206,7 +206,7 @@ pub fn original_source_read_at_unit<'a>(
                     .is_some()
             } else if binding.has_original_logical_source_advice() {
                 binding.original_logical_source_words(&original, input?, registry).is_some_and(|words| {
-                    matches!(words.source(), crate::registry_invocation::source_structure::OriginalRegistrySource::SourceTransitions(advice)
+                    matches!(words.source(), tcl_binding::registry_invocation::source_structure::OriginalRegistrySource::SourceTransitions(advice)
                         if std::sync::Arc::ptr_eq(&advice.site().source, origin))
                 })
             } else {

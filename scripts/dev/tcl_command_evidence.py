@@ -44,10 +44,51 @@ from dataclasses import dataclass, field
 RELEASES = ["8.4.20", "8.5.19", "8.6.18", "9.0.4", "9.1.0"]
 
 KEYWORDS = frozenset(
-    "if else while for do switch case return sizeof break continue goto default "
-    "typedef struct union enum static const volatile register extern inline "
-    "unsigned signed int long short char float double void defined endif ifdef ifndef elif include "
-    "__asm__ __asm asm __volatile__ volatile".split()
+    [
+        "if",
+        "else",
+        "while",
+        "for",
+        "do",
+        "switch",
+        "case",
+        "return",
+        "sizeof",
+        "break",
+        "continue",
+        "goto",
+        "default",
+        "typedef",
+        "struct",
+        "union",
+        "enum",
+        "static",
+        "const",
+        "volatile",
+        "register",
+        "extern",
+        "inline",
+        "unsigned",
+        "signed",
+        "int",
+        "long",
+        "short",
+        "char",
+        "float",
+        "double",
+        "void",
+        "defined",
+        "endif",
+        "ifdef",
+        "ifndef",
+        "elif",
+        "include",
+        "__asm__",
+        "__asm",
+        "asm",
+        "__volatile__",
+        "volatile",
+    ]
 )
 
 # Interfaces whose reach makes a command touch something beyond its operands
@@ -284,12 +325,41 @@ COMPLETION_CODES = ("TCL_BREAK", "TCL_CONTINUE", "TCL_RETURN")
 # only to word an error message. Any other `iPtr->` / `interp->` field is
 # interpreter state, and opens the closure.
 RESULT_FIELDS = frozenset(
-    "objResultPtr result resultSpace freeProc appendResult appendAvl appendUsed "
-    "errorInfo errorCode errorLine errorStack resetErrorStack returnOpts returnCode "
-    "returnLevel returnCodeKey returnErrorcodeKey returnErrorinfoKey returnErrorlineKey "
-    "returnErrorstackKey returnLevelKey returnOptionsKey ecVar eiVar upLiteral "
-    "callLiteral innerLiteral innerContext emptyObjPtr ensembleRewrite execEnvPtr "
-    "stubTable flags".split()
+    [
+        "objResultPtr",
+        "result",
+        "resultSpace",
+        "freeProc",
+        "appendResult",
+        "appendAvl",
+        "appendUsed",
+        "errorInfo",
+        "errorCode",
+        "errorLine",
+        "errorStack",
+        "resetErrorStack",
+        "returnOpts",
+        "returnCode",
+        "returnLevel",
+        "returnCodeKey",
+        "returnErrorcodeKey",
+        "returnErrorinfoKey",
+        "returnErrorlineKey",
+        "returnErrorstackKey",
+        "returnLevelKey",
+        "returnOptionsKey",
+        "ecVar",
+        "eiVar",
+        "upLiteral",
+        "callLiteral",
+        "innerLiteral",
+        "innerContext",
+        "emptyObjPtr",
+        "ensembleRewrite",
+        "execEnvPtr",
+        "stubTable",
+        "flags",
+    ]
 )
 TABLE_CALL = re.compile(r"\b(\w+)\s*\[[^\]]*\]\s*\(")
 MEMBER = re.compile(r"(?:->|\.)\s*(\w+)")
@@ -303,10 +373,27 @@ FIELD = re.compile(
 # find, compare, hash and free keys, and the
 # interpreter result's `freeProc`, which releases a legacy string result.
 VALUE_PROCS = frozenset(
-    "setFromAnyProc updateStringProc dupIntRepProc freeIntRepProc "
-    "hashKeyProc compareKeysProc allocEntryProc freeEntryProc findProc createProc "
-    "freeProc lengthProc indexProc sliceProc reverseProc getElementsProc "
-    "setElementProc replaceProc inOperProc".split()
+    [
+        "setFromAnyProc",
+        "updateStringProc",
+        "dupIntRepProc",
+        "freeIntRepProc",
+        "hashKeyProc",
+        "compareKeysProc",
+        "allocEntryProc",
+        "freeEntryProc",
+        "findProc",
+        "createProc",
+        "freeProc",
+        "lengthProc",
+        "indexProc",
+        "sliceProc",
+        "reverseProc",
+        "getElementsProc",
+        "setElementProc",
+        "replaceProc",
+        "inOperProc",
+    ]
 )
 INDIRECT = re.compile(r"\(\s*\*\s*([\w.\[\]>-]+)\s*\)\s*\(|(?:->|\.)\s*(\w+)\s*\(")
 
@@ -314,11 +401,27 @@ INDIRECT = re.compile(r"\(\s*\*\s*([\w.\[\]>-]+)\s*\)\s*\(|(?:->|\.)\s*(\w+)\s*\
 # reports an error to its caller through the interpreter's result and its
 # error information, which a successful completion never observes, or panics.
 ERROR_REPORTING = frozenset(
-    "Tcl_SetErrorCode Tcl_SetObjErrorCode Tcl_AddErrorInfo Tcl_AddObjErrorInfo "
-    "Tcl_AppendObjToErrorInfo TclSetErrorCode Tcl_SetErrorCodeVA Tcl_Panic "
-    "Tcl_PanicVA panic TclPanic Tcl_WrongNumArgs TclLogCommandInfo "
-    # The panic path ends the process; it is not a completion.
-    "abort DebugBreak __builtin_trap __debugbreak ExitProcess panicProc".split()
+    [
+        "Tcl_SetErrorCode",
+        "Tcl_SetObjErrorCode",
+        "Tcl_AddErrorInfo",
+        "Tcl_AddObjErrorInfo",
+        "Tcl_AppendObjToErrorInfo",
+        "TclSetErrorCode",
+        "Tcl_SetErrorCodeVA",
+        "Tcl_Panic",
+        "Tcl_PanicVA",
+        "panic",
+        "TclPanic",
+        "Tcl_WrongNumArgs",
+        "TclLogCommandInfo",
+        "abort",
+        "DebugBreak",
+        "__builtin_trap",
+        "__debugbreak",
+        "ExitProcess",
+        "panicProc",
+    ]
 )
 
 
@@ -362,33 +465,163 @@ REVIEWED_EDGES: dict[tuple[str, str], str] = {
 # arguments and the memory they are handed. Any other call the tree does not
 # define opens the closure.
 LIBC_PURE = frozenset(
-    "memcpy memmove memset memcmp memchr strlen strcmp strncmp strchr strrchr strstr "
-    "strcpy strncpy strcat strncat strspn strcspn strpbrk sprintf snprintf vsnprintf "
-    "isdigit isspace isalpha isalnum isupper islower isxdigit ispunct isprint iscntrl "
-    "isgraph isascii tolower toupper abs labs llabs fabs floor ceil sqrt cbrt pow exp "
-    "exp2 expm1 log log10 log2 log1p logb sin cos tan asin acos atan atan2 sinh cosh "
-    "tanh asinh acosh atanh fmod frexp ldexp modf hypot isnan isinf isfinite signbit "
-    "copysign nextafter remainder remquo trunc round lround rint nearbyint fma fmin "
-    "fmax fdim erf erfc tgamma lgamma ilogb scalbn strtol strtoul strtoll strtoull "
-    "strtod qsort bsearch va_start va_end va_arg va_copy assert offsetof alloca "
-    "malloc calloc realloc free strerror bcopy GetLastError SetLastError "
-    # The FPU rounding mode, saved and restored around a conversion.
-    "ieee_flags fpsetmask fpgetround fpsetround fesetround fegetround _controlfp "
-    "_control87 fegetenv fesetenv".split()
+    [
+        "memcpy",
+        "memmove",
+        "memset",
+        "memcmp",
+        "memchr",
+        "strlen",
+        "strcmp",
+        "strncmp",
+        "strchr",
+        "strrchr",
+        "strstr",
+        "strcpy",
+        "strncpy",
+        "strcat",
+        "strncat",
+        "strspn",
+        "strcspn",
+        "strpbrk",
+        "sprintf",
+        "snprintf",
+        "vsnprintf",
+        "isdigit",
+        "isspace",
+        "isalpha",
+        "isalnum",
+        "isupper",
+        "islower",
+        "isxdigit",
+        "ispunct",
+        "isprint",
+        "iscntrl",
+        "isgraph",
+        "isascii",
+        "tolower",
+        "toupper",
+        "abs",
+        "labs",
+        "llabs",
+        "fabs",
+        "floor",
+        "ceil",
+        "sqrt",
+        "cbrt",
+        "pow",
+        "exp",
+        "exp2",
+        "expm1",
+        "log",
+        "log10",
+        "log2",
+        "log1p",
+        "logb",
+        "sin",
+        "cos",
+        "tan",
+        "asin",
+        "acos",
+        "atan",
+        "atan2",
+        "sinh",
+        "cosh",
+        "tanh",
+        "asinh",
+        "acosh",
+        "atanh",
+        "fmod",
+        "frexp",
+        "ldexp",
+        "modf",
+        "hypot",
+        "isnan",
+        "isinf",
+        "isfinite",
+        "signbit",
+        "copysign",
+        "nextafter",
+        "remainder",
+        "remquo",
+        "trunc",
+        "round",
+        "lround",
+        "rint",
+        "nearbyint",
+        "fma",
+        "fmin",
+        "fmax",
+        "fdim",
+        "erf",
+        "erfc",
+        "tgamma",
+        "lgamma",
+        "ilogb",
+        "scalbn",
+        "strtol",
+        "strtoul",
+        "strtoll",
+        "strtoull",
+        "strtod",
+        "qsort",
+        "bsearch",
+        "va_start",
+        "va_end",
+        "va_arg",
+        "va_copy",
+        "assert",
+        "offsetof",
+        "alloca",
+        "malloc",
+        "calloc",
+        "realloc",
+        "free",
+        "strerror",
+        "bcopy",
+        "GetLastError",
+        "SetLastError",
+        "ieee_flags",
+        "fpsetmask",
+        "fpgetround",
+        "fpsetround",
+        "fesetround",
+        "fegetround",
+        "_controlfp",
+        "_control87",
+        "fegetenv",
+        "fesetenv",
+    ]
 )
 # Thread synchronisation and thread-local storage: they order and isolate
 # threads, and touch no interpreter state.
 THREAD_SYNC = frozenset(
-    "GetCurrentThreadId EnterCriticalSection LeaveCriticalSection TlsGetValue TlsSetValue "
-    "pthread_self pthread_mutex_lock pthread_mutex_unlock pthread_getspecific "
-    "pthread_setspecific pthread_once pthread_equal Tcl_MutexLock Tcl_MutexUnlock "
-    "Tcl_MutexTryLock Tcl_ConditionWait Tcl_ConditionNotify TclpMutexLock "
-    "TclpMutexUnlock".split()
+    [
+        "GetCurrentThreadId",
+        "EnterCriticalSection",
+        "LeaveCriticalSection",
+        "TlsGetValue",
+        "TlsSetValue",
+        "pthread_self",
+        "pthread_mutex_lock",
+        "pthread_mutex_unlock",
+        "pthread_getspecific",
+        "pthread_setspecific",
+        "pthread_once",
+        "pthread_equal",
+        "Tcl_MutexLock",
+        "Tcl_MutexUnlock",
+        "Tcl_MutexTryLock",
+        "Tcl_ConditionWait",
+        "Tcl_ConditionNotify",
+        "TclpMutexLock",
+        "TclpMutexUnlock",
+    ]
 )
 
 
 def local_pointer_reaches_only_named(
-    fn: Function | None, ident: str, tree: "Tree"
+    fn: Function | None, ident: str, tree: Tree
 ) -> bool:
     """Whether a call through `ident` reaches only procedures the closure
     follows: a parameter (the caller names what it passes), or a local whose

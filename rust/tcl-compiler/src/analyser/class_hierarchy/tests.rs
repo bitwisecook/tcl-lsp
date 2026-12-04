@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
-use crate::analyser::types::MethodDef;
+use tcl_binding::declarations::MethodDef;
 use tcl_lexer::Span;
 
 fn span() -> Span {
@@ -41,9 +41,10 @@ fn cls(qname: &str, supers: &[&str], mixins: &[&str], methods: &[&str]) -> Class
                 name: (*m).to_string(),
                 params: Vec::new(),
                 params_computed: false,
-                formal_count: crate::signature_scan::formal_count::SourceFormalCount::Authored(
-                    tcl_dialect::ParameterGrammar::Tcl,
-                ),
+                formal_count:
+                    tcl_binding::signature_scan::formal_count::SourceFormalCount::Authored(
+                        tcl_dialect::ParameterGrammar::Tcl,
+                    ),
                 name_span: span(),
                 body_span: span(),
                 kind: "method".to_string(),
@@ -292,7 +293,7 @@ fn cls_with_ctor_body(qname: &str, supers: &[&str], body_span: Span) -> ClassDef
         name: "<constructor>".to_string(),
         params: Vec::new(),
         params_computed: false,
-        formal_count: crate::signature_scan::formal_count::SourceFormalCount::Authored(
+        formal_count: tcl_binding::signature_scan::formal_count::SourceFormalCount::Authored(
             tcl_dialect::ParameterGrammar::Tcl,
         ),
         name_span: span(),
@@ -462,7 +463,7 @@ fn cls_with_dtor(qname: &str, supers: &[&str]) -> ClassDef {
         name: "<destructor>".to_string(),
         params: Vec::new(),
         params_computed: false,
-        formal_count: crate::signature_scan::formal_count::SourceFormalCount::Authored(
+        formal_count: tcl_binding::signature_scan::formal_count::SourceFormalCount::Authored(
             tcl_dialect::ParameterGrammar::Tcl,
         ),
         name_span: span(),

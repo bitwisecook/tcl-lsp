@@ -39,12 +39,12 @@ pub mod try_blocks;
 use std::collections::HashMap;
 use tcl_registry::facts::FactView;
 
-use tcl_compiler::command_binding::cfg::{CfgModule, Function as CfgFunction};
-use tcl_compiler::command_binding::ir::Module as IrModule;
+use tcl_binding::command_binding::cfg::{CfgModule, Function as CfgFunction};
+use tcl_binding::command_binding::ir::Module as IrModule;
 
 use super::{CodegenCtx, FunctionAsm, ModuleAsm};
-use tcl_compiler::command_binding::ModuleByteSourceNamespace;
-use tcl_compiler::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::command_binding::ModuleByteSourceNamespace;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 
 /// Generate bytecode assembly for a single CFG function.
 /// Procedure declarations are emitted from retained source statements; module
@@ -102,17 +102,17 @@ struct ModuleEmit<'a> {
     /// The unit's command-binding summary — see
     /// [`CodegenCtx::command_bindings`](crate::codegen::CodegenCtx::command_bindings).
     /// Scanned once per module, not once per function.
-    command_bindings: &'a tcl_compiler::command_binding::ModuleCommandMutations,
+    command_bindings: &'a tcl_binding::command_binding::ModuleCommandMutations,
     plain_command_dispatch: bool,
     native_compilation: tcl_registry::native_compilation::NativeCompilationContext,
-    source_proofs: std::sync::Arc<tcl_compiler::command_binding::BodySourceProofs>,
+    source_proofs: std::sync::Arc<tcl_binding::command_binding::BodySourceProofs>,
     /// The pack commands' definitions the module's calls were inlined from:
     /// each procedure binding of a function that names one is claimed.
-    references: &'a [tcl_compiler::command_binding::ir::ReferenceImport],
-    /// See [`tcl_compiler::command_binding::ir::ReferenceBodies::hidden_local_prefixes`].
+    references: &'a [tcl_binding::command_binding::ir::ReferenceImport],
+    /// See [`tcl_binding::command_binding::ir::ReferenceBodies::hidden_local_prefixes`].
     hidden_local_prefixes: &'a [String],
-    /// See [`tcl_compiler::command_binding::ir::ReferenceBodies::splices`].
-    splices: &'a [tcl_compiler::command_binding::ir::SpliceSite],
+    /// See [`tcl_binding::command_binding::ir::ReferenceBodies::splices`].
+    splices: &'a [tcl_binding::command_binding::ir::SpliceSite],
     /// The spans of the top level's own commands where the release evaluates
     /// them without compiling them ([`IrModule::top_level_evaluation`]).
     direct_commands: Vec<tcl_lexer::Span>,
@@ -224,7 +224,7 @@ fn codegen_function_src(
 /// makes the definition the command ([`crate::inlining::inline_reference_bodies`]).
 fn claim_reference_bodies(
     asm: &mut FunctionAsm,
-    references: &[tcl_compiler::command_binding::ir::ReferenceImport],
+    references: &[tcl_binding::command_binding::ir::ReferenceImport],
 ) {
     if references.is_empty() {
         return;
@@ -257,8 +257,7 @@ fn claim_reference_bodies(
 /// like `010`. `None` here must mean "this compile named no dialect", nothing
 /// else. This reproduces the pre-refactor `parse_expr(&str)` boundary.
 fn emit_profile(dialect: Option<&str>) -> Option<&'static tcl_dialect::DialectProfile> {
-    dialect
-        .map(|name| tcl_compiler::environment_ingress::resolve_environment(name).analyser_profile())
+    dialect.map(|name| tcl_model::environment_ingress::resolve_environment(name).analyser_profile())
 }
 
 /// Generate bytecode assembly for an entire module.
@@ -272,7 +271,7 @@ pub fn codegen_module(
     registry: FactView<'_>,
 ) -> Result<ModuleAsm, tcl_runtime_api::CompileError> {
     let command_mutations =
-        tcl_compiler::command_binding::scan_module_command_mutations(ir_module, registry);
+        tcl_binding::command_binding::scan_module_command_mutations(ir_module, registry);
     codegen_module_with_command_mutations(cfg_module, ir_module, registry, &command_mutations)
 }
 
@@ -288,7 +287,7 @@ pub fn codegen_module_with_command_mutations(
     cfg_module: &CfgModule,
     ir_module: &IrModule,
     registry: FactView<'_>,
-    command_mutations: &tcl_compiler::command_binding::ModuleCommandMutations,
+    command_mutations: &tcl_binding::command_binding::ModuleCommandMutations,
 ) -> Result<ModuleAsm, tcl_runtime_api::CompileError> {
     codegen_module_with_emission_scope(
         cfg_module,
@@ -308,7 +307,7 @@ pub fn codegen_module_with_emission_scope(
     cfg_module: &CfgModule,
     ir_module: &IrModule,
     registry: FactView<'_>,
-    command_mutations: &tcl_compiler::command_binding::ModuleCommandMutations,
+    command_mutations: &tcl_binding::command_binding::ModuleCommandMutations,
     scope: ModuleEmissionScope,
 ) -> Result<ModuleAsm, tcl_runtime_api::CompileError> {
     codegen_module_with_top_context(
@@ -336,7 +335,7 @@ pub fn codegen_procedure_module(
     registry: FactView<'_>,
 ) -> Result<ModuleAsm, tcl_runtime_api::CompileError> {
     let command_mutations =
-        tcl_compiler::command_binding::scan_module_command_mutations(ir_module, registry);
+        tcl_binding::command_binding::scan_module_command_mutations(ir_module, registry);
     codegen_procedure_module_with_command_mutations(
         cfg_module,
         ir_module,
@@ -356,7 +355,7 @@ pub fn codegen_procedure_module_with_command_mutations(
     ir_module: &IrModule,
     params: &[&str],
     registry: FactView<'_>,
-    command_mutations: &tcl_compiler::command_binding::ModuleCommandMutations,
+    command_mutations: &tcl_binding::command_binding::ModuleCommandMutations,
 ) -> Result<ModuleAsm, tcl_runtime_api::CompileError> {
     let parameters: Vec<_> = params
         .iter()
@@ -381,7 +380,7 @@ pub fn codegen_procedure_module_with_native_parameters_and_command_mutations(
     ir_module: &IrModule,
     params: &[tcl_runtime_api::NameBytes],
     registry: FactView<'_>,
-    command_mutations: &tcl_compiler::command_binding::ModuleCommandMutations,
+    command_mutations: &tcl_binding::command_binding::ModuleCommandMutations,
 ) -> Result<ModuleAsm, tcl_runtime_api::CompileError> {
     codegen_procedure_module_with_emission_scope(
         cfg_module,
@@ -403,7 +402,7 @@ pub fn codegen_procedure_module_with_emission_scope(
     ir_module: &IrModule,
     params: &[tcl_runtime_api::NameBytes],
     registry: FactView<'_>,
-    command_mutations: &tcl_compiler::command_binding::ModuleCommandMutations,
+    command_mutations: &tcl_binding::command_binding::ModuleCommandMutations,
     scope: ModuleEmissionScope,
 ) -> Result<ModuleAsm, tcl_runtime_api::CompileError> {
     codegen_module_with_top_context(
@@ -420,9 +419,9 @@ pub fn codegen_procedure_module_with_emission_scope(
 }
 
 struct EmittedProcedures {
-    functions: HashMap<tcl_compiler::command_binding::ir::ProcedureId, FunctionAsm>,
+    functions: HashMap<tcl_binding::command_binding::ir::ProcedureId, FunctionAsm>,
     provenance:
-        HashMap<tcl_compiler::command_binding::ir::ProcedureId, tcl_bytecode::ProcedureProvenance>,
+        HashMap<tcl_binding::command_binding::ir::ProcedureId, tcl_bytecode::ProcedureProvenance>,
 }
 
 fn codegen_procedures(
@@ -509,13 +508,13 @@ fn codegen_procedures(
 fn module_source_proofs(
     ir_module: &IrModule,
     scope: ModuleEmissionScope,
-) -> tcl_compiler::command_binding::BodySourceProofs {
+) -> tcl_binding::command_binding::BodySourceProofs {
     let mut proofs =
-        tcl_compiler::command_binding::BodySourceProofs::from_body(&ir_module.top_level);
+        tcl_binding::command_binding::BodySourceProofs::from_body(&ir_module.top_level);
     if scope == ModuleEmissionScope::WholeModule {
         for procedure in ir_module.procedures.values() {
             proofs.tokens.extend(
-                tcl_compiler::command_binding::BodySourceProofs::from_body(&procedure.body).tokens,
+                tcl_binding::command_binding::BodySourceProofs::from_body(&procedure.body).tokens,
             );
         }
     }
@@ -526,7 +525,7 @@ fn module_emission_context<'a>(
     ir_module: &'a IrModule,
     scope: ModuleEmissionScope,
     registry: FactView<'a>,
-    command_mutations: &'a tcl_compiler::command_binding::ModuleCommandMutations,
+    command_mutations: &'a tcl_binding::command_binding::ModuleCommandMutations,
 ) -> ModuleEmit<'a> {
     let src = &ir_module.source;
     let source = src.clone();
@@ -590,13 +589,13 @@ fn module_emission_context<'a>(
         hidden_local_prefixes: &ir_module.reference_bodies.hidden_local_prefixes,
         splices: &ir_module.reference_bodies.splices,
         direct_commands: if ir_module.top_level_evaluation
-            == tcl_compiler::command_binding::ir::CommandEvaluation::Direct
+            == tcl_binding::command_binding::ir::CommandEvaluation::Direct
         {
             ir_module
                 .top_level
                 .statements
                 .iter()
-                .map(tcl_compiler::command_binding::ir::Statement::span)
+                .map(tcl_binding::command_binding::ir::Statement::span)
                 .collect()
         } else {
             Vec::new()
@@ -609,7 +608,7 @@ fn codegen_module_with_top_context(
     ir_module: &IrModule,
     target: ModuleTarget<'_>,
     registry: FactView<'_>,
-    command_mutations: &tcl_compiler::command_binding::ModuleCommandMutations,
+    command_mutations: &tcl_binding::command_binding::ModuleCommandMutations,
 ) -> Result<ModuleAsm, tcl_runtime_api::CompileError> {
     let module = module_emission_context(ir_module, target.scope, registry, command_mutations);
     let profile = module.dialect;

@@ -19,10 +19,10 @@
 //! Lowering an original body in its retained namespace and source context, and retaining an unchanged body slice.
 
 use super::super::{Lowerer, SourceBodyMode};
-use crate::command_binding::RetainedSourceBodyInventory;
-use crate::command_binding::ir::{CommandTokens, Module, Script, Statement};
-use crate::command_binding::ir_facts::CommandTokensBinding;
-use crate::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::command_binding::RetainedSourceBodyInventory;
+use tcl_binding::command_binding::ir::{CommandTokens, Module, Script, Statement};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_registry::facts::FactView;
 
 pub(in super::super) fn unavailable_original_body_script(
@@ -161,8 +161,9 @@ impl<'r> Lowerer<'r> {
                 eprintln!("ORIGINAL_FACTORY_GUARD stage={stage} offset={offset:?} passed={passed}");
             }
         };
-        let metadata =
-            crate::registry_invocation::InvocationMetadataContext::for_module(registry, module);
+        let metadata = tcl_binding::registry_invocation::InvocationMetadataContext::for_module(
+            registry, module,
+        );
         #[cfg(test)]
         if trace_enabled {
             trace("original_body.module_metadata", metadata.is_some());
@@ -240,12 +241,13 @@ impl<'r> Lowerer<'r> {
         }
         let retained = module.facts.retained_source_bindings.as_deref()?;
         let positioned = retained.positioned_for_module(module, registry)?;
-        let body = crate::registry_invocation::original_logical_body_geometry_for_module(
+        let body = tcl_binding::registry_invocation::original_logical_body_geometry_for_module(
             module, registry, parent, argument,
         )?;
-        let namespace = crate::command_binding::original_logical_frame_body_namespace_for_module(
-            module, registry, parent, &body,
-        )?;
+        let namespace =
+            tcl_binding::command_binding::original_logical_frame_body_namespace_for_module(
+                module, registry, parent, &body,
+            )?;
         let source = module.source.try_text().ok()?;
         let text = source.get(body.content_span().as_range())?;
         let mut lowerer = Self::with_config(registry, module.lexer_config)

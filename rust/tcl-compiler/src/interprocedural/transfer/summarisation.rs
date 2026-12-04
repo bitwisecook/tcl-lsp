@@ -26,9 +26,9 @@ use super::{
     TransferSummary,
 };
 use crate::cfg_builder::upvar_info::UpvarInfo;
-use crate::command_binding::ir::{CommandTokens, Statement, SyntheticMarker};
 use crate::sccp::FoldTrust;
 use std::collections::{BTreeSet, HashMap, HashSet};
+use tcl_binding::command_binding::ir::{CommandTokens, Statement, SyntheticMarker};
 use tcl_core_types::RecursionLimit;
 use tcl_registry::completion::CompletionCodeDomain;
 use tcl_registry::value_transfer::{
@@ -47,12 +47,12 @@ impl ModuleProcedures<'_> {
         if self.source.is_none() {
             return;
         }
-        let mut names: Vec<crate::command_binding::ir::ProcedureId> =
+        let mut names: Vec<tcl_binding::command_binding::ir::ProcedureId> =
             inputs.ir.procedures.keys().copied().collect();
         names.sort_unstable();
         let mut calls: HashMap<
-            crate::command_binding::ir::ProcedureId,
-            BTreeSet<crate::command_binding::ir::ProcedureId>,
+            tcl_binding::command_binding::ir::ProcedureId,
+            BTreeSet<tcl_binding::command_binding::ir::ProcedureId>,
         > = names
             .iter()
             .filter(|qname| !spells_a_rebound_builtin(inputs.ir, qname, rebound))
@@ -60,7 +60,7 @@ impl ModuleProcedures<'_> {
             .collect();
         // A procedure that calls a barrier is one.
         loop {
-            let barred: Vec<crate::command_binding::ir::ProcedureId> = calls
+            let barred: Vec<tcl_binding::command_binding::ir::ProcedureId> = calls
                 .iter()
                 .filter(|(_, callees)| callees.iter().any(|callee| !calls.contains_key(callee)))
                 .map(|(&qname, _)| qname)
@@ -83,9 +83,9 @@ impl ModuleProcedures<'_> {
     /// variable it computes, or is too large to analyse.
     fn local_calls(
         &self,
-        qname: &crate::command_binding::ir::ProcedureId,
+        qname: &tcl_binding::command_binding::ir::ProcedureId,
         inputs: &ModuleInputs<'_>,
-    ) -> Option<BTreeSet<crate::command_binding::ir::ProcedureId>> {
+    ) -> Option<BTreeSet<tcl_binding::command_binding::ir::ProcedureId>> {
         let cfg = inputs.summary_cfg(qname)?;
         let source = self.source.as_ref()?;
         let declared = source.procedure(qname)?;
@@ -94,7 +94,7 @@ impl ModuleProcedures<'_> {
         }
         // Count/formal syntax is not an activation. This conditional scalar
         // model also needs the existing selected binder's local scalar closure.
-        crate::registry_invocation::original_procedure_scalar_bindings(
+        tcl_binding::registry_invocation::original_procedure_scalar_bindings(
             self.ir,
             declared,
             self.registry,
@@ -114,7 +114,7 @@ impl ModuleProcedures<'_> {
             return None;
         }
         let computed =
-            crate::dynamic_names::dynamic_name_barrier(cfg, inputs.registry, inputs.config);
+            tcl_binding::dynamic_names::dynamic_name_barrier(cfg, inputs.registry, inputs.config);
         if computed.writes || computed.destroys {
             return None;
         }
@@ -148,7 +148,7 @@ impl ModuleProcedures<'_> {
                     | Statement::ExprEval { .. }
                     | Statement::Return { .. } => {
                         let original = source.statement_tokens(Some(*qname), statement)?;
-                        if crate::ir_helpers::evaluated_command_substitutions_with_metadata_context(
+                        if tcl_binding::ir_helpers::evaluated_command_substitutions_with_metadata_context(
                             statement,
                             self.registry,
                             Some(source.metadata(&original)?),
@@ -178,7 +178,7 @@ impl ModuleProcedures<'_> {
     fn callee_at(
         &self,
         tokens: &CommandTokens,
-        callees: &mut BTreeSet<crate::command_binding::ir::ProcedureId>,
+        callees: &mut BTreeSet<tcl_binding::command_binding::ir::ProcedureId>,
     ) -> Option<()> {
         let source = self.source.as_ref()?;
         if source.procedure_call(tokens).is_some() {
@@ -195,10 +195,10 @@ impl ModuleProcedures<'_> {
     /// outside it are summarised already.
     fn summarise_component(
         &self,
-        component: &[crate::command_binding::ir::ProcedureId],
+        component: &[tcl_binding::command_binding::ir::ProcedureId],
         calls: &HashMap<
-            crate::command_binding::ir::ProcedureId,
-            BTreeSet<crate::command_binding::ir::ProcedureId>,
+            tcl_binding::command_binding::ir::ProcedureId,
+            BTreeSet<tcl_binding::command_binding::ir::ProcedureId>,
         >,
         inputs: &ModuleInputs<'_>,
         rounds: RecursionLimit,
@@ -303,10 +303,10 @@ impl ModuleProcedures<'_> {
     fn completion_of(
         &self,
         calls: &HashMap<
-            crate::command_binding::ir::ProcedureId,
-            BTreeSet<crate::command_binding::ir::ProcedureId>,
+            tcl_binding::command_binding::ir::ProcedureId,
+            BTreeSet<tcl_binding::command_binding::ir::ProcedureId>,
         >,
-        qname: &crate::command_binding::ir::ProcedureId,
+        qname: &tcl_binding::command_binding::ir::ProcedureId,
     ) -> CompletionCodeDomain {
         let summaries = self.summaries.borrow();
         let exact = calls[qname].iter().all(|callee| {
@@ -326,10 +326,10 @@ impl ModuleProcedures<'_> {
     /// its callees' summarised effects.
     fn effects_of(
         &self,
-        qname: &crate::command_binding::ir::ProcedureId,
+        qname: &tcl_binding::command_binding::ir::ProcedureId,
         calls: &HashMap<
-            crate::command_binding::ir::ProcedureId,
-            BTreeSet<crate::command_binding::ir::ProcedureId>,
+            tcl_binding::command_binding::ir::ProcedureId,
+            BTreeSet<tcl_binding::command_binding::ir::ProcedureId>,
         >,
         _inputs: &ModuleInputs<'_>,
     ) -> Option<EffectFootprint> {
@@ -359,10 +359,10 @@ impl ModuleProcedures<'_> {
     /// and what each of their summaries rests on.
     fn evidence_of(
         &self,
-        qname: &crate::command_binding::ir::ProcedureId,
+        qname: &tcl_binding::command_binding::ir::ProcedureId,
         calls: &HashMap<
-            crate::command_binding::ir::ProcedureId,
-            BTreeSet<crate::command_binding::ir::ProcedureId>,
+            tcl_binding::command_binding::ir::ProcedureId,
+            BTreeSet<tcl_binding::command_binding::ir::ProcedureId>,
         >,
     ) -> DependencyEvidence {
         let summaries = self.summaries.borrow();
@@ -422,8 +422,8 @@ fn procedure_binding(qname: &str) -> BindingIdentity {
 /// qualified or substituted spelling; a body without retained source text may
 /// run any of them.
 fn spells_a_rebound_builtin(
-    module: &crate::command_binding::ir::Module,
-    qname: &crate::command_binding::ir::ProcedureId,
+    module: &tcl_binding::command_binding::ir::Module,
+    qname: &tcl_binding::command_binding::ir::ProcedureId,
     rebound: &HashSet<String>,
 ) -> bool {
     if rebound.is_empty() {
@@ -444,20 +444,20 @@ fn spells_a_rebound_builtin(
 /// The strongly connected sets of `calls`' procedures, each after every set
 /// it calls (Tarjan's algorithm, iterative).
 fn components(
-    names: &[crate::command_binding::ir::ProcedureId],
+    names: &[tcl_binding::command_binding::ir::ProcedureId],
     calls: &HashMap<
-        crate::command_binding::ir::ProcedureId,
-        BTreeSet<crate::command_binding::ir::ProcedureId>,
+        tcl_binding::command_binding::ir::ProcedureId,
+        BTreeSet<tcl_binding::command_binding::ir::ProcedureId>,
     >,
-) -> Vec<Vec<crate::command_binding::ir::ProcedureId>> {
+) -> Vec<Vec<tcl_binding::command_binding::ir::ProcedureId>> {
     struct Node {
         index: usize,
         low: usize,
         on_stack: bool,
     }
-    let mut nodes: HashMap<crate::command_binding::ir::ProcedureId, Node> = HashMap::new();
-    let mut stack: Vec<crate::command_binding::ir::ProcedureId> = Vec::new();
-    let mut out: Vec<Vec<crate::command_binding::ir::ProcedureId>> = Vec::new();
+    let mut nodes: HashMap<tcl_binding::command_binding::ir::ProcedureId, Node> = HashMap::new();
+    let mut stack: Vec<tcl_binding::command_binding::ir::ProcedureId> = Vec::new();
+    let mut out: Vec<Vec<tcl_binding::command_binding::ir::ProcedureId>> = Vec::new();
     let mut next = 0usize;
     for &root in names {
         if !calls.contains_key(&root) || nodes.contains_key(&root) {
@@ -465,10 +465,10 @@ fn components(
         }
         // Each frame: the node and the successors still to visit.
         let mut work: Vec<(
-            crate::command_binding::ir::ProcedureId,
-            Vec<crate::command_binding::ir::ProcedureId>,
+            tcl_binding::command_binding::ir::ProcedureId,
+            Vec<tcl_binding::command_binding::ir::ProcedureId>,
         )> = Vec::new();
-        let successors = |qname: &crate::command_binding::ir::ProcedureId| -> Vec<crate::command_binding::ir::ProcedureId> {
+        let successors = |qname: &tcl_binding::command_binding::ir::ProcedureId| -> Vec<tcl_binding::command_binding::ir::ProcedureId> {
             calls[qname]
                 .iter()
                 .rev()

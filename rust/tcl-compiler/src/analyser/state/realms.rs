@@ -26,7 +26,7 @@ use std::sync::Arc;
 #[derive(Debug, PartialEq)]
 pub(in super::super) struct RealmBuildInputs {
     input: tcl_model::input::ResolvedAnalysisInput,
-    entry: Option<Arc<crate::command_binding::SourceAnalysisEntry>>,
+    entry: Option<Arc<tcl_binding::command_binding::SourceAnalysisEntry>>,
     pub(super) file_path: Option<String>,
     settings: tcl_model::input::OriginalAnalyserSourceSettings,
 }
@@ -36,10 +36,10 @@ pub(in super::super) struct RealmBuildInputs {
 pub(in super::super) struct PrebuiltRealm {
     pub(super) source: String,
     pub(super) inputs: RealmBuildInputs,
-    pub(super) realm: crate::realm::CommandBindingRealm,
+    pub(super) realm: tcl_binding::realm::CommandBindingRealm,
     /// The whole-file command-trust scan, when the shell already lowered the
     /// document for it; it reads the same source, store, grammar and entry.
-    pub(super) command_trust: Option<Arc<crate::command_binding::ModuleCommandMutations>>,
+    pub(super) command_trust: Option<Arc<tcl_binding::command_binding::ModuleCommandMutations>>,
 }
 
 /// Ownership of the pre-built unit consumed by one diagnostic tail.
@@ -114,7 +114,7 @@ impl Analyser {
         source: &str,
         input: tcl_model::input::ResolvedAnalysisInput,
     ) -> (
-        crate::realm::CommandBindingRealm,
+        tcl_binding::realm::CommandBindingRealm,
         tcl_model::input::ResolvedAnalysisInput,
     ) {
         Self::readonly_realm(input, false, |analyser| {
@@ -128,14 +128,14 @@ impl Analyser {
         &self,
         source: &str,
         input: &tcl_model::input::ResolvedAnalysisInput,
-        entry: Option<&crate::command_binding::SourceAnalysisEntry>,
-    ) -> Arc<crate::command_binding::SourceDeclaredCommandContracts> {
+        entry: Option<&tcl_binding::command_binding::SourceAnalysisEntry>,
+    ) -> Arc<tcl_binding::command_binding::SourceDeclaredCommandContracts> {
         let document = super::super::utils::document_declared_surface(
             source,
             self.file_path.as_deref(),
             input.analyser_profile().name,
         );
-        crate::command_binding::SourceDeclaredCommandContracts::for_document(
+        tcl_binding::command_binding::SourceDeclaredCommandContracts::for_document(
             &document,
             input,
             entry,
@@ -153,7 +153,7 @@ impl Analyser {
         source: &str,
         input: tcl_model::input::ResolvedAnalysisInput,
     ) -> (
-        crate::realm::CommandBindingRealm,
+        tcl_binding::realm::CommandBindingRealm,
         tcl_model::input::ResolvedAnalysisInput,
     ) {
         Self::readonly_realm(input, false, |analyser| {
@@ -169,7 +169,7 @@ impl Analyser {
         source: &str,
         input: tcl_model::input::ResolvedAnalysisInput,
     ) -> (
-        crate::realm::CommandBindingRealm,
+        tcl_binding::realm::CommandBindingRealm,
         tcl_model::input::ResolvedAnalysisInput,
     ) {
         Self::readonly_realm(input, true, |analyser| {
@@ -180,9 +180,9 @@ impl Analyser {
     fn readonly_realm(
         input: tcl_model::input::ResolvedAnalysisInput,
         structure_only: bool,
-        realm: impl FnOnce(&Self) -> crate::realm::CommandBindingRealm,
+        realm: impl FnOnce(&Self) -> tcl_binding::realm::CommandBindingRealm,
     ) -> (
-        crate::realm::CommandBindingRealm,
+        tcl_binding::realm::CommandBindingRealm,
         tcl_model::input::ResolvedAnalysisInput,
     ) {
         let profile = input.analyser_profile();
@@ -197,13 +197,13 @@ impl Analyser {
     fn package_index_survey_realm(
         &self,
         source: &str,
-    ) -> Option<crate::realm::CommandBindingRealm> {
+    ) -> Option<tcl_binding::realm::CommandBindingRealm> {
         if self.source_analysis_entry.is_some() {
             return None;
         }
         let input = self.resolved_analysis_input();
         let declarations = self.declared_command_contracts(source, &input, None);
-        crate::realm::document_package_index_survey_realm_with_resolved_input(
+        tcl_binding::realm::document_package_index_survey_realm_with_resolved_input(
             source,
             &input,
             &declarations,
@@ -224,9 +224,9 @@ impl Analyser {
     pub(super) fn document_command_realm_reusing(
         &mut self,
         source: &str,
-    ) -> crate::realm::CommandBindingRealm {
+    ) -> tcl_binding::realm::CommandBindingRealm {
         if self.source_shell {
-            return crate::realm::document_shell_realm_with_resolved_input(
+            return tcl_binding::realm::document_shell_realm_with_resolved_input(
                 source,
                 &self.resolved_analysis_input(),
             )
@@ -246,11 +246,11 @@ impl Analyser {
     pub(in super::super) fn document_command_realm(
         &self,
         source: &str,
-    ) -> crate::realm::CommandBindingRealm {
+    ) -> tcl_binding::realm::CommandBindingRealm {
         if let Some(region) = &self.source_region_override {
             // Only the private region entry installs this override after exact
             // input/settings checks. It reuses the actual kernel attachment.
-            return crate::realm::conditional_region_realm(region);
+            return tcl_binding::realm::conditional_region_realm(region);
         }
 
         // naming.minifier.logical-source-header
@@ -265,9 +265,9 @@ impl Analyser {
                 .filter(|point| {
                     !point.accepts_source_settings(&super::super::source_settings::capture(self))
                 })
-                .map(|_| crate::command_binding::SourceAnalysisEntry {
+                .map(|_| tcl_binding::command_binding::SourceAnalysisEntry {
                     metadata_context:
-                        crate::registry_invocation::OwnedInvocationMetadataContext::Unavailable,
+                        tcl_binding::registry_invocation::OwnedInvocationMetadataContext::Unavailable,
                     ..entry.clone()
                 })
         });
@@ -275,8 +275,13 @@ impl Analyser {
             .as_ref()
             .or(self.source_analysis_entry.as_deref());
         let declarations = self.declared_command_contracts(source, &input, entry);
-        crate::realm::document_realm_with_declared_contracts(source, &input, entry, &declarations)
-            .with_analyser_source_settings(Arc::new(super::super::source_settings::capture(self)))
+        tcl_binding::realm::document_realm_with_declared_contracts(
+            source,
+            &input,
+            entry,
+            &declarations,
+        )
+        .with_analyser_source_settings(Arc::new(super::super::source_settings::capture(self)))
     }
 
     /// Supply a pre-built [`crate::compilation_unit::CompilationUnit`] for the

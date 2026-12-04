@@ -553,7 +553,7 @@ fn ensemble_subcommand_targets_record_which_option_declared_them() {
     // arbitrary; with `-subcommands {alpha}` the ensemble derives
     // `::app::widget::alpha` from the entry, and a `-subcommands {alpha}`
     // whose proc is named `beta` is `invalid command name "alpha"`.
-    use tcl_compiler::signature_scan::types::EnsembleSubcommandProvenance;
+    use tcl_binding::signature_scan::types::EnsembleSubcommandProvenance;
     crate::install_surfaces();
 
     let mut a = Analyser::new();
@@ -602,7 +602,7 @@ fn ensemble_dispatch_call_sites_carry_their_mapping_provenance() {
     // happens to equal the target's tail is textually indistinguishable
     // from an ordinary bare call to the target, so a consumer that
     // re-derived the fact by name would gate the wrong spans.
-    use tcl_compiler::signature_scan::types::EnsembleSubcommandProvenance;
+    use tcl_binding::signature_scan::types::EnsembleSubcommandProvenance;
     crate::install_surfaces();
 
     let mut a = Analyser::new();

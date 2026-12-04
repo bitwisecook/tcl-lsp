@@ -20,9 +20,9 @@
 
 use super::defs::defs_of_in_context;
 use super::{SsaInvocationContext, UseClass};
-use crate::command_binding::ir::{CommandTokens, Statement};
-use crate::var_refs::VarReferenceScanner;
 use std::collections::{BTreeSet, HashSet};
+use tcl_binding::command_binding::ir::{CommandTokens, Statement};
+use tcl_binding::var_refs::VarReferenceScanner;
 use tcl_registry::facts::FactView;
 use tcl_syntax::naming::unattributed_dynamic_written_variable_target as is_dynamic_write_target;
 
@@ -30,7 +30,6 @@ mod script_reads;
 mod word_scan;
 
 use script_reads::switch_reads;
-pub(crate) use word_scan::structural_body_indices;
 use word_scan::{scan_command_words, scan_nested_substitution_words};
 
 /// Extract variable names used (read) by an IR statement.
@@ -130,7 +129,8 @@ pub(super) fn uses_of_classified_in_context(
         if !tokens.evaluates_words() {
             return Vec::new();
         }
-        if tokens.synthetic == Some(crate::command_binding::ir::SyntheticMarker::EvaluatedArguments)
+        if tokens.synthetic
+            == Some(tcl_binding::command_binding::ir::SyntheticMarker::EvaluatedArguments)
         {
             let mut names = Vec::new();
             for (index, text) in tokens.argv_texts.iter().enumerate() {
@@ -357,7 +357,7 @@ fn uses_in_barrier(
     // `dict with $param {}` would produce a false unused-parameter
     // diagnostic.
     let resolution = tokens.as_ref().and_then(|tokens| selection.resolve(tokens));
-    if let Some(crate::registry_invocation::RegistryInvocationResolution::Resolved(facts)) =
+    if let Some(tcl_binding::registry_invocation::RegistryInvocationResolution::Resolved(facts)) =
         resolution
     {
         if !facts
@@ -368,7 +368,7 @@ fn uses_in_barrier(
         }
         let Some(effective) = tokens
             .as_ref()
-            .and_then(crate::registry_invocation::effective_command_words)
+            .and_then(tcl_binding::registry_invocation::effective_command_words)
         else {
             return;
         };
@@ -382,7 +382,8 @@ fn uses_in_barrier(
             else {
                 continue;
             };
-            let Some(name) = crate::registry_invocation::invocation_word(word).literal() else {
+            let Some(name) = tcl_binding::registry_invocation::invocation_word(word).literal()
+            else {
                 continue;
             };
             let name = tcl_syntax::naming::normalise_var_name_braced(name, true).to_owned();
@@ -487,9 +488,9 @@ pub(super) fn set_value_reads(
     let profile = registry.profile();
     if let Some(inner) = trimmed.strip_prefix('[').and_then(|s| s.strip_suffix(']'))
         && let Some((_, _, expr_arg, _)) =
-            crate::lowering_hooks::extract_single_expr_arg_with_config(
+            tcl_binding::word_subst::extract_single_expr_arg_with_config(
                 inner,
-                &crate::alias::CommandAliasMap::new(),
+                &tcl_model::alias::CommandAliasMap::new(),
                 "::",
                 registry,
                 None,
@@ -645,7 +646,7 @@ fn uses_in_call(
     // matching the pre-per-element behaviour the base-level use gave).
     let facts = tokens.as_ref().and_then(|tokens| selection.resolve(tokens));
     let traits = match facts.as_ref() {
-        Some(crate::registry_invocation::RegistryInvocationResolution::Resolved(facts)) => {
+        Some(tcl_binding::registry_invocation::RegistryInvocationResolution::Resolved(facts)) => {
             facts.traits
         }
         _ if tokens.is_none() && selection.standalone => registry

@@ -19,14 +19,14 @@
 //! What a statement defines: `defs_of` and its registry and barrier forms, the may-defs of an opaque `switch`, nested writes and the names a bound call defines.
 
 use super::{SsaInvocationContext, is_effect_marker};
-use crate::command_binding::cfg::BlockId;
-use crate::command_binding::ir::CommandTokens;
-use crate::command_binding::ir::Statement;
-use crate::command_binding::ir_facts::CommandTokensBinding;
-use crate::var_resolve::{ResolveContext, canonical_variable_key};
-use crate::variable_bindings::PointResolveContexts;
 use rustc_hash::FxHashSet;
 use std::collections::BTreeSet;
+use tcl_binding::command_binding::cfg::BlockId;
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::var_resolve::{ResolveContext, canonical_variable_key};
+use tcl_binding::variable_bindings::PointResolveContexts;
 use tcl_names::variable::VariableCellKey;
 use tcl_registry::facts::FactView;
 use tcl_source::words::WordExpr;
@@ -68,12 +68,12 @@ pub(super) fn bound_defs(
             | Statement::Incr { .. }
     ) {
         let mut definitions: Vec<_> =
-            crate::place_bridge::def_places_at(statement, block, index, points, registry)
+            tcl_binding::place_bridge::def_places_at(statement, block, index, points, registry)
                 .iter()
-                .filter_map(crate::var_resolve::canonical_binding_value_key)
+                .filter_map(tcl_binding::var_resolve::canonical_binding_value_key)
                 .collect();
         definitions.extend(
-            crate::place_bridge::ssa_destruction_keys(
+            tcl_binding::place_bridge::ssa_destruction_keys(
                 statement,
                 context,
                 after,
@@ -303,7 +303,7 @@ pub(super) fn selected_barrier_defs(
             .flatten()
             .collect();
     }
-    let Some(crate::registry_invocation::RegistryInvocationResolution::Resolved(facts)) =
+    let Some(tcl_binding::registry_invocation::RegistryInvocationResolution::Resolved(facts)) =
         selection.resolve(tokens)
     else {
         return Vec::new();
@@ -315,7 +315,7 @@ pub(super) fn selected_barrier_defs(
     {
         return Vec::new();
     }
-    let Some(effective) = crate::registry_invocation::effective_command_words(tokens) else {
+    let Some(effective) = tcl_binding::registry_invocation::effective_command_words(tokens) else {
         return Vec::new();
     };
     let Some(config) = tokens
@@ -341,7 +341,8 @@ pub(super) fn selected_barrier_defs(
             else {
                 continue;
             };
-            let Some(text) = crate::registry_invocation::invocation_word(word).literal() else {
+            let Some(text) = tcl_binding::registry_invocation::invocation_word(word).literal()
+            else {
                 continue;
             };
             if let Ok(names) =
@@ -374,7 +375,7 @@ pub fn defs_of_with_registry(stmt: &Statement, registry: Option<FactView<'_>>) -
 pub(crate) fn defs_of_with_metadata_context(
     stmt: &Statement,
     registry: FactView<'_>,
-    metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
+    metadata: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
 ) -> Vec<String> {
     defs_of_in_context(
         stmt,
@@ -508,7 +509,7 @@ pub(super) fn defs_of_in_context(
                     selection.registry,
                     selection
                         .metadata
-                        .and_then(crate::registry_invocation::InvocationMetadataContext::source_analysis_input),
+                        .and_then(tcl_binding::registry_invocation::InvocationMetadataContext::source_analysis_input),
                 )
                 .into_iter()
                 .collect()
@@ -536,7 +537,7 @@ pub(super) fn defs_of_in_context(
 /// runs, so the rename walk gives it a version that reads its
 /// prior one, the solver joins the two, and existence is unknown afterwards.
 /// The statement the CFG builder puts after such a `switch` for the names a
-/// callee its arms call writes ([`crate::command_binding::ir::SyntheticMarker::ArmWrites`])
+/// callee its arms call writes ([`tcl_binding::command_binding::ir::SyntheticMarker::ArmWrites`])
 /// states them as its own definitions, and they are may-definitions too, as
 /// are the callee-summary names merged onto a call under supplied metadata.
 /// Every other statement kind returns nothing.
@@ -635,7 +636,7 @@ fn bases_refreshed_by(stated: &[String]) -> Vec<String> {
 /// Every name any statement of `script`, however deeply nested, or any `[…]`
 /// substitution in one of its words, may write.
 pub(crate) fn nested_writes(
-    script: &crate::command_binding::ir::Script,
+    script: &tcl_binding::command_binding::ir::Script,
     registry: FactView<'_>,
     out: &mut BTreeSet<String>,
 ) -> bool {
@@ -643,7 +644,7 @@ pub(crate) fn nested_writes(
 }
 
 pub(super) fn nested_writes_in_context(
-    script: &crate::command_binding::ir::Script,
+    script: &tcl_binding::command_binding::ir::Script,
     selection: SsaInvocationContext<'_>,
     out: &mut BTreeSet<String>,
 ) -> bool {
@@ -656,7 +657,8 @@ pub(super) fn nested_writes_in_context(
             continue;
         }
         for statement in &script.statements {
-            let structural = crate::ir_helpers::structural_variable_write_projection(statement);
+            let structural =
+                tcl_binding::ir_helpers::structural_variable_write_projection(statement);
             opaque |= structural.opaque_variable_frame;
             out.extend(structural.literal_names);
             if let Statement::Call { defs, .. } = statement {
@@ -672,7 +674,7 @@ pub(super) fn nested_writes_in_context(
                 if !selection.standalone && source_purpose.is_none() {
                     opaque = true;
                 } else {
-                    let names = crate::ir_helpers::original_statement_possible_name_writes(
+                    let names = tcl_binding::ir_helpers::original_statement_possible_name_writes(
                         statement, tokens, registry,
                     );
                     opaque |= names.opaque;
@@ -681,7 +683,7 @@ pub(super) fn nested_writes_in_context(
             } else if statement.is_executable_invocation() && statement.synthetic_marker().is_none()
             {
                 opaque |= !selection.standalone
-                    || !crate::ir_helpers::standalone_typed_statement_writes_are_covered(
+                    || !tcl_binding::ir_helpers::standalone_typed_statement_writes_are_covered(
                         script, statement, registry,
                     );
             }
@@ -706,11 +708,11 @@ const MAX_COLLAPSED_EXTRA_DEFS_DEPTH: tcl_core_types::RecursionLimit =
 /// Explicit standalone condition/init/next write candidates for collapsed reads.
 /// Source-owned callers use their complete retained statement inventories.
 pub(super) fn collapsed_extra_defs(
-    script: &crate::command_binding::ir::Script,
+    script: &tcl_binding::command_binding::ir::Script,
     registry: FactView<'_>,
     depth: u32,
 ) -> BTreeSet<String> {
-    use crate::ir_helpers::{defs_from_expr, defs_from_ir_script};
+    use tcl_binding::ir_helpers::{defs_from_expr, defs_from_ir_script};
     let mut extra = BTreeSet::new();
     if MAX_COLLAPSED_EXTRA_DEFS_DEPTH.exceeded(depth) {
         return extra;

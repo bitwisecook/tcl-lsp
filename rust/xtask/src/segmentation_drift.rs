@@ -688,7 +688,7 @@ mod tests {
         assert!(is_exempt_path("rust/tcl-lexer/src/structural_index.rs"));
         assert!(is_exempt_path("rust/tcl-source/src/segment.rs"));
         assert!(is_exempt_path("rust/tcl-lexer/tests/it_4/lexer_depth.rs"));
-        assert!(!is_exempt_path("rust/tcl-lsp-core/src/expr_context.rs"));
+        assert!(!is_exempt_path("rust/tcl-ide-model/src/expr_context.rs"));
         assert!(!is_exempt_path("rust/tcl-compiler/src/lowering/mod.rs"));
         #[cfg(unix)]
         assert!(!is_exempt_path(

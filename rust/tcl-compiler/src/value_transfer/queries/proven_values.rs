@@ -22,9 +22,9 @@ use super::super::argument_words::{OperandSource, call_arguments};
 use super::super::folded_type::FoldedType;
 use super::super::lattice_inputs::const_to_exact;
 use super::super::{ArgWord, ProvenReadFacts};
-use crate::command_binding::ir::{CommandTokens, Statement};
 use crate::ssa::{SsaStatement, Symbol, ValueKey, Version};
 use std::collections::{HashMap, HashSet};
+use tcl_binding::command_binding::ir::{CommandTokens, Statement};
 use tcl_lexer::LexerConfig;
 use tcl_registry::facts::FactView;
 use tcl_registry::value_transfer::ExactValue;
@@ -36,7 +36,7 @@ use tcl_values::references::variable_name;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct StatementId {
     /// The block.
-    pub block: crate::command_binding::cfg::BlockId,
+    pub block: tcl_binding::command_binding::cfg::BlockId,
     /// The statement's index in the block.
     pub index: usize,
 }
@@ -107,7 +107,7 @@ pub(crate) fn proven_word_value_with_facts(
     word: usize,
     config: LexerConfig,
     facts: ProvenReadFacts<'_>,
-    original: Option<(&CommandTokens, &[crate::word_subst::LiftedCall])>,
+    original: Option<(&CommandTokens, &[tcl_binding::word_subst::LiftedCall])>,
 ) -> Option<(ExactValue, Option<FoldedType>)> {
     if !facts.reached.contains(&statement.block) {
         return None;
@@ -140,7 +140,7 @@ pub(crate) fn proven_word_value_with_facts(
         let calls = if let Some((_, calls)) = original {
             calls
         } else {
-            lexical = crate::word_subst::lifted_calls(tokens, config);
+            lexical = tcl_binding::word_subst::lifted_calls(tokens, config);
             &lexical
         };
         written_before(at, start, calls)
@@ -163,11 +163,11 @@ pub enum SubstitutionHost {
     /// The words of a statement.
     Statement(StatementId),
     /// The terminator of a block.
-    Terminator(crate::command_binding::cfg::BlockId),
+    Terminator(tcl_binding::command_binding::cfg::BlockId),
 }
 
 /// The command substitutions `host` performs, innermost first
-/// ([`crate::word_subst`]), which [`proven_substituted_word_value`]
+/// ([`tcl_binding::word_subst`]), which [`proven_substituted_word_value`]
 /// addresses: none for a host the solver never reached, a statement with
 /// no words of its own, or a branch condition with no source offset.
 #[must_use]
@@ -176,7 +176,7 @@ pub fn substitution_calls(
     host: SubstitutionHost,
     config: LexerConfig,
     surface: &tcl_registry::model::DocumentCommandSurface<'_>,
-) -> Vec<crate::word_subst::LiftedCall> {
+) -> Vec<tcl_binding::word_subst::LiftedCall> {
     let block = match host {
         SubstitutionHost::Statement(id) => id.block,
         SubstitutionHost::Terminator(block) => block,
@@ -199,19 +199,24 @@ pub fn substitution_calls(
                     ..
                 },
             ) if tokens.synthetic.is_none() => {
-                crate::word_subst::lifted_calls(Some(tokens), config)
+                tcl_binding::word_subst::lifted_calls(Some(tokens), config)
             }
             _ => Vec::new(),
         },
         SubstitutionHost::Terminator(_) => match &cfg_block.terminator {
-            Some(crate::command_binding::cfg::Terminator::Return { value_word, .. }) => {
-                crate::word_subst::lifted_calls_in_word(value_word.as_ref(), config, surface)
+            Some(tcl_binding::command_binding::cfg::Terminator::Return { value_word, .. }) => {
+                tcl_binding::word_subst::lifted_calls_in_word(value_word.as_ref(), config, surface)
             }
-            Some(crate::command_binding::cfg::Terminator::Branch {
+            Some(tcl_binding::command_binding::cfg::Terminator::Branch {
                 condition,
                 condition_base: Some(base),
                 ..
-            }) => crate::word_subst::lifted_calls_in_expr(condition, Some(*base), config, surface),
+            }) => tcl_binding::word_subst::lifted_calls_in_expr(
+                condition,
+                Some(*base),
+                config,
+                surface,
+            ),
             _ => Vec::new(),
         },
     }
@@ -225,14 +230,14 @@ pub fn substitution_calls(
 #[must_use]
 pub fn return_command_tokens(
     fu: &crate::compilation_unit::FunctionUnit,
-    block: crate::command_binding::cfg::BlockId,
+    block: tcl_binding::command_binding::cfg::BlockId,
     source: &str,
     config: LexerConfig,
-) -> Option<crate::command_binding::ir::CommandTokens> {
+) -> Option<tcl_binding::command_binding::ir::CommandTokens> {
     if !fu.sccp.executable_blocks.contains(&block) {
         return None;
     }
-    let Some(crate::command_binding::cfg::Terminator::Return {
+    let Some(tcl_binding::command_binding::cfg::Terminator::Return {
         span: Some(span), ..
     }) = &fu.cfg.blocks.get(&block)?.terminator
     else {
@@ -252,7 +257,8 @@ pub fn return_command_tokens(
         return None;
     }
     let map = tcl_lexer::SourceMap::new(text).with_base(span.start(), 0, 0);
-    let tokens = crate::command_binding::ir::CommandTokens::from_segmented(&map, config, segment);
+    let tokens =
+        tcl_binding::command_binding::ir::CommandTokens::from_segmented(&map, config, segment);
     (!tokens.argv.is_empty()).then_some(tokens)
 }
 
@@ -263,8 +269,8 @@ pub fn return_command_tokens(
 #[must_use]
 pub fn proven_return_word_value(
     fu: &crate::compilation_unit::FunctionUnit,
-    block: crate::command_binding::cfg::BlockId,
-    tokens: &crate::command_binding::ir::CommandTokens,
+    block: tcl_binding::command_binding::cfg::BlockId,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
     word: usize,
     config: LexerConfig,
 ) -> Option<(ExactValue, Option<FoldedType>)> {
@@ -280,14 +286,14 @@ pub fn proven_return_word_value(
 
 pub(crate) fn proven_return_word_value_with_facts(
     fu: &crate::compilation_unit::FunctionUnit,
-    block: crate::command_binding::cfg::BlockId,
+    block: tcl_binding::command_binding::cfg::BlockId,
     tokens: &CommandTokens,
     word: usize,
     config: LexerConfig,
     facts: ProvenReadFacts<'_>,
 ) -> Option<(ExactValue, Option<FoldedType>)> {
     if !facts.reached.contains(&block)
-        || !crate::word_subst::lifted_calls(Some(tokens), config).is_empty()
+        || !tcl_binding::word_subst::lifted_calls(Some(tokens), config).is_empty()
     {
         return None;
     }
@@ -313,7 +319,7 @@ pub(crate) fn proven_return_word_value_with_facts(
 pub fn proven_substituted_word_value(
     fu: &crate::compilation_unit::FunctionUnit,
     host: SubstitutionHost,
-    calls: &[crate::word_subst::LiftedCall],
+    calls: &[tcl_binding::word_subst::LiftedCall],
     (call, word): (usize, usize),
     config: LexerConfig,
 ) -> Option<(ExactValue, Option<FoldedType>)> {
@@ -330,7 +336,7 @@ pub fn proven_substituted_word_value(
 pub(crate) fn proven_substituted_word_value_with_facts(
     fu: &crate::compilation_unit::FunctionUnit,
     host: SubstitutionHost,
-    calls: &[crate::word_subst::LiftedCall],
+    calls: &[tcl_binding::word_subst::LiftedCall],
     (call, word): (usize, usize),
     config: LexerConfig,
     facts: ProvenReadFacts<'_>,
@@ -395,7 +401,7 @@ fn proven_command_word(
     span: tcl_lexer::Span,
     (uses, point): (
         &HashMap<Symbol, Version>,
-        (crate::command_binding::cfg::BlockId, usize),
+        (tcl_binding::command_binding::cfg::BlockId, usize),
     ),
     written: &HashSet<Symbol>,
     fu: &crate::compilation_unit::FunctionUnit,
@@ -403,9 +409,10 @@ fn proven_command_word(
 ) -> Option<ExactValue> {
     let registry = facts.folds?;
     let input = fu.source_metadata_input.as_ref()?;
-    let metadata =
-        crate::registry_invocation::InvocationMetadataContext::for_analysis_input(registry, input)?;
-    let calls = crate::word_subst::checked_lifted_calls(host, input.lexer_config().nested())?;
+    let metadata = tcl_binding::registry_invocation::InvocationMetadataContext::for_analysis_input(
+        registry, input,
+    )?;
+    let calls = tcl_binding::word_subst::checked_lifted_calls(host, input.lexer_config().nested())?;
     // The word's span stops before its `]`; the call's covers it.
     let mut selected = calls
         .iter()
@@ -447,7 +454,7 @@ fn proven_command_word(
 pub(in super::super) fn written_before(
     at: &SsaStatement,
     start: Option<u32>,
-    calls: &[crate::word_subst::LiftedCall],
+    calls: &[tcl_binding::word_subst::LiftedCall],
 ) -> HashSet<Symbol> {
     let ran = start.is_none_or(|start| calls.iter().any(|call| call.span.end() <= start));
     if ran {
@@ -461,7 +468,7 @@ pub(in super::super) fn written_before(
 /// binding at that operation when the SSA records one per operation.
 fn read_symbol(
     fu: &crate::compilation_unit::FunctionUnit,
-    (block, index): (crate::command_binding::cfg::BlockId, usize),
+    (block, index): (tcl_binding::command_binding::cfg::BlockId, usize),
     name: &str,
 ) -> Option<Symbol> {
     if fu.ssa.point_contexts.is_some() {
@@ -477,7 +484,7 @@ fn proven_argument(
     argument: &ArgWord<'_>,
     versions: (
         &HashMap<Symbol, Version>,
-        (crate::command_binding::cfg::BlockId, usize),
+        (tcl_binding::command_binding::cfg::BlockId, usize),
     ),
     written: &HashSet<Symbol>,
     fu: &crate::compilation_unit::FunctionUnit,
@@ -500,7 +507,7 @@ fn proven_substitution(
     text: &str,
     (uses, point): (
         &HashMap<Symbol, Version>,
-        (crate::command_binding::cfg::BlockId, usize),
+        (tcl_binding::command_binding::cfg::BlockId, usize),
     ),
     written: &HashSet<Symbol>,
     fu: &crate::compilation_unit::FunctionUnit,

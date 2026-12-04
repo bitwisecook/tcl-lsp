@@ -19,8 +19,8 @@
 //! Moved from `tcl-compiler/src/command_binding/original_callback_lookup.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::SourceCommandBindings;
-use tcl_compiler::command_binding::*;
+use tcl_binding::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::*;
 use tcl_registry::AppendedArity;
 use tcl_registry::ScriptLookupScope;
 use tcl_registry::native_compilation::NativeCompilationContext;
@@ -79,13 +79,13 @@ fn recorded_tokens(
     bindings: &SourceCommandBindings,
     source: &str,
     config: tcl_lexer::LexerConfig,
-) -> tcl_compiler::command_binding::ir::CommandTokens {
+) -> tcl_binding::command_binding::ir::CommandTokens {
     let image = tcl_lexer::SourceImage::document(source);
     let segment =
         tcl_source::segment::segment_commands_image_with_offset_and_config(&image, 0, config)
             .unwrap()
             .remove(0);
-    let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
+    let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
         &image.source_map(),
         config,
         &segment,

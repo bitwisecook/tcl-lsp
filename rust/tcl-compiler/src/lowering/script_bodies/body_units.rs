@@ -19,8 +19,10 @@
 //! Bodies retained as their own analysis unit: `apply` lambdas, `array for` and `namespace eval` bodies.
 
 use super::super::{Lowerer, join_namespace, seg_word_substitutes};
-use crate::command_binding::ir::{CommandTokens, ForeachIterator, Procedure, Script, Statement};
-use crate::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir::{
+    CommandTokens, ForeachIterator, Procedure, Script, Statement,
+};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::hooks::LoweringHookId;
 use tcl_source::segment::SegmentedCommand;
 
@@ -52,9 +54,9 @@ impl Lowerer<'_> {
                 }
             }),
             body_kind: if is_lambda {
-                crate::command_binding::ir::ProcedureBodyKind::Lambda
+                tcl_binding::command_binding::ir::ProcedureBodyKind::Lambda
             } else {
-                crate::command_binding::ir::ProcedureBodyKind::NamespaceScript
+                tcl_binding::command_binding::ir::ProcedureBodyKind::NamespaceScript
             },
             params,
             span,
@@ -177,7 +179,7 @@ impl Lowerer<'_> {
         // body is walked, so a rejected loop leaves no const-map traces behind.
         if args.len() == 4
             && body_is_braced
-            && let Some(vars) = crate::registry_invocation::original_name_role_values(
+            && let Some(vars) = tcl_binding::registry_invocation::original_name_role_values(
                 self.registry,
                 &self.cmd_tokens(seg),
                 1,

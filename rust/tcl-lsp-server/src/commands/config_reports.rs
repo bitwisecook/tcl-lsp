@@ -21,7 +21,7 @@
 use std::str::FromStr;
 
 use tcl_compiler::analyser::NonAsciiMode;
-use tcl_lsp_core::formatting as core_formatting;
+use tcl_ide_format::formatting as core_formatting;
 use tower_lsp_server::jsonrpc;
 use tower_lsp_server::ls_types::Uri;
 
@@ -110,12 +110,18 @@ impl Backend {
         // dialect", and a caller tracing a surprising dialect must be able to
         // see it.
         let iruleslx_plugins = self.reported_ilx_plugin_roots().await;
-        let session_override = self.session_dialect_override.lock().await.clone();
+        let session_override = self
+            .session
+            .dialects
+            .session_dialect_override
+            .lock()
+            .await
+            .clone();
         let dialect_explicitly_set = parsed_uri
             .as_ref()
             .is_some_and(|uri| folder_dialect_for(uri, &folder_overrides).is_some())
             || session_override.is_some()
-            || *self.default_dialect_explicit.lock().await;
+            || *self.session.dialects.default_dialect_explicit.lock().await;
         let extra_commands = match &parsed_uri {
             Some(uri) => self.resolved_extra_commands(uri).await,
             None => self.extra_commands.lock().await.clone(),
@@ -140,13 +146,14 @@ impl Backend {
         // post-apply signal a test cannot know whether its document was
         // analysed before or after its config landed.
         let optimiser_profile = self.optimiser_profile.lock().await.name();
-        let library_paths = self.editor_library_paths.lock().await.clone();
+        let workspace = &self.session.workspace;
+        let library_paths = workspace.editor_library_paths.lock().await.clone();
         // Session-wide, like `library_paths`: one scan serves every folder, so
         // there is no per-URI chain to resolve it through.  Reported so a user
         // tracing "why is this file not in the index?" can see the budget the
         // scan actually ran under (issue #2021) — and so a test can wait for a
         // pushed cap to have landed before asserting on the rescan.
-        let workspace_scan_max_files = *self.workspace_scan_max_files.lock().await;
+        let workspace_scan_max_files = *workspace.workspace_scan_max_files.lock().await;
         let (spec_packs, spec_packs_loaded, pack_file_extensions) = self.spec_pack_report().await;
         let spec_pack_publication = self.spec_pack_configuration_report().await;
         let line_length = *self.line_length.lock().await;
@@ -162,8 +169,8 @@ impl Backend {
         // turn off ([`PolicyLayers::reported_disabled`]).
         let (disabled_sorted, mode) = if let Some(uri) = &parsed_uri {
             let layers = self.resolved_policy_layers(uri).await;
-            let config = self.resolved_db_config(uri).await;
-            let db = self.db.lock().await;
+            let config = self.session.database.resolved_db_config(uri).await;
+            let db = self.session.database.db.lock().await;
             (
                 layers.reported_disabled(config.disabled_diagnostics(&*db)),
                 config.non_ascii_mode(&*db),
@@ -208,7 +215,7 @@ impl Backend {
             "workspace_scan_max_files": workspace_scan_max_files,
             // Session-wide: whether the tool-environment explanation may be
             // shown (`tclLsp.notifications.environmentKind`).
-            "notifications_environment_kind": self.environment_notice.enabled(),
+            "notifications_environment_kind": self.session.environment_notice.enabled(),
             "spec_packs": spec_packs,
             "spec_packs_loaded": spec_packs_loaded,
             "spec_pack_publication": spec_pack_publication,
@@ -233,9 +240,9 @@ impl Backend {
         let contents = self.render_config_ini().await;
         let result = path.parent().map_or_else(
             || Err(std::io::Error::other("no config directory")),
-            |parent| self.store.create_dir_all(parent),
+            |parent| self.session.store.create_dir_all(parent),
         );
-        match result.and_then(|()| self.store.write(&path, contents.as_bytes())) {
+        match result.and_then(|()| self.session.store.write(&path, contents.as_bytes())) {
             // The rendered text comes back with the path. On a host whose
             // store is in memory there is no file for the user to open, so the
             // contents are the only useful half of the answer; natively it is
@@ -256,38 +263,18 @@ impl Backend {
     /// reads from `config.ini`): `[features]`, `[optimiser]`, `[style]`, and
     /// the disabled `[diagnostics]` codes.
     pub(in super::super) async fn render_config_ini(&self) -> String {
-        use std::fmt::Write as _;
         let features = self.feature_toggles.lock().await.resolved_map();
         let optimiser_enabled = *self.optimiser_enabled.lock().await;
         let line_length = *self.line_length.lock().await;
         let disabled = self.policy_layers.lock().await.disabled_codes();
         let exclude = self.diagnostics_exclude.lock().await.clone();
-
-        let mut out = String::from("# tcl-lsp configuration (exported)\n\n[features]\n");
-        let mut feature_keys: Vec<&String> = features.keys().collect();
-        feature_keys.sort();
-        for key in feature_keys {
-            let enabled = features.get(key).and_then(serde_json::Value::as_bool) == Some(true);
-            let _ = writeln!(out, "{key} = {enabled}");
-        }
-        let _ = write!(out, "\n[optimiser]\nenabled = {optimiser_enabled}\n");
-        let _ = write!(out, "\n[style]\nlineLength = {line_length}\n");
-        if !disabled.is_empty() || !exclude.is_empty() {
-            out.push_str("\n[diagnostics]\n");
-            for code in disabled {
-                let _ = writeln!(out, "{code} = false");
-            }
-            // The exclude globs round-trip as the continuation list the
-            // parser reads — never a comma list, which would split
-            // a brace alternation apart.
-            if !exclude.is_empty() {
-                out.push_str("exclude =\n");
-                for pattern in exclude {
-                    let _ = writeln!(out, "    {pattern}");
-                }
-            }
-        }
-        out
+        tcl_lsp_commands::config_export::render_config_ini(
+            &features,
+            optimiser_enabled,
+            line_length,
+            &disabled,
+            &exclude,
+        )
     }
 }
 

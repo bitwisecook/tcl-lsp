@@ -25,20 +25,20 @@ use super::{
     BodyUnitContext, CompilationUnit, DeclaredBodyMemoContext, FunctionBuildInputs, FunctionUnit,
     MethodBodyFacts, UnitDialect, original_lattice_worker,
 };
-use crate::command_binding::cfg::Function as CfgFunction;
-use crate::command_binding::ir::Module as IrModule;
-use crate::command_binding::ir_facts::IrulesEventBodyBinding;
-use crate::command_binding::ir_facts::ModuleBinding;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
+use tcl_binding::command_binding::cfg::Function as CfgFunction;
+use tcl_binding::command_binding::ir::Module as IrModule;
+use tcl_binding::command_binding::ir_facts::IrulesEventBodyBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_registry::facts::FactView;
 
 #[derive(Clone, Copy)]
 struct BodyMemoBuildInputs<'a> {
     pub(super) ir_module: &'a IrModule,
     pub(super) registry: FactView<'a>,
-    id: &'a crate::command_binding::ir::ProcedureId,
-    proc: &'a crate::command_binding::ir::Procedure,
+    id: &'a tcl_binding::command_binding::ir::ProcedureId,
+    proc: &'a tcl_binding::command_binding::ir::Procedure,
     pub(super) cfg: &'a CfgFunction,
     pub(super) qname: &'a str,
     pub(super) context: BodyUnitContext<'a>,
@@ -120,10 +120,10 @@ fn memoized_body_unit(
 fn body_unit_entry_context(
     ir_module: &IrModule,
     registry: FactView<'_>,
-    id: &crate::command_binding::ir::ProcedureId,
-    proc: &crate::command_binding::ir::Procedure,
+    id: &tcl_binding::command_binding::ir::ProcedureId,
+    proc: &tcl_binding::command_binding::ir::Procedure,
     cfg: &CfgFunction,
-) -> (bool, bool, crate::var_resolve::ResolveContext) {
+) -> (bool, bool, tcl_binding::var_resolve::ResolveContext) {
     let original_declaration_body = (ir_module.original_declaration_body_units.contains_key(id)
         || ir_module
             .facts
@@ -155,9 +155,9 @@ fn body_unit_entry_context(
                 identity: id.reporting_key(),
             }
             .with_namespace_identity(namespace.clone());
-            crate::var_resolve::ResolveContext::default().in_frame(&frame)
+            tcl_binding::var_resolve::ResolveContext::default().in_frame(&frame)
         } else {
-            crate::var_resolve::ResolveContext::default()
+            tcl_binding::var_resolve::ResolveContext::default()
                 .in_frame(&tcl_names::variable::VariableExecutionFrame::Unknown)
         }
     } else if let Some(namespace) = proc.body.namespace_context.as_deref() {
@@ -173,9 +173,9 @@ fn body_unit_entry_context(
             }
         }
         .with_namespace_identity(namespace.clone());
-        crate::var_resolve::ResolveContext::default().in_frame(&frame)
+        tcl_binding::var_resolve::ResolveContext::default().in_frame(&frame)
     } else {
-        crate::var_resolve::ResolveContext::default()
+        tcl_binding::var_resolve::ResolveContext::default()
             .in_frame(&tcl_names::variable::VariableExecutionFrame::Unknown)
     };
     entry_context.namespace_cells.closed = false;
@@ -203,7 +203,7 @@ impl CompilationUnit {
         ir_module: &IrModule,
         extra_callers: &[crate::unit_scope::ExtraCallSiteScanContext],
         ctx: BodyUnitContext<'_>,
-    ) -> HashMap<crate::command_binding::ir::ProcedureId, FunctionUnit> {
+    ) -> HashMap<tcl_binding::command_binding::ir::ProcedureId, FunctionUnit> {
         let BodyUnitContext {
             registry,
             known_class_set,
@@ -241,9 +241,9 @@ impl CompilationUnit {
                     .clone();
                 let command_resolution_guarded = matches!(
                     method.execution_namespace,
-                    crate::command_binding::ir::ExecutionNamespace::RuntimeSelected
+                    tcl_binding::command_binding::ir::ExecutionNamespace::RuntimeSelected
                 )
-                    && crate::ir_helpers::requires_runtime_command_namespace(
+                    && tcl_binding::ir_helpers::requires_runtime_command_namespace(
                         &method.body,
                         registry,
                     );
@@ -301,15 +301,16 @@ impl CompilationUnit {
     ///
     /// `None` lets non-iRules consumers skip the empty sweep.
     pub(super) fn build_connection_scope(
-        procedures: &HashMap<crate::command_binding::ir::ProcedureId, FunctionUnit>,
+        procedures: &HashMap<tcl_binding::command_binding::ir::ProcedureId, FunctionUnit>,
         registry: FactView<'_>,
-        module: &crate::command_binding::ir::Module,
+        module: &tcl_binding::command_binding::ir::Module,
     ) -> Option<crate::connection_scope::ConnectionScope> {
-        let when_procs: HashMap<crate::command_binding::ir::ProcedureId, FunctionUnit> = procedures
-            .iter()
-            .filter(|(_, unit)| unit.irules_event_body.is_some())
-            .map(|(id, unit)| (*id, unit.clone()))
-            .collect();
+        let when_procs: HashMap<tcl_binding::command_binding::ir::ProcedureId, FunctionUnit> =
+            procedures
+                .iter()
+                .filter(|(_, unit)| unit.irules_event_body.is_some())
+                .map(|(id, unit)| (*id, unit.clone()))
+                .collect();
         (!when_procs.is_empty()).then(|| {
             crate::connection_scope::build_connection_scope_for_module(
                 &when_procs,
@@ -320,7 +321,7 @@ impl CompilationUnit {
     }
 
     /// Lower the synthetic *body units* (`apply` lambdas and `namespace eval`
-    /// bodies, populated in [`crate::command_binding::ir::Module::body_units`] by lowering) to
+    /// bodies, populated in [`tcl_binding::command_binding::ir::Module::body_units`] by lowering) to
     /// per-body [`FunctionUnit`]s, using the same CFG → SSA → analysis pipeline
     /// as procs and methods.
     ///
@@ -337,7 +338,7 @@ impl CompilationUnit {
         ctx: BodyUnitContext<'_>,
         mut cache: Option<&mut ProcLatticeCache<'_>>,
         memo_context: DeclaredBodyMemoContext<'_>,
-    ) -> HashMap<crate::command_binding::ir::ProcedureId, FunctionUnit> {
+    ) -> HashMap<tcl_binding::command_binding::ir::ProcedureId, FunctionUnit> {
         let body_context = ctx;
         let BodyUnitContext {
             registry,
@@ -451,7 +452,7 @@ impl CompilationUnit {
     /// `if {[info exists ans_cleared]}` to `if {0}` even though a sibling event
     /// set it (a miscompile).
     pub(super) fn drop_cross_event_existence_folds(
-        procedures: &mut HashMap<crate::command_binding::ir::ProcedureId, FunctionUnit>,
+        procedures: &mut HashMap<tcl_binding::command_binding::ir::ProcedureId, FunctionUnit>,
         connection_scope: Option<&crate::connection_scope::ConnectionScope>,
         registry: FactView<'_>,
     ) {
@@ -467,9 +468,10 @@ impl CompilationUnit {
             let points = if let Some(points) = &fu.ssa.point_contexts {
                 points
             } else {
-                fallback_points = crate::place_bridge::build_point_resolve_contexts_with_entry(
-                    &fu.cfg, entry, registry,
-                );
+                fallback_points =
+                    tcl_binding::place_bridge::build_point_resolve_contexts_with_entry(
+                        &fu.cfg, entry, registry,
+                    );
                 &fallback_points
             };
             fu.sccp.constant_branches.retain(|cb| {
@@ -487,7 +489,7 @@ impl CompilationUnit {
                     return false;
                 };
                 let context = points.before_terminator(*id);
-                !crate::place_bridge::terminator_read_places(terminator, context, registry)
+                !tcl_binding::place_bridge::terminator_read_places(terminator, context, registry)
                     .iter()
                     .any(|place| cs.observes_cross_event_place(body_id, place))
             });

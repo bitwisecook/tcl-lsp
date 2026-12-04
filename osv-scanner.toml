@@ -1,9 +1,1 @@
-[[IgnoredVulns]]
-id = "RUSTSEC-2023-0071"
-ignoreUntil = 2026-12-31
-reason = "No patched rsa release exists. russh performs no RSA private-key operation, while tcl-sslictcl only derives a public SPKI from a local key for offline comparison; neither exposes private-operation timing to a network observer."
-
-[[IgnoredVulns]]
-id = "RUSTSEC-2026-0543"
-ignoreUntil = 2027-03-31
-reason = "chrono is unmaintained. It reaches the lockfile only as russh-util 0.52.0's wasm32-only dependency, which no native build compiles; russh removed it upstream (Eugeny/russh#825) but has not yet published a russh-util release with that change (Eugeny/russh#832)."
+# No advisories are currently excluded.

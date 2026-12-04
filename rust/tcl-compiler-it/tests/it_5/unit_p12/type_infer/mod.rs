@@ -20,8 +20,8 @@
 
 use std::collections::HashMap;
 use std::collections::HashSet;
-use tcl_compiler::command_binding::cfg::Block;
-use tcl_compiler::command_binding::cfg::Function;
+use tcl_binding::command_binding::cfg::Block;
+use tcl_binding::command_binding::cfg::Function;
 use tcl_compiler::sccp::SccpResult;
 use tcl_compiler::ssa::Phi;
 use tcl_compiler::ssa::SsaBlock;

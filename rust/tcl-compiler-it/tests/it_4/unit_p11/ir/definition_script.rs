@@ -19,9 +19,9 @@
 //! Moved from `tcl-compiler/src/ir/definition_script.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
+use tcl_binding::command_binding::ModuleDefinitionScripts;
+use tcl_binding::command_binding::ir::*;
 use tcl_compiler::analyser::state::Analyser;
-use tcl_compiler::command_binding::ModuleDefinitionScripts;
-use tcl_compiler::command_binding::ir::*;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::compilation_unit::UnitBuildOptions;
 use tcl_lexer::SourceImage;

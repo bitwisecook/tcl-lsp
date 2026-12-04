@@ -19,7 +19,7 @@
 //! Option writes linked to variables: selected, taint and instance options, and what catalogue roles may not donate.
 
 use super::*;
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 
 fn logical_option_metadata_fixture(
     source: &str,
@@ -65,7 +65,7 @@ fn logical_option_metadata_fixture(
         config,
     );
     let entry =
-        tcl_compiler::command_binding::SourceAnalysisEntry::for_logical_source(&input).unwrap();
+        tcl_binding::command_binding::SourceAnalysisEntry::for_logical_source(&input).unwrap();
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
         source,
         tcl_compiler::compilation_unit::UnitBuildOptions {

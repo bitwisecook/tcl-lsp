@@ -19,10 +19,10 @@
 //! Moved from `rust/tcl-compiler/src/cfg_builder/cfg_lower/tests.rs` (item 264a, package P08).
 
 use super::*;
-use tcl_compiler::cfg_builder::build_cfg_function as build_cfg_function_for_registry;
-use tcl_compiler::command_binding::ir::{
+use tcl_binding::command_binding::ir::{
     ForeachIterator, Script, SwitchArm, SwitchMode, TryHandler,
 };
+use tcl_compiler::cfg_builder::build_cfg_function as build_cfg_function_for_registry;
 use tcl_lexer::Span;
 use tcl_registry::CommandRegistry;
 
@@ -30,7 +30,7 @@ fn build_cfg_function(
     name: &str,
     script: &Script,
     inline_loops: bool,
-) -> tcl_compiler::command_binding::cfg::Function {
+) -> tcl_binding::command_binding::cfg::Function {
     build_cfg_function_for_registry(
         name,
         script,
@@ -536,7 +536,7 @@ fn try_with_handler() {
         body: Script::new(),
         body_span: Span::new(4, 6),
         handlers: vec![TryHandler {
-            kind: tcl_compiler::command_binding::ir::HandlerMatch::CompletionCode,
+            kind: tcl_binding::command_binding::ir::HandlerMatch::CompletionCode,
             match_arg: "error".into(),
             trap_pattern: None,
             var_name: Some("e".into()),

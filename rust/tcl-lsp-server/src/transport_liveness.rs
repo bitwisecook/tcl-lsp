@@ -29,7 +29,7 @@
 //! ordinary request-handler futures at a time, while every JSON-RPC
 //! notification bypasses that limit. A notification is protocol progress or
 //! state, not work a later request may overtake: in particular, a queued
-//! `didChange` must be polled soon enough to draw its [`crate::EditOrder`]
+//! `didChange` must be polled soon enough to draw its [`tcl_lsp_session::edit_order::EditOrder`]
 //! ticket before a following read snapshots that barrier. Input routing is
 //! effectively unbounded, while ordinary request work retains the upstream
 //! default concurrency.
@@ -154,7 +154,7 @@ pub const DEFAULT_HANDLER_CONCURRENCY: usize = 4;
 /// This intentionally permits an unbounded burst of notification futures, just
 /// as the surrounding transport intentionally keeps an unbounded pending set
 /// so stdin cannot wedge. The local editor is the only producer. Document-sync
-/// mutations serialise through [`crate::EditOrder`]; other notification paths
+/// mutations serialise through [`tcl_lsp_session::edit_order::EditOrder`]; other notification paths
 /// must coalesce or bound their own expensive follow-on work rather than relying
 /// on this transport admission limit.
 #[derive(Debug)]
@@ -397,8 +397,8 @@ mod tests {
 
         let backend = Arc::new(crate::tests::test_backend());
         let uri = "file:///barrier.tcl".parse().unwrap();
-        let ticket = backend.edit_order.take_ticket("didChange", &uri);
-        let turn = backend.edit_order.wait_turn(ticket).await;
+        let ticket = backend.session.edit_order.take_ticket("didChange", &uri);
+        let turn = backend.session.edit_order.wait_turn(ticket).await;
         let started = Arc::new(Semaphore::new(0));
         let mut service = DeferredConcurrency::new(
             BarrierService {
@@ -462,7 +462,8 @@ mod tests {
         }
 
         let backend = Arc::new(crate::tests::test_backend());
-        *backend.workspace_folders.lock().await = vec!["file:///workspace".parse().unwrap()];
+        *backend.session.workspace.workspace_folders.lock().await =
+            vec!["file:///workspace".parse().unwrap()];
         let started = Arc::new(Semaphore::new(0));
         let mut service = DeferredConcurrency::new(
             ScanService {
@@ -491,7 +492,11 @@ mod tests {
         let cancelled = waiters.pop().unwrap();
         cancelled.abort();
         assert!(cancelled.await.unwrap_err().is_cancelled());
-        backend.workspace_scan_ready.mark_complete();
+        backend
+            .session
+            .workspace
+            .workspace_scan_ready
+            .mark_complete();
         for waiter in waiters {
             tokio::time::timeout(Duration::from_secs(5), waiter)
                 .await

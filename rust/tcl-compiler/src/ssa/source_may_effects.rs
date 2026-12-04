@@ -22,18 +22,18 @@ use super::{
     Phi, SourceCfgBlockSnapshot, SourceMayClobber, SourceMaySsaCall, SsaFunction, Symbol, Version,
     is_unseen_call_marker,
 };
-use crate::command_binding::cfg::BlockId;
-use crate::command_binding::ir::Statement;
 use std::collections::HashMap;
+use tcl_binding::command_binding::cfg::BlockId;
+use tcl_binding::command_binding::ir::Statement;
 
 #[derive(Debug, Clone)]
 pub(crate) struct SourceVariableSsaSnapshot {
-    identity: crate::signature_scan::variable_symbol::SignatureSourceVariableSymbol,
+    identity: tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSymbol,
     definitions: Vec<(
         BlockId,
         usize,
         Version,
-        crate::cfg_builder::global_write_info::OriginalSourceCallMayWrites,
+        tcl_binding::command_binding::OriginalSourceCallMayWrites,
     )>,
     graph: Vec<SourceVariableBlockSnapshot>,
     topology: HashMap<BlockId, SourceCfgBlockSnapshot>,

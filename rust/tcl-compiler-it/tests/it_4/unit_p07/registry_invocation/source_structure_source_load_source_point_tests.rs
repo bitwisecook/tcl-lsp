@@ -20,10 +20,10 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 // p07-parent-use
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::registry_invocation::source_structure::*;
 use tcl_compiler::analyser::state::Analyser;
 use tcl_compiler::analyser::types::AnalysisResult; // p07-parent-use
-use tcl_compiler::command_binding::ir_facts::ModuleBinding;
-use tcl_compiler::registry_invocation::source_structure::*;
 
 fn parent() -> (&'static str, AnalysisResult, OriginalProjectSourceLoad) {
     let source = "proc helper {} {return ROOT}; namespace eval lib {proc helper {} {return GOOD}}; namespace eval app {namespace path ::lib; source child.tcl}";
@@ -90,7 +90,7 @@ fn source_point_unavailable_state_never_becomes_a_namespace_seed() {
 fn assert_child_unit_keeps_source_point(
     child_source: &str,
     child: &AnalysisResult,
-    entry_a: &tcl_compiler::command_binding::OriginalSourcePointEntry,
+    entry_a: &tcl_binding::command_binding::OriginalSourcePointEntry,
 ) {
     let input = child.resolved_input.as_ref().unwrap();
     let unit = child
@@ -148,7 +148,7 @@ fn inherited_source_point_keeps_path_and_actual_ancestor_without_native_grants()
     assert!(!entry_a.matches_child_analysis(&parent_a));
     assert!(child.original_completed_command_world().is_none());
     let call =
-        tcl_compiler::registry_invocation::source_structure::source_original_procedure_call_at(
+        tcl_binding::registry_invocation::source_structure::source_original_procedure_call_at(
             child_source,
             &child,
             offset,
@@ -195,7 +195,7 @@ fn inherited_source_point_keeps_path_and_actual_ancestor_without_native_grants()
     assert_child_unit_keeps_source_point(child_source, &child, &entry_a);
     let fresh = analyser.analyse(child_source, "tcl8.6");
     assert!(
-        tcl_compiler::registry_invocation::source_structure::source_original_procedure_call_at(
+        tcl_binding::registry_invocation::source_structure::source_original_procedure_call_at(
             child_source,
             &fresh,
             offset
@@ -225,7 +225,7 @@ fn inherited_source_point_rejoins_transitive_actual_ancestors() {
         .analyse_with_source_point_entry(leaf_source, "tcl8.6", &middle_entry)
         .unwrap();
     let call =
-        tcl_compiler::registry_invocation::source_structure::source_original_procedure_call_at(
+        tcl_binding::registry_invocation::source_structure::source_original_procedure_call_at(
             leaf_source,
             &leaf,
             u32::try_from(leaf_source.find("helper").unwrap()).unwrap(),
@@ -323,7 +323,9 @@ fn source_point_decode_options_remain_unavailable_without_an_ingress_owner() {
     }
     let (_, parent, load) = parent();
     let entry = load.source_point_entry(&parent).unwrap();
-    assert!(entry.obligations().contains(
-        &tcl_compiler::command_binding::OriginalSourcePointObligation::FileReadAndDecode
-    ));
+    assert!(
+        entry.obligations().contains(
+            &tcl_binding::command_binding::OriginalSourcePointObligation::FileReadAndDecode
+        )
+    );
 }

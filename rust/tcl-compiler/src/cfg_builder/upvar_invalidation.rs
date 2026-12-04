@@ -18,8 +18,8 @@
 
 //! Widening a call statement's defs with the caller-frame names its callees write, and the barriers where no per-name list is sound.
 
-use super::{CfgBuilder, EmbeddedSubstExtras, global_write_info};
-use crate::command_binding::ir::{CommandTokens, Statement};
+use super::{CfgBuilder, EmbeddedSubstExtras};
+use tcl_binding::command_binding::ir::{CommandTokens, Statement};
 
 impl CfgBuilder<'_> {
     /// Augment a statement's effective `defs` with caller-side
@@ -44,7 +44,7 @@ impl CfgBuilder<'_> {
     ///
     /// The same two forms also widen `defs` with `global_write_procs`
     /// (a callee that writes an outer-scope name via `global`/`variable`/
-    /// `upvar #0`, see [`global_write_info`]) — a global name doesn't
+    /// `upvar #0`, see [`global_write_info`](super::global_write_info)) — a global name doesn't
     /// depend on call-site arguments, so no params-based mapping is
     /// needed, just the literal name list.
     pub(super) fn apply_upvar_invalidation(&mut self, stmt: Statement) -> Vec<Statement> {
@@ -95,7 +95,7 @@ impl CfgBuilder<'_> {
         &self,
         original: &CommandTokens,
         emitted: &Statement,
-    ) -> Option<global_write_info::OriginalSourceCallMayWrites> {
+    ) -> Option<tcl_binding::command_binding::OriginalSourceCallMayWrites> {
         let module = self.procedure_summary_owners.module(self.registry)?;
         let calls = self
             .procedure_summary_owners
@@ -110,12 +110,12 @@ impl CfgBuilder<'_> {
                 .get(body)?
                 .original_source_writes()?
             {
-                if !writes.iter().any(|held: &crate::signature_scan::variable_symbol::SignatureSourceVariableOccurrence| held.symbol() == place.symbol()) {
+                if !writes.iter().any(|held: &tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableOccurrence| held.symbol() == place.symbol()) {
                     writes.push(place.clone());
                 }
             }
         }
-        global_write_info::OriginalSourceCallMayWrites::for_emission(
+        tcl_binding::command_binding::OriginalSourceCallMayWrites::for_emission(
             module,
             self.registry,
             original,
@@ -130,14 +130,15 @@ impl CfgBuilder<'_> {
     /// unused-assignment passes never delete a store such a callee can
     /// observe (`set callervar 5; get` where `get` runs `upvar 1 callervar
     /// m; return $m`).  The names land on
-    /// [`crate::command_binding::cfg::Function::alias_observed_vars`]; recording them as
+    /// [`tcl_binding::command_binding::cfg::Function::alias_observed_vars`]; recording them as
     /// *reads* on the call statement instead would fabricate
     /// read-before-set uses (a false W210) for the pure out-param shape.
     pub(super) fn record_alias_observed(&mut self, stmt: &Statement) {
         if self.upvar_procs.is_empty() && !self.global_writers {
             return;
         }
-        let embedded = crate::ir_helpers::evaluated_command_substitutions(stmt, self.registry);
+        let embedded =
+            tcl_binding::ir_helpers::evaluated_command_substitutions(stmt, self.registry);
         if self.global_writers {
             // A callee that writes an outer-scope name may read it first —
             // `incr ::hits`, `global g; incr g 5` — so a store the caller
@@ -173,10 +174,11 @@ impl CfgBuilder<'_> {
     }
 
     pub(super) fn record_caller_frame_barrier(&mut self, stmt: &Statement) {
-        let embedded = crate::ir_helpers::evaluated_command_substitutions(stmt, self.registry);
-        let mut raised = crate::dynamic_names::DynamicNameBarrier::default();
+        let embedded =
+            tcl_binding::ir_helpers::evaluated_command_substitutions(stmt, self.registry);
+        let mut raised = tcl_binding::dynamic_names::DynamicNameBarrier::default();
         if embedded.opaque {
-            raised = raised.union(crate::dynamic_names::DynamicNameBarrier::OPAQUE_SCRIPT);
+            raised = raised.union(tcl_binding::dynamic_names::DynamicNameBarrier::OPAQUE_SCRIPT);
         }
         let direct = self.direct_upvar_effects(stmt);
         let embedded = self.upvar_effects_from_commands(
@@ -187,7 +189,7 @@ impl CfgBuilder<'_> {
             .union(direct.frame_barrier)
             .union(embedded.frame_barrier);
         if direct.opaque_arguments || embedded.opaque_arguments {
-            raised = raised.union(crate::dynamic_names::DynamicNameBarrier {
+            raised = raised.union(tcl_binding::dynamic_names::DynamicNameBarrier {
                 writes: true,
                 destroys: false,
                 reads: false,
@@ -332,8 +334,8 @@ impl CfgBuilder<'_> {
             command: "<global-frame-script>".to_owned(),
             canonical_command: None,
             args: Vec::new(),
-            tokens: Some(crate::command_binding::ir::CommandTokens::marker(
-                crate::command_binding::ir::SyntheticMarker::GlobalFrameScript,
+            tokens: Some(tcl_binding::command_binding::ir::CommandTokens::marker(
+                tcl_binding::command_binding::ir::SyntheticMarker::GlobalFrameScript,
             )),
         });
 
@@ -379,7 +381,7 @@ impl CfgBuilder<'_> {
             out.push(Statement::word_effects(
                 stmt.span(),
                 (embedded_extras, embedded_reads),
-                crate::command_binding::ir::WordEffectsHost::Statement,
+                tcl_binding::command_binding::ir::WordEffectsHost::Statement,
             ));
         }
         out.push(stmt);
@@ -408,7 +410,7 @@ impl CfgBuilder<'_> {
         let literal_head = tokens.as_ref().is_none_or(|tokens| {
             tokens.synthetic.is_none()
                 && tokens.words().first().is_none_or(|head| {
-                    crate::registry_invocation::invocation_word(head)
+                    tcl_binding::registry_invocation::invocation_word(head)
                         .literal()
                         .is_some()
                 })
@@ -446,7 +448,7 @@ impl CfgBuilder<'_> {
     /// names a known upvar proc / global-writing proc defines at this call.
     /// Extras are merged as DEFS only; the "the callee may also *read* the
     /// aliased cell" half is recorded on
-    /// [`crate::command_binding::cfg::Function::alias_observed_vars`] by
+    /// [`tcl_binding::command_binding::cfg::Function::alias_observed_vars`] by
     /// [`Self::record_alias_observed`] (a read here would fabricate
     /// read-before-set uses — a false W210 — for the pure out-param shape).
     fn direct_call_extras(&self, stmt: &Statement) -> Vec<String> {

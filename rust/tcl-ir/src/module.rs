@@ -297,7 +297,7 @@ pub struct Module<F: Facts> {
 /// The module's command table holds them as it holds a catalogue command
 /// (`ModuleCommandBindings`), so a call to one is a call to a command the
 /// module can name, and it brings the stated effect where a catalogue
-/// command's call brings the registry's (`tcl_compiler::dynamic_names`). A
+/// command's call brings the registry's (`tcl_binding::dynamic_names`). A
 /// declaration that states no frame effect leaves its command out, and a call
 /// to it stays a call to code the module cannot see; a name the catalogue
 /// holds keeps the catalogue's answer, which is what the flow graph reads.

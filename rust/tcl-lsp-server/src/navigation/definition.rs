@@ -23,28 +23,29 @@ use std::sync::Arc;
 use tcl_model::input::ResolvedAnalysisInput;
 
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_lsp_core::original_declaration::{self, OriginalDeclarationRole};
-use tcl_lsp_core::original_indexed_location::OriginalIndexedSourceLocation;
-use tcl_lsp_core::{definition as core_definition, workspace_index as core_workspace_index};
+use tcl_ide_model::source_declaration::OriginalDeclarationRole;
+use tcl_ide_names::declarations as original_declaration;
+use tcl_ide_names::original_indexed_location::OriginalIndexedSourceLocation;
+use tcl_ide_workspace::workspace_index as core_workspace_index;
 use tower_lsp_server::jsonrpc;
 use tower_lsp_server::ls_types::{Location, Position, Uri};
 
 use crate::documents::{DocumentSourceResult, canonical_file_uri};
-use crate::protocol::{lift_lsp_range, line_col_to_byte_offset_indexed};
-use crate::{Backend, DocumentState, fresh_analysis_cache};
+use crate::protocol::lift_lsp_range;
+use crate::{Backend, DocumentState};
 
 use super::{
     LogicalNamespaceLocationsPurpose, LogicalVariableLocationsPurpose, ReadonlyDeclarationLocation,
-    ReadonlyDeclarationTarget,
+    ReadonlyDeclarationTarget, position_is_command_head,
 };
 
 /// Observations that can require reissuing a failed readonly autoload query.
 /// They confer no header, lookup, completion or source-currentness authority.
 struct AutoloadQueryObservation {
-    request: core_definition::OriginalAutoloadRequest,
+    request: tcl_ide_workspace::package_resolver::OriginalAutoloadRequest,
     pub(in super::super) inputs_epoch: u64,
     pub(in super::super) factory_generation: u64,
-    sidecar: Arc<fresh_analysis_cache::SidecarRevision>,
+    sidecar: Arc<tcl_lsp_session::db_state::SidecarRevision>,
     sidecar_published: bool,
     pub(in super::super) resolver_revision: u64,
     pub(in super::super) providers: Vec<(String, Option<u64>)>,
@@ -57,13 +58,54 @@ impl Backend {
         position: Position,
     ) -> bool {
         !analysis.allows_lexical_declaration_advice()
-            && core_definition::original_autoload_request_at(
+            && tcl_ide_workspace::package_resolver::original_autoload_request_at(
                 source,
                 analysis,
                 position.line,
                 position.character,
             )
             .is_some()
+    }
+
+    /// Cross-file `TclOO` method definition: a `$obj method` / `my method`
+    /// call (or a method-name cursor in a class body) whose defining class
+    /// lives in another file — e.g. an inherited method declared in the
+    /// base class's own document.  A method call's head is `$obj`, not the
+    /// method token, so this is not gated on `on_command_head`.  Resolved
+    /// oracle-aware so a pure-consumer receiver (class defined elsewhere)
+    /// still identifies the method, and access-context-aware so an
+    /// external call resolves the exported dispatch entry only.
+    async fn appliance_method_definition(
+        &self,
+        uri: &Uri,
+        doc: &DocumentState,
+        analysis: &AnalysisResult,
+        pos: Position,
+    ) -> jsonrpc::Result<Vec<Location>> {
+        use tcl_dialect::model::bigip_execution_context::BigIpExecutionContext;
+
+        let is_appliance = analysis.resolved_input.as_ref().is_some_and(|input| {
+            BigIpExecutionContext::for_environment(
+                &input.borrowed_context_registry().context().environment.id,
+            )
+            .is_some_and(BigIpExecutionContext::is_appliance_hosted)
+        });
+        if is_appliance
+            && let Some((class, method, is_classmethod, access)) = self
+                .resolve_method_target(
+                    uri,
+                    &doc.text,
+                    tcl_registry::model::ingress::profile_for_dialect(&doc.dialect),
+                    analysis,
+                    pos,
+                )
+                .await?
+        {
+            return Ok(self
+                .cross_file_method_definition(uri, &class, &method, access, is_classmethod)
+                .await?);
+        }
+        Ok(Vec::new())
     }
 
     pub(in super::super) async fn definition_workspace_fallback(
@@ -82,8 +124,13 @@ impl Backend {
         // result, which is indistinguishable from "no local answer" here —
         // without this gate the cross-file method tier below would resolve
         // the class's own member right past the mask.
-        if core_definition::object_dispatch_mask(analysis, &doc.text, pos.line, pos.character)
-            .withholds_workspace_fallback()
+        if tcl_ide_names::object_dispatch::object_dispatch_mask(
+            analysis,
+            &doc.text,
+            pos.line,
+            pos.character,
+        )
+        .withholds_workspace_fallback()
         {
             return Ok(Vec::new());
         }
@@ -100,35 +147,12 @@ impl Backend {
         {
             return Ok(locations);
         }
-        // Cross-file TclOO method definition: a `$obj method` / `my method`
-        // call (or a method-name cursor in a class body) whose defining class
-        // lives in another file — e.g. an inherited method declared in the
-        // base class's own document.  A method call's head is `$obj`, not the
-        // method token, so this is not gated on `on_command_head`.  Resolved
-        // oracle-aware so a pure-consumer receiver (class defined elsewhere)
-        // still identifies the method, and access-context-aware so an
-        // external call resolves the exported dispatch entry only.
-        if analysis
-            .resolved_input
-            .as_ref()
-            .is_some_and(|input| tcl_dialect::model::bigip_execution_context::BigIpExecutionContext::for_environment(&input.borrowed_context_registry().context().environment.id).is_some_and(tcl_dialect::model::bigip_execution_context::BigIpExecutionContext::is_appliance_hosted))
-            && let Some((class_q, method, is_classmethod, access)) = self
-                .resolve_method_target(
-                    uri,
-                    &doc.text,
-                    tcl_lsp_core::profile_for_dialect(&doc.dialect),
-                    analysis,
-                    pos,
-                )
-                .await?
-            {
-                let method_defs = self
-                    .cross_file_method_definition(uri, &class_q, &method, access, is_classmethod)
-                    .await?;
-                if !method_defs.is_empty() {
-                    return Ok(method_defs);
-                }
-            }
+        let method_defs = self
+            .appliance_method_definition(uri, doc, analysis, pos)
+            .await?;
+        if !method_defs.is_empty() {
+            return Ok(method_defs);
+        }
         // Cross-file namespace variable: `$::NS::var` whose declaring
         // `namespace eval NS { variable var }` is in another document.
         // Not gated on `on_command_head` — a `$var`
@@ -203,7 +227,7 @@ impl Backend {
     }
 
     /// Shared helper for the goto-definition family — runs the
-    /// pure-CPU `tcl_lsp_core::definition::definition` provider
+    /// pure-CPU `tcl_ide_nav::definition::definition` provider
     /// off the LSP event loop and returns the matched ranges.
     pub(in super::super) async fn compute_definition(
         &self,
@@ -213,12 +237,8 @@ impl Backend {
         for _ in 0..3 {
             let source_epoch = self.diag_inputs_epoch();
             let source_generation = self.live_publication_uri_generation(uri);
-            let factory_generation = *self.class_factory_generation.read().await;
-            let sidecar = self
-                .fresh_analysis_cache
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner)
-                .revision();
+            let factory_generation = *self.session.workspace.class_factory_generation.read().await;
+            let sidecar = self.session.sidecar_revision();
             let sidecar_published = sidecar.is_published_current();
             let Some(doc) = self.read_document(uri).await? else {
                 return Ok(Vec::new());
@@ -231,17 +251,19 @@ impl Backend {
                 .await?;
             let observation = if analysis.allows_lexical_declaration_advice() {
                 None
-            } else if let Some(request) = core_definition::original_autoload_request_at(
-                &doc.text,
-                &analysis,
-                pos.line,
-                pos.character,
-            ) {
-                let resolver = self.package_resolver.read().await;
+            } else if let Some(request) =
+                tcl_ide_workspace::package_resolver::original_autoload_request_at(
+                    &doc.text,
+                    &analysis,
+                    pos.line,
+                    pos.character,
+                )
+            {
+                let resolver = self.session.workspace.package_resolver.read().await;
                 let resolver_revision = resolver.revision();
                 let candidates = request.files(&resolver);
                 drop(resolver);
-                let index = self.workspace_index.read().await;
+                let index = self.session.workspace.workspace_index.read().await;
                 let providers = candidates
                     .iter()
                     .filter_map(canonical_file_uri)
@@ -320,7 +342,7 @@ impl Backend {
         let analysis = self
             .analysis_for(uri, current.text.clone(), current.dialect)
             .await?;
-        let Some(request) = core_definition::original_autoload_request_at(
+        let Some(request) = tcl_ide_workspace::package_resolver::original_autoload_request_at(
             &current.text,
             &analysis,
             position.line,
@@ -329,19 +351,26 @@ impl Backend {
             return Ok(false);
         };
         let sidecar_current = self
+            .session
             .fresh_analysis_cache
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .is_current(&observation.sidecar);
-        let index = self.workspace_index.read().await;
+        let index = self.session.workspace.workspace_index.read().await;
         let providers_changed = observation
             .providers
             .iter()
             .any(|(uri, revision)| index.document_revision(uri) != *revision);
         drop(index);
         let inputs_epoch = self.diag_inputs_epoch();
-        let factory_generation = *self.class_factory_generation.read().await;
-        let resolver_revision = self.package_resolver.read().await.revision();
+        let factory_generation = *self.session.workspace.class_factory_generation.read().await;
+        let resolver_revision = self
+            .session
+            .workspace
+            .package_resolver
+            .read()
+            .await
+            .revision();
         Ok(request != observation.request
             || inputs_epoch != observation.inputs_epoch
             || factory_generation != observation.factory_generation
@@ -420,12 +449,12 @@ impl Backend {
         let exports = self.export_snapshot().await;
         let uri_key = uri.as_str().to_owned();
         let in_doc = crate::rt::spawn_blocking(move || {
-            core_definition::definition_with(
+            tcl_ide_nav::definition::definition_with(
                 &text,
                 pos.line,
                 pos.character,
                 &analysis_worker,
-                Some(core_definition::ProgramExports {
+                Some(tcl_ide_names::call_resolution::ProgramExports {
                     uri: &uri_key,
                     oracle: exports.as_ref(),
                 }),
@@ -477,7 +506,7 @@ impl Backend {
         );
         let rehoming_guard = self.rehomed_index_guard().await?;
         let targets = {
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             index.class_relation_targets_at(uri.as_str(), source, analysis, cursor)
         };
         drop(rehoming_guard);
@@ -500,11 +529,11 @@ impl Backend {
         analysis: &AnalysisResult,
     ) -> DocumentSourceResult<Vec<Location>> {
         if let std::ops::ControlFlow::Break(Some(occurrence)) =
-            tcl_lsp_core::variable_symbol::select(source, analysis, pos.line, pos.character)
+            tcl_ide_names::variable_symbol::select(source, analysis, pos.line, pos.character)
         {
             let rehoming_guard = self.rehomed_index_guard().await?;
             let targets = {
-                let index = self.workspace_index.read().await;
+                let index = self.session.workspace.workspace_index.read().await;
                 index
                     .original_variable_occurrences(occurrence.symbol(), uri.as_str())
                     .filter(|(_, occurrence)| occurrence.is_declaration())
@@ -522,7 +551,7 @@ impl Backend {
         }
         let Some(cell) = Self::qualified_variable_cell(
             source,
-            tcl_lsp_core::profile_for_dialect(&analysis.dialect),
+            tcl_registry::model::ingress::profile_for_dialect(&analysis.dialect),
             analysis,
             pos,
         ) else {
@@ -532,7 +561,7 @@ impl Backend {
         // reconcile before asking, exactly as the proc/class tier does.
         let rehoming_guard = self.rehomed_index_guard().await?;
         let targets: Vec<(String, tcl_lexer::Span)> = {
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             index
                 .variable_definitions_qualified(&cell, uri.as_str())
                 .into_iter()
@@ -560,7 +589,7 @@ impl Backend {
         analysis: &AnalysisResult,
     ) -> jsonrpc::Result<Vec<Location>> {
         if !analysis.allows_retained_logical_declaration_advice() {
-            if core_definition::original_autoload_request_at(
+            if tcl_ide_workspace::package_resolver::original_autoload_request_at(
                 source,
                 analysis,
                 pos.line,
@@ -625,7 +654,7 @@ impl Backend {
             }
             return Ok(vec![Location {
                 uri: owner,
-                range: lift_lsp_range(core_definition::span_to_range(
+                range: lift_lsp_range(tcl_ide_model::positions::span_to_range(
                     &document.text,
                     &tcl_lexer::LineIndex::new(&document.text),
                     identity.span(),
@@ -648,7 +677,7 @@ impl Backend {
             return Ok(Vec::new());
         }
         let targets: Vec<(String, tcl_lexer::Span)> = {
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             let mut targets: Vec<(String, tcl_lexer::Span)> = Vec::new();
             for qualified in &symbols {
                 let classes = index.class_definitions_qualified(qualified, "");
@@ -745,7 +774,7 @@ impl Backend {
         position: Position,
         epoch: u64,
     ) -> DocumentSourceResult<Vec<Location>> {
-        let Some(request) = core_definition::original_autoload_request_at(
+        let Some(request) = tcl_ide_workspace::package_resolver::original_autoload_request_at(
             &caller.1.text,
             analysis,
             position.line,
@@ -768,7 +797,7 @@ impl Backend {
             return Ok(Vec::new());
         }
         let (owner, span, revision, input) = {
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             let Some((owner, span)) = package_declaration_site(&index, lookup, &providers) else {
                 return Ok(Vec::new());
             };
@@ -797,18 +826,19 @@ impl Backend {
         else {
             return Ok(Vec::new());
         };
-        let identity = original_declaration::declarations(owner.as_str(), &document.text, &current)
-            .and_then(|declarations| {
-                let mut matches = declarations.into_iter().filter(|declaration| {
-                    declaration.span() == span
-                        && matches!(
-                            declaration.role(),
-                            OriginalDeclarationRole::Procedure | OriginalDeclarationRole::Class
-                        )
+        let identity =
+            original_declaration::original_declarations(owner.as_str(), &document.text, &current)
+                .and_then(|declarations| {
+                    let mut matches = declarations.into_iter().filter(|declaration| {
+                        declaration.span() == span
+                            && matches!(
+                                declaration.role(),
+                                OriginalDeclarationRole::Procedure | OriginalDeclarationRole::Class
+                            )
+                    });
+                    let first = matches.next()?;
+                    matches.next().is_none().then_some(first)
                 });
-                let first = matches.next()?;
-                matches.next().is_none().then_some(first)
-            });
         let Some(location) = identity.as_ref().and_then(|identity| {
             OriginalIndexedSourceLocation::from_declaration(&context, identity)
         }) else {
@@ -822,8 +852,8 @@ impl Backend {
             location: ReadonlyDeclarationLocation::Original(Box::new(location)),
         }];
         self.with_current_declaration_sources(caller, targets, epoch, |uri, document, _, span| {
-            let resolver = self.package_resolver.try_read().ok()?;
-            let index = self.workspace_index.try_read().ok()?;
+            let resolver = self.session.workspace.package_resolver.try_read().ok()?;
+            let index = self.session.workspace.workspace_index.try_read().ok()?;
             if resolver.revision() != resolver_revision
                 || index.document_revision(uri.as_str()) != revision
                 || index.diagnostic_source_context(uri.as_str()) != Some(&context)
@@ -832,7 +862,7 @@ impl Backend {
             }
             Some(Location {
                 uri: uri.clone(),
-                range: lift_lsp_range(core_definition::span_to_range(
+                range: lift_lsp_range(tcl_ide_model::positions::span_to_range(
                     &document.text,
                     &document.line_index,
                     span,
@@ -845,7 +875,7 @@ impl Backend {
 
 fn package_declaration_site<'a>(
     index: &'a core_workspace_index::WorkspaceIndex,
-    lookup: &tcl_compiler::command_binding::OriginalCommandLookup,
+    lookup: &tcl_binding::command_binding::OriginalCommandLookup,
     providers: &HashSet<String>,
 ) -> Option<(&'a str, tcl_lexer::Span)> {
     let procedures =
@@ -869,78 +899,4 @@ fn package_declaration_site<'a>(
         return None;
     };
     Some(*one)
-}
-
-/// Gate legacy navigation fallback on a current, complete original command
-/// head and an exact LSP cursor. Source geometry grants no binding or dispatch.
-pub(in super::super) fn position_is_command_head(
-    source: &str,
-    pos: Position,
-    analysis: &AnalysisResult,
-    index: &tcl_lexer::LineIndex,
-) -> bool {
-    let Some((image, config)) =
-        tcl_compiler::command_binding::body_report::current_analysis(source, analysis)
-    else {
-        return false;
-    };
-    let current_index = tcl_lexer::LineIndex::new_lsp(source);
-    if index.line_count() != current_index.line_count()
-        || (0..current_index.line_count()).any(|line| {
-            let line = u32::try_from(line).expect("source line count fits u32");
-            index.line_start(line) != current_index.line_start(line)
-        })
-    {
-        return false;
-    }
-    let Some(offset) = line_col_to_byte_offset_indexed(index, source, pos.line, pos.character)
-    else {
-        return false;
-    };
-    let offset = u32::try_from(offset).expect("source offset fits u32");
-    let actual_position = index.position_at_utf16(offset, source);
-    if actual_position.line != pos.line || actual_position.character.get() != pos.character {
-        return false;
-    }
-    let Some(commands) = tcl_lsp_core::SourceSyntaxStructure::capture_commands(source, analysis)
-    else {
-        return false;
-    };
-    let map = tcl_lexer::SourceMap::from_image(&image);
-    commands.iter().any(|command| {
-        let extent = command.execution_span(source);
-        if command.is_partial
-            || !command.word_views_aligned()
-            || offset < extent.start()
-            || extent.end() <= offset
-        {
-            return false;
-        }
-        let Some(first) = command.argv.first() else {
-            return false;
-        };
-        let tokens =
-            tcl_compiler::command_binding::ir::CommandTokens::from_segmented(&map, config, command);
-        let Some(words) = tcl_compiler::registry_invocation::original_native_compiler_words(
-            &image,
-            tokens.words(),
-            first.span.start(),
-            tokens.native_lexer_config(config),
-        ) else {
-            return false;
-        };
-        let Some(head) = words.first() else {
-            return false;
-        };
-        let span = head.span();
-        !head.group().expand
-            && span.start() <= offset
-            && offset < span.end()
-            && analysis.command_invocations.iter().any(|invocation| {
-                invocation.lookup.is_execution_site()
-                    && span.start() <= invocation.range.start()
-                    && invocation.range.start() < invocation.range.end()
-                    && invocation.range.end() <= span.end()
-            })
-    })
 }

@@ -25,17 +25,19 @@
 //! The per-command logic lives in [`crate::lowering::hooks`] (one
 //! file per command); this module retains the dispatcher, the
 //! [`LoweringCommand`] context type, and the shared helpers
-//! (`make_call`, `extract_single_expr_arg_with_config`, `parse_decimal_int`).
+//! (`make_call`, `parse_decimal_int`); the single-expression operand scan
+//! and word geometry are binding's (`tcl_binding::word_subst`).
 
 use tcl_lexer::{LexerConfig, Span};
 use tcl_registry::facts::FactView;
 use tcl_registry::hooks::LoweringHookId;
 use tcl_runtime_api::CommandBindingIdentity;
 
-use crate::alias::{CommandAliasMap, resolve_alias};
-use crate::command_binding::ir::{CommandTokens, Statement};
-use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::expr_parser::parse_expr_for_profile_with_lexer_config;
+use tcl_binding::command_binding::ir::{CommandTokens, Statement};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::word_subst::{extract_single_expr_arg_with_binding, word_content_base};
+use tcl_model::alias::CommandAliasMap;
 
 /// Parsed command context passed to lowering hooks.
 pub struct LoweringCommand<'a> {
@@ -97,7 +99,7 @@ impl LoweringCommand<'_> {
     /// The de-braced `args` text cannot show that; the word's own token kind
     /// can — `arg_kinds` is arg-indexed, `single_token_word` word-indexed
     /// (index 0 is the command word).  Mirrors
-    /// [`crate::command_binding::ir::CommandTokens::arg_is_braced_literal`] for the hook view.
+    /// [`tcl_binding::command_binding::ir::CommandTokens::arg_is_braced_literal`] for the hook view.
     #[must_use]
     pub fn arg_is_braced_literal(&self, idx: usize) -> bool {
         self.arg_kinds.get(idx) == Some(&ArgTokenKind::Str)
@@ -193,7 +195,7 @@ pub(crate) fn try_lower_hook_with_binding(
     .with_namespace_context(
         cmd.tokens
             .as_ref()
-            .and_then(crate::registry_invocation::compiled_namespace_context),
+            .and_then(tcl_binding::registry_invocation::compiled_namespace_context),
     );
     Some(finish_hook_statement(statement, binding))
 }
@@ -202,7 +204,7 @@ pub(crate) fn try_lower_hook_with_binding(
 /// This path supplies analysis IR and grants no native opcode admission.
 pub(crate) fn try_lower_logical_hook_with_binding(
     cmd: &LoweringCommand<'_>,
-    selected: &crate::registry_invocation::SourceStructuredInvocation,
+    selected: &tcl_binding::registry_invocation::SourceStructuredInvocation,
     aliases: &CommandAliasMap,
     registry: FactView<'_>,
     context: Option<&tcl_registry::model::ResolvedContext>,
@@ -225,7 +227,7 @@ pub(crate) fn try_lower_logical_hook_with_binding(
     .with_namespace_context(
         cmd.tokens
             .as_ref()
-            .and_then(crate::registry_invocation::compiled_namespace_context),
+            .and_then(tcl_binding::registry_invocation::compiled_namespace_context),
     );
     Some(finish_hook_statement(statement, binding))
 }
@@ -234,7 +236,7 @@ pub(crate) fn try_lower_logical_hook_with_binding(
 /// handler entry. Do not attach handler/body or expression-evaluation topology.
 pub(crate) fn try_lower_operand_evaluation_update_with_binding(
     cmd: &LoweringCommand<'_>,
-    selected: &crate::registry_invocation::OriginalOperandEvaluationUpdate,
+    selected: &tcl_binding::registry_invocation::OriginalOperandEvaluationUpdate,
     aliases: &CommandAliasMap,
     registry: FactView<'_>,
     context: Option<&tcl_registry::model::ResolvedContext>,
@@ -258,7 +260,7 @@ pub(crate) fn try_lower_operand_evaluation_update_with_binding(
         return None;
     }
     let tokens = cmd.tokens.as_ref()?;
-    let name = crate::registry_invocation::static_command_word(
+    let name = tcl_binding::registry_invocation::static_command_word(
         tokens,
         cmd.lexer_config.escapes,
         tcl_syntax::word_rules::WordValueRules::from_config(&cmd.lexer_config),
@@ -268,10 +270,10 @@ pub(crate) fn try_lower_operand_evaluation_update_with_binding(
         name,
         selected.descriptor_key().label(),
     )
-    .with_namespace_context(crate::registry_invocation::compiled_namespace_context(
+    .with_namespace_context(tcl_binding::registry_invocation::compiled_namespace_context(tokens))
+    .with_guard(tcl_binding::registry_invocation::command_binding_guard(
         tokens,
-    ))
-    .with_guard(crate::registry_invocation::command_binding_guard(tokens));
+    ));
     Some(finish_hook_statement(statement, binding))
 }
 
@@ -343,10 +345,10 @@ fn attach_conditional_expression_topology(
 /// The retained nested source binding owns dispatch grammar and original frame.
 fn original_nested_expression_topology(
     registry: FactView<'_>,
-    tokens: &crate::command_binding::ir::CommandTokens,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
     index: usize,
     config: LexerConfig,
-) -> Option<crate::command_binding::SourceConditionalExpressionEvaluation> {
+) -> Option<tcl_binding::command_binding::SourceConditionalExpressionEvaluation> {
     let word = tokens.words().get(index)?;
     if !matches!(
         word,
@@ -355,7 +357,8 @@ fn original_nested_expression_topology(
         return None;
     }
     let mut nested =
-        crate::word_subst::nested_command_words(&word.legacy_text(), word.source(), config).ok()?;
+        tcl_binding::word_subst::nested_command_words(&word.legacy_text(), word.source(), config)
+            .ok()?;
     let offset = nested.argv.first()?.start();
     let binding = &tokens
         .nested_bindings()
@@ -377,7 +380,7 @@ pub(crate) fn try_lower_admitted_hook_with_binding(
     context: Option<&tcl_registry::model::ResolvedContext>,
     safe_on_uninit: bool,
 ) -> Option<ResolvedLowering> {
-    let admitted = crate::registry_invocation::admitted_native_compiler_invocation(
+    let admitted = tcl_binding::registry_invocation::admitted_native_compiler_invocation(
         registry,
         None,
         cmd.tokens.as_ref()?,
@@ -398,7 +401,7 @@ pub(crate) fn try_lower_admitted_hook_with_binding(
     .with_namespace_context(
         cmd.tokens
             .as_ref()
-            .and_then(crate::registry_invocation::compiled_namespace_context),
+            .and_then(tcl_binding::registry_invocation::compiled_namespace_context),
     );
     Some(finish_hook_statement(statement, binding))
 }
@@ -449,12 +452,12 @@ pub fn dispatch_lowering_hook(
         |tokens| {
             tokens.words().get(1).is_some_and(|word| {
                 matches!(
-                    crate::registry_invocation::effective_invocation_word(
+                    tcl_binding::registry_invocation::effective_invocation_word(
                         word,
                         cmd.lexer_config.escapes,
                         tcl_syntax::word_rules::WordValueRules::from_config(&cmd.lexer_config),
                     ),
-                    crate::registry_invocation::EffectiveInvocationWord::Literal(_)
+                    tcl_binding::registry_invocation::EffectiveInvocationWord::Literal(_)
                 )
             })
         },
@@ -514,28 +517,6 @@ pub fn dispatch_lowering_hook(
 /// would drift over time as the `LoweringCommand` shape evolves).
 pub(crate) fn has_expansion(cmd: &LoweringCommand<'_>) -> bool {
     cmd.expand_word.is_some_and(|ew| ew.iter().any(|&e| e))
-}
-
-/// Absolute source offset of a word's *content* first byte, when the word is
-/// a single token whose content `text` is a verbatim source slice — the base
-/// that maps expression-AST leaf offsets (relative to the parsed text) back
-/// to absolute source positions.
-///
-/// The lexer's inner-end span convention makes the opening-delimiter width
-/// recoverable without a `content_offset`: `span_len - text_len` is `0` for a
-/// bare word and `1` for a braced / quoted / bracketed one (whose span covers
-/// the opener plus the content, ending exclusively at the closer).  Any other
-/// difference means the text was reconstructed (`${x}` re-braced by the
-/// segmenter, an empty `{}`, a multi-token word) and no verbatim mapping
-/// exists, so the result is `None`.
-pub(crate) fn word_content_base(span: Span, single: bool, text: &str) -> Option<u32> {
-    if !single {
-        return None;
-    }
-    let span_len = span.end().checked_sub(span.start())?;
-    let text_len = u32::try_from(text.len()).ok()?;
-    let delta = span_len.checked_sub(text_len)?;
-    (delta <= 1).then(|| span.start() + delta)
 }
 
 // expr
@@ -604,7 +585,7 @@ fn lower_set(
     // (`set a($i) 1`) is not a computed name — the array is named statically
     // and codegen's `push_array_key` builds the key at run time — which is the
     // same line `names_a_dynamic_variable` already draws for `scan_command`.
-    if !cmd.arg_is_static_literal(0) && crate::dynamic_names::names_a_dynamic_variable(name) {
+    if !cmd.arg_is_static_literal(0) && tcl_binding::dynamic_names::names_a_dynamic_variable(name) {
         return make_call(cmd);
     }
 
@@ -790,7 +771,7 @@ fn set_expr_from_command_value(
             .with_namespace_context(
                 cmd.tokens
                     .as_ref()
-                    .and_then(crate::registry_invocation::compiled_namespace_context),
+                    .and_then(tcl_binding::registry_invocation::compiled_namespace_context),
             ),
         ),
         fallback_value: value.to_owned(),
@@ -958,11 +939,11 @@ fn lower_upvar(cmd: &LoweringCommand<'_>) -> Option<Statement> {
                 .enumerate()
                 .map(|(index, argument)| {
                     if cmd.arg_is_static_literal(index) {
-                        crate::registry_invocation::EffectiveInvocationWord::Literal(
+                        tcl_binding::registry_invocation::EffectiveInvocationWord::Literal(
                             argument.clone(),
                         )
                     } else {
-                        crate::registry_invocation::EffectiveInvocationWord::Dynamic
+                        tcl_binding::registry_invocation::EffectiveInvocationWord::Dynamic
                     }
                 })
                 .collect()
@@ -973,7 +954,7 @@ fn lower_upvar(cmd: &LoweringCommand<'_>) -> Option<Statement> {
                 .iter()
                 .skip(1)
                 .map(|word| {
-                    crate::registry_invocation::effective_invocation_word(
+                    tcl_binding::registry_invocation::effective_invocation_word(
                         word,
                         cmd.lexer_config.escapes,
                         rules,
@@ -984,7 +965,7 @@ fn lower_upvar(cmd: &LoweringCommand<'_>) -> Option<Statement> {
     );
     let words: Vec<InvocationWord<'_>> = values
         .iter()
-        .map(crate::registry_invocation::EffectiveInvocationWord::as_registry_word)
+        .map(tcl_binding::registry_invocation::EffectiveInvocationWord::as_registry_word)
         .collect();
     let dialect = cmd
         .tokens
@@ -1040,7 +1021,10 @@ pub(crate) fn make_call(cmd: &LoweringCommand<'_>) -> Statement {
 #[doc(hidden)]
 #[must_use]
 pub fn extract_proved_expr_arg(
-    source_word: (Option<&crate::command_binding::ir::CommandTokens>, usize),
+    source_word: (
+        Option<&tcl_binding::command_binding::ir::CommandTokens>,
+        usize,
+    ),
     text: &str,
     aliases: &CommandAliasMap,
     resolution_namespace: &str,
@@ -1052,9 +1036,12 @@ pub fn extract_proved_expr_arg(
     let proved = if let Some(tokens) = tokens.filter(|tokens| tokens.facts.source_binding.is_some())
     {
         let word = tokens.words().get(word_index)?;
-        let nested =
-            crate::word_subst::nested_command_words(&word.legacy_text(), word.source(), config)
-                .ok()?;
+        let nested = tcl_binding::word_subst::nested_command_words(
+            &word.legacy_text(),
+            word.source(),
+            config,
+        )
+        .ok()?;
         let offset = nested.argv.first()?.start();
         let binding = tokens
             .nested_bindings()
@@ -1078,145 +1065,6 @@ pub fn extract_proved_expr_arg(
         config,
         proved,
     )
-}
-
-pub(crate) fn extract_single_expr_arg_with_config(
-    text: &str,
-    aliases: &CommandAliasMap,
-    resolution_namespace: &str,
-    registry: FactView<'_>,
-    context: Option<&tcl_registry::model::ResolvedContext>,
-    config: LexerConfig,
-) -> Option<(String, String, String, Option<u32>)> {
-    extract_single_expr_arg_with_binding(
-        text,
-        aliases,
-        resolution_namespace,
-        registry,
-        context,
-        config,
-        None,
-    )
-}
-
-fn extract_single_expr_arg_with_binding(
-    text: &str,
-    aliases: &CommandAliasMap,
-    resolution_namespace: &str,
-    registry: FactView<'_>,
-    context: Option<&tcl_registry::model::ResolvedContext>,
-    config: LexerConfig,
-    proved_command: Option<&str>,
-) -> Option<(String, String, String, Option<u32>)> {
-    use tcl_lexer::{Lexer, SourceMap, TokenType};
-
-    if !tcl_source::segment::has_exactly_one_command_with_config(text, config) {
-        return None;
-    }
-    let sm = SourceMap::new(text);
-    let lexer = Lexer::with_config(text, config);
-    let Ok(tokens) = lexer.tokenise_all() else {
-        return None;
-    };
-
-    let mut words = Vec::new();
-    let mut single = Vec::new();
-    // Representative (first) token span per word, for content anchoring.
-    let mut word_spans: Vec<Span> = Vec::new();
-    // Whether each word is built only from *literal* tokens (`Esc`/`Str`). A
-    // `Var`/`Cmd` token has its sigil/brackets stripped in `token_text`, so the
-    // reconstructed word would lose them (`$e` → `e`); such an arg also needs the
-    // second round of evaluation the runtime `expr` performs, so it must not fuse.
-    // A backslash sequence is a substitution too: C compiles only a word of one
-    // text component as the expression (`TclCompileExprWords`), and evaluates
-    // `expr 1\u002b2` by its value `1+2`.
-    let mut literal = Vec::new();
-    let mut braced = Vec::new();
-    let mut prev_is_sep = true;
-    for tok in &tokens {
-        match tok.kind {
-            TokenType::Sep | TokenType::Eol | TokenType::Eof | TokenType::Comment => {
-                prev_is_sep = true;
-            }
-            _ => {
-                let t = sm.token_text(*tok);
-                let is_lit =
-                    tok.kind == TokenType::Str || (tok.kind == TokenType::Esc && !t.contains('\\'));
-                if prev_is_sep {
-                    words.push(t.to_owned());
-                    single.push(true);
-                    literal.push(is_lit);
-                    braced.push(tok.kind == TokenType::Str);
-                    word_spans.push(tok.span);
-                } else if let Some(last) = words.last_mut() {
-                    last.push_str(t);
-                    if let Some(s) = single.last_mut() {
-                        *s = false;
-                    }
-                    if let Some(l) = literal.last_mut() {
-                        *l = *l && is_lit;
-                    }
-                } else {
-                    words.push(t.to_owned());
-                    single.push(true);
-                    literal.push(is_lit);
-                    braced.push(tok.kind == TokenType::Str);
-                    word_spans.push(tok.span);
-                }
-                prev_is_sep = false;
-            }
-        }
-    }
-
-    if words.len() != 2 {
-        return None;
-    }
-    // The head itself must be one literal token. `SourceMap::token_text`
-    // deliberately returns a substitution's payload (`$expr` -> `expr`,
-    // `[pick]` -> `pick`), which is useful while reconstructing ordinary word
-    // values but is not proof of a command binding. Fusing such a computed
-    // head would turn runtime dispatch into the registry command whose name
-    // merely happened to appear inside the substitution.
-    if !single[0] || !literal[0] {
-        return None;
-    }
-    let cmd_word = &words[0];
-    let resolved_name = if let Some(command) = proved_command {
-        command.to_owned()
-    } else {
-        match resolve_alias(cmd_word, aliases, resolution_namespace) {
-            Some((target, prepended)) if prepended.is_empty() => target,
-            Some(_) => return None,
-            None => cmd_word.clone(),
-        }
-    };
-    let arg_refs = [words[1].as_str()];
-    let resolved = tcl_registry::model::resolve_invocation_in_context(
-        registry,
-        context,
-        &resolved_name,
-        &arg_refs,
-    )?;
-    if resolved.semantics.lowering_hook != Some(LoweringHookId::Expr) {
-        return None;
-    }
-    if !single[1] {
-        return None;
-    }
-    // A braced `{$e}` (a `Str` token) keeps its `$` and is a real expression
-    // operand, so it fuses; a bare `$e`/`[f]` must defer to the runtime `expr`,
-    // as must a bare word whose backslashes are substituted before `expr` sees
-    // it (`\"a\"` is `"a"`).
-    if !literal[1] || (!braced[1] && words[1].contains('\\')) {
-        return None;
-    }
-    let base = word_content_base(word_spans[1], single[1], &words[1]);
-    Some((
-        cmd_word.clone(),
-        resolved.canonical_command.to_owned(),
-        words[1].clone(),
-        base,
-    ))
 }
 
 /// Validate text as a decimal integer, returning the source text if valid.

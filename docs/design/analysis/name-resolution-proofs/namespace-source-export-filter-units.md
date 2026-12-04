@@ -46,8 +46,8 @@ No appliance observation for this question.
 
 No implementation binding is claimed by this observation record.
 
-- [rust/tcl-compiler/src/command_binding/original_namespace_binding.rs](../../../../rust/tcl-compiler/src/command_binding/original_namespace_binding.rs), `apply_exports`: Project selected original namespace export operands through their retained name-purpose recipe into exact opaque export alternatives; quiet source-model completion and Native observation remain separate.
-- [rust/tcl-compiler/src/command_binding/original_namespace_binding.rs](../../../../rust/tcl-compiler/src/command_binding/original_namespace_binding.rs), `command_binding::original_namespace_binding::tests::original_namespace_export_storage_keeps_exact_opaque_units` (linked): Five selected C source-model fixtures retain the original export pattern p plus encoded surrogateD800 as exact opaque NameBytes, distinct from D801, in the checkpoint namespace export alternatives. This inspects conditional source state only, with no new original process or object String conversion.
+- [rust/tcl-binding/src/command_binding/original_namespace_binding.rs](../../../../rust/tcl-binding/src/command_binding/original_namespace_binding.rs), `apply_exports`: Project selected original namespace export operands through their retained name-purpose recipe into exact opaque export alternatives; quiet source-model completion and Native observation remain separate.
+- [rust/tcl-binding/src/command_binding/original_namespace_binding.rs](../../../../rust/tcl-binding/src/command_binding/original_namespace_binding.rs), `command_binding::original_namespace_binding::tests::original_namespace_export_storage_keeps_exact_opaque_units` (linked): Five selected C source-model fixtures retain the original export pattern p plus encoded surrogateD800 as exact opaque NameBytes, distinct from D801, in the checkpoint namespace export alternatives. This inspects conditional source state only, with no new original process or object String conversion.
 
 No assertion outcome is attached to these source bindings; software outcomes retain their independently pinned command and image scope.
 

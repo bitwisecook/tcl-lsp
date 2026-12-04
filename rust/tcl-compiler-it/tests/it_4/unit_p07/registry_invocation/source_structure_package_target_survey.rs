@@ -19,7 +19,7 @@
 //! Moved from `tcl-compiler/src/registry_invocation/source_structure/package_target_survey.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::registry_invocation::source_structure::OriginalRegistrySource;
+use tcl_binding::registry_invocation::source_structure::OriginalRegistrySource;
 use tcl_registry::CommandRegistry; // p07-parent-use // p07-parent-use
 // p07-parent-use
 // p07-parent-use
@@ -27,7 +27,7 @@ use tcl_registry::CommandRegistry; // p07-parent-use // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::registry_invocation::source_structure::*;
+use tcl_binding::registry_invocation::source_structure::*;
 fn guard(source: &str) -> Option<OriginalPackageIndexTargetGuard> {
     let registry = CommandRegistry::build_default();
     let config =

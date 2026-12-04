@@ -20,7 +20,6 @@
 
 use super::ModuleProcedures;
 use super::parameter_roles::{exit_fact, normal_exits};
-use crate::command_binding::cfg::Function as CfgFunction;
 use crate::sccp::{
     BuiltinFoldInputs, CallerPlaces, ExistenceEntry, FoldTrust, ModuleLevel, ModuleRun, SccpResult,
     SolveInputs, TraceInputs,
@@ -28,6 +27,7 @@ use crate::sccp::{
 use crate::ssa::SsaFunction;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::rc::Rc;
+use tcl_binding::command_binding::cfg::Function as CfgFunction;
 use tcl_registry::value_transfer::{ExactValue, Existence};
 
 /// A re-run's identity: the callee, the bytes each parameter and place is
@@ -37,7 +37,7 @@ use tcl_registry::value_transfer::{ExactValue, Existence};
 /// per unit build, one per seedless stage and one per O103 fold — so every
 /// re-run it holds shares them.
 pub(super) type RerunKey = (
-    crate::command_binding::ir::ProcedureId,
+    tcl_binding::command_binding::ir::ProcedureId,
     Vec<Option<Vec<u8>>>,
     Vec<(Option<Vec<u8>>, Existence)>,
     bool,
@@ -141,7 +141,7 @@ impl<'a> ModuleProcedures<'a> {
     /// count bounds.
     pub(crate) fn rerun(
         &self,
-        callee: &crate::command_binding::ir::ProcedureId,
+        callee: &tcl_binding::command_binding::ir::ProcedureId,
         (params, places): RerunSeeds<'_>,
         stance: RerunStance<'_>,
     ) -> Option<Rc<Rerun>> {
@@ -177,7 +177,7 @@ impl<'a> ModuleProcedures<'a> {
     /// [`Self::rerun`]'s run, uncached.
     fn solve_rerun(
         &self,
-        callee: &crate::command_binding::ir::ProcedureId,
+        callee: &tcl_binding::command_binding::ir::ProcedureId,
         (params, places): RerunSeeds<'_>,
         stance: RerunStance<'_>,
     ) -> Option<Rerun> {
@@ -287,7 +287,7 @@ impl<'a> ModuleProcedures<'a> {
     /// guard stops.
     pub(super) fn flow_of(
         &self,
-        callee: &crate::command_binding::ir::ProcedureId,
+        callee: &tcl_binding::command_binding::ir::ProcedureId,
     ) -> Option<(&'a CfgFunction, Rc<SsaFunction>)> {
         let declared = self.procedures.get(callee)?;
         let declared_frame = self.cfg.declared_frame_procedures.get(callee);
@@ -323,7 +323,7 @@ impl<'a> ModuleProcedures<'a> {
                     (self.registry, self.config),
                     crate::compilation_unit::function_source_entry(cfg, None),
                     Some(&declared.params),
-                    crate::registry_invocation::InvocationMetadataContext::for_module(
+                    tcl_binding::registry_invocation::InvocationMetadataContext::for_module(
                         self.registry,
                         self.ir,
                     ),
@@ -343,7 +343,7 @@ fn exit_constant(
     cfg: &CfgFunction,
     ssa: &SsaFunction,
     result: &SccpResult,
-    exits: &[crate::command_binding::cfg::BlockId],
+    exits: &[tcl_binding::command_binding::cfg::BlockId],
     local: &str,
 ) -> Option<ExactValue> {
     let symbol = ssa.var_symbol(local)?;
@@ -376,12 +376,12 @@ fn reaching_versions(
     cfg: &CfgFunction,
     ssa: &SsaFunction,
     result: &SccpResult,
-    block: crate::command_binding::cfg::BlockId,
+    block: tcl_binding::command_binding::cfg::BlockId,
     symbol: crate::ssa::Symbol,
 ) -> BTreeSet<crate::ssa::Version> {
     let preds = cfg.predecessors();
     let mut versions = BTreeSet::new();
-    let mut seen: HashSet<crate::command_binding::cfg::BlockId> = HashSet::new();
+    let mut seen: HashSet<tcl_binding::command_binding::cfg::BlockId> = HashSet::new();
     let mut work = vec![block];
     while let Some(at) = work.pop() {
         if !seen.insert(at) {
@@ -405,7 +405,7 @@ fn reaching_versions(
             versions.insert(version);
             continue;
         }
-        let incoming: Vec<crate::command_binding::cfg::BlockId> = preds
+        let incoming: Vec<tcl_binding::command_binding::cfg::BlockId> = preds
             .get(&at)
             .into_iter()
             .flatten()

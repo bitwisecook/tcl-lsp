@@ -27,9 +27,9 @@ the `RenameWalk` dominator-tree rename).
 **Adaptation.** Phi placement uses the iterated dominance frontier exactly as in
 Cytron et al.  Tcl-specific: variables that escape the frame
 (`upvar`/`global`/`variable`/`namespace upvar`, traced vars) are detected via
-the shared `rust/tcl-compiler/src/var_scoping.rs` grammar and handled conservatively by
+the shared `rust/tcl-binding/src/var_scoping.rs` grammar and handled conservatively by
 downstream passes rather than being renamed away; command substitutions inside
-words are descended for variable *reads* (`rust/tcl-compiler/src/var_refs.rs`) so SSA use
+words are descended for variable *reads* (`rust/tcl-binding/src/var_refs.rs`) so SSA use
 sets are not blind to `[expr {$x}]`-style hidden references.
 
 ## Dominators
@@ -138,7 +138,7 @@ use/value/liveness/diagnostic result unchanged, with a smaller
 SCCP/type/liveness/taint fixpoint.
 Placing fewer phis is only safe once every read is tracked: a read the use
 tracker misses makes an omitted phi look like a dead store.  The structural read
-recovery in `rust/tcl-compiler/src/place_bridge.rs` closes that gap — reads
+recovery in `rust/tcl-binding/src/place_bridge.rs` closes that gap — reads
 hidden inside command-substituted `expr` bodies and other nested forms are
 recovered — so dropping the now-dead phis surfaces no latent false positive.
 

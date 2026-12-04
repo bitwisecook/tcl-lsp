@@ -21,7 +21,7 @@
 
 use tcl_compiler::executable_ir::ExecutableInstruction;
 use tcl_compiler::executable_ir::ExecutableTerminator;
-use tcl_compiler::execution_region::*;
+use tcl_compiler::executable_ir::evaluated_region_test_fixture;
 
 #[test]
 fn executable_graph_captures_phase_return_and_preserves_one_wrapper_boundary() {

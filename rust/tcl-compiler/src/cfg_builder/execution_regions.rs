@@ -19,13 +19,13 @@
 //! Compatibility CFG projection of shared evaluated-body completion plans.
 
 use super::CfgBuilder;
-use crate::command_binding::cfg::Terminator;
-use crate::command_binding::ir::CommandTokens;
-use crate::command_binding::ir::Script;
-use crate::command_binding::ir::Statement;
-use crate::command_binding::ir::SyntheticMarker;
-use crate::command_binding::ir_facts::CommandTokensBinding;
-use crate::execution_region::{
+use tcl_binding::command_binding::cfg::Terminator;
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::command_binding::ir::Script;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir::SyntheticMarker;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::execution_region::{
     EvaluatedBodyRegion, RegionRepetition, RegionSelection, RegionTarget,
 };
 use tcl_source::words::SourceSite;
@@ -221,7 +221,7 @@ impl CfgBuilder<'_> {
         let site = statement.tokens().and_then(|tokens| {
             let source = tokens.source_binding()?;
             let target = source.proved_handler_target()?;
-            Some(crate::command_binding::ir::CommandBindingSite {
+            Some(tcl_binding::command_binding::ir::CommandBindingSite {
                 span: statement.span(),
                 binding: tcl_runtime_api::CommandBindingIdentity::in_rooted_namespace(
                     &source.lookup_namespace,
@@ -570,8 +570,12 @@ impl CfgBuilder<'_> {
         let rules = tcl_syntax::word_rules::WordValueRules::from_config(&config);
         if tokens.words().iter().any(|word| {
             !matches!(
-                crate::registry_invocation::effective_invocation_word(word, config.escapes, rules),
-                crate::registry_invocation::EffectiveInvocationWord::Literal(_)
+                tcl_binding::registry_invocation::effective_invocation_word(
+                    word,
+                    config.escapes,
+                    rules
+                ),
+                tcl_binding::registry_invocation::EffectiveInvocationWord::Literal(_)
             )
         }) {
             return false;

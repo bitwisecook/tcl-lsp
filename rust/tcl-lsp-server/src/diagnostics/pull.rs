@@ -65,48 +65,20 @@ impl Backend {
             return None;
         }
         let sidecar_revision = self
+            .session
             .fresh_analysis_cache
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .published_revision()?;
-        // Resolve everything else *before* cloning the database, and clone it
-        // only on the branch that immediately hands it to a worker.
-        //
-        // A salsa snapshot is not an ordinary handle. `set_text` (and creating a
-        // `SourceFile`) goes through `Storage::cancel_others`, which parks on a
-        // condvar until every **other** clone has been dropped — a blocking
-        // wait, taken on a Tokio worker. Deferred publication waits for the
-        // tracked census to become empty first, so a clone retained past its
-        // query holds publication back and can stall every request handler in
-        // the server.
-        //
-        // Holding one across an unrelated `.await` — the `db_project` lock, or
-        // the whole function on the `None` branch — widens that window for no
-        // benefit. Cloning last keeps the snapshot's life exactly the worker's.
-        let project = *self.db_project.lock().await;
-        let project = project?;
-        let source = source.to_owned();
-        let analysis = Arc::clone(analysis);
-        let disabled = disabled.clone();
-        let db = self.db.snapshot("project_callback_diagnostics_if").await;
-        crate::rt::spawn_blocking(move || {
-            // The snapshot and retained analysis are read-only. Cancellation
-            // discards this projection before any diagnostics are published.
-            salsa::Cancelled::catch(std::panic::AssertUnwindSafe(|| {
-                tcl_lsp_db::project_callback_diagnostics_for_analysis_with_inputs(
-                    &*db,
-                    project,
-                    &source,
-                    &analysis,
-                    |code| disabled.contains(code),
-                )
-            }))
-            .ok()
-        })
-        .await
-        .ok()
-        .flatten()
-        .filter(|_| sidecar_revision.is_published_current())
+        self.session
+            .database
+            .project_callback_diagnostics(
+                source,
+                analysis,
+                disabled.iter().cloned(),
+                &sidecar_revision,
+            )
+            .await
     }
 
     /// Apply the workspace refinements the push path's
@@ -152,23 +124,23 @@ impl Backend {
         let settled_calls = if analysis.unresolved_command_sites.is_empty() && !has_math_w123 {
             CrossFileCalls::default()
         } else {
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             let registry = self.registry_for_dialect(inputs.dialect.name).await;
             settle_cross_file_calls(&index, analysis, &registry, uri.as_str())
         };
         let dialects = provider_source::ProviderDialectSources::of(self);
         let provider_sources = provider_source::ProviderCaptureInputs {
-            db: &self.db,
-            files: &self.db_files,
-            global: &self.db_config,
-            folders: &self.folder_db_configs,
-            store: &self.store,
+            db: &self.session.database.db,
+            files: &self.session.database.db_files,
+            global: &self.session.database.db_config,
+            folders: &self.session.database.folder_db_configs,
+            store: &self.session.store,
             source_path_admissions: &self.source_path_admissions,
             dialects: &dialects,
             proposal: None,
         }
         .capture(
-            &self.package_resolver,
+            &self.session.workspace.package_resolver,
             analyser_diags
                 .iter()
                 .any(|diagnostic| matches!(diagnostic.code, DiagCode::W120 | DiagCode::W123)),
@@ -179,7 +151,7 @@ impl Backend {
             analyser_diags,
             analysis,
             &inheritance,
-            &self.package_resolver,
+            &self.session.workspace.package_resolver,
             &provider_access,
         )
         .await;
@@ -187,7 +159,7 @@ impl Backend {
             analyser_diags,
             analysis,
             &inheritance,
-            &self.package_resolver,
+            &self.session.workspace.package_resolver,
             &provider_access,
             inputs.dialect,
         )

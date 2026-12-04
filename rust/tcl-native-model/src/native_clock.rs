@@ -34,6 +34,18 @@ const LIBRARY_WORKERS: &[&str] = &[
 ];
 
 impl crate::InvocationDialect {
+    /// Julian-day workers registered directly by the Tcl 9 clock engine.
+    #[must_use]
+    pub fn clock_native_julian_workers(self) -> &'static [&'static str] {
+        if self.family() == Some(tcl_dialect::model::Family::Tcl)
+            && matches!(self.tcl_version, Some(TclVersion::V9_0 | TclVersion::V9_1))
+        {
+            &LIBRARY_WORKERS[4..6]
+        } else {
+            &[]
+        }
+    }
+
     /// The private workers C registers for the script clock library, in
     /// registration order; none where `clock` is wholly native or absent.
     #[must_use]
@@ -86,19 +98,33 @@ impl crate::InvocationDialect {
         })
     }
 
-    /// Complete initial public clock map measured on C Tcl 9.0.4.
+    /// Complete initial public clock map measured on C Tcl 9.0.4 and 9.1.0.
     #[must_use]
     pub fn clock_complete_stock_ensemble_members(self) -> Option<&'static [&'static str]> {
-        (self.family() == Some(tcl_dialect::model::Family::Tcl)
-            && self.tcl_version == Some(TclVersion::V9_0))
-        .then_some(&[
-            "add",
-            "clicks",
-            "format",
-            "microseconds",
-            "milliseconds",
-            "scan",
-            "seconds",
-        ])
+        if self.family() != Some(tcl_dialect::model::Family::Tcl) {
+            return None;
+        }
+        match self.tcl_version? {
+            TclVersion::V9_0 => Some(&[
+                "add",
+                "clicks",
+                "format",
+                "microseconds",
+                "milliseconds",
+                "scan",
+                "seconds",
+            ]),
+            TclVersion::V9_1 => Some(&[
+                "add",
+                "clicks",
+                "format",
+                "microseconds",
+                "milliseconds",
+                "monotonic",
+                "scan",
+                "seconds",
+            ]),
+            _ => None,
+        }
     }
 }

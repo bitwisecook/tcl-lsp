@@ -652,9 +652,9 @@ pub fn compile_wasm(
 }
 
 fn native_admission_decline(
-    script: &tcl_compiler::command_binding::ir::Script,
+    script: &tcl_binding::command_binding::ir::Script,
 ) -> Option<WasmSemanticDecline> {
-    use tcl_compiler::native_compilation_admission::{
+    use tcl_binding::native_compilation_admission::{
         NativeCompilationAdmissionPlan, NativeCompilationAdmissionScope, script_admission_plan,
     };
     match script_admission_plan(script, NativeCompilationAdmissionScope::Script) {

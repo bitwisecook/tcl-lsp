@@ -23,19 +23,18 @@ use tcl_compiler::analyser::types::AnalysisResult;
 
 use tcl_core_types::NameBytes;
 
+use tcl_binding::command_binding::*;
 use tcl_compiler::analyser::state::Analyser;
-use tcl_compiler::command_binding::*;
 
 const BROWSER_SOURCE: &str = "source lib/helpers.tcl\n\nproc run {} {\n    puts [greet_helper world]\n    puts [mypkg_autoloaded]\n}\n";
 const BROWSER_CHILD: &str = "proc greet_helper {who} {\n    return \"hi $who\"\n}\n";
 
 fn suffix(source: &str, child_source: &str, dialect: &str) -> AnalysisResult {
     let prefix = Analyser::new().analyse(source, dialect);
-    let load =
-        tcl_compiler::registry_invocation::source_structure::original_project_source_load_at(
-            source, &prefix, 0,
-        )
-        .expect("actual source Registry role at this first original vector");
+    let load = tcl_binding::registry_invocation::source_structure::original_project_source_load_at(
+        source, &prefix, 0,
+    )
+    .expect("actual source Registry role at this first original vector");
     let point = load.source_point_entry(&prefix).unwrap();
     let child = Analyser::new()
         .analyse_with_source_point_entry(child_source, dialect, &point)
@@ -328,13 +327,12 @@ fn deferred_autoload_source_alias_child_requires_real_continuation() {
     const CHILD: &str = "proc greet_helper {who} {return $who}; interp alias {} mypkg_autoloaded {} greet_helper world";
     crate::install_surfaces();
     let prefix = Analyser::new().analyse(BROWSER_SOURCE, "tcl8.6");
-    let load =
-        tcl_compiler::registry_invocation::source_structure::original_project_source_load_at(
-            BROWSER_SOURCE,
-            &prefix,
-            0,
-        )
-        .expect("actual source Registry role before the alias child");
+    let load = tcl_binding::registry_invocation::source_structure::original_project_source_load_at(
+        BROWSER_SOURCE,
+        &prefix,
+        0,
+    )
+    .expect("actual source Registry role before the alias child");
     let point = load
         .source_point_entry(&prefix)
         .expect("actual source point");

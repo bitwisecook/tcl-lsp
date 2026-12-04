@@ -290,7 +290,7 @@ pub fn illegal_operand_message_bytes(
     output.extend_from_slice(desc.as_str().as_bytes());
     if release >= TclVersion::V9_0 && desc != OperandDesc::List {
         output.extend_from_slice(b" \"");
-        output.extend_from_slice(tcl_core_types::c_string_extent(value));
+        output.extend_from_slice(value);
         output.push(b'"');
     }
     output.extend_from_slice(b" as ");
@@ -519,7 +519,7 @@ mod tests {
                 b"+",
                 TclVersion::V9_0
             ),
-            b"cannot use non-numeric string \"a\xc0\x80\xff\" as left operand of \"+\""
+            b"cannot use non-numeric string \"a\xc0\x80\xff\0tail\" as left operand of \"+\""
         );
     }
 

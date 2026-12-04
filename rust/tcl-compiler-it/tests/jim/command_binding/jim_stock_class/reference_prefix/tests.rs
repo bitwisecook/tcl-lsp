@@ -18,7 +18,7 @@
 
 #[test]
 fn global_incoming_values_cannot_donate_reference_freshness_through_the_memo() {
-    use tcl_compiler::command_binding::{
+    use tcl_binding::command_binding::{
         SourceAnalysisOptions, SourceCommandBindings, SourceCommandSlotPresence,
     };
     tcl_catalogue::install_with!(&tcl_spectcl::core_surfaces::JIM)
@@ -37,19 +37,18 @@ fn global_incoming_values_cannot_donate_reference_freshness_through_the_memo() {
             registry.facts(),
             SourceAnalysisOptions {
                 metadata_context:
-                    tcl_compiler::registry_invocation::InvocationMetadataInput::SuppliedSource(
-                        Some(input),
-                    ),
+                    tcl_binding::registry_invocation::InvocationMetadataInput::SuppliedSource(Some(
+                        input,
+                    )),
                 invocation_dialect: Some(
-                    tcl_compiler::environment_ingress::authoring_invocation_dialect(
+                    tcl_model::environment_ingress::authoring_invocation_dialect(
                         registry.facts(),
                         Some(input.unit_profile()),
                         input.lexer_config(),
                     ),
                 ),
                 incoming_formals: names,
-                native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(
-                ),
+                native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
                 ..SourceAnalysisOptions::default()
             },
         );

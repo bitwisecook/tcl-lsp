@@ -27,13 +27,15 @@ use super::{
     rearm_semantic_tokens_test_seam, semantic_tokens_test_seam_enabled,
     take_force_semantic_tokens_coarse,
 };
+use crate::client_sink::ClientSink;
+use crate::semantic_tokens::IRULES_TOKENS;
+use ls_types::{MessageType, Range, Uri};
 use std::sync::Arc;
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_lsp_core::definition::LspRange as CoreLspRange;
-use tcl_lsp_core::semantic_tokens as core_semantic_tokens;
+use tcl_ide_model::positions::LspRange as CoreLspRange;
+use tcl_ide_tokens as core_semantic_tokens;
+use tcl_ide_tokens::semantic_tokens::TokenAnalysis;
 use tcl_registry::CommandRegistry;
-use tower_lsp_server::Client;
-use tower_lsp_server::ls_types::{MessageType, Range, Uri};
 
 /// The document-side inputs `spawn_range_convergence` needs to recompute the
 /// enriched viewport off the LSP event loop and diff it against the coarse tier
@@ -44,12 +46,10 @@ pub(in super::super) struct RangeConvergenceInputs {
     pub(in super::super) uri: String,
     /// The coarse token stream already served, to diff the enriched recompute against.
     pub(in super::super) served: Vec<u32>,
-    pub(in super::super) registry: Arc<CommandRegistry>,
     /// The document text, shared with the request's own coarse tokenisation
     /// rather than cloned for the continuation: one buffer per request,
     /// not one per tier.
     pub(in super::super) text: Arc<str>,
-    pub(in super::super) dialect: String,
     pub(in super::super) range: CoreLspRange,
 }
 
@@ -98,18 +98,20 @@ impl Backend {
     ) -> Option<core_semantic_tokens::SemanticTokens> {
         if is_apl_source(uri, &doc.language_id) {
             let registry = self.registry_for_dialect(IAPPS_DIALECT).await;
-            return Some(core_semantic_tokens::apl_range(
+            return Some(tcl_ide_f5::config_tokens::apl_range(
                 &doc.text,
                 range,
                 registry.facts(),
+                tcl_lsp_db::standalone_token_analysis,
             ));
         }
         if Self::is_bigip_dialect(&doc.dialect) {
             let registry = self.registry_for_dialect(IRULES_DIALECT).await;
-            return Some(core_semantic_tokens::bigip_conf_range(
+            return Some(tcl_ide_f5::config_tokens::bigip_conf_range(
                 &doc.text,
                 range,
                 registry.facts(),
+                tcl_lsp_db::standalone_token_analysis,
             ));
         }
         None
@@ -237,9 +239,7 @@ impl Backend {
         let RangeConvergenceInputs {
             uri,
             served,
-            registry,
             text,
-            dialect,
             range,
         } = inputs;
         let (cu_slot, analysis_slot, cu_handle, analysis_handle) = pending;
@@ -248,10 +248,10 @@ impl Backend {
         // repeat-ask bound is keyed by.
         let claim_uri = guard.uri.clone();
         let refresh_ctx = SemanticTokensRefreshCtx {
-            client: self.client.clone(),
-            last_semantic_tokens: Arc::clone(&self.last_semantic_tokens),
-            refresh_pending: Arc::clone(&self.semantic_tokens_refresh_pending),
-            refresh_asked: Arc::clone(&self.semantic_tokens_refresh_asked),
+            client: self.session.client.clone(),
+            last_semantic_tokens: Arc::clone(&self.session.tokens.last_semantic_tokens),
+            refresh_pending: Arc::clone(&self.session.tokens.semantic_tokens_refresh_pending),
+            refresh_asked: Arc::clone(&self.session.tokens.semantic_tokens_refresh_asked),
         };
         crate::rt::spawn(async move {
             // Reuse a result that already landed within the budget; otherwise await
@@ -271,21 +271,11 @@ impl Backend {
             // that partial tier as enriched can compare equal to coarse tokens
             // and strand the viewport. Schedule a coalesced client re-pull so
             // cancellation is retryable rather than merely observable.
-            let cancelled = cu.is_none() || analysis.is_none();
-            let (refreshed, outcome) = if cancelled {
-                refresh_ctx.request_refresh_coalesced(SemanticTokensRefreshReason::Convergence);
-                (true, RangeSettleOutcome::Cancelled)
-            } else {
+            let (refreshed, outcome) = if let (Some(cu), Some(analysis)) = (cu, analysis) {
                 let enriched = crate::rt::spawn_blocking(move || {
-                    core_semantic_tokens::range_with_cu_and_analysis(
-                        &text,
-                        tcl_lsp_core::profile_for_dialect(&dialect),
-                        range,
-                        registry.facts(),
-                        cu.as_deref(),
-                        analysis.as_deref(),
-                    )
-                    .data
+                    IRULES_TOKENS
+                        .range(&text, range, Some(&cu), TokenAnalysis::Analysed(&analysis))
+                        .data
                 })
                 .await;
                 match enriched {
@@ -313,6 +303,9 @@ impl Backend {
                         (true, RangeSettleOutcome::Cancelled)
                     }
                 }
+            } else {
+                refresh_ctx.request_refresh_coalesced(SemanticTokensRefreshReason::Convergence);
+                (true, RangeSettleOutcome::Cancelled)
             };
             // The convergence decision is now made (a refresh was asked for, or the
             // enriched viewport matched the coarse tier we served, or the reads were
@@ -332,7 +325,8 @@ impl Backend {
             // would stay coarse until an unrelated re-request.  The refresh is
             // workspace-scoped, so one covers every one of them.
             let refreshed = refresh_if_coalesced(&refresh_ctx, &mut guard, refreshed);
-            log_range_convergence_settled(&refresh_ctx.client, &uri, refreshed, outcome).await;
+            log_range_convergence_settled(refresh_ctx.client.as_ref(), &uri, refreshed, outcome)
+                .await;
         });
     }
 
@@ -341,10 +335,10 @@ impl Backend {
         reason: SemanticTokensRefreshReason,
     ) {
         SemanticTokensRefreshCtx {
-            client: self.client.clone(),
-            last_semantic_tokens: Arc::clone(&self.last_semantic_tokens),
-            refresh_pending: Arc::clone(&self.semantic_tokens_refresh_pending),
-            refresh_asked: Arc::clone(&self.semantic_tokens_refresh_asked),
+            client: self.session.client.clone(),
+            last_semantic_tokens: Arc::clone(&self.session.tokens.last_semantic_tokens),
+            refresh_pending: Arc::clone(&self.session.tokens.semantic_tokens_refresh_pending),
+            refresh_asked: Arc::clone(&self.session.tokens.semantic_tokens_refresh_asked),
         }
         .request_refresh_coalesced(reason);
     }
@@ -427,7 +421,7 @@ impl RangeSettleOutcome {
 /// was, so an observer can tell "compared and found equal" from "never
 /// compared".
 pub(in super::super) async fn log_range_convergence_settled(
-    client: &Client,
+    client: &dyn ClientSink,
     uri: &str,
     refreshed: bool,
     outcome: RangeSettleOutcome,
@@ -470,23 +464,11 @@ pub(in super::super) fn unindexed_semantic_tokens_for_range(
     ) else {
         return core_semantic_tokens::SemanticTokens::default();
     };
+    let token_analysis = TokenAnalysis::Analysed(analysis);
     if let Some(range) = range {
-        core_semantic_tokens::range_with_cu_and_analysis(
-            text,
-            input.analyser_profile(),
-            range,
-            context.commands().facts(),
-            Some(&cu),
-            Some(analysis),
-        )
+        IRULES_TOKENS.range(text, range, Some(&cu), token_analysis)
     } else {
-        core_semantic_tokens::full_with_cu_and_analysis(
-            text,
-            input.analyser_profile(),
-            context.commands().facts(),
-            Some(&cu),
-            Some(analysis),
-        )
+        IRULES_TOKENS.full(text, Some(&cu), token_analysis)
     }
 }
 
@@ -513,20 +495,28 @@ pub(in super::super) fn range_token_data(
             unindexed_semantic_tokens_for_range(text, analysis, Some(core_range)).data
         });
     }
-    let profile = tcl_lsp_core::profile_for_dialect(dialect);
-    let Some(analysis) = analysis else {
-        // The analysed read missed the budget: serve the first-paint tier,
-        // which interprets nothing, and let the continuation converge.
-        return core_semantic_tokens::coarse_range(text, profile, core_range, registry.facts())
+    if let Some(analysis) = analysis {
+        return IRULES_TOKENS
+            .range(text, core_range, cu, TokenAnalysis::Analysed(analysis))
             .data;
-    };
-    core_semantic_tokens::range_with_cu_and_analysis(
-        text,
+    }
+
+    // Serve the source shell until the enriched reads finish.
+    let profile = tcl_registry::model::ingress::profile_for_dialect(dialect);
+    let context = tcl_registry::model::context_for_profile(profile);
+    let context =
+        Arc::new(context.with_command_store(registry.facts().snapshot().shared_registry()));
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
-        core_range,
-        registry.facts(),
-        cu,
-        Some(analysis),
-    )
-    .data
+        profile,
+        context,
+        tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
+    );
+    let shell = tcl_compiler::analyser::Analyser::new()
+        .with_resolved_input(input)
+        .source_shell()
+        .analyse(text, profile.name);
+    IRULES_TOKENS
+        .range(text, core_range, None, TokenAnalysis::Analysed(&shell))
+        .data
 }

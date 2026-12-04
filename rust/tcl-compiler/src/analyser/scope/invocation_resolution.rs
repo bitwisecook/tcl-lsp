@@ -19,9 +19,9 @@
 //! The post-walk settlement of each invocation's resolved command: liveness of definitions at the call, reachable call offsets and ensemble targets.
 
 use super::super::state::Analyser;
-use super::super::types::{ClassDef, ProcDef};
 use super::command_namespaces::implicit_command_namespace_path_at;
 use std::collections::{HashMap, HashSet};
+use tcl_binding::declarations::{ClassDef, ProcDef};
 use tcl_lexer::Span;
 
 /// Bundles the field-disjoint borrows [`Analyser::finalise_invocation_resolutions`]'s
@@ -96,7 +96,7 @@ impl<A> KnownPredicateCtx<'_, A> {
     /// visits statements in source order — is always the most recent one.
     ///
     /// Call-site and conditional-body aware the same way
-    /// [`crate::command_binding::SourceInvocationBinding::selected_slot_presence`] is (the W123 pass's answer to the
+    /// [`tcl_binding::command_binding::SourceInvocationBinding::selected_slot_presence`] is (the W123 pass's answer to the
     /// identical question) — a namespaced local candidate must not lose to
     /// the global one just because *some later* deletion exists, when this
     /// specific call runs before it: `proc bar
@@ -167,7 +167,7 @@ impl<A> KnownPredicateCtx<'_, A> {
 /// Record the candidate which the local, position-sensitive command table
 /// selected, including whether it is a navigable proc/class definition.
 fn record_known_winner<A>(
-    inv: &mut crate::signature_scan::types::SignatureCommandInvocation,
+    inv: &mut tcl_binding::signature_scan::types::SignatureCommandInvocation,
     resolved: &str,
     winner: &str,
     known_ctx: &KnownPredicateCtx<'_, A>,
@@ -196,7 +196,7 @@ impl Analyser {
     /// leading-`::` name is already absolute and comes back unchanged.
     ///
     /// Returned strings are intended for matching against
-    /// [`super::super::types::ProcDef::qualified_name`] in references
+    /// [`tcl_binding::declarations::ProcDef::qualified_name`] in references
     /// / document-highlight / rename providers.  The value is
     /// not authoritative for runtime dispatch — it's a
     /// candidate that lets call-site → declaration matching
@@ -272,7 +272,7 @@ impl Analyser {
     /// recursing forever.
     ///
     /// Read by [`Self::finalise_invocation_resolutions`]'s `live_for_call`
-    /// and by [`crate::command_binding::SourceInvocationBinding::selected_slot_presence`] as the "was this call's enclosing
+    /// and by [`tcl_binding::command_binding::SourceInvocationBinding::selected_slot_presence`] as the "was this call's enclosing
     /// definition itself reached before the deletion" escape hatch.
     ///
     /// # A body edge may raise a callee's offset but never lower a base one
@@ -392,7 +392,7 @@ impl Analyser {
             let point = self.head_identities.invocation_at_source("", offset);
             let reference = match invocation.lookup {
                 // The ensemble looks up its selected target, after argv.
-                crate::signature_scan::types::SignatureCommandLookup::EnsembleDispatch {
+                tcl_binding::signature_scan::types::SignatureCommandLookup::EnsembleDispatch {
                     ..
                 } => invocation
                     .resolved_qualified_name
@@ -400,30 +400,30 @@ impl Analyser {
                     .and_then(|target| point.command_reference(target)),
                 // A unanimously consumed name is looked up by this consuming
                 // command's handler, so the receipt is issued at its site.
-                crate::signature_scan::types::SignatureCommandLookup::ConsumedName { .. } => {
+                tcl_binding::signature_scan::types::SignatureCommandLookup::ConsumedName { .. } => {
                     point.command_reference(&invocation.name)
                 }
-                crate::signature_scan::types::SignatureCommandLookup::PossibleConsumedName {
+                tcl_binding::signature_scan::types::SignatureCommandLookup::PossibleConsumedName {
                     ..
                 } => point
                     .lookup_command_word(&invocation.name)
                     .command_reference(&invocation.name),
-                crate::signature_scan::types::SignatureCommandLookup::InvocationHead
+                tcl_binding::signature_scan::types::SignatureCommandLookup::InvocationHead
                     if point.original_receiver_namespace_commands().is_some() =>
                 {
                     completed.as_ref().and_then(|world| {
                         point.original_receiver_command_reference_after_load(world)
                     })
                 }
-                crate::signature_scan::types::SignatureCommandLookup::InvocationHead => {
+                tcl_binding::signature_scan::types::SignatureCommandLookup::InvocationHead => {
                     point.original_evaluated_command_reference().or_else(|| {
                         lexical_advice
                             .then(|| point.evaluated_command_reference())
                             .flatten()
                     })
                 }
-                crate::signature_scan::types::SignatureCommandLookup::EnsembleTarget { .. }
-                | crate::signature_scan::types::SignatureCommandLookup::DeferredReference => None,
+                tcl_binding::signature_scan::types::SignatureCommandLookup::EnsembleTarget { .. }
+                | tcl_binding::signature_scan::types::SignatureCommandLookup::DeferredReference => None,
             };
             let Some(reference) = reference else {
                 invocation.clear_positioned_reference();
@@ -440,7 +440,7 @@ impl Analyser {
     fn retain_ensemble_target_references(&mut self) {
         let mut agreed: std::collections::HashMap<
             String,
-            Option<crate::command_binding::SourceCommandReference>,
+            Option<tcl_binding::command_binding::SourceCommandReference>,
         > = std::collections::HashMap::new();
         for invocation in &self.result.command_invocations {
             if invocation.ensemble_dispatch.is_none() {
@@ -463,14 +463,14 @@ impl Analyser {
                 })
                 .or_insert_with(|| {
                     reference.map(
-                        crate::command_binding::SourceCommandReference::without_invocation_site,
+                        tcl_binding::command_binding::SourceCommandReference::without_invocation_site,
                     )
                 });
         }
         for invocation in &mut self.result.command_invocations {
             if !matches!(
                 invocation.lookup,
-                crate::signature_scan::types::SignatureCommandLookup::EnsembleTarget { .. }
+                tcl_binding::signature_scan::types::SignatureCommandLookup::EnsembleTarget { .. }
             ) {
                 continue;
             }
@@ -517,31 +517,33 @@ impl Analyser {
                 };
                 invocation.original_name_input = binding
                     .original_source_name_key_at_span(invocation.range, config, rules, policy)
-                    .map(crate::signature_scan::scope::SignatureSourceNameInput::OriginalWord);
+                    .map(
+                        tcl_binding::signature_scan::scope::SignatureSourceNameInput::OriginalWord,
+                    );
             }
             if invocation.original_lookup.is_none() {
                 let key = invocation.original_name_input.as_ref().and_then(
-                    crate::signature_scan::scope::SignatureSourceNameInput::original_word_key,
+                    tcl_binding::signature_scan::scope::SignatureSourceNameInput::original_word_key,
                 );
                 // A head is looked up at its own invocation; a unanimously
                 // consumed name operand at its consuming command, after argv.
                 invocation.original_lookup = match invocation.lookup {
-                    crate::signature_scan::types::SignatureCommandLookup::InvocationHead => {
+                    tcl_binding::signature_scan::types::SignatureCommandLookup::InvocationHead => {
                         key.and_then(|key| binding.original_static_command_lookup(key))
                     }
-                    crate::signature_scan::types::SignatureCommandLookup::ConsumedName {
+                    tcl_binding::signature_scan::types::SignatureCommandLookup::ConsumedName {
                         ..
                     } => key.and_then(|key| binding.original_consumed_command_lookup(key)),
-                    crate::signature_scan::types::SignatureCommandLookup::PossibleConsumedName {
+                    tcl_binding::signature_scan::types::SignatureCommandLookup::PossibleConsumedName {
                         ..
                     }
-                    | crate::signature_scan::types::SignatureCommandLookup::EnsembleDispatch {
+                    | tcl_binding::signature_scan::types::SignatureCommandLookup::EnsembleDispatch {
                         ..
                     }
-                    | crate::signature_scan::types::SignatureCommandLookup::EnsembleTarget {
+                    | tcl_binding::signature_scan::types::SignatureCommandLookup::EnsembleTarget {
                         ..
                     }
-                    | crate::signature_scan::types::SignatureCommandLookup::DeferredReference => {
+                    | tcl_binding::signature_scan::types::SignatureCommandLookup::DeferredReference => {
                         None
                     }
                 };
@@ -760,7 +762,7 @@ impl Analyser {
 /// really reaches, so find-references from the declaration misses the site
 /// while go-to-definition finds it.
 fn settle_prebuilt_candidates<A>(
-    inv: &mut crate::signature_scan::types::SignatureCommandInvocation,
+    inv: &mut tcl_binding::signature_scan::types::SignatureCommandInvocation,
     resolved: String,
     known_ctx: &KnownPredicateCtx<'_, A>,
 ) {
@@ -783,14 +785,14 @@ fn settle_prebuilt_candidates<A>(
 /// word of the ensemble invocation; a target word is a list element (or the
 /// head of a prefix element) of the configuring command's option value.
 fn ensemble_word_input(
-    realm: &crate::realm::CommandBindingRealm,
-    invocation: &crate::signature_scan::types::SignatureCommandInvocation,
+    realm: &tcl_binding::realm::CommandBindingRealm,
+    invocation: &tcl_binding::signature_scan::types::SignatureCommandInvocation,
     config: tcl_lexer::LexerConfig,
     rules: tcl_syntax::word_rules::WordValueRules,
     policy: tcl_syntax::naming::NamePolicyProtocol,
-) -> Option<crate::signature_scan::scope::SignatureSourceNameInput> {
-    use crate::signature_scan::scope::SignatureSourceNameInput;
-    use crate::signature_scan::types::SignatureCommandLookup;
+) -> Option<tcl_binding::signature_scan::scope::SignatureSourceNameInput> {
+    use tcl_binding::signature_scan::scope::SignatureSourceNameInput;
+    use tcl_binding::signature_scan::types::SignatureCommandLookup;
     match invocation.lookup {
         SignatureCommandLookup::EnsembleDispatch { invocation_offset } => realm
             .invocation_at_source("", invocation_offset)

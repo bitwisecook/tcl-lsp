@@ -19,7 +19,7 @@
 //! Moved from `tcl-compiler/src/command_binding/substitution_template.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::SourceCommandBindings;
 
 #[test]
 fn native_template_reads_keep_observer_updates_and_partial_parse_effects() {
@@ -180,7 +180,7 @@ fn native_template_flags_and_scalar_values_are_frozen_without_object_proof() {
                 [Some(expected.to_owned())].into(),
                 "{profile}: {source}"
             );
-            let place = tcl_compiler::var_resolve::resolve_literal_place(
+            let place = tcl_binding::var_resolve::resolve_literal_place(
                 "value",
                 &binding.variable_context,
                 false,

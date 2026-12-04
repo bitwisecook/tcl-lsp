@@ -21,12 +21,12 @@
 use super::sink_warnings::{original_scalar_reference_name, static_word_expr_value};
 use super::source_context::TaintSourceContext;
 use super::{TaintColour, TaintLattice, TaintWarning, is_irules_dialect};
-use crate::command_binding::cfg::{BlockId, Function as CfgFunction};
-use crate::command_binding::ir::Statement;
-use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::sccp::cfg_order;
 use crate::ssa::{SsaFunction, ValueKey};
 use std::collections::{HashMap, HashSet};
+use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction};
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::facts::FactView;
 
 // IRULE3101 — setter-constraint violations

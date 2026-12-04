@@ -22,7 +22,7 @@ use super::{range_or_null, snapshot_body_key};
 use crate::ExplorerResult;
 use crate::formatters::{preview, range_dict, stmt_color_class, stmt_kind, stmt_summary};
 use serde_json::{Map, Value, json};
-use tcl_compiler::command_binding::ir::{Module, Script, Statement};
+use tcl_binding::command_binding::ir::{Module, Script, Statement};
 use tcl_lexer::{LexerConfig, LineIndex, TokenType};
 use tcl_source::segment::segment_commands_with_offset_and_config;
 use tcl_syntax::expr::ast::render_expr;
@@ -316,7 +316,7 @@ pub(super) fn serialise_source_map_units(result: &ExplorerResult) -> Value {
         .iter()
         .map(|snap| {
             json!({
-                "name": snap.name, "bodyId": snap.unit.body_id.map(tcl_compiler::command_binding::ir::ProcedureId::ordinal), "bodyKey": snapshot_body_key(result, snap),
+                "name": snap.name, "bodyId": snap.unit.body_id.map(tcl_binding::command_binding::ir::ProcedureId::ordinal), "bodyKey": snapshot_body_key(result, snap),
                 "kind": snap.kind.as_str(),
                 "baseOffset": snap.unit.base_offset,
             })

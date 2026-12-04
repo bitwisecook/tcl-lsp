@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir::Statement;
 use tcl_registry::CommandRegistry;
 
 use crate::body_identity::fixture_id;
@@ -93,7 +93,7 @@ fn folded_eval_keeps_a_separate_executable_compilation_boundary() {
                     return true;
                 }
                 statement.tokens().is_some_and(|tokens| {
-                    tcl_compiler::registry_invocation::advisory_value_assignments(
+                    tcl_binding::registry_invocation::advisory_value_assignments(
                         registry.facts(),
                         tokens,
                     )

@@ -23,8 +23,10 @@ use super::command_traits::{
 };
 use super::{Aliases, ScanCtx, TraitScanEnv, infer_param_traits_with_caller_frame};
 use crate::cfg_builder::frame_effects::DirectCallerEffects;
-use crate::registry_invocation::{ConditionalParameterSourceInvocation, InvocationBodyAssistance};
 use std::collections::{HashMap, HashSet};
+use tcl_binding::registry_invocation::{
+    ConditionalParameterSourceInvocation, InvocationBodyAssistance,
+};
 use tcl_registry::arg_role::ArgRole;
 
 /// Parameters whose value names a variable in the immediate caller's frame.

@@ -15,7 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use tcl_compiler::var_resolve::*;
+use tcl_binding::var_resolve::*;
 use tcl_names::place;
 use tcl_names::place::CellOwner;
 use tcl_names::place::Index;
@@ -851,7 +851,7 @@ fn unknown_element_destruction_keeps_root_but_not_element_existence() {
 
 #[test]
 fn worker_overlap_preserves_unknown_selection_and_initialisation_epochs() {
-    use tcl_compiler::var_resolve::{ResolveContext, resolve_literal_place};
+    use tcl_binding::var_resolve::{ResolveContext, resolve_literal_place};
     use tcl_names::place::overlap;
     use tcl_registry::f5::WorkerExecution;
     crate::install_surfaces();

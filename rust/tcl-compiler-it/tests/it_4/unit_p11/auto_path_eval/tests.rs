@@ -16,8 +16,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use std::collections::HashMap;
-use tcl_compiler::analyser::types::AutoPathEntry;
-use tcl_compiler::analyser::types::AutoPathForm;
+use tcl_binding::declarations::AutoPathEntry;
+use tcl_binding::declarations::AutoPathForm;
 use tcl_compiler::auto_path_eval::*;
 
 // Absolute `info_script` keeps the fold rooted; a rootless fold result

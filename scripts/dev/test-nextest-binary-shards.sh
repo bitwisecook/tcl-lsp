@@ -243,11 +243,11 @@ sys.modules[spec.name] = verifier
 spec.loader.exec_module(verifier)
 root = pathlib.Path(sys.argv[2])
 repository = pathlib.Path(sys.argv[3])
-directive = "@dedicated\ttcl-lsp-core-it::conformance\ttest\ttcl-lsp-core-it\tconformance\t.github/workflows/command-definitions.yml\tscripts/dev/run-conformance.sh\tconformance\n"
+directive = "@dedicated\ttcl-lsp-it::conformance\ttest\ttcl-lsp-it\tconformance\t.github/workflows/command-definitions.yml\tscripts/dev/run-conformance.sh\tconformance\n"
 original = root.joinpath("manifest.tsv").read_text()
 runner_manifest = original.replace("@exclude\tskip\n", "@exclude\tskip\n" + directive)
 root.joinpath("manifest-dedicated-runner.tsv").write_text(runner_manifest)
-manifest = runner_manifest + "1\ttcl-lsp-core\tlib\ttcl-lsp-core\ttcl_lsp_core\n" + "1\ttcl-lsp-core-it\tlib\ttcl-lsp-core-it\ttcl_lsp_core_it\n"
+manifest = runner_manifest + "1\ttcl-lsp-core\tlib\ttcl-lsp-core\ttcl_lsp_core\n" + "1\ttcl-lsp-it\tlib\ttcl-lsp-it\ttcl_lsp_it\n"
 manifest_path = root / "manifest-dedicated.tsv"
 manifest_path.write_text(manifest)
 metadata = json.loads(root.joinpath("metadata.json").read_text())
@@ -259,21 +259,21 @@ metadata["packages"].append({
     ],
 })
 metadata["packages"].append({
-    "id": "path+file:///tcl-lsp-core-it#0.1.0",
-    "name": "tcl-lsp-core-it",
+    "id": "path+file:///tcl-lsp-it#0.1.0",
+    "name": "tcl-lsp-it",
     "targets": [
-        {"name": "tcl_lsp_core_it", "kind": ["lib"], "test": True},
+        {"name": "tcl_lsp_it", "kind": ["lib"], "test": True},
         {"name": "conformance", "kind": ["test"], "test": True},
     ],
 })
 metadata["workspace_members"].append("path+file:///tcl-lsp-core#0.1.0")
-metadata["workspace_members"].append("path+file:///tcl-lsp-core-it#0.1.0")
+metadata["workspace_members"].append("path+file:///tcl-lsp-it#0.1.0")
 metadata_path = root / "metadata-dedicated.json"
 metadata_path.write_text(json.dumps(metadata))
 listings = []
 for index, name in enumerate(["one.json", "two.json"], 1):
     document = json.loads(root.joinpath(name).read_text())
-    for package in ("tcl-lsp-core", "tcl-lsp-core-it"):
+    for package in ("tcl-lsp-core", "tcl-lsp-it"):
         suite = copy.deepcopy(document["rust-suites"]["core"])
         suite.update({"package-name": package, "binary-id": package, "binary-name": package.replace("-", "_")})
         suite["testcases"]["unit_case"]["filter-match"]["status"] = "matches" if index == 1 else "mismatch"
@@ -295,10 +295,10 @@ def fails(action, reason):
 # Ownership must be total and disjoint, and metadata remains authoritative.
 for text, reason in [
     (manifest.replace(directive, ""), "missing (1)"),
-    (manifest + "2\ttcl-lsp-core-it::conformance\ttest\ttcl-lsp-core-it\tconformance\n", "both shard and dedicated"),
+    (manifest + "2\ttcl-lsp-it::conformance\ttest\ttcl-lsp-it\tconformance\n", "both shard and dedicated"),
     (manifest.replace(directive, directive + directive), "duplicate dedicated"),
     (manifest.replace("@dedicated", "@unknown"), "unknown directive"),
-    (manifest.replace("\ttcl-lsp-core-it::conformance\ttest\ttcl-lsp-core-it\tconformance", "\ttcl-lsp-core-it::absent\ttest\ttcl-lsp-core-it\tabsent"), "declared cargo test target"),
+    (manifest.replace("\ttcl-lsp-it::conformance\ttest\ttcl-lsp-it\tconformance", "\ttcl-lsp-it::absent\ttest\ttcl-lsp-it\tabsent"), "declared cargo test target"),
 ]:
     bad = root / "bad-dedicated.tsv"
     bad.write_text(text)
@@ -307,8 +307,8 @@ for text, reason in [
 # Even an unselected dedicated suite cannot hide inside an ordinary listing.
 document = json.loads(listings[1].read_text())
 suite = copy.deepcopy(document["rust-suites"]["tcl-lsp-core"])
-suite.update({"package-name": "tcl-lsp-core-it", "binary-id": "tcl-lsp-core-it::conformance", "binary-name": "conformance", "kind": "test"})
-document["rust-suites"]["tcl-lsp-core-it::conformance"] = suite
+suite.update({"package-name": "tcl-lsp-it", "binary-id": "tcl-lsp-it::conformance", "binary-name": "conformance", "kind": "test"})
+document["rust-suites"]["tcl-lsp-it::conformance"] = suite
 document["test-count"] += len(suite["testcases"])
 bad_listing = root / "dedicated-selected.json"
 bad_listing.write_text(json.dumps(document))
@@ -398,6 +398,17 @@ grep -Fxq -- '(package(=core) & binary(=core)) | (package(=cli) & binary(=runner
     "$tmp_dir/shard-one.args"
 grep -Fxq -- '(package(=integration) & binary(=integration)) | (package(=integration) & binary(=smoke))' \
     "$tmp_dir/shard-two.args"
+
+# A filtered-out CLI integration harness must still be built where its owner is
+# another shard, so Cargo sees the package's test-only dependency being used.
+CARGO_ARGS_FILE="$tmp_dir/real-shard-one.args" \
+    PATH="$tmp_dir/bin:$PATH" \
+    "$BINARY_SHARD" list 1/5 --message-format json
+grep -Fxq -- nested_loop_exits "$tmp_dir/real-shard-one.args"
+if grep -Fq -- 'binary(=nested_loop_exits)' "$tmp_dir/real-shard-one.args"; then
+    echo "CLI witness harness must execute only on its assigned shard" >&2
+    exit 1
+fi
 if grep -Fq -- '--partition' "$tmp_dir/shard-one.args" "$tmp_dir/shard-two.args"; then
     echo "binary-aware runner must not add a hash partition" >&2
     exit 1

@@ -18,16 +18,13 @@
 
 //! Typed statements over the lattice: calls, `incr`, `expr`, loop headers, `catch` ends and embedded substitutions.
 
-use super::argument_words::{
-    OperandSource, amount_word, call_arguments, typed_node_commands, view_of, word_of,
-};
+use super::argument_words::{OperandSource, amount_word, call_arguments, typed_node_commands};
 use super::lattice_inputs::Words;
 use super::{
     ArgWord, CatchEndRecord, DefAnswer, ExistenceStep, Lattice, LatticeDriver, LatticeInputs,
     named_defs, widened,
 };
 use crate::codegen_helpers::split_list_values;
-use crate::command_binding::ir::{CommandTokens, Statement};
 use crate::expr_ast::ExprNode;
 use crate::sccp::{
     DefValues, RaisedDefs, extract_foreach_elements, resolve_foreach_list_via_lattice,
@@ -35,6 +32,8 @@ use crate::sccp::{
 use crate::ssa::{SsaFunction, SsaStatement, Symbol, ValueKey, Version};
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
+use tcl_binding::command_binding::ir::{CommandTokens, Statement};
+use tcl_binding::command_binding::source_word_plans::{view_of, word_of};
 use tcl_lexer::LexerConfig;
 use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::value_transfer::{
@@ -50,7 +49,7 @@ mod plans_and_selections;
 
 impl LatticeDriver<'_> {
     /// Hand the driver the function's flattened `catch` regions.
-    pub(crate) fn catch_ends(&self, cfg: &crate::command_binding::cfg::Function) {
+    pub(crate) fn catch_ends(&self, cfg: &tcl_binding::command_binding::cfg::Function) {
         *self.catch_ends.borrow_mut() = cfg
             .catch_ends
             .iter()
@@ -79,7 +78,7 @@ impl LatticeDriver<'_> {
         (block, index): (&crate::ssa::SsaBlock, usize),
         values: &HashMap<ValueKey, LatticeValue, S>,
         ssa: &SsaFunction,
-        exit_of: impl FnOnce(crate::command_binding::cfg::BlockId) -> Option<Vec<Existence>>,
+        exit_of: impl FnOnce(tcl_binding::command_binding::cfg::BlockId) -> Option<Vec<Existence>>,
     ) -> Option<DefValues> {
         if index != 0 {
             return None;

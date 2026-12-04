@@ -20,9 +20,9 @@
 mod tests {
     use std::sync::Arc;
 
+    use tcl_binding::registry_invocation::source_structure::OriginalRegistryWords;
     use tcl_compiler::analyser::Analyser;
     use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
-    use tcl_compiler::registry_invocation::source_structure::OriginalRegistryWords;
     use tcl_irules::*;
     use tcl_lexer::{LexerConfig, SourceImage};
     use tcl_model::input::ResolvedAnalysisInput;
@@ -88,7 +88,7 @@ mod tests {
             .iter()
             .find(|command| command.words().command() == "pool")
             .expect("conditional source schema remains separate from loader admission");
-        let tcl_compiler::registry_invocation::source_structure::OriginalRegistrySource::Vendor(
+        let tcl_binding::registry_invocation::source_structure::OriginalRegistrySource::Vendor(
             metadata,
         ) = pool.words().source()
         else {
@@ -241,7 +241,7 @@ mod tests {
             );
             let bodies = declaration.source_script_bodies_for(
                 &context,
-                tcl_compiler::registry_invocation::OriginalSourceScriptPurpose::PotentialEvaluation,
+                tcl_binding::registry_invocation::OriginalSourceScriptPurpose::PotentialEvaluation,
             );
             assert_eq!(
                 bodies.len(),

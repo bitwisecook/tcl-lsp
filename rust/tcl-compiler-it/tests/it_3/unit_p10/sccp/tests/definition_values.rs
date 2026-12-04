@@ -19,7 +19,7 @@
 //! The value one definition takes: constants, expressions and fused expressions, route explanations and variable references.
 
 use super::*;
-use tcl_compiler::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir::Statement;
 use tcl_values::expr::FoldPolicy;
 
 #[test]

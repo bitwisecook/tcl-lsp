@@ -20,7 +20,7 @@
 //! Only inspected factory compiler hooks are stamped; private dependencies
 //! remain exact installed lookup prerequisites, not execution permissions.
 
-use tcl_compiler::command_binding::{TrustedCommandLookup, TrustedPackageLoader};
+use tcl_binding::command_binding::{TrustedCommandLookup, TrustedPackageLoader};
 use tcl_runtime_api::native_compilation::NativeCompilerHookPresence;
 
 const COMMANDS: &[&str] = &[

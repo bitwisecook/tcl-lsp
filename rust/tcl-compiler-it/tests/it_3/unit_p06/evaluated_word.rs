@@ -20,7 +20,7 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::sync::Arc;
-use tcl_compiler::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::SourceCommandBindings;
 
 #[test]
 fn quoted_expression_prepares_the_frozen_components() {
@@ -65,7 +65,7 @@ fn later_template_substitution_cannot_change_an_earlier_component() {
 
 #[test]
 fn script_admission_realm_depends_on_operand_evaluation_not_source_mapping() {
-    use tcl_compiler::command_binding::SourceAnalysisOptions;
+    use tcl_binding::command_binding::SourceAnalysisOptions;
     use tcl_dialect::model::InvocationRealm;
     use tcl_names::command::CommandAllocationSite;
     crate::install_surfaces();
@@ -93,7 +93,7 @@ fn script_admission_realm_depends_on_operand_evaluation_not_source_mapping() {
                     .map(tcl_native_model::InvocationDialect::of_profile),
                 native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
                     mode: tcl_registry::native_compilation::NativeCompilationMode::Direct,
-                    ..tcl_compiler::environment_ingress::authoring_native_compilation()
+                    ..tcl_model::environment_ingress::authoring_native_compilation()
                 },
                 ..SourceAnalysisOptions::default()
             },
@@ -208,12 +208,12 @@ fn original_text_evaluation_matches_exact_native_source_controls() {
                 &source,
                 config,
                 registry.facts(),
-                tcl_compiler::command_binding::SourceAnalysisOptions {
+                tcl_binding::command_binding::SourceAnalysisOptions {
                     invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(
                         registry.profile().unwrap(),
                     )),
                     native_compilation:
-                        tcl_compiler::environment_ingress::authoring_native_compilation(),
+                        tcl_model::environment_ingress::authoring_native_compilation(),
                     ..Default::default()
                 },
             );

@@ -20,8 +20,8 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::sync::Arc;
-use tcl_compiler::command_binding::ir::CommandBindingSites;
-use tcl_compiler::command_binding::*;
+use tcl_binding::command_binding::ir::CommandBindingSites;
+use tcl_binding::command_binding::*;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::compilation_unit::UnitBuildOptions;
 use tcl_names::command::BindingKind;
@@ -30,7 +30,7 @@ use tcl_names::command::BindingKind;
 //
 //
 
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_names::namespace::SourceNamespaceKey;
 
 fn native_fixture(
@@ -48,7 +48,7 @@ fn native_fixture(
     let entry = SourceAnalysisEntry {
         native_entry: Some(Arc::new(captured)),
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-        native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+        native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
         ..Default::default()
     };
     let unit = CompilationUnit::build_with_context_registry(
@@ -88,7 +88,7 @@ fn original_cfg_binding_replay_keeps_native_move_and_delete_horizons() {
                 )
                 .and_then(|tokens| tokens.source_binding())
                 .and_then(
-                    tcl_compiler::command_binding::SourceInvocationBinding::evaluated_command_word,
+                    tcl_binding::command_binding::SourceInvocationBinding::evaluated_command_word,
                 ) == Some(head)
             })
             .nth(occurrence)

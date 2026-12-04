@@ -20,18 +20,22 @@
 
 use std::path::{Path, PathBuf};
 
-use tcl_lsp_core::{diagnostic_policy as core_policy, diagnostic_report as core_report};
+use tcl_ide_diagnostics::{diagnostic_policy as core_policy, diagnostic_report as core_report};
+use tcl_ide_f5::diagnostics::{
+    IappImplementationReferences, apl_presentation_findings, bigip_config_findings,
+    iapp_implementation_references,
+};
 use tower_lsp_server::ls_types::Uri;
 
 use super::delivery::DeliveryCtx;
 use super::report::lifted_report;
 use super::{F5ModelDocument, LiftInputs};
-use crate::configuration::PolicyLayers;
 use crate::current_diagnostics::DiagnosticUnavailable;
 use crate::dialects::IAPPS_DIALECT;
 use crate::documents::DocumentStore;
 use crate::uri_norm::DocumentPath;
 use crate::{Backend, vfs};
+use tcl_lsp_diagnostics::policy_layers::PolicyLayers;
 
 /// F5 dialect dispatch: BIG-IP config and iApp APL presentation documents are
 /// not Tcl source — they have model-level validators (`BIGIP6001`-`6011`,
@@ -156,73 +160,6 @@ pub(in super::super) fn f5_model_report(
     )
 }
 
-/// Default BIG-IP partition assumed when a config carries no explicit
-/// one.
-const BIGIP_DEFAULT_PARTITION: &str = "Common";
-
-/// The BIG-IP config / iApp model validators' output as findings. A
-/// [`tcl_bigip::validator::ConfigDiagnostic`] carries an **inclusive** end
-/// offset; the conversion makes it exclusive, as every other producer's is.
-/// A spelling the catalogue lacks is a conversion failure and is dropped.
-pub(in super::super) fn model_findings(
-    diagnostics: &[tcl_bigip::validator::ConfigDiagnostic],
-) -> Vec<core_policy::Finding> {
-    diagnostics
-        .iter()
-        .filter_map(|d| core_policy::Finding::try_from(d).ok())
-        .collect()
-}
-
-/// BIG-IP config findings (`BIGIP6001`–
-/// `BIGIP6012`).  BIG-IP `.conf` text is not Tcl source — it has its own
-/// model-level validator
-/// ([`tcl_bigip::validator::validate_bigip_source`]). A conversion; the
-/// policy step decides what shows.
-pub(in super::super) fn bigip_config_findings(text: &str) -> Vec<core_policy::Finding> {
-    model_findings(&tcl_bigip::validator::validate_bigip_source(
-        text,
-        BIGIP_DEFAULT_PARTITION,
-    ))
-}
-
-/// Complete signed data-group findings with typed workspace configuration keys.
-pub(in super::super) fn refine_signed_data_group_diagnostics<'a>(
-    diagnostics: &mut [tcl_compiler::analyser::Diagnostic],
-    configuration_texts: impl Iterator<Item = &'a str>,
-) {
-    use std::fmt::Write as _;
-    let configs: Vec<_> = configuration_texts
-        .map(|text| {
-            tcl_bigip::parser::driver::parse_bigip_conf(
-                &tcl_lexer::normalise_lone_cr(text),
-                BIGIP_DEFAULT_PARTITION,
-            )
-        })
-        .collect();
-    if configs.is_empty() {
-        return;
-    }
-    let groups = tcl_bigip::model::DataGroupKeys::from_configs(&configs);
-    for diagnostic in diagnostics {
-        let Some(comparison) = &diagnostic.evidence.signed_data_group_comparison else {
-            continue;
-        };
-        let Some(key) = groups.unsigned_key_in(
-            &comparison.group,
-            "",
-            BIGIP_DEFAULT_PARTITION,
-            &comparison.unsigned_keys,
-        ) else {
-            continue;
-        };
-        diagnostic.severity = tcl_compiler::analyser::Severity::Warning;
-        let _ = write!(
-            diagnostic.message,
-            " Configured key {key} is outside the item's signed range."
-        );
-    }
-}
-
 impl Backend {
     /// Refresh push reports when an admitted BIG-IP buffer changes the keys
     /// available to iRules in the same workspace configuration scope.
@@ -232,11 +169,14 @@ impl Backend {
         };
         let folders = self.workspace_folder_urls().await;
         let peers = self
+            .session
             .documents
             .lock("refresh_data_group_diagnostics")
             .await
             .iter()
-            .filter(|(_, state)| tcl_lsp_core::profile_for_dialect(&state.dialect).is_irules())
+            .filter(|(_, state)| {
+                tcl_registry::model::ingress::profile_for_dialect(&state.dialect).is_irules()
+            })
             .filter(|(candidate, _)| {
                 data_group_workspace_root(&folders, candidate)
                     .is_some_and(|root| path.starts_with(root))
@@ -254,24 +194,6 @@ pub(super) fn data_group_workspace_root(folders: &[Uri], uri: &Uri) -> Option<Pa
         .max_by_key(|folder| folder.as_str().len())
         .and_then(DocumentPath::document_path)
         .map(std::borrow::Cow::into_owned)
-}
-
-/// iApp APL presentation diagnostics
-/// (`IAPP7001`–`IAPP7003`).  Parses the APL presentation, optionally
-/// cross-checks it against the sibling implementation's
-/// `$::section__field` references, and lifts the validator output.  The
-/// validator is gated on the `f5-iapps` dialect (we only reach here for
-/// APL sources, so the gate is always satisfied — see [`is_apl_source`]).
-pub(in super::super) fn apl_presentation_findings(
-    text: &str,
-    impl_var_refs: Option<&[tcl_bigip::apl::IappVarRef]>,
-) -> Vec<core_policy::Finding> {
-    let model = tcl_bigip::apl::parse_apl(text);
-    model_findings(&tcl_bigip::apl::validate_iapp_presentation(
-        &model,
-        impl_var_refs,
-        tcl_lsp_core::profile_for_dialect(IAPPS_DIALECT),
-    ))
 }
 
 /// Whether `uri` (with its editor `language_id`) is an iApp APL
@@ -302,27 +224,17 @@ pub(in super::super) fn is_apl_source(uri: &Uri, language_id: &str) -> bool {
 /// reflected), then falls back to reading a sibling from disk.  The sibling
 /// is named `implementation` or carries a `.iapp` / `.iappimpl` / `.impl`
 /// extension.
-async fn configured_iapp_source_references(
-    source: String,
-) -> Option<tcl_bigip::apl::IappSourceReferences> {
-    crate::rt::spawn_blocking(move || {
-        let environment = tcl_registry::model::ingress::resolve_environment(IAPPS_DIALECT);
-        tcl_bigip::apl::extract_iapp_var_refs_with_context(
-            &source,
-            environment.analyser_profile(),
-            environment.default_context_registry(),
-            tcl_lexer::LexerConfig::from_grammar(environment.grammar()),
-        )
-    })
-    .await
-    .ok()
+async fn configured_iapp_source_references(source: String) -> Option<IappImplementationReferences> {
+    crate::rt::spawn_blocking(move || iapp_implementation_references(&source, IAPPS_DIALECT))
+        .await
+        .ok()
 }
 
 async fn find_sibling_impl_vars(
     uri: &Uri,
     documents: &DocumentStore,
     store: &dyn vfs::SourceStore,
-) -> Option<tcl_bigip::apl::IappSourceReferences> {
+) -> Option<IappImplementationReferences> {
     let path = uri.document_path()?;
     let dir = path.parent()?.to_path_buf();
     let is_impl_name = |p: &Path| {
@@ -415,9 +327,8 @@ pub(in super::super) async fn f5_dialect_diagnostics(
         let diags = crate::rt::spawn_blocking(move || {
             apl_presentation_findings(
                 &t,
-                impl_refs
-                    .as_ref()
-                    .and_then(tcl_bigip::apl::IappSourceReferences::complete_references),
+                impl_refs.as_ref(),
+                tcl_registry::model::ingress::profile_for_dialect(IAPPS_DIALECT),
             )
         })
         .await

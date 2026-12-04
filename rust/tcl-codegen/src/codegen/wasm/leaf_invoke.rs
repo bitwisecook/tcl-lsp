@@ -497,7 +497,7 @@ fn plan_variable(
 
 /// The structured words of a `[…]` command substitution.
 ///
-/// [`tcl_compiler::word_subst::nested_command_words`] owns the recovery: the word
+/// [`tcl_binding::word_subst::nested_command_words`] owns the recovery: the word
 /// snapshot keeps a command substitution as one opaque spelling, and running
 /// the canonical segmenter over its recorded lexical extent is what turns it
 /// back into the words this tier plans — the same words the analysis tier
@@ -507,13 +507,13 @@ fn nested_words(
     source: &SourceSite,
     config: tcl_lexer::LexerConfig,
 ) -> Result<Vec<WordExpr>, WasmLeafInvokeDecline> {
-    tcl_compiler::word_subst::nested_command_words(spelling, source, config)
+    tcl_binding::word_subst::nested_command_words(spelling, source, config)
         .map(|tokens| tokens.word_exprs)
         .map_err(|decline| match decline {
-            tcl_compiler::word_subst::NestedWordsDecline::Unmodelled => {
+            tcl_binding::word_subst::NestedWordsDecline::Unmodelled => {
                 WasmLeafInvokeDecline::UnmodelledCommandSubstitution
             }
-            tcl_compiler::word_subst::NestedWordsDecline::NoWords => {
+            tcl_binding::word_subst::NestedWordsDecline::NoWords => {
                 WasmLeafInvokeDecline::MissingCommandHead
             }
         })
@@ -522,7 +522,7 @@ fn nested_words(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use tcl_compiler::command_binding::ir::CommandTokens;
+    use tcl_binding::command_binding::ir::CommandTokens;
     use tcl_source::segment::segment_commands;
 
     /// The structured words of the first command in `source`.

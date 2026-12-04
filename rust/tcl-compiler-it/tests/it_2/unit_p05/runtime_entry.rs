@@ -18,9 +18,9 @@
 
 use tcl_names::command::BindingKind;
 
-use tcl_compiler::command_binding::SourceAnalysisOptions;
-use tcl_compiler::command_binding::SourceCommandBindings;
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::SourceAnalysisOptions;
+use tcl_binding::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::native_compilation::NativeCompilationContext;
 use tcl_registry::native_compilation::NativeCompilationFrame;
 use tcl_registry::native_compilation::NativeCompilationMode;
@@ -189,7 +189,7 @@ fn imported_entry(mut snapshot: NativeCompilationEntry) -> NativeCompilationEntr
 
 #[test]
 fn namespace_unknown_handler_does_not_taint_known_native_compiler_lookup() {
-    use tcl_compiler::command_binding::SourceCommandSlotPresence as Presence;
+    use tcl_binding::command_binding::SourceCommandSlotPresence as Presence;
     use tcl_registry::native_compilation::NativeCompilationSelection as Selection;
     crate::install_surfaces();
     let mut snapshot = entry(NativeCommandImplementation::Registry {
@@ -231,7 +231,7 @@ fn namespace_unknown_handler_does_not_taint_known_native_compiler_lookup() {
         assert!(missing.unknown);
         assert_eq!(
             missing.targets,
-            [] as [tcl_compiler::command_binding::SourceCommandTarget; 0]
+            [] as [tcl_binding::command_binding::SourceCommandTarget; 0]
         );
     }
     snapshot.commands[0].compiler_hook =
@@ -637,14 +637,14 @@ fn assert_observed_compiler_plan(
     );
     assert!(next.variable_context.dynamic_traces, "{version:?}");
     let segments = tcl_source::segment::segment_commands(source);
-    let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
+    let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(source),
         tcl_lexer::LexerConfig::default(),
         &segments[1],
     );
     analysis.stamp_original_tokens(&mut tokens);
     let dialect = tcl_native_model::InvocationDialect::for_version(version);
-    let plan = tcl_compiler::registry_invocation::native_operation_selection_plan(
+    let plan = tcl_binding::registry_invocation::native_operation_selection_plan(
         &tokens,
         dialect.lexer_grammar.escapes,
         dialect.word_values,
@@ -658,7 +658,7 @@ fn assert_observed_compiler_plan(
     );
     if version != tcl_dialect::TclVersion::V8_4 {
         assert!(
-            tcl_compiler::registry_invocation::proved_native_inline_operation(&tokens).is_none()
+            tcl_binding::registry_invocation::proved_native_inline_operation(&tokens).is_none()
         );
         assert!(next.proved_execution_target().is_none());
     }
@@ -771,7 +771,7 @@ fn nested_noop_keeps_the_actual_header_selected_before_argument_replacement() {
     );
     // The original parent carrier must retain this exact nested operation.
     let segments = tcl_source::segment::segment_commands(source);
-    let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
+    let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(source),
         tcl_lexer::LexerConfig::default(),
         &segments[0],
@@ -800,7 +800,7 @@ fn traced_noop_closes_generic_compilation_but_keeps_execution_unknown() {
     assert!(!analysis.native_compilation_provider_required_at(0));
     assert_eq!(
         binding.compiled_candidates,
-        [] as [tcl_compiler::command_binding::SourceCompiledInvocationProof; 0]
+        [] as [tcl_binding::command_binding::SourceCompiledInvocationProof; 0]
     );
     assert!(binding.may_use_live_dispatch);
     assert!(binding.unknown);
@@ -818,7 +818,7 @@ fn opaque_runtime_hook_absence_closes_only_generic_compilation() {
     let proof = generic.invocation_at_source("set", 0);
     assert_eq!(
         proof.compiled_candidates,
-        [] as [tcl_compiler::command_binding::SourceCompiledInvocationProof; 0]
+        [] as [tcl_binding::command_binding::SourceCompiledInvocationProof; 0]
     );
     assert!(
         proof
@@ -869,7 +869,7 @@ fn foreign_alias_hook_absence_retains_only_the_actual_wrapper() {
     assert!(!target.registry_backed);
     assert_eq!(
         target.prepended,
-        [] as [tcl_compiler::registry_invocation::EffectiveInvocationWord; 0]
+        [] as [tcl_binding::registry_invocation::EffectiveInvocationWord; 0]
     );
     assert_eq!(target.kind, BindingKind::Command);
     assert_eq!(
@@ -946,7 +946,7 @@ fn live_custom_slot_never_acquires_fresh_stock_identity() {
     let proof = analysis.invocation_at_source("set", 0);
     assert_eq!(
         proof.compiled_candidates,
-        [] as [tcl_compiler::command_binding::SourceCompiledInvocationProof; 0]
+        [] as [tcl_binding::command_binding::SourceCompiledInvocationProof; 0]
     );
     assert!(
         proof
@@ -1004,7 +1004,7 @@ fn runtime_no_hook_and_command_observers_block_native_selection() {
     }));
     assert_eq!(
         without.invocation_at_source("set", 0).compiled_candidates,
-        [] as [tcl_compiler::command_binding::SourceCompiledInvocationProof; 0]
+        [] as [tcl_binding::command_binding::SourceCompiledInvocationProof; 0]
     );
     let mut traced = entry(NativeCommandImplementation::Registry {
         identity: "::set".to_owned(),
@@ -1014,7 +1014,7 @@ fn runtime_no_hook_and_command_observers_block_native_selection() {
     let proof = analyse(&traced).invocation_at_source("set", 0);
     assert_eq!(
         proof.compiled_candidates,
-        [] as [tcl_compiler::command_binding::SourceCompiledInvocationProof; 0]
+        [] as [tcl_binding::command_binding::SourceCompiledInvocationProof; 0]
     );
     assert!(proof.proved_execution_target().is_none());
 }
@@ -1027,7 +1027,7 @@ fn live_missing_rows_do_not_fall_back_to_catalogue_bindings() {
     let proof = analyse(&entry).invocation_at_source("set", 0);
     assert_eq!(
         proof.targets,
-        [] as [tcl_compiler::command_binding::SourceCommandTarget; 0]
+        [] as [tcl_binding::command_binding::SourceCommandTarget; 0]
     );
     assert!(proof.may_be_absent);
 }
@@ -1310,7 +1310,7 @@ fn actual_disabled_inline_compilation_keeps_generic_unknown_handler() {
     assert!(binding.may_use_live_dispatch);
     assert_eq!(
         binding.compiled_candidates,
-        [] as [tcl_compiler::command_binding::SourceCompiledInvocationProof; 0]
+        [] as [tcl_binding::command_binding::SourceCompiledInvocationProof; 0]
     );
     assert_eq!(
         binding.native_compilation_admission_selection(),
@@ -1351,17 +1351,13 @@ fn mapped_alias_compiler_captures_the_wrapper_name_and_keeps_its_prefix() {
     assert_eq!(target.command, "::target");
     assert_eq!(
         target.prepended,
-        [
-            tcl_compiler::registry_invocation::EffectiveInvocationWord::Literal(
-                "PREFIX".to_owned()
-            )
-        ]
+        [tcl_binding::registry_invocation::EffectiveInvocationWord::Literal("PREFIX".to_owned())]
     );
 }
 
 #[test]
 fn native_colon_context_lookup_does_not_publish_a_global_source_alias() {
-    use tcl_compiler::command_binding::SourceCommandSlotPresence as Presence;
+    use tcl_binding::command_binding::SourceCommandSlotPresence as Presence;
     use tcl_core_types::{ByteNamespacePath, NativeByteCommandSlot};
     use tcl_runtime_api::native_compilation::NativeCompilerHookPresence;
     crate::install_surfaces();
@@ -1444,7 +1440,7 @@ fn original_captured_named_admission_preserves_source_and_unknown_axes() {
     ] {
         let analysis = analyse_mapped_ensemble_source(&snapshot, version, source);
         let segments = tcl_source::segment::segment_commands(source);
-        let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
+        let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
             &tcl_lexer::SourceMap::new(source),
             tcl_lexer::LexerConfig::default(),
             &segments[0],

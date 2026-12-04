@@ -21,10 +21,10 @@
 use super::W308DiagnosticSite;
 use crate::analyser::state::Analyser;
 use crate::analyser::types::Severity;
-use crate::command_binding::SourceOriginLexical;
-use crate::command_binding::ir_facts::CommandTokensBinding;
 use rustc_hash::FxHashSet;
 use std::collections::HashSet;
+use tcl_binding::command_binding::SourceOriginLexical;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_core_types::{BodyFrameId, DiagCode};
 
 impl Analyser {
@@ -33,7 +33,7 @@ impl Analyser {
     /// MRO dispatch, normal completion or physical returned-value proof.
     pub(super) fn oo_self_method_returns_literal(
         &self,
-        tokens: &crate::command_binding::ir::CommandTokens,
+        tokens: &tcl_binding::command_binding::ir::CommandTokens,
     ) -> bool {
         self.oo_selected_method_body(tokens)
             .is_some_and(|body| self.oo_original_literal_return_body(&body))
@@ -41,16 +41,17 @@ impl Analyser {
 
     fn oo_selected_method_body(
         &self,
-        tokens: &crate::command_binding::ir::CommandTokens,
+        tokens: &tcl_binding::command_binding::ir::CommandTokens,
     ) -> Option<tcl_lexer::NativeWord> {
         let input = self.result.resolved_input.as_ref()?;
         let config = self.file_lexer_config();
         let binding = tokens.source_binding()?;
         let context = input.context_registry();
-        let metadata = crate::registry_invocation::InvocationMetadataContext::for_analysis_input(
-            context.commands().facts(),
-            input,
-        )?;
+        let metadata =
+            tcl_binding::registry_invocation::InvocationMetadataContext::for_analysis_input(
+                context.commands().facts(),
+                input,
+            )?;
         let purpose =
             binding.original_source_advice_purpose(tokens, metadata, context.commands().facts())?;
         let site = binding.invocation_site()?;
@@ -61,7 +62,7 @@ impl Analyser {
         if selector.group().expand {
             return None;
         }
-        if purpose == crate::command_binding::OriginalInvocationSourcePurpose::Logical {
+        if purpose == tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical {
             let request = self
                 .result
                 .logical_source_self_selector_at(&self.source, selector.span().start())?;
@@ -117,7 +118,7 @@ impl Analyser {
         if plan.fatal_tail.is_some() || command.words.len() != 2 {
             return None;
         }
-        let words = crate::registry_invocation::source_structure::source_registry_words_at(
+        let words = tcl_binding::registry_invocation::source_structure::source_registry_words_at(
             &self.source,
             &self.result,
             command.words.first()?.span().start(),
@@ -130,9 +131,7 @@ impl Analyser {
                     )
             }) != Some(true)
             || words.origins().get(1)
-                != Some(&crate::registry_invocation::InvocationWordOrigin::Written(
-                    1,
-                ))
+                != Some(&tcl_binding::registry_invocation::InvocationWordOrigin::Written(1))
             || words.original_argument_word(0) != command.words.get(1)
         {
             return None;
@@ -148,7 +147,7 @@ impl Analyser {
     pub(super) fn w308_for_object_var(
         &self,
         site: &crate::analyser::state::VarCommandSite,
-        instance: &crate::command_binding::SourceObjectInstanceProof,
+        instance: &tcl_binding::command_binding::SourceObjectInstanceProof,
         hierarchy: Option<&super::super::class_hierarchy::ClassHierarchy>,
     ) -> Option<super::super::types::Diagnostic> {
         let class = &instance.class_target().command;
@@ -470,7 +469,7 @@ impl Analyser {
     pub(super) fn live_instance_at_dispatch(
         &self,
         site: &crate::analyser::state::VarCommandSite,
-    ) -> Option<crate::command_binding::SourceObjectInstanceProof> {
+    ) -> Option<tcl_binding::command_binding::SourceObjectInstanceProof> {
         if site.receiver == crate::analyser::state::DispatchReceiver::InstanceCommand {
             return self
                 .head_identities
@@ -499,7 +498,7 @@ impl Analyser {
         registry: tcl_registry::facts::FactView<'_>,
         hierarchy: Option<&super::super::class_hierarchy::ClassHierarchy>,
         object_returning: &FxHashSet<BodyFrameId>,
-        module: &crate::command_binding::ir::Module,
+        module: &tcl_binding::command_binding::ir::Module,
     ) {
         let mut cmd_sites = std::mem::take(&mut self.cmd_command_sites);
         // A per-item body initially owns an isolated command world. Its
@@ -537,7 +536,7 @@ impl Analyser {
             let Some(tokens) = site.commands.first().filter(|_| site.commands.len() == 1) else {
                 continue;
             };
-            let effective = crate::registry_invocation::effective_command_words(tokens);
+            let effective = tcl_binding::registry_invocation::effective_command_words(tokens);
             let words = effective
                 .as_ref()
                 .map_or(&[][..], |effective| effective.words.as_slice());
@@ -552,7 +551,9 @@ impl Analyser {
                 .map(String::as_str)
                 .collect::<Vec<_>>();
             let invocation =
-                crate::registry_invocation::resolved_tokens_invocation_in_context(&context, tokens);
+                tcl_binding::registry_invocation::resolved_tokens_invocation_in_context(
+                    &context, tokens,
+                );
 
             // OO self-dispatch (`my <method>` / `self <method>`): by default
             // the return is treated as an object handle (suppress).  But when
@@ -705,7 +706,7 @@ impl Analyser {
     /// procedure's return proof; unresolved results stay unknown.
     fn cmd_head_return_type(
         &self,
-        tokens: &crate::command_binding::ir::CommandTokens,
+        tokens: &tcl_binding::command_binding::ir::CommandTokens,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> crate::types::TypeLattice {
         if let Some(binding) = &tokens.facts.source_binding {
@@ -723,7 +724,7 @@ impl Analyser {
                 return result.clone();
             }
         }
-        crate::registry_invocation::normal_representation_invocation_in_context(
+        tcl_binding::registry_invocation::normal_representation_invocation_in_context(
             &self.analysis_context(),
             tokens,
         )

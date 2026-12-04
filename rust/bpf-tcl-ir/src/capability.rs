@@ -35,7 +35,7 @@
 //!   Verdicts and structural verbs stay allowed unless separately denied.
 //! - A verb in both `allow` and `deny` is denied (deny wins).
 
-use tcl_compiler::command_binding::ir::{Script, Statement};
+use tcl_binding::command_binding::ir::{Script, Statement};
 use tcl_registry::CanonicalCommandDescriptorKey;
 use tcl_registry::registry::CommandRegistry;
 

@@ -119,6 +119,9 @@ impl Vm {
         };
         let is_step = is_step_capable(ops);
         let key = self.renamed_command_key(CommandSidecarKey::visible(key));
+        let generation = self
+            .command_token_identity(&key)
+            .map(|token| token.generation);
         let step_compilation_was_disabled = self.step_trace_active();
         let hook = self.native_hook_at_sidecar(&key);
         let table = if execution {
@@ -130,7 +133,9 @@ impl Vm {
         if let Some(list) = table.get_mut(&key) {
             // Newest-first first match, as `remove_var_trace` explains.
             if let Some(index) = list.iter().rposition(|t| {
-                t.ops == ops && protocol.command_prefix_matches(&t.callback, callback)
+                t.token.get() == generation
+                    && t.ops == ops
+                    && protocol.command_prefix_matches(&t.callback, callback)
             }) {
                 // Mark before dropping the handle: a firing walk holds its own
                 // `Rc` and consults the flag, not the table.
@@ -184,18 +189,22 @@ impl Vm {
             Ok(key) => key,
             Err(completion) => return completion,
         };
+        let key = self.renamed_command_key(CommandSidecarKey::visible(key));
+        let generation = self
+            .command_token_identity(&key)
+            .map(|token| token.generation);
         let table = if execution {
             &self.exec_traces
         } else {
             &self.cmd_traces
         };
-        let Some(list) = table.get(&self.renamed_command_key(CommandSidecarKey::visible(key)))
-        else {
+        let Some(list) = table.get(&key) else {
             return ok(Value::empty());
         };
         ok(Value::list(
             list.iter()
                 .rev()
+                .filter(|trace| trace.token.get() == generation)
                 .map(|t| {
                     Value::list(vec![
                         Value::list(t.ops.iter().map(|o| Value::string(o.clone())).collect()),

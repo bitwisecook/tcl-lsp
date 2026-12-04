@@ -274,7 +274,7 @@ impl Analyser {
     /// barriers; no Registry option, concatenation or dispatch fact is donated.
     pub(in crate::analyser) fn emit_declared_source_arity(
         &mut self,
-        original: crate::command_binding::OriginalDeclaredCommandWords,
+        original: tcl_binding::command_binding::OriginalDeclaredCommandWords,
         display_name: &str,
     ) {
         use crate::analyser::diagnostic_registry::{
@@ -434,10 +434,10 @@ impl Analyser {
         let Some(dialect) = original.words().dialect() else {
             return;
         };
-        let Some(parameters) = crate::signature_scan::formal_parameters::SignatureSourceFormalParameterValue::from_original_input(&fields[0], dialect) else { return; };
-        let Some(arity) =
-            crate::signature_scan::arity::arity_from_count_shape(parameters.argument_count_shape())
-        else {
+        let Some(parameters) = tcl_binding::signature_scan::formal_parameters::SignatureSourceFormalParameterValue::from_original_input(&fields[0], dialect) else { return; };
+        let Some(arity) = tcl_binding::signature_scan::arity::arity_from_count_shape(
+            parameters.argument_count_shape(),
+        ) else {
             return;
         };
         if let Some(diagnostic) =
@@ -471,8 +471,8 @@ impl Analyser {
             .words()
             .head_source()
             .and_then(|source| source.input())
-            .map(crate::signature_scan::scope::SignatureSourceNameInput::policy);
-        let matches = |name: &crate::signature_scan::original_name::SourcePackageName| {
+            .map(tcl_binding::signature_scan::scope::SignatureSourceNameInput::policy);
+        let matches = |name: &tcl_binding::signature_scan::original_name::SourcePackageName| {
             let Some(key) = name.input().original_word_key() else {
                 return false;
             };
@@ -813,7 +813,7 @@ impl Analyser {
         let Some(context) = self.current_method_context(scope_path) else {
             return;
         };
-        let Some(original) = super::super::types::OriginalLexicalNextCall::from_source(
+        let Some(original) = tcl_binding::declarations::OriginalLexicalNextCall::from_source(
             context,
             &self.result,
             &self.source,

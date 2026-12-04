@@ -20,8 +20,9 @@
 
 use super::call_recording::{record_call_site_evidence, record_unenumerable_targets};
 use super::{CallSiteEvidence, CallSiteScanCtx, CallerFrame};
-use crate::command_binding::ir_facts::CommandTokensBinding;
-use crate::value_shapes::{is_pure_var_ref, parse_command_substitution_with_config};
+use crate::value_shapes::is_pure_var_ref;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::word_subst::parse_command_substitution_with_config;
 use tcl_registry::{ArgRole, Traits};
 
 /// True when the whole word is a single substitution — `$v`, `${v}`, or
@@ -42,9 +43,9 @@ pub(super) fn record_invocation_body_evidence(
     out: &mut CallSiteEvidence,
     ctx: &CallSiteScanCtx<'_, impl std::hash::BuildHasher>,
     caller: &CallerFrame<'_>,
-    invocation: &crate::registry_invocation::ResolvedStatementInvocation,
-    tokens: &crate::command_binding::ir::CommandTokens,
-    metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
+    invocation: &tcl_binding::registry_invocation::ResolvedStatementInvocation,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
+    metadata: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
     depth: u32,
 ) {
     let Some(metadata) = metadata else {
@@ -65,7 +66,7 @@ pub(super) fn record_invocation_body_evidence(
         return;
     };
     let Some(words) =
-        crate::registry_invocation::source_structure::original_registry_words_for_supplied_tokens(
+        tcl_binding::registry_invocation::source_structure::original_registry_words_for_supplied_tokens(
             ctx.identities,
             input,
             tokens,
@@ -120,8 +121,8 @@ fn record_nested_body_invocation_evidence(
     out: &mut CallSiteEvidence,
     ctx: &CallSiteScanCtx<'_, impl std::hash::BuildHasher>,
     caller: &CallerFrame<'_>,
-    tokens: &crate::command_binding::ir::CommandTokens,
-    body: &crate::registry_invocation::OriginalSourceScriptBody,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
+    body: &tcl_binding::registry_invocation::OriginalSourceScriptBody,
     context: &tcl_registry::model::ContextRegistry,
     depth: u32,
 ) {
@@ -146,7 +147,7 @@ fn record_nested_body_invocation_evidence(
         if site.offset != command.span.start()
             || site.source.source_image() != body.original_container().image()
             || config != Some(body.original_container().config())
-            || crate::registry_invocation::original_native_compiler_words(
+            || tcl_binding::registry_invocation::original_native_compiler_words(
                 site.source.source_image(),
                 original.words(),
                 site.offset,
@@ -172,9 +173,9 @@ fn record_nested_body_invocation_evidence(
 }
 
 fn unique_nested_binding(
-    tokens: &crate::command_binding::ir::CommandTokens,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
     offset: u32,
-) -> Option<&crate::command_binding::SourceInvocationBinding> {
+) -> Option<&tcl_binding::command_binding::SourceInvocationBinding> {
     let mut children = tokens
         .nested_bindings()
         .iter()
@@ -189,8 +190,8 @@ fn record_standalone_invocation_body_evidence(
     out: &mut CallSiteEvidence,
     ctx: &CallSiteScanCtx<'_, impl std::hash::BuildHasher>,
     caller: &CallerFrame<'_>,
-    invocation: &crate::registry_invocation::ResolvedStatementInvocation,
-    tokens: Option<&crate::command_binding::ir::CommandTokens>,
+    invocation: &tcl_binding::registry_invocation::ResolvedStatementInvocation,
+    tokens: Option<&tcl_binding::command_binding::ir::CommandTokens>,
     depth: u32,
 ) {
     let args = invocation.arguments.as_slice();
@@ -317,8 +318,11 @@ fn record_standalone_invocation_body_evidence(
             if name.is_empty() {
                 continue;
             }
-            let mut nested_tokens =
-                crate::command_binding::ir::CommandTokens::from_segmented(&source_map, config, cmd);
+            let mut nested_tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
+                &source_map,
+                config,
+                cmd,
+            );
             if let Some(parent) = tokens {
                 nested_tokens.inherit_nested_bindings(parent);
             }

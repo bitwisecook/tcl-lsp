@@ -123,7 +123,7 @@ impl DiagnosticSourceContext {
         {
             return None;
         }
-        let input = crate::registry_invocation::InvocationMetadataContext::for_module(
+        let input = tcl_binding::registry_invocation::InvocationMetadataContext::for_module(
             registry,
             &cu.ir_module,
         )?

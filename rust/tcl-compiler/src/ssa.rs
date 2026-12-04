@@ -46,17 +46,18 @@ use tcl_registry::facts::FactView;
 
 use rustc_hash::FxHashMap;
 
-use crate::command_binding::cfg::{self, BlockId};
-use crate::command_binding::ir::CommandTokens;
-use crate::command_binding::ir::Statement;
-use crate::command_binding::ir_facts::CommandTokensBinding;
-use crate::var_refs::VarReferenceScanner;
-use crate::var_resolve::{ResolveContext, canonical_variable_key};
-use crate::variable_bindings::PointResolveContexts;
+use tcl_binding::command_binding::cfg::{self, BlockId};
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::var_refs::VarReferenceScanner;
+use tcl_binding::var_resolve::{ResolveContext, canonical_variable_key};
+use tcl_binding::variable_bindings::PointResolveContexts;
 use tcl_names::variable::VariableCellKey;
 use tcl_source::words::SourceSite;
 mod construction;
 mod defs;
+mod diagnostic_versions;
 mod dominators;
 mod function_queries;
 mod instance_options;
@@ -71,6 +72,7 @@ use construction::build_ssa_inner;
 use construction::{expand_defs, invocation_read_key_in_context, record_destruction_predecessor};
 pub use defs::{defs_of, defs_of_with_registry};
 pub(crate) use defs::{defs_of_with_metadata_context, nested_writes, refreshed_bases};
+pub(crate) use diagnostic_versions::DiagnosticVersion;
 #[cfg(test)]
 pub(crate) use dominators::compute_idom;
 pub use dominators::{DominatorIntervals, compute_dominators};
@@ -91,7 +93,6 @@ pub use source_view::{
     original_source_definition_at_unit, original_source_read_at_unit,
 };
 pub(crate) use source_view::{SsaReadRepresentationAdvice, current_authored_analysis_function};
-pub(crate) use uses::structural_body_indices;
 pub use uses::{uses_of, uses_of_classified};
 
 /// Metadata selection for a complete SSA scan. Supplied absence remains
@@ -99,7 +100,7 @@ pub use uses::{uses_of, uses_of_classified};
 #[derive(Clone, Copy)]
 struct SsaInvocationContext<'a> {
     registry: FactView<'a>,
-    metadata: Option<crate::registry_invocation::InvocationMetadataContext<'a>>,
+    metadata: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'a>>,
     standalone: bool,
 }
 
@@ -116,29 +117,29 @@ impl<'a> SsaInvocationContext<'a> {
 
     fn supplied(
         registry: FactView<'a>,
-        metadata: Option<crate::registry_invocation::InvocationMetadataContext<'a>>,
+        metadata: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'a>>,
     ) -> Self {
         Self::supplied_with_standalone_owner(registry, metadata, false)
     }
 
     fn supplied_with_standalone_owner(
         registry: FactView<'a>,
-        metadata: Option<crate::registry_invocation::InvocationMetadataContext<'a>>,
+        metadata: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'a>>,
         standalone_owner: bool,
     ) -> Self {
         Self {
             registry,
             metadata,
-            standalone: metadata
-                .is_some_and(crate::registry_invocation::InvocationMetadataContext::is_standalone)
-                || (standalone_owner && metadata.is_none()),
+            standalone: metadata.is_some_and(
+                tcl_binding::registry_invocation::InvocationMetadataContext::is_standalone,
+            ) || (standalone_owner && metadata.is_none()),
         }
     }
 
     fn token_metadata(
         self,
         tokens: &CommandTokens,
-    ) -> Option<crate::registry_invocation::InvocationMetadataContext<'a>> {
+    ) -> Option<tcl_binding::registry_invocation::InvocationMetadataContext<'a>> {
         if self.standalone {
             return self.metadata;
         }
@@ -174,16 +175,16 @@ impl<'a> SsaInvocationContext<'a> {
     fn logical_structure(
         self,
         tokens: &CommandTokens,
-    ) -> Option<crate::registry_invocation::LogicalStructuredInvocation> {
+    ) -> Option<tcl_binding::registry_invocation::LogicalStructuredInvocation> {
         let metadata = self.token_metadata(tokens)?;
         metadata.source_analysis_input()?;
         (tokens.source_binding()?.original_source_advice_purpose(
             tokens,
             metadata,
             self.registry,
-        )? == crate::command_binding::OriginalInvocationSourcePurpose::Logical)
+        )? == tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical)
             .then_some(())?;
-        crate::registry_invocation::logical_structured_invocation_with_metadata_context(
+        tcl_binding::registry_invocation::logical_structured_invocation_with_metadata_context(
             self.registry,
             metadata,
             tokens,
@@ -194,16 +195,18 @@ impl<'a> SsaInvocationContext<'a> {
     fn source_structure(
         self,
         tokens: &CommandTokens,
-    ) -> Option<crate::registry_invocation::SourceStructuredInvocation> {
+    ) -> Option<tcl_binding::registry_invocation::SourceStructuredInvocation> {
         let metadata = self.token_metadata(tokens)?;
-        crate::registry_invocation::original_native_source_structured_invocation(
+        tcl_binding::registry_invocation::original_native_source_structured_invocation(
             self.registry,
             metadata,
             tokens,
         )
         .or_else(|| {
             self.logical_structure(tokens).map(|selected| {
-                crate::registry_invocation::SourceStructuredInvocation::Logical(Box::new(selected))
+                tcl_binding::registry_invocation::SourceStructuredInvocation::Logical(Box::new(
+                    selected,
+                ))
             })
         })
     }
@@ -211,9 +214,9 @@ impl<'a> SsaInvocationContext<'a> {
     fn normal(
         self,
         tokens: &CommandTokens,
-    ) -> Option<crate::registry_invocation::NormalTransferInvocation> {
+    ) -> Option<tcl_binding::registry_invocation::NormalTransferInvocation> {
         let metadata = self.token_metadata(tokens)?;
-        crate::registry_invocation::normal_transfer_invocation_with_metadata_context(
+        tcl_binding::registry_invocation::normal_transfer_invocation_with_metadata_context(
             self.registry,
             Some(metadata),
             tokens,
@@ -223,9 +226,9 @@ impl<'a> SsaInvocationContext<'a> {
     fn resolve(
         self,
         tokens: &CommandTokens,
-    ) -> Option<crate::registry_invocation::RegistryInvocationResolution> {
+    ) -> Option<tcl_binding::registry_invocation::RegistryInvocationResolution> {
         let metadata = self.token_metadata(tokens)?;
-        crate::registry_invocation::resolve_command_tokens_with_metadata_context(
+        tcl_binding::registry_invocation::resolve_command_tokens_with_metadata_context(
             self.registry,
             Some(metadata),
             tokens,
@@ -384,7 +387,7 @@ pub struct SsaBlock {
 #[derive(Debug, Clone, PartialEq)]
 struct SourceMaySsaCall {
     statement: Statement,
-    original: Option<crate::cfg_builder::global_write_info::OriginalSourceCallMayWrites>,
+    original: Option<tcl_binding::command_binding::OriginalSourceCallMayWrites>,
     definitions: Vec<(Symbol, Version)>,
     clobber: Option<SourceMayClobber>,
 }
@@ -400,7 +403,7 @@ struct SourceMayClobber {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct OriginalScriptSourcePoint {
     symbol: Symbol,
-    access: crate::registry_invocation::AuthoredSourceVariableAccess,
+    access: tcl_binding::registry_invocation::AuthoredSourceVariableAccess,
     used: Option<Version>,
     defined: Option<Version>,
 }
@@ -432,7 +435,7 @@ pub struct SsaFunction {
     /// SSA blocks keyed by block id.
     pub blocks: HashMap<BlockId, SsaBlock>,
     /// Fresh scalar versions where a call to code the module cannot see sits
-    /// ([`crate::command_binding::ir::SyntheticMarker::UnseenCall`]), for the names live past
+    /// ([`tcl_binding::command_binding::ir::SyntheticMarker::UnseenCall`]), for the names live past
     /// it. These are value effects, separate from executable writes and
     /// statement use/def evidence: the binding behind a fresh version is the
     /// one before the marker ([`Self::binding_version`]).
@@ -454,8 +457,10 @@ pub struct SsaFunction {
     cell_names: Vec<String>,
     cell_keys: Vec<VariableCellKey>,
     cell_indices: Vec<Option<usize>>,
-    source_variables:
-        FxHashMap<Symbol, crate::signature_scan::variable_symbol::SignatureSourceVariableSymbol>,
+    source_variables: FxHashMap<
+        Symbol,
+        tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSymbol,
+    >,
     source_may_effects: HashMap<(BlockId, usize), SourceMaySsaCall>,
     // Positive RootScript issuer rows; never inferred from a slot shape.
     original_script_points: HashMap<(BlockId, usize), OriginalScriptSourcePoint>,
@@ -579,7 +584,7 @@ pub(crate) fn build_ssa_with_context_for_entry(
         .facts
         .metadata_context
         .metadata_context(registry)
-        .and_then(crate::registry_invocation::InvocationMetadataSelection::context);
+        .and_then(tcl_binding::registry_invocation::InvocationMetadataSelection::context);
     build_ssa_with_context_for_entry_and_metadata(
         func,
         registry,
@@ -594,16 +599,18 @@ pub(crate) fn build_ssa_with_context_for_entry(
 fn supplied_ssa_metadata<'a>(
     registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
-    metadata: Option<crate::registry_invocation::InvocationMetadataContext<'a>>,
-) -> Option<crate::registry_invocation::InvocationMetadataContext<'a>> {
+    metadata: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'a>>,
+) -> Option<tcl_binding::registry_invocation::InvocationMetadataContext<'a>> {
     let metadata = metadata.filter(|metadata| metadata.matches_registry(registry))?;
     match metadata.source_analysis_input() {
-        Some(input) => crate::registry_invocation::InvocationMetadataContext::for_source_input(
-            registry,
-            input,
-            config,
-            Some(input.unit_profile()),
-        ),
+        Some(input) => {
+            tcl_binding::registry_invocation::InvocationMetadataContext::for_source_input(
+                registry,
+                input,
+                config,
+                Some(input.unit_profile()),
+            )
+        }
         None => Some(metadata),
     }
 }
@@ -617,7 +624,7 @@ pub(crate) fn build_ssa_with_context_for_entry_and_metadata(
     config: tcl_lexer::LexerConfig,
     entry: ResolveContext,
     entry_bindings: Option<&[String]>,
-    metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
+    metadata: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
     standalone_owner: bool,
 ) -> SsaFunction {
     build_ssa_for_entry(
@@ -641,7 +648,7 @@ pub(crate) fn build_summary_ssa(
     (registry, config): (FactView<'_>, tcl_lexer::LexerConfig),
     entry: ResolveContext,
     entry_bindings: Option<&[String]>,
-    metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
+    metadata: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
     standalone_owner: bool,
     linked: &[String],
 ) -> SsaFunction {
@@ -660,7 +667,7 @@ fn build_ssa_for_entry(
     (registry, config): (FactView<'_>, tcl_lexer::LexerConfig),
     entry: ResolveContext,
     entry_bindings: Option<&[String]>,
-    metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
+    metadata: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
     (standalone_owner, summary): (bool, Option<&[String]>),
 ) -> SsaFunction {
     let metadata = supplied_ssa_metadata(registry, config, metadata);
@@ -815,7 +822,7 @@ fn retain_summary_store_refreshes(
     }
 }
 
-/// The statement the [`crate::command_binding::ir::SyntheticMarker::ArmWrites`] marker at
+/// The statement the [`tcl_binding::command_binding::ir::SyntheticMarker::ArmWrites`] marker at
 /// `marker` states the writes of when it stands ahead of it — an opaque
 /// `catch` or a deferred `try`: the first statement after it that is no
 /// marker, when it shares the marker's span, as the CFG builder puts them.
@@ -831,39 +838,39 @@ pub(crate) fn arm_writes_host(infos: &[SsaStatement], marker: usize) -> Option<u
 }
 
 /// The statement whose words the definition point at `index` states the
-/// effects of ([`crate::command_binding::ir::SyntheticMarker::WordEffects`]): the statement
+/// effects of ([`tcl_binding::command_binding::ir::SyntheticMarker::WordEffects`]): the statement
 /// right after it, which the CFG builder pairs with it
-/// ([`crate::command_binding::ir::WordEffectsHost::Statement`]). `None` for any other
+/// ([`tcl_binding::command_binding::ir::WordEffectsHost::Statement`]). `None` for any other
 /// statement, and for a control statement's words, which no statement holds.
 pub(crate) fn word_effects_host(infos: &[SsaStatement], index: usize) -> Option<usize> {
     match infos.get(index)?.statement.word_effects_host()? {
-        crate::command_binding::ir::WordEffectsHost::Statement => {
+        tcl_binding::command_binding::ir::WordEffectsHost::Statement => {
             let host = index + 1;
             (host < infos.len()).then_some(host)
         }
-        crate::command_binding::ir::WordEffectsHost::Dispatch => None,
+        tcl_binding::command_binding::ir::WordEffectsHost::Dispatch => None,
     }
 }
 
 /// Whether `stmt` is the marker the CFG builder puts where a call to a
-/// command the module cannot see runs ([`crate::command_binding::ir::SyntheticMarker::
+/// command the module cannot see runs ([`tcl_binding::command_binding::ir::SyntheticMarker::
 /// UnseenCall`]).
 pub(crate) fn is_unseen_call_marker(stmt: &Statement) -> bool {
     matches!(
         stmt,
         Statement::Call { tokens: Some(tokens), .. }
-            if tokens.synthetic == Some(crate::command_binding::ir::SyntheticMarker::UnseenCall)
+            if tokens.synthetic == Some(tcl_binding::command_binding::ir::SyntheticMarker::UnseenCall)
     )
 }
 
 /// Whether `stmt` is the marker the CFG builder puts beside an opaque
 /// `switch`, `catch` or `try` for the names its scripts write
-/// ([`crate::command_binding::ir::SyntheticMarker::ArmWrites`]).
+/// ([`tcl_binding::command_binding::ir::SyntheticMarker::ArmWrites`]).
 pub(crate) fn is_arm_writes_marker(stmt: &Statement) -> bool {
     matches!(
         stmt,
         Statement::Call { tokens: Some(tokens), .. }
-            if tokens.synthetic == Some(crate::command_binding::ir::SyntheticMarker::ArmWrites)
+            if tokens.synthetic == Some(tcl_binding::command_binding::ir::SyntheticMarker::ArmWrites)
     )
 }
 
@@ -887,7 +894,7 @@ pub(crate) fn has_arm_may_defs(stmt: &Statement) -> bool {
 }
 
 /// Whether `stmt` is a statement the CFG builder synthesised to carry an
-/// effect ([`crate::command_binding::ir::SyntheticMarker`]).
+/// effect ([`tcl_binding::command_binding::ir::SyntheticMarker`]).
 fn is_synthetic_statement(stmt: &Statement) -> bool {
     match stmt {
         Statement::Call { tokens, .. } | Statement::Barrier { tokens, .. } => tokens

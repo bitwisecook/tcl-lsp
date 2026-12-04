@@ -23,7 +23,7 @@ use super::*;
 #[test]
 fn definition_member_words_use_positioned_source_and_retained_grammar() {
     // Software source projection only: no runtime member or frame grant.
-    use crate::registry_invocation::EffectiveInvocationWord as Word;
+    use tcl_binding::registry_invocation::EffectiveInvocationWord as Word;
     let source = "method {a\\\n  b} \"$name\" {*}$args";
     let config = tcl_lexer::LexerConfig::for_dialect("tcl8.6");
     for (config, expected) in [

@@ -30,7 +30,7 @@ use std::sync::Arc;
 // p05-parent-use
 // p05-parent-use
 // p05-parent-use
-use tcl_compiler::command_binding::*;
+use tcl_binding::command_binding::*;
 // p05-parent-use
 // p05-parent-use
 // p05-parent-use
@@ -79,7 +79,7 @@ fn original_direct(
     }
     let entry = SourceAnalysisEntry {
         metadata_context:
-            tcl_compiler::registry_invocation::OwnedInvocationMetadataContext::for_source_input(
+            tcl_binding::registry_invocation::OwnedInvocationMetadataContext::for_source_input(
                 Some(&input),
             ),
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),

@@ -24,12 +24,12 @@ use super::{
     ExpressionEvaluation, Lattice, LatticeDriver, LatticeInputs, binding_of, lattice_of_outcomes,
     record_binding, result_of,
 };
-use crate::command_binding::ir::CommandTokens;
 use crate::expr_ast::ExprNode;
 use crate::sccp::{BuiltinFoldInputs, DefValues};
 use crate::ssa::{SsaFunction, Symbol, ValueKey, Version};
 use std::cell::RefCell;
 use std::collections::HashMap;
+use tcl_binding::command_binding::ir::CommandTokens;
 use tcl_lexer::LexerConfig;
 use tcl_registry::value_transfer::builtins::ExpressionRoute;
 use tcl_registry::value_transfer::{
@@ -255,7 +255,7 @@ struct DetachedExpressionInputs<'a, 'd> {
     /// where a re-run's exit reading holds them.
     pub(super) module: Option<(
         &'a crate::interprocedural::ModuleProcedures<'a>,
-        &'a crate::command_binding::ir::ProcedureId,
+        &'a tcl_binding::command_binding::ir::ProcedureId,
     )>,
     /// The stance the expression is read under.
     stance: (BuiltinFoldInputs<'a>, FoldPolicy),
@@ -346,7 +346,7 @@ impl AnalysisInputs for DetachedExpressionInputs<'_, '_> {
 fn detached_procedure_result(
     _module: (
         &crate::interprocedural::ModuleProcedures<'_>,
-        &crate::command_binding::ir::ProcedureId,
+        &tcl_binding::command_binding::ir::ProcedureId,
     ),
     _script: &str,
     _constants: &HashMap<String, ExactValue>,
@@ -385,7 +385,7 @@ pub(crate) fn evaluate_expression_in_module(
     (folds, policy): (BuiltinFoldInputs<'_>, FoldPolicy),
     module: Option<(
         &crate::interprocedural::ModuleProcedures<'_>,
-        &crate::command_binding::ir::ProcedureId,
+        &tcl_binding::command_binding::ir::ProcedureId,
     )>,
 ) -> Option<ExactValue> {
     let driver = LatticeDriver::detached(Some(folds), policy);

@@ -22,16 +22,16 @@ use super::{
     CommandTokens, InvocationMetadataContext, LexerConfig, Module, OriginalSummaryExpression,
     OriginalSummaryScript, Statement,
 };
-use crate::command_binding::ModuleInvocationSource;
-use crate::command_binding::OriginalInvocationSourcePurpose;
-use crate::command_binding::ir_facts::CommandTokensBinding;
-use crate::registry_invocation::{
+use crate::ssa::SsaFunction;
+use crate::ssa::ValueKey;
+use tcl_binding::command_binding::ModuleInvocationSource;
+use tcl_binding::command_binding::OriginalInvocationSourcePurpose;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::registry_invocation::{
     NormalTransferInvocation, ResolvedStatementInvocation,
     normal_transfer_invocation_with_metadata_context,
     resolved_tokens_invocation_with_metadata_context,
 };
-use crate::ssa::SsaFunction;
-use crate::ssa::ValueKey;
 use tcl_registry::facts::FactView;
 use tcl_source::words::WordExpr;
 
@@ -71,7 +71,7 @@ fn n17_native_outcome<T>(stage: &str, value: Option<T>) -> Option<T> {
 
 enum NativeTransferPurpose<'a> {
     ExecutionEntry,
-    FreshSource(crate::command_binding::FreshNativeSourceAnalysis<'a>),
+    FreshSource(tcl_binding::command_binding::FreshNativeSourceAnalysis<'a>),
 }
 
 /// Why a nested command in value position was refused before its route ran.
@@ -222,7 +222,7 @@ impl<'a> NativeSummaryContext<'a> {
 
     pub(in crate::interprocedural::transfer) fn with_store_operation<T>(
         &self,
-        body: Option<crate::command_binding::ir::ProcedureId>,
+        body: Option<tcl_binding::command_binding::ir::ProcedureId>,
         tokens: &CommandTokens,
         defs: &[(String, ValueKey)],
         ssa: &SsaFunction,
@@ -275,7 +275,7 @@ impl<'a> NativeSummaryContext<'a> {
     /// Identity is proved before allowing the existing name-based place adapter.
     fn receiver(
         &self,
-        body: Option<crate::command_binding::ir::ProcedureId>,
+        body: Option<tcl_binding::command_binding::ir::ProcedureId>,
         tokens: &CommandTokens,
         normal: &NormalTransferInvocation,
         defs: &[(String, ValueKey)],
@@ -347,7 +347,7 @@ impl<'a> NativeSummaryContext<'a> {
         &self,
         receiver: usize,
         normal: &NormalTransferInvocation,
-        binding: &crate::command_binding::SourceInvocationBinding,
+        binding: &tcl_binding::command_binding::SourceInvocationBinding,
         defs: &[(String, ValueKey)],
         ssa: &SsaFunction,
     ) -> Option<crate::ssa::Symbol> {
@@ -366,7 +366,7 @@ impl<'a> NativeSummaryContext<'a> {
         }
         let key = n17_native_option(
             "receiver.canonical-key",
-            crate::var_resolve::canonical_binding_value_key(&place),
+            tcl_binding::var_resolve::canonical_binding_value_key(&place),
         )?;
         let name = n17_native_option("receiver.literal-name", normal.argument_literal(receiver))?;
         let (display, (symbol, _)) = n17_native_option(
@@ -428,7 +428,7 @@ impl<'a> NativeSummaryContext<'a> {
         // 8.4-9.1). Only a place no module trace may name answers from the
         // existence rung; any other keeps the variable-role refusal.
         let existence =
-            crate::existence_query::operand(&operation.facts).is_some_and(|(_, argument)| {
+            tcl_binding::existence_query::operand(&operation.facts).is_some_and(|(_, argument)| {
                 operation
                     .argument_literal(argument)
                     .is_some_and(|name| !self.may_carry_variable_trace(&name))
@@ -513,7 +513,7 @@ impl<'a> NativeSummaryContext<'a> {
 
     pub(in crate::interprocedural::transfer) fn statement_tokens(
         &self,
-        body: Option<crate::command_binding::ir::ProcedureId>,
+        body: Option<tcl_binding::command_binding::ir::ProcedureId>,
         statement: &Statement,
     ) -> Option<CommandTokens> {
         let script = match body {
@@ -581,7 +581,7 @@ impl<'a> NativeSummaryContext<'a> {
             n17_native_option("expression.metadata", self.metadata(&tokens))?;
             for written in 1..tokens.words().len() {
                 let Some(advice) =
-                    crate::registry_invocation::original_expression_operand_advice_for_word(
+                    tcl_binding::registry_invocation::original_expression_operand_advice_for_word(
                         self.registry,
                         &tokens,
                         written,
@@ -627,7 +627,7 @@ impl<'a> NativeSummaryContext<'a> {
     }
 
     fn children(&self, tokens: &CommandTokens) -> Option<Vec<CommandTokens>> {
-        crate::word_subst::checked_original_lifted_calls_with_metadata_context(
+        tcl_binding::word_subst::checked_original_lifted_calls_with_metadata_context(
             tokens,
             self.config.nested(),
             self.registry,
@@ -666,7 +666,7 @@ impl<'a> NativeSummaryContext<'a> {
         }
         let calls = n17_native_option(
             "substitution.inventory",
-            crate::word_subst::checked_original_lifted_calls_with_metadata_context(
+            tcl_binding::word_subst::checked_original_lifted_calls_with_metadata_context(
                 parent,
                 self.config.nested(),
                 self.registry,

@@ -24,10 +24,10 @@ use crate::Backend;
 use crate::dialects::{DEFAULT_SESSION_DIALECT, is_known_dialect_name, selectable_dialect_names};
 use crate::documents::DocumentSourceResult;
 
-#[cfg(test)]
-use super::PolicyLayers;
 use super::folder_settings::signature_help_disabled_commands;
-use super::setting_parsers::{
+#[cfg(test)]
+use tcl_lsp_diagnostics::policy_layers::PolicyLayers;
+use tcl_lsp_session::setting_parsers::{
     BigipVersionSetting, parse_bigip_version, parse_declared_targets, parse_package_provides,
     settings_environment_kind_enabled, settings_non_ascii_mode,
 };
@@ -71,7 +71,7 @@ impl Backend {
         if !cfg.is_object() {
             return Ok(());
         }
-        let analyser_inputs_guard = self.analyser_inputs_gate.write().await;
+        let analyser_inputs_guard = self.session.database.analyser_inputs_gate.write().await;
         if let Some(features) = cfg.get("features").and_then(serde_json::Value::as_object) {
             self.feature_toggles.lock().await.apply(features);
         }
@@ -82,7 +82,7 @@ impl Backend {
         self.apply_global_analyser_knobs(cfg).await;
         // Mirror the applied analyser knobs onto the salsa config input so the
         // query graph recomputes against the latest settings.
-        self.sync_db_config().await;
+        self.sync_db_config(self.spec_packs().await.key).await;
         // Everything above is an input to `diag_inputs`, so no diagnostics run
         // scheduled before this point may keep its cached copy — including one
         // an edit schedules between here and the reload's own reschedule.
@@ -111,7 +111,7 @@ impl Backend {
                 .map(str::to_owned)
                 .collect();
             let changed = {
-                let mut guard = self.editor_library_paths.lock().await;
+                let mut guard = self.session.workspace.editor_library_paths.lock().await;
                 if *guard == libs {
                     false
                 } else {
@@ -201,23 +201,23 @@ impl Backend {
         };
         let max = usize::try_from(max).unwrap_or(usize::MAX);
         let changed = {
-            let mut guard = self.workspace_scan_max_files.lock().await;
+            let mut guard = self.session.workspace.workspace_scan_max_files.lock().await;
             let changed = *guard != max;
             *guard = max;
             changed
         };
-        changed && self.workspace_scan_ready.is_complete()
+        changed && self.session.workspace.workspace_scan_ready.is_complete()
     }
 
     /// The interpreter's **starting** `package prefer` mode — the base
     /// `package_prefer_at` latches up from.
     pub(in super::super) async fn default_package_prefer(
         &self,
-    ) -> tcl_lsp_core::package_resolver::PackagePrefer {
+    ) -> tcl_ide_workspace::package_resolver::PackagePrefer {
         if *self.package_prefer_latest_default.lock().await {
-            tcl_lsp_core::package_resolver::PackagePrefer::Latest
+            tcl_ide_workspace::package_resolver::PackagePrefer::Latest
         } else {
-            tcl_lsp_core::package_resolver::PackagePrefer::Stable
+            tcl_ide_workspace::package_resolver::PackagePrefer::Stable
         }
     }
 
@@ -262,7 +262,7 @@ impl Backend {
         // explanation may be shown. Read when a notice is about to go out, so
         // a change applies to the next one without a restart.
         if let Some(flag) = settings_environment_kind_enabled(cfg) {
-            self.environment_notice.set_enabled(flag);
+            self.session.environment_notice.set_enabled(flag);
         }
         if let Some(profile) = cfg
             .get("optimiser")
@@ -324,15 +324,16 @@ impl Backend {
         &self,
         dialect: &str,
     ) -> Option<String> {
-        let mut warned = self.warned_session_dialect.lock().await;
+        let mut warned = self.session.dialects.warned_session_dialect.lock().await;
         if is_known_dialect_name(dialect) {
-            *self.default_dialect.lock().await = dialect.to_owned();
-            *self.default_dialect_explicit.lock().await = true;
+            *self.session.dialects.default_dialect.lock().await = dialect.to_owned();
+            *self.session.dialects.default_dialect_explicit.lock().await = true;
             *warned = None;
             return None;
         }
-        DEFAULT_SESSION_DIALECT.clone_into(&mut *self.default_dialect.lock().await);
-        *self.default_dialect_explicit.lock().await = false;
+        DEFAULT_SESSION_DIALECT
+            .clone_into(&mut *self.session.dialects.default_dialect.lock().await);
+        *self.session.dialects.default_dialect_explicit.lock().await = false;
         if dialect.trim().is_empty() {
             *warned = None;
             return None;
@@ -352,7 +353,10 @@ impl Backend {
     /// there is one, on the client's log channel.
     pub(in super::super) async fn warn_configured_dialect(&self, warning: Option<String>) {
         if let Some(message) = warning {
-            self.client.log_message(MessageType::WARNING, message).await;
+            self.session
+                .client
+                .log_message(MessageType::WARNING, message)
+                .await;
         }
     }
 

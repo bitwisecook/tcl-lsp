@@ -19,8 +19,8 @@
 //! Moved from `tcl-compiler/src/command_binding/source_transition_advice/logical_body.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::registry_invocation::source_structure::OriginalRegistrySource;
-use tcl_compiler::registry_invocation::source_structure::source_registry_words;
+use tcl_binding::registry_invocation::source_structure::OriginalRegistrySource;
+use tcl_binding::registry_invocation::source_structure::source_registry_words;
 
 fn analyse_source(source: &str) -> tcl_compiler::analyser::AnalysisResult {
     let profile = tcl_dialect::DialectProfile::plain_tcl();
@@ -39,7 +39,7 @@ fn words_at(
     source: &str,
     analysis: &tcl_compiler::analyser::AnalysisResult,
     fragment: &str,
-) -> Option<tcl_compiler::registry_invocation::source_structure::OriginalRegistryWords> {
+) -> Option<tcl_binding::registry_invocation::source_structure::OriginalRegistryWords> {
     let offset = source.find(fragment)?;
     let config = analysis.body_lexer_config?;
     let segment = tcl_source::segment::segment_commands_with_offset_and_config(
@@ -137,7 +137,7 @@ fn logical_selected_frame_children_keep_root_current_and_unknown_source_owners_d
         );
         assert_ne!(
             words.source_script_bodies(input.borrowed_context_registry()),
-            [] as [tcl_compiler::registry_invocation::OriginalSourceScriptBody; 0]
+            [] as [tcl_binding::registry_invocation::OriginalSourceScriptBody; 0]
         );
         assert!(words_at(source, &analysis, "puts $x").is_some());
         assert!(!words.operands_preserve_source_lookup());
@@ -260,7 +260,7 @@ fn logical_deferred_source_lookup_keeps_scalar_effects_and_binding_barriers_sepa
         assert_eq!(advice.logical_source_input(), Some(input));
         assert!(advice.original_head().native_input().is_none());
         assert!(advice.obligations().contains(
-            &tcl_compiler::command_binding::SourceCommandTransitionObligation::DeferredLogicalBodyApplicability
+            &tcl_binding::command_binding::SourceCommandTransitionObligation::DeferredLogicalBodyApplicability
         ));
         assert!(advice.logical_source_body().unwrap().matches_source(
             &tcl_lexer::SourceImage::document(source),
@@ -274,7 +274,7 @@ fn logical_deferred_source_lookup_keeps_scalar_effects_and_binding_barriers_sepa
         );
         assert_ne!(
             words.source_script_bodies(input.borrowed_context_registry()),
-            [] as [tcl_compiler::registry_invocation::OriginalSourceScriptBody; 0]
+            [] as [tcl_binding::registry_invocation::OriginalSourceScriptBody; 0]
         );
         assert!(!words.operands_preserve_source_lookup());
         assert!(words_at(&format!("{source} "), &analysis, fragment).is_none());
@@ -320,7 +320,7 @@ fn logical_deferred_source_body_retains_nested_schema_and_parent_geometry() {
         assert_eq!(advice.logical_source_input(), Some(input));
         assert!(advice.original_head().native_input().is_none());
         assert!(advice.obligations().contains(
-            &tcl_compiler::command_binding::SourceCommandTransitionObligation::DeferredLogicalBodyApplicability
+            &tcl_binding::command_binding::SourceCommandTransitionObligation::DeferredLogicalBodyApplicability
         ));
         let body = advice.logical_source_body().unwrap();
         assert!(body.matches_source(
@@ -368,7 +368,7 @@ fn logical_deferred_source_body_keeps_mutations_and_cooked_geometry_separate() {
                 .unwrap()
                 .context_registry()
         ),
-        [] as [tcl_compiler::registry_invocation::OriginalSourceScriptBody; 0]
+        [] as [tcl_binding::registry_invocation::OriginalSourceScriptBody; 0]
     );
     assert!(words_at(cooked, &cooked_analysis, r"puts\u0020inner").is_none());
     for source in [
@@ -398,7 +398,7 @@ fn logical_deferred_substitutions_keep_original_body_and_evaluation_order() {
         assert_eq!(advice.logical_source_input(), Some(input));
         assert!(advice.original_head().native_input().is_none());
         assert!(advice.obligations().contains(
-            &tcl_compiler::command_binding::SourceCommandTransitionObligation::DeferredLogicalBodyApplicability
+            &tcl_binding::command_binding::SourceCommandTransitionObligation::DeferredLogicalBodyApplicability
         ));
         let body = advice.logical_source_body().unwrap();
         assert!(body.matches_source(
@@ -491,7 +491,7 @@ fn logical_unicode_body_children_keep_exact_original_source_geometry() {
     {
         assert!(advice.logical_source_input().is_none());
         assert!(!advice.obligations().contains(
-            &tcl_compiler::command_binding::SourceCommandTransitionObligation::DeferredLogicalBodyApplicability
+            &tcl_binding::command_binding::SourceCommandTransitionObligation::DeferredLogicalBodyApplicability
         ));
     }
 }
@@ -568,7 +568,7 @@ fn logical_lambda_children_use_their_own_scope_and_keep_outer_unknown_effects() 
         assert_eq!(write.symbol(), read.symbol());
         assert!(matches!(
             read.symbol().slot(),
-            tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableSlot::Local { .. }
+            tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSlot::Local { .. }
         ));
         assert!(!analysis.original_variable_rename_is_complete(read.symbol()));
     }

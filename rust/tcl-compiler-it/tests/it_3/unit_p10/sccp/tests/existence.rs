@@ -19,7 +19,7 @@
 //! The existence rung: up-frame bodies, `set`/`unset` then `info exists`, and calls to unseen code.
 
 use super::*;
-use tcl_compiler::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir::Statement;
 
 /// A static-body `uplevel 0` is an `UpFrame`, not a generic
 /// barrier, and its body creates a local in the frame whose existence

@@ -20,11 +20,11 @@
 
 use super::super::{Optimisation, PassContext};
 use super::{is_value_safe_bare_word, render_propagation_word};
-use crate::command_binding::ir::CommandTokens;
-use crate::command_binding::ir_facts::CommandTokensBinding;
-use crate::command_binding::ir_facts::ModuleBinding;
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::interprocedural::ConstantReturn;
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_core_types::DiagCode;
 use tcl_values::expr::FoldPolicy;
 use tcl_values::lattice::{ConstValue, LatticeValue};
@@ -194,7 +194,7 @@ pub(super) fn try_fold_static_proc_call(
         return;
     };
     let Some(calls) = tokens.and_then(|tokens| {
-        crate::registry_invocation::original_source_procedure_calls_for_word_for_module(
+        tcl_binding::registry_invocation::original_source_procedure_calls_for_word_for_module(
             tokens,
             command,
             &cu.ir_module,
@@ -294,7 +294,7 @@ pub(super) fn try_o101_expr_arg_fold(
     ctx: &PassContext<'_>,
     cu: &CompilationUnit,
     tokens: &CommandTokens,
-    call: &crate::word_subst::LiftedCall,
+    call: &tcl_binding::word_subst::LiftedCall,
     constants: &std::collections::HashMap<String, String>,
 ) -> Option<String> {
     let registry = ctx.registry?;
@@ -312,7 +312,7 @@ pub(super) fn try_o101_expr_arg_fold(
 
     let mut parser = tcl_syntax::expr::parser::ExprParseContext::for_profile(input.unit_profile());
     parser.lexer_grammar = input.lexer_config().grammar_over(parser.lexer_grammar);
-    let expression = crate::word_subst::lifted_source_expressions_with_metadata_context(
+    let expression = tcl_binding::word_subst::lifted_source_expressions_with_metadata_context(
         Some(tokens),
         registry,
         Some(actual.as_ref().into()),
@@ -346,8 +346,8 @@ pub(super) fn try_o101_expr_arg_fold(
 pub(super) fn try_o103_proc_fold(
     ctx: &PassContext<'_>,
     cu: &CompilationUnit,
-    call: &crate::word_subst::LiftedCall,
-    calls: &[crate::word_subst::LiftedCall],
+    call: &tcl_binding::word_subst::LiftedCall,
+    calls: &[tcl_binding::word_subst::LiftedCall],
 ) -> Option<(String, String)> {
     let ia = cu.interproc.as_ref()?;
     let tokens = call.tokens.as_ref()?;
@@ -379,8 +379,8 @@ pub(super) fn try_o103_proc_fold(
     let registry = ctx.registry?;
     let module = &cu.ir_module;
     let metadata =
-        crate::registry_invocation::InvocationMetadataContext::for_module(registry, module)?;
-    if crate::registry_invocation::source_procedure_fold_has_execution_trace(
+        tcl_binding::registry_invocation::InvocationMetadataContext::for_module(registry, module)?;
+    if tcl_binding::registry_invocation::source_procedure_fold_has_execution_trace(
         registry, metadata, tokens, target, module,
     ) {
         return None;

@@ -61,6 +61,17 @@ fn package(vm: &mut Vm, words: &[&str]) -> tcl_runtime_api::Completion<Value> {
 }
 
 #[test]
+fn host_result_remains_readable_after_interpreter_drop() {
+    crate::install_surfaces();
+    let result = {
+        let mut vm = tcl_vm::test_support::native_vm();
+        assert_eq!(package(&mut vm, &["provide", "probe", "12"]).code, Code::Ok);
+        package(&mut vm, &["provide", "probe"]).result
+    };
+    assert_eq!(result.string_bytes().as_ref(), b"12");
+}
+
+#[test]
 fn package_operands_preserve_native_storage_extents_and_error_bytes() {
     crate::install_surfaces();
     for release in TclVersion::ALL {

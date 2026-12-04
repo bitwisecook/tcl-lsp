@@ -35,13 +35,13 @@ fn selected_source_factory_uses_registry_definer_and_inner_procedure_layouts() {
     let config = input.lexer_config();
     let source =
         "# λ\nproc factory {name args body} {proc $name $args $body}\nfactory generated {} {}";
-    let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
+    let bindings = tcl_binding::command_binding::SourceCommandBindings::analyse_with_options(
         source,
         config,
         registry.facts(),
-        tcl_compiler::command_binding::SourceAnalysisOptions::for_logical_source(&input).unwrap(),
+        tcl_binding::command_binding::SourceAnalysisOptions::for_logical_source(&input).unwrap(),
     );
-    let scan = tcl_compiler::signature_scan::extract_signatures_with_original_bindings(
+    let scan = tcl_binding::signature_scan::extract_signatures_with_original_bindings(
         source,
         config,
         registry.facts(),
@@ -60,14 +60,14 @@ fn selected_factory_requires_exact_scalar_formal_roots() {
     let analyse = |source: &str| {
         let input =
             tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context.clone(), config);
-        let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
+        let bindings = tcl_binding::command_binding::SourceCommandBindings::analyse_with_options(
             source,
             config,
             registry.facts(),
-            tcl_compiler::command_binding::SourceAnalysisOptions::for_logical_source(&input)
+            tcl_binding::command_binding::SourceAnalysisOptions::for_logical_source(&input)
                 .unwrap(),
         );
-        tcl_compiler::signature_scan::extract_signatures_with_original_bindings(
+        tcl_binding::signature_scan::extract_signatures_with_original_bindings(
             source,
             config,
             registry.facts(),
@@ -98,7 +98,7 @@ fn original_factory_scans_keep_body_bom_distinct_from_definer_and_call_heads() {
         let mut config = input.lexer_config();
         config.leading_bom = bom;
         config.braced_var = tcl_lexer::BracedVarStyle::FirstClose;
-        let result = tcl_compiler::signature_scan::extract_signatures_with_config(
+        let result = tcl_binding::signature_scan::extract_signatures_with_config(
             source,
             config,
             registry.facts(),

@@ -43,18 +43,19 @@ impl Analyser {
         // canonical declarations join the shell metadata during replay.
         if self.pending_instances.is_some() {
             let shape_a =
-                crate::registry_invocation::source_structure::source_handle_construction_at(
+                tcl_binding::registry_invocation::source_structure::source_handle_construction_at(
                     &self.source,
                     &self.result,
                     site_offset,
                 )
                 .is_some();
-            let shape_b = crate::registry_invocation::source_structure::source_constructor_call_at(
-                &self.source,
-                &self.result,
-                site_offset,
-            )
-            .is_some();
+            let shape_b =
+                tcl_binding::registry_invocation::source_structure::source_constructor_call_at(
+                    &self.source,
+                    &self.result,
+                    site_offset,
+                )
+                .is_some();
             // A registry factory already bound above needs no user-class replay.
             if (shape_a || shape_b)
                 && !bound_registry_factory
@@ -86,33 +87,40 @@ impl Analyser {
         // A logical source input pins no interpreter: its class is the
         // retained logical declaration, and the label is conditional.
         let logical = self.result.allows_retained_logical_declaration_advice();
-        if let Some(call) = crate::registry_invocation::source_structure::source_constructor_call_at(
-            &self.source,
-            &self.result,
-            site_offset,
-        ) && let Some(shape) = if logical {
-            call.logical_constructor_shape(&self.result)
-        } else {
-            call.constructor_shape(&self.result)
-        } {
+        if let Some(call) =
+            tcl_binding::registry_invocation::source_structure::source_constructor_call_at(
+                &self.source,
+                &self.result,
+                site_offset,
+            )
+            && let Some(shape) = if logical {
+                call.logical_constructor_shape(&self.result)
+            } else {
+                call.constructor_shape(&self.result)
+            }
+        {
             let arguments = call.arguments();
             let name_at = match shape {
-                crate::command_binding::OriginalSourceConstructorShape::Method(method) => {
+                tcl_binding::command_binding::OriginalSourceConstructorShape::Method(method) => {
                     method.names_instance_at.map(usize::from)
                 }
-                crate::command_binding::OriginalSourceConstructorShape::BareWord { .. } => Some(0),
+                tcl_binding::command_binding::OriginalSourceConstructorShape::BareWord {
+                    ..
+                } => Some(0),
             };
             if let Some(name_at) = name_at
                 && let Some(name) = arguments
                     .get(name_at)
-                    .and_then(crate::registry_invocation::EffectiveInvocationWord::literal_bytes)
+                    .and_then(
+                        tcl_binding::registry_invocation::EffectiveInvocationWord::literal_bytes,
+                    )
                     .and_then(|bytes| std::str::from_utf8(bytes).ok())
                 && !name.is_empty()
                 && let Some(class) = if logical {
                     call.class_declaration().logical_source_class(&self.result)
                 } else {
                     call.class_declaration().source_class(&self.result).map(
-                        crate::signature_scan::original_name::SourceDeclarationMetadata::metadata,
+                        tcl_binding::signature_scan::original_name::SourceDeclarationMetadata::metadata,
                     )
                 }
             {
@@ -120,7 +128,7 @@ impl Analyser {
                 self.result
                     .instance_classes
                     .insert(name.to_owned(), class_q.clone());
-                let binding = super::super::types::InstanceCommandBinding {
+                let binding = tcl_binding::declarations::InstanceCommandBinding {
                     qualified_name: crate::naming::qualify(creation_ns, name),
                     class_q,
                 };
@@ -135,40 +143,42 @@ impl Analyser {
     /// This compatibility presentation supplies no successful creation or life.
     fn record_registry_factory_instance(&mut self, site_offset: u32) -> bool {
         use tcl_registry::AuthoredSourceCommandPublicationKind::Instance;
-        let named = crate::registry_invocation::source_structure::source_command_publication_at(
-            &self.source,
-            &self.result,
-            site_offset,
-        )
-        .and_then(|publication| {
-            let Instance { class_name } = publication.kind() else {
-                return None;
-            };
-            Self::factory_package_proved(&self.result, &publication)?;
-            let name = std::str::from_utf8(publication.name_bytes()).ok()?;
-            Some((name.to_owned(), class_name.to_owned()))
-        });
+        let named =
+            tcl_binding::registry_invocation::source_structure::source_command_publication_at(
+                &self.source,
+                &self.result,
+                site_offset,
+            )
+            .and_then(|publication| {
+                let Instance { class_name } = publication.kind() else {
+                    return None;
+                };
+                Self::factory_package_proved(&self.result, &publication)?;
+                let name = std::str::from_utf8(publication.name_bytes()).ok()?;
+                Some((name.to_owned(), class_name.to_owned()))
+            });
         if let Some((name, class)) = named {
             self.bind_registry_instance_class(name, class);
             return true;
         }
-        let captured = crate::registry_invocation::source_structure::source_handle_class_advice_at(
-            &self.source,
-            &self.result,
-            site_offset,
-        )
-        .and_then(|binding| {
-            let Instance { class_name } = binding.factory().kind() else {
-                return None;
-            };
-            Self::factory_package_proved(&self.result, binding.factory())?;
-            Some((
-                std::str::from_utf8(binding.variable_bytes())
-                    .ok()?
-                    .to_owned(),
-                class_name.to_owned(),
-            ))
-        });
+        let captured =
+            tcl_binding::registry_invocation::source_structure::source_handle_class_advice_at(
+                &self.source,
+                &self.result,
+                site_offset,
+            )
+            .and_then(|binding| {
+                let Instance { class_name } = binding.factory().kind() else {
+                    return None;
+                };
+                Self::factory_package_proved(&self.result, binding.factory())?;
+                Some((
+                    std::str::from_utf8(binding.variable_bytes())
+                        .ok()?
+                        .to_owned(),
+                    class_name.to_owned(),
+                ))
+            });
         if let Some((name, class)) = captured {
             self.bind_registry_instance_class(name, class);
             return true;
@@ -179,7 +189,7 @@ impl Analyser {
     /// A factory whose owning package is not proved present names no instance.
     fn factory_package_proved(
         analysis: &super::super::types::AnalysisResult,
-        factory: &crate::registry_invocation::OriginalSourceCommandPublication,
+        factory: &tcl_binding::registry_invocation::OriginalSourceCommandPublication,
     ) -> Option<()> {
         let context = analysis
             .resolved_input
@@ -250,13 +260,13 @@ impl Analyser {
         // naming.source.original-class-constructor-call
         // docs/design/analysis/name-resolution-proofs/source-original-class-constructor-call.md
         let construction =
-            crate::registry_invocation::source_structure::source_handle_construction_at(
+            tcl_binding::registry_invocation::source_structure::source_handle_construction_at(
                 &self.source,
                 &self.result,
                 site_offset,
             )?;
         let offset = construction.construction().words.first()?.span().start();
-        let call = crate::registry_invocation::source_structure::source_constructor_call_at(
+        let call = tcl_binding::registry_invocation::source_structure::source_constructor_call_at(
             &self.source,
             &self.result,
             offset,
@@ -427,7 +437,7 @@ impl Analyser {
     pub(in super::super) fn metaclass_def(
         &self,
         class_q: &str,
-    ) -> Option<&super::super::types::ClassDef> {
+    ) -> Option<&tcl_binding::declarations::ClassDef> {
         let class = self.result.all_classes.get(class_q)?;
         let resolved = super::super::class_hierarchy::resolve_class_lookup(
             class.metaclass_lookup.as_ref()?,
@@ -444,11 +454,11 @@ impl Analyser {
     /// Bounded by the recorded class count: every class is visited once.
     fn metaclass_chain_declares_method(
         &self,
-        meta: &super::super::types::ClassDef,
+        meta: &tcl_binding::declarations::ClassDef,
         method: &str,
     ) -> bool {
         let mut visited: std::collections::HashSet<String> = std::collections::HashSet::new();
-        let mut queue: Vec<&super::super::types::ClassDef> = vec![meta];
+        let mut queue: Vec<&tcl_binding::declarations::ClassDef> = vec![meta];
         while let Some(class) = queue.pop() {
             if !visited.insert(class.qualified_name.clone()) {
                 continue;
@@ -485,7 +495,7 @@ impl Analyser {
             return;
         }
         let Some(construction) =
-            crate::registry_invocation::source_structure::source_handle_construction_at(
+            tcl_binding::registry_invocation::source_structure::source_handle_construction_at(
                 &self.source,
                 &self.result,
                 site_offset,
@@ -588,7 +598,7 @@ impl Analyser {
 /// heads decline. The source span is the authentic reference extent; no class
 /// identity, variable value or successful result is issued here.
 pub(in crate::analyser) fn class_var_head_constructor_subst(
-    construction: &crate::registry_invocation::OriginalSourceHandleConstruction,
+    construction: &tcl_binding::registry_invocation::OriginalSourceHandleConstruction,
 ) -> Option<(String, String, Span)> {
     let words = &construction.construction().words;
     let head = words.first()?;

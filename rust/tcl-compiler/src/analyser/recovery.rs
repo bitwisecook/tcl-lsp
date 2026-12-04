@@ -1067,7 +1067,7 @@ mod constructed_projection_tests {
         for qname in [":::", "::a::::p", "::é::λ", "::empty::", "bare"] {
             analyser.result.all_classes.insert(
                 qname.to_owned(),
-                crate::analyser::types::ClassDef::default(),
+                tcl_binding::declarations::ClassDef::default(),
             );
         }
         assert_eq!(

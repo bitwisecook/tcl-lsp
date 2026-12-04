@@ -35,12 +35,12 @@
 //! expression is attached to the [`Statement::Return`] so codegen
 //! can emit the value directly.
 
-use crate::alias::CommandAliasMap;
-use crate::command_binding::ir::Statement;
 use crate::expr_parser::parse_expr_for_profile_with_lexer_config;
 use crate::lowering_hooks::{
     ArgTokenKind, LoweringCommand, extract_proved_expr_arg, has_expansion,
 };
+use tcl_binding::command_binding::ir::Statement;
+use tcl_model::alias::CommandAliasMap;
 use tcl_runtime_api::CommandBindingIdentity;
 
 /// Lower `expr` to [`Statement::ExprEval`] when the call is the
@@ -76,7 +76,7 @@ pub fn try_lower_expr(cmd: &LoweringCommand<'_>) -> Option<Statement> {
     // a verbatim source slice (see `word_content_base`) so consumers can map
     // expression-AST leaf offsets to source operand spans.
     let expr_base = cmd.tokens.as_ref().and_then(|t| {
-        crate::lowering_hooks::word_content_base(
+        tcl_binding::word_subst::word_content_base(
             *t.argv.get(1)?,
             t.single_token_word.get(1).copied().unwrap_or(false),
             &cmd.args[0],
@@ -96,7 +96,7 @@ pub fn try_lower_expr(cmd: &LoweringCommand<'_>) -> Option<Statement> {
         .with_namespace_context(
             cmd.tokens
                 .as_ref()
-                .and_then(crate::registry_invocation::compiled_namespace_context),
+                .and_then(tcl_binding::registry_invocation::compiled_namespace_context),
         ),
         expr,
         expr_base,
@@ -236,7 +236,7 @@ fn lower_return_value(
                         cmd.lexer_config,
                     ));
                     expr_base = cmd.tokens.as_ref().and_then(|tokens| {
-                        let base = crate::lowering_hooks::word_content_base(
+                        let base = tcl_binding::word_subst::word_content_base(
                             *tokens.argv.get(1)?,
                             tokens.single_token_word.get(1).copied().unwrap_or(false),
                             inner,
@@ -250,9 +250,9 @@ fn lower_return_value(
                             canonical_cmd,
                         )
                         .with_namespace_context(
-                            cmd.tokens
-                                .as_ref()
-                                .and_then(crate::registry_invocation::compiled_namespace_context),
+                            cmd.tokens.as_ref().and_then(
+                                tcl_binding::registry_invocation::compiled_namespace_context,
+                            ),
                         ),
                     );
                 }
@@ -300,7 +300,7 @@ fn return_words<'c>(cmd: &'c LoweringCommand<'_>) -> Vec<tcl_registry::Invocatio
             .word_exprs
             .iter()
             .skip(1)
-            .map(crate::registry_invocation::invocation_word)
+            .map(tcl_binding::registry_invocation::invocation_word)
             .collect();
     }
     cmd.args

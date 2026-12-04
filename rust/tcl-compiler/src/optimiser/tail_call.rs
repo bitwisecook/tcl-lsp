@@ -32,12 +32,12 @@
 
 use tcl_core_types::DiagCode;
 
-use crate::command_binding::ir::{Procedure, Script, Statement};
 use crate::compilation_unit::CompilationUnit;
+use tcl_binding::command_binding::ir::{Procedure, Script, Statement};
 
 use super::helpers::spans::original_statement_rewrite_span;
 use super::{Optimisation, PassContext};
-use crate::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 
 mod inventory;
 use inventory::Inventory;
@@ -227,7 +227,7 @@ fn loop_parameter_source_words(
 /// argument counts don't line up with parameter counts.
 fn emit_loop_conversion(
     ctx: &mut PassContext<'_>,
-    proc: &crate::command_binding::ir::Procedure,
+    proc: &tcl_binding::command_binding::ir::Procedure,
     inventory: &Inventory,
     sites: &[TailSite],
 ) {
@@ -362,7 +362,7 @@ fn collect_bare_call_site(
 fn collect_return_subst_site(
     ctx: &mut PassContext<'_>,
     span: tcl_lexer::Span,
-    tokens: &crate::command_binding::ir::CommandTokens,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
     inventory: &Inventory,
     proc: &Procedure,
     sites: &mut Vec<TailSite>,
@@ -407,7 +407,7 @@ fn collect_return_subst_site(
 /// self-call is in tail position) but the O121 `tailcall`
 /// rewrite suggestion is suppressed.
 /// `depth` is the nesting level of `script` — see
-/// [`super::MAX_OPTIMISER_WALK_DEPTH`].
+/// [`tcl_source::limits::MAX_OPTIMISER_WALK_DEPTH`].
 fn collect_tail_sites(
     ctx: &mut PassContext<'_>,
     script: &Script,
@@ -417,7 +417,8 @@ fn collect_tail_sites(
     emit_o121: bool,
     depth: u32,
 ) {
-    if super::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) || !script.is_authored_source() {
+    if tcl_source::limits::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) || !script.is_authored_source()
+    {
         return;
     }
     let Some(last) = script.statements.last() else {
@@ -558,7 +559,7 @@ fn split_call_arguments(command_text: &str, config: tcl_lexer::LexerConfig) -> O
 /// fabricate an editable source span.
 fn original_return_command(
     ctx: &PassContext<'_>,
-    tokens: &crate::command_binding::ir::CommandTokens,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
 ) -> Option<(tcl_lexer::Span, String)> {
     if tokens.words().len() != 2 {
         return None;
@@ -570,7 +571,7 @@ fn original_return_command(
     if config != ctx.lexer_config() || image.bytes() != ctx.source.as_bytes() {
         return None;
     }
-    let words = crate::registry_invocation::original_native_compiler_words(
+    let words = tcl_binding::registry_invocation::original_native_compiler_words(
         image,
         tokens.words(),
         site.offset,

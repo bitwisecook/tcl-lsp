@@ -20,10 +20,10 @@
 
 use super::CfgCommandClasses;
 use super::flow_facts::{Completion, exact_statement_completion};
-use crate::command_binding::ir::{CommandTokens, Statement};
-use crate::command_binding::ir_facts::CommandTokensBinding;
-use crate::registry_invocation::OwnedInvocationMetadataContext as CfgMetadataContext;
 use std::sync::Arc;
+use tcl_binding::command_binding::ir::{CommandTokens, Statement};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::registry_invocation::OwnedInvocationMetadataContext as CfgMetadataContext;
 use tcl_registry::CommandRegistry;
 use tcl_registry::facts::FactView;
 
@@ -46,7 +46,7 @@ impl CfgCommandClasses {
         let mut classes = Self::from_registry(registry);
         classes.metadata = input
             .and_then(|input| {
-                crate::registry_invocation::InvocationMetadataContext::for_analysis_input(
+                tcl_binding::registry_invocation::InvocationMetadataContext::for_analysis_input(
                     registry, input,
                 )
                 .map(|_| input)
@@ -59,7 +59,7 @@ impl CfgCommandClasses {
 
     pub(super) fn from_metadata_input(
         registry: FactView<'_>,
-        input: crate::registry_invocation::InvocationMetadataInput<'_>,
+        input: tcl_binding::registry_invocation::InvocationMetadataInput<'_>,
     ) -> Self {
         let mut classes = Self::from_registry(registry);
         let retained = input.retain();
@@ -85,7 +85,7 @@ impl CfgCommandClasses {
 
     pub(super) fn metadata_context(
         &self,
-    ) -> Option<crate::registry_invocation::InvocationMetadataSelection<'_>> {
+    ) -> Option<tcl_binding::registry_invocation::InvocationMetadataSelection<'_>> {
         self.metadata
             .metadata_context(self.registry.registry().facts())
     }
@@ -115,8 +115,8 @@ impl CfgCommandClasses {
     pub(super) fn resolved_tokens(
         &self,
         tokens: &CommandTokens,
-    ) -> Option<crate::registry_invocation::ResolvedStatementInvocation> {
-        crate::registry_invocation::resolved_tokens_invocation_with_metadata_context(
+    ) -> Option<tcl_binding::registry_invocation::ResolvedStatementInvocation> {
+        tcl_binding::registry_invocation::resolved_tokens_invocation_with_metadata_context(
             self.registry.registry().facts(),
             self.metadata_context()?.context(),
             tokens,
@@ -126,10 +126,10 @@ impl CfgCommandClasses {
     pub(super) fn logical_structured_invocation(
         &self,
         tokens: &CommandTokens,
-    ) -> Option<crate::registry_invocation::LogicalStructuredInvocation> {
+    ) -> Option<tcl_binding::registry_invocation::LogicalStructuredInvocation> {
         match &self.metadata {
             CfgMetadataContext::Supplied(context) => {
-                crate::registry_invocation::logical_structured_invocation_with_metadata_context(
+                tcl_binding::registry_invocation::logical_structured_invocation_with_metadata_context(
                     self.registry.registry().facts(),
                     context.as_ref().into(),
                     tokens,
@@ -137,9 +137,9 @@ impl CfgCommandClasses {
                 )
             }
             CfgMetadataContext::SuppliedSource(input) => {
-                crate::registry_invocation::logical_structured_invocation_with_metadata_context(
+                tcl_binding::registry_invocation::logical_structured_invocation_with_metadata_context(
                     self.registry.registry().facts(),
-                    crate::registry_invocation::InvocationMetadataContext::for_analysis_input(
+                    tcl_binding::registry_invocation::InvocationMetadataContext::for_analysis_input(
                         self.registry.registry().facts(),
                         input,
                     )?,
@@ -148,7 +148,7 @@ impl CfgCommandClasses {
                 )
             }
             CfgMetadataContext::Standalone => {
-                crate::registry_invocation::logical_structured_invocation(
+                tcl_binding::registry_invocation::logical_structured_invocation(
                     self.registry.registry().facts(),
                     tokens,
                     None,
@@ -168,7 +168,7 @@ impl CfgCommandClasses {
             .context()
             .filter(|context| context.source_analysis_input().is_some())?;
         if let Some(route) =
-            crate::registry_invocation::original_native_source_conditional_completion(
+            tcl_binding::registry_invocation::original_native_source_conditional_completion(
                 registry.facts(),
                 metadata,
                 tokens,
@@ -176,7 +176,7 @@ impl CfgCommandClasses {
         {
             return Some(route);
         }
-        let invocation = crate::registry_invocation::original_logical_operation_invocation_with_metadata_context(
+        let invocation = tcl_binding::registry_invocation::original_logical_operation_invocation_with_metadata_context(
             registry.facts(), metadata, tokens,
         )?;
         invocation.dialect?;
@@ -186,7 +186,7 @@ impl CfgCommandClasses {
     pub(super) fn exact_completion(
         &self,
         stmt: &Statement,
-        resolve: &dyn Fn(&str) -> Option<crate::ir_helpers::ResolvedEmbeddedHead>,
+        resolve: &dyn Fn(&str) -> Option<tcl_binding::ir_helpers::ResolvedEmbeddedHead>,
     ) -> Option<tcl_registry::registry::ExactInvocationCompletion> {
         exact_statement_completion(
             stmt,
@@ -201,7 +201,7 @@ impl CfgCommandClasses {
     pub(super) fn exits_process(
         &self,
         stmt: &Statement,
-        resolve: &dyn Fn(&str) -> Option<crate::ir_helpers::ResolvedEmbeddedHead>,
+        resolve: &dyn Fn(&str) -> Option<tcl_binding::ir_helpers::ResolvedEmbeddedHead>,
     ) -> bool {
         self.exact_completion(stmt, resolve)
             == Some(tcl_registry::registry::ExactInvocationCompletion::ProcessExit)

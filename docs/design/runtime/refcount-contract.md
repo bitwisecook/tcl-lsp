@@ -65,6 +65,15 @@ The taint tag of a `taint` build (item 393, run-time half 475, deferred)
 changes no row: it is not a reference, so it is never retained or released,
 and a duplicating export (`Tcl_DuplicateObj`) copies it with the value.
 
+## VM host results
+
+The VM may return a result to a Rust host without giving Tcl an additional
+reference. A host lifetime pin keeps that original header readable even after
+the interpreter releases its result or is dropped, but does not alter the
+native reference count or its sharing decisions. The last host pin permits
+retirement once no native reference remains. An ordinary cloned `Value` is a
+native reference and follows the normal retain and release rules.
+
 ## Conventions
 
 - Every C-ABI export (`#[no_mangle] extern "C"`) named `Tcl_*` /

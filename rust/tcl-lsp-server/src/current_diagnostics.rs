@@ -17,6 +17,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! Source-associated completion of the existing push diagnostic pipeline.
 
+use tcl_lsp_session::db_state::DatabaseRevision;
+
 use super::{
     Arc, Backend, DiagSlot, DocumentPathAdmission, DocumentPublication, DocumentState, HashMap,
     Mutex, PublishedSourcePath, PullDiagEntry, Uri, WorkspaceDiagnosticSources, is_apl_source,
@@ -122,7 +124,7 @@ pub(super) struct PublishedDiagnosticReport {
 pub(super) struct CurrentDiagnosticInput {
     file: tcl_lsp_db::SourceFile,
     pub(super) input: Arc<tcl_model::input::ResolvedAnalysisInput>,
-    database_revision: salsa::Revision,
+    database_revision: DatabaseRevision,
 }
 
 impl CurrentDiagnosticInput {
@@ -134,9 +136,7 @@ impl CurrentDiagnosticInput {
         files: &HashMap<Uri, tcl_lsp_db::SourceFile>,
         published: &HashMap<Uri, PublishedSourcePath>,
     ) -> Result<(), DiagnosticUnavailable> {
-        if tcl_lsp_db::database_revision(db) != self.database_revision
-            || files.get(uri) != Some(&self.file)
-        {
+        if !self.database_revision.is_current(db) || files.get(uri) != Some(&self.file) {
             return Err(DiagnosticUnavailable::Stale);
         }
         let retained = published.get(uri).ok_or(DiagnosticUnavailable::Context)?;
@@ -246,7 +246,7 @@ impl Backend {
     ) -> Arc<tcl_registry::CommandRegistry> {
         if packs.is_empty() {
             Arc::clone(
-                tcl_lsp_core::environment_for_dialect(dialect.name)
+                tcl_registry::model::resolve_environment(dialect.name)
                     .default_context_registry()
                     .commands(),
             )
@@ -260,7 +260,11 @@ impl Backend {
         uri: &Uri,
     ) -> Result<Option<Arc<tcl_registry::CommandRegistry>>, DiagnosticUnavailable> {
         let (source, dialect) = {
-            let docs = self.documents.lock("diagnostic_registry_source").await;
+            let docs = self
+                .session
+                .documents
+                .lock("diagnostic_registry_source")
+                .await;
             let Some(doc) = docs.get(uri) else {
                 return Ok(None);
             };
@@ -279,8 +283,8 @@ impl Backend {
         let current = self
             .current_diagnostic_input_parts(uri, &source, &admission)
             .await?;
-        let db = self.db.lock().await;
-        let files = self.db_files.lock().await;
+        let db = self.session.database.db.lock().await;
+        let files = self.session.database.db_files.lock().await;
         let published = self
             .source_path_admissions
             .lock()
@@ -300,9 +304,9 @@ impl Backend {
         source: &str,
         admission: &DocumentPathAdmission,
     ) -> Result<CurrentDiagnosticInput, DiagnosticUnavailable> {
-        let config = self.resolved_db_config(uri).await;
-        let db = self.db.lock().await;
-        let files = self.db_files.lock().await;
+        let config = self.session.database.resolved_db_config(uri).await;
+        let db = self.session.database.db.lock().await;
+        let files = self.session.database.db_files.lock().await;
         let file = files
             .get(uri)
             .copied()
@@ -327,7 +331,7 @@ impl Backend {
         Ok(CurrentDiagnosticInput {
             file,
             input,
-            database_revision: tcl_lsp_db::database_revision(&db),
+            database_revision: DatabaseRevision::capture(&db),
         })
     }
 
@@ -337,7 +341,7 @@ impl Backend {
     ) -> jsonrpc::Result<CurrentDiagnostics> {
         // Workspace refinements (W120/W123 against the package database and
         // source graph) are unsettled until the startup scan has published.
-        if !self.workspace_scan_ready.is_complete() {
+        if !self.session.workspace.workspace_scan_ready.is_complete() {
             return Ok(CurrentDiagnostics::Unavailable {
                 reason: DiagnosticUnavailable::Pending,
             });

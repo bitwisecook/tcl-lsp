@@ -61,7 +61,7 @@ impl OriginalSourceViewTable {
         &self,
         uri: &Uri,
         drafts: &[OriginalSourceViewDraft],
-        index: &tcl_lsp_core::workspace_index::WorkspaceIndex,
+        index: &tcl_ide_workspace::workspace_index::WorkspaceIndex,
     ) -> Option<Vec<Arc<PublishedOriginalSourceView>>> {
         let all_ids = self.by_uri.get(uri)?;
         let existing = all_ids
@@ -211,9 +211,11 @@ impl OriginalSourceViewTable {
 }
 
 impl PublishedOriginalSourceView {
-    pub(super) fn is_indexed(&self, index: &tcl_lsp_core::workspace_index::WorkspaceIndex) -> bool {
-        let stamp =
-            tcl_lsp_core::original_declaration::OriginalSourceViewPublication::retain(self.id);
+    pub(super) fn is_indexed(
+        &self,
+        index: &tcl_ide_workspace::workspace_index::WorkspaceIndex,
+    ) -> bool {
+        let stamp = tcl_ide_model::publication::OriginalSourceViewPublication::retain(self.id);
         let mut rows = index
             .original_source_views(self.draft.physical.uri.as_str())
             .iter()

@@ -40,8 +40,8 @@ use std::hash::BuildHasher;
 use crate::cfg_builder::frame_effects::escape::{
     EscapeFrameSources, transitive_escape_frame_sources,
 };
-use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::var_escape::types::{EscapeFlags, ProcEscapeSummary};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 
 /// Exact retained source-call edges; labels carry no body-selection authority.
 #[derive(Debug, Clone, Default)]
@@ -68,7 +68,7 @@ impl EscapeCallGraph {
     }
 
     pub(crate) fn for_module(
-        module: &crate::command_binding::ir::Module,
+        module: &tcl_binding::command_binding::ir::Module,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Self {
         use tcl_core_types::BodyFrameId;
@@ -100,8 +100,10 @@ impl EscapeCallGraph {
             while let Some(script) = pending.pop() {
                 for statement in &script.statements {
                     pending.extend(statement.child_scripts());
-                    if let crate::command_binding::ir::Statement::Call {
-                        command, tokens, ..
+                    if let tcl_binding::command_binding::ir::Statement::Call {
+                        command,
+                        tokens,
+                        ..
                     } = statement
                     {
                         if let Some(tokens) = tokens.as_ref() {
@@ -120,7 +122,7 @@ impl EscapeCallGraph {
                                 .original_invocation_metadata_for_module(tokens, module, registry)
                         })
                         .and_then(|metadata| {
-                            crate::word_subst::checked_original_lifted_calls_with_metadata_context(
+                            tcl_binding::word_subst::checked_original_lifted_calls_with_metadata_context(
                                 tokens,
                                 module.lexer_config,
                                 registry,
@@ -157,12 +159,12 @@ impl EscapeCallGraph {
         &mut self,
         caller: tcl_core_types::BodyFrameId,
         command: &str,
-        tokens: &crate::command_binding::ir::CommandTokens,
-        module: &crate::command_binding::ir::Module,
+        tokens: &tcl_binding::command_binding::ir::CommandTokens,
+        module: &tcl_binding::command_binding::ir::Module,
         registry: tcl_registry::facts::FactView<'_>,
     ) {
         if let Some(ids) =
-            crate::registry_invocation::original_source_procedure_ids_for_word_for_module(
+            tcl_binding::registry_invocation::original_source_procedure_ids_for_word_for_module(
                 tokens, command, module, registry,
             )
         {
@@ -175,9 +177,9 @@ impl EscapeCallGraph {
         let frameless = tokens.source_binding()
             .and_then(|binding| binding.original_invocation_metadata_for_module(tokens, module, registry))
             .is_some_and(|metadata| {
-                crate::registry_invocation::original_logical_operation_invocation_with_metadata_context(registry, metadata, tokens)
+                tcl_binding::registry_invocation::original_logical_operation_invocation_with_metadata_context(registry, metadata, tokens)
                     .is_some_and(|invocation| invocation.facts.traits.contains(tcl_registry::Traits::FRAMELESS_RUNTIME))
-                    || crate::registry_invocation::normal_representation_invocation_with_metadata_context(registry, Some(metadata), tokens)
+                    || tcl_binding::registry_invocation::normal_representation_invocation_with_metadata_context(registry, Some(metadata), tokens)
                         .is_some_and(|invocation| invocation.is_frameless_runtime())
             });
         if !frameless {

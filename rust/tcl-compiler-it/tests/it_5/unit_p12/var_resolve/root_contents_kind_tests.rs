@@ -15,7 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use tcl_compiler::var_resolve::*;
+use tcl_binding::var_resolve::*;
 use tcl_registry::CommandRegistry;
 
 fn context(profile: &str) -> (ResolveContext, &'static CommandRegistry) {
@@ -48,12 +48,7 @@ fn conflicting_paths_and_opaque_effects_withdraw_root_kind() {
     let (mut array, registry) = context("tcl8.6");
     array.define_literal("a(k)", "OLD", registry.facts());
     let mut scalar = array.clone();
-    tcl_compiler::variable_bindings::destroy_literal_binding(
-        &mut scalar,
-        "a",
-        10,
-        registry.facts(),
-    );
+    tcl_binding::variable_bindings::destroy_literal_binding(&mut scalar, "a", 10, registry.facts());
     scalar.define_literal("a", "NEW", registry.facts());
     array.join(&scalar);
     let root = resolve_literal_place("a", &array, false, registry.facts());
@@ -69,7 +64,7 @@ fn retired_array_kind_cannot_follow_a_new_same_name_scalar() {
     let (mut state, registry) = context("tcl9.0");
     state.define_literal("a(k)", "OLD", registry.facts());
     let old_root = resolve_literal_place("a", &state, false, registry.facts());
-    tcl_compiler::variable_bindings::destroy_literal_binding(&mut state, "a", 10, registry.facts());
+    tcl_binding::variable_bindings::destroy_literal_binding(&mut state, "a", 10, registry.facts());
     state.define_literal("a", "NEW", registry.facts());
     assert_eq!(state.root_contents_kind(&old_root), None);
     let new_element = resolve_literal_place("a(k)", &state, false, registry.facts());

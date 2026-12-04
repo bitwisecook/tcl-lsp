@@ -102,7 +102,16 @@ const DOCUMENT_CRATES: &[&str] = &[
     "rust/tcl-source/src/",
     "rust/tcl-compiler/src/",
     "rust/tcl-codegen/src/",
-    "rust/tcl-lsp-core/src/",
+    "rust/tcl-ide-model/src/",
+    "rust/tcl-ide-names/src/",
+    "rust/tcl-ide-workspace/src/",
+    "rust/tcl-ide-symbols/src/",
+    "rust/tcl-ide-format/src/",
+    "rust/tcl-ide-nav/src/",
+    "rust/tcl-ide-assist/src/",
+    "rust/tcl-ide-tokens/src/",
+    "rust/tcl-ide-views/src/",
+    "rust/tcl-ide-edit/src/",
 ];
 
 const WAIVER: &str = "dialect-drift-ok:";

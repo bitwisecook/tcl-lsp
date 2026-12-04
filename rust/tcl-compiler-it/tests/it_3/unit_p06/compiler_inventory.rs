@@ -15,9 +15,9 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use tcl_compiler::command_binding::SourceCommandBindings;
-use tcl_compiler::command_binding::compiler_inventory::*;
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::compiler_inventory::*;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 //
 //
 //
@@ -45,7 +45,7 @@ fn analyse(
         &frame,
         config,
         registry.facts(),
-        tcl_compiler::command_binding::SourceAnalysisOptions {
+        tcl_binding::command_binding::SourceAnalysisOptions {
             native_entry: entry
                 .as_ref()
                 .map(crate::unit_support::native_entry::CapturedNativeEntry::as_entry),
@@ -77,7 +77,7 @@ fn command_enumeration_condition_retains_closed_full_chunk_admission() {
             source,
             config,
             registry.facts(),
-            tcl_compiler::command_binding::SourceAnalysisOptions {
+            tcl_binding::command_binding::SourceAnalysisOptions {
                 invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
                 native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
                     mode: tcl_registry::native_compilation::NativeCompilationMode::BytecodeObject,
@@ -114,10 +114,10 @@ fn return_does_not_remove_later_compiler_admission() {
         .find(|segment| segment.span.start() == offset)
         .unwrap();
     let mut tokens =
-        tcl_compiler::command_binding::ir::CommandTokens::from_segmented(&map, config, &segment);
+        tcl_binding::command_binding::ir::CommandTokens::from_segmented(&map, config, &segment);
     tokens.facts.source_binding = Some(binding);
     assert!(
-        tcl_compiler::registry_invocation::native_operation_selection_plan(
+        tcl_binding::registry_invocation::native_operation_selection_plan(
             &tokens,
             config.escapes,
             tcl_syntax::word_rules::WordValueRules::from_grammar(
@@ -138,7 +138,7 @@ fn expanded_head_stamps_the_original_invocation_site_including_its_marker() {
     let segments = tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config);
     let segment = segments.last().unwrap();
     let mut tokens =
-        tcl_compiler::command_binding::ir::CommandTokens::from_segmented(&map, config, segment);
+        tcl_binding::command_binding::ir::CommandTokens::from_segmented(&map, config, segment);
     assert_ne!(
         tokens.argv[0].start(),
         tokens.words()[0].source().span.start()
@@ -174,7 +174,7 @@ fn dynamically_compiled_unentered_arm_remains_in_parent_compiler_inventory() {
         .find(|segment| segment.span.start() == u32::try_from(source.find("if").unwrap()).unwrap())
         .unwrap();
     let mut tokens =
-        tcl_compiler::command_binding::ir::CommandTokens::from_segmented(&map, config, &segment);
+        tcl_binding::command_binding::ir::CommandTokens::from_segmented(&map, config, &segment);
     bindings.stamp_original_tokens(&mut tokens);
     assert!(tokens.nested_bindings().iter().any(|(site, proof)| {
         *site == offset

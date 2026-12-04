@@ -25,7 +25,7 @@
 use std::collections::BTreeMap;
 use tcl_registry::facts::FactView;
 
-use crate::command_binding::ir::Module;
+use tcl_binding::command_binding::ir::Module;
 
 /// Default number of analysis bodies retained per actual allocation instruction.
 pub const DEFAULT_FACTORY_CAP: usize = 64;

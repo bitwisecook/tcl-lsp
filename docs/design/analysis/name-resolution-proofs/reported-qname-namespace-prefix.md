@@ -70,7 +70,7 @@ External bigip execution is not applicable to the pure reporting-prefix question
 - [rust/tcl-compiler/src/inline_uplevel.rs](../../../../rust/tcl-compiler/src/inline_uplevel.rs), `inline_uplevel_passthrough`: Require matching retained Module/source/input/Registry and an actual source-selected procedure allocation before mutation; typed body IDs choose candidates, and procedure body namespace_context supplies the caller coordinate. Reporting QNames do not select it.
 - [rust/tcl-compiler/src/type_infer.rs](../../../../rust/tcl-compiler/src/type_infer.rs), `function_namespace`: Delegate constructor-advice reporting prefix selection; a label does not issue original construction or namespace evidence.
 - `rust/tcl-compiler/src/inlining/frame.rs`, `SourceContext::for_module`: Require current retained whole Module and Logical source input before call counts or inlining eligibility.
-- [rust/tcl-compiler/src/command_binding/retained_source.rs](../../../../rust/tcl-compiler/src/command_binding/retained_source.rs), `matches_original_procedure`: Require the original procedure name/formals/body/source/namespace correspondence before admission to the inline catalogue.
+- [rust/tcl-binding/src/command_binding/retained_source.rs](../../../../rust/tcl-binding/src/command_binding/retained_source.rs), `matches_original_procedure`: Require the original procedure name/formals/body/source/namespace correspondence before admission to the inline catalogue.
 - [rust/tcl-compiler/src/type_infer.rs](../../../../rust/tcl-compiler/src/type_infer.rs), `TypePropagationMetadata::for_function`: Retain actual function source input/store/config; missing or foreign metadata cannot be repaired from cfg.name.
 - [rust/tcl-compiler/src/type_infer.rs](../../../../rust/tcl-compiler/src/type_infer.rs), `command_word_result_type`: Original construction advice selects the independently proved construction result or actual selected invocation facts, not a reporting QName.
 - [rust/tcl-ir/src/script.rs](../../../../rust/tcl-ir/src/script.rs), `Script::execution_namespace`: Prefer actual retained SourceNamespaceKey over a presentation-derived default.
@@ -84,6 +84,6 @@ External bigip execution is not applicable to the pure reporting-prefix question
 - [rust/tcl-syntax/src/naming.rs](../../../../rust/tcl-syntax/src/naming.rs)
 - [rust/tcl-syntax/src/naming/reporting.rs](../../../../rust/tcl-syntax/src/naming/reporting.rs)
 - [rust/tcl-compiler/src](../../../../rust/tcl-compiler/src)
-- [rust/tcl-compiler/src/command_binding/retained_source.rs](../../../../rust/tcl-compiler/src/command_binding/retained_source.rs)
-- [rust/tcl-compiler/src/command_binding/namespace_context.rs](../../../../rust/tcl-compiler/src/command_binding/namespace_context.rs)
-- [rust/tcl-compiler/src/registry_invocation/metadata_context.rs](../../../../rust/tcl-compiler/src/registry_invocation/metadata_context.rs)
+- [rust/tcl-binding/src/command_binding/retained_source.rs](../../../../rust/tcl-binding/src/command_binding/retained_source.rs)
+- [rust/tcl-binding/src/command_binding/namespace_context.rs](../../../../rust/tcl-binding/src/command_binding/namespace_context.rs)
+- [rust/tcl-binding/src/registry_invocation/metadata_context.rs](../../../../rust/tcl-binding/src/registry_invocation/metadata_context.rs)

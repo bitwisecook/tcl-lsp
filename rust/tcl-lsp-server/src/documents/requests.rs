@@ -30,20 +30,24 @@ impl Backend {
         // Apply document-sync mutations in arrival order (see `EditOrder`). The
         // ticket must be drawn before the first await.
         let ticket = self
+            .session
             .edit_order
             .take_ticket("didOpen", &params.text_document.uri);
-        let turn = self.edit_order.wait_turn(ticket).await;
-        let path_admission =
-            match DocumentPathAdmission::capture(&params.text_document.uri, self.store.as_ref()) {
-                Ok(admission) => Arc::new(admission),
-                Err(error) => {
-                    drop(turn);
-                    self.client
-                        .log_message(MessageType::WARNING, error.to_string())
-                        .await;
-                    return;
-                }
-            };
+        let turn = self.session.edit_order.wait_turn(ticket).await;
+        let path_admission = match DocumentPathAdmission::capture(
+            &params.text_document.uri,
+            self.session.store.as_ref(),
+        ) {
+            Ok(admission) => Arc::new(admission),
+            Err(error) => {
+                drop(turn);
+                self.session
+                    .client
+                    .log_message(MessageType::WARNING, error.to_string())
+                    .await;
+                return;
+            }
+        };
         // Phase markers (see `EditTurn::at`): `did_open` is the handler a wedge
         // most often names as the turn holder, so every `await` it reaches
         // inside the turn is marked before it is entered.
@@ -57,8 +61,7 @@ impl Backend {
             .await;
         let uri = params.text_document.uri.clone();
         let text = params.text_document.text.clone();
-        let version = params.text_document.version;
-        let dialect_for_diags = dialect.clone();
+        let (version, dialect_for_diags) = (params.text_document.version, dialect.clone());
         // Make the authoritative live buffer visible in arrival order, then
         // release the *global* request barrier before waiting on either shared
         // store. Retaining this turn while suspended on a shared store blocks
@@ -71,10 +74,10 @@ impl Backend {
             .with_view_only(view_only)
             .with_publication_pending();
         turn.at("did_open: documents.lock");
-        let mut documents = self.documents.lock("did_open").await;
+        let mut documents = self.session.documents.lock("did_open").await;
         let admitted = DocumentPathAdmission::with_current(
             &[path_admission.as_ref()],
-            self.store.as_ref(),
+            self.session.store.as_ref(),
             || {
                 documents.insert(uri.clone(), state.clone());
             },
@@ -82,7 +85,8 @@ impl Backend {
         drop(documents);
         if let Err(error) = admitted {
             drop(turn);
-            self.client
+            self.session
+                .client
                 .log_message(MessageType::WARNING, error.to_string())
                 .await;
             return;
@@ -95,7 +99,7 @@ impl Backend {
         // Either way, no request released by `drop(turn)` can acquire an index
         // read ahead of this stale-slot retirement, including when different
         // executor workers run concurrently.
-        let mut index_write = std::pin::pin!(self.workspace_index.write());
+        let mut index_write = std::pin::pin!(self.session.workspace.workspace_index.write());
         let mut index_guard = None;
         std::future::poll_fn(|cx| {
             if let Poll::Ready(guard) = index_write.as_mut().poll(cx) {
@@ -116,14 +120,15 @@ impl Backend {
         };
         let retired = DocumentPathAdmission::with_current(
             &[path_admission.as_ref()],
-            self.store.as_ref(),
+            self.session.store.as_ref(),
             || {
                 index.remove_document(uri.as_str());
             },
         );
         drop(index);
         if let Err(error) = retired {
-            self.client
+            self.session
+                .client
                 .log_message(MessageType::WARNING, error.to_string())
                 .await;
             return;
@@ -140,7 +145,8 @@ impl Backend {
         {
             Ok(value) => value,
             Err(error) => {
-                self.client
+                self.session
+                    .client
                     .log_message(MessageType::WARNING, error.to_string())
                     .await;
                 return;
@@ -171,6 +177,7 @@ impl Backend {
     }
 
     pub(crate) async fn serve_did_change(&self, params: DidChangeTextDocumentParams) {
+        let session = &self.session;
         // Incremental sync: each content change is either a full-document
         // replacement (`range == None`) or a ranged edit applied to the
         // current text. Apply them in order. (The re-analysis below is
@@ -179,19 +186,20 @@ impl Backend {
         // Apply document-sync mutations in arrival order (see `EditOrder`) —
         // otherwise two rapid incremental edits splice out of order and corrupt
         // the buffer. The ticket must be drawn before the first await.
-        let ticket = self
+        let ticket = session
             .edit_order
             .take_ticket("didChange", &params.text_document.uri);
-        let turn = self.edit_order.wait_turn(ticket).await;
+        let turn = session.edit_order.wait_turn(ticket).await;
         let uri = params.text_document.uri.clone();
         if params.content_changes.is_empty() {
             return;
         }
-        let path_admission = match DocumentPathAdmission::capture(&uri, self.store.as_ref()) {
+        let path_admission = match DocumentPathAdmission::capture(&uri, session.store.as_ref()) {
             Ok(admission) => Arc::new(admission),
             Err(error) => {
                 drop(turn);
-                self.client
+                session
+                    .client
                     .log_message(MessageType::WARNING, error.to_string())
                     .await;
                 return;
@@ -201,7 +209,7 @@ impl Backend {
         let changed = {
             // Phase marker — see `EditTurn::at`.
             turn.at("did_change: documents.lock");
-            let mut docs = self.documents.lock("did_change").await;
+            let mut docs = session.documents.lock("did_change").await;
             // tower-lsp-server 0.23 dispatches notification handlers
             // concurrently (`buffer_unordered(4)`), so a `didChange` can be
             // processed before its `didOpen` or after its `didClose`. Only
@@ -216,11 +224,12 @@ impl Backend {
                 return;
             };
             if let Some(retained) = &entry.path_admission
-                && let Err(error) = retained.check_for(&uri, self.store.as_ref())
+                && let Err(error) = retained.check_for(&uri, session.store.as_ref())
             {
                 drop(docs);
                 drop(turn);
-                self.client
+                session
+                    .client
                     .log_message(MessageType::WARNING, error.to_string())
                     .await;
                 return;
@@ -229,20 +238,24 @@ impl Backend {
                 .path_admission
                 .clone()
                 .unwrap_or_else(|| Arc::clone(&path_admission));
-            DocumentPathAdmission::with_current(&[retained.as_ref()], self.store.as_ref(), || {
-                Self::apply_document_content_changes(
-                    entry,
-                    &params.content_changes,
-                    &path_admission,
-                    change_version,
-                )
-            })
+            DocumentPathAdmission::with_current(
+                &[retained.as_ref()],
+                session.store.as_ref(),
+                || {
+                    entry.apply_document_content_changes(
+                        &params.content_changes,
+                        &path_admission,
+                        change_version,
+                    )
+                },
+            )
         };
         let (text, dialect, language_id, revision, index_needs_seed) = match changed {
             Ok(changed) => changed,
             Err(error) => {
                 drop(turn);
-                self.client
+                session
+                    .client
                     .log_message(MessageType::WARNING, error.to_string())
                     .await;
                 return;
@@ -262,7 +275,8 @@ impl Backend {
         {
             Ok(value) => value,
             Err(error) => {
-                self.client
+                session
+                    .client
                     .log_message(MessageType::WARNING, error.to_string())
                     .await;
                 return;
@@ -283,18 +297,15 @@ impl Backend {
         // Resolve a hint dirtied by this edit **or any superseded predecessor**.
         // The helper is a no-op when no generation is pending, so the ordinary
         // no-hint keystroke path still avoids a whole-document detector pass.
-        if language_id == "tcl" {
-            match self
+        if language_id == "tcl"
+            && let Err(error) = self
                 .resolve_dirty_open_document_dialect(&uri, "did_change_dialect")
                 .await
-            {
-                Ok(value) => value,
-                Err(error) => {
-                    self.client
-                        .log_message(MessageType::WARNING, error.to_string())
-                        .await;
-                }
-            }
+        {
+            session
+                .client
+                .log_message(MessageType::WARNING, error.to_string())
+                .await;
         }
     }
 
@@ -303,15 +314,17 @@ impl Backend {
         // close can't be reordered ahead of an in-flight edit. The ticket must be
         // drawn before the first await.
         let ticket = self
+            .session
             .edit_order
             .take_ticket("didClose", &params.text_document.uri);
-        let turn = self.edit_order.wait_turn(ticket).await;
+        let turn = self.session.edit_order.wait_turn(ticket).await;
         let uri = &params.text_document.uri;
         let admission = match self.document_path_admission(uri).await {
             Ok(admission) => admission,
             Err(error) => {
                 drop(turn);
-                self.client
+                self.session
+                    .client
                     .log_message(MessageType::WARNING, error.to_string())
                     .await;
                 return;
@@ -323,10 +336,10 @@ impl Backend {
             // buffer. Index/caches are derived publications and happen only
             // after the turn is free.
             turn.at("did_close: documents.lock");
-            let mut docs = self.documents.lock("did_close").await;
+            let mut docs = self.session.documents.lock("did_close").await;
             let removed = DocumentPathAdmission::with_current(
                 &[admission.as_ref()],
-                self.store.as_ref(),
+                self.session.store.as_ref(),
                 || {
                     docs.remove(uri)
                         .is_some_and(|doc| Self::is_bigip_dialect(&doc.dialect))
@@ -337,7 +350,8 @@ impl Backend {
                 Ok(was_configuration) => was_configuration,
                 Err(error) => {
                     drop(turn);
-                    self.client
+                    self.session
+                        .client
                         .log_message(MessageType::WARNING, error.to_string())
                         .await;
                     return;
@@ -358,7 +372,8 @@ impl Backend {
             Ok(true) => {}
             Ok(false) => return,
             Err(error) => {
-                self.client
+                self.session
+                    .client
                     .log_message(MessageType::WARNING, error.to_string())
                     .await;
                 return;
@@ -394,7 +409,8 @@ impl Backend {
         {
             Ok(value) => value,
             Err(error) => {
-                self.client
+                self.session
+                    .client
                     .log_message(MessageType::WARNING, error.to_string())
                     .await;
                 return;
@@ -434,7 +450,8 @@ impl Backend {
             .await
             .get(uri)
             .map_or(0, |entry| entry.diagnostics.len());
-        self.client
+        self.session
+            .client
             .log_message(
                 MessageType::LOG,
                 format!("[timing] deep diagnostics 0ms (uri={uri_str}, diags={diag_count})"),

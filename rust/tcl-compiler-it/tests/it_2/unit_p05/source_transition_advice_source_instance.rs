@@ -19,16 +19,16 @@
 //! Moved from `tcl-compiler/src/command_binding/source_transition_advice/source_instance.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
+use tcl_binding::command_binding::SourceCommandTransitionObligation;
+use tcl_binding::registry_invocation::source_structure::source_class_instance_words_at;
 use tcl_compiler::analyser::state::Analyser;
 use tcl_compiler::analyser::types::AnalysisResult;
-use tcl_compiler::command_binding::SourceCommandTransitionObligation;
-use tcl_compiler::registry_invocation::source_structure::source_class_instance_words_at;
 
 fn receiver(
     source: &str,
     analysis: &AnalysisResult,
     marker: &str,
-) -> Option<tcl_compiler::command_binding::OriginalSourceClassInstanceWords> {
+) -> Option<tcl_binding::command_binding::OriginalSourceClassInstanceWords> {
     let offset = u32::try_from(source.find(marker).unwrap()).unwrap();
     source_class_instance_words_at(source, analysis, offset)
 }
@@ -276,7 +276,7 @@ fn original_logical_class_instance_body_retains_source_axis_without_native_manuf
         let input = analysis.resolved_input.as_ref().unwrap();
         let ctor_at = u32::try_from(source.find("[C new").unwrap() + 1).unwrap();
         let constructor =
-            tcl_compiler::registry_invocation::source_structure::source_constructor_call_at(
+            tcl_binding::registry_invocation::source_structure::source_constructor_call_at(
                 source, &analysis, ctor_at,
             )
             .unwrap();

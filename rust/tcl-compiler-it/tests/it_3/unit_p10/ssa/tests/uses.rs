@@ -19,7 +19,7 @@
 //! `uses_of` and the classification of each read as substituted or quoted, including opaque `switch` arms.
 
 use super::*;
-use tcl_compiler::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir::Statement;
 
 #[test]
 fn uses_of_assign_const() {
@@ -141,7 +141,7 @@ fn call_with_words(command: &str, args: &[&str]) -> Statement {
         .collect::<Vec<_>>()
         .join(" ");
     let segment = tcl_source::segment::segment_commands(&source).remove(0);
-    let tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
+    let tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(&source),
         tcl_lexer::LexerConfig::default(),
         &segment,
@@ -328,7 +328,7 @@ fn uses_of_classified_braced_return_value_is_quoted() {
 fn opaque_switch(
     subject: &str,
     pattern: &str,
-    body: tcl_compiler::command_binding::ir::Script,
+    body: tcl_binding::command_binding::ir::Script,
 ) -> Statement {
     Statement::Switch {
         subject_braced: false,
@@ -338,7 +338,7 @@ fn opaque_switch(
         span: Span::new(0, 40),
         subject: subject.into(),
         subject_span: Span::new(0, 1),
-        arms: vec![tcl_compiler::command_binding::ir::SwitchArm {
+        arms: vec![tcl_binding::command_binding::ir::SwitchArm {
             pattern: pattern.into(),
             pattern_braced: true,
             pattern_span: Span::new(0, 1),
@@ -348,7 +348,7 @@ fn opaque_switch(
         }],
         default_body: None,
         default_span: None,
-        mode: tcl_compiler::command_binding::ir::SwitchMode::Glob,
+        mode: tcl_binding::command_binding::ir::SwitchMode::Glob,
         nocase: false,
         raw_args: Vec::new(),
         patterns_braced: true,
@@ -365,7 +365,7 @@ fn uses_of_classified_opaque_switch_arm_braced_data_word_is_quoted() {
     crate::install_surfaces();
     let reg = default_registry()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
-    let mut body = tcl_compiler::command_binding::ir::Script::new();
+    let mut body = tcl_binding::command_binding::ir::Script::new();
     body.statements.push(call_with_words("puts", &["{$y}"]));
     let stmt = opaque_switch("$z", "a*", body);
     assert_eq!(classify(&stmt, &reg, "y"), Some(UseClass::Quoted));
@@ -379,7 +379,7 @@ fn uses_of_classified_opaque_switch_arm_braced_data_word_is_quoted() {
 fn uses_of_classified_opaque_switch_arm_unbraced_word_is_substituted() {
     crate::install_surfaces();
     let reg = default_registry();
-    let mut body = tcl_compiler::command_binding::ir::Script::new();
+    let mut body = tcl_binding::command_binding::ir::Script::new();
     body.statements.push(call_with_words("puts", &["$y"]));
     let stmt = opaque_switch("$z", "a*", body);
     assert_eq!(classify(&stmt, &reg, "y"), Some(UseClass::Substituted));
@@ -393,15 +393,15 @@ fn uses_of_classified_opaque_switch_arm_unbraced_word_is_substituted() {
 fn uses_of_classified_opaque_switch_arm_braced_foreach_list_is_quoted() {
     crate::install_surfaces();
     let reg = default_registry();
-    let mut body = tcl_compiler::command_binding::ir::Script::new();
+    let mut body = tcl_binding::command_binding::ir::Script::new();
     body.statements.push(Statement::Foreach {
         span: Span::new(0, 20),
-        iterators: vec![tcl_compiler::command_binding::ir::ForeachIterator {
+        iterators: vec![tcl_binding::command_binding::ir::ForeachIterator {
             vars: vec!["n".into()],
             list_arg: "a $y c".into(),
             list_braced: true,
         }],
-        body: tcl_compiler::command_binding::ir::Script::new(),
+        body: tcl_binding::command_binding::ir::Script::new(),
         body_span: Span::new(0, 1),
         is_lmap: false,
         raw_args: Vec::new(),
@@ -419,15 +419,15 @@ fn uses_of_classified_opaque_switch_arm_braced_foreach_list_is_quoted() {
 fn uses_of_classified_opaque_switch_arm_substituted_foreach_list_is_substituted() {
     crate::install_surfaces();
     let reg = default_registry();
-    let mut body = tcl_compiler::command_binding::ir::Script::new();
+    let mut body = tcl_binding::command_binding::ir::Script::new();
     body.statements.push(Statement::Foreach {
         span: Span::new(0, 20),
-        iterators: vec![tcl_compiler::command_binding::ir::ForeachIterator {
+        iterators: vec![tcl_binding::command_binding::ir::ForeachIterator {
             vars: vec!["n".into()],
             list_arg: "a $y c".into(),
             list_braced: false,
         }],
-        body: tcl_compiler::command_binding::ir::Script::new(),
+        body: tcl_binding::command_binding::ir::Script::new(),
         body_span: Span::new(0, 1),
         is_lmap: false,
         raw_args: Vec::new(),
@@ -445,17 +445,9 @@ fn uses_of_classified_opaque_switch_arm_substituted_foreach_list_is_substituted(
 fn uses_of_classified_switch_pattern_class_follows_patterns_braced() {
     crate::install_surfaces();
     let reg = default_registry();
-    let braced = opaque_switch(
-        "$z",
-        "$p*",
-        tcl_compiler::command_binding::ir::Script::new(),
-    );
+    let braced = opaque_switch("$z", "$p*", tcl_binding::command_binding::ir::Script::new());
     assert_eq!(classify(&braced, &reg, "p"), Some(UseClass::Quoted));
-    let mut worded = opaque_switch(
-        "$z",
-        "$p*",
-        tcl_compiler::command_binding::ir::Script::new(),
-    );
+    let mut worded = opaque_switch("$z", "$p*", tcl_binding::command_binding::ir::Script::new());
     if let Statement::Switch {
         patterns_braced, ..
     } = &mut worded

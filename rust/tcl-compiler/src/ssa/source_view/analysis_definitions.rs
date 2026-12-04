@@ -20,10 +20,10 @@
 
 use super::super::{SsaStatement, Symbol, Version};
 use super::SsaSourceView;
-use crate::command_binding::cfg::BlockId;
-use crate::command_binding::ir::CommandTokens;
-use crate::command_binding::ir_facts::CommandTokensBinding;
-use crate::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::command_binding::cfg::BlockId;
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_registry::facts::FactView;
 
 /// One exact source definition in the current compilation owner's analysis.
@@ -66,7 +66,7 @@ impl<'a> OriginalAnalysisSsaDefinition<'a> {
 }
 
 pub(in super::super) fn original_written_source_variable_name(
-    words: &crate::registry_invocation::source_structure::OriginalRegistryWords,
+    words: &tcl_binding::registry_invocation::source_structure::OriginalRegistryWords,
     written: usize,
     span: tcl_lexer::Span,
 ) -> Option<&str> {
@@ -76,7 +76,7 @@ pub(in super::super) fn original_written_source_variable_name(
         .enumerate()
         .filter_map(|(effective, origin)| {
             (*origin
-                == crate::registry_invocation::InvocationWordOrigin::Written(
+                == tcl_binding::registry_invocation::InvocationWordOrigin::Written(
                     written.checked_add(1)?,
                 ))
             .then(|| effective.checked_sub(1))
@@ -144,7 +144,7 @@ pub fn original_analysis_words_for_statement(
         input.lexer_config()
     } else if binding.has_original_logical_source_advice() {
         let words = binding.original_logical_source_words(&original, input, registry)?;
-        if !matches!(words.source(), crate::registry_invocation::source_structure::OriginalRegistrySource::SourceTransitions(advice)
+        if !matches!(words.source(), tcl_binding::registry_invocation::source_structure::OriginalRegistrySource::SourceTransitions(advice)
             if std::sync::Arc::ptr_eq(&advice.site().source, origin))
         {
             return None;
@@ -166,7 +166,7 @@ pub fn original_analysis_words_for_statement(
         binding.original_lexer_config_for_tokens(&original)?
     };
     let offset = original.words().first()?.source().span.start();
-    let words = crate::registry_invocation::original_native_compiler_words(
+    let words = tcl_binding::registry_invocation::original_native_compiler_words(
         &module.source,
         original.words(),
         offset,
@@ -351,9 +351,10 @@ fn original_authored_definition_operands(
         function.body_id.is_none().then_some(())?;
         let retained = module.facts.retained_source_bindings.as_deref()?;
         retained.owns_original_tokens(original).then_some(())?;
-        let grammar =
-            crate::registry_invocation::original_authored_source_structure(original, registry)?
-                .into_closed_source_grammar()?;
+        let grammar = tcl_binding::registry_invocation::original_authored_source_structure(
+            original, registry,
+        )?
+        .into_closed_source_grammar()?;
         if grammar.has_original_word_expansion()
             || grammar.config().nested().normalized()
                 != function.source_lexer_config().nested().normalized()
@@ -366,7 +367,7 @@ fn original_authored_definition_operands(
         grammar.written_roles()
     };
     let offset = original.words().first()?.source().span.start();
-    let written = crate::registry_invocation::original_native_compiler_words(
+    let written = tcl_binding::registry_invocation::original_native_compiler_words(
         &module.source,
         original.words(),
         offset,
@@ -486,19 +487,19 @@ fn merge_analysis_definitions<'a>(
 type AnalysisDefinitionRows = Vec<(tcl_lexer::Span, Symbol, Version, Vec<u8>)>;
 
 struct LogicalAnalysisDefinitionContext<'a> {
-    module: &'a crate::command_binding::ir::Module,
+    module: &'a tcl_binding::command_binding::ir::Module,
     pub(super) function: &'a crate::compilation_unit::FunctionUnit,
     pub(in super::super) registry: FactView<'a>,
     pub(super) input: &'a tcl_model::input::ResolvedAnalysisInput,
-    retained: &'a crate::command_binding::RetainedSourceModuleBindings,
-    positioned: &'a crate::command_binding::SourceCommandBindings,
+    retained: &'a tcl_binding::command_binding::RetainedSourceModuleBindings,
+    positioned: &'a tcl_binding::command_binding::SourceCommandBindings,
     origin: &'a std::sync::Arc<tcl_names::origin::SourceOriginId>,
 }
 
 fn logical_analysis_definitions(
     context: &LogicalAnalysisDefinitionContext<'_>,
-    binding: &crate::command_binding::SourceInvocationBinding,
-    original: &crate::command_binding::ir::CommandTokens,
+    binding: &tcl_binding::command_binding::SourceInvocationBinding,
+    original: &tcl_binding::command_binding::ir::CommandTokens,
     view: SsaSourceView<'_>,
     statement: &SsaStatement,
 ) -> Option<AnalysisDefinitionRows> {
@@ -514,7 +515,7 @@ fn logical_analysis_definitions(
     let mut definitions = Vec::new();
     if binding.has_original_logical_source_advice() {
         let words = binding.original_logical_source_words(original, input, registry)?;
-        if !matches!(words.source(), crate::registry_invocation::source_structure::OriginalRegistrySource::SourceTransitions(advice)
+        if !matches!(words.source(), tcl_binding::registry_invocation::source_structure::OriginalRegistrySource::SourceTransitions(advice)
             if std::sync::Arc::ptr_eq(&advice.site().source, origin))
         {
             return None;
@@ -537,7 +538,7 @@ fn logical_analysis_definitions(
         }
         let metadata = function.invocation_metadata_context_for_module(registry, module)?;
         let invocation =
-            crate::registry_invocation::logical_structured_invocation_with_metadata_context(
+            tcl_binding::registry_invocation::logical_structured_invocation_with_metadata_context(
                 registry,
                 metadata,
                 original,
@@ -573,9 +574,9 @@ fn logical_analysis_definitions(
 }
 
 fn collect_logical_advice_definitions(
-    words: &crate::registry_invocation::source_structure::OriginalRegistryWords,
-    original: &crate::command_binding::ir::CommandTokens,
-    module: &crate::command_binding::ir::Module,
+    words: &tcl_binding::registry_invocation::source_structure::OriginalRegistryWords,
+    original: &tcl_binding::command_binding::ir::CommandTokens,
+    module: &tcl_binding::command_binding::ir::Module,
     view: SsaSourceView<'_>,
     statement: &SsaStatement,
     definitions: &mut AnalysisDefinitionRows,

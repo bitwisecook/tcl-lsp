@@ -25,7 +25,7 @@
 
 use serde_json::{Value, json};
 
-use tcl_compiler::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir::Statement;
 use tcl_compiler::interprocedural::{ConstantReturn, ProcSummary};
 use tcl_compiler::optimiser::helpers::literals::format_constant;
 use tcl_compiler::shimmer::type_name;

@@ -50,12 +50,12 @@ use std::cell::RefCell;
 use std::io::Write;
 use std::rc::Rc;
 
+use tcl_binding::native_compilation_admission::{
+    NativeCompilationAdmissionPlan, NativeCompilationAdmissionScope, script_admission_plan,
+};
 use tcl_codegen::codegen::wasm::{WasmCompileOptions, compile_wasm};
 use tcl_codegen::compile_service::BytecodeCompileService;
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::native_compilation_admission::{
-    NativeCompilationAdmissionPlan, NativeCompilationAdmissionScope, script_admission_plan,
-};
 use tcl_vm::{Code, Vm};
 
 mod host_abi;
@@ -230,8 +230,8 @@ fn run_wasm(engine: &Engine, src: &str) -> Result<WasmRun, String> {
     store
         .set_fuel(FUEL_BUDGET)
         .map_err(|e| format!("fuel: {e}"))?;
-    let memory =
-        Memory::new(&mut store, MemoryType::new(32, None)).map_err(|e| format!("mem: {e}"))?;
+    let memory_type = MemoryType::new(32, None).map_err(|e| format!("mem type: {e}"))?;
+    let memory = Memory::new(&mut store, memory_type).map_err(|e| format!("mem: {e}"))?;
     store.data_mut().memory = Some(memory);
 
     let mut linker = Linker::new(engine);

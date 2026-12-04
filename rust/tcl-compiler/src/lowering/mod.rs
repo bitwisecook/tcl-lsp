@@ -19,7 +19,7 @@
 //! Lower Tcl source to structured analysis IR.
 //!
 //! Translates a flat token stream (via the segmenter) into the tree of
-//! IR nodes defined in [`crate::command_binding::ir`]. Each Tcl command is pattern-matched by
+//! IR nodes defined in [`tcl_binding::command_binding::ir`]. Each Tcl command is pattern-matched by
 //! name and converted to a typed IR statement.
 
 use std::collections::{HashMap, HashSet};
@@ -28,13 +28,13 @@ use tcl_registry::facts::FactView;
 use tcl_lexer::TokenType;
 use tcl_registry::events::IrulesExecutionContext;
 
-use crate::alias::CommandAliasMap;
-use crate::command_binding::ir::{
+use tcl_binding::command_binding::ir::{
     CommandBindingSite, CommandTokens, Module, Procedure, Script, Statement,
 };
-use crate::command_binding::ir_facts::CommandTokensBinding;
-use crate::command_binding::ir_facts::ModuleBinding;
-use crate::command_binding::{RetainedSourceBodyInventory, TrustedPackageLoader};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::command_binding::{RetainedSourceBodyInventory, TrustedPackageLoader};
+use tcl_model::alias::CommandAliasMap;
 use tcl_source::segment::SegmentedCommand;
 #[cfg(test)]
 use tcl_syntax::word_rules::WordValueRules;
@@ -48,7 +48,7 @@ mod hosted_source_bodies;
 mod installed_bodies;
 #[doc(hidden)]
 pub mod source_body_syntax;
-pub use execution_regions::{declared_surface_package_loader, stock_body_provider_loader};
+pub use execution_regions::stock_body_provider_loader;
 pub use source_body_syntax::{
     SourceBodySyntaxCache, SourceBodySyntaxRequest, SourceBodySyntaxTemplate,
 };
@@ -300,7 +300,7 @@ impl<'a> StandaloneSourceInput<'a> {
         if config != input.lexer_config() {
             return None;
         }
-        crate::registry_invocation::InvocationMetadataContext::for_source_input(
+        tcl_binding::registry_invocation::InvocationMetadataContext::for_source_input(
             registry, input, config, profile,
         )?;
         Some(Self { registry, input })
@@ -351,10 +351,10 @@ pub struct Lowerer<'r> {
     /// Point-specific command state in the current source span space.
     source_bindings: Option<RetainedSourceBodyInventory>,
     original_native_compiler_formals:
-        Option<std::sync::Arc<crate::command_binding::OriginalNativeCompilerFormals>>,
+        Option<std::sync::Arc<tcl_binding::command_binding::OriginalNativeCompilerFormals>>,
     /// Written geometry only while lowering an authentic body with its
     /// independently selected namespace; never an execution or lookup owner.
-    original_body_word_source: Option<crate::command_binding::OriginalBodyWrittenWordOwner>,
+    original_body_word_source: Option<tcl_binding::command_binding::OriginalBodyWrittenWordOwner>,
     /// Exact entry inventory retained for deferred method extraction.
     module_source_bindings: Option<Box<RetainedSourceBodyInventory>>,
     compilation_scope: tcl_runtime_api::SourceCompilationScope,
@@ -367,7 +367,7 @@ pub struct Lowerer<'r> {
     host_command_table: HostCommandTable,
     /// An explicit entry contract replaces the default authoring assumption.
     source_entry_origin: SourceEntryOrigin,
-    supplied_source: Option<crate::command_binding::SuppliedSourceAnalysisIssuance>,
+    supplied_source: Option<tcl_binding::command_binding::SuppliedSourceAnalysisIssuance>,
     /// Availability phase supplied by the source entry owner.
     invocation_realm: tcl_dialect::model::InvocationRealm,
     /// Invocation policy snapshot supplied by the driver.
@@ -383,8 +383,8 @@ pub struct Lowerer<'r> {
     /// Evaluation protocol, independent of the runtime variable frame.
     native_compilation: tcl_registry::native_compilation::NativeCompilationContext,
     native_entry: Option<std::sync::Arc<tcl_runtime_api::NativeCompilationEntry>>,
-    stock_tclsh_stdout: Option<crate::command_binding::StockTclshStdout>,
-    source_point_entry: Option<crate::command_binding::OriginalSourcePointEntry>,
+    stock_tclsh_stdout: Option<tcl_binding::command_binding::StockTclshStdout>,
+    source_point_entry: Option<tcl_binding::command_binding::OriginalSourcePointEntry>,
     analyser_source_settings:
         Option<std::sync::Arc<tcl_model::input::OriginalAnalyserSourceSettings>>,
     source_channel: tcl_lexer::SourceChannel,
@@ -479,12 +479,12 @@ pub struct Lowerer<'r> {
     readonly_logical_body: SourceBodyMode,
     readonly_native_declaration_body: SourceBodyMode,
     native_source_children:
-        Option<std::sync::Arc<crate::command_binding::OriginalNativeSourceBodyChildren>>,
+        Option<std::sync::Arc<tcl_binding::command_binding::OriginalNativeSourceBodyChildren>>,
     /// Hosted source cards keep their independent declaration owner.
     readonly_hosted_body: SourceBodyMode,
     readonly_authored_body: SourceBodyMode,
     authored_source_scope:
-        Option<std::sync::Arc<crate::registry_invocation::OriginalAuthoredSourceBodyScope>>,
+        Option<std::sync::Arc<tcl_binding::registry_invocation::OriginalAuthoredSourceBodyScope>>,
     /// Lexer config for the document's dialect, threaded into every
     /// body re-segmentation so `{*}` expansion (off for Tcl 8.4 /
     /// iRules) and the iRules `}{` ghost SEP are honoured rather than
@@ -663,7 +663,7 @@ impl Lowerer<'_> {
                         )
                     });
                     if retained.is_some()
-                        && crate::registry_invocation::original_authored_scalar_invocation(
+                        && tcl_binding::registry_invocation::original_authored_scalar_invocation(
                             &declared,
                             self.registry,
                         )
@@ -708,7 +708,7 @@ impl Lowerer<'_> {
             .and_then(|binding| binding.invocation_site())
             .zip(self.dialect_context.as_ref())
             .and_then(|(site, context)| {
-                crate::registry_invocation::HostedSourceTaintContext::from_lowering(
+                tcl_binding::registry_invocation::HostedSourceTaintContext::from_lowering(
                     site.source.source_image().clone(),
                     self.config,
                     std::sync::Arc::clone(context),
@@ -716,7 +716,7 @@ impl Lowerer<'_> {
                 .map(|owner| {
                     owner.retain_source_structure_input(
                         self.invocation_metadata_context()
-                            .and_then(crate::registry_invocation::InvocationMetadataContext::source_analysis_input),
+                            .and_then(tcl_binding::registry_invocation::InvocationMetadataContext::source_analysis_input),
                     )
                 })
             })
@@ -773,7 +773,7 @@ impl Lowerer<'_> {
         self.module.top_level_namespace.clone_from(&namespace);
         // This module's top level *is* a procedure body, which the `::top`
         // name cannot convey to anything downstream (#2207).
-        self.module.top_level_kind = crate::command_binding::ir::TopLevelKind::ProcedureBody;
+        self.module.top_level_kind = tcl_binding::command_binding::ir::TopLevelKind::ProcedureBody;
         self.module.facts.source_entry.native_compilation.frame =
             tcl_registry::native_compilation::NativeCompilationFrame::ProcedureCode;
         self.module.top_level =

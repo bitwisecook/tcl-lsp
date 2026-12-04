@@ -19,12 +19,12 @@
 //! Moved from `rust/tcl-compiler/src/cfg_builder/global_write_info/tests.rs` (item 264a, package P08).
 
 use super::*;
-use tcl_compiler::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_registry::{ArgRole, CommandRegistry, CommandSpec, StateTransitionDescriptor};
 /// The one retained body `label` names. (The in-crate original also fell
 /// back to the private summary-owner call selection for a call head that
 /// names no body.)
-fn summary_id(module: &Module, label: &str) -> tcl_compiler::command_binding::ir::ProcedureId {
+fn summary_id(module: &Module, label: &str) -> tcl_binding::command_binding::ir::ProcedureId {
     let matching: Vec<_> = module
         .original_source_procedure_bodies()
         .filter(|(_, procedure)| {
@@ -1576,10 +1576,10 @@ fn global_body_summaries_use_issued_identity_and_preserve_current_header_truth()
     assert_eq!(detect_global_write_procs(&labelled), expected);
     let mut wrong_kind = original.clone();
     if let Some(procedure) = wrong_kind.procedures.get_mut(&id) {
-        procedure.body_kind = tcl_compiler::command_binding::ir::ProcedureBodyKind::Event;
+        procedure.body_kind = tcl_binding::command_binding::ir::ProcedureBodyKind::Event;
     } else {
         wrong_kind.body_units.get_mut(&id).unwrap().body_kind =
-            tcl_compiler::command_binding::ir::ProcedureBodyKind::Event;
+            tcl_binding::command_binding::ir::ProcedureBodyKind::Event;
     }
     let changed = detect_global_write_procs(&wrong_kind);
     assert!(changed.get(&id).is_none_or(|info| info.opaque_global_frame));

@@ -1,4 +1,4 @@
-use tcl_compiler::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 
 #[test]
 fn possible_root_script_sink_uses_original_argv_without_execution_grant() {

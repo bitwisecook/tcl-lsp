@@ -69,10 +69,10 @@ use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
 use tcl_compiler::compiler_checks::run_all_checks;
 use tcl_compiler::optimiser::optimise_unit;
 use tcl_core_types::DiagCode;
-use tcl_lexer::LineIndex;
-use tcl_lsp_core::source_style::{
+use tcl_ide_diagnostics::source_style::{
     DEFAULT_LINE_ENDING, DEFAULT_LINE_LENGTH, style_facts_from_analysis,
 };
+use tcl_lexer::LineIndex;
 use tcl_registry::dialects::{is_skipped_scan_dir, is_tcl_source};
 use tcl_source_store::source_decode::{DecodeReport, decode_source};
 
@@ -476,7 +476,7 @@ fn sweep_document(doc: &SweepDocument, wanted: &[DiagCode], out: &mut Vec<Firing
         doc_path.as_deref(),
         dialect,
     );
-    let context = tcl_lsp_core::context_for_dialect_profile(profile)
+    let context = tcl_catalogue::context_for_dialect_profile(profile)
         .with_command_store(registry.snapshot().shared_registry());
     let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
@@ -486,7 +486,7 @@ fn sweep_document(doc: &SweepDocument, wanted: &[DiagCode], out: &mut Vec<Firing
             tcl_registry::model::resolve_environment(dialect).grammar(),
         ),
     );
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry::for_supplied_source(
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry::for_supplied_source(
         registry.facts(),
         &input,
         input.lexer_config(),
@@ -500,7 +500,7 @@ fn sweep_document(doc: &SweepDocument, wanted: &[DiagCode], out: &mut Vec<Firing
             config: tcl_lexer::LexerConfig::for_file_grammar(
                 tcl_registry::model::resolve_environment(dialect).grammar(),
             ),
-            dialect: tcl_lsp_core::optional_profile_for_dialect(dialect),
+            dialect: tcl_catalogue::optional_profile_for_dialect(dialect),
             external_call_sites: None,
             declared_commands: Some(&declared),
         },
@@ -527,7 +527,7 @@ fn sweep_document(doc: &SweepDocument, wanted: &[DiagCode], out: &mut Vec<Firing
             config: tcl_lexer::LexerConfig::for_file_grammar(
                 tcl_registry::model::resolve_environment(dialect).grammar(),
             ),
-            dialect: tcl_lsp_core::optional_profile_for_dialect(dialect),
+            dialect: tcl_catalogue::optional_profile_for_dialect(dialect),
             external_call_sites: None,
             declared_commands: Some(&declared),
         },

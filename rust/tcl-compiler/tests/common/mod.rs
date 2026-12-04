@@ -41,7 +41,7 @@ use std::io::Write;
 use std::path::PathBuf;
 use std::time::Instant;
 
-use tcl_compiler::command_binding::ir::CommandTokens;
+use tcl_binding::command_binding::ir::CommandTokens;
 use tcl_lexer::{LexerConfig, SourceMap};
 use tcl_registry::CommandRegistry;
 use tcl_source::segment::segment_commands_with_offset_and_config;

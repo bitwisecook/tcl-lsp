@@ -72,7 +72,7 @@ fn original_selected_worker_trace_veto_and_dictionary_operation_are_distinct() {
         entry.commands.extend([public, worker.clone()]);
         install_original_target_fixture(&mut entry);
         let module = source_module(b"ensemble member $dictionary $key", &entry);
-        let tcl_compiler::command_binding::ir::Statement::NativeCall { words, .. } =
+        let tcl_binding::command_binding::ir::Statement::NativeCall { words, .. } =
             &module.top_level.statements[0]
         else {
             panic!("retained original source");
@@ -220,7 +220,7 @@ fn literal_expansion_selects_original_ensemble_member_and_dictionary_operands() 
         entry.commands.extend([public, worker]);
         install_original_target_fixture(&mut entry);
         let module = source_module(b"dict {*}{get {k v} k}", &entry);
-        let tcl_compiler::command_binding::ir::Statement::NativeCall { words, .. } =
+        let tcl_binding::command_binding::ir::Statement::NativeCall { words, .. } =
             &module.top_level.statements[0]
         else {
             panic!("original expansion geometry");
@@ -260,7 +260,7 @@ fn configured_byte_worker_priming_keeps_original_token_despite_reported_colons()
     ] {
         let (entry, worker, collision) = configured_collision_fixture(version, "w");
         let module = source_module(b"ensemble mem VALUE", &entry);
-        let tcl_compiler::command_binding::ir::Statement::NativeCall { words, .. } =
+        let tcl_binding::command_binding::ir::Statement::NativeCall { words, .. } =
             &module.top_level.statements[0]
         else {
             panic!("original native command");

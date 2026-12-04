@@ -114,7 +114,7 @@ pub fn spec() -> CommandSpec {
             | Traits::BYTE_COMPILED
             // `lfilter x {1 2 3} {puts $x}` matches the signature scanner's
             // `HEAD NAME BRACED BRACED` four-token factory-candidate shape
-            // (`tcl_compiler::signature_scan::handlers::
+            // (`tcl_binding::signature_scan::handlers::
             // maybe_record_factory_candidate`) exactly like `foreach`/`for`/
             // `if`, so it needs the same skip to avoid being misread as a
             // tcllib-style `proc`-factory wrapper call.

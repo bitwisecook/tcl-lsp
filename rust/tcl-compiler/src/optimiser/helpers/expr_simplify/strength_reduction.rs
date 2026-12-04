@@ -19,8 +19,9 @@
 //! Strength reduction: ternary, unary, arithmetic, power, modulo, shift, bitwise and logical identities.
 
 use super::numeric_proofs::{node_cannot_be_nan, node_provably_integer, node_provably_numeric};
-use super::{NumericCtx, expr_has_command_subst, int_literal_value, make_int_literal};
+use super::{NumericCtx, int_literal_value, make_int_literal};
 use crate::expr_ast::{BinOp, ExprNode, render_expr};
+use tcl_binding::word_subst::expr_has_command_subst;
 
 /// Strength-reduce a single expression text.
 ///

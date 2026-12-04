@@ -21,9 +21,9 @@ use std::collections::HashSet; // p10-parent-use
 use tcl_values::lattice::ConstValue; // p10-parent-use
 use tcl_values::lattice::LatticeValue; // p10-parent-use
 // p10-parent-use
-use tcl_compiler::command_binding::cfg::BlockId; // p10-parent-use
-use tcl_compiler::command_binding::cfg::Function as CfgFunction; // p10-parent-use
-use tcl_compiler::command_binding::cfg::Terminator; // p10-parent-use
+use tcl_binding::command_binding::cfg::BlockId; // p10-parent-use
+use tcl_binding::command_binding::cfg::Function as CfgFunction; // p10-parent-use
+use tcl_binding::command_binding::cfg::Terminator; // p10-parent-use
 use tcl_compiler::expr_ast::ExprNode; // p10-parent-use
 use tcl_compiler::interprocedural::test_body_identity::fixture_id_if_present;
 use tcl_compiler::sccp::*;
@@ -50,8 +50,8 @@ mod foreach_lists;
 mod refinements;
 mod solver;
 mod statements;
-use tcl_compiler::command_binding::cfg::Block;
-use tcl_compiler::command_binding::cfg::Function;
+use tcl_binding::command_binding::cfg::Block;
+use tcl_binding::command_binding::cfg::Function;
 
 /// The Tcl 8.6 registry: a fixture here is release-invariant unless it
 /// names another release.
@@ -79,7 +79,7 @@ fn sccp_no_traces(
             registry: registry().facts(),
             traced_variables: &BTreeSet::new(),
             has_dynamic_variable_trace: false,
-            deferred_writes: &tcl_compiler::command_binding::ir::NO_DEFERRED_WRITES,
+            deferred_writes: &tcl_binding::command_binding::ir::NO_DEFERRED_WRITES,
             analysis_context: None,
             existence: None,
         },
@@ -139,7 +139,7 @@ fn puts_reads(f: &tcl_compiler::compilation_unit::FunctionUnit, name: &str) -> V
     reads.sort_by_key(|&(start, _)| start);
     reads.into_iter().map(|(_, fact)| fact).collect()
 }
-use tcl_compiler::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir::Statement;
 use tcl_compiler::ssa::SsaStatement;
 use tcl_lexer::Span;
 use tcl_values::expr::FoldPolicy;
@@ -200,7 +200,7 @@ fn make_ssa(f: &Function, named: Vec<(&str, SsaBlock)>) -> SsaFunction {
 
 fn folds_for(dialect: &str) -> BuiltinFoldInputs<'static> {
     use std::sync::OnceLock;
-    static MUTATIONS: OnceLock<tcl_compiler::command_binding::ModuleCommandMutations> =
+    static MUTATIONS: OnceLock<tcl_binding::command_binding::ModuleCommandMutations> =
         OnceLock::new();
     let environment = tcl_registry::model::ingress::resolve_environment(dialect);
     BuiltinFoldInputs {
@@ -321,7 +321,7 @@ fn settled_body(dialect: &str, body: &str, name: &str) -> LatticeValue {
 
 /// The statement's settled lattice value under a module that mutates no
 /// command binding ([`FoldTrust::ObservedBindings`] over the `Default`
-/// [`tcl_compiler::command_binding::ModuleCommandMutations`]): the public
+/// [`tcl_binding::command_binding::ModuleCommandMutations`]): the public
 /// [`sccp_with_builtin_folds`] runs over a one-block function holding just
 /// `stmt`, with `values` seeded as the incoming constants. (The `src`
 /// original called the private per-statement evaluator directly.)
@@ -368,14 +368,14 @@ fn evaluate_pristine<S: std::hash::BuildHasher>(
             registry: registry.facts(),
             traced_variables: &BTreeSet::new(),
             has_dynamic_variable_trace: false,
-            deferred_writes: &tcl_compiler::command_binding::ir::NO_DEFERRED_WRITES,
+            deferred_writes: &tcl_binding::command_binding::ir::NO_DEFERRED_WRITES,
             analysis_context: None,
             existence: None,
         },
         Some(BuiltinFoldInputs {
             source_metadata_input: None,
             registry: registry.facts(),
-            mutations: &tcl_compiler::command_binding::ModuleCommandMutations::default(),
+            mutations: &tcl_binding::command_binding::ModuleCommandMutations::default(),
             dialect: None,
             defining_class: None,
             registry_engine: false,
@@ -412,14 +412,14 @@ fn sccp_pristine(cfg: &CfgFunction, ssa: &SsaFunction, policy: FoldPolicy) -> Sc
             registry: registry.facts(),
             traced_variables: &BTreeSet::new(),
             has_dynamic_variable_trace: false,
-            deferred_writes: &tcl_compiler::command_binding::ir::NO_DEFERRED_WRITES,
+            deferred_writes: &tcl_binding::command_binding::ir::NO_DEFERRED_WRITES,
             analysis_context: None,
             existence: None,
         },
         Some(BuiltinFoldInputs {
             source_metadata_input: None,
             registry: registry.facts(),
-            mutations: &tcl_compiler::command_binding::ModuleCommandMutations::default(),
+            mutations: &tcl_binding::command_binding::ModuleCommandMutations::default(),
             dialect: None,
             defining_class: None,
             registry_engine: false,
@@ -476,7 +476,7 @@ fn settle_statement<S: std::hash::BuildHasher>(
             registry: folds.registry,
             traced_variables: &BTreeSet::new(),
             has_dynamic_variable_trace: false,
-            deferred_writes: &tcl_compiler::command_binding::ir::NO_DEFERRED_WRITES,
+            deferred_writes: &tcl_binding::command_binding::ir::NO_DEFERRED_WRITES,
             analysis_context: None,
             existence: None,
         },

@@ -15,14 +15,14 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use tcl_compiler::command_binding::*;
+use tcl_binding::command_binding::*;
 //
 //
 //
 //
-use tcl_compiler::command_binding::compiler_inventory::SourceRuntimeReachability;
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
-use tcl_compiler::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::command_binding::compiler_inventory::SourceRuntimeReachability;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 
 fn inspect_native_root_model(
     source: &str,
@@ -39,7 +39,7 @@ fn inspect_native_root_model(
         SourceAnalysisOptions {
             native_entry: Some(&entry),
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-            native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+            native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
             ..Default::default()
         },
     );
@@ -76,7 +76,7 @@ fn original(
     offset: usize,
 ) -> (
     SourceCommandBindings,
-    tcl_compiler::command_binding::ir::CommandTokens,
+    tcl_binding::command_binding::ir::CommandTokens,
 ) {
     let registry = tcl_registry::model::ingress::static_context_for("tcl9.0").commands();
     let profile = registry.profile().unwrap();
@@ -87,7 +87,7 @@ fn original(
         registry.facts(),
         SourceAnalysisOptions {
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-            native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+            native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
             ..Default::default()
         },
     );
@@ -97,7 +97,7 @@ fn original(
         u32::try_from(offset).unwrap(),
         config,
     );
-    let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
+    let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(source),
         config,
         &segments[0],

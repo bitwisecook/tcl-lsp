@@ -18,7 +18,7 @@
 
 //! Type-hierarchy walks and cross-document call hierarchy.
 
-use tcl_lsp_core::type_hierarchy as core_type_hierarchy;
+use tcl_ide_nav::type_hierarchy as core_type_hierarchy;
 use tower_lsp_server::jsonrpc;
 use tower_lsp_server::ls_types::{SymbolKind, TypeHierarchyItem, Uri};
 

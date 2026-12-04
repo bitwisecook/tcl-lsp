@@ -23,8 +23,8 @@
 //! wrapping.
 
 use super::{CodegenCtx, Op, Operand};
-use tcl_compiler::command_binding::ir::Statement;
-use tcl_compiler::registry_invocation;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::registry_invocation;
 use tcl_registry::hooks::InlineCodegenHookId;
 #[path = "statements/native_array.rs"]
 mod native_array;
@@ -295,7 +295,7 @@ impl CodegenCtx<'_> {
         // clause it still opens the `for`'s startCommand, which then starts
         // one command rather than two.
         let empty_clause = stmt.synthetic_marker()
-            == Some(tcl_compiler::command_binding::ir::SyntheticMarker::EmptyClause);
+            == Some(tcl_binding::command_binding::ir::SyntheticMarker::EmptyClause);
         // The wrapping startCommand shares the statement's source span.
         self.set_command_source_span(stmt.span());
         let count = if empty_clause {
@@ -398,7 +398,7 @@ impl CodegenCtx<'_> {
         &mut self,
         command: &str,
         args: &[String],
-        tokens: Option<&tcl_compiler::command_binding::ir::CommandTokens>,
+        tokens: Option<&tcl_binding::command_binding::ir::CommandTokens>,
         used_generic_invoke: &mut bool,
     ) {
         // A statement the CFG builder synthesised carries an effect or a
@@ -415,7 +415,7 @@ impl CodegenCtx<'_> {
         // or reaches the VM as an invalid command
         // name (`invalid command name "<global-frame-script>"`).
         if let Some(marker) = tokens.and_then(|t| t.synthetic) {
-            if marker == tcl_compiler::command_binding::ir::SyntheticMarker::EmptyClause {
+            if marker == tcl_binding::command_binding::ir::SyntheticMarker::EmptyClause {
                 // tclsh's bytecode keeps three `nop`s where a `for` clause is
                 // empty; match it so the instruction stream stays byte-true.
                 // They are compiler control, never a replayable command.
@@ -515,7 +515,7 @@ impl CodegenCtx<'_> {
                     kinds[i + 1] = tcl_lexer::TokenType::Str;
                 }
             }
-            let toks = tcl_compiler::command_binding::ir::CommandTokens::from_lossy_parts(
+            let toks = tcl_binding::command_binding::ir::CommandTokens::from_lossy_parts(
                 Vec::new(),
                 Vec::new(),
                 kinds,

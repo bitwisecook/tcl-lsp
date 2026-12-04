@@ -16,9 +16,9 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 
-fn logical_missing_namespace_module() -> tcl_compiler::command_binding::ir::Module {
+fn logical_missing_namespace_module() -> tcl_binding::command_binding::ir::Module {
     let profile = tcl_dialect::DialectProfile::plain_tcl();
     let context = tcl_registry::model::ingress::context_for_profile(profile);
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
@@ -35,7 +35,7 @@ fn logical_missing_namespace_module() -> tcl_compiler::command_binding::ir::Modu
     )
 }
 
-fn allocated_module() -> (tcl_vm::Vm, tcl_compiler::command_binding::ir::Module) {
+fn allocated_module() -> (tcl_vm::Vm, tcl_binding::command_binding::ir::Module) {
     let context = tcl_registry::model::ingress::static_context_for("tcl8.6");
     let registry = context.commands();
     let profile = registry.profile().unwrap();
@@ -45,7 +45,7 @@ fn allocated_module() -> (tcl_vm::Vm, tcl_compiler::command_binding::ir::Module)
         registry.facts(),
         tcl_lexer::LexerConfig::from_grammar(profile.grammar),
     );
-    lowerer.set_source_analysis_options(tcl_compiler::command_binding::SourceAnalysisOptions {
+    lowerer.set_source_analysis_options(tcl_binding::command_binding::SourceAnalysisOptions {
         native_entry: Some(&entry),
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
         ..Default::default()
@@ -112,7 +112,7 @@ fn original_declaration_summary_inventory_requires_issued_body_and_allocation() 
             .any(|(body, _)| *body == id)
     );
     let mut other_issuer = module;
-    other_issuer.procedure_ids = tcl_compiler::command_binding::ir::ProcedureIdIssuer::default();
+    other_issuer.procedure_ids = tcl_binding::command_binding::ir::ProcedureIdIssuer::default();
     assert!(
         !other_issuer
             .original_source_procedure_bodies()

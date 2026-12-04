@@ -19,7 +19,7 @@
 //! Moved from `tcl-compiler/src/command_binding/array_iteration.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::SourceCommandBindings;
 
 #[test]
 fn array_lookup_controls_body_entry_before_iterator_stores() {
@@ -37,7 +37,7 @@ fn array_lookup_controls_body_entry_before_iterator_stores() {
             &source,
             tcl_lexer::LexerConfig::from_grammar(profile.grammar),
             registry.facts(),
-            tcl_compiler::command_binding::SourceAnalysisOptions {
+            tcl_binding::command_binding::SourceAnalysisOptions {
                 invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
                 native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
                     mode: tcl_registry::native_compilation::NativeCompilationMode::Direct,
@@ -51,7 +51,7 @@ fn array_lookup_controls_body_entry_before_iterator_stores() {
             bindings
                 .invocation_at_source("::set", offset)
                 .runtime_reachability()
-                == tcl_compiler::command_binding::SourceRuntimeReachability::Reached,
+                == tcl_binding::command_binding::SourceRuntimeReachability::Reached,
             entered,
             "{source}",
         );

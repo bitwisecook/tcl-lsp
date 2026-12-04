@@ -19,8 +19,8 @@
 //! Normal representation and taint: handler proofs, value contracts and pattern layouts.
 
 use super::*;
-use tcl_compiler::command_binding::ir::CommandTokens;
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 
 #[test]
 fn normal_ensemble_leaf_requires_the_actual_release_worker() {
@@ -45,7 +45,7 @@ fn normal_ensemble_leaf_requires_the_actual_release_worker() {
                 } else {
                     command.to_owned()
                 };
-                let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse(
+                let bindings = tcl_binding::command_binding::SourceCommandBindings::analyse(
                     &source,
                     config,
                     registry.facts(),

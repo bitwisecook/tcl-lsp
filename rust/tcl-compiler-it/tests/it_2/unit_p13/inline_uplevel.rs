@@ -19,7 +19,7 @@
 //! Moved from `tcl-compiler/src/inline_uplevel.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::ir::{Module, Script, Statement};
+use tcl_binding::command_binding::ir::{Module, Script, Statement};
 use tcl_compiler::inline_uplevel::*;
 use tcl_compiler::lowering::Lowerer;
 use tcl_compiler::lowering::lower_to_ir_with;
@@ -37,16 +37,16 @@ fn lower_to_ir(source: &str, registry: &CommandRegistry) -> Module {
         registry.facts(),
         tcl_lexer::LexerConfig::for_profile(Some(profile)),
     );
-    lowerer.set_source_analysis_options(tcl_compiler::command_binding::SourceAnalysisOptions {
+    lowerer.set_source_analysis_options(tcl_binding::command_binding::SourceAnalysisOptions {
         unknown_entry: false,
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-        native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
-        ..tcl_compiler::command_binding::SourceAnalysisOptions::default()
+        native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
+        ..tcl_binding::command_binding::SourceAnalysisOptions::default()
     });
     lower_to_ir_with(lowerer, source)
 }
 
-fn fixture_id(module: &Module, display: &str) -> tcl_compiler::command_binding::ir::ProcedureId {
+fn fixture_id(module: &Module, display: &str) -> tcl_binding::command_binding::ir::ProcedureId {
     let mut matching = module
         .procedures
         .iter()

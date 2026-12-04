@@ -32,6 +32,8 @@ async fn db_remove_source_retires_input_for_reuse() {
         .await
         .unwrap();
     let first = *backend
+        .session
+        .database
         .db_files
         .lock()
         .await
@@ -41,12 +43,18 @@ async fn db_remove_source_retires_input_for_reuse() {
     backend.db_remove_source(&uri).await;
 
     assert!(
-        !backend.db_files.lock().await.contains_key(&uri),
+        !backend
+            .session
+            .database
+            .db_files
+            .lock()
+            .await
+            .contains_key(&uri),
         "a removed source must leave the live file set",
     );
     {
-        let db = backend.db.lock().await;
-        let tombstones = backend.db_tombstones.lock().await;
+        let db = backend.session.database.db.lock().await;
+        let tombstones = backend.session.database.db_tombstones.lock().await;
         let retired = *tombstones
             .get(&uri)
             .expect("the input must be retired, not dropped — salsa never frees one");
@@ -67,6 +75,8 @@ async fn db_remove_source_retires_input_for_reuse() {
         .await
         .unwrap();
     let second = *backend
+        .session
+        .database
         .db_files
         .lock()
         .await
@@ -77,14 +87,20 @@ async fn db_remove_source_retires_input_for_reuse() {
         "re-creating a removed URI must revive its retired input",
     );
     assert!(
-        backend.db_tombstones.lock().await.is_empty(),
+        backend
+            .session
+            .database
+            .db_tombstones
+            .lock()
+            .await
+            .is_empty(),
         "a revived input must leave the tombstone map",
     );
     // The revived handle carries the new text and is the project's only file.
     {
-        let db = backend.db.lock().await;
+        let db = backend.session.database.db.lock().await;
         assert_eq!(second.text(&*db), "proc bar {} {}\n");
-        let project = backend.db_project.lock().await;
+        let project = backend.session.database.db_project.lock().await;
         let files = project
             .expect("a project exists once a file is tracked")
             .files(&*db);

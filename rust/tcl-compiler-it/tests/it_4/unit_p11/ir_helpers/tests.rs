@@ -15,8 +15,8 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
+use tcl_binding::ir_helpers::*;
 use tcl_compiler::expr_ast::ExprNode;
-use tcl_compiler::ir_helpers::*;
 use tcl_registry::CommandRegistry;
 
 #[test]
@@ -78,7 +78,7 @@ fn cond_out_vars(cmd_text: &str) -> Vec<String> {
         start: 0,
         end: 0,
     };
-    tcl_compiler::ir_helpers::defs_from_expr(&expr, registry.facts())
+    tcl_binding::ir_helpers::defs_from_expr(&expr, registry.facts())
 }
 
 /// The registry's `ArgRole::VarWrite` query must answer for every command
@@ -194,7 +194,7 @@ fn compiled_word_surfaces_only_execute_when_unbraced() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let defs = |braced| {
-        tcl_compiler::ir_helpers::defs_from_expr(
+        tcl_binding::ir_helpers::defs_from_expr(
             &tcl_compiler::ExprNode::CompiledWord {
                 text: "prefix[set x 1]".into(),
                 braced,

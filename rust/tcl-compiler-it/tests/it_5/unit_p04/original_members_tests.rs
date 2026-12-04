@@ -19,12 +19,12 @@
 //! Moved from `tcl-compiler/src/analyser/original_members/tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
+use tcl_binding::declarations::ClassDef;
+use tcl_binding::declarations::OriginalSourceClassRelationKind;
 use tcl_compiler::analyser::state::Analyser;
-use tcl_compiler::analyser::types::ClassDef;
-use tcl_compiler::analyser::types::OriginalSourceClassRelationKind;
 use tcl_model::class_members::MemberSide;
 
-use tcl_compiler::signature_scan::scope::SignatureSourceNameInput;
+use tcl_binding::signature_scan::scope::SignatureSourceNameInput;
 use tcl_lexer::SourceImage;
 use tcl_names::word::SignatureSourceNameKey;
 
@@ -97,7 +97,7 @@ fn counted_initial_methods_decline_malformed_bodies() {
     let analysis = Analyser::new().analyse(source, "tcl8.6");
     assert_eq!(
         analysis.original_counted_class_metadata,
-        [] as [tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata<
+        [] as [tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
             tcl_compiler::analyser::types::OriginalCountedClass,
         >; 0]
     );
@@ -861,7 +861,7 @@ fn original_properties_retain_counted_names_and_per_declaration_options() {
             .original_properties
             .properties(MemberSide::ClassObject)
             .unwrap(),
-        [] as [&tcl_compiler::analyser::types::OriginalSourcePropertyMetadata; 0]
+        [] as [&tcl_binding::declarations::OriginalSourcePropertyMetadata; 0]
     );
     assert!(properties.iter().all(
         |property| property.declaration().name_input().source_image()
@@ -899,7 +899,7 @@ fn original_object_configuration_retains_instance_allocation_without_class_table
                 .original_members
                 .methods(MemberSide::ClassObject)
                 .unwrap(),
-            [] as [tcl_compiler::analyser::types::OriginalSourceMethodMetadata; 0]
+            [] as [tcl_binding::declarations::OriginalSourceMethodMetadata; 0]
         );
         assert_eq!(
             classes[0]

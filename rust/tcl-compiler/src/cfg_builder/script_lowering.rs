@@ -20,8 +20,8 @@
 
 use super::split_points::{NextFailure, SplitPoint, is_literal_assignment};
 use super::{CfgBuilder, MAX_LOWER_DEPTH};
-use crate::command_binding::cfg::Terminator;
-use crate::command_binding::ir::{CommandBindingSite, Script, Statement};
+use tcl_binding::command_binding::cfg::Terminator;
+use tcl_binding::command_binding::ir::{CommandBindingSite, Script, Statement};
 use tcl_lexer::Span;
 
 impl CfgBuilder<'_> {
@@ -351,23 +351,23 @@ impl CfgBuilder<'_> {
                 ..
             } => {
                 if !self.faithful_exceptions
-                    && crate::registry_invocation::block_requires_runtime_script(stmt)
+                    && tcl_binding::registry_invocation::block_requires_runtime_script(stmt)
                 {
                     let boundary =
-                        crate::registry_invocation::original_block_runtime_invocation(stmt)
+                        tcl_binding::registry_invocation::original_block_runtime_invocation(stmt)
                             .unwrap_or_else(|| stmt.clone());
                     self.push_plain_statement(current, &boundary);
                     return Some(current.to_owned());
                 }
                 if let Some(context) = error_context {
                     self.inline_body_error_sites.push(
-                        crate::command_binding::cfg::InlineBodyErrorSite {
+                        tcl_binding::command_binding::cfg::InlineBodyErrorSite {
                             span: *span,
-                            context: crate::command_binding::cfg::BodyErrorContext::Registry(
+                            context: tcl_binding::command_binding::cfg::BodyErrorContext::Registry(
                                 *context,
                             ),
                             region: *span,
-                            compiled: crate::command_binding::cfg::CompiledAt::NEVER,
+                            compiled: tcl_binding::command_binding::cfg::CompiledAt::NEVER,
                         },
                     );
                 }
@@ -441,7 +441,7 @@ impl CfgBuilder<'_> {
         let tail = self.lower_script(body, entry);
         if let Some(site) = owner {
             self.body_scripts
-                .push(crate::command_binding::cfg::BodyScript {
+                .push(tcl_binding::command_binding::cfg::BodyScript {
                     owner: site.clone(),
                     entry: self.bid(entry),
                     nested: nested_from..block_count(self),

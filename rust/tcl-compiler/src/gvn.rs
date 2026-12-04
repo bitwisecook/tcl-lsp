@@ -24,8 +24,8 @@
 //! expression was computed at a dominating definition; the new
 //! occurrence can be replaced with the earlier result.
 
-use crate::command_binding::SourceOriginLexical;
 use std::collections::HashMap;
+use tcl_binding::command_binding::SourceOriginLexical;
 use tcl_core_types::DiagCode;
 use tcl_registry::facts::FactView;
 
@@ -33,11 +33,11 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use tcl_lexer::Span;
 use tcl_registry::{ResultStability, StateTransitionKnowledge, Traits};
 
-use crate::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
-use crate::command_binding::ir::Statement;
-use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::side_effects::classify_side_effects;
 use crate::ssa::{SsaFunction, SsaStatement};
+use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_model::side_effects::EffectRegion;
 use tcl_source::words::NodeId;
 use tcl_source::words::Provenance;
@@ -465,7 +465,7 @@ fn arg_substitutions_pure(
 /// Same purity classification as [`is_pure_command`] but additionally
 /// returns `false` for any command targeted by an active execution
 /// trace (`trace add execution NAME enter|leave HANDLER`) AND for
-/// every command when [`crate::command_binding::ir::Module::has_dynamic_trace`] is set.
+/// every command when [`tcl_binding::command_binding::ir::Module::has_dynamic_trace`] is set.
 ///
 /// Calls to a command with an active execution trace are never pure
 /// because the trace body composes side-effects in.
@@ -483,7 +483,7 @@ pub fn is_pure_command_with_traces(
 ) -> bool {
     // This compatibility facade receives an explicitly authored written name;
     // production original-token gates below consume selected descriptor keys.
-    !crate::command_binding::trace_registrations::command_may_be_traced(
+    !tcl_binding::command_binding::trace_registrations::command_may_be_traced(
         traced_commands,
         has_dynamic_trace,
         command,
@@ -495,8 +495,8 @@ pub fn is_pure_command_with_traces(
 /// premises. Missing metadata or child receipts cannot establish pure effects.
 pub(crate) fn is_pure_tokens_with_metadata_context(
     registry: FactView<'_>,
-    metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
-    tokens: &crate::command_binding::ir::CommandTokens,
+    metadata: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
     traced_commands: &std::collections::BTreeSet<String>,
     has_dynamic_trace: bool,
 ) -> bool {
@@ -504,7 +504,7 @@ pub(crate) fn is_pure_tokens_with_metadata_context(
         return false;
     };
     let Some(invocation) =
-        crate::registry_invocation::resolved_handler_invocation_with_metadata_context(
+        tcl_binding::registry_invocation::resolved_handler_invocation_with_metadata_context(
             registry,
             Some(metadata),
             tokens,
@@ -514,7 +514,7 @@ pub(crate) fn is_pure_tokens_with_metadata_context(
     };
     let facts = &invocation.facts;
     if has_dynamic_trace
-        || crate::registry_invocation::original_invocation_has_execution_trace(
+        || tcl_binding::registry_invocation::original_invocation_has_execution_trace(
             registry,
             metadata,
             tokens,
@@ -531,7 +531,7 @@ pub(crate) fn is_pure_tokens_with_metadata_context(
     {
         return false;
     }
-    let Some(calls) = crate::word_subst::checked_lifted_calls(
+    let Some(calls) = tcl_binding::word_subst::checked_lifted_calls(
         tokens,
         tokens.native_lexer_config(tcl_lexer::LexerConfig::for_profile(registry.profile())),
     ) else {

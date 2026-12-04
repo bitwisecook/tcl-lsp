@@ -28,10 +28,10 @@ use super::assignment_folds::{fold_assign_value, lattice_const_text, try_fold_cm
 use super::math_expressions::{env_from_uses, fold_math_expression};
 use super::{MathFoldContext, RetainedExpressionFoldInputs, SolverPurpose};
 use crate::codegen_helpers::split_list_values;
-use crate::command_binding::ir::Statement;
-use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::ssa::{SsaSourceView, SsaStatement, Symbol, ValueKey};
 use std::collections::HashMap;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_values::expr::{Env, FoldPolicy};
 use tcl_values::lattice::{ConstValue, LatticeValue};
 
@@ -192,16 +192,17 @@ fn fold_retained_assignment_expression<S: std::hash::BuildHasher>(
 ) -> Option<LatticeValue> {
     let inputs = folds?;
     let registry = inputs.registry;
-    let metadata = crate::registry_invocation::InvocationMetadataContext::for_analysis_input(
+    let metadata = tcl_binding::registry_invocation::InvocationMetadataContext::for_analysis_input(
         registry,
         inputs.source_metadata_input?,
     )?;
     let tokens = statement.statement.tokens()?;
-    let invocation = crate::registry_invocation::normal_transfer_invocation_with_metadata_context(
-        registry,
-        Some(metadata),
-        tokens,
-    )?;
+    let invocation =
+        tcl_binding::registry_invocation::normal_transfer_invocation_with_metadata_context(
+            registry,
+            Some(metadata),
+            tokens,
+        )?;
     let (_, word) =
         invocation.stored_value_operand(&tokens.source_binding()?.variable_context, registry)?;
     fold_retained_expression_word(
@@ -221,7 +222,7 @@ fn fold_retained_assignment_expression<S: std::hash::BuildHasher>(
 
 fn fold_retained_expression_word<S: std::hash::BuildHasher>(
     word: &tcl_source::words::WordExpr,
-    tokens: &crate::command_binding::ir::CommandTokens,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
     statement: &SsaStatement,
     values: &HashMap<ValueKey, LatticeValue, S>,
     source: SsaSourceView<'_>,
@@ -242,13 +243,13 @@ fn fold_retained_expression_word<S: std::hash::BuildHasher>(
         return Some(value);
     }
     let input = inputs.source_metadata_input?;
-    let context = crate::registry_invocation::InvocationMetadataContext::for_analysis_input(
+    let context = tcl_binding::registry_invocation::InvocationMetadataContext::for_analysis_input(
         inputs.registry,
         input,
     )?;
     let mut parser = tcl_syntax::expr::parser::ExprParseContext::for_profile(input.unit_profile());
     parser.lexer_grammar = input.lexer_config().grammar_over(parser.lexer_grammar);
-    let expressions = crate::word_subst::lifted_source_expressions_with_metadata_context(
+    let expressions = tcl_binding::word_subst::lifted_source_expressions_with_metadata_context(
         Some(tokens),
         inputs.registry,
         Some(context),
@@ -285,7 +286,7 @@ pub(super) fn fold_original_substitution_value<
     S1: std::hash::BuildHasher,
     S2: std::hash::BuildHasher,
 >(
-    tokens: &crate::command_binding::ir::CommandTokens,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
     site: &tcl_source::words::SourceSite,
     uses: &HashMap<Symbol, crate::ssa::Version, S1>,
     values: &HashMap<ValueKey, LatticeValue, S2>,
@@ -293,11 +294,12 @@ pub(super) fn fold_original_substitution_value<
     inputs: RetainedExpressionFoldInputs<'_>,
 ) -> Option<String> {
     let input = inputs.source_metadata_input?;
-    let metadata = crate::registry_invocation::InvocationMetadataContext::for_analysis_input(
+    let metadata = tcl_binding::registry_invocation::InvocationMetadataContext::for_analysis_input(
         inputs.registry,
         input,
     )?;
-    let calls = crate::word_subst::checked_lifted_calls(tokens, input.lexer_config().nested())?;
+    let calls =
+        tcl_binding::word_subst::checked_lifted_calls(tokens, input.lexer_config().nested())?;
     let mut selected = calls.iter().filter(|call| call.span == site.span);
     let call = selected.next()?;
     if selected.next().is_some() {
@@ -328,7 +330,7 @@ fn fold_prepared_invocation_expression(
     inputs: RetainedExpressionFoldInputs<'_>,
 ) -> Option<LatticeValue> {
     let grammar = inputs.policy.preparation_context()?.lexer_grammar;
-    let invocation = crate::word_subst::nested_command_words(
+    let invocation = tcl_binding::word_subst::nested_command_words(
         spelling,
         site,
         tcl_lexer::LexerConfig::from_grammar(grammar),
@@ -417,7 +419,7 @@ fn fold_iteration_value<S: std::hash::BuildHasher>(
 /// Frozen argv values take precedence; original variable reads retain their
 /// exact temporal SSA dependency. This never licenses executing/eliding a call.
 fn fold_normal_store_value<S: std::hash::BuildHasher>(
-    tokens: &crate::command_binding::ir::CommandTokens,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
     statement: &SsaStatement,
     values: &HashMap<ValueKey, LatticeValue, S>,
     source: SsaSourceView<'_>,
@@ -427,16 +429,17 @@ fn fold_normal_store_value<S: std::hash::BuildHasher>(
 ) -> Option<LatticeValue> {
     let inputs = folds?;
     let registry = inputs.registry;
-    let metadata = crate::registry_invocation::InvocationMetadataContext::for_analysis_input(
+    let metadata = tcl_binding::registry_invocation::InvocationMetadataContext::for_analysis_input(
         registry,
         inputs.source_metadata_input?,
     )?;
     let binding = tokens.source_binding()?;
-    let invocation = crate::registry_invocation::normal_transfer_invocation_with_metadata_context(
-        registry,
-        Some(metadata),
-        tokens,
-    )?;
+    let invocation =
+        tcl_binding::registry_invocation::normal_transfer_invocation_with_metadata_context(
+            registry,
+            Some(metadata),
+            tokens,
+        )?;
     let (spelling, word) = invocation.stored_value_operand(&binding.variable_context, registry)?;
     if let Some(value) = fold_retained_expression_word(
         word,
@@ -481,7 +484,7 @@ fn single_iteration_binding(
     command: &str,
     args: &[String],
     defs: &[String],
-    tokens: Option<&crate::command_binding::ir::CommandTokens>,
+    tokens: Option<&tcl_binding::command_binding::ir::CommandTokens>,
 ) -> bool {
     defs.len() == 1
         && args.len() == 1
@@ -493,7 +496,7 @@ fn single_iteration_binding(
             |tokens| {
                 matches!(
                     tokens.synthetic,
-                    Some(crate::command_binding::ir::SyntheticMarker::IterationBindings(_))
+                    Some(tcl_binding::command_binding::ir::SyntheticMarker::IterationBindings(_))
                 )
             },
         )

@@ -1,0 +1,50 @@
+[package]
+name = "tcl-lsp-session"
+publish.workspace = true
+description = "State and runtime services shared by the Tcl language server handlers"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+tcl-binding = { path = "../tcl-binding" }
+ls-types = "0.0.6"
+serde_json = "1"
+salsa = { version = "0.28.5", default-features = false, features = ["macros", "inventory"] }
+tcl-lsp-db = { path = "../tcl-lsp-db" }
+tcl-cmd-core = { path = "../tcl-cmd-core" }
+tcl-dialect = { path = "../tcl-dialect" }
+tcl-ide-model = { path = "../tcl-ide-model" }
+tcl-ide-symbols = { path = "../tcl-ide-symbols" }
+tcl-ide-tokens = { path = "../tcl-ide-tokens" }
+tcl-ide-workspace = { path = "../tcl-ide-workspace" }
+tcl-session = { path = "../tcl-session" }
+tcl-lexer = { path = "../tcl-lexer" }
+tcl-model = { path = "../tcl-model" }
+tcl-registry = { path = "../tcl-registry" }
+tcl-source-store = { path = "../tcl-source-store" }
+tcl-compiler = { path = "../tcl-compiler" }
+tokio = { version = "1", default-features = false, features = ["sync"] }
+
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+tokio = { version = "1", default-features = false, features = ["rt", "time"] }
+
+[target.'cfg(all(target_family = "wasm", target_os = "unknown"))'.dependencies]
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+gloo-timers = { version = "0.4", features = ["futures"] }
+js-sys = "0.3"
+wasm-bindgen-futures = "0.4"
+
+[target.'cfg(all(target_family = "wasm", target_os = "wasi"))'.dependencies]
+tokio = { version = "1", default-features = false, features = ["rt", "time"] }
+
+[dev-dependencies]
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+tempfile = "3"
+tokio = { version = "1", default-features = false, features = ["macros", "rt-multi-thread"] }
+
+[lints]
+workspace = true

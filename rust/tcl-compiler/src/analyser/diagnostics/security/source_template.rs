@@ -21,8 +21,8 @@
 use super::w102_diagnostic;
 use crate::analyser::diagnostic_registry::OriginalDiagnosticInvocation;
 use crate::analyser::state::Analyser;
-use crate::command_binding::ModuleInvocationSource;
-use crate::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ModuleInvocationSource;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_core_types::DiagCode;
 
 impl Analyser {
@@ -42,7 +42,7 @@ impl Analyser {
         }
         let registry = original.context().commands();
         let Some(metadata) =
-            crate::registry_invocation::InvocationMetadataContext::for_analysis_input(
+            tcl_binding::registry_invocation::InvocationMetadataContext::for_analysis_input(
                 registry.facts(),
                 input,
             )
@@ -52,7 +52,7 @@ impl Analyser {
         let Some((performed, index)) = original
             .with_schema(|schema| {
                 let performed = schema.substitutions_performed()?;
-                let index = crate::value_transfer::source_template_plan(
+                let index = tcl_binding::command_binding::source_word_plans::source_template_plan(
                     schema,
                     registry.facts(),
                     metadata,
@@ -123,26 +123,27 @@ impl Analyser {
             else {
                 continue;
             };
-            let records =
-                if purpose == crate::command_binding::OriginalInvocationSourcePurpose::Logical {
-                    let Some(values) =
-                        crate::value_transfer::OriginalDiagnosticValues::for_module_function(
-                            module,
-                            unit,
-                            registry.facts(),
-                        )
-                    else {
-                        continue;
-                    };
-                    values.template_plans()
-                } else {
-                    // Diagnostic knowledge: the semantic producer when the
-                    // unit owns one, else the executable result.
-                    unit.diagnostic_value_facts()
-                        .template_plans()
-                        .iter()
-                        .collect()
+            let records = if purpose
+                == tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical
+            {
+                let Some(values) =
+                    crate::value_transfer::OriginalDiagnosticValues::for_module_function(
+                        module,
+                        unit,
+                        registry.facts(),
+                    )
+                else {
+                    continue;
                 };
+                values.template_plans()
+            } else {
+                // Diagnostic knowledge: the semantic producer when the
+                // unit owns one, else the executable result.
+                unit.diagnostic_value_facts()
+                    .template_plans()
+                    .iter()
+                    .collect()
+            };
             for record in records {
                 let Some(segment) = original_template_segment(unit, record) else {
                     continue;
@@ -176,7 +177,9 @@ impl Analyser {
             return;
         }
         let Some(performed) = original
-            .with_schema(crate::registry_invocation::source_schema_queries::substitutions_performed)
+            .with_schema(
+                tcl_binding::registry_invocation::source_schema_queries::substitutions_performed,
+            )
             .flatten()
         else {
             return;
@@ -185,7 +188,9 @@ impl Analyser {
             return;
         };
         let Some(selected) = projected
-            .with_schema(crate::registry_invocation::source_schema_queries::substitutions_performed)
+            .with_schema(
+                tcl_binding::registry_invocation::source_schema_queries::substitutions_performed,
+            )
             .flatten()
         else {
             return;
@@ -289,16 +294,16 @@ fn original_template_segment(
                 .blocks
                 .values()
                 .flat_map(|block| block.statements.iter())
-                .filter_map(crate::command_binding::ir::Statement::tokens),
+                .filter_map(tcl_binding::command_binding::ir::Statement::tokens),
         )
         .filter(|tokens| tokens.synthetic.is_none());
-    let holds = |tokens: &crate::command_binding::ir::CommandTokens| {
+    let holds = |tokens: &tcl_binding::command_binding::ir::CommandTokens| {
         tokens.argv.iter().skip(1).any(|span| *span == record.span)
     };
     let mut sites = statements.clone().filter(|tokens| holds(tokens)).cloned();
     // A plan for a call a word substitutes (#2451) names that call's words.
     let nested = statements.flat_map(|tokens| {
-        crate::word_subst::checked_lifted_calls(tokens, unit.source_lexer_config().nested())
+        tcl_binding::word_subst::checked_lifted_calls(tokens, unit.source_lexer_config().nested())
             .unwrap_or_default()
             .into_iter()
             .filter_map(|call| call.tokens)

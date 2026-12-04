@@ -46,15 +46,15 @@ use std::collections::HashSet;
 use tcl_dialect::NumberSyntax;
 use tcl_registry::TclType;
 
-use crate::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
-use crate::command_binding::ir::Statement;
-use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::expr_ast::ExprNode;
 use crate::sccp::SccpResult;
 use crate::ssa::{SsaFunction, Symbol, ValueKey};
 #[cfg(test)]
 use crate::types::TypeShape;
 use crate::types::{TypeKind, TypeLattice, type_join};
+use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_names::variable::VariableCellKey;
 use tcl_values::lattice::LatticeValue;
 
@@ -164,7 +164,7 @@ pub(crate) fn return_type_for_command<S: std::hash::BuildHasher>(
 /// foreign metadata supplies no effect-free alias declaration or nominal type.
 fn original_scope_alias_call(
     registry: tcl_registry::facts::FactView<'_>,
-    metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
+    metadata: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
     statement: &Statement,
 ) -> Option<bool> {
     let metadata = metadata.filter(|metadata| metadata.matches_registry(registry))?;
@@ -184,7 +184,7 @@ fn original_scope_alias_call(
             .as_ref()
             .is_none_or(|tokens| tokens.facts.source_binding.is_none())
     {
-        return Some(crate::var_scoping::is_scope_alias_call(
+        return Some(tcl_binding::var_scoping::is_scope_alias_call(
             registry,
             canonical_command.as_deref().unwrap_or(command),
             args,
@@ -195,22 +195,22 @@ fn original_scope_alias_call(
     // this frame; they never link a local to another frame's cell.
     if matches!(
         tokens.synthetic,
-        Some(crate::command_binding::ir::SyntheticMarker::IterationBindings(_))
+        Some(tcl_binding::command_binding::ir::SyntheticMarker::IterationBindings(_))
     ) {
         return Some(false);
     }
     let binding = tokens.source_binding()?;
     let purpose = binding.original_invocation_source_purpose(tokens, metadata, registry)?;
     let selected = match purpose {
-        crate::command_binding::OriginalInvocationSourcePurpose::Logical => {
-            crate::registry_invocation::original_logical_operation_invocation_with_metadata_context(
+        tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical => {
+            tcl_binding::registry_invocation::original_logical_operation_invocation_with_metadata_context(
                 registry, metadata, tokens,
             )
         }
-        crate::command_binding::OriginalInvocationSourcePurpose::Execution
-        | crate::command_binding::OriginalInvocationSourcePurpose::Standalone
-        | crate::command_binding::OriginalInvocationSourcePurpose::AuthoredSimulation => {
-            crate::registry_invocation::resolved_handler_invocation_with_metadata_context(
+        tcl_binding::command_binding::OriginalInvocationSourcePurpose::Execution
+        | tcl_binding::command_binding::OriginalInvocationSourcePurpose::Standalone
+        | tcl_binding::command_binding::OriginalInvocationSourcePurpose::AuthoredSimulation => {
+            tcl_binding::registry_invocation::resolved_handler_invocation_with_metadata_context(
                 registry,
                 Some(metadata),
                 tokens,
@@ -245,17 +245,17 @@ pub(crate) type NormalProcedureResultTypes =
 
 /// Read-only word-shape context at one retained program point.
 struct WordTypingCtx<'a, S: std::hash::BuildHasher> {
-    preparations: &'a [crate::command_binding::SourceExpressionPreparation],
+    preparations: &'a [tcl_binding::command_binding::SourceExpressionPreparation],
     /// Reached math-function dispatches of the same source inventory.
-    math: &'a [crate::command_binding::SourceMathInvocation],
-    tokens: Option<&'a crate::command_binding::ir::CommandTokens>,
+    math: &'a [tcl_binding::command_binding::SourceMathInvocation],
+    tokens: Option<&'a tcl_binding::command_binding::ir::CommandTokens>,
     source: crate::ssa::SsaSourceView<'a>,
     uses: &'a HashMap<Symbol, u32>,
     /// The definitions of the statement being typed, when one is: a name it
     /// defines for the first time has no reaching spelling at its own point.
     defs: Option<&'a HashMap<Symbol, u32>>,
     /// Complete retained availability; this supplies no executed handler.
-    context: Option<crate::registry_invocation::InvocationMetadataContext<'a>>,
+    context: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'a>>,
     /// Exact lexical and list policy of the original source.
     config: tcl_lexer::LexerConfig,
     types: &'a HashMap<ValueKey, TypeLattice>,
@@ -395,7 +395,7 @@ impl<S: std::hash::BuildHasher> WordTypingCtx<'_, S> {
 
     fn with_tokens<'b>(
         &'b self,
-        tokens: &'b crate::command_binding::ir::CommandTokens,
+        tokens: &'b tcl_binding::command_binding::ir::CommandTokens,
     ) -> WordTypingCtx<'b, S> {
         WordTypingCtx {
             preparations: self.preparations,
@@ -511,7 +511,7 @@ pub struct TypePropagationMetadata<'a> {
     /// Actual command store used by this graph.
     pub registry: tcl_registry::facts::FactView<'a>,
     /// Supplied complete availability, independent of an executing interpreter.
-    pub context: Option<crate::registry_invocation::InvocationMetadataContext<'a>>,
+    pub context: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'a>>,
     /// Exact original source lexical and list policy.
     pub config: tcl_lexer::LexerConfig,
     /// Exact source numeric grammar.
@@ -808,12 +808,12 @@ fn refined_type(own: &TypeLattice, proved: TclType) -> TypeLattice {
 
 /// Shared, read-only context for [`type_infer_process_statements`].
 struct StatementTypingCtx<'a, S: std::hash::BuildHasher> {
-    preparations: &'a [crate::command_binding::SourceExpressionPreparation],
+    preparations: &'a [tcl_binding::command_binding::SourceExpressionPreparation],
     /// Reached math-function dispatches of the same source inventory.
-    math: &'a [crate::command_binding::SourceMathInvocation],
+    math: &'a [tcl_binding::command_binding::SourceMathInvocation],
     ssa: &'a SsaFunction,
     /// Same retained metadata as each original word query.
-    context: Option<crate::registry_invocation::InvocationMetadataContext<'a>>,
+    context: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'a>>,
     config: tcl_lexer::LexerConfig,
     registry: tcl_registry::facts::FactView<'a>,
     known_classes: &'a HashSet<String, S>,

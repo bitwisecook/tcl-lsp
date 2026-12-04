@@ -27,7 +27,7 @@ impl Backend {
     async fn finish_logical_hierarchy_projection<'a>(
         &self,
         documents: &[OriginalReadonlyReferenceDocument],
-        projection: impl Fn() -> &'a [tcl_lsp_core::type_hierarchy::TypeHierarchyItem],
+        projection: impl Fn() -> &'a [tcl_ide_nav::type_hierarchy::TypeHierarchyItem],
         inputs_epoch: u64,
         factory_generation: u64,
     ) -> DocumentSourceResult<ReadonlyTransaction<Vec<tower_lsp_server::ls_types::TypeHierarchyItem>>>
@@ -64,7 +64,7 @@ impl Backend {
     pub(super) async fn finish_logical_hierarchy_advice(
         &self,
         documents: &[OriginalReadonlyReferenceDocument],
-        advice: &tcl_lsp_core::type_hierarchy::LogicalHierarchyAdvice,
+        advice: &tcl_ide_nav::type_hierarchy::LogicalHierarchyAdvice,
         inputs_epoch: u64,
         factory_generation: u64,
     ) -> DocumentSourceResult<ReadonlyTransaction<Vec<tower_lsp_server::ls_types::TypeHierarchyItem>>>
@@ -95,7 +95,7 @@ impl Backend {
         position: Position,
     ) -> DocumentSourceResult<ControlFlow<Vec<tower_lsp_server::ls_types::TypeHierarchyItem>>> {
         let epoch = self.diag_inputs_epoch();
-        let generation = *self.class_factory_generation.read().await;
+        let generation = *self.session.workspace.class_factory_generation.read().await;
         let Some(current) = self.read_document(selected).await? else {
             return Ok(ControlFlow::Break(Vec::new()));
         };
@@ -106,7 +106,7 @@ impl Backend {
             return Ok(ControlFlow::Break(Vec::new()));
         };
         let (document, advice) = crate::rt::spawn_blocking(move || {
-            let advice = tcl_lsp_core::type_hierarchy::prepare_logical_advice_for_document(
+            let advice = tcl_ide_nav::type_hierarchy::prepare_logical_advice_for_document(
                 document.uri.as_str(),
                 &document.source,
                 position.line,
@@ -154,7 +154,7 @@ impl Backend {
             return Ok(ControlFlow::Break(Vec::new()));
         };
         let epoch = self.diag_inputs_epoch();
-        let generation = *self.class_factory_generation.read().await;
+        let generation = *self.session.workspace.class_factory_generation.read().await;
         let documents = self.original_declaration_documents(&item.uri).await?;
         let mut retained = Vec::with_capacity(documents.len());
         for (uri, source, _) in documents {
@@ -181,14 +181,14 @@ impl Backend {
             let inventory = retained
                 .iter()
                 .map(
-                    |document| tcl_lsp_core::type_hierarchy::OriginalHierarchyDocument {
+                    |document| tcl_ide_nav::type_hierarchy::OriginalHierarchyDocument {
                         uri: document.uri.as_str(),
                         source: &document.source,
                         analysis: &document.analysis,
                     },
                 )
                 .collect::<Vec<_>>();
-            let advice = tcl_lsp_core::type_hierarchy::related_logical_from_inventory(
+            let advice = tcl_ide_nav::type_hierarchy::related_logical_from_inventory(
                 &identity, &inventory, subtypes,
             );
             (retained, advice)
@@ -224,7 +224,7 @@ impl Backend {
         position: Position,
     ) -> DocumentSourceResult<ControlFlow<Option<Vec<Location>>>> {
         let epoch = self.diag_inputs_epoch();
-        let generation = *self.class_factory_generation.read().await;
+        let generation = *self.session.workspace.class_factory_generation.read().await;
         let Some(current) = self.read_document(selected).await? else {
             return Ok(ControlFlow::Break(None));
         };
@@ -235,7 +235,7 @@ impl Backend {
             return Ok(ControlFlow::Break(None));
         };
         let (document, advice) = crate::rt::spawn_blocking(move || {
-            let advice = tcl_lsp_core::implementation::logical_implementation_advice(
+            let advice = tcl_ide_nav::implementation::logical_implementation_advice(
                 document.uri.as_str(),
                 &document.source,
                 position.line,
@@ -260,7 +260,7 @@ impl Backend {
     pub(super) async fn finish_logical_implementation_advice(
         &self,
         documents: &[OriginalReadonlyReferenceDocument],
-        advice: &tcl_lsp_core::implementation::LogicalImplementationAdvice,
+        advice: &tcl_ide_nav::implementation::LogicalImplementationAdvice,
         epoch: u64,
         generation: u64,
     ) -> DocumentSourceResult<ReadonlyTransaction<Vec<Location>>> {

@@ -19,7 +19,7 @@
 //! Edge refinements: what an existence guard or a value comparison proves on each edge, and what ends the fact.
 
 use super::*;
-use tcl_compiler::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir::Statement;
 
 /// The existence guard refines its edges: on a may-bound place
 /// the true edge of `[info exists x]` carries `Bound(Either)` and the

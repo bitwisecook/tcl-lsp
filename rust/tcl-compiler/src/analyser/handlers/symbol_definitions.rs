@@ -19,8 +19,8 @@
 //! Registry symbol-definer commands: the lightweight named definition each records.
 
 use super::super::state::Analyser;
-use super::super::types::DefinedSymbol;
 use super::qualify;
+use tcl_binding::declarations::DefinedSymbol;
 use tcl_lexer::{Span, Token, TokenType};
 
 /// Condense a definition's description argument into a single-line outline
@@ -57,7 +57,7 @@ impl Analyser {
     /// Unresolved substitutions cannot supply outline identities.
     pub(in super::super) fn handle_defines_symbol(
         &mut self,
-        advice: &crate::registry_invocation::OriginalSymbolDeclarationAdvice,
+        advice: &tcl_binding::registry_invocation::OriginalSymbolDeclarationAdvice,
         args: &[String],
         arg_tokens: &[Token],
         arg_single: &[bool],
@@ -97,7 +97,7 @@ impl Analyser {
             .original_written_name_input_at_span(name_tok.span, self.file_lexer_config())
             .or_else(|| {
                 Some(
-                    crate::signature_scan::scope::SignatureSourceNameInput::OriginalWord(
+                    tcl_binding::signature_scan::scope::SignatureSourceNameInput::OriginalWord(
                         self.original_static_source_name_at_span(name_tok.span)?
                             .name_input()
                             .clone(),
@@ -163,15 +163,16 @@ impl Analyser {
 
     fn retain_vendor_symbol_metadata(
         &mut self,
-        vendor_name: Option<crate::signature_scan::vendor_name::VendorSourceNameOccurrence>,
+        vendor_name: Option<tcl_binding::signature_scan::vendor_name::VendorSourceNameOccurrence>,
         symbol: &DefinedSymbol,
     ) {
         if let Some(original) = vendor_name {
-            let record = crate::signature_scan::vendor_name::VendorSourceDeclarationMetadata::new(
-                &original,
-                tcl_syntax::naming::VendorSourceNamePurpose::SourceName,
-                symbol.clone(),
-            );
+            let record =
+                tcl_binding::signature_scan::vendor_name::VendorSourceDeclarationMetadata::new(
+                    &original,
+                    tcl_syntax::naming::VendorSourceNamePurpose::SourceName,
+                    symbol.clone(),
+                );
             if !self
                 .result
                 .original_vendor_symbol_metadata
@@ -184,8 +185,8 @@ impl Analyser {
 
     pub(super) fn defined_symbol_reporting_name(
         &self,
-        original_name_input: Option<&crate::signature_scan::scope::SignatureSourceNameInput>,
-        vendor_name: Option<&crate::signature_scan::vendor_name::VendorSourceNameOccurrence>,
+        original_name_input: Option<&tcl_binding::signature_scan::scope::SignatureSourceNameInput>,
+        vendor_name: Option<&tcl_binding::signature_scan::vendor_name::VendorSourceNameOccurrence>,
         name_text: &str,
         name_tok: Token,
         name_single: bool,
@@ -228,7 +229,7 @@ impl Analyser {
 
     fn retain_defined_symbol_metadata(
         &mut self,
-        advice: &crate::registry_invocation::OriginalSymbolDeclarationAdvice,
+        advice: &tcl_binding::registry_invocation::OriginalSymbolDeclarationAdvice,
         command_token: Token,
         scope_path: &[usize],
         symbol: &DefinedSymbol,
@@ -241,7 +242,7 @@ impl Analyser {
             .as_deref()
             .map(tcl_registry::CommandRegistry::facts))
             && let Some(record) =
-                crate::signature_scan::symbol_name::OriginalSourceSymbolDeclaration::new(
+                tcl_binding::signature_scan::symbol_name::OriginalSourceSymbolDeclaration::new(
                     head,
                     input,
                     advice.symbol,
@@ -259,7 +260,7 @@ impl Analyser {
 
     fn registry_symbol_placement_is_valid(
         &self,
-        advice: &crate::registry_invocation::OriginalSymbolDeclarationAdvice,
+        advice: &tcl_binding::registry_invocation::OriginalSymbolDeclarationAdvice,
         args: &[String],
         arg_tokens: &[Token],
         arg_single: &[bool],

@@ -42,7 +42,7 @@
 //! recorded in the definition's own namespace, which the VM holds to the live
 //! command, and so is already the definition's.
 
-use tcl_compiler::command_binding::ir::{CommandTokens, Script, Statement};
+use tcl_binding::command_binding::ir::{CommandTokens, Script, Statement};
 use tcl_compiler::expr_ast::ExprNode;
 use tcl_lexer::LexerConfig;
 use tcl_source::limits::MAX_EXPR_NODE_DEPTH;
@@ -279,7 +279,7 @@ fn return_substitutes(
 fn switch_substitutes(
     subject: &str,
     subject_braced: bool,
-    arms: &[tcl_compiler::command_binding::ir::SwitchArm],
+    arms: &[tcl_binding::command_binding::ir::SwitchArm],
     default_body: Option<&Script>,
     (heads, config, next): (bool, LexerConfig, u32),
 ) -> bool {

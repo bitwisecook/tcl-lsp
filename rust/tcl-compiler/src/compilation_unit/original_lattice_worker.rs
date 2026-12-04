@@ -22,9 +22,9 @@ use super::{FunctionLatticeInputs, FunctionUnit, LatticeRequest, ModuleTraceFact
 use crate::body_analysis_capsule::{BodyLatticeCommandBindings, BodyLatticeInputs};
 use crate::cfg_builder::global_write_info::GlobalWriteInfo;
 use crate::cfg_builder::upvar_info::UpvarInfo;
-use crate::registry_invocation::OwnedInvocationMetadataContext;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
+use tcl_binding::registry_invocation::OwnedInvocationMetadataContext;
 use tcl_registry::facts::FactView;
 
 /// Data consumed by the original CFG and function-lattice workers. Constructing
@@ -37,11 +37,12 @@ pub struct OriginalFunctionLatticeInputs<'a> {
     /// Complete original parameter vector.
     pub params: &'a [String],
     /// Exact prepared caller-frame summaries.
-    pub upvar_procs: &'a HashMap<crate::command_binding::ir::ProcedureId, UpvarInfo>,
+    pub upvar_procs: &'a HashMap<tcl_binding::command_binding::ir::ProcedureId, UpvarInfo>,
     /// Exact prepared procedure parameters.
-    pub proc_params: &'a HashMap<crate::command_binding::ir::ProcedureId, Vec<String>>,
+    pub proc_params: &'a HashMap<tcl_binding::command_binding::ir::ProcedureId, Vec<String>>,
     /// Exact prepared outer-place summaries.
-    pub global_write_procs: &'a HashMap<crate::command_binding::ir::ProcedureId, GlobalWriteInfo>,
+    pub global_write_procs:
+        &'a HashMap<tcl_binding::command_binding::ir::ProcedureId, GlobalWriteInfo>,
     /// Actual original or certified neutral command bindings.
     pub command_bindings: &'a BodyLatticeCommandBindings,
     /// Exact original procedure-effect owners.
@@ -61,7 +62,7 @@ pub struct OriginalFunctionLatticeInputs<'a> {
     /// Original dynamic variable-trace obligation.
     pub has_dynamic_variable_trace: bool,
     /// Actual explicit original-declaration body role, if any.
-    pub original_declaration_body: Option<crate::command_binding::ir::ProcedureId>,
+    pub original_declaration_body: Option<tcl_binding::command_binding::ir::ProcedureId>,
     /// Actual runtime-dispatch mode.
     pub plain_command_dispatch: bool,
     /// Exact metadata ingress, including unavailable supplied input.
@@ -69,29 +70,29 @@ pub struct OriginalFunctionLatticeInputs<'a> {
     /// Full retained analysis input, independent of dialect labels.
     pub source_metadata_input: Option<&'a tcl_model::input::ResolvedAnalysisInput>,
     /// Original event descriptor; ordinary procedures retain absence.
-    pub event_body: Option<&'a Arc<crate::command_binding::ir::SourceIrulesEventBody>>,
+    pub event_body: Option<&'a Arc<tcl_binding::command_binding::ir::SourceIrulesEventBody>>,
     /// Actual complete command mutation obligations.
-    pub command_trust: &'a crate::command_binding::CommandTrustSnapshot,
+    pub command_trust: &'a tcl_binding::command_binding::CommandTrustSnapshot,
     /// Actual complete value-transfer context.
     pub analysis_context: &'a crate::value_transfer::AnalysisContextKey,
 }
 
 #[derive(Debug, Clone, PartialEq)]
 struct WorkerContext {
-    upvar_procs: HashMap<crate::command_binding::ir::ProcedureId, UpvarInfo>,
-    proc_params: HashMap<crate::command_binding::ir::ProcedureId, Vec<String>>,
-    global_write_procs: HashMap<crate::command_binding::ir::ProcedureId, GlobalWriteInfo>,
+    upvar_procs: HashMap<tcl_binding::command_binding::ir::ProcedureId, UpvarInfo>,
+    proc_params: HashMap<tcl_binding::command_binding::ir::ProcedureId, Vec<String>>,
+    global_write_procs: HashMap<tcl_binding::command_binding::ir::ProcedureId, GlobalWriteInfo>,
     command_bindings: BodyLatticeCommandBindings,
     procedure_summary_owners: crate::cfg_builder::OriginalProcedureSummaryOwners,
 }
 #[derive(Debug)]
 pub(super) struct OriginalLatticeRequestScope {
-    module: Arc<crate::command_binding::ir::Module>,
+    module: Arc<tcl_binding::command_binding::ir::Module>,
     context: Arc<WorkerContext>,
 }
 impl OriginalLatticeRequestScope {
     pub(super) fn capture(
-        module: &crate::command_binding::ir::Module,
+        module: &tcl_binding::command_binding::ir::Module,
         context: &crate::cfg_builder::CfgContext,
     ) -> Self {
         Self {
@@ -119,12 +120,12 @@ struct WorkerInputs {
     known_classes: Vec<String>,
     traced_variables: Vec<String>,
     has_dynamic_variable_trace: bool,
-    original_declaration_body: Option<crate::command_binding::ir::ProcedureId>,
+    original_declaration_body: Option<tcl_binding::command_binding::ir::ProcedureId>,
     plain_command_dispatch: bool,
     metadata_context: OwnedInvocationMetadataContext,
     source_metadata_input: Option<tcl_model::input::ResolvedAnalysisInput>,
-    event_body: Option<Arc<crate::command_binding::ir::SourceIrulesEventBody>>,
-    command_trust: crate::command_binding::CommandTrustSnapshot,
+    event_body: Option<Arc<tcl_binding::command_binding::ir::SourceIrulesEventBody>>,
+    command_trust: tcl_binding::command_binding::CommandTrustSnapshot,
     analysis_context: crate::value_transfer::AnalysisContextKey,
 }
 impl WorkerInputs {
@@ -148,7 +149,7 @@ impl WorkerInputs {
                     .original_source_procedure()
                     .filter(|procedure| {
                         procedure.body_kind
-                            == crate::command_binding::ir::ProcedureBodyKind::OriginalDeclaration
+                            == tcl_binding::command_binding::ir::ProcedureBodyKind::OriginalDeclaration
                     })
                     .map(|_| request.body_id)
             && self.plain_command_dispatch == request.plain_command_dispatch
@@ -186,9 +187,9 @@ impl WorkerInputs {
 
 #[derive(Debug, Clone)]
 pub(crate) struct OriginalLatticeRequestSeal {
-    module: Arc<crate::command_binding::ir::Module>,
-    body_id: crate::command_binding::ir::ProcedureId,
-    body: crate::command_binding::ir::Script,
+    module: Arc<tcl_binding::command_binding::ir::Module>,
+    body_id: tcl_binding::command_binding::ir::ProcedureId,
+    body: tcl_binding::command_binding::ir::Script,
     original_body_offset: u32,
     executable_body_offset: u32,
     body_source: Option<String>,
@@ -242,7 +243,7 @@ impl LatticeRequest<'_> {
                 .original_source_procedure()
                 .filter(|procedure| {
                     procedure.body_kind
-                        == crate::command_binding::ir::ProcedureBodyKind::OriginalDeclaration
+                        == tcl_binding::command_binding::ir::ProcedureBodyKind::OriginalDeclaration
                 })
                 .map(|_| self.body_id),
             plain_command_dispatch: self.plain_command_dispatch,
@@ -385,7 +386,9 @@ impl BodyLatticeInputs {
                 input.procedure_summary_owners.clone(),
             ),
             registry,
-            crate::registry_invocation::InvocationMetadataInput::Retained(input.metadata_context),
+            tcl_binding::registry_invocation::InvocationMetadataInput::Retained(
+                input.metadata_context,
+            ),
         );
         let cfg = crate::cfg_builder::build_cfg_function_with_prepared_context(
             input.qname,
@@ -487,7 +490,7 @@ impl FunctionUnit {
 #[derive(Debug, Clone)]
 pub struct OriginalFunctionLatticeTemplate {
     body: BodyLatticeInputs,
-    relocation: crate::var_resolve::VariableProofRelocation,
+    relocation: tcl_binding::var_resolve::VariableProofRelocation,
 }
 impl OriginalFunctionLatticeTemplate {
     /// Exact transformed body retained by the genuine template producer.
@@ -522,7 +525,8 @@ impl OriginalFunctionLatticeTemplate {
                     && original.recipe.inputs == recipe.inputs
             });
         let inverse = self.relocation.inverse()?;
-        let proofs = crate::command_binding::BodySourceProofs::from_body(&recipe.request.body);
+        let proofs =
+            tcl_binding::command_binding::BodySourceProofs::from_body(&recipe.request.body);
         let mut current = cached
             .relocated_variable_proofs(&inverse)?
             .restored_source_proofs(&proofs)?;
@@ -550,12 +554,14 @@ impl BodyLatticeInputs {
         let metadata = request.original_metadata_context(registry);
         let template = request.command_bindings.prepare_native_body_template(
             request.body,
-            crate::command_binding::BodyProofScope {
+            tcl_binding::command_binding::BodyProofScope {
                 source: request.source,
                 body_source: request.body_source?,
                 original_body_offset: request.original_body_offset,
                 executable_body_offset: request.executable_body_offset,
-                metadata: crate::registry_invocation::InvocationMetadataInput::Retained(&metadata),
+                metadata: tcl_binding::registry_invocation::InvocationMetadataInput::Retained(
+                    &metadata,
+                ),
                 config: request.lexer_config,
             },
             registry,

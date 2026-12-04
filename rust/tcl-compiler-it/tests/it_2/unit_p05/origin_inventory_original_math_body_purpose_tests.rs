@@ -20,7 +20,7 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::sync::Arc;
-use tcl_compiler::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::SourceCommandBindings;
 
 #[test]
 fn original_math_body_inventory_keeps_extracted_bom_and_parent_origin() {
@@ -44,7 +44,7 @@ fn original_math_body_inventory_keeps_extracted_bom_and_parent_origin() {
                 source,
                 config,
                 registry.facts(),
-                tcl_compiler::command_binding::SourceAnalysisOptions {
+                tcl_binding::command_binding::SourceAnalysisOptions {
                     invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(
                         profile,
                     )),

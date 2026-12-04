@@ -27,8 +27,8 @@ use super::command_substitution_folds::{
     is_whole_word_cmd_subst, visit_string_interpolation_cmd_subs,
 };
 use super::{StatementSource, is_value_safe_bare_word, render_propagation_word};
-use crate::command_binding::ir::CommandTokens;
 use crate::compilation_unit::CompilationUnit;
+use tcl_binding::command_binding::ir::CommandTokens;
 use tcl_core_types::DiagCode;
 use tcl_syntax::naming::whole_scalar_variable_reference_name;
 
@@ -50,8 +50,9 @@ pub(super) fn try_substitute_assign_expr(
     numeric: NumericCtx<'_>,
 ) {
     use super::super::helpers::expr_simplify::{
-        expr_has_command_subst, instcombine_expr_typed, substitute_expr_constants_for_execution,
+        instcombine_expr_typed, substitute_expr_constants_for_execution,
     };
+    use tcl_binding::word_subst::expr_has_command_subst;
     use tcl_values::expr::{Env, format_tcl_value_with_policy};
 
     let Some(rewrite_span) = original_statement_rewrite_span(ctx, span) else {
@@ -83,7 +84,7 @@ pub(super) fn try_substitute_assign_expr(
         &expr_text,
         constants,
         ctx.dialect,
-        &crate::native_numeric::SourceOperandProofs::new(),
+        &tcl_binding::native_numeric::SourceOperandProofs::new(),
     );
     if !result.changed {
         return;

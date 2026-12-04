@@ -323,7 +323,7 @@ impl LatticeDriver<'_> {
     /// settled sweep's answer stays, as for [`Self::record_preserved`].
     pub(crate) fn record_raised(
         &self,
-        site: (crate::command_binding::cfg::BlockId, usize),
+        site: (tcl_binding::command_binding::cfg::BlockId, usize),
         raised: bool,
     ) {
         let mut set = self.raised.borrow_mut();
@@ -340,7 +340,9 @@ impl LatticeDriver<'_> {
     }
 
     /// Every statement the run's last sweep proved raises.
-    pub(crate) fn take_raised(&self) -> HashSet<(crate::command_binding::cfg::BlockId, usize)> {
+    pub(crate) fn take_raised(
+        &self,
+    ) -> HashSet<(tcl_binding::command_binding::cfg::BlockId, usize)> {
         std::mem::take(&mut *self.raised.borrow_mut())
     }
 

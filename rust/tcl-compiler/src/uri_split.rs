@@ -46,15 +46,15 @@ use tcl_registry::facts::FactView;
 use tcl_lexer::Span;
 use tcl_registry::value_transfer::{EvalRoute, NativeEvalId};
 
-use crate::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
-use crate::command_binding::ir::Statement;
-use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::expr_ast::{BinOp, ExprNode};
 use crate::expr_parser::parse_expr;
 use crate::ssa::{Phi, SsaFunction, SsaStatement, Symbol, ValueKey, Version};
 use crate::taint::{TaintWarning, is_irules_dialect};
 use crate::value_shapes::whole_word_scalar_var_name;
-use crate::variable_bindings::FunctionSourceTokens;
+use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::variable_bindings::FunctionSourceTokens;
 use tcl_source::limits::MAX_EXPR_NODE_DEPTH;
 use tcl_values::lattice::LatticeValue;
 
@@ -81,9 +81,9 @@ enum Decomposition {
 /// every analysis resolves it — `::split` and `split` alike — or `None` for
 /// any other command.
 fn decomposition(
-    tokens: &crate::command_binding::ir::CommandTokens,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
     command: &str,
-    effective: &crate::registry_invocation::EffectiveCommandWords,
+    effective: &tcl_binding::registry_invocation::EffectiveCommandWords,
     ctx: TraceCtx<'_>,
 ) -> Option<Decomposition> {
     let binding = tokens.source_binding()?;
@@ -104,9 +104,9 @@ fn decomposition(
 }
 
 fn resolved_decomposition(
-    tokens: &crate::command_binding::ir::CommandTokens,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
     command: &str,
-    effective: &crate::registry_invocation::EffectiveCommandWords,
+    effective: &tcl_binding::registry_invocation::EffectiveCommandWords,
     (dialect, realm): (
         Option<tcl_native_model::InvocationDialect>,
         tcl_dialect::model::InvocationRealm,
@@ -114,10 +114,10 @@ fn resolved_decomposition(
     ctx: TraceCtx<'_>,
 ) -> Option<Decomposition> {
     let metadata = ctx.metadata()?.context();
-    let values = crate::registry_invocation::frozen_argument_words(tokens, effective);
+    let values = tcl_binding::registry_invocation::frozen_argument_words(tokens, effective);
     let values = values
         .iter()
-        .map(crate::registry_invocation::EffectiveInvocationWord::as_registry_word)
+        .map(tcl_binding::registry_invocation::EffectiveInvocationWord::as_registry_word)
         .collect::<Vec<_>>();
     let mut words = tcl_registry::InvocationWords::structured(
         tcl_registry::InvocationWord::Literal(command),
@@ -129,7 +129,7 @@ fn resolved_decomposition(
     let resolution =
         tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
             ctx.registry,
-            metadata.map(crate::registry_invocation::InvocationMetadataContext::context),
+            metadata.map(tcl_binding::registry_invocation::InvocationMetadataContext::context),
             words,
             realm,
         );
@@ -162,7 +162,7 @@ pub type UriFamilies = HashMap<String, (Option<String>, Option<String>)>;
 #[must_use]
 pub fn uri_families(registry: FactView<'_>) -> UriFamilies {
     let mut all_names: HashSet<String> = HashSet::new();
-    let irules = crate::environment_ingress::irules_context();
+    let irules = tcl_model::environment_ingress::irules_context();
     for name in registry.command_names() {
         if let Some(spec) = registry.get(name)
             && irules.context().spec_available(spec)
@@ -231,7 +231,7 @@ struct TraceCtx<'a> {
 }
 
 impl<'a> TraceCtx<'a> {
-    fn metadata(self) -> Option<crate::registry_invocation::InvocationMetadataSelection<'a>> {
+    fn metadata(self) -> Option<tcl_binding::registry_invocation::InvocationMetadataSelection<'a>> {
         if self
             .cfg
             .facts
@@ -247,7 +247,7 @@ impl<'a> TraceCtx<'a> {
             .metadata_context(self.registry)
     }
 
-    fn tokens(self) -> Option<&'a crate::command_binding::ir::CommandTokens> {
+    fn tokens(self) -> Option<&'a tcl_binding::command_binding::ir::CommandTokens> {
         let (block, index) = self.point?;
         self.cfg.source_tokens_at(block, index)
     }
@@ -271,7 +271,7 @@ impl<'a> TraceCtx<'a> {
         text: &str,
         start: u32,
         end: u32,
-    ) -> Option<crate::command_binding::ir::CommandTokens> {
+    ) -> Option<tcl_binding::command_binding::ir::CommandTokens> {
         let base = self.expression_base?;
         let span = Span::new(base.checked_add(start)?, base.checked_add(end)?);
         let word = tcl_source::words::WordExpr::CommandSubstitution {
@@ -287,7 +287,7 @@ impl<'a> TraceCtx<'a> {
         let (block, index) = self.point?;
         let tokens = statement.tokens()?;
         let Some(invocation) =
-            crate::registry_invocation::normal_transfer_invocation_with_metadata_context(
+            tcl_binding::registry_invocation::normal_transfer_invocation_with_metadata_context(
                 self.registry,
                 self.metadata()?.context(),
                 tokens,
@@ -296,7 +296,7 @@ impl<'a> TraceCtx<'a> {
             // A handler store lowers to an assignment of its last word.
             return (matches!(statement, Statement::AssignValue { .. })
                 && tokens.words().len() == 3
-                && crate::registry_invocation::hosted_source_taint_invocation(
+                && tcl_binding::registry_invocation::hosted_source_taint_invocation(
                     self.registry,
                     tokens,
                 )
@@ -327,7 +327,7 @@ impl<'a> TraceCtx<'a> {
 /// Closed registry alternatives supply unanimous advisory words, independently
 /// of compiler opcode permission. Document shadows and residual targets abstain.
 fn diagnostic_command(
-    tokens: &crate::command_binding::ir::CommandTokens,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
     ctx: TraceCtx<'_>,
 ) -> Option<(String, Vec<String>)> {
     diagnostic_words(tokens, ctx).map(|(command, arguments, _, _)| (command, arguments))
@@ -341,7 +341,7 @@ type DiagnosticWords = (
 );
 
 fn diagnostic_words(
-    tokens: &crate::command_binding::ir::CommandTokens,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
     ctx: TraceCtx<'_>,
 ) -> Option<DiagnosticWords> {
     source_diagnostic_words(tokens, ctx).or_else(|| hosted_diagnostic_words(tokens, ctx))
@@ -350,11 +350,12 @@ fn diagnostic_words(
 /// A handler statement has no source binding. Its guarded hosted row names
 /// the command for this advice, and the handler runs it in the interpreter.
 fn hosted_diagnostic_words(
-    tokens: &crate::command_binding::ir::CommandTokens,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
     ctx: TraceCtx<'_>,
 ) -> Option<DiagnosticWords> {
     ctx.metadata()?;
-    let hosted = crate::registry_invocation::hosted_source_taint_invocation(ctx.registry, tokens)?;
+    let hosted =
+        tcl_binding::registry_invocation::hosted_source_taint_invocation(ctx.registry, tokens)?;
     let command = hosted.metadata.shape().command().to_owned();
     let arguments = hosted
         .effective
@@ -378,10 +379,10 @@ fn hosted_diagnostic_words(
 }
 
 fn source_diagnostic_words(
-    tokens: &crate::command_binding::ir::CommandTokens,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
     ctx: TraceCtx<'_>,
 ) -> Option<DiagnosticWords> {
-    use crate::registry_invocation::InvocationWordOrigin;
+    use tcl_binding::registry_invocation::InvocationWordOrigin;
     let metadata = ctx.metadata()?.context();
     if !ctx.cfg.facts.metadata_context.is_standalone()
         && tokens
@@ -393,7 +394,7 @@ fn source_diagnostic_words(
         return None;
     }
     let assistance =
-        crate::registry_invocation::registry_invocation_assistance_with_metadata_context(
+        tcl_binding::registry_invocation::registry_invocation_assistance_with_metadata_context(
             ctx.registry,
             metadata,
             tokens,
@@ -926,7 +927,7 @@ fn input_arg_uri(
 }
 
 fn check_expr_command(
-    tokens: &crate::command_binding::ir::CommandTokens,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
     ssa_versions: &HashMap<Symbol, Version>,
     ctx: TraceCtx<'_>,
 ) -> Option<ExprHit> {
@@ -1189,7 +1190,7 @@ fn check_statement<S: std::hash::BuildHasher>(
 
 /// Branch-condition expression walk: `if { [HTTP::uri] starts_with … }`.
 fn check_branch_terminator(
-    block: &crate::command_binding::cfg::Block,
+    block: &tcl_binding::command_binding::cfg::Block,
     ssa_block: &crate::ssa::SsaBlock,
     ctx: TraceCtx<'_>,
     warnings: &mut Vec<TaintWarning>,

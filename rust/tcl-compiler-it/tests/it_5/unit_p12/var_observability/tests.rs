@@ -19,8 +19,8 @@
 //! Moved from `tcl-compiler/src/var_observability.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::ir::Statement;
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::var_observability::*;
 use tcl_registry::CommandRegistry;
@@ -91,7 +91,7 @@ fn receiver_method_trace_is_a_may_hazard_without_normal_registration() {
         .iter()
         .find_map(Statement::tokens)
         .unwrap();
-    let footprint = tcl_compiler::registry_invocation::possible_variable_trace_transitions(
+    let footprint = tcl_binding::registry_invocation::possible_variable_trace_transitions(
         reg.facts(),
         None,
         tokens,
@@ -100,7 +100,7 @@ fn receiver_method_trace_is_a_may_hazard_without_normal_registration() {
     assert!(footprint.unknown_residual());
     assert_eq!(footprint.transitions().count(), 1);
     assert!(
-        tcl_compiler::registry_invocation::normal_transfer_invocation(reg.facts(), None, tokens)
+        tcl_binding::registry_invocation::normal_transfer_invocation(reg.facts(), None, tokens)
             .is_none()
     );
     assert!(unit.ir_module.traced_variables.contains("v"));
@@ -120,7 +120,7 @@ fn replaced_absolute_trace_cannot_donate_method_observer_metadata() {
         .iter()
         .find_map(Statement::tokens)
         .unwrap();
-    let footprint = tcl_compiler::registry_invocation::possible_variable_trace_transitions(
+    let footprint = tcl_binding::registry_invocation::possible_variable_trace_transitions(
         reg.facts(),
         None,
         tokens,
@@ -152,7 +152,7 @@ fn exception_edge_join_retains_proved_alias_and_trace_transitions() {
     let origins: Vec<_> = graph.blocks.keys().copied().collect();
     graph.blocks.insert(
         handler,
-        tcl_compiler::command_binding::cfg::Block::new("observer_exception_handler"),
+        tcl_binding::command_binding::cfg::Block::new("observer_exception_handler"),
     );
     graph
         .exception_edges
@@ -809,18 +809,18 @@ trait UniqueMethodDisplay {
         &self,
         label: &str,
     ) -> Option<(
-        tcl_compiler::command_binding::ir::ProcedureId,
-        &tcl_compiler::command_binding::ir::MethodDef,
+        tcl_binding::command_binding::ir::ProcedureId,
+        &tcl_binding::command_binding::ir::MethodDef,
     )>;
 }
 
-impl UniqueMethodDisplay for tcl_compiler::command_binding::ir::MethodInventory {
+impl UniqueMethodDisplay for tcl_binding::command_binding::ir::MethodInventory {
     fn unique_display(
         &self,
         label: &str,
     ) -> Option<(
-        tcl_compiler::command_binding::ir::ProcedureId,
-        &tcl_compiler::command_binding::ir::MethodDef,
+        tcl_binding::command_binding::ir::ProcedureId,
+        &tcl_binding::command_binding::ir::MethodDef,
     )> {
         let mut matches = self
             .into_iter()

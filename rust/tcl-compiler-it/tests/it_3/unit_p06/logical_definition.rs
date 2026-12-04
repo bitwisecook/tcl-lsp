@@ -71,9 +71,7 @@ proc p "other {last default}" {return SECOND}"#;
         assert_eq!(
             fields
                 .iter()
-                .map(
-                    tcl_compiler::signature_scan::formal_parameters::OriginalSourceFormalName::name
-                )
+                .map(tcl_binding::signature_scan::formal_parameters::OriginalSourceFormalName::name)
                 .collect::<Vec<_>>(),
             expected
                 .iter()
@@ -119,7 +117,7 @@ fn escaped_logical_formal_parent_keeps_names_without_fabricating_spans() {
     assert_eq!(
         fields
             .iter()
-            .map(tcl_compiler::signature_scan::formal_parameters::OriginalSourceFormalName::name)
+            .map(tcl_binding::signature_scan::formal_parameters::OriginalSourceFormalName::name)
             .collect::<Vec<_>>(),
         [b"first".as_slice(), b"second".as_slice()]
     );

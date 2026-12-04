@@ -87,7 +87,9 @@ impl Value {
 
     /// Ordinary native release, distinct from Subst's deliberate no-free undo.
     pub(crate) fn retire_unowned_native_header(&self) {
-        if Rc::strong_count(&self.0) == self.0.lifetime_pins.get() {
+        if self.0.host_lifetime_pins.get() == 0
+            && Rc::strong_count(&self.0) == self.0.lifetime_pins.get()
+        {
             self.retire_native_header();
         }
     }
@@ -122,6 +124,12 @@ impl Value {
     /// Preserve an allocating producer's live rc0 header in lifetime-only transport.
     /// This consumes the actual owner without running ordinary last-owner release.
     pub(crate) fn into_native_unowned_lifetime(mut self) -> Self {
+        if self.1 == NativeValueHandleOwnership::HostLifetime {
+            self.0
+                .host_lifetime_pins
+                .set(self.0.host_lifetime_pins.get() - 1);
+            self.1 = NativeValueHandleOwnership::LifetimeOnly;
+        }
         if self.1 == NativeValueHandleOwnership::Reference {
             self.retain_native_lifetime_pin();
             self.1 = NativeValueHandleOwnership::LifetimeOnly;
@@ -132,9 +140,30 @@ impl Value {
     /// Retain a completion transport at an actual native ownership boundary.
     #[must_use]
     pub fn into_native_reference(mut self) -> Self {
+        if self.1 == NativeValueHandleOwnership::HostLifetime {
+            self.0
+                .host_lifetime_pins
+                .set(self.0.host_lifetime_pins.get() - 1);
+            self.1 = NativeValueHandleOwnership::LifetimeOnly;
+        }
         if self.1 == NativeValueHandleOwnership::LifetimeOnly {
             self.release_native_lifetime_pin();
             self.1 = NativeValueHandleOwnership::Reference;
+        }
+        self
+    }
+
+    /// Retain a host result without adding a native object reference.
+    pub(crate) fn into_host_lifetime(mut self) -> Self {
+        if self.1 == NativeValueHandleOwnership::LifetimeOnly {
+            self.0.host_lifetime_pins.set(
+                self.0
+                    .host_lifetime_pins
+                    .get()
+                    .checked_add(1)
+                    .expect("host lifetime pins exhausted"),
+            );
+            self.1 = NativeValueHandleOwnership::HostLifetime;
         }
         self
     }

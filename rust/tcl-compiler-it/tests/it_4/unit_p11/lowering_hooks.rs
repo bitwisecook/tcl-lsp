@@ -19,13 +19,13 @@
 //! Moved from `tcl-compiler/src/lowering_hooks.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::alias::CommandAliasMap;
-use tcl_compiler::command_binding::ir::Statement;
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_compiler::interprocedural::test_body_identity::fixture_id;
 use tcl_compiler::lowering_hooks::*;
 use tcl_lexer::LexerConfig;
 use tcl_lexer::Span;
+use tcl_model::alias::CommandAliasMap;
 use tcl_registry::CommandRegistry;
 use tcl_registry::hooks::LoweringHookId;
 
@@ -454,7 +454,7 @@ fn lowered(source: &str, environment: &str) -> Vec<Statement> {
 /// The statements `source` lowers to with `environment`'s resolved analysis
 /// input (the context a document analysis lowers under).
 fn lowered_in_context(source: &str, environment: &str) -> Vec<Statement> {
-    let environment = tcl_compiler::environment_ingress::resolve_environment(environment);
+    let environment = tcl_model::environment_ingress::resolve_environment(environment);
     let context = environment.default_context_registry();
     let profile = environment.unit_profile();
     let input = tcl_model::input::ResolvedAnalysisInput::new(

@@ -83,7 +83,7 @@
 //! | `upvar 2 far f` | the caller's caller | widen (see below) |
 //! | `upvar $lvl a b` | unknown | widen |
 //! | `uplevel 1 $body` | the caller | opaque write **and** read |
-//! | `eval $body` | the callee's own frame | nothing — [`crate::dynamic_names`] owns it |
+//! | `eval $body` | the callee's own frame | nothing — [`tcl_binding::dynamic_names`] owns it |
 //!
 //! A level the summary cannot place at the direct caller is widened to an
 //! opaque caller-frame write rather than dropped.  Dropping it would leave
@@ -92,16 +92,16 @@
 //! the [documented abstention direction][soundness] for every consumer of
 //! this summary.
 //!
-//! [soundness]: crate::dynamic_names
+//! [soundness]: tcl_binding::dynamic_names
 
 use std::collections::{BTreeMap, BTreeSet};
 use tcl_registry::facts::FactView;
 
 use tcl_registry::{InvocationArgument, InvocationArguments, InvocationWord};
 
-use crate::command_binding::ir::{CommandTokens, ExecutionNamespace, Script, Statement};
-use crate::command_binding::ir_facts::ModuleBinding;
-use crate::command_binding::{ModuleCommandBindings, ResolvedBindingInvocation};
+use tcl_binding::command_binding::ir::{CommandTokens, ExecutionNamespace, Script, Statement};
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::command_binding::{ModuleCommandBindings, ResolvedBindingInvocation};
 
 mod body_walk;
 mod frame_commands;
@@ -306,8 +306,8 @@ impl UpvarInfo {
     /// exactly the case that sets `reads` too.  An unresolvable `upvar`
     /// target writes through an alias, which cannot destroy the binding.
     #[must_use]
-    pub fn caller_frame_barrier(&self) -> crate::dynamic_names::DynamicNameBarrier {
-        crate::dynamic_names::DynamicNameBarrier {
+    pub fn caller_frame_barrier(&self) -> tcl_binding::dynamic_names::DynamicNameBarrier {
+        tcl_binding::dynamic_names::DynamicNameBarrier {
             writes: self.caller_frame_opaque_writes || self.has_unresolvable_caller_target,
             destroys: self.caller_frame_opaque_reads,
             reads: self.caller_frame_opaque_reads,
@@ -477,8 +477,8 @@ impl UpvarInfo {
 /// Caller-frame reach under the exact issued method source and Registry.
 /// Missing source namespace or owner correspondence remains opaque.
 pub(crate) fn method_reaches_caller_frame(
-    module: &crate::command_binding::ir::Module,
-    body_id: crate::command_binding::ir::ProcedureId,
+    module: &tcl_binding::command_binding::ir::Module,
+    body_id: tcl_binding::command_binding::ir::ProcedureId,
     registry: FactView<'_>,
 ) -> bool {
     let Some(method) = module
@@ -565,10 +565,10 @@ pub(super) fn collect_upvar_targets_with_bindings(
     registry: FactView<'_>,
     bindings: &ModuleCommandBindings,
     namespace: &tcl_names::namespace::SourceNamespaceKey,
-    module: &crate::command_binding::ir::Module,
+    module: &tcl_binding::command_binding::ir::Module,
 ) -> UpvarInfo {
     let Some((input, metadata)) =
-        crate::registry_invocation::InvocationMetadataContext::for_module(registry, module)
+        tcl_binding::registry_invocation::InvocationMetadataContext::for_module(registry, module)
             .and_then(|metadata| {
                 metadata
                     .source_analysis_input()
@@ -593,10 +593,10 @@ pub(super) fn collect_upvar_targets_with_bindings(
 
 #[derive(Clone, Copy)]
 struct UpvarBindings<'a> {
-    module: &'a crate::command_binding::ir::Module,
+    module: &'a tcl_binding::command_binding::ir::Module,
     source: &'a ModuleCommandBindings,
     input: &'a tcl_model::input::ResolvedAnalysisInput,
-    metadata: crate::registry_invocation::InvocationMetadataContext<'a>,
+    metadata: tcl_binding::registry_invocation::InvocationMetadataContext<'a>,
 }
 impl UpvarBindings<'_> {
     fn invocation_dialect(self) -> Option<tcl_native_model::InvocationDialect> {
@@ -606,7 +606,7 @@ impl UpvarBindings<'_> {
         self,
         statement: &Statement,
         registry: FactView<'_>,
-        namespace: &(impl crate::command_binding::NamespaceKeyQuery + ?Sized),
+        namespace: &(impl tcl_binding::command_binding::NamespaceKeyQuery + ?Sized),
     ) -> Vec<ResolvedBindingInvocation> {
         self.source.resolve_statement_with_metadata_context(
             statement,
@@ -617,9 +617,9 @@ impl UpvarBindings<'_> {
     }
     fn resolve_command_words(
         self,
-        words: &[crate::ir_helpers::CommandWord],
+        words: &[tcl_binding::ir_helpers::CommandWord],
         registry: FactView<'_>,
-        namespace: &(impl crate::command_binding::NamespaceKeyQuery + ?Sized),
+        namespace: &(impl tcl_binding::command_binding::NamespaceKeyQuery + ?Sized),
     ) -> Vec<tcl_registry::InvocationFacts> {
         self.source.resolve_command_words_with_metadata_context(
             words,
@@ -635,7 +635,7 @@ impl UpvarBindings<'_> {
         visit: F,
     ) where
         F: for<'w> FnMut(
-            &'w crate::command_binding::ResolvedCommandTarget,
+            &'w tcl_binding::command_binding::ResolvedCommandTarget,
             tcl_registry::InvocationWords<'w>,
         ),
     {
@@ -687,7 +687,7 @@ pub(super) fn name_param_defaults(
     if named.is_empty() {
         return BTreeMap::new();
     }
-    match crate::signature_scan::params::parse_param_list_strict(params_raw, rules) {
+    match tcl_binding::signature_scan::params::parse_param_list_strict(params_raw, rules) {
         Ok(formals) => formals
             .into_iter()
             .filter(|formal| named.contains(formal.name.as_str()))

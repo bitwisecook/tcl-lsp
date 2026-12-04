@@ -102,6 +102,14 @@ struct RetiredPattern {
     outside_registry_only: bool,
 }
 
+/// A retired spelling that no crate may write, the registry included.
+const fn anywhere(needle: &'static str) -> RetiredPattern {
+    RetiredPattern {
+        needle,
+        outside_registry_only: false,
+    }
+}
+
 /// The retired spellings. Every entry names a mechanism the §3 ledger
 /// retired; the seam replacements are
 /// `tcl_registry::model::ingress::{resolve_environment,
@@ -112,742 +120,277 @@ const RETIRED: &[RetiredPattern] = &[
     // Per-surface command rows leave the core after the registry split. The
     // catalogue and surface crates are the remaining registry owners; no
     // consumer may retain a path through the old aggregate module.
-    RetiredPattern {
-        needle: "tcl_registry::commands::",
-        outside_registry_only: false,
-    },
-    // The source store, pack notice geometry and script encoding have lower owners.
-    RetiredPattern {
-        needle: "tcl_lsp_core::vfs",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_lsp_core::file_uri",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_lsp_core::source_decode",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_lsp_core::code_actions::SpecPackNoticeKind",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_lsp_core::code_actions::SpecPackNoticeSubject",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_registry::value_transfer::ScriptEncoding",
-        outside_registry_only: false,
-    },
+    anywhere("tcl_registry::commands::"),
+    // The old feature facade and its SpecTcl edge were removed by 288 and 289.
+    anywhere("tcl_lsp_core"),
+    anywhere("tcl_registry::value_transfer::ScriptEncoding"),
     // Configured source syntax and geometry are owned by tcl-source.
-    RetiredPattern {
-        needle: "tcl_compiler::parsing",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::segmenter",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::text",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::word_expr",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::ir::WordExpr",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::ir::WordPart",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::ir::WordOpacity",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::ir::SourceSite",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::ir::Provenance",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::ir::DerivedKind",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::ir::NodeId",
-        outside_registry_only: false,
-    },
+    anywhere("tcl_compiler::parsing"),
+    anywhere("tcl_compiler::segmenter"),
+    anywhere("tcl_compiler::text"),
+    anywhere("tcl_compiler::word_expr"),
+    anywhere("tcl_compiler::ir::WordExpr"),
+    anywhere("tcl_compiler::ir::WordPart"),
+    anywhere("tcl_compiler::ir::WordOpacity"),
+    anywhere("tcl_compiler::ir::SourceSite"),
+    anywhere("tcl_compiler::ir::Provenance"),
+    anywhere("tcl_compiler::ir::DerivedKind"),
+    anywhere("tcl_compiler::ir::NodeId"),
     // Source-key descriptors are owned by tcl-names.
-    RetiredPattern {
-        needle: "tcl_compiler::place",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::command_binding::SourceNamespaceKey",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::command_binding::SourceCommandKey",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::command_binding::CommandIdentity",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::command_binding::RuntimeCommandTokenIdentity",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::command_binding::CommandAllocationSite",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::command_binding::CommandAllocation",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::command_binding::AllocationIncarnation",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::command_binding::CommandRefInterner",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::command_binding::SourceOriginId",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::command_binding::SourceOriginKind",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::command_binding::MaterialisedSourceKind",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::command_binding::OriginalSourcePointOrigin",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::command_binding::ExecutedScriptSource",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::command_binding::ExecutedScriptMapping",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::command_binding::SourceObjectAllocation",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::command_binding::BindingKind",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::var_resolve::VariableExecutionFrame",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::var_resolve::VariableCellKey",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::var_resolve::VariableCellKeyQuery",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::var_resolve::VariableCellSet",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::var_resolve::VariableCellTable",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::var_resolve::VariableNamespaceMembership",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::var_resolve::VariableNamespaceQuery",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::var_resolve::VariableNamespaceSet",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::var_resolve::SharedSet",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::var_resolve::namespace_contains",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::raw_binding::RawBindingSlotId",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::raw_binding::CallableStorageIdentity",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::signature_scan::scope::SignatureNamespaceScope",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::signature_scan::scope::SignatureSourceNameKey",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::signature_scan::original_name::SignatureSourceNameKey",
-        outside_registry_only: false,
-    },
+    anywhere("tcl_compiler::place"),
+    anywhere("tcl_compiler::command_binding::SourceNamespaceKey"),
+    anywhere("tcl_compiler::command_binding::SourceCommandKey"),
+    anywhere("tcl_compiler::command_binding::CommandIdentity"),
+    anywhere("tcl_compiler::command_binding::RuntimeCommandTokenIdentity"),
+    anywhere("tcl_compiler::command_binding::CommandAllocationSite"),
+    anywhere("tcl_compiler::command_binding::CommandAllocation"),
+    anywhere("tcl_compiler::command_binding::AllocationIncarnation"),
+    anywhere("tcl_compiler::command_binding::CommandRefInterner"),
+    anywhere("tcl_compiler::command_binding::SourceOriginId"),
+    anywhere("tcl_compiler::command_binding::SourceOriginKind"),
+    anywhere("tcl_compiler::command_binding::MaterialisedSourceKind"),
+    anywhere("tcl_compiler::command_binding::OriginalSourcePointOrigin"),
+    anywhere("tcl_compiler::command_binding::ExecutedScriptSource"),
+    anywhere("tcl_compiler::command_binding::ExecutedScriptMapping"),
+    anywhere("tcl_compiler::command_binding::SourceObjectAllocation"),
+    anywhere("tcl_compiler::command_binding::BindingKind"),
+    anywhere("tcl_compiler::var_resolve::VariableExecutionFrame"),
+    anywhere("tcl_compiler::var_resolve::VariableCellKey"),
+    anywhere("tcl_compiler::var_resolve::VariableCellKeyQuery"),
+    anywhere("tcl_compiler::var_resolve::VariableCellSet"),
+    anywhere("tcl_compiler::var_resolve::VariableCellTable"),
+    anywhere("tcl_compiler::var_resolve::VariableNamespaceMembership"),
+    anywhere("tcl_compiler::var_resolve::VariableNamespaceQuery"),
+    anywhere("tcl_compiler::var_resolve::VariableNamespaceSet"),
+    anywhere("tcl_compiler::var_resolve::SharedSet"),
+    anywhere("tcl_compiler::var_resolve::namespace_contains"),
+    anywhere("tcl_compiler::raw_binding::RawBindingSlotId"),
+    anywhere("tcl_compiler::raw_binding::CallableStorageIdentity"),
+    anywhere("tcl_compiler::signature_scan::scope::SignatureNamespaceScope"),
+    anywhere("tcl_compiler::signature_scan::scope::SignatureSourceNameKey"),
+    anywhere("tcl_compiler::signature_scan::original_name::SignatureSourceNameKey"),
     // The IR and CFG data types are owned by tcl-ir; the compiler keeps only
     // the binding aliases under `command_binding::{ir, cfg}`.
-    RetiredPattern {
-        needle: "tcl_compiler::ir::",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::cfg::",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::{ir",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::rebase_script",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::{Module, Procedure, Script, Statement}",
-        outside_registry_only: false,
-    },
+    anywhere("tcl_compiler::ir::"),
+    anywhere("tcl_compiler::cfg::"),
+    anywhere("tcl_compiler::{ir"),
+    anywhere("tcl_compiler::rebase_script"),
+    anywhere("tcl_compiler::{Module, Procedure, Script, Statement}"),
     // The value kernel is owned by tcl-values.
-    RetiredPattern {
-        needle: "tcl_compiler::tcl_expr_eval",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "crate::tcl_expr_eval",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::analyses::LatticeValue",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::analyses::ConstValue",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::analyses::LatticeKind",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::analyses::LatticeText",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::analyses::MAX_CONSTSET_SIZE",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::TclValue",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::EnvValue",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::Env",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::eval_tcl_expr",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::format_tcl_value",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::native_lowering::cells::CellPlace",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::native_lowering::cells::variable_word_place",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::native_lowering::cells::VariableWordDecline",
-        outside_registry_only: false,
-    },
+    anywhere("tcl_compiler::tcl_expr_eval"),
+    anywhere("crate::tcl_expr_eval"),
+    anywhere("tcl_compiler::analyses::LatticeValue"),
+    anywhere("tcl_compiler::analyses::ConstValue"),
+    anywhere("tcl_compiler::analyses::LatticeKind"),
+    anywhere("tcl_compiler::analyses::LatticeText"),
+    anywhere("tcl_compiler::analyses::MAX_CONSTSET_SIZE"),
+    anywhere("tcl_compiler::TclValue"),
+    anywhere("tcl_compiler::EnvValue"),
+    anywhere("tcl_compiler::Env"),
+    anywhere("tcl_compiler::eval_tcl_expr"),
+    anywhere("tcl_compiler::format_tcl_value"),
+    anywhere("tcl_compiler::native_lowering::cells::CellPlace"),
+    anywhere("tcl_compiler::native_lowering::cells::variable_word_place"),
+    anywhere("tcl_compiler::native_lowering::cells::VariableWordDecline"),
     // The analysis vocabulary is owned by tcl-model.
-    RetiredPattern {
-        needle: "tcl_compiler::bounded_set",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::completion",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::CompletionCodeLattice",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::CompletionObligations",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::MAX_EXACT_COMPLETION_CODES",
-        outside_registry_only: false,
-    },
+    anywhere("tcl_compiler::bounded_set"),
+    anywhere("tcl_compiler::completion"),
+    anywhere("tcl_compiler::CompletionCodeLattice"),
+    anywhere("tcl_compiler::CompletionObligations"),
+    anywhere("tcl_compiler::MAX_EXACT_COMPLETION_CODES"),
     // Item 250: binding reads a finished report through `BodyReport` and never
     // names the analyser. Its report helpers, class metadata and current-image
     // check live under `command_binding`; the readonly realm captures live in
     // `analyser::registry_context`; the analyser configures itself for a source
     // point.
-    RetiredPattern {
-        needle: "source_graph::current_analysis",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "original_metadata::original_instance_metadata_order",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "original_metadata::original_direct_metadata_relations_for_records",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "original_metadata::OriginalInstanceClassMetadata",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "original_metadata::OriginalInstanceMethodDisplay",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "original_metadata::original_instance_method_display",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "OriginalSourceRegistryContext::capture",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "OriginalPackageIndexSourceSurvey::capture",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "SourceAnalysisEntry::analyse_in_extensible_host_for_test",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "configure_analyser",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "accepts_analyser_source_settings",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::analyser::ResolvedAnalysisInput",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::analyser::EntryProcedureFrame",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::analyser::input",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::analyser::OriginalAnalyserSourceSettings",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::command_binding::TrustedSourceModuleLoader",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::analyser::ClassFactory",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::analyser::ClassFactoryIndex",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::analyser::SubclassProvidedMethods",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::analyser::ManufacturerSpec",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::analyser::FactoryMember",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::analyser::FactoryWord",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::analyser::ProcArgTrait",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::analyser::ScriptParameter",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::analyser::ScriptParameterFrame",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::analyser::ScriptParameterTiming",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::analyser::types::ProcArgTrait",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::signature_scan::types::ParamDef",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::signature_scan::formal_count::SourceFormalCountProjection",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::signature_scan::formal_count::SourceFormalCountOrigin",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::analyser::MetaclassProvenance",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::analyser::SourceNameAmbiguity",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::analyser::ClassCommandFallback",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::analyser::PropertyDef",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::analyser::MemberSide",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::analyser::DefinitionAbort",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::analyser::DefinitionAbortKind",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::analyser::MemberRetractionRecord",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::analyser::RenamedMember",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::analyser::class_member_key",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::analyser::class_property_key",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::analyser::class_constructor_key",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::analyser::class_destructor_key",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::analyser::types::MetaclassProvenance",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::analyser::types::SourceNameAmbiguity",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::analyser::types::ClassCommandFallback",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::analyser::types::PropertyDef",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::analyser::types::MemberSide",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::analyser::types::DefinitionAbort",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::analyser::types::DefinitionAbortKind",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::analyser::types::MemberRetractionRecord",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::analyser::types::RenamedMember",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::analyser::types::class_member_key",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::analyser::types::class_property_key",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::analyser::types::class_constructor_key",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::analyser::types::class_destructor_key",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::analyses::ConstantBranch",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::analyses::DeadStore",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::analyses::ReadBeforeSet",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::analyses::UnusedVariable",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::side_effects::StorageType",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::side_effects::StorageScope",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::side_effects::ConnectionSide",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::side_effects::EffectRegion",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::side_effects::SideEffect",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::side_effects::SideEffectTarget",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::side_effects::CommandSideEffects",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::side_effects::CalleeSummary",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::side_effects::target_to_region",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::signature_scan::types::SignatureNamespaceImport",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::signature_scan::types::SignatureNamespaceImportSource",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::signature_scan::types::SignatureNamespaceForget",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::signature_scan::types::SignatureNamespaceExport",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::signature_scan::types::SignaturePackagePrefer",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::analyser::ScopeKind",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::analyser::VarDef",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::analyser::types::ScopeKind",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::analyser::types::VarDef",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::irules_checks::CodeFix",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::irules_checks::FixSafety",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::analyser::CodeFix",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::analyser::FixSafety",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::analyser::types::CodeFix",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_compiler::analyser::types::FixSafety",
-        outside_registry_only: false,
-    },
+    anywhere("source_graph::current_analysis"),
+    anywhere("original_metadata::original_instance_metadata_order"),
+    anywhere("original_metadata::original_direct_metadata_relations_for_records"),
+    anywhere("original_metadata::OriginalInstanceClassMetadata"),
+    anywhere("original_metadata::OriginalInstanceMethodDisplay"),
+    anywhere("original_metadata::original_instance_method_display"),
+    anywhere("OriginalSourceRegistryContext::capture"),
+    anywhere("OriginalPackageIndexSourceSurvey::capture"),
+    anywhere("SourceAnalysisEntry::analyse_in_extensible_host_for_test"),
+    anywhere("configure_analyser"),
+    anywhere("accepts_analyser_source_settings"),
+    // Item 279: binding names no unit module. The unit-taking receiver class
+    // query lives with the collection sources in `object_types`.
+    anywhere("source_structure::original_project_receiver_class_in_unit"),
+    // Item 253: binding is its own crate. The modules that moved name
+    // `tcl_binding::<module>` (and `alias`, `environment_ingress` and
+    // `analysis_control` name `tcl_model`); the compiler keeps no path to them.
+    anywhere("tcl_compiler::command_binding"),
+    anywhere("tcl_compiler::registry_invocation"),
+    anywhere("tcl_compiler::realm"),
+    anywhere("tcl_compiler::raw_binding"),
+    anywhere("tcl_compiler::variable_bindings"),
+    anywhere("tcl_compiler::var_resolve"),
+    anywhere("tcl_compiler::signature_scan"),
+    anywhere("tcl_compiler::dynamic_names"),
+    anywhere("tcl_compiler::ir_helpers"),
+    anywhere("tcl_compiler::native_numeric"),
+    anywhere("tcl_compiler::place_bridge"),
+    anywhere("tcl_compiler::math_function_binding"),
+    anywhere("tcl_compiler::existence_query"),
+    anywhere("tcl_compiler::allocated_instance"),
+    anywhere("tcl_compiler::array_destruction"),
+    anywhere("tcl_compiler::lambda_literal"),
+    anywhere("tcl_compiler::literal_contents"),
+    anywhere("tcl_compiler::dictionary_bindings"),
+    anywhere("tcl_compiler::script_binds"),
+    anywhere("tcl_compiler::captured_cell"),
+    anywhere("tcl_compiler::var_refs"),
+    anywhere("tcl_compiler::execution_region"),
+    anywhere("tcl_compiler::native_compilation_admission"),
+    anywhere("tcl_compiler::site_claims"),
+    anywhere("tcl_compiler::var_scoping"),
+    anywhere("tcl_compiler::word_subst"),
+    anywhere("tcl_compiler::declared_frame_effects"),
+    anywhere("tcl_compiler::contents_source"),
+    anywhere("tcl_compiler::alias"),
+    anywhere("tcl_compiler::environment_ingress"),
+    anywhere("tcl_compiler::analysis_control"),
+    // Item 583: item 279's old-path re-exports are gone; callers name the
+    // owners' paths.
+    anywhere("value_transfer::SourceWord"),
+    anywhere("value_transfer::queries::SourceWord"),
+    anywhere("value_transfer::literal_template_plan"),
+    anywhere("value_transfer::queries::literal_template_plan"),
+    anywhere("var_escape::helpers::invocation_facts"),
+    anywhere("var_escape::helpers::invocation_facts_from_tokens"),
+    anywhere("var_escape::helpers::original_substitution_invocations"),
+    anywhere("var_escape::helpers::statement_needs_original_substitution_inventory"),
+    anywhere("var_escape::original_slots::OriginalDeclaredProcedureArgumentSlots"),
+    anywhere("var_escape::original_slots::OriginalScalarArgumentSlots"),
+    anywhere("var_escape::original_slots::original_procedure_argument_slots"),
+    anywhere("var_escape::original_slots::original_procedure_topology"),
+    anywhere("shimmer::commit::CommitState"),
+    anywhere("shimmer::commit::MAX_MAY_TYPES"),
+    anywhere("shimmer::hints::is_numeric_compatible"),
+    anywhere("memory_ssa::is_clobber"),
+    anywhere("value_shapes::parse_command_substitution_with_config"),
+    anywhere("value_shapes::parse_command_substitution_with_spans_and_config"),
+    anywhere("connection_scope::event_resolve_context"),
+    anywhere("lowering::declared_surface_package_loader"),
+    anywhere("optimiser::MAX_OPTIMISER_WALK_DEPTH"),
+    anywhere("expr_simplify::expr_has_command_subst"),
+    anywhere("analyser::utils::parse_param_list"),
+    anywhere("analyser::utils::param_name_spans"),
+    anywhere("analyser::utils::param_name_spans_for_token"),
+    anywhere("object_types::OriginalCollectionElementSource"),
+    anywhere("object_types::OriginalCollectionReceiverPath"),
+    anywhere("object_types::OriginalObjectCollectionSourceCandidates"),
+    anywhere("tcl_compiler::analyser::ProcDef"),
+    anywhere("tcl_compiler::analyser::ClassDef"),
+    anywhere("tcl_compiler::analyser::MethodDef"),
+    anywhere("tcl_compiler::analyser::ObjectMethodDef"),
+    anywhere("tcl_compiler::analyser::DefinedSymbol"),
+    anywhere("tcl_compiler::analyser::QualifiedVarRef"),
+    anywhere("tcl_compiler::analyser::ResolvedAnalysisInput"),
+    anywhere("tcl_compiler::analyser::EntryProcedureFrame"),
+    anywhere("tcl_compiler::analyser::input"),
+    anywhere("tcl_compiler::analyser::OriginalAnalyserSourceSettings"),
+    anywhere("tcl_compiler::command_binding::TrustedSourceModuleLoader"),
+    anywhere("tcl_compiler::analyser::ClassFactory"),
+    anywhere("tcl_compiler::analyser::ClassFactoryIndex"),
+    anywhere("tcl_compiler::analyser::SubclassProvidedMethods"),
+    anywhere("tcl_compiler::analyser::ManufacturerSpec"),
+    anywhere("tcl_compiler::analyser::FactoryMember"),
+    anywhere("tcl_compiler::analyser::FactoryWord"),
+    anywhere("tcl_compiler::analyser::ProcArgTrait"),
+    anywhere("tcl_compiler::analyser::ScriptParameter"),
+    anywhere("tcl_compiler::analyser::ScriptParameterFrame"),
+    anywhere("tcl_compiler::analyser::ScriptParameterTiming"),
+    anywhere("tcl_compiler::analyser::types::ProcArgTrait"),
+    anywhere("tcl_compiler::signature_scan::types::ParamDef"),
+    anywhere("tcl_compiler::signature_scan::formal_count::SourceFormalCountProjection"),
+    anywhere("tcl_compiler::signature_scan::formal_count::SourceFormalCountOrigin"),
+    anywhere("tcl_compiler::analyser::MetaclassProvenance"),
+    anywhere("tcl_compiler::analyser::SourceNameAmbiguity"),
+    anywhere("tcl_compiler::analyser::ClassCommandFallback"),
+    anywhere("tcl_compiler::analyser::PropertyDef"),
+    anywhere("tcl_compiler::analyser::MemberSide"),
+    anywhere("tcl_compiler::analyser::DefinitionAbort"),
+    anywhere("tcl_compiler::analyser::DefinitionAbortKind"),
+    anywhere("tcl_compiler::analyser::MemberRetractionRecord"),
+    anywhere("tcl_compiler::analyser::RenamedMember"),
+    anywhere("tcl_compiler::analyser::class_member_key"),
+    anywhere("tcl_compiler::analyser::class_property_key"),
+    anywhere("tcl_compiler::analyser::class_constructor_key"),
+    anywhere("tcl_compiler::analyser::class_destructor_key"),
+    anywhere("tcl_compiler::analyser::types::MetaclassProvenance"),
+    anywhere("tcl_compiler::analyser::types::SourceNameAmbiguity"),
+    anywhere("tcl_compiler::analyser::types::ClassCommandFallback"),
+    anywhere("tcl_compiler::analyser::types::PropertyDef"),
+    anywhere("tcl_compiler::analyser::types::MemberSide"),
+    anywhere("tcl_compiler::analyser::types::DefinitionAbort"),
+    anywhere("tcl_compiler::analyser::types::DefinitionAbortKind"),
+    anywhere("tcl_compiler::analyser::types::MemberRetractionRecord"),
+    anywhere("tcl_compiler::analyser::types::RenamedMember"),
+    anywhere("tcl_compiler::analyser::types::class_member_key"),
+    anywhere("tcl_compiler::analyser::types::class_property_key"),
+    anywhere("tcl_compiler::analyser::types::class_constructor_key"),
+    anywhere("tcl_compiler::analyser::types::class_destructor_key"),
+    anywhere("tcl_compiler::analyses::ConstantBranch"),
+    anywhere("tcl_compiler::analyses::DeadStore"),
+    anywhere("tcl_compiler::analyses::ReadBeforeSet"),
+    anywhere("tcl_compiler::analyses::UnusedVariable"),
+    anywhere("tcl_compiler::side_effects::StorageType"),
+    anywhere("tcl_compiler::side_effects::StorageScope"),
+    anywhere("tcl_compiler::side_effects::ConnectionSide"),
+    anywhere("tcl_compiler::side_effects::EffectRegion"),
+    anywhere("tcl_compiler::side_effects::SideEffect"),
+    anywhere("tcl_compiler::side_effects::SideEffectTarget"),
+    anywhere("tcl_compiler::side_effects::CommandSideEffects"),
+    anywhere("tcl_compiler::side_effects::CalleeSummary"),
+    anywhere("tcl_compiler::side_effects::target_to_region"),
+    anywhere("tcl_compiler::signature_scan::types::SignatureNamespaceImport"),
+    anywhere("tcl_compiler::signature_scan::types::SignatureNamespaceImportSource"),
+    anywhere("tcl_compiler::signature_scan::types::SignatureNamespaceForget"),
+    anywhere("tcl_compiler::signature_scan::types::SignatureNamespaceExport"),
+    anywhere("tcl_compiler::signature_scan::types::SignaturePackagePrefer"),
+    anywhere("tcl_compiler::analyser::ScopeKind"),
+    anywhere("tcl_compiler::analyser::VarDef"),
+    anywhere("tcl_compiler::analyser::types::ScopeKind"),
+    anywhere("tcl_compiler::analyser::types::VarDef"),
+    anywhere("tcl_compiler::irules_checks::CodeFix"),
+    anywhere("tcl_compiler::irules_checks::FixSafety"),
+    anywhere("tcl_compiler::analyser::CodeFix"),
+    anywhere("tcl_compiler::analyser::FixSafety"),
+    anywhere("tcl_compiler::analyser::types::CodeFix"),
+    anywhere("tcl_compiler::analyser::types::FixSafety"),
     // The one reported diagnostic and its producer are `tcl_model::diagnostic`'s.
-    RetiredPattern {
-        needle: "tcl_lsp_core::diagnostic_policy::Producer",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_lsp_core::diagnostic_policy::Fix",
-        outside_registry_only: false,
-    },
+    anywhere("tcl_ide_diagnostics::diagnostic_policy::Producer"),
+    anywhere("tcl_ide_diagnostics::diagnostic_policy::Fix"),
     // Literal algorithms are owned by tcl-cmd-core; registry adapters project policy.
-    RetiredPattern {
-        needle: "crate::const_fold",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_registry::const_fold",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "mod const_fold;",
-        outside_registry_only: false,
-    },
+    anywhere("crate::const_fold"),
+    anywhere("tcl_registry::const_fold"),
+    anywhere("mod const_fold;"),
     // Purity is derived from a call's complete effect domains
     // (`CommandSpec::is_pure_at`, `InvocationFacts::is_pure`), never authored
     // or read as a trait (#1712).
-    RetiredPattern {
-        needle: "Traits::PURE",
-        outside_registry_only: false,
-    },
+    anywhere("Traits::PURE"),
     // The availability bitmask, and every projection that only made
     // sense as bits. Availability is stated as `SpecSurface` rows and asked
     // as a `SurfaceQuery` point.
-    RetiredPattern {
-        needle: "DialectSet",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "availability_mask",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "get_for_dialect(",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "load_dialect(",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "DialectProfile::by_name",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "DialectProfile::by_opt_name",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "DialectProfile::resolve_known",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "DialectProfile::availability_for_name",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "availability_for_name(",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_registry::registry_for_dialect",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_registry::cache::registry_for_dialect",
-        outside_registry_only: false,
-    },
+    anywhere("DialectSet"),
+    anywhere("availability_mask"),
+    anywhere("get_for_dialect("),
+    anywhere("load_dialect("),
+    anywhere("DialectProfile::by_name"),
+    anywhere("DialectProfile::by_opt_name"),
+    anywhere("DialectProfile::resolve_known"),
+    anywhere("DialectProfile::availability_for_name"),
+    anywhere("availability_for_name("),
+    anywhere("tcl_registry::registry_for_dialect"),
+    anywhere("tcl_registry::cache::registry_for_dialect"),
     RetiredPattern {
         needle: "registry_handle_for_dialect",
         outside_registry_only: true,
     },
-    RetiredPattern {
-        needle: "tcl_registry::registry_for_profile",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_registry::cache::registry_for_profile",
-        outside_registry_only: false,
-    },
+    anywhere("tcl_registry::registry_for_profile"),
+    anywhere("tcl_registry::cache::registry_for_profile"),
     RetiredPattern {
         needle: "registry_handle_for_profile",
         outside_registry_only: true,
@@ -856,29 +399,14 @@ const RETIRED: &[RetiredPattern] = &[
         needle: "ProfileQueries",
         outside_registry_only: true,
     },
-    RetiredPattern {
-        needle: "special_vars::resolve_dialect",
-        outside_registry_only: false,
-    },
+    anywhere("special_vars::resolve_dialect"),
     // The parallel offset-keyed head-identity binding
     // table is retired wholesale onto the realm command-binding state
     // (`tcl_compiler::realm`, answering `BindingKnowledge`).
-    RetiredPattern {
-        needle: "head_identity",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "HeadIdentityMap",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "HeadIdentity",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "command_head_identities",
-        outside_registry_only: false,
-    },
+    anywhere("head_identity"),
+    anywhere("HeadIdentityMap"),
+    anywhere("HeadIdentity"),
+    anywhere("command_head_identities"),
     // The dead axes.
     // Each was declared-and-unpopulated model surface — a word no data used,
     // inviting packs to guess at semantics the engine never implemented.
@@ -888,73 +416,25 @@ const RETIRED: &[RetiredPattern] = &[
     // `ProfileSpec::conflicts` is deliberately NOT here: it is the one axis of
     // the six with a live consumer (`tcl-bigip`'s BIGIP6039 profile-graph
     // check), so it was kept.
-    RetiredPattern {
-        needle: "PASSWORD_OPTION",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "PasswordOption",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "IRULES_DATA_GETTER",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "IrulesDataGetter",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "xc_operation",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "arg_rows",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "VersionedArgRow",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "ProjectedArgs",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "ArgTables",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "arg_tables_at",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "project_arg_rows",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "arg_indices_for_role_at",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "command_prefixes_at",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "init_only",
-        outside_registry_only: false,
-    },
+    anywhere("PASSWORD_OPTION"),
+    anywhere("PasswordOption"),
+    anywhere("IRULES_DATA_GETTER"),
+    anywhere("IrulesDataGetter"),
+    anywhere("xc_operation"),
+    anywhere("arg_rows"),
+    anywhere("VersionedArgRow"),
+    anywhere("ProjectedArgs"),
+    anywhere("ArgTables"),
+    anywhere("arg_tables_at"),
+    anywhere("project_arg_rows"),
+    anywhere("arg_indices_for_role_at"),
+    anywhere("command_prefixes_at"),
+    anywhere("init_only"),
     // The `EventRequires` capability axis. Scoped to a needle that cannot
     // collide with the live `CapabilitySet` / `BuildCapability` vocabulary:
     // the retired word was a bare `capability` **field** on that struct.
-    RetiredPattern {
-        needle: "requires.capability",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "OptionConstraint",
-        outside_registry_only: false,
-    },
+    anywhere("requires.capability"),
+    anywhere("OptionConstraint"),
     // The `one-loader` retirements: `SpecTcl` had two
     // live implementations of "load a pack" — design E's evaluation loader
     // and the CST front end it was proved byte-identical to. The CST front
@@ -963,122 +443,50 @@ const RETIRED: &[RetiredPattern] = &[
     // are what remain. `PackTables`, `apply_pack_stmt` and the row readers
     // are deliberately NOT here: they are the one `SpecTcl` vocabulary, not
     // a second loader, and the evaluation loader replays through them.
-    RetiredPattern {
-        needle: "load_pack",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "expand_includes",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "report_extra_speclib_blocks",
-        outside_registry_only: false,
-    },
+    anywhere("load_pack"),
+    anywhere("expand_includes"),
+    anywhere("report_extra_speclib_blocks"),
     // The parse-memo half of the two caching layers: one key
     // (`EvalSnapshotKey` stamped with the build) now serves both the
     // in-memory snapshot tier and the on-disk segmentation tier.
-    RetiredPattern {
-        needle: "LOADER_BUILD",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "eval_snapshot_memoised",
-        outside_registry_only: false,
-    },
+    anywhere("LOADER_BUILD"),
+    anywhere("eval_snapshot_memoised"),
     // The `one-vocabulary` retirements, gap ruling R1: the
     // per-document `# tcl-lsp: stub` overlay and its parallel vocabulary.
     // Stubs ingest as provenance-tagged `SurfaceDeclaration`s now
     // (`tcl_registry::model::declaration`), read through the one
     // `DocumentCommandSurface` door.
-    RetiredPattern {
-        needle: "StubOverlay",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "stub_overlay",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "StubSig",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "StubSigFlags",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "build_stub_overlay",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "to_stub_sig",
-        outside_registry_only: false,
-    },
+    anywhere("StubOverlay"),
+    anywhere("stub_overlay"),
+    anywhere("StubSig"),
+    anywhere("StubSigFlags"),
+    anywhere("build_stub_overlay"),
+    anywhere("to_stub_sig"),
     // The `one-vocabulary` retirements: the second command-table transition
     // vocabulary. `CommandTableEffect` survives as
     // the pack-authoring **selector** — `CommandSpec::command_table_effect`
     // is still a field a `SpecTcl` pack writes — but the consumer-facing
     // resolver is gone: the needle carries its call parenthesis so the
     // surviving field reads do not match it.
-    RetiredPattern {
-        needle: "command_table_effect(",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "command_table_effects",
-        outside_registry_only: false,
-    },
+    anywhere("command_table_effect("),
+    anywhere("command_table_effects"),
     // …and the per-consumer argument destructuring it forced. The layout
     // lives in `tcl_registry::state_transition::command_binding` now, once.
-    RetiredPattern {
-        needle: "detect_rename",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "detect_interp_alias",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "detect_interp_alias_delete",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "is_interp_alias_shape",
-        outside_registry_only: false,
-    },
+    anywhere("detect_rename"),
+    anywhere("detect_interp_alias"),
+    anywhere("detect_interp_alias_delete"),
+    anywhere("is_interp_alias_shape"),
     // Trace facts have one owner in binding
     // (`tcl_compiler::command_binding::trace_registrations`): the textual
     // observation-name module, the flow lattice's own trace flag and the
     // per-consumer `is_traced` checks are views over it now.
-    RetiredPattern {
-        needle: "variable_observation_names",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "VariableObservationNameSet",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "VariableProtectionPurpose",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "VariableWriteObservationPurpose",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "module_observation_key",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "EscapeFlag::TRACED",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "is_traced",
-        outside_registry_only: false,
-    },
+    anywhere("variable_observation_names"),
+    anywhere("VariableObservationNameSet"),
+    anywhere("VariableProtectionPurpose"),
+    anywhere("VariableWriteObservationPurpose"),
+    anywhere("module_observation_key"),
+    anywhere("EscapeFlag::TRACED"),
+    anywhere("is_traced"),
 ];
 
 /// One **owned** spelling: an answer the programme centralised, and the
@@ -1124,6 +532,7 @@ const OWNED: &[OwnedPattern] = &[
     OwnedPattern {
         needle: "has_command_in_this_dialect",
         owners: &[
+            "rust/tcl-registry-it/tests/it_2/tcl_registry_lookup.rs",
             "rust/tcl-registry/src/",
             "rust/tcl-codegen/src/codegen/",
             "rust/tcl-spectcl-it/tests/jim/jim_own_surface.rs",
@@ -1153,6 +562,8 @@ const OWNED: &[OwnedPattern] = &[
     OwnedPattern {
         needle: "is_placement_gated_package",
         owners: &[
+            "rust/tcl-registry-it/tests/it_2/tcl_p13_model/mod.rs",
+            "rust/tcl-catalogue/tests/tcllib_packages.rs",
             "rust/tcl-registry/src/",
             "rust/xtask/src/gen_bundled_manifests.rs",
             "rust/tcl-catalogue/tests/tcllib_packages.rs",
@@ -1160,7 +571,7 @@ const OWNED: &[OwnedPattern] = &[
         ],
     },
     // **What did this call do to the command table?** — one
-    // vocabulary. The registry resolves the facts; `tcl_compiler::alias` is
+    // vocabulary. The registry resolves the facts; `tcl_model::alias` is
     // the single bridge from reconstructed source words to that resolution.
     // A consumer building its own bridge is a second vocabulary.
     OwnedPattern {
@@ -1169,7 +580,7 @@ const OWNED: &[OwnedPattern] = &[
         // load the shipped packs.
         owners: &[
             "rust/tcl-registry/",
-            "rust/tcl-compiler/src/alias.rs",
+            "rust/tcl-model/src/alias.rs",
             "rust/tcl-spectcl-it/tests/it_4/analyser_hooks.rs",
         ],
     },
@@ -1177,8 +588,9 @@ const OWNED: &[OwnedPattern] = &[
         needle: "command_table_transitions",
         owners: &[
             "rust/tcl-compiler/src/",
+            "rust/tcl-model/src/alias.rs",
             "rust/tcl-codegen/src/",
-            "rust/tcl-lsp-core/src/tk_preview.rs",
+            "rust/tcl-ide-views/src/tk_preview.rs",
         ],
     },
     // **May a trace observe this?** — the binding trace owner. A consumer
@@ -1189,18 +601,19 @@ const OWNED: &[OwnedPattern] = &[
     OwnedPattern {
         needle: "ESTABLISHES_VARIABLE_TRACE",
         owners: &[
+            "rust/tcl-dialect-tcl/src/trace.rs",
             "rust/tcl-registry/",
             "rust/tcl-dialect-tcl/src/trace.rs",
             // The registry sweep, hosted by `tcl-spectcl` because it loads
             // the shipped packs.
             "rust/tcl-spectcl-it/tests/it_5/registry_sweep.rs",
-            "rust/tcl-compiler/src/command_binding/trace_registrations.rs",
-            "rust/tcl-compiler/src/registry_invocation/source_remote_first_operand.rs",
+            "rust/tcl-binding/src/command_binding/trace_registrations.rs",
+            "rust/tcl-binding/src/registry_invocation/source_remote_first_operand.rs",
         ],
     },
     OwnedPattern {
         needle: "traced_commands.contains",
-        owners: &["rust/tcl-compiler/src/command_binding/trace_registrations.rs"],
+        owners: &["rust/tcl-binding/src/command_binding/trace_registrations.rs"],
     },
     // **Which command surface does this document analyse against?** — gap
     // ruling R1's one door. The per-document declaration set is assembled in
@@ -1219,26 +632,28 @@ const OWNED: &[OwnedPattern] = &[
     // contracts; binding and invocation consumers still query only the surface.
     // `optimiser/branch_folding.rs` is on the list for a test fixture that
     // hand-builds a `CompilationUnit` and so has to name the field's type.
-    // `tcl-lsp-core`'s `minify.rs` is a carrier too (its rename-barrier walk
+    // `tcl-ide-format`'s `minify.rs` is a carrier too (its rename-barrier walk
     // hands `build_declared_surface`'s set to `DocumentCommandSurface`), but
     // it never spells `DeclaredSurface` itself, so it is not listed as an
     // owner: an inert entry would silence a future hand-built
     // `DeclaredSurface::new()` there instead of catching it. The retained
-    // source entry, the optimiser's source-owner options and the LSP server's
+    // source entry, the optimiser's source-owner options and the LSP session's
     // fresh-analysis and proposal inputs carry the workspace set the same way;
     // `declared_frame_effects.rs` reads it only through `DocumentCommandSurface`.
     OwnedPattern {
         needle: "DeclaredSurface",
         owners: &[
+            "rust/tcl-registry-it/tests/it_2/tcl_model_context.rs",
+            "rust/tcl-registry-it/tests/it_2/tcl_p13_model/mod.rs",
             "rust/tcl-registry/src/",
             "rust/tcl-registry-it/tests/it_2/tcl_model_context.rs",
             "rust/tcl-registry-it/tests/it_2/tcl_p13_model/mod.rs",
-            "rust/tcl-compiler/src/command_binding/source_analysis_entry.rs",
-            "rust/tcl-compiler/src/command_binding/retained_source.rs",
+            "rust/tcl-binding/src/command_binding/source_analysis_entry.rs",
+            "rust/tcl-binding/src/command_binding/retained_source.rs",
             "rust/tcl-compiler/src/compilation_unit/optimiser_source_owner.rs",
-            "rust/tcl-compiler/src/declared_frame_effects.rs",
-            "rust/tcl-lsp-server/src/fresh_analysis_cache.rs",
-            "rust/tcl-lsp-server/src/proposal_diagnostics.rs",
+            "rust/tcl-binding/src/declared_frame_effects.rs",
+            "rust/tcl-lsp-session/src/fresh_analysis_cache.rs",
+            "rust/tcl-lsp-session/src/proposal_diagnostics.rs",
             "rust/tcl-compiler/src/analyser/",
             "rust/tcl-model/src/input/source_settings.rs",
             "rust/tcl-compiler/src/compilation_unit.rs",
@@ -1472,12 +887,40 @@ mod tests {
             "let frame = tcl_compiler::var_resolve::VariableExecutionFrame::Global;",
             "use tcl_compiler::signature_scan::scope::SignatureNamespaceScope;",
         ] {
-            assert_eq!(super::scan(line, false).len(), 1, "{line}");
+            assert!(!super::scan(line, false).is_empty(), "{line}");
         }
         for line in [
             "use tcl_names::command::CommandAllocationSite;",
-            "use tcl_compiler::place_bridge::PlaceBridge;",
-            "use tcl_compiler::command_binding::SourceObjectInstanceProof;",
+            "use tcl_binding::place_bridge::PlaceBridge;",
+            "use tcl_binding::command_binding::SourceObjectInstanceProof;",
+        ] {
+            assert!(super::scan(line, false).is_empty(), "{line}");
+        }
+    }
+
+    #[test]
+    fn binding_paths_cannot_return_to_the_compiler() {
+        for line in [
+            "use tcl_compiler::command_binding::SourceCommandBindings;",
+            "use tcl_compiler::registry_invocation::source_structure;",
+            "use tcl_compiler::realm::CommandBindingRealm;",
+            "use tcl_compiler::alias::CommandAliasMap;",
+            "use crate::value_transfer::queries::SourceWord;",
+            "use tcl_compiler::shimmer::commit::CommitState;",
+            "let hit = crate::memory_ssa::is_clobber(place, other);",
+            "use tcl_compiler::analyser::ProcDef;",
+        ] {
+            assert!(!super::scan(line, false).is_empty(), "{line}");
+        }
+        for line in [
+            "use tcl_binding::command_binding::SourceCommandBindings;",
+            "use tcl_binding::registry_invocation::source_structure;",
+            "use tcl_model::alias::CommandAliasMap;",
+            "use tcl_binding::command_binding::source_word_plans::SourceWord;",
+            "use tcl_model::commit_state::CommitState;",
+            "let hit = tcl_binding::place_bridge::is_clobber(place, other);",
+            "use tcl_compiler::analyser::AnalysisResult;",
+            "use tcl_compiler::realm_report::Report;",
         ] {
             assert!(super::scan(line, false).is_empty(), "{line}");
         }
@@ -1517,20 +960,20 @@ mod tests {
             "use tcl_compiler::side_effects::SideEffectTarget;",
             "use tcl_compiler::analyses::DeadStore;",
             "use tcl_compiler::irules_checks::CodeFix;",
-            "use tcl_lsp_core::diagnostic_policy::Producer;",
-            "use tcl_lsp_core::diagnostic_policy::Fix;",
+            "use tcl_ide_diagnostics::diagnostic_policy::Producer;",
+            "use tcl_ide_diagnostics::diagnostic_policy::Fix;",
         ] {
-            assert_eq!(super::scan(line, false).len(), 1, "{line}");
+            assert!(!super::scan(line, false).is_empty(), "{line}");
         }
         for line in [
             "use tcl_model::completion::CompletionCodeLattice;",
             "use tcl_model::input::ResolvedAnalysisInput;",
-            "use tcl_compiler::analyser::ProcDef;",
-            "use tcl_compiler::analyser::ClassDef;",
+            "use tcl_binding::declarations::ProcDef;",
+            "use tcl_binding::declarations::ClassDef;",
             "use tcl_model::class_members::MemberSide;",
             "use tcl_compiler::side_effects::classify_side_effects;",
-            "use tcl_compiler::analyser::DefinedSymbol;",
-            "use tcl_lsp_core::diagnostic_policy::FixSafety;",
+            "use tcl_binding::declarations::DefinedSymbol;",
+            "use tcl_ide_diagnostics::diagnostic_policy::FixSafety;",
             "use tcl_model::diagnostic::Producer;",
             "use crate::completion::CompletionItem;",
         ] {
@@ -1743,7 +1186,7 @@ mod tests {
         ] {
             assert!(scan(ok, false).is_empty(), "{ok}");
         }
-        let owner = "rust/tcl-compiler/src/command_binding/trace_registrations.rs";
+        let owner = "rust/tcl-binding/src/command_binding/trace_registrations.rs";
         assert_eq!(
             scan_owned("Traits::ESTABLISHES_VARIABLE_TRACE", owner),
             [] as [(usize, &str); 0]
@@ -1765,7 +1208,7 @@ mod tests {
             0
         );
         assert_eq!(
-            scan_owned(line, Path::new("rust/tcl-lsp-core/src/completion.rs")).len(),
+            scan_owned(line, Path::new("rust/tcl-ide-assist/src/completion.rs")).len(),
             1
         );
         #[cfg(unix)]
@@ -1802,16 +1245,16 @@ mod tests {
         assert_eq!(
             scan_owned(
                 field,
-                Path::new("rust/tcl-compiler/src/command_binding/source_analysis_entry.rs")
+                Path::new("rust/tcl-binding/src/command_binding/source_analysis_entry.rs")
             )
             .len(),
             0
         );
         for consumer in [
-            "rust/tcl-compiler/src/command_binding.rs",
-            "rust/tcl-compiler/src/command_binding/conditional_body.rs",
-            "rust/tcl-compiler/src/registry_invocation.rs",
-            "rust/tcl-compiler/src/command_binding/source_analysis_entry_consumer.rs",
+            "rust/tcl-binding/src/command_binding.rs",
+            "rust/tcl-binding/src/command_binding/conditional_body.rs",
+            "rust/tcl-binding/src/registry_invocation.rs",
+            "rust/tcl-binding/src/command_binding/source_analysis_entry_consumer.rs",
         ] {
             assert_eq!(scan_owned(field, consumer), [(1, "DeclaredSurface")]);
             assert_eq!(
@@ -1827,12 +1270,12 @@ mod tests {
     fn owned_answer_citations_are_exempt() {
         let prose = "/// Answered by `builtin_command_names`, the one oracle.\n";
         assert_eq!(
-            scan_owned(prose, Path::new("rust/tcl-lsp-core/src/completion.rs")).len(),
+            scan_owned(prose, Path::new("rust/tcl-ide-assist/src/completion.rs")).len(),
             0
         );
         let code = "let names = self.builtin_command_names();\n";
         assert_eq!(
-            scan_owned(code, Path::new("rust/tcl-lsp-core/src/completion.rs")).len(),
+            scan_owned(code, Path::new("rust/tcl-ide-assist/src/completion.rs")).len(),
             1
         );
     }
@@ -1843,7 +1286,7 @@ mod tests {
     fn the_two_waivers_do_not_substitute_for_each_other() {
         let owned =
             "// one-oracle-ok: ledger §3 row, reviewed\nlet n = self.builtin_command_names();\n";
-        let hits = scan_owned(owned, Path::new("rust/tcl-lsp-core/src/completion.rs"));
+        let hits = scan_owned(owned, Path::new("rust/tcl-ide-assist/src/completion.rs"));
         assert_eq!(hits.len(), 1);
         assert!(
             crate::util::waivers::Waivers::new(owned)
@@ -1858,7 +1301,7 @@ mod tests {
 
         let wrong =
             "// retired-api-ok: not the right hatch\nlet n = self.builtin_command_names();\n";
-        let hits = scan_owned(wrong, Path::new("rust/tcl-lsp-core/src/completion.rs"));
+        let hits = scan_owned(wrong, Path::new("rust/tcl-ide-assist/src/completion.rs"));
         assert_eq!(hits.len(), 1);
         assert!(
             crate::util::waivers::Waivers::new(wrong)

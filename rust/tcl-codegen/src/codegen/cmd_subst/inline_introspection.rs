@@ -20,7 +20,7 @@
 
 use super::super::values::{is_qualified, split_array_ref};
 use super::super::{CodegenCtx, Op, Operand, bytecode_imm};
-use tcl_compiler::command_binding::ir::CommandTokens;
+use tcl_binding::command_binding::ir::CommandTokens;
 use tcl_source::words::WordExpr;
 
 impl CodegenCtx<'_> {
@@ -46,7 +46,7 @@ impl CodegenCtx<'_> {
             return false;
         };
         let Some(invocation) =
-            tcl_compiler::registry_invocation::admitted_native_compiler_invocation(
+            tcl_binding::registry_invocation::admitted_native_compiler_invocation(
                 self.registry,
                 None,
                 tokens,
@@ -78,7 +78,7 @@ impl CodegenCtx<'_> {
         tokens: Option<&CommandTokens>,
     ) -> bool {
         let Some(invocation) = tokens.and_then(|tokens| {
-            tcl_compiler::registry_invocation::admitted_native_compiler_invocation(
+            tcl_binding::registry_invocation::admitted_native_compiler_invocation(
                 self.registry,
                 None,
                 tokens,
@@ -111,7 +111,7 @@ impl CodegenCtx<'_> {
             return false;
         };
         let Some(invocation) =
-            tcl_compiler::registry_invocation::admitted_native_compiler_invocation(
+            tcl_binding::registry_invocation::admitted_native_compiler_invocation(
                 self.registry,
                 None,
                 tokens,
@@ -152,7 +152,7 @@ impl CodegenCtx<'_> {
             return false;
         };
         let Some(invocation) =
-            tcl_compiler::registry_invocation::admitted_native_compiler_invocation(
+            tcl_binding::registry_invocation::admitted_native_compiler_invocation(
                 self.registry,
                 None,
                 tokens,

@@ -447,7 +447,7 @@ pub(super) fn collect_segment_recursive(
         analysis,
         &seg,
         config,
-        crate::registry_invocation::OriginalSourceScriptPurpose::PotentialEvaluation,
+        tcl_binding::registry_invocation::OriginalSourceScriptPurpose::PotentialEvaluation,
     ) {
         collect_segment_recursive(sm, analysis, inner, config, out, depth + 1);
     }

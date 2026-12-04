@@ -20,10 +20,10 @@
 
 use super::ModuleProcedures;
 use super::source_context::{OriginalSummaryExpression, OriginalSummaryScript, ProcedureCall};
-use crate::command_binding::cfg::Function as CfgFunction;
-use crate::command_binding::ir::{CommandTokens, Statement};
-use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::sccp::FoldTrust;
+use tcl_binding::command_binding::cfg::Function as CfgFunction;
+use tcl_binding::command_binding::ir::{CommandTokens, Statement};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::facts::FactView;
 
 impl<'a> ModuleProcedures<'a> {
@@ -32,13 +32,14 @@ impl<'a> ModuleProcedures<'a> {
         tokens: &CommandTokens,
         word: &str,
         trust: FoldTrust,
-    ) -> Option<crate::command_binding::ir::ProcedureId> {
-        let ids = crate::registry_invocation::original_source_procedure_ids_for_word_for_module(
-            tokens,
-            word,
-            self.ir,
-            self.registry,
-        )?;
+    ) -> Option<tcl_binding::command_binding::ir::ProcedureId> {
+        let ids =
+            tcl_binding::registry_invocation::original_source_procedure_ids_for_word_for_module(
+                tokens,
+                word,
+                self.ir,
+                self.registry,
+            )?;
         let [id] = ids.as_slice() else {
             return None;
         };
@@ -89,7 +90,7 @@ impl<'a> ModuleProcedures<'a> {
 
     pub(crate) fn original_statement_tokens(
         &self,
-        body_id: Option<crate::command_binding::ir::ProcedureId>,
+        body_id: Option<tcl_binding::command_binding::ir::ProcedureId>,
         statement: &Statement,
     ) -> Option<CommandTokens> {
         if let Some(source) = &self.source {
@@ -181,7 +182,7 @@ impl<'a> ModuleProcedures<'a> {
         &self,
         tokens: &CommandTokens,
         apply: impl FnOnce(
-            &crate::registry_invocation::ResolvedStatementInvocation,
+            &tcl_binding::registry_invocation::ResolvedStatementInvocation,
             &tcl_registry::ResolvedInvocation<'_, '_>,
         ) -> Option<T>,
     ) -> Option<T> {
@@ -194,12 +195,12 @@ impl<'a> ModuleProcedures<'a> {
 
     pub(crate) fn with_original_native_store<T>(
         &self,
-        body: Option<crate::command_binding::ir::ProcedureId>,
+        body: Option<tcl_binding::command_binding::ir::ProcedureId>,
         tokens: &CommandTokens,
         defs: &[(String, crate::ssa::ValueKey)],
         ssa: &crate::ssa::SsaFunction,
         apply: impl FnOnce(
-            &crate::registry_invocation::ResolvedStatementInvocation,
+            &tcl_binding::registry_invocation::ResolvedStatementInvocation,
             &tcl_registry::ResolvedInvocation<'_, '_>,
         ) -> Option<T>,
     ) -> Option<T> {
@@ -213,7 +214,7 @@ impl<'a> ModuleProcedures<'a> {
         tokens: &CommandTokens,
         writes_land: bool,
         apply: impl FnOnce(
-            &crate::registry_invocation::ResolvedStatementInvocation,
+            &tcl_binding::registry_invocation::ResolvedStatementInvocation,
             &tcl_registry::ResolvedInvocation<'_, '_>,
         ) -> Option<T>,
     ) -> Option<T> {
@@ -235,7 +236,9 @@ impl<'a> ModuleProcedures<'a> {
     }
 
     /// Retained source Module; callers still own their declaration/input joins.
-    pub(crate) const fn original_source_module(&self) -> &'a crate::command_binding::ir::Module {
+    pub(crate) const fn original_source_module(
+        &self,
+    ) -> &'a tcl_binding::command_binding::ir::Module {
         self.ir
     }
 
@@ -244,7 +247,7 @@ impl<'a> ModuleProcedures<'a> {
         &self,
         function: &'f crate::compilation_unit::FunctionUnit,
         registry: FactView<'_>,
-    ) -> Option<crate::registry_invocation::InvocationMetadataContext<'f>> {
+    ) -> Option<tcl_binding::registry_invocation::InvocationMetadataContext<'f>> {
         function.invocation_metadata_context_for_module(registry, self.ir)
     }
 
@@ -254,9 +257,9 @@ impl<'a> ModuleProcedures<'a> {
     pub(crate) fn original_invocation_metadata_for_function<'f>(
         &self,
         function: &crate::compilation_unit::FunctionUnit,
-        tokens: &'f crate::command_binding::ir::CommandTokens,
+        tokens: &'f tcl_binding::command_binding::ir::CommandTokens,
         registry: FactView<'_>,
-    ) -> Option<crate::registry_invocation::InvocationMetadataContext<'f>> {
+    ) -> Option<tcl_binding::registry_invocation::InvocationMetadataContext<'f>> {
         self.invocation_metadata_context_for_function(function, registry)?;
         tokens
             .source_binding()?
@@ -267,14 +270,14 @@ impl<'a> ModuleProcedures<'a> {
     /// repaired from a sibling module record; fresh CFGs use the actual module.
     pub(super) fn source_metadata_input_for(
         &self,
-        callee: &crate::command_binding::ir::ProcedureId,
+        callee: &tcl_binding::command_binding::ir::ProcedureId,
     ) -> Option<&'a tcl_model::input::ResolvedAnalysisInput> {
         match self.units {
             Some(units) => units
                 .get(callee)?
                 .invocation_metadata_context_for_module(self.registry, self.ir)?
                 .source_analysis_input(),
-            None => crate::registry_invocation::InvocationMetadataContext::for_module(
+            None => tcl_binding::registry_invocation::InvocationMetadataContext::for_module(
                 self.registry,
                 self.ir,
             )?

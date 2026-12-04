@@ -19,10 +19,10 @@
 //! Seeding the facts: constructor calls and naming factories found in each unit and in the original source.
 
 use super::FactSink;
-use crate::command_binding::ir::Statement;
-use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::compilation_unit::FunctionUnit;
-use crate::value_shapes::parse_command_substitution_with_config;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::word_subst::parse_command_substitution_with_config;
 use tcl_core_types::BodyFrameId;
 use tcl_registry::facts::FactView;
 
@@ -86,7 +86,7 @@ pub(super) fn harvest_unit(
 }
 
 pub(super) fn harvest_script_factories(
-    script: &crate::command_binding::ir::Script,
+    script: &tcl_binding::command_binding::ir::Script,
     owner: Option<BodyFrameId>,
     registry: FactView<'_>,
     sink: &mut FactSink,
@@ -103,7 +103,7 @@ pub(super) fn harvest_script_factories(
 }
 
 fn harvest_source_command_candidates(
-    tokens: &crate::command_binding::ir::CommandTokens,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
     owner: Option<BodyFrameId>,
     registry: FactView<'_>,
     sink: &mut FactSink,
@@ -131,14 +131,14 @@ fn harvest_source_command_candidates(
 
 pub(super) fn source_assignment_candidates(
     registry: FactView<'_>,
-    context: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
-    tokens: &crate::command_binding::ir::CommandTokens,
-) -> Vec<crate::registry_invocation::AdvisoryValueAssignment> {
+    context: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
+) -> Vec<tcl_binding::registry_invocation::AdvisoryValueAssignment> {
     let Some(context) = context else {
         return Vec::new();
     };
     if context.permits_logical_source_names() {
-        return crate::registry_invocation::original_advisory_value_assignments_with_metadata_context(
+        return tcl_binding::registry_invocation::original_advisory_value_assignments_with_metadata_context(
             registry,
             Some(context),
             tokens,
@@ -147,7 +147,7 @@ pub(super) fn source_assignment_candidates(
     source_normal_representation(registry, Some(context), tokens)
         .and_then(|normal| normal.value_assignment())
         .map(
-            |assignment| crate::registry_invocation::AdvisoryValueAssignment {
+            |assignment| tcl_binding::registry_invocation::AdvisoryValueAssignment {
                 name: assignment.name,
                 value: assignment.value,
             },
@@ -158,21 +158,21 @@ pub(super) fn source_assignment_candidates(
 
 fn source_object_factory_candidates(
     registry: FactView<'_>,
-    context: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
-    tokens: &crate::command_binding::ir::CommandTokens,
-) -> Vec<crate::registry_invocation::AdvisoryObjectFactory> {
+    context: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
+) -> Vec<tcl_binding::registry_invocation::AdvisoryObjectFactory> {
     let Some(context) = context else {
         return Vec::new();
     };
     if context.permits_logical_source_names() {
-        return crate::registry_invocation::advisory_object_factories_with_metadata_context(
+        return tcl_binding::registry_invocation::advisory_object_factories_with_metadata_context(
             registry, context, tokens,
         );
     }
     let Some(normal) = source_normal_representation(registry, Some(context), tokens) else {
         return Vec::new();
     };
-    vec![crate::registry_invocation::AdvisoryObjectFactory {
+    vec![tcl_binding::registry_invocation::AdvisoryObjectFactory {
         publication: normal
             .naming_factory_candidate()
             .filter(|(name, _)| is_plain_object_name(name)),
@@ -184,10 +184,10 @@ fn source_object_factory_candidates(
 /// Independent construction-result receipts remain separate from this query.
 fn source_normal_representation(
     registry: FactView<'_>,
-    context: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
-    tokens: &crate::command_binding::ir::CommandTokens,
-) -> Option<crate::registry_invocation::NormalRepresentationInvocation> {
-    crate::registry_invocation::normal_representation_invocation_with_metadata_context(
+    context: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
+) -> Option<tcl_binding::registry_invocation::NormalRepresentationInvocation> {
+    tcl_binding::registry_invocation::normal_representation_invocation_with_metadata_context(
         registry,
         Some(context?),
         tokens,
@@ -201,8 +201,8 @@ fn source_normal_representation(
 pub(super) fn constructor_class(
     value: &str,
     registry: FactView<'_>,
-    parent: Option<&crate::command_binding::ir::CommandTokens>,
-    context: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
+    parent: Option<&tcl_binding::command_binding::ir::CommandTokens>,
+    context: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
     source_analysis: Option<&crate::analyser::AnalysisResult>,
 ) -> Option<String> {
     let parent = parent?;
@@ -224,9 +224,9 @@ pub(super) fn constructor_class(
 
 pub(super) fn sole_substitution_tokens(
     word: &tcl_source::words::WordExpr,
-    parent: &crate::command_binding::ir::CommandTokens,
+    parent: &tcl_binding::command_binding::ir::CommandTokens,
     registry: FactView<'_>,
-) -> Option<crate::command_binding::ir::CommandTokens> {
+) -> Option<tcl_binding::command_binding::ir::CommandTokens> {
     word.sole_command_substitution()?;
     let mut commands = crate::value_shapes::command_substitution_tokens(
         word,
@@ -237,9 +237,9 @@ pub(super) fn sole_substitution_tokens(
 }
 
 pub(super) fn constructor_class_candidate(
-    tokens: &crate::command_binding::ir::CommandTokens,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
     registry: FactView<'_>,
-    context: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
+    context: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
     source_analysis: Option<&crate::analyser::AnalysisResult>,
 ) -> Option<String> {
     if let Some(class) = tokens
@@ -283,11 +283,12 @@ pub(super) fn constructor_class_candidate(
             .all(|other| other == class)
             .then(|| class.to_owned());
     }
-    let invocation = crate::registry_invocation::resolved_tokens_invocation_with_metadata_context(
-        registry,
-        Some(context),
-        tokens,
-    )?;
+    let invocation =
+        tcl_binding::registry_invocation::resolved_tokens_invocation_with_metadata_context(
+            registry,
+            Some(context),
+            tokens,
+        )?;
     let head = &invocation.facts.canonical_command;
     if let Some(method) = invocation.argument_literal(0)
         && registry
@@ -303,8 +304,8 @@ pub(super) fn constructor_class_candidate(
 
 pub(super) fn original_logical_constructor_class(
     analysis: &crate::analyser::AnalysisResult,
-    context: crate::registry_invocation::InvocationMetadataContext<'_>,
-    tokens: &crate::command_binding::ir::CommandTokens,
+    context: tcl_binding::registry_invocation::InvocationMetadataContext<'_>,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
 ) -> Option<String> {
     let input = context.source_analysis_input()?;
     if !context.permits_logical_source_names() || analysis.resolved_input.as_ref() != Some(input) {
@@ -312,13 +313,13 @@ pub(super) fn original_logical_constructor_class(
     }
     let image = analysis.retained_command_realm()?.original_source_image()?;
     let offset = tokens.words().first()?.source().span.start();
-    let original = crate::registry_invocation::original_native_compiler_words(
+    let original = tcl_binding::registry_invocation::original_native_compiler_words(
         image,
         tokens.words(),
         offset,
         input.lexer_config(),
     )?;
-    let call = crate::registry_invocation::source_structure::source_constructor_call_at(
+    let call = tcl_binding::registry_invocation::source_structure::source_constructor_call_at(
         image.try_text().ok()?,
         analysis,
         offset,

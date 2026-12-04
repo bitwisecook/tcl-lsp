@@ -423,7 +423,7 @@ fn a_stub_that_states_its_frame_effect_is_a_named_head() {
             .expect("authored source unit");
         let module = &unit.ir_module;
         let mut reasons = Vec::new();
-        tcl_compiler::command_binding::ir::for_each_statement(
+        tcl_binding::command_binding::ir::for_each_statement(
             &module
                 .procedures
                 .get(&fixture_id(&module.procedures, "::p"))

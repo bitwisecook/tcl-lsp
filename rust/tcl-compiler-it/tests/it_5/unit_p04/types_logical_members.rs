@@ -238,7 +238,7 @@ mod source_navigation_facet_tests {}
 mod logical_relation_navigation_debt_tests {
     use tcl_compiler::analyser::Analyser;
 
-    use tcl_compiler::command_binding::LogicalSourceClassRelationTarget;
+    use tcl_binding::command_binding::LogicalSourceClassRelationTarget;
 
     #[test]
     fn relation_navigation_retains_unknown_prefix_as_conditional_applicability() {

@@ -77,7 +77,7 @@ EDITS: tuple[Edit, ...] = (
         "tcl-compiler",
         "f9694053",
     ),
-    Edit("lsp", "rust/tcl-lsp-core/src/folding.rs", "tcl-lsp-core", "f9694053"),
+    Edit("lsp", "rust/tcl-ide-assist/src/hover.rs", "tcl-ide-assist", "f9694053"),
 )
 
 
@@ -154,6 +154,7 @@ def build_inputs_id(root: Path) -> str:
     for path in BUILD_INPUTS:
         done = subprocess.run(
             ["git", "rev-parse", "--short=12", f"HEAD:{path}"],
+            check=False,
             cwd=root,
             capture_output=True,
             text=True,
@@ -552,7 +553,9 @@ def measure_rust_analyzer(root: Path, binary: str | None = None) -> dict:
     binary = binary or shutil.which("rust-analyzer")
     if binary is None:
         return {"ra_rss_mb": None, "reason": "rust-analyzer is not on PATH"}
-    probe = subprocess.run([binary, "--version"], capture_output=True, text=True)
+    probe = subprocess.run(
+        [binary, "--version"], check=False, capture_output=True, text=True
+    )
     if probe.returncode != 0:
         reason = (probe.stderr or probe.stdout).strip().splitlines()
         return {
@@ -654,7 +657,7 @@ def machine_info(jobs: int | None) -> dict:
     def version(tool: str) -> str:
         try:
             return subprocess.run(
-                [tool, "--version"], capture_output=True, text=True
+                [tool, "--version"], check=False, capture_output=True, text=True
             ).stdout.strip()
         except OSError:
             return "missing"
@@ -843,7 +846,9 @@ def run(args) -> int:
     finally:
         if scratch is not None:
             subprocess.run(
-                ["git", "worktree", "remove", "--force", str(root)], cwd=REPO
+                ["git", "worktree", "remove", "--force", str(root)],
+                check=False,
+                cwd=REPO,
             )
             shutil.rmtree(scratch, ignore_errors=True)
     return 0

@@ -19,9 +19,9 @@
 //! `tcl::OptProc`: the `opt` package's procedure form, its option list and the locals it binds.
 
 use super::super::state::Analyser;
-use super::super::types::ProcDef;
-use super::super::utils::{param_name_spans_for_token, parse_param_list};
 use super::scope_name_for_routine;
+use tcl_binding::declarations::ProcDef;
+use tcl_binding::signature_scan::params::{param_name_spans_for_token, parse_param_list};
 use tcl_lexer::{Span, Token, TokenType};
 use tcl_model::procedure::ParamDef;
 
@@ -151,7 +151,7 @@ impl Analyser {
             // catch-all `args`, derived above — a known list, not a computed
             // one.
             params_computed: false,
-            formal_count: crate::signature_scan::formal_count::SourceFormalCount::Authored(
+            formal_count: tcl_binding::signature_scan::formal_count::SourceFormalCount::Authored(
                 tcl_dialect::ParameterGrammar::Tcl,
             ),
             name_span,

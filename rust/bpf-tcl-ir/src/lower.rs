@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Typed lowering: a Tcl front-end CFG ([`tcl_compiler::command_binding::cfg::Function`]) → typed
+//! Typed lowering: a Tcl front-end CFG ([`tcl_binding::command_binding::cfg::Function`]) → typed
 //! [`BpfProgram`], rejecting anything outside the DSL subset with span-anchored
 //! diagnostics. This is where "typed Tcl, not dynamic Tcl" is *enforced*.
 //!
@@ -29,8 +29,8 @@
 
 use std::collections::HashMap;
 
-use tcl_compiler::command_binding::cfg::{Block as CfgBlock, Function, Terminator};
-use tcl_compiler::command_binding::ir::Statement;
+use tcl_binding::command_binding::cfg::{Block as CfgBlock, Function, Terminator};
+use tcl_binding::command_binding::ir::Statement;
 use tcl_compiler::{BinOp, ExprNode, UnaryOp, parse_expr};
 use tcl_lexer::{LexerConfig, Span};
 use tcl_registry::Traits;
@@ -1450,7 +1450,7 @@ mod tests {
             let exit = func.intern_block(format!("exit_{index}"));
             func.loop_nodes.insert(
                 exit,
-                tcl_compiler::command_binding::cfg::LoopNode {
+                tcl_binding::command_binding::cfg::LoopNode {
                     executed_source: None,
                     entry_block: entry,
                     start: entry,

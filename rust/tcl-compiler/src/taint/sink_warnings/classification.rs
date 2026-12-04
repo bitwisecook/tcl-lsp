@@ -20,7 +20,7 @@
 
 use super::super::{DiagCode, DiagFamily, SinkCall, is_irules_dialect};
 use super::source_reads::SourceWarningMetadata;
-use crate::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::facts::FactView;
 
 // Sink detection
@@ -132,7 +132,9 @@ pub(in super::super) fn selected_sink_schema<'a>(
     if let Some(read) = call.source_read
         && let SourceWarningMetadata::Authored(selected) = read.metadata.invocation_metadata()
     {
-        selected.matches_point(read.point).then_some(())?;
+        selected
+            .matches_point(read.point.source_tokens())
+            .then_some(())?;
         return selected.sink_schema(
             call.registry,
             call.tokens?,
@@ -167,11 +169,12 @@ pub(in super::super) fn selected_sink_schema<'a>(
         let spec = call.registry.get(call.command)?;
         return Some((spec, spec.name.to_owned(), call.args.to_vec()));
     }
-    let selected = crate::registry_invocation::resolved_tokens_invocation_with_metadata_context(
-        call.registry,
-        Some(context),
-        tokens,
-    )?;
+    let selected =
+        tcl_binding::registry_invocation::resolved_tokens_invocation_with_metadata_context(
+            call.registry,
+            Some(context),
+            tokens,
+        )?;
     if call
         .effective
         .is_some_and(|effective| effective != &selected.effective)

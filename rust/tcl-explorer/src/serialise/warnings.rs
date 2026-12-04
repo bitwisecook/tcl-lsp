@@ -237,7 +237,7 @@ pub fn serialise_bounds(result: &ExplorerResult) -> Value {
             .iter()
             .map(|d| json!({ "code": "W233", "op": d.op }))
             .collect();
-            Some(json!({ "name": snap.name, "bodyId": snap.unit.body_id.map(tcl_compiler::command_binding::ir::ProcedureId::ordinal), "bodyKey": snapshot_body_key(result, snap), "kind": snap.kind.as_str(), "findings": findings, "divzero": divzero }))
+            Some(json!({ "name": snap.name, "bodyId": snap.unit.body_id.map(tcl_binding::command_binding::ir::ProcedureId::ordinal), "bodyKey": snapshot_body_key(result, snap), "kind": snap.kind.as_str(), "findings": findings, "divzero": divzero }))
         })
         .collect();
     funcs.map_or(Value::Null, Value::Array)

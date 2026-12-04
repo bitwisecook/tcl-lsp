@@ -20,9 +20,10 @@
 
 use super::super::scope::scope_at_mut;
 use super::super::state::Analyser;
-use super::super::types::{ClassDef, MethodDef, Scope};
-use super::super::utils::{param_name_spans_for_token, parse_param_list};
+use super::super::types::Scope;
 use super::{ClassBodyCtx, CollectedMethodBody, MemberForm, MethodBodyClass, record_method};
+use tcl_binding::declarations::{ClassDef, MethodDef};
+use tcl_binding::signature_scan::params::{param_name_spans_for_token, parse_param_list};
 use tcl_lexer::{Span, Token, TokenType};
 use tcl_model::procedure::ParamDef;
 use tcl_model::scope::ScopeKind;
@@ -229,7 +230,7 @@ impl Analyser {
         let class_qualified = class.display;
         let original_context = (oo_global_resolution && !mb.class_side)
             .then(|| {
-                super::super::types::OriginalLexicalMemberContext::from_class_body(
+                tcl_binding::declarations::OriginalLexicalMemberContext::from_class_body(
                     class.declaration?,
                     &mb.body_tok,
                     mb.params_tok.as_ref(),
@@ -396,16 +397,18 @@ impl Analyser {
         } = *form;
         let context = self.analysis_context();
         let mask = Some(context.context().authoring_query());
-        let Some(body_idx) = crate::registry_invocation::source_structure::trace_jim_source_option(
-            "member.body_role",
-            member.indices_for_call_in(args, mask, ArgRole::Body).next(),
-        ) else {
+        let Some(body_idx) =
+            tcl_binding::registry_invocation::source_structure::trace_jim_source_option(
+                "member.body_role",
+                member.indices_for_call_in(args, mask, ArgRole::Body).next(),
+            )
+        else {
             return;
         };
         let Some(body_text) = args.get(body_idx).cloned() else {
             return;
         };
-        let body_tok = crate::registry_invocation::source_structure::trace_jim_source_option(
+        let body_tok = tcl_binding::registry_invocation::source_structure::trace_jim_source_option(
             "member.body_token",
             arg_tokens.get(body_idx).copied(),
         );
@@ -457,7 +460,7 @@ impl Analyser {
             name: name.clone(),
             params: params.clone(),
             params_computed: false,
-            formal_count: crate::signature_scan::formal_count::SourceFormalCount::Authored(
+            formal_count: tcl_binding::signature_scan::formal_count::SourceFormalCount::Authored(
                 tcl_dialect::ParameterGrammar::Tcl,
             ),
             name_span,

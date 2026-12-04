@@ -23,7 +23,7 @@
 use super::*;
 use crate::body_identity::fixture_id;
 use std::sync::Arc;
-use tcl_compiler::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_names::namespace::SourceNamespaceKey;
 use tcl_names::origin::{ExecutedScriptSource, SourceOriginId};
 

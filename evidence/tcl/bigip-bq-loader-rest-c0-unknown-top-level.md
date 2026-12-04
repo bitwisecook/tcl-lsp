@@ -2,7 +2,7 @@
 
 ## Question
 
-bigip-name-checks section 6 item 18: the rule loader's treatment of top-level statements, procs named like keywords and file-level `priority`. `rule_loader_rejection` in `rust/tcl-compiler/src/command_binding/rule_declaration.rs` and its tests wait on these answers. Case: c0-unknown-top-level This copy was submitted as the `apiAnonymous` definition of an iControl REST `POST /mgmt/tm/ltm/rule`, so the text reaches mcpd's rule loader without the tmsh configuration parser.
+bigip-name-checks section 6 item 18: the rule loader's treatment of top-level statements, procs named like keywords and file-level `priority`. `rule_loader_rejection` in `rust/tcl-binding/src/command_binding/rule_declaration.rs` and its tests wait on these answers. Case: c0-unknown-top-level This copy was submitted as the `apiAnonymous` definition of an iControl REST `POST /mgmt/tm/ltm/rule`, so the text reaches mcpd's rule loader without the tmsh configuration parser.
 
 Filed under [rule-loader-top-level-statements](../bigip/questions/rule-loader-top-level-statements.md).
 

@@ -434,7 +434,9 @@ impl Analyser {
         self.analysis_context()
             .context()
             .keyed_ambient_placement(spec)
-            .map(|placement| crate::environment_ingress::interned_package_name(&placement.package))
+            .map(|placement| {
+                tcl_model::environment_ingress::interned_package_name(&placement.package)
+            })
             .or_else(|| spec.owning_package())
             .map(VersionGateAxis::Package)
             .or_else(|| {

@@ -18,7 +18,7 @@
 
 //! `AnalysisContextKey`: the analysis context's hashable identity as a per-function memo key, with the connection-scoped names it covers.
 
-use crate::command_binding::CommandTrustSnapshot;
+use tcl_binding::command_binding::CommandTrustSnapshot;
 use tcl_registry::facts::FactView;
 use tcl_registry::value_transfer::AnalysisTier;
 
@@ -51,10 +51,10 @@ pub struct AnalysisContextKey {
     /// entry ([`ConnectionScoped`]); empty for a module with no handler.
     pub connection_scoped: ConnectionScoped,
     /// The names the module's callback scripts write
-    /// ([`crate::command_binding::ir::Module::deferred_writes`]): each is externally mutable
+    /// ([`tcl_binding::command_binding::ir::Module::deferred_writes`]): each is externally mutable
     /// in every function, so a callback edited anywhere in the module
     /// re-keys every function's lattice.
-    pub deferred_writes: crate::command_binding::ir::DeferredWrites,
+    pub deferred_writes: tcl_binding::command_binding::ir::DeferredWrites,
 }
 
 /// The names an iRules `when` handler may find bound on entry
@@ -89,7 +89,7 @@ impl AnalysisContextKey {
     /// generation.
     #[must_use]
     pub fn for_module(
-        mutations: &crate::command_binding::ModuleCommandMutations,
+        mutations: &tcl_binding::command_binding::ModuleCommandMutations,
         registry: FactView<'_>,
     ) -> Self {
         Self {
@@ -103,7 +103,7 @@ impl AnalysisContextKey {
                     .0,
             ),
             connection_scoped: ConnectionScoped::default(),
-            deferred_writes: crate::command_binding::ir::DeferredWrites::default(),
+            deferred_writes: tcl_binding::command_binding::ir::DeferredWrites::default(),
         }
     }
 
@@ -120,7 +120,7 @@ impl AnalysisContextKey {
     #[must_use]
     pub fn with_deferred_writes(
         mut self,
-        writes: crate::command_binding::ir::DeferredWrites,
+        writes: tcl_binding::command_binding::ir::DeferredWrites,
     ) -> Self {
         self.deferred_writes = writes;
         self
@@ -141,7 +141,7 @@ impl AnalysisContextKey {
     #[must_use]
     pub fn detached() -> Self {
         Self::for_module(
-            &crate::command_binding::ModuleCommandMutations::default(),
+            &tcl_binding::command_binding::ModuleCommandMutations::default(),
             tcl_registry::default_registry().facts(),
         )
     }

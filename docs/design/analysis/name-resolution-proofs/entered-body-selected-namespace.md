@@ -28,12 +28,12 @@ This is a Rust ownership contract. No interpreter or appliance observation is at
 
 ## Consumer bindings
 
-- [rust/tcl-compiler/src/command_binding/origin_inventory.rs](../../../../rust/tcl-compiler/src/command_binding/origin_inventory.rs), `EnteredScriptObservation`: Retain selected activation namespace separately from the exact executed source and frame.
-- [rust/tcl-compiler/src/command_binding/origin_inventory.rs](../../../../rust/tcl-compiler/src/command_binding/origin_inventory.rs), `SourceCommandBindings::record_executed_script`: Capture entered namespace only alongside the actual entered frame.
-- [rust/tcl-compiler/src/command_binding/conditional_body.rs](../../../../rust/tcl-compiler/src/command_binding/conditional_body.rs), `SourceCommandBindings::original_body_owns_context`: Compare independently retained entered frame and namespace against the genuine body owner.
-- [rust/tcl-compiler/src/command_binding/conditional_body.rs](../../../../rust/tcl-compiler/src/command_binding/conditional_body.rs), `command_binding::conditional_body::original_body_frame_tests::entered_original_body_frames_keep_declaration_and_allocation_independent` (linked): Checks actual entered procedure ownership, declaration-frame independence, and rejection of a foreign namespace or different procedure allocation.
+- [rust/tcl-binding/src/command_binding/origin_inventory.rs](../../../../rust/tcl-binding/src/command_binding/origin_inventory.rs), `EnteredScriptObservation`: Retain selected activation namespace separately from the exact executed source and frame.
+- [rust/tcl-binding/src/command_binding/origin_inventory.rs](../../../../rust/tcl-binding/src/command_binding/origin_inventory.rs), `SourceCommandBindings::record_executed_script`: Capture entered namespace only alongside the actual entered frame.
+- [rust/tcl-binding/src/command_binding/conditional_body.rs](../../../../rust/tcl-binding/src/command_binding/conditional_body.rs), `SourceCommandBindings::original_body_owns_context`: Compare independently retained entered frame and namespace against the genuine body owner.
+- [rust/tcl-binding/src/command_binding/conditional_body.rs](../../../../rust/tcl-binding/src/command_binding/conditional_body.rs), `command_binding::conditional_body::original_body_frame_tests::entered_original_body_frames_keep_declaration_and_allocation_independent` (linked): Checks actual entered procedure ownership, declaration-frame independence, and rejection of a foreign namespace or different procedure allocation.
 
 ## Evidence
 
-- [rust/tcl-compiler/src/command_binding/origin_inventory.rs](../../../../rust/tcl-compiler/src/command_binding/origin_inventory.rs)
-- [rust/tcl-compiler/src/command_binding/conditional_body.rs](../../../../rust/tcl-compiler/src/command_binding/conditional_body.rs)
+- [rust/tcl-binding/src/command_binding/origin_inventory.rs](../../../../rust/tcl-binding/src/command_binding/origin_inventory.rs)
+- [rust/tcl-binding/src/command_binding/conditional_body.rs](../../../../rust/tcl-binding/src/command_binding/conditional_body.rs)

@@ -19,9 +19,9 @@
 //! Moved from `tcl-compiler/src/raw_binding.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::raw_binding::*;
-use tcl_compiler::var_resolve::ResolveContext;
-use tcl_compiler::var_resolve::restore_execution_frame;
+use tcl_binding::raw_binding::*;
+use tcl_binding::var_resolve::ResolveContext;
+use tcl_binding::var_resolve::restore_execution_frame;
 use tcl_names::command::AllocationIncarnation;
 use tcl_names::command::CommandAllocationSite;
 use tcl_names::place;
@@ -155,7 +155,7 @@ fn copied_static_retains_representation_until_shared_coercion() {
     let mut call = entered(&context, "p");
     call.install_callable_statics(&statics, registry.facts());
     let retained =
-        tcl_compiler::var_resolve::resolve_literal_place("x", &call, false, registry.facts());
+        tcl_binding::var_resolve::resolve_literal_place("x", &call, false, registry.facts());
     assert_eq!(
         call.contents_representation_at(&retained),
         tcl_syntax::value::ValueRepresentation::List
@@ -165,7 +165,7 @@ fn copied_static_retains_representation_until_shared_coercion() {
     let mut later = entered(&restored, "p-later");
     later.install_callable_statics(&statics, registry.facts());
     let retained =
-        tcl_compiler::var_resolve::resolve_literal_place("x", &later, false, registry.facts());
+        tcl_binding::var_resolve::resolve_literal_place("x", &later, false, registry.facts());
     assert_eq!(
         later.literal_contents_at(&retained, registry.facts()),
         Some("3")
@@ -199,11 +199,11 @@ fn captured_link_observes_retargeting_of_the_raw_wrapper() {
     context.define_literal("a", "OLD", registry.facts());
     context.define_literal("b", "NEW", registry.facts());
     let original =
-        tcl_compiler::var_resolve::resolve_literal_place("a", &context, false, registry.facts());
+        tcl_binding::var_resolve::resolve_literal_place("a", &context, false, registry.facts());
     context.name_alias_bindings.insert("x", original);
     let statics = capture(&mut context, "&x", registry);
     let replacement =
-        tcl_compiler::var_resolve::resolve_literal_place("b", &context, false, registry.facts());
+        tcl_binding::var_resolve::resolve_literal_place("b", &context, false, registry.facts());
     context.retarget_raw_binding("x", &replacement, registry.facts());
     let mut call = entered(&context, "p");
     call.install_callable_statics(&statics, registry.facts());
@@ -218,7 +218,7 @@ fn escaped_name_link_uses_current_logical_level_not_retired_activation() {
     let mut maker = entered(&context, "maker");
     maker.define_literal("a", "KEEP", registry.facts());
     let target =
-        tcl_compiler::var_resolve::resolve_literal_place("a", &maker, false, registry.facts());
+        tcl_binding::var_resolve::resolve_literal_place("a", &maker, false, registry.facts());
     maker.name_alias_bindings.insert("x", target);
     let statics = capture(&mut maker, "&x", registry);
     let restored = restore_execution_frame(&context, &maker);

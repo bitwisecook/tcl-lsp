@@ -40,8 +40,9 @@ impl CompilationUnit {
         if module.source != tcl_lexer::SourceImage::document(&self.source) {
             return None;
         }
-        let metadata =
-            crate::registry_invocation::InvocationMetadataContext::for_module(registry, module);
+        let metadata = tcl_binding::registry_invocation::InvocationMetadataContext::for_module(
+            registry, module,
+        );
         #[cfg(test)]
         if trace_enabled {
             trace("conditional_body.module_metadata", metadata.is_some());
@@ -109,7 +110,7 @@ impl CompilationUnit {
         &self,
         registry: FactView<'_>,
         original_function: &FunctionUnit,
-        parent: &crate::command_binding::ir::CommandTokens,
+        parent: &tcl_binding::command_binding::ir::CommandTokens,
         argument: usize,
     ) -> Option<FunctionUnit> {
         // naming.source.original-collection-body-owner
@@ -148,7 +149,7 @@ impl CompilationUnit {
         let cfg = crate::cfg_builder::build_analysis_body(
             "::conditional_original_body",
             &script,
-            crate::command_binding::ir::ExecutionNamespace::RuntimeSelected,
+            tcl_binding::command_binding::ir::ExecutionNamespace::RuntimeSelected,
             registry,
             config,
             child_input.context_registry(),

@@ -19,12 +19,30 @@
 //! The edit gate for in-source dialect hints.
 
 use super::*;
+use ls_types::TextDocumentContentChangeEvent;
 
-/// Pure unit coverage of the dialect-hint edit gate — no async backend
-/// needed, since [`change_could_affect_dialect_hint`] is a pure function
-/// of the edit and the pre-edit buffer. A plain-file edit deep in the
-/// document does not look hint-touching; the same edit landing on line 0
-/// (or spelling out a directive/content-signature marker) does.
+fn change_could_affect_dialect_hint(
+    text: &str,
+    range: Option<Range>,
+    new_text: &str,
+    index: &tcl_lexer::LineIndex,
+) -> bool {
+    tcl_lsp_documents::apply_content_changes(
+        text.into(),
+        &mut index.clone(),
+        &mut tcl_lexer::LineIndex::contains_bare_cr(text),
+        &[TextDocumentContentChangeEvent {
+            range,
+            range_length: None,
+            text: new_text.to_owned(),
+        }],
+        true,
+    )
+    .1
+}
+
+/// A plain-file edit deep in the document leaves dialect detection alone.
+/// An edit landing on line 0 or spelling out a hint requests re-resolution.
 #[test]
 fn dialect_hint_gate_skips_a_deep_plain_edit_but_catches_a_directive() {
     use std::fmt::Write as _;

@@ -1,0 +1,817 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! Variable completion from source names and genuine lexical frames. Candidates
+//! do not establish live cells, successful reads or executed alias links.
+
+use super::{CompletionEdit, CompletionItem, CompletionKind};
+use tcl_binding::command_binding::SourceOriginalVariableFrame;
+use tcl_binding::signature_scan::variable_name::SignatureSourceVariableRoot;
+use tcl_binding::signature_scan::variable_symbol::{
+    OriginalVariableSymbolReceiver, SignatureSourceVariableOccurrence, SignatureSourceVariableSlot,
+};
+use tcl_compiler::analyser::AnalysisResult;
+use tcl_core_types::NameBytes;
+use tcl_ide_model::positions::byte_offset_at;
+use tcl_lexer::{LexerConfig, SourceImage, Span};
+use tcl_names::namespace::SignatureNamespaceScope;
+use tcl_names::variable::VariableExecutionFrame;
+use tcl_syntax::naming::{NamePolicyProtocol, NativeVariableRootGeometry};
+
+pub(super) fn items(
+    source: &str,
+    line: u32,
+    character: u32,
+    analysis: &AnalysisResult,
+    prefix: &tcl_lexer::word_parts::VariableCursorPrefix,
+) -> Option<Vec<CompletionItem>> {
+    if analysis.allows_retained_logical_declaration_advice() {
+        return None;
+    }
+    let Some(config) = analysis.body_lexer_config else {
+        return Some(Vec::new());
+    };
+    let image = SourceImage::document(source);
+    if !analysis.matches_original_source_image(&image, config) {
+        return Some(Vec::new());
+    }
+    let index = tcl_lexer::LineIndex::new(source);
+    let cursor = byte_offset_at(&index, source, line, character);
+    if !prefix.matches_source(&image, config) || prefix.reference_span().end() != cursor {
+        return Some(Vec::new());
+    }
+    let Some(partial) = source.get(prefix.partial_span().as_range()) else {
+        return Some(Vec::new());
+    };
+    let expected = if prefix.is_braced() { "${" } else { "$" };
+    let begin = index.position_at_utf16(prefix.reference_span().start(), source);
+    let finish = index.position_at_utf16(prefix.completion_replacement_span().end(), source);
+    if begin.line != line || finish.line != line {
+        return Some(Vec::new());
+    }
+    let mut candidates = reference_candidates(
+        source,
+        analysis,
+        cursor,
+        prefix.is_braced(),
+        prefix.index_span().is_some(),
+        Some(prefix.reference_span()),
+    );
+    // Braces retain a combined name: the actual candidate owner decides whether
+    // its parentheses denote an element rather than treating typed '(' as one.
+    if prefix.is_braced() {
+        candidates.extend(reference_candidates(
+            source,
+            analysis,
+            cursor,
+            true,
+            true,
+            Some(prefix.reference_span()),
+        ));
+        candidates.sort_by(|left, right| left.insert_text.cmp(&right.insert_text));
+        candidates.dedup_by(|left, right| left.insert_text == right.insert_text);
+    }
+    if prefix.index_span().is_none() {
+        let frame = analysis.original_variable_frame_in_source(&image, config, cursor);
+        extend_loop_list_candidates(
+            source,
+            analysis,
+            &image,
+            config,
+            frame.as_ref(),
+            prefix.is_braced(),
+            &mut candidates,
+        );
+    }
+    for item in &mut candidates {
+        item.text_edit = Some(CompletionEdit {
+            start_char: begin.character.get(),
+            end_char: finish.character.get(),
+            new_text: item.insert_text.clone(),
+        });
+    }
+    candidates.sort_by(|left, right| left.label.cmp(&right.label));
+    let super::FilteredCandidates {
+        mut candidates,
+        fuzzy,
+    } = super::filter_candidates(partial, candidates, |item| {
+        item.label
+            .strip_prefix("${")
+            .or_else(|| item.label.strip_prefix('$'))
+            .unwrap_or(&item.label)
+    });
+    if fuzzy {
+        super::decorate_fuzzy_items(&mut candidates, &format!("{expected}{partial}"));
+    }
+    normalise_reference_labels(&mut candidates);
+    Some(candidates)
+}
+
+/// Labels describe a source name; only the separately validated edit is Tcl.
+fn normalise_reference_labels(items: &mut [CompletionItem]) {
+    let labels: Vec<String> = items
+        .iter()
+        .map(|item| {
+            item.label
+                .strip_prefix("${")
+                .and_then(|name| name.strip_suffix('}'))
+                .map_or_else(|| item.label.clone(), |name| format!("${name}"))
+        })
+        .collect();
+    let mut edits = std::collections::HashMap::<String, Option<String>>::new();
+    for (item, label) in items.iter().zip(&labels) {
+        edits
+            .entry(label.clone())
+            .and_modify(|old| {
+                if old.as_deref() != Some(item.insert_text.as_str()) {
+                    *old = None;
+                }
+            })
+            .or_insert_with(|| Some(item.insert_text.clone()));
+    }
+    for (item, label) in items.iter_mut().zip(&labels) {
+        if edits.get(label.as_str()).is_some_and(Option::is_some) && item.label != *label {
+            if item.filter_text.is_none() {
+                item.filter_text = Some(item.label.clone());
+            }
+            item.label.clone_from(label);
+        }
+    }
+}
+
+/// Complete source spellings for snippet choices through the same actual
+/// visibility and decoder owner as variable completion. No live read is claimed.
+pub(super) fn source_references(
+    source: &str,
+    analysis: &AnalysisResult,
+    cursor: u32,
+) -> Option<Vec<String>> {
+    if analysis.allows_retained_logical_declaration_advice() {
+        return None;
+    }
+    let mut names = reference_candidates(source, analysis, cursor, false, false, None)
+        .into_iter()
+        .map(|item| item.insert_text)
+        .collect::<Vec<_>>();
+    names.sort();
+    names.dedup();
+    Some(names)
+}
+
+fn reference_candidates(
+    source: &str,
+    analysis: &AnalysisResult,
+    cursor: u32,
+    braced: bool,
+    arrays: bool,
+    excluded: Option<Span>,
+) -> Vec<CompletionItem> {
+    let Some(config) = analysis.body_lexer_config else {
+        return Vec::new();
+    };
+    let image = SourceImage::document(source);
+    if !analysis.matches_original_source_image(&image, config) {
+        return Vec::new();
+    }
+    let frame = analysis.original_variable_frame_in_source(&image, config, cursor);
+    let namespace = analysis.original_namespace_scope_at(cursor);
+    if analysis.has_original_vendor_source_names() {
+        return vendor_reference_candidates(analysis, (&image, config), cursor, excluded);
+    }
+    let mut candidates = Vec::new();
+    extend_symbol_reference_candidates(
+        analysis,
+        (source, config),
+        (namespace, frame.as_ref()),
+        braced,
+        arrays,
+        excluded,
+        &mut candidates,
+    );
+    if !arrays {
+        extend_alias_reference_candidates(
+            analysis,
+            (source, &image, config),
+            frame.as_ref(),
+            braced,
+            excluded,
+            &mut candidates,
+        );
+        extend_write_reference_candidates(
+            analysis,
+            (source, config),
+            (namespace, frame.as_ref()),
+            braced,
+            excluded,
+            &mut candidates,
+        );
+    }
+    candidates
+}
+
+// This receipt holds the applicability-bearing registry owner alongside the
+// original body occurrence and field; it is only projected as conditional UI.
+struct ConditionalLoopListField {
+    command: tcl_binding::command_binding::OriginalNativeProcedureBodyCommand,
+    words: tcl_binding::registry_invocation::source_structure::OriginalRegistryWords,
+    argument: usize,
+    ordinal: usize,
+    field: tcl_syntax::word_rules::OriginalSourceListElement,
+    frame: SourceOriginalVariableFrame,
+}
+
+// A list field is authored source evidence only: it supplies neither a
+// variable cell nor proof that the loop executes or writes that field.
+fn extend_loop_list_candidates(
+    source: &str,
+    analysis: &AnalysisResult,
+    image: &SourceImage,
+    config: LexerConfig,
+    frame: Option<&SourceOriginalVariableFrame>,
+    braced: bool,
+    candidates: &mut Vec<CompletionItem>,
+) {
+    let Some(frame) = frame else { return };
+    let receipts = collect_loop_list_fields(source, analysis, image, config, frame);
+    for receipt in receipts {
+        let Some(word) = receipt.words.original_argument_word(receipt.argument) else {
+            continue;
+        };
+        let Some(fields) = tcl_syntax::word_rules::original_static_word_list_elements(word) else {
+            continue;
+        };
+        if receipt.command.caller_declaration(analysis).is_none()
+            || fields.get(receipt.ordinal) != Some(&receipt.field)
+            || &receipt.frame != frame
+            || !receipt.words.roles().is_some_and(|roles| {
+                roles.contains(&(receipt.argument, tcl_registry::ArgRole::LoopVarList))
+            })
+        {
+            continue;
+        }
+        let Some(policy) = receipt
+            .words
+            .dialect()
+            .and_then(tcl_native_model::InvocationDialect::authored_name_policy)
+        else {
+            continue;
+        };
+        let Some(spelling) = reference_spelling(
+            receipt.field.value().as_bytes(),
+            None,
+            braced,
+            config,
+            policy,
+        ) else {
+            continue;
+        };
+        if candidates.iter().any(|item| item.insert_text == spelling) {
+            continue;
+        }
+        candidates.push(CompletionItem {
+            label: spelling.clone(),
+            insert_text: spelling,
+            kind: CompletionKind::Variable,
+            detail: Some("variable — conditional loop-list source candidate".to_owned()),
+            ..CompletionItem::default()
+        });
+    }
+}
+
+fn collect_loop_list_fields(
+    source: &str,
+    analysis: &AnalysisResult,
+    image: &SourceImage,
+    config: LexerConfig,
+    frame: &SourceOriginalVariableFrame,
+) -> Vec<ConditionalLoopListField> {
+    use tcl_binding::registry_invocation::{InvocationWordOrigin, source_structure};
+    let Some(commands) = source_structure::source_native_procedure_body_commands(source, analysis)
+    else {
+        return Vec::new();
+    };
+    let mut receipts = Vec::new();
+    for command in commands {
+        if command.caller_declaration(analysis).is_none() {
+            continue;
+        }
+        let original = command.original_words();
+        let Some(head) = original.first() else {
+            continue;
+        };
+        let Some(words) =
+            source_structure::source_registry_words_at(source, analysis, head.span().start())
+        else {
+            continue;
+        };
+        if !matches!(
+            words.source(),
+            source_structure::OriginalRegistrySource::Selected
+                | source_structure::OriginalRegistrySource::SourceTransitions(_)
+        ) || words.head_source().and_then(|head| head.word()) != Some(head)
+            || words.origins().len() != original.len()
+            || words.arguments().len() + 1 != original.len()
+            || !words
+                .origins()
+                .iter()
+                .enumerate()
+                .skip(1)
+                .all(|(index, origin)| {
+                    *origin == InvocationWordOrigin::Written(index)
+                        && words.original_argument_word(index - 1) == original.get(index)
+                })
+        {
+            continue;
+        }
+        for &(index, role) in words.roles().unwrap_or_default() {
+            if role != tcl_registry::ArgRole::LoopVarList {
+                continue;
+            }
+            let Some(word) = words.original_argument_word(index) else {
+                continue;
+            };
+            let Some(fields) = tcl_syntax::word_rules::original_static_word_list_elements(word)
+            else {
+                continue;
+            };
+            for (ordinal, field) in fields.into_iter().enumerate() {
+                let Some(span) = field.source_span() else {
+                    continue;
+                };
+                let name = field.value();
+                let mut bytes = name.bytes();
+                if !bytes
+                    .next()
+                    .is_some_and(|c| c.is_ascii_alphabetic() || c == b'_')
+                    || !bytes.all(|c| c.is_ascii_alphanumeric() || c == b'_')
+                    || source.get(span.as_range()) != Some(name)
+                    || analysis
+                        .original_variable_frame_in_source(image, config, span.start())
+                        .as_ref()
+                        != Some(frame)
+                {
+                    continue;
+                }
+                receipts.push(ConditionalLoopListField {
+                    command: command.clone(),
+                    words: words.clone(),
+                    argument: index,
+                    ordinal,
+                    field,
+                    frame: frame.clone(),
+                });
+            }
+        }
+    }
+    receipts
+}
+
+fn vendor_reference_candidates(
+    analysis: &AnalysisResult,
+    position: (&SourceImage, LexerConfig),
+    cursor: u32,
+    excluded: Option<Span>,
+) -> Vec<CompletionItem> {
+    let (image, config) = position;
+    let home = analysis.original_vendor_variable_body_in_source(image, config, cursor);
+    let mut candidates = Vec::new();
+    for advice in analysis.original_vendor_variable_advice() {
+        let visible = match (home, advice.home()) {
+            (Some(current), Some(owner)) => current == owner,
+            (None, None) => advice.is_source_root(),
+            _ => false,
+        };
+        if !visible
+            || excluded.is_some_and(|span| {
+                advice.span().start() <= span.start() && span.end() <= advice.span().end()
+            })
+            || !advice
+                .input()
+                .original_occurrence()
+                .name_input()
+                .matches_source(image, config)
+        {
+            continue;
+        }
+        let Some(spelling) =
+            tcl_binding::signature_scan::vendor_variable::vendor_variable_source_reference(advice)
+        else {
+            continue;
+        };
+        if candidates
+            .iter()
+            .any(|item: &CompletionItem| item.insert_text == spelling)
+        {
+            continue;
+        }
+        candidates.push(CompletionItem {
+            label: spelling.clone(),
+            insert_text: spelling.clone(),
+            kind: CompletionKind::Variable,
+            detail: Some("variable — hosted source declaration candidate".to_owned()),
+            ..CompletionItem::default()
+        });
+    }
+    candidates
+}
+
+fn extend_symbol_reference_candidates(
+    analysis: &AnalysisResult,
+    position: (&str, LexerConfig),
+    scope: (
+        Option<&SignatureNamespaceScope>,
+        Option<&SourceOriginalVariableFrame>,
+    ),
+    braced: bool,
+    arrays: bool,
+    excluded: Option<Span>,
+    candidates: &mut Vec<CompletionItem>,
+) {
+    let (source, config) = position;
+    let (namespace, frame) = scope;
+    for occurrence in &analysis.original_variable_symbols {
+        // Cursor geometry cannot supply a new completion candidate from the
+        // partial lexical reference currently being completed.
+        if excluded.is_some_and(|span| {
+            occurrence.span().start() <= span.start() && span.end() <= occurrence.span().end()
+        }) {
+            continue;
+        }
+        if !tcl_ide_names::original_name_edit::original_input_matches_source(
+            source,
+            analysis,
+            occurrence.original_name_input(),
+            occurrence.span(),
+        ) {
+            continue;
+        }
+        let Some(root) = accessible_name(occurrence, namespace, frame) else {
+            continue;
+        };
+        let element = if arrays {
+            let Some(element) = element_name(occurrence) else {
+                continue;
+            };
+            Some(element)
+        } else {
+            None
+        };
+        let policy = occurrence.symbol().policy();
+        let Some(spelling) =
+            reference_spelling(root.as_bytes(), element.as_deref(), braced, config, policy)
+        else {
+            continue;
+        };
+        if candidates
+            .iter()
+            .any(|item: &CompletionItem| item.insert_text == spelling)
+        {
+            continue;
+        }
+        let label = spelling.clone();
+        candidates.push(CompletionItem {
+            label,
+            insert_text: spelling.clone(),
+            kind: CompletionKind::Variable,
+            detail: Some("variable — source declaration candidate".to_owned()),
+            ..CompletionItem::default()
+        });
+    }
+}
+
+fn extend_alias_reference_candidates(
+    analysis: &AnalysisResult,
+    position: (&str, &SourceImage, LexerConfig),
+    frame: Option<&SourceOriginalVariableFrame>,
+    braced: bool,
+    excluded: Option<Span>,
+    candidates: &mut Vec<CompletionItem>,
+) {
+    let (source, image, config) = position;
+    for advice in analysis
+        .original_variable_alias_advice_in_source(image, config)
+        .into_iter()
+        .flatten()
+    {
+        let input = advice.original_name_input();
+        if Some(advice.original_frame()) != frame
+            || excluded.is_some_and(|span| {
+                advice.span().start() <= span.start() && span.end() <= advice.span().end()
+            })
+            || !tcl_ide_names::original_name_edit::original_input_matches_source(
+                source,
+                analysis,
+                input,
+                advice.span(),
+            )
+        {
+            continue;
+        }
+        let Some(spelling) = reference_spelling(
+            advice.local_name().as_bytes(),
+            None,
+            braced,
+            config,
+            input.policy(),
+        ) else {
+            continue;
+        };
+        if candidates
+            .iter()
+            .any(|item: &CompletionItem| item.insert_text == spelling)
+        {
+            continue;
+        }
+        candidates.push(CompletionItem {
+            label: spelling.clone(),
+            insert_text: spelling,
+            kind: CompletionKind::Variable,
+            detail: Some("variable — source alias declaration candidate".to_owned()),
+            ..CompletionItem::default()
+        });
+    }
+}
+
+fn extend_write_reference_candidates(
+    analysis: &AnalysisResult,
+    position: (&str, LexerConfig),
+    scope: (
+        Option<&SignatureNamespaceScope>,
+        Option<&SourceOriginalVariableFrame>,
+    ),
+    braced: bool,
+    excluded: Option<Span>,
+    candidates: &mut Vec<CompletionItem>,
+) {
+    let (source, config) = position;
+    let (namespace, frame) = scope;
+    for advice in &analysis.original_variable_write_advice {
+        let visible = if let Some(owner) = advice.original_frame() {
+            Some(owner) == frame
+        } else {
+            frame.is_none() && namespace.is_some() && advice.original_namespace() == namespace
+        };
+        let input = advice.original_name_input();
+        if !visible
+            || excluded.is_some_and(|span| {
+                advice.span().start() <= span.start() && span.end() <= advice.span().end()
+            })
+            || !tcl_ide_names::original_name_edit::original_input_matches_source(
+                source,
+                analysis,
+                input,
+                advice.span(),
+            )
+            || analysis.original_variable_symbols.iter().any(|occurrence| {
+                occurrence.span() == advice.span() && occurrence.original_name_input() == input
+            })
+        {
+            continue;
+        }
+        let protocol = input.policy().recipe();
+        let Some(form) = advice.receiver_form().input_form(protocol, input.bytes()) else {
+            continue;
+        };
+        let root = match form {
+            tcl_syntax::naming::NativeVariableInputForm::Combined(bytes) => {
+                protocol.combined_variable_input(bytes)
+            }
+            tcl_syntax::naming::NativeVariableInputForm::Separate { root, element } => {
+                protocol.separate_variable_input(root, element)
+            }
+        };
+        let Some(spelling) =
+            reference_spelling(root.root().selected(), None, braced, config, input.policy())
+        else {
+            continue;
+        };
+        if candidates
+            .iter()
+            .any(|item: &CompletionItem| item.insert_text == spelling)
+        {
+            continue;
+        }
+        candidates.push(CompletionItem {
+            label: spelling.clone(),
+            insert_text: spelling.clone(),
+            kind: CompletionKind::Variable,
+            detail: Some("variable — conditional write-name candidate".to_owned()),
+            ..CompletionItem::default()
+        });
+    }
+}
+
+fn accessible_name(
+    occurrence: &SignatureSourceVariableOccurrence,
+    namespace: Option<&SignatureNamespaceScope>,
+    frame: Option<&SourceOriginalVariableFrame>,
+) -> Option<NameBytes> {
+    if let Some((owner, local)) = occurrence.original_local_alias() {
+        return (Some(owner) == frame).then(|| local.clone());
+    }
+    let symbol = occurrence.symbol();
+    let protocol = symbol.policy().recipe();
+    match symbol.slot() {
+        SignatureSourceVariableSlot::Local {
+            frame: owner,
+            simple,
+        } => (Some(owner) == frame).then(|| simple.clone()),
+        SignatureSourceVariableSlot::C {
+            namespace: home,
+            simple,
+        } => {
+            let current = namespace?.context()?;
+            // A `namespace eval` activation (or the global frame) has no
+            // local table: an unqualified name there is a namespace variable.
+            let namespace_level = frame.is_none_or(|frame| {
+                matches!(
+                    frame.frame(),
+                    VariableExecutionFrame::Global
+                        | VariableExecutionFrame::Namespace(_)
+                        | VariableExecutionFrame::NamespaceActivation { .. }
+                )
+            });
+            // A root name is offered rooted from a namespace frame. Tcl 8.x
+            // would also resolve the bare spelling through the global
+            // fallback (tclsh 8.6.18: `set flag 1; namespace eval foo {set flag}`
+            // answers 1; 9.0 raises `can't read "flag"`), but the rooted
+            // spelling is valid in every release.
+            let here = namespace == Some(&SignatureNamespaceScope::C(home.clone()));
+            let bare = namespace_level && here;
+            let input = if bare {
+                simple.as_bytes().to_vec()
+            } else {
+                tcl_syntax::naming::qualify_bytes(
+                    &tcl_syntax::naming::native_namespace_full_name_bytes(home),
+                    simple.as_bytes(),
+                )
+            };
+            let selected = protocol.variable_root_geometry(current, &input);
+            let same = match selected {
+                NativeVariableRootGeometry::CNamespace {
+                    namespace,
+                    simple: root,
+                } => namespace == *home && root == *simple,
+                NativeVariableRootGeometry::Local(root) => bare && root == *simple,
+                NativeVariableRootGeometry::JimAbsolute(_) => false,
+            };
+            same.then(|| input.into())
+        }
+        SignatureSourceVariableSlot::Jim(key) => {
+            let current = namespace?.context()?;
+            let input = tcl_syntax::naming::root_unrooted_key_bytes(key.as_bytes());
+            matches!(protocol.variable_root_geometry(current, &input),
+                NativeVariableRootGeometry::JimAbsolute(ref selected) if selected == key)
+            .then(|| input.into())
+        }
+    }
+}
+
+fn element_name(occurrence: &SignatureSourceVariableOccurrence) -> Option<Vec<u8>> {
+    match occurrence.receiver() {
+        OriginalVariableSymbolReceiver::Operand(
+            tcl_registry::resolved_invocation::VariableReceiverOperandForm::Combined,
+        ) => occurrence
+            .original_name_input()
+            .policy()
+            .recipe()
+            .combined_variable_input(occurrence.original_name_input().bytes())
+            .element()
+            .map(|element| element.selected().to_vec()),
+        OriginalVariableSymbolReceiver::LexicalRoot => {
+            let tcl_binding::signature_scan::scope::SignatureSourceNameInput::OriginalVariableRoot(
+                root,
+            ) = occurrence.original_name_input()
+            else {
+                return None;
+            };
+            if root.is_separate_array_root() {
+                root.static_index_input()
+                    .map(|index| index.bytes().to_vec())
+            } else {
+                root.policy()
+                    .recipe()
+                    .combined_variable_input(root.bytes())
+                    .element()
+                    .map(|element| element.selected().to_vec())
+            }
+        }
+        _ => None,
+    }
+}
+
+fn reference_spelling(
+    root: &[u8],
+    element: Option<&[u8]>,
+    braced: bool,
+    config: LexerConfig,
+    policy: NamePolicyProtocol,
+) -> Option<String> {
+    let name = tcl_syntax::backslash::native_literal_source_text(
+        root,
+        tcl_lexer::SourceChannel::Document,
+        policy.string_protocol(),
+    )?;
+    let mut proposals = Vec::new();
+    if let Some(element) = element {
+        if let Some(text) = tcl_syntax::backslash::native_literal_source_text(
+            element,
+            tcl_lexer::SourceChannel::Document,
+            policy.string_protocol(),
+        ) {
+            proposals.push(format!("${{{name}({text})}}"));
+        }
+        if !braced {
+            let word = tcl_syntax::backslash::native_literal_source_word(
+                element,
+                tcl_lexer::SourceChannel::Document,
+                config,
+                policy.string_protocol(),
+            )?;
+            proposals.insert(
+                0,
+                format!("${name}({})", word.get(1..word.len().checked_sub(1)?)?),
+            );
+        }
+    } else {
+        if !braced {
+            proposals.push(format!("${name}"));
+        }
+        proposals.push(format!("${{{name}}}"));
+    }
+    proposals
+        .into_iter()
+        .find(|proposal| reference_matches(proposal, root, element, config, policy))
+}
+
+fn reference_matches(
+    proposal: &str,
+    wanted: &[u8],
+    element: Option<&[u8]>,
+    config: LexerConfig,
+    policy: NamePolicyProtocol,
+) -> bool {
+    let image = SourceImage::document(proposal);
+    let Some(end) = u32::try_from(image.len()).ok() else {
+        return false;
+    };
+    let span = Span::new(0, end);
+    let Ok(arena) = tcl_lexer::ExecutablePartArena::decompose(
+        image.clone(),
+        span,
+        tcl_lexer::SubstFlags::default(),
+        config,
+    ) else {
+        return false;
+    };
+    let [part] = arena.list(arena.root()) else {
+        return false;
+    };
+    if part.span != span {
+        return false;
+    }
+    let Some(root) = SignatureSourceVariableRoot::from_original_executable(
+        &arena,
+        &image,
+        config,
+        part.span,
+        tcl_syntax::word_rules::WordValueRules::from_config(&config),
+        policy,
+    ) else {
+        return false;
+    };
+    if !root.is_separate_array_root() {
+        let selected = policy.recipe().combined_variable_input(root.bytes());
+        return selected.root().selected() == wanted
+            && selected
+                .element()
+                .map(tcl_syntax::naming::NativeNameProjection::selected)
+                == element;
+    }
+    if root.bytes() != wanted {
+        return false;
+    }
+    let Some(element) = element else {
+        return false;
+    };
+    // This receiver is an executable substitution. Its retained index list
+    // supplies the static value; compiler variable-operand shape is a separate
+    // purpose and cannot decide whether this source reference roundtrips.
+    root.static_index_input()
+        .is_some_and(|input| input.bytes() == element)
+}

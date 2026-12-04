@@ -398,7 +398,7 @@ through the `catch` fallback.
 | `alias_target_path` (backing `interp target`) | `runtime/rust/src/interp.rs` |
 | `Command::ChildInterp` / `Command::ParentAlias` | `runtime/rust/src/interp.rs` |
 | Per-interp namespace arena (`Namespaces`) | `runtime/rust/src/namespace.rs` |
-| Compiler-side command-binding proof (`scan_module_command_mutations`, `trusts`, `trusts_proc_binding`) | `rust/tcl-compiler/src/command_binding.rs` |
+| Compiler-side command-binding proof (`scan_module_command_mutations`, `trusts`, `trusts_proc_binding`) | `rust/tcl-binding/src/command_binding.rs` |
 
 ## 13. The two engines
 

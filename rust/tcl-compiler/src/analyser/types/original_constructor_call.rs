@@ -19,7 +19,7 @@
 //! Constructor signature advice from a genuine original class factory call.
 
 use super::AnalysisResult;
-use crate::command_binding::{OriginalSourceConstructorCall, OriginalSourceConstructorShape};
+use tcl_binding::command_binding::{OriginalSourceConstructorCall, OriginalSourceConstructorShape};
 use tcl_lexer::{SourceImage, Span};
 use tcl_model::class_members::MemberSide;
 
@@ -72,9 +72,10 @@ impl OriginalConstructorArityCall {
         offset: u32,
         enforce_order: bool,
     ) -> Option<Self> {
-        let original = crate::registry_invocation::source_structure::source_constructor_call_at(
-            source, analysis, offset,
-        )?;
+        let original =
+            tcl_binding::registry_invocation::source_structure::source_constructor_call_at(
+                source, analysis, offset,
+            )?;
         Some(Self {
             original,
             enforce_order,
@@ -97,7 +98,7 @@ impl OriginalConstructorArityCall {
         let arguments = self.original.arguments();
         let words = arguments
             .iter()
-            .map(crate::registry_invocation::EffectiveInvocationWord::as_registry_word)
+            .map(tcl_binding::registry_invocation::EffectiveInvocationWord::as_registry_word)
             .collect::<Vec<_>>();
         tcl_registry::resolved_invocation::count_invocation_argv(
             tcl_registry::InvocationArguments::structured(&words),
@@ -139,7 +140,7 @@ impl OriginalConstructorArityCall {
         let shape = self.original.constructor_shape(analysis)?;
         let prefix = usize::from(matches!(shape, OriginalSourceConstructorShape::Method(_)));
         let extra = u16::try_from(shape.constructor_args_from().checked_sub(prefix)?).ok()?;
-        let order = crate::command_binding::class_metadata::original_instance_metadata_order(
+        let order = tcl_binding::command_binding::class_metadata::original_instance_metadata_order(
             analysis, class,
         )?;
         for provider in order {
@@ -161,7 +162,7 @@ impl OriginalConstructorArityCall {
             // Inherited signatures retain their own genuine factory grammar,
             // naming policy and formal dialect; the child cannot issue them.
             let provider_declaration =
-                crate::command_binding::OriginalSourceClassDeclaration::from_class(
+                tcl_binding::command_binding::OriginalSourceClassDeclaration::from_class(
                     source, analysis, provider,
                 )?;
             let provider_grammar = provider_declaration.grammar(&context)?;
@@ -184,7 +185,7 @@ impl OriginalConstructorArityCall {
                 tcl_registry::definer::SourceFormalValidationApplicability::SkippedRemovedLifecycle => continue,
                 tcl_registry::definer::SourceFormalValidationApplicability::Required => {}
             }
-            let arity = super::original_member_context::parameter_arity(
+            let arity = tcl_binding::declarations::parameter_arity(
                 selected.parameters_word()?,
                 policy,
                 dialect,
@@ -195,7 +196,7 @@ impl OriginalConstructorArityCall {
     }
 }
 fn bumped(arity: tcl_registry::Arity, extra: u16) -> Option<tcl_registry::Arity> {
-    crate::signature_scan::arity::arity_from_count_shape(
+    tcl_binding::signature_scan::arity::arity_from_count_shape(
         tcl_syntax::formal_params::FormalArgumentCountShape {
             minimum: usize::from(arity.min).checked_add(usize::from(extra))?,
             maximum: if arity.is_unlimited() {

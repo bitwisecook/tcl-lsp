@@ -78,18 +78,18 @@ impl Backend {
     ///   / config-change) keep that bound *global*, not merely per-warm, and drop
     ///   the redundant re-walk.
     ///
-    /// Each open document warms under its own [`Self::resolved_db_config`] —
+    /// Each open document warms under its own [`crate::DbState::resolved_db_config`] —
     /// the config the diagnostics / hover / completion path would actually
     /// resolve for it — rather than a full `files × configs` cross product.
     /// Cross-file token indexes use each project's per-file configuration
     /// mapping on their light structure tier. This warm touches only open
     /// documents and shares each document's own deep query.
     pub(in super::super) fn spawn_workspace_warm(&self) {
-        let db = Arc::clone(&self.db);
-        let db_files = Arc::clone(&self.db_files);
-        let documents = Arc::clone(&self.documents);
-        let db_config = Arc::clone(&self.db_config);
-        let folder_db_configs = Arc::clone(&self.folder_db_configs);
+        let db = Arc::clone(&self.session.database.db);
+        let db_files = Arc::clone(&self.session.database.db_files);
+        let documents = Arc::clone(&self.session.documents);
+        let db_config = Arc::clone(&self.session.database.db_config);
+        let folder_db_configs = Arc::clone(&self.session.database.folder_db_configs);
         let task = crate::rt::spawn(Self::warm_open_documents(
             db,
             db_files,

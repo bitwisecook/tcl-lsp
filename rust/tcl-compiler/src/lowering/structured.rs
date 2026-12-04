@@ -22,8 +22,8 @@
 //! structured IR statement (`If`, `For`, `While`, `Foreach`, `Catch`,
 //! `Try`, `Switch`, `dict` subcommands).
 
-use crate::command_binding::ExecutedScriptWords;
 use std::borrow::Cow;
+use tcl_binding::command_binding::ExecutedScriptWords;
 
 use tcl_lexer::{Span, Token, TokenType};
 
@@ -31,16 +31,16 @@ use tcl_registry::arg_role::ArgRole;
 use tcl_registry::spec::CaseListSpec;
 use tcl_registry::{ClauseAbstention, ClausePlan, ClauseRowId, ClauseShapeError, ClauseTiming};
 
-use crate::command_binding::ir::{
+use crate::expr_parser::parse_expr_for_profile_with_lexer_config;
+use tcl_binding::command_binding::ir::{
     ForeachIterator, HandlerMatch, IfClause, Script, Statement, SwitchArm, SwitchMode, TryHandler,
 };
-use crate::expr_parser::parse_expr_for_profile_with_lexer_config;
-use crate::lowering_hooks::word_content_base;
+use tcl_binding::word_subst::word_content_base;
 use tcl_source::segment::SegmentedCommand;
 use tcl_syntax::expr::ExprNode;
 
 use super::Lowerer;
-use crate::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_syntax::word_rules::WordValueRules;
 
 /// A single pattern/body pair collected by
@@ -408,7 +408,7 @@ impl Lowerer<'_> {
         let invocation = self.logical_structured_invocation(&tokens)?;
         let realm = tokens
             .source_binding()
-            .and_then(crate::command_binding::SourceInvocationBinding::invocation_realm)
+            .and_then(tcl_binding::command_binding::SourceInvocationBinding::invocation_realm)
             .unwrap_or(self.invocation_realm);
         invocation.with_lowering_source_schema(self.registry, context, realm, |selected| {
             selected.clause_walk()
@@ -680,7 +680,7 @@ impl Lowerer<'_> {
         for i in (0..body_idx).step_by(2) {
             // A varList that is not a well-formed Tcl list binds nothing we can
             // name; the runtime `foreach` raises Tcl's own error.
-            let Some(var_names) = crate::registry_invocation::original_name_role_values(
+            let Some(var_names) = tcl_binding::registry_invocation::original_name_role_values(
                 self.registry,
                 &cmd_tokens,
                 i,
@@ -769,7 +769,7 @@ impl Lowerer<'_> {
         // The selected scalar receiver owns one name; the iteration source
         // remains a filename and supplies no list-iteration execution contract.
         let cmd_tokens = self.cmd_tokens(seg);
-        let Some(vars) = crate::registry_invocation::original_name_role_values(
+        let Some(vars) = tcl_binding::registry_invocation::original_name_role_values(
             self.registry,
             &cmd_tokens,
             0,
@@ -1070,7 +1070,7 @@ impl Lowerer<'_> {
             return Err("try with dynamic handler body");
         }
         let body = if fallthrough {
-            crate::command_binding::ir::Script::new()
+            tcl_binding::command_binding::ir::Script::new()
         } else {
             self.lower_body_from_tok(&args[body_idx], handler_tok, namespace)
         };
@@ -1102,7 +1102,7 @@ impl Lowerer<'_> {
         let invocation = self.logical_structured_invocation(&tokens)?;
         let realm = tokens
             .source_binding()
-            .and_then(crate::command_binding::SourceInvocationBinding::invocation_realm)
+            .and_then(tcl_binding::command_binding::SourceInvocationBinding::invocation_realm)
             .unwrap_or(self.invocation_realm);
         invocation.with_lowering_source_schema(self.registry, context, realm, |selected| {
             Some((
@@ -1124,7 +1124,7 @@ impl Lowerer<'_> {
         namespace: &str,
     ) -> (
         Vec<SwitchArm>,
-        Option<crate::command_binding::ir::Script>,
+        Option<tcl_binding::command_binding::ir::Script>,
         Option<Span>,
     ) {
         let mut arms = Vec::new();
@@ -1192,8 +1192,8 @@ impl Lowerer<'_> {
         let origin = bindings.source_origin()?.clone();
         let tokens = self.cmd_tokens(seg);
         let word = tokens.words().get(argument + 1)?;
-        let crate::registry_invocation::EffectiveInvocationWord::Literal(value) =
-            crate::registry_invocation::effective_invocation_word(
+        let tcl_binding::registry_invocation::EffectiveInvocationWord::Literal(value) =
+            tcl_binding::registry_invocation::effective_invocation_word(
                 word,
                 self.config.escapes,
                 WordValueRules::from_config(&self.config),
@@ -1401,7 +1401,7 @@ impl Lowerer<'_> {
         let invocation = if self.target.is_bytecode() {
             self.resolved_metadata_invocation(&tokens)?
         } else {
-            crate::registry_invocation::original_structured_invocation_with_metadata_context(
+            tcl_binding::registry_invocation::original_structured_invocation_with_metadata_context(
                 self.registry,
                 context,
                 &tokens,
@@ -1425,7 +1425,7 @@ impl Lowerer<'_> {
             .to_owned();
         let safe_on_uninit = tokens
             .source_binding()
-            .and_then(crate::command_binding::SourceInvocationBinding::invocation_realm)
+            .and_then(tcl_binding::command_binding::SourceInvocationBinding::invocation_realm)
             .and_then(|realm| {
                 invocation.with_metadata_schema(self.registry, context, realm, |schema| {
                     let query = context.context().authoring_query();
@@ -1448,7 +1448,7 @@ impl Lowerer<'_> {
         match sub.as_str() {
             // registry-axis-ok: subcommands — dict's iterating and scoping subcommands; until the resolved invocation's selected subcommand is read
             "for" | "map" if sub_args.len() >= 3 => {
-                let Some(var_names) = crate::registry_invocation::original_name_role_values(
+                let Some(var_names) = tcl_binding::registry_invocation::original_name_role_values(
                     self.registry,
                     &self.cmd_tokens(seg),
                     1,
@@ -1560,7 +1560,7 @@ impl Lowerer<'_> {
         &self,
         tok: &tcl_lexer::Token,
     ) -> Option<(
-        std::sync::Arc<crate::registry_invocation::OriginalAuthoredSourceBodyScope>,
+        std::sync::Arc<tcl_binding::registry_invocation::OriginalAuthoredSourceBodyScope>,
         tcl_lexer::NativeWord,
     )> {
         if let Some(scope) = self.authored_source_scope.clone() {
@@ -1573,12 +1573,12 @@ impl Lowerer<'_> {
             })
         } else if self.allows_standalone_registry_metadata() {
             self.structured_source_parent.as_deref().and_then(|parent| {
-                let grammar = crate::registry_invocation::original_authored_source_structure(parent, self.registry)?
+                let grammar = tcl_binding::registry_invocation::original_authored_source_structure(parent, self.registry)?
                     .into_closed_source_grammar()?;
                 let body = (0..parent.words().len().checked_sub(1)?)
                     .filter_map(|argument| grammar.original_body_word(argument))
                     .find(|word| word.span().start() == tok.span.start())?;
-                Some((crate::registry_invocation::OriginalAuthoredSourceBodyScope::capture_plain_root(parent, body, &self.module)?, body.clone()))
+                Some((tcl_binding::registry_invocation::OriginalAuthoredSourceBodyScope::capture_plain_root(parent, body, &self.module)?, body.clone()))
             })
         } else {
             None
@@ -1598,7 +1598,8 @@ impl Lowerer<'_> {
         };
         let authored_child = self.authored_child_for_token(tok);
         if let Some((child, body)) = authored_child {
-            let Some(span) = crate::registry_invocation::original_written_script_body_span(&body)
+            let Some(span) =
+                tcl_binding::registry_invocation::original_written_script_body_span(&body)
             else {
                 return super::over_depth_script(tok.span.start(), text.len());
             };
@@ -1672,7 +1673,7 @@ impl Lowerer<'_> {
         let Some(command) = commands.first() else {
             return Script::new();
         };
-        let tokens = crate::command_binding::ir::CommandTokens::from_segmented(
+        let tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
             &tcl_lexer::SourceMap::from_bytes_with_channel(
                 self.source.as_bytes(),
                 self.current_source_channel(),
@@ -1683,8 +1684,8 @@ impl Lowerer<'_> {
         let Some(word) = tokens.words().first() else {
             return Script::new();
         };
-        let crate::registry_invocation::EffectiveInvocationWord::Literal(value) =
-            crate::registry_invocation::effective_invocation_word(
+        let tcl_binding::registry_invocation::EffectiveInvocationWord::Literal(value) =
+            tcl_binding::registry_invocation::effective_invocation_word(
                 word,
                 self.config.escapes,
                 WordValueRules::from_config(&self.config),

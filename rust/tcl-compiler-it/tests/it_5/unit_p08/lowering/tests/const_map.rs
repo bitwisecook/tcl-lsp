@@ -21,7 +21,7 @@
 //! Literal bodies held in locals: propagation into `eval` and `uplevel`, retention and invalidation.
 
 use super::*;
-use tcl_compiler::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 
 #[test]
 fn const_prop_uplevel_resolves_set_var_body() {

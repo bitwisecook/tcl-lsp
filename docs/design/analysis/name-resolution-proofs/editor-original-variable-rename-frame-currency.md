@@ -32,13 +32,13 @@ No native provider run establishes this Rust source-edit invariant. Native name/
 
 ## Consumer bindings
 
-- [rust/tcl-lsp-core/src/variable_symbol/rename.rs](../../../../rust/tcl-lsp-core/src/variable_symbol/rename.rs), `original_variable_rename_edits`: Requires complete source/grammar, typed root/frame/coverage/collision facts and independently editable original geometry before issuing all source replacements.
-- [rust/tcl-compiler/src/signature_scan/variable_symbol.rs](../../../../rust/tcl-compiler/src/signature_scan/variable_symbol.rs), `renamed_input`: Retains each original receiver purpose and root/index geometry when deriving proposed native input bytes.
+- [rust/tcl-ide-edit/src/variable_rename.rs](../../../../rust/tcl-ide-edit/src/variable_rename.rs), `original_variable_rename_edits`: Requires complete source/grammar, typed root/frame/coverage/collision facts and independently editable original geometry before issuing all source replacements.
+- [rust/tcl-binding/src/signature_scan/variable_symbol.rs](../../../../rust/tcl-binding/src/signature_scan/variable_symbol.rs), `renamed_input`: Retains each original receiver purpose and root/index geometry when deriving proposed native input bytes.
 - [rust/tcl-compiler/src/analyser/types.rs](../../../../rust/tcl-compiler/src/analyser/types.rs), `original_variable_rename_is_complete`: Withdraws editing when original target/alias/read coverage for the selected source symbol is incomplete.
-- [rust/tcl-lsp-core/src/original_name_edit.rs](../../../../rust/tcl-lsp-core/src/original_name_edit.rs), `original_variable_root_name_edit`: Checks original written lexical delimiters and root extent before issuing one immutable source edit.
-- [rust/tcl-lsp-core/src/original_name_edit.rs](../../../../rust/tcl-lsp-core/src/original_name_edit.rs), `original_name_input_edits`: Retains genuine original list-container geometry and refuses overlapping or unrelated-child edits.
-- [rust/tcl-lsp-core/src/original_name_edit.rs](../../../../rust/tcl-lsp-core/src/original_name_edit.rs), `original_input_matches_source`: Checks original input/source-span correspondence under the consumer complete source and grammar; shared by namespace and variable editors.
-- The edit contract requires complete current source/grammar and the selected typed frame symbol before planning geometry. The regression applies edits to p only while q retains local, then requires changed-source and occupied changed-name cases to refuse. The frame correspondence is source ownership, not an entered runtime frame or current cell. [`original_variable_rename_uses_authentic_local_frame_and_refuses_stale_or_colliding_sources`](../../../../rust/tcl-lsp-core-it/tests/core_units/variable_symbol/rename_tests.rs#L111)
+- [rust/tcl-ide-names/src/original_name_edit.rs](../../../../rust/tcl-ide-names/src/original_name_edit.rs), `original_variable_root_name_edit`: Checks original written lexical delimiters and root extent before issuing one immutable source edit.
+- [rust/tcl-ide-names/src/original_name_edit.rs](../../../../rust/tcl-ide-names/src/original_name_edit.rs), `original_name_input_edits`: Retains genuine original list-container geometry and refuses overlapping or unrelated-child edits.
+- [rust/tcl-ide-names/src/original_name_edit.rs](../../../../rust/tcl-ide-names/src/original_name_edit.rs), `original_input_matches_source`: Checks original input/source-span correspondence under the consumer complete source and grammar; shared by namespace and variable editors.
+- The edit contract requires complete current source/grammar and the selected typed frame symbol before planning geometry. The regression applies edits to p only while q retains local, then requires changed-source and occupied changed-name cases to refuse. The frame correspondence is source ownership, not an entered runtime frame or current cell. [`original_variable_rename_uses_authentic_local_frame_and_refuses_stale_or_colliding_sources`](../../../../rust/tcl-lsp-it/tests/core_units/variable_symbol/rename_tests.rs#L111)
 
 - [rust/tcl-cli/src/commands/minimize.rs](../../../../rust/tcl-cli/src/commands/minimize.rs), `collect_rename_edits`: Consume AnalysisResult original_variable_symbols and shared Core original_variable_rename_edits under complete current input/image/configuration; convert checked whole component plans to original offsets and reject partial overlapping-container edits.
 - [rust/tcl-cli/src/commands/minimize.rs](../../../../rust/tcl-cli/src/commands/minimize.rs), `commands::minimize::tests::minimise_variable_roles_follow_selected_renames_and_aliases` (linked): Genuine moved setters and source aliases determine original written variable roles; captured receiver names retain their separate containers and cannot be rewritten through a written value operand.
@@ -48,4 +48,4 @@ These source/API bindings carry no executed assertion or Native provider result.
 
 ## Evidence
 
-- [rust/tcl-lsp-core/src/variable_symbol/rename.rs](../../../../rust/tcl-lsp-core/src/variable_symbol/rename.rs)
+- [rust/tcl-ide-edit/src/variable_rename.rs](../../../../rust/tcl-ide-edit/src/variable_rename.rs)

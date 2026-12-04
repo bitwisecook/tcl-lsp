@@ -28,13 +28,13 @@ This readonly editor integration is a Rust implementation invariant; no native p
 
 ## Consumer bindings
 
-- [rust/tcl-lsp-core/src/variable_symbol.rs](../../../../rust/tcl-lsp-core/src/variable_symbol.rs), `select`: Selects only authentic current-source occurrences and makes retained unknowns terminal.
-- [rust/tcl-lsp-core/src/variable_symbol.rs](../../../../rust/tcl-lsp-core/src/variable_symbol.rs), `occurrences`: Compares actual typed variable symbols independently of optional reporting keys.
-- [rust/tcl-lsp-core/src/variable_symbol.rs](../../../../rust/tcl-lsp-core/src/variable_symbol.rs), `declaration_spans`: Projects exact declaration-name source extents.
-- [rust/tcl-lsp-core/src/variable_symbol.rs](../../../../rust/tcl-lsp-core/src/variable_symbol.rs), `reference_spans`: Projects source occurrence extents with explicit declaration inclusion.
-- [rust/tcl-lsp-core/src/variable_symbol.rs](../../../../rust/tcl-lsp-core/src/variable_symbol.rs), `hover_text`: Renders the original name through retained policy/grammar and readonly source counts, without value/type inference.
-- `original_variable_editor_selection_uses_bytes_and_complete_source_currency` (linked): The public variable selector distinguishes opaque siblings, checks declaration, reference and hover counts, and refuses stale source. The reporting-map erasure check has no public counterpart. [rust/tcl-lsp-core-it/tests/core_units/variable_symbol.rs](../../../../rust/tcl-lsp-core-it/tests/core_units/variable_symbol.rs)
+- [rust/tcl-ide-names/src/variable_symbol.rs](../../../../rust/tcl-ide-names/src/variable_symbol.rs), `select`: Selects only authentic current-source occurrences and makes retained unknowns terminal.
+- [rust/tcl-ide-names/src/variable_symbol.rs](../../../../rust/tcl-ide-names/src/variable_symbol.rs), `occurrences`: Compares actual typed variable symbols independently of optional reporting keys.
+- [rust/tcl-ide-names/src/variable_symbol.rs](../../../../rust/tcl-ide-names/src/variable_symbol.rs), `declaration_spans`: Projects exact declaration-name source extents.
+- [rust/tcl-ide-names/src/variable_symbol.rs](../../../../rust/tcl-ide-names/src/variable_symbol.rs), `reference_spans`: Projects source occurrence extents with explicit declaration inclusion.
+- [rust/tcl-ide-names/src/variable_symbol.rs](../../../../rust/tcl-ide-names/src/variable_symbol.rs), `hover_text`: Renders the original name through retained policy/grammar and readonly source counts, without value/type inference.
+- `original_variable_editor_selection_uses_bytes_and_complete_source_currency` (linked): The public variable selector distinguishes opaque siblings, checks declaration, reference and hover counts, and refuses stale source. The reporting-map erasure check has no public counterpart. [rust/tcl-lsp-it/tests/core_units/variable_symbol.rs](../../../../rust/tcl-lsp-it/tests/core_units/variable_symbol.rs)
 
 ## Evidence
 
-- [rust/tcl-lsp-core/src/variable_symbol.rs](../../../../rust/tcl-lsp-core/src/variable_symbol.rs)
+- [rust/tcl-ide-names/src/variable_symbol.rs](../../../../rust/tcl-ide-names/src/variable_symbol.rs)

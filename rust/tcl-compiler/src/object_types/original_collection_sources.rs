@@ -18,14 +18,18 @@
 
 //! Original source collection associations, independently of inferred labels.
 
-use crate::command_binding::BodyReport;
-use crate::command_binding::ir_facts::ModuleBinding;
 use crate::compilation_unit::CompilationUnit;
-use crate::registry_invocation::source_structure::{self, OriginalRegistryWords};
-use crate::signature_scan::variable_symbol::{
+use tcl_binding::command_binding::BodyReport;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::registry_invocation::source_structure::{self, OriginalRegistryWords};
+use tcl_binding::registry_invocation::source_structure::{
+    OriginalCollectionElementSource, OriginalCollectionReceiverPath,
+    OriginalObjectCollectionSourceCandidates,
+};
+use tcl_binding::signature_scan::variable_symbol::{
     SignatureSourceVariableOccurrence, SignatureSourceVariableSymbol,
 };
-use tcl_lexer::{ExecutablePart, NativeScriptCommandWords, NativeWord, SourceImage};
+use tcl_lexer::{ExecutablePart, NativeWord, SourceImage};
 use tcl_model::class_members::MemberSide;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -33,89 +37,13 @@ enum CollectionSourcePlace {
     Variable(SignatureSourceVariableSymbol),
     DeclaredField {
         class: Box<
-            crate::signature_scan::original_name::SourceDeclarationMetadata<
-                crate::analyser::ClassDef,
+            tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
+                tcl_binding::declarations::ClassDef,
             >,
         >,
         side: MemberSide,
         declaration: NativeWord,
     },
-}
-
-/// One genuine insertion schema and its whole inserted constructor syntax.
-/// The association is conditional source evidence, never a stored element.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct OriginalCollectionElementSource {
-    writer: OriginalRegistryWords,
-    variable: SignatureSourceVariableOccurrence,
-    value: NativeWord,
-    construction: NativeScriptCommandWords,
-    effect: tcl_registry::VarElementsEffect,
-}
-impl OriginalCollectionElementSource {
-    /// Exact effect selected by the retained writer schema. A name-concatenating
-    /// contribution stays distinct from a whole-element write.
-    #[must_use]
-    pub const fn source_effect(&self) -> tcl_registry::VarElementsEffect {
-        self.effect
-    }
-    /// The retained original schema for this collection writer.
-    #[must_use]
-    pub const fn writer(&self) -> &OriginalRegistryWords {
-        &self.writer
-    }
-    /// The original container variable occurrence selected by the writer.
-    #[must_use]
-    pub const fn original_variable(&self) -> &SignatureSourceVariableOccurrence {
-        &self.variable
-    }
-    /// The original written value operand supplied by the collection writer.
-    #[must_use]
-    pub const fn original_value(&self) -> &NativeWord {
-        &self.value
-    }
-    /// The complete original constructor invocation supplying the element.
-    #[must_use]
-    pub const fn construction(&self) -> &NativeScriptCommandWords {
-        &self.construction
-    }
-}
-
-/// Actual extraction schema, original container occurrence and represented
-/// insertion sources. Unrepresented contents and execution remain unknown.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct OriginalObjectCollectionSourceCandidates {
-    extraction: OriginalRegistryWords,
-    variable: SignatureSourceVariableOccurrence,
-    elements: Vec<OriginalCollectionElementSource>,
-    path: OriginalCollectionReceiverPath,
-}
-impl OriginalObjectCollectionSourceCandidates {
-    /// The retained original extraction schema and complete invocation.
-    #[must_use]
-    pub const fn extraction(&self) -> &OriginalRegistryWords {
-        &self.extraction
-    }
-    /// The original container variable occurrence selected by extraction.
-    #[must_use]
-    pub const fn original_variable(&self) -> &SignatureSourceVariableOccurrence {
-        &self.variable
-    }
-    /// Represented insertion sources, without claiming complete contents.
-    #[must_use]
-    pub fn elements(&self) -> &[OriginalCollectionElementSource] {
-        &self.elements
-    }
-    /// The original receiver association selected for this extraction.
-    #[must_use]
-    pub const fn receiver_path(&self) -> &OriginalCollectionReceiverPath {
-        &self.path
-    }
-    /// This source union never closes contents versions or unknown producers.
-    #[must_use]
-    pub const fn has_unknown_residual(&self) -> bool {
-        true
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -133,7 +61,7 @@ struct CollectionWrite {
 struct CollectionHandle {
     place: CollectionSourcePlace,
     extraction: u32,
-    setter: crate::registry_invocation::OriginalSourceHandleConstruction,
+    setter: tcl_binding::registry_invocation::OriginalSourceHandleConstruction,
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct CollectionLoop {
@@ -141,27 +69,8 @@ struct CollectionLoop {
     target: SignatureSourceVariableOccurrence,
     field: tcl_syntax::word_rules::OriginalSourceListElement,
     words: OriginalRegistryWords,
-    body: crate::registry_invocation::OriginalSourceScriptBody,
+    body: tcl_binding::registry_invocation::OriginalSourceScriptBody,
     variable: SignatureSourceVariableOccurrence,
-}
-
-/// Exact setter/loop association used by an element receiver. These retain
-/// source syntax without claiming an executed assignment or loop iteration.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum OriginalCollectionReceiverPath {
-    /// A direct original collection-element receiver expression.
-    ElementRead,
-    /// A receiver retained through its selected original handle assignment.
-    HandleAssignment(crate::registry_invocation::OriginalSourceHandleConstruction),
-    /// A receiver associated with an original loop source, without an entered iteration.
-    LoopBinding {
-        /// Actual selected loop schema and original full invocation.
-        words: OriginalRegistryWords,
-        /// Honest list-field producer; no child word or Native name is issued.
-        field: tcl_syntax::word_rules::OriginalSourceListElement,
-        /// Actual selected body containing the receiver occurrence.
-        body: crate::registry_invocation::OriginalSourceScriptBody,
-    },
 }
 
 /// One immutable original CU's source collection associations. Capture runs
@@ -169,7 +78,7 @@ pub enum OriginalCollectionReceiverPath {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OriginalObjectCollectionSources {
     input: tcl_model::input::ResolvedAnalysisInput,
-    realm: std::sync::Arc<crate::realm::CommandBindingRealm>,
+    realm: std::sync::Arc<tcl_binding::realm::CommandBindingRealm>,
     image: SourceImage,
     writes: Vec<CollectionWrite>,
     handles: Vec<CollectionHandle>,
@@ -332,13 +241,13 @@ impl OriginalObjectCollectionSources {
                 };
                 self.writes.push(CollectionWrite {
                     place: place.clone(),
-                    element: OriginalCollectionElementSource {
-                        writer: words.clone(),
-                        variable: variable.clone(),
-                        value: value.clone(),
-                        construction: child.command().clone(),
+                    element: OriginalCollectionElementSource::new(
+                        words.clone(),
+                        variable.clone(),
+                        value.clone(),
+                        child.command().clone(),
                         effect,
-                    },
+                    ),
                 });
             }
         }
@@ -511,17 +420,16 @@ impl OriginalObjectCollectionSources {
         read: &CollectionRead,
         path: OriginalCollectionReceiverPath,
     ) -> OriginalObjectCollectionSourceCandidates {
-        OriginalObjectCollectionSourceCandidates {
-            extraction: read.extraction.clone(),
-            variable: read.variable.clone(),
-            elements: self
-                .writes
+        OriginalObjectCollectionSourceCandidates::new(
+            read.extraction.clone(),
+            read.variable.clone(),
+            self.writes
                 .iter()
                 .filter(|writer| writer.place == read.place)
                 .map(|writer| writer.element.clone())
                 .collect(),
             path,
-        }
+        )
     }
 
     /// Source constructor associations for one genuine whole receiver word.
@@ -575,31 +483,30 @@ impl OriginalObjectCollectionSources {
         if loops.iter().any(|other| other.place != binding.place) {
             return None;
         }
-        Some(OriginalObjectCollectionSourceCandidates {
-            extraction: binding.words.clone(),
-            variable: binding.variable.clone(),
-            elements: self
-                .writes
+        Some(OriginalObjectCollectionSourceCandidates::new(
+            binding.words.clone(),
+            binding.variable.clone(),
+            self.writes
                 .iter()
                 .filter(|writer| writer.place == binding.place)
                 .map(|writer| writer.element.clone())
                 .collect(),
-            path: OriginalCollectionReceiverPath::LoopBinding {
+            OriginalCollectionReceiverPath::LoopBinding {
                 words: binding.words.clone(),
                 field: binding.field.clone(),
                 body: binding.body.clone(),
             },
-        })
+        ))
     }
 }
 
 // A genuine source constructor does not establish an unchanged extractor or
 // writer. Keep unknown lookup/earlier mutation terminal on the actual schema.
 fn collection_lookup_is_available(words: &OriginalRegistryWords) -> bool {
-    use crate::command_binding::{
+    use source_structure::OriginalRegistrySource;
+    use tcl_binding::command_binding::{
         OriginalCatalogueSourceObligation as O, SourceCommandTransitionObligation as T,
     };
-    use source_structure::OriginalRegistrySource;
     match words.source() {
         OriginalRegistrySource::Selected | OriginalRegistrySource::Scoped(_) => true,
         OriginalRegistrySource::SourceTransitions(advice) => {
@@ -678,10 +585,10 @@ pub fn original_object_collection_sources_at(
 fn collection_class_is_lexical(
     analysis: &dyn BodyReport,
     input: &tcl_model::input::ResolvedAnalysisInput,
-    class: &crate::signature_scan::original_name::SourceDeclarationMetadata<
-        crate::analyser::ClassDef,
+    class: &tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
+        tcl_binding::declarations::ClassDef,
     >,
-    method: &crate::command_binding::ir::MethodDef,
+    method: &tcl_binding::command_binding::ir::MethodDef,
     side: MemberSide,
     method_span: tcl_lexer::Span,
     offset: u32,
@@ -689,8 +596,8 @@ fn collection_class_is_lexical(
     Some(
         if matches!(
             method.kind,
-            crate::command_binding::ir::MethodKind::Constructor
-                | crate::command_binding::ir::MethodKind::Destructor
+            tcl_binding::command_binding::ir::MethodKind::Constructor
+                | tcl_binding::command_binding::ir::MethodKind::Destructor
         ) {
             class
                 .metadata()
@@ -764,7 +671,7 @@ fn collection_place(
     occurrence: &SignatureSourceVariableOccurrence,
     offset: u32,
 ) -> Option<CollectionSourcePlace> {
-    use crate::signature_scan::variable_symbol::{
+    use tcl_binding::signature_scan::variable_symbol::{
         OriginalVariableSymbolReceiver, SignatureSourceVariableSlot,
     };
     let input = analysis.resolved_input()?;
@@ -793,7 +700,7 @@ fn collection_place(
     let Some(method) = unit.ir_module.methods.get(&id) else {
         return Some(CollectionSourcePlace::Variable(occurrence.symbol().clone()));
     };
-    let side = if method.kind == crate::command_binding::ir::MethodKind::ClassMethod {
+    let side = if method.kind == tcl_binding::command_binding::ir::MethodKind::ClassMethod {
         MemberSide::ClassObject
     } else {
         MemberSide::Instance
@@ -857,4 +764,37 @@ fn collection_place(
         }
     }
     Some(CollectionSourcePlace::Variable(occurrence.symbol().clone()))
+}
+
+impl source_structure::OriginalCollectionReceiverSources for OriginalObjectCollectionSources {
+    fn for_receiver(
+        &self,
+        source: &str,
+        analysis: &dyn BodyReport,
+        receiver: &NativeWord,
+        offset: u32,
+    ) -> Option<OriginalObjectCollectionSourceCandidates> {
+        Self::for_receiver(self, source, analysis, receiver, offset)
+    }
+}
+
+/// Source display with an independently retained original CU for collection
+/// insertion/extraction associations. Missing CU supplies no element hint.
+#[must_use]
+pub fn original_project_receiver_class_in_unit(
+    source: &str,
+    analysis: &dyn BodyReport,
+    segment: &tcl_source::segment::SegmentedCommand,
+    providers: &[source_structure::OriginalProjectClassCards],
+    unit: Option<&CompilationUnit>,
+) -> Option<source_structure::OriginalProjectReceiverClass> {
+    let sources =
+        unit.and_then(|unit| OriginalObjectCollectionSources::capture(source, analysis, unit));
+    source_structure::original_project_receiver_class_with_sources(
+        source,
+        analysis,
+        segment,
+        providers,
+        sources.as_ref(),
+    )
 }

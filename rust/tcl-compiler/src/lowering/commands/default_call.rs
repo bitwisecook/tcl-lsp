@@ -19,10 +19,10 @@
 //! The default lowering of a command to a call: argument roles, uninitialised-target safety and the reads hidden in a value word.
 
 use super::super::{Lowerer, source_body_syntax};
-use crate::command_binding::ir::{CommandTokens, Statement};
-use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::expr_parser::parse_expr_for_profile_with_lexer_config;
 use crate::lowering_hooks::extract_proved_expr_arg;
+use tcl_binding::command_binding::ir::{CommandTokens, Statement};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_dialect::model::surface_admits;
 use tcl_lexer::TokenType;
 use tcl_registry::ArgRole;
@@ -160,7 +160,7 @@ impl Lowerer<'_> {
     fn tokens_realm(&self, tokens: &CommandTokens) -> tcl_dialect::model::InvocationRealm {
         tokens
             .source_binding()
-            .and_then(crate::command_binding::SourceInvocationBinding::invocation_realm)
+            .and_then(tcl_binding::command_binding::SourceInvocationBinding::invocation_realm)
             .unwrap_or(self.invocation_realm)
     }
 
@@ -201,7 +201,7 @@ impl Lowerer<'_> {
 
         let context = self.invocation_metadata_context();
         let invocation = context.and_then(|context| {
-            crate::registry_invocation::resolved_tokens_invocation_with_metadata_context(
+            tcl_binding::registry_invocation::resolved_tokens_invocation_with_metadata_context(
                 self.registry,
                 Some(context),
                 &tokens,
@@ -327,12 +327,12 @@ fn body_barrier(
 }
 
 fn literal_words(
-    words: &[crate::registry_invocation::EffectiveInvocationWord],
+    words: &[tcl_binding::registry_invocation::EffectiveInvocationWord],
 ) -> Option<Vec<String>> {
     words
         .iter()
         .map(|word| match word {
-            crate::registry_invocation::EffectiveInvocationWord::Literal(value) => {
+            tcl_binding::registry_invocation::EffectiveInvocationWord::Literal(value) => {
                 Some(value.clone())
             }
             _ => None,

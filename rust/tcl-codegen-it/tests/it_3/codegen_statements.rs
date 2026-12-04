@@ -16,8 +16,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+use tcl_binding::command_binding::ir::Statement;
 use tcl_codegen::codegen::{CodegenCtx, Op, Operand};
-use tcl_compiler::command_binding::ir::Statement;
 
 use tcl_compiler::expr_ast::ExprNode;
 use tcl_lexer::Span;
@@ -94,8 +94,8 @@ fn empty_clause_call(marked: bool) -> Statement {
         reads_own_defs: false,
         safe_on_uninit: false,
         tokens: marked.then(|| {
-            tcl_compiler::command_binding::ir::CommandTokens::marker(
-                tcl_compiler::command_binding::ir::SyntheticMarker::EmptyClause,
+            tcl_binding::command_binding::ir::CommandTokens::marker(
+                tcl_binding::command_binding::ir::SyntheticMarker::EmptyClause,
             )
         }),
         foreach_groups: None,
@@ -108,7 +108,7 @@ fn folded_script_without_original_words_requires_a_provider() {
     let registry = CommandRegistry::build_default();
     let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     let body =
-        tcl_compiler::command_binding::ir::Script::from_statements(vec![Statement::AssignConst {
+        tcl_binding::command_binding::ir::Script::from_statements(vec![Statement::AssignConst {
             span: Span::new(0, 1),
             name: "x".to_owned(),
             name_braced: false,
@@ -142,7 +142,7 @@ fn folded_script_without_original_words_requires_a_provider() {
 fn opaque_native_statement_emits_original_literal_bytes_and_generic_dispatch() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let statement = tcl_compiler::command_binding::ir::native_call_for_test(b"opaque \xff");
+    let statement = tcl_binding::command_binding::ir::native_call_for_test(b"opaque \xff");
     let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     let mut generic = false;
     ctx.emit_stmt(&statement, &mut generic);
@@ -170,7 +170,7 @@ fn native_array_indices_emit_iteratively_from_the_full_original_arena() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let source = include_bytes!("../../../tcl-compiler/tests/data/native_deep_array_word.tcl");
-    let statement = tcl_compiler::command_binding::ir::native_call_for_test(source);
+    let statement = tcl_binding::command_binding::ir::native_call_for_test(source);
     let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     let mut generic = false;
     ctx.emit_stmt(&statement, &mut generic);
@@ -811,7 +811,7 @@ fn emit_assign_expr() {
 fn assign_expr_with_whole_unit_mutation_retains_the_runtime_binding() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mutations = tcl_compiler::command_binding::ModuleCommandMutations::distrust_all();
+    let mutations = tcl_binding::command_binding::ModuleCommandMutations::distrust_all();
     let mut ctx = CodegenCtx::new(true, &["x"], registry.facts());
     ctx.command_bindings = Some(&mutations);
     let stmt = Statement::AssignExpr {
@@ -849,7 +849,7 @@ fn assign_expr_with_whole_unit_mutation_retains_the_runtime_binding() {
 fn syntax_owned_assign_expr_ignores_command_mutation() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mutations = tcl_compiler::command_binding::ModuleCommandMutations::distrust_all();
+    let mutations = tcl_binding::command_binding::ModuleCommandMutations::distrust_all();
     let mut ctx = CodegenCtx::new(true, &["x"], registry.facts());
     ctx.command_bindings = Some(&mutations);
     let stmt = Statement::AssignExpr {

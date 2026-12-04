@@ -39,7 +39,7 @@ use super::option_injection::emit_option_injection;
 use super::pattern_operands::emit_regexp_pattern_warnings;
 use super::sink_emission::emit_sink_warnings;
 use super::source_reads::SourceWarningMetadata;
-use crate::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::facts::FactView;
 
 /// Classify every command substitution in the statement's written argument
@@ -65,7 +65,7 @@ fn emit_original_argument_substitution_warnings<
     let Some(metadata) = context.source.metadata else {
         return;
     };
-    let Some(children) = crate::word_subst::checked_original_argument_lifted_calls(
+    let Some(children) = tcl_binding::word_subst::checked_original_argument_lifted_calls(
         parent,
         context.registry,
         metadata,
@@ -339,7 +339,7 @@ fn emit_sink_candidates<S: std::hash::BuildHasher, H: std::hash::BuildHasher>(
 
 type RetainedSinkCandidate = (
     String,
-    crate::registry_invocation::EffectiveCommandWords,
+    tcl_binding::registry_invocation::EffectiveCommandWords,
     Option<SourceWarningMetadata>,
 );
 
@@ -369,7 +369,7 @@ fn ordinary_retained_sink_candidates<H: std::hash::BuildHasher>(
 ) -> (Vec<RetainedSinkCandidate>, bool) {
     let mut candidates = Vec::new();
     if let Some(invocation) =
-        crate::registry_invocation::resolved_tokens_invocation_with_metadata_context(
+        tcl_binding::registry_invocation::resolved_tokens_invocation_with_metadata_context(
             context.registry,
             context.source.metadata,
             tokens,
@@ -381,7 +381,7 @@ fn ordinary_retained_sink_candidates<H: std::hash::BuildHasher>(
             None,
         ));
     } else if let Some(assistance) =
-        crate::registry_invocation::registry_invocation_assistance_with_metadata_context(
+        tcl_binding::registry_invocation::registry_invocation_assistance_with_metadata_context(
             context.registry,
             context.source.metadata,
             tokens,
@@ -395,7 +395,7 @@ fn ordinary_retained_sink_candidates<H: std::hash::BuildHasher>(
         );
     }
     let native_source = tokens.source_binding().is_some_and(
-        super::super::super::command_binding::SourceInvocationBinding::has_original_native_source_command,
+        tcl_binding::command_binding::SourceInvocationBinding::has_original_native_source_command,
     );
     // Present Native source ownership is terminal, independently of reached argv.
     if candidates.is_empty() && native_source {
@@ -403,7 +403,7 @@ fn ordinary_retained_sink_candidates<H: std::hash::BuildHasher>(
             context.source.module(),
             context.source.body_id(),
             context.source.metadata,
-        ) && let Some(selected) = crate::registry_invocation::native_source_taint_invocation(
+        ) && let Some(selected) = tcl_binding::registry_invocation::native_source_taint_invocation(
             context.registry, metadata, module, body, tokens,
         ) {
             candidates.push((
@@ -415,7 +415,7 @@ fn ordinary_retained_sink_candidates<H: std::hash::BuildHasher>(
     } else if candidates.is_empty()
         && context.source.module().is_some()
         && let Some(assistance) =
-            crate::registry_invocation::original_registry_invocation_assistance_with_metadata_context(
+            tcl_binding::registry_invocation::original_registry_invocation_assistance_with_metadata_context(
                 context.registry,
                 context.source.metadata,
                 tokens,
@@ -434,7 +434,7 @@ fn ordinary_retained_sink_candidates<H: std::hash::BuildHasher>(
         candidates.push(candidate);
     }
     if let Some(hosted) =
-        crate::registry_invocation::hosted_source_taint_invocation(context.registry, tokens)
+        tcl_binding::registry_invocation::hosted_source_taint_invocation(context.registry, tokens)
             .filter(|_| context.source.metadata.is_some() && !native_source)
     {
         candidates.push((
@@ -448,10 +448,11 @@ fn ordinary_retained_sink_candidates<H: std::hash::BuildHasher>(
     if !native_source
         && context.source.allows_nominal_metadata()
         && context.source.module().is_some()
-        && let Some(selected) = crate::registry_invocation::AuthoredSourceTaintInvocation::capture(
-            tokens,
-            context.registry,
-        )
+        && let Some(selected) =
+            tcl_binding::registry_invocation::AuthoredSourceTaintInvocation::capture(
+                tokens,
+                context.registry,
+            )
     {
         let command = selected.command().to_owned();
         let effective = selected.effective().clone();
@@ -479,7 +480,7 @@ fn withdrawn_world_sink_candidate<H: std::hash::BuildHasher>(
     if context.shadowed_builtins.contains(bare) || context.registry.get(bare).is_none() {
         return None;
     }
-    let effective = crate::registry_invocation::written_command_words(tokens);
+    let effective = tcl_binding::registry_invocation::written_command_words(tokens);
     Some((bare.to_owned(), effective, None))
 }
 
@@ -542,10 +543,10 @@ fn emit_retained_invocation_warnings<S: std::hash::BuildHasher, H: std::hash::Bu
     for (command, effective, source_metadata) in candidates {
         let original_reads = (!context.source.allows_nominal_metadata())
             .then(|| {
-                crate::registry_invocation::original_source_taint_read_operands(
+                tcl_binding::registry_invocation::original_source_taint_read_operands(
                     context.registry,
                     context.source.metadata?,
-                    source,
+                    source.source_tokens(),
                     tokens,
                 )
             })

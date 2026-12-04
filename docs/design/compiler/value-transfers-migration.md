@@ -58,7 +58,7 @@ what it reads.
 | `analyser/` | `const_strings` retains lexical source facts; `infer_list_length_from_recent_set` performs an innermost structural scan under retained `BoundsMetadataContext` and complete lexer configuration. W103/W300 path advice uses selected original descriptors and the complete CU written-value premise. |
 
 Three modules are the exemplars:
-`rust/tcl-compiler/src/existence_query.rs` recognises `[info exists X]`
+`rust/tcl-binding/src/existence_query.rs` recognises `[info exists X]`
 through `SemanticOperationId::Intrinsic(IntrinsicId::InfoExists)` and names
 no command; `rust/tcl-compiler/src/const_subst.rs` folds any `[cmd …]`
 through `CommandSpec::const_fold` and states "No command name is matched
@@ -631,7 +631,7 @@ axes*), which waives the sites by axis.
 | `rust/tcl-compiler/src/ssa.rs` | 1 | the `arg_roles` axis — `trace add variable` positions by name |
 | `rust/tcl-compiler/src/taint.rs` | 2 | the `side_effects` and `traits` axes — the `file` path-sink narrowing, the `string match` / `first` / `equal` guard parse, and the `interp` / `proc` rebinding order |
 | `rust/tcl-compiler/src/var_escape/handlers.rs` | 1 | the `arg_roles` and `traits` axes — `namespace upvar`'s positions and `info exists` by name; the walker still calls the file, so it is reviewed, not deleted |
-| `rust/tcl-compiler/src/var_scoping.rs` | 1 | the `arg_roles` axis — `namespace upvar` positions by name |
+| `rust/tcl-binding/src/var_scoping.rs` | 1 | the `arg_roles` axis — `namespace upvar` positions by name |
 | `rust/tcl-irules/src/lib.rs` | 1 | the `options` axis — the `class match` / `class search` option scan ahead of the data-group reference |
 | `rust/tcl-mcp/src/irule_gen.rs` | 1 | the `side_effects` axis — `table`'s shared-state subcommands and the terminal-action table; the `set` / `incr` recognisers read the resolved cell update |
 | `rust/tcl-mcp/src/irule_test.rs` | 1 | the `side_effects` axis — the `pool` / `node` sinks and the terminal-action table, where every listed command carries a `TaintColour` |
@@ -686,7 +686,7 @@ contract's budget section.
 - `rust/tcl-compiler/src/analyser/handlers.rs`, `commands.rs`, `bounds_checks.rs`, `irules_event_checks.rs`, `param_traits.rs`, `diagnostics/dataflow.rs`, `diagnostics/var_command.rs`, `diagnostics/helpers.rs` — the analyser's dataflow sites
 - `rust/tcl-compiler/src/irules_checks.rs` — the iRules flow checks, each reading applied reachability
 - `rust/tcl-cmd-core/src/switch.rs`, `case.rs` — the selection cores `switch` and `case` declare
-- `rust/tcl-compiler/src/existence_query.rs`, `const_subst.rs`, `world_state_ssa.rs` — the clean exemplars
+- `rust/tcl-binding/src/existence_query.rs`, `const_subst.rs`, `world_state_ssa.rs` — the clean exemplars
 - `rust/tcl-compiler/src/subst_nocommands.rs`, `specialise_factories.rs`, `dynamic_names.rs`, `lowering/mod.rs`, `rust/tcl-lsp-core/src/refactor/` (`extract_proc.rs`, `mod.rs`) — the template-word consumers
 - `rust/tcl-compiler/src/cfg_builder/mod.rs` (`emit_opaque_catch`, `lower_try_dispatch`, `Statement::word_effects`) and `cfg_builder/cfg_lower.rs` (`push_try_handler_exception_edges`) — the default and the faithful-exceptions body builds
 - `rust/tcl-lsp-core/src/` (`document_links.rs`, `package_resolver.rs`, hover, inlay hints, semantic tokens), `rust/tcl-diagram/src/attach.rs`, `rust/tcl-irules/src/walker.rs` — the tooling-tier dataflow sites

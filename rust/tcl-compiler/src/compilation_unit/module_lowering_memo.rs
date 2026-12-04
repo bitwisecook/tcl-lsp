@@ -24,11 +24,11 @@
 use super::build_stages::{RetainedLoweredSource, RetainedLoweringInput, lower_retained_source};
 use super::{OriginalBodyCacheInputs, UnitBuildOptions};
 use crate::cfg_builder::PreparedCfgContext;
-use crate::command_binding::cfg::CfgModule;
-use crate::command_binding::ir::Module as IrModule;
 use std::collections::{HashMap, HashSet};
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
+use tcl_binding::command_binding::cfg::CfgModule;
+use tcl_binding::command_binding::ir::Module as IrModule;
 
 /// Every input lowering reads, owned and compared by value. Built only by an
 /// exhaustive destructure of the lowering request, so an input added there
@@ -42,7 +42,7 @@ pub struct ModuleLoweringInputs {
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     external_call_sites: Option<crate::unit_scope::CallSiteEvidence>,
     declared_commands: Option<tcl_registry::model::DeclaredSurface>,
-    entry: Option<crate::command_binding::SourceAnalysisEntry>,
+    entry: Option<tcl_binding::command_binding::SourceAnalysisEntry>,
     context: Option<Arc<tcl_registry::model::ContextRegistry>>,
     input: Option<tcl_model::input::ResolvedAnalysisInput>,
     source_settings: Option<Arc<tcl_model::input::OriginalAnalyserSourceSettings>>,
@@ -197,7 +197,7 @@ pub struct LoweredModule {
     inputs: ModuleLoweringInputs,
     ir_module: IrModule,
     cfg_module: CfgModule,
-    tainted_global_writes: HashMap<crate::command_binding::ir::ProcedureId, HashSet<String>>,
+    tainted_global_writes: HashMap<tcl_binding::command_binding::ir::ProcedureId, HashSet<String>>,
     prepared_cfg_context: PreparedCfgContext,
 }
 

@@ -217,17 +217,17 @@ resembles lossy decoding.
 
 - `rust/tcl-lsp-server/src/lib.rs` — `lifted_report`, `published_report`,
   `published_findings`, `lift_report`, `lift_span`, `lsp_severity`
-- `rust/tcl-lsp-core/src/diagnostic_policy.rs` — `apply`, `Outcome`,
+- `rust/tcl-ide-diagnostics/src/diagnostic_policy.rs` — `apply`, `Outcome`,
   `DocumentGates`: the tag, the severity override and the abstention,
   decided once for every surface
 - `rust/tcl-core-types/src/diag_code.rs` — the code table, `DiagTag`,
   `DiagCode::lsp_tag`
 - `rust/tcl-source-store/src/source_decode.rs` holds the byte-to-text
-  decoder. `rust/tcl-lsp-core/src/source_style/encoding_integrity.rs`
+  decoder. `rust/tcl-ide-diagnostics/src/source_style/encoding_integrity.rs`
   renders its report as W107 and W109.
 - `rust/tcl-compiler/src/analyser/source_integrity.rs` — the canonical W305
   producer, which filters nothing
-- `rust/tcl-lsp-core/src/source_style.rs` — the source-text orchestrator
+- `rust/tcl-ide-diagnostics/src/source_style.rs` — the source-text orchestrator
 
 ## Failure modes
 
@@ -243,7 +243,7 @@ resembles lossy decoding.
   raw `publishDiagnostics` payload
 - `rust/tcl-lsp-server/tests/e2e/issue1326_encoding.rs` — the encoding codes
   and the abstention, over the wire
-- `rust/tcl-lsp-core/src/source_style/encoding_integrity/tests.rs` covers
+- `rust/tcl-ide-diagnostics/src/source_style/encoding_integrity/tests.rs` covers
   diagnostic reporting. `rust/tcl-source-store/src/source_decode/tests.rs`
   covers the byte-decoder contract.
 - `editors/vscode/src/test/diagnosticTags.test.ts` — the rendered outcome

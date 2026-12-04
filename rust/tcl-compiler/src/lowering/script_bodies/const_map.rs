@@ -19,9 +19,9 @@
 //! The locals a body assigns a literal to, and the written value of an argument read through them.
 
 use super::super::Lowerer;
-use crate::command_binding::ir::Statement;
-use crate::command_binding::ir_facts::CommandTokensBinding;
 use std::collections::HashMap;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_lexer::TokenType;
 use tcl_source::segment::SegmentedCommand;
 
@@ -162,7 +162,7 @@ impl Lowerer<'_> {
             &tokens,
             self.invocation_metadata_context()?,
             self.registry,
-        )? == crate::command_binding::OriginalInvocationSourcePurpose::Execution)
+        )? == tcl_binding::command_binding::OriginalInvocationSourcePurpose::Execution)
             .then_some(())?;
         binding
             .evaluated_written_argument_value(argument)

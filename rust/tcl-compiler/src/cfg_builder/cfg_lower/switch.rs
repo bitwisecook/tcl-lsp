@@ -19,12 +19,12 @@
 //! Flattening `switch`: the subject operand, the arm tests and the opaque form that keeps the original invocation.
 
 use super::super::CfgBuilder;
-use crate::command_binding::cfg::Terminator;
-use crate::command_binding::ir::Statement;
-use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::expr_ast::{BinOp, ExprNode};
 use crate::lowering::structured::parse_switch_options;
 use crate::value_transfer::recorded_word_value;
+use tcl_binding::command_binding::cfg::Terminator;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_dialect::TclVersion;
 use tcl_lexer::{LexerConfig, Span};
 use tcl_registry::facts::FactView;

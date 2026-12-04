@@ -45,3 +45,396 @@ Generation-backed pack inputs and file facts follow items 480 and 484.
 
 Initial survey only. Update against the item 289 tree before moving
 server code.
+
+## Survey refresh on 4 December 2026
+
+The item 289 draft still has 120 server source files with inherent `Backend`
+methods and 21 that name `salsa::`. The database keeps its tracked display
+queries above the IDE providers at layer 7 rank 7. The layer 10 session can
+own that database handle while item 286 prepares the lower `tcl-db`.
+Browser and WASI hosts continue to reach the server through the transport
+crate. The browser release failure from item 570 remains open.
+
+The shared configuration utilities currently live in
+`tcl-ide-workspace::config_ini`. The CLI and MCP use its global settings
+reader, and the CLI adds the project layer through its policy host. The
+LSP open and closed routes still have separate wrappers around dialect
+selection. Move their policy into the shared `tcl-session` with the
+existing precedence and keep editor-specific requests in the LSP host.
+
+Item 480 supplies `FactView`. The pack loader and file-input query work in
+item 484 is still planned, so the first session split preserves the
+existing registry lookup and pack reload together.
+
+## Implementation state on 4 December 2026
+
+- `tcl-session` owns dialect precedence, the shared INI configuration
+  stack and rename tier order. The LSP, CLI and MCP call the shared
+  policy for their existing selections.
+- `tcl-lsp-session` owns the client interface, source provider, open
+  document map, edit order, workspace roots, readiness, index and package
+  resolver, database state and tracked reads, global and per-folder analyser inputs and
+  project membership, sidecar and registry epoch updates, published packs
+  and watcher records,
+  detached proposal input projection, workspace evidence publication,
+  token convergence, environment notices, runtime and path and coordinate
+  helpers. The server still joins live source publication with the editor
+  and workspace index. The transport has no direct Salsa dependency or
+  source reference after the tracked input and evidence moves.
+- The session's editor configuration request keeps the existing timeout and
+  warning. Its reload coalescer releases the leader after a failed pull and
+  processes any queued notification. The worker also keeps applying queued
+  settings after the initiating request stops waiting. The server still
+  applies settings and refreshes affected document providers.
+- The five handler crates now have production callers. Their extracted
+  paths cover open-buffer state, incremental source edits, checked document paths and publication
+  guards, workspace file discovery and scan
+  windows, SpecTcl pack discovery, loading and overlay installation, report
+  assembly, LSP rendering and coalesced diagnostic delivery, snapshot hover,
+  and registry, BIG-IP, XC and document-view commands. The session owns the
+  tracked source input updates, retirement, factory hover census and
+  currency receipt. Navigation renders the
+  result from the captured project inputs. The F5 adapter supplies
+  configuration diagnostics and navigation ranges. The server still admits
+  Studio sources, checks reload currency and publishes pack changes. Pack
+  generation is pending item 484.
+
+Native normal dependency counts from locked Cargo metadata for
+`x86_64-unknown-linux-gnu` are below. The root package is excluded and
+dependency package identities are deduplicated.
+
+| Owner | Dependencies |
+|---|---:|
+| `tcl-session` | 46 |
+| `tcl-lsp-session` | 110 |
+| `tcl-lsp-documents` | 53 |
+| `tcl-lsp-workspace` | 115 |
+| `tcl-lsp-diagnostics` | 167 |
+| `tcl-lsp-navigation` | 112 |
+| `tcl-lsp-commands` | 152 |
+| `tcl-lsp-server` | 461 |
+
+The item 289 verification revision `1a63110b` had 454 dependencies
+under the same command. The locked root Rust and LSP end-to-end path
+checks passed, and the binary shard manifest matches Cargo metadata.
+The compiler release issue in item 570 still affects browser and
+release benchmark verification.
+
+The follow-on moves remove the transport's direct Salsa dependency and its
+remaining exception rows. The root, WASM and WASI lockfiles were updated
+with Cargo. Host lockfile resolution and the Rust and LSP path and
+partition checks passed. `cargo xtask crate-layer --write` regenerated
+`deny.toml` with 357 classified crates, 318 bans and 48 exceptions. On
+`144cd7f46`, workspace Clippy passed with all targets and warnings
+denied, all 50 `make xtask-gates` checks passed, and the comparison found
+zero new gate failures against `1a63110b`. The final generation check
+left `deny.toml` unchanged. The host lockfile, Rust/LSP path, LSP test
+partition and WASM C compiler checks also passed. The full integration
+comparison below ran before these follow-on changes. The latest
+integration and runtime host checks are in progress.
+
+The session retains one pack publication sequence and watcher state. The
+host supplies the pack payload type. Navigation's normal dependency tree
+omits `tcl-spectcl`, and the session, diagnostics and navigation cones each
+lose four package dependencies. Cargo updated the root and both host
+lockfiles for this edge removal.
+
+## Native verification on 4 December 2026
+
+Workspace Clippy with all targets and warnings denied and all 50
+`make xtask-gates` checks passed at `bcb0736c`. The generated crate-layer
+bans cover 357 crates, 318 bans and 62 existing exceptions. The three native integration suites ran with the pinned Tclsh versions
+8.4.20, 8.5.19, 8.6.18, 9.0.4 and 9.1.0, Jim, and the project's Tcl VM and
+Rust runtime runners built at that revision. The core suite is named
+`tcl-lsp-it` after item 289.
+
+| Suite | Passed | Failed | Existing opt-in | New names vs. `1a63110b` | New names vs. `2e1941cd` |
+|---|---:|---:|---:|---:|---:|
+| `tcl-lsp-core-it` | 4222 | 1017 | 0 | 0 | 20 |
+| `tcl-lsp-db-it` | 164 | 47 | 3 | 0 | 0 |
+| `tcl-lsp-server-it` | 239 | 39 | 0 | 2 | 2 |
+
+The 925 core conformance cases have the same failing names as
+`1a63110b`. The 20 core names against the original base are already
+tracked in items 566 and 574–581. The first separate run of the three
+database opt-ins hit the container memory limit. The standard suite
+completed all of its scheduled cases.
+
+The server names new against `1a63110b` are
+`navigation_public::workspace_symbol_caps_its_answer` (584) and
+`preview_tickets_e2e::document_features::a_pack_declared_configuration_member_declares_no_method`
+(561). The cap test passed on rerun with the exact candidate binary.
+Against `2e1941cd`, the cap timeout and
+`documents_public::unrelated_file_rename_preserves_other_workspace_source_symbols`
+(568) are new. Three original server failures did not recur.
+
+The subsequent `work` merge includes the concurrent item 279 compiler
+changes. The checks above ran before that merge. The final server split
+and host verification remain open.
+
+The separate database corpus test was rerun in its supported bounded
+slices after the unbounded run hit the memory limit. In the exact
+`bcb0736c` executable, the first six slices exposed a fresh/incremental
+diagnostic difference on the Tcllib Clay fixture and a variable offset
+assertion in the lexer. Item 585 records both failures and the remaining
+base comparison. The normal integration counts above are unchanged.
+
+`make lsp-server-wasm-test` built the browser release at `144cd7f46` and
+verified the growable externref table. The supplied pack bytes and
+shipped pack mounting checks passed. The browser run reports two
+navigation failures, tracked in items 586 and 587. The package lookup
+reaches a skipped directory in the recursive discovery path on both
+source bases. The naming check still needs an exact base host run.
+
+The separate `npm run test:web` run passed eleven assertions against
+that browser release. Its definition and references requests for an
+unopened sibling on `vscode-test-web:` timed out. Item 588 tracks both
+public editor assertions. The Tcl and Jim autoload probe for item 586
+is recorded in the plan.
+
+Workspace Clippy with `--all-targets -- -D warnings` passed at
+`ebb828fc8` after removing the session's direct loader edge. All 50
+`make xtask-gates` checks passed. The comparison against `1a63110b`
+reports zero new gate failures. The latest native integration comparison
+and the WASI host check remain open.
+
+The browser and WASI workflow now selects changes in the shared session,
+LSP session and all five handler crates. The workflow case matches both
+source and manifest changes for every new owner. Native archive path and
+partition checks and the WASI build-profile check pass.
+
+The native binary, browser worker and WASI driver now obtain their
+protocol service and wire types from `tcl-lsp-server::service`. The same
+production service serves the in-memory protocol integration tests.
+Integration tests that only need LSP values use `ls-types`. The transport
+is the sole direct `tower-lsp-server` dependency owner. The root, browser
+and WASI lockfiles resolve the updated manifests.
+
+The exact `bcb0736c` opt-in edit corpus passed 736 edit comparisons across
+92 Tcllib files before a taint summary fixpoint assertion on the next
+file, `control/no-op.tcl`. Item 590 records the interpreter result and
+remaining base comparison.
+
+The paired release benchmark selected the exact pre-split `1a63110b`
+base and the `353ff6a9f` candidate. The baseline build stops at the
+`SourceFunctionPhaseTrace` and `ir` configuration errors in item 570.
+The outcome is the same when the benchmark accepts Cargo build warnings.
+No request latency comparison is available for those revisions.
+[Paired release run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47296526071)
+
+The 925-case conformance partition at `ebb828fc8` completed with 480
+passes and 445 failures. Its failing names match all three preceding
+split proof revisions. Against `2e1941cd`, the same four cases remain
+tracked in item 566. The subsequent diagnostic pipeline target
+reported one new failing name against `bcb0736c`, recorded in item 591.
+
+The warning-denying browser release at `353ff6a9f` grew the externref
+table and accepted the host's supplied pack. The Node protocol run
+reproduces items 586 and 587. The hosted VS Code web run reproduces the
+two navigation timeouts in item 588 and reports two diagnostic failures
+tracked in item 592.
+[Hosted browser job](https://github.com/bitwisecook/tcl-lsp/actions/runs/47294814888/job/144911703531)
+
+WASI built the release at `353ff6a9f` with warnings denied and passed all
+27 unit tests. The Wasmtime end-to-end run exercises the sealed module
+and reaches the same opaque `puts` definition assertion as the browser.
+Item 587 tracks the shared failure.
+[WASI run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47294814888/job/144911703542)
+
+## Final transport custody checks on 4 December 2026
+
+`cargo xtask crate-layer --write` at `59670f486` checked 357 crates,
+318 generated bans and 48 exceptions. The output matched the checked-in
+`deny.toml` byte for byte. All 50 `make xtask-gates` checks passed, and
+the gate-name comparison against `1a63110b` found zero new failures.
+Workspace Clippy with `--all-targets -- -D warnings` passed at the same
+revision.
+[Lint and gate run with the generated file](https://github.com/bitwisecook/tcl-lsp/actions/runs/47299989739)
+
+The subsequent browser and WASI transport builds at `e4d1729e0` both
+succeeded with warnings denied. The browser loaded the supplied pack and
+all eight shipped packs. WASI passed all 27 unit tests, wrote a compiled
+pack cache into the preopen and ran the non-tabulated host hook. Both
+hosts reproduced the opaque-command definition failure in item 587.
+The browser and web extension also reproduced items 586, 588 and 592.
+[Final host build and runtime checks](https://github.com/bitwisecook/tcl-lsp/actions/runs/47296825686)
+
+The item 259 edit probes rebuilt `tcl-lsp-server` and
+`tcl-lsp-server-it` at `1a63110b`, and added `tcl-lsp-navigation` to
+that set at `59670f486`. The warmed runs took 35.3 and 363.7 seconds
+respectively on separate hosted runners. Item 594 tracks the timing.
+[Commands and measurements](../../../build-test-cost/current-state.md#server-and-navigation-hover-edits)
+
+The exact native run adds a pack-backed optimisation failure after the
+pack diagnostic clears. Item 595 records the missing O129 rewrite and
+the Tcl and Jim oracle result. The separate compiler-check database
+opt-in reached 525 of 895 corpus files with no mismatches before a
+bounded slice timeout. Item 596 records that timeout and the range left
+for comparison.
+
+## Completed native comparison on 4 December 2026
+
+The three native suites completed at `ebb828fc8` using Tclsh 8.4.20,
+8.5.19, 8.6.18, 9.0.4 and 9.1.0, Jim, and this revision's Tcl VM and
+Rust runtime. Each `added/cleared` count compares failing test names.
+
+| Suite | Passed | Failed | Inherited opt-ins | vs. `2e1941cd` | vs. `1a63110b` | vs. `bcb0736c` |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `tcl-lsp-core-it` (now `tcl-lsp-it`) | 4222 | 1017 | 0 | 20/1 | 0/0 | 0/0 |
+| `tcl-lsp-db-it` | 164 | 47 | 3 | 0/0 | 0/0 | 0/0 |
+| `tcl-lsp-server-it` | 238 | 40 | 0 | 3/3 | 4/1 | 3/2 |
+
+The server names added against `1a63110b` are
+`diagnostic_pipeline_public::global_exclude_glob_filters_only_matching_documents_and_can_be_cleared`
+(591), `documents_public::renaming_a_source_pair_drops_old_paths_from_public_symbols`
+(593), `preview_tickets_e2e::document_features::a_pack_declared_configuration_member_declares_no_method`
+(561) and
+`spec_packs_public::syncing_a_workspace_pack_makes_an_open_document_analyzable`
+(595). The three original-base additions are tracked in 568, 591 and
+595. The rest of the original-base additions in the core suite are
+recorded in 566 and 574–581, with the same names as the previous stage.
+
+The isolated reruns at the same revision passed the diagnostic exclusion
+and pack-backed constant-fold tests. The source-pair test again received
+an empty initial workspace symbol result before sending the rename.
+The comparison table retains the full-run outcomes. The inherited
+compiler-check corpus opt-in also timed out in a five-file retry starting
+at offset 525, as recorded in item 596.
+
+## Handler custody follow-on on 4 December 2026
+
+The documents crate issues and looks up the bounded document-transform
+and source-context receipts. The transport still checks the retained
+inputs and publishes the receipt under the current source transaction.
+The diagnostics crate shapes complete, verified optimiser rewrite
+groups for the wire. The transport supplies the document or proposal
+source association. The navigation crate formats full, range and delta
+semantic-token responses. The transport keeps the cache and source
+publication transactions. The classifier manifests and WASM selection
+include the concurrent compiler split's `tcl-binding` package.
+
+The workspace crate builds and extends the package resolver, folds
+document-local `auto_path` and module paths, and resolves configured
+library paths in their existing order. The transport requests scans
+and publishes the resulting resolver under its existing transaction.
+The shared scan trace uses the same opt-in environment setting.
+
+The commands crate maps the 39 execute-command names to typed routes and
+supplies their advertised order. The transport forwards the typed routes
+through the existing request and publication paths. The wire tests check
+advertisement order and the null response for an unsupported name.
+
+The diagnostics crate owns worker admission, per-document claims and
+the trailing-edge debounce. The session checks whether captured cross-file
+evidence can affect the next diagnostic result under the existing database
+and file-map lock order. The transport still assembles the jobs and
+coordinates publication and refreshes.
+
+At `2a7f57ca4`, `cargo tree --locked -e normal --prefix none --format '{p}'`
+counts the following unique dependencies after excluding each root package.
+
+| Owner | Dependencies |
+| --- | ---: |
+| `tcl-session` | 46 |
+| `tcl-lsp-session` | 111 |
+| `tcl-lsp-documents` | 81 |
+| `tcl-lsp-workspace` | 116 |
+| `tcl-lsp-diagnostics` | 171 |
+| `tcl-lsp-navigation` | 113 |
+| `tcl-lsp-commands` | 153 |
+| `tcl-lsp-server` | 462 |
+
+The server depends on 235 `tcl-lib-*` crates through `tcl-catalogue`.
+The 202-dependency target therefore depends on the shipped catalogue
+representation. Item 307 owns the library-image move.
+
+The hosted `cargo xtask crate-layer --write` at `2a7f57ca4` classified
+358 crates with 319 generated bans and 48 exceptions. Its complete output
+replaced `deny.toml`. All Cargo manifests, locks and rank ledger files
+match that revision. The same run found two stale package-discovery
+references in the owner-resolution contract, which `0ee4c23a8` repointed
+to the workspace crate. The other 49 gates passed.
+[Generated rank artifact and gate run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47310233202)
+
+The fresh and structure-only analysis cache now lives in the session. Its
+keys retain the complete source, analyser and sidecar inputs, with the host
+supplying the checked path admission and the concrete analysis result.
+The source-byte budget, eviction order and publication lock order stay with
+the same operations.
+
+The workspace crate installs the index's source resolver, resolves source
+and entry-point paths through the documents crate's URI projection, and
+partitions watched-file batches. The transport registers watchers, admits
+changed paths and publishes the resulting source transactions.
+
+At `99d5c1c0`, workspace Clippy passed with `--all-targets -- -D warnings`.
+`cargo xtask crate-layer --write` checked 358 crates, 319 generated bans and
+48 exceptions and left `deny.toml` byte-identical. All 50 `make xtask-gates`
+checks passed with zero added failures against `2e1941cd` and `1a63110b`.
+The workspace handler's normal dependency count is now 117. The other
+counts in the table are unchanged.
+
+The focused protocol run at `3a6a9811a` passed 29 handler cases and failed
+the workspace-symbol case in item 597. The repeated selection at
+`b36f0736e` passed all 30 handler cases. Command advertisement, unsupported
+command responses and both diagnostics scheduling tests passed at both
+revisions. [Earlier run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47311774998) · [Repeat](https://github.com/bitwisecook/tcl-lsp/actions/runs/47311943621)
+
+The completed Core targets at `2a7f57ca4` and `3a6a9811a` each report
+1,554 passes and the same 628 failing names as `ebb828fc8` in those targets.
+Item 598 records the `core_units` abort that left both comparisons
+incomplete. Two database cases needed the pinned Tcllib corpus in the
+hosted setup. Provisioning now includes that corpus in all three native
+suite jobs. The exact `99d5c1c0` suite comparison is running.
+
+The complete hosted server suite at `3a6a9811a` passed 237 tests and
+reported 41 failing names. Four were new against `2e1941cd` and five
+against `1a63110b`. Items 561, 568, 593 and 595 already cover the
+document outline, workspace symbol and pack reload cases. Item 601
+records both new autoload definition failures and the Tclsh and Jim
+results for the shared fixture. [Hosted server run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47311774998/job/144968680346)
+
+The LSP session also owns the six dialect locks and the asynchronous
+fallback and folder snapshots. The provider retains the same shared
+handles and reads each lock in the same order. The shared `tcl-session`
+policy still determines precedence. No manifest or rank row changed.
+
+The session owns the lock-held updates of the published path, live source
+and tombstone maps. The transport acquires the publication locks and
+rechecks the documents crate's path admissions. The commands crate
+validates Tk preview and compiler explorer inputs and renders exported INI
+settings. The transport still checks the editor's open snapshot and
+returns protocol errors. A native protocol test covers an uppercase
+fingerprint against the editor's raw bytes and each validation refusal.
+
+Server handlers call the original registry lookups directly. The only
+remaining catalogue call in the server source is the native executable's
+installation of the shipped surfaces. The package's dependency count still
+includes those surfaces.
+
+The LSP session parses editor payloads and reads the shared INI grammar
+through the host's source store. The server applies the resulting settings
+under the existing publication and reload guards. The non-ASCII coverage
+uses the session's public settings reader.
+
+The diagnostics owner folds the three policy layers and derives the
+production skip, disabled codes and effective configuration report from
+the same policy builder. The host chooses the appropriate folder or session
+layers before building each report.
+
+Workspace discovery state in the session retains the cached Tcl
+installations, configured library paths and whole-session scan budget.
+The `getEffectiveConfig` command checks the default 2,000-file budget,
+layered overrides and invalid settings through the LSP contract.
+
+Ordinary document reads and closed workspace-symbol reads share the same
+admitted-byte reader. The documents owner classifies absent paths and
+constructs the closed snapshot with the actual saved bytes, decoding report
+and normalised analysis text. Both callers recheck the selected path before
+publishing a snapshot.
+
+Both Explorer commands obtain their tracked source and resolved input from
+the database session. They check the document revision and configuration
+epoch before publishing the result. The native protocol test exercises
+both commands against the original source and then sends the same requests
+after an edit.

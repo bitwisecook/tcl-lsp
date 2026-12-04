@@ -19,12 +19,13 @@
 //! The effects of the `[…]` substitutions a statement's words or a condition run before it: registry barriers, caller-side defs and protected reads.
 
 use super::{CfgBuilder, ConditionEffects, EmbeddedSubstExtras, REGISTRY_BARRIER_TRAITS};
-use crate::command_binding::ir::{CommandTokens, Statement};
-use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::expr_ast::ExprNode;
-use crate::var_refs::{VarReferenceScanner, VarScanOptions};
 use std::collections::BTreeSet;
+use tcl_binding::command_binding::ir::{CommandTokens, Statement};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::var_refs::{VarReferenceScanner, VarScanOptions};
 use tcl_lexer::Span;
+use tcl_registry::facts::FactView;
 
 impl CfgBuilder<'_> {
     /// Whether any recovered command substitution reaches a registry operation
@@ -49,7 +50,7 @@ impl CfgBuilder<'_> {
                 .borrow()
                 .resolved_embedded_head(head, &self.invocation_namespace)
         };
-        let observe = |words: &[crate::ir_helpers::CommandWord], conditional: bool| {
+        let observe = |words: &[tcl_binding::ir_helpers::CommandWord], conditional: bool| {
             let found = state
                 .borrow_mut()
                 .source_order_registry_barrier_for_command_with_metadata_context(
@@ -63,7 +64,7 @@ impl CfgBuilder<'_> {
             barrier.set(barrier.get() || found);
         };
         let embedded =
-            crate::ir_helpers::evaluated_command_substitutions_with_replay_and_metadata_context(
+            tcl_binding::ir_helpers::evaluated_command_substitutions_with_replay_and_metadata_context(
                 stmt,
                 self.registry,
                 Some(&resolve),
@@ -85,8 +86,8 @@ impl CfgBuilder<'_> {
             command: "<registry-barrier>".to_owned(),
             canonical_command: None,
             args: Vec::new(),
-            tokens: Some(crate::command_binding::ir::CommandTokens::marker(
-                crate::command_binding::ir::SyntheticMarker::RegistryBarrier,
+            tokens: Some(tcl_binding::command_binding::ir::CommandTokens::marker(
+                tcl_binding::command_binding::ir::SyntheticMarker::RegistryBarrier,
             )),
         }
     }
@@ -107,7 +108,7 @@ impl CfgBuilder<'_> {
     /// registry roles at all; both fall back to the raw spelling.
     pub(super) fn embedded_head_resolver(
         &self,
-    ) -> impl Fn(&str) -> Option<crate::ir_helpers::ResolvedEmbeddedHead> + '_ {
+    ) -> impl Fn(&str) -> Option<tcl_binding::ir_helpers::ResolvedEmbeddedHead> + '_ {
         |head: &str| {
             self.command_bindings
                 .resolved_embedded_head(head, &self.invocation_namespace)
@@ -121,7 +122,7 @@ impl CfgBuilder<'_> {
     /// embedded callee runs an unreadable script at the global frame.
     pub(super) fn embedded_subst_extras(&self, stmt: &Statement) -> EmbeddedSubstExtras {
         let resolve = self.embedded_head_resolver();
-        let embedded = crate::ir_helpers::evaluated_command_substitutions_with_heads(
+        let embedded = tcl_binding::ir_helpers::evaluated_command_substitutions_with_heads(
             stmt,
             self.registry,
             Some(&resolve),
@@ -162,11 +163,11 @@ impl CfgBuilder<'_> {
         // body, which the summaries above already account for; the registry
         // knows nothing of it and would call it opaque.
         let summarised = self.summarised_embedded_heads(self.original_tokens_for_statement(stmt));
-        let writes = crate::ir_helpers::variable_write_effects_from_commands(
+        let writes = tcl_binding::ir_helpers::variable_write_effects_from_commands(
             embedded.all_commands_keeping(|words| {
                 words
                     .first()
-                    .and_then(crate::ir_helpers::CommandWord::literal)
+                    .and_then(tcl_binding::ir_helpers::CommandWord::literal)
                     .is_none_or(|head| {
                         !summarised.contains(head) && !self.declared_head_has_no_caller_frame(head)
                     })
@@ -187,7 +188,7 @@ impl CfgBuilder<'_> {
         // without writing it (`set e [info exists x]`), so it is never among
         // the write effects. Same rule as the condition path (#2132).
         let mut reads = writes.read_names;
-        let role_reads = crate::ir_helpers::variable_read_effects_from_commands(
+        let role_reads = tcl_binding::ir_helpers::variable_read_effects_from_commands(
             embedded.all_commands(),
             self.registry,
         );
@@ -207,14 +208,7 @@ impl CfgBuilder<'_> {
         let beside = self.read_beside_writes(
             &embedded_extras,
             self.original_tokens_for_statement(stmt),
-            |scanner| {
-                crate::ir_helpers::statement_substituted_reads(
-                    stmt,
-                    &embedded,
-                    scanner,
-                    self.registry,
-                )
-            },
+            |scanner| statement_substituted_reads(stmt, &embedded, scanner, self.registry),
         );
         for name in beside.into_iter().chain(self.protected_writes(&embedded)) {
             if !reads.contains(&name) {
@@ -240,9 +234,9 @@ impl CfgBuilder<'_> {
     /// it.
     fn protected_writes(
         &self,
-        embedded: &crate::ir_helpers::EvaluatedCommandSubstitutions,
+        embedded: &tcl_binding::ir_helpers::EvaluatedCommandSubstitutions,
     ) -> Vec<String> {
-        let mut names = crate::ir_helpers::variable_write_effects_from_commands(
+        let mut names = tcl_binding::ir_helpers::variable_write_effects_from_commands(
             embedded.protected_commands.iter(),
             self.registry,
         )
@@ -277,7 +271,7 @@ impl CfgBuilder<'_> {
             self.config,
         );
         let base = |name: &str| {
-            crate::command_binding::trace_registrations::observation_key(
+            tcl_binding::command_binding::trace_registrations::observation_key(
                 tcl_syntax::naming::normalise_var_name_braced(name, true),
             )
             .to_owned()
@@ -309,7 +303,7 @@ impl CfgBuilder<'_> {
                 return written.to_vec();
             };
             let Some(roles) =
-                crate::registry_invocation::possible_variable_name_operands_with_metadata_context(
+                tcl_binding::registry_invocation::possible_variable_name_operands_with_metadata_context(
                     self.registry,
                     Some(metadata),
                     child,
@@ -329,10 +323,10 @@ impl CfgBuilder<'_> {
                     continue;
                 }
                 match word {
-                    crate::registry_invocation::EffectiveInvocationWord::Literal(name) => {
+                    tcl_binding::registry_invocation::EffectiveInvocationWord::Literal(name) => {
                         read.insert(base(name));
                     }
-                    crate::registry_invocation::EffectiveInvocationWord::ArrayElementName {
+                    tcl_binding::registry_invocation::EffectiveInvocationWord::ArrayElementName {
                         root,
                     } => {
                         read.insert(base(root));
@@ -361,8 +355,8 @@ impl CfgBuilder<'_> {
         let metadata = self
             .command_classes
             .metadata_context()
-            .and_then(crate::registry_invocation::InvocationMetadataSelection::context);
-        let writes = crate::ir_helpers::expression_possible_writes_with_metadata_context(
+            .and_then(tcl_binding::registry_invocation::InvocationMetadataSelection::context);
+        let writes = tcl_binding::ir_helpers::expression_possible_writes_with_metadata_context(
             condition,
             self.registry,
             &bindings,
@@ -379,7 +373,7 @@ impl CfgBuilder<'_> {
                 .borrow()
                 .resolved_embedded_head(head, &self.invocation_namespace)
         };
-        let observe = |words: &[crate::ir_helpers::CommandWord], conditional: bool| {
+        let observe = |words: &[tcl_binding::ir_helpers::CommandWord], conditional: bool| {
             let found = state
                 .borrow_mut()
                 .source_order_registry_barrier_for_command_with_metadata_context(
@@ -394,7 +388,7 @@ impl CfgBuilder<'_> {
             self.observe_in_source_order(&state, &unseen, words, conditional);
         };
         let embedded =
-            crate::ir_helpers::expression_command_substitutions_with_replay_and_metadata_context(
+            tcl_binding::ir_helpers::expression_command_substitutions_with_replay_and_metadata_context(
                 condition,
                 self.registry,
                 Some(&resolve),
@@ -443,7 +437,7 @@ impl CfgBuilder<'_> {
         // not every element `a` holds (#2268).
         let mut reads = writes.exact_read_names;
         let beside = self.read_beside_writes(&defs, self.original_tokens_at(span), |scanner| {
-            crate::ir_helpers::condition_substituted_reads(
+            tcl_binding::ir_helpers::condition_substituted_reads(
                 condition,
                 &embedded,
                 scanner,
@@ -490,8 +484,8 @@ impl CfgBuilder<'_> {
                     reads,
                     reads_own_defs: false,
                     safe_on_uninit: false,
-                    tokens: Some(crate::command_binding::ir::CommandTokens::marker(
-                        crate::command_binding::ir::SyntheticMarker::Condition,
+                    tokens: Some(tcl_binding::command_binding::ir::CommandTokens::marker(
+                        tcl_binding::command_binding::ir::SyntheticMarker::Condition,
                     )),
                     foreach_groups: None,
                 },
@@ -506,8 +500,8 @@ impl CfgBuilder<'_> {
                     command: "<global-frame-script>".into(),
                     canonical_command: None,
                     args: Vec::new(),
-                    tokens: Some(crate::command_binding::ir::CommandTokens::marker(
-                        crate::command_binding::ir::SyntheticMarker::GlobalFrameScript,
+                    tokens: Some(tcl_binding::command_binding::ir::CommandTokens::marker(
+                        tcl_binding::command_binding::ir::SyntheticMarker::GlobalFrameScript,
                     )),
                 },
             );
@@ -553,8 +547,8 @@ impl CfgBuilder<'_> {
                     command: "<global-frame-script>".to_owned(),
                     canonical_command: None,
                     args: Vec::new(),
-                    tokens: Some(crate::command_binding::ir::CommandTokens::marker(
-                        crate::command_binding::ir::SyntheticMarker::GlobalFrameScript,
+                    tokens: Some(tcl_binding::command_binding::ir::CommandTokens::marker(
+                        tcl_binding::command_binding::ir::SyntheticMarker::GlobalFrameScript,
                     )),
                 },
             );
@@ -565,8 +559,42 @@ impl CfgBuilder<'_> {
                 .push(Statement::word_effects(
                     stmt.span(),
                     (extras, extra_reads),
-                    crate::command_binding::ir::WordEffectsHost::Dispatch,
+                    tcl_binding::command_binding::ir::WordEffectsHost::Dispatch,
                 ));
         }
     }
+}
+
+/// Every variable `stmt` may read by substitution, wherever the read sits: in
+/// its own words or expression, in the commands its `[…]` substitutions run,
+/// and in the expression words those commands evaluate in this frame
+/// (`embedded`, recovered from the same statement).
+///
+/// The statement's own uses cover its words. The commands its substitutions
+/// run and the expression words they evaluate are scanned as text, because the
+/// lowering keeps no word structure for them (an expression's
+/// `ExprNode::Command` is one opaque spelling, an `incr` amount is a string).
+/// The effect call that carries an embedded command's write needs the whole
+/// set: a name that write defines is read by the words before, between and
+/// after it.
+#[must_use]
+fn statement_substituted_reads(
+    stmt: &Statement,
+    embedded: &tcl_binding::ir_helpers::EvaluatedCommandSubstitutions,
+    scanner: &mut VarReferenceScanner,
+    registry: FactView<'_>,
+) -> BTreeSet<String> {
+    let mut reads: BTreeSet<String> = crate::ssa::uses_of(stmt, scanner, registry)
+        .into_iter()
+        .collect();
+    let surfaces = tcl_binding::ir_helpers::evaluated_command_substitution_surfaces(stmt, registry);
+    for text in surfaces
+        .texts
+        .iter()
+        .copied()
+        .chain(embedded.in_frame_texts.iter().map(String::as_str))
+    {
+        reads.extend(scanner.scan_word(text, registry));
+    }
+    reads
 }

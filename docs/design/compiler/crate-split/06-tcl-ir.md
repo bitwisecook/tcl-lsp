@@ -10,7 +10,7 @@ analysis are the whole of item 278's inventory.
 
 **State, 3 December 2026: built.** `rust/tcl-ir` holds the IR and CFG data
 types and their rebasing, generic over `Facts`; binding's records, aliases and
-extension traits are in `tcl_compiler::command_binding::{ir, cfg, ir_facts}`.
+extension traits are in `tcl_binding::command_binding::{ir, cfg, ir_facts}` (in `tcl-compiler` until step 8 moved it).
 See *As built* below.
 
 ## Problem

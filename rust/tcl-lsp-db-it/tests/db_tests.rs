@@ -2,8 +2,8 @@
 // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
 //
 // This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU Affero General Public License as published
-// by the Free Software Foundation, either version 3 of the License, or
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
 //
 // This program is distributed in the hope that it will be useful,
@@ -24,7 +24,8 @@ use std::sync::Arc;
 use tcl_compiler::analyser::{Analyser, AnalysisResult, NonAsciiMode};
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::compiler_checks::{DiagCode, Diagnostic as CompilerCheck};
-use tcl_lsp_core::semantic_tokens::{SemanticTokens, VarNameArgRoles};
+use tcl_ide_tokens::SemanticTokens;
+use tcl_ide_tokens::semantic_tokens::VarNameArgRoles;
 use tcl_lsp_db::*;
 
 #[path = "db_tests/compiler_snapshot.rs"]

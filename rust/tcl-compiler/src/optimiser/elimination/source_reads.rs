@@ -18,12 +18,12 @@
 
 //! Possible hidden reads from the original evaluated source vectors.
 
-use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::compilation_unit::FunctionUnit;
-use crate::registry_invocation::InvocationMetadataContext;
-use crate::var_refs::{VarReferenceScanner, VarScanOptions};
-use crate::variable_bindings::FunctionSourceTokens;
 use std::collections::HashSet;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::registry_invocation::InvocationMetadataContext;
+use tcl_binding::var_refs::{VarReferenceScanner, VarScanOptions};
+use tcl_binding::variable_bindings::FunctionSourceTokens;
 use tcl_registry::facts::FactView;
 
 /// Unknown reads are retained independently of names discovered so far.
@@ -85,9 +85,9 @@ pub(crate) fn original_hidden_reads_outside(
                 if index != usize::MAX {
                     let statement = &block.statements[index];
                     if statement.source_edit_span().is_some()
-                        && statement
-                            .tokens()
-                            .is_none_or(crate::command_binding::ir::CommandTokens::evaluates_words)
+                        && statement.tokens().is_none_or(
+                            tcl_binding::command_binding::ir::CommandTokens::evaluates_words,
+                        )
                     {
                         out.opaque = true;
                     }

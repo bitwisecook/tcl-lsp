@@ -19,8 +19,8 @@
 //! Moved from `tcl-compiler/src/var_resolve/original_bytes.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::var_resolve::ResolveContext;
-use tcl_compiler::var_resolve::*;
+use tcl_binding::var_resolve::ResolveContext;
+use tcl_binding::var_resolve::*;
 use tcl_dialect::TclVersion;
 use tcl_names::namespace::SourceNamespaceKey;
 use tcl_names::place::PlaceKind;

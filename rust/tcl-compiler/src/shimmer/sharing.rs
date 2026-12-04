@@ -100,11 +100,11 @@ use tcl_registry::facts::FactView;
 use tcl_core_types::DiagCode;
 use tcl_lexer::Span;
 
-use crate::command_binding::cfg::{BlockId, Function as CfgFunction};
-use crate::command_binding::ir::Statement;
 use crate::def_use::{DefUseFacts, UseKind, UseSite};
 use crate::sccp::cfg_order;
 use crate::ssa::{SsaFunction, Symbol, Version};
+use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction};
+use tcl_binding::command_binding::ir::Statement;
 
 use super::SharingWarning;
 use super::graph::build_successors;
@@ -240,7 +240,7 @@ pub(crate) fn find_sharing_warnings_with_context<S: std::hash::BuildHasher>(
 /// Scalar destination data from the shared structural name projection.
 /// Array members remain excluded because their root symbol can conflate cells.
 fn copy_destination_name(statement: &Statement) -> Option<String> {
-    let projection = crate::ir_helpers::structural_variable_write_projection(statement);
+    let projection = tcl_binding::ir_helpers::structural_variable_write_projection(statement);
     if projection.opaque_variable_frame {
         return None;
     }
@@ -471,7 +471,7 @@ fn use_span(ctx: &SharingCtx<'_>, u: &UseSite) -> Option<Span> {
             .blocks
             .get(&id)
             .and_then(|b| b.terminator.as_ref())
-            .and_then(crate::command_binding::cfg::Terminator::span),
+            .and_then(tcl_binding::command_binding::cfg::Terminator::span),
         UseKind::PhiIncoming => None,
     }
 }

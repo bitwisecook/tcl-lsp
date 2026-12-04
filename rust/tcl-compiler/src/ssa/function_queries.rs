@@ -20,11 +20,11 @@
 
 use super::dominators::DominatorIntervals;
 use super::{SsaFunction, SsaReadReference, Symbol, Version};
-use crate::command_binding::cfg;
-use crate::command_binding::cfg::BlockId;
-use crate::command_binding::ir::CommandTokens;
 use rustc_hash::FxHashMap;
 use std::collections::{HashMap, HashSet};
+use tcl_binding::command_binding::cfg;
+use tcl_binding::command_binding::cfg::BlockId;
+use tcl_binding::command_binding::ir::CommandTokens;
 use tcl_names::variable::{VariableCellKey, VariableCellKeyQuery};
 use tcl_source::words::SourceSite;
 
@@ -68,7 +68,7 @@ impl SsaFunction {
         self.point_contexts
             .as_ref()
             .is_some_and(|points| points.has_unknown_source_arguments_in(admit))
-            || crate::command_binding::ir::statements_have_opaque_native_accesses(
+            || tcl_binding::command_binding::ir::statements_have_opaque_native_accesses(
                 self.blocks
                     .iter()
                     .filter(|(id, _)| admit(**id))
@@ -174,7 +174,7 @@ impl SsaFunction {
     /// Lexical source spans are rebased by the source owner independently.
     pub fn relocate_variable_proofs(
         &mut self,
-        relocation: &crate::var_resolve::VariableProofRelocation,
+        relocation: &tcl_binding::var_resolve::VariableProofRelocation,
     ) {
         for key in &mut self.cell_keys {
             *key = relocation.cell_key(key);
@@ -282,7 +282,7 @@ impl SsaFunction {
     pub fn source_variable_symbol(
         &self,
         symbol: Symbol,
-    ) -> Option<&crate::signature_scan::variable_symbol::SignatureSourceVariableSymbol> {
+    ) -> Option<&tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSymbol> {
         self.source_variables.get(&symbol)
     }
 
@@ -292,7 +292,7 @@ impl SsaFunction {
     ) -> impl Iterator<
         Item = (
             Symbol,
-            &crate::signature_scan::variable_symbol::SignatureSourceVariableSymbol,
+            &tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSymbol,
         ),
     > {
         self.source_variables

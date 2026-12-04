@@ -19,8 +19,8 @@
 //! Registry shapes and advisory assistance: frozen values, unanimous words and declared roles.
 
 use super::*;
-use tcl_compiler::command_binding::ir::CommandTokens;
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 
 #[test]
 fn argument_values_are_frozen_before_later_substitutions() {
@@ -197,7 +197,7 @@ fn definite_roles_require_closed_actual_alternatives_and_original_positions() {
         );
     }
     let opaque = last_source_tokens("proc p {{a b c}} {}")
-        .with_source_binding(tcl_compiler::command_binding::SourceInvocationBinding::unknown());
+        .with_source_binding(tcl_binding::command_binding::SourceInvocationBinding::unknown());
     assert_eq!(
         invocation_argument_role_consensus(registry.facts(), test_context(), &opaque),
         vec![]
@@ -233,7 +233,7 @@ fn explicit_point_uncertainty_never_recovers_written_builtin_facts() {
         tcl_lexer::LexerConfig::default(),
         &command,
     )
-    .with_source_binding(tcl_compiler::command_binding::SourceInvocationBinding::unknown());
+    .with_source_binding(tcl_binding::command_binding::SourceInvocationBinding::unknown());
     assert!(effective_command_words(&tokens).is_none());
     assert!(matches!(
         resolve_command_tokens(registry.facts(), Some(test_context()), &tokens),
@@ -252,12 +252,12 @@ fn declared_roles_remain_separate_from_runtime_semantics() {
     let source = "# tcl-lsp: stubs-begin\n# tcl-lsp: stub custom {destination:var}\n# tcl-lsp: stubs-end\ncustom result";
     let declared = tcl_compiler::analyser::utils::document_declared_surface(source, None, "tcl8.6");
     let bindings =
-        tcl_compiler::command_binding::SourceCommandBindings::analyse_in_namespace_with_options(
+        tcl_binding::command_binding::SourceCommandBindings::analyse_in_namespace_with_options(
             source,
             "::",
             config,
             registry.facts(),
-            tcl_compiler::command_binding::SourceAnalysisOptions {
+            tcl_binding::command_binding::SourceAnalysisOptions {
                 declared_commands: Some(&declared),
                 ..Default::default()
             },
@@ -285,10 +285,10 @@ fn nested_dispatch_inheritance_never_recovers_a_missing_point() {
     let segment = segment_commands(source).remove(0);
     let parent =
         CommandTokens::from_segmented(&tcl_lexer::SourceMap::new(source), config, &segment)
-            .with_source_binding(tcl_compiler::command_binding::SourceInvocationBinding::unknown());
+            .with_source_binding(tcl_binding::command_binding::SourceInvocationBinding::unknown());
     let word = &parent.words()[2];
     let mut nested =
-        tcl_compiler::word_subst::nested_command_words(&word.legacy_text(), word.source(), config)
+        tcl_binding::word_subst::nested_command_words(&word.legacy_text(), word.source(), config)
             .unwrap();
     nested.inherit_nested_bindings(&parent);
     assert!(nested.has_unproved_source_binding());
@@ -304,7 +304,7 @@ fn nested_dispatch_inheritance_never_recovers_a_missing_point() {
 
 fn advisory_metadata_tokens(source: &str, registry: &CommandRegistry) -> CommandTokens {
     let config = tcl_lexer::LexerConfig::for_profile(registry.profile());
-    let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse(
+    let bindings = tcl_binding::command_binding::SourceCommandBindings::analyse(
         source,
         config,
         registry.facts(),
@@ -350,7 +350,7 @@ fn advisory_value_metadata_shares_supplied_availability_and_store_refusal() {
     );
     assert_eq!(
         advisory_value_assignments_in_context(&older, &assignment),
-        [] as [tcl_compiler::registry_invocation::AdvisoryValueAssignment; 0]
+        [] as [tcl_binding::registry_invocation::AdvisoryValueAssignment; 0]
     );
     assert_eq!(
         advisory_return_values_in_context(&older, &returning),
@@ -360,7 +360,7 @@ fn advisory_value_metadata_shares_supplied_availability_and_store_refusal() {
     returning.facts.source_binding = None;
     assert_eq!(
         advisory_value_assignments_in_context(&generation, &assignment),
-        [] as [tcl_compiler::registry_invocation::AdvisoryValueAssignment; 0]
+        [] as [tcl_binding::registry_invocation::AdvisoryValueAssignment; 0]
     );
     assert_eq!(
         advisory_return_values_in_context(&generation, &returning),

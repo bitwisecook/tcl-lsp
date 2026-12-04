@@ -22,13 +22,13 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use tcl_registry::facts::FactView;
 
-use crate::command_binding::cfg::{BlockId, Function};
-use crate::place_bridge::{read_places_at, terminator_read_places_at};
 use crate::state_ssa::{
     CfgStatePosition, StateClobber, StateDef, StateOp, StatePhi, StateSite, StateSsa,
     StateSsaError, StateUse, StateVersion,
 };
-use crate::variable_bindings::PointResolveContexts;
+use tcl_binding::command_binding::cfg::{BlockId, Function};
+use tcl_binding::place_bridge::{read_places_at, terminator_read_places_at};
+use tcl_binding::variable_bindings::PointResolveContexts;
 use tcl_names::place::{Place, overlap};
 
 #[derive(Debug, Clone)]
@@ -145,7 +145,7 @@ fn collect_accesses(
 }
 
 fn collect_terminator_accesses(
-    terminator: &crate::command_binding::cfg::Terminator,
+    terminator: &tcl_binding::command_binding::cfg::Terminator,
     block: BlockId,
     points: &PointResolveContexts,
     registry: FactView<'_>,
@@ -183,7 +183,7 @@ fn collect_terminator_accesses(
 }
 
 fn collect_statement_accesses(
-    statement: &crate::command_binding::ir::Statement,
+    statement: &tcl_binding::command_binding::ir::Statement,
     point: (BlockId, usize),
     points: &PointResolveContexts,
     registry: FactView<'_>,
@@ -195,16 +195,16 @@ fn collect_statement_accesses(
     let before = points.before_statement(block, index);
     let after = points.after_statement(block, index);
     let definitions: Vec<_> =
-        crate::place_bridge::def_places_at(statement, block, index, points, registry)
+        tcl_binding::place_bridge::def_places_at(statement, block, index, points, registry)
             .into_iter()
             .collect();
-    let destructive = crate::place_bridge::statement_destruction_places_at(
+    let destructive = tcl_binding::place_bridge::statement_destruction_places_at(
         statement, block, index, points, registry,
     )
     .into_iter()
     .filter(|location| !definitions.contains(location));
     let scoped_clobbers =
-        crate::dictionary_bindings::scope_marker_effects(statement, before, registry)
+        tcl_binding::dictionary_bindings::scope_marker_effects(statement, before, registry)
             .map_or_else(Vec::new, |effects| effects.clobbers);
     let nested = unrepresented_read_clobbers(points, point, registry, represented_writes);
     let reads = read_places_at(statement, block, index, points, registry);
@@ -229,13 +229,13 @@ fn collect_statement_accesses(
         || selected
             .iter()
             .any(|(location, writes, _)| *writes && location.observed)
-        || (crate::memory_ssa::is_clobber_with_metadata_context(
+        || (tcl_binding::place_bridge::is_clobber_with_metadata_context(
             statement,
             registry,
             points
                 .source_metadata_owner()
                 .metadata_context(registry)
-                .and_then(crate::registry_invocation::InvocationMetadataSelection::context),
+                .and_then(tcl_binding::registry_invocation::InvocationMetadataSelection::context),
         ) && after.dynamic_bindings)
     {
         selected.push((tcl_names::place::unknown_top(), true, true));
@@ -285,7 +285,7 @@ fn unrepresented_read_clobbers(
         .source_tokens_at(point.0, point.1)
         .into_iter()
         .flat_map(|tokens| {
-            crate::place_bridge::invocation_execution_read_contexts(tokens, registry)
+            tcl_binding::place_bridge::invocation_execution_read_contexts(tokens, registry)
         });
     collect_unrepresented_reads(
         lexical.chain(executed),
@@ -293,10 +293,10 @@ fn unrepresented_read_clobbers(
         &mut nested_clobbers,
     );
     if let Some(tokens) = points.source_tokens_at(point.0, point.1) {
-        match crate::place_bridge::argument_calls(
+        match tcl_binding::place_bridge::argument_calls(
             tokens,
             registry,
-            crate::place_bridge::ArgumentReadInput::for_owner(
+            tcl_binding::place_bridge::ArgumentReadInput::for_owner(
                 points.source_metadata_owner(),
                 registry,
             ),
@@ -305,7 +305,7 @@ fn unrepresented_read_clobbers(
                 for nested in calls {
                     if let Some(tokens) = nested.tokens {
                         collect_unrepresented_reads(
-                            crate::place_bridge::invocation_execution_read_contexts(
+                            tcl_binding::place_bridge::invocation_execution_read_contexts(
                                 &tokens, registry,
                             )
                             .into_iter(),
@@ -330,21 +330,21 @@ fn unrepresented_read_clobbers(
 }
 
 fn collect_unrepresented_reads<'a>(
-    reads: impl Iterator<Item = (Place, &'a crate::var_resolve::ResolveContext)>,
+    reads: impl Iterator<Item = (Place, &'a tcl_binding::var_resolve::ResolveContext)>,
     represented_writes: &std::collections::HashSet<u32>,
     nested_clobbers: &mut Vec<Place>,
 ) {
     for (location, context) in reads {
         let origin = context.contents_origin(&location);
         let represented = match origin {
-            crate::var_resolve::ContentsOrigin::Incoming => true,
-            crate::var_resolve::ContentsOrigin::WrittenAt(source) => {
+            tcl_binding::var_resolve::ContentsOrigin::Incoming => true,
+            tcl_binding::var_resolve::ContentsOrigin::WrittenAt(source) => {
                 represented_writes.contains(&source)
             }
-            crate::var_resolve::ContentsOrigin::Alternatives { writes, .. } => writes
+            tcl_binding::var_resolve::ContentsOrigin::Alternatives { writes, .. } => writes
                 .iter()
                 .all(|source| represented_writes.contains(source)),
-            crate::var_resolve::ContentsOrigin::Unknown => false,
+            tcl_binding::var_resolve::ContentsOrigin::Unknown => false,
         };
         if (!represented || location.observed) && !nested_clobbers.contains(&location) {
             nested_clobbers.push(location);

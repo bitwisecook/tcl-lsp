@@ -27,19 +27,18 @@
 //! Registry variable roles and binding-transition descriptors own recognition;
 //! dynamic target and caller-frame obligations remain opaque.
 
-mod source_may;
 use super::frame_effects::FrameContext;
-pub(crate) use source_may::OriginalSourceCallMayWrites;
+use crate::cfg_builder::LogicalFrameSourceBody;
 
 use std::collections::{BTreeSet, HashMap};
 
-use crate::command_binding::ModuleCommandBindings;
-use crate::command_binding::ir::{Module, Script, Statement};
-use crate::command_binding::ir_facts::CommandTokensBinding;
-use crate::command_binding::ir_facts::ModuleBinding;
-use crate::ir_helpers::{ExecutionNamespace, nested_execution_bodies};
-use crate::registry_invocation::{InvocationMetadataContext, InvocationMetadataInput};
 use crate::var_observability::{State, stmt_gen_with_metadata_context};
+use tcl_binding::command_binding::ModuleCommandBindings;
+use tcl_binding::command_binding::ir::{Module, Script, Statement};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::ir_helpers::{ExecutionNamespace, nested_execution_bodies};
+use tcl_binding::registry_invocation::{InvocationMetadataContext, InvocationMetadataInput};
 
 /// Exact borrowed input for conditional global/caller-frame source summaries.
 #[derive(Clone)]
@@ -51,7 +50,7 @@ struct GlobalWriteSemantics<'a> {
     metadata: Option<InvocationMetadataContext<'a>>,
     config: tcl_lexer::LexerConfig,
     input: Option<&'a tcl_model::input::ResolvedAnalysisInput>,
-    logical_realm: Option<crate::realm::CommandBindingRealm>,
+    logical_realm: Option<tcl_binding::realm::CommandBindingRealm>,
     /// Each body's caller-frame summary and the owners selecting a call's
     /// callees: a call writes in this frame what its callee writes in its
     /// caller's (`upvar 1 $name v; set v …`).
@@ -61,7 +60,8 @@ struct GlobalWriteSemantics<'a> {
 #[derive(Clone, Copy)]
 struct CallerFrameWrites<'a> {
     owners: &'a super::OriginalProcedureSummaryOwners,
-    frames: &'a HashMap<crate::command_binding::ir::ProcedureId, super::upvar_info::UpvarInfo>,
+    frames:
+        &'a HashMap<tcl_binding::command_binding::ir::ProcedureId, super::upvar_info::UpvarInfo>,
 }
 
 impl<'a> GlobalWriteSemantics<'a> {
@@ -72,14 +72,14 @@ impl<'a> GlobalWriteSemantics<'a> {
 
     fn logical_footprint(
         &self,
-        tokens: &crate::command_binding::ir::CommandTokens,
+        tokens: &tcl_binding::command_binding::ir::CommandTokens,
     ) -> Option<(
         tcl_registry::VariableWriteProjection,
         Vec<tcl_registry::VariableCellAliasTransition>,
     )> {
         if let Some(module) = self.module {
             let input = module.source_metadata_input.as_ref()?;
-            let words = crate::registry_invocation::source_structure::original_logical_registry_words_for_module(
+            let words = tcl_binding::registry_invocation::source_structure::original_logical_registry_words_for_module(
                 module, self.registry, tokens,
             )?;
             return words.with_source_schema(input.borrowed_context_registry(), |schema| {
@@ -91,7 +91,7 @@ impl<'a> GlobalWriteSemantics<'a> {
                 ))
             })?;
         }
-        crate::registry_invocation::original_logical_variable_footprint_with_metadata_context(
+        tcl_binding::registry_invocation::original_logical_variable_footprint_with_metadata_context(
             self.registry,
             self.metadata?,
             tokens,
@@ -105,8 +105,8 @@ impl<'a> GlobalWriteSemantics<'a> {
     fn resolve_statement(
         &self,
         statement: &Statement,
-        namespace: &(impl crate::command_binding::NamespaceKeyQuery + ?Sized),
-    ) -> Vec<crate::command_binding::ResolvedBindingInvocation> {
+        namespace: &(impl tcl_binding::command_binding::NamespaceKeyQuery + ?Sized),
+    ) -> Vec<tcl_binding::command_binding::ResolvedBindingInvocation> {
         if self.standalone() {
             self.aliases
                 .resolve_statement(statement, self.registry, namespace)
@@ -122,8 +122,8 @@ impl<'a> GlobalWriteSemantics<'a> {
 
     fn resolve_words(
         &self,
-        words: &[crate::ir_helpers::CommandWord],
-        namespace: &(impl crate::command_binding::NamespaceKeyQuery + ?Sized),
+        words: &[tcl_binding::ir_helpers::CommandWord],
+        namespace: &(impl tcl_binding::command_binding::NamespaceKeyQuery + ?Sized),
     ) -> Vec<tcl_registry::InvocationFacts> {
         if self.standalone() {
             self.aliases
@@ -141,8 +141,8 @@ impl<'a> GlobalWriteSemantics<'a> {
     fn statement_writes(
         &self,
         statement: &Statement,
-        tokens: Option<&crate::command_binding::ir::CommandTokens>,
-        namespace: &(impl crate::command_binding::NamespaceKeyQuery + ?Sized),
+        tokens: Option<&tcl_binding::command_binding::ir::CommandTokens>,
+        namespace: &(impl tcl_binding::command_binding::NamespaceKeyQuery + ?Sized),
     ) -> tcl_registry::VariableWriteProjection {
         if self.logical_source() {
             return tokens
@@ -180,8 +180,8 @@ impl<'a> GlobalWriteSemantics<'a> {
 
     fn command_writes(
         &self,
-        words: &[crate::ir_helpers::CommandWord],
-        namespace: &(impl crate::command_binding::NamespaceKeyQuery + ?Sized),
+        words: &[tcl_binding::ir_helpers::CommandWord],
+        namespace: &(impl tcl_binding::command_binding::NamespaceKeyQuery + ?Sized),
     ) -> tcl_registry::VariableWriteProjection {
         if !self.standalone() {
             return self
@@ -195,7 +195,7 @@ impl<'a> GlobalWriteSemantics<'a> {
         }
         let Some(head) = words
             .first()
-            .and_then(crate::ir_helpers::CommandWord::literal)
+            .and_then(tcl_binding::ir_helpers::CommandWord::literal)
         else {
             return tcl_registry::VariableWriteProjection {
                 opaque_variable_frame: true,
@@ -245,7 +245,7 @@ impl<'a> GlobalWriteSemantics<'a> {
     /// one may write a name the summary cannot state.
     fn callee_caller_frame_writes(
         &self,
-        tokens: &crate::command_binding::ir::CommandTokens,
+        tokens: &tcl_binding::command_binding::ir::CommandTokens,
     ) -> (Vec<String>, bool) {
         let (Some(frames), Some(module)) = (self.caller_frames, self.module) else {
             return (Vec::new(), false);
@@ -266,7 +266,7 @@ impl<'a> GlobalWriteSemantics<'a> {
                 .iter()
                 .skip(1)
                 .map(|word| {
-                    crate::registry_invocation::effective_invocation_word(
+                    tcl_binding::registry_invocation::effective_invocation_word(
                         word,
                         self.config.escapes,
                         tcl_syntax::word_rules::WordValueRules::from_config(&self.config),
@@ -275,7 +275,7 @@ impl<'a> GlobalWriteSemantics<'a> {
                 .collect::<Vec<_>>();
             let arguments = facts
                 .iter()
-                .map(crate::registry_invocation::EffectiveInvocationWord::as_registry_word)
+                .map(tcl_binding::registry_invocation::EffectiveInvocationWord::as_registry_word)
                 .collect::<Vec<_>>();
             let effects = info.caller_side_effects(
                 tcl_registry::InvocationArguments::structured(&arguments),
@@ -291,13 +291,13 @@ impl<'a> GlobalWriteSemantics<'a> {
 fn original_logical_effect_realm(
     module: &Module,
     registry: tcl_registry::facts::FactView<'_>,
-) -> Option<crate::realm::CommandBindingRealm> {
+) -> Option<tcl_binding::realm::CommandBindingRealm> {
     module
         .source_metadata_input
         .as_ref()?
         .has_logical_source_name_context()
         .then_some(())?;
-    crate::realm::original_logical_realm_from_source_bindings(
+    tcl_binding::realm::original_logical_realm_from_source_bindings(
         module
             .facts
             .retained_source_bindings
@@ -333,8 +333,9 @@ fn literal_root(name: &str) -> &str {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct GlobalWriteInfo {
     /// Original Logical MAY-write geometry; opaque frame effects remain independent.
-    source_writes:
-        Option<Vec<crate::signature_scan::variable_symbol::SignatureSourceVariableOccurrence>>,
+    source_writes: Option<
+        Vec<tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableOccurrence>,
+    >,
     /// Literal outer-scope names this proc's body writes.
     pub names: BTreeSet<String>,
     /// The proc runs a script at the **global frame** that this analysis
@@ -358,7 +359,8 @@ impl GlobalWriteInfo {
     /// Complete retained source MAY footprint; opacity never proves absence.
     pub(crate) fn original_source_writes(
         &self,
-    ) -> Option<&[crate::signature_scan::variable_symbol::SignatureSourceVariableOccurrence]> {
+    ) -> Option<&[tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableOccurrence]>
+    {
         (!self.opaque_global_frame).then_some(())?;
         self.source_writes.as_deref()
     }
@@ -390,7 +392,7 @@ impl GlobalWriteInfo {
 pub(crate) fn detect_global_write_bodies_with_registry(
     module: &Module,
     registry: tcl_registry::facts::FactView<'_>,
-) -> HashMap<crate::command_binding::ir::ProcedureId, GlobalWriteInfo> {
+) -> HashMap<tcl_binding::command_binding::ir::ProcedureId, GlobalWriteInfo> {
     super::frame_effects::detect_frame_effect_bodies(module, registry).global
 }
 
@@ -402,9 +404,9 @@ pub(super) fn global_frame_summaries(
     registry: tcl_registry::facts::FactView<'_>,
     bindings: &ModuleCommandBindings,
     owners: &super::OriginalProcedureSummaryOwners,
-    frames: &HashMap<crate::command_binding::ir::ProcedureId, super::upvar_info::UpvarInfo>,
+    frames: &HashMap<tcl_binding::command_binding::ir::ProcedureId, super::upvar_info::UpvarInfo>,
     edges: &super::frame_effects::CallEdges,
-) -> HashMap<crate::command_binding::ir::ProcedureId, GlobalWriteInfo> {
+) -> HashMap<tcl_binding::command_binding::ir::ProcedureId, GlobalWriteInfo> {
     let semantics =
         GlobalWriteSemantics::from_module(module, registry, bindings).map(|semantics| {
             GlobalWriteSemantics {
@@ -473,7 +475,7 @@ pub(super) fn global_frame_summaries(
 #[must_use]
 pub fn detect_global_write_procs(
     module: &Module,
-) -> HashMap<crate::command_binding::ir::ProcedureId, GlobalWriteInfo> {
+) -> HashMap<tcl_binding::command_binding::ir::ProcedureId, GlobalWriteInfo> {
     detect_global_write_procs_with_registry(module, module.resolved_registry())
 }
 
@@ -482,7 +484,7 @@ pub fn detect_global_write_procs(
 pub fn detect_global_write_procs_with_registry(
     module: &Module,
     registry: tcl_registry::facts::FactView<'_>,
-) -> HashMap<crate::command_binding::ir::ProcedureId, GlobalWriteInfo> {
+) -> HashMap<tcl_binding::command_binding::ir::ProcedureId, GlobalWriteInfo> {
     detect_global_write_bodies_with_registry(module, registry)
 }
 
@@ -498,7 +500,7 @@ pub(crate) fn own_frame_global_writes_with_metadata_context<'a>(
     registry: tcl_registry::facts::FactView<'a>,
     aliases: &'a ModuleCommandBindings,
     namespace: &str,
-    procedures: &HashMap<crate::command_binding::ir::ProcedureId, GlobalWriteInfo>,
+    procedures: &HashMap<tcl_binding::command_binding::ir::ProcedureId, GlobalWriteInfo>,
     owners: &'a super::OriginalProcedureSummaryOwners,
     (metadata, config): (
         Option<InvocationMetadataContext<'a>>,
@@ -543,7 +545,7 @@ pub(crate) fn own_frame_global_writes_standalone(
     registry: tcl_registry::facts::FactView<'_>,
     aliases: &ModuleCommandBindings,
     namespace: &str,
-    procedures: &HashMap<crate::command_binding::ir::ProcedureId, GlobalWriteInfo>,
+    procedures: &HashMap<tcl_binding::command_binding::ir::ProcedureId, GlobalWriteInfo>,
     owners: &super::OriginalProcedureSummaryOwners,
     config: tcl_lexer::LexerConfig,
 ) -> GlobalWriteInfo {
@@ -568,7 +570,7 @@ fn frame_global_writes(
     body: &Script,
     semantics: &GlobalWriteSemantics<'_>,
     namespace: &str,
-    procedures: &HashMap<crate::command_binding::ir::ProcedureId, GlobalWriteInfo>,
+    procedures: &HashMap<tcl_binding::command_binding::ir::ProcedureId, GlobalWriteInfo>,
     owners: &super::OriginalProcedureSummaryOwners,
 ) -> GlobalWriteInfo {
     let mut info = own_body_global_writes(body, semantics, namespace);
@@ -586,8 +588,10 @@ fn frame_global_writes(
 }
 
 pub(crate) fn insert_source_write(
-    writes: &mut Vec<crate::signature_scan::variable_symbol::SignatureSourceVariableOccurrence>,
-    place: crate::signature_scan::variable_symbol::SignatureSourceVariableOccurrence,
+    writes: &mut Vec<
+        tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableOccurrence,
+    >,
+    place: tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableOccurrence,
 ) {
     if !writes.iter().any(|held| held.symbol() == place.symbol()) {
         writes.push(place);
@@ -614,15 +618,15 @@ pub(crate) fn logical_alias_targets_global(
 
 // Hashes select buckets; each retained authenticated slot still decides equality.
 type SourceAliasBucket = Vec<(
-    crate::signature_scan::variable_symbol::SignatureSourceVariableSlot,
-    Vec<crate::signature_scan::variable_symbol::SignatureSourceVariableOccurrence>,
+    tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSlot,
+    Vec<tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableOccurrence>,
 )>;
 
 fn logical_body_source_writes(
     body: &Script,
     semantics: &GlobalWriteSemantics<'_>,
-) -> Option<Vec<crate::signature_scan::variable_symbol::SignatureSourceVariableOccurrence>> {
-    use crate::signature_scan::variable_symbol::SignatureSourceVariableSlot;
+) -> Option<Vec<tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableOccurrence>> {
+    use tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSlot;
     let module = semantics.module?;
     if module.has_dynamic_trace
         || !module.traced_commands.is_empty()
@@ -633,7 +637,7 @@ fn logical_body_source_writes(
     }
     let realm = semantics.logical_realm.as_ref()?;
     let operands =
-        crate::registry_invocation::source_structure::OriginalLogicalVariableOperands::borrowing(
+        tcl_binding::registry_invocation::source_structure::OriginalLogicalVariableOperands::borrowing(
             module,
             semantics.registry,
             realm,
@@ -642,7 +646,7 @@ fn logical_body_source_writes(
     let mut aliases: HashMap<u64, SourceAliasBucket> = HashMap::new();
     let mut writes = Vec::new();
     for tokens in &commands {
-        if crate::registry_invocation::original_logical_procedure_calls_for_module(
+        if tcl_binding::registry_invocation::original_logical_procedure_calls_for_module(
             tokens,
             module,
             semantics.registry,
@@ -675,7 +679,7 @@ fn logical_body_source_writes(
         }
     }
     for tokens in &commands {
-        if crate::registry_invocation::original_logical_procedure_calls_for_module(
+        if tcl_binding::registry_invocation::original_logical_procedure_calls_for_module(
             tokens,
             module,
             semantics.registry,
@@ -734,7 +738,10 @@ fn own_logical_body_global_writes(
             info.opaque_global_frame = true;
             continue;
         };
-        insert_outer_name(&mut info.names, &report);
+        tcl_binding::command_binding::trace_registrations::insert_outer_name(
+            &mut info.names,
+            &report,
+        );
     }
     info
 }
@@ -808,7 +815,7 @@ fn script_invokes_unknown_binding(
         namespace: &ExecutionNamespace,
         depth: u32,
     ) -> bool {
-        if crate::optimiser::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
+        if tcl_source::limits::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
             return true;
         }
         script.statements.iter().any(|stmt| {
@@ -911,11 +918,11 @@ fn collect_global_frame_effects_in_frame(
             ),
             _ => {}
         }
-        let execution_namespace = crate::ir_helpers::ExecutionNamespace::exact(namespace);
+        let execution_namespace = tcl_binding::ir_helpers::ExecutionNamespace::exact(namespace);
         for (body, body_namespace) in
-            crate::ir_helpers::nested_execution_bodies(stmt, &execution_namespace)
+            tcl_binding::ir_helpers::nested_execution_bodies(stmt, &execution_namespace)
         {
-            let crate::ir_helpers::ExecutionNamespace::Exact(body_namespace) = body_namespace
+            let tcl_binding::ir_helpers::ExecutionNamespace::Exact(body_namespace) = body_namespace
             else {
                 info.opaque_global_frame = true;
                 continue;
@@ -927,7 +934,7 @@ fn collect_global_frame_effects_in_frame(
 
 fn record_selected_global_body(
     stmt: &Statement,
-    tokens: Option<&crate::command_binding::ir::CommandTokens>,
+    tokens: Option<&tcl_binding::command_binding::ir::CommandTokens>,
     semantics: &GlobalWriteSemantics<'_>,
     namespace: &str,
     frame: FrameContext,
@@ -941,7 +948,7 @@ fn record_selected_global_body(
     let aliases = semantics.aliases;
     let execution_namespace = ExecutionNamespace::exact(namespace);
     for invocation in semantics.resolve_statement(stmt, namespace) {
-        use crate::command_binding::{ResolvedFrameBody, ResolvedFrameBodySelection};
+        use tcl_binding::command_binding::{ResolvedFrameBody, ResolvedFrameBodySelection};
         let body = if semantics.standalone() {
             invocation.resolved_frame_body_standalone(registry, aliases, &execution_namespace)
         } else {
@@ -972,7 +979,7 @@ fn record_selected_global_body(
 }
 
 fn record_original_logical_global_body(
-    tokens: Option<&crate::command_binding::ir::CommandTokens>,
+    tokens: Option<&tcl_binding::command_binding::ir::CommandTokens>,
     semantics: &GlobalWriteSemantics<'_>,
     frame: FrameContext,
     info: &mut GlobalWriteInfo,
@@ -987,7 +994,7 @@ fn record_original_logical_global_body(
         return;
     };
     let Some(invocation) =
-        crate::registry_invocation::original_logical_frame_invocation_with_metadata_context(
+        tcl_binding::registry_invocation::original_logical_frame_invocation_with_metadata_context(
             semantics.registry,
             metadata,
             tokens,
@@ -1093,7 +1100,8 @@ fn record_literal_global_body(
         lowerer = lowerer
             .with_dialect(Some(input.unit_profile()))
             .with_resolved_analysis_input(input.clone());
-        if let Some(entry) = crate::command_binding::SourceAnalysisEntry::for_logical_source(input)
+        if let Some(entry) =
+            tcl_binding::command_binding::SourceAnalysisEntry::for_logical_source(input)
         {
             lowerer.set_source_analysis_options(entry.options());
         }
@@ -1135,7 +1143,7 @@ pub(super) fn script_has_dynamic_write_target(script: &Script) -> bool {
             } => crate::ssa::is_dynamic_write_target(name, *name_braced),
             _ => false,
         };
-        own || crate::ir_helpers::nested_bodies(stmt)
+        own || tcl_binding::ir_helpers::nested_bodies(stmt)
             .into_iter()
             .any(script_has_dynamic_write_target)
     })
@@ -1143,7 +1151,10 @@ pub(super) fn script_has_dynamic_write_target(script: &Script) -> bool {
 
 /// Record a known global-frame destination under the shared observation purpose.
 fn record_global_frame_write(name: &str, info: &mut GlobalWriteInfo) {
-    insert_outer_name(&mut info.names, literal_root(name));
+    tcl_binding::command_binding::trace_registrations::insert_outer_name(
+        &mut info.names,
+        literal_root(name),
+    );
 }
 
 fn accumulate_state(
@@ -1174,14 +1185,14 @@ fn accumulate_state(
             }
         }
         let embedded = if semantics.logical_source() && semantics.module.is_some() {
-            crate::ir_helpers::EvaluatedCommandSubstitutions::default()
+            tcl_binding::ir_helpers::EvaluatedCommandSubstitutions::default()
         } else {
             source_substitutions(stmt, semantics, namespace)
         };
         for words in embedded.all_commands() {
             let Some(head) = words
                 .first()
-                .and_then(crate::ir_helpers::CommandWord::literal)
+                .and_then(tcl_binding::ir_helpers::CommandWord::literal)
             else {
                 continue;
             };
@@ -1201,7 +1212,7 @@ fn accumulate_state(
 /// Child words retain their own original lookup and complete source input;
 /// the parent's text cannot select a descriptor for an extracted fragment.
 fn original_nested_footprint(
-    tokens: &crate::command_binding::ir::CommandTokens,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
     semantics: &GlobalWriteSemantics<'_>,
 ) -> (
     tcl_registry::VariableWriteProjection,
@@ -1238,7 +1249,7 @@ fn original_nested_footprint(
                 writes.opaque_variable_frame = true;
             }
             if let Some(module) = semantics.module {
-                if let Some(bodies) = crate::registry_invocation::source_structure::original_immediate_body_commands_for_module(
+                if let Some(bodies) = tcl_binding::registry_invocation::source_structure::original_immediate_body_commands_for_module(
                     module, semantics.registry, &parent,
                 ) {
                     pending.extend(bodies.into_iter().map(|body| (body, depth + 1)));
@@ -1247,12 +1258,14 @@ fn original_nested_footprint(
                 }
             }
         }
-        let Some(children) = crate::word_subst::checked_original_lifted_calls_with_metadata_context(
-            &parent,
-            semantics.config,
-            semantics.registry,
-            metadata,
-        ) else {
+        let Some(children) =
+            tcl_binding::word_subst::checked_original_lifted_calls_with_metadata_context(
+                &parent,
+                semantics.config,
+                semantics.registry,
+                metadata,
+            )
+        else {
             writes.opaque_variable_frame = true;
             continue;
         };
@@ -1271,16 +1284,16 @@ fn source_substitutions(
     stmt: &Statement,
     semantics: &GlobalWriteSemantics<'_>,
     namespace: &ExecutionNamespace,
-) -> crate::ir_helpers::EvaluatedCommandSubstitutions {
+) -> tcl_binding::ir_helpers::EvaluatedCommandSubstitutions {
     let resolve = |head: &str| semantics.aliases.resolved_embedded_head(head, namespace);
     if semantics.standalone() {
-        crate::ir_helpers::evaluated_command_substitutions_with_heads(
+        tcl_binding::ir_helpers::evaluated_command_substitutions_with_heads(
             stmt,
             semantics.registry,
             Some(&resolve),
         )
     } else {
-        crate::ir_helpers::evaluated_command_substitutions_with_heads_and_metadata_context(
+        tcl_binding::ir_helpers::evaluated_command_substitutions_with_heads_and_metadata_context(
             stmt,
             semantics.registry,
             Some(&resolve),
@@ -1333,10 +1346,10 @@ enum OuterAliasTarget {
 
 fn collect_renamed_outer_alias(
     stmt: &Statement,
-    tokens: Option<&crate::command_binding::ir::CommandTokens>,
+    tokens: Option<&tcl_binding::command_binding::ir::CommandTokens>,
     renamed_aliases: &mut OuterAliasProjection,
     semantics: &GlobalWriteSemantics<'_>,
-    namespace: &(impl crate::command_binding::NamespaceKeyQuery + ?Sized),
+    namespace: &(impl tcl_binding::command_binding::NamespaceKeyQuery + ?Sized),
 ) {
     if semantics.logical_source() {
         if let Some((_, aliases)) = tokens.and_then(|tokens| semantics.logical_footprint(tokens)) {
@@ -1475,14 +1488,20 @@ fn collect_write_targets(
                 let target = literal_root(&target);
                 if let Some(outers) = renamed_aliases.targets.get(target) {
                     for outer in outers {
-                        insert_outer_name(&mut info.names, outer);
+                        tcl_binding::command_binding::trace_registrations::insert_outer_name(
+                            &mut info.names,
+                            outer,
+                        );
                     }
                 }
                 if renamed_aliases.opaque_locals.contains(target) {
                     info.opaque_global_frame = true;
                 }
                 for outer in &renamed_aliases.dynamic_local_targets {
-                    insert_outer_name(&mut info.names, outer);
+                    tcl_binding::command_binding::trace_registrations::insert_outer_name(
+                        &mut info.names,
+                        outer,
+                    );
                 }
                 info.opaque_global_frame |= renamed_aliases.dynamic_local_opaque;
                 // A `::`-qualified target is outer-scope by its spelling
@@ -1493,7 +1512,10 @@ fn collect_write_targets(
                     && (tcl_syntax::naming::is_absolute(target)
                         || state.get(target).is_some_and(|f| f.writes_outer_scope()))
                 {
-                    insert_outer_name(&mut info.names, target);
+                    tcl_binding::command_binding::trace_registrations::insert_outer_name(
+                        &mut info.names,
+                        target,
+                    );
                 }
             }
         } else if matches!(stmt, Statement::Call { .. } | Statement::Barrier { .. }) {
@@ -1514,25 +1536,6 @@ fn collect_write_targets(
     }
 }
 
-/// Record `name` as an outer-scope name the procedure writes. A
-/// `::`-qualified name also records the spelling a caller at the global
-/// frame reads the same variable by — `::hits` is `hits` there — since a
-/// call site applies the summary's names as its own definitions, and a
-/// definition of `::hits` alone leaves the caller's `hits` forwarding a
-/// stale constant across the call.
-///
-/// A rooted spelling is first the naming owner's qualified name, so a colon
-/// run (`global ::::g`) records the same global as `global ::g`.
-fn insert_outer_name(names: &mut BTreeSet<String>, name: &str) {
-    let qualified = tcl_syntax::naming::is_absolute_bytes(name.as_bytes())
-        .then(|| tcl_syntax::naming::normalise_qualified_name(name));
-    crate::command_binding::trace_registrations::record_possible_write_name(
-        names,
-        qualified.as_deref().unwrap_or(name),
-        crate::command_binding::trace_registrations::WriteNamePolicy::OuterScope,
-    );
-}
-
 /// The variable name(s) `stmt` itself directly writes — its own `name`
 /// field for the direct-assignment statement kinds, `Call::defs` for a
 /// Possible value destinations of the structured statement and its evaluated
@@ -1545,13 +1548,13 @@ fn own_write_targets(
     semantics: &GlobalWriteSemantics<'_>,
     namespace: &ExecutionNamespace,
 ) -> (Vec<String>, bool) {
-    let structural = crate::ir_helpers::structural_variable_write_projection(stmt);
+    let structural = tcl_binding::ir_helpers::structural_variable_write_projection(stmt);
     let mut out = structural.literal_names;
     let Some(command_namespace) = statement_command_namespace(stmt, namespace) else {
         return (out, true);
     };
     let embedded = if semantics.logical_source() && semantics.module.is_some() {
-        crate::ir_helpers::EvaluatedCommandSubstitutions::default()
+        tcl_binding::ir_helpers::EvaluatedCommandSubstitutions::default()
     } else {
         source_substitutions(stmt, semantics, namespace)
     };
@@ -1594,7 +1597,7 @@ fn own_write_targets(
     for words in embedded.all_commands() {
         let Some(holder) = words
             .first()
-            .and_then(crate::ir_helpers::CommandWord::literal)
+            .and_then(tcl_binding::ir_helpers::CommandWord::literal)
             .and_then(|head| namespace.for_head_context(head))
         else {
             opaque = true;
@@ -1613,7 +1616,7 @@ pub(super) fn script_value_write_projection_with_metadata_context(
     script: &Script,
     registry: tcl_registry::facts::FactView<'_>,
     aliases: &ModuleCommandBindings,
-    namespace: &(impl crate::command_binding::NamespaceKeyQuery + ?Sized),
+    namespace: &(impl tcl_binding::command_binding::NamespaceKeyQuery + ?Sized),
     metadata: Option<InvocationMetadataContext<'_>>,
     config: tcl_lexer::LexerConfig,
 ) -> tcl_registry::VariableWriteProjection {
@@ -1657,7 +1660,7 @@ fn project_script_writes(
         opaque: &mut bool,
         depth: u32,
     ) {
-        if crate::optimiser::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
+        if tcl_source::limits::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
             *opaque = true;
             return;
         }
@@ -1674,7 +1677,7 @@ fn project_script_writes(
             }
             let execution_namespace = namespace;
             for (body, body_namespace) in
-                crate::ir_helpers::nested_execution_bodies(stmt, execution_namespace)
+                tcl_binding::ir_helpers::nested_execution_bodies(stmt, execution_namespace)
             {
                 if matches!(body_namespace, ExecutionNamespace::RuntimeSelected) {
                     *opaque = true;
@@ -1701,7 +1704,10 @@ pub(super) fn direct_call_targets(
     body: &Script,
     owners: &super::OriginalProcedureSummaryOwners,
     registry: tcl_registry::facts::FactView<'_>,
-) -> (BTreeSet<crate::command_binding::ir::ProcedureId>, bool) {
+) -> (
+    BTreeSet<tcl_binding::command_binding::ir::ProcedureId>,
+    bool,
+) {
     let mut calls = BTreeSet::new();
     let mut opaque = false;
     let mut pending = vec![body];

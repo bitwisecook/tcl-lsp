@@ -26,7 +26,7 @@ use super::{
     SOURCE_VIEW_CONTENTION_ATTEMPTS, SOURCE_VIEW_CONTENTION_BACKOFF,
 };
 use std::collections::{HashMap, HashSet};
-use tcl_compiler::registry_invocation::source_structure::OriginalProjectSourceFrontier as SourceFrontier;
+use tcl_binding::registry_invocation::source_structure::OriginalProjectSourceFrontier as SourceFrontier;
 use tower_lsp_server::ls_types::Uri;
 
 impl OriginalSourceRootScope {
@@ -492,7 +492,7 @@ impl Backend {
         let Ok(mut table) = self.original_source_views.try_lock() else {
             return false;
         };
-        let Ok(mut index) = self.workspace_index.try_write() else {
+        let Ok(mut index) = self.session.workspace.workspace_index.try_write() else {
             return false;
         };
         // A legacy index replacement has already revoked membership: saved
@@ -508,9 +508,7 @@ impl Backend {
         let live = table
             .by_id
             .values()
-            .map(|view| {
-                tcl_lsp_core::original_declaration::OriginalSourceViewPublication::retain(view.id)
-            })
+            .map(|view| tcl_ide_model::publication::OriginalSourceViewPublication::retain(view.id))
             .collect::<Vec<_>>();
         index
             .retain_original_source_view_publications(&live)
@@ -522,7 +520,13 @@ impl Backend {
     pub(super) async fn original_source_root_work(
         &self,
     ) -> DocumentSourceResult<Option<OriginalSourceRootWork>> {
-        let uris = self.workspace_index.read().await.document_uris();
+        let uris = self
+            .session
+            .workspace
+            .workspace_index
+            .read()
+            .await
+            .document_uris();
         let mut work = OriginalSourceRootWork {
             candidates: Vec::new(),
             pending: HashSet::new(),
@@ -602,10 +606,11 @@ impl Backend {
     async fn original_source_candidate_edges(
         &self,
         candidate: &OriginalSourceRootCandidate,
-    ) -> DocumentSourceResult<Option<Vec<tcl_lsp_core::workspace_index::WorkspaceSource>>> {
+    ) -> DocumentSourceResult<Option<Vec<tcl_ide_workspace::workspace_index::WorkspaceSource>>>
+    {
         let draft = candidate.draft.clone();
         let edges = super::super::super::rt::spawn_blocking(move || {
-            tcl_lsp_core::workspace_index::WorkspaceOriginalSourceView::source_edges_for_analysis(
+            tcl_ide_workspace::workspace_index::WorkspaceOriginalSourceView::source_edges_for_analysis(
                 draft.physical.uri.as_str(),
                 &draft.physical.source,
                 &draft.producer.seed.analysis,
@@ -656,7 +661,7 @@ impl Backend {
             |_, ()| {
                 let _publication = self.rehoming_gate.try_lock().ok()?;
                 let table = self.original_source_views.try_lock().ok()?;
-                let index = self.workspace_index.try_read().ok()?;
+                let index = self.session.workspace.workspace_index.try_read().ok()?;
                 if let Some(view) = &candidate.published {
                     (table.contains_actual(view)
                         && view.is_indexed(&index)

@@ -19,10 +19,10 @@
 //! Moved from `tcl-compiler/src/command_binding/source_transition_advice/native_baseline.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::registry_invocation::source_structure::OriginalRegistrySource;
+use tcl_binding::registry_invocation::source_structure::source_registry_words;
 use tcl_compiler::analyser::state::Analyser;
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
-use tcl_compiler::registry_invocation::source_structure::OriginalRegistrySource;
-use tcl_compiler::registry_invocation::source_structure::source_registry_words;
 
 fn native_analysis(
     source: &str,
@@ -33,11 +33,10 @@ fn native_analysis(
         crate::unit_support::native_entry::captured_native_entry_with_owner(profile);
     let analysis = Analyser::new()
         .with_source_analysis_entry(std::sync::Arc::from(
-            tcl_compiler::command_binding::SourceAnalysisEntry {
+            tcl_binding::command_binding::SourceAnalysisEntry {
                 native_entry: Some(std::sync::Arc::new(entry)),
                 invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-                native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(
-                ),
+                native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
                 ..Default::default()
             },
         ))
@@ -57,7 +56,7 @@ fn native_baseline_source_roles_keep_unknown_actual_lookup_independent() {
         .pop()
         .unwrap();
     let realm = analysis.retained_command_realm().unwrap();
-    let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
+    let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(source),
         config,
         &segment,
@@ -76,14 +75,14 @@ fn native_baseline_source_roles_keep_unknown_actual_lookup_independent() {
         panic!("actual native inventory supplies its own conditional source receipt");
     };
     assert!(advice.obligations().contains(
-        &tcl_compiler::command_binding::SourceCommandTransitionObligation::NativeBaselineSourceApplicability,
+        &tcl_binding::command_binding::SourceCommandTransitionObligation::NativeBaselineSourceApplicability,
     ));
     assert!(advice.obligations().contains(
-        &tcl_compiler::command_binding::SourceCommandTransitionObligation::UnknownEarlierMutation,
+        &tcl_binding::command_binding::SourceCommandTransitionObligation::UnknownEarlierMutation,
     ));
     let registry = analysis.resolved_registry().unwrap();
     assert_eq!(
-        tcl_compiler::registry_invocation::invocation_argument_role_consensus(
+        tcl_binding::registry_invocation::invocation_argument_role_consensus(
             registry,
             tcl_registry::model::semantic::SemanticContext::for_environment("tcl8.6"),
             &tokens,

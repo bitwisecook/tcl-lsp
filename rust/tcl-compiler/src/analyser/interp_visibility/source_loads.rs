@@ -107,14 +107,14 @@ impl Analyser {
             }
             self.result
                 .source_targets
-                .push(crate::signature_scan::types::SignatureSource {
+                .push(tcl_binding::signature_scan::types::SignatureSource {
                     raw_path,
                     range,
                     is_literal,
                     site_namespace: self.command_resolution_namespace(scope_path),
                     original_project_source_load: None,
                     original_interpreter_source_load: Some(
-                        crate::signature_scan::types::ProducerAdvice::new(Arc::new(original)),
+                        tcl_binding::signature_scan::types::ProducerAdvice::new(Arc::new(original)),
                     ),
                 });
         }
@@ -130,7 +130,7 @@ pub struct OriginalInterpreterSourceLoad {
     invocation: Vec<NativeWord>,
     path: NativeWord,
     pub(super) declared_receiver:
-        Option<Arc<crate::command_binding::SourceDeclaredReceiverBodyEntry>>,
+        Option<Arc<tcl_binding::command_binding::SourceDeclaredReceiverBodyEntry>>,
     pub(super) source_receiver_declaration:
         Option<Arc<super::super::types::OriginalSourceReceiverBodyDeclaration>>,
 }
@@ -141,7 +141,7 @@ impl OriginalInterpreterSourceLoad {
     #[must_use]
     pub fn declared_receiver_body(
         &self,
-    ) -> Option<&crate::command_binding::SourceDeclaredReceiverBodyEntry> {
+    ) -> Option<&tcl_binding::command_binding::SourceDeclaredReceiverBodyEntry> {
         self.declared_receiver.as_deref()
     }
     /// Selected original method-body declaration without a native class or
@@ -208,7 +208,7 @@ pub trait SourceTargetInterpreterLoad {
     fn interpreter_source_load_arc(&self) -> Option<Arc<OriginalInterpreterSourceLoad>>;
 }
 
-impl SourceTargetInterpreterLoad for crate::signature_scan::types::SignatureSource {
+impl SourceTargetInterpreterLoad for tcl_binding::signature_scan::types::SignatureSource {
     fn interpreter_source_load(&self) -> Option<&OriginalInterpreterSourceLoad> {
         self.original_interpreter_source_load.as_ref()?.get()
     }

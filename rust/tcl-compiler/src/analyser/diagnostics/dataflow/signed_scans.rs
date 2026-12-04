@@ -32,10 +32,10 @@ use std::fmt::Write as _;
 
 use crate::analyser::state::Analyser;
 use crate::analyser::types::{Diagnostic, Severity, SignedDataGroupComparison};
-use crate::command_binding::cfg::Terminator;
-use crate::command_binding::ir::Statement;
 use crate::expr_ast::{BinOp, ExprNode};
 use crate::ssa::{SsaSourceView, ValueKey};
+use tcl_binding::command_binding::cfg::Terminator;
+use tcl_binding::command_binding::ir::Statement;
 use tcl_core_types::DiagCode;
 use tcl_registry::ArgRole;
 
@@ -88,7 +88,7 @@ impl Analyser {
                          view: SsaSourceView<'_>,
                          exit: Option<&ExitVersions>,
                          (block, index, base, guard): (
-            crate::command_binding::cfg::BlockId,
+            tcl_binding::command_binding::cfg::BlockId,
             usize,
             Option<u32>,
             &[String],
@@ -196,7 +196,7 @@ fn for_each_expression(
         SsaSourceView<'_>,
         Option<&ExitVersions>,
         (
-            crate::command_binding::cfg::BlockId,
+            tcl_binding::command_binding::cfg::BlockId,
             usize,
             Option<u32>,
             &[String],
@@ -227,7 +227,7 @@ fn for_each_expression(
                     ..
                 } => visit(expr, view, None, (block, index, *expr_base, &[]), *span),
                 _ => {
-                    let entered = crate::word_subst::entered_expression_evaluations(
+                    let entered = tcl_binding::word_subst::entered_expression_evaluations(
                         view.source_tokens(),
                         config,
                         registry,
@@ -299,7 +299,7 @@ fn unlowered_expressions(
         args.clone(),
         tokens.argv.iter().skip(1).copied().collect(),
     )];
-    for lifted in crate::word_subst::lifted_calls(Some(tokens), config) {
+    for lifted in tcl_binding::word_subst::lifted_calls(Some(tokens), config) {
         calls.push((lifted.command, lifted.args, lifted.arg_spans));
     }
     let mut out = Vec::new();
@@ -469,11 +469,11 @@ fn mentions_bare(args: &[String], name: &str) -> bool {
 
 #[derive(Default)]
 struct UnresolvedScans {
-    scans: HashMap<crate::command_binding::cfg::BlockId, Vec<(usize, String, SignedOrigin)>>,
+    scans: HashMap<tcl_binding::command_binding::cfg::BlockId, Vec<(usize, String, SignedOrigin)>>,
     /// Unseen-call markers that stand beside a call to a command the
     /// registry ships, with that call's argument words: such a call writes a
     /// name only by mentioning it (`upvar 1 t x`, `uplevel {set t 5}`).
-    known_markers: HashMap<(crate::command_binding::cfg::BlockId, usize), Vec<String>>,
+    known_markers: HashMap<(tcl_binding::command_binding::cfg::BlockId, usize), Vec<String>>,
 }
 
 impl UnresolvedScans {
@@ -483,7 +483,7 @@ impl UnresolvedScans {
 
     fn get(
         &self,
-        block: crate::command_binding::cfg::BlockId,
+        block: tcl_binding::command_binding::cfg::BlockId,
     ) -> Option<&Vec<(usize, String, SignedOrigin)>> {
         self.scans.get(&block)
     }
@@ -492,7 +492,7 @@ impl UnresolvedScans {
     fn writes(
         &self,
         fu: &crate::compilation_unit::FunctionUnit,
-        (block, at): (crate::command_binding::cfg::BlockId, usize),
+        (block, at): (tcl_binding::command_binding::cfg::BlockId, usize),
         statement: &crate::ssa::SsaStatement,
         name: &str,
     ) -> bool {
@@ -563,7 +563,7 @@ fn straight_line_scan<'a>(
     fu: &crate::compilation_unit::FunctionUnit,
     unresolved: &'a UnresolvedScans,
     read: &ExprNode,
-    block: crate::command_binding::cfg::BlockId,
+    block: tcl_binding::command_binding::cfg::BlockId,
     index: usize,
 ) -> Option<&'a SignedOrigin> {
     let ExprNode::Var { text, name, .. } = read else {
@@ -580,17 +580,17 @@ fn straight_line_scan_named<'a>(
     fu: &crate::compilation_unit::FunctionUnit,
     unresolved: &'a UnresolvedScans,
     name: &str,
-    block: crate::command_binding::cfg::BlockId,
+    block: tcl_binding::command_binding::cfg::BlockId,
     index: usize,
 ) -> Option<&'a SignedOrigin> {
     if name.contains(['$', '(', ':', '[', '\\', '{', '"']) {
         return None;
     }
     let writes =
-        |at: crate::command_binding::cfg::BlockId, index: usize, s: &crate::ssa::SsaStatement| {
-            unresolved.writes(fu, (at, index), s, name)
-        };
-    let latest = |at: crate::command_binding::cfg::BlockId, before: usize| {
+        |at: tcl_binding::command_binding::cfg::BlockId,
+         index: usize,
+         s: &crate::ssa::SsaStatement| { unresolved.writes(fu, (at, index), s, name) };
+    let latest = |at: tcl_binding::command_binding::cfg::BlockId, before: usize| {
         unresolved
             .get(at)?
             .iter()
@@ -598,7 +598,7 @@ fn straight_line_scan_named<'a>(
             .max_by_key(|(scan, ..)| *scan)
     };
     // The statements after a scan, past the marker standing beside it.
-    let after_scan = |at: crate::command_binding::cfg::BlockId, scan: usize| -> bool {
+    let after_scan = |at: tcl_binding::command_binding::cfg::BlockId, scan: usize| -> bool {
         let Some(data) = fu.ssa.blocks.get(&at) else {
             return false;
         };
@@ -663,16 +663,16 @@ fn straight_line_scan_named<'a>(
 /// through its predecessors, neither passing back through `from`.
 fn paths_between(
     fu: &crate::compilation_unit::FunctionUnit,
-    from: crate::command_binding::cfg::BlockId,
-    to: crate::command_binding::cfg::BlockId,
+    from: tcl_binding::command_binding::cfg::BlockId,
+    to: tcl_binding::command_binding::cfg::BlockId,
 ) -> (
-    std::collections::HashSet<crate::command_binding::cfg::BlockId>,
-    std::collections::HashSet<crate::command_binding::cfg::BlockId>,
+    std::collections::HashSet<tcl_binding::command_binding::cfg::BlockId>,
+    std::collections::HashSet<tcl_binding::command_binding::cfg::BlockId>,
 ) {
-    let walk = |start: Vec<crate::command_binding::cfg::BlockId>,
+    let walk = |start: Vec<tcl_binding::command_binding::cfg::BlockId>,
                 next: &dyn Fn(
-        crate::command_binding::cfg::BlockId,
-    ) -> Vec<crate::command_binding::cfg::BlockId>| {
+        tcl_binding::command_binding::cfg::BlockId,
+    ) -> Vec<tcl_binding::command_binding::cfg::BlockId>| {
         let mut seen = std::collections::HashSet::new();
         let mut pending = start;
         while let Some(at) = pending.pop() {
@@ -683,14 +683,14 @@ fn paths_between(
         }
         seen
     };
-    let successors = |at: crate::command_binding::cfg::BlockId| {
-        fu.cfg
-            .blocks
-            .get(&at)
-            .map_or_else(Vec::new, crate::command_binding::cfg::Block::successors)
+    let successors = |at: tcl_binding::command_binding::cfg::BlockId| {
+        fu.cfg.blocks.get(&at).map_or_else(
+            Vec::new,
+            tcl_binding::command_binding::cfg::Block::successors,
+        )
     };
     let predecessors = fu.cfg.predecessors();
-    let preds = |at: crate::command_binding::cfg::BlockId| {
+    let preds = |at: tcl_binding::command_binding::cfg::BlockId| {
         predecessors
             .get(&at)
             .map_or_else(Vec::new, |set| set.iter().copied().collect())
@@ -705,7 +705,7 @@ fn paths_between(
 /// same name-binding assumption every registry-driven check makes.
 fn beside_marker<'a>(
     fu: &'a crate::compilation_unit::FunctionUnit,
-    block: crate::command_binding::cfg::BlockId,
+    block: tcl_binding::command_binding::cfg::BlockId,
     statements: &[crate::ssa::SsaStatement],
     index: usize,
 ) -> Option<&'a HashMap<crate::ssa::Symbol, (crate::ssa::Version, crate::ssa::Version)>> {
@@ -1081,14 +1081,14 @@ fn call_consumers(
     fu: &crate::compilation_unit::FunctionUnit,
     (registry, context): (
         tcl_registry::facts::FactView<'_>,
-        Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
+        Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
     ),
     config: tcl_lexer::LexerConfig,
     (signed, unresolved): (&HashMap<ValueKey, SignedOrigin>, &UnresolvedScans),
     configuration: &ConfigurationSource<'_>,
 ) -> Vec<Diagnostic> {
     let surface = tcl_registry::model::DocumentCommandSurface::new(registry, None);
-    let lift = |lifted: crate::word_subst::LiftedCall| ConsumerCall {
+    let lift = |lifted: tcl_binding::word_subst::LiftedCall| ConsumerCall {
         head: lifted.words.as_ref().and_then(consumer_head),
         indices: index_positions(registry, context, lifted.tokens.as_ref(), &lifted.args),
         name: lifted.command,
@@ -1120,14 +1120,14 @@ fn call_consumers(
             }
             if tokens.is_some() {
                 calls.extend(
-                    crate::word_subst::lifted_calls(tokens, config)
+                    tcl_binding::word_subst::lifted_calls(tokens, config)
                         .into_iter()
                         .map(lift),
                 );
             }
             if let Some((expr, base)) = statement_expression(&statement.statement) {
                 calls.extend(
-                    crate::word_subst::lifted_calls_in_expr(expr, base, config, &surface)
+                    tcl_binding::word_subst::lifted_calls_in_expr(expr, base, config, &surface)
                         .into_iter()
                         .map(lift),
                 );
@@ -1153,7 +1153,7 @@ fn call_consumers(
             .get(&block)
             .and_then(|b| b.terminator.as_ref())
         {
-            let calls: Vec<ConsumerCall> = crate::word_subst::lifted_calls_in_expr(
+            let calls: Vec<ConsumerCall> = tcl_binding::word_subst::lifted_calls_in_expr(
                 condition,
                 *condition_base,
                 config,
@@ -1177,7 +1177,7 @@ fn call_consumers(
     out
 }
 
-fn consumer_head(tokens: &crate::command_binding::ir::CommandTokens) -> Option<u32> {
+fn consumer_head(tokens: &tcl_binding::command_binding::ir::CommandTokens) -> Option<u32> {
     let head = tokens.words().first()?.source();
     (head.provenance == tcl_source::words::Provenance::Source).then_some(head.span.start())
 }
@@ -1204,10 +1204,10 @@ fn statement_expression(statement: &Statement) -> Option<(&ExprNode, Option<u32>
 /// and the retained source accesses, if any.
 struct ReadSite<'a> {
     fu: &'a crate::compilation_unit::FunctionUnit,
-    block: crate::command_binding::cfg::BlockId,
+    block: tcl_binding::command_binding::cfg::BlockId,
     index: usize,
     versions: &'a HashMap<crate::ssa::Symbol, crate::ssa::Version>,
-    accesses: &'a [crate::command_binding::SourceVariableAccess],
+    accesses: &'a [tcl_binding::command_binding::SourceVariableAccess],
     signed: &'a HashMap<ValueKey, SignedOrigin>,
     unresolved: &'a UnresolvedScans,
 }
@@ -1294,7 +1294,7 @@ fn data_group_comparison(
     spec.resolve_subcommand(call.args.first()?)?
         .source_configuration_reference?;
     let head = site.fu.abs_pos(call.head?);
-    let selected = crate::registry_invocation::source_structure::source_registry_words_at(
+    let selected = tcl_binding::registry_invocation::source_structure::source_registry_words_at(
         configuration.source,
         configuration.analysis,
         head,
@@ -1399,7 +1399,7 @@ fn format_consumers<'a>(
 fn dotted_word_consumers<'a>(
     words: &[&str],
     spans: &[tcl_lexer::Span],
-    accesses: &[crate::command_binding::SourceVariableAccess],
+    accesses: &[tcl_binding::command_binding::SourceVariableAccess],
     read: &impl Fn(tcl_lexer::Span, &str) -> Option<&'a SignedOrigin>,
 ) -> Vec<(tcl_lexer::Span, String)> {
     let mut out = Vec::new();
@@ -1469,12 +1469,12 @@ fn plain_variable(word: &str) -> Option<&str> {
 /// [`tcl_registry::SourceIndexBounds`].
 fn index_positions(
     registry: tcl_registry::facts::FactView<'_>,
-    context: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
-    tokens: Option<&crate::command_binding::ir::CommandTokens>,
+    context: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
+    tokens: Option<&tcl_binding::command_binding::ir::CommandTokens>,
     words: &[String],
 ) -> Vec<usize> {
     let Some(resolved) = tokens.and_then(|tokens| {
-        crate::registry_invocation::resolved_tokens_invocation_with_metadata_context(
+        tcl_binding::registry_invocation::resolved_tokens_invocation_with_metadata_context(
             registry, context, tokens,
         )
     }) else {

@@ -18,6 +18,8 @@
 
 //! The `LanguageServer` implementation: every LSP request and notification handler.
 
+use crate::service::jsonrpc;
+
 use super::{
     Backend, CallHierarchyIncomingCall, CallHierarchyIncomingCallsParams, CallHierarchyItem,
     CallHierarchyOutgoingCall, CallHierarchyOutgoingCallsParams, CallHierarchyPrepareParams,
@@ -39,7 +41,7 @@ use super::{
     TextDocumentPositionParams, TextEdit, TypeHierarchyItem, TypeHierarchyPrepareParams,
     TypeHierarchySubtypesParams, TypeHierarchySupertypesParams, WillSaveTextDocumentParams,
     WorkspaceDiagnosticParams, WorkspaceDiagnosticReportResult, WorkspaceEdit,
-    WorkspaceSymbolParams, WorkspaceSymbolResponse, jsonrpc,
+    WorkspaceSymbolParams, WorkspaceSymbolResponse,
 };
 
 impl LanguageServer for Backend {

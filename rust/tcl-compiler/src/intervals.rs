@@ -39,8 +39,9 @@
 //! reality) matters far more than precision, because the only consumers turn a
 //! *proven* fact (index in range) into a diagnostic decision.
 
-use crate::command_binding::ir_facts::CommandTokensBinding;
+use crate::ssa::DiagnosticVersion;
 use std::collections::{HashMap, HashSet};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 
 #[cfg(test)]
 use tcl_cmd_core::partial_value::{mul, negate, sub};
@@ -50,9 +51,9 @@ use tcl_syntax::expr::ast::UnaryOp;
 use tcl_syntax::expr::ast::{BinOp, ExprNode};
 use tcl_syntax::number::{Number, ParseFlags, parse_whole_with};
 
-use crate::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
 use crate::ssa::{SsaFunction, SsaSourceView, Symbol, ValueKey, Version};
 use crate::types::{TypeKind, TypeLattice};
+use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
 use tcl_registry::TclType;
 use tcl_source::limits::MAX_EXPR_NODE_DEPTH;
 use tcl_values::lattice::{ConstValue, LatticeValue};
@@ -107,8 +108,8 @@ fn parse_whole_int(t: &str, numbers: NumberSyntax) -> Option<i64> {
     }
 }
 
-/// Parse a literal IR value word (an [`crate::command_binding::ir::Statement::AssignConst`]
-/// value, an [`crate::command_binding::ir::Statement::Incr`] amount) as an int, if it is
+/// Parse a literal IR value word (an [`tcl_binding::command_binding::ir::Statement::AssignConst`]
+/// value, an [`tcl_binding::command_binding::ir::Statement::Incr`] amount) as an int, if it is
 /// exactly a **canonical** decimal one.
 ///
 /// Deliberately *not* the full numeral grammar, and deliberately not
@@ -614,14 +615,14 @@ fn seed_const<S: std::hash::BuildHasher>(
 /// evaluator.
 #[must_use]
 fn transfer(
-    stmt: &crate::command_binding::ir::Statement,
+    stmt: &tcl_binding::command_binding::ir::Statement,
     env: &HashMap<String, Interval>,
     old: Interval,
     numbers: NumberSyntax,
     read: &impl Fn(&ExprNode) -> Interval,
     amount_read: Interval,
 ) -> Interval {
-    use crate::command_binding::ir::Statement;
+    use tcl_binding::command_binding::ir::Statement;
     use tcl_registry::native_lowering::CellUpdate;
     use tcl_registry::value_transfer::RangeModel;
     match stmt {
@@ -650,10 +651,10 @@ fn transfer(
 
 fn increment_amount_read(
     view: SsaSourceView<'_>,
-    statement: &crate::command_binding::ir::Statement,
+    statement: &tcl_binding::command_binding::ir::Statement,
     intervals: &HashMap<ValueKey, Interval>,
 ) -> Interval {
-    let crate::command_binding::ir::Statement::Incr {
+    let tcl_binding::command_binding::ir::Statement::Incr {
         amount: Some(amount),
         amount_braced: false,
         ..
@@ -708,7 +709,7 @@ fn loop_headers(cfg: &CfgFunction, ssa: &SsaFunction) -> HashSet<BlockId> {
 }
 
 /// The numeric-literal grammar of a lowered module's dialect — the
-/// [`crate::command_binding::ir::Module::dialect`] name resolved through its
+/// [`tcl_binding::command_binding::ir::Module::dialect`] name resolved through its
 /// [`tcl_dialect::DialectProfile`].
 ///
 /// `None` — and an unknown name — resolve through `by_opt_name` to the plain-Tcl
@@ -792,7 +793,8 @@ fn declaration_increment_input(
     registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<(ValueKey, i64)> {
     let tokens = view.source_tokens()?;
-    let increment = crate::registry_invocation::declaration_increment_advice(registry, tokens)?;
+    let increment =
+        tcl_binding::registry_invocation::declaration_increment_advice(registry, tokens)?;
     let operand = tokens
         .source_binding()?
         .declaration_source_variable_operand_advice(registry, tokens, &increment.operand)?;
@@ -898,8 +900,9 @@ fn compute_intervals_kernel<S: std::hash::BuildHasher>(
                             return add(cur(&result, &input), constant(amount));
                         }
                         let base = match &s.statement {
-                            crate::command_binding::ir::Statement::AssignExpr {
-                                expr_base, ..
+                            tcl_binding::command_binding::ir::Statement::AssignExpr {
+                                expr_base,
+                                ..
                             } => *expr_base,
                             _ => None,
                         };

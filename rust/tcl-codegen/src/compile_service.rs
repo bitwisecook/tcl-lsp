@@ -73,7 +73,7 @@ pub(crate) fn fresh_document_input(
         );
     }
     let input = tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context, config);
-    tcl_compiler::registry_invocation::InvocationMetadataContext::for_source_input(
+    tcl_binding::registry_invocation::InvocationMetadataContext::for_source_input(
         registry,
         &input,
         config,
@@ -448,7 +448,7 @@ impl BytecodeCompileService {
 
     /// Prepare, emit and admit a lowered module.
     fn finish_module_compile(
-        ir: tcl_compiler::command_binding::ir::Module,
+        ir: tcl_binding::command_binding::ir::Module,
         target: ScriptCompileTarget<'_>,
         registry: FactView<'_>,
         config: LexerConfig,
@@ -461,7 +461,7 @@ impl BytecodeCompileService {
         let cfg =
             build_cfg_codegen_with_registry_and_context(&ir, false, registry, &prepared, config);
         let command_mutations =
-            tcl_compiler::command_binding::scan_module_command_mutations_with_bindings(
+            tcl_binding::command_binding::scan_module_command_mutations_with_bindings(
                 &ir,
                 registry,
                 prepared.command_bindings(),
@@ -499,8 +499,8 @@ impl BytecodeCompileService {
         plain_command_dispatch: bool,
         input: tcl_model::input::ResolvedAnalysisInput,
         compiles: bool,
-    ) -> tcl_compiler::command_binding::ir::Module {
-        let entry = tcl_compiler::command_binding::SourceAnalysisEntry::for_supplied_source(
+    ) -> tcl_binding::command_binding::ir::Module {
+        let entry = tcl_binding::command_binding::SourceAnalysisEntry::for_supplied_source(
             registry,
             &input,
             config,
@@ -537,8 +537,8 @@ impl BytecodeCompileService {
     pub fn native_entry_options<'a>(
         entry: &'a tcl_runtime_api::NativeCompilationEntry,
         _profile: Option<&'static DialectProfile>,
-    ) -> tcl_compiler::command_binding::SourceAnalysisOptions<'a> {
-        tcl_compiler::command_binding::native_entry_options(entry)
+    ) -> tcl_binding::command_binding::SourceAnalysisOptions<'a> {
+        tcl_binding::command_binding::native_entry_options(entry)
     }
 
     fn source_analysis_options<'a>(
@@ -546,21 +546,20 @@ impl BytecodeCompileService {
         registry: FactView<'_>,
         config: LexerConfig,
         profile: Option<&'static DialectProfile>,
-    ) -> Option<tcl_compiler::command_binding::SourceAnalysisOptions<'a>> {
+    ) -> Option<tcl_binding::command_binding::SourceAnalysisOptions<'a>> {
         if policy.scope == ModuleEmissionScope::WholeModule && policy.entry.is_none() {
             return None;
         }
         let mut options = policy.entry.map_or_else(
-            || tcl_compiler::command_binding::SourceAnalysisOptions {
+            || tcl_binding::command_binding::SourceAnalysisOptions {
                 invocation_realm: tcl_dialect::model::InvocationRealm::RuleLoader,
                 invocation_dialect: Some(
-                    tcl_compiler::environment_ingress::authoring_invocation_dialect(
+                    tcl_model::environment_ingress::authoring_invocation_dialect(
                         registry, profile, config,
                     ),
                 ),
-                native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(
-                ),
-                ..tcl_compiler::command_binding::SourceAnalysisOptions::default()
+                native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
+                ..tcl_binding::command_binding::SourceAnalysisOptions::default()
             },
             |entry| Self::native_entry_options(entry, profile),
         );
@@ -576,7 +575,7 @@ impl BytecodeCompileService {
         config: LexerConfig,
         entry: Option<&tcl_runtime_api::NativeCompilationEntry>,
     ) -> LexerConfig {
-        tcl_compiler::command_binding::native_entry_config(config, entry)
+        tcl_binding::command_binding::native_entry_config(config, entry)
     }
 
     fn compile_procedure_target_with(
@@ -614,7 +613,7 @@ impl BytecodeCompileService {
         let cfg =
             build_cfg_codegen_with_registry_and_context(&ir, false, registry, &prepared, config);
         let command_mutations =
-            tcl_compiler::command_binding::scan_module_command_mutations_with_bindings(
+            tcl_binding::command_binding::scan_module_command_mutations_with_bindings(
                 &ir,
                 registry,
                 prepared.command_bindings(),
@@ -668,7 +667,7 @@ impl BytecodeCompileService {
         let prepared = prepare_cfg_context_bundle(&ir, registry);
         let cfg =
             build_cfg_codegen_with_registry_and_context(&ir, false, registry, &prepared, config);
-        let mutations = tcl_compiler::command_binding::scan_module_command_mutations_with_bindings(
+        let mutations = tcl_binding::command_binding::scan_module_command_mutations_with_bindings(
             &ir,
             registry,
             prepared.command_bindings(),
@@ -721,12 +720,12 @@ impl BytecodeCompileService {
             ),
         }
         .map_err(native_word_compile_error)?;
-        let emit = |ir: &tcl_compiler::command_binding::ir::Module| {
+        let emit = |ir: &tcl_binding::command_binding::ir::Module| {
             let prepared = prepare_cfg_context_bundle(ir, registry);
             let cfg =
                 build_cfg_codegen_with_registry_and_context(ir, false, registry, &prepared, config);
             let mutations =
-                tcl_compiler::command_binding::scan_module_command_mutations_with_bindings(
+                tcl_binding::command_binding::scan_module_command_mutations_with_bindings(
                     ir,
                     registry,
                     prepared.command_bindings(),

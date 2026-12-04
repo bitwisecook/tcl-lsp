@@ -31,7 +31,7 @@ impl Analyser {
     /// The result remains a partial view, never a whole-document analysis/CU.
     pub fn analyse_source_region(
         &mut self,
-        region: &crate::command_binding::OriginalSourceConditionalRegion,
+        region: &tcl_binding::command_binding::OriginalSourceConditionalRegion,
         parent: &AnalysisResult,
         child_prefix: &AnalysisResult,
     ) -> Option<AnalysisResult> {
@@ -86,7 +86,7 @@ impl Analyser {
         &mut self,
         source: &str,
         dialect: &str,
-        point: &crate::command_binding::OriginalSourcePointEntry,
+        point: &tcl_binding::command_binding::OriginalSourcePointEntry,
     ) -> Option<AnalysisResult> {
         if self.source_analysis_entry.is_some()
             || self.cu_override.is_some()
@@ -157,9 +157,9 @@ impl Analyser {
         source: &str,
         dialect: &str,
         namespace: Option<&str>,
-        control: crate::analysis_control::AnalysisControl,
-    ) -> Result<AnalysisResult, crate::analysis_control::AnalysisInterrupted> {
-        crate::analysis_control::run(control, || match namespace {
+        control: tcl_model::analysis_control::AnalysisControl,
+    ) -> Result<AnalysisResult, tcl_model::analysis_control::AnalysisInterrupted> {
+        tcl_model::analysis_control::run(control, || match namespace {
             Some(namespace) => self.analyse_with_source_namespace(source, dialect, namespace),
             None => self.analyse(source, dialect),
         })
@@ -171,8 +171,8 @@ impl Analyser {
     /// the analyser's per-walk state via [`Self::current_event`]
     /// elsewhere; this entry just records it for future use).
     pub fn analyse(&mut self, source: &str, dialect: &str) -> AnalysisResult {
-        use crate::analysis_control::{AnalysisCheckpoint, checkpoint};
         use std::collections::HashSet;
+        use tcl_model::analysis_control::{AnalysisCheckpoint, checkpoint};
         if checkpoint(AnalysisCheckpoint::Start) {
             return AnalysisResult::default();
         }
@@ -233,7 +233,7 @@ impl Analyser {
         }
         self.head_identities = self.document_command_realm_reusing(source);
         Self::trace_analysis_phase(phase_start, source.len(), "realm-complete");
-        if crate::analysis_control::interrupted() {
+        if tcl_model::analysis_control::interrupted() {
             return AnalysisResult::default();
         }
         self.result.command_realm = Some(Arc::new(self.head_identities.clone()));
@@ -279,7 +279,7 @@ impl Analyser {
             trace.finish(source.len(), self.structure_only);
         }
         Self::trace_analysis_phase(phase_start, source.len(), "walk-complete");
-        if crate::analysis_control::interrupted() {
+        if tcl_model::analysis_control::interrupted() {
             return AnalysisResult::default();
         }
         if file_env_pushed {
@@ -320,7 +320,7 @@ impl Analyser {
             self.run_diagnostic_emitters(source);
         }
         Self::trace_analysis_phase(phase_start, source.len(), "diagnostics-complete");
-        if crate::analysis_control::interrupted() {
+        if tcl_model::analysis_control::interrupted() {
             return AnalysisResult::default();
         }
 
@@ -509,8 +509,8 @@ impl Analyser {
         let total = commands.len();
         let mut cmd_idx: usize = 0;
         while cmd_idx < total {
-            if crate::analysis_control::checkpoint(
-                crate::analysis_control::AnalysisCheckpoint::Command,
+            if tcl_model::analysis_control::checkpoint(
+                tcl_model::analysis_control::AnalysisCheckpoint::Command,
             ) {
                 break;
             }
@@ -594,7 +594,7 @@ impl Analyser {
             .analyse(source, dialect)
             .resolved_input
             .expect("a supplied document resolves its input");
-        let entry = crate::command_binding::SourceAnalysisEntry::extensible_host_for_test(
+        let entry = tcl_binding::command_binding::SourceAnalysisEntry::extensible_host_for_test(
             input.borrowed_context_registry().commands().facts(),
             &input,
         );

@@ -19,11 +19,11 @@
 //! Lowering scripts and the bodies commands evaluate: segmented scripts, original bodies, static `eval` and `uplevel`, and bodies kept as their own unit.
 
 use super::{Lowerer, MAX_LOWER_NEST_DEPTH, WordSpace};
-use crate::command_binding::ir::{Script, Statement};
-use crate::command_binding::{
+use std::collections::HashMap;
+use tcl_binding::command_binding::ir::{Script, Statement};
+use tcl_binding::command_binding::{
     RetainedSourceBodyInventory, SourceAnalysisOptions, SourceCommandBindings,
 };
-use std::collections::HashMap;
 use tcl_lexer::{SourceSegmentationPurpose, TokenType};
 use tcl_registry::events::IrulesExecutionContext;
 use tcl_source::segment::SegmentedCommand;
@@ -225,7 +225,7 @@ impl Lowerer<'_> {
                 },
                 native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
                     frame: if self.module.top_level_kind
-                        == crate::command_binding::ir::TopLevelKind::ProcedureBody
+                        == tcl_binding::command_binding::ir::TopLevelKind::ProcedureBody
                     {
                         tcl_registry::native_compilation::NativeCompilationFrame::ProcedureCode
                     } else {
@@ -267,7 +267,7 @@ impl Lowerer<'_> {
                     bindings
                         .procedure_implementation_bodies()
                         .map(
-                            |body| crate::command_binding::SourceInstalledProcedureBody {
+                            |body| tcl_binding::command_binding::SourceInstalledProcedureBody {
                                 allocation: body.allocation.clone(),
                                 command: body.allocation.command.clone(),
                                 namespace: body.namespace.to_owned(),
@@ -285,7 +285,9 @@ impl Lowerer<'_> {
                     bindings
                         .future_body_inventories()
                         .iter()
-                        .flat_map(crate::command_binding::SourceFutureBodyInventory::call_sites)
+                        .flat_map(
+                            tcl_binding::command_binding::SourceFutureBodyInventory::call_sites,
+                        )
                         .collect()
                 });
             self.module_source_bindings = completed.map(Box::new);
@@ -497,7 +499,7 @@ impl Lowerer<'_> {
                 || script.facts.native_compilation_failure.is_some())
         {
             script.facts.native_compilation_admission = Some(std::sync::Arc::new(
-                crate::native_compilation_admission::NativeCompilationAdmission {
+                tcl_binding::native_compilation_admission::NativeCompilationAdmission {
                     source: bindings.native_compilation_source_at(chunk).cloned(),
                     failure: script
                         .facts

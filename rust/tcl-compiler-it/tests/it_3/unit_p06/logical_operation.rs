@@ -15,9 +15,9 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
+use tcl_binding::command_binding::SourceInvocationBinding;
+use tcl_binding::command_binding::*;
 use tcl_compiler::analyser::state::Analyser;
-use tcl_compiler::command_binding::SourceInvocationBinding;
-use tcl_compiler::command_binding::*;
 use tcl_model::input::ResolvedAnalysisInput;
 //
 //
@@ -193,7 +193,7 @@ fn logical_original_alias_capture_composes_registry_operations_at_the_call() {
     assert!(binding.targets[0].registry_backed);
     assert_eq!(
         binding.targets[0].prepended,
-        vec![tcl_compiler::registry_invocation::EffectiveInvocationWord::Literal("require".into())]
+        vec![tcl_binding::registry_invocation::EffectiveInvocationWord::Literal("require".into())]
     );
     assert!(
         binding
@@ -302,7 +302,7 @@ fn logical_captured_prefix_keeps_original_words_without_native_prefix_permission
         changed.strict_quoting = !changed.strict_quoting;
         let mut changed = target.clone();
         changed.prepended[0] =
-            tcl_compiler::registry_invocation::EffectiveInvocationWord::Literal("0".to_owned());
+            tcl_binding::registry_invocation::EffectiveInvocationWord::Literal("0".to_owned());
     }
 }
 
@@ -332,7 +332,7 @@ fn logical_dispatch_projection_keeps_exact_targets_without_native_receipts() {
             target.prepended,
             if captured {
                 vec![
-                    tcl_compiler::registry_invocation::EffectiveInvocationWord::Literal(
+                    tcl_binding::registry_invocation::EffectiveInvocationWord::Literal(
                         "require".into(),
                     ),
                 ]
@@ -362,7 +362,7 @@ fn logical_dispatch_projection_keeps_exact_targets_without_native_receipts() {
 fn logical_dispatch_projection_refuses_missing_changed_and_uninterpreted_owners() {
     // naming.source.logical-original-operation-transfer
     // docs/design/analysis/name-resolution-proofs/logical-original-operation-transfer.md
-    use tcl_compiler::command_binding::SourceCommandBindings;
+    use tcl_binding::command_binding::SourceCommandBindings;
     crate::install_surfaces();
 
     let input = input();
@@ -390,6 +390,6 @@ fn logical_dispatch_projection_refuses_missing_changed_and_uninterpreted_owners(
     assert!(dynamic.unknown);
     assert_eq!(
         dynamic.targets,
-        [] as [tcl_compiler::command_binding::SourceCommandTarget; 0]
+        [] as [tcl_binding::command_binding::SourceCommandTarget; 0]
     );
 }

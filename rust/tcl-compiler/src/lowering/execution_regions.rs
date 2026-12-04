@@ -19,87 +19,22 @@
 //! Proof-gated attachment of registry-owned caller-frame execution contracts.
 
 use super::Lowerer;
-use crate::command_binding::ExecutedScriptWords;
-use crate::command_binding::ir::CommandTokens;
-use crate::command_binding::ir::Script;
-use crate::command_binding::ir_facts::CommandTokensBinding;
-use crate::execution_region::{EvaluatedBodyRegion, ExecutionRegionDependency, RegionSelection};
-use crate::registry_invocation::effective_command_words;
+use tcl_binding::command_binding::ExecutedScriptWords;
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::command_binding::ir::Script;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::execution_region::{
+    EvaluatedBodyRegion, ExecutionRegionDependency, RegionSelection,
+};
+use tcl_binding::registry_invocation::effective_command_words;
+use tcl_binding::{
+    command_binding, dictionary_bindings, execution_region, registry_invocation, word_subst,
+};
 use tcl_registry::InvocationArguments;
 use tcl_registry::body_execution::{BodyExecutionSelection, BodyExecutionSpec, BodyOperand};
 use tcl_source::segment::SegmentedCommand;
 use tcl_source::words::SourceSite;
 use tcl_syntax::word_rules::WordValueRules;
-
-/// A loader for `package` when the registry declares its commands, through a
-/// loaded `SpecTcl` pack or a shipped package spec. The written package key
-/// selects matching registry descriptors and their declared aliases. The
-/// loader installs the declared surface under the exact written package key.
-#[must_use]
-pub fn declared_surface_package_loader(
-    registry: tcl_registry::facts::FactView<'_>,
-    package: &str,
-    policy: tcl_syntax::naming::NamePolicyProtocol,
-) -> Option<crate::command_binding::TrustedPackageLoader> {
-    use tcl_registry::native_package::{NativePackageNameKey, matches_package_descriptor};
-    let requested = NativePackageNameKey::from_native_units(package.as_bytes(), policy);
-    let mut command_surface = Vec::new();
-    // The export list a later `namespace import` filters by: the commands the
-    // registry marks exported, under the namespace each is published in.
-    let mut namespace_exports = std::collections::BTreeMap::<String, Vec<String>>::new();
-    for key in registry.command_descriptor_keys() {
-        let Some(spec) = registry.get(key.label()) else {
-            continue;
-        };
-        if spec
-            .required_package
-            .is_none_or(|required| !matches_package_descriptor(requested.bytes(), required))
-        {
-            continue;
-        }
-        let rooted = key.rooted_binding_label();
-        if spec.is_namespace_exported {
-            let (namespace, tail) = tcl_syntax::naming::key_holder_and_tail(&rooted);
-            namespace_exports
-                .entry(namespace.to_owned())
-                .or_default()
-                .push(tail.to_owned());
-        }
-        command_surface.push(rooted);
-    }
-    if command_surface.is_empty() {
-        return None;
-    }
-    command_surface.sort_unstable();
-    for exports in namespace_exports.values_mut() {
-        exports.sort_unstable();
-    }
-    Some(crate::command_binding::TrustedPackageLoader {
-        required_core_family: None,
-        package: package.to_owned(),
-        version: None,
-        accepts_any_requested_version: true,
-        implementation_id: format!("registry-declared:{package}"),
-        compiler_hooks: command_surface
-            .iter()
-            .map(|command| {
-                (
-                    command.clone(),
-                    tcl_runtime_api::native_compilation::NativeCompilerHookPresence::Absent,
-                )
-            })
-            .collect(),
-        command_surface,
-        definition_dispatchers: std::collections::BTreeSet::new(),
-        optional_command_surface: Vec::new(),
-        namespace_exports,
-        optional_namespace_exports: std::collections::BTreeMap::new(),
-        lookup_dependencies: Vec::new(),
-        installed_lookup_dependencies: Vec::new(),
-        state_dependency_namespaces: Vec::new(),
-        modelled_state_variables: Vec::new(),
-    })
-}
 
 /// Names some audited release has beyond `present`; none once a version is
 /// selected, because that version's surface is then exact.
@@ -124,7 +59,7 @@ fn unselected_optional<'a>(
 pub fn stock_body_provider_loader(
     provider: tcl_registry::body_execution::StockBodyProvider,
     version: Option<&str>,
-) -> Option<crate::command_binding::TrustedPackageLoader> {
+) -> Option<command_binding::TrustedPackageLoader> {
     let (commands, exports) = if let Some(version) = version {
         let selected = provider
             .versions
@@ -164,7 +99,7 @@ pub fn stock_body_provider_loader(
         .flat_map(|namespace| {
             core_heads
                 .iter()
-                .map(|head| crate::command_binding::TrustedCommandLookup {
+                .map(|head| command_binding::TrustedCommandLookup {
                     head: (*head).into(),
                     namespace: (*namespace).into(),
                     registry_identity: crate::naming::rooted_member_key("::", head),
@@ -172,7 +107,7 @@ pub fn stock_body_provider_loader(
                 })
         })
         .collect();
-    Some(crate::command_binding::TrustedPackageLoader {
+    Some(command_binding::TrustedPackageLoader {
         required_core_family: Some(provider.required_core_family),
         package: provider.package.into(),
         version: version.map(str::to_owned),
@@ -222,18 +157,18 @@ struct SelectedLifecycle {
     body: BodyText,
     cleanup: BodyText,
     dependencies: Vec<ExecutionRegionDependency>,
-    repetition: crate::execution_region::RegionRepetition,
+    repetition: execution_region::RegionRepetition,
 }
 
 struct SelectedProvider<'a> {
     contract: tcl_registry::body_execution::CapturedLifecycleSpec,
-    loader: &'a crate::command_binding::TrustedPackageLoader,
+    loader: &'a command_binding::TrustedPackageLoader,
     commands: Vec<&'static str>,
     argument_offset: usize,
 }
 
 fn hooks_are_absent(
-    bindings: &crate::command_binding::SourceCommandBindings,
+    bindings: &command_binding::SourceCommandBindings,
     hooks: &[&str],
     offset: u32,
 ) -> bool {
@@ -243,9 +178,9 @@ fn hooks_are_absent(
 }
 
 fn direct_body_operand(
-    bindings: &crate::command_binding::SourceCommandBindings,
+    bindings: &command_binding::SourceCommandBindings,
     tokens: &CommandTokens,
-    effective: &crate::registry_invocation::EffectiveCommandWords,
+    effective: &registry_invocation::EffectiveCommandWords,
     operand: Option<BodyOperand>,
     argument_offset: usize,
 ) -> Option<BodyText> {
@@ -279,15 +214,15 @@ fn lifecycle_site(
 }
 
 fn lifecycle_body_operand(
-    bindings: &crate::command_binding::SourceCommandBindings,
+    bindings: &command_binding::SourceCommandBindings,
     site: &tcl_names::command::CommandAllocationSite,
-    phase: crate::command_binding::SourceBodyPhase,
+    phase: command_binding::SourceBodyPhase,
     tokens: &CommandTokens,
-    effective: &crate::registry_invocation::EffectiveCommandWords,
+    effective: &registry_invocation::EffectiveCommandWords,
     operand: Option<BodyOperand>,
     argument_offset: usize,
 ) -> Option<BodyText> {
-    use crate::command_binding::SourceBodyPhaseReachability;
+    use tcl_binding::command_binding::SourceBodyPhaseReachability;
     match bindings.lifecycle_phase_reachability_at(site, phase) {
         SourceBodyPhaseReachability::NotEntered => Some(None),
         SourceBodyPhaseReachability::MayEntered => {
@@ -309,8 +244,7 @@ impl Lowerer<'_> {
         // Every level of nested body lowering passes through here, so the
         // tokens cross it boxed and the region assembly runs in leaf helpers.
         if self.compilation_scope == tcl_runtime_api::SourceCompilationScope::EnteredSource
-            && crate::registry_invocation::proved_native_admitted_inline_operation(&tokens)
-                .is_none()
+            && registry_invocation::proved_native_admitted_inline_operation(&tokens).is_none()
         {
             return tokens;
         }
@@ -368,7 +302,7 @@ impl Lowerer<'_> {
         use tcl_registry::native_compilation::PossibleBodyTopology;
         let context = self.invocation_metadata_context()?;
         let (selected, entered) = if let Some(selected) =
-            crate::registry_invocation::possible_body_invocation_with_metadata_context(
+            registry_invocation::possible_body_invocation_with_metadata_context(
                 self.registry,
                 Some(context),
                 tokens,
@@ -376,7 +310,7 @@ impl Lowerer<'_> {
             (selected, true)
         } else {
             (
-                crate::registry_invocation::conditional_body_topology_advice_with_metadata_context(
+                registry_invocation::conditional_body_topology_advice_with_metadata_context(
                     self.registry,
                     context,
                     tokens,
@@ -429,13 +363,13 @@ impl Lowerer<'_> {
                 // entered inventory provides no executable statements.
                 Script::new()
             };
-            phases.push(crate::execution_region::ExecutionPhase {
+            phases.push(execution_region::ExecutionPhase {
                 script,
-                normal: crate::execution_region::RegionTarget::Exit,
+                normal: execution_region::RegionTarget::Exit,
                 abrupt: if matches!(selected.topology, PossibleBodyTopology::Captured(_)) {
-                    crate::execution_region::RegionTarget::Exit
+                    execution_region::RegionTarget::Exit
                 } else {
-                    crate::execution_region::RegionTarget::Propagate
+                    execution_region::RegionTarget::Propagate
                 },
             });
         }
@@ -457,8 +391,8 @@ impl Lowerer<'_> {
         );
         region.phases = phases;
         region.selection = RegionSelection::MaySkip;
-        region.residual_effects = crate::execution_region::WrapperEffectProjection::OpaqueResidual;
-        region.possible_bodies = Some(Box::new(crate::execution_region::PossibleBodyRegion {
+        region.residual_effects = execution_region::WrapperEffectProjection::OpaqueResidual;
+        region.possible_bodies = Some(Box::new(execution_region::PossibleBodyRegion {
             topology: selected.topology,
             arguments: operands.iter().map(|operand| operand.argument).collect(),
             conditional_sources,
@@ -485,8 +419,10 @@ impl Lowerer<'_> {
         written: usize,
         operand: BodyOperand,
         dialect: Option<tcl_native_model::InvocationDialect>,
-    ) -> Option<crate::execution_region::ConditionalBodySource> {
-        use crate::registry_invocation::{EffectiveInvocationWord, effective_invocation_word};
+    ) -> Option<execution_region::ConditionalBodySource> {
+        use tcl_binding::registry_invocation::{
+            EffectiveInvocationWord, effective_invocation_word,
+        };
         let binding = tokens.source_binding()?;
         let dialect = dialect?;
         let config = self.config.with_grammar(dialect.lexer_grammar);
@@ -506,11 +442,7 @@ impl Lowerer<'_> {
         if let Some(element) = operand.list_element {
             source = source.list_element(parent, written, element, dialect.word_values)?;
         }
-        crate::execution_region::ConditionalBodySource::new(
-            source,
-            binding.variable_frame.clone(),
-            config,
-        )
+        execution_region::ConditionalBodySource::new(source, binding.variable_frame.clone(), config)
     }
 
     fn prove_dictionary_scope(
@@ -558,14 +490,14 @@ impl Lowerer<'_> {
         let mut entry = binding.variable_context.as_ref().clone();
         if !invocation.with_argument_words(|words| {
             matches!(
-                crate::dictionary_bindings::enter_dictionary_scope(
+                dictionary_bindings::enter_dictionary_scope(
                     &mut entry,
                     &plan,
                     words.arguments(),
                     self.registry,
                     seg.span.start()
                 ),
-                crate::dictionary_bindings::DictionaryScopeEntry::Entered(_)
+                dictionary_bindings::DictionaryScopeEntry::Entered(_)
             )
         }) {
             return None;
@@ -574,7 +506,7 @@ impl Lowerer<'_> {
         let namespace = self.original_body_namespace_context(tokens, plan.body_argument, &source);
         let script = self.lower_original_body(source, namespace.as_ref());
         self.suppress_proc_register = previous;
-        let scope = crate::execution_region::DictionaryScopeRegion {
+        let scope = execution_region::DictionaryScopeRegion {
             plan,
             invocation: tokens.clone(),
             arguments: (0..invocation.arguments.len())
@@ -601,8 +533,8 @@ impl Lowerer<'_> {
             return None;
         }
         let context = self.invocation_metadata_context()?;
-        let crate::registry_invocation::RegistryInvocationResolution::Resolved(facts) =
-            crate::registry_invocation::resolve_command_tokens_with_metadata_context(
+        let registry_invocation::RegistryInvocationResolution::Resolved(facts) =
+            registry_invocation::resolve_command_tokens_with_metadata_context(
                 self.registry,
                 Some(context),
                 tokens,
@@ -710,18 +642,9 @@ impl Lowerer<'_> {
             )
         };
         Some((
-            body(
-                crate::command_binding::SourceBodyPhase::Setup,
-                selection.setup,
-            )?,
-            body(
-                crate::command_binding::SourceBodyPhase::Body,
-                selection.body,
-            )?,
-            body(
-                crate::command_binding::SourceBodyPhase::Cleanup,
-                selection.cleanup,
-            )?,
+            body(command_binding::SourceBodyPhase::Setup, selection.setup)?,
+            body(command_binding::SourceBodyPhase::Body, selection.body)?,
+            body(command_binding::SourceBodyPhase::Cleanup, selection.cleanup)?,
         ))
     }
 
@@ -731,7 +654,7 @@ impl Lowerer<'_> {
         tokens: &CommandTokens,
     ) -> Option<SelectedLifecycle> {
         if tokens.source_binding()?.runtime_reachability()
-            == crate::command_binding::SourceRuntimeReachability::Conditional
+            == command_binding::SourceRuntimeReachability::Conditional
         {
             return self.prove_scoped_lifecycle(tokens);
         }
@@ -751,11 +674,11 @@ impl Lowerer<'_> {
         // The source owner records nested dispatch in semantic execution order.
         // Earlier phases may install a hook or replace a stock helper.
         for phase in [
-            crate::command_binding::SourceBodyPhase::Setup,
-            crate::command_binding::SourceBodyPhase::Body,
-            crate::command_binding::SourceBodyPhase::Cleanup,
+            command_binding::SourceBodyPhase::Setup,
+            command_binding::SourceBodyPhase::Body,
+            command_binding::SourceBodyPhase::Cleanup,
         ] {
-            use crate::command_binding::SourceBodyPhaseReachability;
+            use tcl_binding::command_binding::SourceBodyPhaseReachability;
             match bindings.lifecycle_phase_reachability_at(&site, phase) {
                 SourceBodyPhaseReachability::NotEntered => {
                     phase_dependencies.push(ExecutionRegionDependency::NotEnteredPhase(phase));
@@ -830,12 +753,10 @@ impl Lowerer<'_> {
     }
 
     fn prove_scoped_lifecycle(&self, tokens: &CommandTokens) -> Option<SelectedLifecycle> {
-        use crate::command_binding::{SourceBodyPhase, SourceBodyPhaseReachability};
+        use tcl_binding::command_binding::{SourceBodyPhase, SourceBodyPhaseReachability};
         let bindings = self.source_bindings.as_ref()?;
-        let advice = crate::command_binding::SourceCommandBindings::scoped_lifecycle_advice(
-            tokens,
-            self.registry,
-        )?;
+        let advice =
+            command_binding::SourceCommandBindings::scoped_lifecycle_advice(tokens, self.registry)?;
         let invocation = &advice.invocation;
         let selected_body = |phase, operand| match advice.reachability(bindings, phase) {
             SourceBodyPhaseReachability::NotEntered => Some(None),
@@ -905,8 +826,8 @@ impl Lowerer<'_> {
 fn possible_body_conditions(
     dialect: Option<tcl_native_model::InvocationDialect>,
     registry: tcl_registry::facts::FactView<'_>,
-    selected: &crate::registry_invocation::PossibleBodyInvocation,
-) -> Vec<crate::execution_region::PossibleBodyCondition> {
+    selected: &registry_invocation::PossibleBodyInvocation,
+) -> Vec<execution_region::PossibleBodyCondition> {
     selected
         .condition_values
         .iter()
@@ -925,7 +846,7 @@ fn possible_body_conditions(
                     if text == value
                         && source.provenance == tcl_source::words::Provenance::Source =>
                 {
-                    crate::lowering_hooks::word_content_base(source.span, true, text)
+                    word_subst::word_content_base(source.span, true, text)
                 }
                 (tcl_source::words::WordExpr::Literal { text, source }, Some(value))
                     if text == value
@@ -935,7 +856,7 @@ fn possible_body_conditions(
                 }
                 _ => None,
             };
-            Some(crate::execution_region::PossibleBodyCondition {
+            Some(execution_region::PossibleBodyCondition {
                 argument: *argument,
                 expression,
                 source: word.source().clone(),

@@ -18,9 +18,9 @@
 
 //! Exact repeated-read contents evidence for source rewrite schedules.
 
-use crate::command_binding::ir::CommandTokens;
-use crate::command_binding::ir_facts::CommandTokensBinding;
-use crate::var_resolve::{ContentsOrigin, resolve_substitution_access};
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::var_resolve::{ContentsOrigin, resolve_substitution_access};
 use tcl_native_model::InvocationDialect;
 use tcl_registry::TraceOperation;
 use tcl_registry::facts::FactView;
@@ -50,9 +50,10 @@ impl RepeatedReadContentsWitness {
         }
         let first = tokens.variable_access_for_site(first)?;
         let second = tokens.variable_access_for_site(second)?;
-        if first.context_residual() != crate::command_binding::SourceVariableReadResidual::Closed
+        if first.context_residual()
+            != tcl_binding::command_binding::SourceVariableReadResidual::Closed
             || second.context_residual()
-                != crate::command_binding::SourceVariableReadResidual::Closed
+                != tcl_binding::command_binding::SourceVariableReadResidual::Closed
         {
             return None;
         }
@@ -75,8 +76,8 @@ impl RepeatedReadContentsWitness {
             TraceOperation::Read,
         );
         if place != other
-            || before.binding_identity != crate::var_resolve::BindingIdentity::Bound
-            || after.binding_identity != crate::var_resolve::BindingIdentity::Bound
+            || before.binding_identity != tcl_binding::var_resolve::BindingIdentity::Bound
+            || after.binding_identity != tcl_binding::var_resolve::BindingIdentity::Bound
             || place.dynamic
             || place.observed
             || place
@@ -89,8 +90,10 @@ impl RepeatedReadContentsWitness {
             )
             || before.store_would_error(&place)
             || after.store_would_error(&other)
-            || before.contents_presence(&place) != crate::var_resolve::ContentsPresence::Defined
-            || after.contents_presence(&other) != crate::var_resolve::ContentsPresence::Defined
+            || before.contents_presence(&place)
+                != tcl_binding::var_resolve::ContentsPresence::Defined
+            || after.contents_presence(&other)
+                != tcl_binding::var_resolve::ContentsPresence::Defined
             || before.read_contents_origin(&place, registry)
                 != after.read_contents_origin(&other, registry)
             || before.invocation_dialect != after.invocation_dialect

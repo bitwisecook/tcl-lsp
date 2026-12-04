@@ -36,7 +36,7 @@ use tcl_registry::facts::FactView;
 /// the registry names with every proc / class / command-alias /
 /// rename-target name the document itself defines — qualified and
 /// unqualified tail — using the same fast, non-lowering scan
-/// [`crate::signature_scan::extract_signatures`] already uses for
+/// [`tcl_binding::signature_scan::extract_signatures`] already uses for
 /// background-indexed files, so recovery recognises a document's own procs
 /// as readily as a builtin.
 ///
@@ -62,7 +62,8 @@ pub fn recovery_known_commands(
     if tcl_lexer::script_image_is_complete(&tcl_lexer::SourceImage::document(source), config)
         == Ok(false)
     {
-        let sig = crate::signature_scan::extract_signatures_with_config(source, config, registry);
+        let sig =
+            tcl_binding::signature_scan::extract_signatures_with_config(source, config, registry);
         for declaration in &sig.procedure_declarations {
             if let Some(spelling) = declaration.source_spelling() {
                 insert_qualified_and_tail(&mut names, &spelling);
@@ -78,12 +79,12 @@ pub fn recovery_known_commands(
         for spelling in sig
             .command_aliases
             .values()
-            .filter_map(
-                super::super::super::signature_scan::types::SignatureCommandAlias::source_spelling,
+            .filter_map(tcl_binding::signature_scan::types::SignatureCommandAlias::source_spelling)
+            .chain(
+                sig.renames.values().filter_map(
+                    tcl_binding::signature_scan::types::SignatureRename::source_spelling,
+                ),
             )
-            .chain(sig.renames.values().filter_map(
-                super::super::super::signature_scan::types::SignatureRename::source_spelling,
-            ))
         {
             insert_qualified_and_tail(&mut names, &spelling);
         }
@@ -168,7 +169,7 @@ impl FromIterator<String> for RecoveryKnownCommands {
 /// so this simpler check isn't a fit there.
 #[must_use]
 pub fn proc_shadows_call<S: std::hash::BuildHasher>(
-    all_procs: &HashMap<String, super::super::types::ProcDef, S>,
+    all_procs: &HashMap<String, tcl_binding::declarations::ProcDef, S>,
     qualified_name: &str,
     call_start: u32,
 ) -> bool {

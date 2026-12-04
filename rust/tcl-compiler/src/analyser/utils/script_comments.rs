@@ -190,9 +190,11 @@ struct CommentLineWalker<'a> {
     whole: &'a str,
     pub(super) config: tcl_lexer::LexerConfig,
     registry: FactView<'a>,
-    identities: std::borrow::Cow<'a, crate::realm::CommandBindingRealm>,
+    identities: std::borrow::Cow<'a, tcl_binding::realm::CommandBindingRealm>,
     source_context: Option<
-        std::sync::Arc<crate::registry_invocation::source_structure::OriginalSourceRegistryContext>,
+        std::sync::Arc<
+            tcl_binding::registry_invocation::source_structure::OriginalSourceRegistryContext,
+        >,
     >,
     analysis: Option<&'a super::super::AnalysisResult>,
     availability: Option<SurfaceQuery<'a>>,
@@ -215,7 +217,7 @@ impl<'a> CommentLineWalker<'a> {
                     .is_some()
             })
             .map(|profile| {
-                let generation = crate::environment_ingress::context_for_profile(profile);
+                let generation = tcl_model::environment_ingress::context_for_profile(profile);
                 let context = std::sync::Arc::new(
                     generation.with_command_store(registry.snapshot().shared_registry()),
                 );
@@ -224,7 +226,7 @@ impl<'a> CommentLineWalker<'a> {
                 std::sync::Arc::new(crate::analyser::registry_context::capture(whole, input))
             });
         let identities = source_context.as_ref().map_or_else(
-            || crate::realm::document_realm_bindings_with_config(whole, config, registry),
+            || tcl_binding::realm::document_realm_bindings_with_config(whole, config, registry),
             |source| source.retained_source_realm().clone(),
         );
         Self {
@@ -280,7 +282,7 @@ impl<'a> CommentLineWalker<'a> {
         &mut self,
         region: Span,
         depth: u32,
-        definition_parent: Option<&crate::registry_invocation::OriginalSourceScriptBody>,
+        definition_parent: Option<&tcl_binding::registry_invocation::OriginalSourceScriptBody>,
     ) -> Option<()> {
         if depth > 256 || !self.visited.insert((region.start(), region.end())) {
             return Some(());
@@ -327,20 +329,22 @@ impl<'a> CommentLineWalker<'a> {
                 continue;
             };
             if let Some(declared) =
-                crate::registry_invocation::source_structure::source_declared_command_words(
+                tcl_binding::registry_invocation::source_structure::source_declared_command_words(
                     self.whole, analysis, command,
                 )
             {
                 for body in declared.source_script_bodies_for(
-                    crate::registry_invocation::OriginalSourceScriptPurpose::Syntax,
+                    tcl_binding::registry_invocation::OriginalSourceScriptPurpose::Syntax,
                 ) {
                     self.visit_original(body.content_span(), depth + 1, None)?;
                 }
                 continue;
             }
-            let Some(words) = crate::registry_invocation::source_structure::source_registry_words(
-                self.whole, analysis, command,
-            ) else {
+            let Some(words) =
+                tcl_binding::registry_invocation::source_structure::source_registry_words(
+                    self.whole, analysis, command,
+                )
+            else {
                 continue;
             };
             for body in words.source_script_bodies(&context) {
@@ -366,7 +370,7 @@ impl<'a> CommentLineWalker<'a> {
                 else {
                     continue;
                 };
-                if let Some(body) = crate::lambda_literal::split_original_lambda_literal(word)
+                if let Some(body) = tcl_binding::lambda_literal::split_original_lambda_literal(word)
                     .and_then(|lambda| lambda.braced_body())
                 {
                     self.visit_original(body, depth + 1, None)?;
@@ -418,7 +422,7 @@ impl<'a> CommentLineWalker<'a> {
                     .first()
                     .is_some_and(|token| matches!(token.kind, TokenType::Str | TokenType::Esc));
             let surface = tcl_registry::model::DocumentCommandSurface::new(self.registry, None);
-            let view = crate::registry_invocation::segmented_body_assistance(
+            let view = tcl_binding::registry_invocation::segmented_body_assistance(
                 &surface,
                 self.identities.source_bindings_ref(),
                 script,
@@ -505,7 +509,7 @@ impl<'a> CommentLineWalker<'a> {
         let context = source.editing_input().context_registry();
         let conditional_native = matches!(
             words.source(),
-            crate::registry_invocation::source_structure::OriginalRegistrySource::ConditionalNativeSource(
+            tcl_binding::registry_invocation::source_structure::OriginalRegistrySource::ConditionalNativeSource(
                 _
             )
         );
@@ -537,9 +541,12 @@ impl<'a> CommentLineWalker<'a> {
             && candidates.matches_source(source.source_image(), self.config)
         {
             let _selection_unknown = candidates.selection_unknown();
-            children.extend(candidates.bodies().iter().map(
-                super::super::super::registry_invocation::OriginalSourceScriptBody::content_span,
-            ));
+            children.extend(
+                candidates
+                    .bodies()
+                    .iter()
+                    .map(tcl_binding::registry_invocation::OriginalSourceScriptBody::content_span),
+            );
         }
         for &(ordinal, role) in words.roles().unwrap_or_default() {
             if role != ArgRole::LambdaLiteral {
@@ -553,7 +560,7 @@ impl<'a> CommentLineWalker<'a> {
             else {
                 continue;
             };
-            if let Some(body) = crate::lambda_literal::split_original_lambda_literal(word)
+            if let Some(body) = tcl_binding::lambda_literal::split_original_lambda_literal(word)
                 .and_then(|lambda| lambda.braced_body())
             {
                 children.push(body);
@@ -677,7 +684,7 @@ impl<'a> CommentLineWalker<'a> {
                 if word.image() != source.source_image() || word.config() != self.config {
                     continue;
                 }
-                let Some(body) = crate::lambda_literal::split_original_lambda_literal(word)
+                let Some(body) = tcl_binding::lambda_literal::split_original_lambda_literal(word)
                     .and_then(|lambda| lambda.braced_body())
                 else {
                     continue;
@@ -695,7 +702,7 @@ impl<'a> CommentLineWalker<'a> {
             let Some(&token) = command.arg_tokens().get(index) else {
                 continue;
             };
-            let Some(body) = crate::lambda_literal::split_lambda_literal(script, token)
+            let Some(body) = tcl_binding::lambda_literal::split_lambda_literal(script, token)
                 .and_then(|literal| literal.braced_body())
             else {
                 continue;

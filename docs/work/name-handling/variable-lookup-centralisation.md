@@ -33,7 +33,7 @@ About **20 resolvers** answer "which variable is this", sharing only the `tcl-sy
 
 | Resolver | Consumers | Note |
 | --- | --- | --- |
-| Place binder `resolve_place`/`bind_scalar_receiver` (`tcl-compiler/src/var_resolve/`) | SSA, memory SSA, liveness dead stores | the richest context; decides the 8.x global fallback itself |
+| Place binder `resolve_place`/`bind_scalar_receiver` (`tcl-binding/src/var_resolve/`) | SSA, memory SSA, liveness dead stores | the richest context; decides the 8.x global fallback itself |
 | `SsaSourceView::read_reference` | W210, taint | delegates to the place binder |
 | `VarObservability` (`var_observability.rs`) | SCCP, shimmer, load forwarding | keyed by name string; flags with no target identity |
 | `var_escape`/`var_scoping` (`var_scoping.rs`) | codegen inlining, type inference | **uses the default registry regardless of dialect** (`var_scoping.rs:61`, *read*); detects dynamic names by a leading `$` in text |

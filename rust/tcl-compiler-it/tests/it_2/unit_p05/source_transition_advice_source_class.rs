@@ -16,8 +16,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+use tcl_binding::registry_invocation::source_structure::source_constructor_call_at;
 use tcl_compiler::analyser::state::Analyser;
-use tcl_compiler::registry_invocation::source_structure::source_constructor_call_at;
 
 #[test]
 fn original_abstract_constructor_defaults_and_exports_keep_selected_native_source_grammar() {
@@ -296,7 +296,7 @@ fn original_constructor_substitution_keeps_whole_child_words_and_selected_body()
         if source.starts_with("proc") {
             assert!(call.original_source_body().is_some());
             assert!(call.obligations().contains(
-                &tcl_compiler::command_binding::SourceCommandTransitionObligation::OriginalProcedureBodyApplicability
+                &tcl_binding::command_binding::SourceCommandTransitionObligation::OriginalProcedureBodyApplicability
             ));
         }
         assert!(
@@ -334,15 +334,15 @@ fn original_logical_constructor_calls_keep_real_deferred_and_immediate_parent_bo
     for (source, obligation) in [
         (
             "oo::class create C {}; proc p {} {set o [C new value]}",
-            tcl_compiler::command_binding::SourceCommandTransitionObligation::DeferredLogicalBodyApplicability,
+            tcl_binding::command_binding::SourceCommandTransitionObligation::DeferredLogicalBodyApplicability,
         ),
         (
             "oo::class create C {}; if {1} {set o [C new value]}",
-            tcl_compiler::command_binding::SourceCommandTransitionObligation::ConditionalLogicalBodyApplicability,
+            tcl_binding::command_binding::SourceCommandTransitionObligation::ConditionalLogicalBodyApplicability,
         ),
         (
             "proc p {} {oo::class create C {}; set o [C new value]}",
-            tcl_compiler::command_binding::SourceCommandTransitionObligation::DeferredLogicalBodyApplicability,
+            tcl_binding::command_binding::SourceCommandTransitionObligation::DeferredLogicalBodyApplicability,
         ),
     ] {
         let input = tcl_model::input::ResolvedAnalysisInput::new(
@@ -396,7 +396,7 @@ fn original_source_class_keeps_conditional_factory_after_unknown_call_but_known_
         if ordinal == 1 {
             assert!(
                 call.obligations()
-                    .contains(&tcl_compiler::command_binding::SourceCommandTransitionObligation::UnknownEarlierMutation)
+                    .contains(&tcl_binding::command_binding::SourceCommandTransitionObligation::UnknownEarlierMutation)
             );
         }
     }
@@ -492,7 +492,7 @@ fn original_class_constructor_call_preserves_expansion_and_refuses_private_or_ov
     let call = source_constructor_call_at(source, &analysis, offset).unwrap();
     assert_eq!(
         call.arguments()[1],
-        tcl_compiler::registry_invocation::EffectiveInvocationWord::Expanded
+        tcl_binding::registry_invocation::EffectiveInvocationWord::Expanded
     );
     assert_eq!(
         call.constructor_shape(&analysis)
@@ -519,7 +519,7 @@ fn original_source_class_family_uses_selected_definer_not_metaclass_reporting_la
     let source = "rename oo::class Maker; Maker create C {}";
     let analysis = Analyser::new().analyse(source, "tcl8.6");
     let record = analysis.original_class_declarations().next().unwrap();
-    let receipt = tcl_compiler::command_binding::OriginalSourceClassDeclaration::from_class(
+    let receipt = tcl_binding::command_binding::OriginalSourceClassDeclaration::from_class(
         source, &analysis, record,
     )
     .unwrap();
@@ -603,7 +603,7 @@ fn original_native_class_names_keep_distinct_source_units_without_ascii_report_g
     }
     let source = "class {Base α} {}; class Derived {{Base α}} {}";
     let analysis = Analyser::new().analyse(source, "jim");
-    let class = tcl_compiler::registry_invocation::source_structure::source_class_declaration_at(
+    let class = tcl_binding::registry_invocation::source_structure::source_class_declaration_at(
         source, &analysis, 0,
     )
     .unwrap();
@@ -750,7 +750,7 @@ fn snit_type_command_dispatches_its_typemethod_through_the_source_class() {
 /// class-side target; a qualifier naming no source class joins nothing.
 #[test]
 fn itcl_class_proc_calls_join_the_qualifying_source_class() {
-    use tcl_compiler::registry_invocation::source_structure::source_class_proc_call_at;
+    use tcl_binding::registry_invocation::source_structure::source_class_proc_call_at;
     crate::install_surfaces();
     let source = concat!(
         "itcl::class Factory {\n",
@@ -800,7 +800,7 @@ fn itcl_class_proc_calls_join_the_qualifying_source_class() {
 /// reachable only as `Class::name`.
 #[test]
 fn itcl_two_word_form_is_construction_even_over_a_class_proc_name() {
-    use tcl_compiler::registry_invocation::source_structure::source_class_proc_call_at;
+    use tcl_binding::registry_invocation::source_structure::source_class_proc_call_at;
     crate::install_surfaces();
     let source =
         "itcl::class Factory {\n    proc make {} {\n        return 1\n    }\n}\nFactory make\n";
@@ -812,7 +812,7 @@ fn itcl_two_word_form_is_construction_even_over_a_class_proc_name() {
     assert!(matches!(
         call.constructor_shape(&analysis),
         Some(
-            tcl_compiler::command_binding::OriginalSourceConstructorShape::BareWord {
+            tcl_binding::command_binding::OriginalSourceConstructorShape::BareWord {
                 constructor_args_from: 1
             }
         )
@@ -821,7 +821,7 @@ fn itcl_two_word_form_is_construction_even_over_a_class_proc_name() {
 
 #[test]
 fn c_source_class_query_preserves_independently_completed_world() {
-    use tcl_compiler::registry_invocation::source_structure::source_class_declaration_at;
+    use tcl_binding::registry_invocation::source_structure::source_class_declaration_at;
     crate::install_surfaces();
     let source =
         "namespace eval outer {namespace eval inner {oo::class create Widget {method m {} {}}}}";
@@ -852,7 +852,7 @@ fn c_source_class_query_preserves_independently_completed_world() {
 
 #[test]
 fn c_source_namespace_class_after_unentered_definition_body_keeps_unknown_mutation() {
-    use tcl_compiler::registry_invocation::source_structure::source_class_declaration_at;
+    use tcl_binding::registry_invocation::source_structure::source_class_declaration_at;
     crate::install_surfaces();
     // naming.source.original-class-constructor-call
     // docs/design/analysis/name-resolution-proofs/source-original-class-constructor-call.md

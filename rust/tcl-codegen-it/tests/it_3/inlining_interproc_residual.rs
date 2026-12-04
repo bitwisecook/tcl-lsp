@@ -88,8 +88,8 @@ use body_identity::fixture_id;
 
 use std::collections::HashSet;
 
+use tcl_binding::command_binding::ir::{Module, Statement};
 use tcl_codegen::inlining::{count_statements, inline_module};
-use tcl_compiler::command_binding::ir::{Module, Statement};
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::interprocedural::{
     Arity, ConstantReturn, InterproceduralAnalysis, ObjectTypeMap, ProcArgTrait, ProcIndex,
@@ -131,7 +131,7 @@ fn interproc(source: &str) -> InterproceduralAnalysis {
         r.facts(),
         None,
         ObjectTypeMap::none(),
-        tcl_compiler::realm::CommandBindingRealm::none(),
+        tcl_binding::realm::CommandBindingRealm::none(),
         None,
     )
 }
@@ -847,7 +847,7 @@ fn call_by_name_reads_with(
         r.facts(),
         None,
         ObjectTypeMap::none(),
-        tcl_compiler::realm::CommandBindingRealm::none(),
+        tcl_binding::realm::CommandBindingRealm::none(),
         None,
     );
     let index = build_proc_index_from_summaries(&ia);

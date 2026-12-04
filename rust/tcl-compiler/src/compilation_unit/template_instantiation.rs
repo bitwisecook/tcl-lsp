@@ -19,14 +19,14 @@
 //! Instantiating a body template: restoring source proofs and relocating variable proofs through an alpha-renaming.
 
 use super::FunctionUnit;
-use crate::command_binding::ir::Statement;
-use crate::command_binding::ir_facts::CommandBindingSiteBinding;
-use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::semantic_analysis::SemanticAnalysisBundle;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::CommandBindingSiteBinding;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 
 fn relocate_statement_variable_proofs(
     statement: &mut Statement,
-    relocation: &crate::var_resolve::VariableProofRelocation,
+    relocation: &tcl_binding::var_resolve::VariableProofRelocation,
 ) {
     if let Some(tokens) = statement.tokens_mut() {
         tokens.relocate_variable_proofs(relocation);
@@ -47,7 +47,7 @@ impl FunctionUnit {
     #[must_use]
     pub fn restored_source_proofs(
         &self,
-        proofs: &crate::command_binding::BodySourceProofs,
+        proofs: &tcl_binding::command_binding::BodySourceProofs,
     ) -> Option<Self> {
         if !self.sccp.required_math_invocations.is_empty()
             || !self.sccp.required_expression_preparations.is_empty()
@@ -72,7 +72,7 @@ impl FunctionUnit {
     /// Restore only independently certified readonly source carriers.
     pub(crate) fn restored_readonly_source_proofs(
         &self,
-        proofs: &crate::command_binding::BodySourceProofs,
+        proofs: &tcl_binding::command_binding::BodySourceProofs,
     ) -> Option<Self> {
         if !self.sccp.required_math_invocations.is_empty()
             || !self.sccp.required_expression_preparations.is_empty()
@@ -103,7 +103,7 @@ impl FunctionUnit {
     #[must_use]
     pub fn relocated_variable_proofs(
         &self,
-        relocation: &crate::var_resolve::VariableProofRelocation,
+        relocation: &tcl_binding::var_resolve::VariableProofRelocation,
     ) -> Option<Self> {
         relocation.inverse()?;
         if self.ssa.source_variable_symbols().next().is_some() {
@@ -138,7 +138,7 @@ impl FunctionUnit {
             for statement in &mut block.statements {
                 relocate_statement_variable_proofs(statement, relocation);
             }
-            if let Some(crate::command_binding::cfg::Terminator::Return {
+            if let Some(tcl_binding::command_binding::cfg::Terminator::Return {
                 tokens: Some(tokens),
                 ..
             }) = &mut block.terminator

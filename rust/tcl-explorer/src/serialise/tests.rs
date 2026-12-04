@@ -20,7 +20,7 @@ use super::*;
 
 #[test]
 fn interproc_method_rows_retain_equal_labels_and_scoped_call_ids() {
-    use tcl_compiler::command_binding::ir::{MethodKind, ProcedureIdIssuer};
+    use tcl_binding::command_binding::ir::{MethodKind, ProcedureIdIssuer};
     use tcl_compiler::interprocedural::{MethodSummary, ProcSummary};
 
     let first_owner = ProcedureIdIssuer::default();

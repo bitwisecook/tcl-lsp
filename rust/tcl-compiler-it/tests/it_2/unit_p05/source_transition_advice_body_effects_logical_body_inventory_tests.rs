@@ -16,9 +16,9 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::command_binding::SourceCommandTransitionObligation;
-use tcl_compiler::registry_invocation::source_structure::OriginalRegistrySource;
-use tcl_compiler::registry_invocation::source_structure::source_registry_words;
+use tcl_binding::command_binding::SourceCommandTransitionObligation;
+use tcl_binding::registry_invocation::source_structure::OriginalRegistrySource;
+use tcl_binding::registry_invocation::source_structure::source_registry_words;
 
 fn analyse(source: &str) -> tcl_compiler::analyser::AnalysisResult {
     let profile = tcl_dialect::DialectProfile::plain_tcl();

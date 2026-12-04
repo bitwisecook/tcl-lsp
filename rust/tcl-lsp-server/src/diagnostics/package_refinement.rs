@@ -24,8 +24,9 @@ use std::sync::Arc;
 
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::compiler_checks::DiagCode;
-use tcl_lsp_core::package_resolver::PackageResolver;
-use tcl_lsp_core::workspace_index as core_workspace_index;
+use tcl_ide_workspace::workspace_index as core_workspace_index;
+use tcl_lsp_session::workspace_state::PackageResolver;
+use tcl_lsp_workspace::source_graph::{entry_point_uri, resolve_source_edge};
 use tokio::sync::RwLock;
 use tower_lsp_server::ls_types::Uri;
 
@@ -34,7 +35,7 @@ use crate::configuration::FolderConfig;
 use crate::uri_norm::DocumentPath as _;
 #[cfg(test)]
 use crate::vfs;
-use crate::workspace::{entry_point_uri, resolve_source_edge, uri_under_folder};
+use crate::workspace::uri_under_folder;
 use crate::{Backend, provider_source};
 
 impl Backend {
@@ -75,7 +76,7 @@ impl Backend {
         analysis: &AnalysisResult,
     ) -> SourceInheritance {
         let (entry_points, folder_root) = self.w120_inheritance_config(uri).await;
-        let index = self.workspace_index.read().await;
+        let index = self.session.workspace.workspace_index.read().await;
         compute_source_inheritance(
             &index,
             uri,
@@ -95,16 +96,16 @@ fn analysis_tcl_version(analysis: &AnalysisResult) -> Option<tcl_dialect::TclVer
 
 fn w120_source_requirements(
     analysis: &AnalysisResult,
-    prefer: tcl_lsp_core::package_resolver::PackagePrefer,
-) -> Vec<tcl_lsp_core::package_resolver::PackageRequirementAdvice> {
-    use tcl_lsp_core::package_resolver::PackageRequirementAdvice as Requirement;
+    prefer: tcl_ide_workspace::package_resolver::PackagePrefer,
+) -> Vec<tcl_ide_workspace::package_resolver::PackageRequirementAdvice> {
+    use tcl_ide_workspace::package_resolver::PackageRequirementAdvice as Requirement;
     analysis
         .package_requires
         .iter()
         .map(|required| {
             Requirement::from_source_requirement(
                 required,
-                tcl_lsp_core::package_resolver::package_prefer_at(
+                tcl_ide_workspace::package_resolver::package_prefer_at(
                     analysis,
                     required.range.start(),
                     prefer,
@@ -116,13 +117,13 @@ fn w120_source_requirements(
 
 fn w120_metadata_roots(
     available: &[String],
-) -> Vec<tcl_lsp_core::package_resolver::PackageRequirementAdvice> {
+) -> Vec<tcl_ide_workspace::package_resolver::PackageRequirementAdvice> {
     available
         .iter()
         .map(|name| {
-            tcl_lsp_core::package_resolver::PackageRequirementAdvice::authored_metadata(
+            tcl_ide_workspace::package_resolver::PackageRequirementAdvice::authored_metadata(
                 name,
-                tcl_lsp_core::package_resolver::PackagePrefer::Stable,
+                tcl_ide_workspace::package_resolver::PackagePrefer::Stable,
             )
         })
         .collect::<Vec<_>>()
@@ -184,12 +185,12 @@ impl W120Availability {
     }
 
     pub(in super::super) fn resolve_original(
-        roots: &[tcl_lsp_core::package_resolver::PackageRequirementAdvice],
+        roots: &[tcl_ide_workspace::package_resolver::PackageRequirementAdvice],
         target: Option<tcl_dialect::TclVersion>,
         resolver: &PackageResolver,
         sources: &provider_source::ProviderSourceAccess<'_>,
     ) -> Self {
-        use tcl_lsp_core::package_resolver::{
+        use tcl_ide_workspace::package_resolver::{
             PackageRequirementAdvice as Requirement, PackageRequirementAdviceKey as Key,
         };
         let mut result = Self {
@@ -223,7 +224,7 @@ impl W120Availability {
                         .map(|required| {
                             Requirement::from_source_requirement(
                                 required,
-                                tcl_lsp_core::package_resolver::package_prefer_at(
+                                tcl_ide_workspace::package_resolver::package_prefer_at(
                                     analysis,
                                     required.range.start(),
                                     parent.prefer(),
@@ -277,7 +278,7 @@ impl OriginalSourceInheritance {
         &self,
         offset: u32,
         body: Option<tcl_lexer::Span>,
-    ) -> Vec<tcl_lsp_core::package_resolver::PackageRequirementAdvice> {
+    ) -> Vec<tcl_ide_workspace::package_resolver::PackageRequirementAdvice> {
         let mut keys = self.ambient.clone();
         for placed in &self.placed {
             if tcl_compiler::analyser::indirection::in_effect_within(placed.at, offset, body)
@@ -492,24 +493,24 @@ pub(in super::super) fn compute_inherited_requires(
 /// particular it uses [`resolve_source_edge`] — the resolver with the
 /// statically-foldable computed-path tier (`[file join [file dirname
 /// [info script]] x.tcl]`, chained through the parent's single-assignment
-/// constants) — not the literals-only [`resolve_source_uri`]: the common
-/// computed idiom would otherwise be invisible, and two resolvers behind two
-/// callers is how the two views come to diverge.
+/// constants). This lets every graph consumer see the same computed paths.
 pub(super) fn workspace_source_edges(
     index: &core_workspace_index::WorkspaceIndex,
-) -> Vec<tcl_lsp_core::source_graph::RunEdge> {
+) -> Vec<tcl_ide_names::source_graph::RunEdge> {
     index.resolved_source_edges()
 }
 
 fn indexed_package_requirement_advice(
     index: &core_workspace_index::WorkspaceIndex,
-    default_prefer: tcl_lsp_core::package_resolver::PackagePrefer,
-) -> HashMap<String, Vec<tcl_lsp_core::package_resolver::PackageRequirementAdvice>> {
-    let mut advice: HashMap<String, Vec<tcl_lsp_core::package_resolver::PackageRequirementAdvice>> =
-        HashMap::new();
+    default_prefer: tcl_ide_workspace::package_resolver::PackagePrefer,
+) -> HashMap<String, Vec<tcl_ide_workspace::package_resolver::PackageRequirementAdvice>> {
+    let mut advice: HashMap<
+        String,
+        Vec<tcl_ide_workspace::package_resolver::PackageRequirementAdvice>,
+    > = HashMap::new();
     for required in index.package_requires() {
         let default = if index.source_ancestor_prefers_latest_from_resolved(&required.uri) {
-            tcl_lsp_core::package_resolver::PackagePrefer::Latest
+            tcl_ide_workspace::package_resolver::PackagePrefer::Latest
         } else {
             default_prefer
         };
@@ -548,11 +549,11 @@ pub(in super::super) fn compute_source_inheritance(
     analysis: &AnalysisResult,
     entry_points: &[String],
     folder_root: Option<&Path>,
-    default_prefer: tcl_lsp_core::package_resolver::PackagePrefer,
+    default_prefer: tcl_ide_workspace::package_resolver::PackagePrefer,
 ) -> SourceInheritance {
     let ambient = compute_inherited_requires(index, uri, entry_points, folder_root);
     let prefer = if index.source_ancestor_prefers_latest_from_resolved(uri.as_str()) {
-        tcl_lsp_core::package_resolver::PackagePrefer::Latest
+        tcl_ide_workspace::package_resolver::PackagePrefer::Latest
     } else {
         default_prefer
     };
@@ -579,7 +580,7 @@ pub(in super::super) fn compute_source_inheritance(
         };
     }
     let mut unresolvable_source = false;
-    let mut own_edges: Vec<tcl_lsp_core::source_graph::RunEdge> = Vec::new();
+    let mut own_edges: Vec<tcl_ide_names::source_graph::RunEdge> = Vec::new();
     for src in &analysis.source_targets {
         if let Some(original) =
             tcl_compiler::analyser::SourceTargetInterpreterLoad::interpreter_source_load(src)
@@ -598,12 +599,12 @@ pub(in super::super) fn compute_source_inheritance(
             &index.imported_path_constants_for(uri_str),
         ) {
             Some(child) if index.contains_document(&child) => {
-                own_edges.push(tcl_lsp_core::source_graph::RunEdge {
+                own_edges.push(tcl_ide_names::source_graph::RunEdge {
                     parent: uri_str.to_owned(),
                     child,
                     at: src.range.start(),
                     enclosing_body: analysis.innermost_definition_body_span(src.range.start()),
-                    kind: tcl_lsp_core::source_graph::RunEdgeKind::Source,
+                    kind: tcl_ide_names::source_graph::RunEdgeKind::Source,
                 });
             }
             // Resolvable but not indexed (outside the workspace, or absent), or
@@ -614,7 +615,7 @@ pub(in super::super) fn compute_source_inheritance(
     // Deeper hops come from the index, which does hold the *other* documents'
     // statements; this document's own index edges are dropped so the fresher
     // `own_edges` are the only ones speaking for it.
-    let mut edges: Vec<tcl_lsp_core::source_graph::RunEdge> = workspace_source_edges(index)
+    let mut edges: Vec<tcl_ide_names::source_graph::RunEdge> = workspace_source_edges(index)
         .into_iter()
         .filter(|e| e.parent != uri_str)
         .collect();
@@ -630,10 +631,12 @@ pub(in super::super) fn compute_source_inheritance(
         original: Some(OriginalSourceInheritance {
             prefer,
             ambient: original_ambient,
-            placed: tcl_lsp_core::source_graph::descendant_requirements(uri_str, &edges, &advice),
+            placed: tcl_ide_workspace::source_graph::descendant_requirements(
+                uri_str, &edges, &advice,
+            ),
         }),
         ambient,
-        placed: tcl_lsp_core::source_graph::descendant_requires(uri_str, &edges, &requires),
+        placed: tcl_ide_workspace::source_graph::descendant_requires(uri_str, &edges, &requires),
         unresolvable_source,
     }
 }
@@ -643,14 +646,14 @@ fn original_ambient_requirements(
     uri: &Uri,
     entry_points: &[String],
     folder_root: Option<&Path>,
-    advice: &HashMap<String, Vec<tcl_lsp_core::package_resolver::PackageRequirementAdvice>>,
-) -> Vec<tcl_lsp_core::package_resolver::PackageRequirementAdvice> {
+    advice: &HashMap<String, Vec<tcl_ide_workspace::package_resolver::PackageRequirementAdvice>>,
+) -> Vec<tcl_ide_workspace::package_resolver::PackageRequirementAdvice> {
     if entry_points.is_empty() {
         let edges = workspace_source_edges(index)
             .into_iter()
             .map(|edge| (edge.parent, edge.child))
             .collect::<Vec<_>>();
-        tcl_lsp_core::source_graph::ancestor_requirements(uri.as_str(), &edges, advice)
+        tcl_ide_workspace::source_graph::ancestor_requirements(uri.as_str(), &edges, advice)
     } else {
         let mut roots = Vec::new();
         for entry in entry_points {

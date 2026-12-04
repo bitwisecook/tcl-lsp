@@ -23,25 +23,25 @@ use super::{
     CollectFlowState, ConditionalSourcePairingAdvice, IrulesSourceQuery, OriginalEvent,
     OriginalIrulesFlowCommand, irules_function_source_config,
 };
-use crate::command_binding::ir_facts::CommandTokensBinding;
-use crate::command_binding::ir_facts::ModuleBinding;
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_lexer::Span;
 use tcl_registry::Traits;
 use tcl_registry::facts::FactView;
 
 struct PairingHandlerInput<'a> {
-    id: &'a crate::command_binding::ir::ProcedureId,
+    id: &'a tcl_binding::command_binding::ir::ProcedureId,
     function: &'a FunctionUnit,
-    pub(super) procedure: &'a crate::command_binding::ir::Procedure,
+    pub(super) procedure: &'a tcl_binding::command_binding::ir::Procedure,
     pub(super) commands: &'a [tcl_lexer::NativeScriptCommandWords],
-    metadata: crate::registry_invocation::InvocationMetadataContext<'a>,
+    metadata: tcl_binding::registry_invocation::InvocationMetadataContext<'a>,
 }
 
 struct PairingHandlerOutput<'a> {
     pub(super) original: &'a mut Vec<Vec<tcl_lexer::NativeWord>>,
     handler_flow_commands: &'a mut Vec<OriginalIrulesFlowCommand>,
-    pub(super) schemas: &'a mut Vec<crate::registry_invocation::RegistryInvocationShape>,
+    pub(super) schemas: &'a mut Vec<tcl_binding::registry_invocation::RegistryInvocationShape>,
     pub(super) completions: &'a mut Vec<tcl_registry::registry::InvocationCompletion>,
 }
 
@@ -56,14 +56,14 @@ impl<'a> IrulesSourceQuery<'a> {
         let metadata = if standalone {
             None
         } else {
-            let metadata = crate::registry_invocation::InvocationMetadataContext::for_module(
+            let metadata = tcl_binding::registry_invocation::InvocationMetadataContext::for_module(
                 registry, module,
             )?;
             let input = module.source_metadata_input.as_ref()?;
             if input.lexer_config() != module.lexer_config {
                 return None;
             }
-            crate::realm::document_realm_bindings_for_module(module, registry)?;
+            tcl_binding::realm::document_realm_bindings_for_module(module, registry)?;
             Some(metadata)
         };
         Some(Self {
@@ -130,17 +130,17 @@ impl<'a> IrulesSourceQuery<'a> {
 
     pub(super) fn argument_calls(
         &self,
-        parent: &crate::command_binding::ir::CommandTokens,
+        parent: &tcl_binding::command_binding::ir::CommandTokens,
         config: tcl_lexer::LexerConfig,
-    ) -> Option<Vec<crate::word_subst::LiftedCall>> {
+    ) -> Option<Vec<tcl_binding::word_subst::LiftedCall>> {
         if let Some(metadata) = self.metadata {
-            crate::word_subst::checked_original_argument_lifted_calls(
+            tcl_binding::word_subst::checked_original_argument_lifted_calls(
                 parent,
                 self.registry,
                 metadata,
             )
         } else if self.standalone {
-            crate::word_subst::checked_argument_lifted_calls(
+            tcl_binding::word_subst::checked_argument_lifted_calls(
                 parent,
                 parent.native_lexer_config(config),
             )
@@ -151,7 +151,7 @@ impl<'a> IrulesSourceQuery<'a> {
 
     pub(super) fn original_argv(
         &self,
-        tokens: &crate::command_binding::ir::CommandTokens,
+        tokens: &tcl_binding::command_binding::ir::CommandTokens,
     ) -> Option<Vec<tcl_lexer::NativeWord>> {
         let metadata = self.metadata?;
         let binding = tokens.source_binding()?;
@@ -162,7 +162,7 @@ impl<'a> IrulesSourceQuery<'a> {
         )?;
         let config = binding.original_argument_lexer_config(tokens)?;
         let image = binding.original_argument_source_image(tokens)?;
-        crate::registry_invocation::original_native_compiler_words(
+        tcl_binding::registry_invocation::original_native_compiler_words(
             image,
             tokens.words(),
             tokens.words().first()?.source().span.start(),
@@ -172,14 +172,14 @@ impl<'a> IrulesSourceQuery<'a> {
 
     fn pairing_declaration_words(
         &self,
-        metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
-        declaration: &crate::command_binding::ir::CommandTokens,
+        metadata: tcl_binding::registry_invocation::InvocationMetadataContext<'_>,
+        declaration: &tcl_binding::command_binding::ir::CommandTokens,
         event: &OriginalEvent<'_>,
         context: &tcl_registry::model::ContextRegistry,
-    ) -> Option<crate::registry_invocation::source_structure::OriginalRegistryWords> {
+    ) -> Option<tcl_binding::registry_invocation::source_structure::OriginalRegistryWords> {
         let module = &self.unit.ir_module;
         let declaration_metadata =
-            crate::registry_invocation::original_hosted_source_registry_metadata(
+            tcl_binding::registry_invocation::original_hosted_source_registry_metadata(
                 self.registry,
                 metadata,
                 declaration,
@@ -202,7 +202,7 @@ impl<'a> IrulesSourceQuery<'a> {
         {
             return None;
         }
-        crate::registry_invocation::source_structure::original_vendor_registry_words(
+        tcl_binding::registry_invocation::source_structure::original_vendor_registry_words(
             context,
             declaration,
             declaration_metadata,
@@ -218,7 +218,7 @@ impl<'a> IrulesSourceQuery<'a> {
         for statement in &input.procedure.body.statements {
             if matches!(
                 statement.original_argv_inventory_disposition(),
-                crate::command_binding::ir::OriginalArgvInventoryDisposition::EffectOnly(_)
+                tcl_binding::command_binding::ir::OriginalArgvInventoryDisposition::EffectOnly(_)
             ) {
                 continue;
             }
@@ -267,7 +267,7 @@ impl<'a> IrulesSourceQuery<'a> {
                 {
                     return None;
                 }
-                let possible = crate::registry_invocation::original_registry_invocation_assistance_with_metadata_context(self.registry, Some(input.metadata), token)?;
+                let possible = tcl_binding::registry_invocation::original_registry_invocation_assistance_with_metadata_context(self.registry, Some(input.metadata), token)?;
                 if possible.candidates.is_empty() {
                     return None;
                 }
@@ -398,7 +398,7 @@ impl<'a> IrulesSourceQuery<'a> {
 
     pub(super) fn metadata(
         &self,
-    ) -> Option<crate::registry_invocation::InvocationMetadataContext<'_>> {
+    ) -> Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>> {
         self.metadata
     }
 }

@@ -67,12 +67,12 @@ use function_identity::OriginalFixtureFunctions;
 
 use body_identity::fixture_id_if_present;
 
+use tcl_binding::command_binding::ir::{Script, Statement};
+use tcl_binding::ir_helpers::{defs_from_expr, defs_from_ir_script, expr_has_command};
 use tcl_compiler::analyser::Analyser;
-use tcl_compiler::command_binding::ir::{Script, Statement};
 use tcl_compiler::compilation_unit::{CompilationUnit, decode_param_constants};
 use tcl_compiler::expr_ast::ExprNode;
 use tcl_compiler::expr_parser::parse_expr;
-use tcl_compiler::ir_helpers::{defs_from_expr, defs_from_ir_script, expr_has_command};
 use tcl_lexer::Span;
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::ingress::static_context_for;
@@ -237,6 +237,15 @@ mod list_command_length {
 // tclsh: `expr {…/0}` / `expr {…%0}` raise *divide by zero* (8.6 + 9.0).
 mod divide_by_zero_corners {
     use super::*;
+
+    #[test]
+    fn boolean_word_guards_respect_short_circuiting() {
+        crate::install_surfaces();
+        for (guard, expected) in [("on", 1), ("off", 0)] {
+            let source = format!("proc f {{}} {{ return [expr {{{guard} && 1/0}}] }}");
+            assert_eq!(count(&source, "W233"), expected, "{guard}");
+        }
+    }
 
     #[test]
     fn nested_forced_ternary_arm_div_zero_fires() {
@@ -471,7 +480,7 @@ mod expr_has_command_shapes {
 // These assert IR-walk structure (compiler-internal), not a Tcl runtime value.
 mod defs_from_ir_script_arms {
     use super::*;
-    use tcl_compiler::command_binding::ir::{ForeachIterator, HandlerMatch, SwitchArm, TryHandler};
+    use tcl_binding::command_binding::ir::{ForeachIterator, HandlerMatch, SwitchArm, TryHandler};
 
     fn assign(name: &str) -> Statement {
         Statement::AssignConst {
@@ -604,7 +613,7 @@ mod defs_from_ir_script_arms {
             }],
             default_body: Some(Script::from_statements(vec![assign("def")])),
             default_span: Some(Span::new(25, 35)),
-            mode: tcl_compiler::command_binding::ir::SwitchMode::Exact,
+            mode: tcl_binding::command_binding::ir::SwitchMode::Exact,
             nocase: false,
             raw_args: vec![],
             patterns_braced: true,

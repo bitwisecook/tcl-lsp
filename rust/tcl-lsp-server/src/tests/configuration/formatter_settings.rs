@@ -30,7 +30,7 @@ fn formatter_config_honours_request_indent() {
     let cfg = formatter_config_from(
         &serde_json::Value::Null,
         &opts,
-        tcl_lsp_core::profile_for_dialect("tcl"),
+        tcl_registry::model::ingress::profile_for_dialect("tcl"),
     );
     assert_eq!(cfg.indent_size, 2);
     assert_eq!(cfg.indent_style, core_formatting::IndentStyle::Spaces);
@@ -41,7 +41,7 @@ fn formatter_config_honours_request_indent() {
         formatter_config_from(
             &serde_json::Value::Null,
             &opts,
-            tcl_lsp_core::profile_for_dialect("tcl")
+            tcl_registry::model::ingress::profile_for_dialect("tcl")
         )
         .indent_size,
         4
@@ -52,7 +52,7 @@ fn formatter_config_honours_request_indent() {
     let cfg = formatter_config_from(
         &serde_json::Value::Null,
         &opts,
-        tcl_lsp_core::profile_for_dialect("tcl"),
+        tcl_registry::model::ingress::profile_for_dialect("tcl"),
     );
     assert_eq!(cfg.indent_style, core_formatting::IndentStyle::Tabs);
 }
@@ -72,7 +72,7 @@ fn formatter_config_carries_the_documents_resolved_dialect() {
         let cfg = formatter_config_from(
             &serde_json::Value::Null,
             &opts,
-            tcl_lsp_core::profile_for_dialect(spelling),
+            tcl_registry::model::ingress::profile_for_dialect(spelling),
         );
         assert!(cfg.profile.is_irules(), "{spelling}");
         // The `}{` ghost separator TMM accepts, which a Tcl 9 lexer does
@@ -84,7 +84,7 @@ fn formatter_config_carries_the_documents_resolved_dialect() {
     let cfg = formatter_config_from(
         &serde_json::Value::Null,
         &opts,
-        tcl_lsp_core::profile_for_dialect("tcl8.6"),
+        tcl_registry::model::ingress::profile_for_dialect("tcl8.6"),
     );
     assert!(!cfg.lexer_config().irules_brace_separator);
     assert_eq!(
@@ -111,7 +111,11 @@ fn formatter_config_from_consumes_formatting_settings() {
         insert_spaces: true,
         ..Default::default()
     };
-    let cfg = formatter_config_from(&formatting, &opts, tcl_lsp_core::profile_for_dialect("tcl"));
+    let cfg = formatter_config_from(
+        &formatting,
+        &opts,
+        tcl_registry::model::ingress::profile_for_dialect("tcl"),
+    );
     assert_eq!(cfg.max_line_length, 100);
     assert_eq!(cfg.goal_line_length, 90);
     assert!(!cfg.space_between_braces);
@@ -124,7 +128,7 @@ fn formatter_config_from_consumes_formatting_settings() {
     let dflt = formatter_config_from(
         &serde_json::Value::Null,
         &opts,
-        tcl_lsp_core::profile_for_dialect("tcl"),
+        tcl_registry::model::ingress::profile_for_dialect("tcl"),
     );
     assert_eq!(dflt.max_line_length, 120);
 }
@@ -143,7 +147,7 @@ fn formatter_config_consumes_previously_dropped_settings() {
             "alignCommentsToCode": false,
         }),
         &opts,
-        tcl_lsp_core::profile_for_dialect("tcl"),
+        tcl_registry::model::ingress::profile_for_dialect("tcl"),
     );
     assert_eq!(cfg.min_body_commands_for_expansion, 3);
     assert!(!cfg.replace_semicolons_with_newlines);
@@ -167,7 +171,7 @@ fn formatter_config_round_trips_docstring_settings() {
             "docstringDecorationWidth": 80,
         }),
         &opts,
-        tcl_lsp_core::profile_for_dialect("tcl"),
+        tcl_registry::model::ingress::profile_for_dialect("tcl"),
     );
     assert_eq!(
         cfg.docstring_style,

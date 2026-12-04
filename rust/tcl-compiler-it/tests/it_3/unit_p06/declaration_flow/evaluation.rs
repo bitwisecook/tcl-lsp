@@ -18,8 +18,8 @@
 
 //! Evaluated reports: retained inventory, missing reads, overwrites and zero-trip paths.
 
-use tcl_compiler::command_binding::ir::CommandTokens;
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 
 #[test]
 fn unentered_declaration_suffix_does_not_grant_original_dispatch() {
@@ -30,14 +30,14 @@ fn unentered_declaration_suffix_does_not_grant_original_dispatch() {
         tcl_dialect::model::DialectPoint::of_dialect_name(Some("tcl8.6")).unwrap(),
     );
     let config = tcl_lexer::LexerConfig::from_grammar(dialect.lexer_grammar);
-    let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
+    let bindings = tcl_binding::command_binding::SourceCommandBindings::analyse_with_options(
         source,
         config,
         registry.facts(),
-        tcl_compiler::command_binding::SourceAnalysisOptions {
+        tcl_binding::command_binding::SourceAnalysisOptions {
             invocation_dialect: Some(dialect),
-            native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
-            ..tcl_compiler::command_binding::SourceAnalysisOptions::default()
+            native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
+            ..tcl_binding::command_binding::SourceAnalysisOptions::default()
         },
     );
     let original = "set a 1";

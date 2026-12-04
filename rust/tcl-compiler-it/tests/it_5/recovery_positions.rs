@@ -29,7 +29,8 @@
 //!   - in-document positions (all spans match original source text)
 
 use std::collections::HashMap;
-use tcl_compiler::analyser::{Analyser, ProcDef};
+use tcl_binding::declarations::ProcDef;
+use tcl_compiler::analyser::Analyser;
 
 fn find_proc<'a>(procs: &'a HashMap<String, ProcDef>, name: &str) -> &'a ProcDef {
     procs
