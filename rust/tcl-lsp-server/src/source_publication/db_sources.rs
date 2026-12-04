@@ -19,29 +19,21 @@
 //! The query database's source inputs and project membership.
 
 use super::super::Backend;
-use super::super::documents::DocumentPathAdmission;
-#[cfg(test)]
-use super::super::documents::DocumentSourceResult;
+use super::super::documents::{DocumentPathAdmission, DocumentSourceResult};
 #[cfg(test)]
 use super::super::vfs;
-use super::{PublishedSourcePath, PublishedSourcePaths};
+#[cfg(test)]
+use super::{PublishedSourcePaths, project_source_admission};
+#[cfg(test)]
 use std::collections::HashMap;
-use std::sync::Arc;
 #[cfg(test)]
 use tcl_lsp_session::project_configuration::sync_db_project_with_configurations;
-use tcl_lsp_session::source_inputs::{
-    clear_retired_source, published_class_factories, replace_source_input,
-};
+#[cfg(test)]
+use tcl_lsp_session::source_inputs::{remove_db_sources_locked, set_admitted_db_sources_locked};
 use tower_lsp_server::ls_types::Uri;
 
 impl Backend {
-    /// Apply source replacements with all salsa maps already locked, returning
-    /// whether the `Project` membership changed.
-    ///
-    /// This is the single mutation primitive shared by foreground edits and
-    /// background disk publication.  Keeping normalisation, tombstone revival
-    /// and class-factory seeding here prevents the optimistic background path
-    /// from becoming a subtly different salsa writer.
+    /// Admit every source before applying a directly seeded test write.
     #[cfg(test)]
     fn set_db_sources_locked<'a>(
         db: &mut tcl_lsp_db::TclDatabase,
@@ -63,7 +55,7 @@ impl Backend {
             .map(|(admission, _, _)| admission)
             .collect::<Vec<_>>();
         DocumentPathAdmission::with_current(&admissions, store, || {
-            Self::set_admitted_db_sources_locked(
+            set_admitted_db_sources_locked(
                 db,
                 files,
                 tombstones,
@@ -71,89 +63,10 @@ impl Backend {
                     .iter()
                     .map(|(admission, text, dialect)| (admission, *text, *dialect)),
                 published_paths,
+                project_source_admission,
             )
         })
         .map_err(Into::into)
-    }
-
-    pub(super) fn set_admitted_db_sources_locked<'a>(
-        db: &mut tcl_lsp_db::TclDatabase,
-        files: &mut HashMap<Uri, tcl_lsp_db::SourceFile>,
-        tombstones: &mut HashMap<Uri, tcl_lsp_db::SourceFile>,
-        entries: impl IntoIterator<Item = (&'a DocumentPathAdmission, &'a str, &'a str)>,
-        published_paths: &PublishedSourcePaths,
-    ) -> bool {
-        let oracle = published_class_factories(db, files.values().copied());
-        let mut membership_changed = false;
-        for (admission, text, dialect) in entries {
-            let uri = admission.uri();
-            let current = files.get(uri).copied();
-            let (previous, seed) = if current.is_some() {
-                (current, None)
-            } else {
-                (tombstones.remove(uri), oracle.as_ref())
-            };
-            let file =
-                replace_source_input(db, previous, text, dialect, admission.analyser_path(), seed);
-            if current.is_none() {
-                files.insert(uri.clone(), file);
-                membership_changed = true;
-            }
-            published_paths
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner)
-                .insert(
-                    uri.clone(),
-                    PublishedSourcePath {
-                        file,
-                        admission: Arc::new(admission.clone()),
-                    },
-                );
-        }
-        Self::debug_assert_published_paths_in_step(db, files, published_paths);
-        membership_changed
-    }
-
-    /// `published_document_path_admission` reads the admission map under
-    /// `db_files` alone. That is sound only while every writer keeps both maps
-    /// and each source's Salsa path in step before releasing `db_files`.
-    pub(in super::super) fn debug_assert_published_paths_in_step(
-        db: &tcl_lsp_db::TclDatabase,
-        files: &HashMap<Uri, tcl_lsp_db::SourceFile>,
-        published_paths: &PublishedSourcePaths,
-    ) {
-        if !cfg!(debug_assertions) {
-            return;
-        }
-        let published = published_paths
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        debug_assert_eq!(published.len(), files.len());
-        for (uri, file) in files {
-            let retained = published.get(uri);
-            debug_assert!(retained.is_some_and(|retained| retained.file == *file
-                && file.path(db).as_deref() == retained.admission.analyser_path()));
-        }
-    }
-
-    /// Retire sources with all salsa maps already locked, returning whether
-    /// the `Project` membership changed.
-    pub(super) fn remove_db_sources_locked<'a>(
-        db: &mut tcl_lsp_db::TclDatabase,
-        files: &mut HashMap<Uri, tcl_lsp_db::SourceFile>,
-        tombstones: &mut HashMap<Uri, tcl_lsp_db::SourceFile>,
-        uris: impl IntoIterator<Item = &'a Uri>,
-        published_paths: &PublishedSourcePaths,
-    ) -> bool {
-        let mut membership_changed = false;
-        for uri in uris {
-            // Do not short-circuit: every URI must be retired even after the
-            // first one proves that the project membership changed.
-            membership_changed =
-                Self::retire_db_source(db, files, tombstones, uri, published_paths)
-                    || membership_changed;
-        }
-        membership_changed
     }
 
     /// Create or update a salsa `SourceFile` input in tests that need to seed
@@ -281,12 +194,13 @@ impl Backend {
         let mut files = self.session.database.db_files.lock().await;
         let retired = {
             let mut tombstones = self.session.database.db_tombstones.lock().await;
-            Self::retire_db_source(
+            remove_db_sources_locked(
                 &mut db,
                 &mut files,
                 &mut tombstones,
-                uri,
+                std::iter::once(uri),
                 self.source_path_admissions.as_ref(),
+                project_source_admission,
             )
         };
         let mut members = self.session.database.db_project_members.lock().await;
@@ -304,35 +218,5 @@ impl Backend {
                 &folder_configs,
             );
         }
-    }
-
-    /// Move `uri`'s live `SourceFile` handle into the tombstone map with its
-    /// payload released, returning whether there was one.
-    ///
-    /// Salsa 0.27 allocates inputs and never frees them, so dropping the handle
-    /// would strand the text and every memo keyed on it.  Emptying the text and
-    /// clearing the cross-file evidence releases the payload *and* backdates the
-    /// memos that read them, which is the closest a caller can get to reclaiming
-    /// the input.  `path` and `dialect` are left alone: both are small, and the
-    /// path is a pure function of the URI this handle is filed under, so a
-    /// revival re-derives the same value.
-    fn retire_db_source(
-        db: &mut tcl_lsp_db::TclDatabase,
-        files: &mut HashMap<Uri, tcl_lsp_db::SourceFile>,
-        tombstones: &mut HashMap<Uri, tcl_lsp_db::SourceFile>,
-        uri: &Uri,
-        published_paths: &PublishedSourcePaths,
-    ) -> bool {
-        let Some(file) = files.remove(uri) else {
-            return false;
-        };
-        published_paths
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .remove(uri);
-        clear_retired_source(db, file);
-        tombstones.insert(uri.clone(), file);
-        Self::debug_assert_published_paths_in_step(db, files, published_paths);
-        true
     }
 }
