@@ -128,7 +128,7 @@ impl SourceBpfModuleContext {
                         clauses, else_body, ..
                     } => {
                         for clause in clauses {
-                            pure_bpf_condition(&clause.condition).then_some(())?;
+                            pure_bpf_condition(&clause.condition, phase_config).then_some(())?;
                             bodies.push((&clause.body, depth + 1));
                         }
                         if let Some(body) = else_body {
@@ -167,7 +167,7 @@ impl SourceBpfClosedEffects {
 // certified as a closed BPF operation, so nothing in it can install a trace,
 // and the program runs as eBPF, never under a Tcl interpreter. Indexed,
 // qualified or otherwise non-identifier names still refuse.
-fn pure_bpf_condition(condition: &tcl_expr::ast::ExprNode) -> bool {
+fn pure_bpf_condition(condition: &tcl_expr::ast::ExprNode, config: LexerConfig) -> bool {
     use tcl_expr::ast::ExprNode;
     let mut pending = vec![(condition, 1)];
     while let Some((node, depth)) = pending.pop() {
@@ -176,7 +176,13 @@ fn pure_bpf_condition(condition: &tcl_expr::ast::ExprNode) -> bool {
         }
         match node {
             ExprNode::Literal { .. } => {}
-            ExprNode::Var { name, .. } if is_register_name(name) => {}
+            ExprNode::Var { name, .. }
+                if is_register_name(name)
+                    && node.variable_reference(config).is_ok_and(|reference| {
+                        reference.is_some_and(|reference| {
+                            reference.index.is_none() && reference.name == name.as_bytes()
+                        })
+                    }) => {}
             ExprNode::Binary { left, right, .. } => {
                 pending.push((left, depth + 1));
                 pending.push((right, depth + 1));
@@ -223,10 +229,15 @@ mod tests {
     fn closed_bpf_effects_refuse_over_budget_scalar_tree() {
         use crate::expr_ast::{ExprNode, UnaryOp};
         let mut condition = crate::parse_expr("1", None);
-        assert!(pure_bpf_condition(&condition));
-        for source in ["$arr([step])", "$value"] {
+        let config = LexerConfig::default();
+        assert!(pure_bpf_condition(&condition, config));
+        assert!(pure_bpf_condition(
+            &crate::parse_expr("$value", None),
+            config
+        ));
+        for source in ["$arr([step])", "$arr(index)", "$::value"] {
             assert!(
-                !pure_bpf_condition(&crate::parse_expr(source, None)),
+                !pure_bpf_condition(&crate::parse_expr(source, None), config),
                 "{source}"
             );
         }
@@ -236,6 +247,6 @@ mod tests {
                 operand: Box::new(condition),
             };
         }
-        assert!(!pure_bpf_condition(&condition));
+        assert!(!pure_bpf_condition(&condition, config));
     }
 }

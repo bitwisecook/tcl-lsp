@@ -18,13 +18,13 @@
 
 //! Building a `FunctionUnit`: the `build*` constructors and the shared full pipeline behind them (SSA, SCCP, derived artefacts).
 
+#[cfg(any(test, debug_assertions))]
 use super::SourceFunctionPhaseTrace;
 use super::{
     FunctionBuildInputs, FunctionLatticeInputs, FunctionUnit, MethodBodyFacts, ModuleAnalysisFacts,
     ModuleTraceFacts, ParamSeeds, UnitDialect,
 };
 use crate::command_binding::cfg::Function as CfgFunction;
-#[cfg(any(test, debug_assertions))]
 use crate::command_binding::ir;
 use crate::command_binding::ir_facts::IrulesEventBodyBinding;
 use crate::def_use::{DefUseFacts, build_def_use_chains};
