@@ -435,9 +435,13 @@ The native, browser and WASI hosts use the shared transport service.
 Only the transport package directly depends on `tower-lsp-server`.
 Handler lookups call the registry directly. The native executable is the
 only source in the package that calls the catalogue to install its surfaces.
+Each Wasm host installs the catalogue at its own entry point. The transport's
+catalogue dependency is native-only. The transport has 238 browser-target
+dependencies and 231 WASI-target dependencies, excluding the package itself.
 
 The native normal dependency cone contains 462 dependencies at `2a7f57ca4`
-and contained 454 immediately before item 290. The design's 202-dependency
+and contained 454 immediately before item 290. It reaches 463 after the
+concurrent extraction of `tcl-lowering` in item 254. The design's 202-dependency
 target remains open. At `479ca44d1`, 238 of the same 462 dependencies come
 exclusively through the native catalogue installation. This includes all
 235 `tcl-lib-*` packages. Omitting the catalogue edge from the measured

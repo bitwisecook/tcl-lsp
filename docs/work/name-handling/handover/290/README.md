@@ -492,3 +492,16 @@ skip. The server's startup code passes the inputs through the session API.
 
 Workspace state also owns the source rehoming gate shared by reconciliation,
 index publication, and readers that resolve rehomed declarations.
+
+The hosted protocol check at `99d5c1c0` passed all 30 protocol cases, both
+command advertisement and refusal cases, two diagnostic scheduling cases,
+and the focused workspace source-graph cases.
+[Hosted protocol job](https://github.com/bitwisecook/tcl-lsp/actions/runs/47318278767/job/144990841949)
+
+The catalogue dependency in the transport manifest is scoped to the native
+entry point. Both Wasm hosts still install the catalogue explicitly. Locked
+normal-mode Cargo dependency trees over the combined tree with item 254
+show 463 native dependencies, 238 for `wasm32-unknown-unknown`, and 231 for
+`wasm32-wasip1`, excluding the transport package. The target-specific edge
+removes 238 dependencies on each Wasm target and produces the same native
+dependency set.
