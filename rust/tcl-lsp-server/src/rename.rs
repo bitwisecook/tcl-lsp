@@ -20,9 +20,9 @@
 
 use super::{
     AnalysisResult, Arc, Backend, CommandRegistry, ControlFlow, DocumentChanges,
-    DocumentPathAdmission, DocumentSourceResult, DocumentState, DocumentsGuard, FreshAnalysisSeed,
-    FromStr, HashMap, InitializeParams, OneOf, OptionalVersionedTextDocumentIdentifier, PathBuf,
-    Position, PrepareRenameResponse, Range, RenameFilesParams, TextDocumentEdit, TextEdit, Uri,
+    DocumentPathAdmission, DocumentSourceResult, DocumentState, FreshAnalysisSeed, FromStr,
+    HashMap, InitializeParams, OneOf, OptionalVersionedTextDocumentIdentifier, PathBuf, Position,
+    PrepareRenameResponse, Range, RenameFilesParams, TextDocumentEdit, TextEdit, Uri,
     WorkspaceEdit, core_file_ops, core_namespace_rename, core_namespace_symbol, core_rename,
     core_rename_safety, core_workspace_index, implementation_inventory, jsonrpc, lift_lsp_range,
     lift_span, line_col_to_byte_offset, uri_norm,

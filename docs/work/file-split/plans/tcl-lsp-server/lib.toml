@@ -239,7 +239,7 @@ items = [
     "impl:Backend::refresh_stale_complete_host_inventory_for_rename..impl:Backend::workspace_source_plan_is_current",
     "impl:Backend::rename_attempt",
     "impl:Backend::lift_local_rename_edits..impl:Backend::guarded_rename_source_tiers",
-    "struct:FileRenameInputSnapshot..type:HeldFileRename",
+    "struct:FileRenameSourcePublication..type:HeldFileRename",
     "impl:Backend::file_rename_paths..impl:Backend::file_rename_workspace_edit",
     "impl:Backend::conditional_variable_prepare_tier..impl:Backend::ordinary_rename_edit",
     "fn:original_command_rename_refusal_error..fn:merge_span_edits",

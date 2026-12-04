@@ -51,6 +51,6 @@ items = [
 name = "file_rename"
 doc = "`workspace/willRenameFiles`: edits to the `source` literals that name a moved file."
 items = [
-    "struct:FileRenameInputSnapshot..type:HeldFileRename",
+    "struct:FileRenameSourcePublication..type:HeldFileRename",
     "impl:Backend::file_rename_paths..impl:Backend::file_rename_workspace_edit",
 ]

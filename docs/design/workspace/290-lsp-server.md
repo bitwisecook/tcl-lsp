@@ -410,8 +410,9 @@ requests.
 
 The documents crate owns open-buffer state, ordered UTF-16 edit batches,
 checked path admission, canonical file URIs, store-backed publication guards,
-saved snapshot construction and bounded transform receipts. The workspace
-crate owns candidate discovery,
+saved snapshot construction, bounded transform receipts and file-rename input
+snapshots and publication guards over the session locks. The workspace crate
+owns candidate discovery,
 bounded scans, package indexing and search paths, source-graph path resolution,
 watched-file event classification, and SpecTcl pack discovery, loading and
 overlay installation. The workspace crate also owns the external pack and

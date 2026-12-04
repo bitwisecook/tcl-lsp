@@ -26,6 +26,7 @@ use crate::{
 };
 use std::str::FromStr;
 
+use tcl_lsp_documents::file_rename_publication_custody::file_rename_input_snapshot;
 use tcl_lsp_workspace::watched_files::{WatchedFileChanges, partition_watched_file_changes};
 
 impl Backend {
@@ -351,7 +352,8 @@ impl Backend {
         &self,
         params: RenameFilesParams,
     ) -> jsonrpc::Result<Option<WorkspaceEdit>> {
-        let Some(inputs) = self.file_rename_input_snapshot().await else {
+        let Some(inputs) = file_rename_input_snapshot(&self.session, &self.diag_inputs_epoch).await
+        else {
             return Ok(None);
         };
         // Workspace-wide file operation: gate on the process-global
