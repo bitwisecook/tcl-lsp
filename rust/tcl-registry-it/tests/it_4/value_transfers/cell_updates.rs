@@ -184,7 +184,7 @@ fn every_cell_update_has_a_registry_owned_route() {
 /// target by default, and none for a route that reads no storage.
 #[test]
 fn incoming_targets_default_to_the_cell_update_target() {
-    use tcl_registry::value_transfer::builtins::STRING_RANGE;
+    use tcl_dialect_tcl::value_transfer::builtins::STRING_RANGE;
     crate::install_surfaces();
     let reg = CommandRegistry::build_default();
     let incr = resolve_semantics(reg.get("incr").expect("incr"), None, None);

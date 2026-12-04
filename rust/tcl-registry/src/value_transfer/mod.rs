@@ -39,7 +39,6 @@
 
 pub mod answers;
 pub mod base32;
-pub mod body;
 pub mod builtins;
 pub mod cell_update;
 pub mod cell_write;
@@ -51,21 +50,15 @@ pub mod context;
 pub mod declaration;
 pub mod declared;
 pub mod decline;
-pub mod destructure;
 pub mod inputs;
 pub mod iteration;
-pub mod keyed_update;
-pub mod list_update;
 pub mod literal;
 pub mod partial;
 pub mod path;
-mod publication;
+pub mod publication;
 pub mod reference_body;
-pub mod regex;
 pub mod route;
 pub mod scope_alias;
-pub mod selection;
-pub mod template;
 pub mod unbind;
 
 pub use answers::{
@@ -397,36 +390,7 @@ mod conditional_source_representation_tests {
     }
 
     #[test]
-    fn audited_result_relations_keep_source_value_and_arity_distinct() {
-        let unknown_length =
-            LiteralInputs::new("string", Some("length"), &["$s"], None).with_dynamic(OperandId(1));
-        assert_eq!(
-            builtins::STRING_LENGTH.conditional_source_representation(&unknown_length),
-            Some(ConditionalSourceRepresentation::IntegerResult { target: None })
-        );
-        let missing = LiteralInputs::new("string", Some("length"), &[], None);
-        assert_eq!(
-            builtins::STRING_LENGTH.conditional_source_representation(&missing),
-            None
-        );
-        let literal = LiteralInputs::new("string", Some("length"), &["abc"], None);
-        assert_eq!(
-            builtins::STRING_LENGTH.conditional_source_representation(&literal),
-            None,
-            "the native compiler can emit a pooled literal result"
-        );
-        let unproven_literal = LiteralInputs::new("string", Some("length"), &["abc"], None)
-            .with_unproven(OperandId(1));
-        assert_eq!(
-            builtins::STRING_LENGTH.conditional_source_representation(&unproven_literal),
-            None,
-            "unavailable value facts cannot change original word kind"
-        );
-        assert_eq!(
-            builtins::STRING_RANGE.conditional_source_representation(&unknown_length),
-            None
-        );
-
+    fn audited_cell_relations_keep_source_value_and_arity_distinct() {
         let write = LiteralInputs::new("set", None, &["x", "$value"], None)
             .with_role(OperandId(0), crate::ArgRole::VarWrite)
             .with_unproven(OperandId(1));

@@ -58,6 +58,7 @@ const STATIC_DISPLAY: tcl_registry::source_navigation::StaticDisplayRecipe =
 mod closed_evidence;
 mod grammar;
 mod hooks;
+pub mod value_transfer;
 pub(crate) use hooks::HOOKS;
 
 mod after_;

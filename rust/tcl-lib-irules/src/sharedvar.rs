@@ -44,9 +44,14 @@ pub const fn spec() -> CommandSpec {
             ..SideEffect::DEFAULT
         }]),
         arg_roles: &[(0, ArgRole::VarWrite)],
-        semantics: SemanticsDeclaration::Declared(
-            &tcl_registry::value_transfer::scope_alias::SHAREDVAR,
-        ),
+        semantics: SemanticsDeclaration::Declared(&SHAREDVAR),
         ..CommandSpec::DEFAULT
     }
 }
+
+/// `sharedvar varName`: the local links to a cell the connection holds.
+static SHAREDVAR: tcl_registry::value_transfer::scope_alias::ScopeAliasSemantics =
+    tcl_registry::value_transfer::scope_alias::ScopeAliasSemantics {
+        frame: tcl_registry::value_transfer::AliasFrame::Connection,
+        identity: "scope-alias:connection",
+    };

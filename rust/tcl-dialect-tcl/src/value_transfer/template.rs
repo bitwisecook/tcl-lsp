@@ -35,18 +35,22 @@ use tcl_dialect::{DialectProfile, TclVersion};
 use tcl_lexer::word_parts::{SpannedPart, SubstFlags, VarRef, WordPart as Part};
 use tcl_lexer::{LexerConfig, Span};
 
-use crate::abbrev::PrefixMatching;
-use crate::frame_effect::FrameLevel;
-use crate::hover::OptionSpec;
-use crate::invocation_words::InvocationArguments;
-use crate::option_effect::{OptionEffectFamily, option_effects};
-use crate::substitution::SubstitutionKinds;
+use tcl_registry::abbrev::PrefixMatching;
+use tcl_registry::frame_effect::FrameLevel;
+use tcl_registry::hover::OptionSpec;
+use tcl_registry::invocation_words::InvocationArguments;
+use tcl_registry::option_effect::{OptionEffectFamily, option_effects};
+use tcl_registry::substitution::SubstitutionKinds;
 
-use super::CommandSemantics;
-use super::answers::{PlanAnswer, ScriptRegion, TemplateWordPlan, VariableRead};
-use super::decline::{Axis, DeclineReason, NoRouteReason};
-use super::inputs::{AnalysisInputs, BodyRegion, FactDomain, FactView, OperandId, WordPart};
-use super::route::EvalRoute;
+use tcl_registry::value_transfer::CommandSemantics;
+use tcl_registry::value_transfer::answers::{
+    PlanAnswer, ScriptRegion, TemplateWordPlan, VariableRead,
+};
+use tcl_registry::value_transfer::decline::{Axis, DeclineReason, NoRouteReason};
+use tcl_registry::value_transfer::inputs::{
+    AnalysisInputs, BodyRegion, FactDomain, FactView, OperandId, WordPart,
+};
+use tcl_registry::value_transfer::route::EvalRoute;
 
 /// The most spellings the switches' proven values combine into before the
 /// plan reads the call as unproven, which runs every kind.
@@ -174,7 +178,7 @@ impl TemplateSemantics {
         switches
             .iter()
             .find_map(|spelling| {
-                crate::patterns::resolve_available_option_prefix_with(
+                tcl_registry::patterns::resolve_available_option_prefix_with(
                     &options,
                     spelling,
                     PrefixMatching::Enabled,

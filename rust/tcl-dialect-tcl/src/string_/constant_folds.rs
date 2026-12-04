@@ -205,7 +205,7 @@ pub(crate) fn fold_match(args: &[&str]) -> Option<String> {
 
 pub(crate) fn fold_match_versioned(args: &[&str], version: Option<TclVersion>) -> Option<String> {
     tcl_registry::value_transfer::evaluate_literal(
-        &tcl_registry::value_transfer::builtins::STRING_MATCH,
+        &crate::value_transfer::builtins::STRING_MATCH,
         "string",
         Some("match"),
         args,
@@ -235,7 +235,7 @@ pub(crate) fn fold_index(args: &[&str]) -> Option<String> {
 pub(crate) fn fold_range(args: &[&str], version: Option<TclVersion>) -> Option<String> {
     if let Some(version) = version
         && let Some(value) = tcl_registry::value_transfer::evaluate_literal(
-            &tcl_registry::value_transfer::builtins::STRING_RANGE,
+            &crate::value_transfer::builtins::STRING_RANGE,
             "string",
             Some("range"),
             args,

@@ -30,6 +30,7 @@ authors.workspace = true
 [dependencies]
 
 [dev-dependencies]
+tcl-dialect-tcl = { path = "../tcl-dialect-tcl" }
 tcl-analysis = { path = "../tcl-analysis" }
 # The shipped surfaces these tests install. The core cannot name them, so its
 # tests that read surface rows live here (plan item 264).

@@ -343,7 +343,7 @@ pub fn spec() -> CommandSpec {
         arg_role_layout_resolver: Some(regexp_layout_roles),
         arg_role_resolver_roles: &[ArgRole::Pattern, ArgRole::VarWrite],
         analyser_hook: Some(tcl_registry::hooks::AnalyserHookId::RegexPatternCapture),
-        semantics: SemanticsDeclaration::Declared(&tcl_registry::value_transfer::regex::REGEXP),
+        semantics: SemanticsDeclaration::Declared(&crate::value_transfer::regex::REGEXP),
         // tclsh 8.4-9.1: bad patterns, arity and options raise errors, and a
         // write trace returning any other code surfaces as an error, so the
         // command completes only normally or with an error.

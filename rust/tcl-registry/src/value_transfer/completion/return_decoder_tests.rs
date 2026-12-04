@@ -597,48 +597,6 @@ fn return_decoder_preserves_unknown_values_count_and_original_ordinals() {
 }
 
 #[test]
-fn return_value_transfer_keeps_actual_numeric_context_and_merged_error_code() {
-    // naming.completion.return-option-pair-grammar
-    // docs/design/analysis/name-resolution-proofs/completion-return-option-pair-grammar.md
-    // Software overlay/route contract. A retained mixed numeral grammar is
-    // not a newly measured C90 engine or a Native object/handler receipt.
-    let profile = crate::native_test_provider::profile("tcl9.0");
-    let mut context = super::super::context::AnalysisContext::detached(Some(profile));
-    context.grammar.numbers = NumberSyntax::Tcl85;
-    let inputs = super::super::literal::LiteralInputs::new(
-        "return",
-        None,
-        &["-code", "010", "RESULT"],
-        Some(profile),
-    )
-    .with_context(context);
-    let EvalAnswer::Evaluated(outcome) = RETURN.evaluate(&inputs, &mut Budget::evaluation()) else {
-        panic!("exact source value route");
-    };
-    assert_eq!(outcome.completion.options_code_and_level(), (8, 1));
-    let inputs = super::super::literal::LiteralInputs::new(
-        "return",
-        None,
-        &[
-            "-options",
-            "-code error -level 0 -errorcode {MERGED CODE}",
-            "RESULT",
-        ],
-        Some(profile),
-    );
-    let EvalAnswer::Evaluated(outcome) = RETURN.evaluate(&inputs, &mut Budget::evaluation()) else {
-        panic!("exact dictionary route");
-    };
-    let CompletionOutcome::Error { error_code, .. } = outcome.completion else {
-        panic!("selected level-zero error");
-    };
-    assert_eq!(
-        error_code,
-        ExactValueOrUnavailable::exact_text("MERGED CODE")
-    );
-}
-
-#[test]
 fn return_decoder_release_and_invocation_facet_are_independent_premises() {
     // naming.completion.return-option-pair-grammar
     // docs/design/analysis/name-resolution-proofs/completion-return-option-pair-grammar.md

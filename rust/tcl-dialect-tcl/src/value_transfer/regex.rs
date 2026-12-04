@@ -39,18 +39,20 @@ use tcl_dialect::TclVersion;
 use tcl_dialect::model::SpecSurface;
 use tcl_regex::cmd_core::AreEngine;
 
-use crate::types::TclType;
+use tcl_registry::types::TclType;
 
-use super::CommandSemantics;
-use super::answers::EvalAnswer;
-use super::const_ops::{ConstOps, ConstValue, Needs, Raised, TargetSemantics};
-use super::context::Budget;
-use super::decline::{Axis, BudgetLimit, DeclineReason, NoRouteReason};
-use super::inputs::{AnalysisInputs, OperandId, TargetId};
-use super::publication::{
+use tcl_registry::value_transfer::CommandSemantics;
+use tcl_registry::value_transfer::answers::EvalAnswer;
+use tcl_registry::value_transfer::const_ops::{
+    ConstOps, ConstValue, Needs, Raised, TargetSemantics,
+};
+use tcl_registry::value_transfer::context::Budget;
+use tcl_registry::value_transfer::decline::{Axis, BudgetLimit, DeclineReason, NoRouteReason};
+use tcl_registry::value_transfer::inputs::{AnalysisInputs, OperandId, TargetId};
+use tcl_registry::value_transfer::publication::{
     ArrayWrite, Checked, PendingStore, Publication, open_words, raised_outcome,
 };
-use super::route::{EvalRoute, NativeEvalId};
+use tcl_registry::value_transfer::route::{EvalRoute, NativeEvalId};
 
 /// This module's revision of the two routes; the engine's own revision is
 /// folded in beside it ([`route_revision`]).

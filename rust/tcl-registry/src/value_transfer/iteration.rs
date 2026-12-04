@@ -184,29 +184,34 @@ enum Iterates {
     Condition,
 }
 
-/// `foreach varList list ?varList list …? body`.
-pub static FOREACH: IterationSemantics = IterationSemantics {
-    collects: false,
-    iterates: Iterates::Lists,
-};
+impl IterationSemantics {
+    /// A loop over one list, or several in lockstep; `collects` for `lmap`.
+    #[must_use]
+    pub const fn over_lists(collects: bool) -> Self {
+        Self {
+            collects,
+            iterates: Iterates::Lists,
+        }
+    }
 
-/// `lmap varList list ?varList list …? body`.
-pub static LMAP: IterationSemantics = IterationSemantics {
-    collects: true,
-    iterates: Iterates::Lists,
-};
+    /// A counted loop: a start script, a condition and a step script.
+    #[must_use]
+    pub const fn counted() -> Self {
+        Self {
+            collects: false,
+            iterates: Iterates::Counted,
+        }
+    }
 
-/// `for start test next body`.
-pub static FOR: IterationSemantics = IterationSemantics {
-    collects: false,
-    iterates: Iterates::Counted,
-};
-
-/// `while test body`.
-pub static WHILE: IterationSemantics = IterationSemantics {
-    collects: false,
-    iterates: Iterates::Condition,
-};
+    /// A loop on a condition alone.
+    #[must_use]
+    pub const fn conditional() -> Self {
+        Self {
+            collects: false,
+            iterates: Iterates::Condition,
+        }
+    }
+}
 
 impl CommandSemantics for IterationSemantics {
     fn identity(&self) -> &'static str {

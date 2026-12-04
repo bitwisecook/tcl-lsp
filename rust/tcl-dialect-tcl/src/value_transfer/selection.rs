@@ -43,25 +43,29 @@ use tcl_dialect::{DialectProfile, TclVersion};
 use tcl_regex::cmd_core::AreEngine;
 use tcl_syntax::value::ValueOps;
 
-use super::answers::ExactValue;
-use super::decline::Axis;
-use super::inputs::WordPart;
+use tcl_registry::value_transfer::answers::ExactValue;
+use tcl_registry::value_transfer::decline::Axis;
+use tcl_registry::value_transfer::inputs::WordPart;
 
-use crate::hover::OptionSpec;
-use crate::invocation_words::InvocationWordKind;
-use crate::spec::{CaseListSpec, CaseMatchMode};
+use tcl_registry::hover::OptionSpec;
+use tcl_registry::invocation_words::InvocationWordKind;
+use tcl_registry::spec::{CaseListSpec, CaseMatchMode};
 
-use super::CommandSemantics;
-use super::answers::{
+use super::regex::{failure_reason, metered};
+use tcl_registry::value_transfer::CommandSemantics;
+use tcl_registry::value_transfer::answers::{
     CaseArms, EvalAnswer, PlanAnswer, SelectionContract, SelectionFact, StoreOutcome,
     TransferAnswer,
 };
-use super::const_ops::{ConstOps, ConstValue, Needs, TargetSemantics, WorkUnits};
-use super::context::{AnalysisContext, Budget};
-use super::decline::{DeclineReason, NoRouteReason};
-use super::inputs::{AnalysisInputs, FactDomain, FactView, InvocationLayout, OperandId, TargetId};
-use super::regex::{failure_reason, metered};
-use super::route::EvalRoute;
+use tcl_registry::value_transfer::const_ops::{
+    ConstOps, ConstValue, Needs, TargetSemantics, WorkUnits,
+};
+use tcl_registry::value_transfer::context::{AnalysisContext, Budget};
+use tcl_registry::value_transfer::decline::{DeclineReason, NoRouteReason};
+use tcl_registry::value_transfer::inputs::{
+    AnalysisInputs, FactDomain, FactView, InvocationLayout, OperandId, TargetId,
+};
+use tcl_registry::value_transfer::route::EvalRoute;
 
 /// The axes the selection reads: the ARE feature set and its limits (the
 /// regexp mode), case folding (`-nocase`), the source decoding of a
@@ -612,7 +616,7 @@ fn write_targets(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::value_transfer::LiteralInputs;
+    use tcl_registry::value_transfer::LiteralInputs;
 
     const SWITCH: SwitchSemantics = SwitchSemantics {
         case_list: CaseListSpec::SWITCH,
@@ -641,7 +645,8 @@ mod tests {
     #[test]
     fn an_element_of_the_case_list_is_collapsed_under_the_targets_escapes() {
         let selected = |dialect: &str| {
-            let profile = crate::model::ingress::resolve_environment(dialect).analyser_profile();
+            let profile =
+                tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile();
             let inputs = LiteralInputs::new(
                 "switch",
                 None,

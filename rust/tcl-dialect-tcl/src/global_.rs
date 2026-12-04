@@ -206,9 +206,7 @@ pub fn spec() -> CommandSpec {
         forms: FORMS,
         world_effects: tcl_registry::knowledge::Knowledge::Partial(WorldEffectDescriptor::EMPTY),
         state_transitions: tcl_registry::knowledge::Knowledge::Partial(GLOBAL_TRANSITIONS),
-        semantics: SemanticsDeclaration::Declared(
-            &tcl_registry::value_transfer::scope_alias::GLOBAL,
-        ),
+        semantics: SemanticsDeclaration::Declared(&crate::value_transfer::scope_alias::GLOBAL),
         ..CommandSpec::DEFAULT
     }
 }
