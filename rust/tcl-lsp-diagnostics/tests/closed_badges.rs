@@ -73,11 +73,11 @@ async fn closed_diag_badge_cap_spares_reopened_documents() {
     let reopened: Uri = "file:///browse/reopened.tcl".parse().unwrap();
     let cache = Mutex::new(HashMap::from([(reopened.clone(), "last report")]));
     let generation = badges.next_generation(&reopened).await;
-    assert!(badges.mark_recent(&reopened).await.is_empty());
+    assert_eq!(badges.mark_recent(&reopened).await, Vec::<Uri>::new());
 
     for index in 0..BADGE_CAP - 1 {
         let uri = format!("file:///browse/g{index}.tcl").parse().unwrap();
-        assert!(badges.mark_recent(&uri).await.is_empty());
+        assert_eq!(badges.mark_recent(&uri).await, Vec::<Uri>::new());
     }
     let latest = "file:///browse/latest.tcl".parse().unwrap();
     let evicted = badges.mark_recent(&latest).await;
