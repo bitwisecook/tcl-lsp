@@ -107,7 +107,14 @@ dependency graph (a crate can only use what it declares in
    `tcl-registry`, and `cargo xtask crate-layer` checks that. The registry
    re-exports what moved at its old paths. A selector that reads specs or
    the registry's word view stays in the registry, under the same module
-   name. Neither reaches into a compiler or analysis crate.
+   name. Neither reaches into a compiler or analysis crate. Per-command
+   value specialisations (`CommandSemantics` statics and the semantics types
+   only one surface uses) live in the surface crate that installs the
+   command, such as `tcl_dialect_tcl::value_transfer`; the registry core keeps
+   the `CommandSemantics` trait, the shared vocabulary (`ConstOps`,
+   `ConstValue`, `reference_body`, `resolved_invocation`) and anything a spec
+   static calls. The value-transfer driver lives in `tcl_analysis::value_transfer`,
+   and `cargo xtask crate-layer` checks that no other crate defines its items.
 4. **The `tcl-ide-*` crates own editor features.** Entry points supply current
    analysis inputs. The server crate owns the `tower-lsp-server` wiring and
    advertises `ServerCapabilities` during `initialize`.

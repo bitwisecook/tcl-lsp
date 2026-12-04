@@ -2708,11 +2708,15 @@ executed-handler observation.
   registry-owned `CommandSemantics` specialisation reached through the
   resolved invocation (`InvocationSemantics::value`), with three declaration
   states at command, subcommand, and form scope and a derivation from a
-  descriptor that states the same operation. The compiler's
-  `value_transfer` module is the engine: it proves operands from the SCCP
-  lattice and applies validated answers, and it recognises no command by
-  name — `cargo xtask value-transfers` is the gate. Every direct route is
-  implemented in the registry (`NativeEvalId::owner`). The generic loop
+  descriptor that states the same operation. The trait and shared
+  vocabulary stay in the registry core; each command's specialisation lives
+  in the surface crate that installs it (`tcl_dialect_tcl::value_transfer`
+  for the Tcl builtins). The value-transfer driver is `tcl_analysis::value_transfer`:
+  it proves operands from the SCCP lattice (`evaluate_lifted`,
+  `finite_inputs`) and validates answers (`validate_outcome`), and it
+  recognises no command by name — `cargo xtask value-transfers` is the gate,
+  and `cargo xtask crate-layer` keeps the driver's items in that crate. Every
+  direct route is implemented in the registry (`NativeEvalId::owner`). The generic loop
   plan's per-binder transfer stays in the compiler; its current ownership
   is recorded in the
   [command-knowledge inventory](../compiler/value-transfers-migration.md#compiler-owned-handlers).

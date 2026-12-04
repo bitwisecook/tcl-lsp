@@ -545,6 +545,21 @@ const RETIRED: &[RetiredPattern] = &[
     anywhere("module_observation_key"),
     anywhere("EscapeFlag::TRACED"),
     anywhere("is_traced"),
+    // Item 117b: the value-transfer driver lives in `tcl_analysis::value_transfer`
+    // and per-command specialisations in their surface crates.
+    anywhere("tcl_registry::value_transfer::lift"),
+    anywhere("tcl_registry::value_transfer::evaluate_lifted"),
+    anywhere("tcl_registry::value_transfer::validate_outcome"),
+    anywhere("tcl_registry::value_transfer::finite_inputs"),
+    anywhere("tcl_registry::value_transfer::LiftedAnswer"),
+    anywhere("tcl_registry::value_transfer::PinnedInputs"),
+    anywhere("tcl_registry::value_transfer::body"),
+    anywhere("tcl_registry::value_transfer::template"),
+    anywhere("tcl_registry::value_transfer::keyed_update"),
+    anywhere("tcl_registry::value_transfer::list_update"),
+    anywhere("tcl_registry::value_transfer::destructure"),
+    anywhere("tcl_registry::value_transfer::regex"),
+    anywhere("tcl_registry::value_transfer::selection"),
 ];
 
 /// One **owned** spelling: an answer the programme centralised, and the

@@ -49,6 +49,7 @@
 //! answers by `fold`, so the script runs as a command substitution and its value
 //! is folded, with a final `return V` standing as `set` of `V`.
 
+use crate::spec::CommandSpec;
 use std::collections::{HashMap, HashSet};
 use std::fmt;
 use std::sync::{Mutex, OnceLock, PoisonError};
@@ -219,8 +220,13 @@ pub struct ReferenceHook {
     pub body: String,
 }
 
+/// The commands a scan reads option and subcommand tables from: the surfaces
+/// the pack is loaded against, which the caller supplies.
+pub type CommandLookup<'l> = &'l dyn Fn(&str) -> Option<&'static CommandSpec>;
+
 /// The implementation and the hook body of the `proc` in `definition` as the
-/// body of `command`, or why the sandbox cannot run it.
+/// body of `command`, or why the sandbox cannot run it. `commands` answers
+/// the `dict` and `-command` tables the scan reads.
 ///
 /// # Errors
 ///
@@ -228,8 +234,9 @@ pub struct ReferenceHook {
 pub fn derive(
     command: &str,
     definition: &str,
+    commands: CommandLookup<'_>,
 ) -> Result<(ReferenceImplementation, ReferenceHook), Inexpressible> {
-    let hook = hook_of(command, definition)?;
+    let hook = hook_of(command, definition, commands)?;
     Ok((
         ReferenceImplementation {
             declared: declared_for(command, &hook),
@@ -243,10 +250,14 @@ pub fn derive(
 /// # Errors
 ///
 /// The reason the body is not expressible in the sandbox.
-pub fn hook_of(command: &str, definition: &str) -> Result<ReferenceHook, Inexpressible> {
+pub fn hook_of(
+    command: &str,
+    definition: &str,
+    commands: CommandLookup<'_>,
+) -> Result<ReferenceHook, Inexpressible> {
     let parts = definition_parts(command, definition).ok_or(Inexpressible::NotOneProc)?;
     let params = parameters(&parts.params)?;
-    let script = scan_body(&parts.body)?;
+    let script = scan_body(&parts.body, commands)?;
     Ok(ReferenceHook {
         params,
         body: format!("fold [\n{script}\n]"),
@@ -261,7 +272,7 @@ struct Definition {
 
 /// `definition` as `proc NAME {params} {body}` defining `command`.
 fn definition_parts(command: &str, definition: &str) -> Option<Definition> {
-    let source = Lexed::new(definition).ok()?;
+    let source = Lexed::new(definition, &|_| None).ok()?;
     let [only] = source.commands.as_slice() else {
         return None;
     };
@@ -308,10 +319,11 @@ struct Lexed<'a> {
     map: SourceMap<'a>,
     tokens: Vec<Token>,
     commands: Vec<CommandSpan>,
+    lookup: CommandLookup<'a>,
 }
 
 impl<'a> Lexed<'a> {
-    fn new(source: &'a str) -> Result<Self, Inexpressible> {
+    fn new(source: &'a str, lookup: CommandLookup<'a>) -> Result<Self, Inexpressible> {
         // dialect-drift-ok: a reference body is the library's own Tcl, not a
         // document's, and the hook host evaluates it as plain Tcl; the scan
         // reads it the way the host will.
@@ -326,6 +338,7 @@ impl<'a> Lexed<'a> {
             map: SourceMap::new(source),
             tokens,
             commands,
+            lookup,
         })
     }
 
@@ -364,11 +377,11 @@ impl<'a> Lexed<'a> {
 
 /// Read `script` — the body of the proc — and return it with a final `return`
 /// rewritten, or why it is not expressible.
-fn scan_body(script: &str) -> Result<String, Inexpressible> {
+fn scan_body(script: &str, commands: CommandLookup<'_>) -> Result<String, Inexpressible> {
     if script.contains(RESULT) {
         return Err(Inexpressible::Reserved);
     }
-    let lexed = Lexed::new(script)?;
+    let lexed = Lexed::new(script, commands)?;
     let last = lexed.commands.len().checked_sub(1);
     let mut rewritten = script.to_owned();
     for (index, command) in lexed.commands.iter().enumerate() {
@@ -438,7 +451,7 @@ fn check_command(
     for word in &command.words {
         for (kind, text) in lexed.fragments(word) {
             match kind {
-                TokenType::Cmd => scan_script(text, depth + 1)?,
+                TokenType::Cmd => scan_script(text, depth + 1, lexed.lookup)?,
                 TokenType::Var if tcl_syntax::naming::is_qualified(text.as_bytes()) => {
                     return Err(Inexpressible::Variable(text.to_owned()));
                 }
@@ -472,7 +485,7 @@ fn check_command(
             .iter()
             .try_for_each(|word| expression(lexed, Some(word), depth)),
         "dict" => match args.first().and_then(|word| lexed.literal(word)) {
-            Some(word) if dict_runs_a_script(&word) => Err(Inexpressible::Script(
+            Some(word) if dict_runs_a_script(&word, lexed.lookup) => Err(Inexpressible::Script(
                 "a `dict` subcommand that runs a body".to_owned(),
             )),
             _ => Ok(()),
@@ -499,9 +512,9 @@ const DICT_SCRIPT_SUBCOMMANDS: &[&str] = &["for", "map", "with", "update", "filt
 /// value's, which no release is read to settle). Every subcommand of every
 /// release is a candidate, so an abbreviation one release makes unique and a later
 /// one ambiguous is held to the stricter answer.
-fn dict_runs_a_script(word: &str) -> bool {
+fn dict_runs_a_script(word: &str, commands: CommandLookup<'_>) -> bool {
     use crate::abbrev::KeywordMatch;
-    let Some(spec) = crate::cache::default_registry().get("dict") else {
+    let Some(spec) = commands("dict") else {
         return true;
     };
     match spec.resolve_subcommand_word(word, None, None, None) {
@@ -521,7 +534,7 @@ fn takes_a_callback(
     args: &[tcl_lexer::script::WordSpan],
     lexed: &Lexed<'_>,
 ) -> bool {
-    let Some(spec) = crate::cache::default_registry().get(command) else {
+    let Some(spec) = (lexed.lookup)(command) else {
         return true;
     };
     let words: Vec<String> = args
@@ -533,8 +546,8 @@ fn takes_a_callback(
 }
 
 /// Read a nested script.
-fn scan_script(script: &str, depth: u32) -> Result<(), Inexpressible> {
-    let lexed = Lexed::new(script)?;
+fn scan_script(script: &str, depth: u32, commands: CommandLookup<'_>) -> Result<(), Inexpressible> {
+    let lexed = Lexed::new(script, commands)?;
     for command in &lexed.commands {
         check_command(&lexed, command, depth, false)?;
     }
@@ -551,7 +564,7 @@ fn script_word(
         return Ok(());
     };
     match (word.kind, lexed.literal(word)) {
-        (WordKind::Braced, Some(text)) => scan_script(&text, depth + 1),
+        (WordKind::Braced, Some(text)) => scan_script(&text, depth + 1, lexed.lookup),
         _ => Err(Inexpressible::Script("a body that is computed".to_owned())),
     }
 }
@@ -569,13 +582,13 @@ fn expression(
     };
     if word.kind == WordKind::Braced {
         return match lexed.literal(word) {
-            Some(text) => expression_text(&text, depth, lexed.config),
+            Some(text) => expression_text(&text, depth, lexed.config, lexed.lookup),
             None => Ok(()),
         };
     }
     for (kind, fragment) in lexed.fragments(word) {
         if matches!(kind, TokenType::Esc | TokenType::Str) {
-            expression_text(fragment, depth, lexed.config)?;
+            expression_text(fragment, depth, lexed.config, lexed.lookup)?;
         }
     }
     Ok(())
@@ -585,12 +598,17 @@ fn expression(
 /// read, each variable is a plain local, and each function is one the scan lists.
 /// A string in quotes is read for its variables and nothing else, and one in
 /// braces is not read.
-fn expression_text(text: &str, depth: u32, config: LexerConfig) -> Result<(), Inexpressible> {
+fn expression_text(
+    text: &str,
+    depth: u32,
+    config: LexerConfig,
+    commands: CommandLookup<'_>,
+) -> Result<(), Inexpressible> {
     if depth > MAX_DEPTH {
         return Err(Inexpressible::Unreadable);
     }
     for inner in bracketed(text) {
-        scan_script(inner, depth + 1)?;
+        scan_script(inner, depth + 1, commands)?;
     }
     let bytes = text.as_bytes();
     let mut index = 0;
@@ -623,7 +641,7 @@ fn expression_text(text: &str, depth: u32, config: LexerConfig) -> Result<(), In
                             config,
                         )
                 {
-                    check_index_parts(&parts, depth + 1)?;
+                    check_index_parts(&parts, depth + 1, commands)?;
                 }
                 index = reference.next;
             }
@@ -648,6 +666,7 @@ fn expression_text(text: &str, depth: u32, config: LexerConfig) -> Result<(), In
 fn check_index_parts(
     parts: &[tcl_lexer::word_parts::WordPart<'_>],
     depth: u32,
+    commands: CommandLookup<'_>,
 ) -> Result<(), Inexpressible> {
     use tcl_lexer::word_parts::WordPart;
     if depth > MAX_DEPTH {
@@ -662,12 +681,12 @@ fn check_index_parts(
                     return Err(Inexpressible::Variable(name.to_owned()));
                 }
                 if let Some(inner) = &reference.index {
-                    check_index_parts(inner, depth + 1)?;
+                    check_index_parts(inner, depth + 1, commands)?;
                 }
             }
             WordPart::Command(inner) => {
                 let inner = std::str::from_utf8(inner).map_err(|_| Inexpressible::Unreadable)?;
-                scan_script(inner, depth + 1)?;
+                scan_script(inner, depth + 1, commands)?;
             }
             WordPart::Expression(_) | WordPart::ParseError(_) => {
                 return Err(Inexpressible::Unreadable);
@@ -852,7 +871,7 @@ fn switch_words(
         };
         for body in elements.iter().skip(1).step_by(2) {
             if body.as_ref() != "-" {
-                scan_script(body, depth + 1)?;
+                scan_script(body, depth + 1, lexed.lookup)?;
             }
         }
         return Ok(());
@@ -955,7 +974,7 @@ mod tests {
     use super::*;
 
     fn derived(definition: &str) -> Result<ReferenceHook, Inexpressible> {
-        hook_of("vendor::f", definition)
+        hook_of("vendor::f", definition, &|_| None)
     }
 
     #[test]
@@ -997,11 +1016,15 @@ mod tests {
             );
         }
         assert_eq!(
-            expression_text("$a({$::g})", 0, LexerConfig::for_dialect("tcl8.6")),
+            expression_text("$a({$::g})", 0, LexerConfig::for_dialect("tcl8.6"), &|_| {
+                None
+            }),
             Err(Inexpressible::Variable("::g".into()))
         );
         assert_eq!(
-            expression_text("$a({$::g})", 0, LexerConfig::for_dialect("tcl9.0")),
+            expression_text("$a({$::g})", 0, LexerConfig::for_dialect("tcl9.0"), &|_| {
+                None
+            }),
             Err(Inexpressible::Unreadable)
         );
         for reference in ["${a{b}}", "$a($b)", "${}"] {
@@ -1009,7 +1032,7 @@ mod tests {
             assert!(derived(&definition).is_ok(), "{reference}");
         }
         assert_eq!(
-            expression_text("${unfinished", 0, LexerConfig::default()),
+            expression_text("${unfinished", 0, LexerConfig::default(), &|_| None),
             Err(Inexpressible::Unreadable)
         );
     }
@@ -1176,9 +1199,9 @@ mod tests {
                 "}".repeat(levels)
             )
         };
-        assert!(hook_of("vendor::f", &nested(20)).is_ok());
+        assert!(hook_of("vendor::f", &nested(20), &|_| None).is_ok());
         assert_eq!(
-            hook_of("vendor::f", &nested(40)),
+            hook_of("vendor::f", &nested(40), &|_| None),
             Err(Inexpressible::Unreadable)
         );
     }
@@ -1186,18 +1209,18 @@ mod tests {
     #[test]
     fn reference_descriptor_rooting_preserves_all_remaining_bytes() {
         let body = "proc vendor::f {x} {set x}";
-        assert!(hook_of("::vendor::f", body).is_ok());
+        assert!(hook_of("::vendor::f", body, &|_| None).is_ok());
         assert_eq!(
-            hook_of("::::vendor::f", body),
+            hook_of("::::vendor::f", body, &|_| None),
             Err(Inexpressible::NotOneProc)
         );
         assert_eq!(
-            hook_of("vendor::f", "proc ::::vendor::f {x} {set x}"),
+            hook_of("vendor::f", "proc ::::vendor::f {x} {set x}", &|_| None),
             Err(Inexpressible::NotOneProc),
         );
-        assert!(hook_of(":::f", "proc :f {x} {set x}").is_ok());
+        assert!(hook_of(":::f", "proc :f {x} {set x}", &|_| None).is_ok());
         assert_eq!(
-            hook_of("::::", "proc {} {x} {set x}"),
+            hook_of("::::", "proc {} {x} {set x}", &|_| None),
             Err(Inexpressible::NotOneProc)
         );
     }
@@ -1226,12 +1249,13 @@ mod tests {
             derived("proc vendor::f {x args} {set x}"),
             Err(Inexpressible::Parameters("args".to_owned()))
         );
-        assert!(hook_of("::vendor::f", "proc vendor::f {x} {set x}").is_ok());
+        assert!(hook_of("::vendor::f", "proc vendor::f {x} {set x}", &|_| None).is_ok());
     }
 
     #[test]
     fn a_derived_implementation_is_told_from_one_a_pack_wrote() {
-        let (derived, _) = derive("vendor::f", "proc vendor::f {x} {set x}").expect("expressible");
+        let (derived, _) =
+            derive("vendor::f", "proc vendor::f {x} {set x}", &|_| None).expect("expressible");
         assert!(is_derived(derived.declared));
 
         // The host plan binds a slot and names a pack, and it is still the same
@@ -1259,8 +1283,12 @@ mod tests {
 
     #[test]
     fn the_declaration_names_one_input_per_parameter_and_the_text_it_runs() {
-        let (implementation, hook) =
-            derive("vendor::f", "proc vendor::f {a b} {string cat $a $b}").expect("expressible");
+        let (implementation, hook) = derive(
+            "vendor::f",
+            "proc vendor::f {a b} {string cat $a $b}",
+            &|_| None,
+        )
+        .expect("expressible");
         let declared = implementation.declared;
         assert_eq!(declared.scope, "vendor::f");
         let DeclaredEvaluation::Implementation(declaration) = declared.evaluation else {
@@ -1291,11 +1319,19 @@ mod tests {
         );
         // The same text is the same declaration, leaked once; another text is
         // another implementation.
-        let (again, _) =
-            derive("vendor::f", "proc vendor::f {a b} {string cat $a $b}").expect("expressible");
+        let (again, _) = derive(
+            "vendor::f",
+            "proc vendor::f {a b} {string cat $a $b}",
+            &|_| None,
+        )
+        .expect("expressible");
         assert!(std::ptr::eq(again.declared, declared));
-        let (other, other_hook) =
-            derive("vendor::f", "proc vendor::f {a b} {string cat $b $a}").expect("expressible");
+        let (other, other_hook) = derive(
+            "vendor::f",
+            "proc vendor::f {a b} {string cat $b $a}",
+            &|_| None,
+        )
+        .expect("expressible");
         let DeclaredEvaluation::Implementation(moved) = other.declared.evaluation else {
             panic!("an implementation");
         };
