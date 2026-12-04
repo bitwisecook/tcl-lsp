@@ -32,10 +32,11 @@ use crate::spec_packs::PublishedPackSet;
 use crate::tracked_locks::TrackedRwLock;
 use crate::{DiagnosticUnavailable, DocumentState, WorkspaceDiagnosticSources, vfs};
 use tcl_lsp_diagnostics::closed_badges::ClosedDiagnosticBadges;
+use tcl_lsp_diagnostics::pack_notices::PackNoticeContext;
 use tcl_lsp_diagnostics::pull::next_pull_diag_result_id;
 use tcl_lsp_session::client_sink::ClientSink;
 
-use super::publisher::{DiagnosticPublishOutcome, DiagnosticPublisher, PackNoticeContext};
+use super::publisher::{DiagnosticPublishOutcome, DiagnosticPublisher};
 use super::{DiagCurrency, DiagInputs, DiagSlot, IssuedDiagnosticPublication, PullDiagEntry};
 
 /// The publish-side handles + per-edit identity shared by every settled
@@ -181,18 +182,20 @@ impl DeliveryCtx<'_> {
         if published.seq != self.pack_seq || !Arc::ptr_eq(&published.packs, packs) {
             return publish(diagnostics);
         }
-        self.diagnostic_publisher.with_pack_notices_during(
-            PackNoticeContext {
-                uri: self.uri,
-                source: self.source,
-                pack_seq: self.pack_seq,
-                packs,
-                registry,
-                store: self.store.as_ref(),
-            },
-            diagnostics,
-            publish,
-        )
+        self.diagnostic_publisher
+            .pack_notices
+            .with_pack_notices_during(
+                PackNoticeContext {
+                    uri: self.uri,
+                    source: self.source,
+                    pack_seq: self.pack_seq,
+                    packs,
+                    registry,
+                    store: self.store.as_ref(),
+                },
+                diagnostics,
+                publish,
+            )
     }
 
     fn publish_with_required_sources<R>(
@@ -209,6 +212,7 @@ impl DeliveryCtx<'_> {
         {
             return self
                 .diagnostic_publisher
+                .pack_notices
                 .with_pack_notices_and_sources_during(
                     PackNoticeContext {
                         uri: self.uri,
@@ -219,7 +223,7 @@ impl DeliveryCtx<'_> {
                         store: self.store.as_ref(),
                     },
                     diagnostics,
-                    Some(required),
+                    required,
                     publish,
                 );
         }

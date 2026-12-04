@@ -22,6 +22,7 @@
 
 pub mod admission;
 pub mod closed_badges;
+pub mod pack_notices;
 pub mod package_refinement;
 pub mod policy_layers;
 pub mod publisher;

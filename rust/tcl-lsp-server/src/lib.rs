@@ -199,7 +199,7 @@ use configuration::{
 use configuration::{FolderGenericPatterns, IlxPluginSpec, parse_folder_config};
 use diagnostics::{
     AnalyserPathInputs, DeliveryCtx, DiagCurrency, DiagInputs, DiagJob, DiagSlot,
-    DiagnosticPublisher, F5ReportInputs, LiftInputs, OrphanCommandDependencies, PackNoticeContext,
+    DiagnosticPublisher, F5ReportInputs, LiftInputs, OrphanCommandDependencies,
     ProducedDiagnosticReport, PullDiagEntry, WorkspaceCommandQueries, compute_base_analysis,
     compute_base_analysis_with_read_cancellations, compute_deep_diagnostic_report,
     compute_deep_diagnostic_report_with_read_cancellations, f5_model_document_report,
@@ -264,8 +264,6 @@ use source_publication::{
 #[cfg(test)]
 use source_publication::{LivePublicationRetry, LivePublicationWait};
 use spec_packs::ReloadTrigger;
-#[cfg(test)]
-use spec_packs::whole_line_range;
 use tcl_lsp_diagnostics::policy_layers::PolicyLayers;
 #[cfg(test)]
 use tcl_lsp_documents::live_source_publication::LiveSourceContents;

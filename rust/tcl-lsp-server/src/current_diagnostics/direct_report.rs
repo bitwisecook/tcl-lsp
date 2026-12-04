@@ -18,13 +18,14 @@
 
 //! The direct report: produced by the checked provider computation for a pull, under its own provider receipt.
 
+use tcl_lsp_diagnostics::pack_notices::PackNoticeContext;
 use tcl_lsp_diagnostics::pull::next_pull_diag_result_id;
 use tcl_lsp_documents::provider_source;
 
 use super::super::{
     AnalyserPathInputs, Arc, Backend, ControlFlow, DiagInputs, DiagJob, F5ReportInputs, LiftInputs,
-    PackNoticeContext, PullDiagEntry, RecoveryWidenCtx, SalsaAnalysisCtx, Uri,
-    WorkspaceDiagnosticSources, f5_model_document_report, jsonrpc, rewrite_wire,
+    PullDiagEntry, RecoveryWidenCtx, SalsaAnalysisCtx, Uri, WorkspaceDiagnosticSources,
+    f5_model_document_report, jsonrpc, rewrite_wire,
 };
 use super::{
     DiagnosticCacheOrigin, DiagnosticCacheQuery, DiagnosticCacheReceipt, DiagnosticPass,
@@ -277,7 +278,7 @@ impl Backend {
                 source: Arc::clone(source),
                 origin: DiagnosticCacheOrigin::Direct { policy },
             },
-            diagnostics: self.diagnostic_publisher.with_pack_notices(
+            diagnostics: self.diagnostic_publisher.pack_notices.with_pack_notices(
                 PackNoticeContext {
                     uri,
                     source: source.source.as_ref(),
