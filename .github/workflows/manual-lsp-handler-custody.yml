@@ -13,6 +13,7 @@ on:
       - rust/tcl-lsp-diagnostics/src/pull.rs
       - rust/tcl-lsp-diagnostics/src/workspace_diagnostic_sources.rs
       - rust/tcl-lsp-documents/src/file_rename_publication_custody.rs
+      - rust/tcl-lsp-documents/src/fresh_analysis.rs
       - rust/tcl-lsp-documents/src/path_admission.rs
       - rust/tcl-lsp-navigation/src/document_features.rs
       - rust/tcl-lsp-navigation/src/code_actions.rs
@@ -27,6 +28,7 @@ on:
       - rust/tcl-lsp-session/src/workspace_state.rs
       - rust/tcl-lsp-workspace/src/pack_registrations.rs
       - rust/tcl-lsp-workspace/src/pack_configuration.rs
+      - rust/tcl-lsp-workspace/src/pack_publication.rs
       - rust/tcl-lsp-workspace/src/studio_source.rs
       - rust/xtask/src/semantic_ownership/source.rs
       - rust/xtask/src/util.rs
@@ -149,6 +151,13 @@ jobs:
           source scripts/dev/agent-build-env.sh
           cargo test --locked -p tcl-lsp-server --test e2e claimed_extensions \
             2>&1 | tee "$RUNNER_TEMP/handler-test/pack-claimed-extensions.log"
+      - name: Check admitted source analysis through the client
+        if: always()
+        run: |
+          set -euo pipefail
+          source scripts/dev/agent-build-env.sh
+          cargo test --locked -p tcl-lsp-server --test e2e naming_source_views \
+            2>&1 | tee "$RUNNER_TEMP/handler-test/admitted-source-views.log"
       - name: Check semantic-token refresh through the client
         if: always()
         run: |

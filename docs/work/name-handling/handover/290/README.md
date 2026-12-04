@@ -643,3 +643,17 @@ library crates. The exact immediate base still cannot build in release
 mode, so an additional same-runner release benchmark compares the
 original base `2e1941cd` with `33d777c79` across the earlier items as well.
 [Paired release run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47357368059)
+
+Workspace also checks the settled pack generation's configured sources,
+Studio snapshot and installed overlays, and builds the report from inputs
+that still match the source store. The host retains its lock order and the
+database generation check. The catalogue-callers ledger now follows the
+pack extension projection to the workspace.
+
+Documents owns the fresh-analysis driver and its path receipt, including
+ordinary, controlled, read-only, source-point and conditional-region analysis.
+The host still captures the configuration, schedules workers, retries
+interrupted analysis and checks currency before cache or index publication.
+The isolated semantic-token refresh test now installs shipped command
+surfaces before opening its document. Its previous hosted run stopped at
+the registry's missing-surface error. The delta-baseline assertions remain.

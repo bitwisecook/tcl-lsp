@@ -4167,6 +4167,8 @@ name = "tcl-lsp-documents"
 version = "0.1.0"
 dependencies = [
  "ls-types",
+ "tcl-binding",
+ "tcl-compiler",
  "tcl-dialect",
  "tcl-ide-model",
  "tcl-lexer",
