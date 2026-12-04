@@ -690,6 +690,9 @@ impl Lowerer<'_> {
             else {
                 return self.barrier(seg, "foreach with malformed variable list");
             };
+            if self.target.is_bytecode() && var_names.is_empty() {
+                return self.barrier(seg, "foreach with empty variable list");
+            }
             iterators.push(ForeachIterator {
                 vars: var_names,
                 list_arg: args[i + 1].clone(),

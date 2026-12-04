@@ -105,6 +105,44 @@ fn tclsh_output(bin_env: &str, names: &[&str], src: &str) -> Option<String> {
     None
 }
 
+fn assert_vm_and_tclsh(script: &str, version: TclVersion, expected: &str) {
+    let release = version.version_string();
+    let bin_env = format!("TCL_LSP_TCLSH{}", release.replace('.', ""));
+    let tclsh = format!("tclsh{release}");
+    if let Some(output) = tclsh_output(&bin_env, &[&tclsh], script) {
+        assert_eq!(output, expected, "{tclsh}: {script}");
+    }
+    assert_eq!(
+        vm_output(script, version),
+        expected,
+        "{version:?}: {script}"
+    );
+}
+
+#[test]
+fn empty_foreach_and_lmap_varlists_raise_before_running_the_body() {
+    let foreach = "puts [catch {foreach {} {x} {puts unexpected}} m]\nputs $m\n";
+    let lmap = "puts [catch {lmap {} {a} {puts unexpected}} m]\nputs $m\n";
+    let controls = "puts [catch {foreach {} {} {puts unexpected}} m]\nputs $m\n\
+                    puts [catch {foreach x {} {puts unexpected}} m]\nputs $m\n\
+                    puts [catch {foreach x {1} {} {2} {puts unexpected}} m]\nputs $m\n\
+                    foreach {{}} {value} {puts [set {}]}\n";
+    for version in TclVersion::ALL {
+        assert_vm_and_tclsh(foreach, version, "1\nforeach varlist is empty");
+        let lmap_result = if version < TclVersion::V8_6 {
+            "1\ninvalid command name \"lmap\""
+        } else {
+            "1\nlmap varlist is empty"
+        };
+        assert_vm_and_tclsh(lmap, version, lmap_result);
+        assert_vm_and_tclsh(
+            controls,
+            version,
+            "1\nforeach varlist is empty\n0\n\n1\nforeach varlist is empty\nvalue",
+        );
+    }
+}
+
 /// One behaviour vector: the script prints its observations; `want_8x` and
 /// `want_90` are the full expected stdout under each semantic.
 struct Vector {
