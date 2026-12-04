@@ -3546,12 +3546,25 @@ fn shrink_not(node: &ExprNode, operand: &ExprNode) -> ExprNode {
 /// dropped.
 fn tokenise_expr(text: &str, env: MinifyEnv<'_>, nest_depth: u32) -> Vec<ExprTok> {
     let bytes = text.as_bytes();
+    let mut braced_operands: HashMap<usize, String> =
+        tcl_lexer::tokenise_expr_for_profile(text, env.dialect)
+            .into_iter()
+            .filter(|token| {
+                token.kind == tcl_lexer::ExprTokenType::String && token.text.starts_with('{')
+            })
+            .map(|token| (token.start as usize, token.text))
+            .collect();
     let n = bytes.len();
     let mut out = Vec::new();
     let mut i = 0;
     while i < n {
         let c = bytes[i];
-        if c.is_ascii_whitespace() {
+        if c == b'{'
+            && let Some(literal) = braced_operands.remove(&i)
+        {
+            i += literal.len();
+            out.push(ExprTok::Other(literal));
+        } else if c.is_ascii_whitespace() {
             let start = i;
             while i < n && bytes[i].is_ascii_whitespace() {
                 i += 1;

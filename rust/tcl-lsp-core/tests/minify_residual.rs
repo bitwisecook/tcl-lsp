@@ -662,6 +662,20 @@ fn expr_unbalanced_bracket_with_multibyte_does_not_panic() {
     assert!(out.starts_with("if {1}"), "outer structure intact: {out:?}");
 }
 
+#[test]
+fn expr_minification_preserves_spaces_in_braced_string_operands() {
+    let source = r#"puts [expr {"a  b" eq {a  b}}]"#;
+    assert_eq!(min(source), source);
+    assert_eq!(compact(source, false).0, source);
+    let nested = r#"puts [expr {"a {b}  c" eq {a {b}  c}}]"#;
+    assert_eq!(min(nested), nested);
+}
+
+#[test]
+fn expr_minification_still_compacts_operator_whitespace() {
+    assert_eq!(min("puts [expr {1 + 2}]"), "puts [expr {1+2}]");
+}
+
 // Ensemble-subcommand abbreviation.
 
 #[test]
