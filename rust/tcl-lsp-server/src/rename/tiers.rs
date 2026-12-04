@@ -60,7 +60,7 @@ impl Backend {
         let dialect = doc.dialect.clone();
         let analysis_for_worker = analysis.clone();
         let new_name_worker = new_name.to_owned();
-        let exports = self.export_snapshot().await;
+        let exports = self.session.workspace.export_snapshot().await;
         let uri_key = uri.as_str().to_owned();
         // The worker owns a clone of the handle: it outlives this frame, and
         // the generation it names must outlive the worker.

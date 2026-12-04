@@ -54,11 +54,9 @@ items = [
     "struct:FreshAnalysisSeed",
     "struct:FreshAnalysisDriver..impl:FreshAnalysisDriver",
     "impl:Backend::published_class_factories",
-    "impl:Backend::class_factories_for..impl:Backend::cross_file_evidence_for",
     "impl:Backend::sync_db_config",
     "impl:Backend::db_document_symbols..impl:Backend::cached_analysis",
     "impl:Backend::analysis_for..impl:Backend::fresh_index_seed_is_current",
-    "impl:Backend::export_snapshot",
     "impl:Backend::configured_analyser..impl:Backend::registry_for_dialect",
     "fn:default_analyser_config",
 ]

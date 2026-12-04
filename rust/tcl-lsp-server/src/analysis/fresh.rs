@@ -341,8 +341,11 @@ impl Backend {
         ) = loop {
             let analyser_inputs_epoch = self.diag_inputs_epoch();
             let config = self.session.database.resolved_db_config(uri).await;
-            let (class_factory_generation, workspace_class_factories) =
-                self.published_class_factories_for_fresh_analysis().await;
+            let (class_factory_generation, workspace_class_factories) = self
+                .session
+                .workspace
+                .published_class_factories_for_fresh_analysis(&self.session.database)
+                .await;
             let (disabled, na_mode, extra, pack_key, resource) = {
                 let db = self.session.database.db.lock().await;
                 (

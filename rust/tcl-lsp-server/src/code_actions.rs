@@ -386,7 +386,7 @@ impl Backend {
             published,
             registry: Arc::clone(&registry),
             generic_patterns,
-            evidence: self.cross_file_evidence_for(uri).await,
+            evidence: self.session.database.cross_file_evidence_for(uri).await,
             layers: policy_layers,
             style_line_length: self.resolved_style_line_length(uri).await,
             xc_for_irules,
@@ -400,7 +400,7 @@ impl Backend {
         // it needs the same export view definition uses.
         let exports = match &source {
             Some(source) => source.exports(),
-            None => self.export_snapshot().await,
+            None => self.session.workspace.export_snapshot().await,
         };
         // `tclLsp.formatting.docstringStyle` — resolved the same way
         // as every other folder-overridable formatting setting, then handed

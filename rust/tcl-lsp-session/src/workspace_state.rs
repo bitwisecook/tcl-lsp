@@ -23,7 +23,7 @@ use std::sync::{Arc, OnceLock};
 
 use ls_types::Uri;
 use tcl_ide_workspace::tcl_install;
-use tcl_ide_workspace::workspace_index::WorkspaceIndex;
+use tcl_ide_workspace::workspace_index::{NamespaceExportSnapshot, WorkspaceIndex};
 use tokio::sync::Mutex;
 
 use crate::tracked_locks::TrackedRwLock;
@@ -147,6 +147,12 @@ impl WorkspaceState {
             autoloaded_library_uris: Arc::new(Mutex::new(HashSet::new())),
             rehomed_source_seeds: Arc::new(Mutex::new(HashMap::new())),
         }
+    }
+
+    /// Retain the current workspace namespace exports for a provider to use
+    /// after releasing the index lock.
+    pub async fn export_snapshot(&self) -> Arc<NamespaceExportSnapshot> {
+        self.workspace_index.read().await.export_snapshot()
     }
 }
 

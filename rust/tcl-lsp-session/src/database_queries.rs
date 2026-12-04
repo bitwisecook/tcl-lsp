@@ -27,6 +27,17 @@ use crate::db_state::{DbState, SidecarRevision};
 use crate::tracked_locks::cancellable_catch;
 
 impl DbState {
+    /// Retain the tracked cross-file call-site evidence for an uncached
+    /// compilation. Without a tracked file, there is no workspace evidence.
+    pub async fn cross_file_evidence_for(
+        &self,
+        uri: &Uri,
+    ) -> Option<Arc<tcl_compiler::unit_scope::CallSiteEvidence>> {
+        let db = self.db.lock().await;
+        let files = self.db_files.lock().await;
+        files.get(uri)?.external_call_sites(&*db).clone()
+    }
+
     /// Read callback signature advice for the supplied current source and analysis.
     pub async fn project_callback_diagnostics(
         &self,

@@ -446,7 +446,7 @@ impl Backend {
         // command of the name.  Snapshotted under the
         // index lock and moved into the worker, which runs with the lock
         // released.
-        let exports = self.export_snapshot().await;
+        let exports = self.session.workspace.export_snapshot().await;
         let uri_key = uri.as_str().to_owned();
         let in_doc = crate::rt::spawn_blocking(move || {
             tcl_ide_nav::definition::definition_with(
