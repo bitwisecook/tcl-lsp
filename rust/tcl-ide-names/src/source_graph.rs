@@ -285,6 +285,23 @@ pub struct SourceOrderContext {
     sequence: Option<DocumentSequence>,
 }
 
+fn has_literal_head(command: &tcl_source::segment::SegmentedCommand) -> bool {
+    !command.is_partial
+        && command
+            .expand_word
+            .as_ref()
+            .is_none_or(|expand| !expand.first().copied().unwrap_or(false))
+        && command.word_fragments.first().is_some_and(|head| {
+            !head.is_empty()
+                && head.iter().all(|fragment| {
+                    matches!(
+                        fragment.token.kind,
+                        tcl_lexer::TokenType::Esc | tcl_lexer::TokenType::Str
+                    )
+                })
+        })
+}
+
 impl SourceOrderContext {
     /// Capture order geometry from the retained original document and configured command realm.
     #[must_use]
@@ -315,22 +332,7 @@ impl SourceOrderContext {
         let literal_head_commands = structure
             .commands()
             .iter()
-            .filter(|command| {
-                !command.is_partial
-                    && command
-                        .expand_word
-                        .as_ref()
-                        .is_none_or(|expand| !expand.first().copied().unwrap_or(false))
-                    && command.word_fragments.first().is_some_and(|head| {
-                        !head.is_empty()
-                            && head.iter().all(|fragment| {
-                                matches!(
-                                    fragment.token.kind,
-                                    tcl_lexer::TokenType::Esc | tcl_lexer::TokenType::Str
-                                )
-                            })
-                    })
-            })
+            .filter(|command| has_literal_head(command))
             .map(|command| command.span)
             .collect();
         // One original Registry selection per command, shared by both owners.

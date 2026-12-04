@@ -310,6 +310,7 @@ enum LogicalDeclaration {
 }
 
 impl LogicalIndexedDeclarationLocation {
+    #[must_use]
     pub fn procedure(
         uri: &str,
         context: &WorkspaceDiagnosticSourceContext,
@@ -329,6 +330,7 @@ impl LogicalIndexedDeclarationLocation {
         })
     }
 
+    #[must_use]
     pub fn class(
         uri: &str,
         context: &WorkspaceDiagnosticSourceContext,
@@ -353,6 +355,7 @@ impl LogicalIndexedDeclarationLocation {
         &self.uri
     }
 
+    #[must_use]
     pub fn retains_procedure(
         &self,
         current: &tcl_compiler::analyser::types::LogicalSourceProcedureDeclaration,
@@ -367,6 +370,7 @@ impl LogicalIndexedDeclarationLocation {
                 .is_some_and(|(current, held)| std::ptr::eq(current, held))
     }
 
+    #[must_use]
     pub fn retains_class(
         &self,
         current: &tcl_compiler::analyser::types::LogicalSourceClassDeclaration,
@@ -423,16 +427,19 @@ pub struct LogicalIndexedVariableLocation {
 }
 
 impl LogicalIndexedVariableLocation {
+    #[must_use]
     pub fn input(&self) -> &tcl_model::input::ResolvedAnalysisInput {
         &self.input
     }
 
+    #[must_use]
     pub fn symbol(
         &self,
     ) -> &tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableSymbol {
         self.occurrence.symbol()
     }
 
+    #[must_use]
     pub fn capture(
         uri: &str,
         context: &WorkspaceDiagnosticSourceContext,
@@ -461,6 +468,7 @@ impl LogicalIndexedVariableLocation {
         self.occurrence.is_declaration()
     }
 
+    #[must_use]
     pub fn retains(&self, occurrence: &SignatureSourceVariableOccurrence) -> bool {
         self.occurrence.shares_logical_source_allocation(occurrence)
     }
@@ -525,15 +533,18 @@ impl LogicalIndexedNamespaceLocation {
         self.occurrence.row().declares
     }
 
+    #[must_use]
     pub fn input(&self) -> &tcl_model::input::ResolvedAnalysisInput {
         self.occurrence.input()
     }
 
+    #[must_use]
     pub fn names(&self, symbol: &OriginalNamespaceSymbol) -> bool {
         self.occurrence.row().source_namespace.as_ref() == Some(symbol.scope())
             && self.occurrence.row().name_policy == Some(symbol.policy())
     }
 
+    #[must_use]
     pub fn for_implicit_parent(&self, parent: &OriginalNamespaceSymbol) -> Option<Self> {
         let row = self.occurrence.row();
         (row.declares
@@ -548,6 +559,7 @@ impl LogicalIndexedNamespaceLocation {
         Some(location)
     }
 
+    #[must_use]
     pub fn retains(&self, current: &Self) -> bool {
         self.uri == current.uri
             && self.context == current.context
@@ -589,6 +601,7 @@ pub struct LogicalIndexedMemberLocation {
 }
 
 impl LogicalIndexedMemberLocation {
+    #[must_use]
     pub fn capture(
         uri: &str,
         context: &WorkspaceDiagnosticSourceContext,
@@ -613,6 +626,7 @@ impl LogicalIndexedMemberLocation {
         })
     }
 
+    #[must_use]
     pub fn capture_self_source(
         uri: &str,
         context: &WorkspaceDiagnosticSourceContext,
@@ -648,6 +662,7 @@ impl LogicalIndexedMemberLocation {
         &self.uri
     }
 
+    #[must_use]
     pub fn retains_class(
         &self,
         current: &tcl_compiler::analyser::types::LogicalSourceClassDeclaration,

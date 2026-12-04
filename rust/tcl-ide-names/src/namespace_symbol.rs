@@ -108,6 +108,7 @@ pub struct OriginalNamespaceSymbol {
 }
 
 impl OriginalNamespaceSymbol {
+    #[must_use]
     pub fn from_retained(
         scope: tcl_names::namespace::SignatureNamespaceScope,
         policy: tcl_syntax::naming::NamePolicyProtocol,

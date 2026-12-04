@@ -148,5 +148,5 @@ impl FindingSource for SslicTcl {
     }
 }
 
-/// Sources registered by hosts that include the ssl::tcl declaration surface.
+/// Sources registered by hosts that include the `ssl::tcl` declaration surface.
 pub const FINDING_SOURCES: &[&dyn FindingSource] = &[&SslicTcl];

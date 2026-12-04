@@ -272,6 +272,17 @@ pub fn minify_with_analysis(
             ..MinifyResult::default()
         });
     }
+    minify_native(source, analysis, registry, options, host, result)
+}
+
+fn minify_native(
+    source: &str,
+    analysis: &AnalysisResult,
+    registry: FactView<'_>,
+    options: MinifyOptions,
+    host: &dyn MinifyHost,
+    mut result: MinifyResult,
+) -> MinifyResult {
     let mut scalar_alpha = false;
     if options.tier != MinifyTier::Default {
         match scalar_alpha_compaction(source, analysis, registry, host) {
