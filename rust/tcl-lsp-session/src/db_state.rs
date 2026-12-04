@@ -22,8 +22,10 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use ls_types::Uri;
+use tcl_model::input::ResolvedAnalysisInput;
 use tokio::sync::Mutex;
 
+use crate::source_inputs::matches_source_input;
 use crate::tracked_locks::TrackedMutex;
 
 /// Currency receipt for results read from a locked session database.
@@ -49,6 +51,10 @@ impl std::fmt::Debug for DatabaseRevision {
         std::fmt::Debug::fmt(&self.0, output)
     }
 }
+
+/// The tracked source handle selected for an analysis input read.
+#[derive(Clone, Copy)]
+pub struct TrackedSourceReceipt(tcl_lsp_db::SourceFile);
 
 /// Database inputs share one session and retain their original lock boundaries.
 pub struct DbState {
@@ -134,6 +140,33 @@ impl DbState {
             db_project: Arc::new(Mutex::new(None)),
             db_config: Arc::new(Mutex::new(config)),
         }
+    }
+
+    /// Read the exact analysis input for the tracked text and dialect at `uri`.
+    ///
+    /// When an expected source is supplied, compare its handle before resolving
+    /// configuration or taking a snapshot. The snapshot is released before
+    /// the caller resumes its document currency checks.
+    pub async fn tracked_source_analysis_input(
+        &self,
+        uri: &Uri,
+        source: &str,
+        dialect: &str,
+        expected: Option<TrackedSourceReceipt>,
+        site: &'static str,
+    ) -> Option<(TrackedSourceReceipt, Arc<ResolvedAnalysisInput>)> {
+        let file = self.db_files.lock().await.get(uri).copied()?;
+        if expected.is_some_and(|expected| file != expected.0) {
+            return None;
+        }
+        let config = self.resolved_db_config(uri).await;
+        let db = self.db.snapshot(site).await;
+        if !matches_source_input(&db, file, source, dialect) {
+            return None;
+        }
+        let input = tcl_lsp_db::document_analysis_input(&*db, file, config).ok()?;
+        drop(db);
+        Some((TrackedSourceReceipt(file), input))
     }
 
     /// Advance the tracked inputs for a changed sidecar stub and return the affected URIs.
