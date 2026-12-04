@@ -70,7 +70,7 @@ impl<'a> ExpressionMathBindings<'a> {
             })
             .ok_or(OpenExpression::Unprepared)?;
         let tree = preparation.witness.tree();
-        if crate::optimiser::helpers::expr_simplify::expr_has_command_subst(tree) {
+        if crate::word_subst::expr_has_command_subst(tree) {
             return Err(OpenExpression::CommandSubstitution);
         }
         let mut pending = vec![tree];

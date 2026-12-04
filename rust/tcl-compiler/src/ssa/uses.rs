@@ -486,15 +486,14 @@ pub(super) fn set_value_reads(
     // the exact word lexer config used to recover the `[expr …]` interior.
     let profile = registry.profile();
     if let Some(inner) = trimmed.strip_prefix('[').and_then(|s| s.strip_suffix(']'))
-        && let Some((_, _, expr_arg, _)) =
-            crate::lowering_hooks::extract_single_expr_arg_with_config(
-                inner,
-                &crate::alias::CommandAliasMap::new(),
-                "::",
-                registry,
-                None,
-                scanner.lexer_config(),
-            )
+        && let Some((_, _, expr_arg, _)) = crate::word_subst::extract_single_expr_arg_with_config(
+            inner,
+            &crate::alias::CommandAliasMap::new(),
+            "::",
+            registry,
+            None,
+            scanner.lexer_config(),
+        )
     {
         let expr = crate::parse_expr_for_profile(&expr_arg, profile);
         return if scanner.element_qualified() {

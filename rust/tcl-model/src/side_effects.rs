@@ -377,3 +377,37 @@ impl Default for CalleeSummary {
         }
     }
 }
+
+/// The target a classified effect records. Two registry targets keep the
+/// classifier's coarser reading: `Process` reads as `Unknown` (region
+/// `UNKNOWN_STATE`, matching the `exec` fallback) and `ChannelIo` as
+/// `FileIo` (channel I/O is file-shaped, region `NONE`).
+#[must_use]
+pub fn lift_registry_target(target: SideEffectTarget) -> SideEffectTarget {
+    match target {
+        SideEffectTarget::Process => SideEffectTarget::Unknown,
+        SideEffectTarget::ChannelIo => SideEffectTarget::FileIo,
+        other => other,
+    }
+}
+
+/// Coarse regions of already selected normal-handler effects. This May
+/// projection establishes neither successful entry nor purity and does not
+/// replace the invocation's unknown or callback obligations.
+#[must_use]
+pub fn normal_handler_effect_regions(
+    footprint: &tcl_registry::world_effect::EffectFootprint,
+) -> (EffectRegion, EffectRegion) {
+    let mut reads = EffectRegion::NONE;
+    let mut writes = EffectRegion::NONE;
+    for effect in &footprint.legacy().side_effects {
+        let region = target_to_region(lift_registry_target(effect.target), StorageScope::Unknown);
+        if effect.reads {
+            reads |= region;
+        }
+        if effect.writes {
+            writes |= region;
+        }
+    }
+    (reads, writes)
+}

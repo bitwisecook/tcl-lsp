@@ -29,7 +29,7 @@ use tcl_registry::facts::FactView;
 
 use tcl_model::side_effects::{
     CalleeSummary, CommandSideEffects, ConnectionSide, EffectRegion, SideEffect, StorageScope,
-    StorageType, target_to_region,
+    StorageType, lift_registry_target,
 };
 use tcl_registry::Traits;
 use tcl_registry::prelude::StorageType as RegistryStorageType;
@@ -653,18 +653,6 @@ fn classify_variable_assignment(
     }
 }
 
-/// The target a classified effect records. Two registry targets keep the
-/// classifier's coarser reading: `Process` reads as `Unknown` (region
-/// `UNKNOWN_STATE`, matching the `exec` fallback) and `ChannelIo` as
-/// `FileIo` (channel I/O is file-shaped, region `NONE`).
-fn lift_registry_target(target: SideEffectTarget) -> SideEffectTarget {
-    match target {
-        SideEffectTarget::Process => SideEffectTarget::Unknown,
-        SideEffectTarget::ChannelIo => SideEffectTarget::FileIo,
-        other => other,
-    }
-}
-
 /// Translate a registry [`RegistryConnectionSide`] into the compiler's
 /// [`ConnectionSide`] (1:1).
 fn lift_registry_side(s: RegistryConnectionSide) -> ConnectionSide {
@@ -690,26 +678,6 @@ fn lift_registry_effect(
     effect.connection_side = lift_registry_side(e.connection_side);
     effect.dialect = dialect.map(|profile| profile.name.to_owned());
     effect
-}
-
-/// Coarse regions of already selected normal-handler effects. This May
-/// projection establishes neither successful entry nor purity and does not
-/// replace the invocation's unknown or callback obligations.
-pub(crate) fn normal_handler_effect_regions(
-    footprint: &tcl_registry::world_effect::EffectFootprint,
-) -> (EffectRegion, EffectRegion) {
-    let mut reads = EffectRegion::NONE;
-    let mut writes = EffectRegion::NONE;
-    for effect in &footprint.legacy().side_effects {
-        let region = target_to_region(lift_registry_target(effect.target), StorageScope::Unknown);
-        if effect.reads {
-            reads |= region;
-        }
-        if effect.writes {
-            writes |= region;
-        }
-    }
-    (reads, writes)
 }
 
 /// Resolve the dialect-gated structured side-effect hints for a

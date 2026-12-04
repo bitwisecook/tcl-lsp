@@ -57,6 +57,7 @@ use tcl_names::variable::VariableCellKey;
 use tcl_source::words::SourceSite;
 mod construction;
 mod defs;
+mod diagnostic_versions;
 mod dominators;
 mod function_queries;
 mod instance_options;
@@ -71,6 +72,7 @@ use construction::build_ssa_inner;
 use construction::{expand_defs, invocation_read_key_in_context, record_destruction_predecessor};
 pub use defs::{defs_of, defs_of_with_registry};
 pub(crate) use defs::{defs_of_with_metadata_context, nested_writes, refreshed_bases};
+pub(crate) use diagnostic_versions::DiagnosticVersion;
 #[cfg(test)]
 pub(crate) use dominators::compute_idom;
 pub use dominators::{DominatorIntervals, compute_dominators};

@@ -27,9 +27,9 @@
 //! Registry variable roles and binding-transition descriptors own recognition;
 //! dynamic target and caller-frame obligations remain opaque.
 
-mod source_may;
 use super::frame_effects::FrameContext;
-pub(crate) use source_may::OriginalSourceCallMayWrites;
+use crate::cfg_builder::LogicalFrameSourceBody;
+pub(crate) use crate::command_binding::OriginalSourceCallMayWrites;
 
 use std::collections::{BTreeSet, HashMap};
 
@@ -734,7 +734,7 @@ fn own_logical_body_global_writes(
             info.opaque_global_frame = true;
             continue;
         };
-        insert_outer_name(&mut info.names, &report);
+        crate::command_binding::trace_registrations::insert_outer_name(&mut info.names, &report);
     }
     info
 }
@@ -1143,7 +1143,10 @@ pub(super) fn script_has_dynamic_write_target(script: &Script) -> bool {
 
 /// Record a known global-frame destination under the shared observation purpose.
 fn record_global_frame_write(name: &str, info: &mut GlobalWriteInfo) {
-    insert_outer_name(&mut info.names, literal_root(name));
+    crate::command_binding::trace_registrations::insert_outer_name(
+        &mut info.names,
+        literal_root(name),
+    );
 }
 
 fn accumulate_state(
@@ -1475,14 +1478,20 @@ fn collect_write_targets(
                 let target = literal_root(&target);
                 if let Some(outers) = renamed_aliases.targets.get(target) {
                     for outer in outers {
-                        insert_outer_name(&mut info.names, outer);
+                        crate::command_binding::trace_registrations::insert_outer_name(
+                            &mut info.names,
+                            outer,
+                        );
                     }
                 }
                 if renamed_aliases.opaque_locals.contains(target) {
                     info.opaque_global_frame = true;
                 }
                 for outer in &renamed_aliases.dynamic_local_targets {
-                    insert_outer_name(&mut info.names, outer);
+                    crate::command_binding::trace_registrations::insert_outer_name(
+                        &mut info.names,
+                        outer,
+                    );
                 }
                 info.opaque_global_frame |= renamed_aliases.dynamic_local_opaque;
                 // A `::`-qualified target is outer-scope by its spelling
@@ -1493,7 +1502,10 @@ fn collect_write_targets(
                     && (tcl_syntax::naming::is_absolute(target)
                         || state.get(target).is_some_and(|f| f.writes_outer_scope()))
                 {
-                    insert_outer_name(&mut info.names, target);
+                    crate::command_binding::trace_registrations::insert_outer_name(
+                        &mut info.names,
+                        target,
+                    );
                 }
             }
         } else if matches!(stmt, Statement::Call { .. } | Statement::Barrier { .. }) {
@@ -1512,25 +1524,6 @@ fn collect_write_targets(
             );
         }
     }
-}
-
-/// Record `name` as an outer-scope name the procedure writes. A
-/// `::`-qualified name also records the spelling a caller at the global
-/// frame reads the same variable by — `::hits` is `hits` there — since a
-/// call site applies the summary's names as its own definitions, and a
-/// definition of `::hits` alone leaves the caller's `hits` forwarding a
-/// stale constant across the call.
-///
-/// A rooted spelling is first the naming owner's qualified name, so a colon
-/// run (`global ::::g`) records the same global as `global ::g`.
-fn insert_outer_name(names: &mut BTreeSet<String>, name: &str) {
-    let qualified = tcl_syntax::naming::is_absolute_bytes(name.as_bytes())
-        .then(|| tcl_syntax::naming::normalise_qualified_name(name));
-    crate::command_binding::trace_registrations::record_possible_write_name(
-        names,
-        qualified.as_deref().unwrap_or(name),
-        crate::command_binding::trace_registrations::WriteNamePolicy::OuterScope,
-    );
 }
 
 /// The variable name(s) `stmt` itself directly writes — its own `name`

@@ -84,30 +84,11 @@ use tcl_lexer::Span;
 
 use crate::compilation_unit::CompilationUnit;
 
-/// Depth cap shared by every pass's `Script`/`Statement` body-recursion walk
-/// (`propagation`, `expr_simplify`, `pattern_recognition`,
-/// `structure_elimination`, `code_sinking`).
-///
-/// In the normal pipeline these passes only ever see IR produced by
-/// [`crate::lowering`], which already caps *its own* recursive descent at
-/// `MAX_LOWER_NEST_DEPTH` and emits a `Statement::Barrier` (a leaf, not a
-/// further-nested body) past that point — so a pass walking
-/// lowering-produced IR can never actually be handed more than that many
-/// levels of nesting, that bound being
-/// [`tcl_source::limits::MAX_SOURCE_NEST_DEPTH`], comfortably under this
-/// number rather than equal to it. This constant guards each pass
-/// independently anyway (at or above lowering's, so it never trips before
-/// lowering's own cap would have already flattened the input): defence in
-/// depth against any future or test-only caller that builds a `Script`
-/// directly rather than through [`crate::lowering`], and — unlike relying
-/// solely on the caller's cap — keeps each pass safe to reason about in
-/// isolation.
-pub(crate) const MAX_OPTIMISER_WALK_DEPTH: tcl_core_types::RecursionLimit =
-    tcl_core_types::RecursionLimit(256);
 use crate::command_binding::ir::Module as IrModule;
 use crate::command_binding::ir_facts::ModuleBinding;
 use crate::interprocedural::InterproceduralAnalysis;
 use crate::ssa::ValueKey;
+pub(crate) use tcl_source::limits::MAX_OPTIMISER_WALK_DEPTH;
 
 // Optimisation diagnostic
 

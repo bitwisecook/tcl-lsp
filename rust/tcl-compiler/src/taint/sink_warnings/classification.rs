@@ -132,7 +132,9 @@ pub(in super::super) fn selected_sink_schema<'a>(
     if let Some(read) = call.source_read
         && let SourceWarningMetadata::Authored(selected) = read.metadata.invocation_metadata()
     {
-        selected.matches_point(read.point).then_some(())?;
+        selected
+            .matches_point(read.point.source_tokens())
+            .then_some(())?;
         return selected.sink_schema(
             call.registry,
             call.tokens?,

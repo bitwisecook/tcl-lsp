@@ -234,12 +234,13 @@ impl BodyReport for AnalysisResult {
         Self::memoise_source_words(self, segment, words);
     }
 
-    fn original_optimiser_request_owner(
+    fn original_optimiser_request_identity(
         &self,
         source: &str,
         registry: FactView<'_>,
-    ) -> Option<&crate::compilation_unit::OriginalOptimiserSourceOrigin> {
+    ) -> Option<crate::command_binding::OriginalSourceRequestIdentity> {
         Self::original_optimiser_request_owner(self, source, registry)
+            .map(crate::compilation_unit::OriginalOptimiserSourceOrigin::request_identity)
     }
     fn original_optimiser_source_module(
         &self,

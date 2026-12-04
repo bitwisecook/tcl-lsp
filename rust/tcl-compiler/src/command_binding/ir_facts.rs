@@ -101,10 +101,7 @@ pub struct FunctionFacts {
     /// Whole-expression preparation consumed by a successful transform.
     pub required_expression_preparations: Vec<super::SourceExpressionPreparation>,
     /// Genuine hidden procedure MAY effects retained by their actual call source.
-    pub(crate) source_may_calls: HashMap<
-        (usize, u32),
-        Vec<crate::cfg_builder::global_write_info::OriginalSourceCallMayWrites>,
-    >,
+    pub(crate) source_may_calls: HashMap<(usize, u32), Vec<super::OriginalSourceCallMayWrites>>,
     /// A proved compiler rejection precedes every executable body instruction.
     pub native_compilation_failure: Option<Box<super::SourceNativeCompilationFailure>>,
     /// Target-neutral chunk admission, preserving unresolved compiler paths.
@@ -913,7 +910,7 @@ impl IrulesEventBodyBinding for super::ir::SourceIrulesEventBody {
     }
 
     fn conditional_entry(&self) -> crate::var_resolve::ResolveContext {
-        crate::connection_scope::event_resolve_context(self.event())
+        crate::var_resolve::event_resolve_context(self.event())
     }
 }
 

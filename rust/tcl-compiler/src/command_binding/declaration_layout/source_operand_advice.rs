@@ -19,7 +19,6 @@
 //! The layout a declaration's source operand is read under, standalone scripts included.
 
 use super::super::OriginalCompilationLookupAdvice;
-use super::invocation_advice::symbolic_version;
 use super::{
     DeclarationSourceOperandLayoutAdvice, DeclarationSourceOperandLayoutKind,
     DeclarationSourceVariableOperandAdvice, OriginalDiagnosticFrameEntry,
@@ -192,22 +191,27 @@ impl DeclarationSourceVariableOperandAdvice {
         self.name == name && self.source_operations.is_empty()
     }
 
-    pub(crate) fn diagnostic_version(
+    pub(crate) fn name(&self) -> &str {
+        &self.name
+    }
+
+    /// Whether the statement at a diagnostic boundary, given its source
+    /// tokens, still issues this original operand advice unchanged.
+    pub(crate) fn issued_at(
         &self,
-        ssa: &crate::ssa::SsaFunction,
-        block: crate::command_binding::cfg::BlockId,
-        index: usize,
+        tokens: &crate::command_binding::ir::CommandTokens,
         registry: tcl_registry::facts::FactView<'_>,
-    ) -> Option<(crate::ssa::Symbol, crate::ssa::Version)> {
-        let tokens = crate::ssa::SsaSourceView::at_statement(ssa, block, index).source_tokens()?;
-        let current = tokens
-            .source_binding()?
-            .declaration_source_variable_operand_advice(registry, tokens, &self.word)?;
-        (current.site == self.site
-            && current.name == self.name
-            && current.source_operations == self.source_operations)
-            .then_some(())?;
-        symbolic_version(ssa, block, index, &self.name)
+    ) -> bool {
+        tokens
+            .source_binding()
+            .and_then(|binding| {
+                binding.declaration_source_variable_operand_advice(registry, tokens, &self.word)
+            })
+            .is_some_and(|current| {
+                current.site == self.site
+                    && current.name == self.name
+                    && current.source_operations == self.source_operations
+            })
     }
 }
 

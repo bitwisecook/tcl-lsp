@@ -42,23 +42,23 @@ impl DeclarationExpressionReadAdvice {
         &self.spelling
     }
 
-    pub(crate) fn diagnostic_version(
+    pub(crate) fn name(&self) -> &str {
+        &self.name
+    }
+
+    /// Whether the statement at a diagnostic boundary, given its source
+    /// tokens, still issues this expression read.
+    pub(crate) fn issued_at(
         &self,
-        ssa: &crate::ssa::SsaFunction,
-        block: crate::command_binding::cfg::BlockId,
-        index: usize,
+        tokens: &CommandTokens,
         registry: tcl_registry::facts::FactView<'_>,
-    ) -> Option<(crate::ssa::Symbol, crate::ssa::Version)> {
-        let tokens = crate::ssa::SsaSourceView::at_statement(ssa, block, index).source_tokens()?;
-        let binding = tokens.source_binding()?;
-        if binding.invocation_site()? != &self.parent
-            || !binding
-                .declaration_expression_reads(registry, tokens)?
-                .contains(self)
-        {
-            return None;
-        }
-        super::declaration_layout::symbolic_version(ssa, block, index, &self.name)
+    ) -> bool {
+        tokens.source_binding().is_some_and(|binding| {
+            binding.invocation_site() == Some(&self.parent)
+                && binding
+                    .declaration_expression_reads(registry, tokens)
+                    .is_some_and(|reads| reads.contains(self))
+        })
     }
 }
 

@@ -22,8 +22,8 @@ use super::{
     ModuleCommandBindings, ModuleCommandMutations, ProcBindingTrustProjection, default_binding,
 };
 use crate::command_binding::ir::Statement;
+use crate::ir_helpers::invocation_facts;
 use crate::naming::normalise_qualified_name as nqn;
-use crate::var_escape::helpers::invocation_facts;
 use std::hash::Hash;
 use tcl_names::command::BindingKind;
 use tcl_registry::facts::FactView;
@@ -422,7 +422,7 @@ fn declares_command_binding_effect(
     registry: FactView<'_>,
     depth: u32,
 ) -> bool {
-    if crate::optimiser::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
+    if tcl_source::limits::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
         return true;
     }
     script.statements.iter().any(|stmt| {

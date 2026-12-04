@@ -65,7 +65,8 @@ pub(crate) fn structural_variable_write_projection(
         | Statement::Incr {
             name, name_braced, ..
         } => {
-            if crate::ssa::is_dynamic_write_target(name, *name_braced) {
+            if tcl_syntax::naming::unattributed_dynamic_written_variable_target(name, *name_braced)
+            {
                 projection.opaque_variable_frame = true;
             } else {
                 projection.literal_names.push(name.clone());
@@ -293,12 +294,10 @@ pub(crate) fn original_statement_possible_name_writes(
             .literal_names
             .iter()
             .any(|name| !out.names.contains(name));
-    if !crate::var_escape::helpers::statement_needs_original_substitution_inventory(statement) {
+    if !super::statement_needs_original_substitution_inventory(statement) {
         return out;
     }
-    let Some(children) =
-        crate::var_escape::helpers::original_substitution_invocations(tokens, registry)
-    else {
+    let Some(children) = super::original_substitution_invocations(tokens, registry) else {
         out.opaque = true;
         return out;
     };

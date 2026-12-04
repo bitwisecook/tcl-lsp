@@ -364,6 +364,11 @@ impl OriginalOptimiserSourceOrigin {
         Arc::ptr_eq(&self.0, &other.0)
     }
 
+    /// This request's allocation identity, for binding's same-request check.
+    pub(crate) fn request_identity(&self) -> crate::command_binding::OriginalSourceRequestIdentity {
+        crate::command_binding::OriginalSourceRequestIdentity::of_allocation(self.0.clone())
+    }
+
     pub(crate) fn analysis_context(&self) -> &crate::value_transfer::AnalysisContextKey {
         &self.0.analysis_context
     }

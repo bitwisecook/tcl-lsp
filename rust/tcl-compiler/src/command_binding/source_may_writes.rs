@@ -33,7 +33,7 @@ pub(crate) struct OriginalSourceCallMayWrites {
 }
 
 impl OriginalSourceCallMayWrites {
-    pub(in crate::cfg_builder) fn for_emission(
+    pub(crate) fn for_emission(
         module: &Module,
         registry: tcl_registry::facts::FactView<'_>,
         original: &CommandTokens,
@@ -77,7 +77,7 @@ impl OriginalSourceCallMayWrites {
         for place in &writes {
             let report = place.symbol().checked_c_namespace_key()?;
             let mut emitted_names = std::collections::BTreeSet::new();
-            super::insert_outer_name(&mut emitted_names, &report);
+            super::trace_registrations::insert_outer_name(&mut emitted_names, &report);
             if emitted_names.iter().any(|name| !defs.contains(name)) {
                 return None;
             }

@@ -28,6 +28,19 @@ use crate::registry_invocation::InvocationMetadataContext;
 use tcl_lexer::LexerConfig;
 use tcl_names::namespace::SourceNamespaceKey;
 
+/// The retained source metadata of one compiled function, as binding reads it
+/// to join an original invocation point to the function that holds it. The
+/// unit build's function implements it.
+pub(crate) trait OriginalFunctionMetadataOwner {
+    /// Complete actual source input, independently of Native execution grants.
+    fn source_metadata_input(&self) -> Option<&tcl_model::input::ResolvedAnalysisInput>;
+    /// Whether the function's own retained input closes invocation metadata
+    /// under `registry`.
+    fn has_invocation_metadata_context(&self, registry: FactView<'_>) -> bool;
+    /// The lexer configuration the function's source was read under.
+    fn source_lexer_config(&self) -> tcl_lexer::LexerConfig;
+}
+
 #[cfg(test)]
 fn trace_original_child_guard(label: &str, offset: Option<u32>, passed: bool) {
     if tcl_dialect::trace_env::var_os("TCL_LSP_TRACE_ORIGINAL_CHILD_GUARDS").is_some() {
@@ -378,11 +391,13 @@ impl SourceInvocationBinding {
     pub(crate) fn original_invocation_metadata_for_function<'a>(
         &'a self,
         tokens: &CommandTokens,
-        function: &crate::compilation_unit::FunctionUnit,
+        function: &(impl OriginalFunctionMetadataOwner + ?Sized),
         registry: FactView<'_>,
     ) -> Option<crate::registry_invocation::InvocationMetadataSelection<'a>> {
         if let Some(input) = function.source_metadata_input() {
-            function.invocation_metadata_context(registry)?;
+            function
+                .has_invocation_metadata_context(registry)
+                .then_some(())?;
             return self
                 .original_invocation_metadata_for_input(tokens, input, registry)
                 .map(crate::registry_invocation::InvocationMetadataSelection::Retained);

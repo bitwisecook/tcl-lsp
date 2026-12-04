@@ -419,8 +419,7 @@ fn declared_surface_loader(
         return None;
     }
     let policy = state.original_command_world.selected_policy()?;
-    let mut loader =
-        crate::lowering::declared_surface_package_loader(registry.facts(), package, policy)?;
+    let mut loader = declared_surface_package_loader(registry.facts(), package, policy)?;
     loader.required_core_family = Some(family);
     Some(loader)
 }
@@ -771,4 +770,74 @@ fn install_trusted_package_provider(
             })),
         }]),
     );
+}
+
+/// A loader for `package` when the registry declares its commands, through a
+/// loaded `SpecTcl` pack or a shipped package spec. The written package key
+/// selects matching registry descriptors and their declared aliases. The
+/// loader installs the declared surface under the exact written package key.
+#[must_use]
+pub fn declared_surface_package_loader(
+    registry: tcl_registry::facts::FactView<'_>,
+    package: &str,
+    policy: tcl_syntax::naming::NamePolicyProtocol,
+) -> Option<TrustedPackageLoader> {
+    use tcl_registry::native_package::{NativePackageNameKey, matches_package_descriptor};
+    let requested = NativePackageNameKey::from_native_units(package.as_bytes(), policy);
+    let mut command_surface = Vec::new();
+    // The export list a later `namespace import` filters by: the commands the
+    // registry marks exported, under the namespace each is published in.
+    let mut namespace_exports = std::collections::BTreeMap::<String, Vec<String>>::new();
+    for key in registry.command_descriptor_keys() {
+        let Some(spec) = registry.get(key.label()) else {
+            continue;
+        };
+        if spec
+            .required_package
+            .is_none_or(|required| !matches_package_descriptor(requested.bytes(), required))
+        {
+            continue;
+        }
+        let rooted = key.rooted_binding_label();
+        if spec.is_namespace_exported {
+            let (namespace, tail) = tcl_syntax::naming::key_holder_and_tail(&rooted);
+            namespace_exports
+                .entry(namespace.to_owned())
+                .or_default()
+                .push(tail.to_owned());
+        }
+        command_surface.push(rooted);
+    }
+    if command_surface.is_empty() {
+        return None;
+    }
+    command_surface.sort_unstable();
+    for exports in namespace_exports.values_mut() {
+        exports.sort_unstable();
+    }
+    Some(TrustedPackageLoader {
+        required_core_family: None,
+        package: package.to_owned(),
+        version: None,
+        accepts_any_requested_version: true,
+        implementation_id: format!("registry-declared:{package}"),
+        compiler_hooks: command_surface
+            .iter()
+            .map(|command| {
+                (
+                    command.clone(),
+                    tcl_runtime_api::native_compilation::NativeCompilerHookPresence::Absent,
+                )
+            })
+            .collect(),
+        command_surface,
+        definition_dispatchers: std::collections::BTreeSet::new(),
+        optional_command_surface: Vec::new(),
+        namespace_exports,
+        optional_namespace_exports: std::collections::BTreeMap::new(),
+        lookup_dependencies: Vec::new(),
+        installed_lookup_dependencies: Vec::new(),
+        state_dependency_namespaces: Vec::new(),
+        modelled_state_variables: Vec::new(),
+    })
 }

@@ -35,7 +35,7 @@ use crate::command_binding::ir::{
     ForeachIterator, HandlerMatch, IfClause, Script, Statement, SwitchArm, SwitchMode, TryHandler,
 };
 use crate::expr_parser::parse_expr_for_profile_with_lexer_config;
-use crate::lowering_hooks::word_content_base;
+use crate::word_subst::word_content_base;
 use tcl_source::segment::SegmentedCommand;
 use tcl_syntax::expr::ExprNode;
 

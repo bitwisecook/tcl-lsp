@@ -374,6 +374,25 @@ pub fn record_possible_write_name(
     }
 }
 
+/// Record `name` as an outer-scope name the procedure writes. A
+/// `::`-qualified name also records the spelling a caller at the global
+/// frame reads the same variable by — `::hits` is `hits` there — since a
+/// call site applies the summary's names as its own definitions, and a
+/// definition of `::hits` alone leaves the caller's `hits` forwarding a
+/// stale constant across the call.
+///
+/// A rooted spelling is first the naming owner's qualified name, so a colon
+/// run (`global ::::g`) records the same global as `global ::g`.
+pub(crate) fn insert_outer_name(names: &mut std::collections::BTreeSet<String>, name: &str) {
+    let qualified = tcl_syntax::naming::is_absolute_bytes(name.as_bytes())
+        .then(|| tcl_syntax::naming::normalise_qualified_name(name));
+    record_possible_write_name(
+        names,
+        qualified.as_deref().unwrap_or(name),
+        WriteNamePolicy::OuterScope,
+    );
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

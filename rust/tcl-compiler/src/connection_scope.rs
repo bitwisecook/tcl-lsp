@@ -204,32 +204,7 @@ impl ConnectionScope {
     }
 }
 
-/// Canonical entry frame for an iRules handler. Host namespaces provide
-/// namespace availability only; they do not imply values or prior writers.
-#[must_use]
-pub fn event_resolve_context(event: &str) -> crate::var_resolve::ResolveContext {
-    let mut entry = crate::var_resolve::ResolveContext::for_namespace("::");
-    entry.hosted_execution_context = Some(tcl_registry::f5::BigIpExecutionContext::TmmIRule);
-    let frame = EventRegistry::build().variable_frame(event);
-    entry.frame_kind = if frame == EventVariableFrame::InitialisationNamespace {
-        crate::var_resolve::VariableFrameKind::Global
-    } else {
-        crate::var_resolve::VariableFrameKind::Local
-    };
-    entry.dynamic_bindings = frame == EventVariableFrame::Unknown;
-    // A connection event can receive values from earlier handlers or the host.
-    // Their unknown contents do not make the local physical bindings dynamic.
-    // Explicit stores and unsets still publish precise presence afterwards.
-    if frame != EventVariableFrame::InitialisationNamespace {
-        entry.contents_world = crate::var_resolve::ContentsWorld::Unknown;
-    }
-    entry.known_namespaces.extend(
-        tcl_registry::f5::runtime_namespaces(tcl_registry::f5::BigIpExecutionContext::TmmIRule)
-            .iter()
-            .map(|namespace| (*namespace).to_owned()),
-    );
-    entry
-}
+pub use crate::var_resolve::event_resolve_context;
 
 /// Build cross-event facts through this actual compilation unit's retained bodies.
 #[must_use]
@@ -584,7 +559,7 @@ fn statement_clobbers(
             return true;
         }
     }
-    crate::memory_ssa::is_clobber_with_metadata_context(statement, commands, context.context())
+    crate::place_bridge::is_clobber_with_metadata_context(statement, commands, context.context())
 }
 
 pub(crate) fn cell_from_place(place: &tcl_names::place::Place) -> Option<EventCell> {

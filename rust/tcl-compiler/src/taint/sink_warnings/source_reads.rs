@@ -155,7 +155,7 @@ impl<'a> SourceWarningRead<'a> {
         let Some(operands) = self.metadata.original_reads() else {
             return OriginalReadTaintProjection::Unowned;
         };
-        if !operands.matches_source_point(self.point) {
+        if !operands.matches_source_point(self.point.source_tokens()) {
             return OriginalReadTaintProjection::Refused;
         }
         let reads = match operands.read_sites(original, name) {
@@ -186,7 +186,9 @@ impl<'a> SourceWarningRead<'a> {
 
     pub(super) fn script_arguments(self, call: &SinkCall<'_>) -> Option<&'a [usize]> {
         let operands = self.metadata.original_reads()?;
-        operands.matches_source_point(self.point).then_some(())?;
+        operands
+            .matches_source_point(self.point.source_tokens())
+            .then_some(())?;
         operands.script_arguments(call.command, call.effective?)
     }
 
@@ -197,7 +199,7 @@ impl<'a> SourceWarningRead<'a> {
         config: tcl_lexer::LexerConfig,
     ) -> bool {
         if let Some(operands) = self.metadata.original_reads() {
-            if !operands.matches_source_point(self.point) {
+            if !operands.matches_source_point(self.point.source_tokens()) {
                 return false;
             }
             match operands.read_sites(original, name) {
@@ -219,7 +221,9 @@ impl<'a> SourceWarningRead<'a> {
         let config = if let SourceWarningMetadata::Authored(selected) =
             self.metadata.invocation_metadata()
         {
-            if !selected.matches_point(self.point) || !selected.owns_operand(original) {
+            if !selected.matches_point(self.point.source_tokens())
+                || !selected.owns_operand(original)
+            {
                 return false;
             }
             selected.config()
@@ -250,7 +254,8 @@ impl<'a> SourceWarningRead<'a> {
         let (config, owns_word) = match self.metadata.invocation_metadata() {
             SourceWarningMetadata::Authored(selected) => (
                 selected.config(),
-                selected.matches_point(self.point) && selected.owns_operand(original),
+                selected.matches_point(self.point.source_tokens())
+                    && selected.owns_operand(original),
             ),
             SourceWarningMetadata::Hosted(metadata) => (
                 metadata.shape().original_words().first()?.config(),
@@ -285,7 +290,9 @@ impl<'a> SourceWarningRead<'a> {
                 .read_reference(site, reference)
                 .and_then(|read| read.version.map(|version| (read.symbol, version)));
             return selected
-                .literal_read_coverage(self.point, key)
+                .literal_read_coverage(self.point.source_tokens(), || {
+                    self.point.original_script_literal_read_coverage(key)
+                })
                 .map(|complete| {
                     if complete {
                         TaintLattice::clean()

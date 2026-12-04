@@ -345,7 +345,7 @@ fn emit_loop<E: Emit>(
 /// resolved those closers too — the two halves disagreed.
 ///
 /// `base` is the lowerer's [`tcl_compiler::command_binding::ir::IfClause::condition_base`], from
-/// [`tcl_compiler::lowering_hooks::word_content_base`]. It is consulted only for the
+/// [`tcl_compiler::word_subst::word_content_base`]. It is consulted only for the
 /// classes whose value *excludes* the opener (braced and bare), and only when
 /// it lands inside the word — for every other class it is `None` by
 /// construction anyway, since the segmenter reconstructs those words' text.
