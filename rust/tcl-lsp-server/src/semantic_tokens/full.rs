@@ -191,7 +191,7 @@ impl Backend {
             let data = tcl_ide_f5::config_tokens::apl_full(
                 &doc.text,
                 registry.facts(),
-                core_semantic_tokens::standalone_token_analysis,
+                tcl_lsp_db::standalone_token_analysis,
             )
             .data;
             log_full_convergence_settled(&self.client, uri, false, FullSettleOutcome::NoAnalysis)
@@ -205,7 +205,7 @@ impl Backend {
             let data = tcl_ide_f5::config_tokens::bigip_conf_full(
                 &doc.text,
                 registry.facts(),
-                core_semantic_tokens::standalone_token_analysis,
+                tcl_lsp_db::standalone_token_analysis,
             )
             .data;
             log_full_convergence_settled(&self.client, uri, false, FullSettleOutcome::NoAnalysis)

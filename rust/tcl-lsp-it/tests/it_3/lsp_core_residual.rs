@@ -49,6 +49,7 @@
 #[path = "../common/formatting.rs"]
 mod formatting_host;
 
+use crate::token_host::range;
 use formatting_host::analyse_for_formatting;
 use tcl_compiler::analyser::Analyser;
 use tcl_ide_format::formatting::{FormatterConfig, format_tcl};
@@ -56,7 +57,7 @@ use tcl_ide_model::positions::LspRange;
 use tcl_lexer::LineIndex;
 use tcl_lsp_core::minify::minify_tcl;
 use tcl_lsp_core::refactor::inline_variable;
-use tcl_lsp_core::semantic_tokens::{diff, full, legend_token_types, range};
+use tcl_lsp_core::semantic_tokens::{diff, full, legend_token_types};
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::ingress::static_context_for;
 

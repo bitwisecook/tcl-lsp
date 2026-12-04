@@ -25,9 +25,7 @@ use tcl_ide_model::positions::LspRange;
 use tcl_lexer::{LineIndex, Span};
 
 use super::emission::{Entry, encode_entries, push_object_token, push_span_entries};
-use super::{
-    SemanticTokens, TokenAnalysis, TokenHighlighter, WorkspaceTokenFacts, collect_entries,
-};
+use super::{SemanticTokens, TokenAnalysis, TokenHighlighter, collect_entries};
 
 pub use super::legend::TokenKind;
 
@@ -84,7 +82,6 @@ impl<'a> SemanticTokenProjection<'a> {
                 body,
                 None,
                 TokenAnalysis::Standalone(analysis),
-                WorkspaceTokenFacts::default(),
                 self.highlighter,
             )
             .into_iter()
