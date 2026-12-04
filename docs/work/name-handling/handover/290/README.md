@@ -372,7 +372,9 @@ At `99d5c1c0`, workspace Clippy passed with `--all-targets -- -D warnings`.
 48 exceptions and left `deny.toml` byte-identical. All 50 `make xtask-gates`
 checks passed with zero added failures against `2e1941cd` and `1a63110b`.
 The workspace handler's normal dependency count is now 117. The other
-counts in the table are unchanged.
+counts in the table are unchanged. The hosted gate job at the same revision
+also passed workspace Clippy and all 50 gates and produced the same
+`deny.toml`. [Hosted gate job](https://github.com/bitwisecook/tcl-lsp/actions/runs/47318278767/job/144990842410)
 
 The focused protocol run at `3a6a9811a` passed 29 handler cases and failed
 the workspace-symbol case in item 597. The repeated selection at
@@ -412,7 +414,9 @@ The native database integration targets at `99d5c1c0` completed with 164
 passes and 47 failing names. The failing set matches `2e1941cd`, `1a63110b`
 and `ebb828fc8` exactly. The three inherited corpus opt-ins are tracked in
 items 585, 590 and 596. Core and server comparisons are still running at
-that revision with the same pinned interpreters and Tcllib corpus.
+that revision with the same pinned interpreters and Tcllib corpus. The
+hosted database run produced the same counts and exact failing names.
+[Hosted database job](https://github.com/bitwisecook/tcl-lsp/actions/runs/47318278767/job/144990842495)
 
 Server handlers call the original registry lookups directly. The only
 remaining catalogue call in the server source is the native executable's
