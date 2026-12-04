@@ -190,8 +190,8 @@ use commands::{
 #[cfg(test)]
 use configuration::resolve_ilx_specs;
 use configuration::{
-    FeatureToggles, FolderConfig, ResourceAnalyserInputs, apply_formatting_object,
-    formatter_config_from, longest_folder_match,
+    FolderConfig, ResourceAnalyserInputs, apply_formatting_object, formatter_config_from,
+    longest_folder_match,
 };
 #[cfg(test)]
 use configuration::{FolderGenericPatterns, IlxPluginSpec, parse_folder_config};
@@ -453,11 +453,6 @@ pub struct BackendState {
     /// to build the formatter `FormatterConfig` for the document-formatting
     /// handlers. `Null`/absent keys keep the formatter defaults.
     formatting_settings: Mutex<serde_json::Value>,
-    /// Per-feature provider toggles (`tclLsp.features.*`).  Absent
-    /// keys default to enabled, so a config that names only some
-    /// features leaves the rest on.  Consulted by each provider
-    /// entry point and surfaced by `getEffectiveConfig`.
-    feature_toggles: Mutex<FeatureToggles>,
     /// Optimiser master switch (`tclLsp.optimiser.enabled`).  When
     /// `false`, the `tcl-lsp.optimiseDocument` command yields no
     /// rewrites.  Default on.
@@ -665,7 +660,6 @@ impl Backend {
             declared_targets: Mutex::new(Vec::new()),
             generic_variable_patterns: Mutex::new(None),
             formatting_settings: Mutex::new(serde_json::Value::Null),
-            feature_toggles: Mutex::new(FeatureToggles::default()),
             optimiser_enabled: Mutex::new(true),
             diag_inputs_epoch: Arc::new(std::sync::atomic::AtomicU64::new(0)),
             edit_barrier_stall_reported: std::sync::atomic::AtomicU64::new(u64::MAX),

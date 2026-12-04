@@ -279,10 +279,10 @@ impl Backend {
         // Workspace-wide query (no document URI): gate on the process-global
         // `workspaceSymbols` toggle.
         if !self
+            .session
             .feature_toggles
-            .lock()
-            .await
             .is_enabled("workspaceSymbols")
+            .await
         {
             diagnostic.record("endpoint.disabled", &[]);
             diagnostic.emit(self.session.client.as_ref(), "none").await;
@@ -359,10 +359,10 @@ impl Backend {
         // Workspace-wide file operation: gate on the process-global
         // `workspaceFileOps` toggle.
         if !self
+            .session
             .feature_toggles
-            .lock()
-            .await
             .is_enabled("workspaceFileOps")
+            .await
         {
             return Ok(None);
         }
@@ -457,10 +457,10 @@ impl Backend {
     pub(crate) async fn serve_did_rename_files(&self, params: RenameFilesParams) {
         // Same workspace-file-ops gate as `will_rename_files`.
         if !self
+            .session
             .feature_toggles
-            .lock()
-            .await
             .is_enabled("workspaceFileOps")
+            .await
         {
             return;
         }

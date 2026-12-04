@@ -73,7 +73,7 @@ impl Backend {
         }
         let analyser_inputs_guard = self.session.database.analyser_inputs_gate.write().await;
         if let Some(features) = cfg.get("features").and_then(serde_json::Value::as_object) {
-            self.feature_toggles.lock().await.apply(features);
+            self.session.feature_toggles.apply(features).await;
         }
         let mut rescan_workspace = self.apply_global_library_paths(cfg).await;
         rescan_workspace |= self.apply_workspace_scan_budget(cfg).await;
@@ -246,10 +246,10 @@ impl Backend {
             .and_then(|x| x.get("enabled"))
             .and_then(serde_json::Value::as_bool)
         {
-            self.feature_toggles
-                .lock()
-                .await
-                .set_flag("xcDiagnostics", flag);
+            self.session
+                .feature_toggles
+                .set_flag("xcDiagnostics", flag)
+                .await;
         }
         if let Some(flag) = cfg
             .get("optimiser")

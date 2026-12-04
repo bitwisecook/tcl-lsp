@@ -16,78 +16,52 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Folder feature-toggle invariants.
+//! Folder feature-toggle resolution.
 
 use super::*;
 
-/// The folder-over-global overlay `getEffectiveConfig` and
-/// every provider gate share.  A folder that mentions one feature must
-/// override exactly that one and leave the rest of the global set alone —
-/// the mistake in the other direction (a folder resetting unmentioned keys
-/// to their defaults) would silently re-enable a globally-disabled feature
-/// for every document under that folder.
-#[test]
-fn folder_toggles_overlay_only_the_keys_the_folder_sets() {
-    let mut global = FeatureToggles::default();
-    global.apply(
-        serde_json::json!({ "hover": false, "completion": false })
-            .as_object()
-            .unwrap(),
-    );
-    let mut folder = FeatureToggles::default();
-    folder.apply(
-        serde_json::json!({ "hover": true, "selectionRange": false })
-            .as_object()
-            .unwrap(),
-    );
+/// The dedicated `tclLsp.xcDiagnostics.enabled` setting controls XC diagnostics
+/// for the folder. Omitting it inherits the global setting.
+#[tokio::test]
+async fn folder_config_maps_xc_diagnostics_section_to_toggle() {
+    let backend = test_backend();
+    let folder = Uri::from_str("file:///project").unwrap();
+    let uri = Uri::from_str("file:///project/app.tcl").unwrap();
 
-    let merged = global.overlaid_with(&folder);
-    assert!(merged.is_enabled("hover"), "folder must win over global");
+    let enabled = parse_folder_config(&serde_json::json!({
+        "xcDiagnostics": { "enabled": true },
+    }))
+    .expect("folder config");
+    backend
+        .apply_folder_configs(vec![(folder.clone(), enabled)])
+        .await;
     assert!(
-        !merged.is_enabled("completion"),
-        "a key the folder does not mention keeps the global value"
-    );
-    assert!(
-        !merged.is_enabled("selectionRange"),
-        "a key only the folder sets must take effect"
-    );
-    assert!(
-        merged.is_enabled("definition"),
-        "a key neither sets keeps its default"
-    );
-    // Default-off keys stay off through the overlay unless something sets
-    // them, so an opt-in feature cannot be switched on by mere merging.
-    assert!(!merged.is_enabled("inlayTypeHints"));
-    assert!(!merged.is_enabled_default_off("willSaveWaitUntil"));
-
-    // An empty folder override is the identity, which is what makes the
-    // no-folder-config case indistinguishable from the pre-overlay
-    // behaviour.
-    let unchanged = global.overlaid_with(&FeatureToggles::default());
-    assert_eq!(unchanged.resolved_map(), global.resolved_map());
-}
-
-/// The shipped `tclLsp.xcDiagnostics.enabled` setting is a dedicated
-/// config *section*, not a `features.*` key — `parse_folder_config` must
-/// still map it onto the `xcDiagnostics` feature toggle so the advertised
-/// `VS Code` opt-in actually reaches `xc_diagnostics_enabled`.
-#[test]
-fn folder_config_maps_xc_diagnostics_section_to_toggle() {
-    let cfg = serde_json::json!({ "xcDiagnostics": { "enabled": true } });
-    let fc = parse_folder_config(&cfg).expect("folder config");
-    assert_eq!(
-        fc.feature_toggles.set.get("xcDiagnostics").copied(),
-        Some(true),
+        backend.xc_diagnostics_enabled(&uri).await,
         "tclLsp.xcDiagnostics.enabled must set the xcDiagnostics toggle",
     );
-    assert!(fc.feature_toggles.is_enabled_default_off("xcDiagnostics"));
 
-    // Absent section leaves the (default-off) toggle unset.
     let empty = parse_folder_config(&serde_json::json!({})).expect("folder config");
-    assert_eq!(empty.feature_toggles.set.get("xcDiagnostics"), None);
+    backend
+        .apply_folder_configs(vec![(folder.clone(), empty)])
+        .await;
+    assert!(!backend.xc_diagnostics_enabled(&uri).await);
+
+    backend
+        .apply_global_config(&serde_json::json!({ "xcDiagnostics": { "enabled": true } }))
+        .await
+        .unwrap();
     assert!(
-        !empty
-            .feature_toggles
-            .is_enabled_default_off("xcDiagnostics")
+        backend.xc_diagnostics_enabled(&uri).await,
+        "the absent folder setting must inherit a global opt-in",
+    );
+
+    let disabled = parse_folder_config(&serde_json::json!({
+        "xcDiagnostics": { "enabled": false },
+    }))
+    .expect("folder config");
+    backend.apply_folder_configs(vec![(folder, disabled)]).await;
+    assert!(
+        !backend.xc_diagnostics_enabled(&uri).await,
+        "an explicit folder opt-out must override a global opt-in",
     );
 }

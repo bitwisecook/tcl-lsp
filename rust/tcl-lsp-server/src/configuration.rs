@@ -23,6 +23,7 @@ use std::collections::HashSet;
 use tcl_compiler::analyser::NonAsciiMode;
 use tcl_lsp_diagnostics::policy_layers::PolicyLayers;
 use tcl_lsp_session::setting_parsers::BigipVersionSetting;
+use tcl_session::feature_toggles::FeatureToggles;
 use tower_lsp_server::ls_types::Uri;
 
 use crate::workspace::uri_under_folder;
@@ -37,7 +38,6 @@ mod resolved_settings;
 
 pub(super) use tcl_lsp_session::analyser_inputs::ResourceAnalyserInputs;
 
-pub(super) use feature_toggles::FeatureToggles;
 #[cfg(test)]
 pub(super) use folder_settings::parse_folder_config;
 pub(super) use folder_settings::resolve_ilx_specs;
