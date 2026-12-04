@@ -31,12 +31,12 @@ use tower_lsp_server::jsonrpc;
 use tower_lsp_server::ls_types::{Location, Position, Uri};
 
 use crate::documents::{DocumentSourceResult, canonical_file_uri};
-use crate::protocol::{lift_lsp_range, line_col_to_byte_offset_indexed};
+use crate::protocol::lift_lsp_range;
 use crate::{Backend, DocumentState, fresh_analysis_cache};
 
 use super::{
     LogicalNamespaceLocationsPurpose, LogicalVariableLocationsPurpose, ReadonlyDeclarationLocation,
-    ReadonlyDeclarationTarget,
+    ReadonlyDeclarationTarget, position_is_command_head,
 };
 
 /// Observations that can require reissuing a failed readonly autoload query.
@@ -896,79 +896,4 @@ fn package_declaration_site<'a>(
         return None;
     };
     Some(*one)
-}
-
-/// Gate legacy navigation fallback on a current, complete original command
-/// head and an exact LSP cursor. Source geometry grants no binding or dispatch.
-pub(in super::super) fn position_is_command_head(
-    source: &str,
-    pos: Position,
-    analysis: &AnalysisResult,
-    index: &tcl_lexer::LineIndex,
-) -> bool {
-    let Some((image, config)) =
-        tcl_compiler::command_binding::body_report::current_analysis(source, analysis)
-    else {
-        return false;
-    };
-    let current_index = tcl_lexer::LineIndex::new_lsp(source);
-    if index.line_count() != current_index.line_count()
-        || (0..current_index.line_count()).any(|line| {
-            let line = u32::try_from(line).expect("source line count fits u32");
-            index.line_start(line) != current_index.line_start(line)
-        })
-    {
-        return false;
-    }
-    let Some(offset) = line_col_to_byte_offset_indexed(index, source, pos.line, pos.character)
-    else {
-        return false;
-    };
-    let offset = u32::try_from(offset).expect("source offset fits u32");
-    let actual_position = index.position_at_utf16(offset, source);
-    if actual_position.line != pos.line || actual_position.character.get() != pos.character {
-        return false;
-    }
-    let Some(commands) =
-        tcl_ide_model::source_structure::SourceSyntaxStructure::capture_commands(source, analysis)
-    else {
-        return false;
-    };
-    let map = tcl_lexer::SourceMap::from_image(&image);
-    commands.iter().any(|command| {
-        let extent = command.execution_span(source);
-        if command.is_partial
-            || !command.word_views_aligned()
-            || offset < extent.start()
-            || extent.end() <= offset
-        {
-            return false;
-        }
-        let Some(first) = command.argv.first() else {
-            return false;
-        };
-        let tokens =
-            tcl_compiler::command_binding::ir::CommandTokens::from_segmented(&map, config, command);
-        let Some(words) = tcl_compiler::registry_invocation::original_native_compiler_words(
-            &image,
-            tokens.words(),
-            first.span.start(),
-            tokens.native_lexer_config(config),
-        ) else {
-            return false;
-        };
-        let Some(head) = words.first() else {
-            return false;
-        };
-        let span = head.span();
-        !head.group().expand
-            && span.start() <= offset
-            && offset < span.end()
-            && analysis.command_invocations.iter().any(|invocation| {
-                invocation.lookup.is_execution_site()
-                    && span.start() <= invocation.range.start()
-                    && invocation.range.start() < invocation.range.end()
-                    && invocation.range.end() <= span.end()
-            })
-    })
 }

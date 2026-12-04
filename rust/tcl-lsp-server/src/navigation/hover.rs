@@ -24,7 +24,6 @@ use std::str::FromStr;
 use std::sync::Arc;
 
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_ide_assist::hover as core_hover;
 use tcl_ide_assist::hover::{Hover as CoreHover, HoverKind as CoreHoverKind};
 use tcl_ide_f5::ilx_navigation as core_ilx;
 use tcl_ide_names::original_indexed_location::OriginalIndexedSourceLocation;
@@ -33,6 +32,7 @@ use tower_lsp_server::ls_types::{Hover, Position, Uri};
 
 use super::LogicalIndexedDefinitionTargets;
 use super::symbol_resolution::{WorkspaceSymbolPurpose, WorkspaceSymbolSelection};
+use crate::core_hover;
 use crate::documents::DocumentSourceResult;
 use crate::protocol::{lift_hover, line_col_to_byte_offset_indexed};
 use crate::uri_norm::DocumentPath as _;
