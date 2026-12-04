@@ -1491,21 +1491,14 @@ fn process_scope(ctx: ScopeCtx<'_>, scope: &Scope, scope_label: &str, out: &mut 
             // `$` reads while leaving `set x 2` / `unset x` spelled with
             // the old name silently splits one variable into two:
             // `set v 1;set v 2;return $v` then returns 1.
-            for &reference in &var_def.references {
-                let ref_text = slice(source, reference);
-                if let Some(rest) = ref_text.strip_prefix('$') {
-                    if rest == var_name {
-                        out.edits.push((
-                            reference.start() as usize + 1,
-                            var_name.len(),
-                            short.clone(),
-                        ));
-                    }
-                } else if ref_text == var_name {
-                    out.edits
-                        .push((reference.start() as usize, var_name.len(), short.clone()));
-                }
-            }
+            rename_compacted_references(
+                source,
+                &var_def.references,
+                var_name,
+                &short,
+                is_param,
+                out.edits,
+            );
             var_map.insert(var_name.clone(), short);
         }
 
@@ -1525,6 +1518,40 @@ fn process_scope(ctx: ScopeCtx<'_>, scope: &Scope, scope_label: &str, out: &mut 
         let label = child_scope_label(scope_label, &child.name);
         process_scope(ctx, child, &label, out);
     }
+}
+
+fn rename_compacted_references(
+    source: &str,
+    references: &[Span],
+    name: &str,
+    short: &str,
+    is_param: bool,
+    edits: &mut Vec<Edit>,
+) {
+    for &reference in references {
+        let text = slice(source, reference);
+        let start = reference.start() as usize;
+        let offset = match text.strip_prefix('$') {
+            Some(rest) if rest == name => Some(start + 1),
+            Some(_) if is_param => braced_reference_name_offset(source, reference, name),
+            None if text == name => Some(start),
+            _ => None,
+        };
+        if let Some(offset) = offset {
+            edits.push((offset, name.len(), short.to_owned()));
+        }
+    }
+}
+
+/// A braced substitution contains the name verbatim. Edit its interior so
+/// any literal text adjacent to the reference still starts after the brace.
+fn braced_reference_name_offset(source: &str, span: Span, name: &str) -> Option<usize> {
+    let written = slice(source, tcl_lexer::word_span_at(source, span));
+    (written
+        .strip_prefix("${")
+        .and_then(|inner| inner.strip_suffix('}'))
+        == Some(name))
+    .then_some(span.start() as usize + 2)
 }
 
 /// Variable names that are the bare target of a read-modify-write

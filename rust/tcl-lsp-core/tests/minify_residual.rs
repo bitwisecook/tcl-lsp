@@ -364,6 +364,19 @@ fn aggressive_constant_interpolation_in_bare_arg_folds_to_literal() {
 }
 
 #[test]
+fn aggressive_folds_braced_return_reference_without_leaving_its_closer() {
+    let output = agg(
+        "proc p {longname} {return ${longname}}\nputs [p value]",
+        false,
+    );
+    assert!(
+        output.source.contains("return value};puts value"),
+        "{}",
+        output.source
+    );
+}
+
+#[test]
 fn aggressive_does_not_fold_command_substitution() {
     // `"[clock seconds]"` is a `[…]` command substitution — `fold_string_via_sccp`
     // bails (`b'[' => return None`), so nothing folds and the source keeps the
@@ -453,6 +466,35 @@ fn compact_still_renames_non_variadic_formals() {
     assert_eq!(
         compact(source, false).0,
         "proc ordinary {a b} {list $a $b};puts [ordinary x y]",
+    );
+}
+
+#[test]
+fn compaction_rewrites_braced_formal_references() {
+    for name in [
+        "変数名",
+        "へんすう",
+        "משתנה",
+        "متغير",
+        "😀",
+        "🇯🇵",
+        "e\u{301}",
+        "longname",
+    ] {
+        let source = format!("proc p {{{{{name}}}}} {{\n return ${{{name}}}\n}}\nputs [p value]");
+        for isolated in [false, true] {
+            let (output, _) = compact(&source, isolated);
+            assert_eq!(output, "proc p {{a}} {return $a};puts [p value]", "{name}");
+        }
+    }
+}
+
+#[test]
+fn compaction_still_rewrites_unbraced_formal_references() {
+    let source = "proc p {longname} {return $longname}\nputs [p value]";
+    assert_eq!(
+        compact(source, false).0,
+        "proc p {a} {return $a};puts [p value]"
     );
 }
 
