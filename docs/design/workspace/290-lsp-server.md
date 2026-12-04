@@ -596,9 +596,10 @@ host results are recorded in the handover. Item 644 continues the
 remaining handler extraction and the release corpus measurement.
 [Close-out evidence](../../work/name-handling/handover/290/README.md#close-out-local-verification-on-4-december-2026)
 
-The later compiler merge `a5aa58066` brings the native count to 466
-and leaves both standalone host lockfiles stale. Item 647 records the
-compiler graph and locked host follow-up.
+The later compiler merge `a5aa58066` brings the native count to 466.
+The close-out regenerated both standalone host lockfiles and measured
+241 browser and 234 WASI dependencies. Item 647 records the native
+limit follow-up for the compiler graph.
 
 ## Remaining transport extraction (item 644)
 

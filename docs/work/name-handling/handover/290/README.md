@@ -1375,7 +1375,9 @@ observed navigation and range semantic-token failures.
 The close-out pull incorporated the concurrent compiler revision
 `a5aa58066`. Compared with the verified LSP checkpoint, the locked
 native tree adds exactly `tcl-native-plan` and `tcl-compile` and now
-has 466 dependencies. Both standalone host manifests request a lock
-update under `cargo tree --locked`. Item 647 tracks those differences
-from the concurrent compiler work. The item 290 close-out itself
-changes the plan, design, handover and temporary workflows.
+has 466 dependencies. Both standalone host manifests requested a
+lock update under `cargo tree --locked`. The close-out regenerated
+those lockfiles with Cargo and measured 241 browser and 234 WASI
+dependencies. During close-out, item 292 synchronised the Pages
+workflow's canonical source with the installed workflow for its
+new crate trigger. Item 647 tracks the native limit.
