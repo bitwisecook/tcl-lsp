@@ -191,3 +191,9 @@ that browser release. Its definition and references requests for an
 unopened sibling on `vscode-test-web:` timed out. Item 588 tracks both
 public editor assertions. The Tcl and Jim autoload probe for item 586
 is recorded in the plan.
+
+Workspace Clippy with `--all-targets -- -D warnings` passed at
+`ebb828fc8` after removing the session's direct loader edge. All 50
+`make xtask-gates` checks passed. The comparison against `1a63110b`
+reports zero new gate failures. The latest native integration comparison
+and the WASI host check remain open.
