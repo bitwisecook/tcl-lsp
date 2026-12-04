@@ -22,6 +22,7 @@
 
 pub mod code_actions;
 pub mod document_features;
+pub mod document_ranges;
 pub mod logical_calls;
 pub mod responses;
 pub mod semantic_tokens;
