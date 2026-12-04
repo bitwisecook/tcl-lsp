@@ -232,6 +232,56 @@ fn foreach_lmap_runtime_empty_varlist() {
     );
 }
 
+/// A literal empty var-list raises before the body runs, at top level, in a
+/// procedure and in a later group. tclsh 8.6–9.1 give each row (#2614).
+#[test]
+fn literal_empty_varlist_raises_before_the_body_2614() {
+    crate::install_surfaces();
+    for (src, want) in [
+        (
+            "list [catch {foreach {} {x} {set hit 1}} m] [info exists hit] $m",
+            "1 0 {foreach varlist is empty}",
+        ),
+        (
+            "list [catch {lmap {} {x} {set hit 1}} m] [info exists hit] $m",
+            "1 0 {lmap varlist is empty}",
+        ),
+        (
+            "proc p {} {list [catch {foreach {} {x} {set hit 1}} m] [info exists hit] $m}; p",
+            "1 0 {foreach varlist is empty}",
+        ),
+        (
+            "proc q {} {list [catch {foreach a {x} {} {y} {set hit 1}} m] [info exists hit] $m}; q",
+            "1 0 {foreach varlist is empty}",
+        ),
+    ] {
+        assert_eq!(run(src).1, want, "{src}");
+    }
+    // tclsh: `x`
+    assert_eq!(run("foreach {a} {x} {set r $a}; set r").1, "x");
+}
+
+/// A substituted var-list names the loop variables by its value. tclsh
+/// 8.6–9.1 give each row (#2615).
+#[test]
+fn computed_varlist_binds_the_named_variables_2615() {
+    crate::install_surfaces();
+    for (src, want) in [
+        (
+            "set vars {x y}; foreach $vars {1 2} {set r [list $x $y]}; set r",
+            "1 2",
+        ),
+        (
+            "proc r {} {set vars {x y}; foreach $vars {1 2} {set r [list $x $y]}; return $r}; r",
+            "1 2",
+        ),
+        ("set v x; foreach \"$v\" {7} {set s $x}; set s", "7"),
+        ("lmap [list x y] {1 2 3 4} {list $y $x}", "{2 1} {4 3}"),
+    ] {
+        assert_eq!(run(src).1, want, "{src}");
+    }
+}
+
 /// `lmap` collects each non-`continue` body result; `continue` skips collection;
 /// `break` ends the loop.
 #[test]

@@ -1462,3 +1462,85 @@ fn w231_follows_the_command_the_call_resolves_to() {
         );
     }
 }
+
+/// Each `lindex` path index reads the list the previous index selected.
+/// tclsh 8.4–9.1 print `c`, `{}` and `a` for the three literal paths and
+/// `c` for the procedure (#2648).
+#[test]
+fn w230_checks_each_nested_lindex_index_against_its_own_list_2648() {
+    crate::install_surfaces();
+    for dialect in ["tcl8.4", "tcl8.6", "tcl9.0"] {
+        for src in [
+            "puts [lindex {{a b c}} 0 2]\n",
+            "puts [lindex {{a b c} z} 0 end-2]\n",
+            "proc p {} {\n set xs {{a b c}}\n set idx 2\n puts [lindex $xs 0 $idx]\n}\np\n",
+        ] {
+            assert!(
+                code_msgs_for(src, dialect, "W230").is_empty(),
+                "{dialect}: {src}"
+            );
+        }
+        let m = code_msgs_for("puts [list [lindex {{a} b c} 0 2]]\n", dialect, "W230");
+        assert_eq!(m.len(), 1, "{dialect}: {m:?}");
+        assert!(m[0].contains("list has 1 element"), "{m:?}");
+    }
+}
+
+/// W230 counts the list value, not its source spelling: tclsh 8.4–9.1 print
+/// `c` for both escaped forms and an empty line for index 3 (#2650).
+#[test]
+fn w230_counts_the_elements_of_an_escaped_list_word_2650() {
+    crate::install_surfaces();
+    for dialect in ["tcl8.4", "tcl8.6", "tcl9.0"] {
+        for src in ["puts [lindex a\\ b\\ c 2]\n", "puts [lindex a\\tb\\nc 2]\n"] {
+            assert!(
+                code_msgs_for(src, dialect, "W230").is_empty(),
+                "{dialect}: {src}"
+            );
+        }
+        let m = code_msgs_for("puts [lindex a\\ b\\ c 3]\n", dialect, "W230");
+        assert_eq!(m.len(), 1, "{dialect}: {m:?}");
+        assert!(m[0].contains("list has 3 elements"), "{m:?}");
+    }
+}
+
+/// Tcl 8.4 compiles the namespace body's `lindex` as the builtin before the
+/// procedure exists and prints an empty line; 8.5–9.1 run the procedure and
+/// print `CUSTOM` (#2651).
+#[test]
+fn w230_follows_a_namespace_procedure_that_shadows_lindex_2651() {
+    crate::install_surfaces();
+    let src =
+        "namespace eval N {\n proc lindex {args} {return CUSTOM}\n puts [lindex {a b} 100]\n}\n";
+    assert_eq!(code_msgs_for(src, "tcl8.4", "W230").len(), 1);
+    for dialect in ["tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+        assert!(code_msgs_for(src, dialect, "W230").is_empty(), "{dialect}");
+        assert_eq!(
+            code_msgs_for(
+                "namespace eval N {\n puts [lindex {a b} 100]\n}\n",
+                dialect,
+                "W230"
+            )
+            .len(),
+            1,
+            "{dialect}"
+        );
+    }
+}
+
+/// tclsh 9.0 and 9.1 give `xabc` for a negative `string insert` position and
+/// `abcx` past the end; 8.x has no `string insert` (#2652).
+#[test]
+fn w232_says_a_negative_string_insert_clamps_to_the_beginning_2652() {
+    crate::install_surfaces();
+    for dialect in ["tcl9.0", "tcl9.1"] {
+        let m = code_msgs_for("puts [string insert abc -1 x]\n", dialect, "W232");
+        assert_eq!(m.len(), 1, "{dialect}: {m:?}");
+        assert!(m[0].contains("clamped to the beginning"), "{m:?}");
+        assert!(!m[0].contains("empty"), "{m:?}");
+        assert!(
+            code_msgs_for("puts [string insert abc 10 x]\n", dialect, "W232").is_empty(),
+            "{dialect}"
+        );
+    }
+}
