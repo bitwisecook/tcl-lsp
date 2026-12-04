@@ -28,8 +28,8 @@ This is a current Rust implementation contract. No native provider observation o
 
 ## Consumer bindings
 
-- [rust/tcl-lsp-core/src/original_declaration.rs](../../../../rust/tcl-lsp-core/src/original_declaration.rs), `OriginalDeclarationIdentity`: Current readonly original inventory membership and full source/configuration currency.
-- [rust/tcl-lsp-core/src/original_declaration.rs](../../../../rust/tcl-lsp-core/src/original_declaration.rs), `invocation_targets_declaration`: Canonical retained Input/lookup/reference/allocation matching.
+- [rust/tcl-ide-model/src/source_declaration.rs](../../../../rust/tcl-ide-model/src/source_declaration.rs), `OriginalDeclarationIdentity`: Current readonly original inventory membership and full source/configuration currency.
+- [rust/tcl-ide-names/src/declarations.rs](../../../../rust/tcl-ide-names/src/declarations.rs#L35), `invocation_targets_declaration`: Canonical retained Input/lookup/reference/allocation matching.
 - [rust/tcl-ide-views/src/graphs/original.rs](../../../../rust/tcl-ide-views/src/graphs/original.rs), `compiled_label`: Independent original implementation body and namespace mapping, with no QName identity reconstruction.
 - [rust/tcl-ide-views/src/graphs/original.rs](../../../../rust/tcl-ide-views/src/graphs/original.rs), `append_hosted_procedures`: Retain hosted original source name/span/parameter cards under their own exact input/config policy, without C/Jim publication or compiled body identity.
 - [rust/tcl-ide-views/src/graphs/original.rs](../../../../rust/tcl-ide-views/src/graphs/original.rs), `uncompiled_procedure_nodes`: Preserve original declaration cards lacking independent compiled body allocation, keeping all execution summaries unavailable.

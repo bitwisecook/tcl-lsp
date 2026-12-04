@@ -112,7 +112,7 @@ symmetric:
   `package require Tk`, contributes positioned `Tk` requirement advice in the sourcing file.
   Actual provision and loader completion remain separate. This one **is** positioned.
 
-Both live in [`tcl_lsp_core::source_graph`](../../../rust/tcl-lsp-core/src/source_graph.rs).
+Both live in [`tcl_ide_workspace::source_graph`](../../../rust/tcl-ide-workspace/src/source_graph.rs).
 `OriginalSourceInheritance` retains `PackageRequirementAdvice`, including the
 original package key, requirements and package preference. W120 refinement
 uses those keys; Original W123 refinement consumes the structured unresolved
