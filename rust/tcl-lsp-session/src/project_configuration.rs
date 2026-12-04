@@ -120,10 +120,13 @@ fn publish_folder_configuration(
     pack_key: u64,
 ) -> AnalyserConfig {
     let AnalyserConfigValues {
-        disabled_diagnostics,
-        non_ascii_mode,
-        extra_commands,
-        generic_variable_patterns,
+        policy:
+            AnalyserPolicyValues {
+                disabled_diagnostics,
+                non_ascii_mode,
+                extra_commands,
+                generic_variable_patterns,
+            },
         resource:
             ResourceAnalyserInputs {
                 package_provides,

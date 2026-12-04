@@ -32,6 +32,7 @@ pub mod document_path;
 pub mod document_store;
 pub mod edit_order;
 pub mod environment_notice;
+pub mod factory_sources;
 pub mod pack_state;
 pub mod path_glob;
 pub mod positions;

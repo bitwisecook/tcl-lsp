@@ -28,6 +28,7 @@ use tcl_dialect::DialectProfile;
 use tcl_ide_assist::hover::{self as core_hover, Hover};
 use tcl_ide_names::call_resolution::CallResolution;
 use tcl_lexer::LineIndex;
+use tcl_lsp_session::factory_sources::FactoryHoverAnalysis;
 use tcl_lsp_session::positions::line_col_to_byte_offset_indexed;
 
 /// Compute the local hover and decide whether a miss can continue to workspace lookup.
@@ -54,6 +55,19 @@ pub fn hover_in_document(
         None if member_route_declined => ControlFlow::Break(None),
         None => ControlFlow::Continue(()),
     }
+}
+
+/// Render conditional hover from the admitted caller and its project headers.
+#[must_use]
+pub fn conditional_factory_hover(analysis: &FactoryHoverAnalysis, pos: Position) -> Option<Hover> {
+    core_hover::conditional_foreign_factory_hover(
+        &analysis.source,
+        pos.line,
+        pos.character,
+        &analysis.analysis,
+        analysis.caller_document,
+        &analysis.headers,
+    )
 }
 
 /// Gate workspace command lookup on a current, complete original command
