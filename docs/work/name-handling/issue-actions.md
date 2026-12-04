@@ -39,6 +39,8 @@ and #2577. #2574 and #2575 need backporting to `rust`.
 Reports #2579–#2590 (4 December 2026) were checked against the v2.2.6
 release binaries and `work`. #2579–#2584 reproduce on v2.2.6 and need
 backporting to `rust`. The method-reference reports are plan item 599.
+[PR #2591](https://github.com/bitwisecook/tcl-lsp/pull/2591) (open, onto
+`rust`) closes #2573–#2575, #2579–#2585 and #2588–#2590.
 
 - **#2579** v2.2.6 anchors W214 at 1:1 for an unterminated procedure body. On
   `work`, only E203 is reported.
@@ -48,7 +50,9 @@ backporting to `rust`. The method-reference reports are plan item 599.
 - **#2583** The `lseq` form is silent on `work`. The `lsearch -all` index list
   held in a variable still draws S101 on `run_all_checks`, because a no-match
   result is the pure empty string, not a list. Plan item 600 adds an element
-  type that holds without a list intrep.
+  type that holds without a list intrep. The reporter found that #2591 fixes the
+  reported forms but not procedure returns, `lrange`/`lreverse`/`lsort`,
+  `lmap` bodies or a branch join; item 600 now covers them.
 - **#2584** On `work`, `oo::class create $n` registers no class and draws no
   lens. `a_substituted_class_name_has_no_class_lens_2584`
 - **#2585, #2588–#2590** On `work`, `readonly_reference_report` counts only
