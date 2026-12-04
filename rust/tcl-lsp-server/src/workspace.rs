@@ -21,7 +21,6 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-use tcl_compiler::analyser::AnalysisResult;
 use tcl_ide_workspace::workspace_index as core_workspace_index;
 use tokio::sync::Mutex;
 use tower_lsp_server::ls_types::Uri;
@@ -29,7 +28,6 @@ use tower_lsp_server::ls_types::Uri;
 use super::diagnostics::DiagSlot;
 use super::tracked_locks::{TrackedMutex, TrackedRwLock};
 use crate::documents::DocumentStore;
-use crate::source_publication::AdmittedDiskBatch;
 
 mod class_factories;
 mod disk_reindex;
@@ -107,10 +105,4 @@ pub(super) struct RoundReschedule<'a> {
     /// The document driving this pass; [`reschedule_peers`] skips it, because
     /// its own worker decides separately whether to re-run it.
     self_uri: &'a Uri,
-}
-
-struct PublishedWorkspaceScanBatch {
-    batch: AdmittedDiskBatch,
-    published: HashSet<Uri>,
-    pub(super) rows: Vec<(Uri, String, String, AnalysisResult)>,
 }

@@ -25,9 +25,7 @@ use std::str::FromStr;
 use std::sync::Arc;
 
 use tcl_lsp_session::workspace_state::{PackageResolver, discover_tcl_installations};
-use tcl_lsp_workspace::package_database::{
-    build_package_resolver, extend_resolver_with_document_auto_paths,
-};
+use tcl_lsp_workspace::package_database::build_package_resolver;
 use tcl_lsp_workspace::workspace_scan_trace;
 use tcl_lsp_workspace::{
     WorkspaceScanCandidate, WorkspaceScanTaskWindow, WorkspaceScanWorker, collect_tcl_files,
@@ -42,7 +40,7 @@ use super::project_inputs::{
     sync_workspace_subclass_methods,
 };
 use super::source_files::WORKSPACE_SCAN_DIR_CAP;
-use super::{ClassFactorySync, EvidenceHandles, PublishedWorkspaceScanBatch, ScanAnalysisInputs};
+use super::{ClassFactorySync, EvidenceHandles, ScanAnalysisInputs};
 use crate::documents::{
     DocumentPathAdmission, DocumentSourceResult, DocumentSourceUnavailable, constructed_file_uri,
 };
@@ -518,40 +516,23 @@ impl Backend {
                 continue;
             }
             if batch.len() >= SCAN_MERGE_BATCH_SIZE {
-                let PublishedWorkspaceScanBatch {
-                    batch: _published_batch,
-                    published: _published,
-                    rows: published_rows,
-                } = self
-                    .publish_workspace_scan_batch(
+                let (updated, added) = self
+                    .merge_scanned_auto_paths(
                         std::mem::take(&mut batch),
                         &mut coverage_complete,
+                        resolver,
                     )
                     .await?;
-                files_count += published_rows.len();
-                // Only source rows that passed the final currentness commit
-                // may contribute their `auto_path` mutations to the resolver.
-                resolver = extend_resolver_with_document_auto_paths(
-                    self.session.store.as_ref(),
-                    resolver,
-                    &published_rows,
-                );
+                files_count += added;
+                resolver = updated;
             }
         }
         if !batch.is_empty() {
-            let PublishedWorkspaceScanBatch {
-                batch: _published_batch,
-                published: _published,
-                rows: published_rows,
-            } = self
-                .publish_workspace_scan_batch(batch, &mut coverage_complete)
+            let (updated, added) = self
+                .merge_scanned_auto_paths(batch, &mut coverage_complete, resolver)
                 .await?;
-            files_count += published_rows.len();
-            resolver = extend_resolver_with_document_auto_paths(
-                self.session.store.as_ref(),
-                resolver,
-                &published_rows,
-            );
+            files_count += added;
+            resolver = updated;
         }
         let inputs_current = self.workspace_scan_inputs_are_current(
             scan_analyser_inputs_epoch,
