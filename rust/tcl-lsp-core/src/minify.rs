@@ -1209,10 +1209,12 @@ fn is_word_byte(b: Option<u8>) -> bool {
 /// Beyond the `[A-Za-z0-9_]` name characters this includes `(` (an array
 /// index — `${x}(k)` is scalar `$x` + literal `(k)`, but `$x(k)` is an array
 /// element) and `:` (a namespace separator — `$x` + `::y` vs the variable
-/// `x::y`). Keeping the braces when any of these follow is always safe;
-/// dropping them changes the reference.
-fn extends_dollar_ref(b: Option<u8>) -> bool {
-    is_word_byte(b) || matches!(b, Some(b'(' | b':'))
+/// `x::y`). A dialect whose bare names accept high bytes also needs braces
+/// before any non-ASCII character.
+fn extends_dollar_ref(b: Option<u8>, syntax: tcl_dialect::VarSyntax) -> bool {
+    is_word_byte(b)
+        || matches!(b, Some(b'(' | b':'))
+        || (syntax.name_allows_high_bytes() && b.is_some_and(|byte| !byte.is_ascii()))
 }
 
 /// Byte-span slice of `source`.
@@ -2312,7 +2314,7 @@ fn alias_string_literals(
         for &off in &free {
             let end = off + sub.len();
             aliased_cost += alias_namespace(scope, off).len();
-            if extends_dollar_ref(src_bytes.get(end).copied()) {
+            if extends_dollar_ref(src_bytes.get(end).copied(), dialect.grammar.var_syntax) {
                 aliased_cost += alias.len() + 3;
             } else {
                 aliased_cost += alias.len() + 1;
@@ -2343,11 +2345,12 @@ fn alias_string_literals(
         for &off in offsets {
             let end = off + sub.len();
             let namespace = alias_namespace(scope, off);
-            let replacement = if extends_dollar_ref(src_bytes.get(end).copied()) {
-                format!("${{{namespace}{alias}}}")
-            } else {
-                format!("${namespace}{alias}")
-            };
+            let replacement =
+                if extends_dollar_ref(src_bytes.get(end).copied(), dialect.grammar.var_syntax) {
+                    format!("${{{namespace}{alias}}}")
+                } else {
+                    format!("${namespace}{alias}")
+                };
             edits.push((off, sub.len(), replacement));
         }
         map.insert(sub_str, alias.clone());

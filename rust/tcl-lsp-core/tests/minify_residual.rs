@@ -963,6 +963,19 @@ fn jim_can_unbrace_a_variable_before_ascii_punctuation() {
 }
 
 #[test]
+fn jim_string_alias_stops_before_a_non_ascii_suffix() {
+    let source = "set literal {0️⃣ 1️⃣ 2️⃣ 3️⃣ 4️⃣ 5️⃣ 6️⃣ 7️⃣ 8️⃣ 9️⃣ 🔟}\nset quoted \"0️⃣ 1️⃣ 2️⃣ 3️⃣ 4️⃣ 5️⃣ 6️⃣ 7️⃣ 8️⃣ 9️⃣ 🔟\"\nputs [list $literal $quoted [string length $literal]]";
+    let jim = tcl_registry::model::ingress::resolve_environment("jim").analyser_profile();
+    let result = minify_tcl_aggressive(source, jim, false, static_context_for("jim").commands());
+    let alias = &result.symbol_map.string_aliases["️⃣ "];
+    assert!(
+        result.source.contains(&format!("${{{alias}}}🔟")),
+        "{}",
+        result.source
+    );
+}
+
+#[test]
 fn minify_keeps_a_literal_dollar_in_a_bare_word() {
     let source = "proc p {} {\n set 変数 local\n puts $変数\n}\np\n";
     assert_eq!(min(source), "proc p {} {set 変数 local;puts $変数};p");
