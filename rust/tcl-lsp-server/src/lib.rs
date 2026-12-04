@@ -78,10 +78,8 @@ mod policy_truth_table;
 
 use sha2::{Digest, Sha256};
 use std::collections::{HashMap, HashSet, VecDeque};
-use std::future::Future;
 use std::ops::ControlFlow;
 use std::path::{Path, PathBuf};
-use std::pin::Pin;
 use std::str::FromStr;
 use std::sync::Arc;
 use std::task::Poll;
@@ -377,8 +375,8 @@ pub use documents::canonical_file_uri;
 use documents::constructed_file_uri;
 #[cfg(test)]
 use documents::{
-    DOCUMENTS_CONTENTION_SAMPLE_GAP, DocumentReadiness, DocumentsContention, HeldFor,
-    WaiterSnapshot, WaiterTelemetry, describe_documents_contention, describe_documents_waiters,
+    DOCUMENTS_CONTENTION_SAMPLE_GAP, DocumentReadiness, describe_documents_contention,
+    describe_documents_waiters,
 };
 use documents::{
     DocumentPathAdmission, DocumentPublication, DocumentSourceResult, DocumentSourceUnavailable,

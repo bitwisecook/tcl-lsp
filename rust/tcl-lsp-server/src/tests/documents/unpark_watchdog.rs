@@ -18,6 +18,10 @@
 
 //! The watchdog's nudge trigger and step.
 
+#![cfg(not(target_family = "wasm"))]
+
+use tcl_lsp_session::document_store::{DocumentsContention, HeldFor, WaiterSnapshot};
+
 use super::*;
 
 /// The nudge triggers only for a stale waiter on a free map.
@@ -43,7 +47,6 @@ fn the_nudge_fires_on_impossible_shapes_only() {
         since_last_poll: std::time::Duration::from_millis(parked_ms),
         wakes: 0,
         since_last_wake: None,
-        #[cfg(not(target_family = "wasm"))]
         task_id: None,
     };
     let contention = |held_by: Option<HeldFor>| DocumentsContention {
@@ -84,7 +87,7 @@ fn the_nudge_fires_on_impossible_shapes_only() {
 
 /// The watchdog step nudges a wedged-looking store and leaves a healthy
 /// one alone — driven directly, as the thread loop drives it.
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[tokio::test(start_paused = true)]
 async fn the_watchdog_step_nudges_only_a_wedged_store() {
     let store = Arc::new(DocumentStore::default());
     let handle = tokio::runtime::Handle::current();
@@ -97,22 +100,19 @@ async fn the_watchdog_step_nudges_only_a_wedged_store() {
     );
     assert!(log.is_empty(), "no action, no log line");
 
-    // Wedged-looking: a waiter registration on a free map, backdated past
-    // the evidence threshold. There is deliberately no acquire future to
-    // resume, so the outcome must report that the external spawns did not
-    // recover the exact target.
-    let old = crate::rt::Instant::now() - NUDGE_WAITER_THRESHOLD * 2;
-    let telemetry = Arc::new(std::sync::Mutex::new(WaiterTelemetry {
-        site: "did_open",
-        parked_since: old,
-        polls: 1,
-        last_poll: old,
-        wakes: 0,
-        last_wake: None,
-        #[cfg(not(target_family = "wasm"))]
-        task_id: None,
-    }));
-    store.tracking().waiters.push(telemetry);
+    // Park a real waiter and age it using Tokio's paused clock. Keep the
+    // future alive but leave it unpolled after the holder wakes it.
+    let held = store.lock("holder").await;
+    let mut acquire = std::pin::pin!(store.lock("did_open"));
+    let mut context = std::task::Context::from_waker(std::task::Waker::noop());
+    assert!(acquire.as_mut().poll(&mut context).is_pending());
+    tokio::time::advance(NUDGE_WAITER_THRESHOLD * 2).await;
+    assert!(
+        !unpark_watchdog_step(&store, &handle, &mut log),
+        "a stale waiter behind a holder must not be nudged",
+    );
+    assert!(log.is_empty());
+    drop(held);
 
     let nudges_before = UNPARK_NUDGES.load(std::sync::atomic::Ordering::Relaxed);
     // Run the step off the runtime, as the real watchdog thread does — it

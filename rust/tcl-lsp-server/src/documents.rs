@@ -30,7 +30,6 @@ mod reads;
 mod requests;
 mod stall_report;
 mod state;
-mod store;
 mod unpark_watchdog;
 
 pub(super) use edit_order::{EDIT_BARRIER_STALL_WARN, EditOrder};
@@ -40,9 +39,6 @@ pub(super) use path_admission::{DocumentPathAdmission, SavedSourceBytes, constru
 pub(super) use stall_report::{
     DOCUMENTS_CONTENTION_SAMPLE_GAP, describe_documents_contention, describe_documents_waiters,
 };
-#[cfg(test)]
-pub(super) use store::WaiterTelemetry;
-pub(super) use store::{DocumentStore, DocumentsGuard};
 #[cfg(not(target_family = "wasm"))]
 #[cfg(test)]
 pub(super) use unpark_watchdog::{
@@ -50,6 +46,10 @@ pub(super) use unpark_watchdog::{
 };
 #[cfg(not(target_family = "wasm"))]
 pub use unpark_watchdog::{UNPARK_NUDGES, spawn_unpark_watchdog};
+
+pub(super) type DocumentStore = tcl_lsp_session::document_store::DocumentStore<DocumentState>;
+pub(super) type DocumentsGuard<'a> =
+    tcl_lsp_session::document_store::DocumentsGuard<'a, DocumentState>;
 
 #[derive(Debug, Clone)]
 pub(super) enum DocumentSourceUnavailable {
@@ -203,55 +203,4 @@ impl DocumentReadiness {
             Self::Indexed => doc.publication.indexed(),
         }
     }
-}
-
-/// One waiter's telemetry, aged against a single clock reading for the report.
-#[derive(Debug, Clone, Copy)]
-pub(super) struct WaiterSnapshot {
-    /// Identity of the telemetry registration, stable until deregistration.
-    #[cfg(not(target_family = "wasm"))]
-    pub(super) telemetry_id: usize,
-    pub(super) site: &'static str,
-    pub(super) parked_for: std::time::Duration,
-    pub(super) polls: u64,
-    pub(super) since_last_poll: std::time::Duration,
-    pub(super) wakes: u64,
-    pub(super) since_last_wake: Option<std::time::Duration>,
-    #[cfg(not(target_family = "wasm"))]
-    pub(super) task_id: Option<tokio::task::Id>,
-}
-
-/// A finished phase of a hold: where it ran, and for how long.
-pub(super) type PhaseSpan = (&'static str, std::time::Duration);
-
-/// A released hold as the stall line reports it: its last site, how long ago
-/// its hold began, and its longest finished phase.
-pub(super) type DepartedHolder = (&'static str, std::time::Duration, Option<PhaseSpan>);
-
-/// A live hold on the open-document map: where it is now, how long it has held
-/// in total, and how long it has been at that point.
-///
-/// The pair is the reading that matters. `held` alone says a hold is long;
-/// `in_phase` says whether *this* step is what is long. Without both, a long
-/// hold sitting at `publish send` cannot be told apart from a send that has
-/// just started after a slow earlier phase.
-#[derive(Debug, Clone, Copy)]
-pub(super) struct HeldFor {
-    pub(super) site: &'static str,
-    pub(super) held: std::time::Duration,
-    pub(super) in_phase: std::time::Duration,
-    /// The longest phase this hold has *finished*, and where — the third
-    /// reading, and the one that names an earlier phase a retag has since
-    /// relabelled away.
-    pub(super) longest_phase: Option<PhaseSpan>,
-}
-
-/// One instant's view of [`DocumentStore`] contention, for the stall line.
-pub(super) struct DocumentsContention {
-    pub(super) held_by: Option<HeldFor>,
-    /// The last holder's site, how long ago its hold began, and its longest
-    /// finished phase — the same third reading the live case reports, kept for
-    /// a hold that has already released.
-    pub(super) last: Option<DepartedHolder>,
-    pub(super) acquisitions: u64,
 }

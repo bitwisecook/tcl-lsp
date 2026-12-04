@@ -35,14 +35,14 @@ use super::*;
 async fn the_open_document_map_names_its_holder() {
     let backend = test_backend();
     assert!(
-        backend.documents.holder().is_none(),
+        backend.documents.contention().held_by.is_none(),
         "a free map must report no holder, or a stall line would accuse a \
              call site that has already finished",
     );
 
     {
         let _held = backend.documents.lock("a-known-test-site").await;
-        let held = backend.documents.holder().expect(
+        let held = backend.documents.contention().held_by.expect(
             "a held map must name its holder — without this the #1657 \
                          stall line can only say which lock is wanted, never who has it",
         );
@@ -64,7 +64,7 @@ async fn the_open_document_map_names_its_holder() {
     }
 
     assert!(
-        backend.documents.holder().is_none(),
+        backend.documents.contention().held_by.is_none(),
         "dropping the guard must clear the holder; a tag that outlived its \
              guard would blame the previous holder for the next wedge",
     );
@@ -73,7 +73,7 @@ async fn the_open_document_map_names_its_holder() {
     {
         let _held = backend.documents.lock("a-second-site").await;
         assert_eq!(
-            backend.documents.holder().expect("held").site,
+            backend.documents.contention().held_by.expect("held").site,
             "a-second-site",
             "each acquisition must overwrite the tag",
         );
@@ -160,7 +160,7 @@ async fn retagging_the_map_restarts_the_phase_clock_but_not_the_hold_clock() {
     let held = store.lock("first-phase").await;
 
     // A fresh hold is entirely within its first phase, so the two ages agree.
-    let fresh = store.holder().expect("held");
+    let fresh = store.contention().held_by.expect("held");
     assert_eq!(fresh.site, "first-phase");
     assert!(
         fresh.held.saturating_sub(fresh.in_phase) < std::time::Duration::from_millis(50),
@@ -170,7 +170,7 @@ async fn retagging_the_map_restarts_the_phase_clock_but_not_the_hold_clock() {
 
     crate::rt::sleep(std::time::Duration::from_millis(120)).await;
     held.retag("second-phase");
-    let after = store.holder().expect("still held");
+    let after = store.contention().held_by.expect("still held");
 
     assert_eq!(after.site, "second-phase", "retag renames the holder");
     assert!(
@@ -205,12 +205,19 @@ async fn the_longest_phase_of_a_hold_survives_the_retag_that_renames_it() {
 
     // Nothing has finished yet, so there is no high-water mark to report
     // and the clause is suppressed rather than repeating the current phase.
-    assert!(store.holder().expect("held").longest_phase.is_none());
+    assert!(
+        store
+            .contention()
+            .held_by
+            .expect("held")
+            .longest_phase
+            .is_none()
+    );
 
     crate::rt::sleep(std::time::Duration::from_millis(120)).await;
     held.retag("fast-phase");
 
-    let after = store.holder().expect("still held");
+    let after = store.contention().held_by.expect("still held");
     let (site, elapsed) = after.longest_phase.expect("the first phase closed");
     assert_eq!(
         site, "slow-phase",
@@ -231,7 +238,8 @@ async fn the_longest_phase_of_a_hold_survives_the_retag_that_renames_it() {
     held.retag("third-phase");
     assert_eq!(
         store
-            .holder()
+            .contention()
+            .held_by
             .expect("still held")
             .longest_phase
             .map(|(s, _)| s),
@@ -418,7 +426,7 @@ async fn a_contention_snapshot_survives_concurrent_hammering() {
 /// arrived.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_contended_map_acquire_reports_its_polls_and_wakes() {
-    let store = Arc::new(DocumentStore::default());
+    let store = DocumentStore::default();
     assert!(
         store.waiters().is_empty(),
         "no waiter exists before anything contends",
@@ -427,73 +435,39 @@ async fn a_contended_map_acquire_reports_its_polls_and_wakes() {
     let held = store.lock("holder").await;
     assert!(
         store.waiters().is_empty(),
-        "the fast path must not register a waiter — there is nothing \
-             waiting, and a ghost entry would be accused by the next stall line",
+        "the fast path must not register a waiter",
     );
 
-    let contender = {
-        let store = Arc::clone(&store);
-        tokio::spawn(async move {
-            let _guard = store.lock("contender").await;
-        })
-    };
+    // Drive a real acquire by hand so the wake can be sampled before the next
+    // poll succeeds and deregisters the waiter.
+    let mut contender = std::pin::pin!(store.lock("contender"));
+    let mut context = std::task::Context::from_waker(std::task::Waker::noop());
+    assert!(contender.as_mut().poll(&mut context).is_pending());
+    let [parked]: [_; 1] = store.waiters().try_into().expect("one parked contender");
+    assert_eq!(parked.site, "contender");
+    assert_eq!(parked.polls, 1);
+    assert_eq!(parked.wakes, 0, "the holder has not released the map yet");
 
-    // The contender parks. Its registration and at least one poll must be
-    // visible while it waits.
-    let parked = crate::rt::timeout(std::time::Duration::from_secs(5), async {
-        loop {
-            let waiters = store.waiters();
-            if let [w] = waiters.as_slice()
-                && w.site == "contender"
-                && w.polls >= 1
-            {
-                return *w;
-            }
-            crate::rt::sleep(std::time::Duration::from_millis(5)).await;
-        }
-    })
-    .await
-    .expect("the parked contender must appear in the waiter registry");
-    assert_eq!(
-        parked.wakes, 0,
-        "nothing has released the map, so no wake can have been recorded — \
-             a phantom wake here would later disprove a real lost-wake verdict",
-    );
+    assert!(contender.as_mut().poll(&mut context).is_pending());
+    let [repolled]: [_; 1] = store.waiters().try_into().expect("one parked contender");
+    assert_eq!(repolled.polls, 2, "a repeat poll must also be counted");
+    assert_eq!(repolled.wakes, 0);
 
-    // Release. The fair mutex hands the lock to the queued contender, which
-    // requires waking it — that wake must be counted before the waiter
-    // finishes and deregisters. We can't sample the registry after the
-    // handoff (the entry is gone, correctly), so sample the Arc the
-    // registry shared: grab it while the waiter is still parked.
-    let telemetry = {
-        let tracking = store.tracking();
-        Arc::clone(&tracking.waiters[0])
-    };
     drop(held);
-    crate::rt::timeout(std::time::Duration::from_secs(5), contender)
-        .await
-        .expect("the contender must acquire once the map is released")
-        .expect("the contender task must not panic");
+    let [woken]: [_; 1] = store.waiters().try_into().expect("one woken contender");
+    assert_eq!(woken.polls, repolled.polls);
+    assert!(woken.wakes >= 1, "the queued waiter must record the wake");
+    assert!(woken.since_last_wake.is_some());
 
+    let acquired = crate::rt::timeout(std::time::Duration::from_secs(5), contender)
+        .await
+        .expect("the contender must acquire once the map is released");
+    assert_eq!(store.contention().held_by.expect("held").site, "contender");
     assert!(
         store.waiters().is_empty(),
-        "a completed acquire must deregister — a stale entry would be \
-             accused by every later stall line",
+        "a completed acquire must deregister its waiter",
     );
-    let t = telemetry
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
-    assert!(
-        t.wakes >= 1,
-        "releasing the map woke the queued waiter, and that wake must be \
-             counted: with it missed, a stall line would report 'never woken' — \
-             the lost-wake verdict — about a wake that demonstrably arrived",
-    );
-    assert!(
-        t.polls >= 2,
-        "the wake leads to a final successful poll, which must be counted \
-             like the first",
-    );
+    drop(acquired);
 }
 
 /// A waiter cancelled mid-wait must deregister.

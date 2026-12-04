@@ -18,8 +18,9 @@
 
 //! The stall line: who holds the document map, who waits and where the edit barrier stopped.
 
+use tcl_lsp_session::document_store::{DocumentsContention, PhaseSpan, WaiterSnapshot};
+
 use super::edit_order::{EDIT_BARRIER_STALL_LOG, EDIT_BARRIER_STALL_WARN};
-use super::{DocumentsContention, PhaseSpan, WaiterSnapshot};
 use crate::{Backend, MessageType};
 
 /// Render the map's waiter telemetry into the stall line's
@@ -175,7 +176,7 @@ fn describe_longest_phase(longest: Option<PhaseSpan>, live: Option<std::time::Du
 }
 
 /// How long [`Backend::report_edit_barrier_stall`] waits between its two
-/// [`DocumentStore::contention`] samples.
+/// [`DocumentStore::contention`](tcl_lsp_session::document_store::DocumentStore::contention) samples.
 ///
 /// Long enough that a map under real traffic is provably taken at least once,
 /// short enough to be lost in the noise of a stall that has already lasted
