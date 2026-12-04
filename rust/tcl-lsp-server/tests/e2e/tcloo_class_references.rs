@@ -121,6 +121,57 @@ fn class_rename_rewrites_same_file_oo_define_words_2594() {
     );
 }
 
+// #2595 — member words in a document that only extends the class.
+
+const SHAPE_SRC: &str = "oo::class create Shape {\n    method Area {} { return 0 }\n}\n";
+const EXTENDER_SRC: &str = "oo::define Shape export Area\nset s [Shape new]\n$s Area\n";
+
+/// The #2595 repro. Renaming `Area` without `export Area` leaves `Size`
+/// unexported (uppercase), so `$s Size` fails with `unknown method "Size":
+/// must be destroy`; with it, `cat a.tcl b.tcl | tclsh` runs.
+#[test]
+fn method_rename_rewrites_cross_file_export_word_2595() {
+    let mut lsp = Lsp::tcl();
+    let a = unique_uri("tcl");
+    let b = unique_uri("tcl");
+    lsp.open_ready(&a, SHAPE_SRC);
+    lsp.open_ready(&b, EXTENDER_SRC);
+
+    let refs = sites(&lsp.references(&a, 1, 12, true));
+    assert!(refs.contains(&(b.clone(), 0, 24)), "{refs:?}");
+    let (title, lens_sites) = lens_title_and_sites(&resolve_lens_on_line(&mut lsp, &a, 1));
+    assert_eq!(title, "2 references");
+    assert!(lens_sites.contains(&(b.clone(), 0, 24)), "{lens_sites:?}");
+
+    let edits = rename_edits(&lsp.rename(&a, 1, 12, "Size"));
+    assert_eq!(
+        apply_edits(SHAPE_SRC, &edits, &a),
+        "oo::class create Shape {\n    method Size {} { return 0 }\n}\n",
+    );
+    assert_eq!(
+        apply_edits(EXTENDER_SRC, &edits, &b),
+        "oo::define Shape export Size\nset s [Shape new]\n$s Size\n",
+    );
+}
+
+/// Negative guard: `oo::define Other export Area` names another class's
+/// method and is neither a reference nor a rename target.
+#[test]
+fn cross_file_export_of_an_unrelated_class_is_not_a_reference_2595() {
+    let mut lsp = Lsp::tcl();
+    let a = unique_uri("tcl");
+    let b = unique_uri("tcl");
+    lsp.open_ready(
+        &a,
+        "oo::class create Shape {\n    method Area {} { return 0 }\n}\noo::class create Other {\n    method Area {} { return 1 }\n}\n",
+    );
+    lsp.open_ready(&b, "oo::define Other export Area\n");
+    let refs = sites(&lsp.references(&a, 1, 12, true));
+    assert!(!refs.iter().any(|(u, _, _)| *u == b), "{refs:?}");
+    let edits = rename_edits(&lsp.rename(&a, 1, 12, "Size"));
+    assert!(!edits.contains_key(&b), "{edits:?}");
+}
+
 // #2600 — the class lens agrees with Find All References across files.
 
 /// The #2600 repro 2: three call-site references in `b.tcl` (`Widget new`,

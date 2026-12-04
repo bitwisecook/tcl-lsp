@@ -30,8 +30,8 @@
 
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_lsp_core::definition::LspRange;
-use tcl_lsp_core::references::references;
-use tcl_lsp_core::rename::{TextEdit, rename};
+use tcl_lsp_core::references::{method_reference_spans_in_document, references};
+use tcl_lsp_core::rename::{TextEdit, method_spans_in_document, rename};
 use tcl_registry::CommandRegistry;
 
 fn analyse(source: &str) -> AnalysisResult {
@@ -204,4 +204,95 @@ fn info_object_non_class_operands_are_not_class_references_2600() {
     let (_, refs) =
         widget_refs("set o [Widget new]\ninfo object isa object $o\ninfo object class $o\n");
     assert_eq!(refs, vec![(0, 17), (3, 7)]);
+}
+
+// #2595 — member words in a document that only extends the class.
+
+/// `b.tcl` of the #2595 repro, analysed on its own: `Shape` is a `via_define`
+/// record there, declaring no `Area`.
+const EXTENDER_SRC: &str = "oo::define Shape export Area\nset s [Shape new]\n$s Area\n";
+
+fn word_spans(src: &str, spans: &[tcl_lexer::Span]) -> Vec<(usize, String)> {
+    let mut v: Vec<(usize, String)> = spans
+        .iter()
+        .map(|s| {
+            (
+                s.start() as usize,
+                src[s.start() as usize..s.end() as usize].to_owned(),
+            )
+        })
+        .collect();
+    v.sort();
+    v.dedup();
+    v
+}
+
+#[test]
+fn extender_document_contributes_its_export_word_2595() {
+    let analysis = analyse(EXTENDER_SRC);
+    let export_at = EXTENDER_SRC.find("Area").unwrap();
+    let refs = method_reference_spans_in_document(
+        EXTENDER_SRC,
+        profile(),
+        &analysis,
+        "::Shape",
+        "Area",
+        true,
+        false,
+    );
+    assert!(
+        word_spans(EXTENDER_SRC, &refs).contains(&(export_at, "Area".to_owned())),
+        "{refs:?}"
+    );
+    let rename =
+        method_spans_in_document(EXTENDER_SRC, profile(), &analysis, "::Shape", "Area", false);
+    assert!(
+        word_spans(EXTENDER_SRC, &rename).contains(&(export_at, "Area".to_owned())),
+        "{rename:?}"
+    );
+}
+
+/// Every `MemberRefKind::Method` keyword and `forward … my m`, in the spread
+/// and block forms, with the class named qualified at top level and relative
+/// inside its `namespace eval`. tclsh: with `::geo::Shape`, `::Other` and
+/// `::elsewhere::Shape` each declaring `Area` (and `Area` redeclared after the
+/// `renamemethod`), the script runs; `info class methods ::geo::Shape -all
+/// -private` then lists `Zone` and `f` but no `Area`, while
+/// `::elsewhere::Shape` still exports its own `Area` — the last two lines
+/// reach other classes.
+#[test]
+fn extender_member_words_resolve_the_class_namespace_aware_2595() {
+    let src = concat!(
+        "oo::define ::geo::Shape export Area\n",
+        "namespace eval geo {\n",
+        "    oo::define Shape {\n",
+        "        unexport Area\n",
+        "        filter Area\n",
+        "        forward f my Area\n",
+        "    }\n",
+        "    oo::define Shape renamemethod Area Zone\n",
+        "}\n",
+        "oo::define geo::Shape deletemethod Area\n",
+        "oo::define Other export Area\n",
+        "namespace eval elsewhere { oo::define Shape export Area }\n",
+    );
+    let analysis = analyse(src);
+    let spans = method_reference_spans_in_document(
+        src,
+        profile(),
+        &analysis,
+        "::geo::Shape",
+        "Area",
+        true,
+        false,
+    );
+    let lines: Vec<usize> = word_spans(src, &spans)
+        .into_iter()
+        .map(|(off, word)| {
+            assert_eq!(word, "Area");
+            src[..off].matches('\n').count()
+        })
+        .collect();
+    // Lines 10 (`Other`) and 11 (`::elsewhere::Shape`) name other classes.
+    assert_eq!(lines, vec![0, 3, 4, 5, 7, 9], "{spans:?}");
 }

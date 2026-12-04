@@ -1707,7 +1707,9 @@ fn method_references_with_inherited_bodies(
     // them is load-bearing: an `export` left naming the old name leaves the
     // renamed method unexported and every call to it fails (tclsh 9.0.4 /
     // 8.6.16 alike).
-    call_spans.extend(member_reference_spans(source, dialect, class_def, method));
+    call_spans.extend(member_reference_spans(
+        source, dialect, analysis, class_def, method,
+    ));
     Some((decl_span, call_spans))
 }
 
@@ -2042,7 +2044,9 @@ pub fn method_reference_spans_in_document(
             ));
             calls
         }
-        None => Vec::new(),
+        // A document that only extends the class (`oo::define Cls export m`
+        // apart from `m`'s declaration) still names the member (#2595).
+        None => member_reference_spans_for_class(source, dialect, analysis, class_q, method),
     }
 }
 
@@ -4177,6 +4181,7 @@ pub(crate) fn dispatch_scan_regions(
 pub(crate) fn member_reference_spans(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
+    analysis: &AnalysisResult,
     class_def: &tcl_compiler::analyser::types::ClassDef,
     method: &str,
 ) -> Vec<tcl_lexer::Span> {
@@ -4196,7 +4201,7 @@ pub(crate) fn member_reference_spans(
         }
     }
     let (body_regions, spread_statements) =
-        definition_body_regions_naming(source, dialect, class_def);
+        definition_body_regions_naming(source, dialect, analysis, class_def);
     regions.extend(body_regions);
     // Each statement paired with the argv index of its member keyword: 0 for
     // a statement inside a definition body, 2 for the spread
@@ -4268,16 +4273,48 @@ pub(crate) fn member_reference_spans(
     out
 }
 
+/// The member-reference words for `method` (`export m`, `filter m`,
+/// `forward f my m`, … — see [`member_reference_spans`]) in a document that
+/// records `class_q` but does not declare `method` there: an
+/// `oo::define Cls export m` in a file other than the one declaring `m`. The
+/// analyser keeps such a call's class as a `via_define` record, and the
+/// workspace index lists that document in the method's override family, so
+/// the cross-file references, code-lens and rename legs reach these words
+/// through [`method_reference_spans_in_document`] /
+/// [`crate::rename::method_spans_in_document`] exactly as the same-file legs
+/// do (#2595). Empty when the document holds no record of `class_q`.
+#[must_use]
+pub fn member_reference_spans_for_class(
+    source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    analysis: &AnalysisResult,
+    class_q: &str,
+    method: &str,
+) -> Vec<tcl_lexer::Span> {
+    analysis
+        .all_classes
+        .get(class_q)
+        .map_or_else(Vec::new, |class_def| {
+            member_reference_spans(source, dialect, analysis, class_def, method)
+        })
+}
+
 /// A definer statement paired with the argv index of its member keyword.
 type MemberStatement = (tcl_compiler::segmenter::SegmentedCommand, usize);
 
-/// The definition-body argument regions of every top-level definer call in
-/// `source` that names `class_def` — `oo::define Cls { … }` and the class's
-/// own `oo::class create Cls { … }`.
+/// The definition-body argument regions of every definer call in `source`
+/// that names `class_def` — `oo::define Cls { … }` and the class's own
+/// `oo::class create Cls { … }` — at top level or nested in a script body
+/// (`namespace eval geo { oo::define Shape { … } }`).
 ///
 /// Definer recognition is [`crate::oo_body::outer_definition_grammar`]
-/// (registry `definition_body` data); the *target* is matched on the class
-/// name text, which is a class name, not a command-name special case.
+/// (registry `definition_body` data). The *target* is the analyser's own,
+/// namespace-aware resolution: every definer call it attributed to the class
+/// is on [`AnalysisResult::class_body_spans`] (the `oo::define` call's span
+/// starts at its class-name word, the creation entry is the body word itself),
+/// so `oo::define ::geo::Shape …` and a relative `Shape` inside
+/// `namespace eval geo` both match `::geo::Shape`, while a same-named class in
+/// another namespace does not.
 ///
 /// Also returns the definer calls written in the spread member form
 /// (`oo::define Cls filter m`), whose member keyword is argv word 2 rather
@@ -4285,49 +4322,67 @@ type MemberStatement = (tcl_compiler::segmenter::SegmentedCommand, usize);
 fn definition_body_regions_naming(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
+    analysis: &AnalysisResult,
     class_def: &tcl_compiler::analyser::types::ClassDef,
 ) -> (Vec<(usize, usize)>, Vec<MemberStatement>) {
     use tcl_compiler::segmenter::segment_commands_with_offset_and_config;
     let registry = crate::registry_for_dialect_profile(dialect);
-    let commands = segment_commands_with_offset_and_config(
-        source,
-        0,
-        tcl_lexer::LexerConfig::for_file_grammar(dialect.grammar),
-    );
-    let qualified = tcl_syntax::naming::normalise_qualified_name(&class_def.qualified_name);
-    let names_class = |w: &str| {
-        w == class_def.name || tcl_syntax::naming::normalise_qualified_name(w) == qualified
+    let recorded: FxHashSet<u32> = analysis
+        .class_body_spans
+        .iter()
+        .filter(|(q, _)| *q == class_def.qualified_name)
+        .map(|(_, span)| span.start())
+        .collect();
+    let names_class = |tok: Option<&tcl_lexer::Token>| {
+        tok.is_some_and(|tok| recorded.contains(&tok.span.start()))
     };
     let mut regions: Vec<(usize, usize)> = Vec::new();
     let mut spread: Vec<MemberStatement> = Vec::new();
-    for cmd in commands {
-        let Some(keyword) = cmd.texts.first() else {
+    // Script regions still to segment: the whole file, then every non-definer
+    // body argument (`namespace eval`, `proc`, `if`, …) met on the way.
+    let mut pending: Vec<(usize, usize)> = vec![(0, source.len())];
+    while let Some((start, end)) = pending.pop() {
+        let Some(text) = source.get(start..end) else {
             continue;
         };
-        let args: Vec<&str> = cmd.texts.iter().skip(1).map(String::as_str).collect();
-        if crate::oo_body::outer_definition_grammar(keyword, &args, registry).is_none() {
+        let commands = segment_commands_with_offset_and_config(
+            text,
+            u32::try_from(start).unwrap_or(0),
+            tcl_lexer::LexerConfig::for_file_grammar(dialect.grammar),
+        );
+        for cmd in commands {
+            let Some(keyword) = cmd.texts.first() else {
+                continue;
+            };
+            let args: Vec<&str> = cmd.texts.iter().skip(1).map(String::as_str).collect();
+            let body_indices =
+                registry.arg_indices_for_role(keyword, &args, tcl_registry::ArgRole::Body);
+            let body_region = |idx: usize| {
+                cmd.argv
+                    .get(idx + 1)
+                    .map(|tok| strip_outer_braces(source, tok.span))
+                    .filter(|(s, e)| s < e)
+            };
+            if crate::oo_body::outer_definition_grammar(keyword, &args, registry).is_some() {
+                for idx in body_indices {
+                    if (0..=idx).any(|i| names_class(cmd.argv.get(i + 1)))
+                        && let Some(region) = body_region(idx)
+                    {
+                        regions.push(region);
+                    }
+                }
+                continue;
+            }
             if let Some(grammar) = registry.get(keyword).and_then(|spec| spec.definition_body)
-                && args.first().is_some_and(|w| names_class(w))
+                && names_class(cmd.argv.get(1))
                 && args
                     .get(1)
                     .is_some_and(|m| crate::oo_body::is_member(grammar, m))
             {
                 spread.push((cmd, 2));
-            }
-            continue;
-        }
-        let body_indices =
-            registry.arg_indices_for_role(keyword, &args, tcl_registry::ArgRole::Body);
-        for idx in body_indices {
-            if !args.iter().take(idx).any(|w| names_class(w)) {
                 continue;
             }
-            if let Some(tok) = cmd.argv.get(idx + 1) {
-                let (start, end) = strip_outer_braces(source, tok.span);
-                if start < end {
-                    regions.push((start, end));
-                }
-            }
+            pending.extend(body_indices.into_iter().filter_map(body_region));
         }
     }
     (regions, spread)
