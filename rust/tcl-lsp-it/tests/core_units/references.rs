@@ -1469,3 +1469,6 @@ mod logical_consumed_and_callback_reference_tests;
 
 #[path = "references/loaded_call_sites.rs"]
 mod loaded_call_sites;
+
+#[path = "references/object_own_methods.rs"]
+mod object_own_methods;

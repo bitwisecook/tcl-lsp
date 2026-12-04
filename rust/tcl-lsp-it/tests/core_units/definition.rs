@@ -154,6 +154,39 @@ mod logical_class_navigation {
             [] as [tcl_ide_model::positions::LspRange; 0]
         );
     }
+
+    #[test]
+    fn relation_operands_navigate_to_the_named_class_2601() {
+        crate::install_surfaces();
+        let source = concat!(
+            "oo::class create M {\n    method mm {} { return 1 }\n}\n",
+            "oo::class create N {}\n",
+            "oo::class create C {\n    mixin M\n    method go {} { my mm }\n}\n",
+            "oo::class create B {}\n",
+            "oo::class create D {\n    superclass B\n}\n",
+            "oo::define D mixin M\n",
+            "oo::class create E {\n    mixin M N\n}\n",
+        );
+        let analysis = Analyser::new().analyse(source, "tcl8.6");
+        for (written, word, target_line) in [
+            ("mixin M\n    method", "M", 0),
+            ("superclass B", "B", 8),
+            ("D mixin M", "M", 0),
+            ("mixin M N", "M", 0),
+            ("mixin M N", "N", 3),
+        ] {
+            let cursor = source.find(written).unwrap() + written.rfind(word).unwrap();
+            let locations = query(source, cursor, &analysis);
+            assert_eq!(
+                locations
+                    .iter()
+                    .map(|location| location.start_line)
+                    .collect::<Vec<_>>(),
+                [target_line],
+                "{written} at {word}: {locations:?}"
+            );
+        }
+    }
 }
 
 mod source_position_contracts {

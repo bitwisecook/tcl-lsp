@@ -250,5 +250,6 @@ type classifier, expr-simplify's vocabulary) routes through them.
   pure-first-conversion regression tests.
 - `docs/design/contracts/numeric-tower-and-expr-semantics.md` — expr numeric
   semantics.
-- `rust/tcl-compiler/src/shimmer/hints.rs` — `is_pure_intrep` /
-  `is_valid_instance_of` building blocks.
+- `rust/tcl-values/src/lattice.rs` — `is_pure_intrep`, and
+  `rust/tcl-compiler/src/shimmer/hints.rs` — `is_valid_instance_of`, the
+  building blocks.

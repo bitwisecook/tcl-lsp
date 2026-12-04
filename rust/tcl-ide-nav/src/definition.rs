@@ -748,23 +748,40 @@ fn class_declaration_at(
     cursor_offset: u32,
 ) -> Option<tcl_lexer::Span> {
     if !analysis.allows_lexical_declaration_advice() {
-        let std::ops::ControlFlow::Break(Some(identity)) =
+        if let std::ops::ControlFlow::Break(Some(identity)) =
             tcl_ide_names::declarations::select_at_offset("", source, analysis, cursor_offset)
-        else {
-            return None;
-        };
-        if identity.role() != tcl_ide_model::source_declaration::OriginalDeclarationRole::Class {
-            return None;
+            && identity.role() == tcl_ide_model::source_declaration::OriginalDeclarationRole::Class
+        {
+            return identity
+                .class_metadata(analysis)
+                .map(|declaration| declaration.metadata().name_span);
         }
-        return identity
-            .class_metadata(analysis)
-            .map(|declaration| declaration.metadata().name_span);
+        return relation_class_declaration_at(source, analysis, cursor_offset);
     }
     tcl_ide_model::original_context::CurrentSourceContext::capture(source, analysis)?;
     let (_, class) = resolve_class_target_at(analysis, source, resolution, cursor_offset, word)?;
     (class.name_span.start() <= cursor_offset && cursor_offset < class.name_span.end()
         || !class.via_define)
         .then_some(class.name_span)
+}
+
+/// A `superclass` / `mixin` operand names the class its recorded lookup
+/// selects among the document's class declarations, as hover resolves it.
+fn relation_class_declaration_at(
+    source: &str,
+    analysis: &AnalysisResult,
+    cursor_offset: u32,
+) -> Option<tcl_lexer::Span> {
+    let relation = tcl_ide_names::original_oo::relation_word_at(source, analysis, cursor_offset)?;
+    let selected = relation.lookup().first_matching_publications(
+        analysis
+            .original_class_declarations()
+            .map(|record| (record.name(), record)),
+    );
+    let [class] = selected.as_slice() else {
+        return None;
+    };
+    Some(class.metadata().name_span)
 }
 
 /// Resolve `TclOO` `next` / `nextto` at the cursor to the super-method's

@@ -674,3 +674,22 @@ fn opt_proc_outline_shows_the_real_args_only_signature() {
     let greet = find(&symbols, "greet").expect("greet symbol");
     assert_eq!(greet.detail.as_deref(), Some("(args)"), "{greet:?}");
 }
+
+#[test]
+fn oo_define_self_script_emits_class_side_method_symbol_2597() {
+    crate::install_surfaces();
+    let source =
+        "oo::class create C {}\noo::define C self {\n    method make {} { return 1 }\n}\nC make\n";
+    let symbols = document_symbols(
+        source,
+        tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
+    );
+    let class = find(&symbols, "C").expect("class C");
+    let make = class
+        .children
+        .iter()
+        .find(|child| child.name == "make")
+        .expect("make under C");
+    assert_eq!(make.kind, SymbolKind::Method);
+    assert_eq!(make.detail.as_deref(), Some("classmethod ()"));
+}
