@@ -72,7 +72,7 @@ pub(super) async fn merged_folder_dialect_overrides(
             .filter_map(|(folder, fc)| fc.dialect.clone().map(|d| (folder.clone(), d)))
             .collect()
     };
-    dialects::merge_folder_dialect_overrides(overrides, from_config, Uri::as_str)
+    dialects::merge_folder_dialect_overrides(overrides, from_config, |uri| uri.as_str())
 }
 
 #[cfg(test)]

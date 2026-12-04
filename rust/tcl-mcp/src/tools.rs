@@ -94,16 +94,7 @@ fn resolve_dialect(args: &Value, source: &str) -> String {
                 .clone();
             let default =
                 crate::environment::canonical_id_for_dialect(&session).unwrap_or(DEFAULT_DIALECT);
-            tcl_session::dialects::resolve_dialect(
-                tcl_session::dialects::DialectInputs {
-                    source,
-                    session_default: default,
-                    ..Default::default()
-                },
-                || None,
-                [],
-            )
-            .to_owned()
+            tcl_session::dialects::resolve_source_dialect(source, None, default).to_owned()
         }
     }
 }

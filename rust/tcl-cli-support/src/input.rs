@@ -23,7 +23,7 @@ use std::io::{IsTerminal, Read};
 use std::path::{Path, PathBuf};
 
 use tcl_dialect::DialectProfile;
-use tcl_session::dialects::{self, DialectInputs};
+use tcl_session::dialects;
 use tcl_source_store::source_decode::{DecodeReport, decode_source_as};
 
 /// Source file extensions the CLI accepts — the registry's single list, shared
@@ -92,10 +92,7 @@ impl InputDocument {
     /// splits on `\n` only, so the whole file reads as line 1 and those tiers
     /// see nothing.
     ///
-    /// The server normalises at every entry point that reaches the analyser
-    /// (`DocumentState::normalised_for_analysis`), and detection there runs on
-    /// the normalised text. This is the CLI's one place to do the same, so a
-    /// verb gets it by asking rather than by remembering.
+    /// The shared dialect resolver also normalises before scanning for hints.
     ///
     /// [`Self::source`] stays the bytes the caller supplied — the byte-backed
     /// encoding diagnostics describe the file on disk and must not be
@@ -130,20 +127,15 @@ impl InputDocument {
         if let Some(profile) = explicit {
             return profile;
         }
-        crate::environment::profile_for_dialect(dialects::resolve_dialect(
-            DialectInputs {
-                source: &self.source,
-                filename: self.filename(),
-                session_default: DEFAULT_DIALECT,
-                ..DialectInputs::default()
-            },
-            || None,
-            [],
+        crate::environment::profile_for_dialect(dialects::resolve_source_dialect(
+            &self.source,
+            self.filename(),
+            DEFAULT_DIALECT,
         ))
     }
 
-    /// Whether [`Self::effective_dialect`] falls back to its `tcl8.6`
-    /// default: no `--dialect`, and nothing in the document names one.
+    /// Whether assumption reporting found no explicit `--dialect` or hint in
+    /// the original document or filename.
     #[must_use]
     pub fn dialect_is_assumed(&self, explicit: Option<&'static DialectProfile>) -> bool {
         explicit.is_none() && self.detected_dialect().is_none()
