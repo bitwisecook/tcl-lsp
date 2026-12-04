@@ -131,12 +131,30 @@ full checks for this follow-on revision are pending.
 
 Workspace Clippy with all targets and warnings denied and all 50
 `make xtask-gates` checks passed at `bcb0736c`. The generated crate-layer
-bans cover 357 crates, 318 bans and 62 existing exceptions. The core,
-database and server integration comparison is running at that revision.
-The database suite completed with 164 passes and 47 failures. Failing
-names match both `1a63110b` and `2e1941cd`. Its three pre-existing opt-in
-corpus checks are tracked separately. The first opt-in run hit the
-container memory limit.
+bans cover 357 crates, 318 bans and 62 existing exceptions. The three native integration suites ran with the pinned Tclsh versions
+8.4.20, 8.5.19, 8.6.18, 9.0.4 and 9.1.0, Jim, and the project's Tcl VM and
+Rust runtime runners built at that revision. The core suite is named
+`tcl-lsp-it` after item 289.
+
+| Suite | Passed | Failed | Existing opt-in | New names vs. `1a63110b` | New names vs. `2e1941cd` |
+|---|---:|---:|---:|---:|---:|
+| `tcl-lsp-core-it` | 4222 | 1017 | 0 | 0 | 20 |
+| `tcl-lsp-db-it` | 164 | 47 | 3 | 0 | 0 |
+| `tcl-lsp-server-it` | 239 | 39 | 0 | 2 | 2 |
+
+The 925 core conformance cases have the same failing names as
+`1a63110b`. The 20 core names against the original base are already
+tracked in items 566 and 574–581. The first separate run of the three
+database opt-ins hit the container memory limit. The standard suite
+completed all of its scheduled cases.
+
+The server names new against `1a63110b` are
+`navigation_public::workspace_symbol_caps_its_answer` (584) and
+`preview_tickets_e2e::document_features::a_pack_declared_configuration_member_declares_no_method`
+(561). The cap test passed on rerun with the exact candidate binary.
+Against `2e1941cd`, the cap timeout and
+`documents_public::unrelated_file_rename_preserves_other_workspace_source_symbols`
+(568) are new. Three original server failures did not recur.
 
 The subsequent `work` merge includes the concurrent item 279 compiler
 changes. The checks above ran before that merge. The final server split
