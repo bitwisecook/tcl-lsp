@@ -32,8 +32,8 @@ This Rust consumer contract has no native execution receipt.
 
 ## Consumer bindings
 
-- [rust/tcl-lsp-core/src/minify/original.rs](../../../../rust/tcl-lsp-core/src/minify/original.rs), `minify_with_analysis`: Validate actual source/configuration and keep syntax purpose independent from naming contracts.
-- [rust/tcl-lsp-core/src/minify/original.rs](../../../../rust/tcl-lsp-core/src/minify/original.rs), `syntax_compaction`: Preserve whole original words and verify the emitted lexical word sequence.
+- [rust/tcl-ide-format/src/minify/original.rs](../../../../rust/tcl-ide-format/src/minify/original.rs), `minify_with_analysis`: Validate actual source/configuration and keep syntax purpose independent from naming contracts.
+- [rust/tcl-ide-format/src/minify/original.rs](../../../../rust/tcl-ide-format/src/minify/original.rs), `syntax_compaction`: Preserve whole original words and verify the emitted lexical word sequence.
 - [rust/tcl-lexer/src/native_script_words.rs](../../../../rust/tcl-lexer/src/native_script_words.rs), `native_script_words_in`: Manufacture authentic whole-image original words under the complete supplied configuration.
 - [rust/tcl-compiler/src/registry_invocation/source_structure.rs](../../../../rust/tcl-compiler/src/registry_invocation/source_structure.rs), `original_expression_syntax_gap_compaction`: Join the current selected Expr-role source word to its syntax-only whitespace receipt, independently of pure-value bracing.
 - [rust/tcl-compiler/src/command_binding/original_literal_argv_rewrite.rs](../../../../rust/tcl-compiler/src/command_binding/original_literal_argv_rewrite.rs), `original_expression_syntax_gaps`: Retain the selected quiet handler and full configured token/parse identity before issuing whitespace gaps.
@@ -51,5 +51,5 @@ No assertion outcome is attached to these source bindings; software outcomes ret
 
 ## Evidence
 
-- [rust/tcl-lsp-core/src/minify/original.rs](../../../../rust/tcl-lsp-core/src/minify/original.rs)
+- [rust/tcl-ide-format/src/minify/original.rs](../../../../rust/tcl-ide-format/src/minify/original.rs)
 - [rust/tcl-lexer/src/native_script_words.rs](../../../../rust/tcl-lexer/src/native_script_words.rs)

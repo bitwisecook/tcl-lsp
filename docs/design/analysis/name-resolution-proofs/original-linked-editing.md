@@ -32,8 +32,8 @@ This precise Rust source contract has no native execution receipt.
 
 ## Consumer bindings
 
-- [rust/tcl-lsp-core/src/linked_editing_range.rs](../../../../rust/tcl-lsp-core/src/linked_editing_range.rs), `linked_editing_ranges`: Use genuine current procedure identity and identical plain written terminal components for linked editing.
-- [rust/tcl-lsp-core/src/linked_editing_range.rs](../../../../rust/tcl-lsp-core/src/linked_editing_range.rs), `original_command_tail_span`: Map independently selected native command component extents through the genuine source word; qualifiers and escape-dependent components do not gain edits.
+- [rust/tcl-ide-nav/src/linked_editing_range.rs](../../../../rust/tcl-ide-nav/src/linked_editing_range.rs), `linked_editing_ranges`: Use genuine current procedure identity and identical plain written terminal components for linked editing.
+- [rust/tcl-ide-names/src/original_name_edit.rs](../../../../rust/tcl-ide-names/src/original_name_edit.rs#L96), `original_plain_source_command_tail`: Map independently selected native command component extents through the genuine source word; qualifiers and escape-dependent components do not gain edits.
 - [rust/tcl-lsp-it/tests/core_units/linked_editing_range.rs](../../../../rust/tcl-lsp-it/tests/core_units/linked_editing_range.rs#L201), `original_linked_editing_keeps_qualified_unicode_tail_and_refuses_stale_source` (linked): Across C Tcl 8.4–9.1 and Jim, the linked ranges contain only the identical café tails of the declaration and qualified recursive call. Changed source withdraws the ranges.
 - [rust/tcl-lsp-it/tests/core_units/linked_editing_range.rs](../../../../rust/tcl-lsp-it/tests/core_units/linked_editing_range.rs#L227), `original_linked_editing_does_not_mirror_escapes_computed_heads_or_unrelated_body_words` (linked): Public linked editing refuses escaped declaration and call spellings, a computed call head, and a matching word used only as data.
 
@@ -85,4 +85,4 @@ ranges without replacing any original LF/Unicode assertion.
 
 ## Evidence
 
-- [rust/tcl-lsp-core/src/linked_editing_range.rs](../../../../rust/tcl-lsp-core/src/linked_editing_range.rs)
+- [rust/tcl-ide-nav/src/linked_editing_range.rs](../../../../rust/tcl-ide-nav/src/linked_editing_range.rs)

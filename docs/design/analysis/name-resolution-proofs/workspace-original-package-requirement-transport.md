@@ -30,11 +30,11 @@ This is a Rust package-consumer integration contract. No C Tcl, Jim or BIG-IP ex
 
 - [rust/tcl-ide-workspace/src/workspace_index.rs](../../../../rust/tcl-ide-workspace/src/workspace_index.rs), `WorkspacePackageRequire::original_advice`: Retain original or Unknown key, every version alternative, exact selection and independent preference latch.
 - [rust/tcl-ide-workspace/src/workspace_index.rs](../../../../rust/tcl-ide-workspace/src/workspace_index.rs), `original_package_requirement_advice_for`: Project the current document-owned complete package requirements.
-- [rust/tcl-lsp-core/src/source_graph.rs](../../../../rust/tcl-lsp-core/src/source_graph.rs), `ancestor_requirements`: Traverse document ancestors without encoding requirement records as display strings.
-- [rust/tcl-lsp-core/src/source_graph.rs](../../../../rust/tcl-lsp-core/src/source_graph.rs), `descendant_requirements`: Retain complete requirement records at independent source statement positions and body bounds.
+- [rust/tcl-ide-workspace/src/source_graph/package_requirements.rs](../../../../rust/tcl-ide-workspace/src/source_graph/package_requirements.rs#L49), `ancestor_requirements`: Traverse document ancestors without encoding requirement records as display strings.
+- [rust/tcl-ide-workspace/src/source_graph/package_requirements.rs](../../../../rust/tcl-ide-workspace/src/source_graph/package_requirements.rs#L150), `descendant_requirements`: Retain complete requirement records at independent source statement positions and body bounds.
 - `original_requirement_graph_keeps_constraints_preference_and_unknowns` (linked): Checks exact opaque key, complete version alternatives/exact flag, local/caller preference, Unknown, cyclic ancestor transport and removal. [rust/tcl-lsp-it/tests/core_units/workspace_index/load_order.rs](../../../../rust/tcl-lsp-it/tests/core_units/workspace_index/load_order.rs)
 
 ## Evidence
 
 - [rust/tcl-ide-workspace/src/workspace_index.rs](../../../../rust/tcl-ide-workspace/src/workspace_index.rs)
-- [rust/tcl-lsp-core/src/source_graph.rs](../../../../rust/tcl-lsp-core/src/source_graph.rs)
+- [rust/tcl-ide-workspace/src/source_graph/package_requirements.rs](../../../../rust/tcl-ide-workspace/src/source_graph/package_requirements.rs)

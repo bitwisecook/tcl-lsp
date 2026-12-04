@@ -28,8 +28,8 @@ This precise Rust source contract has no native execution receipt.
 
 ## Consumer bindings
 
-- [rust/tcl-lsp-core/src/type_hierarchy.rs](../../../../rust/tcl-lsp-core/src/type_hierarchy.rs), `prepare_for_document`: Select a genuine current class declaration with independent document ownership.
-- [rust/tcl-lsp-core/src/type_hierarchy.rs](../../../../rust/tcl-lsp-core/src/type_hierarchy.rs), `related_from_inventory`: Join authentic original relation records across independent current URI/source/configuration owners; ambiguity and earlier occupied non-class headers remain terminal.
+- [rust/tcl-ide-nav/src/type_hierarchy.rs](../../../../rust/tcl-ide-nav/src/type_hierarchy.rs), `prepare_for_document`: Select a genuine current class declaration with independent document ownership.
+- [rust/tcl-ide-nav/src/type_hierarchy.rs](../../../../rust/tcl-ide-nav/src/type_hierarchy.rs), `related_from_inventory`: Join authentic original relation records across independent current URI/source/configuration owners; ambiguity and earlier occupied non-class headers remain terminal.
 - [rust/tcl-lsp-server/src/lib.rs](../../../../rust/tcl-lsp-server/src/lib.rs), `type_hierarchy_walk`: Resolve an issued readonly class receipt in its current URI/source/configuration before joining independently owned relation targets.
 - `original_hierarchy_uses_exact_opaque_relations_and_current_source_identity` (linked): Prepare retains a current class declaration identity. Direct superclasses and mixins use the shared original relation kernel with occupied non-class headers; ambiguous providers decline. Workspace joins preserve URI ownership and recheck complete source and scanner configuration. Wire locators refer to bounded retained identities and supply no declaration authority by themselves. The result is source declaration advice, independently of runtime class installation and MRO. [rust/tcl-lsp-it/tests/core_units/type_hierarchy.rs](../../../../rust/tcl-lsp-it/tests/core_units/type_hierarchy.rs)
 - `original_hierarchy_preserves_document_owners_and_refuses_duplicate_providers` (linked): Prepare retains a current class declaration identity. Direct superclasses and mixins use the shared original relation kernel with occupied non-class headers; ambiguous providers decline. Workspace joins preserve URI ownership and recheck complete source and scanner configuration. Wire locators refer to bounded retained identities and supply no declaration authority by themselves. The result is source declaration advice, independently of runtime class installation and MRO. [rust/tcl-lsp-it/tests/core_units/type_hierarchy.rs](../../../../rust/tcl-lsp-it/tests/core_units/type_hierarchy.rs)
@@ -38,4 +38,4 @@ This precise Rust source contract has no native execution receipt.
 
 ## Evidence
 
-- [rust/tcl-lsp-core/src/type_hierarchy.rs](../../../../rust/tcl-lsp-core/src/type_hierarchy.rs)
+- [rust/tcl-ide-nav/src/type_hierarchy.rs](../../../../rust/tcl-ide-nav/src/type_hierarchy.rs)
