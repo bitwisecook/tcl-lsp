@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! SpecTcl notice ranges through the pack diagnostics publication API.
+//! `SpecTcl` notice ranges through the pack diagnostics publication API.
 
 use std::path::Path;
 use std::sync::Arc;
@@ -63,15 +63,17 @@ fn published_ranges(path: &Path, source: &str, notices: &[PackNotice]) -> Vec<Ra
     let publication = PackNotices::default();
     let seq = 1;
     assert_eq!(
-        publication.set_pack_notices(
-            seq,
-            Arc::clone(&packs),
-            vec![Arc::clone(&registry)],
-            batch,
-            files,
-            trust
-        ),
-        [uri.clone()]
+        publication
+            .set_pack_notices(
+                seq,
+                Arc::clone(&packs),
+                vec![Arc::clone(&registry)],
+                batch,
+                files,
+                trust
+            )
+            .as_slice(),
+        std::slice::from_ref(&uri)
     );
     publication
         .with_pack_notices(
