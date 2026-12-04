@@ -16,13 +16,14 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! The persistent publisher: a latest-wins mailbox per URI, merged with pack notices.
+//! Pack notice assembly and completion state for diagnostics publications.
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use ls_types::{Diagnostic, MessageType, Uri};
+use ls_types::{Diagnostic, Uri};
+use tcl_lsp_diagnostics::publisher::DiagnosticMailbox;
 use tcl_registry::CommandRegistry;
 use tokio::sync::Mutex;
 
@@ -32,46 +33,8 @@ use crate::documents::DocumentPathAdmission;
 use crate::workspace_diagnostic_sources::WorkspaceDiagnosticSources;
 use crate::{vfs, workspace_diagnostic_sources};
 
-use super::scheduling::deliver_diagnostics;
+pub(crate) use tcl_lsp_diagnostics::publisher::DiagnosticPublishOutcome;
 
-/// One diagnostics notification committed after its currency check.
-///
-/// The outbound LSP channel is deliberately consumed by a single persistent
-/// publisher.  A slow client may park that publisher, but it cannot park the
-/// global document map.
-pub(in super::super) struct PendingDiagnosticPublish {
-    pub(in super::super) uri: Uri,
-    pub(in super::super) diagnostics: Vec<Diagnostic>,
-    pub(in super::super) version: Option<i32>,
-    pub(in super::super) client_supports_pull: bool,
-    announce: bool,
-    delivered: tokio::sync::oneshot::Sender<DiagnosticPublishOutcome>,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(in super::super) enum DiagnosticPublishOutcome {
-    Delivered,
-    Superseded,
-}
-
-#[derive(Default)]
-pub(in super::super) struct DiagnosticMailboxState {
-    /// Latest not-yet-started publication per URI.
-    pub(in super::super) pending: HashMap<Uri, PendingDiagnosticPublish>,
-    /// Cross-URI commit order. Replacing a URI moves it to the tail, so the
-    /// order reflects the latest surviving commit rather than the stale one it
-    /// replaced.
-    pub(in super::super) order: VecDeque<Uri>,
-}
-
-/// Persistent diagnostics publisher with per-URI bounded coalescing.
-///
-/// The mailbox is latest-wins per URI: while the client is stalled, at most one
-/// not-yet-started diagnostic vector is retained for each URI.  The one item
-/// already being sent cannot be cancelled safely — `SinkExt::send` may have
-/// completed `start_send` before parking in `poll_flush` — so it is allowed to
-/// finish and the newest queued state follows it.  This gives close/edit
-/// ordering without timeout-and-retry duplicates.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(in super::super) enum PackNoticeSourceOwner {
     Saved(vfs::SourcePathOrigin),
@@ -141,24 +104,18 @@ fn buffer_pack_notices(
 
 pub(in super::super) struct DiagnosticPublisher {
     pub(in super::super) completion: Mutex<HashMap<Uri, DiagnosticCompletionEntry>>,
-    pub(in super::super) client: Arc<dyn ClientSink>,
-    pub(in super::super) state: std::sync::Mutex<DiagnosticMailboxState>,
+    mailbox: Arc<DiagnosticMailbox>,
     /// Current pack notices with their loader source and actual publication
     /// owners, rather than wire diagnostics keyed by URI alone.
     pub(in super::super) pack_notices: std::sync::Mutex<PackNoticePublication>,
-    pub(in super::super) ready: tokio::sync::Notify,
-    pub(in super::super) started: std::sync::atomic::AtomicBool,
 }
 
 impl DiagnosticPublisher {
     pub(in super::super) fn new(client: Arc<dyn ClientSink>) -> Self {
         Self {
             completion: Mutex::new(HashMap::new()),
-            client,
-            state: std::sync::Mutex::new(DiagnosticMailboxState::default()),
+            mailbox: Arc::new(DiagnosticMailbox::new(client)),
             pack_notices: std::sync::Mutex::new(PackNoticePublication::default()),
-            ready: tokio::sync::Notify::new(),
-            started: std::sync::atomic::AtomicBool::new(false),
         }
     }
 
@@ -353,7 +310,7 @@ impl DiagnosticPublisher {
     /// delivery. A superseded pending item is explicitly settled as such, so
     /// its caller cannot emit a completion marker for a state never delivered.
     pub(in super::super) fn enqueue(
-        self: &Arc<Self>,
+        &self,
         uri: Uri,
         diagnostics: Vec<Diagnostic>,
         version: Option<i32>,
@@ -367,99 +324,14 @@ impl DiagnosticPublisher {
     /// path, which has to cache the same bytes it publishes and so merges the
     /// pack notices in itself.
     pub(in super::super) fn enqueue_assembled(
-        self: &Arc<Self>,
+        &self,
         uri: Uri,
         diagnostics: Vec<Diagnostic>,
         version: Option<i32>,
         client_supports_pull: bool,
         announce: bool,
     ) -> tokio::sync::oneshot::Receiver<DiagnosticPublishOutcome> {
-        let (delivered, receipt) = tokio::sync::oneshot::channel();
-        let publish = PendingDiagnosticPublish {
-            uri: uri.clone(),
-            diagnostics,
-            version,
-            client_supports_pull,
-            announce,
-            delivered,
-        };
-        let mut state = self
-            .state
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        if let Some(old) = state.pending.remove(&uri) {
-            let _ = old.delivered.send(DiagnosticPublishOutcome::Superseded);
-            state.order.retain(|queued| queued != &uri);
-        }
-        state.pending.insert(uri.clone(), publish);
-        state.order.push_back(uri);
-        drop(state);
-
-        self.ensure_started();
-        self.ready.notify_one();
-        receipt
-    }
-
-    pub(in super::super) fn ensure_started(self: &Arc<Self>) {
-        use std::sync::atomic::Ordering;
-
-        if self
-            .started
-            .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
-            .is_err()
-        {
-            return;
-        }
-        let publisher = Arc::clone(self);
-        drop(crate::rt::spawn(async move { publisher.run().await }));
-    }
-
-    pub(in super::super) fn pop(&self) -> Option<PendingDiagnosticPublish> {
-        let mut state = self
-            .state
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        while let Some(uri) = state.order.pop_front() {
-            if let Some(publish) = state.pending.remove(&uri) {
-                return Some(publish);
-            }
-        }
-        None
-    }
-
-    pub(in super::super) async fn run(&self) {
-        loop {
-            // Construct the notified future before checking the queue. A notify
-            // racing the empty check is then retained as the Notify permit.
-            let ready = self.ready.notified();
-            let Some(publish) = self.pop() else {
-                ready.await;
-                continue;
-            };
-
-            if publish.announce {
-                self.client
-                    .log_message(
-                        MessageType::LOG,
-                        format!(
-                            "[timing] diagnostics.publish.enqueued (uri={}, version={})",
-                            publish.uri.as_str(),
-                            publish
-                                .version
-                                .map_or_else(|| "none".to_owned(), |v| v.to_string()),
-                        ),
-                    )
-                    .await;
-            }
-            deliver_diagnostics(
-                self.client.as_ref(),
-                &publish.uri,
-                publish.diagnostics,
-                publish.version,
-                publish.client_supports_pull,
-            )
-            .await;
-            let _ = publish.delivered.send(DiagnosticPublishOutcome::Delivered);
-        }
+        self.mailbox
+            .enqueue(uri, diagnostics, version, client_supports_pull, announce)
     }
 }

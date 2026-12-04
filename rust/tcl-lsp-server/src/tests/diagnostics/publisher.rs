@@ -16,34 +16,118 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! The diagnostics mailbox and a stalled client.
+//! Diagnostics publication through the in-memory editor connection.
 
-use super::*;
+use std::future::{Future, ready};
+use std::str::FromStr;
+use std::sync::Arc;
+use std::time::Duration;
 
-/// Latest-wins replacement is bounded per URI and moves the replacement to
-/// its real cross-URI commit position.
-#[tokio::test]
+use futures_util::{SinkExt as _, StreamExt as _};
+use ls_types::{Diagnostic, InitializeParams, InitializeResult, Uri};
+use serde_json::{Value, json};
+use tower::{Service as _, ServiceExt as _};
+use tower_lsp_server::jsonrpc::{self, Request, Response};
+use tower_lsp_server::{ClientSocket, LanguageServer, LspService};
+
+use crate::{DiagnosticPublishOutcome, DiagnosticPublisher, rt};
+
+struct PublisherService(DiagnosticPublisher);
+
+impl LanguageServer for PublisherService {
+    fn initialize(
+        &self,
+        _: InitializeParams,
+    ) -> impl Future<Output = jsonrpc::Result<InitializeResult>> {
+        ready(Ok(InitializeResult::default()))
+    }
+
+    fn shutdown(&self) -> impl Future<Output = jsonrpc::Result<()>> {
+        ready(Ok(()))
+    }
+}
+
+async fn next_message(socket: &mut ClientSocket) -> Request {
+    rt::timeout(Duration::from_secs(1), socket.next())
+        .await
+        .expect("publisher sends a message")
+        .expect("editor connection stays open")
+}
+
+#[tokio::test(start_paused = true)]
 async fn diagnostic_mailbox_is_latest_wins_and_preserves_surviving_order() {
-    use std::sync::atomic::Ordering;
+    let (mut service, mut socket) =
+        LspService::new(|client| PublisherService(DiagnosticPublisher::new(Arc::new(client))));
+    let initialize = Request::build("initialize")
+        .id(0)
+        .params(json!({ "capabilities": {} }))
+        .finish();
+    let initialized = service.ready().await.unwrap().call(initialize).await;
+    assert!(initialized.unwrap().unwrap().is_ok());
 
-    let backend = test_backend();
-    let publisher = &backend.diagnostic_publisher;
-    publisher.started.store(true, Ordering::Release);
+    let publisher = &service.inner().0;
     let a = Uri::from_str("file:///a.tcl").unwrap();
     let b = Uri::from_str("file:///b.tcl").unwrap();
-    let first_a = publisher.enqueue(a.clone(), Vec::new(), Some(1), false, false);
-    let _b = publisher.enqueue(b.clone(), Vec::new(), Some(1), false, false);
-    let _latest_a = publisher.enqueue(a.clone(), Vec::new(), Some(2), false, false);
 
+    // Hold the refresh reply so every subsequent commit queues behind it.
+    let refreshing = publisher.enqueue(a.clone(), Vec::new(), None, true, false);
+    let refresh = next_message(&mut socket).await;
+    assert_eq!(refresh.method(), "workspace/diagnostic/refresh");
+    let (_, id, _) = refresh.into_parts();
+
+    let first_a = publisher.enqueue(a.clone(), Vec::new(), Some(1), false, true);
+    let first_b = publisher.enqueue(b, Vec::new(), Some(1), false, false);
+    let fresh = Diagnostic {
+        message: "latest a".into(),
+        ..Diagnostic::default()
+    };
+    let latest_a = publisher.enqueue_assembled(a, vec![fresh.clone()], Some(2), false, true);
     assert_eq!(
-        first_a.await.expect("publisher remains alive"),
+        rt::timeout(Duration::from_secs(1), first_a)
+            .await
+            .unwrap()
+            .unwrap(),
         DiagnosticPublishOutcome::Superseded,
     );
-    let state = publisher
-        .state
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
-    assert_eq!(state.pending.len(), 2, "one retained vector per URI");
-    assert_eq!(state.order, VecDeque::from([b, a.clone()]));
-    assert_eq!(state.pending.get(&a).expect("latest a").version, Some(2),);
+    assert!(
+        rt::timeout(Duration::from_secs(1), socket.next())
+            .await
+            .is_err(),
+        "pushes wait behind the refresh reply",
+    );
+    socket
+        .send(Response::from_parts(id.unwrap(), Ok(Value::Null)))
+        .await
+        .unwrap();
+
+    let published_b = next_message(&mut socket).await;
+    assert_eq!(published_b.method(), "textDocument/publishDiagnostics");
+    assert_eq!(
+        published_b.params(),
+        Some(&json!({ "uri": "file:///b.tcl", "diagnostics": [], "version": 1 })),
+    );
+    let timing = next_message(&mut socket).await;
+    assert_eq!(timing.method(), "window/logMessage");
+    assert_eq!(
+        timing.params(),
+        Some(&json!({
+            "type": 4,
+            "message": "[timing] diagnostics.publish.enqueued (uri=file:///a.tcl, version=2)",
+        })),
+    );
+    let published_a = next_message(&mut socket).await;
+    assert_eq!(published_a.method(), "textDocument/publishDiagnostics");
+    assert_eq!(
+        published_a.params(),
+        Some(&json!({ "uri": "file:///a.tcl", "diagnostics": [fresh], "version": 2 })),
+    );
+    for receipt in [refreshing, first_b, latest_a] {
+        assert_eq!(
+            rt::timeout(Duration::from_secs(1), receipt)
+                .await
+                .unwrap()
+                .unwrap(),
+            DiagnosticPublishOutcome::Delivered,
+        );
+    }
 }

@@ -19,7 +19,7 @@
 [package]
 name = "tcl-lsp-diagnostics"
 publish.workspace = true
-description = "Diagnostic reports and rendering for Tcl language server hosts"
+description = "Diagnostic reports, rendering and delivery for Tcl language server hosts"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -37,6 +37,10 @@ tcl-ide-diagnostics = { path = "../tcl-ide-diagnostics" }
 tcl-ide-sslictcl = { path = "../tcl-ide-sslictcl" }
 tcl-lexer = { path = "../tcl-lexer" }
 tcl-lsp-session = { path = "../tcl-lsp-session" }
+tokio = { version = "1", default-features = false, features = ["sync"] }
+
+[dev-dependencies]
+tokio = { version = "1", default-features = false, features = ["macros", "test-util"] }
 
 [lints]
 workspace = true
