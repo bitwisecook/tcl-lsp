@@ -543,6 +543,11 @@ The hosted `e71623e9d` gate check also passed all 50 gates and produced the
 same `deny.toml`. The database suite completed with 164 passes and 47
 failing names, identical to `2e1941cd`, `1a63110b` and both earlier 290
 checkpoints. All three previously ignored cases retained their status.
+Core completed with 4,223 passes and 1,017 failing names, identical to
+`1a63110b` and both prior 290 checkpoints. The ordinary `core_units` stack
+overflowed as in item 598. The complete 16 MiB retry ran the entire target.
+Against `2e1941cd`, the added 20 failures and one clearance agree with the
+earlier comparison.
 [Hosted verification](https://github.com/bitwisecook/tcl-lsp/actions/runs/47342708606)
 
 The workspace crate now constructs and updates the external SpecTcl and
