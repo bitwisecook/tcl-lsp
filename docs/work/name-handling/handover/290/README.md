@@ -225,5 +225,12 @@ No request latency comparison is available for those revisions.
 The 925-case conformance partition at `ebb828fc8` completed with 480
 passes and 445 failures. Its failing names match all three preceding
 split proof revisions. Against `2e1941cd`, the same four cases remain
-tracked in items 566–567. The subsequent diagnostic pipeline target
+tracked in item 566. The subsequent diagnostic pipeline target
 reported one new failing name against `bcb0736c`, recorded in item 591.
+
+The warning-denying browser release at `353ff6a9f` grew the externref
+table and accepted the host's supplied pack. The Node protocol run
+reproduces items 586 and 587. The hosted VS Code web run reproduces the
+two navigation timeouts in item 588 and reports two diagnostic failures
+tracked in item 592.
+[Hosted browser job](https://github.com/bitwisecook/tcl-lsp/actions/runs/47294814888/job/144911703531)
