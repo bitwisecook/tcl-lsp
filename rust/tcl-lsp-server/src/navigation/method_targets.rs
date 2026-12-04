@@ -239,6 +239,7 @@ impl Backend {
                 )
             },
         )
+        .map_err(Into::into)
     }
 
     pub(in super::super) async fn original_method_hover_for_snapshot(

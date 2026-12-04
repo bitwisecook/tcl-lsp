@@ -18,8 +18,7 @@
 
 //! Every per-URI cache borrowed as one group, and the retirement of a URI's state.
 
-use super::DocumentSourceResult;
-use super::path_admission::DocumentPathAdmission;
+use super::{DocumentPathAdmission, DocumentSourceResult};
 use crate::{
     AdmittedDiskBatch, Arc, Backend, BackendState, DiskRemovalPolicy, EnrichedRefreshAsked,
     HashMap, HashSet, Mutex, SemanticTokensCache, Uri, WorkspaceClassAnalysis, vfs,

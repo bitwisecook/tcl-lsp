@@ -20,7 +20,7 @@
 
 use super::{
     Arc, Backend, DocumentPathAdmission, DocumentSourceResult, DocumentSourceUnavailable, HashMap,
-    Path, PathBuf, ReloadTrigger, Uri, jsonrpc, uri_norm, vfs,
+    Path, PathBuf, ReloadTrigger, Uri, jsonrpc, vfs,
 };
 use tcl_ide_model::wire_session::EditorWireSession;
 
@@ -247,101 +247,6 @@ pub(super) struct StudioSourceSnapshot {
     sources: Vec<StudioSourceImage>,
 }
 
-impl DocumentPathAdmission {
-    pub(super) fn current_saved_source_path<'a>(
-        &'a self,
-        store: &dyn vfs::SourceStore,
-    ) -> DocumentSourceResult<&'a vfs::SourceUriPath> {
-        self.check_current(store)?;
-        match self {
-            Self::Native { selected, .. }
-            | Self::Virtual { selected, .. }
-            | Self::WasiGuest { selected, .. } => Ok(selected),
-            Self::NoFilesystemPath { uri } => Err(DocumentSourceUnavailable::Path {
-                uri: uri.clone(),
-                cause: uri_norm::DocumentFilePathUnavailable::NotFile,
-            }),
-        }
-    }
-
-    pub(super) fn with_current_sources<T>(
-        admissions: &[&Self],
-        sources: &[(&Self, &[u8])],
-        store: &dyn vfs::SourceStore,
-        mut publish: impl FnMut() -> T,
-    ) -> DocumentSourceResult<T> {
-        let mut mappings = Vec::new();
-        for admission in admissions {
-            admission.check_current(store)?;
-            if !matches!(admission, Self::NoFilesystemPath { .. }) {
-                mappings.push(admission.current_saved_source_path(store)?);
-            }
-        }
-        let mut saved = Vec::with_capacity(sources.len());
-        for (admission, bytes) in sources {
-            saved.push((admission.current_saved_source_path(store)?, *bytes));
-        }
-        if mappings.is_empty() && saved.is_empty() {
-            return Ok(publish());
-        }
-        let uri = admissions
-            .first()
-            .copied()
-            .or_else(|| sources.first().map(|(admission, _)| *admission))
-            .expect("selected source inputs retain an admission")
-            .uri();
-        let mut result = None;
-        store
-            .with_current_source_inputs(&mappings, &saved, &[], &mut || {
-                result = Some(publish());
-            })
-            .map_err(|cause| DocumentSourceUnavailable::Store {
-                uri: uri.clone(),
-                cause,
-            })?;
-        result.ok_or_else(|| DocumentSourceUnavailable::Store {
-            uri: uri.clone(),
-            cause: vfs::SourceUriPathUnavailable::ProviderUnavailable,
-        })
-    }
-
-    pub(super) fn with_current_saved_sources<T>(
-        sources: &[(&Self, &[u8])],
-        store: &dyn vfs::SourceStore,
-        mut publish: impl FnMut() -> T,
-    ) -> DocumentSourceResult<T> {
-        if sources.is_empty() {
-            return Ok(publish());
-        }
-        let mut selected = Vec::with_capacity(sources.len());
-        for (admission, bytes) in sources {
-            admission.check_current(store)?;
-            match admission {
-                Self::Native { selected: path, .. }
-                | Self::Virtual { selected: path, .. }
-                | Self::WasiGuest { selected: path, .. } => selected.push((path, *bytes)),
-                Self::NoFilesystemPath { uri } => {
-                    return Err(DocumentSourceUnavailable::Path {
-                        uri: uri.clone(),
-                        cause: uri_norm::DocumentFilePathUnavailable::NotFile,
-                    });
-                }
-            }
-        }
-        let mut result = None;
-        store
-            .with_current_document_sources(&selected, &mut || result = Some(publish()))
-            .map_err(|cause| DocumentSourceUnavailable::Store {
-                uri: sources[0].0.uri().clone(),
-                cause,
-            })?;
-        result.ok_or_else(|| DocumentSourceUnavailable::Store {
-            uri: sources[0].0.uri().clone(),
-            cause: vfs::SourceUriPathUnavailable::ProviderUnavailable,
-        })
-    }
-}
-
 impl StudioSourceSnapshot {
     /// Reborrow the retained Studio image and its original admission for a loader path.
     pub(super) fn source_for_saved_path(
@@ -426,6 +331,7 @@ impl StudioSourceSnapshot {
             .map(|image| (image.admission.as_ref(), image.source.as_bytes()))
             .collect::<Vec<_>>();
         DocumentPathAdmission::with_current_saved_sources(&sources, store, publish)
+            .map_err(Into::into)
     }
 }
 
@@ -595,13 +501,15 @@ impl Backend {
                     &[(row.admission.as_ref(), source.as_bytes())],
                     self.session.store.as_ref(),
                     || reply.clone(),
-                )?
+                )
+                .map_err(DocumentSourceUnavailable::from)?
             } else {
                 DocumentPathAdmission::with_current(
                     &[row.admission.as_ref()],
                     self.session.store.as_ref(),
                     || reply.clone(),
-                )?
+                )
+                .map_err(DocumentSourceUnavailable::from)?
             };
             return Ok(Some(reply));
         }

@@ -18,6 +18,9 @@
 
 use super::tests::test_backend;
 use super::*;
+use crate::documents::DocumentPathUnavailable;
+#[cfg(any(unix, windows))]
+use crate::documents::constructed_file_uri;
 use tower_lsp_server::ls_types::{
     TextDocumentContentChangeEvent, TextDocumentItem, VersionedTextDocumentIdentifier,
 };
@@ -59,10 +62,8 @@ fn changed(uri: &Uri, text: &str) -> DidChangeTextDocumentParams {
 fn source_path_admission_distinguishes_nonfile_unicode_and_refused_file_data() {
     let nonfile = uri("untitled:retained-source");
     let admitted = DocumentPathAdmission::capture(&nonfile, &vfs::NativeStore).unwrap();
-    assert!(matches!(
-        admitted,
-        DocumentPathAdmission::NoFilesystemPath { .. }
-    ));
+    assert!(!admitted.has_filesystem_path());
+    assert_eq!(admitted.uri(), &nonfile);
     assert_eq!(admitted.analyser_path(), None);
     let unicode = native_uri("source-é-�.tcl");
     let admitted = DocumentPathAdmission::capture(&unicode, &vfs::NativeStore).unwrap();
@@ -77,15 +78,42 @@ fn source_path_admission_distinguishes_nonfile_unicode_and_refused_file_data() {
         assert!(
             matches!(
                 DocumentPathAdmission::capture(&uri(raw), &vfs::NativeStore),
-                Err(DocumentSourceUnavailable::Path { .. })
+                Err(DocumentPathUnavailable::Path { .. })
             ),
             "{raw}"
         );
     }
     assert!(matches!(
         admitted.check_uri(&nonfile),
-        Err(DocumentSourceUnavailable::ForeignReceipt { .. })
+        Err(DocumentPathUnavailable::ForeignReceipt { .. })
     ));
+}
+
+#[test]
+fn path_admission_errors_keep_the_invalid_params_wire_response() {
+    let malformed = uri("file:///source-%FF.tcl");
+    let refused = DocumentPathUnavailable::Path {
+        uri: malformed.clone(),
+        cause: tcl_source_store::file_uri::FileUriPathUnavailable::InvalidUnicode,
+    };
+    let response = jsonrpc::Error::from(DocumentSourceUnavailable::from(refused));
+    assert_eq!(response.code, jsonrpc::ErrorCode::InvalidParams);
+    assert_eq!(
+        response.message.as_ref(),
+        "source URI file:///source-%FF.tcl is unavailable: InvalidUnicode"
+    );
+    assert!(response.data.is_none());
+
+    let refused = DocumentPathUnavailable::ForeignReceipt {
+        expected: malformed,
+        actual: Box::new(uri("untitled:other-source")),
+    };
+    let response = jsonrpc::Error::from(DocumentSourceUnavailable::from(refused));
+    assert_eq!(response.code, jsonrpc::ErrorCode::InvalidParams);
+    assert_eq!(
+        response.message.as_ref(),
+        "source path receipt for untitled:other-source does not belong to file:///source-%FF.tcl"
+    );
 }
 
 #[tokio::test]
@@ -175,7 +203,9 @@ async fn foreign_live_receipt_is_terminal_before_change_or_fresh_cache_reuse() {
         backend
             .fresh_analysis_seed(&target, Arc::clone(&prior.text), prior.dialect.clone())
             .await,
-        Err(DocumentSourceUnavailable::ForeignReceipt { .. })
+        Err(DocumentSourceUnavailable::Admission(
+            DocumentPathUnavailable::ForeignReceipt { .. }
+        ))
     ));
     assert!(
         !backend
@@ -203,7 +233,9 @@ async fn malformed_uri_never_reads_the_valid_replacement_character_neighbour() {
     assert_eq!(valid.path_admission.as_ref().unwrap().uri(), &neighbour);
     assert!(matches!(
         backend.read_document(&malformed).await,
-        Err(DocumentSourceUnavailable::Path { .. })
+        Err(DocumentSourceUnavailable::Admission(
+            DocumentPathUnavailable::Path { .. }
+        ))
     ));
     assert!(backend.reindex_index_from_disk(&malformed).await.is_err());
     assert!(
@@ -233,28 +265,23 @@ fn actual_windows_scan_path_keeps_drive_and_verbatim_spelling_separate_from_uri(
         Path::new(r"C:\MiXeD\Probe.tcl"),
         Path::new(r"\\?\C:\MiXeD\Probe.tcl"),
     ] {
-        let target = canonical_file_uri(path).unwrap();
+        let constructed = constructed_file_uri(path).unwrap();
+        let target = constructed.uri();
         assert!(
             target.as_str().starts_with("file:///c%3A/")
                 || target.as_str().starts_with("file:///c:/")
         );
-        let raw = DocumentPathAdmission::capture(&target, &vfs::NativeStore).unwrap();
+        let raw = DocumentPathAdmission::capture(target, &vfs::NativeStore).unwrap();
         assert_ne!(raw.path().unwrap().as_os_str(), path.as_os_str());
-        let produced =
-            DocumentPathAdmission::from_selected_path(&target, path, &vfs::NativeStore).unwrap();
+        let produced = constructed.admission(&vfs::NativeStore).unwrap();
         assert_eq!(produced.path().unwrap().as_os_str(), path.as_os_str());
         assert_eq!(produced.analyser_path(), path.to_str());
-        produced.check_for(&target, &vfs::NativeStore).unwrap();
-        let DocumentPathAdmission::Native {
-            selected,
-            source_origin: Some(origin),
-            ..
-        } = produced
-        else {
-            panic!("actual Windows provider issues the native Path origin");
-        };
+        produced.check_for(target, &vfs::NativeStore).unwrap();
+        let selected = produced
+            .current_saved_source_path(&vfs::NativeStore)
+            .unwrap();
+        assert_eq!(selected.kind(), vfs::SourceUriPathKind::Native);
         assert_eq!(selected.path().as_os_str(), raw.path().unwrap().as_os_str());
-        assert_eq!(origin.path().as_os_str(), path.as_os_str());
     }
 }
 
@@ -263,27 +290,31 @@ fn actual_windows_scan_path_keeps_drive_and_verbatim_spelling_separate_from_uri(
 fn actual_virtual_scan_path_refuses_a_stronger_uri_alias_to_another_path() {
     let store = vfs::MemoryStore::new();
     let actual = Path::new("/actual/scan-source.tcl");
-    let target = canonical_file_uri(actual).unwrap();
-    let produced = DocumentPathAdmission::from_selected_path(&target, actual, &store).unwrap();
+    let constructed = constructed_file_uri(actual).unwrap();
+    let target = constructed.uri();
+    let produced = constructed.admission(&store).unwrap();
     assert_eq!(produced.path().unwrap().as_os_str(), actual.as_os_str());
-    assert!(matches!(
-        &produced,
-        DocumentPathAdmission::Virtual {
-            source_origin: Some(_),
-            ..
-        }
-    ));
+    assert_eq!(
+        produced.current_saved_source_path(&store).unwrap().kind(),
+        vfs::SourceUriPathKind::Virtual
+    );
     store.upsert_uri(
         target.as_str(),
         "/stronger/other-source.tcl",
         b"set other 1".to_vec(),
     );
     assert!(matches!(
-        DocumentPathAdmission::from_selected_path(&target, actual, &store),
-        Err(DocumentSourceUnavailable::Store {
+        constructed.admission(&store),
+        Err(DocumentPathUnavailable::Store {
             cause: vfs::SourceUriPathUnavailable::PathOriginMismatch,
             ..
         })
     ));
-    assert!(produced.check_for(&target, &store).is_err());
+    assert!(produced.check_for(target, &store).is_err());
+    let mut committed = false;
+    let result = DocumentPathAdmission::with_current(&[&produced], &store, || {
+        committed = true;
+    });
+    assert!(result.is_err());
+    assert!(!committed);
 }

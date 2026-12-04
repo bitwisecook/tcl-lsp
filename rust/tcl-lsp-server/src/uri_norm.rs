@@ -106,43 +106,7 @@ fn is_uri_legal(b: u8) -> bool {
         )
 }
 
-/// The canonical string form of `raw`: percent-escape hex pinned upper-case and
-/// a Windows drive letter pinned lower-case.
-///
-/// Idempotent, and a byte-for-byte no-op on a URI that is already canonical —
-/// which every URI VS Code sends is. Purely syntactic: it never touches the
-/// file system and never decodes an escape, so it cannot turn one path into
-/// another.
-#[must_use]
-pub fn canonical_uri_string(raw: &str) -> Cow<'_, str> {
-    let bytes = raw.as_bytes();
-    let needs_hex_fix = bytes.iter().enumerate().any(|(i, &b)| {
-        b == b'%'
-            && matches!(bytes.get(i + 1..i + 3), Some(h) if h.iter().any(u8::is_ascii_lowercase))
-    });
-    let drive = drive_letter_offset(raw);
-    let needs_drive_fix = drive.is_some_and(|i| bytes[i].is_ascii_uppercase());
-    if !needs_hex_fix && !needs_drive_fix {
-        return Cow::Borrowed(raw);
-    }
-    let mut out: Vec<u8> = bytes.to_vec();
-    if needs_hex_fix {
-        let mut i = 0;
-        while i + 2 < out.len() {
-            if out[i] == b'%' && out[i + 1].is_ascii_hexdigit() && out[i + 2].is_ascii_hexdigit() {
-                out[i + 1] = out[i + 1].to_ascii_uppercase();
-                out[i + 2] = out[i + 2].to_ascii_uppercase();
-                i += 3;
-            } else {
-                i += 1;
-            }
-        }
-    }
-    if let Some(i) = drive {
-        out[i] = out[i].to_ascii_lowercase();
-    }
-    Cow::Owned(String::from_utf8(out).unwrap_or_else(|_| raw.to_owned()))
-}
+pub use tcl_lsp_documents::path_admission::canonical_uri_string;
 
 /// Apply the product's VS Code authority spelling to a constructed file URI.
 /// Also accepts legacy `ls_types::Uri::from_file_path` Windows shapes.
@@ -197,28 +161,6 @@ pub(crate) fn repair_file_uri_from_path(raw: &str, windows: bool) -> Option<Stri
         None if authority_and_path.is_empty() => Some("file:///".to_owned()),
         None => Some(format!("file://{authority_and_path}/")),
     }
-}
-
-/// Byte offset of the Windows drive letter in `raw`, when its path starts with
-/// one — `file:///C:/…` or `file:///C%3A/…`.
-///
-/// Only for a `file:` URI with an empty authority, which is the only shape
-/// either `URI.file()` or `Uri::from_file_path` produces for a Windows path.
-fn drive_letter_offset(raw: &str) -> Option<usize> {
-    const PREFIX: &str = "file:///";
-    let rest = raw.strip_prefix(PREFIX)?;
-    let letter = rest.as_bytes().first().copied()?;
-    if !letter.is_ascii_alphabetic() {
-        return None;
-    }
-    let tail = rest.get(1..)?;
-    // `C:/…`, `C:` at the very end, `C%3A/…`, or `C%3a` — a colon written
-    // either way, and with or without a trailing path.
-    let colon = tail == ":"
-        || tail.starts_with(":/")
-        || tail.eq_ignore_ascii_case("%3a")
-        || tail.len() > 3 && tail[..3].eq_ignore_ascii_case("%3a") && tail.as_bytes()[3] == b'/';
-    colon.then_some(PREFIX.len())
 }
 
 /// Percent-encode the characters a client left raw, so a URI string that does

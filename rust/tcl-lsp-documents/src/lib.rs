@@ -20,6 +20,8 @@
 
 #![forbid(unsafe_code)]
 
+pub mod path_admission;
+
 use ls_types::{Range, TextDocumentContentChangeEvent};
 use std::sync::Arc;
 

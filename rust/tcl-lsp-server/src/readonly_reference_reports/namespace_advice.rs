@@ -103,5 +103,6 @@ impl Backend {
             )
         })
         .map(ControlFlow::Break)
+        .map_err(Into::into)
     }
 }

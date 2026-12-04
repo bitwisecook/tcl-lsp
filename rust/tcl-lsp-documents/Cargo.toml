@@ -31,6 +31,7 @@ authors.workspace = true
 ls-types = "0.0.6"
 tcl-lexer = { path = "../tcl-lexer" }
 tcl-registry = { path = "../tcl-registry" }
+tcl-source-store = { path = "../tcl-source-store" }
 
 [lints]
 workspace = true

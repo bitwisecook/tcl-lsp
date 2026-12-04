@@ -62,7 +62,7 @@ impl Backend {
                 }
                 if let Err(error) = driver.path_admission.check_for(&uri, store.as_ref()) {
                     return WorkspaceScanCandidate::Scanned(DiskScanOutcome::Unavailable(
-                        error,
+                        error.into(),
                     ));
                 }
                 // Analysis form, matching `read_document` / `scan_disk_file`.
@@ -79,7 +79,7 @@ impl Backend {
                                 Arc::clone(&driver.path_admission),
                             )),
                             Err(error) => WorkspaceScanCandidate::Scanned(
-                                DiskScanOutcome::Unavailable(error),
+                                DiskScanOutcome::Unavailable(error.into()),
                             ),
                         };
                     }

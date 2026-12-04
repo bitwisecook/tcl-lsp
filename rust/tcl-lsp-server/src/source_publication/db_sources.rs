@@ -69,6 +69,7 @@ impl Backend {
                 published_paths,
             )
         })
+        .map_err(Into::into)
     }
 
     pub(super) fn set_admitted_db_sources_locked<'a>(

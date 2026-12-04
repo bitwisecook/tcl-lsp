@@ -18,8 +18,7 @@
 
 //! Incremental content changes applied to an open buffer.
 
-use super::DocumentPublication;
-use super::path_admission::DocumentPathAdmission;
+use super::{DocumentPathAdmission, DocumentPublication};
 use crate::{Arc, Backend, DocumentState};
 
 impl Backend {

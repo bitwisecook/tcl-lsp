@@ -18,8 +18,7 @@
 
 //! Constructors, revision bumps and publication checks of `DocumentState`.
 
-use super::DocumentPublication;
-use super::path_admission::DocumentPathAdmission;
+use super::{DocumentPathAdmission, DocumentPublication};
 use crate::{Arc, Backend, DocumentState, Uri};
 
 impl DocumentState {

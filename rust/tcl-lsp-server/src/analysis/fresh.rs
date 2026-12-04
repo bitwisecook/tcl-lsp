@@ -120,7 +120,7 @@ impl FreshAnalysisDriver {
             .path_admission
             .check_current(self.source_store.as_ref())
         {
-            return Ok(Err(error));
+            return Ok(Err(error.into()));
         }
         let text = tcl_lexer::normalise_lone_cr(text);
         let Self {
@@ -133,7 +133,7 @@ impl FreshAnalysisDriver {
         } = *self;
         let analysis = analyser.try_analyse_owned(&text, dialect, None, control)?;
         if let Err(error) = path_admission.check_current(source_store.as_ref()) {
-            return Ok(Err(error));
+            return Ok(Err(error.into()));
         }
         Ok(Ok(FreshAnalysisSeed {
             path_admission,
