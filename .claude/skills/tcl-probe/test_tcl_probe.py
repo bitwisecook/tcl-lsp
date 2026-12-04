@@ -10,6 +10,7 @@ and the error paths with no binary at all. Integration tests drive the real
 from __future__ import annotations
 
 import json
+import os
 import re
 import stat
 import sys
@@ -660,3 +661,18 @@ def test_integration_lsp_missing_diagnostics_is_an_error(tmp_path):
         pytest.raises(tp.ProbeError, match="not the same as no diagnostics"),
     ):
         s.diagnostics_for("file:///never/opened.tcl", timeout=0.5)
+
+
+def test_newest_source_ignores_test_dirs(tmp_path, monkeypatch):
+    crate = tmp_path / "rust" / "c"
+    (crate / "src").mkdir(parents=True)
+    (crate / "tests" / "golden").mkdir(parents=True)
+    src = crate / "src" / "lib.rs"
+    src.write_text("")
+    snap = crate / "tests" / "golden" / "x.snap"
+    snap.write_text("")
+    later = src.stat().st_mtime + 100
+    os.utime(snap, (later, later))
+    monkeypatch.setattr(tp, "SOURCE_ROOTS", ["rust"])
+    name, _ = tp.newest_source(tmp_path)
+    assert name.endswith("lib.rs")
