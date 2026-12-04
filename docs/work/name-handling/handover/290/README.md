@@ -438,3 +438,7 @@ the database session. They check the document revision and configuration
 epoch before publishing the result. The native protocol test exercises
 both commands against the original source and then sends the same requests
 after an edit.
+
+XC translation and unindexed semantic tokens use the session's existing
+retained-source unit builder. It reads the registry attached to the
+analysis and checks that the source and input still agree.

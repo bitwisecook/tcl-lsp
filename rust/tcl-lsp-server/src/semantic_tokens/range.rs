@@ -35,6 +35,7 @@ use tcl_compiler::analyser::AnalysisResult;
 use tcl_ide_model::positions::LspRange as CoreLspRange;
 use tcl_ide_tokens as core_semantic_tokens;
 use tcl_ide_tokens::semantic_tokens::TokenAnalysis;
+use tcl_lsp_session::db_state::retained_source_unit;
 use tcl_registry::CommandRegistry;
 
 /// The document-side inputs `spawn_range_convergence` needs to recompute the
@@ -452,16 +453,7 @@ pub(in super::super) fn unindexed_semantic_tokens_for_range(
     analysis: &AnalysisResult,
     range: Option<CoreLspRange>,
 ) -> core_semantic_tokens::SemanticTokens {
-    let Some(input) = analysis.resolved_input.as_ref() else {
-        return core_semantic_tokens::SemanticTokens::default();
-    };
-    let context = input.context_registry();
-    let Some(cu) = tcl_lsp_db::compilation_unit_uncached_from_analysis(
-        text,
-        context.commands().facts(),
-        analysis,
-        None,
-    ) else {
+    let Some(cu) = retained_source_unit(text, analysis) else {
         return core_semantic_tokens::SemanticTokens::default();
     };
     let token_analysis = TokenAnalysis::Analysed(analysis);

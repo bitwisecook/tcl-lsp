@@ -21,6 +21,7 @@
 use std::sync::Arc;
 
 use tcl_lsp_commands::xc_translate;
+use tcl_lsp_session::db_state::retained_source_unit;
 use tower_lsp_server::jsonrpc;
 
 use crate::{Backend, document_transform};
@@ -124,10 +125,7 @@ impl Backend {
         let text = Arc::clone(&doc.text);
         let value = crate::rt::spawn_blocking(move || {
             std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                let registry = analysis.resolved_registry()?;
-                let unit = tcl_lsp_db::compilation_unit_uncached_from_analysis(
-                    &text, registry, &analysis, None,
-                )?;
+                let unit = retained_source_unit(&text, &analysis)?;
                 xc_translate::translate_document(&text, &unit, &analysis, output_format.as_deref())
             }))
         })
