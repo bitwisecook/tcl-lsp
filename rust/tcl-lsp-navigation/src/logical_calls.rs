@@ -76,7 +76,11 @@ fn lift_logical_call_item(
     publication: &LogicalCallHostPublication,
 ) -> Option<CallHierarchyItem> {
     let identity = selected.identity();
-    let handle = registry.issue_logical_call(identity.clone(), publication.clone())?;
+    let handle = OriginalDeclarationRegistry::issue_logical_call(
+        registry,
+        identity.clone(),
+        publication.clone(),
+    )?;
     let item = selected.presentation();
     Some(CallHierarchyItem {
         name: item.name.clone(),
