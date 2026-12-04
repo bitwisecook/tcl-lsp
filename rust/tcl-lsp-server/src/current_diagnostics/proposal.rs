@@ -1063,7 +1063,7 @@ impl Backend {
                 if self.diag_inputs_epoch() != currentness.inputs_epoch
                     || tcl_registry::pack_hooks::evaluator_epoch() != currentness.evaluator_epoch
                     || tcl_registry::overlay_epoch() != currentness.overlay_epoch
-                    || !provider_sources.proposal_is_current(&resolver, &*db, &files, &published)
+                    || !provider_sources.proposal_is_current(&resolver, &db, &files, &published)
                 {
                     return Err(DiagnosticUnavailable::Stale);
                 }
