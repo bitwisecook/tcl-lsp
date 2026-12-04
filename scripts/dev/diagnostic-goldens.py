@@ -300,7 +300,9 @@ def capture_mcp(
     lines: list[str] = []
     for dialect in dialects:
         for path in dialect_files(files, dialect, root):
-            source = path.read_text(encoding="utf-8", errors="surrogateescape")
+            # MCP accepts a JSON source string. Match the LSP corpus decoder
+            # so raw-byte fixtures still reach every tool as valid Unicode.
+            source = path.read_text(encoding="utf-8", errors="replace")
             rel = str(path.relative_to(root))
             args: dict[str, Any] = {"source": source}
             if dialect != AUTO:
