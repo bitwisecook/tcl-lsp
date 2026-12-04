@@ -240,7 +240,7 @@ impl Backend {
         } = state;
     }
 
-    fn classify_session(session: &crate::Session<crate::DocumentState>) {
+    fn classify_session<P>(session: &crate::Session<crate::DocumentState, P>) {
         let crate::Session {
             workspace:
                 tcl_lsp_session::workspace_state::WorkspaceState {
