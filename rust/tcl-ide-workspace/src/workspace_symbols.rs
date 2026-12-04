@@ -333,6 +333,7 @@ fn command_labels(
 
 /// Whether `name` satisfies `lower_query`: a case-insensitive substring
 /// match, with an empty query matching everything.
+#[must_use]
 pub fn matches_query(name: &str, lower_query: &str) -> bool {
     if lower_query.is_empty() {
         return true;
@@ -342,6 +343,7 @@ pub fn matches_query(name: &str, lower_query: &str) -> bool {
 
 /// The enclosing namespace of a qualified name, or `None` when it names a
 /// global.
+#[must_use]
 pub fn namespace_of(qname: &str) -> Option<String> {
     let (holder, _) = tcl_syntax::naming::key_holder_and_tail(qname);
     (!holder.is_empty() && holder != "::").then(|| holder.to_string())

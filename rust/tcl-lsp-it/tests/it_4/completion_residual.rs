@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Residual coverage for `tcl-lsp-core/src/completion.rs` — the
+//! Residual coverage for `tcl-ide-assist/src/completion.rs` — the
 //! autocomplete provider. Targets branches the sibling
 //! `hover_completion.rs` (and the in-crate `#[cfg(test)]` module)
 //! leave uncovered: array-element completion, braced `${…}` var edits,

@@ -21,7 +21,7 @@
 //! A single memoised query graph replaces the server's
 //! hand-maintained caches.  Inputs ([`SourceFile`], [`AnalyserConfig`]) feed
 //! tracked queries that wrap the existing sync pure functions in
-//! `tcl-compiler` / `tcl-lsp-core`; salsa owns memoisation and
+//! `tcl-compiler` and the IDE providers; salsa owns memoisation and
 //! dependency-tracked invalidation, so there is no manual cache eviction.
 //!
 //! Priorities, in order: correctness (queries are pure deterministic

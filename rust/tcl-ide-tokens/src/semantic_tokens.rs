@@ -230,14 +230,13 @@ fn collect_entries(
             highlighter,
         ),
         TokenAnalysis::Workspace { facts, standalone } => {
-            let (analysis, object_source) = match facts.analysis {
-                Some(analysis) => (analysis, ObjectTokenSource::Analysed { analysis, unit: cu }),
-                None => {
-                    let Some(analysis) = standalone else {
-                        return Vec::new();
-                    };
-                    (analysis, ObjectTokenSource::Standalone)
-                }
+            let (analysis, object_source) = if let Some(analysis) = facts.analysis {
+                (analysis, ObjectTokenSource::Analysed { analysis, unit: cu })
+            } else {
+                let Some(analysis) = standalone else {
+                    return Vec::new();
+                };
+                (analysis, ObjectTokenSource::Standalone)
             };
             collect_with_facts(source, cu, analysis, object_source, facts, highlighter)
         }
@@ -311,7 +310,7 @@ fn collect_with_facts(
             )
         });
     let original_roles = original::OriginalTokenRoles::capture(source, analysis);
-    let walk = WalkFacts::new(shell, analysis);
+    let walk = WalkFacts::new(shell, analysis, declaration_heads, highlighter.contributors);
     let ctx = ScriptCtx {
         full_source: source,
         dialect,
@@ -345,8 +344,6 @@ fn collect_with_facts(
         original_roles: &original_roles,
         proc_roles,
         enclosing_class: None,
-        declaration_heads: &declaration_heads,
-        token_contributors: highlighter.contributors,
     };
     collect_context_entries(ctx, &document, &mut entries);
     entries
@@ -441,6 +438,7 @@ fn collect_context_entries(
     push_entered_comment_tokens(ctx, &ctx.walk.entered_scripts.borrow(), entries);
 
     for span in ctx
+        .walk
         .token_contributors
         .iter()
         .flat_map(|contributor| contributor.document_tokens(document))

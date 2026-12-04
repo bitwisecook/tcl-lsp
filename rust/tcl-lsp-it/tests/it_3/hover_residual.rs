@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Residual coverage for `tcl-lsp-core`'s hover provider (`src/hover.rs`).
+//! Residual coverage for `tcl-ide-assist`'s hover provider (`src/hover.rs`).
 //! The sibling `hover_completion.rs` exercises the common proc / builtin /
 //! variable surface; this file drives the lower-traffic branches it does not
 //! reach:

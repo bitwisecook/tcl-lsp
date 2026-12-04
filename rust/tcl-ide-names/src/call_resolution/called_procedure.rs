@@ -554,6 +554,7 @@ fn fallback_proc_by_simple_name<'a>(
             .map(tcl_compiler::analyser::types::LogicalSourceProcedureDeclaration::metadata);
     }
     analysis
+        // drift-ok: deterministic reporting fallback after checked source call selection
         .all_procs
         .iter()
         .filter(|(qname, _)| !tcl_registry::mathfunc::is_in_mathfunc_namespace(qname))

@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Behaviour-driven coverage of the five `tcl-lsp-core` navigation providers:
+//! Behaviour-driven coverage of the five `tcl-ide-nav` providers:
 //! `definition::definition`, `declaration::declaration`,
 //! `type_definition::type_definition`, `implementation::implementation`, and
 //! `type_hierarchy::prepare`.

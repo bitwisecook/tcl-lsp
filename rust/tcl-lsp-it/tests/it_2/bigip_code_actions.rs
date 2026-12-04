@@ -28,7 +28,7 @@
 //!     (plus the document version it was read from, when known), and NO
 //!     pre-baked workspace edit.
 //!
-//! The provider is a small arm over existing data: `tcl-lsp-core`'s own
+//! The provider is a small arm over existing data: `tcl-ide-f5`'s own
 //! self-contained stanza parser (`src/bigip.rs`, already powering BIG-IP
 //! documentSymbols) decomposes every `module object-type identifier { … }`
 //! stanza with its source range. An `ActionCommand` carries a
@@ -48,7 +48,7 @@
 //! covered by `f5-cli/tests/query_mutation_parity.rs`. The LSP *glue*
 //! (`run_rename_partition`: JSON-quote args → `run_query` → reparse guard →
 //! single-file `WorkspaceEdit`) belongs in `tcl-lsp-server` (it would force
-//! `tcl-lsp-core` to depend on `tcl-bigip-query`), not in a minimal
+//! `tcl-ide-f5` to depend on `tcl-bigip-query`), not in a minimal
 //! `code_actions.rs` arm — see the notes near the end of this file.
 //!
 //! Presentation vs semantic split
@@ -377,7 +377,7 @@ fn cursor_inside_multiline_stanza_resolves_object() {
 // Not covered here: `run_rename_partition`, the LSP wrapper that builds a
 // WorkspaceEdit by running the `rename_partition(old, new)` query-DSL
 // expression through the F5 query engine. That wrapper has no
-// `tcl-lsp-core` home: it would force a dependency on the `tcl-bigip-query`
+// `tcl-ide-f5` home: it would force a dependency on the `tcl-bigip-query`
 // crate and reproduce the JSON-quote → `run_query` → reparse-guard →
 // WorkspaceEdit glue, which is LSP-server territory, not a
 // `code_actions.rs` arm.
