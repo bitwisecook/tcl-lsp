@@ -2790,6 +2790,7 @@ const RETURN_TYPE_HOOKS: &[ReturnTypeHookId] = &[
     ReturnTypeHookId::Regsub,
     ReturnTypeHookId::Scan,
     ReturnTypeHookId::Pid,
+    ReturnTypeHookId::Lsort,
 ];
 
 const ANALYSER_HOOKS: &[AnalyserHookId] = &[

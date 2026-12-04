@@ -41,9 +41,10 @@ use crate::ssa::{Phi, SsaFunction, Symbol, ValueKey, Version};
 use crate::types::{TypeKind, TypeLattice, TypeShape};
 
 use super::span::{def_range_map, phi_span};
+pub(super) use super::thunking::observed_phis;
 use super::thunking::{
-    DefSpanLookup, destructure_foreach_blocks, empty_value_versions, per_loop_body_types,
-    per_loop_type_span,
+    DefSpanLookup, destructure_foreach_blocks, empty_value_versions, enclosing_loop_blocks,
+    per_loop_body_types, per_loop_type_span,
 };
 use super::{ShimmerWarning, type_name};
 
@@ -58,8 +59,6 @@ struct PhiCtx<'a> {
     ssa: &'a SsaFunction,
     types: &'a HashMap<ValueKey, TypeLattice>,
     empty_by_name: &'a HashMap<Symbol, HashSet<Version>>,
-    loop_blocks: &'a HashSet<String>,
-    loop_body_types: &'a HashMap<Symbol, HashSet<TclType>>,
     def_map: &'a HashMap<ValueKey, tcl_lexer::Span>,
     /// Destructure-foreach blocks excluded from in-loop def anchoring —
     /// see [`destructure_foreach_blocks`].
@@ -70,6 +69,15 @@ struct PhiCtx<'a> {
     /// The existence fact each version is established with — an arm on
     /// which the variable is unbound carries no representation.
     existence: &'a HashMap<ValueKey, Existence>,
+    /// Phi values something reads ([`observed_phis`]).
+    observed: &'a HashSet<ValueKey>,
+}
+
+/// The loops a phi's block sits in: their blocks, and what each name is
+/// defined as inside them.
+struct LoopScope<'a> {
+    blocks: &'a HashSet<String>,
+    body_types: &'a HashMap<Symbol, HashSet<TclType>>,
 }
 
 /// The per-predecessor type evidence of one phi's incomings, split by
@@ -84,7 +92,11 @@ struct IncomingTypes {
 
 /// Classify each incoming version of `phi` as entry / loop-body evidence —
 /// the shared preamble of the merge-shimmer verdict.
-fn classify_incoming_types(ctx: &PhiCtx<'_>, phi: &Phi) -> IncomingTypes {
+fn classify_incoming_types(
+    ctx: &PhiCtx<'_>,
+    phi: &Phi,
+    loop_blocks: &HashSet<String>,
+) -> IncomingTypes {
     let empty_vers = ctx.empty_by_name.get(&phi.name);
     let mut out = IncomingTypes::default();
     for (pred, &inc_ver) in &phi.incoming {
@@ -106,7 +118,7 @@ fn classify_incoming_types(ctx: &PhiCtx<'_>, phi: &Phi) -> IncomingTypes {
         let is_empty = empty_vers.is_some_and(|s| s.contains(&inc_ver));
         if inc_type.kind() == TypeKind::Known && !is_empty {
             if let Some(t) = inc_type.tcl_type() {
-                if ctx.loop_blocks.contains(ctx.cfg.block_name(*pred)) {
+                if loop_blocks.contains(ctx.cfg.block_name(*pred)) {
                     out.body_types.insert(t);
                 } else {
                     out.entry_types.insert(t);
@@ -122,7 +134,14 @@ fn classify_incoming_types(ctx: &PhiCtx<'_>, phi: &Phi) -> IncomingTypes {
 
 /// Decide whether one phi node is a genuine merge-point shimmer, returning
 /// the warning when it is (the per-phi body of [`find_phi_shimmers`]).
-fn classify_phi_shimmer(ctx: &PhiCtx<'_>, phi: &Phi, in_loop: bool) -> Option<ShimmerWarning> {
+fn classify_phi_shimmer(
+    ctx: &PhiCtx<'_>,
+    phi: &Phi,
+    scope: Option<&LoopScope<'_>>,
+) -> Option<ShimmerWarning> {
+    let in_loop = scope.is_some();
+    let no_loop = HashSet::new();
+    let loop_blocks = scope.map_or(&no_loop, |scope| scope.blocks);
     // Skip an array base (FP-SH-13): the `(key)` suffix is stripped before
     // interning, so a phi over `arr` merges whatever different elements were
     // last written — not one variable's own two intreps.
@@ -130,7 +149,7 @@ fn classify_phi_shimmer(ctx: &PhiCtx<'_>, phi: &Phi, in_loop: bool) -> Option<Sh
         return None;
     }
     let lattice = ctx.types.get(&(phi.name, phi.version))?;
-    if lattice.kind() != TypeKind::Shimmered {
+    if lattice.kind() != TypeKind::Shimmered || !ctx.observed.contains(&(phi.name, phi.version)) {
         return None;
     }
     // Every coarse type the union tracks, in canonical order. Two members is
@@ -148,16 +167,16 @@ fn classify_phi_shimmer(ctx: &PhiCtx<'_>, phi: &Phi, in_loop: bool) -> Option<Sh
     // but the empty-accumulator promotion (`set r {}`; `lappend r …`)
     // and a branch merge whose only shimmer comes from an empty literal
     // are not real per-use intrep conversions.
-    let incoming = classify_incoming_types(ctx, phi);
+    let incoming = classify_incoming_types(ctx, phi, loop_blocks);
     let IncomingTypes {
         entry_types,
         body_types,
         nonempty_known,
         has_shimmered_incoming,
     } = incoming;
-    if in_loop {
+    if let Some(scope) = scope {
         let mut all_body = body_types;
-        if let Some(pl) = ctx.loop_body_types.get(&phi.name) {
+        if let Some(pl) = scope.body_types.get(&phi.name) {
             all_body.extend(pl.iter().copied());
         }
         let oscillates =
@@ -187,7 +206,7 @@ fn classify_phi_shimmer(ctx: &PhiCtx<'_>, phi: &Phi, in_loop: bool) -> Option<Sh
         members
             .iter()
             .rev()
-            .find_map(|&t| per_loop_type_span(&look, ctx.loop_blocks, phi.name, t))
+            .find_map(|&t| per_loop_type_span(&look, loop_blocks, phi.name, t))
             .unwrap_or_else(|| phi_span(phi, ctx.ssa, ctx.def_map))
     } else {
         phi_span(phi, ctx.ssa, ctx.def_map)
@@ -248,27 +267,27 @@ pub(crate) fn find_phi_shimmers(
     types: &HashMap<ValueKey, TypeLattice>,
     sccp: &SccpResult,
     loop_blocks: &HashSet<String>,
+    observed: &HashSet<ValueKey>,
 ) -> Vec<ShimmerWarning> {
     let executable_blocks: &HashSet<BlockId> = &sccp.executable_blocks;
     let def_map = def_range_map(ssa);
     let empty_by_name = empty_value_versions(ssa);
     let destructure = destructure_foreach_blocks(cfg);
-    // The phi pass uses the *function-wide* loop-body type map (unlike the
-    // per-loop S102 thunking pass), built from the whole loop-block set.
-    let loop_body_types =
-        per_loop_body_types("", loop_blocks, &destructure, ssa, types, &empty_by_name);
+    // A phi weighs only the loops it sits in, as the S102 thunking pass
+    // does: a sibling loop that reuses the name (`for {set i 0} …` then
+    // `foreach i $l …`) never carries its type around this loop's back edge.
+    let enclosing = enclosing_loop_blocks(cfg, loop_blocks);
     let array_syms = super::thunking::array_element_symbols(cfg, ssa);
     let ctx = PhiCtx {
         cfg,
         ssa,
         types,
         empty_by_name: &empty_by_name,
-        loop_blocks,
-        loop_body_types: &loop_body_types,
         def_map: &def_map,
         destructure: &destructure,
         array_syms: &array_syms,
         existence: &sccp.existence,
+        observed,
     };
     let mut out = Vec::new();
 
@@ -279,10 +298,19 @@ pub(crate) fn find_phi_shimmers(
         let Some(ssa_block) = ssa.blocks.get(&block_id) else {
             continue;
         };
-        let in_loop = loop_blocks.contains(cfg.block_name(block_id));
+        let block_name = cfg.block_name(block_id);
+        let scope_blocks = loop_blocks
+            .contains(block_name)
+            .then(|| enclosing.get(block_name).unwrap_or(loop_blocks));
+        let body_types = scope_blocks.map(|blocks| {
+            per_loop_body_types("", blocks, &destructure, ssa, types, &empty_by_name)
+        });
+        let scope = scope_blocks
+            .zip(body_types.as_ref())
+            .map(|(blocks, body_types)| LoopScope { blocks, body_types });
 
         for phi in &ssa_block.phis {
-            if let Some(warning) = classify_phi_shimmer(&ctx, phi, in_loop) {
+            if let Some(warning) = classify_phi_shimmer(&ctx, phi, scope.as_ref()) {
                 out.push(warning);
             }
         }
@@ -316,6 +344,7 @@ mod tests {
             &fu.types,
             &fu.sccp,
             &crate::shimmer::graph::loop_body_blocks(&fu.cfg),
+            &observed_phis(&fu.cfg, &fu.ssa, tcl_lexer::LexerConfig::default()),
         );
         // Both 1 and 2 are Int — no Shimmered phi expected.
         for w in &warnings {
@@ -345,6 +374,7 @@ mod tests {
             &fu.types,
             &fu.sccp,
             &crate::shimmer::graph::loop_body_blocks(&fu.cfg),
+            &observed_phis(&fu.cfg, &fu.ssa, tcl_lexer::LexerConfig::default()),
         );
         assert!(
             !warnings.iter().any(|w| w.variable == "r"),
@@ -363,6 +393,7 @@ mod tests {
             &fu.types,
             &fu.sccp,
             &crate::shimmer::graph::loop_body_blocks(&fu.cfg),
+            &observed_phis(&fu.cfg, &fu.ssa, tcl_lexer::LexerConfig::default()),
         );
     }
 
@@ -385,6 +416,7 @@ mod tests {
             &fu.types,
             &fu.sccp,
             &crate::shimmer::graph::loop_body_blocks(&fu.cfg),
+            &observed_phis(&fu.cfg, &fu.ssa, tcl_lexer::LexerConfig::default()),
         );
         assert!(
             !warnings.iter().any(|w| w.variable == "arr"),
@@ -408,6 +440,7 @@ mod tests {
             &fu.types,
             &fu.sccp,
             &crate::shimmer::graph::loop_body_blocks(&fu.cfg),
+            &observed_phis(&fu.cfg, &fu.ssa, tcl_lexer::LexerConfig::default()),
         );
         assert!(
             warnings.iter().any(|w| w.variable == "y"),
@@ -431,6 +464,7 @@ mod tests {
             &fu.types,
             &fu.sccp,
             &crate::shimmer::graph::loop_body_blocks(&fu.cfg),
+            &observed_phis(&fu.cfg, &fu.ssa, tcl_lexer::LexerConfig::default()),
         );
         let w = warnings
             .iter()
@@ -467,6 +501,7 @@ mod tests {
             &fu.types,
             &fu.sccp,
             &crate::shimmer::graph::loop_body_blocks(&fu.cfg),
+            &observed_phis(&fu.cfg, &fu.ssa, tcl_lexer::LexerConfig::default()),
         );
         let w = warnings
             .iter()
@@ -501,6 +536,7 @@ mod tests {
             &fu.types,
             &fu.sccp,
             &crate::shimmer::graph::loop_body_blocks(&fu.cfg),
+            &observed_phis(&fu.cfg, &fu.ssa, tcl_lexer::LexerConfig::default()),
         );
         let merge = warnings.iter().find(|w| w.variable == "x");
         assert!(

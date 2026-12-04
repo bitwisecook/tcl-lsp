@@ -1996,6 +1996,48 @@ fn a_catch_result_variable_holds_no_integer_to_shimmer() {
     }
 }
 
+/// `lsearch -all` (without `-inline`) yields int indices, so `lindex` over a
+/// `foreach` variable drawn from it converts nothing (#2575).
+#[test]
+fn lsearch_all_indices_do_not_shimmer_in_lindex() {
+    let source = "proc f {map} {\n    set cmd {}\n    foreach index [lsearch -all $map *S*] {\n        lappend cmd [lindex $map $index]\n    }\n    return $cmd\n}\n";
+    assert_eq!(shimmer_codes(source), Vec::<String>::new());
+    let sorted = "proc f {l} {\n    foreach i [lsort -indices $l] { lappend out [lindex $l $i] }\n    return $out\n}\n";
+    assert_eq!(shimmer_codes(sorted), Vec::<String>::new());
+}
+
+/// A sibling loop reusing the name never carries its type around another
+/// loop's back edge: a counted loop followed by a `foreach` over strings
+/// merges nothing per iteration (#2580).
+#[test]
+fn sibling_loops_reusing_a_variable_do_not_shimmer() {
+    for source in [
+        "for {set i 10} {$i > 0} {incr i -1} {}\nforeach i {a b} {}\n",
+        "proc p {} {\n    for {set i 0} {$i < 3} {incr i} {}\n    foreach i {a b} { puts $i }\n}\n",
+        "set i 10\nwhile {$i > 0} {incr i -1}\nforeach i {a b} {}\n",
+        // Nested inside an outer loop: the merge at the outer head is never
+        // read, because the inner `for` re-initialises `i`.
+        "proc p {l m} {\n    foreach x $l {\n        for {set i 0} {$i < 3} {incr i} {}\n        foreach i $m { puts $i }\n    }\n}\n",
+    ] {
+        assert_eq!(shimmer_codes(source), Vec::<String>::new(), "{source}");
+    }
+    // An inner `foreach` overwriting the outer counter really does make
+    // `incr` convert a string each pass.
+    assert!(
+        !shimmer_codes(
+            "proc p {l} {\n    for {set i 0} {$i < 3} {incr i} {\n        foreach i $l { puts $i }\n    }\n}\n"
+        )
+        .is_empty()
+    );
+    // One loop that really alternates still reports.
+    assert!(
+        !shimmer_codes(
+            "proc p {} {\n    set v 5\n    foreach x {a b c} {\n        puts $v\n        if {$x eq \"b\"} { set v \"s\" } else { set v 1 }\n    }\n}\n"
+        )
+        .is_empty()
+    );
+}
+
 #[test]
 fn shimmer_string_in_numeric_context_s100() {
     // A STRING-typed var used in a numeric expr shimmers (S100 outside a loop).

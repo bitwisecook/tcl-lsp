@@ -2516,8 +2516,33 @@ impl Analyser {
             if facts.resolves_to_user(&cmd_name, &ns, path, enforce_order, call_off) {
                 continue;
             }
+            let mut diag = diag;
+            if let Some(unreached) = self.unreached_same_named_proc(&cmd_name) {
+                // A compatibility shim such as `proc ::oo::Helpers::callback`
+                // is on the command path only inside a TclOO method body
+                // (#2574); say why this call does not reach it.
+                use std::fmt::Write as _;
+                let _ = write!(
+                    diag.message,
+                    "; this document defines '{unreached}', which a call here does not reach"
+                );
+            }
             self.result.diagnostics.push(diag);
         }
+    }
+
+    /// The first (by name) document proc whose tail is the bare command
+    /// `name` — a definition the unresolved call shares a name with.
+    fn unreached_same_named_proc(&self, name: &str) -> Option<&str> {
+        if name.contains("::") {
+            return None;
+        }
+        self.result
+            .all_procs
+            .keys()
+            .filter(|qualified| crate::naming::key_tail(qualified) == name)
+            .min()
+            .map(String::as_str)
     }
 
     /// Whether `name` resolves to a registry command that only exists once a

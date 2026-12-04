@@ -9,6 +9,10 @@ A Tcl object can be used as different semantic types over time (string, list, in
 - A one-off mismatch at a use site is informative (S100).
 - Repeated mismatch in loops is more expensive and should be elevated (S101).
 - Oscillation patterns across loop iterations are the strongest signal (S102).
+- A loop's merge weighs only the loops that contain it. A sibling loop that
+  reuses the variable name (`for {set i 0} …` then `foreach i $l …`) never
+  carries its type around this loop's back edge, so it is no evidence of
+  oscillation (#2580).
 
 Two further codes sit in the same module but answer different questions:
 

@@ -77,7 +77,57 @@ pub(crate) fn resolve(
         ReturnTypeHookId::Regsub => regsub(spec, args),
         ReturnTypeHookId::Scan => scan(spec, args),
         ReturnTypeHookId::Pid => pid(spec, args),
+        ReturnTypeHookId::Lsort => spec.return_type,
     }
+}
+
+/// The type every element of `[<spec's command> args…]` holds when the result
+/// is a non-empty list, for a spec carrying `hook`.
+///
+/// This is a separate fact from [`resolve`]: `lsearch -all` builds its list
+/// only when something matches, so the result is not a guaranteed list, but
+/// each element it does hold is an index the command created as an integer.
+/// A consumer that only ever sees the elements — `foreach` over the result —
+/// can rely on it.
+#[must_use]
+pub(crate) fn resolve_elements(
+    hook: ReturnTypeHookId,
+    spec: &CommandSpec,
+    args: &[&str],
+) -> Option<TclType> {
+    match hook {
+        ReturnTypeHookId::Lsearch => lsearch_elements(spec, args),
+        ReturnTypeHookId::Lsort => lsort_elements(spec, args),
+        ReturnTypeHookId::Regexp
+        | ReturnTypeHookId::Regsub
+        | ReturnTypeHookId::Scan
+        | ReturnTypeHookId::Pid => None,
+    }
+}
+
+/// `lsearch -all` without `-inline`: one index per match, each created by
+/// `Tcl_NewWideIntObj` (`Tcl_NewIntObj` before 9.0) — integers in every
+/// release 8.4 through 9.1. `-inline` hands back the caller's elements, and
+/// `-subindices` makes each element an index path.
+fn lsearch_elements(spec: &CommandSpec, args: &[&str]) -> Option<TclType> {
+    let switches = spec.leading_switch_names(args);
+    let given = |name: &'static str| switches.contains(&name);
+    if !given("-all") || given("-inline") || given("-subindices") {
+        return None;
+    }
+    if !switches_are_certain(spec, args) {
+        return None;
+    }
+    Some(TclType::Int)
+}
+
+/// `lsort -indices`: every element is a position `TclNewIntObj` (8.4–8.6) /
+/// `TclNewIndexObj` (9.x) creates, never one of the caller's elements.
+fn lsort_elements(spec: &CommandSpec, args: &[&str]) -> Option<TclType> {
+    if !spec.leading_switch_names(args).contains(&"-indices") {
+        return None;
+    }
+    switches_are_certain(spec, args).then_some(TclType::Int)
 }
 
 /// `regexp ?switches? exp string ?matchVar ...?`.
@@ -195,6 +245,11 @@ fn pid(spec: &CommandSpec, args: &[&str]) -> Option<TclType> {
 /// one. Otherwise the word the scan stopped on is the risk, and only when it
 /// is dynamic; a literal there is a positional and always was.
 ///
+/// A word in the operands C Tcl reserves
+/// ([`CommandSpec::reserved_trailing_words`]) is never read as a switch, so
+/// `lsearch -all $l x*`'s dynamic list is no risk: `Tcl_LsearchObjCmd` scans
+/// `i < objc - 2`.
+///
 /// A switch we *did* resolve stays authoritative regardless, since
 /// substitution can add words but never remove them, so each algorithm
 /// consults this only after failing to find its own.
@@ -203,7 +258,8 @@ fn switches_are_certain(spec: &CommandSpec, args: &[&str]) -> bool {
     if args[..scanned].contains(&"--") {
         return true;
     }
-    args.get(scanned).is_none_or(|word| !is_dynamic(word))
+    let option_scan_end = args.len().saturating_sub(spec.reserved_trailing_words);
+    scanned >= option_scan_end || args.get(scanned).is_none_or(|word| !is_dynamic(word))
 }
 
 /// Whether *word* gets its value at run time, so its spelling is not known
@@ -320,6 +376,60 @@ mod tests {
         assert_eq!(returns("lsearch", &["-all", "l", "a"]), None);
         assert_eq!(returns("lsearch", &["-all", "-inline", "l", "a"]), None);
         assert_eq!(returns("lsearch", &["-inline", "l", "a"]), None);
+    }
+
+    /// `lsearch -all` is not a guaranteed list, but every index it holds is
+    /// an int; `-inline` / `-subindices` elements are not.
+    #[test]
+    fn lsearch_all_elements_are_ints() {
+        let elements = |args: &[&str]| {
+            CommandRegistry::build_default()
+                .get("lsearch")
+                .expect("command is registered")
+                .return_element_type_for_call(args)
+        };
+        assert_eq!(elements(&["-all", "l", "a"]), Some(TclType::Int));
+        // The list and pattern operands are never scanned for switches, so a
+        // dynamic list is no hidden `-inline`.
+        assert_eq!(elements(&["-all", "$l", "a"]), Some(TclType::Int));
+        assert_eq!(returns("lsearch", &["$l", "$p"]), Some(TclType::Int));
+        assert_eq!(elements(&["-al", "-glob", "l", "a"]), Some(TclType::Int));
+        assert_eq!(elements(&["-all", "-inline", "l", "a"]), None);
+        assert_eq!(
+            elements(&["-all", "-index", "0", "-subindices", "l", "a"]),
+            None
+        );
+        assert_eq!(elements(&["l", "a"]), None);
+        assert_eq!(elements(&["-all", "$opt", "l", "a"]), None);
+        assert_eq!(elements(&["-all", "foo"]), None);
+    }
+
+    /// `lsort -indices` hands back int positions; a plain sort hands back the
+    /// caller's elements and stays the `List` the spec always declared.
+    #[test]
+    fn lsort_indices_elements_are_ints() {
+        let lsort = CommandRegistry::build_default();
+        let lsort = lsort.get("lsort").expect("command is registered");
+        assert_eq!(
+            lsort.return_element_type_for_call(&["-indices", "$l"]),
+            Some(TclType::Int)
+        );
+        assert_eq!(
+            lsort.return_element_type_for_call(&["-integer", "-indices", "$l"]),
+            Some(TclType::Int)
+        );
+        assert_eq!(lsort.return_element_type_for_call(&["$l"]), None);
+        // The switch scan stops at a dynamic word, so a later `-indices` is
+        // not seen: unknown, never a confident wrong answer.
+        assert_eq!(
+            lsort.return_element_type_for_call(&["$mode", "-indices", "$l"]),
+            None
+        );
+        assert_eq!(
+            lsort.return_type_for_call(&["-indices", "$l"]),
+            Some(TclType::List)
+        );
+        assert_eq!(lsort.return_type_for_call(&["$l"]), Some(TclType::List));
     }
 
     /// `-subindices` is the one lsearch form that *is* guaranteed a list: its
