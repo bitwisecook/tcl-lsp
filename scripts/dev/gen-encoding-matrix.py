@@ -97,9 +97,7 @@ CASES: dict[str, bytes] = {
 
 def main() -> int:
     out = pathlib.Path(
-        sys.argv[1]
-        if len(sys.argv) > 1
-        else "rust/tcl-lsp-it/tests/fixtures/encoding"
+        sys.argv[1] if len(sys.argv) > 1 else "rust/tcl-lsp-it/tests/fixtures/encoding"
     )
     out.mkdir(parents=True, exist_ok=True)
     for name, data in sorted(CASES.items()):

@@ -37,7 +37,12 @@ def rows(cid: str, v: dict) -> list[str]:
     link = f"([question](../../../evidence/bigip/questions/bigip-name-{cid[-3:]}.md))"
     if v["kind"] == "special":
         lines = [re.sub(r"^BNC\|[^|]+\|", "", l) for l in v["lines"][:8]]
-        res = f"Loads {v['loads']}; " + "; ".join(f"`{l[:70]}`" for l in lines) + " " + link
+        res = (
+            f"Loads {v['loads']}; "
+            + "; ".join(f"`{l[:70]}`" for l in lines)
+            + " "
+            + link
+        )
         return [f"| {esc(res)} | {REL} | TMM | 2026-11-28 | see question file |"]
     out = []
     for c in v["contexts"]:
@@ -51,7 +56,12 @@ def rows(cid: str, v: dict) -> list[str]:
             verdict = "differs from 8.4.13 in " + ", ".join(f"`{k}`" for k in d[:6])
         else:
             verdict = "matches 8.4.13"
-        res = (("refused at load; " if c == "tmm" and v.get("tmm_load") else "") + short(per) + " " + link)
+        res = (
+            ("refused at load; " if c == "tmm" and v.get("tmm_load") else "")
+            + short(per)
+            + " "
+            + link
+        )
         out.append(f"| {esc(res)} | {REL} | {CTXN[c]} | 2026-11-28 | {esc(verdict)} |")
     return out
 
@@ -67,7 +77,11 @@ def main() -> int:
         sec = doc[i:j]
         if EMPTY not in sec:
             continue
-        table = "| Observed result | BIG-IP build | Environment | Date | Verdict |\n|---|---|---|---|---|\n" + "\n".join(rows(cid, v)) + "\n"
+        table = (
+            "| Observed result | BIG-IP build | Environment | Date | Verdict |\n|---|---|---|---|---|\n"
+            + "\n".join(rows(cid, v))
+            + "\n"
+        )
         doc = doc[:i] + sec.replace(EMPTY, table, 1) + doc[j:]
         filled += 1
     DOC.write_text(doc)

@@ -148,54 +148,23 @@ impl Backend {
     ///   `folder_db_configs`, `folder_db_config_tombstones`.
     /// - **Not keyed by a URI at all** — session configuration, gates, salsa
     ///   inputs, and workspace-wide caches: everything else.
-    #[allow(clippy::too_many_lines)] // one binding per BackendState field, by design
     fn per_uri_caches(&self) -> PerUriCaches<'_> {
+        Self::classify_per_uri_caches(self.state.as_ref());
+        PerUriCaches {
+            autoloaded_library_uris: &self.state.session.workspace.autoloaded_library_uris,
+            rehomed_source_seeds: &self.state.session.workspace.rehomed_source_seeds,
+            last_semantic_tokens: &self.state.session.tokens.last_semantic_tokens,
+            semantic_tokens_refresh_asked: &self.state.session.tokens.semantic_tokens_refresh_asked,
+            workspace_class_analyses: &self.state.workspace_class_analyses,
+        }
+    }
+
+    fn classify_per_uri_caches(state: &BackendState) {
+        Self::classify_session(&state.session);
         let BackendState {
             // The group.
-            session:
-                crate::Session {
-                    workspace:
-                        tcl_lsp_session::workspace_state::WorkspaceState {
-                            autoloaded_library_uris,
-                            rehomed_source_seeds,
-                            workspace_index: _,
-                            package_resolver: _,
-                            workspace_folders: _,
-                            workspace_scan_gate: _,
-                            workspace_scan_ready: _,
-                            class_factory_generation: _,
-                        },
-                    tokens:
-                        crate::TokenState {
-                            last_semantic_tokens,
-                            semantic_tokens_refresh_asked,
-                            semantic_tokens_convergence: _,
-                            semantic_tokens_refresh_pending: _,
-                        },
-                    database:
-                        crate::DbState {
-                            // Retired by the database's publication path.
-                            db_files: _,
-                            db_tombstones: _,
-                            db_project_members: _,
-                            // Keyed by folder URI.
-                            folder_db_configs: _,
-                            folder_db_config_tombstones: _,
-                            // Session-wide inputs and guards.
-                            analyser_inputs_gate: _,
-                            db: _,
-                            db_project: _,
-                            db_config: _,
-                        },
-                    documents: _,
-                    client: _,
-                    edit_order: _,
-                    environment_notice: _,
-                    store: _,
-                    packs: _,
-                    configuration_reload: _,
-                },
-            workspace_class_analyses,
+            session: _,
+            workspace_class_analyses: _,
             // Per-URI, owned by a dedicated path (see the doc comment).
             diag_slots: _,
             original_declaration_registry: _,
@@ -268,14 +237,52 @@ impl Backend {
             live_publication_generation: _,
             live_publication_uri_generations: _,
             live_publication_gate: _,
-        } = self.state.as_ref();
-        PerUriCaches {
-            autoloaded_library_uris,
-            rehomed_source_seeds,
-            last_semantic_tokens,
-            semantic_tokens_refresh_asked,
-            workspace_class_analyses,
-        }
+        } = state;
+    }
+
+    fn classify_session<P>(session: &crate::Session<crate::DocumentState, P>) {
+        let crate::Session {
+            workspace:
+                tcl_lsp_session::workspace_state::WorkspaceState {
+                    autoloaded_library_uris: _,
+                    rehomed_source_seeds: _,
+                    workspace_index: _,
+                    package_resolver: _,
+                    workspace_folders: _,
+                    workspace_scan_gate: _,
+                    workspace_scan_ready: _,
+                    class_factory_generation: _,
+                },
+            tokens:
+                crate::TokenState {
+                    last_semantic_tokens: _,
+                    semantic_tokens_refresh_asked: _,
+                    semantic_tokens_convergence: _,
+                    semantic_tokens_refresh_pending: _,
+                },
+            database:
+                crate::DbState {
+                    // Retired by the database's publication path.
+                    db_files: _,
+                    db_tombstones: _,
+                    db_project_members: _,
+                    // Keyed by folder URI.
+                    folder_db_configs: _,
+                    folder_db_config_tombstones: _,
+                    // Session-wide inputs and guards.
+                    analyser_inputs_gate: _,
+                    db: _,
+                    db_project: _,
+                    db_config: _,
+                },
+            documents: _,
+            client: _,
+            edit_order: _,
+            environment_notice: _,
+            store: _,
+            packs: _,
+            configuration_reload: _,
+        } = session;
     }
 
     /// Forget every piece of per-URI state keyed on `uris` — the single entry

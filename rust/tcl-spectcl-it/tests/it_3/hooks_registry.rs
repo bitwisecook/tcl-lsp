@@ -14,6 +14,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! Hook bodies against the live registry: a pack's declared bodies get slots
 //! that survive a reload of the same content, a published change reaches the

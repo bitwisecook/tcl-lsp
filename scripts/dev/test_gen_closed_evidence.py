@@ -9,7 +9,7 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
-import gen_closed_evidence as gen  # noqa: E402
+import gen_closed_evidence as gen
 
 LADDER = ["8.4", "8.5", "8.6", "9.0", "9.1"]
 

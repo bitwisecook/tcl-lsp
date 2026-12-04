@@ -21,6 +21,7 @@ rust/tcl-dialect
 rust/tcl-dialect-jim
 rust/tcl-expr
 rust/tcl-f5mku
+rust/tcl-ir
 rust/tcl-irules
 rust/tcl-irules-it
 rust/tcl-lexer
@@ -260,6 +261,7 @@ rust/tcl-lib-spectcl
 rust/tcl-lib-sslictcl
 rust/tcl-lib-thread
 rust/tcl-lib-ticklecharts
+rust/tcl-model
 rust/tcl-names
 rust/tcl-native-model
 rust/tcl-numeric
@@ -271,4 +273,5 @@ rust/tcl-source
 rust/tcl-sslictcl
 rust/tcl-syntax
 rust/tcl-value-syntax
+rust/tcl-values
 rust/tcl-version

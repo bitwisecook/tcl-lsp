@@ -44,24 +44,7 @@ all-features = true
 version = 2
 db-urls = ["https://github.com/rustsec/advisory-db"]
 yanked = "deny"
-ignore = [
-    # RUSTSEC-2023-0071 — Marvin timing side-channel in the `rsa` crate. No
-    # fixed version exists (a constant-time rewrite is still in progress).
-    # `russh` uses it in the password-authenticated SSH client, which performs
-    # no RSA private-key operation. `tcl-sslictcl` only parses a local private
-    # key and derives its public SPKI for an offline equality check; it never
-    # signs or decrypts. Neither path exposes private-operation timing to a
-    # network observer. Revisit with the matching time-bounded OSV exception.
-    "RUSTSEC-2023-0071",
-    # RUSTSEC-2026-0543 — `chrono` is unmaintained. Our own code uses jiff; the
-    # only `chrono` left in the lockfile is `russh-util` 0.52.0's wasm32-only
-    # dependency (via `f5-cli` → `russh`), which no native build compiles. russh
-    # replaced it with `web-time` (Eugeny/russh#825) but has not published a
-    # `russh-util` with that change (Eugeny/russh#832). Drop this once a 0.52.x
-    # release lands and `cargo update -p russh-util` removes `chrono`. Revisit
-    # with the matching time-bounded OSV exception.
-    "RUSTSEC-2026-0543",
-]
+ignore = []
 
 # --------------------------------------------------------------------
 # 2. License policy.  The workspace itself is AGPL-3.0-or-later, so

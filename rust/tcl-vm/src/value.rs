@@ -147,6 +147,7 @@ pub struct Value(Rc<Obj>, NativeValueHandleOwnership);
 enum NativeValueHandleOwnership {
     Reference,
     LifetimeOnly,
+    HostLifetime,
 }
 
 type NativeStringAccess<'a, E> = dyn FnMut(&Value) -> Result<Rc<[u8]>, E> + 'a;
@@ -171,9 +172,21 @@ impl Clone for Value {
 
 impl Drop for Value {
     fn drop(&mut self) {
-        if self.1 == NativeValueHandleOwnership::LifetimeOnly {
+        if self.1 == NativeValueHandleOwnership::HostLifetime {
+            self.0
+                .host_lifetime_pins
+                .set(self.0.host_lifetime_pins.get() - 1);
+            if self.0.host_lifetime_pins.get() == 0
+                && Rc::strong_count(&self.0) == self.0.lifetime_pins.get()
+            {
+                self.retire_native_header();
+            }
             self.release_native_lifetime_pin();
-        } else if Rc::strong_count(&self.0) == self.0.lifetime_pins.get() + 1 {
+        } else if self.1 == NativeValueHandleOwnership::LifetimeOnly {
+            self.release_native_lifetime_pin();
+        } else if self.0.host_lifetime_pins.get() == 0
+            && Rc::strong_count(&self.0) == self.0.lifetime_pins.get() + 1
+        {
             // The native reference is released before its callback. The Rust
             // handle still protects allocation until its own field is dropped.
             self.retain_native_lifetime_pin();
@@ -321,6 +334,8 @@ struct Obj {
     incarnation: tcl_runtime_api::native_object_incarnation::NativeObjectIncarnation,
     /// Explicit transport references that retain lifetime without native ownership.
     lifetime_pins: Cell<usize>,
+    /// Host result handles preserve a header without changing native sharing.
+    host_lifetime_pins: Cell<usize>,
     retired: Cell<bool>,
     /// Cached string rep (Tcl `bytes`). `None` until first generated from a
     /// typed rep. `RefCell` so a read can lazily cache without `&mut`.

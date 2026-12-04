@@ -147,12 +147,15 @@ impl Vm {
 
     pub(crate) fn finish_host_execution(
         &mut self,
-        completion: Completion<Value>,
+        mut completion: Completion<Value>,
     ) -> Result<Completion<Value>, tcl_runtime_api::NativeExecutionError> {
         self.install_deferred_pin();
-        match self.take_host_boundary_refusal() {
-            Some(error) => Err(error),
-            None => Ok(completion),
+        if let Some(error) = self.take_host_boundary_refusal() {
+            Err(error)
+        } else {
+            completion.result = completion.result.into_host_lifetime();
+            completion.options = completion.options.into_host_lifetime();
+            Ok(completion)
         }
     }
 

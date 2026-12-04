@@ -676,11 +676,7 @@ impl NameEffectSelection for NativeCompilationSpec {
                 namespace_which_preserves_names(words, operand_from)
             }
             NativeCompilationGrammar::NamespaceCode => {
-                count == 1
-                    && literal_shape(words.shapes()[operand_from])
-                    && !words
-                        .literal(operand_from)
-                        .is_some_and(|value| value.starts_with(b"::namespace inscope "))
+                namespace_code_preserves_names(words, operand_from, count)
             }
             NativeCompilationGrammar::InfoCommands => {
                 info_commands_preserves_names(words, operand_from, count)
@@ -752,6 +748,18 @@ impl NameEffectSelection for NativeCompilationSpec {
             | NativeCompilationGrammar::LiteralOperands { .. } => false,
         }
     }
+}
+
+fn namespace_code_preserves_names(
+    words: &crate::native_compiler_words::NativeCompilerWords<'_>,
+    operand_from: usize,
+    count: usize,
+) -> bool {
+    count == 1
+        && literal_shape(words.shapes()[operand_from])
+        && !words
+            .literal(operand_from)
+            .is_some_and(|value| value.starts_with(b"::namespace inscope "))
 }
 
 /// Whether a C `namespace which` operand shape compiles from its literal words.

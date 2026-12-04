@@ -85,13 +85,20 @@
     "lsearch" "lseq" "lset" "lsort" "modf" "oo::copy"
     "open" "parray" "pid" "pkg::create" "pkg_compareExtension" "pkg_mkIndex"
     "puts" "pwd" "read" "readFile" "regexp" "regsub"
-    "remquo" "safe::interpAddToAccessPath" "safe::interpConfigure" "safe::interpCreate" "safe::interpDelete" "safe::interpFindInAccessPath"
-    "safe::interpInit" "safe::setLogCmd" "safe::setSyncMode" "scan" "seek" "socket"
-    "split" "string" "subst" "tclLdAout" "tclLog" "tclPkgSetup"
-    "tclPkgUnknown" "tcl_endOfWord" "tcl_findLibrary" "tcl_startOfNextWord" "tcl_startOfPreviousWord" "tcl_wordBreakAfter"
-    "tcl_wordBreakBefore" "tell" "time" "timer" "trace" "unicode"
-    "unknown" "unload" "unset" "update" "vwait" "writeFile"
-    "zipfs" "zlib"))
+    "remquo" "safe::AddSubDirs" "safe::AliasEncoding" "safe::AliasEncodingSystem" "safe::AliasExeName" "safe::AliasFileSubcommand"
+    "safe::AliasGlob" "safe::AliasLoad" "safe::AliasSource" "safe::AliasSubset" "safe::BadSubcommand" "safe::CheckFileName"
+    "safe::CheckInterp" "safe::DeleteHookName" "safe::DetokPath" "safe::DirInAccessPath" "safe::Exists" "safe::FileInAccessPath"
+    "safe::GetAccessPath" "safe::InterpCreate" "safe::InterpInit" "safe::InterpNested" "safe::InterpSetConfig" "safe::InterpStateName"
+    "safe::InterpStatics" "safe::IsInterp" "safe::Lappend" "safe::Log" "safe::NestedOk" "safe::NestedOkName"
+    "safe::PathListName" "safe::PathNumberName" "safe::PathToken" "safe::RejectExcessColons" "safe::Set" "safe::Setup"
+    "safe::StaticsOk" "safe::StaticsOkName" "safe::Subset" "safe::SyncAccessPath" "safe::Toplevel" "safe::TranslatePath"
+    "safe::Unset" "safe::VarName" "safe::VirtualPathListName" "safe::interpAddToAccessPath" "safe::interpConfigure" "safe::interpCreate"
+    "safe::interpDelete" "safe::interpFindInAccessPath" "safe::interpInit" "safe::setLogCmd" "safe::setSyncMode" "scan"
+    "seek" "socket" "split" "string" "subst" "tclLdAout"
+    "tclLog" "tclPkgSetup" "tclPkgUnknown" "tcl_endOfWord" "tcl_findLibrary" "tcl_startOfNextWord"
+    "tcl_startOfPreviousWord" "tcl_wordBreakAfter" "tcl_wordBreakBefore" "tell" "time" "timer"
+    "trace" "unicode" "unknown" "unload" "unset" "update"
+    "vwait" "writeFile" "zipfs" "zlib"))
 
 ; Highlight unset / variable arguments as variables
 (command

@@ -17,6 +17,44 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 #[test]
+fn host_lifetime_preserves_unowned_value_without_changing_native_sharing() {
+    let owner = Value::new_native_string_bytes(b"retained".as_slice());
+    let witness = owner.native_lifetime_lease();
+    let host = owner
+        .native_lifetime_lease()
+        .into_value()
+        .into_host_lifetime();
+    assert_eq!(owner.native_object_reference_count(), 1);
+    drop(owner);
+    assert_eq!(host.native_object_reference_count(), 0);
+    assert!(host.native_object_is_live());
+    assert_eq!(host.string_bytes().as_ref(), b"retained");
+    drop(host);
+    assert!(!witness.value().native_object_is_live());
+}
+
+#[test]
+fn host_lifetimes_and_native_promotion_release_their_own_roles() {
+    let owner = Value::new_native_string_bytes(b"value".as_slice());
+    let witness = owner.native_lifetime_lease();
+    let first = owner
+        .native_lifetime_lease()
+        .into_value()
+        .into_host_lifetime();
+    let second = owner
+        .native_lifetime_lease()
+        .into_value()
+        .into_host_lifetime();
+    drop(owner);
+    drop(first);
+    assert!(second.native_object_is_live());
+    let promoted = second.into_native_reference();
+    assert_eq!(promoted.native_object_reference_count(), 1);
+    drop(promoted);
+    assert!(!witness.value().native_object_is_live());
+}
+
+#[test]
 fn checked_original_dictionary_search_keeps_epoch_and_borrowed_pair_roles() {
     let protocol = NativeStringProtocol::C(tcl_dialect::TclVersion::V8_6);
     let key = Value::new_native_string_bytes(b"k".as_slice());

@@ -58,7 +58,7 @@ def table(source: str, name: str) -> set[str] | None:
         + name
         + r"\[\]\s*=\s*\{(.*?)\n\};",
         source,
-        re.S,
+        re.DOTALL,
     )
     if not match:
         return None
@@ -95,11 +95,11 @@ def ttk_tables(tk: pathlib.Path) -> dict[str, list[str]]:
     if not ttk.is_dir():
         return {}
     sources = {path.name: path.read_text(errors="ignore") for path in ttk.glob("*.c")}
-    every = re.sub(r"/\*.*?\*/", "", "\n".join(sources.values()), flags=re.S)
+    every = re.sub(r"/\*.*?\*/", "", "\n".join(sources.values()), flags=re.DOTALL)
 
     def options(name: str) -> set[str]:
         match = re.search(
-            r"Tk_OptionSpec\s+" + name + r"\[\]\s*=\s*\{(.*?)\n\};", every, re.S
+            r"Tk_OptionSpec\s+" + name + r"\[\]\s*=\s*\{(.*?)\n\};", every, re.DOTALL
         )
         if not match:
             raise SystemExit(f"no ttk option table {name} in {tk}")
@@ -137,7 +137,7 @@ def ttk_methods(tk: pathlib.Path) -> dict[str, list[str]]:
         r"/\*.*?\*/",
         "",
         "\n".join(p.read_text(errors="ignore") for p in ttk.glob("*.c")),
-        flags=re.S,
+        flags=re.DOTALL,
     )
     out = {}
     for widget, spec in re.findall(
@@ -149,7 +149,7 @@ def ttk_methods(tk: pathlib.Path) -> dict[str, list[str]]:
             r"WidgetSpec\s+" + spec + r"\s*=\s*\{[^,]*,[^,]*,[^,]*,\s*(\w+)", every
         ).group(1)
         body = re.search(
-            r"Ttk_Ensemble\s+" + table + r"\[\]\s*=\s*\{(.*?)\n\};", every, re.S
+            r"Ttk_Ensemble\s+" + table + r"\[\]\s*=\s*\{(.*?)\n\};", every, re.DOTALL
         ).group(1)
         out[widget] = sorted(re.findall(r'\{\s*"(\w+)"', body))
     return out

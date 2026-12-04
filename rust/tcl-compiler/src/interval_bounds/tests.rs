@@ -16,6 +16,28 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+#[test]
+fn constant_boolean_guards_follow_the_selected_number_syntax() {
+    use crate::expr_ast::ExprNode;
+    use tcl_dialect::NumberSyntax;
+
+    let evaluate = |text: &str, numbers| {
+        super::const_bool(
+            &ExprNode::Literal {
+                text: text.into(),
+                start: 0,
+                end: u32::try_from(text.len()).unwrap(),
+            },
+            numbers,
+        )
+    };
+    assert_eq!(evaluate("08", NumberSyntax::Tcl85), None);
+    assert_eq!(evaluate("08", NumberSyntax::Tcl90), Some(true));
+    assert_eq!(evaluate("NaN", NumberSyntax::Tcl90), None);
+    assert_eq!(evaluate("TRUE", NumberSyntax::Jim), None);
+    assert_eq!(evaluate("true", NumberSyntax::Jim), Some(true));
+}
+
 /// `walk_eager` recurses once per
 /// `ExprNode` level, so it needs a depth cap. A tree built
 /// directly is unbounded (the Pratt parser caps its own output at 256)

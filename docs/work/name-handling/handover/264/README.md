@@ -283,4 +283,3 @@ Only at head, and why none is a regression from 264 or 480:
   `registry_axes::tests::every_file_is_clean_or_at_its_pin` (item 558).
   `catalogue_callers`'s sort test and `audit_option_dialects`' Jim
   counterexample, broken by the moves, pass again.
-

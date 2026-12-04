@@ -250,7 +250,7 @@ impl Vm {
 
     /// [`Self::unset_resolved_checked`], reporting `reported_name1` to unset
     /// traces where the caller held the name as two parts (C's `part1`).
-    fn unset_resolved_reporting(
+    pub(in super::super) fn unset_resolved_reporting(
         &mut self,
         name: &[u8],
         reported_name1: Option<&[u8]>,

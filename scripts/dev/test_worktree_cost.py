@@ -242,11 +242,13 @@ class EditTests(GitRepo):
 
     def test_restore_after_exception_mid_run(self):
         args = mock.Mock(no_test_run=True, jobs=None, commands=None, phases=None)
-        with mock.patch.object(
-            wc, "run_measured", side_effect=[{}, {}, RuntimeError("boom")]
+        with (
+            mock.patch.object(
+                wc, "run_measured", side_effect=[{}, {}, RuntimeError("boom")]
+            ),
+            self.assertRaises(RuntimeError),
         ):
-            with self.assertRaises(RuntimeError):
-                wc.measure_edit(self.root, self.edit, 1, args, {}, self.root / "target")
+            wc.measure_edit(self.root, self.edit, 1, args, {}, self.root / "target")
         self.assertEqual(self.status(), "")
 
 

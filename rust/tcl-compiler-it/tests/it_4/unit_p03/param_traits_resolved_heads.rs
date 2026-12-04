@@ -21,7 +21,6 @@
 
 use std::collections::HashMap;
 use std::collections::HashSet;
-use std::fmt::Write as _;
 use tcl_compiler::analyser::param_traits::TraitScanEnv;
 use tcl_compiler::analyser::param_traits::caller_frame_literal_targets;
 use tcl_compiler::analyser::param_traits::caller_frame_upvar_params;
@@ -89,7 +88,9 @@ fn analysed_traits(
 fn stubs(rows: &[&str]) -> String {
     let mut out = String::from("# tcl-lsp: stubs-begin\n");
     for row in rows {
-        let _ = writeln!(out, "# tcl-lsp: stub {row}");
+        out.push_str("# tcl-lsp: stub ");
+        out.push_str(row);
+        out.push('\n');
     }
     out.push_str("# tcl-lsp: stubs-end\n");
     out

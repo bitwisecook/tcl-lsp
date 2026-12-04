@@ -100,28 +100,36 @@ SIGNED_HTTP = [
     (
         "table_incr",
         "HTTP_REQUEST",
-        "table set tcllsp_oq_k 0 indef indef; set r [table incr tcllsp_oq_k -32768]; "
-        "lappend r [table lookup tcllsp_oq_k]; table delete tcllsp_oq_k; set r",
+        (
+            "table set tcllsp_oq_k 0 indef indef; set r [table incr tcllsp_oq_k -32768]; "
+            "lappend r [table lookup tcllsp_oq_k]; table delete tcllsp_oq_k; set r"
+        ),
     ),
     (
         "table_incr_u",
         "HTTP_REQUEST",
-        "table set tcllsp_oq_k 0 indef indef; set r [table incr tcllsp_oq_k 32768]; "
-        "table delete tcllsp_oq_k; set r",
+        (
+            "table set tcllsp_oq_k 0 indef indef; set r [table incr tcllsp_oq_k 32768]; "
+            "table delete tcllsp_oq_k; set r"
+        ),
     ),
     (
         "class_neg",
         "HTTP_REQUEST",
-        "list [class match -127 equals tcllsp_oq_sg_class_neg_dg] [class match 129 equals tcllsp_oq_sg_class_neg_dg] "
-        "[class lookup -127 tcllsp_oq_sg_class_neg_dg] [class lookup 129 tcllsp_oq_sg_class_neg_dg] "
-        "[class match [expr {-127 & 0xff}] equals tcllsp_oq_sg_class_neg_dg]",
+        (
+            "list [class match -127 equals tcllsp_oq_sg_class_neg_dg] [class match 129 equals tcllsp_oq_sg_class_neg_dg] "
+            "[class lookup -127 tcllsp_oq_sg_class_neg_dg] [class lookup 129 tcllsp_oq_sg_class_neg_dg] "
+            "[class match [expr {-127 & 0xff}] equals tcllsp_oq_sg_class_neg_dg]"
+        ),
     ),
     (
         "class_neg_dd",
         "HTTP_REQUEST",
-        "list [class match -- -127 equals tcllsp_oq_sg_class_neg_dd_dg] [class match -- 129 equals tcllsp_oq_sg_class_neg_dd_dg] "
-        "[class lookup -127 tcllsp_oq_sg_class_neg_dd_dg] [class lookup 129 tcllsp_oq_sg_class_neg_dd_dg] "
-        "[class match -- [expr {-127 & 0xff}] equals tcllsp_oq_sg_class_neg_dd_dg]",
+        (
+            "list [class match -- -127 equals tcllsp_oq_sg_class_neg_dd_dg] [class match -- 129 equals tcllsp_oq_sg_class_neg_dd_dg] "
+            "[class lookup -127 tcllsp_oq_sg_class_neg_dd_dg] [class lookup 129 tcllsp_oq_sg_class_neg_dd_dg] "
+            "[class match -- [expr {-127 & 0xff}] equals tcllsp_oq_sg_class_neg_dd_dg]"
+        ),
     ),
     ("http_collect_neg", "HTTP_REQUEST", "HTTP::collect -1"),
     ("http_payload_neg", "HTTP_REQUEST", "string length [HTTP::payload -1]"),

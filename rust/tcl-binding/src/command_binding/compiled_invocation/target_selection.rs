@@ -35,8 +35,13 @@ pub(super) fn select_target(
     context: super::super::SourceExecutionContext<'_>,
     result: &mut CompiledInvocationSelection,
 ) {
-    if let Some(prerequisite) = state.runtime_noop_header(
-        state
+    // The compiler selects from its entry snapshot, before source statements
+    // can publish a shadowing command.
+    let compiler_state = context
+        .compilation_snapshot
+        .map_or(state, |snapshot| &snapshot.table.state);
+    if let Some(prerequisite) = compiler_state.runtime_noop_header(
+        compiler_state
             .compiler_identity_at_lookup(selected.head, &context.namespace_identity())
             .or(target.identity.as_ref()),
         target.implementation_generation,

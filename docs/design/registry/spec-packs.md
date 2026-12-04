@@ -45,6 +45,11 @@ and private packs load the same DSL. The shipped cores — `commands/{tcl,
 irules}` and the stdlib, tcllib, Tk, iApps and Expect surfaces — stay
 native Rust; there is no ahead-of-time `.tclspec` → `.rs` path.
 
+The native stdlib also describes Safe Base's autoloadable internal helpers.
+Their availability and parameter counts follow the pinned Tcl release, while
+unknown effects stay conservative. The embedded runtime does not ship Safe
+Base, so these helper specs declare no runtime backing.
+
 The equivalence gate falls out of that split: re-express a shipped surface
 in the DSL, load it, and assert field-for-field equality with the compiled
 spec. The equivalence fixtures include `lsort`, `switch`, TclOO/snit definers,

@@ -333,7 +333,7 @@ jobs:
                 rust/tcl-lib-platform-shell/*) lsp_wasm_changed=true ;;
                 rust/tcl-lib-tcltest/*) lsp_wasm_changed=true ;;
                 rust/tcl-lib-test-harness/*) lsp_wasm_changed=true ;;
-                rust/tcl-source-store/*) lsp_wasm_changed=true ;;
+                rust/tcl-ir/* | rust/tcl-source-store/*) lsp_wasm_changed=true ;;
                 rust/tcl-ide-*/*) lsp_wasm_changed=true ;;
                 rust/tcl-session/* | rust/tcl-lsp-session/* | rust/tcl-lsp-documents/* | rust/tcl-lsp-workspace/* | rust/tcl-lsp-diagnostics/* | rust/tcl-lsp-navigation/* | rust/tcl-lsp-commands/*)
                   lsp_wasm_changed=true ;;
@@ -628,7 +628,7 @@ jobs:
         continue-on-error: true
         uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
         with:
-          version: v0.18.0
+          version: v0.20.1
           disable_annotations: true
 
       - name: Enable sccache when available
@@ -722,7 +722,7 @@ jobs:
 
       - name: Set up Node.js
         if: env.RUN_EXT == 'true'
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "26"
 
@@ -902,7 +902,7 @@ jobs:
 
       - name: Set up Node.js
         if: env.RUN_EXT == 'true'
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "26"
 
@@ -1122,7 +1122,7 @@ jobs:
 
       - name: Set up Node.js
         if: env.RUN_EXT_WEB == 'true'
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "26"
 
@@ -1430,7 +1430,7 @@ jobs:
 
       # rust-cache restores dependency artefacts, but intentionally removes
       # workspace crates before saving. sccache remains source-aware, but the
-      # pinned v0.18.0 Rust backend does not provide a proven cross-checkout-root
+      # pinned v0.20.1 Rust backend does not provide a proven cross-checkout-root
       # remapping here; measure cross-registration hits rather than assuming
       # that registrations with different absolute workspace paths share them.
       - name: Set up sccache
@@ -1439,7 +1439,7 @@ jobs:
         continue-on-error: true
         uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
         with:
-          version: v0.18.0
+          version: v0.20.1
           # The resilient reporting step below owns degradation warnings.
           disable_annotations: true
 
@@ -1808,7 +1808,7 @@ jobs:
         continue-on-error: true
         uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
         with:
-          version: v0.18.0
+          version: v0.20.1
           disable_annotations: true
 
       - name: Enable sccache when available
@@ -2090,9 +2090,9 @@ jobs:
       # under test drift without a commit.
       - name: Install the wasmtime CLI
         if: needs.channel.outputs.docs_only != 'true'
-        uses: taiki-e/install-action@893d6ee8d714b6c7dfe2bcd94e5759e9a7958a7e # v2.90.10
+        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
         with:
-          tool: wasmtime@50.0.3
+          tool: wasmtime@51.0.0
 
       # wasi-sdk supplies the `clang` that compiles libtommath's C sources to
       # wasm objects.  The test finds it at the default /opt/wasi-sdk, so no
@@ -2205,14 +2205,14 @@ jobs:
 
       - name: Install wasm-bindgen CLI
         if: env.BUILD_LSP_WASM == 'true'
-        uses: taiki-e/install-action@893d6ee8d714b6c7dfe2bcd94e5759e9a7958a7e # v2.90.10
+        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
         with:
           tool: wasm-bindgen-cli@0.2.130
 
       # Node also runs build-wasm.sh's externref growability check.
       - name: Set up Node.js
         if: env.BUILD_LSP_WASM == 'true'
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "26"
 
@@ -2300,9 +2300,9 @@ jobs:
       # (RELEASE_WASI without RUN_LSP_WASI) never downloads it.
       - name: Install the wasmtime CLI
         if: env.RUN_LSP_WASI == 'true'
-        uses: taiki-e/install-action@893d6ee8d714b6c7dfe2bcd94e5759e9a7958a7e # v2.90.10
+        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
         with:
-          tool: wasmtime@50.0.3
+          tool: wasmtime@51.0.0
 
       # binaryen supplies `wasm-opt`, which build-wasi.sh runs (safely — this
       # module has no wasm-bindgen externref table to mis-rebind).  The script
@@ -2315,7 +2315,7 @@ jobs:
 
       - name: Set up Node.js
         if: env.RUN_LSP_WASI == 'true'
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "26"
 
@@ -2453,7 +2453,7 @@ jobs:
         if: needs.channel.result == 'success' && needs.channel.outputs.docs_only != 'true' && needs.channel.outputs.lsp_e2e_changed == 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true')
         uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
         with:
-          version: v0.18.0
+          version: v0.20.1
 
       # The pinned, patched Nextest build takes 3-4 minutes; every job
       # that needs it reuses one verified build (validate.py checks the
@@ -2806,7 +2806,7 @@ jobs:
           fetch-depth: 1
 
       - name: Install cargo-deny
-        uses: taiki-e/install-action@893d6ee8d714b6c7dfe2bcd94e5759e9a7958a7e # v2.90.10
+        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
         with:
           tool: cargo-deny@0.20.2
 
@@ -2880,8 +2880,8 @@ jobs:
       - name: Install uv
         if: env.RUN_PY == 'true'
         env:
-          UV_VERSION: "0.13.9"
-          UV_INSTALLER_SHA256: "7c482d409673a53f4d9bd34ae95c9166be3b8d89ca82f27dd7bca3cab457afff"
+          UV_VERSION: "0.13.12"
+          UV_INSTALLER_SHA256: "7652f135d4710dcc40f4b243598d94a72b4f13bad3115ce560d66240fb6681a5"
         run: |
           set -euo pipefail
           curl -LsSf --max-time 120 -o /tmp/uv-installer.sh \
@@ -2895,7 +2895,7 @@ jobs:
         run: |
           actual="$(uv --version | awk '{print $2}')"
           echo "uv $actual"
-          [ "$actual" = "0.13.9" ] || { echo "::error::expected uv 0.13.9, got $actual"; exit 1; }
+          [ "$actual" = "0.13.12" ] || { echo "::error::expected uv 0.13.12, got $actual"; exit 1; }
 
       - name: ruff (format --check + check)
         if: env.RUN_PY == 'true'
@@ -2931,7 +2931,7 @@ jobs:
 
       - name: Set up Node
         if: env.RUN_WEB_FRONTENDS == 'true'
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "26"
 
@@ -3494,7 +3494,7 @@ jobs:
       # The VSIX embeds the spec studio, whose real LSP worker is built from
       # Rust to wasm32 and post-processed with the version matching its lockfile.
       - name: Install wasm-bindgen CLI
-        uses: taiki-e/install-action@893d6ee8d714b6c7dfe2bcd94e5759e9a7958a7e # v2.90.10
+        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
         with:
           tool: wasm-bindgen-cli@0.2.130
 
@@ -3517,7 +3517,7 @@ jobs:
           path: rust/tcl-lsp-server-wasi/dist
 
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "26"
 
@@ -3694,7 +3694,7 @@ jobs:
       # The JetBrains plugin embeds the same spec studio as the VSIX. Keep the
       # CLI pinned to the wasm-bindgen crate version in the standalone lockfile.
       - name: Install wasm-bindgen CLI
-        uses: taiki-e/install-action@893d6ee8d714b6c7dfe2bcd94e5759e9a7958a7e # v2.90.10
+        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
         with:
           tool: wasm-bindgen-cli@0.2.130
 
@@ -3713,7 +3713,7 @@ jobs:
       # Node this job used whatever the runner image happened to ship, and the
       # compiler explorer extraction silently no-opped.
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "26"
 
@@ -4006,7 +4006,7 @@ jobs:
           fetch-depth: 1
 
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "26"
 
@@ -4092,7 +4092,7 @@ jobs:
           fetch-depth: 1
 
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "26"
 

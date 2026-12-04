@@ -554,20 +554,14 @@ fn const_bool(expr: &ExprNode, numbers: NumberSyntax) -> Option<bool> {
     let ExprNode::Literal { text, .. } = expr else {
         return None;
     };
-    let t = text.trim();
-    if let Ok(n) = t.parse::<i64>() {
-        return Some(n != 0);
-    }
-    if let Ok(f) = t.parse::<f64>() {
-        return Some(f != 0.0);
-    }
-    // C Tcl takes a boolean word in any case and by unique prefix; Jim only the
-    // six lowercase spellings (both measured against the shipped interpreters).
-    let jim = matches!(numbers, NumberSyntax::Jim | NumberSyntax::Jim080);
-    if jim && !tcl_syntax::boolean::BOOLEAN_WORDS.contains(&t) {
+    let text = text.trim();
+    if matches!(numbers, NumberSyntax::Jim | NumberSyntax::Jim080)
+        && tcl_syntax::boolean::parse_boolean_word(text).is_some()
+        && !tcl_syntax::boolean::BOOLEAN_WORDS.contains(&text)
+    {
         return None;
     }
-    tcl_syntax::boolean::parse_boolean_word(t)
+    tcl_syntax::boolean::truthiness_with(text, numbers)
 }
 
 /// Visit `expr` and every **guaranteed-to-evaluate** sub-expression.  The
