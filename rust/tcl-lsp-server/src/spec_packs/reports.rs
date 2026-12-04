@@ -75,7 +75,7 @@ impl Backend {
         {
             return None;
         }
-        let published = self.spec_packs.lock().await;
+        let published = self.session.packs.published.lock().await;
         if !publication.matches_installed(&current_options, &published) {
             return None;
         }

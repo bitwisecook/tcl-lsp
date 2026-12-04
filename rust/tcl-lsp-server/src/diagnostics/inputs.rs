@@ -125,7 +125,7 @@ impl Backend {
         let (disabled, non_ascii_mode) = self.resolved_analysis_settings(uri).await;
         let policy_layers = self.resolved_policy_layers(uri).await;
         let (pack_generation, pack_set) = {
-            let published = self.spec_packs.lock().await;
+            let published = self.session.packs.published.lock().await;
             (published.seq, Arc::clone(&published.packs))
         };
         let (registry, registry_is_current) = if registry_at_drain {
@@ -165,7 +165,7 @@ impl Backend {
             registry_at_drain,
             pack_seq: pack_generation,
             pack_set: Arc::clone(&pack_set),
-            spec_packs: Arc::clone(&self.spec_packs),
+            spec_packs: Arc::clone(&self.session.packs.published),
             disabled,
             policy_layers,
             extra_commands,
@@ -209,7 +209,7 @@ impl Backend {
             store: Arc::clone(&self.session.store),
         };
         let publication_is_current = {
-            let current = self.spec_packs.lock().await;
+            let current = self.session.packs.published.lock().await;
             current.seq == pack_generation && Arc::ptr_eq(&current.packs, &pack_set)
         };
         // A policy-clear receipt retains source and configuration currency

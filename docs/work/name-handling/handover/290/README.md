@@ -74,7 +74,8 @@ existing registry lookup and pack reload together.
 - `tcl-lsp-session` owns the client interface, source provider, open
   document map, edit order, workspace roots, readiness, index and package
   resolver, database state and tracked reads, global and per-folder analyser inputs and
-  project membership, sidecar and registry epoch updates,
+  project membership, sidecar and registry epoch updates, published packs
+  and watcher records,
   token convergence, environment notices, runtime and path and coordinate
   helpers. The server still owns live source publication and several raw
   database call sites.
@@ -99,7 +100,7 @@ dependency package identities are deduplicated.
 | Owner | Dependencies |
 |---|---:|
 | `tcl-session` | 46 |
-| `tcl-lsp-session` | 110 |
+| `tcl-lsp-session` | 114 |
 | `tcl-lsp-documents` | 53 |
 | `tcl-lsp-workspace` | 115 |
 | `tcl-lsp-diagnostics` | 167 |

@@ -430,7 +430,7 @@ use source_publication::{
 use source_publication::{LivePublicationRetry, LivePublicationWait, LiveSourceContents};
 #[cfg(test)]
 use spec_packs::whole_line_range;
-use spec_packs::{PackConfigurationPublication, PublishedPackSet, ReloadTrigger};
+use spec_packs::{PackConfigurationPublication, ReloadTrigger};
 use tcl_lsp_session::tracked_locks;
 use tcl_lsp_session::{Session, positions::lift_span};
 use tracked_locks::{TrackedMutex, TrackedRwLock};
@@ -681,38 +681,6 @@ pub struct BackendState {
     /// are read-only views of code outside the workspace (see
     /// [`DocumentState::view_only`]). Lower-case; never `file` or `untitled`.
     view_only_schemes: std::sync::Mutex<Vec<String>>,
-    /// The workspace's loaded `SpecTcl` packs (`docs/design/registry/spec-packs.md`).
-    ///
-    /// Workspace scope, deliberately: the set is loaded at `initialized` and
-    /// reloaded when a pack file changes, **never** per document and never per
-    /// edit of the code that uses it.  Held behind an `Arc` inside the mutex so
-    /// a reader clones the handle and releases the lock immediately — a pack
-    /// set is read on every `registry_for_dialect` call, which is every
-    /// request.
-    ///
-    /// Carries the generation that published it ([`PublishedPackSet`]) so a
-    /// reload can tell whether its own snapshot is newer than what is already
-    /// out there.
-    spec_packs: Arc<Mutex<PublishedPackSet>>,
-    /// Monotonic reload generation, handed out at the top of every
-    /// [`Backend::reload_spec_packs`] — *before* discovery, so the number
-    /// orders reloads by **when they read the disk**, not by when they
-    /// finished.
-    ///
-    /// A reload publishes only if its number is greater than the one stamped
-    /// on the current set, so a snapshot taken before a write can never
-    /// overwrite one taken after it, however long its load took.
-    ///
-    /// This is **armour, not the mechanism**. With `spec_pack_reload` held
-    /// across discover → load → publish, reloads cannot overlap at all and this
-    /// comparison can never fail; it exists so the ordering invariant — newest
-    /// snapshot wins — survives on its own if that mutex is ever narrowed or
-    /// removed by someone who reads the serialisation as mere throughput
-    /// insurance. `fetch_add` on a single atomic is totally ordered even under
-    /// `Relaxed`, so the numbers stay unique and monotonic without the mutex;
-    /// the compare-and-publish itself is atomic because it happens under the
-    /// `spec_packs` lock.
-    spec_pack_reload_seq: std::sync::atomic::AtomicU64,
     /// Held across a whole pack reload — discovery, load, and publish.
     ///
     /// Two reloads can be in flight at once: `initialized` starts one, and a
@@ -732,27 +700,6 @@ pub struct BackendState {
     spec_pack_reload: Arc<Mutex<Option<PackConfigurationPublication>>>,
     /// Active Studio publications belong to this Backend, never to a directory.
     studio_sources: Mutex<studio_source::StudioSources>,
-    /// Absolute watch globs currently registered for pack directories that lie
-    /// **outside every workspace folder** — the per-user tier, and any
-    /// absolute `tclLsp.specPacks` entry.
-    ///
-    /// The main watcher registration is a workspace-relative pattern, which a
-    /// client only ever matches inside the workspace folders, so without these
-    /// an edit to a user-tier pack reaches nothing and the specs stay stale
-    /// until an unrelated config reload or a restart. Remembered here so a
-    /// reload re-registers only when the set actually moves, since each change
-    /// costs an unregister/register round trip to the client.
-    external_pack_watch_globs: Arc<Mutex<Vec<String>>>,
-    /// The extensions loaded packs claim that the static
-    /// [`TCL_SOURCE_EXTENSIONS`] set does not, as of the last reload.
-    ///
-    /// Remembered for the same reason as the field above: the watcher and
-    /// rename-filter registrations built from it cost an unregister/register
-    /// round trip, so they are refreshed only when the set actually moves.
-    /// Also the trigger for re-scanning the workspace — a pack that has just
-    /// started claiming `.irulex` needs the `.irulex` files already on disk
-    /// indexed, which only a fresh scan does.
-    pack_source_extensions: Arc<Mutex<Vec<String>>>,
     /// `tclLsp.bigipVersion` — the session's target BIG-IP release for the
     /// keyed library-version axis (`None` = the oldest-supported default).
     bigip_version: Mutex<Option<String>>,
@@ -1016,12 +963,8 @@ impl Backend {
             spec_pack_paths: Mutex::new(Vec::new()),
             workspace_trust: Mutex::new(tcl_dialect::model::WorkspaceTrust::default()),
             view_only_schemes: std::sync::Mutex::new(Vec::new()),
-            spec_packs: Arc::new(Mutex::new(PublishedPackSet::default())),
             spec_pack_reload: Arc::new(Mutex::new(None)),
             studio_sources: Mutex::new(studio_source::StudioSources::default()),
-            spec_pack_reload_seq: std::sync::atomic::AtomicU64::new(0),
-            external_pack_watch_globs: Arc::new(Mutex::new(Vec::new())),
-            pack_source_extensions: Arc::new(Mutex::new(Vec::new())),
             bigip_version: Mutex::new(None),
             declared_targets: Mutex::new(Vec::new()),
             generic_variable_patterns: Mutex::new(None),

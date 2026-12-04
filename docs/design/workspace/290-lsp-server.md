@@ -392,8 +392,8 @@ session owns the outbound client interface, runtime, source provider,
 tracked document store, edit ordering, workspace roots and scan readiness,
 workspace index and package resolver, database state and memoised document
 reads, global and per-folder analyser inputs and project membership, sidecar and
-registry epochs, environment notices, settings requests and coalescing, and
-semantic-token convergence state.
+registry epochs, published packs and watcher records, environment notices,
+settings requests and coalescing, and semantic-token convergence state.
 
 The transport calls the documents crate for ordered UTF-16 edit batches,
 checked path admission, canonical file URIs and store-backed publication guards,
@@ -405,7 +405,7 @@ diagram computation. Source and version checks still surround those calls. The
 F5 adapter owns model validation, object references and document links.
 The server still admits Studio sources, checks reload currency and publishes
 pack changes. It also owns live document publication transactions,
-language-server configuration requests and other handlers. The transport
+configuration application and other handlers. The transport
 still has direct database and Salsa dependencies.
 
 The native normal dependency cone contains 461 dependencies at this stage

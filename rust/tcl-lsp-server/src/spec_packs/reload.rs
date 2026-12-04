@@ -81,9 +81,8 @@ impl Backend {
         seq: u64,
         registration: &mut Option<tcl_spectcl::PackSetRegistration>,
     ) -> bool {
-        // Newest snapshot wins, decided by when the disk was read. With
-        // `spec_pack_reload` held this is always true — see
-        // `spec_pack_reload_seq` for why it is checked anyway.
+        // The session sequence records input read order independently of
+        // the reload lock that serialises publication.
         let newest = seq > guard.seq;
         let changed =
             newest && (guard.packs.key != loaded.key || studio_sources.has_unpublished_changes());
@@ -209,12 +208,6 @@ impl Backend {
         }
     }
 
-    fn next_spec_pack_reload_sequence(&self) -> u64 {
-        self.spec_pack_reload_seq
-            .fetch_add(1, std::sync::atomic::Ordering::Relaxed)
-            + 1
-    }
-
     /// What [`tcl_spectcl::discover`] should look at for this workspace:
     /// every open folder, plus whatever `tclLsp.specPacks` names, and the
     /// editor's Workspace Trust state the workspace tier loads under.
@@ -325,8 +318,9 @@ impl Backend {
         *reload = None;
         // Taken here, under the guard and *before* discovery: the number has
         // to order reloads by when they read the disk. See
-        // `spec_pack_reload_seq`.
-        let seq = self.next_spec_pack_reload_sequence();
+        // the session’s pack generation.
+        let pack_state = &self.session.packs;
+        let seq = pack_state.next_reload_sequence();
         let options = self.spec_pack_discovery().await;
         // Before loading: the watch set follows the *configuration*, so it has
         // to be refreshed even when the discovered files turn out unchanged.
@@ -381,7 +375,7 @@ impl Backend {
         let mut registration: Option<tcl_spectcl::PackSetRegistration> = None;
         let loaded = Arc::new(loaded);
         let changed = {
-            let mut guard = self.spec_packs.lock().await;
+            let mut guard = pack_state.published.lock().await;
             studio_snapshot.with_current_saved_sources(self.session.store.as_ref(), || {
                 Self::publish_pack_set_locked(
                     &mut guard,
@@ -633,10 +627,8 @@ impl Backend {
 /// Env var holding the **startup** pack reload's already-taken filesystem
 /// snapshot for this many milliseconds before it is published.
 ///
-/// It exists solely so the e2e suite can force the interleaving that
-/// [`crate::BackendState::spec_pack_reload`] and [`crate::BackendState::spec_pack_reload_seq`] exist to
-/// survive: a pack file that appears *after* the startup reload has read the
-/// disk but *before* it publishes. Real sessions never set it, and unset (or
+/// The e2e suite uses it to create a pack file after the startup reload
+/// reads the disk and before it publishes. Real sessions never set it, and unset (or
 /// unparseable, or `0`) is a no-op — the hold is read once, and a zero hold
 /// costs nothing but the comparison.
 ///
