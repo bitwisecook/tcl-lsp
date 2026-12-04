@@ -241,4 +241,5 @@ rust/tcl-source/src/spectcl/original_word.rs	analysis-memo	same_buffer:thread_lo
 rust/tcl-values/src/expr/services.rs	analysis-memo	NO_ENV:LazyLock	-	1
 rust/tcl-lsp-session/src/db_state.rs	analysis-memo	DbState:Mutex	-	3
 rust/tcl-lsp-session/src/token_state.rs	analysis-memo	ConvergenceInFlight:Mutex	-	1
+rust/tcl-lsp-session/src/workspace_evidence.rs	analysis-memo	capture_cross_file_evidence_snapshot:Mutex	-	1
 rust/tcl-lsp-session/src/workspace_state.rs	analysis-memo	WorkspaceState:Mutex	-	1

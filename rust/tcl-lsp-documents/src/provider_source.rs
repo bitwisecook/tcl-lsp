@@ -56,7 +56,7 @@ impl<Dependencies: Clone> LibraryPublicationSource<Dependencies> {
     #[must_use]
     pub fn matches_open_documents(
         &self,
-        documents: &HashMap<Uri, DocumentState<Dependencies>>,
+        documents: &HashMap<Uri, DocumentState<Dependencies>, impl BuildHasher>,
     ) -> bool {
         match self.open_revision {
             Some(revision) => documents.get(&self.uri).is_some_and(|current| {
