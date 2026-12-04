@@ -648,11 +648,24 @@ language selection, the Tcl fallback and pack removal.
 Navigation also plans actions in request order from the admitted document,
 the report shown by diagnostics, the workspace export snapshot and the
 configured dialect. The host still builds the report and schedules the
-worker. Locked Cargo trees at `c9db19524` count 463 native, 238 browser and
-231 WASI transport dependencies. The native catalogue contains 235
-library crates. The exact immediate base still cannot build in release
-mode, so an additional same-runner release benchmark compares the
-original base `2e1941cd` with `33d777c79` across the earlier items as well.
+worker. Locked Cargo trees at `abf2a8d57` give the deduplicated normal
+dependency counts below, excluding each root package.
+
+| Owner | Native | Browser | WASI |
+|---|---:|---:|---:|
+| `tcl-session` | 46 | 46 | 47 |
+| `tcl-lsp-session` | 113 | 127 | 116 |
+| `tcl-lsp-documents` | 114 | 128 | 117 |
+| `tcl-lsp-workspace` | 119 | 133 | 122 |
+| `tcl-lsp-diagnostics` | 174 | 188 | 177 |
+| `tcl-lsp-navigation` | 178 | 192 | 181 |
+| `tcl-lsp-commands` | 158 | 169 | 160 |
+| `tcl-lsp-server` | 463 | 238 | 231 |
+
+The native catalogue contains 235 library crates. The exact immediate
+base still cannot build in release mode, so an additional same-runner
+release benchmark compares the original base `2e1941cd` with `33d777c79`
+across the earlier items as well.
 The small Linux run stopped because the original release build emits an
 unused import warning under the benchmark's warning-denying toolchain
 setup.
@@ -679,3 +692,10 @@ before cache or index publication.
 The isolated semantic-token refresh test now installs shipped command
 surfaces before opening its document. Its previous hosted run stopped at
 the registry's missing-surface error. The delta-baseline assertions remain.
+
+On 4 December 2026, `917a50db` passed workspace Clippy with
+`--all-targets -- -D warnings` and all 50 `make xtask-gates` checks.
+Crate-layer regeneration was byte-identical with 359 crates, 320 bans
+and 48 exceptions. The 669 owner-resolution rows resolve, including the
+fresh-analysis seed's new owner and its original reference consumer.
+[Native verification](https://github.com/bitwisecook/tcl-lsp/actions/runs/47361041560)

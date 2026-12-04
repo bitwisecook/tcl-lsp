@@ -421,11 +421,12 @@ bounded scans, package indexing and search paths, source-graph path resolution,
 watched-file event classification, and SpecTcl pack discovery, loading and
 overlay installation. The workspace crate also owns the external pack and
 pack-extension registrations and the Studio source lease, admission,
-publication snapshot and confirmation. It owns the settled pack report and
-projects loaded pack details and extension advertisements. The documents
-crate runs fresh analysis against the source path it admitted. The host
-captures analysis inputs, schedules the worker and checks the result before
-publication. The diagnostics crate folds diagnostic policy layers,
+publication snapshot and confirmation. It owns the settled pack report,
+projects loaded pack details and extension advertisements, and selects
+the registry from the published pack snapshot. The session captures
+fresh analyser inputs, and the documents crate analyses the source
+through its admission receipt. The host schedules the worker and checks
+the result before publication. The diagnostics crate folds diagnostic policy layers,
 captures and revalidates its workspace source inputs, assembles and renders
 reports, formats optimiser rewrite groups, schedules workers and coalesces
 outbound messages. It also issues pull result IDs, renders document and
