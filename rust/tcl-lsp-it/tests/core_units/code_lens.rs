@@ -1762,3 +1762,28 @@ mod tests {
         );
     }
 }
+
+/// A class named by a substitution is not a class literally named `$n`, so
+/// it has no lens and the `foreach` variable is no reference to it (#2584).
+#[test]
+fn a_substituted_class_name_has_no_class_lens_2584() {
+    super::install_surfaces();
+    let src = concat!(
+        "foreach n {A B C} {\n",
+        "    oo::class create $n {\n",
+        "        method StartBrowser {exe address tmpfile} {\n",
+        "            return 0\n",
+        "        }\n",
+        "    }\n",
+        "}\n",
+    );
+    let analysis = analyse(src);
+    let lenses = code_lenses(
+        src,
+        Some(&analysis),
+        None,
+        "",
+        Some(original_member_occurrence_census),
+    );
+    assert!(lenses.iter().all(|l| l.range.start_line != 1), "{lenses:?}");
+}

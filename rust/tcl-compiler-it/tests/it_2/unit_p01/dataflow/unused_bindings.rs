@@ -553,3 +553,28 @@ fn w211_reads_an_existence_test_by_the_element_it_names() {
         "{literal}"
     );
 }
+
+/// An unterminated `proc` body is no evidence that a parameter is unused:
+/// E203 reports the real problem, with or without a trailing newline (#2579).
+#[test]
+fn w214_is_silent_for_an_unterminated_procedure_body_2579() {
+    crate::install_surfaces();
+    let codes = |source: &str| -> Vec<DiagCode> {
+        Analyser::new()
+            .analyse(source, "tcl8.6")
+            .diagnostics
+            .iter()
+            .map(|d| d.code)
+            .collect()
+    };
+    for source in [
+        "proc p {a b} {\n    foreach v $a {\n        set x 1\n",
+        "proc p {a b} {\n    foreach v $a {\n        set x 1",
+        "proc p {a b} {\n    set x $a\n",
+    ] {
+        let found = codes(source);
+        assert!(found.contains(&DiagCode::E203), "{source:?}: {found:?}");
+        assert!(!found.contains(&DiagCode::W214), "{source:?}: {found:?}");
+    }
+    assert!(codes("proc p {a b} {\n    return $a\n}\n").contains(&DiagCode::W214));
+}

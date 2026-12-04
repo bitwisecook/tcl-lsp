@@ -533,3 +533,58 @@ fn shimmer_still_fires_in_tcloo_method_without_my_variable() {
         "expected a shimmer for the untraced-and-unlinked case: {diags:?}"
     );
 }
+
+fn loop_variable_shimmers(release: &str, src: &str) -> Vec<String> {
+    let environment = tcl_registry::model::ingress::resolve_environment(release);
+    let registry = tcl_registry::model::ingress::static_context_for(release).commands();
+    let profile = environment.analyser_profile();
+    let cu = CompilationUnit::build_for_profile(src, registry.facts(), false, profile);
+    run_all_checks(&cu, registry.facts(), Some(profile))
+        .into_iter()
+        .filter(|d| matches!(d.code, DiagCode::S100 | DiagCode::S101 | DiagCode::S102))
+        .map(|d| d.message.clone())
+        .collect()
+}
+
+/// A loop variable rebound by a later `foreach`, or iterating integer indices,
+/// converts nothing: each iteration overwrites it before any read (#2580,
+/// #2582), and `lsort -indices` and `lseq` yield integers (#2581, #2583;
+/// `lsearch -all` is plan item 600). A value read as two types is still reported.
+#[test]
+fn loop_variables_rebound_or_iterating_indices_do_not_shimmer_2580_2583() {
+    crate::install_surfaces();
+    let mut failures = Vec::new();
+    for (release, src) in [
+        (
+            "tcl8.6",
+            "for {set i 10} {$i > 0} {incr i -1} {}\nforeach i {a b} {}\n",
+        ),
+        (
+            "tcl8.6",
+            "proc q {} {\n  set i 0\n  while {$i < 3} {incr i}\n  foreach i {a b} {}\n}\n",
+        ),
+        (
+            "tcl8.6",
+            "proc p {l m} {\n  foreach x $l {\n    for {set i 0} {$i < 3} {incr i} {}\n    foreach i $m { puts $i }\n  }\n}\n",
+        ),
+        (
+            "tcl8.6",
+            "proc f {l} {\n  foreach i [lsort -indices $l] { lappend out [lindex $l $i] }\n  return $out\n}\n",
+        ),
+        (
+            "tcl9.0",
+            "proc a8 {n l} {\n  foreach i [lseq $n] { puts [lindex $l $i] }\n}\n",
+        ),
+    ] {
+        let found = loop_variable_shimmers(release, src);
+        if !found.is_empty() {
+            failures.push(format!("{release}: {src}\n{found:?}"));
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+    let control = loop_variable_shimmers(
+        "tcl8.6",
+        "proc c {} {\n  for {set i 0} {$i < 3} {incr i} {\n    if {$i} { set v 1 } else { set v abc }\n    lindex {a b} $v\n  }\n}\n",
+    );
+    assert!(control.iter().any(|m| m.contains("'v'")), "{control:?}");
+}
