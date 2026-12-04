@@ -231,6 +231,10 @@ where
                 .and_then(|file| file.workspace_subclass_methods(&*db).clone()),
         )
     };
+    let path = ctx
+        .uri
+        .document_path()
+        .map(|path| path.display().to_string());
     let analyser = untracked_analyser.unwrap_or_else(|| {
         StandaloneAnalyserInputs {
             disabled: disabled.clone(),
@@ -242,11 +246,7 @@ where
         .into_analyser()
         .with_workspace_class_factories(factories.clone())
         .with_workspace_subclass_methods(subclasses.clone())
-        .with_file_path(
-            ctx.uri
-                .document_path()
-                .map(|path| path.display().to_string()),
-        )
+        .with_file_path(path.clone())
     });
     let text = ctx.text.to_owned();
     let dialect = ctx.dialect;
@@ -279,10 +279,6 @@ where
     let widened = widen_recovery_extra_commands(recovery, extra, ctx.text, &preview).await;
     let text = ctx.text.to_owned();
     let disabled = disabled.clone();
-    let path = ctx
-        .uri
-        .document_path()
-        .map(|path| path.display().to_string());
     match rt::spawn_blocking(move || {
         {
             let mut analysis = StandaloneAnalyserInputs {

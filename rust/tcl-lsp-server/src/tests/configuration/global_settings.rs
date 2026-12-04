@@ -312,7 +312,7 @@ async fn reported_workspace_scan_budget(backend: &Backend) -> u64 {
         tower_lsp_server::ls_types::ExecuteCommandParams {
             command: "tcl-lsp.getEffectiveConfig".to_owned(),
             arguments: Vec::new(),
-            work_done_progress_params: Default::default(),
+            work_done_progress_params: ls_types::WorkDoneProgressParams::default(),
         },
     )
     .await
