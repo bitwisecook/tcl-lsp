@@ -18,11 +18,145 @@
 
 //! Mutations and retained class information for tracked source inputs.
 
-use std::sync::Arc;
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
 
+use ls_types::Uri;
 use salsa::Setter as _;
 use tcl_lsp_db::{SourceFile, TclDatabase};
 use tcl_model::class_factories::ClassFactoryIndex;
+
+/// A live database source paired with the receipt used to publish its path.
+#[derive(Clone)]
+pub struct PublishedSourcePath<A> {
+    /// The live handle stored in the database's URI map.
+    pub file: SourceFile,
+    /// The checked path receipt retained for source readers.
+    pub admission: Arc<A>,
+}
+
+/// The admission map paired with the database's live-file map.
+pub type PublishedSourcePaths<A> = Mutex<HashMap<Uri, PublishedSourcePath<A>>>;
+
+/// Replace admitted sources while the database, live-file map and tombstones
+/// are locked. Returns whether the live-file set grew.
+///
+/// The caller keeps the receipts current throughout the write. The projection
+/// reads the URI and analyser path from the same receipt retained for the file.
+#[must_use]
+pub fn set_admitted_db_sources_locked<'a, A: Clone + 'a>(
+    db: &mut TclDatabase,
+    files: &mut HashMap<Uri, SourceFile>,
+    tombstones: &mut HashMap<Uri, SourceFile>,
+    entries: impl IntoIterator<Item = (&'a A, &'a str, &'a str)>,
+    published_paths: &PublishedSourcePaths<A>,
+    project_admission: fn(&A) -> (&Uri, Option<&str>),
+) -> bool {
+    let oracle = published_class_factories(db, files.values().copied());
+    let mut membership_changed = false;
+    for (admission, text, dialect) in entries {
+        let (uri, analyser_path) = project_admission(admission);
+        let current = files.get(uri).copied();
+        let (previous, seed) = if current.is_some() {
+            (current, None)
+        } else {
+            (tombstones.remove(uri), oracle.as_ref())
+        };
+        let file = replace_source_input(db, previous, text, dialect, analyser_path, seed);
+        if current.is_none() {
+            files.insert(uri.clone(), file);
+            membership_changed = true;
+        }
+        published_paths
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .insert(
+                uri.clone(),
+                PublishedSourcePath {
+                    file,
+                    admission: Arc::new(admission.clone()),
+                },
+            );
+    }
+    debug_assert_published_paths_in_step(db, files, published_paths, project_admission);
+    membership_changed
+}
+
+// Readers holding only `db_files` can pair a live handle with its admission
+// because writers keep both maps and the Salsa path in step under `db_files`.
+fn debug_assert_published_paths_in_step<A>(
+    db: &TclDatabase,
+    files: &HashMap<Uri, SourceFile>,
+    published_paths: &PublishedSourcePaths<A>,
+    project_admission: fn(&A) -> (&Uri, Option<&str>),
+) {
+    if !cfg!(debug_assertions) {
+        return;
+    }
+    let published = published_paths
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    debug_assert_eq!(published.len(), files.len());
+    for (uri, file) in files {
+        let retained = published.get(uri);
+        debug_assert!(retained.is_some_and(|retained| retained.file == *file
+            && file.path(db).as_deref() == project_admission(retained.admission.as_ref()).1));
+    }
+}
+
+/// Retire sources while the database, live-file map and tombstones are
+/// locked. Returns whether the live-file set shrank.
+///
+/// The projection reads the retained receipt for the debug consistency check.
+#[must_use]
+pub fn remove_db_sources_locked<'a, A>(
+    db: &mut TclDatabase,
+    files: &mut HashMap<Uri, SourceFile>,
+    tombstones: &mut HashMap<Uri, SourceFile>,
+    uris: impl IntoIterator<Item = &'a Uri>,
+    published_paths: &PublishedSourcePaths<A>,
+    project_admission: fn(&A) -> (&Uri, Option<&str>),
+) -> bool {
+    let mut membership_changed = false;
+    for uri in uris {
+        // Retire every URI even after the live-file set has changed.
+        membership_changed = retire_db_source(
+            db,
+            files,
+            tombstones,
+            uri,
+            published_paths,
+            project_admission,
+        ) || membership_changed;
+    }
+    membership_changed
+}
+
+/// Move `uri`'s live `SourceFile` handle into the tombstone map with its
+/// payload released, returning whether there was one.
+/// Clearing the text and cross-file evidence releases the payload and
+/// invalidates the memos that read them. A later publication can reuse the
+/// retained handle and set its path and dialect from the new admission.
+fn retire_db_source<A>(
+    db: &mut TclDatabase,
+    files: &mut HashMap<Uri, SourceFile>,
+    tombstones: &mut HashMap<Uri, SourceFile>,
+    uri: &Uri,
+    published_paths: &PublishedSourcePaths<A>,
+    project_admission: fn(&A) -> (&Uri, Option<&str>),
+) -> bool {
+    let Some(file) = files.remove(uri) else {
+        return false;
+    };
+    published_paths
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .remove(uri);
+    clear_retired_source(db, file);
+    tombstones.insert(uri.clone(), file);
+    debug_assert_published_paths_in_step(db, files, published_paths, project_admission);
+    true
+}
 
 /// Store the current analysis bytes and path in an existing or new input.
 ///

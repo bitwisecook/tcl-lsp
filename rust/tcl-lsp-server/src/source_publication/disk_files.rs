@@ -21,12 +21,13 @@
 use super::super::documents::{DocumentPathAdmission, DocumentSourceResult, DocumentsGuard};
 use super::super::{Backend, DocumentState, vfs};
 use super::dependency_waits::LivePublicationWait;
-use super::{DiskRemovalPolicy, PublicationLocks, PublishedSourcePaths};
+use super::{DiskRemovalPolicy, PublicationLocks, PublishedSourcePaths, project_source_admission};
 use std::collections::HashMap;
 use std::sync::Arc;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_ide_workspace::workspace_index as core_workspace_index;
 use tcl_lsp_session::project_configuration::sync_db_project_membership_with_configurations;
+use tcl_lsp_session::source_inputs::{remove_db_sources_locked, set_admitted_db_sources_locked};
 use tower_lsp_server::ls_types::Uri;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -254,14 +255,15 @@ impl Backend {
             mut seeds,
         } = locks;
         DocumentPathAdmission::with_current(&admissions, store, || {
-            let removed_members = Self::remove_db_sources_locked(
+            let removed_members = remove_db_sources_locked(
                 &mut db,
                 &mut files,
                 &mut tombstones,
                 removals.iter().copied(),
                 published_paths,
+                project_source_admission,
             );
-            let added_members = Self::set_admitted_db_sources_locked(
+            let added_members = set_admitted_db_sources_locked(
                 &mut db,
                 &mut files,
                 &mut tombstones,
@@ -269,6 +271,7 @@ impl Backend {
                     .iter()
                     .map(|(row, admission)| (admission.as_ref(), row.1.as_str(), row.2.as_str())),
                 published_paths,
+                project_source_admission,
             );
             sync_db_project_membership_with_configurations(
                 &mut db,
