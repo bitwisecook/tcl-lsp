@@ -179,3 +179,9 @@ shipped pack mounting checks passed. The browser run reports two
 navigation failures, tracked in items 586 and 587. The package lookup
 reaches a skipped directory in the recursive discovery path on both
 source bases. The naming check still needs an exact base host run.
+
+The separate `npm run test:web` run passed eleven assertions against
+that browser release. Its definition and references requests for an
+unopened sibling on `vscode-test-web:` timed out. Item 588 tracks both
+public editor assertions. The Tcl and Jim autoload probe for item 586
+is recorded in the plan.
