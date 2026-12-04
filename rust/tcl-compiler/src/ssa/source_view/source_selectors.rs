@@ -136,32 +136,6 @@ impl<'a> OriginalSourceSsaRead<'a> {
     }
 }
 
-/// The document spans of every original source read the unit's functions
-/// retain, before ownership is checked; [`original_source_read_at_unit`]
-/// selects the read at one of them.
-pub(crate) fn original_source_read_spans(
-    unit: &crate::compilation_unit::CompilationUnit,
-) -> std::collections::BTreeSet<(u32, u32)> {
-    unit.all_body_function_units()
-        .flat_map(|function| {
-            function
-                .ssa
-                .read_references
-                .keys()
-                .chain(function.ssa.source_read_references.keys())
-                .filter(|(_, _, source, _)| {
-                    source.provenance == tcl_source::words::Provenance::Source
-                })
-                .filter_map(|(_, _, source, _)| {
-                    let rebase = |offset: u32| {
-                        u32::try_from(i64::from(offset).checked_add(function.base_offset)?).ok()
-                    };
-                    Some((rebase(source.span.start())?, rebase(source.span.end())?))
-                })
-        })
-        .collect()
-}
-
 /// Select an original read by exact document geometry and actual compilation ownership.
 /// Missing read provenance never falls back to a variable or function display name.
 #[must_use]

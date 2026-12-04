@@ -131,25 +131,187 @@ fn options<'a>(
     }
 }
 
+/// The proved reads of a finished fixpoint, supplied again.
+struct Reads {
+    image: SourceImage,
+    reads: Vec<(Span, String)>,
+}
+
+impl ProvedOperands for Reads {
+    fn operand(&self, origin: &SourceOriginId, word: Span) -> Option<ProvedValue> {
+        matches!(origin.kind(), SourceOriginKind::Authored(image) if *image == self.image)
+            .then_some(())?;
+        let (_, text) = self.reads.iter().find(|(span, _)| *span == word)?;
+        Some(ProvedValue {
+            value: ExactValue::text(text.clone()),
+        })
+    }
+
+    fn fingerprint(&self) -> u64 {
+        use std::hash::{Hash, Hasher};
+        let mut hasher = std::hash::DefaultHasher::new();
+        self.image.hash(&mut hasher);
+        for (span, text) in &self.reads {
+            (span.start(), span.end(), text).hash(&mut hasher);
+        }
+        hasher.finish()
+    }
+}
+
+/// Spike 94's eight cases and the rounds its probe measured
+/// (`docs/work/name-handling/binding-value-fixpoint-spike.md`).
+const SPIKE_CASES: [(&str, &str, usize); 8] = [
+    (
+        "e01-eval-var",
+        include_str!(
+            "../../../../docs/work/name-handling/handover/oo-dispatch-probe/dynamic/e01-eval-var.tcl"
+        ),
+        1,
+    ),
+    (
+        "e03-uplevel",
+        include_str!(
+            "../../../../docs/work/name-handling/handover/oo-dispatch-probe/dynamic/e03-uplevel.tcl"
+        ),
+        1,
+    ),
+    (
+        "e04-upvar",
+        include_str!(
+            "../../../../docs/work/name-handling/handover/oo-dispatch-probe/dynamic/e04-upvar.tcl"
+        ),
+        1,
+    ),
+    (
+        "e18-uplevel-proc-def",
+        include_str!(
+            "../../../../docs/work/name-handling/handover/oo-dispatch-probe/dynamic/e18-uplevel-proc-def.tcl"
+        ),
+        1,
+    ),
+    (
+        "e21-upvar-array-elem",
+        include_str!(
+            "../../../../docs/work/name-handling/handover/oo-dispatch-probe/dynamic/e21-upvar-array-elem.tcl"
+        ),
+        1,
+    ),
+    (
+        "e01-computed-head",
+        "set head [lreverse {set}]\n$head value 1\nputs $value\n",
+        1,
+    ),
+    (
+        "e03-computed-level",
+        "set lvl [format %s #0]\nuplevel $lvl {set made 1}\nputs $made\n",
+        2,
+    ),
+    (
+        "e21-computed-array-name",
+        "set a(1) x\nset name [lreverse {a(1)}]\nupvar #0 $name e\nset e y\nputs $a(1)\n",
+        1,
+    ),
+];
+
 #[test]
-fn the_unit_build_feeds_sccp_values_back_to_binding() {
+fn spike_94_cases_converge_in_the_measured_rounds() {
     crate::install_surfaces();
     let input = input();
     let current = input.context_registry();
-    // Spike 94's computed-level case: SCCP folds `format %s #0`, and the
-    // second round binds `uplevel` with the level it proved.
-    let source = "set lvl [format %s #0]\nuplevel $lvl {set made 1}\nputs $made\n";
+    for (name, source, rounds) in SPIKE_CASES {
+        let fixpoint = CompilationUnit::build_to_binding_fixpoint(
+            source,
+            options(&input, current.commands().facts()),
+            &input,
+        );
+        assert!(fixpoint.converged(), "{name}");
+        assert_eq!(fixpoint.rounds(), rounds, "{name}");
+    }
+}
+
+#[test]
+fn the_computed_level_round_supplies_the_folded_level() {
+    crate::install_surfaces();
+    let input = input();
+    let current = input.context_registry();
+    let source = SPIKE_CASES[6].1;
     let fixpoint = CompilationUnit::build_to_binding_fixpoint(
         source,
         options(&input, current.commands().facts()),
         &input,
     );
-    assert!(fixpoint.converged());
-    assert_eq!(fixpoint.rounds(), 2);
     let level = source.find("$lvl").unwrap();
-    assert!(fixpoint.proved_reads().any(|(span, text)| {
-        span.start() as usize == level && &source[span.as_range()] == "$lvl" && text == "#0"
-    }));
+    let proved: Vec<_> = fixpoint.proved_reads().collect();
+    assert_eq!(proved.len(), 1);
+    assert_eq!(proved[0].0.start() as usize, level);
+    assert_eq!(&source[proved[0].0.as_range()], "$lvl");
+    assert_eq!(proved[0].1, "#0");
+    // The supplied level re-binds sites: the realm differs from binding's own.
+    let analyse = || {
+        tcl_compiler::analyser::Analyser::new()
+            .with_resolved_input(input.clone())
+            .analyse(source, "tcl8.6")
+    };
+    let supply: Arc<dyn ProvedOperands> = Arc::new(Reads {
+        image: SourceImage::document(source),
+        reads: vec![(proved[0].0, proved[0].1.to_owned())],
+    });
+    let supplied = tcl_compiler::command_binding::with_proved_operands(supply, analyse);
+    let own = analyse();
+    assert!(supplied.retained_command_realm() != own.retained_command_realm());
+}
+
+/// Spike 94's fresh-versus-incremental check: under a fixpoint's final
+/// supply, the analyser's fresh walk and its walk over an incrementally
+/// re-segmented predecessor retain the same command realm.
+#[test]
+fn spike_94_fresh_and_incremental_walks_agree_under_the_final_supply() {
+    crate::install_surfaces();
+    let input = input();
+    let current = input.context_registry();
+    for (name, source, _) in SPIKE_CASES {
+        let fixpoint = CompilationUnit::build_to_binding_fixpoint(
+            source,
+            options(&input, current.commands().facts()),
+            &input,
+        );
+        let supply: Arc<dyn ProvedOperands> = Arc::new(Reads {
+            image: SourceImage::document(source),
+            reads: fixpoint
+                .proved_reads()
+                .map(|(span, text)| (span, text.to_owned()))
+                .collect(),
+        });
+        let fresh = tcl_compiler::command_binding::with_proved_operands(supply.clone(), || {
+            tcl_compiler::analyser::Analyser::new()
+                .with_resolved_input(input.clone())
+                .analyse(source, "tcl8.6")
+        });
+        // Replace the final command, reusing the segmented prefix.
+        let start = source.trim_end().rfind('\n').unwrap();
+        let before = format!("{}\nset probe_predecessor 0\n", &source[..start]);
+        let commands = tcl_source::segment::segment_commands_with_offset_and_config(
+            &before,
+            0,
+            input.lexer_config(),
+        );
+        let incremental = tcl_compiler::command_binding::with_proved_operands(supply, || {
+            let commands = tcl_source::segment::segment_commands_incremental(
+                &before,
+                &commands,
+                source,
+                input.lexer_config(),
+            );
+            tcl_compiler::analyser::Analyser::new()
+                .with_resolved_input(input.clone())
+                .analyse_commands(source, &commands, "tcl8.6", false)
+        });
+        assert!(
+            fresh.retained_command_realm() == incremental.retained_command_realm(),
+            "{name}: retained realms differ"
+        );
+        assert!(fresh.retained_command_realm().is_some(), "{name}");
+    }
 }
 
 #[test]

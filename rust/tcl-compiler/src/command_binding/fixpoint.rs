@@ -49,6 +49,13 @@ pub trait ProvedOperands: Send + Sync {
     /// `word` in `origin`. `None` keeps binding's own answer.
     fn operand(&self, origin: &SourceOriginId, word: Span) -> Option<ProvedValue>;
 
+    /// Binding left the original whole-word variable read at `word` in
+    /// `origin` open, whether or not [`Self::operand`] then answers it. The
+    /// driver of the loop learns from this which reads to prove next.
+    fn open_read(&self, origin: &SourceOriginId, word: Span) {
+        let _ = (origin, word);
+    }
+
     /// A content fingerprint: two sets with equal fingerprints answer every
     /// query alike. It keys binding's source-interpretation memo, so an
     /// interpretation under one set is never reused under another.
@@ -104,7 +111,10 @@ pub(super) fn operand_value(
     let WordExpr::Variable { source, .. } = word else {
         return None;
     };
-    let ProvedValue { value } = current()?.operand(origin?, source.span)?;
+    let proved = current()?;
+    let origin = origin?;
+    proved.open_read(origin, source.span);
+    let ProvedValue { value } = proved.operand(origin, source.span)?;
     Some(Arc::new(EvaluatedSourceValue {
         text: String::from_utf8(value.bytes).ok()?,
         representation: tcl_syntax::value::ValueRepresentation::Unknown,

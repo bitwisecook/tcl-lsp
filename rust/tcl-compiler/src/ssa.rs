@@ -92,9 +92,7 @@ pub use source_view::{
     original_analysis_definition_at_unit, original_analysis_words_for_statement,
     original_source_definition_at_unit, original_source_read_at_unit,
 };
-pub(crate) use source_view::{
-    SsaReadRepresentationAdvice, current_authored_analysis_function, original_source_read_spans,
-};
+pub(crate) use source_view::{SsaReadRepresentationAdvice, current_authored_analysis_function};
 pub(crate) use uses::structural_body_indices;
 pub use uses::{uses_of, uses_of_classified};
 

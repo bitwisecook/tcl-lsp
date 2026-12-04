@@ -41,7 +41,6 @@ pub use definitions::{
     OriginalSsaDefinitionName,
 };
 pub use expression_reads::SsaIncomingSlotRead;
-pub(crate) use source_selectors::original_source_read_spans;
 pub use source_selectors::{
     OriginalSourceSsaDefinition, OriginalSourceSsaRead, original_source_definition_at_unit,
     original_source_read_at_unit,
