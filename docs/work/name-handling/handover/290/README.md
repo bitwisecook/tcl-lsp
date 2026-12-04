@@ -247,7 +247,9 @@ Item 587 tracks the shared failure.
 318 generated bans and 48 exceptions. The output matched the checked-in
 `deny.toml` byte for byte. All 50 `make xtask-gates` checks passed, and
 the gate-name comparison against `1a63110b` found zero new failures.
-[Gate run and generated file](https://github.com/bitwisecook/tcl-lsp/actions/runs/47299989739)
+Workspace Clippy with `--all-targets -- -D warnings` passed at the same
+revision.
+[Lint and gate run with the generated file](https://github.com/bitwisecook/tcl-lsp/actions/runs/47299989739)
 
 The subsequent browser and WASI transport builds at `e4d1729e0` both
 succeeded with warnings denied. The browser loaded the supplied pack and
