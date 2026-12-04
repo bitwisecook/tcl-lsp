@@ -96,6 +96,47 @@ fn object_class_body_role_follows_its_option_values() {
 }
 
 #[test]
+fn omitted_invocation_query_includes_the_registry_profiles_packages() {
+    crate::install_surfaces();
+    let registry = tcl_registry::model::static_context_for("spectcl").commands();
+    let args = ["C", "-superclass", "{A B}", "{method m {} {}}"];
+    let selected = registry
+        .resolve_invocation("object_class", &args, None)
+        .unwrap();
+    assert_eq!(selected.canonical_command, "object_class");
+    assert_eq!(
+        selected.arg_roles(),
+        Some(vec![
+            (0, ArgRole::Name),
+            (2, ArgRole::Value),
+            (3, ArgRole::Body),
+        ])
+    );
+    let without_packages = registry
+        .profile()
+        .unwrap()
+        .surface_query()
+        .with_packages(&[]);
+    assert!(
+        registry
+            .resolve_invocation("object_class", &args, Some(without_packages))
+            .is_none()
+    );
+    assert!(
+        registry
+            .resolve_invocation("speclib", &["package", "1.0", "{}"], None)
+            .is_some()
+    );
+
+    let sslictcl = tcl_registry::model::static_context_for("sslictcl").commands();
+    assert!(
+        sslictcl
+            .resolve_invocation("endpoint", &["example", "{}"], None)
+            .is_some()
+    );
+}
+
+#[test]
 fn original_document_member_grammar_keeps_source_vocabulary_separate_from_execution() {
     crate::install_surfaces();
     // Implementation contract: naming.consumer.typed-spec-pack-notice-actions
