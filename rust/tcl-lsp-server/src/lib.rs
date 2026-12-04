@@ -56,7 +56,6 @@ pub mod exit_watchdog;
 mod original_document_metadata_tests;
 #[cfg(test)]
 mod original_document_path_admission_tests;
-mod provider_source;
 mod readonly_reference_reports;
 mod recovery_source;
 use recovery_source::{RecoveryNameCache, RecoveryWidenCtx};

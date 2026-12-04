@@ -24,12 +24,12 @@ use std::sync::Arc;
 use futures_util::future::FutureExt;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::compiler_checks::DiagCode;
+use tcl_lsp_documents::provider_source;
 use tower_lsp_server::ls_types::Uri;
 
 use crate::documents::DocumentStore;
 use crate::{
     Backend, DiagnosticUnavailable, WorkspaceDiagnosticSources, diagnostic_read_cancellation,
-    provider_source,
 };
 
 use super::analysis_passes::{

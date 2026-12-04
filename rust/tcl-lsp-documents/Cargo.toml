@@ -29,10 +29,17 @@ authors.workspace = true
 
 [dependencies]
 ls-types = "0.0.6"
+tcl-compiler = { path = "../tcl-compiler" }
+tcl-dialect = { path = "../tcl-dialect" }
 tcl-ide-model = { path = "../tcl-ide-model" }
 tcl-lexer = { path = "../tcl-lexer" }
+tcl-lsp-db = { path = "../tcl-lsp-db" }
+tcl-lsp-session = { path = "../tcl-lsp-session" }
+tcl-model = { path = "../tcl-model" }
 tcl-registry = { path = "../tcl-registry" }
+tcl-session = { path = "../tcl-session" }
 tcl-source-store = { path = "../tcl-source-store" }
+tokio = { version = "1", default-features = false, features = ["sync"] }
 
 [lints]
 workspace = true

@@ -18,6 +18,7 @@
 
 //! Diagnostics for proposed full source, analysed in an isolated project projection and revalidated against the live capture.
 
+use tcl_lsp_documents::provider_source;
 use tcl_lsp_session::db_state::DatabaseRevision;
 
 use super::super::{
@@ -27,7 +28,7 @@ use super::super::{
     RecoveryWidenCtx, SalsaAnalysisCtx, Sha256, TrackedMutex, TrackedRwLock, Uri,
     WorkspaceDiagnosticSources, capture_cross_file_evidence_snapshot, compute_base_analysis,
     compute_deep_diagnostic_report, core_workspace_index, is_apl_source, jsonrpc,
-    longest_folder_match, provider_source, rewrite_wire, sha256_digest_hex,
+    longest_folder_match, rewrite_wire, sha256_digest_hex,
 };
 use super::{DiagnosticSuppression, DiagnosticUnavailable};
 use serde::{Deserialize, Serialize};
