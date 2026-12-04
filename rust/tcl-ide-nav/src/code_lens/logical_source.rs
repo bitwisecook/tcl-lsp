@@ -18,14 +18,22 @@
 
 //! Current declaration selections and partial readonly lens occurrences.
 
-use crate::original_declaration::OriginalDeclarationDocument;
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_model::original_context::CurrentSourceContext;
+use tcl_ide_model::positions::{LspRange, span_to_range};
+use tcl_ide_model::source_structure::SourceSyntaxCoverage;
+use tcl_ide_model::source_walk::FrameWalk;
+use tcl_ide_names::declarations::OriginalDeclarationDocument;
 use tcl_lexer::LineIndex;
+
+use crate::call_hierarchy::{self, LogicalCallAdvice, LogicalCallIdentity};
+use crate::references::ReadonlyReferenceCoverage;
+use crate::type_hierarchy::LogicalHierarchyClass;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Declaration {
-    Callable(Box<crate::call_hierarchy::LogicalCallIdentity>),
-    Class(Box<tcl_ide_nav::type_hierarchy::LogicalHierarchyClass>),
+    Callable(Box<LogicalCallIdentity>),
+    Class(Box<LogicalHierarchyClass>),
 }
 
 /// Authentic Logical declaration selection for a readonly source lens.
@@ -57,11 +65,7 @@ impl LogicalLensIdentity {
         let mut uris = std::collections::HashSet::new();
         if documents.iter().any(|document| {
             !uris.insert(document.uri)
-                || crate::original_context::CurrentSourceContext::capture(
-                    document.source,
-                    document.analysis,
-                )
-                .is_none()
+                || CurrentSourceContext::capture(document.source, document.analysis).is_none()
         }) {
             return false;
         }
@@ -78,7 +82,7 @@ impl LogicalLensIdentity {
 #[derive(Debug, Clone)]
 pub struct LogicalSourceLens {
     identity: LogicalLensIdentity,
-    range: crate::definition::LspRange,
+    range: LspRange,
     label: String,
 }
 impl LogicalSourceLens {
@@ -89,7 +93,7 @@ impl LogicalSourceLens {
     }
     /// Source-owner-issued name geometry; no client range is consumed.
     #[must_use]
-    pub const fn range(&self) -> crate::definition::LspRange {
+    pub const fn range(&self) -> LspRange {
         self.range
     }
     /// A display label only, never an input to selection.
@@ -108,12 +112,12 @@ pub fn logical_source_lenses(
     documents: &[OriginalDeclarationDocument<'_>],
 ) -> Option<Vec<LogicalSourceLens>> {
     let document = documents.iter().find(|document| document.uri == uri)?;
-    crate::original_context::CurrentSourceContext::capture(document.source, document.analysis)?;
+    CurrentSourceContext::capture(document.source, document.analysis)?;
     document
         .analysis
         .allows_retained_logical_declaration_advice()
         .then_some(())?;
-    let items = crate::call_hierarchy::declared_logical_source_items(uri, documents)?;
+    let items = call_hierarchy::declared_logical_source_items(uri, documents)?;
     let mut lenses = items
         .iter()
         .map(|item| LogicalSourceLens {
@@ -126,19 +130,16 @@ pub fn logical_source_lenses(
         .collect::<Vec<_>>();
     let lines = LineIndex::new_lsp(document.source);
     for class in document.analysis.all_classes.values() {
-        let Some(identity) = tcl_ide_nav::type_hierarchy::LogicalHierarchyClass::capture(
-            uri,
-            document.source,
-            document.analysis,
-            class,
-        ) else {
+        let Some(identity) =
+            LogicalHierarchyClass::capture(uri, document.source, document.analysis, class)
+        else {
             continue;
         };
         lenses.push(LogicalSourceLens {
             identity: LogicalLensIdentity {
                 declaration: Declaration::Class(Box::new(identity)),
             },
-            range: crate::definition::span_to_range(document.source, &lines, class.name_span),
+            range: span_to_range(document.source, &lines, class.name_span),
             label: class.qualified_name.clone(),
         });
     }
@@ -157,19 +158,19 @@ struct ClassOccurrence {
 #[derive(Debug, Clone)]
 pub struct LogicalLensReferenceAdvice {
     identity: LogicalLensIdentity,
-    calls: Option<crate::call_hierarchy::LogicalCallAdvice>,
+    calls: Option<LogicalCallAdvice>,
     classes: Vec<ClassOccurrence>,
-    targets: Vec<(String, crate::definition::LspRange)>,
+    targets: Vec<(String, LspRange)>,
 }
 impl LogicalLensReferenceAdvice {
     /// All results remain partial; zero never proves no references.
     #[must_use]
-    pub const fn coverage(&self) -> crate::original_declaration::ReadonlyReferenceCoverage {
-        crate::original_declaration::ReadonlyReferenceCoverage::Partial
+    pub const fn coverage(&self) -> ReadonlyReferenceCoverage {
+        ReadonlyReferenceCoverage::Partial
     }
     /// Possible-positive source locations, projected only inside the host lease.
     #[must_use]
-    pub fn possible_source_targets(&self) -> &[(String, crate::definition::LspRange)] {
+    pub fn possible_source_targets(&self) -> &[(String, LspRange)] {
         &self.targets
     }
     /// Reissue each source occurrence and independently retained declaration.
@@ -221,18 +222,12 @@ pub fn logical_lens_reference_advice(
     };
     match &identity.declaration {
         Declaration::Callable(call) => {
-            let advice = crate::call_hierarchy::logical_incoming_from_inventory(call, documents)?;
-            for (owner, span) in
-                crate::call_hierarchy::LogicalCallAdvice::possible_reference_name_targets(&advice)?
-            {
+            let advice = call_hierarchy::logical_incoming_from_inventory(call, documents)?;
+            for (owner, span) in advice.possible_reference_name_targets()? {
                 let document = documents.iter().find(|document| document.uri == owner)?;
                 report.targets.push((
                     owner,
-                    crate::definition::span_to_range(
-                        document.source,
-                        &LineIndex::new_lsp(document.source),
-                        span,
-                    ),
+                    span_to_range(document.source, &LineIndex::new_lsp(document.source), span),
                 ));
             }
             report.calls = Some(advice);
@@ -243,21 +238,12 @@ pub fn logical_lens_reference_advice(
             let document = documents
                 .iter()
                 .find(|document| document.uri == class.uri())?;
-            let target = tcl_ide_nav::type_hierarchy::LogicalHierarchyClass::class(
-                class,
-                document.source,
-                document.analysis,
-            )?;
-            let coverage = crate::source_structure::SourceSyntaxCoverage::capture(
-                document.source,
-                document.analysis,
-            )?;
-            let walk = crate::source_walk::FrameWalk::new(document.source, document.analysis)?;
+            let target = class.class(document.source, document.analysis)?;
+            let coverage = SourceSyntaxCoverage::capture(document.source, document.analysis)?;
+            let walk = FrameWalk::new(document.source, document.analysis)?;
             let lines = LineIndex::new_lsp(document.source);
             for command in coverage.commands(document.source, document.analysis)? {
-                let Some(words) =
-                    crate::source_walk::FrameWalk::native_words(&walk, document.source, command)
-                else {
+                let Some(words) = walk.native_words(document.source, command) else {
                     continue;
                 };
                 let Some(head) = words.first() else {
@@ -282,7 +268,7 @@ pub fn logical_lens_reference_advice(
                 }
                 report.targets.push((
                     document.uri.to_owned(),
-                    crate::definition::span_to_range(document.source, &lines, head.span()),
+                    span_to_range(document.source, &lines, head.span()),
                 ));
                 report.classes.push(ClassOccurrence {
                     uri: document.uri.to_owned(),
