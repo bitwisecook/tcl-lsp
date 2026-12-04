@@ -1005,6 +1005,13 @@ and reported the three inherited opt-ins. The 47 failing names are
 identical at `1a63110b` and `2e1941cd`.
 [Database archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47407228786/artifacts/15881863040)
 
+The hosted Core suite at the same revision passed 4,230 cases and failed
+1,017. The ordinary `core_units` process hit the stack abort in item 598.
+Its complete same-revision 16 MiB stack run supplies this inventory.
+The failing names match `1a63110b` exactly. Against `2e1941cd` there
+are 20 additions covered by items 566 and 574–581, and one cleared name.
+[Core archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47407228786/artifacts/15884090532)
+
 The browser release at `413634392` built successfully. It loaded
 all eight shipped packs, ran the supplied hook before and after
 the edit, and found the auto-loaded implementation. Its protocol run
