@@ -35,3 +35,7 @@ consumers, all dev dependencies, and neither legacy flag. The fixture
 uses `tcl-ide-diagnostics` for wire payloads and the remaining core for
 policy and reporting. Compilation and the feature-variant measurement
 remain pending.
+
+## State on 4 December 2026
+
+The CLI, MCP and server tests share `tcl-ide-diagnostics-fixtures`. The fixtures use the public diagnostics policy output and the test host supplies standalone analysis. Cargo feature and golden-output checks remain pending.

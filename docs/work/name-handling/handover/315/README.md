@@ -37,3 +37,7 @@ the conformance target and row names, and moves the SpecTcl formatter and
 notice-to-action tests into `spectcl_boundaries`. The loader retains its
 cold and warm geometry checks. Per-feature partitioning and the named
 outcome comparison remain pending.
+
+## State on 4 December 2026
+
+The cross-feature tests, Tcl evidence corpus and receipt ownership now live in `tcl-lsp-it`. The native test shards and the dedicated conformance runner name the new package. The full suite comparison is pending.

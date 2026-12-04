@@ -110,10 +110,12 @@ planning. Hosts provide the afterimage analyses where those providers need
 them. CLI and MCP share standalone diagnostic analysis through CLI support.
 The diagnostic fixtures obtain that analysis from the integration test host.
 
-A local all-targets check passed before the subsequent source moves. The
-latest draft awaits the next compile slot. The host lockfiles resolve.
-The revised source-route checker verified all 624 entries on the earlier
-revision and 623 at the workspace and name extraction checkpoint. Full
-workspace Clippy, gates and named integration comparisons for this group
-remain open. The legacy crate still contains rename and code-action
-orchestration, call hierarchy and CLI/server analysis adapters.
+## State on 4 December 2026
+
+The last core consumers now use the direct providers and host adapters.
+The native server, CLI, MCP and database manifests omit the old core
+package. `tcl-lsp-db` keeps its tracked display queries above the feature
+projections at layer 7 rank 7. The source-route checks, crate rank
+preflight, host lockfile resolution and CI path checks accompany the
+extraction. Workspace Clippy, all gates and the integration failure-name
+comparison remain open.
