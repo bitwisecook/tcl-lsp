@@ -3829,3 +3829,16 @@ fn issue_2621_preserve_jim_braced_line_continuations() {
     assert_c_tcl_round_trip(source, &tcl);
     assert!(tcl.contains("puts {{alpha  beta}}"), "{tcl}");
 }
+
+#[test]
+fn issue_2622_leave_calls_to_a_rebound_builtin_intact() {
+    let source =
+        "rename if original_if; proc if {args} {puts [lindex $args 1]}; if 1 {\n  foo  bar\n}";
+    let rewritten = optimised(source, TCL);
+    assert_c_tcl_round_trip(source, &rewritten);
+    assert!(!opt_fires(source, TCL, "O112"));
+
+    let namespace = "namespace eval n {proc if {a b} {puts $b}; if 1 {puts NO}}";
+    assert_c_tcl_round_trip(namespace, &optimised(namespace, TCL));
+    assert!(opt_fires("if {1} {puts YES}", TCL, "O112"));
+}

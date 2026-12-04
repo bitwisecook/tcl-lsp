@@ -107,6 +107,17 @@ fn compact(src: &str, isolated: bool) -> (String, SymbolMap) {
     )
 }
 
+#[test]
+fn issue_2622_preserve_the_variadic_parameter_during_compaction() {
+    let source = "proc p {head args} {puts $args}; p first second third";
+    let (rewritten, _) = compact(source, false);
+    // Tcl 8.6.18 and 9.0.4 print `second third` with the variadic formal.
+    assert!(rewritten.contains(" args} {puts $args}"), "{rewritten}");
+
+    let (rewritten, _) = compact("proc p {args tail} {puts $args}; p first second", false);
+    assert!(!rewritten.contains("{args "), "{rewritten}");
+}
+
 fn agg(src: &str, isolated: bool) -> MinifyResult {
     minify_tcl_aggressive(
         src,

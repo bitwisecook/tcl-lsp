@@ -80,11 +80,22 @@ use super::{Optimisation, PassContext};
 /// still needs its own check, since it runs an independent def-use-chain
 /// scan that never consults `fu.sccp` at all.
 pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
+    let registry = ctx
+        .registry
+        .unwrap_or_else(|| tcl_registry::default_registry());
+    let if_binding_trusted = registry
+        .command_names_for_semantic_operation(
+            tcl_registry::SemanticOperationId::StructuredLowering(
+                tcl_registry::hooks::LoweringHookId::If,
+            ),
+        )
+        .all(|name| cu.command_mutations.observed_binding_is_the_builtin(name));
     // Top-level script.
     let top_env = sccp_env_for(&cu.top_level);
     let top = Facts {
         env: &top_env,
         fu: &cu.top_level,
+        if_binding_trusted,
     };
     walk_script(ctx, &cu.ir_module.top_level, &top, 0);
 
@@ -94,7 +105,12 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
             continue;
         };
         let env = sccp_env_for(fu);
-        walk_script(ctx, &ir_proc.body, &Facts { env: &env, fu }, 0);
+        let facts = Facts {
+            env: &env,
+            fu,
+            if_binding_trusted,
+        };
+        walk_script(ctx, &ir_proc.body, &facts, 0);
     }
 }
 
@@ -104,6 +120,7 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
 struct Facts<'a> {
     env: &'a Env,
     fu: &'a FunctionUnit,
+    if_binding_trusted: bool,
 }
 
 /// Project a function's SCCP lattice into an [`Env`] keyed by
@@ -182,7 +199,7 @@ fn walk_script(ctx: &mut PassContext<'_>, script: &Script, facts: &Facts<'_>, de
 
 fn walk_statement(ctx: &mut PassContext<'_>, stmt: &Statement, facts: &Facts<'_>, depth: u32) {
     match stmt {
-        Statement::If { .. } => visit_if(ctx, stmt, facts, depth),
+        Statement::If { .. } if facts.if_binding_trusted => visit_if(ctx, stmt, facts, depth),
         Statement::While { .. } => visit_while(ctx, stmt, facts, depth),
         Statement::For { .. } => visit_for(ctx, stmt, facts, depth),
         Statement::Switch { .. } => visit_switch(ctx, stmt, facts, depth),
