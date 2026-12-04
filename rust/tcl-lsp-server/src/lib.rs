@@ -155,6 +155,8 @@ use tower_lsp_server::ls_types::{PositionEncodingKind, SemanticTokensFullOptions
 use tower_lsp_server::{Client, LanguageServer};
 
 type DocumentState = tcl_lsp_documents::document_state::DocumentState<OrphanCommandDependencies>;
+type LibraryPublicationSource =
+    tcl_lsp_documents::provider_source::LibraryPublicationSource<OrphanCommandDependencies>;
 type WorkspaceDiagnosticSources =
     diagnostic_sources::WorkspaceDiagnosticSources<OrphanCommandDependencies>;
 

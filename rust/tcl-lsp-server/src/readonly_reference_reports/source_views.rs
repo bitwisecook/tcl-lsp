@@ -29,11 +29,11 @@ pub(crate) use symbol_sources::{WorkspaceSymbolSourceView, WorkspaceSymbolSource
 use super::{
     Arc, Backend, ReadonlySourceDocument, WorkspaceSymbolFreshInput, WorkspaceSymbolSourceAnalysis,
 };
+use crate::LibraryPublicationSource;
 use std::collections::{HashMap, HashSet};
 use tcl_binding::command_binding::OriginalSourcePointEntry;
 use tcl_binding::registry_invocation::source_structure::OriginalProjectSourceCurrentCut;
 use tcl_compiler::auto_path_eval::FoldedPathConstants;
-use tcl_lsp_documents::provider_source::LibraryPublicationSource;
 use tower_lsp_server::ls_types::Uri;
 
 mod call_hierarchy;

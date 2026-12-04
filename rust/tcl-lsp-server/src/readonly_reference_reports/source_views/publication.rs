@@ -23,7 +23,7 @@ use super::{
     OriginalSourceViewAttempt, OriginalSourceViewDraft, OriginalSourceViewId,
     OriginalSourceViewTable, PublishedOriginalSourceView, SourceViewPublicationMode,
 };
-use tcl_lsp_documents::provider_source::LibraryPublicationSource;
+use crate::LibraryPublicationSource;
 use tower_lsp_server::ls_types::Uri;
 
 impl Backend {

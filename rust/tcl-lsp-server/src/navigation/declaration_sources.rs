@@ -27,9 +27,9 @@ use tcl_compiler::analyser::AnalysisResult;
 use tcl_ide_names::original_indexed_location::OriginalIndexedSourceLocation;
 use tower_lsp_server::ls_types::{Location, Position, Range, Uri};
 
+use crate::LibraryPublicationSource;
 use crate::documents::{DocumentPathAdmission, DocumentSourceResult};
 use crate::{Backend, DocumentState};
-use tcl_lsp_documents::provider_source::LibraryPublicationSource;
 use tcl_lsp_session::positions::lift_lsp_range;
 
 use super::{ReadonlyDeclarationLocation, ReadonlyDeclarationTarget, ReadonlySavedSource};

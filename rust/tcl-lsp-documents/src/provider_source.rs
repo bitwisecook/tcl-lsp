@@ -44,17 +44,20 @@ use crate::document_state::{DocumentPublication, DocumentState};
 use crate::path_admission::{DocumentPathAdmission, canonical_file_uri};
 
 /// The source and its open-buffer and URI generations for library publication.
-pub struct LibraryPublicationSource {
+pub struct LibraryPublicationSource<Dependencies> {
     pub uri: Uri,
-    pub document: DocumentState,
+    pub document: DocumentState<Dependencies>,
     pub open_revision: Option<u64>,
     pub uri_generation: u64,
 }
 
-impl LibraryPublicationSource {
+impl<Dependencies: Clone> LibraryPublicationSource<Dependencies> {
     /// Confirm the retained source still matches the indexed open document.
     #[must_use]
-    pub fn matches_open_documents(&self, documents: &HashMap<Uri, DocumentState>) -> bool {
+    pub fn matches_open_documents(
+        &self,
+        documents: &HashMap<Uri, DocumentState<Dependencies>>,
+    ) -> bool {
         match self.open_revision {
             Some(revision) => documents.get(&self.uri).is_some_and(|current| {
                 let current = current.clone().normalised_for_analysis();

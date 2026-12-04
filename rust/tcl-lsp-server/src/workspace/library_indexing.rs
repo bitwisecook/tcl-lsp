@@ -21,9 +21,9 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use crate::LibraryPublicationSource;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_ide_workspace::workspace_index as core_workspace_index;
-use tcl_lsp_documents::provider_source::LibraryPublicationSource;
 use tcl_lsp_workspace::package_database::{document_auto_path_dirs, document_module_paths};
 use tower_lsp_server::ls_types::{Position, Uri};
 
