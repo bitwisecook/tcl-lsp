@@ -21,7 +21,6 @@ rust/tcl-cli/src/commands/help.rs	scripts	run_help_inner:trim	-	1
 rust/tcl-cli/src/commands/minimize.rs	scripts	dedent:trim	-	2
 rust/tcl-cli/src/commands/minimize.rs	scripts	dedent:trim_start	-	1
 rust/tcl-cli/src/commands/pkg.rs	scripts	run_audit:trim	-	1
-rust/tcl-cli/src/commands/policy.rs	scripts	invocation_layer:trim	-	1
 rust/tcl-cli/src/commands/spec.rs	scripts	probe_package:trim	-	1
 rust/tcl-cli/src/commands/spec.rs	scripts	report_test:trim	-	1
 rust/tcl-cli/src/commands/spec.rs	scripts	version_label:trim	-	1
@@ -242,6 +241,7 @@ rust/tcl-session/src/config_ini.rs	scripts	insert_formatting:trim	-	2
 rust/tcl-session/src/config_ini.rs	scripts	insert_iruleslx:trim	-	1
 rust/tcl-session/src/config_ini.rs	scripts	insert_optimiser:trim	-	1
 rust/tcl-session/src/config_ini.rs	scripts	insert_workspace_scan:trim	-	1
+rust/tcl-session/src/config_ini.rs	scripts	invocation_layer:trim	-	1
 rust/tcl-session/src/config_ini.rs	scripts	parse_bool:trim	-	1
 rust/tcl-session/src/config_ini.rs	scripts	parse_ini:trim	-	3
 rust/tcl-session/src/config_ini.rs	scripts	parse_ini:trim_end	-	1
@@ -355,7 +355,6 @@ rust/tcl-mcp/src/irule_test.rs	scripts	build_label:trim	-	1
 rust/tcl-mcp/src/spectcl.rs	scripts	dict_get_key:trim_start	-	1
 rust/tcl-mcp/src/spectcl.rs	scripts	evaluate_emissions:trim_start	-	1
 rust/tcl-mcp/src/tools.rs	scripts	arg_bool:trim	-	1
-rust/tcl-mcp/src/tools.rs	scripts	invocation_layer:trim	-	1
 rust/tcl-mcp/src/tools/editor_queries.rs	scripts	command_info:trim	-	1
 rust/tcl-numeric/src/number.rs	scripts	native_index_octal_hint:trim_ascii	-	1
 rust/tcl-numeric/src/number.rs	scripts	native_index_octal_hint:trim_ascii_start	-	1

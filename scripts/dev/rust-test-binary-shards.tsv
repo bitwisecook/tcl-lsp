@@ -597,6 +597,7 @@
 4	tcl-lsp-server-it	lib	tcl-lsp-server-it	tcl_lsp_server_it
 4	tcl-lsp-commands	lib	tcl-lsp-commands	tcl_lsp_commands
 4	tcl-lsp-diagnostics	lib	tcl-lsp-diagnostics	tcl_lsp_diagnostics
+4	tcl-lsp-diagnostics::publisher	test	tcl-lsp-diagnostics	publisher
 4	tcl-lsp-documents	lib	tcl-lsp-documents	tcl_lsp_documents
 4	tcl-lsp-navigation	lib	tcl-lsp-navigation	tcl_lsp_navigation
 4	tcl-lsp-session	lib	tcl-lsp-session	tcl_lsp_session

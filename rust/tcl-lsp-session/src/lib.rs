@@ -18,6 +18,7 @@
 
 //! Session services shared by language server handlers and host transports.
 
+#![recursion_limit = "256"]
 #![forbid(unsafe_code)]
 
 pub mod analysis_cooperation;

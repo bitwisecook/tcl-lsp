@@ -72,13 +72,15 @@ existing registry lookup and pack reload together.
   stack and rename tier order. The LSP, CLI and MCP call the shared
   policy for their existing selections.
 - `tcl-lsp-session` owns the client interface, source provider, open
-  document map, edit order, database state and tracked reads, token
-  convergence, environment notices, runtime, and path and coordinate helpers. The server
+  document map, edit order, workspace roots, readiness and index, database
+  state and tracked reads, token convergence, environment notices, runtime
+  and path and coordinate helpers. The server
   still owns live source publication and several raw database call sites.
 - The five handler crates now have production callers. Their extracted
   paths cover incremental source edits, workspace file discovery and scan
-  windows, report assembly and LSP rendering, snapshot hover, and BIG-IP,
-  XC and document-view commands. The remaining handler orchestration
+  windows, report assembly, LSP rendering and coalesced diagnostic delivery,
+  snapshot hover, and BIG-IP, XC and document-view commands. The F5 adapter
+  supplies configuration diagnostics and navigation ranges. The remaining handler orchestration
   stays in the server. Pack generation is pending item 484.
 
 Native normal dependency counts from locked Cargo metadata for

@@ -370,6 +370,8 @@ use diagnostics::{
 use dialects::{DEFAULT_SESSION_DIALECT, merged_folder_dialect_overrides, session_dialect_from};
 #[cfg(test)]
 use dialects::{LanguageDialect, folder_dialect_for, unknown_dialect_error};
+#[cfg(test)]
+use documents::DocumentStore;
 pub use documents::canonical_file_uri;
 #[cfg(test)]
 use documents::constructed_file_uri;
@@ -380,7 +382,7 @@ use documents::{
 };
 use documents::{
     DocumentPathAdmission, DocumentPublication, DocumentSourceResult, DocumentSourceUnavailable,
-    DocumentStore, DocumentsGuard, SavedSourceBytes,
+    DocumentsGuard, SavedSourceBytes,
 };
 #[cfg(not(target_family = "wasm"))]
 #[cfg(test)]

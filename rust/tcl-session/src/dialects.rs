@@ -168,7 +168,9 @@ pub fn longest_folder_match<'a, T>(
     let mut best = None;
     for (folder, value) in folders {
         let len = folder.len();
-        if best.is_none_or(|(longest, _)| len > longest) && uri_under_folder(target, folder) {
+        if best.as_ref().is_none_or(|(longest, _)| len > *longest)
+            && uri_under_folder(target, folder)
+        {
             best = Some((len, value));
         }
     }

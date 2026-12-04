@@ -4061,6 +4061,7 @@ dependencies = [
  "tcl-ide-sslictcl",
  "tcl-lexer",
  "tcl-lsp-session",
+ "tokio",
 ]
 
 [[package]]
@@ -4096,7 +4097,6 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
- "tcl-bigip",
  "tcl-catalogue",
  "tcl-cmd-core",
  "tcl-compiler",
@@ -4168,6 +4168,7 @@ dependencies = [
  "tcl-ide-model",
  "tcl-ide-symbols",
  "tcl-ide-tokens",
+ "tcl-ide-workspace",
  "tcl-lexer",
  "tcl-lsp-db",
  "tcl-session",
