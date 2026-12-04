@@ -18,7 +18,7 @@
 
 //! Residual coverage for file renames and BIG-IP documents:
 //!
-//! * `tcl-ide-workspace/src/file_ops.rs` — `compute_rename_edits` (rewrite `source FILE`
+//! * `tcl-ide-edit/src/file_ops.rs` — `compute_rename_edits` (rewrite `source FILE`
 //!   literals on rename): `file://` URI / percent-decoding edges, the
 //!   non-file-URI declines, absolute-vs-relative literal styles, the
 //!   workspace-root fallback, and the pure path helpers.

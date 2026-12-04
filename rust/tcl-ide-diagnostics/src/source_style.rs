@@ -50,7 +50,7 @@
 //!
 //! **Range convention.**  Ranges are end-exclusive, matching the LSP `Range`
 //! contract (`end` is one-past the last covered character) and the structural
-//! the IDE providers — the native server passes these columns straight
+//! IDE providers — the native server passes these columns straight
 //! into the wire `Range`.  An inclusive `length - 1` end collapsed a
 //! single-column span to an empty range and left the last trailing-whitespace
 //! character outside the W112 remove-fix (issue 186).
