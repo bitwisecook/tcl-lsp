@@ -169,10 +169,12 @@ fn direct_diagnostic_analyser_path(inputs: &DiagInputs) -> AnalyserPathInputs<'_
         package_resolver: &inputs.package_resolver,
         package_prefer: inputs.package_prefer,
         provider_capture: provider_source::ProviderCaptureInputs {
-            db: &inputs.db,
-            files: &inputs.db_files,
-            global: &inputs.db_config,
-            folders: &inputs.folder_db_configs,
+            database: tcl_lsp_session::provider_sources::ProviderDbSources {
+                db: &inputs.db,
+                files: &inputs.db_files,
+                global: &inputs.db_config,
+                folders: &inputs.folder_db_configs,
+            },
             store: &inputs.store,
             source_path_admissions: &inputs.source_path_admissions,
             dialects: &inputs.provider_dialects,

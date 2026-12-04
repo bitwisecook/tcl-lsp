@@ -24,11 +24,9 @@ use std::sync::Arc;
 use ls_types::Uri;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_ide_workspace::workspace_index::WorkspaceIndex;
-use tcl_lsp_session::project_configuration::sync_db_project_membership_with_configurations;
-use tcl_lsp_session::source_inputs::{
-    PublishedSourcePaths, remove_db_sources_locked, set_admitted_db_sources_locked,
-};
-use tcl_lsp_session::tracked_locks::{TrackedMutexGuard, TrackedWriteGuard};
+use tcl_lsp_session::source_inputs::PublishedSourcePaths;
+use tcl_lsp_session::source_publication::SourcePublicationLocks;
+use tcl_lsp_session::tracked_locks::TrackedWriteGuard;
 use tcl_source_store::SourceStore;
 
 use crate::path_admission::{
@@ -37,15 +35,9 @@ use crate::path_admission::{
 
 /// The complete write set acquired by the host before classifying the batch.
 pub struct DiskPublicationLocks<'a> {
-    pub db: TrackedMutexGuard<'a, tcl_lsp_db::TclDatabase>,
-    pub files: TrackedMutexGuard<'a, HashMap<Uri, tcl_lsp_db::SourceFile>>,
-    pub tombstones: tokio::sync::MutexGuard<'a, HashMap<Uri, tcl_lsp_db::SourceFile>>,
-    pub project_members: tokio::sync::MutexGuard<'a, HashSet<Uri>>,
-    pub project: tokio::sync::MutexGuard<'a, Option<tcl_lsp_db::Project>>,
+    pub source: SourcePublicationLocks<'a>,
     pub index: TrackedWriteGuard<'a, WorkspaceIndex>,
     pub seeds: tokio::sync::MutexGuard<'a, HashMap<String, Vec<String>>>,
-    pub global_config: tokio::sync::MutexGuard<'a, tcl_lsp_db::AnalyserConfig>,
-    pub folder_configs: tokio::sync::MutexGuard<'a, Vec<(Uri, tcl_lsp_db::AnalyserConfig)>>,
 }
 
 /// One analysed disk row paired with the path receipt checked for its URI.
@@ -105,49 +97,19 @@ pub fn apply_disk_publication(
         .chain(removal_admissions.iter().map(Arc::as_ref))
         .collect::<Vec<_>>();
     let DiskPublicationLocks {
-        mut db,
-        mut files,
-        mut tombstones,
-        mut project_members,
-        mut project,
-        global_config,
-        folder_configs,
+        mut source,
         mut index,
         mut seeds,
     } = locks;
     DocumentPathAdmission::with_current(&admissions, store, || {
-        let removed_members = remove_db_sources_locked(
-            &mut db,
-            &mut files,
-            &mut tombstones,
+        source.publish_disk(
             removals.iter().copied(),
+            index_only_removals.iter().copied(),
+            replacements.iter().map(|(row, admission)| {
+                (admission.as_ref(), row.1.as_str(), row.2.as_str(), &row.0)
+            }),
             published_paths,
             project_source_admission,
-        );
-        let added_members = set_admitted_db_sources_locked(
-            &mut db,
-            &mut files,
-            &mut tombstones,
-            replacements
-                .iter()
-                .map(|(row, admission)| (admission.as_ref(), row.1.as_str(), row.2.as_str())),
-            published_paths,
-            project_source_admission,
-        );
-        sync_db_project_membership_with_configurations(
-            &mut db,
-            &files,
-            &mut project_members,
-            &mut project,
-            (*global_config, &folder_configs),
-            (
-                removals
-                    .iter()
-                    .copied()
-                    .chain(index_only_removals.iter().copied()),
-                replacements.iter().map(|(row, _)| &row.0),
-                removed_members || added_members,
-            ),
         );
         sync_disk_index(
             &mut index,

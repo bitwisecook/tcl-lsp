@@ -91,15 +91,17 @@ impl Backend {
             .try_lock()
             .map_err(|_| LivePublicationWait::FolderConfigs)?;
         Ok(DiskPublicationLocks {
-            db,
-            files,
-            tombstones,
-            project_members,
-            project,
+            source: tcl_lsp_session::source_publication::SourcePublicationLocks::new(
+                db,
+                files,
+                tombstones,
+                project_members,
+                project,
+                global_config,
+                folder_configs,
+            ),
             index,
             seeds,
-            global_config,
-            folder_configs,
         })
     }
 
@@ -162,13 +164,15 @@ impl Backend {
             .try_lock()
             .map_err(|_| LivePublicationWait::FolderConfigs)?;
         Ok(LiveSourceLocks::new(
-            db,
-            files,
-            tombstones,
-            project_members,
-            project,
-            global_config,
-            folder_configs,
+            tcl_lsp_session::source_publication::SourcePublicationLocks::new(
+                db,
+                files,
+                tombstones,
+                project_members,
+                project,
+                global_config,
+                folder_configs,
+            ),
         ))
     }
 

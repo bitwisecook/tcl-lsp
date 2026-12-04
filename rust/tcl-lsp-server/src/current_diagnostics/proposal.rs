@@ -310,7 +310,7 @@ impl Backend {
         let rows = self.capture_proposal_source_rows(expected, &document, &workspace)?;
         let proposal_sources = provider_source::ProposalProviderSources::new(
             expected.uri.clone(),
-            rows.selected_original_file,
+            rows.selected_original_file.into(),
             Arc::clone(&document.admission),
         )
         .ok_or(DiagnosticUnavailable::Context)?;
@@ -793,10 +793,12 @@ impl Backend {
             package_resolver: &inputs.package_resolver,
             package_prefer: inputs.package_prefer,
             provider_capture: provider_source::ProviderCaptureInputs {
-                db: &inputs.db,
-                files: &inputs.db_files,
-                global: &inputs.db_config,
-                folders: &inputs.folder_db_configs,
+                database: tcl_lsp_session::provider_sources::ProviderDbSources {
+                    db: &inputs.db,
+                    files: &inputs.db_files,
+                    global: &inputs.db_config,
+                    folders: &inputs.folder_db_configs,
+                },
                 store: &inputs.store,
                 source_path_admissions: &inputs.source_path_admissions,
                 dialects: &inputs.provider_dialects,
@@ -1052,6 +1054,10 @@ impl Backend {
         }
         let mut admissions = Vec::with_capacity(currentness.source_receipts.len());
         extend_proposal_admissions(currentness.source_receipts, &published, &mut admissions)?;
+        let provider_admissions = provider_admissions
+            .into_iter()
+            .map(|(uri, receipt, admission)| (uri, receipt.into_db_file(), admission))
+            .collect::<Vec<_>>();
         extend_proposal_admissions(&provider_admissions, &published, &mut admissions)?;
         if !workspace_sources.matches(&documents, &index) {
             return Err(DiagnosticUnavailable::Stale);
@@ -1066,7 +1072,15 @@ impl Backend {
                 if self.diag_inputs_epoch() != currentness.inputs_epoch
                     || tcl_registry::pack_hooks::evaluator_epoch() != currentness.evaluator_epoch
                     || tcl_registry::overlay_epoch() != currentness.overlay_epoch
-                    || !provider_sources.proposal_is_current(&resolver, &db, &files, &published)
+                    || !provider_sources.proposal_is_current(
+                        &resolver,
+                        &published,
+                        |uri, receipt, text, dialect| {
+                            tcl_lsp_session::provider_sources::provider_source_is_current(
+                                &db, &files, uri, receipt, text, dialect,
+                            )
+                        },
+                    )
                 {
                     return Err(DiagnosticUnavailable::Stale);
                 }

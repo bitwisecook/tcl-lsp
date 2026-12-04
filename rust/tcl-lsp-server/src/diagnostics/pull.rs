@@ -122,10 +122,12 @@ impl Backend {
         };
         let dialects = self.provider_dialect_sources();
         let provider_sources = provider_source::ProviderCaptureInputs {
-            db: &self.session.database.db,
-            files: &self.session.database.db_files,
-            global: &self.session.database.db_config,
-            folders: &self.session.database.folder_db_configs,
+            database: tcl_lsp_session::provider_sources::ProviderDbSources {
+                db: &self.session.database.db,
+                files: &self.session.database.db_files,
+                global: &self.session.database.db_config,
+                folders: &self.session.database.folder_db_configs,
+            },
             store: &self.session.store,
             source_path_admissions: &self.source_path_admissions,
             dialects: &dialects,
