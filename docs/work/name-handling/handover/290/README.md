@@ -1012,6 +1012,13 @@ The failing names match `1a63110b` exactly. Against `2e1941cd` there
 are 20 additions covered by items 566 and 574–581, and one cleared name.
 [Core archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47407228786/artifacts/15884090532)
 
+The hosted Server suite at `413634392` passed 238 cases and failed 42.
+It adds six failing names and clears one against `1a63110b`, and adds
+five and clears three against `2e1941cd`. Items 556/561, 595, 597, 601,
+616 and 640 cover the additions. At this revision the SpecTcl reload
+case stopped at the earlier diagnostic pull, where it still saw W123.
+[Server archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47407228786/artifacts/15884164082)
+
 The browser release at `413634392` built successfully. It loaded
 all eight shipped packs, ran the supplied hook before and after
 the edit, and found the auto-loaded implementation. Its protocol run
