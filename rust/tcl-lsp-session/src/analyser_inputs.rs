@@ -18,6 +18,10 @@
 
 //! Resource-scoped inputs shared by tracked and standalone analysis.
 
+use std::collections::HashSet;
+use std::hash::RandomState;
+use std::sync::Arc;
+
 use tcl_compiler::analyser::{Analyser, NonAsciiMode};
 
 /// The analyser inputs `VS Code` declares `"scope": "resource"` — settings whose
@@ -73,9 +77,9 @@ impl ResourceAnalyserInputs {
     }
 }
 
-/// Resolved analyser configuration carried into a Salsa input.
+/// Diagnostic and language policy settings for tracked analysis.
 #[derive(PartialEq, Eq)]
-pub struct AnalyserConfigValues {
+pub struct AnalyserPolicyValues {
     /// Sorted codes disabled at analysis time.
     pub disabled_diagnostics: Vec<String>,
     /// Non-ASCII source warning policy.
@@ -84,6 +88,75 @@ pub struct AnalyserConfigValues {
     pub extra_commands: Vec<String>,
     /// Site-specific patterns for generic variable names.
     pub generic_variable_patterns: Option<Vec<String>>,
+}
+
+/// Resolved analyser configuration carried into a Salsa input.
+#[derive(PartialEq, Eq)]
+pub struct AnalyserConfigValues {
+    /// Policy and declarative command inputs for the resolved resource.
+    pub policy: AnalyserPolicyValues,
     /// Package, version and decoding inputs for the resolved resource.
     pub resource: ResourceAnalyserInputs,
+}
+
+/// Policy, registry and resource inputs for standalone analysis.
+#[derive(Clone)]
+pub struct StandaloneAnalyserInputs<Commands> {
+    /// Diagnostics disabled at analysis time.
+    pub disabled: HashSet<String>,
+    /// Non-ASCII warning policy for this document.
+    pub mode: NonAsciiMode,
+    /// Commands supplied by the project or recovery analysis.
+    pub extra_commands: Commands,
+    /// The published `SpecTcl` overlay key.
+    pub pack_key: u64,
+    /// Resolved package, version and decoding policy.
+    pub resource: ResourceAnalyserInputs,
+}
+
+impl<Commands> StandaloneAnalyserInputs<Commands> {
+    fn configure(self, with_commands: impl FnOnce(Analyser, Commands) -> Analyser) -> Analyser {
+        let analyser = Analyser::with_disabled_diagnostics(self.disabled)
+            .with_non_ascii_mode(self.mode)
+            .with_pack_overlay(self.pack_key);
+        self.resource
+            .apply(with_commands(analyser, self.extra_commands))
+    }
+}
+
+impl StandaloneAnalyserInputs<HashSet<String, RandomState>> {
+    /// Capture the resolved standalone settings for a tracked source.
+    #[must_use]
+    pub fn from_db_config(config: tcl_lsp_db::AnalyserConfig, db: &dyn salsa::Database) -> Self {
+        Self {
+            disabled: config.disabled_diagnostics(db).iter().cloned().collect(),
+            mode: config.non_ascii_mode(db),
+            extra_commands: config.extra_commands(db).iter().cloned().collect(),
+            pack_key: config.spec_pack_key(db),
+            resource: ResourceAnalyserInputs::from_db_config(config, db),
+        }
+    }
+
+    /// Build the analyser for an owned command set.
+    #[must_use]
+    pub fn into_analyser(self) -> Analyser {
+        self.configure(Analyser::with_extra_commands)
+    }
+}
+
+impl StandaloneAnalyserInputs<Arc<HashSet<String, RandomState>>> {
+    /// Build the recovery analyser while retaining its shared widened command set.
+    #[must_use]
+    pub fn into_recovery_analyser(self) -> Analyser {
+        self.configure(Analyser::with_shared_extra_commands)
+    }
+}
+
+/// Build the analyser for the database handle's resolved configuration.
+#[must_use]
+pub fn configured_analyser_from_db_config(
+    config: tcl_lsp_db::AnalyserConfig,
+    db: &dyn salsa::Database,
+) -> Analyser {
+    StandaloneAnalyserInputs::from_db_config(config, db).into_analyser()
 }

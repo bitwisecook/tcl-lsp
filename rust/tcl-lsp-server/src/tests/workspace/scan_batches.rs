@@ -282,7 +282,6 @@ async fn workspace_scan_open_and_absent_candidates_remain_intentional_skips() {
 /// certify complete absence or replace its resolver from this candidate.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn workspace_scan_unavailable_analysis_keeps_coverage_incomplete() {
-    use salsa::Setter as _;
     use vfs::SourceStore as _;
 
     let root = PathBuf::from("/workspace/scan-unavailable-analysis");
@@ -306,9 +305,7 @@ async fn workspace_scan_unavailable_analysis_keeps_coverage_incomplete() {
     assert!(observations[0].admits_complete_inventory());
     {
         let _inputs = backend.session.database.analyser_inputs_gate.write().await;
-        let config = *backend.session.database.db_config.lock().await;
-        let mut db = backend.session.database.db.lock().await;
-        config.set_spec_pack_key(&mut *db).to(u64::MAX);
+        backend.sync_db_config(u64::MAX).await;
         backend.invalidate_diag_inputs();
     }
     let inputs = captured_workspace_scan_inputs(&backend).await;

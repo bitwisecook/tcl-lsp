@@ -25,65 +25,92 @@ use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use crate::factory_sources::CLASS_FACTORY_SYNC_ROUNDS;
+use crate::tracked_locks::TrackedMutex;
+use ls_types::Uri;
 use salsa::Setter as _;
 use tcl_compiler::analyser::NonAsciiMode;
 use tcl_compiler::unit_scope::CallSiteEvidence;
 use tcl_lsp_db::{AnalyserConfig, Project, SourceFile, TclDatabase};
 use tcl_model::class_factories::ClassFactoryIndex;
 use tcl_model::class_factories::SubclassProvidedMethods;
-use tower_lsp_server::ls_types::Uri;
 
 /// Every selected Salsa source input, including the workspace evidence fields.
 /// `text` is replaced only for `selected_uri`; the other rows are copied from
 /// one retained source snapshot.
-pub(super) struct SourceInput {
-    pub(super) uri: Uri,
-    pub(super) text: String,
-    pub(super) dialect: String,
-    pub(super) path: Option<String>,
+pub struct SourceInput {
+    /// URI of the selected project member.
+    pub uri: Uri,
+    /// Current source text captured for this member.
+    pub text: String,
+    /// Resolved dialect of this source.
+    pub dialect: String,
+    /// Analyser spelling from the checked document admission.
+    pub path: Option<String>,
     /// Actual admitted path for source-graph resolution. Never decode the URI
     /// to recover this provider coordinate.
-    pub(super) source_path: Option<PathBuf>,
-    pub(super) external_call_sites: Option<Arc<CallSiteEvidence>>,
-    pub(super) workspace_class_factories: Option<Arc<ClassFactoryIndex>>,
-    pub(super) workspace_subclass_methods: Option<Arc<SubclassProvidedMethods>>,
-    pub(super) sidecar_stubs_epoch: u64,
-    pub(super) workspace_declared_commands: Option<Arc<tcl_registry::model::DeclaredSurface>>,
-    pub(super) workspace_source_modules:
-        Option<Arc<Vec<tcl_model::input::TrustedSourceModuleLoader>>>,
-    pub(super) config: ConfigInput,
+    pub source_path: Option<PathBuf>,
+    /// Caller evidence captured from the original project.
+    pub external_call_sites: Option<Arc<CallSiteEvidence>>,
+    /// Known class factories in the original project.
+    pub workspace_class_factories: Option<Arc<ClassFactoryIndex>>,
+    /// Subclass methods captured from the workspace index.
+    pub workspace_subclass_methods: Option<Arc<SubclassProvidedMethods>>,
+    /// Version of the source sidecar inputs.
+    pub sidecar_stubs_epoch: u64,
+    /// Current declarations supplied by surrounding sources.
+    pub workspace_declared_commands: Option<Arc<tcl_registry::model::DeclaredSurface>>,
+    /// Trusted source module loaders supplied by the workspace.
+    pub workspace_source_modules: Option<Arc<Vec<tcl_model::input::TrustedSourceModuleLoader>>>,
+    /// Resolved settings of the original source.
+    pub config: ConfigInput,
 }
 
 /// The complete actual configuration input for one source row.
-pub(super) struct ConfigInput {
-    pub(super) disabled_diagnostics: Vec<String>,
-    pub(super) non_ascii_mode: NonAsciiMode,
-    pub(super) extra_commands: Vec<String>,
-    pub(super) generic_variable_patterns: Option<Vec<String>>,
-    pub(super) bigip_version: Option<String>,
-    pub(super) spec_pack_key: u64,
-    pub(super) targets: Vec<(String, String)>,
-    pub(super) package_provides: Vec<(String, Vec<String>)>,
+pub struct ConfigInput {
+    /// Diagnostics disabled before analysis.
+    pub disabled_diagnostics: Vec<String>,
+    /// Non-ASCII warning policy.
+    pub non_ascii_mode: NonAsciiMode,
+    /// Extra commands declared in project settings.
+    pub extra_commands: Vec<String>,
+    /// Project-specific generic variable patterns.
+    pub generic_variable_patterns: Option<Vec<String>>,
+    /// Configured BIG-IP release.
+    pub bigip_version: Option<String>,
+    /// Active `SpecTcl` registry overlay.
+    pub spec_pack_key: u64,
+    /// Declared command-provider version ranges.
+    pub targets: Vec<(String, String)>,
+    /// Additional names exposed by configured package loads.
+    pub package_provides: Vec<(String, Vec<String>)>,
 }
 
 /// The isolated database and all remapped input handles for a project.
-pub(super) struct Projection {
-    pub(super) db: Arc<super::TrackedMutex<TclDatabase>>,
-    pub(super) files: Vec<(Uri, SourceFile)>,
-    pub(super) members: HashSet<Uri>,
-    pub(super) project: Project,
-    pub(super) selected: SourceFile,
-    pub(super) selected_config: AnalyserConfig,
-    pub(super) configurations: HashMap<SourceFile, AnalyserConfig>,
-    pub(super) source_paths: HashMap<Uri, PathBuf>,
+pub struct Projection {
+    /// Fresh database owning the remapped input handles.
+    pub db: Arc<TrackedMutex<TclDatabase>>,
+    files: Vec<(Uri, SourceFile)>,
+    members: HashSet<Uri>,
+    /// Remapped project for tracked project queries.
+    pub project: Project,
+    /// Remapped file whose text carries the proposed edit.
+    pub selected: SourceFile,
+    /// Resolved config for the remapped selected file.
+    pub selected_config: AnalyserConfig,
+    configurations: HashMap<SourceFile, AnalyserConfig>,
+    source_paths: HashMap<Uri, PathBuf>,
 }
 
 /// A projection cannot claim the selected resource when its source row or its
 /// per-file configuration mapping is absent or duplicated.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum ProjectionError {
+pub enum ProjectionError {
+    /// The file being edited is absent from the captured project.
     MissingSelectedSource,
+    /// More than one row claims a project URI.
     DuplicateSource,
+    /// The analyser and provider path receipts disagree about admission.
     PathAdmissionMismatch,
 }
 
@@ -91,7 +118,7 @@ pub(super) enum ProjectionError {
 /// supply rows captured from one coherent original project snapshot. Cross-file
 /// evidence is copied only as an intermediate input; the proposal producer
 /// must recompute it against the projected project before running diagnostics.
-pub(super) fn build(
+pub fn build(
     rows: Vec<SourceInput>,
     selected_uri: &Uri,
     proposal_text: &str,
@@ -168,7 +195,7 @@ pub(super) fn build(
     let project =
         Project::with_token_configurations(&db, project_files, Some(token_configurations));
     Ok(Projection {
-        db: Arc::new(super::TrackedMutex::new("proposal_db", db)),
+        db: Arc::new(TrackedMutex::new("proposal_db", db)),
         files,
         members,
         project,
@@ -212,8 +239,8 @@ fn project_source_is_complete(
 
 /// Recompute project-wide metaclass evidence on blocking workers, then apply
 /// only the short Salsa input writes on the async task.
-pub(super) async fn recompute_class_factories(projection: &mut Projection) -> bool {
-    for _ in 0..super::CLASS_FACTORY_SYNC_ROUNDS {
+pub async fn recompute_class_factories(projection: &mut Projection) -> bool {
+    for _ in 0..CLASS_FACTORY_SYNC_ROUNDS {
         let snapshot = projection.db.snapshot("proposal_class_factory_plan").await;
         let project = projection.project;
         let files = projection.files.clone();
@@ -259,7 +286,7 @@ pub(super) async fn recompute_class_factories(projection: &mut Projection) -> bo
 /// Recompute the project's source-call receipts using the same coverage rule
 /// as the live index producer. An uncovered load target remains unavailable
 /// (`None`) rather than manufacturing a complete empty caller set.
-pub(super) async fn recompute_call_site_evidence(projection: &mut Projection) -> bool {
+pub async fn recompute_call_site_evidence(projection: &mut Projection) -> bool {
     let known_paths: HashSet<PathBuf> = projection
         .source_paths
         .iter()
@@ -333,7 +360,7 @@ pub(super) async fn recompute_call_site_evidence(projection: &mut Projection) ->
 /// detached source inputs. The caller must replace the proposed URI row in
 /// that hypothetical index with the analysis for this exact proposal before
 /// invoking this projection step.
-pub(super) async fn update_subclass_methods_from_index(
+pub async fn update_subclass_methods_from_index(
     projection: &mut Projection,
     index: &tcl_ide_workspace::workspace_index::WorkspaceIndex,
 ) -> Option<bool> {

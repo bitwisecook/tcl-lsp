@@ -24,6 +24,7 @@
 pub mod analyser_inputs;
 pub mod analysis_cooperation;
 pub mod client_sink;
+pub mod configuration;
 mod database_queries;
 pub mod db_state;
 pub mod diagnostic_read_cancellation;
@@ -31,23 +32,30 @@ pub mod document_path;
 pub mod document_store;
 pub mod edit_order;
 pub mod environment_notice;
+pub mod factory_sources;
+pub mod pack_state;
 pub mod path_glob;
 pub mod positions;
 pub mod project_configuration;
+pub mod proposal_diagnostics;
 pub mod rt;
 pub mod serve_error;
+pub mod source_inputs;
 pub mod token_state;
 pub mod tracked_locks;
 pub mod vfs;
+pub mod workspace_evidence;
 pub mod workspace_state;
 
 use std::sync::Arc;
 
 use client_sink::ClientSink;
+use configuration::ConfigurationReload;
 use db_state::DbState;
 use document_store::DocumentStore;
 use edit_order::EditOrder;
 use environment_notice::EnvironmentNotice;
+use pack_state::PackState;
 use token_state::TokenState;
 use vfs::SourceStore;
 use workspace_state::WorkspaceState;
@@ -68,8 +76,12 @@ pub struct Session<D> {
     pub tokens: TokenState,
     /// Project indexing and scan readiness.
     pub workspace: WorkspaceState,
+    /// The published workspace pack set and its watcher registrations.
+    pub packs: PackState,
     /// Configuration and dismissal state for tool environment notices.
     pub environment_notice: Arc<EnvironmentNotice>,
+    /// Coalesces bursts of settings changes for this editor connection.
+    pub configuration_reload: Arc<ConfigurationReload>,
 }
 
 impl<D> Session<D> {
@@ -90,7 +102,9 @@ impl<D> Session<D> {
             database,
             tokens: TokenState::default(),
             workspace: WorkspaceState::new(workspace_index),
+            packs: PackState::default(),
             environment_notice,
+            configuration_reload: Arc::default(),
         }
     }
 }

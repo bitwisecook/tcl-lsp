@@ -21,6 +21,7 @@
 use std::collections::HashSet;
 use std::ops::ControlFlow;
 use std::sync::Arc;
+use tcl_lsp_session::analyser_inputs::StandaloneAnalyserInputs;
 
 use ls_types::{MessageType, Uri};
 use tcl_compiler::analyser::{Analyser, AnalysisResult, NonAsciiMode};
@@ -29,10 +30,10 @@ use tcl_registry::CommandRegistry;
 use super::SalsaAnalysisCtx;
 use crate::client_sink::ClientSink;
 use crate::configuration::ResourceAnalyserInputs;
+use crate::diagnostic_read_cancellation;
 use crate::recovery_source::{RecoveryWidenCtx, compute_recovery_analysis};
 use crate::tracked_locks::cancellable_catch;
 use crate::uri_norm::DocumentPath as _;
-use crate::{Backend, diagnostic_read_cancellation};
 
 pub(in super::super) type CheckedCompletenessInput =
     Result<Arc<tcl_model::input::ResolvedAnalysisInput>, tcl_registry::model::OverlayMiss>;
@@ -66,13 +67,19 @@ pub(in super::super) async fn prepare_base_completeness_input(
             untracked_analyser: None,
         };
     }
-    let mut analyser =
-        Backend::configured_analyser(disabled.clone(), mode, extra.clone(), packs, resource)
-            .with_file_path(
-                ctx.uri
-                    .document_path()
-                    .map(|path| path.display().to_string()),
-            );
+    let mut analyser = StandaloneAnalyserInputs {
+        disabled: disabled.clone(),
+        mode,
+        extra_commands: extra.clone(),
+        pack_key: packs,
+        resource,
+    }
+    .into_analyser()
+    .with_file_path(
+        ctx.uri
+            .document_path()
+            .map(|path| path.display().to_string()),
+    );
     let input = {
         analyser
             .prepare_analysis_input(ctx.dialect.name)

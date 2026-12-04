@@ -18,14 +18,11 @@
 
 //! Building a `FunctionUnit`: the `build*` constructors and the shared full pipeline behind them (SSA, SCCP, derived artefacts).
 
-#[cfg(any(test, debug_assertions))]
-use super::SourceFunctionPhaseTrace;
 use super::{
     FunctionBuildInputs, FunctionLatticeInputs, FunctionUnit, MethodBodyFacts, ModuleAnalysisFacts,
     ModuleTraceFacts, ParamSeeds, UnitDialect,
 };
 use crate::command_binding::cfg::Function as CfgFunction;
-use crate::command_binding::ir;
 use crate::command_binding::ir_facts::IrulesEventBodyBinding;
 use crate::def_use::{DefUseFacts, build_def_use_chains};
 use crate::rendered_properties::{RenderedValueProps, propagate_rendered_props_with_config};
@@ -72,7 +69,7 @@ struct FullDerivedArtifacts {
 fn build_full_ssa_artifacts(
     cfg: &CfgFunction,
     inputs: FunctionBuildInputs<'_>,
-    #[cfg(any(test, debug_assertions))] phase_trace: &mut SourceFunctionPhaseTrace,
+    #[cfg(any(test, debug_assertions))] phase_trace: &mut super::SourceFunctionPhaseTrace,
 ) -> (SsaFunction, DefUseFacts, tcl_values::expr::FoldPolicy) {
     let entry = function_source_entry(cfg, inputs.entry_context);
     let fold_policy = tcl_values::expr::FoldPolicy::for_retained_entry(
@@ -110,7 +107,7 @@ fn build_full_ssa_artifacts(
 
 fn build_full_sccp_artifacts(
     full: &FullSccpInputs<'_>,
-    #[cfg(any(test, debug_assertions))] phase_trace: &mut SourceFunctionPhaseTrace,
+    #[cfg(any(test, debug_assertions))] phase_trace: &mut super::SourceFunctionPhaseTrace,
 ) -> FullSccpArtifacts {
     let FullSccpInputs {
         cfg,
@@ -220,7 +217,7 @@ fn build_full_derived_artifacts(
     inputs: FunctionBuildInputs<'_>,
     ssa: &SsaFunction,
     mut core: FullSccpArtifacts,
-    #[cfg(any(test, debug_assertions))] phase_trace: &mut SourceFunctionPhaseTrace,
+    #[cfg(any(test, debug_assertions))] phase_trace: &mut super::SourceFunctionPhaseTrace,
 ) -> FullDerivedArtifacts {
     let value_inputs = inputs.value_fact_inputs(core.fold_policy);
     let semantic_value_projection =
@@ -464,7 +461,7 @@ impl FunctionUnit {
     /// The original script supplies no entered activation or Native frame grant.
     #[must_use]
     pub fn build_for_original_declaration_lattice(
-        body_id: ir::ProcedureId,
+        body_id: tcl_ir::ProcedureId,
         name: &str,
         cfg: CfgFunction,
         params: &[String],
@@ -616,7 +613,7 @@ impl FunctionUnit {
     /// names is read from.
     #[must_use]
     pub(super) fn build_procedure_in_module(
-        (id, is_event_body, name): (ir::ProcedureId, bool, &str),
+        (id, is_event_body, name): (tcl_ir::ProcedureId, bool, &str),
         cfg: CfgFunction,
         (params, param_constants): (&[String], ParamSeeds<'_>),
         dialect: UnitDialect<'_>,
@@ -701,9 +698,9 @@ impl FunctionUnit {
     }
 
     /// Build a **`TclOO` method body**'s unit from its typed
-    /// [`ir::MethodDef`], so the analyses see the method's own params
+    /// [`crate::command_binding::ir::MethodDef`], so the analyses see the method's own params
     /// *and* the class's instance variables (the cross-definition-block union
-    /// lowering computes — see [`ir::MethodDef::instance_vars`]).
+    /// lowering computes — see [`crate::command_binding::ir::MethodDef::instance_vars`]).
     ///
     /// The instance-variable half feeds the existence fold (a class-level
     /// `variable x` binds `x` in every method frame with no binding command
@@ -715,7 +712,7 @@ impl FunctionUnit {
     pub fn build_for_method(
         name: impl Into<String>,
         cfg: CfgFunction,
-        method: (ir::ProcedureId, &ir::MethodDef),
+        method: (tcl_ir::ProcedureId, &crate::command_binding::ir::MethodDef),
         dialect: UnitDialect<'_>,
         known_classes: &HashSet<String>,
         trace_facts: ModuleTraceFacts<'_>,
@@ -742,14 +739,14 @@ impl FunctionUnit {
             .body
             .execution_namespace(method.execution_namespace.clone())
         {
-            ir::ExecutionNamespace::Exact(namespace) => {
+            tcl_ir::ExecutionNamespace::Exact(namespace) => {
                 entry_context.namespace.clone_from(&namespace);
                 entry_context.known_namespaces.insert(namespace);
             }
-            ir::ExecutionNamespace::SourceContext(key) => {
+            tcl_ir::ExecutionNamespace::SourceContext(key) => {
                 entry_context = entry_context.with_namespace_identity(key);
             }
-            ir::ExecutionNamespace::RuntimeSelected => entry_context.namespace_known = false,
+            tcl_ir::ExecutionNamespace::RuntimeSelected => entry_context.namespace_known = false,
         }
 
         if let Some(original) = &facts.original_receiver_context {
@@ -811,7 +808,7 @@ impl FunctionUnit {
         inputs: FunctionBuildInputs<'_>,
     ) -> Self {
         #[cfg(any(test, debug_assertions))]
-        let mut phase_trace = SourceFunctionPhaseTrace::new();
+        let mut phase_trace = super::SourceFunctionPhaseTrace::new();
         let name = name.into();
         // Complexity guard (block-count half): a pathologically large body
         // would cost seconds of SSA + dataflow for near-zero findings, so skip

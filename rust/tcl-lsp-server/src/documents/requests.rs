@@ -242,8 +242,7 @@ impl Backend {
                 &[retained.as_ref()],
                 session.store.as_ref(),
                 || {
-                    Self::apply_document_content_changes(
-                        entry,
+                    entry.apply_document_content_changes(
                         &params.content_changes,
                         &path_admission,
                         change_version,

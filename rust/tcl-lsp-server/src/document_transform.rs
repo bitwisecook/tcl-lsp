@@ -29,6 +29,7 @@ use super::{
 };
 use std::collections::VecDeque;
 use tcl_ide_model::wire_session::EditorWireSession;
+use tcl_lsp_session::analyser_inputs::StandaloneAnalyserInputs;
 
 pub(super) enum TransformRequest {
     Legacy(Uri),
@@ -95,13 +96,14 @@ impl FixAllWorkerConfiguration {
         self: &Arc<Self>,
         source: &str,
     ) -> (AnalysisResult, Option<TransformWorkerSource>) {
-        let mut analyser = Backend::configured_analyser(
-            self.disabled.clone(),
-            self.na_mode,
-            self.extra.clone(),
-            self.packs.key,
-            self.resource.clone(),
-        );
+        let mut analyser = StandaloneAnalyserInputs {
+            disabled: self.disabled.clone(),
+            mode: self.na_mode,
+            extra_commands: self.extra.clone(),
+            pack_key: self.packs.key,
+            resource: self.resource.clone(),
+        }
+        .into_analyser();
         let analysis = analyser.analyse(source, &self.dialect);
         let worker = TransformWorkerSource::from_analysis(
             source,

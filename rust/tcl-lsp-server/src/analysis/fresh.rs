@@ -26,6 +26,7 @@ use std::collections::HashSet;
 use std::sync::Arc;
 use tcl_compiler::analyser::Analyser;
 use tcl_lsp_documents::path_admission::DocumentPathAdmission;
+use tcl_lsp_session::analyser_inputs::StandaloneAnalyserInputs;
 use tower_lsp_server::ls_types::Uri;
 
 pub(in super::super) struct FreshAnalysisDriver {
@@ -395,11 +396,18 @@ impl Backend {
         let driver = FreshAnalysisDriver {
             path_admission,
             source_store: Arc::clone(&self.session.store),
-            analyser: Self::configured_analyser(disabled, na_mode, extra, pack_key, resource)
-                .with_workspace_class_factories(workspace_class_factories)
-                .with_workspace_declared_commands(workspace_declared_commands)
-                .with_workspace_source_modules(workspace_source_modules)
-                .with_file_path(file_path),
+            analyser: StandaloneAnalyserInputs {
+                disabled,
+                mode: na_mode,
+                extra_commands: extra,
+                pack_key,
+                resource,
+            }
+            .into_analyser()
+            .with_workspace_class_factories(workspace_class_factories)
+            .with_workspace_declared_commands(workspace_declared_commands)
+            .with_workspace_source_modules(workspace_source_modules)
+            .with_file_path(file_path),
             analyser_inputs_epoch,
             class_factory_generation,
             inputs,

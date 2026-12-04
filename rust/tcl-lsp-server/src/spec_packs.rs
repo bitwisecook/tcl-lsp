@@ -21,6 +21,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
+pub(super) use tcl_lsp_session::pack_state::PublishedPackSet;
 use tcl_registry::CommandRegistry;
 
 use crate::{Backend, studio_source};
@@ -55,22 +56,6 @@ pub(super) enum ReloadTrigger {
     /// pack's hook bodies start or stop running. The pack-set key mixes the
     /// state, so the reload re-installs even though no file moved.
     Trust,
-}
-
-/// The workspace's published pack set, stamped with the reload generation that
-/// published it.
-///
-/// The stamp is what makes publish order a function of **when the disk was
-/// read** rather than of who finished last: a reload takes its sequence number
-/// before it looks at the filesystem, so a snapshot taken earlier carries a
-/// smaller number no matter how long it then spends parsing. See
-/// [`crate::BackendState::spec_pack_reload_seq`].
-#[derive(Default)]
-pub(super) struct PublishedPackSet {
-    /// The sequence number of the reload that published `packs`; `0` before
-    /// anything has been published.
-    pub(super) seq: u64,
-    pub(super) packs: Arc<tcl_spectcl::PackSet>,
 }
 
 #[derive(Clone, Copy)]
@@ -153,6 +138,6 @@ impl Backend {
     /// The workspace's loaded `SpecTcl` packs.  Clones the `Arc` and drops the
     /// lock, so no request path holds it across an await.
     pub(super) async fn spec_packs(&self) -> Arc<tcl_spectcl::PackSet> {
-        Arc::clone(&self.spec_packs.lock().await.packs)
+        self.session.packs.snapshot().await
     }
 }

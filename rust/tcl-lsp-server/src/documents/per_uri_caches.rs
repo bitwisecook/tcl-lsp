@@ -177,10 +177,8 @@ impl Backend {
             document_dialect_overrides: _,
             // Owned by the SpecTcl reload path: watch registrations track the
             // configured pack roots, not any document's lifetime.
-            external_pack_watch_globs: _,
             // Owned by the SpecTcl reload path too: the claimed-extension
             // snapshot tracks the pack set, not any document's lifetime.
-            pack_source_extensions: _,
             // Keyed by folder URI.
             folder_dialects: _,
             folder_configs: _,
@@ -192,7 +190,6 @@ impl Backend {
             default_dialect_explicit: _,
             warned_session_dialect: _,
             session_dialect_override: _,
-            config_reload: _,
             non_ascii_mode: _,
             disabled_diagnostics: _,
             diagnostics_exclude: _,
@@ -212,10 +209,8 @@ impl Backend {
             spec_pack_paths: _,
             workspace_trust: _,
             view_only_schemes: _,
-            spec_packs: _,
             spec_pack_reload: _,
             studio_sources: _,
-            spec_pack_reload_seq: _,
             bigip_version: _,
             declared_targets: _,
             generic_variable_patterns: _,
@@ -285,6 +280,8 @@ impl Backend {
             edit_order: _,
             environment_notice: _,
             store: _,
+            packs: _,
+            configuration_reload: _,
         } = session;
     }
 

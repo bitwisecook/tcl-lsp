@@ -22,7 +22,6 @@ use tcl_lsp_session::serve_error::{ServeError, ServeErrorCode};
 
 use crate::{Arc, DocumentState, Uri, core_rename_safety, jsonrpc};
 
-mod content_changes;
 mod edit_order;
 mod path_admission;
 mod per_uri_caches;
@@ -37,6 +36,7 @@ pub(super) use edit_order::EDIT_BARRIER_STALL_WARN;
 pub(super) use stall_report::{
     DOCUMENTS_CONTENTION_SAMPLE_GAP, describe_documents_contention, describe_documents_waiters,
 };
+pub(super) use tcl_lsp_documents::document_state::{DocumentPublication, DocumentReadiness};
 pub use tcl_lsp_documents::path_admission::canonical_file_uri;
 pub(super) use tcl_lsp_documents::path_admission::{
     DocumentPathAdmission, DocumentPathUnavailable, constructed_file_uri,
@@ -66,6 +66,9 @@ pub(super) enum DocumentSourceUnavailable {
         uri: Uri,
         cause: Arc<std::io::Error>,
     },
+    ConfigurationWorker {
+        cause: String,
+    },
     ScanWorker {
         cause: String,
     },
@@ -91,6 +94,9 @@ impl std::fmt::Display for DocumentSourceUnavailable {
                 uri.as_str()
             ),
             Self::Admission(error) => std::fmt::Display::fmt(error, out),
+            Self::ConfigurationWorker { cause } => {
+                write!(out, "configuration reload worker is unavailable: {cause}")
+            }
             Self::ScanWorker { cause } => write!(out, "source scan worker is unavailable: {cause}"),
             Self::PublishedPathUnavailable { uri } => write!(
                 out,
@@ -128,6 +134,7 @@ impl From<DocumentSourceUnavailable> for ServeError {
             code: if matches!(
                 error,
                 DocumentSourceUnavailable::Worker { .. }
+                    | DocumentSourceUnavailable::ConfigurationWorker { .. }
                     | DocumentSourceUnavailable::ScanWorker { .. }
             ) {
                 ServeErrorCode::InternalError
@@ -151,44 +158,6 @@ impl From<DocumentSourceUnavailable> for core_rename_safety::RenameRefusal {
         Self {
             reason: error.to_string(),
             range: None,
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum DocumentPublication {
-    /// The live buffer is authoritative, but Salsa still names an older source.
-    Pending,
-    /// Salsa names these live bytes; the workspace index is still catching up.
-    Salsa,
-    /// Salsa and the workspace-index view both name this live revision.
-    Indexed,
-}
-
-impl DocumentPublication {
-    fn salsa_ready(self) -> bool {
-        self != Self::Pending
-    }
-
-    pub(super) fn indexed(self) -> bool {
-        self == Self::Indexed
-    }
-}
-
-#[derive(Clone, Copy)]
-pub(super) enum DocumentReadiness {
-    /// The current live bytes have reached Salsa. This is sufficient for the
-    /// semantic-token bounded-enrichment/coarse-fallback pipeline.
-    Salsa,
-    /// Salsa and every derived cross-document index view are current.
-    Indexed,
-}
-
-impl DocumentReadiness {
-    pub(super) fn is_ready(self, doc: &DocumentState) -> bool {
-        match self {
-            Self::Salsa => doc.publication.salsa_ready(),
-            Self::Indexed => doc.publication.indexed(),
         }
     }
 }

@@ -19,10 +19,12 @@
 //! The configured analyser, the dialect registry and the analyser configuration input.
 
 use super::super::Backend;
-use super::super::configuration::{PolicyLayers, ResourceAnalyserInputs};
-use std::collections::HashSet;
+use super::super::configuration::PolicyLayers;
 use std::sync::Arc;
-use tcl_compiler::analyser::{Analyser, NonAsciiMode};
+use tcl_compiler::analyser::NonAsciiMode;
+use tcl_lsp_session::analyser_inputs::{
+    AnalyserConfigValues, AnalyserPolicyValues, ResourceAnalyserInputs,
+};
 use tcl_registry::CommandRegistry;
 
 impl Backend {
@@ -35,8 +37,7 @@ impl Backend {
     /// workspace fact, never a per-folder one (see
     /// [`Self::apply_folder_configs`]), and a pack reload lands after the
     /// configuration pull that created those handles.
-    pub(in super::super) async fn sync_db_config(&self) {
-        use salsa::Setter as _;
+    pub(in super::super) async fn sync_db_config(&self, pack_key: u64) {
         let mut disabled: Vec<String> = self
             .disabled_diagnostics
             .lock()
@@ -46,98 +47,29 @@ impl Backend {
             .collect();
         disabled.sort();
         let mode = *self.non_ascii_mode.lock().await;
-        let extra = self.extra_commands.lock().await.clone();
-        let generic = self.generic_variable_patterns.lock().await.clone();
-        // The loaded pack set's content identity: the analyser reads the
-        // registry this key was installed under, so an EDA document sees the
-        // bundled vendor library and a workspace pack reaches the diagnostics
-        // it was written to change.
-        let pack_key = self.spec_packs().await.key;
-        let folder_handles: Vec<tcl_lsp_db::AnalyserConfig> = self
-            .session
+        let extra_commands = self.extra_commands.lock().await.clone();
+        let generic_variable_patterns = self.generic_variable_patterns.lock().await.clone();
+        let bigip_version = self.bigip_version.lock().await.clone();
+        let declared_targets = self.declared_targets.lock().await.clone();
+        let package_provides = self.package_provides.lock().await.clone();
+        let values = AnalyserConfigValues {
+            policy: AnalyserPolicyValues {
+                disabled_diagnostics: disabled,
+                non_ascii_mode: mode,
+                extra_commands,
+                generic_variable_patterns,
+            },
+            resource: ResourceAnalyserInputs {
+                package_provides,
+                bigip_version,
+                declared_targets,
+                script_encoding: self.declared_script_encoding(),
+            },
+        };
+        self.session
             .database
-            .folder_db_configs
-            .lock()
-            .await
-            .iter()
-            .map(|(_, handle)| *handle)
-            .collect();
-        let config = *self.session.database.db_config.lock().await;
-        let mut db = self.session.database.db.lock().await;
-        config.set_disabled_diagnostics(&mut *db).to(disabled);
-        config.set_non_ascii_mode(&mut *db).to(mode);
-        config.set_spec_pack_key(&mut *db).to(pack_key);
-        for handle in folder_handles {
-            handle.set_spec_pack_key(&mut *db).to(pack_key);
-        }
-        config.set_extra_commands(&mut *db).to(extra);
-        config.set_generic_variable_patterns(&mut *db).to(generic);
-        let bigip = self.bigip_version.lock().await.clone();
-        config.set_bigip_version(&mut *db).to(bigip);
-        let targets = self.declared_targets.lock().await.clone();
-        config.set_targets(&mut *db).to(targets);
-        let provides = self.package_provides.lock().await.clone();
-        config.set_package_provides(&mut *db).to(provides);
-        let encoding = self.declared_script_encoding();
-        config.set_script_encoding(&mut *db).to(encoding);
-        for (_, handle) in self.session.database.folder_db_configs.lock().await.iter() {
-            handle.set_script_encoding(&mut *db).to(encoding);
-        }
-    }
-
-    /// Build an `Analyser` carrying the configured disabled-diagnostics
-    /// set and W108 mode.
-    pub(in super::super) fn configured_analyser(
-        disabled: HashSet<String>,
-        mode: NonAsciiMode,
-        extra_commands: HashSet<String>,
-        pack_key: u64,
-        resource: ResourceAnalyserInputs,
-    ) -> Analyser {
-        resource.apply(
-            Analyser::with_disabled_diagnostics(disabled)
-                .with_non_ascii_mode(mode)
-                .with_extra_commands(extra_commands)
-                .with_pack_overlay(pack_key),
-        )
-    }
-
-    pub(in super::super) fn configured_analyser_from_db_config(
-        config: tcl_lsp_db::AnalyserConfig,
-        db: &dyn salsa::Database,
-    ) -> Analyser {
-        Self::configured_analyser(
-            config.disabled_diagnostics(db).iter().cloned().collect(),
-            config.non_ascii_mode(db),
-            config.extra_commands(db).iter().cloned().collect(),
-            config.spec_pack_key(db),
-            ResourceAnalyserInputs::from_db_config(config, db),
-        )
-    }
-
-    /// [`Self::configured_analyser`] taking the recovery path's **shared**
-    /// widened known-command set (see [`RecoveryNameCache`]), so the cached set
-    /// is handed over as a refcount bump instead of being deep-copied into the
-    /// analyser on every keystroke.
-    pub(in super::super) fn recovery_analyser(
-        disabled: HashSet<String>,
-        mode: NonAsciiMode,
-        extra_commands: Arc<HashSet<String>>,
-        pack_key: u64,
-        resource: ResourceAnalyserInputs,
-    ) -> Analyser {
-        // The resource-scoped inputs must survive an incomplete buffer. They
-        // decide Tk activation, what `package_requires` contains and which
-        // release the version gate reads against, and this analysis is
-        // *published* — and indexed — so dropping them for the keystrokes
-        // between an opening brace and its match makes those diagnostics
-        // flicker and republishes a degraded index entry.
-        resource.apply(
-            Analyser::with_disabled_diagnostics(disabled)
-                .with_non_ascii_mode(mode)
-                .with_shared_extra_commands(extra_commands)
-                .with_pack_overlay(pack_key),
-        )
+            .sync_global_configuration(values, pack_key)
+            .await;
     }
 
     /// Return the command registry with `dialect` loaded on top of the

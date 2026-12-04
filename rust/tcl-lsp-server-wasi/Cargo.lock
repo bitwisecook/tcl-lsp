@@ -4094,7 +4094,6 @@ version = "0.1.0"
 dependencies = [
  "futures-util",
  "ls-types",
- "salsa",
  "serde",
  "serde_json",
  "sha2",
@@ -4177,6 +4176,7 @@ dependencies = [
  "tcl-registry",
  "tcl-session",
  "tcl-source-store",
+ "tcl-spectcl",
  "tokio",
  "wasm-bindgen-futures",
 ]

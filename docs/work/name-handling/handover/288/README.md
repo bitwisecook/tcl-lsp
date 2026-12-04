@@ -77,3 +77,11 @@ The browser release check stops in compiler import configuration. Item
 570 owns that blocker and 288 remains open for browser verification.
 Item 571 records the shipped string corpus assertion from the
 additional SpecTcl check.
+
+## Browser build follow-up on 4 December 2026
+
+The first WASM release attempt failed in the compiler before it reached
+the browser test. Item 570 now has a path-only change that resolves the
+IR types directly and qualifies the trace type at its existing debug
+references. The browser release build and supplied-byte pack test still
+need to run against that change.

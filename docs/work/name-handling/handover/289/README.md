@@ -190,3 +190,16 @@ that each failure was introduced by the crate move.
 | `hover::variable_cards::var_hover_text_appends_proven_format_info` | The selected-variable card renders the inferred string type and omits format evidence. The baseline public hover already failed on the same script. | 576 |
 | `semantic_tokens::irules_document::is_event_name_matches_event_shape` | The public provider emits an event token for `when lowercase`. A token's syntax classification and a valid event's catalogue metadata have different contracts. | 575 |
 | `semantic_tokens::object_dispatch::loop_var_binding_uses_tcl_list_grammar_and_abstains_when_dynamic` | The public provider has no method token for the first `{pin other}` row. The fixture builds its unit separately from the retained analysis. A related collection-dispatch case already failed in the baseline. | 577 |
+
+### CLI and MCP golden capture on 4 December 2026
+
+The CLI capture at `1a63110b` wrote 5,155 records. On the same revision
+the MCP golden harness sent lone surrogates for four raw fixtures
+(`s04-invalid-utf8.tcl`, `s05-latin1.tcl`, `s07-utf16le.tcl` and
+`s08-surrogate-bytes.tcl`). Each of the four tool calls on each fixture
+timed out. The harness now decodes them with the same UTF-8 replacement
+policy as the LSP capture. Every file remains in the comparison. This
+exercises editor-text policy for MCP while the source-byte contracts remain
+in the native integration suites. All 16 tool calls succeeded when the
+corrected harness reran those four fixtures against the same MCP binary.
+The complete corrected MCP capture and the base comparison are pending.

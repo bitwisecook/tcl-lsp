@@ -73,17 +73,28 @@ existing registry lookup and pack reload together.
   policy for their existing selections.
 - `tcl-lsp-session` owns the client interface, source provider, open
   document map, edit order, workspace roots, readiness, index and package
-  resolver, database state and tracked reads, per-folder analyser inputs and
-  project membership, sidecar and registry epoch updates,
+  resolver, database state and tracked reads, global and per-folder analyser inputs and
+  project membership, sidecar and registry epoch updates, published packs
+  and watcher records,
+  detached proposal input projection, workspace evidence publication,
   token convergence, environment notices, runtime and path and coordinate
-  helpers. The server still owns live source publication and several raw
-  database call sites.
+  helpers. The server still joins live source publication with the editor
+  and workspace index. The transport has no direct Salsa dependency or
+  source reference after the tracked input and evidence moves.
+- The session's editor configuration request keeps the existing timeout and
+  warning. Its reload coalescer releases the leader after a failed pull and
+  processes any queued notification. The worker also keeps applying queued
+  settings after the initiating request stops waiting. The server still
+  applies settings and refreshes affected document providers.
 - The five handler crates now have production callers. Their extracted
-  paths cover incremental source edits, checked document paths and publication
+  paths cover open-buffer state, incremental source edits, checked document paths and publication
   guards, workspace file discovery and scan
   windows, SpecTcl pack discovery, loading and overlay installation, report
   assembly, LSP rendering and coalesced diagnostic delivery, snapshot hover,
-  and registry, BIG-IP, XC and document-view commands. The F5 adapter supplies
+  and registry, BIG-IP, XC and document-view commands. The session owns the
+  tracked source input updates, retirement, factory hover census and
+  currency receipt. Navigation renders the
+  result from the captured project inputs. The F5 adapter supplies
   configuration diagnostics and navigation ranges. The server still admits
   Studio sources, checks reload currency and publishes pack changes. Pack
   generation is pending item 484.
@@ -95,11 +106,11 @@ dependency package identities are deduplicated.
 | Owner | Dependencies |
 |---|---:|
 | `tcl-session` | 46 |
-| `tcl-lsp-session` | 110 |
+| `tcl-lsp-session` | 114 |
 | `tcl-lsp-documents` | 53 |
 | `tcl-lsp-workspace` | 115 |
-| `tcl-lsp-diagnostics` | 167 |
-| `tcl-lsp-navigation` | 112 |
+| `tcl-lsp-diagnostics` | 171 |
+| `tcl-lsp-navigation` | 116 |
 | `tcl-lsp-commands` | 152 |
 | `tcl-lsp-server` | 461 |
 
@@ -109,13 +120,55 @@ checks passed, and the binary shard manifest matches Cargo metadata.
 The compiler release issue in item 570 still affects browser and
 release benchmark verification.
 
+The follow-on moves remove the transport's direct Salsa dependency and its
+remaining exception rows. The root, WASM and WASI lockfiles were updated
+with Cargo. Host lockfile resolution and the Rust and LSP path and
+partition checks passed. `cargo xtask crate-layer --write` regenerated
+`deny.toml` with 357 classified crates, 318 bans and 48 exceptions. On
+`144cd7f46`, workspace Clippy passed with all targets and warnings
+denied, all 50 `make xtask-gates` checks passed, and the comparison found
+zero new gate failures against `1a63110b`. The final generation check
+left `deny.toml` unchanged. The host lockfile, Rust/LSP path, LSP test
+partition and WASM C compiler checks also passed. The full integration
+comparison below ran before these follow-on changes. The latest
+integration and runtime host checks are in progress.
+
 ## Native verification on 4 December 2026
 
 Workspace Clippy with all targets and warnings denied and all 50
 `make xtask-gates` checks passed at `bcb0736c`. The generated crate-layer
-bans cover 357 crates, 318 bans and 62 existing exceptions. The core,
-database and server integration comparison is running at that revision.
+bans cover 357 crates, 318 bans and 62 existing exceptions. The three native integration suites ran with the pinned Tclsh versions
+8.4.20, 8.5.19, 8.6.18, 9.0.4 and 9.1.0, Jim, and the project's Tcl VM and
+Rust runtime runners built at that revision. The core suite is named
+`tcl-lsp-it` after item 289.
+
+| Suite | Passed | Failed | Existing opt-in | New names vs. `1a63110b` | New names vs. `2e1941cd` |
+|---|---:|---:|---:|---:|---:|
+| `tcl-lsp-core-it` | 4222 | 1017 | 0 | 0 | 20 |
+| `tcl-lsp-db-it` | 164 | 47 | 3 | 0 | 0 |
+| `tcl-lsp-server-it` | 239 | 39 | 0 | 2 | 2 |
+
+The 925 core conformance cases have the same failing names as
+`1a63110b`. The 20 core names against the original base are already
+tracked in items 566 and 574–581. The first separate run of the three
+database opt-ins hit the container memory limit. The standard suite
+completed all of its scheduled cases.
+
+The server names new against `1a63110b` are
+`navigation_public::workspace_symbol_caps_its_answer` (584) and
+`preview_tickets_e2e::document_features::a_pack_declared_configuration_member_declares_no_method`
+(561). The cap test passed on rerun with the exact candidate binary.
+Against `2e1941cd`, the cap timeout and
+`documents_public::unrelated_file_rename_preserves_other_workspace_source_symbols`
+(568) are new. Three original server failures did not recur.
 
 The subsequent `work` merge includes the concurrent item 279 compiler
 changes. The checks above ran before that merge. The final server split
 and host verification remain open.
+
+The separate database corpus test was rerun in its supported bounded
+slices after the unbounded run hit the memory limit. In the exact
+`bcb0736c` executable, the first six slices exposed a fresh/incremental
+diagnostic difference on the Tcllib Clay fixture and a variable offset
+assertion in the lexer. Item 585 records both failures and the remaining
+base comparison. The normal integration counts above are unchanged.
