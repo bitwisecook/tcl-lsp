@@ -399,6 +399,8 @@ tracked factory hover inputs, semantic-token convergence state, and the
 bounded fresh and structure-only analysis cache with sidecar currency.
 It also owns the dialect defaults, explicit settings and overrides, and
 captures their fallback and folder inputs for open and closed documents.
+It mutates the live source, published path and tombstone maps together
+under the transport's publication locks.
 
 The documents crate owns open-buffer state, ordered UTF-16 edit batches,
 checked path admission, canonical file URIs, store-backed publication guards
@@ -410,7 +412,8 @@ renders reports, formats optimiser rewrite groups, schedules worker
 admission and debounce, and coalesces outbound messages. The navigation crate
 answers snapshot and conditional factory hover and formats full, range and
 delta semantic tokens. The commands crate owns typed execute-command routing,
-registry queries and BIG-IP, XC, Explorer and diagram computation.
+Tk and Explorer request validation, INI export rendering, registry queries
+and BIG-IP, XC, Explorer and diagram computation.
 Source and version checks still surround those calls. The F5 adapter owns
 model validation, object references and document links.
 The server still admits Studio sources, checks reload currency and publishes

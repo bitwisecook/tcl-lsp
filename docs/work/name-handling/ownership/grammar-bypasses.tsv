@@ -331,8 +331,7 @@ rust/tcl-ide-edit/src/refactor/mod.rs	scripts	line_indent:trim_start	-	1
 rust/tcl-lsp-commands/src/catalogue_queries.rs	scripts	describe_irule_event:trim	-	1
 rust/tcl-lsp-commands/src/catalogue_queries.rs	scripts	list_subcommands:trim	-	1
 rust/tcl-lsp-commands/src/catalogue_queries.rs	scripts	suggest_packages_for_symbol:trim	-	1
-rust/tcl-lsp-server/src/commands/document_views.rs	scripts	compiler_explorer_command:trim	-	1
-rust/tcl-lsp-server/src/commands/document_views.rs	scripts	compiler_explorer_view_command:trim	-	1
+rust/tcl-lsp-commands/src/document_views.rs	scripts	parse:trim	-	1
 rust/tcl-lsp-server/src/commands/xc_translate.rs	scripts	xc_translate_command:trim	-	1
 rust/tcl-lsp-server/src/configuration/folder_settings.rs	scripts	normalise_disabled_signature_commands:trim	-	1
 rust/tcl-lsp-server/src/configuration/folder_settings.rs	scripts	parse_folder_config:trim	-	1

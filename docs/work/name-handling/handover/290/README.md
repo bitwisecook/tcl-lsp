@@ -398,3 +398,11 @@ The LSP session also owns the six dialect locks and the asynchronous
 fallback and folder snapshots. The provider retains the same shared
 handles and reads each lock in the same order. The shared `tcl-session`
 policy still determines precedence. No manifest or rank row changed.
+
+The session owns the lock-held updates of the published path, live source
+and tombstone maps. The transport acquires the publication locks and
+rechecks the documents crate's path admissions. The commands crate
+validates Tk preview and compiler explorer inputs and renders exported INI
+settings. The transport still checks the editor's open snapshot and
+returns protocol errors. A native protocol test covers an uppercase
+fingerprint against the editor's raw bytes and each validation refusal.
